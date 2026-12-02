@@ -7,6 +7,10 @@ from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict
 
+from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared import (
+    RebuildPublication,
+)
+
 from .formal_rebuilds import (
     FormalJob,
     FormalRebuildWatcher,
@@ -75,6 +79,24 @@ class Orchestrator:
         return rename_component_directory(
             plan, basis, grant=grant, selection=selection
         )
+
+    def rebuild_projection(
+        self, target, *, instance_id, model_pin, selection, read_basis, publish
+    ):
+        """Stage and submit the rebuild against the Project's current basis."""
+        basis = read_basis(target)
+        graph, capture = basis["graph"], basis["capture"]
+        submission = RebuildPublication(
+            instance_id=instance_id,
+            model_pin=model_pin,
+            atom_epoch=basis["atom_epoch"],
+            graph_epoch=basis["graph_epoch"],
+            target=target,
+            selection=selection,
+            has_graph=graph is not None,
+            has_capture=capture is not None,
+        )
+        return publish(submission, capture=capture, graph=graph)
 
     def worker_runs(self):
         """Return independent JSON-compatible snapshots of worker state."""

@@ -23,7 +23,7 @@ def pinned_console_claims(root):
             "declare-iwe-console-frontend.md"
         ),
         "atom_id": "AN-S-3060",
-        "version": 21,
+        "version": 22,
         "status": "active",
         "container_component": "C43",
     }
@@ -33,7 +33,7 @@ def pinned_console_claims(root):
             "AN-S-3372-DES-SOLUTION--run-the-current-view-in-the-browser.md"
         ),
         "atom_id": "AN-S-3372",
-        "version": 13,
+        "version": 14,
         "status": "active",
         "container_component": "C46",
     }
@@ -71,22 +71,28 @@ def pinned_patchbay_claims(root):
 def pinned_patchbay_rest_claims(root):
     base = "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/"
     manifest = {
-        "path": base + "01_TIER_1_ARCHITECTURE/AN-S-3044-SPEC-"
-        "COMPONENT_MANIFEST--declare-mcp.md",
-        "atom_id": "AN-S-3044",
-        "version": 78,
+        "path": base + "01_TIER_1_ARCHITECTURE/AN-S-5301-SPEC-"
+        "COMPONENT_MANIFEST--declare-api-backend.md",
+        "atom_id": "AN-S-5301",
+        "version": 1,
         "status": "active",
         "container_component": "C15",
     }
     solution = {
-        "path": base + "MCP_PATCHBAY_C21/AN-S-5186-DES-SOLUTION--"
+        "path": base + "API_BACKEND_C116/AN-S-5186-DES-SOLUTION--"
         "bridge-the-canonical-backend-tool-rest-operations.md",
         "atom_id": "AN-S-5186",
-        "version": 6,
+        "version": 7,
         "status": "active",
-        "container_component": "C21",
+        "container_component": "C116",
     }
-    return _patchbay_claims(root, manifest, solution)
+    model = load_boundary_model(root, "C116", manifest, solution=solution)
+    compiled = compile_lean(model)
+    if model["issues"] or compiled["issues"]:
+        raise ValueError(
+            f"Invalid C116 claims: {model['issues'] + compiled['issues']}"
+        )
+    return compiled["claims"]
 
 
 def _patchbay_claims(root, manifest, solution):
@@ -105,7 +111,7 @@ def pinned_rebuild_claims(root):
         "path": base + "01_TIER_1_ARCHITECTURE/"
         "AN-S-3047-SPEC-COMPONENT_MANIFEST--declare-kernel-mixer.md",
         "atom_id": "AN-S-3047",
-        "version": 44,
+        "version": 49,
         "status": "active",
         "container_component": "C15",
     }
@@ -113,7 +119,7 @@ def pinned_rebuild_claims(root):
         "path": base + "KERNEL_MIXER_C59/"
         "AN-S-5194-SPEC-SOLUTION--rebuild-only-the-realization-graph.md",
         "atom_id": "AN-S-5194",
-        "version": 5,
+        "version": 7,
         "status": "active",
         "container_component": "C59",
     }
@@ -190,7 +196,7 @@ def observable_cases(claims, action, selecting=False):
     contract, workflow = claims["contract"], claims["solution"]
     if "operations" in contract:
         contract = contract["operations"][action]
-        workflow = workflow["operations"][action]
+        workflow = workflow.get("operations", {action: workflow})[action]
     elif contract["action"] != action or workflow["action"] != action:
         raise ValueError(f"{action}: claim actions differ")
     cases = contract["cases"]

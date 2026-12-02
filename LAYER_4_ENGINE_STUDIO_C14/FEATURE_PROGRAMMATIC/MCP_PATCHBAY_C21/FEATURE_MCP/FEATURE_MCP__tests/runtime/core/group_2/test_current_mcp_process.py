@@ -2,6 +2,7 @@
 
 import asyncio
 import os
+from hashlib import sha256
 from pathlib import Path
 import shutil
 import sys
@@ -43,6 +44,10 @@ class CurrentMcpTest(unittest.IsolatedAsyncioTestCase):
             engine = stage_current(root / "framework")
             selected = root / "project"
             project(selected)
+            host_root = str(root / "bound-host-root")
+            instance_id = sha256(
+                f"{host_root}\0_anechoic_example".encode()
+            ).hexdigest()
             extension = ENGINE.parent / ".anechoic_tmp/workbench/extensions"
             parameters = StdioServerParameters(
                 command=sys.executable,
@@ -53,11 +58,18 @@ class CurrentMcpTest(unittest.IsolatedAsyncioTestCase):
                     "FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.server",
                     "--project-root",
                     str(selected),
+                    "--host-project-root",
+                    host_root,
+                    "--instance-id",
+                    instance_id,
                 ],
                 cwd=engine.parent,
                 env={
                     "PYTHONPATH": str(engine),
                     "ANECHOIC_RUNTIME_STACK": "current",
+                    "ANECHOIC_ATOM_INGEST": os.environ.get(
+                        "ANECHOIC_ATOM_INGEST", "anechoic-atom-ingest"
+                    ),
                     "ANECHOIC_DUCKPGQ_EXTENSION_DIRECTORY": os.environ.get(
                         "ANECHOIC_DUCKPGQ_EXTENSION_DIRECTORY", str(extension)
                     ),
@@ -77,6 +89,13 @@ class CurrentMcpTest(unittest.IsolatedAsyncioTestCase):
                     tools,
                 )
                 await self.check_queries(client, root)
+                for assertion in (str(selected), host_root):
+                    response = await client.call_tool(
+                        "query_schema", {"project_root": assertion}
+                    )
+                    self.assertFalse(
+                        response.is_error, response.structured_content
+                    )
 
     async def check_queries(self, client, root):
         arguments = {

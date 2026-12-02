@@ -78,7 +78,7 @@ class ImageCredentialCases:
         (docker.parent / "engine.py").write_text("ENGINE=True\n")
         exporter = (
             source
-            / "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/API_BACKEND"
+            / "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/API_BACKEND_C116"
         )
         exporter.mkdir()
         for name in ("__init__.py", "openapi.py"):

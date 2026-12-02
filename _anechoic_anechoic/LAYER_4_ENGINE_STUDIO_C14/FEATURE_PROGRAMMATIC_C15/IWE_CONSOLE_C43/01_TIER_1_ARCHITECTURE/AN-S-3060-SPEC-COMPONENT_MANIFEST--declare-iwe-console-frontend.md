@@ -9,12 +9,11 @@ context:
   lens: SPEC
 relations:
   IS_REPLACEMENT_FOR:
-  - AN-S-3060@19
-  - AN-S-3060@20
+  - AN-S-3060@21
 state:
   status: active
-  version: 21
-  updated_at: '2026-12-01T10:18:40.146024+00:00'
+  version: 22
+  updated_at: "2026-12-02T12:04:00.000000+00:00"
 ---
 ## Summary
 
@@ -92,7 +91,9 @@ ComponentManifest(
                    'source_function_sizes': {'transport': 'cli',
                                              'runner': 'node',
                                              'path': 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_FRONTEND/scripts/source-function-sizes.ts'}},
-        'client': [{'component': 'C21', 'interface': 'tool_rest'}]},
+        'client': [{'component': 'C116', 'interface': 'tool_rest'}]},
+ 'process': {'runtime': True, 'layer': 6, 'peer_access': 'peer-closed',
+             'entry_points': ['console_view']},
  'state': {'reads': ['selected Project Workspace and View',
                      'query pages and check verdicts'],
            'writes': ['browser preferences',
@@ -127,8 +128,8 @@ declare_trace_contract(
     action='workbench_frontend_run_view',
     invariant={'forbid_effect': ('C46.discard_saved_result',)},
     cases={'succeeded': {'must_effect': (('C46.acknowledged_view', 'acknowledged'),
-                               ('C21.view_run', 'returned'),
-                               ('C21.view_fetch', 'returned'),
+                               ('C116.view_run', 'returned'),
+                               ('C116.view_fetch', 'returned'),
                                ('C46.result_display', 'shown')),
                'same_values': ((('acknowledged_view', 'revision'),
                                 ('run_reply', 'revision')),
@@ -138,14 +139,14 @@ declare_trace_contract(
                                ('run_reply', 'revision'): 'integer',
                                ('run_reply', 'query_id'): 'nonempty_string',
                                ('first_page_received', 'query_id'): 'nonempty_string'},
-               'must_precede': ((('C21.view_fetch', 'returned'),
+               'must_precede': ((('C116.view_fetch', 'returned'),
                                  ('C46.result_display', 'shown')),)},
  'revision_refused': {'must_effect': (('C46.run_error', 'shown'),),
                       'forbid_effect': ('C46.result_display',
-                                        'C21.view_fetch')},
+                                        'C116.view_fetch')},
  'missing_query_id': {'must_effect': (('C46.run_error', 'shown'),),
                       'forbid_effect': ('C46.result_display',
-                                        'C21.view_fetch')},
+                                        'C116.view_fetch')},
  'page_refused': {'must_effect': (('C46.run_error', 'shown'),),
                   'forbid_effect': ('C46.result_display',)},
  'failed': {'forbid_effect': ('C46.result_display',)}},
@@ -177,7 +178,7 @@ AN-S-3044@73 and AN-T-4085@1-draft.
 ```python trace
 declare_trace_contract(
     action='workbench_frontend_call_tool',
-    cases={'succeeded': {'must_effect': (('C21.tool_rest',
+    cases={'succeeded': {'must_effect': (('C116.tool_rest',
                                 'requested',
                                 {'endpoint': 'POST /',
                                  'instance_header': 'X-Anechoic-Project-Instance'}),
@@ -186,10 +187,10 @@ declare_trace_contract(
                                 ('project_receipt', 'instance_id')),),
                'value_types': {('rest_requested', 'instance_id'): 'nonempty_string',
                                ('project_receipt', 'instance_id'): 'nonempty_string'},
-               'must_precede': ((('C21.tool_rest', 'requested'),
+               'must_precede': ((('C116.tool_rest', 'requested'),
                                  ('C46.project_receipt',
                                   'matched')),)},
- 'refused': {'must_effect': (('C21.tool_rest',
+ 'refused': {'must_effect': (('C116.tool_rest',
                               'requested',
                               {'endpoint': 'POST /',
                                'instance_header': 'X-Anechoic-Project-Instance'}),
@@ -199,13 +200,13 @@ declare_trace_contract(
                              (('typed_refusal', 'message'),
                               ('return_refusal', 'message'))),
              'forbid_effect': ('C46.project_receipt',)},
- 'receipt_refused': {'must_effect': (('C21.tool_rest',
+ 'receipt_refused': {'must_effect': (('C116.tool_rest',
                                       'requested',
                                       {'endpoint': 'POST /',
                                        'instance_header': 'X-Anechoic-Project-Instance'}),),
                      'forbid_effect': ('C46.project_receipt',)},
- 'invalid_page_instance': {'forbid_effect': ('C21.tool_rest',)},
- 'invalid_response': {'must_effect': (('C21.tool_rest',
+ 'invalid_page_instance': {'forbid_effect': ('C116.tool_rest',)},
+ 'invalid_response': {'must_effect': (('C116.tool_rest',
                                        'requested',
                                        {'endpoint': 'POST /',
                                         'instance_header': 'X-Anechoic-Project-Instance'}),),
@@ -389,12 +390,12 @@ that receipt identifies the updated revision.
 
 ```python trace
 declare_trace_contract(action='run_console_builder', effects={
-    'update': ('C21.view_update', 'requested'),
-    'updated': ('C21.view_update', 'succeeded'),
-    'run': ('C21.view_run', 'requested'),
-    'receipt': ('C21.view_run.query_id', 'returned'),
-    'fetch': ('C21.view_fetch', 'requested'),
-    'page': ('C21.view_fetch', 'succeeded'),
+    'update': ('C116.view_update', 'requested'),
+    'updated': ('C116.view_update', 'succeeded'),
+    'run': ('C116.view_run', 'requested'),
+    'receipt': ('C116.view_run.query_id', 'returned'),
+    'fetch': ('C116.view_fetch', 'requested'),
+    'page': ('C116.view_fetch', 'succeeded'),
     'display': ('workbench_display', 'shown'),
 }, cases={'edited_run': {
     'must_effect': ('update', 'updated', 'run', 'receipt', 'fetch', 'page', 'display'),
@@ -529,14 +530,14 @@ declare_trace_contract(action='observe_atom_lifecycle', cases={'task_edit': {'mu
                                         'observed',
                                         {'current_status': 'waiting_review'}),)},
  'current_draft': {
-     'must_effect': (('C21.atom_lifecycle_create_draft', 'requested'),
-                     ('C21.atom_lifecycle_create_draft', 'succeeded'),
-                     ('C21.iwe_console_atom_document', 'requested'),
+     'must_effect': (('C116.atom_lifecycle_create_draft', 'requested'),
+                     ('C116.atom_lifecycle_create_draft', 'succeeded'),
+                     ('C116.iwe_console_atom_document', 'requested'),
                      ('C46.lifecycle_observation', 'observed')),
      'must_precede': (
-         (('C21.atom_lifecycle_create_draft', 'requested'), ('C21.atom_lifecycle_create_draft', 'succeeded')),
-         (('C21.atom_lifecycle_create_draft', 'succeeded'), ('C21.iwe_console_atom_document', 'requested')),
-         (('C21.iwe_console_atom_document', 'requested'), ('C46.lifecycle_observation', 'observed')),
+         (('C116.atom_lifecycle_create_draft', 'requested'), ('C116.atom_lifecycle_create_draft', 'succeeded')),
+         (('C116.atom_lifecycle_create_draft', 'succeeded'), ('C116.iwe_console_atom_document', 'requested')),
+         (('C116.iwe_console_atom_document', 'requested'), ('C46.lifecycle_observation', 'observed')),
      ),
      'same_values': (
          (('current_draft', 'source_ref'), ('create_requested', 'ref_id')),
@@ -571,20 +572,20 @@ save succeeds. If either save is refused, keep the editor and the newer edits.
 
 ```python trace
 declare_trace_contract(action='guard_draft_editor', effects={
-    'save': ('C21.atom_lifecycle_update', 'requested'),
-    'saved': ('C21.atom_lifecycle_update', 'succeeded'),
-    'failed': ('C21.atom_lifecycle_update', 'failed'),
-    'pending_save': ('C21.atom_lifecycle_update', 'requested', {'phase': 'pending'}),
-    'pending_saved': ('C21.atom_lifecycle_update', 'succeeded', {'phase': 'pending'}),
-    'pending_failed': ('C21.atom_lifecycle_update', 'failed', {'phase': 'pending'}),
-    'latest_save': ('C21.atom_lifecycle_update', 'requested', {'phase': 'latest'}),
-    'latest_saved': ('C21.atom_lifecycle_update', 'succeeded', {'phase': 'latest'}),
-    'latest_failed': ('C21.atom_lifecycle_update', 'failed', {'phase': 'latest'}),
+    'save': ('C116.atom_lifecycle_update', 'requested'),
+    'saved': ('C116.atom_lifecycle_update', 'succeeded'),
+    'failed': ('C116.atom_lifecycle_update', 'failed'),
+    'pending_save': ('C116.atom_lifecycle_update', 'requested', {'phase': 'pending'}),
+    'pending_saved': ('C116.atom_lifecycle_update', 'succeeded', {'phase': 'pending'}),
+    'pending_failed': ('C116.atom_lifecycle_update', 'failed', {'phase': 'pending'}),
+    'latest_save': ('C116.atom_lifecycle_update', 'requested', {'phase': 'latest'}),
+    'latest_saved': ('C116.atom_lifecycle_update', 'succeeded', {'phase': 'latest'}),
+    'latest_failed': ('C116.atom_lifecycle_update', 'failed', {'phase': 'latest'}),
     'unmounted': ('C46.draft_editor', 'unmounted'),
     'clean_unmount': ('C46.draft_editor', 'unmounted', {'dirty': False}),
     'retained': ('C46.draft_editor', 'retained', {'dirty': True}),
-    'rename': ('C21.view_rename', 'requested'),
-    'renamed': ('C21.view_rename', 'succeeded'),
+    'rename': ('C116.view_rename', 'requested'),
+    'renamed': ('C116.view_rename', 'succeeded'),
     'shown': ('C46.view', 'shown'),
 }, cases={
     'saved': {
@@ -642,7 +643,7 @@ declare_trace_contract(action='guard_draft_editor', effects={
     },
     'pending_save_refused': {
         'must_effect': ('pending_save', 'pending_failed', 'retained'),
-        'forbid_effect': ('C21.view_focus',),
+        'forbid_effect': ('C116.view_focus',),
         'must_precede': (('pending_save', 'pending_failed'), ('pending_failed', 'retained')),
         'same_values': (
             (('leave_dirty', 'draft_ref'), ('pending_save_requested', 'ref_id')),
@@ -652,7 +653,7 @@ declare_trace_contract(action='guard_draft_editor', effects={
     },
     'latest_save_refused': {
         'must_effect': ('pending_save', 'pending_saved', 'latest_save', 'latest_failed', 'retained'),
-        'forbid_effect': ('C21.view_focus',),
+        'forbid_effect': ('C116.view_focus',),
         'must_precede': (('pending_save', 'pending_saved'), ('pending_saved', 'latest_save'),
                          ('latest_save', 'latest_failed'), ('latest_failed', 'retained')),
         'same_values': (

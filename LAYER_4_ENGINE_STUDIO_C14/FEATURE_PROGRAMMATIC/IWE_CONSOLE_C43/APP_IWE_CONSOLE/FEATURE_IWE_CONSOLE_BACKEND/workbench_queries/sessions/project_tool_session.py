@@ -19,9 +19,10 @@ _MODULE = (
 
 
 class ToolProtocolError(RuntimeError):
-    def __init__(self, code, message, tool_result=None):
+    def __init__(self, code, message, tool_result=None, *, status_code=200):
         self.code = code
         self.tool_result = tool_result
+        self.status_code = status_code
         super().__init__(message)
 
 
@@ -184,7 +185,10 @@ class ProjectToolSession:
                     )
                 ):
                     raise ToolProtocolError(
-                        fault["code"], fault["message"], result
+                        fault["code"],
+                        fault["message"],
+                        result,
+                        status_code=response.status_code,
                     )
         raise ToolProtocolError(
             "tool_runtime_failure", "Invalid Backend response"

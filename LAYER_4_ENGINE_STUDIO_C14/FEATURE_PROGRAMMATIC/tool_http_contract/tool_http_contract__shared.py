@@ -14,7 +14,6 @@ _UNADAPTABLE_ROOT_KEYS = frozenset(
         "$dynamicRef",
         "allOf",
         "anyOf",
-        "oneOf",
         "not",
         "if",
         "then",
@@ -40,7 +39,29 @@ class Invocation(BaseModel):
     public_base_url: str | None
 
 
-def public_tool(tool: dict[str, Any]) -> dict[str, Any]:
+def _native_presence(predicate, fields):
+    "Match predicates whose truth is unchanged by adding envelope properties."
+    if not isinstance(predicate, dict) or predicate.keys() - {
+        "required",
+        "anyOf",
+        "not",
+    }:
+        return False
+    return (
+        set(predicate.get("required", ())) <= fields
+        and all(
+            _native_presence(arm, fields) for arm in predicate.get("anyOf", ())
+        )
+        and (
+            "not" not in predicate
+            or _native_presence(predicate["not"], fields)
+        )
+    )
+
+
+def public_tool(
+    tool: dict[str, Any], *, required: bool = True
+) -> dict[str, Any]:
     """Add the shared Project and caller-context arguments to a native Tool."""
     schema = copy.deepcopy(tool["inputSchema"])
     if not isinstance(schema, dict):
@@ -49,7 +70,11 @@ def public_tool(tool: dict[str, Any]) -> dict[str, Any]:
         Draft202012Validator.check_schema(schema)
     except SchemaError as error:
         raise ValueError("Native Tool input schema is invalid") from error
-    if _UNADAPTABLE_ROOT_KEYS.intersection(schema):
+    properties = dict(schema.get("properties", {}))
+    if _UNADAPTABLE_ROOT_KEYS.intersection(schema) or any(
+        not _native_presence(arm, properties.keys())
+        for arm in schema.get("oneOf", ())
+    ):
         raise ValueError(
             "Native Tool input schema cannot safely add project_root at its "
             "root"
@@ -62,7 +87,6 @@ def public_tool(tool: dict[str, Any]) -> dict[str, Any]:
         )
     if schema.get("type") not in (None, "object"):
         raise ValueError("Native Tool input is not a root object")
-    properties = dict(schema.get("properties", {}))
     properties["project_root"] = {"type": "string", "minLength": 1}
     properties["caller_context"] = {
         "type": "object",
@@ -73,7 +97,7 @@ def public_tool(tool: dict[str, Any]) -> dict[str, Any]:
         "additionalProperties": False,
     }
     required_fields = list(schema.get("required", []))
-    if "project_root" not in required_fields:
+    if required and "project_root" not in required_fields:
         required_fields.append("project_root")
     schema["type"], schema["properties"], schema["required"] = (
         "object",

@@ -7,10 +7,13 @@ tier: 1
 context:
   template: component_manifest
   lens: SPEC
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-3055@46
 state:
   status: "active"
-  version: 46
-  updated_at: "2026-12-01T00:20:08.976515+00:00"
+  version: 47
+  updated_at: "2026-12-02T12:04:00.000000+00:00"
 ---
 ## Summary
 
@@ -149,7 +152,7 @@ ComponentManifest(
                       'FEATURE_PROJECT_TOOLS__shared.prune_private_tmp']},
  'io': {'client': [{'component': 'C63', 'interface': 'test_packaged_image_identity'},
                    {'component': 'C21', 'interface': 'host_mcp'},
-                   {'component': 'C21', 'interface': 'workbench_http'},
+                   {'component': 'C116', 'interface': 'workbench_http'},
                    {'component': 'C21', 'interface': 'project_mcp'},
                    {'component': 'C53', 'interface': 'project_admission'},
                    {'component': 'C75',

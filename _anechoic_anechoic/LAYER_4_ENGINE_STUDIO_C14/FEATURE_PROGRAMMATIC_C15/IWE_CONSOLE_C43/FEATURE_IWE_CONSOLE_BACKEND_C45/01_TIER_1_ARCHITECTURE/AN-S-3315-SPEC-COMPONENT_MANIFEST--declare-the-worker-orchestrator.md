@@ -9,11 +9,11 @@ context:
   lens: SPEC
 relations:
   IS_REPLACEMENT_FOR:
-  - AN-S-3315@8
+  - AN-S-3315@9
 state:
   status: active
-  version: 9
-  updated_at: '2026-12-01T13:02:40.088262+00:00'
+  version: 10
+  updated_at: "2026-12-02T12:04:00.000000+00:00"
 ---
 ## Summary
 
@@ -38,9 +38,12 @@ ComponentManifest(
 ## Component Boundaries
 
 ```python
-{'code': {'imports': {'only': ['component_rename__pub.rename_component_directory']},
+{'code': {'imports': {'only': ['component_rename__pub.rename_component_directory',
+                              'kernel_http_contract.kernel_http_contract__shared.RebuildPublication']},
           'exports': {'ORCHESTRATOR_C66__shared.Orchestrator': {'private': ['C45', 'C62', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution']}}},
- 'io': {'server': {'compiler_worker': {'transport': 'in_process',
+ 'io': {'server': {'projection_rebuild': {'transport': 'in_process',
+                                           'entry': 'ORCHESTRATOR_C66__shared.Orchestrator.rebuild_projection'},
+                   'compiler_worker': {'transport': 'in_process',
                                        'entry': 'ORCHESTRATOR_C66__shared.Orchestrator.run_worker'},
                    'worker_runs': {'transport': 'in_process',
                                    'entry': 'ORCHESTRATOR_C66__shared.Orchestrator.worker_runs'}},
@@ -67,3 +70,6 @@ and Status.
 #### References
 
 AN-T-2944 and AN-S-3088.
+
+For an explicit source rebuild, stage the input and submit it against the
+selected Project and the current catalog basis.

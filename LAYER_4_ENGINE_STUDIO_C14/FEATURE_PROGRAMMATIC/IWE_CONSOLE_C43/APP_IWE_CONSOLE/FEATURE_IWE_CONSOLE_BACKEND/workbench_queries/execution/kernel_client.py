@@ -74,7 +74,6 @@ from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared impo
     AtomPublication,
     KernelBinding,
     QueryExecutionError,
-    RebuildPublication,
     StaleProjectionBasis,
     StartupPublication,
     WorkbenchUnavailableError,
@@ -706,23 +705,26 @@ class KernelClient:
                 return self._publish_rebuild(target)
 
     def _publish_rebuild(self, target):
-        basis = self.write_request(
-            "rebuild_basis", target, **self._projection_arguments()
-        )
-        graph, capture = basis["graph"], basis["capture"]
-        submission = RebuildPublication(
+        def read_basis(value):
+            return self.write_request(
+                "rebuild_basis", value, **self._projection_arguments()
+            )
+
+        def publish(submission, *, capture, graph):
+            return self._publish_capture(
+                REBUILD_PUBLICATION_PATH,
+                submission,
+                capture=capture,
+                graph=graph,
+            )
+
+        return self._orchestrator.rebuild_projection(
+            target,
             instance_id=self.selection.instance_id,
             model_pin=self._model_pin,
-            atom_epoch=basis["atom_epoch"],
-            graph_epoch=basis["graph_epoch"],
-            target=target,
             selection=self._current_selection,
-            has_graph=graph is not None,
-            has_capture=capture is not None,
-        )
-
-        return self._publish_capture(
-            REBUILD_PUBLICATION_PATH, submission, capture=capture, graph=graph
+            read_basis=read_basis,
+            publish=publish,
         )
 
     def write_request(self, operation, *args, **kwargs):

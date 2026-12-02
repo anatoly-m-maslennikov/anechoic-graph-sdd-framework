@@ -10,9 +10,6 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.gateway.gateway__shared import (
-    DirectGateway,
-)
 from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.transport_support.transport_support__shared import (
     runtime_stack,
 )
@@ -21,6 +18,7 @@ from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared impor
 )
 from ....FEATURE_MCP__tests__shared import write_manifest
 
+SUPERVISOR = "os.execv"
 HOST_HTTP = Path(__file__).resolve().parents[4] / "host_http.py"
 PROFILE_KEYS = {
     "ANECHOIC_RUNTIME_STACK",
@@ -65,7 +63,7 @@ class LauncherRuntimeProfileTests(unittest.TestCase):
     def test_host_defaults_without_changing_selection(self):
         with (
             patch.dict(os.environ, self.environment, clear=True),
-            patch("uvicorn.run") as run,
+            patch(SUPERVISOR) as run,
         ):
             self.assertIsNone(self.host_http())
             self.assertEqual(
@@ -76,10 +74,18 @@ class LauncherRuntimeProfileTests(unittest.TestCase):
                 ),
             )
         run.assert_called_once()
-        selection = run.call_args.args[0].gateway.selection
-        self.assertEqual(self.manifest, selection.manifest_path)
         self.assertEqual(
-            "disk", selection.parameters["runtime"]["workbench"]["storage"]
+            [
+                "--project-root",
+                str(self.root),
+                "--transport",
+                "streamable-http",
+                "--host",
+                "127.0.0.1",
+                "--port",
+                "1234",
+            ],
+            run.call_args.args[1][5:],
         )
 
     def test_host_preserves_explicit_profile_and_storage(self):
@@ -92,7 +98,7 @@ class LauncherRuntimeProfileTests(unittest.TestCase):
         }
         with (
             patch.dict(os.environ, self.environment | settings, clear=True),
-            patch("uvicorn.run") as run,
+            patch(SUPERVISOR) as run,
         ):
             self.assertIsNone(self.host_http())
             self.assertEqual(
@@ -100,8 +106,17 @@ class LauncherRuntimeProfileTests(unittest.TestCase):
             )
         run.assert_called_once()
         self.assertEqual(
-            self.manifest,
-            run.call_args.args[0].gateway.selection.manifest_path,
+            [
+                "--project-root",
+                str(self.root),
+                "--transport",
+                "streamable-http",
+                "--host",
+                "127.0.0.1",
+                "--port",
+                "1234",
+            ],
+            run.call_args.args[1][5:],
         )
 
     def test_host_preserves_explicit_profile_and_rejects_unsupported_stack(
@@ -117,7 +132,7 @@ class LauncherRuntimeProfileTests(unittest.TestCase):
                 patch.dict(
                     os.environ, self.environment | settings, clear=True
                 ),
-                patch("uvicorn.run") as run,
+                patch(SUPERVISOR) as run,
                 redirect_stderr(StringIO()) as stderr,
             ):
                 runtime_stack.cache_clear()
@@ -144,7 +159,7 @@ class LauncherRuntimeProfileTests(unittest.TestCase):
             with (
                 self.subTest(initial=initial),
                 patch.dict(os.environ, self.environment | initial, clear=True),
-                patch.object(DirectGateway, "serve", autospec=True) as serve,
+                patch(SUPERVISOR) as serve,
             ):
                 runtime_stack.cache_clear()
                 self.assertIsNone(
@@ -157,8 +172,8 @@ class LauncherRuntimeProfileTests(unittest.TestCase):
                         os.environ["ANECHOIC_RUNTIME_PROFILE"],
                     ),
                 )
-                serve.assert_awaited_once()
+                serve.assert_called_once()
                 self.assertEqual(
-                    self.manifest,
-                    serve.await_args.args[0].selection.manifest_path,
+                    ["--project-root", str(self.root), "--transport", "stdio"],
+                    serve.call_args.args[1][5:],
                 )

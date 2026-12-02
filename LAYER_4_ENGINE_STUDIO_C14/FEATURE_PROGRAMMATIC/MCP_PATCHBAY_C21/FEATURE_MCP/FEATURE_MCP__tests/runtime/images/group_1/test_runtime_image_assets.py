@@ -46,7 +46,7 @@ class LifecycleImageAssetsTests(unittest.TestCase):
         exporter = (
             root
             / image_inputs.ENGINE_ROOT
-            / "FEATURE_PROGRAMMATIC/API_BACKEND/openapi.py"
+            / "FEATURE_PROGRAMMATIC/API_BACKEND_C116/openapi.py"
         )
         exporter.write_text("changed exporter")
         self.assertNotEqual(

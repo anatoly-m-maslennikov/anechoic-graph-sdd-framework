@@ -1,7 +1,6 @@
 import asyncio
 import json
-from types import SimpleNamespace
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, Mock
 
 from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.workbench_queries.sessions.server.shared_backend_process import (
     SharedBackend,
@@ -12,17 +11,17 @@ from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BA
 def test_context_lease_is_released_when_reader_closes():
     async def check():
         backend = SharedBackend(
-            SimpleNamespace(max_loaded_projects=1),
+            Mock(max_loaded_projects=1),
             gateway_factory=lambda *_: None,
         )
-        entry = SimpleNamespace(
-            gateway=SimpleNamespace(
+        entry = Mock(
+            gateway=Mock(
                 tool_context=AsyncMock(
                     return_value={"database_socket": "/tmp/db"}
                 )
             )
         )
-        selection = SimpleNamespace(instance_id="a" * 64)
+        selection = Mock(instance_id="a" * 64)
         backend.frontier = object()
         backend._lease = AsyncMock(return_value=(entry, selection))
         backend._current_config = lambda: None
@@ -32,7 +31,7 @@ def test_context_lease_is_released_when_reader_closes():
             "instance_id": selection.instance_id,
         }
         backend.pool.release = AsyncMock()
-        request = SimpleNamespace(
+        request = Mock(
             json=AsyncMock(
                 return_value={
                     "name": "atom_lifecycle_change_atom_status",
@@ -82,15 +81,15 @@ def test_tool_context_uses_the_pinned_project_binding(tmp_path):
     )
 
     async def check():
-        selected = SimpleNamespace(
+        selected = Mock(
             root=tmp_path,
             control_root=tmp_path / ".anechoic",
             manifest_path=tmp_path / ".anechoic" / "AN-S-1.md",
             project_prefix="AN",
             manifest_sha256="digest",
         )
-        owner = SimpleNamespace(
-            selection=SimpleNamespace(project_root=str(tmp_path)),
+        owner = Mock(
+            selection=Mock(project_root=str(tmp_path)),
             available=True,
             database_socket=tmp_path / "db.sock",
         )
@@ -114,9 +113,9 @@ def test_tool_context_uses_the_pinned_project_binding(tmp_path):
                 assert good.json()["result"]["binding"]["root"] == str(
                     tmp_path
                 )
-                assert good.json()["result"]["binding"]["manifest_path"] == str(
-                    selected.manifest_path
-                )
+                assert good.json()["result"]["binding"][
+                    "manifest_path"
+                ] == str(selected.manifest_path)
                 denied = await client.get(
                     "/tool-context",
                     params={"instance_id": "other"},

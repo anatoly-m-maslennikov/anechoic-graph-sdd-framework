@@ -67,7 +67,7 @@ class NativeImageBackendTests(unittest.TestCase):
             (docker / name).write_text("fixture\n")
         exporter = (
             self.package
-            / "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/API_BACKEND"
+            / "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/API_BACKEND_C116"
         )
         exporter.mkdir(parents=True)
         for name in ("__init__.py", "openapi.py"):

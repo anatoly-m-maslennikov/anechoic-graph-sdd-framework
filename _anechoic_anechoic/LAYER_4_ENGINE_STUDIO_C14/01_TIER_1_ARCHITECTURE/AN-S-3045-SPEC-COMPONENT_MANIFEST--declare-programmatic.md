@@ -9,11 +9,11 @@ context:
   lens: SPEC
 relations:
   IS_REPLACEMENT_FOR:
-  - AN-S-3045@49
+  - AN-S-3045@50
 state:
   status: active
-  version: 50
-  updated_at: '2026-12-02T09:31:00Z'
+  version: 51
+  updated_at: "2026-12-02T12:04:00.000000+00:00"
 ---
 ## Summary
 
@@ -390,6 +390,8 @@ ComponentManifest(
                       'realization_contracts.realization_sources__shared.text_line_count': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/kernel_services',
                                        'C59',
                                        'C61']},
+                      'runtime_contracts.runtime_contracts__shared.http_log_config': {'private': ['C116', 'C117', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/STUDIO_INGRESS_C117/STUDIO_INGRESS_C117__tests']},
+                      'runtime_contracts.runtime_contracts__shared.http_log_level': {'private': ['C116', 'C117']},
                       'runtime_contracts.runtime_contracts__shared.AdmissionClient': {'private': ['C45',
                                        'C68',
                                        'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_PROJECT_TOOLS/release_image',
@@ -440,9 +442,9 @@ ComponentManifest(
                       'runtime_contracts.runtime_contracts__shared.open_model_binding': {'private': ['CS2', 'C16', 'C62',
                                                                                                      'C31']},
                       'runtime_contracts.runtime_contracts__shared.open_serialized_model_binding': {'private': ['C31']},
-                      'tool_http_contract.tool_http_contract__shared.Invocation': {'private': ['C91', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/transport_support']},
-                      'tool_http_contract.tool_http_contract__shared.TOOL_REST_PATH': {'private': ['C91', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/gateway', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/transport_support']},
-                      'tool_http_contract.tool_http_contract__shared.public_tool': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/API_MIXER_beta_C91/API_MIXER_beta_C91__tests/api_cases/static', 'C91', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/sessions']},
+                      'tool_http_contract.tool_http_contract__shared.Invocation': {'private': ['C116', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/transport_support']},
+                      'tool_http_contract.tool_http_contract__shared.TOOL_REST_PATH': {'private': ['C116', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/gateway', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/transport_support']},
+                      'tool_http_contract.tool_http_contract__shared.public_tool': {'private': ['C116', 'C45', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/transport_support', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/sessions', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/API_BACKEND_C116/API_BACKEND_C116__tests', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/sessions/server']},
                       'kernel_http_contract.kernel_http_contract__shared.DATABASE_OPERATIONS': {'private': ['C59', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution']},
                       'kernel_http_contract.kernel_http_contract__shared.DATABASE_PATH': {'private': ['C59', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution']},
                       'kernel_http_contract.kernel_http_contract__shared.DELIVERY_MODES': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/kernel_query/query_database']},
@@ -485,7 +487,7 @@ ComponentManifest(
                       'kernel_http_contract.kernel_http_contract__shared.LIFECYCLE_REQUEST_PATH': {'private': ['C59', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution']},
                       'kernel_http_contract.kernel_http_contract__shared.PROJECT_SELECTION': {'private': ['C59', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution']},
                       'kernel_http_contract.kernel_http_contract__shared.REBUILD_PUBLICATION_PATH': {'private': ['C59', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution']},
-                      'kernel_http_contract.kernel_http_contract__shared.RebuildPublication': {'private': ['C59', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution']},
+                      'kernel_http_contract.kernel_http_contract__shared.RebuildPublication': {'private': ['C59', 'C66', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution']},
                       'kernel_http_contract.kernel_http_contract__shared.SOURCE_EVENTS': {'private': ['C59']},
                       'kernel_http_contract.kernel_http_contract__shared.StaleProjectionBasis': {'private': ['C59', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/kernel_runtime', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution']},
                      },

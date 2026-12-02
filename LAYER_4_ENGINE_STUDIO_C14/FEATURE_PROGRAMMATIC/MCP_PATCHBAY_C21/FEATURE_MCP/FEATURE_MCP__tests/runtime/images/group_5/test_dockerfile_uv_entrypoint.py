@@ -74,6 +74,9 @@ class DockerfileUVEntrypointTests(unittest.TestCase):
         self.assertEqual(
             [
                 "workbench_frontend",
+                "rust_build",
+                "atom_loader",
+                "graph_loader",
                 "runtime_build",
                 "current",
                 "openapi_build",
@@ -88,7 +91,7 @@ class DockerfileUVEntrypointTests(unittest.TestCase):
             "FROM scratch AS current\n"
         )[0]
         prefix = "/workspace/.anechoic_tmp/python/bytecode"
-        command = "RUN /opt/venv/bin/python -B -m compileall"
+        command = "/opt/venv/bin/python -B -m compileall"
         for stage in (dependencies, current):
             self.assertIn(f"PYTHONPYCACHEPREFIX={prefix}", stage)
             self.assertIn(command, stage)

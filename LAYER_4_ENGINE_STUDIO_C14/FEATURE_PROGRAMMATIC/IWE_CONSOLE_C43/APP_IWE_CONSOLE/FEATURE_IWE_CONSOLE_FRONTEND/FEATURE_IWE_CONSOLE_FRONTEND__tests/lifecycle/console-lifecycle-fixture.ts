@@ -156,7 +156,7 @@ function requestedTool(request: Request): string | undefined {
 
 async function observeReply(operation: string,
   response: Response): Promise<Effect | undefined> {
-  const target = `C21.${operation}`;
+  const target = `C116.${operation}`;
   if (!response.ok()) return [target, 'failed'];
   const { result, error } = await response.json();
   const value = result?.value;
@@ -186,7 +186,7 @@ export async function observeLifecycle(page: Page, trackSavePhase = false) {
   page.on('request', request => {
     const operation = requestedTool(request);
     if (!operation) return;
-    const effect: Effect = [`C21.${operation}`, 'requested'];
+    const effect: Effect = [`C116.${operation}`, 'requested'];
     if (trackSavePhase && operation === 'atom_lifecycle_update') {
       const phase = savePhases.size === 0 ? 'pending' : 'latest';
       savePhases.set(request, phase);

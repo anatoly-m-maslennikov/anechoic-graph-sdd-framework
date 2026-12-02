@@ -275,10 +275,18 @@ class NativeProductionStartupTests(unittest.IsolatedAsyncioTestCase):
             main as http_main,
         )
 
-        with patch("uvicorn.run") as run:
+        with patch("os.execv") as launch:
             self.assertIsNone(http_main(["--project-root", str(self.root)]))
-        self.assertIsInstance(
-            run.call_args.args[0].gateway.selection, ProjectBinding
+        launch.assert_called_once()
+        self.assertEqual(
+            [
+                "FEATURE_PROGRAMMATIC.STUDIO_INGRESS_C117.shared_runtime",
+                "--project-root",
+                str(self.root),
+                "--transport",
+                "streamable-http",
+            ],
+            launch.call_args.args[1][4:],
         )
 
 

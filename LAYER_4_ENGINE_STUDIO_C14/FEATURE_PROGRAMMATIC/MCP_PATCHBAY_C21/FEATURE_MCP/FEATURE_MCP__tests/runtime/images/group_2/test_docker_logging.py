@@ -114,7 +114,7 @@ class DockerLoggingTests(unittest.TestCase):
             ),
             (
                 "shared-mcp",
-                "FEATURE_PROGRAMMATIC.STUDIO_INGRESS.shared_runtime",
+                "FEATURE_PROGRAMMATIC.STUDIO_INGRESS_C117.shared_runtime",
                 ["--host-settings", "/settings.toml"],
             ),
         ):

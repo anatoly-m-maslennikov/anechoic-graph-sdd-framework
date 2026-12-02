@@ -3,7 +3,7 @@
 import argparse
 import asyncio
 from concurrent.futures import CancelledError as FutureCancelledError
-from contextlib import ExitStack, asynccontextmanager
+from contextlib import asynccontextmanager
 import os
 from pathlib import Path
 import re
@@ -15,7 +15,6 @@ from starlette.routing import Route
 
 from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.gateway.direct_gateway import (
     native_project_gateway,
-    native_runtime_gateway,
     startup_selection,
 )
 from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.transport_support.paths.paths__shared import (
@@ -24,6 +23,7 @@ from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.transport_support.paths.p
 )
 from mcp.server.transport_security import TransportSecuritySettings
 from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.mcp_startup_boundary import (
+    exec_project,
     http_log_config,
     run_startup,
     runtime_log_level,
@@ -235,51 +235,51 @@ def _serve(args, *, gateway_factory=None):
         _private_sockets(args.socket, args.backend_socket)
     if not args.socket and (args.host != "0.0.0.0" or args.port != PORT):
         raise ValueError("HTTP MCP requires the container bind 0.0.0.0:8092")
+    runtime_stack()
+    if not args.socket and gateway_factory is None:
+        return exec_project(args, "streamable-http")
     import uvicorn
 
-    runtime_stack()
     level = runtime_log_level().lower()
-    with ExitStack() as stack:
-        if gateway_factory is not None:
-            app = create_app(
-                args.project_root,
-                gateway_factory=gateway_factory,
-                control_root=args.control_root,
+    if args.socket:
+        from .shared_backend import PinnedBackendGateway
+
+        gateway = PinnedBackendGateway(args.backend_socket)
+
+        async def readiness(_request):
+            try:
+                status = await gateway.status()
+                ready = status.get("initialized") is True
+            except RuntimeError:
+                ready = False
+            return JSONResponse(
+                {"state": "ready" if ready else "unavailable"},
+                status_code=200 if ready else 503,
             )
-        else:
-            selection = startup_selection(
-                args.project_root,
-                args.control_root,
-                args.instance_id,
-                args.host_project_root,
-            )
-            gateway = stack.enter_context(
-                native_runtime_gateway(
-                    selection, backend_socket=args.backend_socket
-                )
-            )
-            app = create_app(
-                args.project_root,
-                selection=selection,
-                runtime_gateway=gateway,
-                mcp_only=args.socket is not None,
-            )
-        uvicorn.run(
-            app,
-            **(
-                {"uds": args.socket}
-                if args.socket
-                else {"host": args.host, "port": args.port}
-            ),
-            log_level=level,
-            access_log=False,
-            log_config=http_log_config(),
+
+        app = streamable_app(gateway, readiness, mcp_only=True)
+    else:
+        app = create_app(
+            args.project_root,
+            gateway_factory=gateway_factory,
+            control_root=args.control_root,
         )
+    uvicorn.run(
+        app,
+        **(
+            {"uds": args.socket}
+            if args.socket
+            else {"host": args.host, "port": args.port}
+        ),
+        log_level=level,
+        access_log=False,
+        log_config=http_log_config(),
+    )
 
 
 def main(argv=None, *, gateway_factory=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--project-root", required=True, type=Path)
+    parser.add_argument("--project-root", type=Path)
     parser.add_argument("--control-root")
     parser.add_argument("--instance-id")
     parser.add_argument("--host-project-root")
@@ -290,6 +290,8 @@ def main(argv=None, *, gateway_factory=None):
     args = parser.parse_args(argv)
     if bool(args.socket) != bool(args.backend_socket):
         parser.error("--socket and --backend-socket must be supplied together")
+    if not args.socket and args.project_root is None:
+        parser.error("--project-root is required")
     if args.socket and gateway_factory is not None:
         parser.error("Private socket mode requires the native gateway")
     if gateway_factory is not None and (

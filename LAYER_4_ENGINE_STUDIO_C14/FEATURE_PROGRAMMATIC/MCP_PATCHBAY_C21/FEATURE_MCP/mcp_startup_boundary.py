@@ -25,6 +25,31 @@ logger.setLevel(logging.DEBUG)
 logger.propagate = False
 
 
+def exec_studio(*arguments):
+    command = [
+        sys.executable,
+        "-B",
+        "-P",
+        "-m",
+        "FEATURE_PROGRAMMATIC.STUDIO_INGRESS_C117.shared_runtime",
+        *map(str, arguments),
+    ]
+    os.execv(sys.executable, command)
+
+
+def exec_project(args, transport, *listener):
+    os.environ.setdefault("ANECHOIC_RUNTIME_PROFILE", "host-test")
+    command = ["--project-root", args.project_root, "--transport", transport]
+    for flag, value in (
+        ("--control-root", args.control_root),
+        ("--instance-id", args.instance_id),
+        ("--host-project-root", args.host_project_root),
+    ):
+        if value is not None:
+            command += [flag, value]
+    exec_studio(*command, *listener)
+
+
 def runtime_log_level():
     level = os.environ.get("ANECHOIC_LOG_LEVEL", "INFO")
     if level not in _LEVELS:

@@ -122,7 +122,7 @@ class ConsoleCaseDriverTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "no input reaches"):
             list(observable_cases(claims, action))
 
-    def test_active_patchbay_workflow_includes_initial_refusals(self):
+    def test_active_backend_workflow_includes_initial_refusals(self):
         cases = {
             case["name"]: case
             for case in observable_cases(
@@ -133,7 +133,7 @@ class ConsoleCaseDriverTests(unittest.TestCase):
         for name, forbidden in (
             (
                 "transport_refused",
-                {"C45.shared_tool_coordinator", "bound_backend_client"},
+                {"C45.shared_tool_coordinator"},
             ),
             ("legacy_refused", {"Backend.tool_dispatch"}),
         ):

@@ -13,9 +13,9 @@ const cases = formalCases<Case>('edit_console_builder', 'run_console_builder',
   'select_console_view', 'inspect_console_diagnostics');
 
 const builderEvents = {
-  view_update: ['update_requested', 'update_returned', 'C21.view_update', 'succeeded'],
-  view_run: ['run_requested', 'run_returned', 'C21.view_run.query_id', 'returned'],
-  view_fetch: ['fetch_requested', 'first_page_received', 'C21.view_fetch', 'succeeded'],
+  view_update: ['update_requested', 'update_returned', 'C116.view_update', 'succeeded'],
+  view_run: ['run_requested', 'run_returned', 'C116.view_run.query_id', 'returned'],
+  view_fetch: ['fetch_requested', 'first_page_received', 'C116.view_fetch', 'succeeded'],
 } as const;
 type BuilderObservation = [string, Effect, number?];
 
@@ -30,7 +30,7 @@ function observeBuilderDisplay() {
     if (!Object.hasOwn(builderEvents, operation)) return originalFetch(input, init);
     const [requested, returned, target, outcome] = builderEvents[operation];
     const id = nextId++;
-    await report(requested, [`C21.${operation}`, 'requested', body.arguments], id);
+    await report(requested, [`C116.${operation}`, 'requested', body.arguments], id);
     const response = await originalFetch(input, init);
     if (response.ok) {
       const { result } = await response.clone().json();

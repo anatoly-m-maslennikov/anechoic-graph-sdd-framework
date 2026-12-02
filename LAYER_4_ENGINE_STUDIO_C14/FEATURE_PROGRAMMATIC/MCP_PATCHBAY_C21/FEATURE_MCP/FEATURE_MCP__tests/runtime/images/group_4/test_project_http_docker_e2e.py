@@ -44,9 +44,9 @@ class PackagedProjectHttpTests(unittest.IsolatedAsyncioTestCase):
         mcp_processes = [
             line
             for line in processes.splitlines()
-            if "-m FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.server"
+            if "-m FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.gateway.http_server"
             in line
-            and "--transport streamable-http" in line
+            and "--backend-socket" in line
         ]
         self.assertEqual(1, len(mcp_processes), processes)
 

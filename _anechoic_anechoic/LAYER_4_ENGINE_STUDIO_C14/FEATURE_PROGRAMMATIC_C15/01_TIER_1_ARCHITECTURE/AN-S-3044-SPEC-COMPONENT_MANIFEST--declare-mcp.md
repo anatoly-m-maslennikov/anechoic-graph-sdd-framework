@@ -11,11 +11,11 @@ relations:
   CONTRIBUTES_TO:
   - AN-S-3329
   IS_REPLACEMENT_FOR:
-  - AN-S-3044@81
+  - AN-S-3044@82
 state:
   status: active
-  version: 82
-  updated_at: '2026-12-01T05:48:21.788442+00:00'
+  version: 83
+  updated_at: "2026-12-02T12:04:00.000000+00:00"
 ---
 ## Summary
 
@@ -26,8 +26,8 @@ Declare MCP
 Bridge AI Agents to the Backend Tool API. Map the Backend JSON catalog to
 MCP Tools, forward named calls, and return results through MCP.
 
-C21 owns Layer 6 peer-open MCP transport and request routing. C53 admits
-the Project. C45 owns Tool and Workbench behavior behind process interfaces.
+C21 owns MCP transport. C116 provides the catalog, Project receipt,
+and Tool invocation used by the stdio and HTTP frontends.
 
 ## Component Identity
 
@@ -315,6 +315,12 @@ ComponentManifest(
                       'FEATURE_MCP.health_observations.HealthObservations': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/gateway']},
                       'FEATURE_MCP.health_page.render_health_page': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/gateway']},
                       'FEATURE_MCP.mcp_startup_boundary.http_log_config': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/gateway']},
+                      'FEATURE_MCP.gateway.http_server._private_sockets': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/runtime/http/group_1']},
+                      'FEATURE_MCP.gateway.http_server.create_app': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/runtime/http/group_1']},
+                      'FEATURE_MCP.gateway.shared_backend.SharedBackendGateway': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/runtime/http/group_1']},
+                      'FEATURE_MCP.gateway.shared_backend.PinnedBackendGateway': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP']},
+                      'FEATURE_MCP.mcp_startup_boundary.exec_project': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/gateway']},
+                      'FEATURE_MCP.mcp_startup_boundary.exec_studio': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/gateway']},
                       'FEATURE_MCP.mcp_startup_boundary.run_startup': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/gateway']},
                       'FEATURE_MCP.mcp_startup_boundary.runtime_log_level': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/gateway']},
                       'FEATURE_MCP.mcp_startup_boundary.warning': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/gateway', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/transport_support']},
@@ -380,11 +386,17 @@ ComponentManifest(
                       'docker.docker__shared.runtime_main': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests']},
                       'docker.docker__shared.shared_mcp_main': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests']}},
           'imports': {'only': [
+                               'FEATURE_MCP.gateway.http_server._private_sockets',
+                               'FEATURE_MCP.gateway.http_server.create_app',
+                               'FEATURE_MCP.gateway.shared_backend.SharedBackendGateway',
+                               'FEATURE_MCP.gateway.shared_backend.PinnedBackendGateway',
+                               'FEATURE_MCP.mcp_startup_boundary.exec_project',
+                               'FEATURE_MCP.mcp_startup_boundary.exec_studio',
                                'tool_http_contract.tool_http_contract__shared.Invocation',
                                'tool_http_contract.tool_http_contract__shared.TOOL_REST_PATH',
                                'PROJECT_SUPPORT.PROJECT_SELECTION.PROJECT_SELECTION__shared.resolve_project',
-                               'CS7', 'API_MIXER_beta_C91__shared.descriptors',
-                               'API_MIXER_beta_C91__shared.export_openapi',
+                               'CS7',
+                               'tool_http_contract.tool_http_contract__shared.public_tool',
                                'FEATURE_MCP.FEATURE_MCP__shared._raise_fault',
                                'FEATURE_MCP.FEATURE_MCP__shared.public_tool',
                                'FEATURE_MCP.FEATURE_MCP__shared.take_caller_context',
@@ -676,7 +688,7 @@ ComponentManifest(
                                'FEATURE_MCP.health_observations.HealthObservations',
                                'FEATURE_MCP.health_page.render_health_page',
                                'FEATURE_MCP.mcp_startup_boundary.http_log_config',
-                               'FEATURE_MCP.mcp_startup_boundary.run_startup',
+                      'FEATURE_MCP.mcp_startup_boundary.run_startup',
                                'FEATURE_MCP.mcp_startup_boundary.runtime_log_level',
                                'FEATURE_MCP.mcp_startup_boundary.warning',
                                'FEATURE_MCP.native_startup.ProjectBinding',
@@ -863,18 +875,6 @@ ComponentManifest(
                    'shared_mcp_launcher': {'transport': 'cli',
                                            'runner': 'uv',
                                            'path': 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/docker/shared_mcp_launcher.py'},
-                   'tool_rest': {'transport': 'http',
-                                 'routes': {'GET /': 'catalog',
-                                            'POST /': 'invoke'}},
-                   'workbench_http': {'transport': 'http',
-                                      'routes': {'page': 'GET '
-                                                         '/anechoic/iwe-console/{project_name}',
-                                                 'legacy_page': 'GET '
-                                                                '/anechoic/workbench/{project_name}',
-                                                 'interface': 'POST '
-                                                              '/anechoic/{project_name}/api/interface',
-                                                 'operation': 'POST '
-                                                              '/anechoic/{project_name}/api/{action}'}},
                    'project_mcp': {'transport': 'cli',
                                    'runner': 'managed_python',
                                    'module': 'FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.server',
@@ -901,14 +901,12 @@ ComponentManifest(
                                           'optional_arguments': ['--host-settings', '<host-settings>'],
                                           'path': '/anechoic/mcp',
                                           'protocol': 'mcp'}},
-        'client': [{'component': 'C91',
-                    'interface': 'current_openapi_export',
+        'client': [{'component': 'C116', 'interface': 'tool_rest'},
+                   {'component': 'C117', 'interface': 'studio_launch', 'stage': 'launcher'},
+                   {'component': 'C116', 'interface': 'current_openapi_export',
                     'stage': 'image build'},
-                   {'component': 'C53', 'interface': 'project_admission'},
-                   {'component': 'C45', 'interface': 'tool_api'},
-                   {'component': 'C45',
-                    'interface': 'shared_tool_coordinator'},
-                   {'component': 'C45', 'interface': 'workbench_api'},
+                   {'component': 'C53', 'interface': 'project_admission',
+                    'stage': 'launcher admission'},
                    {'component': 'C45', 'interface': 'generate_tool_registry',
                     'stage': 'image registry staging and Test Package fixtures'},
                    {'component': 'C30', 'interface': 'guarded_read'},
@@ -924,7 +922,7 @@ ComponentManifest(
            'writes': ['Project launcher lock and readiness receipts',
                       'disposable image build context and image ID',
                       'bounded transport health observations',
-                      'parent pipe for the shared Backend process']}}
+                      'private MCP session state']}}
 ```
 
 ## Component Contract
@@ -944,125 +942,8 @@ session and public URL context with the bound call.
 
 Backend owns Tool eligibility, validation, and dispatch. MCP can read the
 Project Manifest and runtime settings through declared interfaces for
-Project binding and startup. The MCP bridge has zero production
-cross-Component imports.
+Project binding and startup. The MCP bridge calls C116 Tool REST for Tool discovery and invocation.
 
 #### References
 
 AN-S-1381, AN-S-1391, AN-S-3044, and AN-T-2944.
-
-### Expose the Backend Tool API on the Console origin
-
-#### Guarantee
-
-Serve `GET /` and `POST /` on the Console origin. In shared
-mode, forward both operations to the C45 shared Tool coordinator on its
-private Unix socket. MCP loads its catalog from the coordinator at startup
-and uses the same invocation operation.
-
-C45 owns the shared catalog, Tool validation, Tool dispatch, and Project
-admission. C21 checks the HTTP transport and the returned Project receipt.
-
-In each admitted Console page, set the `anechoic-project-instance` meta
-element to that Project's instance.
-
-Forward the canonical invocation fields `name`, `arguments`, `session_id`,
-and `public_base_url`. For public HTTP, derive `public_base_url` from the
-admitted request origin. Forward `X-Anechoic-Project-Instance` when
-present. Require same-origin requests when the browser supplies origin
-information. Limit both the incoming JSON body and the forwarded shared
-invocation to 65,536 bytes. Measure the forwarded body after inserting
-the admitted origin.
-
-For shared `GET /`, require a list of valid Tool descriptors. For
-shared `POST /`, preserve a valid Backend result or typed refusal
-and its HTTP status. Reject an invalid Project receipt with 502. Reject
-other malformed Backend envelopes with 503.
-
-In direct mode, serve the Backend-derived Tool catalog loaded at gateway
-startup. Invoke Tools through the Backend client bound to the Project.
-Keep the existing private Backend envelope.
-
-Retain the legacy named Workbench routes and the `/interface` wrapper
-for terminal clients. The wrapper checks the origin, JSON media type, and
-65,536-byte body limit. It checks the Project binding and passes the Tool
-name unchanged to the Backend. The Backend decides Tool eligibility.
-
-#### References
-
-AN-S-3059@62 and AN-T-4085@1-draft.
-
-```python trace
-declare_trace_contract(
-    action='forward_tool_rest',
-    cases={'shared_catalog': {'must_effect': (('C45.shared_tool_coordinator',
-                                     'catalog',
-                                     {'endpoint': 'GET /'}),)},
- 'shared_invocation': {'must_effect': (('C45.shared_tool_coordinator',
-                                        'invoke',
-                                        {'endpoint': 'POST '
-                                                     '/'}),)},
- 'direct_catalog': {'must_effect': (('C21.backend_catalog_snapshot',
-                                     'read'),),
-                    'forbid_effect': ('bound_backend_client',)},
- 'direct_invocation': {'must_effect': (('bound_backend_client',
-                                        'invoke',
-                                        {'endpoint': 'POST '
-                                                     '/'}),)},
- 'transport_refused': {'forbid_effect': ('C45.shared_tool_coordinator',
-                                         'bound_backend_client')},
- 'legacy_forwarded': {'must_effect': (('Backend.tool_dispatch',
-                                       'invoke'),),
-                      'same_values': ((('legacy_interface', 'name'),
-                                       ('legacy_dispatch', 'name')),),
-                      'value_types': {('legacy_interface', 'name'): 'string',
-                                      ('legacy_dispatch', 'name'): 'string'}},
- 'legacy_refused': {'forbid_effect': ('Backend.tool_dispatch',)},
- 'shared_receipt_refused': {'must_effect': (('C45.shared_tool_coordinator',
-                                             'invoke',
-                                             {'endpoint': 'POST '
-                                                          '/'}),
-                                            ('C21.tool_rest_reply',
-                                             'refused',
-                                             {'status': 502})),
-                            'must_precede': ((('C45.shared_tool_coordinator',
-                                               'invoke'),
-                                              ('C21.tool_rest_reply',
-                                               'refused')),)},
- 'shared_reply_invalid': {'must_effect': (('C45.shared_tool_coordinator',
-                                           'invoke',
-                                           {'endpoint': 'POST '
-                                                        '/'}),
-                                          ('C21.tool_rest_reply',
-                                           'refused',
-                                           {'status': 503})),
-                          'must_precede': ((('C45.shared_tool_coordinator',
-                                             'invoke'),
-                                            ('C21.tool_rest_reply',
-                                             'refused')),)},
- 'shared_catalog_invalid': {'must_effect': (('C45.shared_tool_coordinator',
-                                             'catalog',
-                                             {'endpoint': 'GET '
-                                                          '/'}),
-                                            ('C21.tool_rest_reply',
-                                             'refused',
-                                             {'status': 503})),
-                            'must_precede': ((('C45.shared_tool_coordinator',
-                                               'catalog'),
-                                              ('C21.tool_rest_reply',
-                                               'refused')),)}},
-)
-```
-
-### Package the Current Tool OpenAPI document
-
-#### Guarantee
-
-During the image build, invoke C91's `current_openapi_export` with the
-packaged Current Tool registry and Framework Version. Install its output
-at `/usr/local/share/anechoic/openapi.json`. Treat exporter failures as
-build failures.
-
-Copy only the generated OpenAPI document from the export stage. Keep the
-C91 executable and its runtime out of the Current image. The C45 shared
-Tool coordinator supplies live discovery and invocation.

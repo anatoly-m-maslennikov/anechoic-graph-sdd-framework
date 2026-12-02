@@ -29,14 +29,20 @@ from ....host_runtime_config import (
     load_host_runtime_config,
     resolve_host_project,
 )
+from ....project_admission import select_runtime_project
 from ....project_tool_session import ProjectToolSession, ToolProtocolError
 from ....shared_project_catalog import (
+    SharedToolFrontier,
+    ToolContract,
     contract_digest,
     discover_frontier,
     native_tools,
 )
 from ....shared_project_pool import ProjectCapacityError, SharedProjectPool
 from ...._shared_project_memory import remember_project
+from FEATURE_PROGRAMMATIC.tool_http_contract.tool_http_contract__shared import (
+    public_tool,
+)
 from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 
@@ -49,7 +55,13 @@ class SharedProjectRefusal(ValueError):
 
 
 def _fault(
-    code, *, message=None, scope="project", project=None, tool_result=None
+    code,
+    *,
+    message=None,
+    scope="project",
+    project=None,
+    tool_result=None,
+    status=200,
 ):
     error = {"code": code, "message": message or code, "scope": scope}
     if scope == "tool":
@@ -58,10 +70,12 @@ def _fault(
             if tool_result is not None
             else tool_failure_result(code, message or code)
         )
-    return JSONResponse({"error": error, "project": project})
+    return JSONResponse(
+        {"error": error, "project": project}, status_code=status
+    )
 
 
-def _envelope(value):
+def _envelope(value, *, pinned=False):
     if (
         not isinstance(value, dict)
         or set(value) != _FIELDS
@@ -74,16 +88,17 @@ def _envelope(value):
         )
     ):
         raise SharedProjectRefusal("invalid_tool_request")
-    if (
-        not isinstance(value["arguments"], dict)
-        or "project_root" not in value["arguments"]
+    if pinned and value["arguments"] is None:
+        value["arguments"] = {}
+    if not isinstance(value["arguments"], dict) or (
+        not pinned and "project_root" not in value["arguments"]
     ):
         raise SharedProjectRefusal("missing_project_root")
     return value
 
 
-def _lease_envelope(value, frontier):
-    envelope = _envelope(value)
+def _lease_envelope(value, frontier, *, pinned=False):
+    envelope = _envelope(value, pinned=pinned)
     if envelope["name"] not in {
         "atom_lifecycle_create_update_atom",
         "atom_lifecycle_change_atom_status",
@@ -95,6 +110,8 @@ def _lease_envelope(value, frontier):
 
 
 class SharedBackend:
+    pinned = False
+
     def __init__(self, config, gateway_factory=None):
         self.config = config
         factory = gateway_factory or partial(
@@ -240,13 +257,16 @@ class SharedBackend:
             asserted_project_root=source,
         )
 
+    def _source(self, arguments):
+        return arguments["project_root"]
+
     async def dispatch(self, envelope, *, expected_instance=None):
         entry = project = None
         try:
             if self.frontier is None:
                 raise SharedProjectRefusal("shared_gateway_unavailable")
             name, arguments = envelope["name"], envelope["arguments"]
-            source = arguments["project_root"]
+            source = self._source(arguments)
             entry, selected = await self._lease(source, name)
             if not name.startswith("atom_lifecycle_"):
                 selected = await asyncio.to_thread(
@@ -272,6 +292,7 @@ class SharedBackend:
                 scope="tool",
                 project=project,
                 tool_result=error.tool_result,
+                status=error.status_code if self.pinned else 200,
             )
         except (OSError, RuntimeError, TypeError, ValueError) as error:
             _LOG.warning(
@@ -285,11 +306,11 @@ class SharedBackend:
     async def lease_tool_context(self, request):
         entry = None
         try:
-            envelope = _lease_envelope(await request.json(), self.frontier)
-            name, arguments = envelope["name"], envelope["arguments"]
-            entry, selected = await self._lease(
-                arguments["project_root"], name
+            envelope = _lease_envelope(
+                await request.json(), self.frontier, pinned=self.pinned
             )
+            name, arguments = envelope["name"], envelope["arguments"]
+            entry, selected = await self._lease(self._source(arguments), name)
             expected = request.headers.get("X-Anechoic-Project-Instance")
             if expected is not None and expected != selected.instance_id:
                 raise SharedProjectRefusal("project_declarations_stale")
@@ -321,6 +342,7 @@ class SharedBackend:
                 message=str(error),
                 scope="tool",
                 tool_result=error.tool_result,
+                status=error.status_code if self.pinned else 200,
             )
         except OSError, RuntimeError, TypeError, ValueError:
             result = _fault("shared_gateway_failure")
@@ -333,8 +355,80 @@ class SharedBackend:
         return result
 
 
-def create_app(config, gateway_factory=None):
-    backend = SharedBackend(config, gateway_factory)
+class PinnedBackend(SharedBackend):
+    """Keep one admitted binding, including its transported host identity."""
+
+    pinned = True
+
+    def __init__(self, selection):
+        self.selection = selection
+        self._known_projects = {}
+        self.frontier = None
+        self.pool = SharedProjectPool(
+            1,
+            partial(
+                ProjectToolSession,
+                workbench_storage=os.getenv("ANECHOIC_WORKBENCH_STORAGE"),
+                journal_storage=os.getenv("ANECHOIC_JOURNAL_STORAGE"),
+            ),
+        )
+
+    async def initialize(self):
+        entry = await self.pool.acquire(self.selection)
+        try:
+            self.frontier = SharedToolFrontier(
+                tools={
+                    tool["name"]: ToolContract(
+                        public_tool(tool, required=False),
+                        contract_digest(tool),
+                    )
+                    for tool in native_tools(entry.gateway)
+                }
+            )
+            self.gateway = entry.gateway
+        finally:
+            await self.pool.release(entry)
+
+    def status(self):
+        return {
+            "pid": os.getpid(),
+            "initialized": self.frontier is not None and self.gateway.ready,
+            "instance_id": self.selection.instance_id,
+        }
+
+    def _current_config(self):
+        pass
+
+    def _source(self, arguments):
+        return arguments.get("project_root", str(self.selection.root))
+
+    def select(self, value):
+        selected = self.selection
+        if value is not None and not self._accepts(value):
+            raise SharedProjectRefusal("invalid_project_root")
+        return selected
+
+    def _accepts(self, value):
+        return isinstance(value, str) and (
+            value == str(self.selection.root)
+            or (
+                self.selection.host_root is not None
+                and value == str(self.selection.host_root)
+            )
+        )
+
+    async def _lease(self, value, name):
+        if not self._accepts(value):
+            raise SharedProjectRefusal("invalid_project_root")
+        return await self.pool.acquire(self.selection), self.selection
+
+
+def create_app(config, gateway_factory=None, *, selection=None):
+    backend = (
+        SharedBackend(config, gateway_factory)
+        if selection is None
+        else PinnedBackend(selection)
+    )
 
     @asynccontextmanager
     async def lifespan(_app):
@@ -353,7 +447,7 @@ def create_app(config, gateway_factory=None):
 
     async def invoke(request):
         try:
-            envelope = _envelope(await request.json())
+            envelope = _envelope(await request.json(), pinned=backend.pinned)
         except SharedProjectRefusal as error:
             return _fault(str(error))
         except TypeError, ValueError:
@@ -384,14 +478,28 @@ def create_app(config, gateway_factory=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--socket", required=True)
-    parser.add_argument("--host-settings")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--host-settings")
+    mode.add_argument("--project-root")
+    parser.add_argument("--control-root")
+    parser.add_argument("--instance-id")
+    parser.add_argument("--host-project-root")
     args = parser.parse_args()
-    config = load_host_runtime_config(args.host_settings)
+    selection = config = None
+    if args.project_root is not None:
+        selection = select_runtime_project(
+            args.project_root,
+            args.control_root,
+            instance_id=args.instance_id,
+            host_root=args.host_project_root,
+        )
+    else:
+        config = load_host_runtime_config(args.host_settings)
     socket = _socket_path(args.socket)
     stopped = threading.Event()
     server = uvicorn.Server(
         uvicorn.Config(
-            create_app(config),
+            create_app(config, selection=selection),
             uds=str(socket),
             log_level="warning",
             timeout_graceful_shutdown=runtime_timeout("drain"),

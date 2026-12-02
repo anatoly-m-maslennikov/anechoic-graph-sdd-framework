@@ -9,11 +9,11 @@ context:
   lens: SPEC
 relations:
   IS_REPLACEMENT_FOR:
-  - AN-S-3059@78
+  - AN-S-3059@79
 state:
   status: active
-  version: 79
-  updated_at: '2026-12-01T19:09:21.222066+00:00'
+  version: 80
+  updated_at: "2026-12-02T12:04:00.000000+00:00"
 ---
 ## Summary
 
@@ -34,7 +34,11 @@ ComponentManifest(
 ## Component Boundaries
 
 ```python
-{'code': {'exports': {'FEATURE_IWE_CONSOLE_BACKEND__tests.query.test_backend_tool_status.make_tool_app': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/FEATURE_IWE_CONSOLE_BACKEND__tests']},
+{'code': {'exports': {
+                      'workbench_queries.execution.process.backend_process._tool_context_route': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/FEATURE_IWE_CONSOLE_BACKEND__tests/query']},
+                      'workbench_queries.sessions.server.shared_backend_process.SharedBackend': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/FEATURE_IWE_CONSOLE_BACKEND__tests/query']},
+                      'workbench_queries.sessions.server.shared_backend_process.SharedProjectRefusal': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/FEATURE_IWE_CONSOLE_BACKEND__tests/query']},
+'FEATURE_IWE_CONSOLE_BACKEND__tests.query.test_backend_tool_status.make_tool_app': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/FEATURE_IWE_CONSOLE_BACKEND__tests']},
 
                       'FEATURE_IWE_CONSOLE_BACKEND__tests.projection.relations.test_relations.atom': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/FEATURE_IWE_CONSOLE_BACKEND__tests/projection/changes']},
                       'FEATURE_IWE_CONSOLE_BACKEND__tests.projection.relations.test_relations.declarations': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/FEATURE_IWE_CONSOLE_BACKEND__tests/projection/changes']},
@@ -64,7 +68,9 @@ ComponentManifest(
                       'host_runtime_config.resolve_host_project': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/sessions', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/sessions/server']},
                       'kernel_client.kernel_client': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution/process']},
                       'project_admission.pinned_project': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution/process']},
-                      'project_admission.select_runtime_project': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/sessions/config']},
+                      'project_admission.select_runtime_project': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/sessions/config', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/sessions/server']},
+                      'shared_project_catalog.SharedToolFrontier': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/sessions/server']},
+                      'shared_project_catalog.ToolContract': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/sessions/server']},
                       'shared_project_catalog.contract_digest': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/sessions/server']},
                       'shared_project_catalog.discover_frontier': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/sessions/server']},
                       'shared_project_catalog.native_tools': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/sessions/server']},
@@ -142,7 +148,7 @@ ComponentManifest(
                       'FEATURE_IWE_CONSOLE_BACKEND__shared.discover_frontier': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/integration/shared/group_2']},
                       'FEATURE_IWE_CONSOLE_BACKEND__shared.load_active_registry': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/integration/tools/group_1', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/integration/tools/group_2']},
                       'FEATURE_IWE_CONSOLE_BACKEND__shared.native_tools': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/integration/shared/group_3', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/integration/workbench/group_2']},
-                      'FEATURE_IWE_CONSOLE_BACKEND__shared.public_tool': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/API_MIXER_beta_C91/API_MIXER_beta_C91__tests/api_cases/static', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/integration/shared/group_2']},
+                      'FEATURE_IWE_CONSOLE_BACKEND__shared.public_tool': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/integration/shared/group_2']},
                       'FEATURE_IWE_CONSOLE_BACKEND__shared.shared_project_catalog': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/integration/shared/group_2', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/integration/tools/group_2']},
                       'FEATURE_IWE_CONSOLE_BACKEND__shared.HostRuntimeConfig': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/runtime/core/group_1']},
                       'FEATURE_IWE_CONSOLE_BACKEND__shared.HostRuntimeConfigError': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/runtime/core/group_1']},
@@ -174,7 +180,9 @@ ComponentManifest(
                       'workbench_queries.execution.lifecycle_publication.complete_lifecycle': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/FEATURE_IWE_CONSOLE_BACKEND__tests/query']},
                       'workbench_queries.providers._package__shared.dispatch_lifecycle': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution/process']}},
           'imports': [
-                      'tool_http_contract.tool_http_contract__shared.public_tool',
+                               'workbench_queries.execution.process.backend_process._tool_context_route',
+                               'workbench_queries.sessions.server.shared_backend_process.SharedBackend',
+                               'workbench_queries.sessions.server.shared_backend_process.SharedProjectRefusal',
                       'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/test_support',
                       'test_support.legacy_candidate_schema.test_support__shared.load_candidate_schema',
                       'test_support.legacy_candidate_schema.test_support__shared.compile_candidate_schema',
@@ -492,6 +500,8 @@ ComponentManifest(
                       'relation_projection._package__shared._relation_fact_index',
                       'relation_projection._package__shared.incremental_relation_state',
                       'relation_projection._package__shared.incremental_relations',
+                      'shared_project_catalog.SharedToolFrontier',
+                      'shared_project_catalog.ToolContract',
                       'shared_project_catalog.contract_digest',
                       'shared_project_catalog.discover_frontier',
                       'shared_project_catalog.native_tools',
@@ -652,6 +662,7 @@ ComponentManifest(
                       'realization_contracts.realization_sources__shared.excluded_source_path',
                       'realization_contracts.realization_sources__shared.is_trace_path',
                       'settings.selection.selection__shared.NativeProjectSelection',
+                      'tool_http_contract.tool_http_contract__shared.public_tool',
                       'runtime_contracts.runtime_contracts__shared.AdmissionClient',
                       'runtime_contracts.runtime_contracts__shared.ExplicitBlockingRuntimeFailure',
                       'settings.selection.selection__shared.is_native_control_name',
@@ -727,11 +738,14 @@ ComponentManifest(
                                                'startup': {'module': 'APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.shared_backend_process',
                                                            'arguments': ['--socket',
                                                                          '<socket>',
-                                                                         '[--host-settings '
-                                                                         '<path>]']},
+                                                                         '[--host-settings <path> | --project-root <root>]',
+                                                                         '[--control-root <relative-root>]',
+                                                                         '[--host-project-root <host-root>]',
+                                                                         '[--instance-id <instance>]']},
                                                'routes': {'status': 'GET /health',
                                                           'selection': 'POST /selection',
                                                           'catalog': 'GET /',
+                                                          'lifecycle_lease': 'POST /lifecycle-lease',
                                                           'invoke': 'POST /'},
                                                'selection_fields': ['project_root'],
                                                'tool_failure_fields': ['code',
@@ -785,7 +799,10 @@ ComponentManifest(
                                        'runner': 'managed_python',
                                        'module': 'FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.native_capture_process',
                                        'operations': ['capture', 'capture_delta']}},
-        'client': [{'component': 'C59', 'interface': 'database_api'},
+        'client': [{'component': 'C110', 'interface': 'atom_lifecycle_tools',
+                    'transport': 'in_process'},
+                   {'component': 'C66', 'interface': 'projection_rebuild'},
+                   {'component': 'C59', 'interface': 'database_api'},
                    {'component': 'C66', 'interface': 'worker_runs'},
                    {'component': 'C62', 'interface': 'run_manifest_runtime'},
                    {'component': 'C45',
@@ -806,8 +823,8 @@ ComponentManifest(
 ```
 
 C45 starts the declared source providers and lifecycle workers for the
-selected Project. It submits prepared facts and explicit rebuilds to C59
-through the authenticated Project database interface.
+selected Project. It supplies the Project-bound database interface for C66's explicit rebuilds
+and submits the prepared facts to C59.
 
 ## Component Contract
 

@@ -9,13 +9,13 @@ context:
   lens: SPEC
 relations:
   ANSWERS:
-  - AN-S-3047@45
+  - AN-S-3047@49
   IS_REPLACEMENT_FOR:
-  - AN-S-5194@5
+  - AN-S-5194@6
 state:
   status: "active"
-  version: 6
-  updated_at: '2026-12-01T16:36:39.721079+00:00'
+  version: 7
+  updated_at: '2026-12-02T12:17:00.000000+00:00'
 ---
 
 ## Summary

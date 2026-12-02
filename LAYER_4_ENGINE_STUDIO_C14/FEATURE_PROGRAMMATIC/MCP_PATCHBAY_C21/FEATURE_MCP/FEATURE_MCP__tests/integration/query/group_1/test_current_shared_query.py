@@ -22,11 +22,6 @@ SQL = 'SELECT reference, "content.summary" FROM atoms ORDER BY reference'
 
 
 def launch(settings, port):
-    child = (
-        "import sys,uvicorn; from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.gateway import shared_http_server as h; "
-        "original=uvicorn.run; uvicorn.run=lambda app,**kw: original(app,**(kw | {'host':'127.0.0.1'})); "
-        f"h.PORT={port}; sys.exit(h.main(['--host-settings',sys.argv[1]]))"
-    )
     env = {
         **os.environ,
         "PYTHONPATH": str(ENGINE),
@@ -39,7 +34,19 @@ def launch(settings, port):
     }
     log = tempfile.TemporaryFile(mode="w+")
     proc = subprocess.Popen(
-        [sys.executable, "-B", "-c", child, str(settings)],
+        [
+            sys.executable,
+            "-B",
+            "-P",
+            "-m",
+            "FEATURE_PROGRAMMATIC.STUDIO_INGRESS_C117.shared_runtime",
+            "--host-settings",
+            str(settings),
+            "--host",
+            "127.0.0.1",
+            "--port",
+            str(port),
+        ],
         env=env,
         stdout=subprocess.DEVNULL,
         stderr=log,

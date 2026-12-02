@@ -320,3 +320,24 @@ class SharedBackendGateway:
 
     def build_server(self):
         return make_server(lambda: self.tools if self.ready else [], self.call)
+
+
+class PinnedBackendGateway(SharedBackendGateway):
+    """Use the shared REST transport with a fixed, optional Project assertion."""
+
+    def __init__(self, backend_socket):
+        super().__init__(None, backend_socket=backend_socket)
+        self.instance_id = None
+
+    async def _wait_for_backend(self):
+        await super()._wait_for_backend()
+        selection = await self.select_project(None)
+        self.instance_id = selection["instance_id"]
+
+    async def call_tool(self, name, arguments, *, public_base_url=None):
+        return await super().call_tool(
+            name,
+            arguments,
+            public_base_url=public_base_url,
+            project_instance_id=self.instance_id,
+        )

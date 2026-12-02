@@ -9,9 +9,11 @@ context:
   lens: SPEC
 state:
   status: "active"
-  version: 12
-  updated_at: "2026-12-01T00:26:46.559195+00:00"
+  version: 13
+  updated_at: "2026-12-02T12:04:00.000000+00:00"
 relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-3046@12
   CONTRIBUTES_TO:
   - AN-S-3330
 ---
@@ -30,7 +32,7 @@ from anechoic.model import ComponentManifest
 
 ComponentManifest(
     component_id='C43',
-    layer=6,
+    layer=5,
     name='IWE_CONSOLE',
     lens_whitelist=['DES', 'DevOps', 'QA', 'SPEC', 'SWD'],
 )
@@ -41,21 +43,15 @@ ComponentManifest(
 ```python
 {'code': {'peer_access': 'peer-closed', 'imports': [
                       'settings.project.project_database__pub.console_state_path','project_database__pub.console_state_path'], 'exports': {}},
- 'io': {'client': {'workbench': {'component': 'C21',
-                                 'interface': 'workbench_http'},
-                   'tool_rest': {'component': 'C21',
-                                 'interface': 'tool_rest'}}},
- 'process': {'runtime': True, 'layer': 6, 'peer_access': 'peer-closed',
+ 'process': {'runtime': True, 'layer': 5, 'peer_access': 'peer-closed',
              'entry_points': ['C45.workbench_api',
                               'C45.shared_tool_coordinator',
                               'C45.project_admission',
                               'C45.read_host_settings',
-                              'C46.console_view',
                               'C61.build_graph']},
  'state': {'reads': ['selected Project and admitted query results',
                      'source and projection inputs for a graph build'],
-           'writes': ['browser Drafts, View state, and display preferences',
-                      'Backend readiness and Project leases',
+           'writes': ['Backend readiness and Project leases',
                       'private graph build output']}}
 ```
 

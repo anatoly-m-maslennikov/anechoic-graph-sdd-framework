@@ -79,9 +79,8 @@ def envelope(name):
 
 class ToolStatusTests(unittest.IsolatedAsyncioTestCase):
     async def test_direct_lifecycle_binding_includes_selected_manifest(self):
-        from types import SimpleNamespace
 
-        selection = SimpleNamespace(
+        selection = Mock(
             root=Path("/project"),
             host_root=None,
             control_root=Path("/project/.anechoic"),
@@ -90,7 +89,7 @@ class ToolStatusTests(unittest.IsolatedAsyncioTestCase):
             manifest_sha256="a" * 64,
             instance_id="test",
         )
-        api = BackendToolAPI(SimpleNamespace(selection=selection), {})
+        api = BackendToolAPI(Mock(selection=selection), {})
         api._selection = selection
         api._database_socket = "/tmp/database.sock"
         invoke = AsyncMock(return_value={"result": {}})

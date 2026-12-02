@@ -16,12 +16,12 @@ from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.health_page import (
     render_health_page,
 )
 from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.gateway.http_server import (
-    PORT,
     _accepts_html,
     _private_sockets,
     streamable_app,
 )
 from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.mcp_startup_boundary import (
+    exec_studio,
     http_log_config,
     run_startup,
     runtime_log_level,
@@ -106,18 +106,20 @@ def create_app(
 
 
 def _serve(args: argparse.Namespace) -> Any:
+    if not args.socket:
+        arguments = (
+            ()
+            if args.host_settings is None
+            else ("--host-settings", args.host_settings)
+        )
+        return exec_studio(*arguments)
     import uvicorn
 
-    if args.socket:
-        _private_sockets(args.socket, args.backend_socket)
+    _private_sockets(args.socket, args.backend_socket)
     app = create_app(args.host_settings, backend_socket=args.backend_socket)
     uvicorn.run(
         app,
-        **(
-            {"uds": args.socket}
-            if args.socket
-            else {"host": "0.0.0.0", "port": PORT}
-        ),
+        uds=args.socket,
         log_level=runtime_log_level().lower(),
         access_log=False,
         log_config=http_log_config(),
