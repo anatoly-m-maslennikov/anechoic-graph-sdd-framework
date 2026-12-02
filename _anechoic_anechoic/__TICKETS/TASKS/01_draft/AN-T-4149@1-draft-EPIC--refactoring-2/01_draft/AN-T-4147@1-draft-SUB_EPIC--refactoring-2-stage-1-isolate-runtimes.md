@@ -56,6 +56,54 @@ Complete C63 Local Release for each Task before starting the next
 Task. Record the exact candidate identity and Local Release receipt
 in each Task.
 
+## Reuse during Stage 1
+
+Use the evaluations in AN-T-4202 and its Spec Draft AN-S-5255@1-draft.
+Admit a scoped library adoption and rewrite only for a remaining Stage 1
+isolation requirement. Identify the existing Task, the owning Component,
+and the custom code that the change will delete.
+
+Compare the rewrite with the smallest repair on the same candidate
+scope. Use evidence to estimate elapsed time through migration, caller
+changes, packaging, parity tests, and successful C63 Local Release,
+including gate retries and rework. Require a shorter supported path
+through release.
+
+Verify behavior at the actual call and state boundaries, including
+Project isolation and failure recovery. Preserve ownership and the
+existing acceptance criteria. Use the Component Spec workflow and the
+existing per-Task release gate. AN2 owns C63.
+
+### AN-T-4202 review at this update
+
+No candidate has evidence for Stage 1 admission. Keep the unfinished
+work and its existing Task Refs under AN-T-4180.
+
+- **AN-T-4203 (C71).** Quack could replace SQL transport. The parallel
+  Beta proposal AN-T-4214 still needs packaged DuckPGQ, Project and
+  generation isolation, read-only query limits, and retained result
+  parity. AN-T-4190 owns C115 and its separate RO/RW, publication,
+  Workbench SQL, full-path profiling, and C63 checks.
+- **AN-T-4204 (C91).** AN-T-4135 already qualified generated OpenAPI and
+  query types. AN-T-4187 moves useful routes, tests and the exporter to
+  the supported Backend before retiring C91. Evaluate further client
+  generation against that Backend and live Tool admission there.
+- **AN-T-4205 (C21).** Keep the existing Python MCP SDK used on the
+  AN-T-4137 path. A Rust gateway has no measured deletion or release
+  advantage. Preserve live per-Project Tool admission through the
+  Backend contract in AN-T-4187.
+- **AN-T-4206 (C68).** A server swap must preserve socket access,
+  request limits, shutdown, worker recovery and generation admission.
+  AN-T-4134 qualified the current path. The review has no evidence that
+  a swap beats the remaining AN-T-4168 cleanup through C63.
+- **AN-T-4207 (C30).** AN-T-4200 already qualified shared Rust watcher
+  delivery. The debouncer review must identify removable code and show
+  rename, batching and missed-event parity across Projects.
+- **AN-T-4208 (C61).** AN-T-4201 already qualified shared watcher routing.
+  Further capture or staging reuse needs full and incremental parity.
+  AN-T-4186 owns independent Graph building and verifies SQL parity
+  with the separate C61 and C73 responsibilities.
+
 ## Programmatic structure
 
 Each executable Component directly under C15 owns one Runtime. C16
