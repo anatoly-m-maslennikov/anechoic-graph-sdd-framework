@@ -44,8 +44,9 @@ class SavedSqlProcessTest(SavedSqlCases1, SavedSqlCases2, unittest.TestCase):
             **os.environ,
             "PYTHONPATH": str(ENGINE),
             "ANECHOIC_LOG_LEVEL": "ERROR",
-            "ANECHOIC_DUCKPGQ_EXTENSION_DIRECTORY": str(
-                ENGINE.parent / ".anechoic_tmp/workbench/extensions"
+            "ANECHOIC_DUCKPGQ_EXTENSION_DIRECTORY": os.environ.get(
+                "ANECHOIC_DUCKPGQ_EXTENSION_DIRECTORY",
+                str(ENGINE.parent / ".anechoic_tmp/workbench/extensions"),
             ),
         }
         for name, handler in (("jobs", Jobs), ("owner", Owner)):

@@ -2,11 +2,61 @@
 
 from urllib.parse import parse_qs, urlsplit
 from uuid import UUID
+from hashlib import sha256
+import json
+
+from FEATURE_PROGRAMMATIC.API_MIXER_beta_C91.API_MIXER_beta_C91__tests._package__shared import (
+    saved_sql_generation,
+)
 
 INSTANCE = "b" * 64
 
 
 class SavedSqlCases1:
+    def test_console_query_reads_call_sites_through_api(self):
+        payload = saved_sql_generation()
+        graph = {
+            "nodes": [],
+            "occurrences": [],
+            "edges": [],
+            "read_issues": [],
+            "test_edges": [],
+            "call_sites": [
+                [
+                    "call:1",
+                    "caller",
+                    None,
+                    "a.py",
+                    1,
+                    0,
+                    "callback",
+                    "in_process",
+                    "unresolved",
+                    None,
+                    None,
+                    None,
+                    None,
+                    None,
+                ]
+            ],
+        }
+        payload["graph"] = graph
+        payload["receipt"]["graph_sha256"] = sha256(
+            json.dumps(graph, sort_keys=True, separators=(",", ":")).encode()
+        ).hexdigest()
+        response = self.kernel.put("/generation", json=payload)
+        self.assertEqual(200, response.status_code, response.text)
+        for shared in (False, True):
+            result = self.value(
+                shared,
+                "query_run",
+                {
+                    "sql": "SELECT occurrence_key, resolution_status FROM call_sites",
+                    "result_delivery": "inline",
+                },
+            )
+            self.assertEqual([["call:1", "unresolved"]], result["rows"])
+
     def test_direct_save_load_list_and_view(self):
         sql = " SELECT 43 AS answer\n"
         saved = self.value(
