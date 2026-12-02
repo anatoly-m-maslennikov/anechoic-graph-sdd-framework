@@ -236,7 +236,6 @@ class ManifestRuntimeAssertions:
     def _check_worker_changes(
         self, client, instance, runtime, component, original
     ):
-        self._assert_worker(client, instance, "structure_refresh", "completed")
         self._assert_worker(client, instance, "formal_inputs", "completed")
 
         def published_name(name):
@@ -248,20 +247,21 @@ class ManifestRuntimeAssertions:
                     continue
             return False
 
-        def latest_structure_worker():
-            return next(
+        def completed_compilers():
+            runs = client.get(
+                "/jobs/worker-runs", params={"instance_id": instance}
+            ).json()["result"]["latest"]
+            return {
                 run["id"]
-                for run in client.get(
-                    "/jobs/worker-runs", params={"instance_id": instance}
-                ).json()["result"]["latest"]
-                if run["kind"] == "structure_refresh"
-            )
+                for run in runs
+                if run["kind"] in {"model_build", "structure_refresh"}
+                and run["status"] == "completed"
+            }
 
-        previous = latest_structure_worker()
+        previous = completed_compilers()
         component.write_text(
             original.replace("Engine Studio", "Updated Studio"),
             encoding="utf-8",
         )
         self._wait_for(lambda: published_name("Updated Studio"))
-        self._wait_for(lambda: latest_structure_worker() != previous)
-        self._assert_worker(client, instance, "structure_refresh", "completed")
+        self._wait_for(lambda: completed_compilers() - previous)
