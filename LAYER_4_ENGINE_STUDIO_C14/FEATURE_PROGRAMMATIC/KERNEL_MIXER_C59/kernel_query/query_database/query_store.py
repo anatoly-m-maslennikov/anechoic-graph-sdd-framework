@@ -47,14 +47,14 @@ def _connect(
     database_path: Path | None,
     journal_path: Path | None = None,
     journal_disk: bool = False,
-) -> Any:
+) -> tuple[Any, Any | None]:
     connection = database_file_adapter.open_database(
         extension_directory, database_path
     )
-    _initialize_connection(
+    journal_source = _initialize_connection(
         connection, database_path, journal_path, journal_disk
     )
-    return connection
+    return connection, journal_source
 
 
 def _validate_settings(
@@ -114,9 +114,8 @@ class QueryStore(
         self._schema_mode = schema_mode
         self.inline_result_limit_bytes = inline_result_limit_kib * 1024
         self._lock = threading.RLock()
-        self._journal_path = journal_path
         self._journal_disk = journal_disk
-        self._connection = _connect(
+        self._connection, self._journal_source = _connect(
             extension_directory, database_path, journal_path, journal_disk
         )
         self._initialize_tracking()
@@ -128,9 +127,13 @@ class QueryStore(
         self._retain_legacy = (
             retain_legacy and not native and database_path is not None
         )
-        self._legacy_frontier = self._take_legacy_frontier()
-        self._clear_startup_projection()
-        self._start_projection()
+        try:
+            self._legacy_frontier = self._take_legacy_frontier()
+            self._clear_startup_projection()
+            self._start_projection()
+        except BaseException:
+            self.close(retain_projection=False)
+            raise
 
     def _initialize_tracking(self):
         self._available = True
@@ -187,10 +190,16 @@ class QueryStore(
             self._connection.execute(
                 "DROP SCHEMA IF EXISTS lifecycle_private CASCADE"
             )
+            # The private SQL endpoint opens before the startup pin is published.
+            self._connection.execute(
+                "BEGIN TRANSACTION; "
+                "DROP TABLE IF EXISTS mrt.project_structure; "
+                "DROP TABLE IF EXISTS ontology.applicable_model; "
+                "COMMIT"
+            )
             self._create_runtime_tables()
             query_schema.migrate_retained_roles(self._connection)
         except Exception as exc:
-            self._connection.close()
             raise WorkbenchUnavailableError(
                 "query store initialization failed"
             ) from exc

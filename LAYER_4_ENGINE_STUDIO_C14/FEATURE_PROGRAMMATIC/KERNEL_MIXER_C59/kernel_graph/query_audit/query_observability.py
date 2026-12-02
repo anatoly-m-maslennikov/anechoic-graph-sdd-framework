@@ -18,8 +18,7 @@ class QueryObservability:
                 sync_journal(
                     self._connection,
                     root,
-                    self._database_path,
-                    self._journal_path,
+                    self._journal_source,
                 )
 
     def work_journal_events(self, author: str) -> list[Any]:

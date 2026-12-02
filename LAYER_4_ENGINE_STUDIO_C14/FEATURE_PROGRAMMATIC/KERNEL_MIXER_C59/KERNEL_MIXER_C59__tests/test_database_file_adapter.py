@@ -16,8 +16,9 @@ class DatabaseFileAdapterTests(TestCase):
             patch("duckdb.connect", return_value=connection) as connect,
             patch.object(query_store, "_initialize_connection") as initialize,
         ):
-            self.assertIs(
-                connection, query_store._connect(None, None, None, False)
+            self.assertEqual(
+                (connection, initialize.return_value),
+                query_store._connect(None, None, None, False),
             )
         connect.assert_called_once_with(
             ":memory:",
@@ -37,8 +38,8 @@ class DatabaseFileAdapterTests(TestCase):
                     query_store, "_initialize_connection"
                 ) as initialize,
             ):
-                self.assertIs(
-                    connection,
+                self.assertEqual(
+                    (connection, initialize.return_value),
                     query_store._connect(extension, database, journal, True),
                 )
             spill = database.parent / "duckdb-temp"

@@ -26,6 +26,7 @@ PUBLIC_ROLES = {
     "mrt.packages",
     "mrt.atom_graph_relations",
     "mrt.atom_references",
+    "mrt.project_structure",
     "mrt.issues_atoms",
     "ops.change_log",
     "ops.live_runs",

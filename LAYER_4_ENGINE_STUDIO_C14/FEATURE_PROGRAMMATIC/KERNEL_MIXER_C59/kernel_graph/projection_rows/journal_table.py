@@ -28,12 +28,24 @@ def _same_database(database_path: Path | None, journal_path: Path) -> bool:
     )
 
 
-def _table(database_path: Path | None, journal_path: Path) -> str:
-    return (
-        "main.work_journal"
-        if _same_database(database_path, journal_path)
-        else "journal_store.main.work_journal"
-    )
+_JOURNAL_COLUMNS = (
+    "record_id VARCHAR PRIMARY KEY, position BIGINT NOT NULL, "
+    "author VARCHAR NOT NULL, local_date VARCHAR NOT NULL, event JSON NOT NULL"
+)
+_JOURNAL = "main.work_journal"
+_MIRROR = "journal_store.main.work_journal"
+
+
+def _prepare_journal(connection, writable):
+    if writable:
+        connection.execute(
+            f"CREATE TABLE IF NOT EXISTS {_JOURNAL} ({_JOURNAL_COLUMNS})"
+        )
+    return connection.execute(
+        "SELECT 1 FROM information_schema.tables "
+        "WHERE table_catalog = current_database() AND table_schema = 'main' "
+        "AND table_name = 'work_journal'",
+    ).fetchone()
 
 
 def initialize_journal(
@@ -41,46 +53,53 @@ def initialize_journal(
     database_path: Path | None,
     journal_path: Path | None,
     writable: bool,
-) -> None:
+) -> Any | None:
     if journal_path is None or (not writable and not journal_path.is_file()):
-        return
-    same_database = _same_database(database_path, journal_path)
-    if not same_database:
-        if writable:
-            journal_path.parent.mkdir(parents=True, exist_ok=True)
-        escaped = str(journal_path).replace("'", "''")
+        return None
+    source = None
+    try:
+        if _same_database(database_path, journal_path):
+            if not _prepare_journal(connection, writable):
+                return None
+        else:
+            import duckdb
+
+            if writable:
+                journal_path.parent.mkdir(parents=True, exist_ok=True)
+            source = duckdb.connect(
+                str(journal_path),
+                read_only=not writable,
+                config={
+                    "enable_external_access": False,
+                    "autoinstall_known_extensions": False,
+                    "autoload_known_extensions": False,
+                },
+            )
+            if not _prepare_journal(source, writable):
+                source.close()
+                return None
+            connection.execute("ATTACH ':memory:' AS journal_store")
+            connection.execute(f"CREATE TABLE {_MIRROR} ({_JOURNAL_COLUMNS})")
+            rows = source.execute(
+                f"SELECT record_id, position, author, local_date, event FROM {_JOURNAL}"
+            )
+            while batch := rows.fetchmany(128):
+                connection.executemany(
+                    f"INSERT INTO {_MIRROR} VALUES (?, ?, ?, ?, ?)", batch
+                )
+            connection.execute(
+                f"CREATE OR REPLACE VIEW main.work_journal AS SELECT * FROM {_MIRROR}"
+            )
+        connection.execute("CREATE SCHEMA IF NOT EXISTS ops")
         connection.execute(
-            f"ATTACH '{escaped}' AS journal_store"
-            + ("" if writable else " (READ_ONLY)")
+            "CREATE OR REPLACE VIEW ops.work_journal AS "
+            "SELECT * FROM main.work_journal"
         )
-    table = _table(database_path, journal_path)
-    if writable:
-        connection.execute(
-            f"CREATE TABLE IF NOT EXISTS {table} (record_id VARCHAR PRIMARY "
-            "KEY, position BIGINT NOT NULL, "
-            "author VARCHAR NOT NULL, local_date VARCHAR NOT NULL, event JSON "
-            "NOT NULL)"
-        )
-    exists = connection.execute(
-        "SELECT 1 FROM information_schema.tables WHERE table_catalog = ? "
-        "AND table_schema = 'main' AND table_name = 'work_journal'",
-        [
-            connection.execute("SELECT current_database()").fetchone()[0]
-            if same_database
-            else "journal_store"
-        ],
-    ).fetchone()
-    if not exists:
-        return
-    if not same_database:
-        connection.execute(
-            f"CREATE OR REPLACE VIEW main.work_journal AS SELECT * FROM {table}"
-        )
-    connection.execute("CREATE SCHEMA IF NOT EXISTS ops")
-    connection.execute(
-        "CREATE OR REPLACE VIEW ops.work_journal AS "
-        "SELECT * FROM main.work_journal"
-    )
+        return source
+    except BaseException:
+        if source is not None:
+            source.close()
+        raise
 
 
 def _published_records(directory: int):
@@ -139,12 +158,12 @@ def _read_record(directory, name, canonical_json_bytes, limit):
     return row, _fingerprint(after)
 
 
-def _commit_record(connection, table, record_id, row: _JournalRecord):
+def _commit_record(connection, record_id, row: _JournalRecord):
     connection.execute("BEGIN TRANSACTION")
     try:
         connection.execute(
-            f"INSERT INTO {table} SELECT ?, coalesce(max(position), 0) + 1, "
-            f"?, ?, ? FROM {table} "
+            f"INSERT INTO {_JOURNAL} SELECT ?, coalesce(max(position), 0) + 1, "
+            f"?, ?, ? FROM {_JOURNAL} "
             "ON CONFLICT (record_id) DO NOTHING",
             [
                 record_id,
@@ -159,9 +178,7 @@ def _commit_record(connection, table, record_id, row: _JournalRecord):
         raise
 
 
-def sync_journal(
-    connection: Any, root: Path, database_path: Path | None, journal_path: Path
-) -> None:
+def sync_journal(connection: Any, root: Path, source: Any | None) -> None:
     from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
         settings.journal.journal__shared import (
             MAX_DATABASE_EVENT_BYTES,
@@ -181,7 +198,7 @@ def sync_journal(
     except FileNotFoundError:
         return
     try:
-        table = _table(database_path, journal_path)
+        durable = connection if source is None else source
         for _, name, record_id in _published_records(directory):
             item = _read_record(
                 directory, name, canonical_json_bytes, MAX_DATABASE_EVENT_BYTES
@@ -189,7 +206,17 @@ def sync_journal(
             if item is None:
                 continue
             row, fingerprint = item
-            _commit_record(connection, table, record_id, row)
+            _commit_record(durable, record_id, row)
+            if source is not None:
+                committed = durable.execute(
+                    f"SELECT record_id, position, author, local_date, event "
+                    f"FROM {_JOURNAL} WHERE record_id = ?",
+                    [record_id],
+                ).fetchone()
+                connection.execute(
+                    f"INSERT OR IGNORE INTO {_MIRROR} VALUES (?, ?, ?, ?, ?)",
+                    committed,
+                )
             try:
                 current = os.stat(
                     name, dir_fd=directory, follow_symlinks=False
