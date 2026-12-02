@@ -3,9 +3,11 @@
 import json
 import os
 import signal
+import shutil
 import tempfile
 import threading
 from contextlib import closing
+from pathlib import Path
 from urllib.parse import urlencode
 
 from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.generation import (
@@ -52,7 +54,7 @@ class StartupGraphJobs:
             admitted = admit_generation(
                 self.database_socket,
                 self.instance_id,
-                None,
+                directory if "batch_artifact" in payload else None,
                 payload,
                 None,
                 force_graph=True,
@@ -85,6 +87,7 @@ class StartupGraphJobs:
         self.graph_thread = None
         self.graph_process = None
         self.graph_result = None
+        self.graph_temp = None
         self.analysis_queued = False
         self.analysis_thread = None
         self.analysis_process = None
@@ -137,11 +140,12 @@ class StartupGraphJobs:
             if "structure" not in request:
                 raise ValueError("The startup graph has no admitted Structure")
             request.update(graph_only=True, watcher_guarded=True)
-            with tempfile.TemporaryDirectory(prefix="anechoic-graph-") as directory:
-                payload = parse_graph_result(
-                    self._communicate_worker(directory, request, graph=True),
-                    base,
-                )
+            directory = tempfile.mkdtemp(prefix="anechoic-graph-")
+            self.graph_temp = directory
+            payload = parse_graph_result(
+                self._communicate_worker(directory, request, graph=True),
+                base,
+            )
             if (
                 self.watcher.replay_fence(epoch, timeout=runtime_timeout("request"))
                 is not True
@@ -153,6 +157,14 @@ class StartupGraphJobs:
         self.watcher.queue.put({})
 
     def _finish_startup_graph(self):
+        try:
+            self._admit_startup_graph()
+        finally:
+            if self.graph_temp is not None:
+                shutil.rmtree(self.graph_temp, ignore_errors=True)
+                self.graph_temp = None
+
+    def _admit_startup_graph(self):
         (base, events, payload), self.graph_result = self.graph_result, None
         witness = self.generation_reuse
         if (
@@ -169,7 +181,9 @@ class StartupGraphJobs:
                 self.analysis_queued = True
                 return
             admitted = admit_generation(
-                self.database_socket, self.instance_id, None, payload, None
+                self.database_socket, self.instance_id,
+                self.graph_temp if "batch_artifact" in payload else None,
+                payload, None
             )
             self.live_generation = admitted["generation"]
             self.generation_reuse = witness.model_copy(
@@ -211,6 +225,7 @@ class StartupGraphJobs:
         self.analysis_thread.start()
 
     def _capture_graph_analysis(self, reuse, epoch):
+        directory_guard = None
         try:
             with closing(UnixConnection(self.database_socket)) as connection:
                 connection.request(
@@ -244,24 +259,28 @@ class StartupGraphJobs:
                 analysis_inputs=status["inputs"],
             )
             for attempt in range(2):
+                directory_guard = tempfile.TemporaryDirectory(prefix="anechoic-analysis-")
                 try:
-                    with tempfile.TemporaryDirectory(
-                        prefix="anechoic-analysis-"
-                    ) as directory:
-                        payload = json.loads(
-                            self._communicate_worker(directory, request, analysis=True)
-                        )
+                    payload = json.loads(
+                        self._communicate_worker(directory_guard.name, request, analysis=True)
+                    )
                     break
                 except GENERATION_ERRORS:
+                    directory_guard.cleanup()
+                    directory_guard = None
                     if attempt or self.stopping.wait(1):
                         raise
-            if not isinstance(payload, dict) or set(payload) != {
-                "code",
-                "specs",
-                "bindings",
-                "state",
-            }:
+            if not isinstance(payload, dict) or set(payload) not in (
+                {"code", "specs", "bindings", "state"}, {"batch_artifact"}
+            ):
                 raise ValueError("Invalid Graph analysis Worker result")
+            if "batch_artifact" in payload:
+                artifact = payload["batch_artifact"]
+                if not isinstance(artifact, dict) or set(artifact) != {"sha256", "bytes"}:
+                    raise ValueError("Invalid Graph analysis artifact")
+                payload["batch_artifact"] = artifact | {
+                    "path": str(Path(directory_guard.name).resolve() / "generation-batches.jsonl")
+                }
             if (
                 self.watcher.replay_fence(epoch, timeout=runtime_timeout("request"))
                 is not True
@@ -293,6 +312,8 @@ class StartupGraphJobs:
                 details={"message": str(error)[-2048:]},
             )
         finally:
+            if directory_guard is not None:
+                directory_guard.cleanup()
             self.watcher.queue.put({})
 
     def _close_startup_graph(self):
@@ -307,3 +328,6 @@ class StartupGraphJobs:
             self.graph_thread.join(runtime_timeout("shutdown"))
         if self.analysis_thread is not None:
             self.analysis_thread.join(runtime_timeout("shutdown"))
+        if self.graph_temp is not None:
+            shutil.rmtree(self.graph_temp, ignore_errors=True)
+            self.graph_temp = None

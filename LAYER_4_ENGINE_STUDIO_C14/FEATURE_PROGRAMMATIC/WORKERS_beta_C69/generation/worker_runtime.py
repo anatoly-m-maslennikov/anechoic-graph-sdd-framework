@@ -228,7 +228,7 @@ def _run(request, output):
     )
     if admitted.graph_only:
         return _graph_only(
-            binding, reuse, admitted.structure, guarded, admitted.force_graph
+            binding, reuse, admitted.structure, guarded, admitted.force_graph, output
         )
     if admitted.analysis_only:
         return _analysis_only(
@@ -238,6 +238,7 @@ def _run(request, output):
             guarded,
             _domain_option(reuse).get("domains") if reuse is not None else None,
             admitted.analysis_inputs,
+            output,
         )
     if "archive" in admitted.model_fields_set:
         return _run_archive(admitted, binding, reuse, guarded, incremental, output)

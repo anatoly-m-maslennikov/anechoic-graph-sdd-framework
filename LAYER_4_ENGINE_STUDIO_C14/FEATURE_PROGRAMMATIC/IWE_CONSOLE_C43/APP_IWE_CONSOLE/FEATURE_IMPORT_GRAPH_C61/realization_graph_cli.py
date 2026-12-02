@@ -287,10 +287,6 @@ def _build(
             root, nodes, sources, snapshot, ownership
         )
         extra["analysis_inputs"].update(
-            nodes=sorted(nodes, key=lambda row: json.dumps(row, ensure_ascii=True)),
-            test_edges=sorted(
-                test_edges, key=lambda row: json.dumps(row, ensure_ascii=True)
-            ),
             component_paths=components or {".": "C00"},
             sizes=sizes,
             test_assets=assets,

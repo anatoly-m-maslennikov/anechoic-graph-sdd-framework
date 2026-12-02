@@ -13,6 +13,7 @@ from FEATURE_PROGRAMMATIC.WORKERS_beta_C69.generation.generation_batches import 
 from FEATURE_PROGRAMMATIC.WORKERS_beta_C69.generation.managed_request import (
     _ArchiveCapture,
 )
+from FEATURE_PROGRAMMATIC.WORKERS_beta_C69.generation import generation_batches
 
 from .._worker_fixtures import generation_fixture
 
@@ -26,7 +27,45 @@ WORKER = [
 ]
 
 
+def _restore_analysis(header, field, rows):
+    inputs = header["graph"]["analysis_inputs"]
+    if field.startswith("state."):
+        target = inputs["state"][field.split(".", 1)[1]]
+    else:
+        target = inputs[field]
+    if isinstance(target, dict):
+        target.update(rows)
+    else:
+        target.extend(rows)
+
+
 class GenerationBatchTests(unittest.TestCase):
+    def test_analysis_inputs_are_split_into_bounded_frames(self):
+        inputs = {
+            "state": {"languages": {f"p{i}.py": "python" for i in range(100)},
+                      "problems": {}, "actions": [["action", {"n": i}] for i in range(100)],
+                      "graph_mode": True},
+            "component_paths": {".": "C00"},
+            "sizes": {f"p{i}.py": [i, i] for i in range(100)},
+            "test_assets": {}, "bindings": [[f"p{i}", f"S{i}"] for i in range(100)],
+        }
+        graph = {"analysis_pending": True, "analysis_inputs": inputs, "nodes": []}
+        with tempfile.TemporaryDirectory() as directory, patch.object(
+            generation_batches, "_BATCH_TARGET", 256
+        ), patch.object(generation_batches, "_BATCH_FRAME_LIMIT", 1024):
+            generation_batches._write_generation_batches(Path(directory), {"atoms": []}, graph, {})
+            lines = (Path(directory) / "generation-batches.jsonl").read_bytes().splitlines()
+        self.assertGreater(len(lines), 5)
+        self.assertTrue(all(len(line) <= 1024 for line in lines))
+        header = json.loads(lines[0])
+        for line in lines[1:]:
+            section, field, rows = json.loads(line)
+            if section == "graph_analysis":
+                _restore_analysis(header, field, rows)
+            elif section != "carrier_hashes":
+                header[section][field].extend(rows)
+        self.assertEqual(graph, header["graph"])
+
     def test_archive_batch_merges_deferred_rows_and_hashes(self):
         # fmt: off
         current = {"atoms": [{"id": "archive"}], "relations": [],
@@ -107,6 +146,8 @@ class GenerationBatchTests(unittest.TestCase):
                 if section == "carrier_hashes":
                     self.assertEqual("", field)
                     restored[section].update(rows)
+                elif section == "graph_analysis":
+                    _restore_analysis(restored, field, rows)
                 else:
                     restored[section][field].extend(rows)
             for key in ("snapshot", "graph", "carrier_hashes"):

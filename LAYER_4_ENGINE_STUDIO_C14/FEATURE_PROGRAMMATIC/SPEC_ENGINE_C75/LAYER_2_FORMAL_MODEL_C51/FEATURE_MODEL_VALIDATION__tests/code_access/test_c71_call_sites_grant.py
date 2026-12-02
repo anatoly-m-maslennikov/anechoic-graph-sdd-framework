@@ -130,3 +130,18 @@ def test_beta_staged_spec_delta_grant_is_limited_to_delta():
         entry, {"id": "C72", "parent": "C67"}, {"id": "C71", "parent": "C67"},
         exports, inherited_imports=(imports,),
     )
+
+
+def test_beta_batch_reader_has_only_the_two_admission_consumers():
+    entry = 'storage.generation.generation_batch.read_batch'
+    prefix = 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_beta_C67/DATABASE_SERVER_beta_C71/'
+    consumers = {prefix + 'realization_support/delta', prefix + 'server_runtime'}
+    imports, exports = parse_code_access(boundaries(C71))
+    assert exports[entry][1] == consumers
+    for consumer in consumers:
+        assert allows_import(entry, {'id': consumer, 'parent': 'C71'},
+                             {'id': 'C71', 'parent': 'C67'}, exports,
+                             inherited_imports=(imports,))
+    assert not allows_import(entry, {'id': 'C72', 'parent': 'C67'},
+                             {'id': 'C71', 'parent': 'C67'}, exports,
+                             inherited_imports=(imports,))

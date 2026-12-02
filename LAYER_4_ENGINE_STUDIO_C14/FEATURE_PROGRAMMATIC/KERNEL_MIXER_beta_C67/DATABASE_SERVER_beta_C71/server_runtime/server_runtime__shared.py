@@ -348,14 +348,21 @@ def _analysis_route(s, c):
                     if not current:
                         try:
                             graph_rows = c.connection.execute(
-                                "SELECT payload FROM ops_graph_analysis_inputs"
+                                "SELECT payload FROM ops_graph_analysis_input_parts ORDER BY ordinal"
                             ).fetchall()
                             spec_rows = c.connection.execute(
                                 "SELECT payload FROM ops_analysis_spec_inputs"
                             ).fetchall()
-                            if len(graph_rows) == 1 and len(spec_rows) == 1:
+                            if graph_rows and len(spec_rows) == 1:
+                                graph = json.loads("".join(row[0] for row in graph_rows))
+                                graph["nodes"] = c.connection.execute(
+                                    "SELECT * FROM mrt_real_graph_import_nodes ORDER BY ALL"
+                                ).fetchall()
+                                graph["test_edges"] = c.connection.execute(
+                                    "SELECT * FROM mrt_real_graph_test_edges ORDER BY ALL"
+                                ).fetchall()
                                 inputs = {
-                                    "graph": json.loads(graph_rows[0][0]),
+                                    "graph": graph,
                                     "specs": json.loads(spec_rows[0][0]),
                                 }
                         except s.duckdb.CatalogException:
@@ -368,9 +375,30 @@ def _analysis_route(s, c):
                 64 * 1024 * 1024,
                 {"instance_id", "basis", "code", "specs", "bindings"},
                 {"instance_id", "basis", "code", "specs", "bindings", "state"},
+                {"instance_id", "basis", "batch_artifact"},
             )
             if data["instance_id"] != c.instance_id:
                 return s._error("foreign_instance", "Instance does not match", 403)
+            if "batch_artifact" in data:
+                from starlette.concurrency import run_in_threadpool
+                from ..storage.generation.generation_batch import read_batch
+
+                batch = await run_in_threadpool(
+                    read_batch, data["batch_artifact"], "anechoic-analysis-"
+                )
+                if (
+                    batch["carrier_hashes"] != {}
+                    or set(batch["snapshot"]) != {"spec_sizes"}
+                    or not isinstance(batch["graph"], dict)
+                    or set(batch["graph"]) != {"analysis_code", "analysis_bindings", "state_effect_findings"}
+                ):
+                    raise ValueError("Invalid analysis batch contents")
+                data = data | {
+                    "code": batch["graph"]["analysis_code"],
+                    "bindings": batch["graph"]["analysis_bindings"],
+                    "state": batch["graph"]["state_effect_findings"],
+                    "specs": batch["snapshot"]["spec_sizes"],
+                }
             with c.lock:
                 s.analysis_projection.publish_analysis(
                     c.connection,
@@ -381,7 +409,7 @@ def _analysis_route(s, c):
                     data.get("state"),
                 )
             return s.JSONResponse({"result": {"published": True}})
-        except (ValueError, TypeError, s.duckdb.Error) as error:
+        except (OSError, ValueError, TypeError, s.duckdb.Error) as error:
             return s._error("invalid_analysis", str(error), 409)
 
     return analysis

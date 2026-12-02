@@ -9,14 +9,15 @@ context:
   lens: SPEC
 relations:
   IS_REPLACEMENT_FOR:
+  - AN-S-3334@48
   - AN-S-3334@47
   - AN-S-3334@46
   - AN-S-3334@45
   - AN-S-3334@44
 state:
   status: active
-  version: 48
-  updated_at: '2026-12-02T08:11:11.136584+00:00'
+  version: 49
+  updated_at: '2026-12-02T09:00:37.208466+00:00'
 ---
 ## Summary
 
@@ -61,6 +62,8 @@ ComponentManifest(
                                                                                       'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests/generation']},
                       'generation.generation__shared._read_compile_receipt': {'private': ['C69']},
                       'generation.generation__shared._run_job': {'private': ['C69']},
+                      'generation.generation_batches._write_generation_batches': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/generation', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests/generation']},
+                      'generation.generation_batches': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests/generation']},
                       'generation.generation_batches._capture_archive': {'private': ['C69',
                                                                                      'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests/generation']},
                       'generation.graph_consistency._graph_consistency': {'private': ['C69']},
@@ -126,6 +129,8 @@ ComponentManifest(
                                'sources__shared.mark_startup_timing',
                                'WORKERS_beta_C69__tests.WORKERS_beta_C69__tests__shared.command_with_fixture',
                                'WORKERS_beta_C69__tests.WORKERS_beta_C69__tests__shared.generation_fixture',
+                               'generation.generation_batches._write_generation_batches',
+                               'generation.generation_batches',
                                'generation.generation_batches._capture_archive',
                                'generation.graph_consistency._graph_consistency',
                                'generation.managed_request._ArchiveCapture',
@@ -289,7 +294,8 @@ inputs in place of a second scan. Orchestrator replays changes. Verify
 membership and versions for uncovered inputs and coverage gaps. Broaden
 capture if their scope is unknown.
 
-Request the Realization Graph from C61. Preserve its Code Units, call
+Request the Realization Graph from C61. Frame large Graph, staged input,
+and analysis output rows in the private generation artifact. Preserve its Code Units, call
 locations, analysis findings, and unresolved evidence in the staged
 generation.
 

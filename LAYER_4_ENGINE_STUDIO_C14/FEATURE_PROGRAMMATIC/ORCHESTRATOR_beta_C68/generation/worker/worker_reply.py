@@ -101,6 +101,14 @@ class _GraphOnly(BaseModel):
     reuse: _Reuse
 
 
+class _BatchedGraphOnly(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid")
+    base_generation: str
+    batch_artifact: _BatchArtifact
+    graph_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    reuse: _Reuse
+
+
 class _CompiledArtifacts(BaseModel):
     model_config = ConfigDict(strict=True, extra="forbid")
     receipt: dict[str, str]
@@ -255,7 +263,8 @@ def parse_graph_result(stdout, base):
     ):
         return result
     return _validate(
-        _GraphOnly, result, "Worker returned an invalid startup graph"
+        _BatchedGraphOnly if "batch_artifact" in result else _GraphOnly,
+        result, "Worker returned an invalid startup graph"
     ).model_dump()
 
 

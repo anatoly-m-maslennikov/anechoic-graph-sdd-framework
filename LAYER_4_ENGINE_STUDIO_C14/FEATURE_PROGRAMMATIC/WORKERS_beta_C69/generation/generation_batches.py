@@ -49,6 +49,15 @@ def _write_generation_batches(stage, snapshot, graph, hashes):
             for field, rows in fields.items():
                 if isinstance(rows, list):
                     _write_batch_rows(write, _encode, section, field, rows)
+        if graph is not None and (inputs := graph.get("analysis_inputs")) is not None:
+            for field in ("component_paths", "sizes", "test_assets", "bindings"):
+                value = inputs[field]
+                rows = value.items() if isinstance(value, dict) else value
+                _write_batch_rows(write, _encode, "graph_analysis", field, rows)
+            for field in ("languages", "problems", "actions"):
+                value = inputs["state"][field]
+                rows = value.items() if isinstance(value, dict) else value
+                _write_batch_rows(write, _encode, "graph_analysis", "state." + field, rows)
         _write_batch_rows(write, _encode, "carrier_hashes", "", hashes.items())
     return {"sha256": checksum.hexdigest(), "bytes": total}
 
@@ -60,6 +69,21 @@ def _encode(value):
 
 
 def _metadata(value):
+    if isinstance(value, dict) and "analysis_inputs" in value:
+        inputs = value["analysis_inputs"]
+        return {
+            key: (
+                {
+                    "state": {
+                        "languages": {}, "problems": {}, "actions": [],
+                        "graph_mode": inputs["state"]["graph_mode"],
+                    },
+                    "component_paths": {}, "sizes": {}, "test_assets": {}, "bindings": [],
+                }
+                if key == "analysis_inputs" else [] if isinstance(item, list) else item
+            )
+            for key, item in value.items()
+        }
     return (
         {
             key: [] if isinstance(item, list) else item

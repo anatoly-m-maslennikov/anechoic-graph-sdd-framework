@@ -9,6 +9,7 @@ context:
   lens: SPEC
 relations:
   IS_REPLACEMENT_FOR:
+  - AN-S-3333@50
   - AN-S-3333@49
   - AN-S-3333@48
   - AN-S-3333@47
@@ -17,8 +18,8 @@ relations:
   - AN-S-3333@44
 state:
   status: active
-  version: 50
-  updated_at: '2026-12-02T08:11:11.136584+00:00'
+  version: 51
+  updated_at: '2026-12-02T09:00:37.208466+00:00'
 ---
 ## Summary
 
@@ -72,6 +73,7 @@ ComponentManifest(
  'storage.checkpoint.checkpoint__shared.reuse_route': {'private': ['C71']},
  'storage.checkpoint.database_lifespan.database_lifespan': {'private': ['C71']},
  'storage.generation.generation_batch.generation_route': {'private': ['C71']},
+ 'storage.generation.generation_batch.read_batch': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_beta_C67/DATABASE_SERVER_beta_C71/realization_support/delta', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_beta_C67/DATABASE_SERVER_beta_C71/server_runtime']},
  'realization_support.delta.ingestion_issues': {'private': ['C71']},
  'realization_support.delta.delta__shared.native_generation_route': {'private': ['C71']},
  'storage.generation.compiler_refresh.compiler_refresh_route': {'private': ['C71']},
@@ -481,6 +483,7 @@ ComponentManifest(
  'storage.generation.generation__shared._write_reuse',
  'storage.generation.generation__shared.replace_native_generation',
  'storage.generation.generation_batch.generation_route',
+ 'storage.generation.generation_batch.read_batch',
  'storage.journal.journal__shared.MAX_DATABASE_EVENT_BYTES',
  'storage.journal.journal__shared.TABLE',
  'storage.journal.journal__shared._FILE_NAME',
@@ -641,6 +644,7 @@ ComponentManifest(
                                     'workspace_fields': ['instance_id', 'operation', 'arguments'],
                                     'analysis_basis_fields': ['instance_id'],
                                     'analysis_publish_fields': ['instance_id', 'basis', 'code', 'specs', 'bindings', 'optional state'],
+                                    'analysis_batch_fields': ['instance_id', 'basis', 'batch_artifact'],
                                     'analysis_basis': ['generation', 'graph_revision'],
                                     'analysis_inputs': 'committed Graph facts and generation-pinned Spec sizes',
                                     'query_history_operations': ['query_log_list', 'query_log_get'],
@@ -663,6 +667,8 @@ ComponentManifest(
                                     'admit_native_graph_fields': ['graph',
                                                                   'graph_sha256',
                                                                   'optional reuse'],
+                                    'admit_native_graph_batch_fields': ['instance_id', 'base_generation', 'batch_artifact', 'graph_sha256', 'reuse', 'optional force_graph'],
+                                    'graph_batch_directory': 'private anechoic-graph temporary directory',
                                     'optional_native_fields': ['carrier_hashes'],
                                     'admit_native_fields': ['instance_id',
                                                             'base_generation',
