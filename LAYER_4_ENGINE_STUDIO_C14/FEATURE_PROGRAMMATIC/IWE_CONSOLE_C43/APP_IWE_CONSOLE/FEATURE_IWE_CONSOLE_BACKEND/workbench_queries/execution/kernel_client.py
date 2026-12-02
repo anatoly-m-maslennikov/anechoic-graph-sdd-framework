@@ -526,7 +526,7 @@ class KernelClient:
                     watcher_batch_id,
                 )
                 if self._rust_batch is None:
-                    self._rust_batch = [key, False, False, None, None, False]
+                    self._rust_batch = [key, False, False, None, None, False, None]
                 elif self._rust_batch[0] != key:
                     raise WorkbenchUnavailableError("Previous watcher delivery is unresolved")
                 atoms, graph = partition_source_events(
@@ -616,8 +616,26 @@ class KernelClient:
                 events=events,
             ).model_dump(mode="json")
             self._rust_batch[3] = request
-        if "receipt" in request:
-            instance = request["receipt"]["instance_id"]
+        answer = self._current_watcher_admission(request, batch)
+        if needs_atoms and answer.sql_state != "uncommitted":
+            if answer.sql_state == "unknown":
+                self._publish_current_watcher_history(answer.receipt)
+            raise WorkbenchUnavailableError(
+                "Watcher Atom commit could not be confirmed"
+            )
+        return answer.receipt
+
+    def _current_watcher_admission(self, request, batch):
+        previous = self._rust_batch[4]
+        original = self._rust_batch[6]
+        rebinding = "receipt" in request
+        if rebinding:
+            if original is None or (
+                request["receipt"] != original.model_dump(mode="json")
+                or request["model_pin"] != list(self._model_pin)
+            ):
+                raise WorkbenchUnavailableError("Current watcher rebind intent differs")
+            instance = original.instance_id
             manifest = request["selection"]["manifest_sha256"]
         else:
             instance = request["instance_id"]
@@ -629,20 +647,14 @@ class KernelClient:
             manifest=manifest,
             batch=batch,
         )
-        previous = self._rust_batch[4]
-        rebinding = "receipt" in request and previous is not None and (
-            request["receipt"] == previous.model_dump(mode="json")
-        )
-        if previous is not None and answer.receipt != previous and not rebinding:
+        if previous is not None and answer.receipt != previous and (
+            not rebinding or answer.sql_state != "uncommitted"
+        ):
             raise WorkbenchUnavailableError("Current watcher receipt changed on retry")
+        if original is None:
+            self._rust_batch[6] = answer.receipt
         self._rust_batch[4] = answer.receipt
-        if needs_atoms and answer.sql_state != "uncommitted":
-            if answer.sql_state == "unknown":
-                self._publish_current_watcher_history(answer.receipt)
-            raise WorkbenchUnavailableError(
-                "Watcher Atom commit could not be confirmed"
-            )
-        return answer.receipt
+        return answer
 
     def _publish_current_watcher_history(self, receipt):
         answer = self._current_watcher_reply(
@@ -669,26 +681,24 @@ class KernelClient:
     def _rebind_current_watcher(self, receipt):
         self._refresh_manifest()
         selection = self._current_selection
-        if selection.instance_id != receipt.instance_id:
+        original = self._rust_batch[6]
+        if (
+            original is None
+            or receipt != self._rust_batch[4]
+            or selection.instance_id != original.instance_id
+        ):
             raise WorkbenchUnavailableError("Watcher Project binding changed")
         request = {
-            "receipt": receipt.model_dump(mode="json"),
+            "receipt": original.model_dump(mode="json"),
             "selection": PROJECT_SELECTION.dump_python(selection, mode="json"),
             "model_pin": list(self._model_pin),
         }
         self._rust_batch[3] = request
-        answer = self._current_watcher_reply(
-            "watcher_batch_admit",
-            request,
-            instance=receipt.instance_id,
-            manifest=selection.manifest_sha256,
-            batch=receipt.batch_id,
-        )
+        answer = self._current_watcher_admission(request, receipt.batch_id)
         if answer.sql_state != "uncommitted":
             raise WorkbenchUnavailableError(
                 "Watcher Atom commit could not be confirmed"
             )
-        self._rust_batch[4] = answer.receipt
         return answer.receipt
 
     def _selected_source_events(self, batch, watcher_batch_id, coverage_lost):
