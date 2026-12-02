@@ -1540,51 +1540,57 @@ class TypedPublication(unittest.TestCase):
         source = self.inputs["stream.jsonl"]
         selected = declarations["selected"]
         expanded = declarations["expanded"]
-        publish(STARTUP, startup, source, None, watcher="snapshot", status=400)
-        publish(
-            STARTUP,
-            startup,
-            source,
-            selected,
-            rows=selected["startup"],
-            status=400,
-        )
-        publish(
-            STARTUP,
-            startup,
-            source,
-            selected,
-            watcher="snapshot",
-            status=400,
-            rows=[],
-        )
-        wrong_digest = deepcopy(selected["startup"])
-        wrong_digest[0][2] = "0" * 64
-        publish(
-            STARTUP,
-            startup,
-            source,
-            selected,
-            watcher="snapshot",
-            status=400,
-            rows=wrong_digest,
-        )
-        publish(
-            STARTUP,
-            startup,
-            source,
-            selected,
-            watcher="snapshot",
-            rows=selected["startup"],
-        )
-        audit_status, _ = request(
-            self.socket,
-            "/database/atom-audit-basis",
-            {"instance_id": self.instance, "mode": "full"},
-            WORKBENCH_TOKEN,
-            caller="C45",
-        )
-        self.assertEqual(audit_status, 403)
+
+        def check_declared_startup():
+            publish(
+                STARTUP, startup, source, None, watcher="snapshot", status=400
+            )
+            publish(
+                STARTUP,
+                startup,
+                source,
+                selected,
+                rows=selected["startup"],
+                status=400,
+            )
+            publish(
+                STARTUP,
+                startup,
+                source,
+                selected,
+                watcher="snapshot",
+                status=400,
+                rows=[],
+            )
+            wrong_digest = deepcopy(selected["startup"])
+            wrong_digest[0][2] = "0" * 64
+            publish(
+                STARTUP,
+                startup,
+                source,
+                selected,
+                watcher="snapshot",
+                status=400,
+                rows=wrong_digest,
+            )
+            publish(
+                STARTUP,
+                startup,
+                source,
+                selected,
+                watcher="snapshot",
+                rows=selected["startup"],
+            )
+            audit_status, _ = request(
+                self.socket,
+                "/database/atom-audit-basis",
+                {"instance_id": self.instance, "mode": "full"},
+                WORKBENCH_TOKEN,
+                caller="C45",
+            )
+            self.assertEqual(audit_status, 403)
+
+        check_declared_startup()
 
         sql = (
             'SELECT "content.claim.formal_claim" FROM atoms ORDER BY reference'
@@ -1599,24 +1605,30 @@ class TypedPublication(unittest.TestCase):
             )["result"]["rows"],
             [[2]],
         )
-        area = scope(event("create", new_path=self.added))
-        basis = self.atom_basis(area)
-        delta = self.atom_submission(basis, area)
-        source = self.inputs["delta.jsonl"]
-        delta_row = next(
-            row
-            for row in selected["full"]
-            if f"{row[0]}/{row[1]}" == self.added
-        )
-        publish(ATOM, delta, source, expanded, status=400, rows=[delta_row])
-        self.assertEqual(self.atom_basis(area), basis)
-        publish(ATOM, delta, source, selected, rows=[delta_row])
-        self.assertEqual(
-            self.workbench("page", [old["query_id"], 0], inline)["result"][
-                "rows"
-            ],
-            [[None], [None]],
-        )
+
+        def check_declared_delta():
+            area = scope(event("create", new_path=self.added))
+            basis = self.atom_basis(area)
+            delta = self.atom_submission(basis, area)
+            source = self.inputs["delta.jsonl"]
+            delta_row = next(
+                row
+                for row in selected["full"]
+                if f"{row[0]}/{row[1]}" == self.added
+            )
+            publish(
+                ATOM, delta, source, expanded, status=400, rows=[delta_row]
+            )
+            self.assertEqual(self.atom_basis(area), basis)
+            publish(ATOM, delta, source, selected, rows=[delta_row])
+            self.assertEqual(
+                self.workbench("page", [old["query_id"], 0], inline)["result"][
+                    "rows"
+                ],
+                [[None], [None]],
+            )
+
+        check_declared_delta()
 
         area = scope(full=True)
         basis = self.atom_basis(area)
