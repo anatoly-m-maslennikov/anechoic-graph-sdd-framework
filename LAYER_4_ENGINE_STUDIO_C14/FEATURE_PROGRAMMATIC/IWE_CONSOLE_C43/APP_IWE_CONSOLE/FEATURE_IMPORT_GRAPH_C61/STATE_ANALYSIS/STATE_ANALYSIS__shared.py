@@ -1,21 +1,22 @@
 """Check ordered source effects with Lean and project the evidence as rows."""
 
-from collections import defaultdict
-from collections.abc import Mapping
 import json
 import os
-from pathlib import Path, PurePosixPath
 import shutil
 import subprocess
 import sys
 import tokenize
+from collections import defaultdict
+from collections.abc import Mapping
+from pathlib import Path, PurePosixPath
+from types import SimpleNamespace
 
-from .python_state_cases import python_state_cases
-from ..SOURCE_CAPTURE.SOURCE_CAPTURE__shared import _stat_signature
-from .state_results import _finding, _lean_case, _unresolved
-from ..STATE_ANALYSIS.WEB_STATE.WEB_STATE__shared import web_state_cases
 from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
+from ..SOURCE_CAPTURE.SOURCE_CAPTURE__shared import _stat_signature
+from ..STATE_ANALYSIS.WEB_STATE.WEB_STATE__shared import web_state_cases
+from .python_state_cases import python_state_cases
+from .state_results import _finding, _lean_case, _unresolved
 
 _CHECKER = Path(__file__).with_name("ActionEffects.lean")
 _LANGUAGES = frozenset(("python", "javascript", "typescript"))
@@ -41,9 +42,7 @@ def _declared_state(owner, ownership):
 def _policy(path, ownership):
     owner = ownership.owner(path) if ownership is not None else None
     owner_name = (
-        owner["id"]
-        if owner is not None
-        else PurePosixPath(path).parent.as_posix()
+        owner["id"] if owner is not None else PurePosixPath(path).parent.as_posix()
     )
     value = _declared_state(owner, ownership)
     mode, channels = "local", {}
@@ -62,9 +61,7 @@ def _policy(path, ownership):
         mode not in ("local", "pure")
         or not isinstance(channels, Mapping)
         or any(
-            not isinstance(name, str)
-            or not name
-            or access not in ("r", "w", "rw")
+            not isinstance(name, str) or not name or access not in ("r", "w", "rw")
             for name, access in channels.items()
         )
         or (mode == "pure" and channels)
@@ -74,8 +71,7 @@ def _policy(path, ownership):
         "kind": mode,
         "owner": owner_name,
         "grants": [
-            {"channel": name, "mode": access}
-            for name, access in channels.items()
+            {"channel": name, "mode": access} for name, access in channels.items()
         ],
     }
 
@@ -93,9 +89,7 @@ def _read(root, path, source):
         else:
             content = file.read_text(encoding="utf-8")
     except FileNotFoundError as error:
-        raise _SourceVersionChanged(
-            "source removed after graph capture"
-        ) from error
+        raise _SourceVersionChanged("source removed after graph capture") from error
     if _stat_signature(file) != source.signature:
         raise _SourceVersionChanged("source changed during state analysis")
     return content
@@ -117,9 +111,7 @@ def _no_ops(cases, text, marker):
 def _call_sites(code_units, calls):
     if code_units is None:
         return None
-    paths = {
-        key: module.removeprefix("module:") for key, module, *_ in code_units
-    }
+    paths = {key: module.removeprefix("module:") for key, module, *_ in code_units}
     matches = defaultdict(lambda: defaultdict(set))
     for caller, callee, line, column in calls:
         matches[paths[caller]][line, column].add(callee)
@@ -138,8 +130,7 @@ def _web_cases(web, sites):
         return web_state_cases(web)
     links = {
         path: [
-            [line, column, unit]
-            for (line, column), unit in sites.get(path, {}).items()
+            [line, column, unit] for (line, column), unit in sites.get(path, {}).items()
         ]
         for path in web
     }
@@ -208,8 +199,7 @@ def _check(lean, cases):
         raise ValueError("Lean returned the wrong number of state results")
     for case, row in zip(cases, output, strict=True):
         if not isinstance(row, dict) or any(
-            row.get(key) != case[key]
-            for key in ("sourcePath", "line", "input")
+            row.get(key) != case[key] for key in ("sourcePath", "line", "input")
         ):
             raise ValueError("Lean result does not match its source case")
     return output
@@ -269,6 +259,58 @@ def _check_actions(lean, actions):
     return _check(lean, [case for _, case in actions]) if actions else []
 
 
+def prepare_state_inputs(sources, ownership, read_source, *, code_units=None, calls=()):
+    """Capture derived Lean inputs while the Graph source is pinned."""
+    selected = {
+        path: source
+        for path, source in sources.items()
+        if source.language in _LANGUAGES
+    }
+    paths, policies, problems = _inputs(
+        selected, ownership, read_source, _call_sites(code_units, calls)
+    )
+    return {
+        "languages": {path: source.language for path, source in selected.items()},
+        "problems": problems,
+        "actions": _actions(paths, policies, code_units),
+        "graph_mode": code_units is not None,
+    }
+
+
+def check_state_inputs(inputs, *, require_lean=False):
+    """Check captured cases without reopening Project source."""
+    selected = {
+        path: SimpleNamespace(language=language)
+        for path, language in inputs["languages"].items()
+    }
+    lean = _find_lean(selected, require_lean)
+    if lean is None:
+        return [
+            _unresolved(path, source, "Lean executable unavailable on PATH")
+            for path, source in selected.items()
+        ]
+    if require_lean and inputs["problems"]:
+        raise RuntimeError("State inputs could not be analyzed; see stderr")
+    try:
+        verified = _check_actions(lean, inputs["actions"])
+    except (OSError, subprocess.SubprocessError, ValueError) as error:
+        detail = getattr(error, "stderr", None) or str(error)
+        if require_lean:
+            raise RuntimeError(f"Lean check failed: {detail}") from error
+        _diagnostic(f"Lean check failed: {detail}")
+        return [
+            _unresolved(path, source, "Lean check failed")
+            for path, source in selected.items()
+        ]
+    return _findings(
+        inputs["problems"],
+        selected,
+        inputs["actions"],
+        verified,
+        () if inputs["graph_mode"] else None,
+    )
+
+
 def analyze_state(
     root,
     sources,
@@ -288,10 +330,7 @@ def analyze_state(
     lean = _find_lean(selected, require_lean)
     if lean is None:
         detail = "Lean executable unavailable on PATH"
-        return [
-            _unresolved(path, source, detail)
-            for path, source in selected.items()
-        ]
+        return [_unresolved(path, source, detail) for path, source in selected.items()]
     if read_source is None:
         root = Path(root).resolve()
 
