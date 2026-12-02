@@ -76,6 +76,15 @@ def _dispatch(request):
         )
 
         return audit_runtime_calls(**arguments)
+    if operation == "read_reviewed_status_authority" and set(arguments) == {
+        "control_root",
+        "model",
+    }:
+        from .formal_operations.reviewed_status_authority import (
+            read_reviewed_status_authority,
+        )
+
+        return read_reviewed_status_authority(**arguments)
     if operation == "validate_lifecycle_candidate" and set(arguments) == {
         "model",
         "header",

@@ -9,11 +9,11 @@ context:
   lens: SPEC
 relations:
   IS_REPLACEMENT_FOR:
-  - AN-S-3069@82
+  - AN-S-3069@83
 state:
   status: active
-  version: 83
-  updated_at: '2026-12-02T10:25:33.575383+00:00'
+  version: 84
+  updated_at: '2026-12-02T12:54:09.165390+00:00'
 ---
 ## Summary
 
@@ -706,6 +706,7 @@ ComponentManifest(
                       'settings.journal.work_journal__pub.journal_inbox': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/integration/workbench/group_1', 'C30', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/ADAPTERS_C30__tests/change_capture']},
                       'settings.journal.work_journal__pub.pending_database_journal': {'private': ['C30']},
                       'settings.project.framework_database__pub.attach_framework': {'private': ['C30', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/ADAPTERS_C30__tests']},
+                      'settings.project.framework_database__pub.read_framework_installation': {'private': ['C75']},
                       'settings.project.project__shared.PROJECT_DATABASE': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_PROJECT_TOOLS/release_image']},
                       'settings.project.project__shared.ProjectSelectionError': 'public',
                       'settings.project.project__shared.active_manifest_carriers': 'public',

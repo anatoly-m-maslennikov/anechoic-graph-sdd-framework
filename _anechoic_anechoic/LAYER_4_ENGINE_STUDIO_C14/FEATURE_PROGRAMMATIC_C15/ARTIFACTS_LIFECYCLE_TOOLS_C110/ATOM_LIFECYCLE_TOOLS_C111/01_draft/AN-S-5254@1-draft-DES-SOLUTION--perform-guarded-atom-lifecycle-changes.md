@@ -31,7 +31,11 @@ Use filenames to allocate IDs and Versions. Read Headers only when a matching fi
 
 Bind Current direct Status admission to one committed C59 lifecycle catalog and Atom source generation for the selected Project. Bind each source path and hash.
 
-Use the exact Current AN-S-1604 and AN-S-1831 carriers for the direct rule. Use the exact Current AN-S-2125, AN-S-4913, and AN-S-4914 carriers for Model Status membership. Use the existing direct C111 transition decision with the admitted Model values.
+For a Project Model, use the Project-owned Current AN-S-1604 and AN-S-1831 carriers for the direct rule. Bind Current AN-S-2125, AN-S-4913, and AN-S-4914 to the active Model for Status membership.
+
+For the reviewed C75 Model, require the versioned Framework Status authority in AN-S-3395@17. Read its published installation digest and exact delivered carrier pins through C59. Ask C75 to verify that authority again under the Project write guard. Record the Framework evidence under its own owner in the receipt.
+
+Use the existing direct C111 transition decision with the admitted Status values.
 
 Reject missing, ambiguous, changed, stale, or wrong-Project Status authority. Recheck the binding and source hashes under the Project write guard before effects.
 

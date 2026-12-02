@@ -9,12 +9,12 @@ context:
   lens: SPEC
 relations:
   IS_REPLACEMENT_FOR:
-  - AN-S-3047@48
+  - AN-S-3047@49
   - AN-S-3047@47
 state:
   status: active
-  version: 49
-  updated_at: '2026-12-02T10:07:39.192117+00:00'
+  version: 50
+  updated_at: '2026-12-02T12:54:09.532807+00:00'
 ---
 ## Summary
 
@@ -1534,6 +1534,7 @@ ComponentManifest(
                       'units__shared.read_scope_unit_declarations',
                       'settings.selection.selection__shared.rebind_native_selection',
                       'runtime_contracts.runtime_contracts__shared.JsonLineClient',
+                      'runtime_contracts.runtime_contracts__shared.formal_spec_request',
                       'runtime_contracts.runtime_contracts__shared.LIFECYCLE_TOOLS',
                       'runtime_contracts.runtime_contracts__shared.LIFECYCLE_WORKER',
                       'runtime_contracts.runtime_contracts__shared.ExplicitBlockingRuntimeFailure',
@@ -1662,6 +1663,14 @@ committed projection and result state when an operation fails.
 #### References
 
 AN-S-3047, AN-S-1363, and AN-T-2947.
+
+### Publish Current Status authority
+
+Bind the C75 reviewed Framework Status authority to the selected
+Project instance, Manifest, Model and Atom source generation in the
+committed lifecycle catalog. Publish Project-owned carrier evidence
+separately. If C75 refuses the installation, keep ordinary catalog
+reads available and omit the Framework Status authority.
 
 ### Publish the Console Structure projection
 

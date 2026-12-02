@@ -2,6 +2,10 @@
 
 from pathlib import Path
 
+from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
+    formal_spec_request,
+)
+
 from .status_policy import check_transition, exact_reference, status
 
 
@@ -43,7 +47,33 @@ class StatusAuthority:
                 "Current Status authority differs from the Project binding"
             )
         self._manifest = manifest, authority["manifest_sha256"]
-        for row in authority.get("specifications") or ():
+        self._framework = authority.get("framework")
+        rows = authority.get("specifications") or ()
+        if self._framework is not None:
+            if (
+                rows
+                or catalog.model["declarations"] is not None
+                or self._framework.get("version") != 1
+                or self._framework.get("model_sha256")
+                != authority["model_sha256"]
+                or self._framework.get("policy") != authority["policy"]
+            ):
+                raise ValueError(
+                    "Invalid or ambiguous Framework Status authority"
+                )
+            self._statuses = {
+                atom_id: frozenset(self._framework["status_domains"][family])
+                for family, atom_id in _FAMILIES.items()
+            }
+            return
+        if (
+            "declarations" in catalog.model
+            and catalog.model["declarations"] is None
+        ):
+            raise ValueError(
+                "Reviewed Model has no admitted Framework Status authority"
+            )
+        for row in rows:
             atom_id = row["atom_id"]
             if atom_id in self._pins or not row["admitted"]:
                 raise ValueError(
@@ -124,10 +154,29 @@ class StatusAuthority:
     def recheck(self):
         if not self._reader.matches_digest(*self._manifest):
             raise ValueError("Project Manifest changed before Status effects")
-        seen = set()
-        for atom_id, path in self._reader.active_declaration_paths(
-            self._pins
+        if self._framework is None:
+            self._recheck_project_sources()
+        if self._framework is not None:
+            current = formal_spec_request(
+                "read_reviewed_status_authority",
+                control_root=str(self._reader.control_root),
+                model=self._catalog.model,
+            )
+            if current != self._framework:
+                raise ValueError(
+                    "Delivered Framework Status authority changed before effects"
+                )
+        catalog = self._read_catalog()
+        if (
+            catalog.generation != self._catalog.generation
+            or catalog.model != self._catalog.model
+            or self._authority(catalog) != self._binding
         ):
+            raise ValueError("Current Status authority changed before effects")
+
+    def _recheck_project_sources(self):
+        seen = set()
+        for atom_id, path in self._reader.active_declaration_paths(self._pins):
             ref, expected, digest = self._pins[atom_id]
             if atom_id in seen or path != expected:
                 raise ValueError(
@@ -159,17 +208,10 @@ class StatusAuthority:
                 "A pinned Current Status Specification is missing"
             )
 
-        catalog = self._read_catalog()
-        if catalog.generation != self._catalog.generation or self._authority(
-            catalog
-        ) != self._binding:
-            raise ValueError(
-                "Current Status authority changed before effects"
-            )
-
     def receipt(self, source, target):
         authority = self._binding
         return {
+            "authority_owner": "framework" if self._framework else "project",
             "project": authority["instance"],
             "manifest_ref": authority["manifest_ref"],
             "manifest_path": authority["manifest_path"],
@@ -184,6 +226,7 @@ class StatusAuthority:
                 "from": status(source),
                 "to": target,
             },
+            **({"framework": self._framework} if self._framework else {}),
             "specifications": [
                 {
                     "ref": ref,

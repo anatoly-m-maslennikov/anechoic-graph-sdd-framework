@@ -9,6 +9,10 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selectio
     NativeProjectSelection,
 )
 
+from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
+    formal_spec_request,
+)
+
 from .formal_rebuild_store import publish_formal_result, read_formal_rename
 
 
@@ -31,7 +35,7 @@ def _model(pin):
                 raise ValueError("Lifecycle Model module changed")
             sources[name] = raw.decode("utf-8")
         model["module_sources"] = sources
-    return json.dumps(model)
+    return model
 
 
 def structure_matches_catalog(connection, selection):
@@ -97,7 +101,24 @@ def publish_lifecycle_catalog(connection, pin, selection):
         raise ValueError(
             "Lifecycle Structure differs from the Project binding"
         )
-    generation = sha256(pin[2].encode("ascii") + structure).hexdigest()
+    model = _model(pin)
+    model.pop("framework_status_authority", None)
+    framework = None
+    if "declarations" in model and model["declarations"] is None:
+        try:
+            framework = formal_spec_request(
+                "read_reviewed_status_authority",
+                control_root=str(selection.control_root),
+                model=model,
+            )
+        except (ValueError, RuntimeError):
+            # A missing Status authority cannot suppress ordinary lifecycle reads.
+            pass
+    identity = sha256(pin[2].encode("ascii") + structure)
+    if framework is not None:
+        model["framework_status_authority"] = framework
+        identity.update(json.dumps(framework, sort_keys=True).encode("utf-8"))
+    generation = identity.hexdigest()
     published = connection.execute(
         "SELECT 1 FROM duckdb_tables() "
         "WHERE database_name = current_database() AND schema_name = 'ontology' "
@@ -112,7 +133,6 @@ def publish_lifecycle_catalog(connection, pin, selection):
         if prior == (generation, selection.instance_id):
             return
 
-    model = _model(pin)
     connection.execute("CREATE SCHEMA IF NOT EXISTS ontology")
     connection.execute("CREATE SCHEMA IF NOT EXISTS mrt")
     connection.execute(
@@ -124,7 +144,7 @@ def publish_lifecycle_catalog(connection, pin, selection):
         "?::VARCHAR AS control_root, ?::VARCHAR AS manifest_path",
         [
             generation,
-            model,
+            json.dumps(model),
             structure.decode("utf-8"),
             selection.instance_id,
             selection.manifest_ref,
@@ -206,6 +226,7 @@ def publish_status_authority_view(connection):
                 'manifest_ref', g.manifest_ref, 'manifest_sha256', g.manifest_sha256,
                 'manifest_path', g.manifest_path, 'policy', 'direct_atom_status',
                 'model_sha256', g.model_sha256, 'source_generation', s.generation::VARCHAR,
+                'framework', json_extract(g.model, '$.framework_status_authority'),
                 'specifications', (
                     SELECT list(struct_pack(
                         atom_id := a.atom_id, ref := a.exact_ref, path := a.relative_path,
