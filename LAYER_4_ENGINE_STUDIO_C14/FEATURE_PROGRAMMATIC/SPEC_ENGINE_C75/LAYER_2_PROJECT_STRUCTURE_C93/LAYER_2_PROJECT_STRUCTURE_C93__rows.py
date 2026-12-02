@@ -1,6 +1,7 @@
 """Compile Project Structure from ingested Carrier rows."""
 
 from collections import defaultdict
+import json
 import os
 from pathlib import Path
 import re
@@ -19,6 +20,8 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.carriers.header.header__sha
 from ...FEATURE_TOOLS.ADAPTERS_C30.carriers.content.atom_reference__pub import (
     derive_atom_ref,
 )
+
+from .LAYER_2_PROJECT_STRUCTURE_C93__manifests import component_formal_input
 
 from .LAYER_2_PROJECT_STRUCTURE_C93__shared import (
     _COMPONENT_DIR,
@@ -274,3 +277,59 @@ def compile_structure_rows(
         packages,
         project_purpose=purpose,
     )
+
+
+def formal_structure_inputs(args, model, rows, manifest_path):
+    root, control, carriers, reader = _row_inputs(
+        args.project_root, args.control_root, rows
+    )
+    fields, _ = _row_manifest(
+        root,
+        control,
+        carriers,
+        reader,
+        args.project_manifest_sha256,
+        manifest_path,
+        model,
+    )
+    components, packages = _walk_rows(control, carriers, reader, fields, model)
+    parameters = dict(fields.get("parameters") or {})
+    project = dict(parameters.get("project") or {})
+    destinations = project.pop("component_destinations", {})
+    parameters["project"] = project
+    identity = {
+        key: value
+        for key, value in fields.items()
+        if key not in {"atom_id", "ref_id", "version", "parameters"}
+    }
+    payloads = {
+        "C00": {"manifest": identity, "parameters": parameters, "seeds": []}
+    }
+    for cid, entry in sorted(components.items()):
+        path = control / entry["source_path"]
+        payloads[cid] = {
+            "manifest": component_formal_input(
+                path,
+                carriers[path],
+                entry["parent"],
+                fields["prefix"],
+                intended_directory=destinations.get(cid),
+            ),
+            "seeds": [],
+        }
+    for _, seed in sorted(packages.items()):
+        payloads[seed["component"]]["seeds"].append(
+            {
+                key: value
+                for key, value in seed["fields"].items()
+                if key not in {"atom_id", "ref_id", "version"}
+            }
+        )
+    return [
+        [
+            "structure_refresh",
+            cid,
+            json.dumps(payload, sort_keys=True, separators=(",", ":")),
+        ]
+        for cid, payload in payloads.items()
+    ]

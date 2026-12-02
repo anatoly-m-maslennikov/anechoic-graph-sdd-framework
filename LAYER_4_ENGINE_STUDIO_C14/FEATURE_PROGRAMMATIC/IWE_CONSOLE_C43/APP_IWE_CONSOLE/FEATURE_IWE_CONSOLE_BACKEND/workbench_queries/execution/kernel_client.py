@@ -86,6 +86,7 @@ from runtime_settings_CS7.runtime_settings_CS7__public import (
     runtime_timeout,
 )
 
+from .formal_host import FormalHost
 from .lifecycle_publication import complete_lifecycle
 from .project_events import (
     _send_events,
@@ -131,6 +132,7 @@ class KernelClient:
         self._pending_atom_events = {}
         self._rust_batch = None
         self._archive_complete = False
+        self._formal_host = None
 
     @property
     def available(self):
@@ -140,21 +142,24 @@ class KernelClient:
     def pid(self):
         return self._process.pid
 
-    def start(self, binding: KernelBinding, model):
+    def start(self, binding: KernelBinding, model, *, current_selection=None):
         self._admitted = binding.selection
         self._model_pin = binding.model_pin
-        self._current_selection = None
+        self._current_selection = current_selection
         self._model = model
         self._bootstrap.sendall(binding.model_dump_json().encode() + b"\n")
         self._await_kernel(ready=False)
         prepare_capture_staging(self.sql_writer)
-        capture = capture_request(binding.selection, binding.status_domains)
+        capture = capture_request(
+            current_selection or binding.selection, binding.status_domains
+        )
         basis = self.write_request("startup_graph_basis")
         if basis["defer_archives"]:
             capture["defer_archives"] = []
         submission = StartupPublication(
             instance_id=self.selection.instance_id,
             model_pin=self._model_pin,
+            selection=current_selection,
         )
         result = self._publish_capture(
             STARTUP_PUBLICATION_PATH,
@@ -176,6 +181,10 @@ class KernelClient:
             timeout=runtime_timeout("request"),
         )
         self._orchestrator.attach_formal_reader(reader, rebuild)
+
+    def wait_formal_ready(self, previous, timeout=None):
+        """Return the committed Project and catalog generation after previous."""
+        return self._formal_host.wait_ready(previous, timeout)
 
     def publish_formal_rebuild(
         self, job, binding, model, *, graph=None, realization_generation=None
@@ -379,7 +388,7 @@ class KernelClient:
         expected = {
             "ready": ready,
             "instance_id": self.selection.instance_id,
-            "manifest_sha256": self.selection.manifest_sha256,
+            "manifest_sha256": self._admitted.manifest_sha256,
             "pid": self._process.pid,
         }
         while self.available:
@@ -666,6 +675,11 @@ class KernelClient:
             self._current_selection = resolve_changed_project(
                 self._admitted, self._model
             )
+            self._current_selection = with_storage_defaults(
+                self._current_selection,
+                self.selection.default_workbench_storage,
+                self.selection.default_journal_storage,
+            )
         except RuntimeError as error:
             raise WorkbenchUnavailableError(
                 "Project Manifest validation unavailable"
@@ -769,6 +783,8 @@ class KernelClient:
 
     def close(self):
         self._orchestrator.stop_formal_rebuilds()
+        if self._formal_host is not None:
+            self._formal_host.close()
         try:
             self._http.close()
         finally:
@@ -784,7 +800,9 @@ class KernelClient:
                     self._process.wait()
 
 
-def _start(selection, socket, write_grant, model_pin, snapshot):
+def _start(
+    selection, socket, write_grant, model_pin, snapshot, *, manifest_sha256
+):
     engine = Path(__file__).resolve().parents[6]
     root = engine.parent
     paths = (engine,)
@@ -819,7 +837,11 @@ def _start(selection, socket, write_grant, model_pin, snapshot):
         "default_workbench_storage",
         "default_journal_storage",
     ):
-        value = getattr(selection, name)
+        value = (
+            manifest_sha256
+            if name == "manifest_sha256"
+            else getattr(selection, name)
+        )
         if value is not None:
             command.extend(["--" + name.replace("_", "-"), value])
     parent, child = socketpair()
@@ -849,53 +871,112 @@ def _lifecycle_records(lines):
     raise ValueError("Incomplete lifecycle capture")
 
 
+def _bind_model(admitted, model):
+    runtime = admitted.parameters.get("runtime", {})
+    workbench = (
+        runtime.get("iwe_console", runtime.get("workbench", {}))
+        if isinstance(runtime, dict)
+        else None
+    )
+    if not isinstance(workbench, dict):
+        raise ValueError(
+            "Project Manifest runtime.iwe_console must be a mapping"
+        )
+    return KernelBinding(
+        selection=admitted,
+        model_pin=model.generation_pin,
+        relation_types=model.relation_types,
+        inverses=model.inverses,
+        requires_atom_state=model.requires_atom_state,
+        requires_atom_header=model.requires_atom_header,
+        requires_manifest_summary=model.declares_summary("Project Manifest"),
+        ticket_labels=model.ticket_labels,
+        status_domains=model.status_domains,
+        realization_options=realization_options(admitted.root, workbench),
+    )
+
+
+def _retained_catalog(selection):
+    engine = Path(__file__).resolve().parents[6]
+    result = subprocess.run(
+        (
+            sys.executable,
+            "-B",
+            "-P",
+            "-m",
+            KERNEL_PROCESS_MODULE,
+            "--probe-formal-binding",
+            str(selection.root),
+            selection.instance_id,
+        ),
+        cwd=engine.parent,
+        env={**os.environ, "PYTHONPATH": str(engine)},
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        check=True,
+        timeout=runtime_timeout("request"),
+    )
+    return json.loads(result.stdout)
+
+
+def _retained_selection(retained, selected):
+    if retained is None:
+        return None
+    prior = PROJECT_SELECTION.validate_json(json.dumps(retained["selection"]))
+    if prior.parameters.get("runtime") != selected.parameters.get("runtime"):
+        return None
+    return prior
+
+
 @contextmanager
 def _kernel_binding(args):
     orchestrator = Orchestrator()
     selection = select_project(args, reviewed_native_model())
-    with run_manifest_runtime(selection, orchestrator=orchestrator) as (
-        _,
-        snapshot,
-        model,
-    ):
+    selected = with_storage_defaults(
+        selection,
+        args.default_workbench_storage,
+        args.default_journal_storage,
+    )
+    runtime = selected.parameters.get("runtime", {})
+    workbench = runtime.get("iwe_console", runtime.get("workbench", {}))
+    retained = (
+        _retained_catalog(selected)
+        if workbench.get("storage", "disk") == "disk"
+        else None
+    )
+    prior = _retained_selection(retained, selected)
+    with run_manifest_runtime(
+        selection,
+        orchestrator=orchestrator,
+        watch=False,
+        retained=retained if prior is not None else None,
+    ) as (_, snapshot, model):
         current = select_project(args, model)
         if current != selection:
             raise ValueError("Project binding changed")
-        admitted = with_storage_defaults(
-            replace(current, structure_snapshot=snapshot),
-            args.default_workbench_storage,
-            args.default_journal_storage,
+        active = replace(selected, structure_snapshot=snapshot)
+        admitted = (
+            replace(prior, structure_snapshot=snapshot)
+            if prior is not None
+            else active
         )
-        runtime = admitted.parameters.get("runtime", {})
-        workbench = (
-            runtime.get("iwe_console", runtime.get("workbench", {}))
-            if isinstance(runtime, dict)
-            else None
+        binding = _bind_model(admitted, model)
+        yield (
+            binding,
+            orchestrator,
+            model,
+            active if active != admitted else None,
         )
-        if not isinstance(workbench, dict):
-            raise ValueError(
-                "Project Manifest runtime.iwe_console must be a mapping"
-            )
-        binding = KernelBinding(
-            selection=admitted,
-            model_pin=model.generation_pin,
-            relation_types=model.relation_types,
-            inverses=model.inverses,
-            requires_atom_state=model.requires_atom_state,
-            requires_atom_header=model.requires_atom_header,
-            requires_manifest_summary=model.declares_summary(
-                "Project Manifest"
-            ),
-            ticket_labels=model.ticket_labels,
-            status_domains=model.status_domains,
-            realization_options=realization_options(admitted.root, workbench),
-        )
-        yield binding, orchestrator, model
 
 
 @contextmanager
 def kernel_client(args):
-    with _kernel_binding(args) as (binding, orchestrator, model):
+    with _kernel_binding(args) as (
+        binding,
+        orchestrator,
+        model,
+        current_selection,
+    ):
         selection = binding.selection
         journal = journal_storage(selection.parameters) == "duckdb"
         thread = None
@@ -903,7 +984,13 @@ def kernel_client(args):
         rust_thread = None
         try:
             rust_watcher = RustEvents(selection)
-            with _open_kernel(args, binding, model, orchestrator) as client:
+            with _open_kernel(
+                args,
+                binding,
+                model,
+                orchestrator,
+                current_selection=current_selection,
+            ) as client:
                 stopped, thread = relay_source_events(
                     client, None, journal=journal
                 )
@@ -911,6 +998,8 @@ def kernel_client(args):
                     rust_thread = relay_rust_events(
                         client, rust_watcher, stopped, _send_events
                     )
+                    client._formal_host = FormalHost(client, _bind_model)
+                    client._formal_host.start()
                     yield client
                 finally:
                     stopped.set()
@@ -923,7 +1012,9 @@ def kernel_client(args):
 
 
 @contextmanager
-def _open_kernel(args, binding, model, orchestrator):
+def _open_kernel(
+    args, binding, model, orchestrator, *, current_selection=None
+):
     snapshot = binding.selection.structure_snapshot
     with TemporaryDirectory(prefix="anechoic-db-", dir="/tmp") as directory:
         socket = Path(directory).resolve() / "db.sock"
@@ -951,6 +1042,7 @@ def _open_kernel(args, binding, model, orchestrator):
                     write_grant,
                     binding.model_pin,
                     snapshot,
+                    manifest_sha256=binding.selection.manifest_sha256,
                 ),
                 http,
                 socket,
@@ -960,7 +1052,9 @@ def _open_kernel(args, binding, model, orchestrator):
                 source,
             )
             try:
-                client.start(binding, model)
+                client.start(
+                    binding, model, current_selection=current_selection
+                )
                 yield client
             finally:
                 client.close()

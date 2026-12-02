@@ -1,5 +1,6 @@
 """Executable AN-T-4185 controls on the released Project data roles."""
 
+from argparse import Namespace
 import json
 from dataclasses import replace
 from hashlib import sha256
@@ -9,7 +10,7 @@ from os import environ
 from pathlib import Path
 from shutil import copytree
 from threading import RLock
-from types import SimpleNamespace
+from unittest.mock import Mock
 from uuid import uuid4
 
 import httpx2
@@ -84,7 +85,7 @@ def test_released_catalog_binding_and_applied_marker_commit_together(
             "project": {**outcome["structure"]["project"], "purpose": purpose},
         }
         path.write_text(json.dumps(structure))
-        return SimpleNamespace(**vars(project), structure_snapshot=path)
+        return replace(project, structure_snapshot=path)
 
     initial = snapshot("initial.json", "prior")
     candidate = snapshot("candidate.json", "next")
@@ -263,7 +264,7 @@ def test_native_owner_keeps_prior_binding_on_rollback(
             "FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE."
             "FEATURE_IWE_CONSOLE_BACKEND.workbench_queries.execution.kernel_client"
         )
-        reader = SimpleNamespace(
+        reader = Mock(
             instance_id=selected.instance_id,
             select=lambda sql: writer.execute(sql).fetchall(),
         )
@@ -271,7 +272,7 @@ def test_native_owner_keeps_prior_binding_on_rollback(
         monkeypatch.setattr(
             backend,
             "SourceProviders",
-            lambda *a: SimpleNamespace(close=lambda: None),
+            lambda *a: Mock(close=lambda: None),
         )
         rebounds = []
         calls = []
@@ -300,7 +301,7 @@ def test_native_owner_keeps_prior_binding_on_rollback(
         client._interface_lock = RLock()
         client._model_pin = prior_inputs.model_generation
         client._publish_capture = lost_reply
-        client._source = SimpleNamespace(rebind_structure=rebounds.append)
+        client._source = Mock(rebind_structure=rebounds.append)
         assert client._recover_formal_publication(job) is None
         rows = client.read_committed_specs(job)
         assert [row["exact_ref"] for row in rows] == [selected.manifest_ref]
@@ -380,7 +381,7 @@ def test_graph_enabled_kernel_recovers_lost_formal_reply(
         )
         if move:
             result = _compile_graph_fixture(selected, model)
-        args = SimpleNamespace(
+        args = Namespace(
             project_root=str(selected.root),
             control_root=selected.control_relative.as_posix(),
             instance_id=selected.instance_id,
@@ -690,3 +691,207 @@ def _compile_graph_committed(
         },
         orchestrator=orchestrator,
     )
+
+
+def test_normal_host_detects_formal_carrier_change(project):
+    from time import monotonic, sleep
+    from test_an_t_4185_baseline import (
+        CANONICAL_BODY,
+        COMPONENT,
+        LEGACY_COMPONENT,
+        model_sources,
+    )
+
+    backend = import_module(
+        "FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE."
+        "FEATURE_IWE_CONSOLE_BACKEND.workbench_queries.execution.kernel_client"
+    )
+    if not (
+        environ.get("ANECHOIC_ATOM_WATCHER")
+        or environ.get("ANECHOIC_ATOM_INGEST")
+    ):
+        pytest.skip(
+            "An admitted Rust event source is required for this host test"
+        )
+    folder = project.control_root / "01_TIER_1_ARCHITECTURE"
+    folder.mkdir()
+    _, header, _ = LEGACY_COMPONENT.split("---", 2)
+    carrier = folder / COMPONENT.name
+    text = (
+        "---"
+        + header.replace("tier: 4", "tier: 1")
+        + "---\n\n"
+        + CANONICAL_BODY
+    )
+    carrier.write_text(text)
+    old = project.control_root / "OLD_C14"
+    new = project.control_root / "NEW_C14"
+    old.mkdir()
+    (old / "AN-S-2-SPEC--probe.md").write_text(
+        model_sources.carrier(identifier="AN-S-2").replace(
+            "component: C9", "component: C14"
+        )
+    )
+    args = Namespace(
+        project_root=str(project.root),
+        control_root=project.control_root.name,
+        instance_id="a" * 64,
+        manifest_sha256=project.manifest_sha256,
+        host_project_root=None,
+        default_workbench_storage="disk",
+        default_journal_storage=None,
+    )
+
+    def wait_for(read, verify):
+        deadline = monotonic() + 25
+        while monotonic() < deadline:
+            result = read()
+            if verify(result):
+                return result
+            sleep(0.1)
+        pytest.fail(f"Host did not reconcile the carrier: {result!r}")
+
+    with backend.kernel_client(args) as client:
+        reader = client._formal_host.reader
+        applied = "SELECT rebuilder, scope, digest FROM ops.formal_rebuild_applied ORDER BY 1, 2"
+        basis = "SELECT source_generation FROM int.formal_committed_basis"
+        original = wait_for(
+            lambda: reader.select(applied), lambda rows: len(rows) == 3
+        )
+        previous = reader.select(basis)
+        carrier.write_text(
+            text.replace("Provide the engine.", "Run the engine.")
+        )
+        wait_for(
+            lambda: reader.select(basis),
+            lambda rows: rows and rows != previous,
+        )
+        wait_for(
+            lambda: reader.select(
+                "SELECT DISTINCT source_generation FROM int.formal_rebuild_inputs"
+            ),
+            lambda rows: rows == reader.select(basis),
+        )
+        assert reader.select(applied) == original
+        carrier.write_text(
+            text.replace("name='Engine Studio'", "name='Engine Workshop'")
+        )
+        wait_for(
+            lambda: reader.select(
+                "SELECT json_extract_string(fields, '$.name') FROM mrt.project_structure WHERE component_id = 'C14'"
+            ),
+            lambda rows: rows == [["Engine Workshop"]],
+        )
+        after = reader.select(applied)
+        assert after[:2] == original[:2]
+        assert after[2] != original[2]
+        ((previous_catalog,),) = reader.select(
+            "SELECT id FROM ontology.applicable_model"
+        )
+        manifest = project.manifest_path.read_text()
+        project.manifest_path.write_text(
+            manifest.replace(
+                "prefix='AN'))",
+                "prefix='AN', parameters={'project': {'component_destinations': {'C14': 'NEW_C14'}}}))",
+            )
+        )
+        wait_for(
+            lambda: reader.select("""
+                SELECT json_extract_string(component_extra, '$.spec_directory')
+                FROM mrt.project_structure WHERE component_id = 'C14'
+            """),
+            lambda rows: rows == [["NEW_C14"]],
+        )
+        assert not old.exists() and (new / "AN-S-2-SPEC--probe.md").is_file()
+        project_id, committed = client.wait_formal_ready(previous_catalog, 3)
+        assert project_id == args.instance_id
+        assert reader.select("SELECT id FROM ontology.applicable_model") == [
+            [committed]
+        ]
+
+    # A broken carrier present at restart cannot displace the accepted catalog.
+    carrier.write_text(
+        text.replace("ComponentManifest(", "ComponentManifestBROKEN(")
+    )
+    args.manifest_sha256 = sha256(
+        project.manifest_path.read_bytes()
+    ).hexdigest()
+    with backend.kernel_client(args) as client:
+        reader = client._formal_host.reader
+        assert reader.select("SELECT id FROM ontology.applicable_model") == [
+            [committed]
+        ]
+        assert reader.select(
+            "SELECT json_extract_string(fields, '$.name') FROM mrt.project_structure WHERE component_id = 'C14'"
+        ) == [["Engine Workshop"]]
+        project.manifest_path.write_text(manifest)
+        carrier.unlink()
+        wait_for(
+            lambda: reader.select(
+                "SELECT component_id FROM mrt.project_structure WHERE component_id = 'C14'"
+            ),
+            lambda rows: not rows,
+        )
+        assert (
+            reader.select(
+                "SELECT digest FROM ops.formal_rebuild_applied WHERE rebuilder = 'structure_refresh' AND scope = 'C14'"
+            )
+            == []
+        )
+
+
+def test_normal_host_dispatches_committed_model(project):
+    from time import monotonic, sleep
+
+    if not (
+        environ.get("ANECHOIC_ATOM_WATCHER")
+        or environ.get("ANECHOIC_ATOM_INGEST")
+    ):
+        pytest.skip(
+            "An admitted Rust event source is required for this host test"
+        )
+    backend_name = (
+        "FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE."
+        "FEATURE_IWE_CONSOLE_BACKEND"
+    )
+    backend = import_module(
+        backend_name + ".workbench_queries.execution.kernel_client"
+    )
+    probe = import_module(
+        backend_name
+        + ".MANIFEST_RUNTIME_C62.MANIFEST_RUNTIME_C62__tests.kernel_probe"
+    )
+    args = Namespace(
+        project_root=str(project.root),
+        control_root=project.control_root.name,
+        instance_id="b" * 64,
+        manifest_sha256=project.manifest_sha256,
+        host_project_root=None,
+        default_workbench_storage="memory",
+        default_journal_storage=None,
+    )
+
+    with backend.kernel_client(args) as client:
+        sql = """
+            SELECT digest FROM ops.formal_rebuild_applied
+            WHERE rebuilder = 'model_build' AND scope = 'project'
+        """
+        reader = client._formal_host.reader
+
+        def wait_for_change(previous):
+            deadline = monotonic() + 30
+            while monotonic() < deadline:
+                rows = reader.select(sql)
+                if len(rows) == 1 and rows != previous:
+                    return rows
+                sleep(0.1)
+            pytest.fail(f"Model hash did not advance: {rows!r}")
+
+        initial = wait_for_change([])
+        probe.write_reviewed_declarations(project.control_root, Path.cwd())
+        current = wait_for_change(initial)
+        assert current != initial
+        ((model,),) = reader.select(
+            "SELECT model FROM ontology.applicable_model"
+        )
+        assert json.loads(model)["bindings"]["declarations"]

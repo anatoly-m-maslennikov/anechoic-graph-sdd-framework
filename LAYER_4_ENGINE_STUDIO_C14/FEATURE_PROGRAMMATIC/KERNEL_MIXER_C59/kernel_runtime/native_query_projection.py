@@ -454,6 +454,15 @@ class NativeQueryProjection:
             return True
         return False
 
+    def publish_formal_binding(
+        self, job, selection, inputs, capture, stage, **guards
+    ):
+        from .formal_binding_publication import publish_formal_binding
+
+        return publish_formal_binding(
+            self, job, selection, inputs, capture, stage, **guards
+        )
+
     def _admit_projection_selection(self, selection):
         current = self.selection
         if (

@@ -115,6 +115,7 @@ class StartupPublication(BaseModel):
 
     instance_id: str
     model_pin: tuple[str, str, str]
+    selection: NativeProjectSelection | None = None
 
 
 class AtomPublication(BaseModel):

@@ -35,6 +35,7 @@ from .LAYER_2_PROJECT_STRUCTURE_C93.LAYER_2_PROJECT_STRUCTURE_C93__shared \
     import compile_structure  # fmt: skip
 from .LAYER_2_PROJECT_STRUCTURE_C93.LAYER_2_PROJECT_STRUCTURE_C93__rows \
     import (
+        formal_structure_inputs,
         StructureAdmissionError,
         compile_structure_rows,
     )  # fmt: skip
@@ -135,6 +136,28 @@ def compile_committed_catalog(
     return {"model": model, "structure": outcome["structure"]}
 
 
+def _describe_committed(args, spec_rows, manifest_path, accepted_model, **_):
+    from .LAYER_2_FORMAL_MODEL_C51.FEATURE_FORMAL_MODEL_GENERATOR.\
+        manifest_compiler_CS1.manifest_compiler_CS1__shared import describe_committed_model  # fmt: skip
+
+    snapshot = SpecSnapshot(spec_rows)
+    model_inputs, payload = describe_committed_model(
+        args.control_root, snapshot.rows
+    )
+    with open_serialized_model(accepted_model) as model:
+        try:
+            structure = formal_structure_inputs(
+                args, model, snapshot.rows, manifest_path
+            )
+        except ValueError, StructureAdmissionError:
+            structure = None
+    return {
+        "inputs": [["model_build", "project", payload], *(structure or ())],
+        "structure_examined": structure is not None,
+        "model_inputs": model_inputs,
+    }
+
+
 def _parse_args():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("project_root", type=Path)
@@ -144,10 +167,13 @@ def _parse_args():
     parser.add_argument("--build-model", action="store_true")
     parser.add_argument("--ingested-model", action="store_true")
     parser.add_argument("--committed-catalog", action="store_true")
+    parser.add_argument("--formal-inputs", action="store_true")
     parser.add_argument("--verify-lean", action="store_true")
     parser.add_argument("--attest-model", action="store_true")
     parser.add_argument("--model-descriptor-sha256")
     args = parser.parse_args()
+    if args.formal_inputs and not args.committed_catalog:
+        parser.error("--formal-inputs requires --committed-catalog")
     if args.verify_lean and not args.build_model:
         parser.error("--verify-lean requires --build-model")
     if args.committed_catalog and (
@@ -264,7 +290,12 @@ def _compile_committed_cli(args):
         or any(not isinstance(part, str) or not part for part in basis)
     ):
         raise ValueError("Committed compiler needs a Project input basis")
-    result = compile_committed_catalog(args, **request)
+    operation = (
+        _describe_committed
+        if args.formal_inputs
+        else compile_committed_catalog
+    )
+    result = operation(args, **request)
     print(
         json.dumps(
             {"basis": basis, **result}, separators=(",", ":"), sort_keys=True

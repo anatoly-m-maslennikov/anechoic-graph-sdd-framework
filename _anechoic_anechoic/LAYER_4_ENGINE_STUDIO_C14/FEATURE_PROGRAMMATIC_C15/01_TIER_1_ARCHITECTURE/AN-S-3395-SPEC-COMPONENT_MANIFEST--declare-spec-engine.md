@@ -9,11 +9,10 @@ context:
   lens: SPEC
 relations:
   IS_REPLACEMENT_FOR:
-  - AN-S-3395@12
-  - AN-S-3395@13
+  - AN-S-3395@14
 state:
   status: active
-  version: 14
+  version: 15
   updated_at: '2026-12-01T08:04:35.853038+00:00'
 ---
 ## Summary
@@ -148,6 +147,10 @@ ComponentManifest(
                       'FEATURE_TOOLS__shared.resolve_native_project',
                       'FEATURE_TOOLS__shared.discover_native_project',
                       'native._package__shared.load_native_model',
+                      'FEATURE_MODEL_VALIDATION__shared.open_serialized_model',
+                      'manifest_compiler_CS1.ingestion._package__shared.compile_ingested',
+                      'manifest_compiler_CS1__shared.describe_committed_model',
+                      'LAYER_2_PROJECT_STRUCTURE_C93__rows.formal_structure_inputs',
                       'FEATURE_MODEL_VALIDATION__shared.open_admitted_model',
                       'manifest_compiler_CS1.ingestion._package__shared.compile_ingested_cli',
                       'manifest_compiler_CS1__shared.write_model',

@@ -2,7 +2,7 @@
 
 import logging
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from pydantic.dataclasses import dataclass
 from threading import Event, Thread
 from typing import Literal
 
@@ -82,9 +82,7 @@ def rebuild_formal(
     if snapshot is None or snapshot.job != job:
         return False
     candidate = build(snapshot)
-    if (
-        candidate is None
-    ):  # The builder rejected the input, including fallback.
+    if candidate is None:
         return False
     if candidate.rename is None:
         return publish(job, candidate.output)

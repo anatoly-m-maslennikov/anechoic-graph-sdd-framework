@@ -9,13 +9,10 @@ context:
   lens: SPEC
 relations:
   IS_REPLACEMENT_FOR:
-  - AN-S-3069@80
-  - AN-S-3069@79
-  - AN-S-3069@77
-  - AN-S-3069@78
+  - AN-S-3069@81
 state:
   status: active
-  version: 81
+  version: 82
   updated_at: '2026-12-01T16:33:59.349794+00:00'
 ---
 ## Summary
@@ -925,7 +922,7 @@ ComponentManifest(
                       'spec_file_reader.read_spec_file': {'shared': ['C95']},
                       'structure.code_access_rules__pub.module_visibility': 'public', 'structure.code_access_rules__pub.parse_code_access': 'public',
                       'structure.components.component_contract__pub.read_component_contract': {'private': ['C30', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_TOOLS__tests/native/drafts']},
-                      'structure.components.component_manifest__pub.component_contract_fences': {'private': ['C30', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/ADAPTERS_C30__tests/concern_model']},
+                      'structure.components.component_manifest__pub.component_contract_fences': {'private': ['C30', 'C93', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/ADAPTERS_C30__tests/concern_model']},
                       'structure.components.component_manifest__pub.parse_component_manifest': {'private': ['C30', 'C93', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/ADAPTERS_C30__tests/concern_model']},
                       'structure.components.component_manifest__pub.parse_component_manifest_fields': {'private': ['C30']},
                       'structure.components.component_seed_manifest__pub.read_component_seed_manifest': 'public',

@@ -36,7 +36,6 @@ from starlette.routing import Route
 
 from . import realization_projection
 from .capture_upload import read_capture_upload
-from .kernel_runtime.formal_binding_publication import publish_formal_binding
 
 
 def _error(code, message, status):
@@ -76,9 +75,9 @@ def _receive_startup(owner, generation, header, stream):
             if owner._store is not None and owner._capture is None:
                 owner._record_atom_failure(owner._store, None, error)
         raise
-    require_capture_binding(
-        capture, owner.selection, owner._inputs.status_domains
-    )
+    selection = submission.selection or owner.selection
+    owner._admit_projection_selection(selection)
+    require_capture_binding(capture, selection, owner._inputs.status_domains)
     graph = None
     if owner._inputs.realization_options is not None:
         graph = _read_graph(stream)
@@ -105,6 +104,7 @@ def _receive_startup(owner, generation, header, stream):
             capture=capture,
             graph_input=graph_input,
             generation=generation,
+            selection=selection,
         )
     return {"accepted": True}
 
@@ -203,8 +203,7 @@ def _receive_formal(owner, generation, header, stream, *, make_inputs):
             )
             return True
 
-        receipt = publish_formal_binding(
-            owner,
+        receipt = owner.publish_formal_binding(
             submission.job,
             selection,
             make_inputs(submission.binding),

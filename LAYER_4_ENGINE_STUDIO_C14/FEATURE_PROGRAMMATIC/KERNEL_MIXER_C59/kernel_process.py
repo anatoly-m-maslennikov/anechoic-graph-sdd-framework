@@ -424,7 +424,53 @@ def _watch_parent(server):
     server.should_exit = True
 
 
+def _probe_formal_binding(root, instance_id):
+    import duckdb
+
+    path = Path(root) / ".anechoic_runtime/db/project.duckdb"
+    if not path.exists():
+        return None
+    for source in (path, path.with_name(path.name + ".wal")):
+        if source.resolve() != source:
+            raise ValueError("Unsafe Project database path")
+        if source.exists():
+            info = source.stat()
+            if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+                raise ValueError("Unsafe Project database path")
+    with duckdb.connect(
+        str(path), read_only=True, config={"threads": 1}
+    ) as reader:
+        if not reader.execute("""
+            SELECT 1 FROM duckdb_tables()
+            WHERE database_name = current_database() AND schema_name = 'ops'
+              AND table_name = 'formal_bootstrap_binding'
+        """).fetchone():
+            return None
+        row = reader.execute(
+            """
+            SELECT b.selection, a.id, a.model, a.structure
+            FROM ops.formal_bootstrap_binding b
+            JOIN ontology.applicable_model a USING (instance_id)
+            WHERE b.instance_id = ?
+        """,
+            [instance_id],
+        ).fetchone()
+    if row is None:
+        return None
+    selection, generation, model, structure = row
+    return {
+        "selection": json.loads(selection),
+        "generation": generation,
+        "model": json.loads(model),
+        "structure": structure,
+    }
+
+
 def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    if len(argv) == 3 and argv[0] == "--probe-formal-binding":
+        print(json.dumps(_probe_formal_binding(*argv[1:])))
+        return
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--socket", required=True)
     parser.add_argument("--project-root", required=True)

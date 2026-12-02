@@ -2,7 +2,7 @@
 
 from dataclasses import replace
 from pathlib import PurePosixPath
-from types import SimpleNamespace
+from unittest.mock import Mock
 
 import pytest
 from FEATURE_PROGRAMMATIC.ARTIFACTS_LIFECYCLE_TOOLS.COMPONENT_LIFECYCLE_TOOLS import (
@@ -54,7 +54,7 @@ def test_restart_after_rename_retries_restage_once_and_rebuilds(
     (tmp_path / source).mkdir(parents=True)
     (tmp_path / source / "pin.md").write_text("Component witness")
     witness = directory_witness(tmp_path / source)
-    selection = SimpleNamespace(
+    selection = Mock(
         root=tmp_path,
         instance_id="first",
         manifest_sha256="manifest",
@@ -238,7 +238,7 @@ def test_component_grant_checks_project_and_both_paths(tmp_path):
         destination,
         directory_witness(tmp_path / source),
     )
-    selection = SimpleNamespace(
+    selection = Mock(
         root=tmp_path,
         instance_id="first",
         manifest_sha256="manifest",
@@ -270,7 +270,13 @@ def test_component_grant_checks_project_and_both_paths(tmp_path):
             plan,
             basis,
             grant=grant,
-            selection=SimpleNamespace(**{**vars(selection), "parameters": {}}),
+            selection=Mock(
+                root=selection.root,
+                instance_id=selection.instance_id,
+                manifest_sha256=selection.manifest_sha256,
+                control_relative=selection.control_relative,
+                parameters={},
+            ),
         )
     with pytest.raises(OSError):
         rename_component_directory(
@@ -302,7 +308,7 @@ def test_same_device_mount_alias_is_denied(tmp_path, monkeypatch):
         destination,
         directory_witness(tmp_path / source),
     )
-    selection = SimpleNamespace(
+    selection = Mock(
         root=tmp_path,
         instance_id="first",
         manifest_sha256="manifest",
@@ -341,7 +347,7 @@ def test_directory_collision_after_preflight_never_overwrites(
         destination,
         directory_witness(tmp_path / source),
     )
-    selection = SimpleNamespace(
+    selection = Mock(
         root=tmp_path,
         instance_id="first",
         manifest_sha256="manifest",
@@ -406,8 +412,8 @@ def test_kernel_client_restages_project_scopes_and_reads_committed_receipts(
         "FEATURE_IWE_CONSOLE_BACKEND.workbench_queries.execution.kernel_client"
     )
     calls = []
-    client = SimpleNamespace(
-        selection=SimpleNamespace(instance_id="project"),
+    client = Mock(
+        selection=Mock(instance_id="project"),
         _interface_lock=RLock(),
         database_socket="local",
         _reconcile_atom_events=lambda events: calls.append(("atoms", events)),
@@ -432,7 +438,7 @@ def test_kernel_client_restages_project_scopes_and_reads_committed_receipts(
     monkeypatch.setattr(
         backend,
         "KernelRead",
-        lambda *args, **kwargs: SimpleNamespace(select=select),
+        lambda *args, **kwargs: Mock(select=select),
     )
     stage = backend.KernelClient.restage_formal_rename
     receipt = ComponentRenameReceipt(plan, ("atom-old", "catalog"))

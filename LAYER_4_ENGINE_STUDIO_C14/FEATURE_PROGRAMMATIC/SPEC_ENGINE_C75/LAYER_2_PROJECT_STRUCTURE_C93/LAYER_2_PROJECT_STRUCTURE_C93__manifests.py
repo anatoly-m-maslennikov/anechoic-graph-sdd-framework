@@ -1,5 +1,6 @@
 """Read and validate Component and Seed Manifests for Structure compilation."""
 
+import json
 import re
 from pathlib import PurePosixPath
 
@@ -36,7 +37,7 @@ from ...FEATURE_TOOLS.ADAPTERS_C30.settings.project.project_manifest__pub import
     manifest_summary_fields,
 )
 from ...FEATURE_TOOLS.ADAPTERS_C30.sources.inventory.source_row__pub import (
-    canonical,
+    json_value,
 )
 
 _COMPONENT_FIELDS = {
@@ -123,18 +124,24 @@ def component_formal_input(
     if inputs is None:
         return None
     fields, _ = inputs
-    return canonical(
-        {
-            "parent": parent,
-            "tier": fields["tier"],
-            "intended_spec_directory": intended_directory,
-            "declaration": {
-                name: fields[name]
-                for name in _COMPONENT_FIELDS
-                if name in fields
-            },
-            "contract": component_contract_fences(carrier.body) or (),
-        }
+    return json.dumps(
+        json_value(
+            {
+                "parent": parent,
+                "tier": fields["tier"],
+                "intended_spec_directory": intended_directory,
+                "declaration": {
+                    name: fields[name]
+                    for name in _COMPONENT_FIELDS
+                    if name in fields
+                },
+                "contract": component_contract_fences(carrier.body) or (),
+            }
+        ),
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=False,
+        allow_nan=False,
     )
 
 

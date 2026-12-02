@@ -15,7 +15,7 @@ from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared impo
 
 from ..native_projection import project_native
 from .atom_staging import stage_atoms
-from .lifecycle_catalog import publish_formal_catalog
+from .lifecycle_catalog import publish_formal_catalog, save_restart_selection
 
 
 def _runtime_parameters(parameters):
@@ -97,6 +97,7 @@ def publish_formal_binding(
                 stage_atoms(
                     connection, capture, selection, model_sha256=pin[1]
                 )
+                save_restart_selection(connection, selection)
                 staged_results.update(store.prepare_result_rebuild())
                 return True
 

@@ -9,15 +9,10 @@ context:
   lens: SPEC
 relations:
   IS_REPLACEMENT_FOR:
-  - AN-S-3045@46
-  - AN-S-3045@45
-  - AN-S-3045@44
-  - AN-S-3045@41
-  - AN-S-3045@42
-  - AN-S-3045@43
+  - AN-S-3045@47
 state:
   status: active
-  version: 47
+  version: 48
   updated_at: '2026-12-01T19:09:21.222066+00:00'
 ---
 ## Summary
@@ -462,7 +457,7 @@ ComponentManifest(
                       'realization_contracts.realization_sources__shared._suffix_language': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61/SOURCE_CAPTURE']},
                       'ARTIFACTS_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS.atom_lifecycle_tools__shared.descriptors': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/providers']},
                       'ARTIFACTS_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS.atom_lifecycle_tools__shared.invoke': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution']},
-                      'DATABASE_READ_ONLY.kernel_read__pub.KernelRead': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/DATABASE_READ_WRITE/DATABASE_READ_WRITE__tests']},
+                      'DATABASE_READ_ONLY.kernel_read__pub.KernelRead': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/DATABASE_READ_WRITE/DATABASE_READ_WRITE__tests']},
                       'DATABASE_READ_ONLY.kernel_read__pub.KernelReadError': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/DATABASE_READ_WRITE/DATABASE_READ_WRITE__tests']},
                       'DATABASE_READ_ONLY.kernel_read__pub.post_json': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/DATABASE_READ_WRITE']},
                       'DATABASE_READ_WRITE.kernel_write__pub.KernelWrite': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/DATABASE_READ_WRITE/DATABASE_READ_WRITE__tests']},
@@ -473,6 +468,9 @@ ComponentManifest(
                       'DATABASE_READ_ONLY.kernel_read__pub.read_spec_page': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/generation']},
                       'DATABASE_READ_WRITE.kernel_write__pub.stage_spec_batch': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/generation']},
                       'kernel_http_contract.kernel_http_contract__shared.GRAPH_PUBLICATION_PATH': {'private': ['C59', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution']},
+                      'kernel_http_contract.kernel_http_contract__shared.FORMAL_PUBLICATION_PATH': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution', 'C59']},
+                      'kernel_http_contract.kernel_http_contract__shared.FormalJobBasis': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution']},
+                      'kernel_http_contract.kernel_http_contract__shared.FormalPublication': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution', 'C59']},
                       'kernel_http_contract.kernel_http_contract__shared.STARTUP_PUBLICATION_PATH': {'private': ['C59', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution']},
                       'kernel_http_contract.kernel_http_contract__shared.StartupPublication': {'private': ['C59', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution']},
                       'kernel_http_contract.kernel_http_contract__shared.CaptureUpload': {'private': ['C59']},

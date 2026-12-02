@@ -1,10 +1,10 @@
 """Reconcile one pending Component folder rename under a Project write guard."""
 
 import re
-from dataclasses import dataclass
+from pydantic.dataclasses import dataclass
 from pathlib import PurePosixPath
 
-from .directory_writer import ComponentDirectoryWriter
+from .directory_writer import ComponentDirectoryGrant, ComponentDirectoryWriter
 
 
 @dataclass(frozen=True)
@@ -76,6 +76,17 @@ class ComponentRenameReceipt:
 
 def rename_component_directory(plan, basis, *, grant, selection):
     """Call only the Component directory operation admitted by C114."""
+    if isinstance(grant, tuple):
+        grant = ComponentDirectoryGrant(*grant)
+        plan = ComponentRename(
+            plan.project,
+            plan.component_id,
+            plan.source,
+            plan.destination,
+            plan.witness,
+            plan.requires_realization,
+            plan.realization_paths,
+        )
     writer = ComponentDirectoryWriter(grant, selection, plan, basis)
     return rename_component(plan, basis, directory_writer=writer)
 

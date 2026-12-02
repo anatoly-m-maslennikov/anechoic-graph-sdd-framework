@@ -4,6 +4,11 @@ import json
 from hashlib import sha256
 from pathlib import Path
 
+from pydantic import TypeAdapter
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import (
+    NativeProjectSelection,
+)
+
 from .formal_rebuild_store import publish_formal_result, read_formal_rename
 
 
@@ -58,6 +63,21 @@ def structure_matches_catalog(connection, selection):
         )
     except OSError, UnicodeError:
         return False
+
+
+def save_restart_selection(connection, selection):
+    connection.execute("CREATE SCHEMA IF NOT EXISTS ops")
+    connection.execute(
+        "CREATE TABLE IF NOT EXISTS ops.formal_bootstrap_binding ("
+        "instance_id VARCHAR PRIMARY KEY, selection VARCHAR NOT NULL)"
+    )
+    connection.execute(
+        "INSERT OR REPLACE INTO ops.formal_bootstrap_binding VALUES (?, ?)",
+        [
+            selection.instance_id,
+            TypeAdapter(NativeProjectSelection).dump_json(selection).decode(),
+        ],
+    )
 
 
 def publish_lifecycle_catalog(connection, pin, selection):

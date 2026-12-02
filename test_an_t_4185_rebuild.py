@@ -4,7 +4,7 @@ from contextlib import contextmanager
 from hashlib import sha256
 from importlib import import_module
 from threading import Event
-from types import SimpleNamespace
+from unittest.mock import Mock
 
 import duckdb
 import pytest
@@ -68,7 +68,7 @@ def stage(connection, inputs, *, project="first", basis="1"):
 
 
 def pending(connection, project="first"):
-    reader = SimpleNamespace(
+    reader = Mock(
         instance_id=project,
         select=lambda sql: connection.execute(
             f"SELECT * FROM ({sql}) WHERE project = ?", [project]
@@ -218,7 +218,7 @@ def test_new_manifest_capture_has_a_basis_while_prior_catalog_remains_readable(
             assert pending(connection) == []
             record_formal_manifest_source(
                 connection,
-                SimpleNamespace(instance_id="first", manifest_sha256="next"),
+                Mock(instance_id="first", manifest_sha256="next"),
             )
         (job,) = pending(connection)
         assert job.basis == ("2", "bootstrap")
@@ -337,7 +337,7 @@ def test_watcher_polls_while_running_and_dispatches_model_first():
 
     orchestrator = Orchestrator()
     orchestrator.attach_formal_reader(
-        SimpleNamespace(instance_id="first", select=select), build
+        Mock(instance_id="first", select=select), build
     )
     try:
         assert entered.wait(3)

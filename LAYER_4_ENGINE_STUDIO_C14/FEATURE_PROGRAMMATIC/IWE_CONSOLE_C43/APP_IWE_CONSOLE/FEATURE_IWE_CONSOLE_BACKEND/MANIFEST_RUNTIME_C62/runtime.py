@@ -1,6 +1,7 @@
 """Host one Project's Model and Structure in the calling process."""
 
 from contextlib import contextmanager
+from hashlib import sha256
 import json
 import os
 from pathlib import Path
@@ -41,9 +42,9 @@ def _compile(selection, generation, *options, orchestrator, committed=None):
         committed is not None and committed["model_inputs"] is not None
     )
     kind = "model_build" if model_build else "structure_refresh"
-    timeout = (
-        runtime_timeout("request") if kind == "structure_refresh" else None
-    )
+    if "--formal-inputs" in options:
+        kind = "formal_inputs"
+    timeout = runtime_timeout("request") if kind != "model_build" else None
     result = orchestrator.run_worker(
         kind,
         (
@@ -74,7 +75,7 @@ def _compile(selection, generation, *options, orchestrator, committed=None):
 
 
 def compile_committed_generation(
-    selection, generation, basis, inputs, *, orchestrator
+    selection, generation, basis, inputs, *, orchestrator, describe=False
 ):
     """Dispatch only the admitted snapshot to the short-lived C75 worker."""
     request = {**inputs, "basis": list(basis)}
@@ -82,6 +83,7 @@ def compile_committed_generation(
         selection,
         generation,
         "--committed-catalog",
+        *(("--formal-inputs",) if describe else ()),
         orchestrator=orchestrator,
         committed=request,
     )
@@ -188,21 +190,63 @@ def _start_watcher(selection):
     return watcher
 
 
+def materialize_committed_model(directory, descriptor):
+    model_file = directory / "model.json"
+    if not model_file.exists():
+        package = directory / "anechoic_runtime_model"
+        package.mkdir()
+        for name, source in descriptor["module_sources"].items():
+            if Path(name).name != name:
+                raise ValueError("Invalid Model module name")
+            (package / name).write_text(source, encoding="utf-8")
+        model_file.write_text(
+            json.dumps(descriptor, sort_keys=True), encoding="utf-8"
+        )
+    return sha256(model_file.read_bytes()).hexdigest()
+
+
+def open_committed_model(directory, descriptor):
+    pin = materialize_committed_model(directory, descriptor)
+    return open_model_binding(directory, descriptor["model_sha256"], pin)
+
+
+def _restore_catalog(generation, retained):
+    descriptor = retained["model"]
+    snapshot = retained["structure"].encode("utf-8")
+    digest = materialize_committed_model(generation, descriptor)
+    if (
+        sha256(digest.encode("ascii") + snapshot).hexdigest()
+        != retained["generation"]
+    ):
+        raise ValueError("Retained formal catalog attestation differs")
+    return digest, snapshot, descriptor["model_sha256"]
+
+
 @contextmanager
-def run_manifest_runtime(selection, *, orchestrator=None):
+def run_manifest_runtime(
+    selection, *, orchestrator=None, watch=True, retained=None
+):
     """Yield the compiled Model directory, Structure path, and bound Model."""
     orchestrator = Orchestrator() if orchestrator is None else orchestrator
     parent = owned_temporary_root(selection.root, "manifest_runtime")
     with TemporaryDirectory(dir=parent, prefix="generation-") as directory:
         generation = Path(directory)
         active = generation / "structure.json"
-        watcher = _start_watcher(selection)
+        watcher = _start_watcher(selection) if watch else None
         try:
-            digest, snapshot, fingerprint = _build(
-                selection, generation, orchestrator
+            digest, snapshot, fingerprint = (
+                _build(selection, generation, orchestrator)
+                if retained is None
+                else _restore_catalog(generation, retained)
             )
             with open_model_binding(generation, fingerprint, digest) as model:
                 publish_structure(active, model.fingerprint, snapshot)
+                if watcher is None:
+                    try:
+                        yield generation, active, model
+                    finally:
+                        orchestrator.stop()
+                    return
                 stop = Event()
                 reload_thread = Thread(
                     target=_watch,
@@ -224,4 +268,5 @@ def run_manifest_runtime(selection, *, orchestrator=None):
                     orchestrator.stop()
                     reload_thread.join()
         finally:
-            watcher.close()
+            if watcher is not None:
+                watcher.close()

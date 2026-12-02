@@ -9,11 +9,10 @@ context:
   lens: SPEC
 relations:
   IS_REPLACEMENT_FOR:
-  - AN-S-3067@50
-  - AN-S-3067@49
+  - AN-S-3067@51
 state:
   status: active
-  version: 51
+  version: 52
   updated_at: '2026-12-01T13:30:44.166787+00:00'
 ---
 ## Summary
@@ -54,7 +53,7 @@ ComponentManifest(component_id='C53', name='MODEL_VALIDATION', lens_whitelist=['
                                                                                            'CS1',
                                                                                            'CS2',
                                                                                            'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_FORMAL_MODEL_C51/FEATURE_FORMAL_MODEL_GENERATOR/manifest_compiler_CS1__tests/functional']},
-                      'FEATURE_MODEL_VALIDATION__shared.open_serialized_model': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_FORMAL_MODEL_C51/FEATURE_FORMAL_MODEL_GENERATOR/manifest_compiler_CS1/ingestion', 'C16',
+                      'FEATURE_MODEL_VALIDATION__shared.open_serialized_model': {'private': ['C75', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_FORMAL_MODEL_C51/FEATURE_FORMAL_MODEL_GENERATOR/manifest_compiler_CS1/ingestion', 'C16',
                                                                                              'CS1',
                                                                                              'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_FORMAL_MODEL_C51/FEATURE_MODEL_VALIDATION__tests', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_FORMAL_MODEL_C51/FEATURE_MODEL_VALIDATION__tests/code_access', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_FORMAL_MODEL_C51/FEATURE_MODEL_VALIDATION__tests/model_rules']},
                       'FEATURE_MODEL_VALIDATION__shared.reviewed_claim_sha256': None,

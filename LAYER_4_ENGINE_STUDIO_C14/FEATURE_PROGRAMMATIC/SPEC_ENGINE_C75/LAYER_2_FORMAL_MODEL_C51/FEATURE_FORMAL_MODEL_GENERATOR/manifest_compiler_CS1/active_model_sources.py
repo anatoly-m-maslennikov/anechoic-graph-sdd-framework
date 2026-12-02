@@ -1,5 +1,6 @@
 """Select active native Model Claims from their sources."""
 
+import json
 import os
 from pathlib import Path, PurePosixPath
 from ..model_declaration_checks import _check_node_axes
@@ -15,13 +16,11 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.model.claims.claims__shared
     parse_native_model_claim,
 )
 from .....FEATURE_TOOLS.ADAPTERS_C30.model.model_ontology_path__pub import (
+    is_ontology_model_source,
     ontology_component_path,
 )
 from .....FEATURE_TOOLS.ADAPTERS_C30.carriers.content.carrier_read__pub import (
     parse_carrier,
-)
-from .....FEATURE_TOOLS.ADAPTERS_C30.sources.inventory.source_row__pub import (
-    canonical,
 )
 from .active._package__shared import (
     ModelSourceError,
@@ -140,6 +139,36 @@ def _collect_rows(rows, identifiers, subjects, records, typed, node_locations):
     return custom_found
 
 
+def describe_committed_model(control, spec_rows):
+    rows = []
+    has_c9 = False
+    control = PurePosixPath(control)
+    for row in spec_rows:
+        path = PurePosixPath(row["source_path"])
+        if not path.is_relative_to(control):
+            continue
+        relative = path.relative_to(control)
+        has_c9 |= ontology_component_path(relative) is not None
+        if is_ontology_model_source(relative) or (
+            len(relative.parts) == 3
+            and relative.parts[0] in {"__PROJECT_CONFIG", "002_PROJECT_CONFIG"}
+            and relative.parts[1] == "CUSTOM_MODEL"
+            and relative.suffix == ".md"
+        ):
+            rows.append(
+                {
+                    "source_path": relative.as_posix(),
+                    **{
+                        key: row[key]
+                        for key in ("exact_ref", "metadata", "body")
+                    },
+                }
+            )
+    return {"rows": rows, "has_c9": has_c9, "issues": []}, model_formal_input(
+        rows, has_c9=has_c9
+    )
+
+
 def model_formal_input(rows, *, has_c9):
     """Serialize the selected formal Model inputs before lowering."""
     if type(has_c9) is not bool:
@@ -151,8 +180,8 @@ def model_formal_input(rows, *, has_c9):
     if custom_found and not has_c9:
         raise ValueError("Custom Model sources require an active C9 Model")
 
-    # Paths affect selection and lowering. The revision is evidence.
     def formal_sources(entries):
+        """Keep paths that affect selection and lower without carrier revisions."""
         return sorted(
             [
                 (source.rsplit("@", 1)[0], *formal)
@@ -161,13 +190,17 @@ def model_formal_input(rows, *, has_c9):
             key=lambda entry: entry[0],
         )
 
-    return canonical(
+    return json.dumps(
         {
             "has_c9": has_c9,
             "claims": formal_sources(records),
             "typed": formal_sources(typed),
             "node_locations": node_locations,
-        }
+        },
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=False,
+        allow_nan=False,
     )
 
 

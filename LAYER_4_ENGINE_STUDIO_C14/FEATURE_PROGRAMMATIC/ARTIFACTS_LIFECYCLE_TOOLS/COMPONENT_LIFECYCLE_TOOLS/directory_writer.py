@@ -6,7 +6,7 @@ import fcntl
 import os
 import sys
 from contextlib import ExitStack, contextmanager
-from dataclasses import dataclass
+from pydantic.dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
 _FLAGS = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
@@ -59,10 +59,10 @@ def _rename_exclusive(source_parent, source, target_parent, target):
     libc = ctypes.CDLL(None, use_errno=True)
     if sys.platform == "darwin":
         operation = getattr(libc, "renameatx_np", None)
-        flag = 4  # RENAME_EXCL
+        flag = 4
     elif sys.platform == "linux":
         operation = getattr(libc, "renameat2", None)
-        flag = 1  # RENAME_NOREPLACE
+        flag = 1
     else:
         operation = None
     if operation is None:
@@ -87,9 +87,9 @@ def _rename_exclusive(source_parent, source, target_parent, target):
 
 
 def _mount_id(fd):
+    """Distinguish Linux bind mounts backed by the same device."""
     if sys.platform != "linux":
         return None
-    # Device identity does not distinguish Linux bind mounts on the same FS.
     with open(f"/proc/self/fdinfo/{fd}", encoding="ascii") as info:
         for row in info:
             if row.startswith("mnt_id:"):

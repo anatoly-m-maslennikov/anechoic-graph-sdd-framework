@@ -7,7 +7,11 @@ from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict
 
-from .formal_rebuilds import FormalRebuildWatcher, read_committed_jobs
+from .formal_rebuilds import (
+    FormalJob,
+    FormalRebuildWatcher,
+    read_committed_jobs,
+)
 
 
 class _WorkerRun(BaseModel):
@@ -16,7 +20,7 @@ class _WorkerRun(BaseModel):
     )
 
     id: str
-    kind: Literal["model_build", "structure_refresh"]
+    kind: Literal["model_build", "structure_refresh", "formal_inputs"]
     pid: int | None
     status: Literal["running", "failed", "completed", "timed_out", "cancelled"]
     returncode: int | None = None
@@ -47,6 +51,30 @@ class Orchestrator:
             watcher = FormalRebuildWatcher(read_pending, rebuild)
             watcher.start()
             self._formal_rebuilds = watcher
+
+    def formal_job(self, project, basis):
+        return FormalJob(project, "model_build", "project", None, basis)
+
+    def pending_formal_jobs(self, reader):
+        return read_committed_jobs(reader)
+
+    def rename_component(self, plan, basis, selection):
+        from FEATURE_PROGRAMMATIC.ARTIFACTS_LIFECYCLE_TOOLS.COMPONENT_LIFECYCLE_TOOLS.component_rename__pub import (
+            rename_component_directory,
+        )
+
+        grant = (
+            selection.root,
+            selection.instance_id,
+            selection.manifest_sha256,
+            plan.component_id,
+            plan.source,
+            plan.destination,
+            basis,
+        )
+        return rename_component_directory(
+            plan, basis, grant=grant, selection=selection
+        )
 
     def worker_runs(self):
         """Return independent JSON-compatible snapshots of worker state."""
@@ -107,7 +135,7 @@ class Orchestrator:
         self, kind, command, *, cwd, env, timeout, input_bytes=None
     ):
         "Run a trusted compiler command with the runtime's process settings."
-        if kind not in ("model_build", "structure_refresh"):
+        if kind not in ("model_build", "structure_refresh", "formal_inputs"):
             raise ValueError(f"Unknown worker kind: {kind}")
         run = _WorkerRun(id=uuid4().hex, kind=kind, pid=None, status="running")
         process = self._start(run, command, cwd, env, input_bytes)

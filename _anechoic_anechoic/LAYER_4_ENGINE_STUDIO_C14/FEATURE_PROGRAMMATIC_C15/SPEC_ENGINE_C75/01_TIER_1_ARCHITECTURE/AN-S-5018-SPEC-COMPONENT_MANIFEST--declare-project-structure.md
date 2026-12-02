@@ -9,11 +9,10 @@ context:
   lens: SPEC
 relations:
   IS_REPLACEMENT_FOR:
-  - AN-S-5018@11
-  - AN-S-5018@12
+  - AN-S-5018@13
 state:
   status: active
-  version: 13
+  version: 14
   updated_at: '2026-12-01T08:04:47.562474+00:00'
 ---
 ## Summary
@@ -48,6 +47,7 @@ ComponentManifest(
                                                                                            'C75']},
                 'LAYER_2_PROJECT_STRUCTURE_C93__shared.compile_structure': {'shared': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_PROJECT_STRUCTURE_C93__tests',
                                                                                        'C75', 'C19']},
+                'LAYER_2_PROJECT_STRUCTURE_C93__rows.formal_structure_inputs': {'private': ['C75']},
                 'LAYER_2_PROJECT_STRUCTURE_C93__rows.compile_structure_rows': {'shared': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_PROJECT_STRUCTURE_C93__tests',
                                                                                           'C75']}},
     'imports': [
@@ -59,6 +59,7 @@ ComponentManifest(
                 'settings.project.project__shared.manifest_purpose',
                 'settings.project.project_manifest__pub.manifest_summary_fields',
                 'sources.inventory.source_row__pub.json_value',
+                'structure.components.component_manifest__pub.component_contract_fences',
                 'structure.components.component_manifest__pub.parse_component_manifest',
                 'structure.lens_scopes__pub.compile_lens_groups',
                 'structure.lens_scopes__pub.validate_lens_whitelist',

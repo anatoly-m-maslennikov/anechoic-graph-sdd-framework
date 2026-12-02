@@ -9,15 +9,10 @@ context:
   lens: SPEC
 relations:
   IS_REPLACEMENT_FOR:
-  - AN-S-3059@77
-  - AN-S-3059@76
-  - AN-S-3059@75
-  - AN-S-3059@74
-  - AN-S-3059@72
-  - AN-S-3059@73
+  - AN-S-3059@78
 state:
   status: active
-  version: 78
+  version: 79
   updated_at: '2026-12-01T19:09:21.222066+00:00'
 ---
 ## Summary
@@ -372,6 +367,8 @@ ComponentManifest(
                       'FEATURE_TOOLS__pub.ProjectSelectionError',
                       'model_host_CS2__shared.reviewed_native_model',
                       'model_host_CS2.model_host_CS2__shared.reviewed_native_model',
+                      'MANIFEST_RUNTIME_C62__shared.compile_committed_generation',
+                      'MANIFEST_RUNTIME_C62__shared.open_committed_model',
                       'MANIFEST_RUNTIME_C62__shared.run_manifest_runtime',
                       'ORCHESTRATOR_C66__shared.Orchestrator',
                       'FEATURE_TOOLS__shared.resolve_project',
@@ -666,6 +663,10 @@ ComponentManifest(
                       'kernel_http_contract.kernel_http_contract__shared.ATOM_PUBLICATION_PATH',
                       'kernel_http_contract.kernel_http_contract__shared.AtomBasisRequest',
                       'kernel_http_contract.kernel_http_contract__shared.GRAPH_PUBLICATION_PATH',
+                      'DATABASE_READ_ONLY.kernel_read__pub.KernelRead',
+                      'kernel_http_contract.kernel_http_contract__shared.FORMAL_PUBLICATION_PATH',
+                      'kernel_http_contract.kernel_http_contract__shared.FormalJobBasis',
+                      'kernel_http_contract.kernel_http_contract__shared.FormalPublication',
                       'kernel_http_contract.kernel_http_contract__shared.GraphPublication',
                       'kernel_http_contract.kernel_http_contract__shared.STARTUP_PUBLICATION_PATH',
                       'kernel_http_contract.kernel_http_contract__shared.StartupPublication',

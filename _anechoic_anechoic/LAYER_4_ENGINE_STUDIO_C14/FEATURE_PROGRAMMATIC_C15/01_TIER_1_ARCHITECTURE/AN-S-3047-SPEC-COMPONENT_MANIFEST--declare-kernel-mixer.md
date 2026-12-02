@@ -9,15 +9,10 @@ context:
   lens: SPEC
 relations:
   IS_REPLACEMENT_FOR:
-  - AN-S-3047@45
-  - AN-S-3047@44
-  - AN-S-3047@43
-  - AN-S-3047@40
-  - AN-S-3047@41
-  - AN-S-3047@42
+  - AN-S-3047@46
 state:
   status: active
-  version: 46
+  version: 47
   updated_at: '2026-12-01T19:09:21.222066+00:00'
 ---
 ## Summary
@@ -1555,6 +1550,8 @@ ComponentManifest(
                       'kernel_services.realization_audit.realization_projection',
                       'kernel_services.realization_audit.realization_staging',
                       'kernel_http_contract.kernel_http_contract__shared.GraphBasisRequest',
+                      'kernel_http_contract.kernel_http_contract__shared.FORMAL_PUBLICATION_PATH',
+                      'kernel_http_contract.kernel_http_contract__shared.FormalPublication',
                       'kernel_http_contract.kernel_http_contract__shared.GraphPublication',
                       'kernel_http_contract.kernel_http_contract__shared.KernelBinding',
                       'kernel_http_contract.kernel_http_contract__shared.LIFECYCLE_REQUEST_PATH',

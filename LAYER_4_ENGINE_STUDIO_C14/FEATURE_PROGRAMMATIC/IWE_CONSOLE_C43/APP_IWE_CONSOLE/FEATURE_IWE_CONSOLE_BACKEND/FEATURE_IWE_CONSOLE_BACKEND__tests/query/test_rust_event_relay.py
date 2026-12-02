@@ -99,17 +99,20 @@ class RustEventRelayTest(TestCase):
         native = Mock()
         rust = Mock()
         project_thread, rust_thread = Mock(), Mock()
+        client = Mock()
+        formal = Mock()
+        formal.start.side_effect = lambda: order.append("start formal")
         native.close.side_effect = lambda: order.append("close watcher")
         rust_thread.join.side_effect = lambda: order.append("join Rust relay")
 
         @contextmanager
         def binding_context(_args):
-            yield binding, object(), object()
+            yield binding, object(), object(), None
 
         @contextmanager
-        def open_context(*_args):
+        def open_context(*_args, **_kwargs):
             order.append("open")
-            yield object()
+            yield client
             order.append("close kernel")
 
         def register(_selection):
@@ -121,12 +124,13 @@ class RustEventRelayTest(TestCase):
             _kernel_binding=binding_context,
             _open_kernel=open_context,
             RustEvents=register,
+            FormalHost=Mock(return_value=formal),
             journal_storage=Mock(return_value="none"),
             relay_source_events=Mock(return_value=(stopped, project_thread)),
             relay_rust_events=Mock(return_value=rust_thread),
         ):
             with kernel_module.kernel_client(object()):
-                self.assertEqual(order, ["register", "open"])
+                self.assertEqual(order, ["register", "open", "start formal"])
                 self.assertFalse(stopped.is_set())
         self.assertTrue(stopped.is_set())
         rust.close.assert_called_once()

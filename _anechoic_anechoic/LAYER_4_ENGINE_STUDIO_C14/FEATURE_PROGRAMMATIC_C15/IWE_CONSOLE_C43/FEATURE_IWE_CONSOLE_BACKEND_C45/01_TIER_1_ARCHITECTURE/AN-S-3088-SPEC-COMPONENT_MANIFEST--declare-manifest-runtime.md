@@ -9,11 +9,10 @@ context:
   lens: SPEC
 relations:
   IS_REPLACEMENT_FOR:
-  - AN-S-3088@27
-  - AN-S-3088@26
+  - AN-S-3088@28
 state:
   status: active
-  version: 28
+  version: 29
   updated_at: '2026-12-01T13:02:40.088262+00:00'
 ---
 
@@ -37,9 +36,13 @@ ComponentManifest(
 
 ```python
 {'code': {'exports': {'process.compile_reviewed_model': {'private': ['CS2']},
+                      'MANIFEST_RUNTIME_C62__shared.compile_committed_generation': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution']},
+                      'MANIFEST_RUNTIME_C62__shared.open_committed_model': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution']},
                       'MANIFEST_RUNTIME_C62__shared.run_manifest_runtime': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution']},
                       'runtime.run_manifest_runtime': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/MANIFEST_RUNTIME_C62/MANIFEST_RUNTIME_C62__tests']}},
           'imports': ['settings.selection.selection__shared.resolve_native_project',
+                      'runtime.compile_committed_generation',
+                      'runtime.open_committed_model',
                       'runtime.run_manifest_runtime',
                       'structure_host_CS3__shared.publish_structure',
                       'ORCHESTRATOR_C66__shared.Orchestrator',

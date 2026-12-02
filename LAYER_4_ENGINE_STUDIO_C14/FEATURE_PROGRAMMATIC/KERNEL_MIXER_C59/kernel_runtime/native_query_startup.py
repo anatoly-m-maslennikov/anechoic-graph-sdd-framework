@@ -111,6 +111,7 @@ class NativeQueryStartup:
         capture=None,
         graph_input=None,
         generation=None,
+        selection=None,
     ) -> None:
         store = self._store
         try:
@@ -143,7 +144,7 @@ class NativeQueryStartup:
                 self._start_local_watcher()
             self._retain_capture(
                 self._startup_projection(
-                    store, capture, graph_input, generation
+                    store, capture, graph_input, generation, selection
                 )
             )
             self._start_change_tracking(store, local_watcher)
@@ -175,13 +176,16 @@ class NativeQueryStartup:
         )
 
     def _startup_projection(
-        self, store, capture, graph_input, generation=None
+        self, store, capture, graph_input, generation=None, selection=None
     ):
         from .formal_rebuild_store import (
             create_formal_rebuild_store,
             create_formal_source_view,
         )
-        from .lifecycle_catalog import publish_lifecycle_catalog
+        from .lifecycle_catalog import (
+            publish_lifecycle_catalog,
+            save_restart_selection,
+        )
 
         prepared = None
         if self._realization_options is not None:
@@ -215,6 +219,11 @@ class NativeQueryStartup:
                 self._inputs.model_generation,
                 self.selection,
             )
+            if (
+                self._inputs.model_generation is not None
+                and self.selection.structure_snapshot is not None
+            ):
+                save_restart_selection(store._connection, self.selection)
 
         def initialize_formal_store():
             if capture is not None:
@@ -225,6 +234,7 @@ class NativeQueryStartup:
             store,
             capture=capture,
             use_retained=True,
+            selection=selection,
             before_commit=finish,
             stage_scope={"generation": generation},
             after_stage=initialize_formal_store,

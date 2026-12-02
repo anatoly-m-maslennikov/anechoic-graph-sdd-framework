@@ -4,7 +4,10 @@ import json
 import sys
 from hashlib import sha256
 from importlib import import_module
-from types import SimpleNamespace
+from pathlib import Path
+
+from pydantic.dataclasses import dataclass
+from unittest.mock import Mock
 
 import duckdb
 import pytest
@@ -161,11 +164,23 @@ def test_model_claim_differs_from_current_reuse_witness(project, formal_hash):
     assert model_hash(original_rows) != model_hash(())
 
 
+@dataclass
+class ProjectFixture:
+    root: Path
+    control_root: Path
+    manifest_path: Path
+    manifest_sha256: str
+    project_prefix: str
+    instance_id: str | None = None
+    manifest_ref: str | None = None
+    structure_snapshot: Path | None = None
+
+
 @pytest.fixture
 def project(tmp_path):
     root, digest = model_fixture.project(tmp_path)
     (manifest_path,) = root.glob("*.md")
-    selected = SimpleNamespace(
+    selected = ProjectFixture(
         root=root,
         control_root=root / "_anechoic_anechoic",
         manifest_path=manifest_path,
@@ -399,9 +414,7 @@ def test_released_lifecycle_catalog_survives_database_reconnect(
         project.manifest_sha256 = output["structure"]["project"]["sha256"]
     with duckdb.connect(database) as restarted:
         catalog = read_catalog(
-            SimpleNamespace(
-                select=lambda sql: restarted.execute(sql).fetchall()
-            )
+            Mock(select=lambda sql: restarted.execute(sql).fetchall())
         )
         assert (catalog.generation,) == before
         assert (
