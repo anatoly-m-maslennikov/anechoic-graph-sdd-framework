@@ -94,7 +94,7 @@ class QueryResults(ResultLifecycle):
             if not admitted:
                 self._admit(sql)
                 self._connection.execute(
-                    'DELETE FROM query_log_records WHERE "at" <= '
+                    'DELETE FROM ops.query_log_records WHERE "at" <= '
                     "current_timestamp - INTERVAL 48 HOURS"
                 )
                 self._verify_read_only(sql)

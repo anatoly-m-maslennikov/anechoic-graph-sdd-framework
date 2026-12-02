@@ -94,20 +94,20 @@ class NativeQueryRebuild:
                 in_transaction=True,
             )
         if target in ("all", "query_log"):
-            connection.execute("DELETE FROM main.query_log_records")
+            connection.execute("DELETE FROM ops.query_log_records")
             store.record_query_attempts(query_attempts)
         if target in ("all", "live_runs"):
-            connection.execute("DELETE FROM main.live_runs")
+            connection.execute("DELETE FROM ops.live_runs")
             if store._live_runs:
                 connection.executemany(
-                    "INSERT INTO main.live_runs VALUES (?, ?, ?, ?)",
+                    "INSERT INTO ops.live_runs VALUES (?, ?, ?, ?)",
                     store._live_runs,
                 )
         if target in ("all", "runtime_diagnostics"):
-            connection.execute("DELETE FROM main.runtime_diagnostics")
+            connection.execute("DELETE FROM ops.runtime_observations")
             if store._diagnostic_rows:
                 connection.executemany(
-                    "INSERT INTO main.runtime_diagnostics VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    "INSERT INTO ops.runtime_observations VALUES (?, ?, ?, ?, ?, ?, ?)",
                     store._diagnostic_rows,
                 )
         if target == "all":
@@ -132,6 +132,11 @@ class NativeQueryRebuild:
             "mrt.atom_references": "native_references",
             "int.atom_reference_lookup": "internal.native_exact_refs",
             "int.spec_bind_entries": "implementation_rmedo",
+            "ops.change_log": "change_log",
+            "ops.live_runs": "live_runs",
+            "ops.query_log": "query_log",
+            "ops.query_log_records": "query_log_records",
+            "ops.runtime_observations": "runtime_diagnostics",
         }.get(target, target.removeprefix("main."))
         if table == "all":
             return table, "all", None
@@ -179,7 +184,10 @@ class NativeQueryRebuild:
         if table in QUERY_LOG_TABLES:
             return "query_log", "observation", QUERY_LOG_TABLES
         if table in OBSERVATION_TABLES or table in AUDIT_TABLES:
-            return table, "observation", {table}
+            dependents = {table}
+            if table == "runtime_diagnostics":
+                dependents.add("runtime_observations")
+            return table, "observation", dependents
         raise ValueError(f"Unknown Workbench rebuild target: {target!r}")
 
     def rebuild_basis(self, target, *, selection=None):

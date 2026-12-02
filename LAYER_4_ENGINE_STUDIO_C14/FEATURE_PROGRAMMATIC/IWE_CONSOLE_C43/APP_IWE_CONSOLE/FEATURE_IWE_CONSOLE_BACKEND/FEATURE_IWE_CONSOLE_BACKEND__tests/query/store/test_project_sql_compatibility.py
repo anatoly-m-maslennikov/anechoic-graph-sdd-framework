@@ -6,6 +6,8 @@ from contextlib import closing
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+import duckdb
+
 from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.FEATURE_IWE_CONSOLE_BACKEND__tests.query.query_store_test_support import (
     QueryStore,
     QueryStoreFixture,
@@ -140,6 +142,59 @@ class ProjectSQLCompatibilityTest(QueryStoreFixture, unittest.TestCase):
                     [["retained", "src"]],
                     reopened.run("SELECT * FROM mrt.packages")["rows"],
                 )
+
+    def test_observations_rebuild_without_resetting_the_failure_ledger(self):
+        with duckdb.connect(str(self.database)) as old:
+            old.execute("CREATE TABLE main.live_runs (run_id VARCHAR)")
+            old.execute("INSERT INTO main.live_runs VALUES ('old')")
+            old.execute("CREATE SCHEMA ops")
+            old.execute(
+                "CREATE TABLE ops.runtime_diagnostics (operation VARCHAR PRIMARY KEY)"
+            )
+            old.execute(
+                "INSERT INTO ops.runtime_diagnostics VALUES ('atom_publication')"
+            )
+
+        with closing(self._open_store()) as store:
+            self.assertEqual(
+                [], store.run("SELECT * FROM main.live_runs")["rows"]
+            )
+            store.set_live_runs(
+                [
+                    {
+                        "run_id": "new",
+                        "session_id": "session",
+                        "tool": "query",
+                        "status": "ready",
+                    }
+                ]
+            )
+            store.set_runtime_diagnostics(
+                [{"name": "query", "outcome": "ok", "project_prefix": "AN"}]
+            )
+            for old, new, field in (
+                ("live_runs", "live_runs", "run_id"),
+                ("runtime_diagnostics", "runtime_observations", "name"),
+            ):
+                old_read = store.run(f"SELECT {field} FROM main.{old}")
+                new_read = store.run(f"SELECT {field} FROM ops.{new}")
+                self.assertEqual(old_read["columns"], new_read["columns"])
+                self.assertEqual(old_read["rows"], new_read["rows"])
+                self.assertEqual(1, new_read["row_count"])
+
+        with closing(self._open_store()) as store:
+            self.assertEqual(
+                [], store.run("SELECT * FROM ops.live_runs")["rows"]
+            )
+            self.assertEqual(
+                [], store.run("SELECT * FROM ops.runtime_observations")["rows"]
+            )
+            self.assertEqual(
+                [["atom_publication"]],
+                store.run("SELECT operation FROM ops.runtime_diagnostics")[
+                    "rows"
+                ],
+            )
 
     def _open_store(self, journal_path=None):
         return QueryStore(

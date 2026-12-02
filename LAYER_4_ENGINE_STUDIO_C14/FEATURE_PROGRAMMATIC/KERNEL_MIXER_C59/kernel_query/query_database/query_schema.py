@@ -26,10 +26,18 @@ PUBLIC_ROLES = {
     "mrt.packages",
     "mrt.atom_graph_relations",
     "mrt.atom_references",
+    "ops.change_log",
+    "ops.live_runs",
+    "ops.query_log",
+    "ops.runtime_observations",
 }
 _PUBLIC_ROLE_ALIASES = {
     "main.relations",
     "main.native_references",
+    "main.change_log",
+    "main.live_runs",
+    "main.query_log",
+    "main.runtime_diagnostics",
     *PROJECTION_ROLES,
 }
 
