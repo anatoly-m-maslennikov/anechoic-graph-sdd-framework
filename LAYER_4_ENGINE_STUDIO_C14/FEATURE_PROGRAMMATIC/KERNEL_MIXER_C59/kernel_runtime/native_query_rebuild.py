@@ -130,6 +130,7 @@ class NativeQueryRebuild:
             "mrt.packages": "package_audit",
             "mrt.atom_graph_relations": "relations",
             "mrt.atom_references": "native_references",
+            "mrt.issues_atoms": audit_storage.DUPLICATE_REVISION_ISSUES,
             "int.atom_reference_lookup": "internal.native_exact_refs",
             "int.spec_bind_entries": "implementation_rmedo",
             "ops.change_log": "change_log",
@@ -165,6 +166,7 @@ class NativeQueryRebuild:
                     "atom_graph_relations",
                     "atom_reference_lookup",
                     "atom_references",
+                    "issues_atoms",
                     "component_metrics",
                     "package_audit",
                     "packages",
@@ -187,6 +189,8 @@ class NativeQueryRebuild:
             dependents = {table}
             if table == "runtime_diagnostics":
                 dependents.add("runtime_observations")
+            if table == audit_storage.DUPLICATE_REVISION_ISSUES:
+                dependents.add("issues_atoms")
             return table, "observation", dependents
         raise ValueError(f"Unknown Workbench rebuild target: {target!r}")
 
