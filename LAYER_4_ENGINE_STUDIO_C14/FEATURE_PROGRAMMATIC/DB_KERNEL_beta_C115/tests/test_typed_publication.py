@@ -843,6 +843,9 @@ class TypedPublication(unittest.TestCase):
 
         self.start()
         pins = self.startup()
+        self._assert_started_catalog(pins)
+
+    def _assert_started_catalog(self, pins):
         self.workbench("schema", expected=403)
         expected_generation = hashlib.sha256(
             self.header["model_pin"][2].encode()
