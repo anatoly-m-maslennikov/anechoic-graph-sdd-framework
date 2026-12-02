@@ -62,33 +62,52 @@ def publish_lifecycle_catalog(connection, pin, selection):
     if (
         decoded["model_sha256"] != pin[1]
         or decoded["project"]["sha256"] != selection.manifest_sha256
+        or decoded["project"]["ref"] != selection.manifest_ref
     ):
         raise ValueError(
             "Lifecycle Structure differs from the Project binding"
         )
     generation = sha256(pin[2].encode("ascii") + structure).hexdigest()
-    unchanged = connection.execute(
-        "SELECT count(*) FROM duckdb_tables() "
-        "WHERE database_name = current_database() AND schema_name = 'main' "
-        "AND table_name = 'int_lifecycle_generation'"
-    ).fetchone()[0] and connection.execute(
-        "SELECT id FROM main.int_lifecycle_generation"
-    ).fetchone() == (generation,)
-    if unchanged:
-        return
+    published = connection.execute(
+        "SELECT 1 FROM duckdb_views() WHERE temporary "
+        "AND view_name = 'int_lifecycle_generation'"
+    ).fetchone()
+    if published:
+        prior = connection.execute(
+            "SELECT id, instance_id FROM ontology.applicable_model"
+        ).fetchone()
+        if prior is not None and prior[1] != selection.instance_id:
+            raise ValueError("Lifecycle Project instance changed")
+        if prior == (generation, selection.instance_id):
+            return
+
+    model = _model(pin)
+    connection.execute("CREATE SCHEMA IF NOT EXISTS ontology")
+    connection.execute("CREATE SCHEMA IF NOT EXISTS mrt")
     connection.execute(
-        "CREATE OR REPLACE TABLE main.int_lifecycle_generation AS "
-        "SELECT ?::VARCHAR AS id, ?::VARCHAR AS model, ?::VARCHAR AS structure",
-        [generation, _model(pin), structure.decode("utf-8")],
+        "CREATE OR REPLACE TABLE ontology.applicable_model AS SELECT "
+        "?::VARCHAR AS id, ?::VARCHAR AS model, ?::VARCHAR AS structure, "
+        "?::VARCHAR AS instance_id, ?::VARCHAR AS manifest_ref, "
+        "?::VARCHAR AS manifest_sha256, ?::VARCHAR AS model_sha256",
+        [
+            generation,
+            model,
+            structure.decode("utf-8"),
+            selection.instance_id,
+            selection.manifest_ref,
+            selection.manifest_sha256,
+            pin[1],
+        ],
     )
     connection.execute(
-        "CREATE OR REPLACE TABLE main.mrt_project_structure "
+        "CREATE OR REPLACE TABLE mrt.project_structure "
         "(component_id VARCHAR, parent VARCHAR, source_path VARCHAR, "
-        "fields VARCHAR, component_extra VARCHAR, ref VARCHAR, sha256 VARCHAR)"
+        "fields VARCHAR, component_extra VARCHAR, ref VARCHAR, sha256 VARCHAR, "
+        "generation VARCHAR NOT NULL)"
     )
     components = {"C00": decoded["project"], **decoded["components"]}
     connection.executemany(
-        "INSERT INTO main.mrt_project_structure VALUES (?, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO mrt.project_structure VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
         [
             (
                 cid,
@@ -98,7 +117,17 @@ def publish_lifecycle_catalog(connection, pin, selection):
                 json.dumps({"spec_directory": item.get("spec_directory")}),
                 item["ref"],
                 item["sha256"],
+                generation,
             )
             for cid, item in components.items()
         ],
+    )
+    connection.execute(
+        "CREATE OR REPLACE TEMP VIEW int_lifecycle_generation AS "
+        "SELECT id, model, structure FROM ontology.applicable_model"
+    )
+    connection.execute(
+        "CREATE OR REPLACE TEMP VIEW mrt_project_structure AS SELECT "
+        "component_id, parent, source_path, fields, component_extra, ref, sha256 "
+        "FROM mrt.project_structure"
     )
