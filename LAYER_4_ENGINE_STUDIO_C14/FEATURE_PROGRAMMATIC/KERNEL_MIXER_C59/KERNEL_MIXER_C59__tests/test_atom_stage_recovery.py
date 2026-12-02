@@ -1,6 +1,7 @@
 """Check visibility and recovery of a failed Atom scope publication."""
 
 from contextlib import closing
+from dataclasses import replace
 from hashlib import sha256
 from pathlib import Path, PurePosixPath
 from tempfile import TemporaryDirectory
@@ -265,6 +266,46 @@ class AtomStageRecoveryTests(TestCase):
                 "SELECT code FROM ops.ingestion_issues_atoms"
             ).fetchall(),
         )
+
+    def test_unreadable_atoms_keep_admitted_and_attempted_issues(self):
+        selection, owner, store = self.selection, self.owner, self.store
+        admitted = selection.control_root / "AN-S-2--invalid.md"
+        pending = selection.control_root / "AN-S-3--invalid.md"
+        admitted.write_text("---\nidentity: [\n---\n")
+        owner._capture = owner._project(
+            store, capture=capture_native(selection)
+        )
+        pending.write_text(admitted.read_text())
+        found = capture_native(selection)
+        owner._record_atom_failure(
+            store, found, ValueError("candidate aborted")
+        )
+        query = (
+            "SELECT relative_path, code, attempted FROM ops.ingestion_issues_atoms "
+            "ORDER BY relative_path, code"
+        )
+        previous = store._connection.execute(query).fetchall()
+        self.assertEqual([False, True], [row[2] for row in previous])
+        issues = [
+            issue | {"code": "read_error", "message": "read denied"}
+            for issue in found.ingestion_issues
+        ]
+        unreadable = replace(found, ingestion_issues=issues)
+        owner._capture = owner._project(store, capture=unreadable)
+        current = store._connection.execute(query).fetchall()
+        self.assertEqual(
+            sorted(
+                [
+                    *previous,
+                    *((path, "read_error", False) for path, _, _ in previous),
+                ]
+            ),
+            current,
+        )
+        admitted.unlink()
+        pending.unlink()
+        owner._project(store, capture=capture_native(selection))
+        self.assertEqual([], store._connection.execute(query).fetchall())
 
     def _public_atoms(self):
         return self.store._connection.execute(

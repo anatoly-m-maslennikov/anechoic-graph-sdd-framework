@@ -98,6 +98,7 @@ def publish_atom_capture(owner, store, capture, selection, options):
                 selection=selection,
                 stage_scope=scope,
                 after_stage=refresh_results,
+                record_failure=False,
             )
         if staged:
             replaced = store.commit_result_rebuild(staged, preserve_ids=True)

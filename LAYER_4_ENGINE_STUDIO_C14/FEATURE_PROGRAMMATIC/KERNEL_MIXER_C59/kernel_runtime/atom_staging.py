@@ -82,6 +82,12 @@ SELECT row.ordinal, row.relative_path, row.code, row.message, row.atom_ref,
     row.related_paths, row.stage
 FROM unnest(?::STRUCT(ordinal BIGINT, relative_path VARCHAR, code VARCHAR,
     message VARCHAR, atom_ref VARCHAR, related_paths VARCHAR[], stage VARCHAR)[]) AS rows(row)
+WHERE NOT EXISTS (
+    SELECT 1 FROM ops.ingestion_issues_atoms AS active
+    WHERE NOT active.attempted AND active.code = row.code
+      AND active.relative_path IS NOT DISTINCT FROM row.relative_path
+      AND (active.stage = row.stage OR active.stage IS NULL)
+)
 """
 _GENERATION = """
 INSERT OR REPLACE INTO ops.source_generations
@@ -209,30 +215,11 @@ def stage_atoms(
         connection, _ATOM, (_atom_row(path, parsed[path]) for path in paths)
     )
 
-    issues = [
-        issue | {"ordinal": ordinal, "stage": _issue_stage(issue["code"])}
-        for ordinal, issue in enumerate(capture.ingestion_issues)
+    unreadable = [
+        path for path, row in carriers.items() if row["read_error"] is not None
     ]
-    connection.execute(
-        "DELETE FROM ops.ingestion_issues_atoms WHERE NOT attempted"
-    )
-    _write(connection, _ISSUE, issues)
-    connection.execute(
-        """
-        INSERT INTO ops.ingestion_issues_atoms
-            (ordinal, relative_path, code, message, atom_ref, related_paths, stage)
-        SELECT ? + row_number() OVER (ORDER BY relative_path, filename, observed),
-            CASE WHEN relative_path = '.' THEN filename
-                ELSE relative_path || '/' || filename END,
-            issue_category, diagnostic, reference, []::VARCHAR[], 'validation'
-        FROM main.atom_schema_issues WHERE issue_category = 'undeclared_relation'
-        """,
-        [len(issues)],
-    )
-    issue_count = connection.execute(
-        "SELECT count(*) FROM ops.ingestion_issues_atoms WHERE NOT attempted"
-    ).fetchone()[0]
     deferred = capture.deferred_archives
+    issue_count = _stage_atom_issues(connection, capture, unreadable, deferred)
     mode = (
         "foreground"
         if deferred is not None
@@ -282,10 +269,72 @@ def stage_atoms(
         _scope_receipt(
             connection, "atoms_archive", identity, mode, True, archived, []
         )
-    _clear_atom_failures(connection, previous, deferred, paths)
+    _clear_atom_failures(connection, previous, deferred, paths, unreadable)
     connection.execute(
         "DELETE FROM ops.runtime_diagnostics WHERE operation = 'atom_publication'"
     )
+
+
+def _stage_atom_issues(connection, capture, unreadable, deferred):
+    """Replace observed issues while keeping issues for uninspected carriers."""
+    connection.execute(
+        """
+        DELETE FROM ops.ingestion_issues_atoms AS issue
+        WHERE NOT attempted
+          AND (code = 'read_error' OR NOT list_contains(?::VARCHAR[], coalesce(relative_path, '.')))
+          AND NOT EXISTS (
+              SELECT 1 FROM unnest(?::VARCHAR[]) AS paths(path)
+              WHERE starts_with(issue.relative_path, path || '/')
+          )
+        """,
+        [unreadable, list(deferred or ())],
+    )
+    start = connection.execute(
+        "SELECT coalesce(max(ordinal), -1) + 1 FROM ops.ingestion_issues_atoms "
+        "WHERE NOT attempted"
+    ).fetchone()[0]
+    issues = list(_active_atom_issues(capture.ingestion_issues))
+    _write(
+        connection,
+        _ISSUE,
+        (
+            issue | {"ordinal": ordinal, "stage": _issue_stage(issue["code"])}
+            for ordinal, issue in enumerate(issues, start)
+        ),
+    )
+    connection.execute(
+        """
+        INSERT INTO ops.ingestion_issues_atoms
+            (ordinal, relative_path, code, message, atom_ref, related_paths, stage)
+        SELECT ? + row_number() OVER (ORDER BY relative_path, filename, observed),
+            CASE WHEN relative_path = '.' THEN filename
+                ELSE relative_path || '/' || filename END,
+            issue_category, diagnostic, reference, []::VARCHAR[], 'validation'
+        FROM main.atom_schema_issues AS finding
+        WHERE issue_category = 'undeclared_relation'
+          AND NOT EXISTS (
+              SELECT 1 FROM ops.ingestion_issues_atoms AS active
+              WHERE NOT active.attempted AND active.code = finding.issue_category
+                AND active.relative_path = CASE WHEN finding.relative_path = '.'
+                    THEN finding.filename ELSE finding.relative_path || '/' || finding.filename END
+                AND active.message = finding.diagnostic
+          )
+        """,
+        [start + len(issues)],
+    )
+    connection.execute(
+        """
+        DELETE FROM ops.ingestion_issues_atoms AS failed
+        USING ops.ingestion_issues_atoms AS admitted
+        WHERE failed.attempted AND NOT admitted.attempted
+            AND admitted.relative_path IS NOT DISTINCT FROM failed.relative_path
+            AND admitted.code = failed.code
+            AND (admitted.stage = failed.stage OR failed.stage IS NULL)
+        """
+    )
+    return connection.execute(
+        "SELECT count(*) FROM ops.ingestion_issues_atoms WHERE NOT attempted"
+    ).fetchone()[0]
 
 
 def _scope_coverage(paths, current, previous, archive):
@@ -310,28 +359,22 @@ def _scope_coverage(paths, current, previous, archive):
     return foreground, archived
 
 
-def _clear_atom_failures(connection, previous, deferred, paths):
-    if previous is None and not deferred:
-        connection.execute(
-            "DELETE FROM ops.ingestion_issues_atoms WHERE attempted"
-        )
-        return
-    if deferred is not None:
-        connection.execute(
-            "DELETE FROM ops.ingestion_issues_atoms WHERE attempted AND NOT "
-            "list_contains(string_split(relative_path, '/'), '09_archived')"
-        )
-        return
+def _clear_atom_failures(connection, previous, deferred, paths, unreadable):
+    """Clear a failed check only when a successful scan covers its input."""
+    full = previous is None and not deferred
+    foreground = not full and deferred is not None
     connection.execute(
         """
         DELETE FROM ops.ingestion_issues_atoms AS issue
-        WHERE attempted AND EXISTS (
-            SELECT 1 FROM unnest(?::VARCHAR[]) AS paths(path)
-            WHERE issue.relative_path = path
-                OR starts_with(issue.relative_path, path || '/')
-        )
+        WHERE attempted AND NOT list_contains(?::VARCHAR[], coalesce(relative_path, '.'))
+          AND (? OR (? AND NOT list_contains(string_split(relative_path, '/'), '09_archived'))
+            OR EXISTS (
+                SELECT 1 FROM unnest(?::VARCHAR[]) AS paths(path)
+                WHERE issue.relative_path = path
+                    OR starts_with(issue.relative_path, path || '/')
+            ))
         """,
-        [paths],
+        [unreadable, full, foreground, [] if foreground else paths],
     )
 
 
@@ -379,42 +422,61 @@ def record_atom_failure(connection, capture, error):
                     "related_paths": [],
                 }
             )
-        for batch in batched(issues, _BATCH_ROWS):
-            connection.executemany(
-                """
-                INSERT INTO ops.ingestion_issues_atoms
-                    (ordinal, relative_path, code, message, atom_ref, related_paths, stage, attempted)
-                SELECT least(coalesce(min(ordinal), 0), 0) - 1, ?, ?, ?, ?, ?, ?, true
-                FROM ops.ingestion_issues_atoms
-                HAVING NOT EXISTS (
-                    SELECT 1 FROM ops.ingestion_issues_atoms
-                    WHERE attempted AND relative_path = ? AND code = ? AND message = ?
-                )
-                """,
-                [
-                    (
-                        issue["relative_path"] or ".",
-                        issue["code"],
-                        issue["message"],
-                        issue["atom_ref"],
-                        issue["related_paths"],
-                        _issue_stage(issue["code"]),
-                        issue["relative_path"] or ".",
-                        issue["code"],
-                        issue["message"],
-                    )
-                    for issue in batch
-                ],
+        for issue in _active_atom_issues(issues):
+            _replace_failed_issue(connection, issue)
+        if path is None:
+            connection.execute(
+                "INSERT OR REPLACE INTO ops.runtime_diagnostics "
+                "VALUES ('atom_publication', ?, ?, current_timestamp)",
+                [type(error).__name__, str(error)],
             )
-        connection.execute(
-            "INSERT OR REPLACE INTO ops.runtime_diagnostics "
-            "VALUES ('atom_publication', ?, ?, current_timestamp)",
-            [type(error).__name__, str(error)],
-        )
         connection.execute("COMMIT")
     except BaseException:
         connection.execute("ROLLBACK")
         raise
+
+
+def _active_atom_issues(issues):
+    return {
+        (issue["relative_path"] or ".", issue["code"]): issue
+        for issue in issues
+    }.values()
+
+
+def _replace_failed_issue(connection, issue):
+    path, code = issue["relative_path"] or ".", issue["code"]
+    stage = _issue_stage(code)
+    previous = connection.execute(
+        """
+        DELETE FROM ops.ingestion_issues_atoms
+        WHERE coalesce(relative_path, '.') = ? AND code = ?
+            AND (stage = ? OR stage IS NULL)
+        RETURNING ordinal, attempted
+        """,
+        [path, code, stage],
+    ).fetchall()
+    ordinal, attempted = min(
+        previous, key=lambda row: (bool(row[1]), row[0]), default=(None, True)
+    )
+    connection.execute(
+        """
+        INSERT INTO ops.ingestion_issues_atoms
+            (ordinal, relative_path, code, message, atom_ref, related_paths, stage, attempted)
+        SELECT coalesce(?, least(coalesce(min(ordinal), 0), 0) - 1),
+            ?, ?, ?, ?, ?, ?, ?
+        FROM ops.ingestion_issues_atoms
+        """,
+        [
+            ordinal,
+            path,
+            code,
+            issue["message"],
+            issue["atom_ref"],
+            issue["related_paths"],
+            stage,
+            bool(attempted),
+        ],
+    )
 
 
 def _issue_stage(code):
