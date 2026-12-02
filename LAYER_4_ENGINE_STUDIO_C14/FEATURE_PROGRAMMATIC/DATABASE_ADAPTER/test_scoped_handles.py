@@ -2,9 +2,9 @@
 
 import json
 from pathlib import Path
-from types import SimpleNamespace
 
 import pytest
+from pydantic import BaseModel
 
 from FEATURE_PROGRAMMATIC.DATABASE_ADAPTER import _transport
 from FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.read import (
@@ -18,8 +18,16 @@ _SOCKET = Path("/tmp/c112-test.sock")
 _INSTANCE = "admitted-instance"
 
 
+class Credential(BaseModel):
+    socket_path: Path
+    instance_id: str
+    component: str
+    operations: tuple[str, ...]
+    token: str
+
+
 def credential(component, *operations):
-    return SimpleNamespace(
+    return Credential(
         socket_path=_SOCKET,
         instance_id=_INSTANCE,
         component=component,

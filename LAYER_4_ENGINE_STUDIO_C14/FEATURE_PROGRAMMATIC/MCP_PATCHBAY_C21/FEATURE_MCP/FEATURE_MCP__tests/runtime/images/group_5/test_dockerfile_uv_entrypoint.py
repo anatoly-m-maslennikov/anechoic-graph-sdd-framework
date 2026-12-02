@@ -147,6 +147,7 @@ class DockerfileUVEntrypointTests(unittest.TestCase):
         self.assertNotIn("ANECHOIC_DATABASE_KERNEL", dockerfile)
 
     def test_image_copies_runtime_components_and_canonical_ca_skill(self):
+        """Keep Beta source, including C115 build inputs, out of runtime layers."""
         dockerfile = _dockerfile()
         self.assertIn(
             (

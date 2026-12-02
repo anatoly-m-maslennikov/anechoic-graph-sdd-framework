@@ -130,7 +130,6 @@ COPY LAYER_2_META_METHODOLOGY_C58 ./LAYER_2_META_METHODOLOGY_C58
 COPY \
 LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/docker/resources/DuckPGQ.LICENSE \
     /usr/local/share/licenses/duckpgq/LICENSE
-# Keep Beta source out of the runtime layers, including C115 build inputs.
 RUN --mount=type=bind,source=LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC,target=/programmatic \
     mkdir -p LAYER_4_ENGINE_STUDIO_C14 \
     && cp -a --no-preserve=ownership /programmatic LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC \

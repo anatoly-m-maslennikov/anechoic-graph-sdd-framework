@@ -208,8 +208,8 @@ class TypedPublication(unittest.TestCase):
         return reply.get("result", reply.get("error"))
 
     def stage(self, route, stream, generation=None):
+        """Split at a non-frame boundary to exercise ordered, byte-exact assembly."""
         generation = generation or str(uuid4())
-        # Split at a non-frame boundary to exercise ordered, byte-exact assembly.
         chunks = (stream[:113], stream[113:])
         for ordinal, chunk in enumerate(chunks):
             self.assertEqual(
@@ -1020,6 +1020,7 @@ class TypedPublication(unittest.TestCase):
         self.assertTrue(path.startswith(f"{self.control}/09_archived/"))
 
     def test_rebuild_grants_scope_rollback_and_result_remap(self):
+        """A retained query can fail after a new projection is staged."""
         config = self.workbench_config()
         config["grants"] += [
             {"component": caller, "token": token, "operations": [operation]}
@@ -1172,7 +1173,6 @@ class TypedPublication(unittest.TestCase):
         all_results = call(REBUILD + "/commit", {"generation": generation})
         self.assertIn(independent, all_results["result_ids"])
 
-        # A retained query that used to give a value can fail after the new projection is staged.
         area = scope(event("create", new_path=self.added))
         delta_basis = self.atom_basis(area)
         delta_gen = self.stage(ATOM, self.inputs["delta.jsonl"])
@@ -1200,6 +1200,7 @@ class TypedPublication(unittest.TestCase):
         )
 
     def test_graph_rebuild_keeps_atoms_structure_and_unrelated_results(self):
+        """Restart drops staged bytes and retains the committed Graph checkpoint."""
         config = self.workbench_config()
         config["publication"]["realization_options"] = {}
         config["grants"] += [
@@ -1319,7 +1320,6 @@ class TypedPublication(unittest.TestCase):
             current["basis"]["graph_epoch"], basis["basis"]["graph_epoch"] + 1
         )
 
-        # Restart drops staged bytes. It retains the committed Graph checkpoint.
         unsealed = str(uuid4())
         call(
             REBUILD + "/stage",
