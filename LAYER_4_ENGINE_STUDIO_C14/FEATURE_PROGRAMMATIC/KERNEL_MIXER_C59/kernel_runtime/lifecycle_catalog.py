@@ -27,6 +27,31 @@ def _model(pin):
     return json.dumps(model)
 
 
+def structure_matches_catalog(connection, selection):
+    """Compare Structure with the last committed lifecycle publication."""
+    snapshot = selection.structure_snapshot
+    if snapshot is None:
+        return False
+    exists = connection.execute(
+        "SELECT count(*) FROM duckdb_tables() "
+        "WHERE database_name = current_database() AND schema_name = 'main' "
+        "AND table_name = 'int_lifecycle_generation'"
+    ).fetchone()[0]
+    if not exists:
+        return False
+    rows = connection.execute(
+        "SELECT structure FROM main.int_lifecycle_generation"
+    ).fetchall()
+    try:
+        return (
+            len(rows) == 1
+            and isinstance(rows[0][0], str)
+            and rows[0][0].encode("utf-8") == snapshot.read_bytes()
+        )
+    except OSError, UnicodeError:
+        return False
+
+
 def publish_lifecycle_catalog(connection, pin, selection):
     """Publish the admitted binding in the catalog shared by all sessions."""
     snapshot = selection.structure_snapshot

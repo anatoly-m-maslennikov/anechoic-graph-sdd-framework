@@ -284,11 +284,15 @@ class NativeQueryProjection:
             )
             if prepared is None:
                 return {"accepted": True, "epoch": self._realization_epoch}
-            self._publish_watched_graph(
-                store,
-                prepared,
-                submission.full or self._structure_changed(paths),
-            )
+            structure_changed = self._structure_changed(paths)
+            if submission.full:
+                from .lifecycle_catalog import structure_matches_catalog
+
+                with store._lock:
+                    structure_changed = not structure_matches_catalog(
+                        store._connection, self.selection
+                    )
+            self._publish_watched_graph(store, prepared, structure_changed)
         self._realization_epoch += 1
         return {"accepted": True, "epoch": self._realization_epoch}
 

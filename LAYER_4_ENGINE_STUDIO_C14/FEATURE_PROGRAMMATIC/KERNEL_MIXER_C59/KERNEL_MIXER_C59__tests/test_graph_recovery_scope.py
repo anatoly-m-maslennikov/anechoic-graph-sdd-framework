@@ -60,3 +60,94 @@ def test_empty_full_publication_is_accepted():
             "accepted": True,
             "epoch": 4,
         }
+
+
+def test_full_recovery_reprojects_only_when_structure_differs(tmp_path):
+    from threading import RLock
+
+    import duckdb
+
+    connection = duckdb.connect(":memory:")
+    try:
+        snapshot = tmp_path / "structure.json"
+        snapshot.write_text('{"version":1}', encoding="utf-8")
+        store = Mock()
+        store._connection = connection
+        store._lock = RLock()
+        owner = Mock()
+        owner._owner.return_value = store
+        owner.selection.instance_id = "project-a"
+        owner.selection.structure_snapshot = snapshot
+        owner._inputs.model_generation = ("one", "two", "three")
+        owner._realization_epoch = 4
+        owner._realization_options = {"enabled": True}
+        owner._changed_paths.return_value = set()
+        owner._received_graph.return_value = {}
+        prepared = object()
+        submission = Mock(
+            instance_id="project-a",
+            model_pin=("one", "two", "three"),
+            epoch=4,
+            events=[],
+            full=True,
+        )
+
+        def publish():
+            with (
+                patch(_GRAPH + "source_basis", return_value={}),
+                patch(_GRAPH + "prepared_graph", return_value=prepared),
+            ):
+                NativeQueryOwner.publish_graph(owner, submission, {})
+            return owner._publish_watched_graph.call_args.args[2]
+
+        assert publish() is True
+        connection.execute(
+            "CREATE TABLE main.int_lifecycle_generation (structure VARCHAR)"
+        )
+        connection.execute(
+            "INSERT INTO main.int_lifecycle_generation VALUES (?)",
+            [snapshot.read_text(encoding="utf-8")],
+        )
+        owner._realization_epoch = 4
+        owner._structure_changed.return_value = True
+        assert publish() is False
+        connection.execute(
+            "INSERT INTO main.int_lifecycle_generation VALUES (?)",
+            [snapshot.read_text(encoding="utf-8")],
+        )
+        owner._realization_epoch = 4
+        assert publish() is True
+        connection.execute("DELETE FROM main.int_lifecycle_generation")
+        connection.execute(
+            "INSERT INTO main.int_lifecycle_generation VALUES (?)",
+            [snapshot.read_text(encoding="utf-8")],
+        )
+        snapshot.write_text('{"version":2}', encoding="utf-8")
+        owner._realization_epoch = 4
+        assert publish() is True
+        snapshot.unlink()
+        owner._realization_epoch = 4
+        assert publish() is True
+    finally:
+        connection.close()
+
+
+def test_unchanged_structure_still_publishes_full_graph():
+    from contextlib import nullcontext
+    from threading import RLock
+
+    store = Mock()
+    store._lock = RLock()
+    store._result_sessions.publish.side_effect = lambda call: call()
+    owner = Mock()
+    owner._transaction.return_value = nullcontext()
+    owner._stage_graph_results.return_value = {}
+    prepared = object()
+    with patch(_GRAPH + "publish", return_value="bindings") as publish:
+        NativeQueryOwner._publish_watched_graph(owner, store, prepared, False)
+    publish.assert_called_once()
+    owner._project.assert_not_called()
+    owner._publish_realization_metadata.assert_called_once()
+    owner._stage_graph_results.assert_called_once_with(
+        store, structure_changed=False
+    )
