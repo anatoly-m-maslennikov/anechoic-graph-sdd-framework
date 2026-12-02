@@ -727,6 +727,10 @@ def test_normal_host_detects_formal_carrier_change(project):
     old = project.control_root / "OLD_C14"
     new = project.control_root / "NEW_C14"
     old.mkdir()
+    code = project.root / "code"
+    code.mkdir()
+    (code / "__init__.py").write_text("VALUE = 1\n")
+    (code / "code__spec_bind.yaml").write_text("implements:\n  - AN-S-2@1\n")
     (old / "AN-S-2-SPEC--probe.md").write_text(
         model_sources.carrier(identifier="AN-S-2").replace(
             "component: C9", "component: C14"
@@ -785,6 +789,17 @@ def test_normal_host_detects_formal_carrier_change(project):
         after = reader.select(applied)
         assert after[:2] == original[:2]
         assert after[2] != original[2]
+        ((structure,),) = reader.select(
+            "SELECT structure FROM ontology.applicable_model"
+        )
+        paths = client._formal_host._affected_realization(
+            json.loads(structure)["components"]["C14"],
+            old.relative_to(project.root),
+        )
+        assert {path.as_posix() for path in paths} >= {
+            "code",
+            "code/code__spec_bind.yaml",
+        }
         ((previous_catalog,),) = reader.select(
             "SELECT id FROM ontology.applicable_model"
         )

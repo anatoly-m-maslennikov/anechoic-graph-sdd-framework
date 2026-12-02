@@ -21,7 +21,7 @@ class ComponentRename:
         for path in (self.source, self.destination, *self.realization_paths):
             if (
                 not isinstance(path, PurePosixPath)
-                or not path.parts
+                or (not path.parts and path in (self.source, self.destination))
                 or path.is_absolute()
                 or ".." in path.parts
                 or any("\x00" in part for part in path.parts)

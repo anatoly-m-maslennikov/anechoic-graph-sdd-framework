@@ -280,7 +280,7 @@ class FormalHost:
                 paths,
                 pre_move,
             ) = records[0]
-            if cid != job.scope or digest != job.digest:
+            if cid != job.scope:
                 return self._redirect(cid, job)
             item = components.get(cid, {})
             declared = item.get("intended_spec_directory")
@@ -291,7 +291,8 @@ class FormalHost:
             ):
                 return False
             if (
-                job.basis[0] != pre_move
+                digest == job.digest
+                and job.basis[0] != pre_move
                 and item.get("spec_directory") == declared
             ):
                 return (
@@ -353,14 +354,38 @@ class FormalHost:
         source = control / item["spec_directory"]
         destination = control / item["intended_spec_directory"]
         info = (selection.root / source).stat(follow_symlinks=False)
+        graph_enabled = (
+            self.bind(selection, self.client._model).realization_options
+            is not None
+        )
         return _DirectoryPlan(
             job.project,
             cid,
             source,
             destination,
             f"{info.st_dev}:{info.st_ino}",
-            self.bind(selection, self.client._model).realization_options
-            is not None,
+            graph_enabled,
+            self._affected_realization(accepted, source)
+            if graph_enabled
+            else (),
+        )
+
+    def _affected_realization(self, component, source):
+        manifest_atom = component["ref"].partition("@")[0]
+        prefix = source.as_posix() + "/"
+        atom = manifest_atom.replace("'", "''")
+        scope = prefix.replace("'", "''")
+        rows = self.reader.select(f"""
+            SELECT DISTINCT binding.owner_path, binding.relative_path
+            FROM stg.realization_bindings binding, unnest(binding.pins) AS pins(pin)
+            WHERE pin.atom_id = '{atom}' OR EXISTS (
+                SELECT 1 FROM stg.atoms staged
+                WHERE staged.atom_id = pin.atom_id AND staged.admitted
+                  AND starts_with(staged.relative_path, '{scope}')
+            )
+        """)
+        return tuple(
+            sorted({PurePosixPath(path) for row in rows for path in row})
         )
 
     def _remember(self, job, plan):
@@ -373,7 +398,12 @@ class FormalHost:
                 FROM int.pending_formal_rebuilds
                 WHERE project = ? AND rebuilder = ? AND scope = ? AND digest = ?
                   AND source_generation = ? AND catalog_generation = ?
-                ON CONFLICT DO NOTHING
+                ON CONFLICT (project, scope) DO UPDATE SET digest = EXCLUDED.digest
+                WHERE formal_component_renames.source = EXCLUDED.source
+                  AND formal_component_renames.destination = EXCLUDED.destination
+                  AND formal_component_renames.witness = EXCLUDED.witness
+                  AND formal_component_renames.requires_realization = EXCLUDED.requires_realization
+                  AND formal_component_renames.realization_paths = EXCLUDED.realization_paths
                 """,
                     "parameters": [
                         job.project,
