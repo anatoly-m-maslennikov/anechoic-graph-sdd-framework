@@ -25,7 +25,7 @@ from FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.framing import CAPTURE_PART_BYTES
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.capture_basis__pub import (
     capture_request,
 )
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.watcher_change_log import (
+from FEATURE_PROGRAMMATIC.watcher_history.watcher_history import (
     selected_observation_owner,
 )
 from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared import (

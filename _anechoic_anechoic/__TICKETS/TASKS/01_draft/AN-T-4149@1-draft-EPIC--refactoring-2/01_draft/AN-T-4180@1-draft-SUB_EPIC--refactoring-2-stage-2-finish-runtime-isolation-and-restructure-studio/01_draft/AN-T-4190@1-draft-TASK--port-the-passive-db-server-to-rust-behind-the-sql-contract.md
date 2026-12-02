@@ -34,7 +34,11 @@ Native Current and selected mode use only `content.summary` on this basis. Gener
 
 Selected C115 is eligible only for observed Header schema mode 2. Use Current's effective Runtime Workbench setting, including its mode-2 default, and pin that setting at admission. Refuse explicit mode 1 before selected startup.
 
-C59 owns watcher history and attests the reviewed Current empty live-run and Runtime diagnostic snapshots. C45 relays scoped receipts using its existing publication grants. The populated observations described by AN-S-2565 still lack production producers on this Current basis; populated setter controls are fixture evidence.
+C59 owns Current watcher history, its SQL mirror and the reviewed Current empty live-run and Runtime diagnostic snapshots.
+
+For selected C115, one live C45 Project Backend owns history through C15's non-Runtime watcher-history library. It owns continuation and relays scoped observations with its existing publication grants. C115 consumes typed facts and has no watcher file access.
+
+The populated observations described by AN-S-2565 still lack production producers on this Current basis; populated setter controls are fixture evidence.
 
 This later authority does not change AN-T-4200's C45 → Current C59 path or its historical release evidence. AN-T-4191 remains independent. AN-T-4190 retains its full parity and exact C63 acceptance requirements.
 

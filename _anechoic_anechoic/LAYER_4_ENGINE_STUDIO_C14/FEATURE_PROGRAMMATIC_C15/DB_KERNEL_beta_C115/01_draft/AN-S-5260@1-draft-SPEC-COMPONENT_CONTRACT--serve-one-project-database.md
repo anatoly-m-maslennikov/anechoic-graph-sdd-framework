@@ -128,10 +128,14 @@ Derive observed Header columns and values in schema mode 2 from the
 admitted Atom capture. Publish the Current Atom and carrier roles in
 the same transaction. Refuse mode 1 before activation until qualified.
 
-C45 can relay typed watcher facts and owner-local observation snapshots
-under the existing publication grants. Startup and the rebuild targets
-that own those roles require an explicit snapshot. Covered-empty is a
-snapshot. Graph and Result rebuilds admit no observation facts.
+The selected C45 Project Backend owns the watcher history through C15's
+non-Runtime library. C45 relays typed facts using its existing publication
+grants. The Current C59 Runtime retains ownership of its own history and
+SQL mirror. C115 has no watcher file access.
+
+Startup and rebuild targets that own observation roles require an explicit
+snapshot. Covered-empty is a snapshot. Graph and Result rebuilds admit no
+observation facts.
 
 Selected native mode 2 requires admitted Model relations and the scoped
 observation and Result refresh contract independently of the credentials

@@ -667,6 +667,7 @@ ComponentManifest(
                       'kernel_http_contract.kernel_http_contract__shared.AtomBasisRequest',
                       'kernel_http_contract.kernel_http_contract__shared.GRAPH_PUBLICATION_PATH',
                       'DATABASE_ADAPTER.read.open_read',
+                      'watcher_history.watcher_history.selected_observation_owner',
                       'DATABASE_ADAPTER.read.KernelReadError',
                       'DATABASE_READ_ONLY.kernel_read__pub.KernelRead',
                       'kernel_http_contract.kernel_http_contract__shared.FORMAL_PUBLICATION_PATH',
@@ -813,8 +814,13 @@ ComponentManifest(
 ```
 
 C45 starts the declared source providers and lifecycle workers for the
-selected Project. It submits prepared facts and explicit rebuilds to C59
-through the authenticated Project database interface.
+selected Project. In Current, it submits prepared facts and rebuilds to
+C59 through the authenticated Project database interface.
+
+In selected mode, C45 uses its scoped C112 handles to submit prepared
+facts and rebuilds to C115. The live Project Backend owns retained watcher
+history through the C15 watcher-history library. It controls continuation
+and relays typed snapshots and deltas with the existing grants.
 
 ## Component Contract
 

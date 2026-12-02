@@ -1,6 +1,12 @@
 from types import SimpleNamespace
 
 import pytest
+from FEATURE_PROGRAMMATIC.watcher_history.watcher_history import (
+    WatcherChangeLog as RetainedHistory,
+    _successor_binding as successor_binding,
+    _verified_history_file as verified_history_file,
+    selected_observation_owner,
+)
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.watcher_change_log import (
     WatcherChangeLog,
 )
@@ -147,8 +153,6 @@ def test_current_rebind_fences_prior_outcome_and_keeps_same_binding(tmp_path, st
 
 @pytest.fixture
 def successor(tmp_path, monkeypatch):
-    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59 import watcher_change_log as module
-
     root = tmp_path.stat()
     binding = {
         "selection_sha256": "selection", "manifest_sha256": "manifest",
@@ -156,15 +160,11 @@ def successor(tmp_path, monkeypatch):
         "structure_sha256": "structure", "catalog_generation": "new",
         "root_device": root.st_dev, "root_inode": root.st_ino,
     }
-    monkeypatch.setattr(module, "_successor_binding", lambda *_args: binding)
+    monkeypatch.setattr("FEATURE_PROGRAMMATIC.watcher_history.watcher_history._successor_binding", lambda *_args: binding)
     return binding
 
 
 def test_selected_continuation_retains_rows_and_failed_startup_is_retryable(tmp_path, successor):
-    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.watcher_change_log import (
-        selected_observation_owner,
-    )
-
     successor["catalog_generation"] = "new-catalog"
     selection = SimpleNamespace(root=tmp_path, control_relative="control", instance_id="project", manifest_sha256="manifest")
     old = selected_observation_owner(selection, "old-catalog", launch_id=EPOCH)
@@ -195,10 +195,6 @@ def test_selected_continuation_retains_rows_and_failed_startup_is_retryable(tmp_
 
 
 def test_selected_continuation_detects_deleted_history(tmp_path, successor):
-    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.watcher_change_log import (
-        selected_observation_owner,
-    )
-
     selection = SimpleNamespace(root=tmp_path, control_relative="control", instance_id="project", manifest_sha256="manifest")
     old = selected_observation_owner(selection, "old", launch_id=EPOCH)
     event = {"operation": "create", "old_path": None, "new_path": "control/a"}
@@ -232,10 +228,6 @@ def test_selected_continuation_detects_deleted_history(tmp_path, successor):
 
 @pytest.mark.parametrize("present", [False, True])
 def test_selected_continuation_distinguishes_absent_from_present_empty(tmp_path, present, successor):
-    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.watcher_change_log import (
-        selected_observation_owner,
-    )
-
     selection = SimpleNamespace(
         root=tmp_path, control_relative="control", instance_id="project"
     , manifest_sha256="manifest")
@@ -263,10 +255,6 @@ def test_selected_continuation_distinguishes_absent_from_present_empty(tmp_path,
 
 
 def test_selected_continuation_rejects_foreign_binding(tmp_path, successor):
-    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.watcher_change_log import (
-        selected_observation_owner,
-    )
-
     selection = SimpleNamespace(
         root=tmp_path, control_relative="control", instance_id="project"
     , manifest_sha256="manifest")
@@ -291,22 +279,18 @@ def test_selected_continuation_rejects_foreign_binding(tmp_path, successor):
 
 
 def test_selected_owner_fences_external_change_during_append(tmp_path, monkeypatch, successor):
-    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.watcher_change_log import (
-        selected_observation_owner,
-    )
-
     selection = SimpleNamespace(
         root=tmp_path, control_relative="control", instance_id="project"
     , manifest_sha256="manifest")
     old = selected_observation_owner(selection, "old", launch_id=EPOCH)
-    append = WatcherChangeLog._append
+    append = RetainedHistory._append
 
     def changed_then_append(history, rows):
         history._path.parent.mkdir(parents=True, exist_ok=True)
         history._path.write_bytes(b"\n")
         append(history, rows)
 
-    monkeypatch.setattr(WatcherChangeLog, "_append", changed_then_append)
+    monkeypatch.setattr(RetainedHistory, "_append", changed_then_append)
     event = {"operation": "create", "old_path": None, "new_path": "control/a"}
     with pytest.raises(Exception, match="history unavailable"):
         old("project", "old", 1, "watcher_batch", batch=BATCH, owner_epoch=EPOCH, delivery_sequence=1, events=[event])
@@ -315,10 +299,6 @@ def test_selected_owner_fences_external_change_during_append(tmp_path, monkeypat
 
 
 def test_selected_continuation_defers_retention_until_startup_commit(tmp_path, successor):
-    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.watcher_change_log import (
-        selected_observation_owner,
-    )
-
     selection = SimpleNamespace(
         root=tmp_path, control_relative="control", instance_id="project"
     , manifest_sha256="manifest")
@@ -345,10 +325,6 @@ def test_selected_continuation_defers_retention_until_startup_commit(tmp_path, s
 
 
 def test_independent_observation_does_not_read_watcher_history(tmp_path):
-    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.watcher_change_log import (
-        selected_observation_owner,
-    )
-
     selection = SimpleNamespace(
         root=tmp_path, control_relative="control", instance_id="project"
     , manifest_sha256="manifest")
@@ -363,13 +339,11 @@ def test_independent_observation_does_not_read_watcher_history(tmp_path):
 
 
 def test_selected_owner_latches_failed_postwrite_read(tmp_path, monkeypatch):
-    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59 import watcher_change_log as module
-
     selection = SimpleNamespace(
         root=tmp_path, control_relative="control", instance_id="project"
     , manifest_sha256="manifest")
-    owner = module.selected_observation_owner(selection, "catalog", launch_id=EPOCH)
-    verified = module._verified_history_file
+    owner = selected_observation_owner(selection, "catalog", launch_id=EPOCH)
+    verified = verified_history_file
     calls = 0
 
     def fail_second_read(history, **kwargs):
@@ -379,7 +353,7 @@ def test_selected_owner_latches_failed_postwrite_read(tmp_path, monkeypatch):
             raise OSError("post-write read failed")
         return verified(history, **kwargs)
 
-    monkeypatch.setattr(module, "_verified_history_file", fail_second_read)
+    monkeypatch.setattr("FEATURE_PROGRAMMATIC.watcher_history.watcher_history._verified_history_file", fail_second_read)
     event = {"operation": "create", "old_path": None, "new_path": "control/a"}
     with pytest.raises(Exception, match="history unavailable"):
         owner("project", "catalog", 1, "watcher_batch", batch=BATCH, owner_epoch=EPOCH, delivery_sequence=1, events=[event])
@@ -396,8 +370,6 @@ def test_continuation_binds_real_successor_selection_and_model(tmp_path):
     from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import (
         NativeProjectSelection,
     )
-    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59 import watcher_change_log as module
-
     control = tmp_path / "control"
     control.mkdir()
     manifest = control / "manifest.md"
@@ -412,8 +384,8 @@ def test_continuation_binds_real_successor_selection_and_model(tmp_path):
         structure_snapshot=structure,
     )
     model_pin = ("generation", "model", "descriptor")
-    binding = module._successor_binding(selection, "new", model_pin)
-    old = module.selected_observation_owner(selection, "old", launch_id=EPOCH)
+    binding = successor_binding(selection, "new", model_pin)
+    old = selected_observation_owner(selection, "old", launch_id=EPOCH)
     witness = old.seal_continuation("handoff", binding)
     continuation = {
         "handoff_id": "handoff", "predecessor_catalog": "old",
@@ -421,12 +393,12 @@ def test_continuation_binds_real_successor_selection_and_model(tmp_path):
         "witness": witness,
     }
     with pytest.raises(Exception, match="history unavailable"):
-        module.selected_observation_owner(
+        selected_observation_owner(
             selection, "new", launch_id="00000000-0000-4000-8000-0000000000ac",
             model_pin=("generation", "wrong-model", "descriptor"),
             continuity_authority=old.continuity_handle, continuation=continuation,
         )
-    next_owner = module.selected_observation_owner(
+    next_owner = selected_observation_owner(
         selection, "new", launch_id="00000000-0000-4000-8000-0000000000ac", model_pin=model_pin,
         continuity_authority=old.continuity_handle, continuation=continuation,
     )
@@ -569,10 +541,6 @@ def test_current_delivery_lifecycle_binds_epoch_and_bounded_receipts(tmp_path):
 
 
 def test_selected_delivery_ack_retains_no_rows_and_never_regresses(tmp_path):
-    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.watcher_change_log import (
-        selected_observation_owner,
-    )
-
     selection = SimpleNamespace(
         root=tmp_path, control_relative="control", instance_id="project",
         manifest_sha256="manifest",
@@ -645,10 +613,6 @@ def test_current_unknown_reconciliation_refuses_missing_history(tmp_path):
 
 @pytest.mark.parametrize("selected", [False, True])
 def test_terminal_fence_holds_epoch_and_reports_recorded_sql_state(tmp_path, selected):
-    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.watcher_change_log import (
-        selected_observation_owner,
-    )
-
     selection = SimpleNamespace(
         root=tmp_path, control_relative="control", instance_id="project",
         manifest_sha256="manifest",
@@ -711,8 +675,6 @@ def test_current_watcher_requires_epoch_bound_at_owner_start(tmp_path):
 
 
 def test_continuity_rotation_is_independent_per_project(tmp_path, monkeypatch):
-    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59 import watcher_change_log as module
-
     def make_binding(selection, catalog, _model_pin):
         root = selection.root.stat()
         return {
@@ -722,7 +684,7 @@ def test_continuity_rotation_is_independent_per_project(tmp_path, monkeypatch):
             "root_device": root.st_dev, "root_inode": root.st_ino,
         }
 
-    monkeypatch.setattr(module, "_successor_binding", make_binding)
+    monkeypatch.setattr("FEATURE_PROGRAMMATIC.watcher_history.watcher_history._successor_binding", make_binding)
     prepared = []
     for name in ("one", "two"):
         root = tmp_path / name
@@ -731,7 +693,7 @@ def test_continuity_rotation_is_independent_per_project(tmp_path, monkeypatch):
             root=root, control_relative="control", instance_id=name,
             manifest_sha256="manifest",
         )
-        old = module.selected_observation_owner(selection, "old", launch_id=EPOCH)
+        old = selected_observation_owner(selection, "old", launch_id=EPOCH)
         successor = make_binding(selection, "new", None)
         witness = old.seal_continuation("handoff", successor)
         continuation = {
@@ -739,7 +701,7 @@ def test_continuity_rotation_is_independent_per_project(tmp_path, monkeypatch):
             "predecessor_launch_id": EPOCH, "successor": successor,
             "witness": witness,
         }
-        child = module.selected_observation_owner(
+        child = selected_observation_owner(
             selection, "new", launch_id="00000000-0000-4000-8000-0000000000ac",
             model_pin=("p", "m", "d"), continuation=continuation,
             continuity_authority=old.continuity_handle,
@@ -754,7 +716,7 @@ def test_continuity_rotation_is_independent_per_project(tmp_path, monkeypatch):
     first_old.close_continuity()
     first_old.close_continuity()
     with pytest.raises(Exception, match="history unavailable"):
-        module.selected_observation_owner(
+        selected_observation_owner(
             first_selection, "new", launch_id="00000000-0000-4000-8000-0000000000ad",
             model_pin=("p", "m", "d"), continuation=first_handoff,
             continuity_authority=first_old.continuity_handle,
@@ -853,7 +815,7 @@ def test_current_ack_does_not_prune_history_after_sql_commit(tmp_path, monkeypat
     import datetime as dt
 
     now = dt.datetime(2030, 1, 1, tzinfo=dt.UTC)
-    monkeypatch.setattr(WatcherChangeLog, "_now", staticmethod(lambda: now))
+    monkeypatch.setattr(RetainedHistory, "_now", staticmethod(lambda: now))
     selection = SimpleNamespace(
         root=tmp_path, control_relative="control", instance_id="project",
         manifest_sha256="manifest",
@@ -874,10 +836,6 @@ def test_current_ack_does_not_prune_history_after_sql_commit(tmp_path, monkeypat
 
 
 def test_selected_pending_snapshot_fences_shared_handoff_after_history_loss(tmp_path, successor):
-    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.watcher_change_log import (
-        selected_observation_owner,
-    )
-
     selection = SimpleNamespace(
         root=tmp_path, control_relative="control", instance_id="project",
         manifest_sha256="manifest",
@@ -913,12 +871,8 @@ def test_selected_pending_snapshot_fences_shared_handoff_after_history_loss(tmp_
 def test_selected_retry_after_intervening_history_snapshot_does_not_duplicate(tmp_path, monkeypatch, expire):
     import datetime as dt
 
-    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.watcher_change_log import (
-        selected_observation_owner,
-    )
-
     now = dt.datetime(2030, 1, 1, tzinfo=dt.UTC)
-    monkeypatch.setattr(WatcherChangeLog, "_now", staticmethod(lambda: now))
+    monkeypatch.setattr(RetainedHistory, "_now", staticmethod(lambda: now))
     selection = SimpleNamespace(
         root=tmp_path, control_relative="control", instance_id="project",
         manifest_sha256="manifest",
@@ -947,7 +901,7 @@ def test_current_rebind_does_not_prune_even_after_expiry(tmp_path, monkeypatch):
     import datetime as dt
 
     now = dt.datetime(2030, 1, 1, tzinfo=dt.UTC)
-    monkeypatch.setattr(WatcherChangeLog, "_now", staticmethod(lambda: now))
+    monkeypatch.setattr(RetainedHistory, "_now", staticmethod(lambda: now))
     base = {
         "root": tmp_path, "control_root": tmp_path / "control",
         "control_relative": "control", "instance_id": "project",
@@ -969,10 +923,6 @@ def test_current_rebind_does_not_prune_even_after_expiry(tmp_path, monkeypatch):
 
 
 def test_old_owner_observation_loss_permanently_fences_continuity(tmp_path, successor):
-    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.watcher_change_log import (
-        selected_observation_owner,
-    )
-
     selection = SimpleNamespace(root=tmp_path, control_relative="control", instance_id="project", manifest_sha256="manifest")
     history = WatcherChangeLog(tmp_path)
     history._path.parent.mkdir(parents=True, exist_ok=True)
@@ -1002,7 +952,7 @@ def test_rebind_snapshot_refresh_refuses_unresolved_outcome(tmp_path, state):
     import datetime as dt
     from unittest.mock import patch
 
-    with patch.object(WatcherChangeLog, "_now", return_value=dt.datetime.now(dt.UTC) + dt.timedelta(hours=49)):
+    with patch.object(RetainedHistory, "_now", return_value=dt.datetime.now(dt.UTC) + dt.timedelta(hours=49)):
         owner.verified_rows()
     owner.note_mirror()
     rebound["sql_state"] = state
@@ -1012,10 +962,6 @@ def test_rebind_snapshot_refresh_refuses_unresolved_outcome(tmp_path, state):
 
 
 def test_selected_crossings_bind_snapshot_to_active_delivery(tmp_path):
-    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.watcher_change_log import (
-        selected_observation_owner,
-    )
-
     selection = SimpleNamespace(
         root=tmp_path, control_relative="control", instance_id="project",
         manifest_sha256="manifest",
@@ -1080,12 +1026,8 @@ def test_selected_crossings_bind_snapshot_to_active_delivery(tmp_path):
 def test_selected_crossing_retry_after_owner_mirror_refresh(tmp_path, monkeypatch, expire):
     from datetime import datetime, timedelta, timezone
 
-    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.watcher_change_log import (
-        selected_observation_owner,
-    )
-
     now = datetime(2030, 1, 1, tzinfo=timezone.utc)
-    monkeypatch.setattr(WatcherChangeLog, "_now", staticmethod(lambda: now))
+    monkeypatch.setattr(RetainedHistory, "_now", staticmethod(lambda: now))
     selection = SimpleNamespace(
         root=tmp_path, control_relative="control", instance_id="project",
         manifest_sha256="manifest",
