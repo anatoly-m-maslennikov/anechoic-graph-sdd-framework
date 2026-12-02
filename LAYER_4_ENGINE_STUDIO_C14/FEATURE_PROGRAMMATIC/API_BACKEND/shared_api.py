@@ -146,6 +146,264 @@ def _origin(request):
     return origin
 
 
+async def _invoke_direct(request, data, content, forwarded, headers):
+    try:
+        with anyio.CancelScope(shield=True):
+            async with request.app.state.peer.stream(
+                "POST",
+                "/lifecycle-lease",
+                content=content,
+                headers=forwarded,
+            ) as lease:
+                lines = lease.aiter_lines()
+                line = await anext(lines)
+                if len(line) > _LIMIT:
+                    raise ValueError("Invalid Tool lease")
+                acquired = json.loads(line)
+                if "error" in acquired:
+                    if _result(acquired, headers[0] if headers else None):
+                        return JSONResponse(
+                            acquired, status_code=lease.status_code
+                        )
+                    raise ValueError("Invalid Tool lease")
+                project, context = (
+                    acquired["project"],
+                    acquired["result"],
+                )
+                expected = headers[0] if headers else None
+                if not _receipt(project, expected) or not isinstance(
+                    context, dict
+                ):
+                    return _receipt_mismatch()
+                binding, database = (
+                    context["binding"],
+                    context["database_socket"],
+                )
+                if (
+                    context.get("instance_id") != project["instance_id"]
+                    or not isinstance(binding, dict)
+                    or not isinstance(database, str)
+                    or not Path(database).is_absolute()
+                ):
+                    raise ValueError("Invalid Tool lease")
+                arguments = {
+                    key: value
+                    for key, value in data.arguments.items()
+                    if key != "project_root"
+                }
+                result = await invoke_lifecycle(
+                    data.name,
+                    arguments,
+                    database,
+                    binding,
+                    project["instance_id"],
+                )
+                if "result" in result:
+                    return JSONResponse(
+                        {
+                            "result": result["result"],
+                            "project": project,
+                        }
+                    )
+                error = result["error"]
+                return JSONResponse(
+                    {
+                        "error": {**error, "scope": "tool"},
+                        "project": project,
+                    }
+                )
+    except (
+        httpx2.HTTPError,
+        StopAsyncIteration,
+        KeyError,
+        TypeError,
+        ValueError,
+    ):
+        return _fault("shared_gateway_failure", status=503)
+
+
+async def exchange(
+    request, method, path, *, expected=None, validate=False, **kwargs
+):
+    try:
+        response = await request.app.state.peer.request(method, path, **kwargs)
+        value = response.json()
+        if not isinstance(value, dict):
+            raise ValueError("Invalid Workbench response")
+        if validate:
+            project = value.get("project")
+            if (project is not None and not _receipt(project, expected)) or (
+                "result" in value and project is None
+            ):
+                return _receipt_mismatch()
+            if "result" in value and not response.is_success:
+                raise ValueError("Invalid Workbench Tool response")
+            if not _result(value, expected):
+                raise ValueError("Invalid Workbench Tool response")
+        return JSONResponse(value, status_code=response.status_code)
+    except httpx2.HTTPError, ValueError:
+        return _fault("shared_gateway_failure", status=503)
+
+
+async def health(request):
+    return await exchange(request, "GET", "/health")
+
+
+async def select(request):
+    try:
+        data = await _body(request)
+    except ValueError:
+        return _fault("invalid_project_root")
+    return await exchange(
+        request,
+        "POST",
+        "/selection",
+        content=bytes(data),
+        headers={"content-type": "application/json"},
+    )
+
+
+async def catalog(request):
+    try:
+        response = await request.app.state.peer.get("/")
+        value = response.json()
+        if not isinstance(value, dict):
+            raise ValueError("Invalid Tool catalog")
+        if "error" in value and _result(value, None):
+            return JSONResponse(value, status_code=response.status_code)
+        result = value.get("result")
+        if (
+            not response.is_success
+            or set(value) != {"result"}
+            or not isinstance(result, dict)
+            or set(result) != {"tools"}
+            or not isinstance(result["tools"], list)
+        ):
+            raise ValueError("Invalid Tool catalog")
+        for tool in result["tools"]:
+            types.Tool.model_validate(tool)
+        return JSONResponse(value, status_code=response.status_code)
+    except httpx2.HTTPError, ValueError, TypeError, ValidationError:
+        return _fault("shared_gateway_failure", status=503)
+
+
+async def invoke(request):
+    host = request.headers.get("host", "")
+    internal = host == "anechoic-backend"
+    origin = _origin(request) if not internal else None
+    if not internal and origin is None:
+        return _fault("origin_rejected", status=403)
+    headers = request.headers.getlist("x-anechoic-project-instance")
+    if headers and (len(headers) != 1 or not _INSTANCE.fullmatch(headers[0])):
+        return _fault("project_declarations_stale")
+    try:
+        data = Invocation.model_validate_json(await _body(request))
+        if any(
+            value is not None and not value.strip()
+            for value in (data.session_id, data.public_base_url)
+        ):
+            raise ValueError("invalid Tool request")
+        if origin is not None:
+            data.public_base_url = origin + "/"
+        content = json.dumps(
+            data.model_dump(),
+            ensure_ascii=False,
+            allow_nan=False,
+            separators=(",", ":"),
+        ).encode()
+        if len(content) > _LIMIT:
+            raise ValueError("request too large")
+    except ValueError, ValidationError, RecursionError:
+        return _fault("invalid_tool_request")
+    forwarded = {"content-type": "application/json"}
+    if headers:
+        forwarded["x-anechoic-project-instance"] = headers[0]
+    if data.name in lifecycle_descriptors():
+        return await _invoke_direct(request, data, content, forwarded, headers)
+    return await exchange(
+        request,
+        "POST",
+        "/",
+        content=content,
+        headers=forwarded,
+        expected=headers[0] if headers else None,
+        validate=True,
+    )
+
+
+class WebGateway:
+    def __init__(self):
+        self.app = None
+
+    async def select_project(self, root):
+        try:
+            response = await self.app.state.peer.post(
+                "/selection", json={"project_root": root}
+            )
+            value = response.json()
+            if not isinstance(value, dict):
+                raise ValueError("Invalid Project selection")
+            if "error" in value:
+                raise SharedGatewayRefusal(value["error"]["code"])
+            result = value["result"]
+            if not response.is_success or not isinstance(result, dict):
+                raise ValueError("Invalid Project selection")
+            instance = result.get("instance_id")
+            if not isinstance(instance, str) or not _INSTANCE.fullmatch(
+                instance
+            ):
+                raise ValueError("Invalid Project selection")
+            return result
+        except (
+            httpx2.HTTPError,
+            KeyError,
+            TypeError,
+            ValueError,
+        ) as error:
+            if isinstance(error, SharedGatewayRefusal):
+                raise
+            raise ToolProtocolError(
+                "tool_runtime_failure", "Backend unavailable"
+            ) from error
+
+    async def call_tool(
+        self,
+        name,
+        arguments,
+        *,
+        public_base_url=None,
+        project_instance_id=None,
+    ):
+        async with httpx2.AsyncClient(
+            transport=httpx2.ASGITransport(app=self.app),
+            base_url="http://anechoic-backend",
+        ) as client:
+            response = await client.post(
+                "/",
+                json={
+                    "name": name,
+                    "arguments": arguments,
+                    "session_id": None,
+                    "public_base_url": public_base_url,
+                },
+                headers={"X-Anechoic-Project-Instance": project_instance_id},
+            )
+        value = response.json()
+        if "result" in value:
+            return value["result"]
+        error = value.get("error", {})
+        if error.get("scope") == "project":
+            raise SharedGatewayRefusal(
+                error.get("code", "shared_gateway_failure")
+            )
+        raise ToolProtocolError(
+            error.get("code", "tool_runtime_failure"),
+            error.get("message", "Backend unavailable"),
+            error.get("tool_result"),
+            status_code=response.status_code,
+        )
+
+
 def create_app(workbench_socket, *, frontend=None):
     frontend = _FRONTEND if frontend is None else Path(frontend)
 
@@ -160,260 +418,7 @@ def create_app(workbench_socket, *, frontend=None):
             app.state.peer = peer
             yield
 
-    async def exchange(
-        request, method, path, *, expected=None, validate=False, **kwargs
-    ):
-        try:
-            response = await request.app.state.peer.request(
-                method, path, **kwargs
-            )
-            value = response.json()
-            if not isinstance(value, dict):
-                raise ValueError("Invalid Workbench response")
-            if validate:
-                project = value.get("project")
-                if (
-                    project is not None and not _receipt(project, expected)
-                ) or ("result" in value and project is None):
-                    return _receipt_mismatch()
-                if "result" in value and not response.is_success:
-                    raise ValueError("Invalid Workbench Tool response")
-                if not _result(value, expected):
-                    raise ValueError("Invalid Workbench Tool response")
-            return JSONResponse(value, status_code=response.status_code)
-        except (httpx2.HTTPError, ValueError):
-            return _fault("shared_gateway_failure", status=503)
-
-    async def health(request):
-        return await exchange(request, "GET", "/health")
-
-    async def select(request):
-        try:
-            data = await _body(request)
-        except ValueError:
-            return _fault("invalid_project_root")
-        return await exchange(
-            request,
-            "POST",
-            "/selection",
-            content=bytes(data),
-            headers={"content-type": "application/json"},
-        )
-
-    async def catalog(request):
-        try:
-            response = await request.app.state.peer.get("/")
-            value = response.json()
-            if not isinstance(value, dict):
-                raise ValueError("Invalid Tool catalog")
-            if "error" in value and _result(value, None):
-                return JSONResponse(value, status_code=response.status_code)
-            result = value.get("result")
-            if (
-                not response.is_success
-                or set(value) != {"result"}
-                or not isinstance(result, dict)
-                or set(result) != {"tools"}
-                or not isinstance(result["tools"], list)
-            ):
-                raise ValueError("Invalid Tool catalog")
-            for tool in result["tools"]:
-                types.Tool.model_validate(tool)
-            return JSONResponse(value, status_code=response.status_code)
-        except (httpx2.HTTPError, ValueError, TypeError, ValidationError):
-            return _fault("shared_gateway_failure", status=503)
-
-    async def invoke(request):
-        host = request.headers.get("host", "")
-        internal = host == "anechoic-backend"
-        origin = _origin(request) if not internal else None
-        if not internal and origin is None:
-            return _fault("origin_rejected", status=403)
-        headers = request.headers.getlist("x-anechoic-project-instance")
-        if headers and (
-            len(headers) != 1 or not _INSTANCE.fullmatch(headers[0])
-        ):
-            return _fault("project_declarations_stale")
-        try:
-            data = Invocation.model_validate_json(await _body(request))
-            if any(
-                value is not None and not value.strip()
-                for value in (data.session_id, data.public_base_url)
-            ):
-                raise ValueError("invalid Tool request")
-            if origin is not None:
-                data.public_base_url = origin + "/"
-            content = json.dumps(
-                data.model_dump(),
-                ensure_ascii=False,
-                allow_nan=False,
-                separators=(",", ":"),
-            ).encode()
-            if len(content) > _LIMIT:
-                raise ValueError("request too large")
-        except (ValueError, ValidationError, RecursionError):
-            return _fault("invalid_tool_request")
-        forwarded = {"content-type": "application/json"}
-        if headers:
-            forwarded["x-anechoic-project-instance"] = headers[0]
-        if data.name in lifecycle_descriptors():
-            try:
-                with anyio.CancelScope(shield=True):
-                    async with request.app.state.peer.stream(
-                        "POST",
-                        "/lifecycle-lease",
-                        content=content,
-                        headers=forwarded,
-                    ) as lease:
-                        lines = lease.aiter_lines()
-                        line = await anext(lines)
-                        if len(line) > _LIMIT:
-                            raise ValueError("Invalid Tool lease")
-                        acquired = json.loads(line)
-                        if "error" in acquired:
-                            if _result(
-                                acquired, headers[0] if headers else None
-                            ):
-                                return JSONResponse(
-                                    acquired, status_code=lease.status_code
-                                )
-                            raise ValueError("Invalid Tool lease")
-                        project, context = (
-                            acquired["project"],
-                            acquired["result"],
-                        )
-                        expected = headers[0] if headers else None
-                        if not _receipt(project, expected) or not isinstance(
-                            context, dict
-                        ):
-                            return _receipt_mismatch()
-                        binding, database = (
-                            context["binding"],
-                            context["database_socket"],
-                        )
-                        if (
-                            context.get("instance_id")
-                            != project["instance_id"]
-                            or not isinstance(binding, dict)
-                            or not isinstance(database, str)
-                            or not Path(database).is_absolute()
-                        ):
-                            raise ValueError("Invalid Tool lease")
-                        arguments = {
-                            key: value
-                            for key, value in data.arguments.items()
-                            if key != "project_root"
-                        }
-                        result = await invoke_lifecycle(
-                            data.name,
-                            arguments,
-                            database,
-                            binding,
-                            project["instance_id"],
-                        )
-                        if "result" in result:
-                            return JSONResponse(
-                                {
-                                    "result": result["result"],
-                                    "project": project,
-                                }
-                            )
-                        error = result["error"]
-                        return JSONResponse(
-                            {
-                                "error": {**error, "scope": "tool"},
-                                "project": project,
-                            }
-                        )
-            except (
-                httpx2.HTTPError,
-                StopAsyncIteration,
-                KeyError,
-                TypeError,
-                ValueError,
-            ):
-                return _fault("shared_gateway_failure", status=503)
-        return await exchange(
-            request,
-            "POST",
-            "/",
-            content=content,
-            headers=forwarded,
-            expected=headers[0] if headers else None,
-            validate=True,
-        )
-
-    class WebGateway:
-        async def select_project(self, root):
-            try:
-                response = await app.state.peer.post(
-                    "/selection", json={"project_root": root}
-                )
-                value = response.json()
-                if not isinstance(value, dict):
-                    raise ValueError("Invalid Project selection")
-                if "error" in value:
-                    raise SharedGatewayRefusal(value["error"]["code"])
-                result = value["result"]
-                if not response.is_success or not isinstance(result, dict):
-                    raise ValueError("Invalid Project selection")
-                instance = result.get("instance_id")
-                if not isinstance(instance, str) or not _INSTANCE.fullmatch(
-                    instance
-                ):
-                    raise ValueError("Invalid Project selection")
-                return result
-            except (
-                httpx2.HTTPError,
-                KeyError,
-                TypeError,
-                ValueError,
-            ) as error:
-                if isinstance(error, SharedGatewayRefusal):
-                    raise
-                raise ToolProtocolError(
-                    "tool_runtime_failure", "Backend unavailable"
-                ) from error
-
-        async def call_tool(
-            self,
-            name,
-            arguments,
-            *,
-            public_base_url=None,
-            project_instance_id=None,
-        ):
-            async with httpx2.AsyncClient(
-                transport=httpx2.ASGITransport(app=app),
-                base_url="http://anechoic-backend",
-            ) as client:
-                response = await client.post(
-                    "/",
-                    json={
-                        "name": name,
-                        "arguments": arguments,
-                        "session_id": None,
-                        "public_base_url": public_base_url,
-                    },
-                    headers={
-                        "X-Anechoic-Project-Instance": project_instance_id
-                    },
-                )
-            value = response.json()
-            if "result" in value:
-                return value["result"]
-            error = value.get("error", {})
-            if error.get("scope") == "project":
-                raise SharedGatewayRefusal(
-                    error.get("code", "shared_gateway_failure")
-                )
-            raise ToolProtocolError(
-                error.get("code", "tool_runtime_failure"),
-                error.get("message", "Backend unavailable"),
-                error.get("tool_result"),
-                status_code=response.status_code,
-            )
-
+    gateway = WebGateway()
     app = Starlette(
         lifespan=lifespan,
         routes=[
@@ -421,11 +426,10 @@ def create_app(workbench_socket, *, frontend=None):
             Route("/selection", select, methods=["POST"]),
             Route("/", catalog),
             Route("/", invoke, methods=["POST"]),
-            *workbench_web.routes(
-                WebGateway(), shared=True, frontend=frontend
-            ),
+            *workbench_web.routes(gateway, shared=True, frontend=frontend),
         ],
     )
+    gateway.app = app
     return app
 
 

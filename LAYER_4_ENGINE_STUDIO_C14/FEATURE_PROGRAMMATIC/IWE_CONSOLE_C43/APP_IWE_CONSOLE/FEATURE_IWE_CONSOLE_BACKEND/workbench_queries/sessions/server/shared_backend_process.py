@@ -82,6 +82,18 @@ def _envelope(value):
     return value
 
 
+def _lease_envelope(value, frontier):
+    envelope = _envelope(value)
+    if envelope["name"] not in {
+        "atom_lifecycle_create_update_atom",
+        "atom_lifecycle_change_atom_status",
+    }:
+        raise SharedProjectRefusal("tool_unavailable")
+    if frontier is None:
+        raise SharedProjectRefusal("shared_gateway_unavailable")
+    return envelope
+
+
 class SharedBackend:
     def __init__(self, config, gateway_factory=None):
         self.config = config
@@ -273,15 +285,8 @@ class SharedBackend:
     async def lease_tool_context(self, request):
         entry = None
         try:
-            envelope = _envelope(await request.json())
+            envelope = _lease_envelope(await request.json(), self.frontier)
             name, arguments = envelope["name"], envelope["arguments"]
-            if name not in {
-                "atom_lifecycle_create_update_atom",
-                "atom_lifecycle_change_atom_status",
-            }:
-                raise SharedProjectRefusal("tool_unavailable")
-            if self.frontier is None:
-                raise SharedProjectRefusal("shared_gateway_unavailable")
             entry, selected = await self._lease(
                 arguments["project_root"], name
             )
@@ -317,7 +322,7 @@ class SharedBackend:
                 scope="tool",
                 tool_result=error.tool_result,
             )
-        except (OSError, RuntimeError, TypeError, ValueError):
+        except OSError, RuntimeError, TypeError, ValueError:
             result = _fault("shared_gateway_failure")
         except BaseException:
             if entry is not None:

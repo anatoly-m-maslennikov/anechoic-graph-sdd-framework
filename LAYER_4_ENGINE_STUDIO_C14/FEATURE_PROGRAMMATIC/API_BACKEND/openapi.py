@@ -116,9 +116,7 @@ def _tool_operations(tools, invocation):
             ],
             "requestBody": {
                 "required": True,
-                "content": _content(
-                    _invocation_schema(invocation)
-                ),
+                "content": _content(_invocation_schema(invocation)),
             },
             "responses": _invocation_responses(),
         },
