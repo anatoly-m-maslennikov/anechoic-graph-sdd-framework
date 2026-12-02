@@ -9,12 +9,13 @@ context:
   lens: SPEC
 relations:
   IS_REPLACEMENT_FOR:
-  - AN-S-3047@46
+  - AN-S-3047@49
   - AN-S-3047@47
+  - AN-S-3047@50
 state:
   status: draft
-  version: 48
-  updated_at: '2026-12-02T11:25:19.799047+00:00'
+  version: 51
+  updated_at: '2026-12-02T13:16:24.765809+00:00'
 ---
 ## Summary
 
@@ -527,7 +528,8 @@ ComponentManifest(
                       'native_projection.project_native_delta': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/FEATURE_IWE_CONSOLE_BACKEND__tests',
                                                                              'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/FEATURE_IWE_CONSOLE_BACKEND__tests/projection/native',
                                                                              'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/kernel_runtime']},
-                      'native_projection.replace_component_metrics': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/FEATURE_IWE_CONSOLE_BACKEND__tests',
+                      'native_projection.replace_component_metrics': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/kernel_services/realization_audit',
+                                                                                  'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/FEATURE_IWE_CONSOLE_BACKEND__tests',
                                                                                   'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/FEATURE_IWE_CONSOLE_BACKEND__tests/projection',
                                                                                   'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/kernel_runtime']},
                       'KERNEL_MIXER_C59__shared.NativeQueryInputs': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/FEATURE_IWE_CONSOLE_BACKEND__tests',
@@ -938,7 +940,8 @@ ComponentManifest(
                       'kernel_query.query_database.query_database__shared.sql_write_route': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/KERNEL_MIXER_C59__tests',
                                                                                                          'C59']},
                       'kernel_services.component_metrics.combine_component_sizes': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/kernel_services/realization_audit']},
-                      'kernel_services.component_metrics.refresh_spec_sizes': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/kernel_services/realization_audit']}},
+                      'kernel_services.component_metrics.refresh_spec_sizes': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/kernel_services/realization_audit']},
+                      'kernel_services.component_metrics._spec_sizes': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/kernel_services/realization_audit']}},
           'imports': ['offline_workbench.native_model_selector',
                       '_graph_state.Edge',
                       '_graph_state.GraphState',
@@ -1636,6 +1639,7 @@ ComponentManifest(
                       'units__shared.read_scope_unit_declarations',
                       'settings.selection.selection__shared.rebind_native_selection',
                       'runtime_contracts.runtime_contracts__shared.JsonLineClient',
+                      'runtime_contracts.runtime_contracts__shared.formal_spec_request',
                       'runtime_contracts.runtime_contracts__shared.ExplicitBlockingRuntimeFailure',
                       'ADAPTERS_C30__pub.CEILINGS',
                       'ADAPTERS_C30__pub.ReadContext',
@@ -1684,8 +1688,12 @@ ComponentManifest(
                       'sources.inventory.source_row__pub.json_value',
                       'sources.watch.watch__shared.SourceWatcher',
                       'sources.watch.watch__shared.watch_project',
-                      'kernel_services.component_metrics.refresh_spec_sizes']},
- 'io': {'client': [{'component': 'C67', 'interface': 'previous_image_beta_claim_selection'}],
+                      'kernel_services.component_metrics.refresh_spec_sizes',
+                      'kernel_services.component_metrics._spec_sizes']},
+ 'io': {'client': [{'component': 'C67', 'interface': 'previous_image_beta_claim_selection'},
+                   {'component': 'C61',
+                    'interface': 'analyze_committed_graph',
+                    'transport': 'cli'}],
         'server': {'previous_image_model_claim_selection': {'transport': 'cli',
                                                             'runner': 'docker',
                                                             'path': 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/offline_workbench/native_model_selector.py',
@@ -1757,6 +1765,14 @@ committed projection and result state when an operation fails.
 #### References
 
 AN-S-3047, AN-S-1363, and AN-T-2947.
+
+### Publish Current Status authority
+
+Bind the C75 reviewed Framework Status authority to the selected
+Project instance, Manifest, Model and Atom source generation in the
+committed lifecycle catalog. Publish Project-owned carrier evidence
+separately. If C75 refuses the installation, keep ordinary catalog
+reads available and omit the Framework Status authority.
 
 ### Publish the Console Structure projection
 

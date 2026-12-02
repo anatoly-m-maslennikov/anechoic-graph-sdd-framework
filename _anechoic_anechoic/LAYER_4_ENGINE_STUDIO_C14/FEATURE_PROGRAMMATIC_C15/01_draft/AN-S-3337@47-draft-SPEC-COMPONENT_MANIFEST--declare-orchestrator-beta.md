@@ -9,12 +9,14 @@ context:
   lens: SPEC
 relations:
   IS_REPLACEMENT_FOR:
-  - AN-S-3337@43
+  - AN-S-3337@45
   - AN-S-3337@44
+  - AN-S-3337@43
+  - AN-S-3337@46
 state:
   status: draft
-  version: 45
-  updated_at: '2026-12-02T11:25:20.136654+00:00'
+  version: 47
+  updated_at: '2026-12-02T13:16:25.717216+00:00'
 ---
 ## Summary
 
@@ -458,6 +460,8 @@ ComponentManifest(
                                 'transport': 'http',
                                 'routes': ['GET /health',
                                            'GET /generation/reuse',
+                                           'GET /generation/analysis',
+                                           'PUT /generation/analysis',
                                            'GET /model',
                                            'GET /structure',
                                            'PUT /generation',
@@ -513,6 +517,11 @@ Serialize pinned rebuild requests with source changes. Requests for the
 same target share one admission and result map. Reply after the fresh
 generation is admitted, with result replacements or a typed failure.
 Report the active build and latest outcome.
+
+Publish the Graph before code metrics and state analysis. Run analysis in a
+separate Worker against the admitted Graph basis. Reject stale results.
+For a large Graph or analysis result, retain the private framed artifact
+until C71 admits or rejects it. Remove it after admission or shutdown.
 
 Reuse the input proof only after Kernel acceptance. For watcher refresh,
 pin the proof and the matching Structure when needed for non-Ticket work.
