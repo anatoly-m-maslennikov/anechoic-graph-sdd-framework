@@ -96,3 +96,57 @@ theorem foreign_generation_rejected s g committed c e a r (h : s.generation ≠ 
 
 theorem committed_generation_cannot_replay s g committed c e a r (h : g ∈ committed) :
     ¬ mayCommit s g committed c e a r := fun permit => permit.2.1 h
+
+inductive AuditGrant where
+  | basis | publish | other
+  deriving DecidableEq
+
+def auditPermit (caller : Caller) (grant : AuditGrant) (write : Bool) : Prop :=
+  caller = .c45 ∧ grant = (if write then .publish else .basis)
+
+theorem audit_reads_cannot_publish : ¬ auditPermit .c45 .basis true := by
+  simp [auditPermit]
+
+theorem only_backend_audits c g w (h : auditPermit c g w) : c = .c45 := h.1
+
+inductive Observation where
+  | watcher | liveRuns | runtimeDiagnostics
+  deriving DecidableEq
+
+inductive RebuildObservationScope where
+  | all | watcher | liveRuns | runtimeDiagnostics | graph | result
+  deriving DecidableEq
+
+def observes (scope : RebuildObservationScope) (observation : Observation) : Prop :=
+  scope = .all ∨
+    (scope = .watcher ∧ observation = .watcher) ∨
+    (scope = .liveRuns ∧ observation = .liveRuns) ∨
+    (scope = .runtimeDiagnostics ∧ observation = .runtimeDiagnostics)
+
+theorem graph_rejects_observations o : ¬ observes .graph o := by
+  simp [observes]
+
+theorem result_rejects_observations o : ¬ observes .result o := by
+  simp [observes]
+
+structure AuditJob where
+  epoch : Nat
+  fence : Nat
+  full : Bool
+
+def auditCurrent (job : AuditJob) (sourceEpoch publishedEpoch fence : Nat) : Prop :=
+  fence < job.fence ∧
+    (job.epoch = sourceEpoch ∨ (job.full = true ∧ publishedEpoch ≤ job.epoch ∧ job.epoch < sourceEpoch))
+
+theorem stale_audit_delta_refused j s p f (delta : j.full = false) (stale : j.epoch ≠ s) :
+    ¬ auditCurrent j s p f := by
+  simp [auditCurrent, delta, stale]
+
+theorem completed_fence_cannot_publish j s p f (h : j.fence ≤ f) :
+    ¬ auditCurrent j s p f := fun allowed => Nat.not_lt_of_ge h allowed.1
+
+def auditPending (job : AuditJob) (sourceEpoch : Nat) : Bool :=
+  job.epoch != sourceEpoch
+
+theorem old_seed_preserves_pending j s (h : j.epoch < s) : auditPending j s = true := by
+  simpa [auditPending] using Nat.ne_of_lt h

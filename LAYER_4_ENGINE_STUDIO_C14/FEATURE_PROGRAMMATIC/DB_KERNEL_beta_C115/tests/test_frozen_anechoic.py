@@ -103,6 +103,7 @@ class FrozenAnechoic(unittest.TestCase):
                         print(json.dumps({"capture": str(capture), "sha256": digest, "receipt": receipt}), flush=True)
                         return
                     self.assertTrue(receipt["accepted"])
+                    self.check_current_headers(capture, digest, call)
                     references = {}
                     containment = {}
                     with capture.open("rb") as wire:
@@ -139,3 +140,39 @@ class FrozenAnechoic(unittest.TestCase):
                 finally:
                     process.terminate()
                     process.wait(timeout=10)
+
+    def check_current_headers(self, capture, digest, call):
+        path = os.environ.get("C115_FROZEN_HEADER_ORACLE")
+        if not path:
+            return
+        packet = json.loads(Path(path).read_bytes())
+        self.assertEqual(packet["commit"], "34ff806b0b7b3192f61b24f72f7474e5d22b3c19")
+        self.assertEqual(packet["schema_mode"]["effective"], 2)
+        current = packet["captures"][capture.name]
+        self.assertEqual(current["sha256"], digest)
+
+        def query(sql):
+            return call("/database", "run", {
+                "operation": "run", "args": [sql], "kwargs": {"result_delivery": "inline"},
+            })["rows"]
+
+        schema = query("SELECT column_name,data_type FROM information_schema.columns WHERE table_schema='main' "
+                       "AND table_name='atoms' AND column_name LIKE 'header.%' AND column_name<>'header.relations' "
+                       "ORDER BY ordinal_position")
+        self.assertEqual(schema, [
+            [name, "TIMESTAMP WITH TIME ZONE" if kind == "TIMESTAMPTZ" else kind]
+            for name, kind in current["header_schema"]
+        ])
+        columns = []
+        for name, kind in current["header_schema"]:
+            field = '"' + name.replace('"', '""') + '"'
+            if kind in ("TIMESTAMP", "TIMESTAMPTZ"):
+                text = f"replace({field}::VARCHAR, ' ', 'T')"
+                field = text if kind == "TIMESTAMP" else f"regexp_replace({text}, '[+]00$', '+00:00')"
+            columns.append(field)
+        values = ", ".join(["reference", *columns])
+        sql = "SELECT sha256(string_agg(json_array(" + values + ")::VARCHAR, chr(10) ORDER BY reference)) FROM main.atoms"
+        receipt = query(sql)
+        self.assertEqual(receipt, [[current["header_values_sha256"]]])
+        print(json.dumps({"capture": capture.name, "current_header_columns": len(schema),
+                          "current_header_values_sha256": receipt[0][0]}), flush=True)

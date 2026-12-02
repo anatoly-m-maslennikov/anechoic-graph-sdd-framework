@@ -105,3 +105,18 @@ determine which producer frames are permitted. A Result-only rebuild
 seals an empty stream. For a combined rebuild, the Graph frame precedes
 the complete Atom capture. Refresh dependent Results in the same
 transaction and install the identity remap after commit.
+
+For mode 2, infer the Header shape from the admitted raw Headers.
+Materialize domain rows in `mrt.atoms` and lookup fields in
+`int.atom_projection_carriers`. Preserve the Current compatibility
+views. Refresh affected retained Results during source publication.
+
+Seal the typed publication fact prefix with the same ordered bytes
+and checksum as the source frames. The role declarations identify
+covered-empty inputs. Retain watcher timestamps and retention order.
+Rebuild query-log rows from the server's own Workbench attempts.
+
+Page the committed projected Content required by one C45 audit job.
+An audit commits its covered roles and derived revision issues together.
+A pending newer Atom generation keeps its audit marked pending when a
+coherent earlier full seed commits.

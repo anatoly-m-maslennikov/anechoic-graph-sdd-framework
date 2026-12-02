@@ -1,4 +1,8 @@
-use super::{Binding, Reply, denied, invalid, publication_error};
+use super::{
+    Binding, Reply, audit, denied,
+    facts::{Facts, Phase},
+    invalid, publication_error,
+};
 use crate::{
     State,
     atom_capture::{self, delta::Stale},
@@ -21,6 +25,15 @@ struct Request {
 #[serde(deny_unknown_fields)]
 pub(super) struct Submission {
     basis: Value,
+}
+
+impl Submission {
+    pub(super) fn rebuilds_query_log(&self) -> bool {
+        matches!(
+            self.basis["resolved_target"].as_str(),
+            Some("all" | "query_log")
+        )
+    }
 }
 
 pub(super) struct Scope<'a> {
@@ -225,7 +238,6 @@ pub(super) fn check<'a>(
     conn: &Connection,
     binding: &Binding,
     submission: &'a Submission,
-    has_parts: bool,
 ) -> Result<Scope<'a>> {
     let target = submission.basis["target"]
         .as_str()
@@ -235,9 +247,6 @@ pub(super) fn check<'a>(
     if current != submission.basis {
         return Err(Box::new(Stale("Rebuild publication basis has changed")));
     }
-    if has_parts != (scope.atom() || scope.graph(binding)) {
-        return Err("Unexpected source frames for rebuild scope".into());
-    }
     Ok(scope)
 }
 
@@ -245,7 +254,10 @@ pub(super) fn validate_frames(
     binding: &Binding,
     submission: &Submission,
     stream: impl BufRead,
+    fact_prefix: bool,
 ) -> Result<()> {
+    let (facts, stream) = Facts::read(stream, fact_prefix)?;
+    facts.check(binding, phase(submission))?;
     let mut frames = atom_capture::frames::read(stream);
     if submission.basis["has_graph"] == true {
         let frame = frames.next().ok_or("Missing Graph frame")??;
@@ -274,9 +286,11 @@ pub(super) fn publish(
     generation: &str,
     submission: Submission,
     stream: impl BufRead,
-    has_parts: bool,
+    fact_prefix: bool,
 ) -> Result<(String, results::StagedRefresh)> {
-    let scope = check(conn, binding, &submission, has_parts)?;
+    let scope = check(conn, binding, &submission)?;
+    let (facts, stream) = Facts::read(stream, fact_prefix)?;
+    facts.check(binding, phase(&submission))?;
     let mut frames = atom_capture::frames::read(stream);
     let graph = if scope.graph(binding) {
         Some(publication::read_graph(
@@ -304,7 +318,9 @@ pub(super) fn publish(
     }
     if matches!(scope.kind, Kind::Atoms | Kind::All) {
         conn.exec(include_str!("rebuild_audit.sql"))?;
+        reset_observation(conn, "atom_duplicate_revision_issues")?;
     }
+    facts.apply_observations(conn)?;
     if matches!(scope.kind, Kind::All) {
         reset_observation(conn, "query_log")?;
         reset_observation(conn, "change_log")?;
@@ -315,6 +331,14 @@ pub(super) fn publish(
         "UPDATE ops.c115_rebuild_basis SET atom_epoch = atom_epoch + ?, graph_epoch = graph_epoch + ?",
         &[json!(u64::from(scope.atom())), json!(u64::from(scope.graph(binding)))],
     )?;
+    facts.apply_audit(conn, binding, &[".".to_owned()])?;
+    if binding.audit_facts && scope.atom() {
+        audit::record_source(
+            conn,
+            super::atom_basis::read_pins(conn)?.atom_epoch,
+            &[".".to_owned()],
+        )?;
+    }
     Ok((
         submission.basis["target"].as_str().unwrap().to_owned(),
         results::stage_refresh(state, conn, scope.refresh())?,
@@ -333,11 +357,19 @@ fn reset_observation(conn: &Connection, target: &str) -> Result<()> {
         "atom_parse_issues" => Some("main.atom_parse_issues"),
         "atom_declared_carrier_issues" => Some("main.atom_declared_carrier_issues"),
         "atom_physical_carrier_issues" => Some("main.atom_physical_carrier_issues"),
-        "atom_duplicate_revision_issues" => Some("main.atom_duplicate_revision_issues"),
+        "atom_duplicate_revision_issues" => Some(atom_capture::revision_role(conn)?),
         _ => None,
     } {
         return conn.exec(&format!("DELETE FROM {table}"));
     }
     // C115 writes observations directly to their committed store.
     Ok(())
+}
+
+fn phase(submission: &Submission) -> Phase<'_> {
+    let basis = &submission.basis;
+    Phase::Rebuild(match basis["scope"].as_str() {
+        Some("atoms") => "atoms",
+        _ => basis["resolved_target"].as_str().unwrap_or_default(),
+    })
 }

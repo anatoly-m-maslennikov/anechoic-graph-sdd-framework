@@ -69,7 +69,7 @@ struct State {
     publication: std::sync::RwLock<()>,
     results: Mutex<std::collections::HashMap<String, results::Retained>>,
     workspaces: Mutex<workspace::WorkspaceResults>,
-    log_tx: std::sync::mpsc::SyncSender<LogRecord>,
+    log_tx: std::sync::mpsc::SyncSender<LogEvent>,
     #[cfg(test)]
     pause: Mutex<Option<(std::sync::mpsc::Sender<()>, std::sync::mpsc::Receiver<()>)>>,
     #[cfg(test)]
@@ -87,10 +87,36 @@ impl State {
 }
 
 type LogRecord = (String, Option<&'static str>, Option<u64>, Option<u64>);
-fn start_logging(state: &Arc<State>, receiver: std::sync::mpsc::Receiver<LogRecord>) {
+
+enum LogEvent {
+    Attempt(LogRecord),
+    Fence(std::sync::mpsc::Sender<bool>),
+}
+
+impl State {
+    pub(crate) fn log_attempt(&self, record: LogRecord) {
+        let _ = self.log_tx.send(LogEvent::Attempt(record));
+    }
+
+    fn flush_query_attempts(&self) -> bool {
+        let (sender, receiver) = std::sync::mpsc::channel();
+        self.log_tx.send(LogEvent::Fence(sender)).is_ok()
+            && receiver.recv_timeout(Duration::from_secs(5)) == Ok(true)
+    }
+}
+
+fn start_logging(state: &Arc<State>, receiver: std::sync::mpsc::Receiver<LogEvent>) {
     let weak = Arc::downgrade(state);
     thread::spawn(move || {
-        for (sql, error, rows, columns) in receiver {
+        let mut healthy = true;
+        for event in receiver {
+            let (sql, error, rows, columns) = match event {
+                LogEvent::Attempt(record) => record,
+                LogEvent::Fence(sender) => {
+                    let _ = sender.send(healthy);
+                    continue;
+                }
+            };
             let Some(state) = weak.upgrade() else {
                 break;
             };
@@ -106,9 +132,10 @@ fn start_logging(state: &Arc<State>, receiver: std::sync::mpsc::Receiver<LogReco
                     json!(columns),
                 ],
             };
-            if let Ok(conn) = state.writer.lock() {
-                let _ = conn.write(&[statement], || {});
-            }
+            healthy &= state
+                .writer
+                .lock()
+                .is_ok_and(|conn| conn.write(&[statement], || {}).is_ok());
         }
     });
 }
@@ -150,6 +177,9 @@ fn route(
     if let Some(binding) = binding {
         match path {
             "/database/atom-basis" => return typed_publication::basis(state, binding, body),
+            "/database/atom-audit-basis" => {
+                return typed_publication::audit_basis(state, binding, body);
+            }
             "/database/rebuild-basis" => {
                 return typed_publication::rebuild_basis(state, binding, body);
             }

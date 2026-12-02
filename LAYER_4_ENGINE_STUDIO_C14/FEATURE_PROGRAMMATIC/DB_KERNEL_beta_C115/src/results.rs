@@ -435,7 +435,7 @@ fn dispatch(state: &State, mut env: Envelope, view_run: bool) -> Value {
             }
             let selected = workbench_sql(&conn, sql);
             let Ok((columns, row_count)) = conn.retain(selected, &id, options.preview) else {
-                let _ = state.log_tx.try_send((
+                state.log_attempt((
                     sql.to_owned(),
                     Some("query failed during execution"),
                     None,
@@ -471,7 +471,7 @@ fn dispatch(state: &State, mut env: Envelope, view_run: bool) -> Value {
             };
             if page.is_err() {
                 let _ = conn.transaction(|| conn.remove_retained(&id));
-                let _ = state.log_tx.try_send((
+                state.log_attempt((
                     sql.to_owned(),
                     Some("query result delivery failed"),
                     None,
@@ -503,7 +503,7 @@ fn dispatch(state: &State, mut env: Envelope, view_run: bool) -> Value {
                     }
                 }
             }
-            let _ = state.log_tx.try_send((
+            state.log_attempt((
                 sql.to_owned(),
                 None,
                 Some(row_count),
@@ -686,6 +686,7 @@ pub enum Refresh<'a> {
     All,
     Graph,
     Atoms,
+    AtomsWithWatcher,
     Observation(&'a [&'a str]),
     One(&'a str),
 }
@@ -761,7 +762,7 @@ pub fn stage_refresh(
         Refresh::All | Refresh::One(_) => BTreeSet::new(),
         Refresh::Graph => GRAPH_TABLES.iter().map(|s| (*s).to_owned()).collect(),
         Refresh::Observation(tables) => tables.iter().map(|s| (*s).to_owned()).collect(),
-        Refresh::Atoms => [
+        Refresh::Atoms | Refresh::AtomsWithWatcher => [
             "atoms",
             "relations",
             "native_references",
@@ -798,6 +799,9 @@ pub fn stage_refresh(
         .map(str::to_owned)
         .collect(),
     };
+    if matches!(scope, Refresh::AtomsWithWatcher) {
+        affected.insert("change_log".to_owned());
+    }
     let mut candidates: Vec<_> = live
         .into_iter()
         .map(|id| (id.clone(), registry[&id].clone()))
@@ -827,9 +831,11 @@ pub(crate) fn install_refresh(
     registry: &mut std::collections::HashMap<String, Retained>,
     workspace: &mut crate::workspace::WorkspaceResults,
     staged: StagedRefresh,
+    preserve_ids: bool,
 ) -> std::collections::BTreeMap<String, String> {
     let mut ids = std::collections::BTreeMap::new();
     for (old, new, result) in staged {
+        let new = if preserve_ids { old.clone() } else { new };
         registry.remove(&old);
         if result.visible(state.result_ttl) {
             workspace.replace(&old, result.metadata(&new));

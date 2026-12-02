@@ -242,6 +242,7 @@ impl Connection {
                 20 => "TIMESTAMP_S",
                 21 => "TIMESTAMP_MS",
                 22 => "TIMESTAMP_NS",
+                31 => "TIMESTAMP WITH TIME ZONE",
                 32 => "UHUGEINT",
                 39 => "TIME_NS",
                 36 => "\"NULL\"",

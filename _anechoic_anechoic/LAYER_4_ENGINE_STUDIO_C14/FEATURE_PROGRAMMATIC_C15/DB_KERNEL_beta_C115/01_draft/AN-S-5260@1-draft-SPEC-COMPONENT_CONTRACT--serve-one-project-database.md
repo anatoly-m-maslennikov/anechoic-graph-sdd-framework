@@ -110,3 +110,18 @@ preserves the previous projection and Result IDs.
 The selected server has no generic SQL grant or independent Graph
 publication grant. Explicit fixture mode retains the fixture routes.
 Refuse carrier and containment shapes outside the admitted projection.
+
+Derive observed Header columns and values in schema mode 2 from the
+admitted Atom capture. Publish the Current Atom and carrier roles in
+the same transaction. Refuse mode 1 before activation until qualified.
+
+C45 can relay typed watcher facts and owner-local observation snapshots
+under the existing publication grants. Startup and the rebuild targets
+that own those roles require an explicit snapshot. Covered-empty is a
+snapshot. Graph and Result rebuilds admit no observation facts.
+
+C45 uses separate `atom_audit_basis` and `atom_audit_publication`
+credentials. Bind each audit job to the committed catalog, Atom epoch,
+coverage, and audit fence. Admit typed rows for the four Atom audit
+roles. Derive revision issues in C115. Async audit changes no source,
+catalog, Atom or Graph epoch, observation, or Result.

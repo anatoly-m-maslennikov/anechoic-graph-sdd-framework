@@ -2,12 +2,14 @@ use super::*;
 use sha2::{Digest, Sha256};
 use std::{fs::File, io::Write, os::unix::fs::FileExt};
 
-const CONTAINMENT: &str = "IS_CONTAINED_BY";
+const NATIVE_CONTAINMENT: &str = "IS_CONTAINED_BY";
+const LEGACY_CONTAINMENT: &str = "CONTAINED_BY";
 const INVERSE: &str = "CONTAINS";
 
 type Edge = (String, String, String, String, String, bool);
 
 pub(super) struct Native {
+    containment_label: &'static str,
     inverse: BTreeMap<String, Option<String>>,
     edges: BTreeSet<Edge>,
     payloads: File,
@@ -20,10 +22,11 @@ impl Native {
         conn: &Connection,
         binding: &crate::typed_publication::Binding,
     ) -> Result<Option<Self>> {
-        let Some(inverse) = model_relations(conn)? else {
+        let Some((label, inverse)) = model_relations(conn, binding.audit_facts)? else {
             return Ok(None);
         };
         Ok(Some(Self {
+            containment_label: label,
             inverse,
             edges: BTreeSet::new(),
             payloads: tempfile::tempfile_in(binding.socket_directory())?,
@@ -87,8 +90,7 @@ impl Native {
 
     fn reset_projection(&self, conn: &Connection) -> Result<()> {
         conn.exec(
-            "DELETE FROM main.atoms;
-             DELETE FROM internal.native_exact_refs; DELETE FROM internal.native_frontier;
+            "DELETE FROM internal.native_exact_refs; DELETE FROM internal.native_frontier;
              DELETE FROM internal.reference WHERE kind = 'Atom' OR
                  (kind = 'Component' AND ref NOT IN (SELECT component_id FROM mrt.project_structure));
              DELETE FROM main.atom_schema_issues WHERE issue_category = 'undeclared_relation';
@@ -181,7 +183,7 @@ impl Native {
                 );
             }
             projection::file_size(atom)?;
-            self.add_edge(("Atom", reference), (kind, target), CONTAINMENT);
+            self.add_edge(("Atom", reference), (kind, target), self.containment_label);
             let Some(relations) = atom["header_json"].get("relations") else {
                 continue;
             };
@@ -281,7 +283,8 @@ impl Native {
         self.reset_projection(conn)?;
         self.collect(conn, &atoms, &containment, &versions, prefix)?;
         self.persist_edges(conn)?;
-        conn.exec(include_str!("native_rows.sql"))
+        header_projection::publish(conn, &atoms)?;
+        conn.exec(include_str!("native_metadata.sql"))
     }
 
     pub(super) fn materialize(
@@ -327,11 +330,14 @@ impl Native {
         if !batch.is_empty() {
             stage_batch(conn, &batch)?;
         }
-        conn.exec(include_str!("native_rows.sql"))
+        header_projection::publish(conn, atoms)?;
+        conn.exec(include_str!("native_metadata.sql"))
     }
 }
 
-fn model_relations(conn: &Connection) -> Result<Option<BTreeMap<String, Option<String>>>> {
+type Inverses = BTreeMap<String, Option<String>>;
+
+fn model_relations(conn: &Connection, legacy: bool) -> Result<Option<(&'static str, Inverses)>> {
     let rows = conn.read_in_transaction(
             "SELECT json_extract(model, '$.bindings.endpoints')::VARCHAR FROM ontology.applicable_model",
         )?;
@@ -343,9 +349,13 @@ fn model_relations(conn: &Connection) -> Result<Option<BTreeMap<String, Option<S
     let map = endpoints
         .as_object()
         .ok_or("Invalid Model relation catalog")?;
-    if !map.contains_key(CONTAINMENT) {
+    let containment = if map.contains_key(NATIVE_CONTAINMENT) {
+        NATIVE_CONTAINMENT
+    } else if legacy {
+        LEGACY_CONTAINMENT
+    } else {
         return Ok(None);
-    }
+    };
     let mut inverse = BTreeMap::new();
     for (name, value) in map {
         if name.is_empty()
@@ -369,8 +379,8 @@ fn model_relations(conn: &Connection) -> Result<Option<BTreeMap<String, Option<S
         }
         inverse.insert(name.to_owned(), paired.map(str::to_owned));
     }
-    if inverse.get(CONTAINMENT).and_then(Option::as_deref) != Some(INVERSE)
-        || inverse.get(INVERSE).and_then(Option::as_deref) != Some(CONTAINMENT)
+    if inverse.get(containment).and_then(Option::as_deref) != Some(INVERSE)
+        || inverse.get(INVERSE).and_then(Option::as_deref) != Some(containment)
         || inverse.iter().any(|(name, other)| {
             other
                 .as_ref()
@@ -379,11 +389,16 @@ fn model_relations(conn: &Connection) -> Result<Option<BTreeMap<String, Option<S
     {
         return Err("Invalid Model relation inverses".into());
     }
-    Ok(Some(inverse))
+    Ok(Some((containment, inverse)))
 }
 
-pub(crate) fn graph_edges(conn: &Connection, admitted: bool) -> Result<Vec<(String, String)>> {
-    if admitted && let Some(inverse) = model_relations(conn)? {
+pub(crate) fn graph_edges(
+    conn: &Connection,
+    admitted: Option<&crate::typed_publication::Binding>,
+) -> Result<Vec<(String, String)>> {
+    if let Some(binding) = admitted
+        && let Some((_, inverse)) = model_relations(conn, binding.audit_facts)?
+    {
         return Ok(inverse
             .into_keys()
             .enumerate()
@@ -469,7 +484,7 @@ fn identity<'a>(atom: &'a Value, prefix: &str) -> Result<(&'a str, &'a str)> {
         .ok_or("Invalid Atom revision")?;
     let draft = atom["status_group"] == "Draft";
     let expected_exact = format!("{id}@{version}{}", if draft { "-draft" } else { "" });
-    if header["atom_family"] != expected_family
+    if (!header["atom_family"].is_null() && header["atom_family"] != expected_family)
         || authored_id != Some(id)
         || header["state"]["version"] != version
         || exact != expected_exact

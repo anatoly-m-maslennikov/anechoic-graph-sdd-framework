@@ -51,6 +51,8 @@ fn selected_grant(grant: &Grant) -> bool {
                     "atom_publication",
                     "atom_basis",
                     "rebuild_basis",
+                    "atom_audit_basis",
+                    "atom_audit_publication",
                     "rebuild_publication",
                 ]
                 .iter()
@@ -96,6 +98,8 @@ impl Admission {
                                     | "rebuild_publication"
                                     | "rebuild_basis"
                                     | "graph_publication"
+                                    | "atom_audit_basis"
+                                    | "atom_audit_publication"
                             )
                         })
                     }
@@ -111,7 +115,11 @@ impl Admission {
                     .filter(|grant| grant.operations.iter().any(|op| check(op)))
                     .count()
             };
+            let audit_basis = has_operation(|op| op == "atom_audit_basis");
+            let audit_publication = has_operation(|op| op == "atom_audit_publication");
             if !await_startup
+                || audit_basis != audit_publication
+                || audit_basis > 1
                 || has_operation(workbench) > 1
                 || has_operation(workbench_save) > 1
                 || ["rebuild_basis", "rebuild_publication"]
@@ -143,6 +151,11 @@ impl Admission {
             {
                 return Err("Invalid C115 Runtime publication grants");
             }
+            binding.audit_facts = audit_basis == 1;
+            binding
+                .selection
+                .check_observed_schema_mode()
+                .map_err(|_| "Selected C115 supports only observed Header schema mode 2")?;
             binding
                 .check(instance, socket)
                 .map_err(|_| "Invalid C115 Runtime publication binding")?;
@@ -171,6 +184,7 @@ impl Admission {
                     && !matches!(
                         path,
                         "/database/atom-basis"
+                            | "/database/atom-audit-basis"
                             | "/database/rebuild-basis"
                             | "/database/lifecycle-catalog"
                             | "/database/lifecycle-atom-path"
@@ -202,6 +216,7 @@ impl Admission {
                     } else {
                         match path {
                             "/database/atom-basis" => "atom_basis",
+                            "/database/atom-audit-basis" => "atom_audit_basis",
                             "/database/rebuild-basis" => "rebuild_basis",
                             "/database/lifecycle-catalog" | "/database/lifecycle-atom-path" => {
                                 "select"
