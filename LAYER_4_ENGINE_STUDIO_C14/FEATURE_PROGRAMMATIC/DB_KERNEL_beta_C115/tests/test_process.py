@@ -16,8 +16,8 @@ import unittest
 
 
 class UnixConnection(http.client.HTTPConnection):
-    def __init__(self, path):
-        super().__init__("private", timeout=3)
+    def __init__(self, path, timeout=3):
+        super().__init__("private", timeout=timeout)
         self.path = path
 
     def connect(self):
@@ -26,8 +26,8 @@ class UnixConnection(http.client.HTTPConnection):
         self.sock.connect(str(self.path))
 
 
-def raw_request(path, route, payload, grant=None, *, caller=None):
-    connection = UnixConnection(path)
+def raw_request(path, route, payload, grant=None, *, caller=None, timeout=3):
+    connection = UnixConnection(path, timeout)
     headers = {"Content-Type": "application/json"}
     if caller is not None:
         headers["X-Anechoic-Component"] = caller
@@ -41,9 +41,9 @@ def raw_request(path, route, payload, grant=None, *, caller=None):
         connection.close()
 
 
-def request(path, route, payload, grant=None, *, caller=None):
+def request(path, route, payload, grant=None, *, caller=None, timeout=3):
     status, body = raw_request(
-        path, route, json.dumps(payload), grant, caller=caller
+        path, route, json.dumps(payload), grant, caller=caller, timeout=timeout
     )
     return status, json.loads(body)
 

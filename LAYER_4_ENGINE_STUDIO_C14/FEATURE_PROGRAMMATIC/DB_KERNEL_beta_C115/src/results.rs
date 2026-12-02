@@ -686,6 +686,7 @@ pub enum Refresh<'a> {
     All,
     Graph,
     Atoms,
+    Observation(&'a [&'a str]),
     One(&'a str),
 }
 
@@ -719,21 +720,47 @@ const GRAPH_TABLES: &[&str] = &[
     "package_tested_by",
     "component_tests",
     "component_tested_by",
+    "packages",
+    "spec_bind_entries",
+    "realization_import_occurrences",
+    "realization_import_sites",
+    "realization_scan_cache_version",
+    "realization_nodes",
+    "realization_test_edges",
+    "realization_tested_by_edges",
+    "legacy_realization_read_issues",
+    "realization_edges",
+    "issues_packages",
+    "issues_realization",
 ];
+
+pub(crate) type StagedRefresh = Vec<(String, String, Retained)>;
 
 pub fn stage_refresh(
     state: &State,
     conn: &Connection,
     scope: Refresh<'_>,
-) -> crate::database::Result<Vec<(String, String, Retained)>> {
+) -> crate::database::Result<StagedRefresh> {
     let registry = state
         .results
         .lock()
         .map_err(|_| "Result registry unavailable")?;
     let live = retained_ids(&registry, state.result_ttl);
+    let selected = if let Refresh::One(id) = scope {
+        Some(
+            live.iter()
+                .find(|key| key.as_str() == id)
+                .or_else(|| live.iter().find(|key| registry[*key].physical_id == id))
+                .ok_or("unknown query_id")?
+                .to_string(),
+        )
+    } else {
+        None
+    };
     let mut affected: BTreeSet<String> = match scope {
-        Refresh::All => BTreeSet::new(),
+        Refresh::All | Refresh::One(_) => BTreeSet::new(),
         Refresh::Graph => GRAPH_TABLES.iter().map(|s| (*s).to_owned()).collect(),
+        Refresh::Observation(tables) => tables.iter().map(|s| (*s).to_owned()).collect(),
         Refresh::Atoms => [
             "atoms",
             "relations",
@@ -748,19 +775,28 @@ pub fn stage_refresh(
             "atom_carriers",
             "source_generations",
             "anechoic",
+            "component_metrics",
+            "package_audit",
+            "ingestion_issues_atoms",
+            "runtime_diagnostics",
+            "atom_projection_carriers",
+            "atom_projection_checkpoint",
+            "atom_reference_lookup",
+            "atom_references",
+            "atom_graph_relations",
+            "tickets",
+            "packages",
+            "issues_atoms",
+            "issues_packages",
+            "issues_realization",
+            "atom_parse_issues",
+            "atom_declared_carrier_issues",
+            "atom_physical_carrier_issues",
+            "atom_duplicate_revision_issues",
         ]
         .into_iter()
         .map(str::to_owned)
         .collect(),
-        Refresh::One(id) => {
-            let selected = registry
-                .iter()
-                .find(|(key, r)| {
-                    (key.as_str() == id || r.physical_id == id) && r.visible(state.result_ttl)
-                })
-                .ok_or("unknown query_id")?;
-            BTreeSet::from([format!("query_{}", selected.1.physical_id)])
-        }
     };
     let mut candidates: Vec<_> = live
         .into_iter()
@@ -772,9 +808,9 @@ pub fn stage_refresh(
     for (old, mut result) in candidates {
         let table = format!("query_{}", result.physical_id);
         if !matches!(scope, Refresh::All)
-            && !affected.contains(&table)
-            && result.dependencies.is_disjoint(&affected)
-            && !result.unknown_dependencies
+            && selected.as_ref() != Some(&old)
+            && (affected.is_empty()
+                || (result.dependencies.is_disjoint(&affected) && !result.unknown_dependencies))
         {
             continue;
         }
@@ -784,4 +820,22 @@ pub fn stage_refresh(
         staged.push((old, Uuid::new_v4().simple().to_string(), result));
     }
     Ok(staged)
+}
+
+pub(crate) fn install_refresh(
+    state: &State,
+    registry: &mut std::collections::HashMap<String, Retained>,
+    workspace: &mut crate::workspace::WorkspaceResults,
+    staged: StagedRefresh,
+) -> std::collections::BTreeMap<String, String> {
+    let mut ids = std::collections::BTreeMap::new();
+    for (old, new, result) in staged {
+        registry.remove(&old);
+        if result.visible(state.result_ttl) {
+            workspace.replace(&old, result.metadata(&new));
+            ids.insert(old, new.clone());
+        }
+        registry.insert(new, result);
+    }
+    ids
 }

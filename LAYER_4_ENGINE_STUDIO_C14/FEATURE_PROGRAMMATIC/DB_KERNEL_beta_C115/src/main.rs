@@ -150,6 +150,9 @@ fn route(
     if let Some(binding) = binding {
         match path {
             "/database/atom-basis" => return typed_publication::basis(state, binding, body),
+            "/database/rebuild-basis" => {
+                return typed_publication::rebuild_basis(state, binding, body);
+            }
             "/database/lifecycle-catalog" => return typed_publication::catalog(state, body),
             "/database/lifecycle-atom-path" => {
                 return typed_publication::find_atom_path(state, body);
@@ -295,7 +298,13 @@ fn serve(mut stream: UnixStream, state: Arc<State>) {
                 }
             }
         };
-        if length > 16 * 1024 * 1024 {
+        if length > 16 * 1024 * 1024
+            || (length > typed_publication::MAX_STAGE_REQUEST
+                && matches!(
+                    typed_publication::route(&path),
+                    Some((_, typed_publication::Action::Stage))
+                ))
+        {
             return None;
         }
         while bytes.len() < end + length {
@@ -411,6 +420,11 @@ fn run() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     writer.exec(
         "CREATE VIEW IF NOT EXISTS query_log AS SELECT * FROM query_log_records
         WHERE \"at\" > current_timestamp - INTERVAL 48 HOURS",
+    )?;
+    writer.exec(
+        "CREATE SCHEMA IF NOT EXISTS ops;
+        CREATE VIEW IF NOT EXISTS ops.query_log_records AS SELECT * FROM main.query_log_records;
+        CREATE VIEW IF NOT EXISTS ops.query_log AS SELECT * FROM main.query_log",
     )?;
     saved::init(&writer)?;
     results::init(&writer)?;

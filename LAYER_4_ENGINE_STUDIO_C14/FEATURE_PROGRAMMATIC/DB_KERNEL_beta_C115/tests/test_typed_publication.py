@@ -18,6 +18,12 @@ ATOM = "/database/atom-publication"
 BASIS = "/database/atom-basis"
 CATALOG = "/database/lifecycle-catalog"
 LOOKUP = "/database/lifecycle-atom-path"
+REBUILD_BASIS = "/database/rebuild-basis"
+REBUILD = "/database/rebuild-publication"
+REBUILD_CREDENTIALS = {
+    REBUILD_BASIS: ("C45", "rebuild_basis", "8" * 32),
+    REBUILD: ("C45", "rebuild_publication", "9" * 32),
+}
 
 CREDENTIALS = {
     STARTUP: ("C45", "startup_publication", "1" * 32),
@@ -775,3 +781,182 @@ class TypedPublication(unittest.TestCase):
         [(generation, path)] = self.lookup(pins, "AN-S-3", 1)
         self.assertEqual(generation, pins["catalog_generation"])
         self.assertTrue(path.startswith(f"{self.control}/09_archived/"))
+
+    def test_rebuild_grants_scope_rollback_and_result_remap(self):
+        config = self.workbench_config()
+        config["grants"] += [
+            {"component": caller, "token": token, "operations": [operation]}
+            for caller, operation, token in REBUILD_CREDENTIALS.values()
+        ]
+        self.start(config=config)
+        self.startup()
+
+        def call(route, values, *, token=None, caller="C45", expected=200):
+            status, reply = request(
+                self.socket, route,
+                {"instance_id": self.instance, **values},
+                token or REBUILD_CREDENTIALS[route if route == REBUILD_BASIS else REBUILD][2],
+                caller=caller,
+            )
+            self.assertEqual(status, expected, (route, reply))
+            return reply.get("result", reply.get("error"))
+
+        def basis(target, **kw):
+            return call(REBUILD_BASIS, {"target": target}, **kw)
+
+        def seal(basis, stream, expected=200, *, generation=None, digest=None):
+            generation = generation or str(uuid4())
+            parts = [stream[n:n + 137] for n in range(0, len(stream), 137)]
+            for ordinal, part in enumerate(parts):
+                call(REBUILD + "/stage", {"generation": generation, "ordinal": ordinal, "payload": list(part)})
+            reply = call(REBUILD + "/seal", {
+                "generation": generation,
+                "part_count": len(parts),
+                "byte_count": len(stream),
+                "stream_sha256": digest or hashlib.sha256(stream).hexdigest(),
+                "submission": {"basis": basis["basis"]},
+            }, expected=expected)
+            return generation, reply
+
+        self.assertEqual(basis("realization_graph", expected=400)["message"], "Realization Graph is disabled")
+        self.assertIn("Unknown Workbench rebuild target", basis("unknown", expected=400)["message"])
+        for route, payload, token in (
+            (REBUILD_BASIS, {"target": "all"}, REBUILD_CREDENTIALS[REBUILD][2]),
+            (REBUILD + "/commit", {"generation": str(uuid4())}, REBUILD_CREDENTIALS[REBUILD_BASIS][2]),
+            (REBUILD_BASIS, {"target": "all"}, WORKBENCH_TOKEN),
+        ):
+            self.assertEqual(call(route, payload, token=token, expected=403)["code"], "database_grant_denied")
+        call(REBUILD_BASIS, {"target": "all", "instance_id": "foreign"}, expected=403)
+        call(REBUILD_BASIS, {"target": "all"}, caller="C111", expected=403)
+        call(REBUILD + "/stage", {
+            "generation": str(uuid4()), "instance_id": "foreign", "ordinal": 0, "payload": [10],
+        }, expected=403)
+
+        disabled_all = basis("all")
+        self.assertIsNotNone(disabled_all["capture"])
+        self.assertIsNone(disabled_all["graph"])
+        self.assertEqual(basis("ops.query_log_records")["basis"]["resolved_target"], "query_log")
+
+        atoms = basis("mrt.atoms")
+        self.assertEqual(atoms["basis"]["resolved_target"], "atoms")
+        good = self.inputs["stream.jsonl"]
+        bad_id, _ = seal(atoms, good, expected=400, digest="0" * 64)
+        call(REBUILD + "/discard", {"generation": bad_id}, expected=409)
+        wrong_scope, _ = seal(basis("workbench_results"), b"null\n", expected=400)
+        call(REBUILD + "/discard", {"generation": wrong_scope}, expected=409)
+        seal(atoms, b"", expected=400)
+
+        inline = {"result_delivery": "inline"}
+        atom_id = self.workbench("run", ["SELECT count(*) FROM atoms"], inline)["result"]["query_id"]
+        independent = self.workbench("run", ["SELECT 19"], inline)["result"]["query_id"]
+
+        stale_generation, _ = seal(atoms, good)
+        generation, _ = seal(atoms, good)
+        committed = call(REBUILD + "/commit", {"generation": generation})
+        self.assertEqual(committed["target"], "mrt.atoms")
+        self.assertEqual(set(committed["result_ids"]), {atom_id})
+        new_id = committed["result_ids"][atom_id]
+        self.assertEqual(self.workbench("page", [new_id, 0], inline)["result"]["rows"], [[1]])
+        self.assertEqual(self.workbench("page", [independent, 0], inline)["result"]["rows"], [[19]])
+        self.assertEqual(call(REBUILD + "/commit", {"generation": stale_generation}, expected=409)["code"],
+                         "stale_projection_basis")
+
+        result_basis = basis("workbench_results.query_" + atom_id)
+        self.assertIsNone(result_basis["capture"])
+        generation, _ = seal(result_basis, b"")
+        named = call(REBUILD + "/commit", {"generation": generation})
+        self.assertEqual(set(named["result_ids"]), {new_id})
+        generation, _ = seal(basis("main.all"), good)
+        all_results = call(REBUILD + "/commit", {"generation": generation})
+        self.assertIn(independent, all_results["result_ids"])
+
+        # A retained query that used to give a value can fail after the new projection is staged.
+        area = scope(event("create", new_path=self.added))
+        delta_basis = self.atom_basis(area)
+        delta_gen = self.stage(ATOM, self.inputs["delta.jsonl"])
+        self.seal(ATOM, delta_gen, self.atom_submission(delta_basis, area))
+        self.commit(ATOM, delta_gen)
+        risky = self.workbench(
+            "run", ["SELECT CASE WHEN count(*) = 2 THEN 2 ELSE error('late refresh') END FROM atoms"], inline
+        )["result"]["query_id"]
+        atom_before = basis("atoms")
+        generation, _ = seal(atom_before, good)
+        call(REBUILD + "/commit", {"generation": generation}, expected=400)
+        self.assertEqual(basis("atoms"), atom_before)
+        self.assertEqual(self.workbench("page", [risky, 0], inline)["result"]["rows"], [[2]])
+        self.assertEqual(self.workbench("run", ["SELECT count(*) FROM atoms"], inline)["result"]["rows"], [[2]])
+
+    def test_graph_rebuild_keeps_atoms_structure_and_unrelated_results(self):
+        config = self.workbench_config()
+        config["publication"]["realization_options"] = {}
+        config["grants"] += [
+            {"component": caller, "token": token, "operations": [operation]}
+            for caller, operation, token in REBUILD_CREDENTIALS.values()
+        ]
+        self.start(config=config)
+        startup = self.startup()
+
+        def call(path, value, expected=200):
+            credential = REBUILD_BASIS if path == REBUILD_BASIS else REBUILD
+            status, reply = request(
+                self.socket, path, {"instance_id": self.instance, **value},
+                REBUILD_CREDENTIALS[credential][2], caller="C45",
+            )
+            self.assertEqual(status, expected, (path, reply))
+            return reply.get("result", reply.get("error"))
+
+        basis = call(REBUILD_BASIS, {"target": "mrt.realization_edges"})
+        self.assertIsNone(basis["capture"])
+        self.assertEqual(basis["basis"]["resolved_target"], "import_edges")
+        self.assertEqual(basis["graph"]["operation"], "prepare")
+        self.assertEqual(basis["graph"]["previous"], {})
+        self.assertFalse(basis["graph"]["force_parse"])
+        self.assertTrue(call(REBUILD_BASIS, {"target": "_anechoic_import_cache.sources"})["graph"]["force_parse"])
+
+        inline = {"result_delivery": "inline"}
+
+        def interface(operation, **kwargs):
+            return self.workbench("interface_call", [operation, kwargs])["result"]
+
+        sql = "SELECT count(*) FROM import_nodes"
+        workspace = interface("workspace_open", session_id="graph-rebuild")
+        view = {"workspace_id": "graph-rebuild", "view_id": workspace["active_view_id"]}
+        interface("view_update", **view, sql=sql, expected_revision=0)
+        graph_id = interface("view_run", **view)["query_id"]
+        atom_id = self.workbench("run", ["SELECT count(*) FROM atoms"], inline)["result"]["query_id"]
+        frame = {
+            "result": {
+                "capture": {"mode": "full", "coverage": {"complete": ["."], "incomplete": []},
+                            "actions": {"replaced": [], "reused": [], "removed": []},
+                            "failures": [], "bindings": {}, "sources": {}, "hashes_complete": True},
+                "changed": {}, "removed": [], "facts": [[["pkg", "package", None, "pkg", None, None]], [], [], [], []],
+                "boundaries": [[], [], []], "call_sites": [], "trace": [[], {}], "measurements": {},
+            },
+        }
+        encoded = json.dumps(frame).encode() + b"\n"
+        generation = str(uuid4())
+        call(REBUILD + "/stage", {"generation": generation, "ordinal": 0, "payload": list(encoded)})
+        call(REBUILD + "/seal", {
+            "generation": generation, "part_count": 1, "byte_count": len(encoded),
+            "stream_sha256": hashlib.sha256(encoded).hexdigest(), "submission": {"basis": basis["basis"]},
+        })
+        applied = call(REBUILD + "/commit", {"generation": generation})
+        self.assertEqual(set(applied["result_ids"]), {graph_id})
+        self.assertEqual(self.workbench("page", [atom_id, 0], inline)["result"]["rows"], [[1]])
+        self.assertIn("result", self.workbench("page", [applied["result_ids"][graph_id], 0], inline))
+        fetched = interface("view_fetch", **view, **inline)
+        self.assertEqual(fetched["query_id"], applied["result_ids"][graph_id])
+        self.assertEqual(fetched["rows"], [[1]])
+        self.assertEqual(self.call(CATALOG)["rows"][0][0], startup["catalog_generation"])
+        current = call(REBUILD_BASIS, {"target": "mrt.realization_edges"})
+        self.assertEqual(current["basis"]["atom_epoch"], basis["basis"]["atom_epoch"])
+        self.assertEqual(current["basis"]["graph_epoch"], basis["basis"]["graph_epoch"] + 1)
+
+        # Restart drops staged bytes. It retains the committed Graph checkpoint.
+        unsealed = str(uuid4())
+        call(REBUILD + "/stage", {"generation": unsealed, "ordinal": 0, "payload": list(encoded)})
+        self.stop()
+        self.start(config=config)
+        self.startup()
+        call(REBUILD + "/discard", {"generation": unsealed}, expected=409)
+        self.assertEqual(self.workbench("run", [sql], inline)["result"]["rows"], [[1]])

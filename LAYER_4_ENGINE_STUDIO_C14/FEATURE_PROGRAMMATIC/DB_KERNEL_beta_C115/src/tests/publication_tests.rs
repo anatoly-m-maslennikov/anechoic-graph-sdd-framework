@@ -1384,3 +1384,90 @@ fn failed_startup_rolls_back_cold_schema_before_retry() {
     drop(state);
     fs::remove_dir_all(root).unwrap();
 }
+
+#[test]
+fn typed_rebuild_keeps_committed_pages_visible_until_result_remap() {
+    let project = tempfile::tempdir().unwrap();
+    let socket_dir = project.path();
+    let binding: typed_publication::Binding = serde_json::from_value(json!({
+        "kernel":"C115", "socket":socket_dir.join("s"),
+        "selection":{
+            "root":"/project", "control_root":"/project/_control", "control_relative":"_control",
+            "instance_id":"rebuild-test", "project_name":"Example", "project_prefix":"AN",
+            "manifest_path":"/project/_control/manifest.md", "manifest_ref":"AN-S-1@1",
+            "manifest_sha256":"a".repeat(64), "host_root":null, "structure_snapshot":"/project/structure.json",
+        },
+        "model_pin":["/project/model", "b".repeat(64), "c".repeat(64)],
+        "structure_sha256":"d".repeat(64),
+        "status_domains":{"C":["active"],"P":["active"],"S":["active"],"T":["active"]},
+    })).unwrap();
+    let state = fixture("rebuild-test");
+    {
+        let conn = state.writer.lock().unwrap();
+        conn.exec(
+            "CREATE SCHEMA ontology; CREATE SCHEMA ops;
+            CREATE TABLE ontology.applicable_model(id VARCHAR);
+            INSERT INTO ontology.applicable_model VALUES ('committed');
+            CREATE TABLE ops.c115_rebuild_basis(atom_epoch BIGINT, graph_epoch BIGINT);
+            INSERT INTO ops.c115_rebuild_basis VALUES (1, 0)",
+        )
+        .unwrap();
+    }
+    let query = |op, args| {
+        serde_json::to_vec(&json!({
+            "instance_id":"rebuild-test", "operation":op, "args":args,
+            "kwargs":{"result_delivery":"inline"},
+        }))
+        .unwrap()
+    };
+    let run = results::operation(&state, &query("run", json!(["SELECT i FROM data"])));
+    let old = run["result"]["query_id"].as_str().unwrap().to_owned();
+    let (status, receipt) = typed_publication::rebuild_basis(
+        &state,
+        &binding,
+        br#"{"instance_id":"rebuild-test","target":"workbench_results"}"#,
+    );
+    assert_eq!(status, 200, "{receipt}");
+    let generation = uuid::Uuid::new_v4().to_string();
+    let call = |action, payload| {
+        typed_publication::handle(
+            &state,
+            &binding,
+            typed_publication::Operation::Rebuild,
+            action,
+            &serde_json::to_vec(&payload).unwrap(),
+        )
+    };
+    let (status, receipt) = call(
+        typed_publication::Action::Seal,
+        json!({
+            "instance_id":"rebuild-test", "generation":generation, "part_count":0, "byte_count":0,
+            "stream_sha256":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "submission":{"basis":receipt["result"]["basis"]},
+        }),
+    );
+    assert_eq!(status, 200, "{receipt}");
+    let (entered, staged) = mpsc::channel();
+    let (release, finish) = mpsc::channel();
+    *state.pause.lock().unwrap() = Some((entered, finish));
+    thread::scope(|scope| {
+        let committing = scope.spawn(|| {
+            call(
+                typed_publication::Action::Commit,
+                json!({
+                    "instance_id":"rebuild-test", "generation":generation,
+                }),
+            )
+        });
+        staged.recv_timeout(Duration::from_secs(5)).unwrap();
+        let page = results::operation(&state, &query("page", json!([old, 0])));
+        release.send(()).unwrap();
+        let (status, receipt) = committing.join().unwrap();
+        assert_eq!(page["result"]["rows"], json!([[1]]));
+        assert_eq!(status, 200, "{receipt}");
+        let new = &receipt["result"]["result_ids"][&old];
+        assert_ne!(new, &json!(old));
+        let page = results::operation(&state, &query("page", json!([new, 0])));
+        assert_eq!(page["result"]["rows"], json!([[1]]));
+    });
+}

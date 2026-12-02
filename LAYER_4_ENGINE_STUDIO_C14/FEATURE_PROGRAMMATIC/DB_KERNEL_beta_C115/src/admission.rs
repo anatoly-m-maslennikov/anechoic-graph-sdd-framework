@@ -46,9 +46,15 @@ fn selected_grant(grant: &Grant) -> bool {
     match grant.component.as_str() {
         "C45" => {
             (operations.len() == 1
-                && ["startup_publication", "atom_publication", "atom_basis"]
-                    .iter()
-                    .any(|op| operations.contains(*op)))
+                && [
+                    "startup_publication",
+                    "atom_publication",
+                    "atom_basis",
+                    "rebuild_basis",
+                    "rebuild_publication",
+                ]
+                .iter()
+                .any(|op| operations.contains(*op)))
                 || operations.iter().all(|op| workbench(op))
                 || operations.iter().all(|op| workbench_save(op))
         }
@@ -88,6 +94,7 @@ impl Admission {
                                     | "atom_publication"
                                     | "atom_basis"
                                     | "rebuild_publication"
+                                    | "rebuild_basis"
                                     | "graph_publication"
                             )
                         })
@@ -107,6 +114,16 @@ impl Admission {
             if !await_startup
                 || has_operation(workbench) > 1
                 || has_operation(workbench_save) > 1
+                || ["rebuild_basis", "rebuild_publication"]
+                    .iter()
+                    .any(|operation| {
+                        grants
+                            .grants
+                            .iter()
+                            .filter(|grant| grant.operations.contains(*operation))
+                            .count()
+                            > 1
+                    })
                 || ["startup_publication", "atom_publication", "atom_basis"]
                     .iter()
                     .any(|operation| {
@@ -154,6 +171,7 @@ impl Admission {
                     && !matches!(
                         path,
                         "/database/atom-basis"
+                            | "/database/rebuild-basis"
                             | "/database/lifecycle-catalog"
                             | "/database/lifecycle-atom-path"
                     )
@@ -184,6 +202,7 @@ impl Admission {
                     } else {
                         match path {
                             "/database/atom-basis" => "atom_basis",
+                            "/database/rebuild-basis" => "rebuild_basis",
                             "/database/lifecycle-catalog" | "/database/lifecycle-atom-path" => {
                                 "select"
                             }
@@ -210,6 +229,7 @@ impl Admission {
                                     | "startup_publication"
                                     | "atom_publication"
                                     | "rebuild_publication"
+                                    | "rebuild_basis"
                                     | "run_save"
                             ) =>
                         {

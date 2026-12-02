@@ -56,7 +56,7 @@ type SqlRows = Vec<Vec<Value>>;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct Graph {
+pub(crate) struct Graph {
     capture: Capture,
     changed: BTreeMap<String, Source>,
     removed: Vec<String>,
@@ -139,15 +139,7 @@ pub fn handle(state: &State, body: &[u8], atoms: bool) -> (u16, Value) {
     };
     match conn.finish(staged) {
         Ok((target, staged)) => {
-            let mut ids = BTreeMap::new();
-            for (old, new, result) in staged {
-                registry.remove(&old);
-                if result.visible(state.result_ttl) {
-                    workspace.replace(&old, result.metadata(&new));
-                    ids.insert(old, new.clone());
-                }
-                registry.insert(new, result);
-            }
+            let ids = results::install_refresh(state, &mut registry, &mut workspace, staged);
             (
                 200,
                 json!({"result":{"status":"ready","target":target,"result_ids":ids}}),
@@ -252,7 +244,7 @@ pub(crate) fn model_pin_matches(conn: &Connection, pin: &(String, String, String
 fn seed_startup(conn: &Connection, generation: &str, instance: &str) -> Result<()> {
     let (header, stream) = upload(conn, generation)?;
     let header = serde_json::from_str(&header)?;
-    seed_startup_capture(conn, generation, instance, &header, &stream, None)
+    seed_startup_capture(conn, generation, instance, &header, stream.as_slice(), None)
 }
 
 pub(crate) fn seed_startup_capture(
@@ -260,7 +252,7 @@ pub(crate) fn seed_startup_capture(
     generation: &str,
     instance: &str,
     header: &Startup,
-    stream: &[u8],
+    stream: impl std::io::BufRead,
     admitted: Option<&crate::typed_publication::Binding>,
 ) -> Result<()> {
     let cold = conn.read_in_transaction(
@@ -290,21 +282,11 @@ pub(crate) fn seed_startup_capture(
          WHERE table_catalog=current_database()
            AND table_schema='ops' AND table_name='c115_rebuild_basis'",
     )? == vec![vec![json!(1)]];
-    let stream = stream
-        .strip_suffix(b"\n")
-        .ok_or("Incomplete startup publication")?;
-    let mut frames = stream.split(|byte| *byte == b'\n');
-    let mut atoms = Vec::new();
-    for frame in frames.by_ref() {
-        atoms.push(frame);
-        if frame == b"null" {
-            break;
-        }
-    }
+    let mut frames = atom_capture::frames::read(stream);
     let pending = atom_capture::publish(
         conn,
         &header.model_pin.0,
-        atoms.into_iter(),
+        frames.by_ref(),
         atom_capture::CaptureMode::Startup {
             cold: cold.then_some((generation, instance, &header.model_pin.1)),
             root: capture_root,
@@ -317,11 +299,12 @@ pub(crate) fn seed_startup_capture(
     }
     atom_capture::startup_receipts(conn, generation, pending)?;
     init_epochs(conn)?;
-    let graph = frames.next();
+    let graph = frames.next().transpose()?;
     if admitted.is_some() && graph.is_some() {
         return Err("Typed startup excludes Graph and trailing frames".into());
     }
     let graph = graph
+        .as_deref()
         .map(serde_json::from_slice::<GraphFrame>)
         .transpose()?;
     if frames.next().is_some() {
@@ -348,7 +331,10 @@ pub(crate) fn seed_startup_capture(
                 json!(header.model_pin.2),
             ],
         )?;
-        atom_capture::startup::register_graph(conn)?;
+        atom_capture::startup::register_graph(
+            conn,
+            &atom_capture::native::graph_edges(conn, admitted.is_some())?,
+        )?;
     }
     conn.execute_write(
         "UPDATE ops.c115_rebuild_basis SET atom_epoch = atom_epoch + ?, graph_epoch = graph_epoch + ?",
@@ -401,29 +387,7 @@ fn publish(conn: &Connection, generation: &str, instance: &str) -> Result<String
         .strip_prefix("main.")
         .unwrap_or(&submission.target);
     let atoms = target == "all" || atom_target(target);
-    let graph = target == "all"
-        || matches!(
-            target,
-            "realization_graph"
-                | "import_nodes"
-                | "module_imports"
-                | "import_edges"
-                | "package_imports"
-                | "package_external_imports"
-                | "test_edges"
-                | "tested_by_edges"
-                | "import_read_issues"
-                | "component_metrics"
-                | "package_audit"
-                | "implementation_rmedo"
-                | "boundary_declarations"
-                | "code_access_findings"
-                | "state_effect_findings"
-                | "call_sites"
-                | "_anechoic_import_cache.sources"
-                | "_anechoic_import_cache.sites"
-                | "_anechoic_import_cache.version"
-        );
+    let graph = target == "all" || graph_target(target);
     let result = target == "workbench_results" || results::selector(target).is_some();
     if !(atoms || graph || result)
         || !submission.selection.is_null()
@@ -456,13 +420,10 @@ fn publish(conn: &Connection, generation: &str, instance: &str) -> Result<String
         }
         return Ok(submission.target);
     }
-    let frames = stream
-        .strip_suffix(b"\n")
-        .ok_or("Incomplete rebuild stream")?;
-    let mut frames = frames.split(|byte| *byte == b'\n');
+    let mut frames = atom_capture::frames::read(stream.as_slice());
     let graph_frame: Option<GraphFrame> = if graph {
         Some(serde_json::from_slice(
-            frames.next().ok_or("Missing Graph frame")?,
+            &frames.next().ok_or("Missing Graph frame")??,
         )?)
     } else {
         None
@@ -471,7 +432,7 @@ fn publish(conn: &Connection, generation: &str, instance: &str) -> Result<String
         atom_capture::publish(
             conn,
             &submission.model_pin.0,
-            frames,
+            frames.by_ref(),
             atom_capture::CaptureMode::Complete,
         )?;
         atom_capture::full_receipts(conn, generation)?;
@@ -490,7 +451,32 @@ fn publish(conn: &Connection, generation: &str, instance: &str) -> Result<String
     Ok(submission.target)
 }
 
-fn atom_target(target: &str) -> bool {
+pub(crate) fn graph_target(target: &str) -> bool {
+    matches!(
+        target,
+        "realization_graph"
+            | "import_nodes"
+            | "module_imports"
+            | "import_edges"
+            | "package_imports"
+            | "package_external_imports"
+            | "test_edges"
+            | "tested_by_edges"
+            | "import_read_issues"
+            | "component_metrics"
+            | "package_audit"
+            | "implementation_rmedo"
+            | "boundary_declarations"
+            | "code_access_findings"
+            | "state_effect_findings"
+            | "call_sites"
+            | "_anechoic_import_cache.sources"
+            | "_anechoic_import_cache.sites"
+            | "_anechoic_import_cache.version"
+    )
+}
+
+pub(crate) fn atom_target(target: &str) -> bool {
     matches!(
         target,
         "atoms"
@@ -506,7 +492,58 @@ fn atom_target(target: &str) -> bool {
     )
 }
 
-fn write_graph(conn: &Connection, generation: &str, instance: &str, graph: &Graph) -> Result<()> {
+pub(crate) fn check_graph_frame(frame: &[u8]) -> Result<()> {
+    if let GraphFrame::Success(frame) = serde_json::from_slice::<GraphFrame>(frame)? {
+        frame.result.capture.check_rebuild_coverage()?;
+    }
+    Ok(())
+}
+
+pub(crate) fn read_graph(frame: &[u8]) -> Result<Graph> {
+    match serde_json::from_slice(frame)? {
+        GraphFrame::Success(frame) => {
+            frame.result.capture.check_rebuild_coverage()?;
+            Ok(frame.result)
+        }
+        GraphFrame::Failure(error) => Err(Box::new(error)),
+    }
+}
+
+pub(crate) fn clear_graph(conn: &Connection) -> Result<()> {
+    conn.exec(
+        "DELETE FROM main.import_nodes;
+         DELETE FROM main.module_imports;
+         DELETE FROM main.import_edges;
+         DELETE FROM main.import_read_issues;
+         DELETE FROM main.test_edges;
+         DELETE FROM main.tested_by_edges;
+         DELETE FROM main.boundary_declarations;
+         DELETE FROM main.code_access_findings;
+         DELETE FROM main.state_effect_findings;
+         DELETE FROM main.call_sites;
+         DELETE FROM main.implementation_rmedo;
+         DELETE FROM realization_internal.package_tests;
+         DELETE FROM realization_internal.package_tested_by;
+         DELETE FROM realization_internal.component_tests;
+         DELETE FROM realization_internal.component_tested_by;
+         DELETE FROM _anechoic_import_cache.sources;
+         DELETE FROM _anechoic_import_cache.sites;
+         DELETE FROM _anechoic_import_cache.version;
+         DELETE FROM src.realization_sources;
+         DELETE FROM stg.realization_files;
+         DELETE FROM stg.realization_bindings;
+         DELETE FROM ops.realization_source_generation;
+         DELETE FROM ops.realization_binding_generation;
+         DELETE FROM ops.ingestion_issues_realization",
+    )
+}
+
+pub(crate) fn write_graph(
+    conn: &Connection,
+    generation: &str,
+    instance: &str,
+    graph: &Graph,
+) -> Result<()> {
     if graph.facts.0.iter().any(|row| {
         row.get(1) == Some(&json!("module"))
             && row

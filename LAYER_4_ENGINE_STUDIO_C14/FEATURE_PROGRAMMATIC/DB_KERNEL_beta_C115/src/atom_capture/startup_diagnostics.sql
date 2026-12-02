@@ -13,3 +13,11 @@ CREATE TABLE IF NOT EXISTS ops.ingestion_issues_realization(relative_path VARCHA
 CREATE TABLE IF NOT EXISTS ops.runtime_diagnostics(operation VARCHAR PRIMARY KEY,
     code VARCHAR NOT NULL,
     message VARCHAR NOT NULL, observed_at TIMESTAMP WITH TIME ZONE NOT NULL);
+
+CREATE TABLE IF NOT EXISTS ops.change_log(
+    observed_at TIMESTAMPTZ NOT NULL, operation VARCHAR NOT NULL, old_path VARCHAR, new_path VARCHAR);
+CREATE TABLE IF NOT EXISTS ops.live_runs(
+    run_id VARCHAR, session_id VARCHAR, tool VARCHAR, status VARCHAR);
+CREATE TABLE IF NOT EXISTS ops.runtime_observations(
+    observed_at TIMESTAMPTZ, name VARCHAR, outcome VARCHAR, returned_outcome VARCHAR,
+    error_category VARCHAR, project_prefix VARCHAR, project_instance_id VARCHAR);

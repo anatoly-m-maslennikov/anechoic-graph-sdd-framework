@@ -65,8 +65,10 @@ pub(crate) fn seed_components(conn: &Connection) -> Result<()> {
         WHERE NOT EXISTS (SELECT 1 FROM internal.reference r WHERE r.kind='Component' AND r.ref=c.component_id)")?;
     conn.exec(
         "INSERT INTO main.components
-        SELECT component_id, json_extract_string(fields, '$.summary'), parent, NULL, NULL,
-            NULL, ref, source_path, [], false, NULL
+        SELECT component_id, json_extract_string(fields, '$.name'), parent,
+            try_cast(json_extract(fields, '$.layer') AS BIGINT),
+            try_cast(json_extract(fields, '$.lens_whitelist') AS VARCHAR[]),
+            json_extract(fields, '$.boundaries'), ref, source_path, [], false, NULL
         FROM mrt.project_structure c
         WHERE NOT EXISTS (SELECT 1 FROM main.components m WHERE m.component_id=c.component_id)",
     )?;
@@ -77,16 +79,15 @@ pub(crate) fn seed_components(conn: &Connection) -> Result<()> {
         WHERE NOT EXISTS (SELECT 1 FROM main.component_metrics m WHERE m.component_id=c.component_id AND m.denominator=t.kind)")
 }
 
-pub(crate) fn register_graph(conn: &Connection) -> Result<()> {
-    conn.exec("CREATE PROPERTY GRAPH anechoic VERTEX TABLES (
+pub(crate) fn register_graph(conn: &Connection, labels: &[(String, String)]) -> Result<()> {
+    let edges: Vec<String> = labels.iter().filter(|(label, _)| !label.eq_ignore_ascii_case("imports")).map(|(label, table)| format!(
+        "internal.{table} SOURCE KEY (source_kind, source_ref) REFERENCES internal.reference(kind, ref)
+        DESTINATION KEY (target_kind, target_ref) REFERENCES internal.reference(kind, ref) LABEL \"{label}\"",
+    )).collect();
+    conn.exec(&format!("CREATE PROPERTY GRAPH anechoic VERTEX TABLES (
         internal.reference LABEL Reference, import_nodes LABEL ImportNode
     ) EDGE TABLES (
-        internal.edge_1 SOURCE KEY (source_kind, source_ref) REFERENCES internal.reference(kind, ref)
-            DESTINATION KEY (target_kind, target_ref) REFERENCES internal.reference(kind, ref) LABEL CONTAINED_BY,
-        internal.edge_2 SOURCE KEY (source_kind, source_ref) REFERENCES internal.reference(kind, ref)
-            DESTINATION KEY (target_kind, target_ref) REFERENCES internal.reference(kind, ref) LABEL CONTAINS,
-        internal.edge_3 SOURCE KEY (source_kind, source_ref) REFERENCES internal.reference(kind, ref)
-            DESTINATION KEY (target_kind, target_ref) REFERENCES internal.reference(kind, ref) LABEL \"REFERENCES\",
+        {},
         import_edges SOURCE KEY (source_key) REFERENCES import_nodes(node_key)
             DESTINATION KEY (target_key) REFERENCES import_nodes(node_key) LABEL Imports,
         realization_internal.package_tests SOURCE KEY (source_key) REFERENCES import_nodes(node_key)
@@ -97,7 +98,7 @@ pub(crate) fn register_graph(conn: &Connection) -> Result<()> {
             DESTINATION KEY (target_kind, target_key) REFERENCES internal.reference(kind, ref) LABEL TESTS_COMPONENT,
         realization_internal.component_tested_by SOURCE KEY (source_kind, source_key) REFERENCES internal.reference(kind, ref)
             DESTINATION KEY (target_key) REFERENCES import_nodes(node_key) LABEL COMPONENT_IS_TESTED_BY
-    )")
+    )", edges.join(", ")))
 }
 
 pub(crate) fn prepare_diagnostics(conn: &Connection) -> Result<()> {

@@ -62,7 +62,7 @@ pub(crate) fn publish_admitted(
     paths: &[String],
     archive: bool,
     full: bool,
-    stream: &[u8],
+    stream: impl std::io::BufRead,
 ) -> Result<u64> {
     let header = Submission {
         instance_id: binding.selection.instance_id.clone(),
@@ -80,7 +80,7 @@ fn publish_capture(
     conn: &Connection,
     generation: &str,
     header: &Submission,
-    stream: &[u8],
+    stream: impl std::io::BufRead,
     admitted: Option<&crate::typed_publication::Binding>,
 ) -> Result<u64> {
     let totals = conn.read_in_transaction(
@@ -123,13 +123,10 @@ fn publish_capture(
         return Err(Box::new(Stale(SCOPE_CHANGED)));
     }
     if header.operation == "capture" {
-        let frames = stream
-            .strip_suffix(b"\n")
-            .ok_or("Incomplete Atom capture")?;
         super::publish(
             conn,
             &header.model_pin.0,
-            frames.split(|byte| *byte == b'\n'),
+            frames::read(stream),
             admitted.map_or(CaptureMode::Complete, CaptureMode::AdmittedComplete),
         )
         .map_err(|error| {
@@ -163,7 +160,7 @@ fn publish_capture(
 fn apply(
     conn: &Connection,
     generation: &str,
-    stream: &[u8],
+    stream: impl std::io::BufRead,
     paths: &BTreeSet<&str>,
     pending_paths: BTreeSet<&str>,
     is_completion: bool,
@@ -179,6 +176,10 @@ fn apply(
         return Err(Box::new(Stale(SCOPE_CHANGED)));
     }
     let delta = Delta::read(stream)?;
+    let mut native = admitted
+        .map(|binding| native::Native::load(conn, binding))
+        .transpose()?
+        .flatten();
     if is_completion
         && paths
             .iter()
@@ -209,7 +210,7 @@ fn apply(
         })
         .collect::<Result<_>>()?;
     let manifest = conn.read_in_transaction(
-        "SELECT relative_path, atom_id FROM stg.atoms WHERE admitted
+        "SELECT relative_path, atom_id FROM stg.atoms WHERE admitted AND status_group = 'Current'
          AND json_extract_string(parsed, '$.header_json.context.template') = 'project_manifest'",
     )?;
     let [manifest] = manifest.as_slice() else {
@@ -370,7 +371,7 @@ fn apply(
         if prior.get(path.as_str()).is_some_and(|row| row[3] == true)
             && !delta.candidates.contains_key(path)
         {
-            projection::remove_atom(conn, path, prefix, true)?;
+            remove_carrier(conn, path, prefix, true, native.is_some())?;
         }
     }
     let replaced: Vec<_> = delta
@@ -387,7 +388,7 @@ fn apply(
             .filter(|path| prior.get(path.as_str()).is_some_and(|row| row[3] != true)),
     ) {
         if prior.get(path.as_str()).is_some_and(|row| row[3] == true) {
-            projection::remove_atom(conn, path, prefix, false)?;
+            remove_carrier(conn, path, prefix, false, native.is_some())?;
         } else {
             conn.execute_write(
                 "DELETE FROM src.atom_carriers WHERE relative_path = ?",
@@ -436,7 +437,8 @@ fn apply(
         )?;
     }
     for (path, pair) in &delta.candidates {
-        if !prior.get(path.as_str()).is_some_and(|row| row[3] == true)
+        if native.is_none()
+            && !prior.get(path.as_str()).is_some_and(|row| row[3] == true)
             && !rejected.contains_key(path)
         {
             let (atom, _) = carrier(pair)?;
@@ -463,10 +465,16 @@ fn apply(
         }
         if rejected.contains_key(path) {
             if prior.get(path.as_str()).is_some_and(|row| row[3] == true) {
-                projection::remove_atom(conn, path, prefix, false)?;
+                remove_carrier(conn, path, prefix, false, native.is_some())?;
             }
             stage_carrier(conn, path, Some(hash), Some(version), None, None)?;
             stage_atom(conn, path, atom, edge, false)?;
+            continue;
+        }
+        if native.is_some() {
+            remove_carrier(conn, path, prefix, false, true)?;
+            stage_carrier(conn, path, Some(hash), Some(version), None, None)?;
+            stage_atom(conn, path, atom, edge, true)?;
             continue;
         }
         match prior.get(path.as_str()).filter(|row| row[3] == true) {
@@ -489,7 +497,11 @@ fn apply(
         }
     }
     if !replaced.is_empty() {
-        conn.exec("DELETE FROM internal.native_frontier")?;
+        if let Some(native) = &mut native {
+            native.refresh_staged(conn, prefix)?;
+        } else {
+            conn.exec("DELETE FROM internal.native_frontier")?;
+        }
     }
     evidence::refresh_duplicate_audit(conn)?;
     let coverage = json!(paths);
@@ -566,15 +578,38 @@ fn apply(
     Ok(())
 }
 
+fn remove_carrier(
+    conn: &Connection,
+    path: &str,
+    prefix: &str,
+    retain_rejected: bool,
+    native: bool,
+) -> Result<()> {
+    if !native {
+        return projection::remove_atom(conn, path, prefix, retain_rejected);
+    }
+    if retain_rejected {
+        return conn.execute_write(
+            "UPDATE stg.atoms SET admitted=false WHERE relative_path=?",
+            &[json!(path)],
+        );
+    }
+    conn.execute_write(
+        "DELETE FROM stg.atoms WHERE relative_path=?",
+        &[json!(path)],
+    )?;
+    conn.execute_write(
+        "DELETE FROM src.atom_carriers WHERE relative_path=?",
+        &[json!(path)],
+    )
+}
+
 impl Delta {
-    fn read(stream: &[u8]) -> Result<Self> {
-        let stream = stream
-            .strip_suffix(b"\n")
-            .ok_or("Incomplete capture delta")?;
-        let mut frames = stream.split(|byte| *byte == b'\n');
+    fn read(stream: impl std::io::BufRead) -> Result<Self> {
+        let mut frames = frames::read(stream);
         let mut delta = Self::default();
         for frame in frames.by_ref() {
-            let frame: Value = serde_json::from_slice(frame)?;
+            let frame: Value = serde_json::from_slice(&frame?)?;
             if frame.is_null() {
                 if frames.next().is_none() {
                     return Ok(delta);
