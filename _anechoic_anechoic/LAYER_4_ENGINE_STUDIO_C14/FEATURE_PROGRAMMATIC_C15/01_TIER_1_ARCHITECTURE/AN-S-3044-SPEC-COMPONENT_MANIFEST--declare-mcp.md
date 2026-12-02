@@ -12,10 +12,11 @@ relations:
   - AN-S-3329
   IS_REPLACEMENT_FOR:
   - AN-S-3044@81
+  - AN-S-3044@82
 state:
   status: active
-  version: 82
-  updated_at: '2026-12-01T05:48:21.788442+00:00'
+  version: 83
+  updated_at: '2026-12-01T16:19:20.759735+00:00'
 ---
 ## Summary
 
@@ -862,7 +863,8 @@ ComponentManifest(
                                                                   '<image-id>']},
                    'shared_mcp_launcher': {'transport': 'cli',
                                            'runner': 'uv',
-                                           'path': 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/docker/shared_mcp_launcher.py'},
+                                           'path': 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/docker/shared_mcp_launcher.py',
+                                           'arguments': ['[--mounted-folder <path> | --host-settings <path>]']},
                    'tool_rest': {'transport': 'http',
                                  'routes': {'GET /': 'catalog',
                                             'POST /': 'invoke'}},
@@ -919,7 +921,9 @@ ComponentManifest(
                               'shared_mcp_launcher']},
  'state': {'reads': ['selected Project binding and Manifest',
                      'canonical machine-local runtime.toml with byte '
-                     'limits and currentness checks',
+                     'limits and currentness checks for explicit setup',
+                     'optional .anechoic_global_runtime_settings.toml at the mounted Projects root',
+                     'startup defaults from the selected immutable image',
                      'Backend Tool catalog'],
            'writes': ['Project launcher lock and readiness receipts',
                       'disposable image build context and image ID',
@@ -928,6 +932,22 @@ ComponentManifest(
 ```
 
 ## Component Contract
+
+### Prepare the mounted-folder runtime launch
+
+#### Guarantee
+
+Use `--mounted-folder <path>` for the mounted-folder flow. Resolve the
+absolute Projects directory and bind it at the same path in the container.
+Check the optional canonical settings file at the root of that directory.
+
+Use defaults supplied by the selected immutable image for omitted settings.
+Refuse an invalid settings file. The launcher supports `--host-settings`
+for explicit settings. Select only one of the two settings locators.
+
+#### References
+
+AN-S-4704 and AN-S-5211.
 
 ### Delegate admitted MCP Tool calls
 

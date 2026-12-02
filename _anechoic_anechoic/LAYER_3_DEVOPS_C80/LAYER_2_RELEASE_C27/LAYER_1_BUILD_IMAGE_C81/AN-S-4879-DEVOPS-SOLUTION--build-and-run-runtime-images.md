@@ -12,10 +12,12 @@ relations:
   - AN-S-4704@14
   IS_REPLACEMENT_FOR:
   - AN-S-4879@3
+  - AN-S-4879@4
+  - AN-S-4879@5
 state:
   status: active
-  version: 4
-  updated_at: '2026-12-01T14:53:17.708188+00:00'
+  version: 6
+  updated_at: '2026-12-01T17:43:28.355643+00:00'
 ---
 
 ## Summary
@@ -203,6 +205,9 @@ component_workflow(
 
 ### Lean model
 
+Folder-only startup requires multi-Project mode. Omit `container.mode`
+or set it to `projects`. Reject `project` before service readiness.
+
 This model covers canonical settings lookup, the same-path Projects bind, and the startup readiness condition. The runtime rereads the canonical file at the mounted root and validates it before serving on the published port. Image resolution and validation supply the immutable image identity, the image defaults, and typed overrides.
 
 ```lean
@@ -226,7 +231,7 @@ structure Overrides where
 
 -- A valid file has passed TOML and value validation. Invalid includes unreadable files.
 inductive RootFile where
-  | absent | valid (values : Overrides) | invalid
+  | absent | valid (values : Overrides) | invalid | singleProject
 
 structure Image where
   id : ImageId
@@ -255,7 +260,7 @@ def overlay (defaults : Settings) (values : Overrides) : Settings :=
 def effective (image : Image) : RootFile → Option Settings
   | .absent => some image.defaults
   | .valid values => some (overlay image.defaults values)
-  | .invalid => none
+  | .invalid | .singleProject => none
 
 -- The platform supplies the image resolver and filesystem. The only required Operator input is root.
 def launch (root : Root) (platform : Platform) (tag : Option String := none) : Option Plan := do
@@ -292,6 +297,18 @@ theorem invalid_blocks_service (root : Root) (p : Platform) (tag : Option String
     (read : System.FilePath → RootFile) :
     serve (launch root p tag) running published read = none := by
   cases selected : p.resolve tag <;> simp [launch, serve, selected, bad, effective]
+
+theorem single_project_cannot_launch (root : Root) (p : Platform) (tag : Option String)
+    (bad : p.read (settingsPath root) = .singleProject) :
+    launch root p tag = none := by
+  cases selected : p.resolve tag <;> simp [launch, selected, bad, effective]
+
+theorem single_project_cannot_serve_after_reread (plan : Plan)
+    (running : ImageId) (published : Port)
+    (read : System.FilePath → RootFile)
+    (bad : read (settingsPath plan.bind.container) = .singleProject) :
+    serve (some plan) running published read = none := by
+  simp [serve, bad, effective]
 
 theorem retention_only_inherits_port (i : Image) (hours days : Positive) :
     effective i (.valid { temporaryHours := some hours, releaseLogsDays := some days }) =
@@ -338,4 +355,85 @@ theorem unresolved_image_blocks_service (root : Root) (p : Platform)
   simp [launch, missing, serve]
 
 end MountedStartup
+```
+
+### Lean Project isolation
+
+The normal shared runtime admits distinct Project keys below the mounted
+Projects root. A key identifies the canonical Project root and its control
+root. The persistent state owned by a key includes the applicable Model,
+Atoms, Project Structure, and Realization Graph.
+
+The model assumes canonical paths and validated Projects. It checks that
+one Project's write preserves another Project's state across restart.
+Packaged acceptance exercises two Projects under one mount.
+
+```lean
+namespace MountedProjectIsolation
+
+structure ProjectKey where
+  root : List String
+  controlRoot : List String
+  deriving DecidableEq
+
+structure ProjectState (Value : Type) where
+  applicableModel : Value
+  atoms : Value
+  structureGraph : Value
+  realizationGraph : Value
+
+abbrev Store (Value : Type) := ProjectKey → Option (ProjectState Value)
+
+-- Paths in a key have already passed canonical path and Project validation.
+-- The normal shared runtime admits child Projects under the mounted root.
+def admitted (mount : List String) (project : ProjectKey) : Bool :=
+  mount.isPrefixOf project.root && project.root != mount
+
+def restartRead {Value : Type} (mount : List String) (disk : Store Value)
+    (project : ProjectKey) : Option (ProjectState Value) :=
+  if admitted mount project then disk project else none
+
+def persist {Value : Type} (mount : List String) (disk : Store Value)
+    (project : ProjectKey) (state : ProjectState Value) : Store Value :=
+  fun key => if admitted mount project && key == project then some state else disk key
+
+theorem unadmitted_project_cannot_read {Value : Type} (mount : List String)
+    (disk : Store Value) (project : ProjectKey) (outside : admitted mount project = false) :
+    restartRead mount disk project = none := by
+  simp [restartRead, outside]
+
+theorem unadmitted_project_cannot_write {Value : Type} (mount : List String)
+    (disk : Store Value) (project : ProjectKey) (state : ProjectState Value)
+    (outside : admitted mount project = false) :
+    persist mount disk project state = disk := by
+  funext key
+  simp [persist, outside]
+
+theorem admitted_project_recovers_its_state {Value : Type} (mount : List String)
+    (disk : Store Value) (project : ProjectKey) (state : ProjectState Value)
+    (inside : admitted mount project = true) :
+    restartRead mount (persist mount disk project state) project = some state := by
+  simp [restartRead, persist, inside]
+
+theorem distinct_project_write_preserves_read {Value : Type} (mount : List String)
+    (disk : Store Value) (written reader : ProjectKey) (state : ProjectState Value)
+    (separate : reader ≠ written) :
+    restartRead mount (persist mount disk written state) reader =
+      restartRead mount disk reader := by
+  simp [restartRead, persist, separate]
+
+theorem two_projects_remain_independent_after_restart {Value : Type} (mount : List String)
+    (disk : Store Value) (first second : ProjectKey)
+    (updated previous : ProjectState Value)
+    (firstInside : admitted mount first = true)
+    (secondInside : admitted mount second = true) (separate : second ≠ first)
+    (secondStored : disk second = some previous) :
+    let retained := persist mount disk first updated
+    restartRead mount retained first = some updated ∧
+      restartRead mount retained second = some previous := by
+  exact ⟨admitted_project_recovers_its_state mount disk first updated firstInside, by
+    rw [distinct_project_write_preserves_read mount disk first second updated separate]
+    simp [restartRead, secondInside, secondStored]⟩
+
+end MountedProjectIsolation
 ```

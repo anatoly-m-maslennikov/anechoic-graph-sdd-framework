@@ -13,10 +13,11 @@ relations:
   IS_REPLACEMENT_FOR:
   - AN-S-3380@16
   - AN-S-3380@17
+  - AN-S-3380@18
 state:
   status: active
-  version: 18
-  updated_at: '2026-12-01T15:01:15.280461+00:00'
+  version: 19
+  updated_at: '2026-12-01T17:42:35.045331+00:00'
 ---
 
 ## Summary
@@ -44,9 +45,15 @@ Report completed phase durations in status and the receipt. Include delivery
 verification, image preparation and its wait after Dev E2E, container launch,
 and readiness timings when measured.
 
-Under the installation lock, expire eligible
-scratch in `.anechoic_tmp/simple_local_release/` on Start and Continue before
-pending gates. Use the temporary-state TTL from the recorded settings root.
+On host Start, verify the running folder-only runtime in the selected Docker
+context. Require its declared root and same-path bind to agree. If several
+distinct verified roots admit the Project, refuse to choose one. Use the
+Project root for a standalone release. Record the resolved root in the
+release journal. Continue reuses the recorded root.
+
+Under the installation lock on Start and Continue, expire eligible scratch
+under `.anechoic_tmp/release/staging/` and `.anechoic_tmp/simple_local_release/`
+before pending gates. Use the temporary-state TTL from the recorded settings root.
 Protect open-run journal paths. Apply AN-S-4733 to completed-delivery cleanup.
 
 ### Formal Claim
@@ -224,6 +231,21 @@ def settingsRoot (project : String) (mounted recorded : Option String) : String 
 
 theorem continue_keeps_recorded_root (project root : String) (mounted : Option String) :
     settingsRoot project mounted (some root) = root := rfl
+
+-- The input is the list of distinct verified roots that admit the Project.
+def startSettingsRoot (project : String) : List String → Option String
+  | [] => some project
+  | [mount] => some mount
+  | _ :: _ :: _ => none
+
+theorem unique_mount_controls_start (project mount : String) :
+    startSettingsRoot project [mount] = some mount := rfl
+
+theorem standalone_start_uses_project (project : String) :
+    startSettingsRoot project [] = some project := rfl
+
+theorem ambiguous_start_refuses (project first second : String) (rest : List String) :
+    startSettingsRoot project (first :: second :: rest) = none := rfl
 
 structure Key where
   run : RunId
@@ -466,6 +488,32 @@ theorem pre_gate_expiry_uses_temporary_hours (isOpen : RunId → Bool)
     (age : Nat) (hours : Positive) :
     preGateExpire true true ⟨.disposable, []⟩ isOpen age hours =
       decide (hours.val * 3600 < age) := rfl
+
+inductive ScratchRoot where
+  | staging | legacy | elsewhere
+  deriving DecidableEq
+
+def releaseScratch (root : ScratchRoot) : Bool :=
+  decide (root = .staging ∨ root = .legacy)
+
+def preGateExpireAt (root : ScratchRoot) (locked : Bool) (path : ScratchPath)
+    (isOpen : RunId → Bool) (age : Nat) (hours : Positive) : Bool :=
+  preGateExpire locked (releaseScratch root) path isOpen age hours
+
+theorem early_cleanup_covers_current_and_legacy (locked : Bool) (path : ScratchPath)
+    (isOpen : RunId → Bool) (age : Nat) (hours : Positive) :
+    preGateExpireAt .staging locked path isOpen age hours =
+      preGateExpire locked true path isOpen age hours ∧
+    preGateExpireAt .legacy locked path isOpen age hours =
+      preGateExpire locked true path isOpen age hours ∧
+    preGateExpireAt .elsewhere locked path isOpen age hours = false := by
+  cases locked <;> simp [preGateExpireAt, releaseScratch, preGateExpire]
+
+theorem current_staging_preserves_open_paths (path : ScratchPath) (run age : Nat)
+    (hours : Positive) (isOpen : RunId → Bool)
+    (owner : run ∈ path.owners) (active : isOpen run = true) :
+    preGateExpireAt .staging true path isOpen age hours = false := by
+  exact pre_gate_expiry_protects_open_run path run age hours isOpen owner active
 
 end ReleaseRetention
 ```

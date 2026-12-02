@@ -8,11 +8,14 @@ from pathlib import Path
 
 from LAYER_1_BUILD_IMAGE_C81.LAYER_1_BUILD_IMAGE_C81__shared import (
     INSTALLATION_LOCK_PATH,
+    LocalReleaseError,
     _owned_directory,
 )
 
 from LAYER_1_BUILD_IMAGE_C81.LAYER_1_BUILD_IMAGE_C81__shared import (
+    LEGACY_RELEASE_TEMP,
     RELEASE_LOGS,
+    TEMP_RELEASE_STAGING,
 )
 
 from ..local_release_state import open_artifacts
@@ -150,13 +153,22 @@ def prune_temporary_files(
 ) -> tuple[int, list[str]]:
     cutoff = time.time_ns() - temporary_hours * (_DAY_NS // 24)
     blocked: list[str] = []
-    relative = _TMP / "simple_local_release" if release_only else _TMP
-    if not os.path.lexists(root / relative):
-        return 0, blocked
-    keep = _open_paths(root, relative)
-    if not release_only:
-        keep.update(_KEEP)
-    removed = _prune_root(root, relative, cutoff, keep, blocked)
+    removed = 0
+    roots = (
+        (TEMP_RELEASE_STAGING, LEGACY_RELEASE_TEMP)
+        if release_only
+        else (_TMP,)
+    )
+    for relative in roots:
+        if not os.path.lexists(root / relative):
+            continue
+        keep = _open_paths(root, relative)
+        if not release_only:
+            keep.update(_KEEP)
+        try:
+            removed += _prune_root(root, relative, cutoff, keep, blocked)
+        except (OSError, LocalReleaseError) as error:
+            blocked.append(f"{relative}: {error}")
     return removed, blocked
 
 

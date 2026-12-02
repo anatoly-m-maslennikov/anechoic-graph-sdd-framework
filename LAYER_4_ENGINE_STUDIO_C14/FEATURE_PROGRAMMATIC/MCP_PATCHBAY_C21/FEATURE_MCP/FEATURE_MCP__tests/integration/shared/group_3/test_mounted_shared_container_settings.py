@@ -81,6 +81,13 @@ class MountedSharedContainerSettingsTests(unittest.TestCase):
         self.assertEqual(1, plan["command"].count("-f"))
         self.assertFalse(self.carrier.exists())
 
+    def test_folder_only_rejects_single_project_before_docker(self):
+        self.carrier.write_text('[container]\nmode = "project"\n')
+        runner = Mock()
+        with self.assertRaisesRegex(ValueError, "^invalid_host_settings$"):
+            SharedMcpLauncher(runner=runner).prepare(mounted_folder=self.mount)
+        runner.assert_not_called()
+
     def test_selected_immutable_image_precedes_the_development_alias(self):
         runner = self._image_inspection()
         with patch.dict(os.environ, {"ANECHOIC_SELECTED_IMAGE": self.image}):

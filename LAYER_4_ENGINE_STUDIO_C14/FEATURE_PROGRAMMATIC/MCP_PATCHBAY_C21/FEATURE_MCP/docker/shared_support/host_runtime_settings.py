@@ -145,6 +145,24 @@ def _read(source: Path) -> bytes:
     return raw
 
 
+def _folder_settings(mounted_folder):
+    root = _canonical_path(mounted_folder)
+    if root.parent == root or not root.is_dir():
+        raise ValueError("Shared host root must be a canonical directory")
+    settings = read_container_settings(
+        root, filename=CONTAINER_SETTINGS_FILENAME, use_image_defaults=True
+    )
+    if settings is None:
+        return None
+    if settings.mode != "projects":
+        raise ValueError(
+            "Folder-only startup requires container.mode = projects"
+        )
+    return _container_config(
+        root / CONTAINER_SETTINGS_FILENAME, root, settings
+    )
+
+
 def load_host_runtime_settings(
     path: Path | str | None,
     *,
@@ -154,17 +172,7 @@ def load_host_runtime_settings(
     if path is not None and mounted_folder is not None:
         raise ValueError("Only one settings locator is allowed")
     if mounted_folder is not None:
-        root = _canonical_path(mounted_folder)
-        if root.parent == root or not root.is_dir():
-            raise ValueError("Shared host root must be a canonical directory")
-        settings = read_container_settings(
-            root, filename=CONTAINER_SETTINGS_FILENAME, use_image_defaults=True
-        )
-        if settings is None:
-            return None
-        return _container_config(
-            root / CONTAINER_SETTINGS_FILENAME, root, settings
-        )
+        return _folder_settings(mounted_folder)
     if path is None:
         config_home = Path(
             os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config"

@@ -10,12 +10,17 @@ context:
 relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5211@1
+  - AN-S-5211@2
+  - AN-S-5211@3
+  - AN-S-5211@4
 state:
   status: active
-  version: 2
-  updated_at: '2026-12-01T10:19:14.845647+00:00'
+  version: 5
+  updated_at: '2026-12-01T17:41:47.875313+00:00'
 ---
-# Runtime Settings
+# Summary
+
+Runtime Settings
 
 ## Formal Manifest
 
@@ -63,7 +68,8 @@ declare_entity(
 
 ## Purpose
 
-Give the Operator one place to configure Studio storage and runtime deadlines.
+Give the Operator one place to configure Studio storage, runtime deadlines,
+and Local Release retention.
 
 ## Contract
 
@@ -71,12 +77,26 @@ Supply validated database and Work Journal storage choices and resolve
 named Python runtime timeouts. The Operator can disable these timeouts
 with a single switch. Reject invalid settings explicitly.
 
+Validate the optional `[retention]` table in global runtime settings.
+`temporary_hours` and `release_logs_days` accept positive integers. Their
+defaults are 48 hours and 30 days. Each key overrides its own default.
+
 ## Solution
 
-Reuse the mounted settings loader for
-`<mounted_folder>/.anechoic_global_runtime_settings.toml`. Validate
-database modes `memory` and `disk`, and Work Journal modes `files` and
-`duckdb`. Apply the existing storage defaults and startup paths.
+For folder-only startup, read only
+`<mounted_folder>/.anechoic_global_runtime_settings.toml`. If the file
+is absent, use the selected image's startup defaults. If it is valid,
+apply its declared overrides. A retention-only file is valid in this
+flow and uses the selected image's startup defaults. Omit `container.mode`
+or set it to `projects`. Reject single-Project mode and invalid input.
+
+For Release timeouts in folder-only mode, read the same canonical file
+from the mounted root. Use the default timeouts if it is absent. Legacy
+settings lookup is available to callers outside folder-only mode.
+
+Validate database modes `memory` and `disk`, and Work Journal modes
+`files` and `duckdb`. Local Release applies the resolved TTLs under
+AN-S-4733. Project selection is independent of retention.
 
 Expose named durations and deadline calculations through the Seed
 library. Use at most ten duration settings, with five as the target.

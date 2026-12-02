@@ -143,9 +143,7 @@ class SnapshotReleaseFixture(shared.SimpleReleaseFixture):
         self.assertEqual(digest, handoff["runtime_settings_sha256"])
         package = Path(argv[argv.index("--canary-package") + 1])
         self.assertTrue(
-            package.is_relative_to(
-                self.root / ".anechoic_tmp/simple_local_release"
-            )
+            package.is_relative_to(self.root / ".anechoic_tmp/release/staging")
         )
         self.assertFalse((package / _MANIFEST).exists())
         self.assertFalse((package / "ignored-local.txt").exists())

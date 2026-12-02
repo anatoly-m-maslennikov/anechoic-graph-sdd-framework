@@ -28,6 +28,7 @@ class Journal:
         source_binding=None,
         started_at=None,
         functional_suite=None,
+        discover_mounted_runtime=False,
     ):
         self.root = root
         self.run_id = run_id
@@ -43,6 +44,7 @@ class Journal:
                 source_binding,
                 started_at,
                 functional_suite,
+                discover_mounted_runtime,
             )
 
     def _resume(self, selection, source_binding):
@@ -65,7 +67,13 @@ class Journal:
             )
 
     def _create(
-        self, selection, options, source_binding, started_at, functional_suite
+        self,
+        selection,
+        options,
+        source_binding,
+        started_at,
+        functional_suite,
+        discover_mounted_runtime,
     ):
         if self.path.exists():
             raise state.LocalReleaseError("local-release-run-id-exists")
@@ -77,7 +85,11 @@ class Journal:
             "options": options,
             "source_binding": source_binding,
             "docker_context": state.os.environ.get("DOCKER_CONTEXT"),
-            "retention_root": str(retention_settings_root(self.root)),
+            "retention_root": str(
+                retention_settings_root(
+                    self.root, discover=discover_mounted_runtime
+                )
+            ),
             "done": [],
             "working": None,
             "logs": {},
