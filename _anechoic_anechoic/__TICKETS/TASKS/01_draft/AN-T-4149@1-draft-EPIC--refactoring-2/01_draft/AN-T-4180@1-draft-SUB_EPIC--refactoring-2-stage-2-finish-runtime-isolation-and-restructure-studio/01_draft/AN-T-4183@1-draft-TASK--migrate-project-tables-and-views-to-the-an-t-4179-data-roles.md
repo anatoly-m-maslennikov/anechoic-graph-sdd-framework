@@ -24,3 +24,17 @@ Implement AN-T-4179 under the existing AN-T-3463 data-pipeline Epic by linkage. 
 
 - Compare old and new SQL results and schema discovery. Verify full and incremental Atom and Package rows, graph edges, issue routing, stable import occurrences and Package attribution. Verify DuckPGQ registration and traversal.
 - C63 Local Release succeeds for the exact candidate. Record the source identity and Release receipt in this Task.
+
+## Execution receipt
+
+Released source `15c0bde1eadd0df76d251bae51816dfb15554107`, tree `ac533a15f6997ba63c847b05179e8e048fbd7e52`. AN2 completed C63 Local Release `an-t-4183-role-migration` for version `0.4.4.78` and image `sha256:70471f91a3704e5c385aa45e85937d9849def39e3a31ccf782e5d1b53c73ced2`.
+
+The official receipt is `.anechoic_runtime/simple_local_release/reports/an-t-4183-role-migration.md` in the primary Project. Its SHA-256 is `e8557a4189144b752d0410983d37d5f60fda5b2839163f278388a38e687f197a`. Preflight, Static, Dev E2E Canary and Verify Candidate Canary all record the released source.
+
+On that source, 123 tests and 8 subtests passed. Disposable database fixtures compared old-file migration, saved SQL and Result identity, leased readback, C71 Journal isolation, and full and incremental Atom, Package, graph and issue results.
+
+The disposable two-Project host run passed 17 cases. It recovered Component Structure to `EX-S-7@3` after lost watcher coverage. The unaffected Project reopened with exactly `[reuse]`, and its inventory stayed equal.
+
+Host evidence is `/Users/am/.bb/thread-storage/thr_sakx4pya7n/4183-code-access-host.evidence.json`. Its SHA-256 is `bc0d3c0695c98f6a855f2a6849140a6404672917fbb18f8c3f59ada62fe1d242`. The exact source test log is `/Users/am/.bb/thread-storage/thr_sakx4pya7n/4183-code-access-exact-r2.log`.
+
+The production startup recorded admitted database projection reuse. AN2 observed MCP Ready, Archive complete, zero issues, and SQL readback of 56,328 Atoms, including 50,534 Archived. This production evidence covers reuse and readback. Old-file migration was tested in disposable fixtures.
