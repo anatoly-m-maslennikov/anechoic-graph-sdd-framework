@@ -99,3 +99,52 @@ def test_frontend_receives_pinned_project_instance(tmp_path):
                 ).status_code == 404
 
     asyncio.run(check())
+
+
+def test_browser_and_mcp_backend_calls_share_refusal():
+    async def check():
+        failure = {
+            "error": {
+                "code": "tool_unavailable",
+                "message": "Unknown Tool",
+                "scope": "tool",
+                "tool_result": {
+                    "outcome": "rejected",
+                    "diagnostics": ["Unknown Tool"],
+                },
+            },
+            "project": None,
+        }
+        calls = []
+
+        async def peer(request):
+            calls.append(
+                (request.method, request.url.path, await request.aread())
+            )
+            return httpx2.Response(200, json=failure)
+
+        app = create_app("/unused")
+        async with httpx2.AsyncClient(
+            transport=httpx2.MockTransport(peer), base_url="http://workbench"
+        ) as upstream:
+            app.state.peer = upstream
+            async with (
+                httpx2.AsyncClient(
+                    transport=httpx2.ASGITransport(app=app),
+                    base_url="http://localhost:8092",
+                ) as browser,
+                httpx2.AsyncClient(
+                    transport=httpx2.ASGITransport(app=app),
+                    base_url="http://anechoic-backend",
+                ) as mcp,
+            ):
+                headers = {"X-Anechoic-Project-Instance": INSTANCE}
+                one = await browser.post("/", json=BODY, headers=headers)
+                two = await mcp.post("/", json=BODY, headers=headers)
+                assert one.json() == two.json() == failure
+                assert [(method, path) for method, path, _ in calls] == [
+                    ("POST", "/"),
+                    ("POST", "/"),
+                ]
+
+    asyncio.run(check())
