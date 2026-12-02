@@ -223,6 +223,20 @@ class ImportGraphCases2(NativeGraphBindingCases):
             await self._check_workbench_counts(client, base, rows, counts)
 
             await self._check_graph_updates(gateway, rows, graph)
+            await self._check_full_rebuild_parity(gateway, rows)
+
+    async def _check_full_rebuild_parity(self, gateway, rows):
+        queries = (
+            "SELECT carrier_key, status_group FROM mrt.atoms ORDER BY carrier_key",
+            "SELECT * FROM mrt.packages ORDER BY package_key",
+            "SELECT * FROM mrt.realization_edges ORDER BY ALL",
+            "SELECT relative_path, stage, code FROM ops.ingestion_issues_realization ORDER BY ALL",
+            "SELECT * FROM mrt.issues_realization ORDER BY ALL",
+        )
+        incremental = [await rows(sql) for sql in queries]
+        result = gateway._native_query.rebuild("all")
+        self.assertEqual("ready", result["status"])
+        self.assertEqual(incremental, [await rows(sql) for sql in queries])
 
     async def _check_workbench_counts(self, client, base, rows, counts):
         async def workbench(operation, arguments):

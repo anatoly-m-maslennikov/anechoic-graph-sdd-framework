@@ -78,6 +78,8 @@ def test_full_recovery_reprojects_only_when_structure_differs(tmp_path):
         owner._owner.return_value = store
         owner.selection.instance_id = "project-a"
         owner.selection.structure_snapshot = snapshot
+        owner.selection.manifest_ref = "AN-S-1@1"
+        owner.selection.manifest_sha256 = "manifest"
         owner._inputs.model_generation = ("one", "two", "three")
         owner._realization_epoch = 4
         owner._realization_options = {"enabled": True}
@@ -102,26 +104,31 @@ def test_full_recovery_reprojects_only_when_structure_differs(tmp_path):
 
         assert publish() is True
         connection.execute(
-            "CREATE TABLE main.int_lifecycle_generation (structure VARCHAR)"
+            "CREATE SCHEMA ontology; "
+            "CREATE TABLE ontology.applicable_model "
+            "(structure VARCHAR, instance_id VARCHAR, manifest_ref VARCHAR, manifest_sha256 VARCHAR); "
+            "CREATE VIEW main.int_lifecycle_generation AS SELECT structure FROM ontology.applicable_model"
         )
-        connection.execute(
-            "INSERT INTO main.int_lifecycle_generation VALUES (?)",
-            [snapshot.read_text(encoding="utf-8")],
-        )
+
+        def add_catalog(instance="project-a"):
+            connection.execute(
+                "INSERT INTO ontology.applicable_model VALUES (?, ?, 'AN-S-1@1', 'manifest')",
+                [snapshot.read_text(encoding="utf-8"), instance],
+            )
+
+        add_catalog()
         owner._realization_epoch = 4
         owner._structure_changed.return_value = True
         assert publish() is False
-        connection.execute(
-            "INSERT INTO main.int_lifecycle_generation VALUES (?)",
-            [snapshot.read_text(encoding="utf-8")],
-        )
+        add_catalog()
         owner._realization_epoch = 4
         assert publish() is True
-        connection.execute("DELETE FROM main.int_lifecycle_generation")
-        connection.execute(
-            "INSERT INTO main.int_lifecycle_generation VALUES (?)",
-            [snapshot.read_text(encoding="utf-8")],
-        )
+        connection.execute("DELETE FROM ontology.applicable_model")
+        add_catalog("other-project")
+        owner._realization_epoch = 4
+        assert publish() is True
+        connection.execute("DELETE FROM ontology.applicable_model")
+        add_catalog()
         snapshot.write_text('{"version":2}', encoding="utf-8")
         owner._realization_epoch = 4
         assert publish() is True

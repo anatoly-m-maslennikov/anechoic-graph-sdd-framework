@@ -32,19 +32,25 @@ def structure_matches_catalog(connection, selection):
     snapshot = selection.structure_snapshot
     if snapshot is None:
         return False
-    exists = connection.execute(
-        "SELECT count(*) FROM duckdb_tables() "
-        "WHERE database_name = current_database() AND schema_name = 'main' "
-        "AND table_name = 'int_lifecycle_generation'"
-    ).fetchone()[0]
-    if not exists:
+    if not connection.execute(
+        "SELECT 1 FROM duckdb_tables() "
+        "WHERE database_name = current_database() AND schema_name = 'ontology' "
+        "AND table_name = 'applicable_model'"
+    ).fetchone():
         return False
     rows = connection.execute(
-        "SELECT structure FROM main.int_lifecycle_generation"
-    ).fetchall()
+        "SELECT structure, instance_id, manifest_ref, manifest_sha256 "
+        "FROM ontology.applicable_model"
+    ).fetchmany(2)
     try:
         return (
             len(rows) == 1
+            and rows[0][1:]
+            == (
+                selection.instance_id,
+                selection.manifest_ref,
+                selection.manifest_sha256,
+            )
             and isinstance(rows[0][0], str)
             and rows[0][0].encode("utf-8") == snapshot.read_bytes()
         )

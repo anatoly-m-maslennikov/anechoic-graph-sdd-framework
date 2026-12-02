@@ -432,3 +432,10 @@ def test_two_projects_keep_overlapping_atoms_and_relation_admission_scoped(
         assert read_a.select(issue) == [["AN-S-2@1"]]
         assert read_b.select(edge) == [["AN-S-2", "AN-S-1"]]
         assert read_b.select("SELECT * FROM ops.runtime_diagnostics") == []
+        broken.unlink()
+        owner._project(
+            a, capture=capture_native(owner.selection), before_commit=publish_a
+        )
+        assert read_a.select(attempted) == []
+        assert read_a.select(issue) == [["AN-S-2@1"]]
+        assert read_b.select(edge) == [["AN-S-2", "AN-S-1"]]

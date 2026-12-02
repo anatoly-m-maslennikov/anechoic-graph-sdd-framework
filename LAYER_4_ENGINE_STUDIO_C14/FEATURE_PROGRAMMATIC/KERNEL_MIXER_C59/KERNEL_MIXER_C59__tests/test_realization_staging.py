@@ -151,3 +151,50 @@ def test_legacy_cache_without_hashes_requests_reparse_but_proven_cache_reuses():
         )
         is None
     )
+
+
+def test_scope_recovers_only_rechecked_or_removed_realization_inputs():
+    fixed, moved, hidden = (
+        "src/fixed.py",
+        "src/moved.py",
+        "src/hidden/input.py",
+    )
+    previous = dict.fromkeys((fixed, moved, hidden), _SOURCE)
+    failures = [
+        {
+            "path": path,
+            "stage": "read",
+            "code": "read_error",
+            "diagnostic": "not readable",
+        }
+        for path in previous
+    ]
+    with duckdb.connect() as db, duckdb.connect() as other:
+        _publish(db, _capture(previous))
+        other_generation = _publish(other, _capture({hidden: _SOURCE}))
+        for _ in range(2):
+            realization_staging.record_failure(db, {"failures": failures})
+        issue_paths = "SELECT relative_path FROM ops.ingestion_issues_realization ORDER BY 1"
+        assert db.execute(issue_paths).fetchall() == [
+            (p,) for p in sorted(previous)
+        ]
+        renamed = "src/renamed.py"
+        _publish(
+            db,
+            _capture(
+                {fixed: _SOURCE, renamed: _SOURCE, hidden: _SOURCE},
+                incomplete=("src/hidden",),
+                removed=(moved,),
+            ),
+        )
+        assert db.execute(issue_paths).fetchall() == [(hidden,)]
+        assert moved not in realization_staging.sources(db)
+        assert hidden in realization_staging.sources(db)
+        _publish(db, _capture({fixed: _SOURCE, renamed: _SOURCE}))
+        assert db.execute(issue_paths).fetchall() == []
+        assert hidden not in realization_staging.sources(db)
+        assert realization_staging.sources(other) == {hidden: _SOURCE}
+        assert other.execute(issue_paths).fetchall() == []
+        assert other.execute(
+            "SELECT generation FROM ops.realization_source_generation"
+        ).fetchone() == (other_generation,)

@@ -203,12 +203,11 @@ class NativeQueryRebuild:
         if table in QUERY_LOG_TABLES:
             return "query_log", "observation", QUERY_LOG_TABLES
         if table in OBSERVATION_TABLES or table in AUDIT_TABLES:
-            dependents = {table}
-            if table == "runtime_diagnostics":
-                dependents.add("runtime_observations")
-            if table == audit_storage.DUPLICATE_REVISION_ISSUES:
-                dependents.add("issues_atoms")
-            return table, "observation", dependents
+            aliases = {
+                "runtime_diagnostics": {"runtime_observations"},
+                audit_storage.DUPLICATE_REVISION_ISSUES: {"issues_atoms"},
+            }
+            return table, "observation", {table} | aliases.get(table, set())
         raise ValueError(f"Unknown Workbench rebuild target: {target!r}")
 
     def rebuild_basis(self, target, *, selection=None):

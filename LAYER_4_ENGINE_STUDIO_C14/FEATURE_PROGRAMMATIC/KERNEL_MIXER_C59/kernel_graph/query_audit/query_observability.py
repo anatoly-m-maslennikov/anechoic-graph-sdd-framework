@@ -19,9 +19,7 @@ class QueryObservability:
     def sync_journal_on(self, connection: Any, root: Path) -> None:
         if self._journal_disk:
             with self._journal_lock:
-                sync_journal(
-                    connection, root, self._journal_source
-                )
+                sync_journal(connection, root, self._journal_source)
 
     def work_journal_events(self, author: str) -> list[Any]:
         with self._lock:
