@@ -53,10 +53,10 @@ Implement the target runtime and database changes in this order.
 7. AN-T-4185 · Drive Model and Structure rebuilds from formal hashes in DuckDB
 8. AN-T-4186 · Separate Realization Graph building from Console and Code Analysis
 9. AN-T-4187 · Unify Studio API routing and retire API Mixer Beta
-10. AN-T-4188 · Retire the superseded Model and Concern Tree command entries
-11. AN-T-4191 · Retire legacy Atom lifecycle tools and superseded Single Actions
-12. AN-T-4189 · Qualify shared Projects through real Studio interfaces
-13. AN-T-4190 · Port the passive DB Server to Rust behind the SQL contract
+10. AN-T-4190 · Port the passive DB Server to Rust behind the SQL contract
+11. AN-T-4188 · Retire the superseded Model and Concern Tree command entries
+12. AN-T-4191 · Retire legacy Atom lifecycle tools and superseded Single Actions
+13. AN-T-4189 · Qualify shared Projects through real Studio interfaces
 
 AN-T-4190 first qualifies C115 as an isolated DB Kernel Beta, then qualifies explicit selected-mode integration through the in-process DB RO and RW libraries. Current is the default. C115 has zero cross-Component code imports and exports and zero outbound Component calls.
 
