@@ -97,9 +97,8 @@ class FormalHost:
 
     def _binding(self):
         client = self.client
-        with client._interface_lock:
-            selection = client._current_selection or client._admitted
-            rows = self.reader.select(_CURRENT)
+        selection = client._current_selection or client._admitted
+        rows = self.reader.select(_CURRENT)
         if len(rows) != 1 or rows[0][3] != selection.manifest_sha256:
             return None
         project, source, catalog, _ = rows[0]
@@ -187,27 +186,32 @@ class FormalHost:
         current = self._binding()
         if current is None:
             return ()
-        selection, job = current
+        _, job = current
         if self.staged != job.basis:
-            if self.reader.select("""
-                SELECT 1 FROM src.atom_carriers
-                WHERE read_error IS NOT NULL
-                   OR (
-                      classified_template IN ('component_manifest', 'component_seed_manifest', 'project_manifest')
-                      AND NOT regexp_matches(relative_path, '(^|/)(01_draft|09_archived|000_draft|099_archived)(/|$)')
-                      AND EXISTS (
-                          SELECT 1 FROM ops.ingestion_issues_atoms i
-                          WHERE NOT i.attempted AND i.relative_path = atom_carriers.relative_path
-                      )
-                   )
-                LIMIT 1
-            """):
-                return ()
-            request = self._request(selection, job)
-            description = self._describe(selection, job, request)
-            self._stage(selection, job, description)
-            self.staged = job.basis
+            return (job,)
         return self.client._orchestrator.pending_formal_jobs(self.reader)
+
+    def _stage_current(self, selection, job):
+        if self.reader.select("""
+            SELECT 1 FROM src.atom_carriers
+            WHERE read_error IS NOT NULL
+               OR (
+                  classified_template IN ('component_manifest', 'component_seed_manifest', 'project_manifest')
+                  AND NOT regexp_matches(relative_path, '(^|/)(01_draft|09_archived|000_draft|099_archived)(/|$)')
+                  AND EXISTS (
+                      SELECT 1 FROM ops.ingestion_issues_atoms i
+                      WHERE NOT i.attempted AND i.relative_path = atom_carriers.relative_path
+                  )
+               )
+            LIMIT 1
+        """):
+            self.staged = job.basis
+            return False
+        request = self._request(selection, job)
+        description = self._describe(selection, job, request)
+        self._stage(selection, job, description)
+        self.staged = job.basis
+        return True
 
     def _compile(self, selection, job, directory):
         request = self._request(selection, job)
@@ -228,6 +232,8 @@ class FormalHost:
         if current is None or current[1].basis != job.basis:
             return False
         selection = current[0]
+        if job.rebuilder == "formal_inputs":
+            return self._stage_current(selection, job)
         with ExitStack() as candidate:
             directory = Path(
                 candidate.enter_context(
@@ -439,7 +445,10 @@ class FormalHost:
             )
             basis, _ = client.restage_formal_rename(receipt)
             refreshed = replace(job, basis=basis)
-            if refreshed not in self.pending():
+            if (
+                not self._stage_current(selection, refreshed)
+                or refreshed not in self.pending()
+            ):
                 return False
             self._restaged_job = refreshed
             try:

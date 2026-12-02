@@ -53,7 +53,7 @@ class Orchestrator:
             self._formal_rebuilds = watcher
 
     def formal_job(self, project, basis):
-        return FormalJob(project, "model_build", "project", None, basis)
+        return FormalJob(project, "formal_inputs", "project", None, basis)
 
     def pending_formal_jobs(self, reader):
         return read_committed_jobs(reader)

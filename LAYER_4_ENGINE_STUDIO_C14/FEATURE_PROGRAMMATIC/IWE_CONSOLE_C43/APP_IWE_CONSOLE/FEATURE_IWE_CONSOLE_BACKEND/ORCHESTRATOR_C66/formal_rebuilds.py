@@ -13,7 +13,7 @@ POLL_SECONDS = 0.1
 @dataclass(frozen=True)
 class FormalJob:
     project: str
-    rebuilder: Literal["model_build", "structure_refresh"]
+    rebuilder: Literal["model_build", "structure_refresh", "formal_inputs"]
     scope: str
     digest: str | None
     basis: tuple[str, str]
