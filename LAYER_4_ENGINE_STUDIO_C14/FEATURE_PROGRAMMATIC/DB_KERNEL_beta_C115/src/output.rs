@@ -237,36 +237,70 @@ impl Layout {
 }
 
 pub fn rows(result: &mut d::duckdb_result, workbench: bool) -> Result<Vec<Vec<Value>>> {
-    unsafe {
-        let width = d::duckdb_column_count(result);
-        let layout = (0..width)
-            .map(|i| Layout::from_type(d::duckdb_column_logical_type(result, i)))
-            .collect::<Result<Vec<_>>>()?;
-        let mut output = Vec::new();
-        let mut bytes = 0usize;
-        for index in 0..d::duckdb_result_chunk_count(*result) {
-            let chunk = Chunk(d::duckdb_result_get_chunk(*result, index));
-            if chunk.0.is_null() {
-                return Err("native result chunk unavailable".into());
-            }
-            let vectors: Vec<_> = (0..width)
-                .map(|c| d::duckdb_data_chunk_get_vector(chunk.0, c))
-                .collect();
-            for row in 0..d::duckdb_data_chunk_get_size(chunk.0) {
-                let mut values = Vec::with_capacity(width as usize);
-                for (kind, vector) in layout.iter().zip(&vectors) {
-                    let value = kind.at(*vector, row, workbench)?;
-                    bytes = bytes.saturating_add(serde_json::to_vec(&value)?.len() + 1);
-                    if bytes > 8 * 1024 * 1024 - 1024 {
-                        return Err("read result exceeds limit".into());
-                    }
-                    values.push(value);
-                }
-                output.push(values);
-            }
+    let layout = result_layout(result)?;
+    let mut output = Vec::new();
+    let mut bytes = 0usize;
+    for index in 0..unsafe { d::duckdb_result_chunk_count(*result) } {
+        let chunk = Chunk(unsafe { d::duckdb_result_get_chunk(*result, index) });
+        if chunk.0.is_null() {
+            return Err("native result chunk unavailable".into());
         }
-        Ok(output)
+        visit_chunk(&chunk, &layout, workbench, &mut |values| {
+            for value in &values {
+                bytes = bytes.saturating_add(serde_json::to_vec(value)?.len() + 1);
+                if bytes > 8 * 1024 * 1024 - 1024 {
+                    return Err("read result exceeds limit".into());
+                }
+            }
+            output.push(values);
+            Ok(())
+        })?;
     }
+    Ok(output)
+}
+
+pub(crate) fn visit_stream(
+    result: &mut d::duckdb_result,
+    mut visit: impl FnMut(Vec<Value>) -> Result<()>,
+) -> Result<()> {
+    let layout = result_layout(result)?;
+    loop {
+        let chunk = Chunk(unsafe { d::duckdb_fetch_chunk(*result) });
+        if chunk.0.is_null() {
+            return Ok(());
+        }
+        visit_chunk(&chunk, &layout, false, &mut visit)?;
+    }
+}
+
+fn result_layout(result: &mut d::duckdb_result) -> Result<Vec<Layout>> {
+    unsafe {
+        (0..d::duckdb_column_count(result))
+            .map(|i| Layout::from_type(d::duckdb_column_logical_type(result, i)))
+            .collect()
+    }
+}
+
+fn visit_chunk(
+    chunk: &Chunk,
+    layout: &[Layout],
+    workbench: bool,
+    visit: &mut impl FnMut(Vec<Value>) -> Result<()>,
+) -> Result<()> {
+    unsafe {
+        let vectors: Vec<_> = (0..layout.len())
+            .map(|column| d::duckdb_data_chunk_get_vector(chunk.0, column as u64))
+            .collect();
+        for row in 0..d::duckdb_data_chunk_get_size(chunk.0) {
+            let values = layout
+                .iter()
+                .zip(&vectors)
+                .map(|(kind, vector)| kind.at(*vector, row, workbench))
+                .collect::<Result<_>>()?;
+            visit(values)?;
+        }
+    }
+    Ok(())
 }
 
 fn huge(value: d::duckdb_hugeint) -> i128 {

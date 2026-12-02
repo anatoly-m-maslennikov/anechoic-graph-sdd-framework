@@ -167,6 +167,31 @@ impl Connection {
     ) -> Result<Vec<Vec<Value>>> {
         self.read_values(sql, parameters, false)
     }
+    // The visitor must finish before issuing another statement on this connection.
+    pub(crate) fn scan_in_transaction(
+        &self,
+        sql: &'static str,
+        parameters: &[Value],
+        visit: impl FnMut(Vec<Value>) -> Result<()>,
+    ) -> Result<()> {
+        let stmt = self.prepare(sql, &[1])?;
+        self.bind(&stmt, parameters)?;
+        let mut result = ResultSet(unsafe { std::mem::zeroed() });
+        if unsafe { d::duckdb_execute_prepared_streaming(stmt.0, &mut result.0) } != 0 {
+            return Err(native_error(unsafe {
+                d::duckdb_result_error(&mut result.0)
+            }));
+        }
+        if !unsafe { d::duckdb_result_is_streaming(result.0) } {
+            return Err("native projection scan requires a streaming result".into());
+        }
+        crate::output::visit_stream(&mut result.0, visit)?;
+        let message = unsafe { d::duckdb_result_error(&mut result.0) };
+        if !message.is_null() {
+            return Err(native_error(message));
+        }
+        Ok(())
+    }
     fn read_values(
         &self,
         sql: &str,
@@ -498,5 +523,32 @@ impl Connection {
                 Err(e)
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn private_scan_keeps_public_result_budget() -> Result<()> {
+        let db = Database::open(":memory:", "")?;
+        let conn = db.connect()?;
+        let sql = "SELECT i, repeat('x', 1024 * 1024) FROM range(9) t(i)";
+        assert_eq!(
+            conn.read(sql).unwrap_err().to_string(),
+            "read result exceeds limit"
+        );
+        conn.transaction(|| {
+            let mut seen = 0;
+            conn.scan_in_transaction(sql, &[], |row| {
+                assert_eq!(row[0], json!(seen));
+                assert_eq!(row[1].as_str().unwrap().len(), 1024 * 1024);
+                seen += 1;
+                Ok(())
+            })?;
+            assert_eq!(seen, 9);
+            Ok(())
+        })
     }
 }

@@ -12,6 +12,7 @@ pub(super) struct Native {
     containment_label: &'static str,
     inverse: BTreeMap<String, Option<String>>,
     edges: BTreeSet<Edge>,
+    components: BTreeSet<String>,
     payloads: File,
     offsets: BTreeMap<String, (u64, usize)>,
     cursor: u64,
@@ -33,6 +34,11 @@ impl Native {
             containment_label: label,
             inverse,
             edges: BTreeSet::new(),
+            components: conn
+                .read_in_transaction("SELECT component_id FROM mrt.project_structure")?
+                .into_iter()
+                .map(|row| row[0].as_str().unwrap_or_default().to_owned())
+                .collect(),
             payloads: tempfile::tempfile_in(binding.socket_directory())?,
             offsets: BTreeMap::new(),
             cursor: 0,
@@ -153,11 +159,6 @@ impl Native {
         prefix: &str,
         paths: Option<&BTreeSet<&str>>,
     ) -> Result<()> {
-        let components: BTreeSet<String> = conn
-            .read_in_transaction("SELECT component_id FROM mrt.project_structure")?
-            .into_iter()
-            .map(|row| row[0].as_str().unwrap_or_default().to_owned())
-            .collect();
         for (path, atom) in atoms {
             let (reference, _) = identity(atom, prefix)?;
             let edge = containment
@@ -185,7 +186,7 @@ impl Native {
                     }
                     "Component" => {
                         projection::reference_kind(target)? == "Component"
-                            && (components.contains(target)
+                            && (self.components.contains(target)
                                 || (atom["status_group"] != "Current"
                                     && container["component"] == target))
                     }
@@ -305,29 +306,60 @@ impl Native {
         prefix: &str,
         paths: &BTreeSet<&str>,
     ) -> Result<()> {
-        let mut atoms = BTreeMap::new();
-        let mut containment = BTreeMap::new();
-        let mut versions = BTreeMap::new();
-        let rows = conn.read_in_transaction(
-            "SELECT relative_path, (json_merge_patch(parsed, '{\"content_properties_json\":null,\"hash\":null}'::JSON))::VARCHAR,
-                containment::VARCHAR, observed_version
-             FROM stg.atoms JOIN src.atom_carriers USING (relative_path) WHERE admitted",
-        )?;
-        for row in rows {
-            let path = row[0].as_str().ok_or("Missing committed Atom path")?;
-            let atom: Value =
-                serde_json::from_str(row[1].as_str().ok_or("Missing committed Atom")?)?;
-            let edge: Value =
-                serde_json::from_str(row[2].as_str().ok_or("Missing committed containment")?)?;
-            let reference = atom["ref"].as_str().ok_or("Missing committed reference")?;
-            insert(&mut containment, reference, edge)?;
-            insert(&mut atoms, path, atom)?;
-            insert(&mut versions, path, row[3].clone())?;
-        }
         self.reset_projection(conn, Some(paths))?;
-        self.collect(conn, &atoms, &containment, &versions, prefix, Some(paths))?;
+        let mut headers = header_projection::Headers::start(conn)?;
+        let mut references = BTreeSet::new();
+        let mut after = Value::Null;
+        loop {
+            let mut atoms = BTreeMap::new();
+            let mut containment = BTreeMap::new();
+            let mut versions = BTreeMap::new();
+            // Bound each page by rows and source bytes. An admitted record may fill a page alone.
+            conn.scan_in_transaction(
+                "WITH candidates AS (
+                    SELECT relative_path, strlen(relative_path) + strlen(parsed::VARCHAR)
+                         + strlen(containment::VARCHAR)
+                         + coalesce(strlen(to_json(observed_version)::VARCHAR), 0) AS bytes
+                    FROM stg.atoms JOIN src.atom_carriers USING (relative_path)
+                    WHERE admitted AND (?::VARCHAR IS NULL OR relative_path > ?)
+                    ORDER BY relative_path LIMIT 256
+                 ), page AS (
+                    SELECT relative_path FROM candidates
+                    QUALIFY sum(bytes) OVER (ORDER BY relative_path ROWS UNBOUNDED PRECEDING) <= 2097152
+                         OR row_number() OVER (ORDER BY relative_path) = 1
+                 )
+                 SELECT relative_path,
+                    json_merge_patch(parsed, '{\"content_properties_json\":null,\"hash\":null}'::JSON)::VARCHAR,
+                    containment::VARCHAR, observed_version
+                 FROM page JOIN stg.atoms USING (relative_path)
+                           JOIN src.atom_carriers USING (relative_path)
+                 ORDER BY relative_path",
+                &[after.clone(), after.clone()],
+                |row| {
+                    let path = row[0].as_str().ok_or("Missing committed Atom path")?;
+                    let atom: Value =
+                        serde_json::from_str(row[1].as_str().ok_or("Missing committed Atom")?)?;
+                    let edge: Value =
+                        serde_json::from_str(row[2].as_str().ok_or("Missing committed containment")?)?;
+                    let reference = atom["ref"].as_str().ok_or("Missing committed reference")?;
+                    if reference.is_empty() || !references.insert(reference.to_owned()) {
+                        return Err("Missing or duplicate Atom frame identity".into());
+                    }
+                    insert(&mut containment, reference, edge)?;
+                    insert(&mut atoms, path, atom)?;
+                    insert(&mut versions, path, row[3].clone())?;
+                    Ok(())
+                },
+            )?;
+            let Some(path) = atoms.last_key_value().map(|(path, _)| path) else {
+                break;
+            };
+            after = json!(path);
+            self.collect(conn, &atoms, &containment, &versions, prefix, Some(paths))?;
+            headers.add(conn, &atoms)?;
+        }
         self.persist_edges(conn)?;
-        header_projection::publish(conn, &atoms, Some(paths))?;
+        header_projection::publish(conn, headers, Some(paths))?;
         conn.exec(include_str!("native_metadata.sql"))
     }
 
@@ -374,7 +406,9 @@ impl Native {
         if !batch.is_empty() {
             stage_batch(conn, &batch)?;
         }
-        header_projection::publish(conn, atoms, None)?;
+        let mut headers = header_projection::Headers::start(conn)?;
+        headers.add(conn, atoms)?;
+        header_projection::publish(conn, headers, None)?;
         conn.exec(include_str!("native_metadata.sql"))
     }
 }

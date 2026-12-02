@@ -167,16 +167,9 @@ fn column_name(path: &[String]) -> Result<String> {
     Ok(parts.join("."))
 }
 
-fn inferred<'a>(
-    atoms: impl Iterator<Item = &'a Value>,
+fn inferred(
+    observed: BTreeMap<Vec<String>, Observed>,
 ) -> Result<BTreeMap<String, (Vec<String>, Format)>> {
-    let mut observed = BTreeMap::new();
-    for atom in atoms {
-        let header = atom["header_json"]
-            .as_object()
-            .ok_or("Invalid captured Header")?;
-        observe(header, &mut Vec::new(), &mut observed);
-    }
     let mut columns = BTreeMap::new();
     for (path, values) in observed.into_iter().filter(|(_, values)| values.direct) {
         let format = if values.formats.len() == 1 {
@@ -233,9 +226,47 @@ fn expression(name: &str, path: &[String], format: Format, for_hash: bool) -> Re
     Ok(format!("{sql} AS {}", identifier(name)))
 }
 
+#[derive(Default)]
+pub(super) struct Headers {
+    observed: BTreeMap<Vec<String>, Observed>,
+}
+
+impl Headers {
+    pub(super) fn start(conn: &Connection) -> Result<Self> {
+        conn.exec(
+            "CREATE TEMP TABLE c115_normalized_headers(relative_path VARCHAR PRIMARY KEY, header JSON)",
+        )?;
+        Ok(Self::default())
+    }
+
+    pub(super) fn add(&mut self, conn: &Connection, atoms: &BTreeMap<String, Value>) -> Result<()> {
+        let mut modified = Vec::new();
+        for (path, atom) in atoms {
+            let header = &atom["header_json"];
+            observe(
+                header.as_object().ok_or("Invalid captured Header")?,
+                &mut Vec::new(),
+                &mut self.observed,
+            );
+            let normalized = normalize(header)?;
+            if *header != normalized {
+                modified.push(json!([path, normalized]));
+            }
+            if modified.len() == 500 {
+                write_normalized(conn, &modified)?;
+                modified.clear();
+            }
+        }
+        if !modified.is_empty() {
+            write_normalized(conn, &modified)?;
+        }
+        Ok(())
+    }
+}
+
 pub(super) fn publish(
     conn: &Connection,
-    atoms: &BTreeMap<String, Value>,
+    headers: Headers,
     delta: Option<&BTreeSet<&str>>,
 ) -> Result<()> {
     let content = super::declared_content::prepare(conn, delta)?;
@@ -243,25 +274,7 @@ pub(super) fn publish(
         || vec!["content.summary"],
         |names| names.iter().map(String::as_str).collect(),
     );
-    let columns = inferred(atoms.values())?;
-    conn.exec(
-        "CREATE TEMP TABLE c115_normalized_headers(relative_path VARCHAR PRIMARY KEY, header JSON)",
-    )?;
-    let mut modified = Vec::new();
-    for (path, atom) in atoms {
-        let header = &atom["header_json"];
-        let normalized = normalize(header)?;
-        if *header != normalized {
-            modified.push(json!([path, normalized]));
-        }
-        if modified.len() == 500 {
-            write_normalized(conn, &modified)?;
-            modified.clear();
-        }
-    }
-    if !modified.is_empty() {
-        write_normalized(conn, &modified)?;
-    }
+    let columns = inferred(headers.observed)?;
     let mut temporal_fields = BTreeMap::new();
     let mut header_sql = Vec::new();
     for (index, (name, (path, format))) in columns.iter().enumerate() {
@@ -413,6 +426,18 @@ fn write_normalized(conn: &Connection, rows: &[Value]) -> Result<()> {
 mod tests {
     use super::*;
 
+    fn observed(rows: &[Value]) -> BTreeMap<Vec<String>, Observed> {
+        let mut result = BTreeMap::new();
+        for row in rows {
+            observe(
+                row["header_json"].as_object().unwrap(),
+                &mut Vec::new(),
+                &mut result,
+            );
+        }
+        result
+    }
+
     #[test]
     fn infer_types_direct_paths_and_normalized_collisions() {
         let rows = [
@@ -420,7 +445,7 @@ mod tests {
                  "relations":{"X":[]}, "mixed":1, "empty":null, "tree":{"leaf":"v"}}}),
             json!({"header_json":{"mixed":"v","tree":{}}}),
         ];
-        let schema = inferred(rows.iter()).unwrap();
+        let schema = inferred(observed(&rows)).unwrap();
         assert_eq!(schema["header.context.container"].1, Format::Json);
         assert_eq!(schema["header.state.enabled"].1, Format::Boolean);
         assert_eq!(schema["header.strasse"].1, Format::BigInt);
@@ -428,6 +453,6 @@ mod tests {
         assert_eq!(schema["header.empty"].1, Format::Json);
         assert_eq!(schema["header.tree"].1, Format::Json);
         assert!(!schema.contains_key("header.relations.x"));
-        assert!(inferred([json!({"header_json":{"A-B":1, "a b":true}})].iter()).is_err());
+        assert!(inferred(observed(&[json!({"header_json":{"A-B":1, "a b":true}})])).is_err());
     }
 }
