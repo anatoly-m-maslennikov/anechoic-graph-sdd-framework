@@ -14,7 +14,7 @@ state:
 ---
 ## Summary
 
-Declare Database Read-only
+Declare Database Adapter Library
 
 ## Component Identity
 
@@ -23,7 +23,7 @@ from anechoic.model import ComponentManifest
 
 ComponentManifest(
     component_id='C112',
-    name='Database Read-only',
+    name='Database Adapter Library',
     layer=0,
     lens_whitelist=['DES', 'SPEC'],
 )
@@ -33,18 +33,38 @@ ComponentManifest(
 
 ```python
 {'code': {'imports': [],
-          'exports': {'FEATURE_PROGRAMMATIC.DATABASE_READ_ONLY.database_reader__pub.open_project_database': {'private': ['C111']},
-                      'FEATURE_PROGRAMMATIC.DATABASE_READ_ONLY.kernel_read__pub.KernelReadError': {'private': ['C91']}}},
+          'exports': {'FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.read.open_read': {'private': ['C45', 'C111']},
+                      'FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.read.KernelReadError': {'private': ['C111']},
+                      'FEATURE_PROGRAMMATIC.DATABASE_READ_ONLY.kernel_read__pub.KernelReadError': {'private': ['C91']},
+                      'FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.write.open_write': {'private': ['C45']},
+                      'FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.framing.CAPTURE_PART_BYTES': {'private': ['C15', 'C45']},
+                      'FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.framing.capture_parts': {'private': ['C15']}}},
  'io': {'client': []}}
 ```
 
 ## Component Contract
 
-Provide an in-process Library without a Runtime or a caller identity.
-Send read-only SQL to the selected Kernel. Carry the calling Component's
-Project grant on the C115 path. For one admitted Project, return one
-governing catalog generation for validation and placement.
-Provide exact Atom lookup when published coverage can establish a
-unique revision. The caller decides when to fall back to the filesystem.
+Provide one in-process Database Adapter Library with no Runtime, server,
+client identity or grant of its own. Keep package-wide exports closed.
+The `read.open_read()` and `write.open_write()` leaf factories require an
+exact Runtime binding and separately scoped credential. They return distinct
+handles; no read/write mode argument or credential substitution is allowed.
+The caller remains the calling Component. A factory choice grants no access.
 
-Import no Programmatic Package. Expose no database write operation.
+C111 may import only the read factory and its specific read error. Its read
+handle exposes committed catalog and exact Atom path lookup only. It may not
+obtain or call a write handle. C45 may import both factories for its declared
+basis and named publication, Workbench and save operations. C115 enforces
+the independent caller, Runtime, Project, interface and operation grants.
+
+Own the pure 64 KiB capture framing primitive and typed write implementation.
+C15's compatibility helper imports only the declared framing symbols and
+retains Current SQL staging functions. C45 may import the constant for its
+allowance check. Keep low-level transport internal and no reverse import of
+C15. Preserve the narrow C69 `read_spec_page` and `stage_spec_batch` legacy
+exports or shims governed by AN-S-3045 and AN-S-3334, without a C115 grant
+or generic factory. Preserve C91's read-error export and C59/C67 compatibility.
+
+These are target bindings. The pinned implementation still has two adapter
+paths and an RW-to-C15 helper import. Code convergence, C15 compatibility
+bindings and formal compilation remain pending.

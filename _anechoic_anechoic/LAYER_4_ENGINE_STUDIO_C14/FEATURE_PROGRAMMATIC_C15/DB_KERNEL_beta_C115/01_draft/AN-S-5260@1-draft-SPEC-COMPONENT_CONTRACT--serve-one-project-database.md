@@ -21,27 +21,39 @@ Serve one Project database
 
 ## Guarantee
 
-Non-frontend Components can use RO and RW through their corresponding DB
-adapter libraries. Admit each call against the calling Component, its
-declared interface, its Project instance, and its operation grant. Enforce
-the caller and grant checks at the server. Verify use of the adapters in
-the code and call graph. Reject requests that lack a valid binding.
+C115 is a passive Project database server. It imports and exports no
+Component code and makes no outbound Component calls. Its one DB Server
+API exposes the `database_read` and `database_write` interfaces on the
+admitted Project socket. C45 and C111 use the single in-process C112
+Database Adapter Library, with distinct read and write handles and
+separately scoped credentials. A method choice conveys no authority.
 
-Admit neither MCP nor the IWE Console frontend to either interface. Give
-them no DB adapter import permission, client declarations, or DB grants.
-The API Backend owns their mediated operations. Its own database calls
-are subject to the same admission rules as other non-frontend callers.
+On every request C115 checks the exact calling Component, admitted Runtime
+and Project binding, declared interface and named operation grant before
+dispatch. A declaration permits a call edge; the operation grant
+independently authorizes the request. Reject missing or mismatched bindings.
+C111 may obtain only a catalog and exact-path read handle. It cannot obtain
+or call a write handle. C45 reads Atom and rebuild basis and uses only its
+named startup, Atom, rebuild, Workbench and save operations.
 
-RO admits read-only SQL and gives independent readers a complete committed
-snapshot per request. RW serializes authorized writes and publishes each
+C21 and C46 use the C116 HTTP API mediated by C45. They have no DB adapter
+import, DB client declaration or DB grant. C45's database calls remain
+subject to the same server admission rules.
+
+The RO interface gives independent readers a complete committed snapshot
+per request, subject to the named operation grant. Native clients have no
+generic SQL grant. RW serializes authorized writes and publishes each
 bounded batch in one transaction. The Workbench operation route uses RW
 because it can create or change Results and saved state. Its operation
 grants remain separate from arbitrary SQL writes. If a batch or publication fails, roll
 back its projection and Result changes and return an error receipt.
 
-C115 has zero cross-Component code imports and exports and zero outbound
-Component calls. Each adapter is a library in the caller's process. RO
-imports no Programmatic Component. RW may import only RO.
+C112 has no Runtime, server or independent caller identity. Its explicit
+`open_read()` and `open_write()` factories require an exact Runtime binding
+and separately scoped credential. They return distinct handles; no mode
+argument or credential substitution is permitted. C112 sends the calling
+Component's identity. Its static leaf exports and imports restrict callers;
+they do not replace C115 grant enforcement.
 
 Runtime admission must explicitly select C115 for production publication.
 The server checks the private endpoint, Project instance, Project and
@@ -108,7 +120,8 @@ replacement IDs and Workspace references after commit. A failure
 preserves the previous projection and Result IDs.
 
 The selected server has no generic SQL grant or independent Graph
-publication grant. Explicit fixture mode retains the fixture routes.
+publication grant. Native `/database/read` and `/database/write` are denied.
+Explicit standalone fixture mode retains the legacy and generic SQL wire.
 Refuse carrier and containment shapes outside the admitted projection.
 
 Derive observed Header columns and values in schema mode 2 from the
@@ -138,3 +151,13 @@ and ordering fence. The basis pages committed Content. Async publication
 can replace only its four scoped audit roles and derived revision issues.
 Normal native selection rejects both async audit credentials and
 caller-supplied Content and audit facts.
+
+## Acceptance evidence
+
+Verify the exact caller import and export declarations and the complete
+native route and operation inventory. Verify rejection for an excluded
+caller, wrong Runtime or Project, wrong interface or operation, missing
+credential and attempted C111 write access. Verify the separate credentials
+and the C21/C46 mediated path. Preserve fixture-only audit and legacy
+coverage. A Draft declaration alone does not establish code conformance,
+formal compilation or runtime acceptance.

@@ -38,19 +38,25 @@ ComponentManifest(
  'io': {'server': {'database_read': {'transport': 'http',
                                      'socket': 'private Unix socket',
                                      'routes': {'atom_basis': 'POST /database/atom-basis',
+                                                'rebuild_basis': 'POST /database/rebuild-basis',
                                                 'lifecycle_catalog': 'POST /database/lifecycle-catalog',
                                                 'lifecycle_atom_path': 'POST /database/lifecycle-atom-path'},
                                      'excluded_callers': ['C21', 'C46']},
                    'database_write': {'transport': 'http',
                                       'socket': 'private Unix socket',
-                                      'routes': {'startup_publication_stage': 'POST /database/startup-publication/stage',
+                                      'routes': {'workbench_operations': 'POST /database',
+                                                 'startup_publication_stage': 'POST /database/startup-publication/stage',
                                                  'startup_publication_seal': 'POST /database/startup-publication/seal',
                                                  'startup_publication_commit': 'POST /database/startup-publication/commit',
                                                  'startup_publication_discard': 'POST /database/startup-publication/discard',
                                                  'atom_publication_stage': 'POST /database/atom-publication/stage',
                                                  'atom_publication_seal': 'POST /database/atom-publication/seal',
                                                  'atom_publication_commit': 'POST /database/atom-publication/commit',
-                                                 'atom_publication_discard': 'POST /database/atom-publication/discard'},
+                                                 'atom_publication_discard': 'POST /database/atom-publication/discard',
+                                                 'rebuild_publication_stage': 'POST /database/rebuild-publication/stage',
+                                                 'rebuild_publication_seal': 'POST /database/rebuild-publication/seal',
+                                                 'rebuild_publication_commit': 'POST /database/rebuild-publication/commit',
+                                                 'rebuild_publication_discard': 'POST /database/rebuild-publication/discard'},
                                       'excluded_callers': ['C21', 'C46']}},
         'client': []},
  'state': {'channels': {'RUNTIME_SCRATCH': 'rw'},
@@ -64,24 +70,26 @@ ComponentManifest(
 
 #### Guarantee
 
-Own one admitted Project database. Provide RO and RW SQL services to
-authorized non-frontend Components through the corresponding DB adapter
-library. Require a declared client interface and a grant for the Project
-and operation. Treat the caller as the Component that uses the library.
+Own one admitted Project database. Expose one DB Server API through the
+`database_read` and `database_write` interfaces above. C45 and C111 are
+the direct native clients. They use the C112 in-process Database Adapter
+Library with their own exact Runtime binding and scoped credentials.
 
-MCP (C21) and the IWE Console frontend (C46) may call the API Backend. They must not
-import the DB adapters for database access, receive a DB grant, or call
-either DB interface.
+Admit every request against the calling Component, exact Runtime and
+Project, declared interface and named operation. An import or factory
+choice grants no authority. C45 may read Atom and rebuild basis and use
+only its named startup, Atom, rebuild, Workbench and save grants. C111's
+SELECT grant permits only the committed lifecycle catalog and exact Atom
+path routes. C111 may not obtain or call a write handle.
 
-The IWE Backend (C45) uses the startup publication and Atom publication
-RW grants and the Atom basis RO grant. C111 uses its own catalog-only
-RO grant for the lifecycle catalog and Atom path lookup.
+C21 and C46 use the C116 HTTP API mediated by C45. They have no DB grant,
+DB client declaration or adapter import. C115 imports and exports no
+Component code and makes no outbound Component calls. C112 is an in-process
+library, with no Runtime or separately granted caller identity.
 
-Import no other Component and export no code symbols. Make no outbound
-Component calls. RO and RW are in-process libraries. They have no Runtime,
-entry point, server, or separately granted caller identity.
-
-The scoped server validates each Project grant before dispatch. The
-routes above require explicit C115 Runtime selection. The separate
-standalone fixture mode retains its SQL and capture replay wire.
-Studio keeps Current selected by default.
+These routes are the native selected profile. Native `/database/read`
+and `/database/write` are denied. The separately built declared-Content
+audit fixture admits `POST /database/atom-audit-basis` and scoped stage,
+seal, commit and discard under `/database/atom-audit-publication`;
+standalone legacy and generic SQL replay routes remain fixture-only.
+Current remains the default. There is no runtime mode switch in the library.

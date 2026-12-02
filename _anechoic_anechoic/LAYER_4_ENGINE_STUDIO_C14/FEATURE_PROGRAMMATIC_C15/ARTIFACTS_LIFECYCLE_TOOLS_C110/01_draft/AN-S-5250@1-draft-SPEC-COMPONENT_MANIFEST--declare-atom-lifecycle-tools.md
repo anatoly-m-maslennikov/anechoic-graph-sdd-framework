@@ -34,7 +34,8 @@ ComponentManifest(
 ```python
 {'process': {'host': 'C43'},
  'io': {'client': [{'component': 'C115', 'interface': 'database_read'}]},
- 'code': {'imports': ['C112',
+ 'code': {'imports': ['DATABASE_ADAPTER.read.open_read',
+                      'DATABASE_ADAPTER.read.KernelReadError',
                       'CS7',
                       'tool_http_contract.tool_http_contract__shared.tool_failure',
                       'runtime_contracts.model_runtime_client'],
@@ -53,8 +54,9 @@ Create Update Atom creates, revises, copies, or edits one Draft. Change Atom Sta
 
 Atom File Reader searches and reads admitted Project carriers. Atom File Writer stages and applies guarded changes and recovers interrupted moves. These L1 Adapters import only their own Package and declared libraries. Both L2 Tools import the L1 Atom File Reader and Atom File Writer directly.
 
-Both Tools import the Programmatic L0 Database Read-only Library. The
-Backend supplies the admitted Project binding and the C111 SELECT grant
-for a C115 selection. C111 reads the catalog and validates the file changes
-through the existing guard. A source receipt identifies the verified
-carriers and paths. Projection publication has a separate receipt.
+Both Tools use the C112 Database Adapter Library's declared read leaf. The
+Backend supplies the exact Runtime and Project binding and C111's own SELECT
+credential. C111 reads only the committed catalog and exact Atom paths. It
+cannot import, obtain or call a write handle. It validates file changes
+through the existing guard. A source receipt identifies verified carriers
+and paths. Projection publication has a separate receipt.

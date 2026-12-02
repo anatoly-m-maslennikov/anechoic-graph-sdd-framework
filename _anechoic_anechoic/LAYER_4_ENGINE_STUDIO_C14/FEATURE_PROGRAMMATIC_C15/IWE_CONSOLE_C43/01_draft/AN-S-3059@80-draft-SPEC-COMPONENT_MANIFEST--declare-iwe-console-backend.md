@@ -659,11 +659,12 @@ ComponentManifest(
                       'ARTIFACTS_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS.atom_lifecycle_tools__shared.descriptors',
                       'ARTIFACTS_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS.atom_lifecycle_tools__shared.invoke',
                       'runtime_settings_CS7__public.atom_lifecycle_routing',
-                      'DATABASE_READ_WRITE.kernel_write__pub.KernelWrite',
+                      'DATABASE_ADAPTER.write.open_write',
+                      'DATABASE_ADAPTER.framing.CAPTURE_PART_BYTES',
                       'kernel_http_contract.kernel_http_contract__shared.ATOM_PUBLICATION_PATH',
                       'kernel_http_contract.kernel_http_contract__shared.AtomBasisRequest',
                       'kernel_http_contract.kernel_http_contract__shared.GRAPH_PUBLICATION_PATH',
-                      'DATABASE_READ_ONLY.kernel_read__pub.KernelRead',
+                      'DATABASE_ADAPTER.read.open_read',
                       'kernel_http_contract.kernel_http_contract__shared.FORMAL_PUBLICATION_PATH',
                       'kernel_http_contract.kernel_http_contract__shared.FormalJobBasis',
                       'kernel_http_contract.kernel_http_contract__shared.FormalPublication',
@@ -786,6 +787,7 @@ ComponentManifest(
                                        'module': 'FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.native_capture_process',
                                        'operations': ['capture', 'capture_delta']}},
         'client': [{'component': 'C59', 'interface': 'database_api'},
+                   {'component': 'C115', 'interface': 'database_read'},
                    {'component': 'C115', 'interface': 'database_write'},
                    {'component': 'C66', 'interface': 'worker_runs'},
                    {'component': 'C62', 'interface': 'run_manifest_runtime'},
@@ -915,3 +917,8 @@ Accept optional boolean `include_health` on `iwe_console_status` and
 A detailed request also reads active and latest Worker Runs through the
 declared Worker Runs route. Return observations for the same Project.
 Reject invalid arguments before dispatch.
+C45's C115 `database_read` client is limited to the `atom_basis` and
+`rebuild_basis` grants. Its `database_write` client uses only the named
+startup, Atom, rebuild, Workbench and save grants. The C112 leaf imports are
+target bindings; the existing two-path implementation still needs migration.
+The C59 client and Current default remain in place.
