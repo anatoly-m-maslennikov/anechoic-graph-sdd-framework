@@ -161,10 +161,11 @@ class Isolation(unittest.TestCase):
                         )
                 elif isinstance(node, ast.ImportFrom):
                     self.assertEqual(node.level, 0, str(path))
-                    if (
-                        path.parent == COMPONENT / "tests"
-                        and node.module == "test_process"
-                    ):
+                    if path.parent == COMPONENT / "tests" and node.module in {
+                        "test_process",
+                        "c115_test_contract",
+                        "c115_workbench_receipts",
+                    }:
                         continue
                     self.assertIn(
                         (node.module or "").split(".")[0], standard, str(path)
