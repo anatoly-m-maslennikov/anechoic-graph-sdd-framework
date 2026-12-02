@@ -6,7 +6,15 @@ from pathlib import Path
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.lifecycle_capture_wire__pub import (
     require_capture_binding,
 )
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.structure.structure__shared import (
+    read_structure,
+)
+from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared import (
+    StaleProjectionBasis,
+)
 
+from ..native_projection import project_native
+from .atom_staging import stage_atoms
 from .lifecycle_catalog import publish_formal_catalog
 
 
@@ -62,24 +70,73 @@ def publish_formal_binding(
         require_capture_binding(capture, selection, inputs.status_domains)
         store = owner._owner()
 
-        def attempt():
-            with owner._transaction(store):
-                return publish_formal_catalog(
-                    store._connection,
-                    job,
-                    pin,
-                    selection,
-                    stage_projections,
-                    realization_generation=realization_generation,
+        staged_results = {}
+        component_ids = ["C00"]
+        if owner._realization_options is not None:
+            component_ids.extend(read_structure(snapshot).components)
+
+        def before_commit(graph):
+            def publish_dependents(connection):
+                staged_hashes = dict(
+                    connection.execute(
+                        "SELECT relative_path, sha256 FROM src.atom_carriers WHERE sha256 IS NOT NULL"
+                    ).fetchall()
+                )
+                if (
+                    capture.deferred_archives is not None
+                    or staged_hashes != capture.carrier_hashes
+                ):
+                    raise StaleProjectionBasis(
+                        "Compiler capture differs from committed Atom sources"
+                    )
+                if stage_projections(connection, graph) is not True:
+                    return False
+                stage_atoms(
+                    connection, capture, selection, model_sha256=pin[1]
+                )
+                staged_results.update(store.prepare_result_rebuild())
+                return True
+
+            if not publish_formal_catalog(
+                store._connection,
+                job,
+                pin,
+                selection,
+                publish_dependents,
+                realization_generation=realization_generation,
+            ):
+                raise StaleProjectionBasis(
+                    "Formal publication basis has changed"
                 )
 
+        def attempt():
+            staged_results.clear()
+            project_native(
+                store,
+                capture,
+                relation_types=inputs.relation_types,
+                inverses=inputs.inverses,
+                component_ids=component_ids,
+                selection=selection,
+                before_commit=before_commit,
+            )
+
         with store._lock:
-            admitted = store._result_sessions.publish(attempt)
-            if admitted:
-                owner.selection = selection
-                owner._projection_selection = selection
-                owner._inputs = inputs
-                owner._retain_capture(capture)
-                owner._archive_pending = capture.deferred_archives or ()
-                owner._realization_epoch += 1
-        return admitted
+            try:
+                store._result_sessions.publish(attempt)
+            except StaleProjectionBasis:
+                return None
+            owner.selection = selection
+            owner._projection_selection = selection
+            owner._inputs = inputs
+            owner._retain_capture(capture)
+            owner._archive_pending = capture.deferred_archives or ()
+            owner._realization_epoch += 1
+            owner._workspaces.replace_result_ids(
+                store.commit_result_rebuild(staged_results, preserve_ids=True)
+            )
+            (generation,) = store._connection.execute(
+                "SELECT id FROM ontology.applicable_model WHERE instance_id = ?",
+                [job.project],
+            ).fetchone()
+        return {"instance_id": job.project, "catalog_generation": generation}

@@ -75,12 +75,24 @@ def _rename_exclusive(source_parent, source, target_parent, target):
         raise OSError(code, os.strerror(code), target)
 
 
+def _mount_id(fd):
+    if sys.platform != "linux":
+        return None
+    # Device identity does not distinguish Linux bind mounts on the same FS.
+    with open(f"/proc/self/fdinfo/{fd}", encoding="ascii") as info:
+        for row in info:
+            if row.startswith("mnt_id:"):
+                return row.split()[1]
+    raise OSError(errno.ENOTSUP, "Project directory mount cannot be verified")
+
+
 class _BoundWriter:
     def __init__(self, grant, stack):
         self.grant = grant
         self.stack = stack
         self.root = self.open(grant.root)
         self.device = os.fstat(self.root).st_dev
+        self.mount = _mount_id(self.root)
         fcntl.flock(self.root, fcntl.LOCK_EX | fcntl.LOCK_NB)
 
     def open(self, path, directory=None):
@@ -99,8 +111,8 @@ class _BoundWriter:
 
     def check_device(self, fd):
         info = os.fstat(fd)
-        if info.st_dev != self.device:
-            raise ValueError("Component directory crosses a filesystem")
+        if info.st_dev != self.device or _mount_id(fd) != self.mount:
+            raise ValueError("Component directory crosses a mount")
         return info
 
     def witness_at(self, parent, name):

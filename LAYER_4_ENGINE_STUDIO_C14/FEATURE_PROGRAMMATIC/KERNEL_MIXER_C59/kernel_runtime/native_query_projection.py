@@ -87,7 +87,7 @@ class NativeQueryProjection:
         )
 
     def _publish_realization_metadata(
-        self, store, capture, graph_metadata=None
+        self, store, capture, graph_metadata=None, *, selection=None
     ):
         return realization_helpers.publish_metadata(
             self,
@@ -97,6 +97,7 @@ class NativeQueryProjection:
             boundary_tables,
             replace_package_audit,
             replace_component_metrics,
+            selection=selection,
         )
 
     def _refresh_traces(self, store: QueryStore, paths: set[str]) -> None:

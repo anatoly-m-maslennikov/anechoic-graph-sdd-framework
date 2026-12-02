@@ -3,29 +3,44 @@
 import json
 from dataclasses import replace
 from hashlib import sha256
+from io import BytesIO
+from os import environ
+from pathlib import Path
 from shutil import copytree
-from threading import RLock
 from types import SimpleNamespace
+from uuid import uuid4
 
 import pytest
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import (
     resolve_native_project,
 )
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.lifecycle_capture_wire__pub import (
+    lifecycle_capture_records,
+)
+from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared import (
+    FormalJobBasis,
+    FormalPublication,
+    KernelBinding,
+)
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.atom_publication import (
+    _receive_formal,
+)
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.kernel_runtime.formal_binding_publication import (
     publish_formal_binding,
 )
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.kernel_runtime.formal_rebuild_store import (
+    create_formal_rebuild_store,
     stage_formal_inputs,
 )
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.kernel_runtime.lifecycle_catalog import (
     publish_formal_catalog,
     publish_lifecycle_catalog,
 )
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.kernel_runtime.native_query_projection import (
-    NativeQueryProjection,
-)
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.kernel_runtime.query_services.native_query_runtime import (
     NativeQueryInputs,
+)
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.native_service_owner import (
+    NativeQueryOwner,
 )
 from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_MODEL_C51.FEATURE_MODEL_VALIDATION.model_generation__pub import (
     open_serialized_model,
@@ -127,9 +142,7 @@ def test_released_catalog_binding_and_applied_marker_commit_together(
         assert pending(reader) == []
 
 
-def test_native_owner_keeps_prior_binding_on_rollback(
-    database, project, accepted
-):
+def test_native_owner_keeps_prior_binding_on_rollback(project, accepted):
     _, stage_dir, outcome, model = accepted
     with open_serialized_model(model) as compiled:
         selected = resolve_native_project(
@@ -158,8 +171,11 @@ def test_native_owner_keeps_prior_binding_on_rollback(
             replace(selected, structure_snapshot=path),
             NativeQueryInputs(
                 None,
-                frozenset(),
-                {},
+                frozenset({"IS_CONTAINED_BY", "CONTAINS"}),
+                {"IS_CONTAINED_BY": "CONTAINS"},
+                extension_directory=Path(
+                    environ["ANECHOIC_DUCKPGQ_EXTENSION_DIRECTORY"]
+                ),
                 model_generation=(
                     str(generation),
                     model["model_sha256"],
@@ -170,44 +186,26 @@ def test_native_owner_keeps_prior_binding_on_rollback(
 
     initial, prior_inputs = candidate("first", "prior")
     updated, candidate_inputs = candidate("second", "next")
-    with open_database(database) as writer:
-        publish_lifecycle_catalog(
-            writer, prior_inputs.model_generation, initial
-        )
+    owner = NativeQueryOwner(initial, prior_inputs)
+    try:
+        owner.start(local_watcher=False, capture=capture)
+        writer = owner._store._connection
         with transaction(writer):
+            create_formal_rebuild_store(writer)
+            (generation,) = writer.execute(
+                "SELECT generation::VARCHAR FROM ops.source_generations WHERE scope = 'atoms'"
+            ).fetchone()
             stage_formal_inputs(
-                writer, selected.instance_id, "current", [(*MODEL, "input")]
-            )
-            writer.execute(
-                "INSERT INTO ops.source_generations VALUES ('atoms', ?, ?, 'current', ['.'], [])",
-                [selected.manifest_sha256, model["model_sha256"]],
+                writer, selected.instance_id, generation, [(*MODEL, "input")]
             )
         (job,) = pending(writer, selected.instance_id)
-        store = SimpleNamespace(
-            _lock=RLock(),
-            _connection=writer,
-            _result_sessions=SimpleNamespace(
-                publish=lambda operation: operation()
-            ),
-        )
-        owner = SimpleNamespace(
-            selection=initial,
-            _projection_selection=initial,
-            _inputs=prior_inputs,
-            _interface_lock=RLock(),
-            _owner=lambda: store,
-            _transaction=lambda store: transaction(store._connection),
-            _realization_epoch=0,
-            _capture_epoch=0,
-        )
-        owner._admit_projection_selection = lambda value: (
-            NativeQueryProjection._admit_projection_selection(owner, value)
-        )
-        owner._retain_capture = lambda value: (
-            NativeQueryProjection._retain_capture(owner, value)
-        )
+        (prior_catalog,) = writer.execute(
+            "SELECT id FROM ontology.applicable_model"
+        ).fetchone()
+        prior_epoch = owner._capture_epoch
+        prior_graph_epoch = owner._realization_epoch
 
-        def stage(_):
+        def stage(*_):
             assert owner.selection is initial and owner._inputs is prior_inputs
             return False
 
@@ -216,11 +214,69 @@ def test_native_owner_keeps_prior_binding_on_rollback(
                 owner, job, updated, candidate_inputs, capture, stage
             )
         assert owner.selection is initial and owner._inputs is prior_inputs
-        assert owner._capture_epoch == owner._realization_epoch == 0
-        assert publish_formal_binding(
-            owner, job, updated, candidate_inputs, capture, lambda _: True
+        assert owner._capture_epoch == prior_epoch
+        assert owner._realization_epoch == prior_graph_epoch
+        assert writer.execute(
+            "SELECT id FROM ontology.applicable_model"
+        ).fetchone() == (prior_catalog,)
+        assert pending(writer, selected.instance_id) == [job]
+        extra = replace(
+            capture,
+            carrier_hashes={
+                **capture.carrier_hashes,
+                "_anechoic_anechoic/uncommitted.md": "0" * 64,
+            },
         )
-        assert owner.selection is updated and owner._inputs is candidate_inputs
-        assert owner._capture is capture
-        assert owner._capture_epoch == owner._realization_epoch == 1
+        assert not publish_formal_binding(
+            owner, job, updated, candidate_inputs, extra, lambda *_: True
+        )
+        assert pending(writer, selected.instance_id) == [job]
+        submission = FormalPublication(
+            instance_id=selected.instance_id,
+            model_pin=prior_inputs.model_generation,
+            job=FormalJobBasis(
+                project=job.project,
+                rebuilder=job.rebuilder,
+                scope=job.scope,
+                digest=job.digest,
+                basis=job.basis,
+            ),
+            binding=KernelBinding(
+                selection=updated,
+                model_pin=candidate_inputs.model_generation,
+                relation_types=candidate_inputs.relation_types,
+                inverses=candidate_inputs.inverses,
+                requires_atom_state=False,
+                requires_atom_header=False,
+                requires_manifest_summary=False,
+                ticket_labels=(),
+                status_domains={},
+                realization_options=None,
+            ),
+        )
+        stream = BytesIO(
+            b"".join(
+                json.dumps(row).encode() + b"\n"
+                for row in lifecycle_capture_records(capture)
+            )
+            + b"null\n"
+        )
+        receipt = _receive_formal(
+            owner,
+            uuid4(),
+            submission.model_dump_json(),
+            stream,
+            make_inputs=lambda _: candidate_inputs,
+        )
+        assert receipt["instance_id"] == selected.instance_id
+        assert receipt["catalog_generation"] != prior_catalog
+        assert owner.selection == updated and owner._inputs is candidate_inputs
+        assert owner._capture.carrier_hashes == capture.carrier_hashes
+        assert owner._capture_epoch == prior_epoch + 1
+        assert owner._realization_epoch == prior_graph_epoch + 1
         assert pending(writer, selected.instance_id) == []
+        assert writer.execute("SELECT count(*) FROM mrt.atoms").fetchone() == (
+            1,
+        )
+    finally:
+        owner.close()

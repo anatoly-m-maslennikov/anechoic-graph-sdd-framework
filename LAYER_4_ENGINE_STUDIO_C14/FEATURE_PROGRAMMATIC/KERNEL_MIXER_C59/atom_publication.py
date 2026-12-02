@@ -1,6 +1,7 @@
 """Publish complete Project source uploads."""
 
 import json
+from functools import partial
 
 import anyio
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.lifecycle_capture_wire__pub import (
@@ -15,6 +16,8 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.native_capt
 )
 from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared import (
     ATOM_PUBLICATION_PATH,
+    FORMAL_PUBLICATION_PATH,
+    FormalPublication,
     GRAPH_PUBLICATION_PATH,
     GraphPublication,
     REBUILD_PUBLICATION_PATH,
@@ -33,6 +36,7 @@ from starlette.routing import Route
 
 from . import realization_projection
 from .capture_upload import read_capture_upload
+from .kernel_runtime.formal_binding_publication import publish_formal_binding
 
 
 def _error(code, message, status):
@@ -141,6 +145,78 @@ def _receive_rebuild(owner, generation, header, stream):
     )
 
 
+def _receive_formal(owner, generation, header, stream, *, make_inputs):
+    submission = FormalPublication.model_validate_json(header)
+    selection = submission.binding.selection
+    if submission.job.project != submission.instance_id:
+        raise ValueError("Formal publication Project differs")
+    capture = read_lifecycle_capture(stream)
+    graph = (
+        _read_graph(stream)
+        if submission.binding.realization_options is not None
+        else None
+    )
+    if stream.readline():
+        raise ValueError("Trailing formal publication frames")
+
+    with owner._interface_lock:
+        _check_binding(owner, submission)
+        store = owner._owner()
+        if graph is not None:
+            rows = store._connection.execute(
+                """
+                SELECT generation::VARCHAR FROM ops.realization_source_generation
+                WHERE scope = 'realization' AND instance_id = ?
+                """,
+                [submission.instance_id],
+            ).fetchall()
+            if submission.realization_generation is None or rows != [
+                (submission.realization_generation,)
+            ]:
+                raise StaleProjectionBasis(
+                    "Formal Realization basis has changed"
+                )
+        prepared = (
+            None
+            if graph is None
+            else realization_projection.prepared_graph(
+                realization_projection.source_basis(store),
+                owner._received_graph(store, graph),
+                generation=generation,
+            )
+        )
+
+        def publish_dependents(_connection, graph_state):
+            facts = (
+                None
+                if prepared is None
+                else realization_projection.publish(
+                    store,
+                    graph_state,
+                    prepared,
+                    selection=selection,
+                    model_pin=submission.binding.model_pin,
+                )
+            )
+            owner._publish_realization_metadata(
+                store, capture, facts, selection=selection
+            )
+            return True
+
+        receipt = publish_formal_binding(
+            owner,
+            submission.job,
+            selection,
+            make_inputs(submission.binding),
+            capture,
+            publish_dependents,
+            realization_generation=submission.realization_generation,
+        )
+        if receipt is None:
+            raise StaleProjectionBasis("Formal publication basis has changed")
+        return receipt
+
+
 def _receive_graph(owner, generation, header, stream):
     submission = GraphPublication.model_validate_json(header)
     _check_binding(owner, submission)
@@ -210,4 +286,14 @@ def rebuild_publication_route(owner, database, authorized):
 def graph_publication_route(owner, database, authorized):
     return _publication_route(
         GRAPH_PUBLICATION_PATH, _receive_graph, owner, database, authorized
+    )
+
+
+def formal_publication_route(owner, database, authorized, make_inputs):
+    return _publication_route(
+        FORMAL_PUBLICATION_PATH,
+        partial(_receive_formal, make_inputs=make_inputs),
+        owner,
+        database,
+        authorized,
     )

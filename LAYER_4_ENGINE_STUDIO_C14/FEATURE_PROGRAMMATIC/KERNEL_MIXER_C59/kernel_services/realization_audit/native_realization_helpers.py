@@ -17,6 +17,8 @@ def publish_metadata(
     boundary_tables,
     replace_package_audit,
     replace_component_metrics,
+    *,
+    selection=None,
 ):
     from ..component_metrics import (
         combine_component_sizes,
@@ -25,6 +27,7 @@ def publish_metadata(
 
     from .realization_issues import create_realization_issues
 
+    selection = selection or self.selection
     connection = store._connection
     if self._realization_options is None:
         connection.execute("DROP VIEW IF EXISTS mrt.issues_packages")
@@ -47,16 +50,16 @@ def publish_metadata(
         graph_metadata if graph_metadata is not None else (None, None)
     )
     replace_package_audit(
-        connection, self.selection, capture, nodes, binding_states, tests=tests
+        connection, selection, capture, nodes, binding_states, tests=tests
     )
     create_realization_issues(connection)
     if sizes is None:
         measurements = refresh_spec_sizes(
-            connection, capture, self.selection.project_prefix
+            connection, capture, selection.project_prefix
         )
     else:
         measurements = combine_component_sizes(
-            capture, self.selection.project_prefix, sizes
+            capture, selection.project_prefix, sizes
         )
     replace_component_metrics(connection, measurements)
 

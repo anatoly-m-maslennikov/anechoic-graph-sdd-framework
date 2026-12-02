@@ -49,6 +49,7 @@ from starlette.routing import Route
 
 from .atom_publication import (
     atom_publication_route,
+    formal_publication_route,
     graph_publication_route,
     rebuild_publication_route,
     startup_publication_route,
@@ -408,6 +409,9 @@ def create_app(owner, *, write_grant=None):
             atom_publication_route(owner, database_connection, authorized),
             graph_publication_route(owner, database_connection, authorized),
             rebuild_publication_route(owner, database_connection, authorized),
+            formal_publication_route(
+                owner, database_connection, authorized, _inputs
+            ),
             sql_read_route(partial(_database_reader, owner), instance_id),
             sql_write_route(database_connection, instance_id, write_grant),
         ]

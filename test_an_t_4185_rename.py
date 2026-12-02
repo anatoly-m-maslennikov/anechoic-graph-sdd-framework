@@ -259,6 +259,46 @@ def test_component_grant_checks_project_and_both_paths(tmp_path):
     assert list(outside.iterdir()) == []
 
 
+def test_same_device_mount_alias_is_denied(tmp_path, monkeypatch):
+    from os import fstat
+
+    control = PurePosixPath("control")
+    source = control / "OLD_C14"
+    destination = control / "alias" / "NEW_C14"
+    (tmp_path / source).mkdir(parents=True)
+    (tmp_path / destination.parent).mkdir()
+    alias_inode = (tmp_path / destination.parent).stat().st_ino
+    monkeypatch.setattr(
+        directory_writer,
+        "_mount_id",
+        lambda fd: "alias" if fstat(fd).st_ino == alias_inode else "project",
+    )
+    basis = ("source", "catalog")
+    plan = ComponentRename(
+        "first",
+        "C14",
+        source,
+        destination,
+        directory_witness(tmp_path / source),
+    )
+    selection = SimpleNamespace(
+        root=tmp_path,
+        instance_id="first",
+        manifest_sha256="manifest",
+        control_relative=control,
+    )
+    grant = ComponentDirectoryGrant(
+        tmp_path, "first", "manifest", "C14", source, destination, basis
+    )
+    with pytest.raises(ValueError, match="crosses a mount"):
+        rename_component_directory(
+            plan, basis, grant=grant, selection=selection
+        )
+    assert (tmp_path / source).is_dir() and not (
+        tmp_path / destination
+    ).exists()
+
+
 def test_directory_collision_after_preflight_never_overwrites(
     tmp_path, monkeypatch
 ):
@@ -314,3 +354,61 @@ def test_intended_component_destination_is_explicit_and_preserves_the_observatio
             apply_component_destinations(
                 {"component_destinations": {"C14": invalid}}, components
             )
+
+
+def test_kernel_client_restages_project_scopes_and_reads_committed_receipts(
+    monkeypatch,
+):
+    from importlib import import_module
+    from threading import RLock
+
+    from FEATURE_PROGRAMMATIC.ARTIFACTS_LIFECYCLE_TOOLS.COMPONENT_LIFECYCLE_TOOLS.component_rename__pub import (
+        ComponentRenameReceipt,
+    )
+
+    backend = import_module(
+        "FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE."
+        "FEATURE_IWE_CONSOLE_BACKEND.workbench_queries.execution.kernel_client"
+    )
+    calls = []
+    client = SimpleNamespace(
+        selection=SimpleNamespace(instance_id="project"),
+        _interface_lock=RLock(),
+        database_socket="local",
+        _reconcile_atom_events=lambda events: calls.append(("atoms", events)),
+        _publish_watched_graph=lambda events, full: calls.append(
+            ("graph", events, full)
+        ),
+    )
+    plan = ComponentRename(
+        "project",
+        "C14",
+        PurePosixPath("control/OLD_C14"),
+        PurePosixPath("control/NEW_C14"),
+        "witness",
+    )
+
+    def select(query):
+        if "ops.source_generations" in query:
+            return [["project", "catalog", "atom-next"]]
+        assert "ops.realization_source_generation" in query
+        return [["graph-next"]]
+
+    monkeypatch.setattr(
+        backend,
+        "KernelRead",
+        lambda *args, **kwargs: SimpleNamespace(select=select),
+    )
+    stage = backend.KernelClient.restage_formal_rename
+    receipt = ComponentRenameReceipt(plan, ("atom-old", "catalog"))
+    assert stage(client, receipt) == (("atom-next", "catalog"), "graph-next")
+    rename = [
+        {
+            "operation": "rename",
+            "old_path": "control/OLD_C14",
+            "new_path": "control/NEW_C14",
+        }
+    ]
+    assert calls == [("atoms", rename), ("graph", rename, True)]
+    with pytest.raises(backend.StaleProjectionBasis, match="did not advance"):
+        stage(client, ComponentRenameReceipt(plan, ("atom-next", "catalog")))

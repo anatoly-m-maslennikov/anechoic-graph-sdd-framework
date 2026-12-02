@@ -58,6 +58,9 @@ from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared impo
     ATOM_PUBLICATION_PATH,
     DATABASE_OPERATIONS,
     DATABASE_PATH,
+    FORMAL_PUBLICATION_PATH,
+    FormalJobBasis,
+    FormalPublication,
     GRAPH_PUBLICATION_PATH,
     GraphPublication,
     HEALTH_PATH,
@@ -172,6 +175,112 @@ class KernelClient:
             timeout=runtime_timeout("request"),
         )
         self._orchestrator.attach_formal_reader(reader, rebuild)
+
+    def publish_formal_rebuild(
+        self, job, binding, model, *, graph=None, realization_generation=None
+    ):
+        """Publish a prepared candidate and adopt only the committed receipt."""
+        with self._interface_lock:
+            selection = binding.selection
+            if selection.instance_id != self.selection.instance_id:
+                raise ValueError("Formal rebuild belongs to another Project")
+            if (graph is None) != (binding.realization_options is None):
+                raise ValueError(
+                    "Formal rebuild requires its Realization input"
+                )
+            submission = FormalPublication(
+                instance_id=selection.instance_id,
+                model_pin=self._model_pin,
+                job=FormalJobBasis(
+                    project=job.project,
+                    rebuilder=job.rebuilder,
+                    scope=job.scope,
+                    digest=job.digest,
+                    basis=job.basis,
+                ),
+                binding=binding,
+                realization_generation=realization_generation,
+            )
+            with closing(
+                SourceProviders(self.selection, selection.structure_snapshot)
+            ) as source:
+                receipt = self._publish_capture(
+                    FORMAL_PUBLICATION_PATH,
+                    submission,
+                    capture=capture_request(selection, binding.status_domains),
+                    graph=graph,
+                    graph_after_atoms=True,
+                    source=source,
+                )
+            if (
+                receipt.get("instance_id") != selection.instance_id
+                or not isinstance(receipt.get("catalog_generation"), str)
+                or not receipt["catalog_generation"]
+            ):
+                raise WorkbenchUnavailableError(
+                    "Formal publication receipt differs"
+                )
+            self._source.rebind_structure(selection.structure_snapshot)
+            self._admitted = selection
+            self._current_selection = None
+            self._model_pin = binding.model_pin
+            self._model = model
+            self.lifecycle_snapshot = selection.structure_snapshot
+            return receipt
+
+    def restage_formal_rename(self, receipt):
+        """Recapture both scopes through their released Project adapters."""
+        plan = receipt.plan
+        if plan.project != self.selection.instance_id:
+            raise ValueError("Rename receipt belongs to another Project")
+        events = [
+            {
+                "operation": "rename",
+                "old_path": plan.source.as_posix(),
+                "new_path": plan.destination.as_posix(),
+            }
+        ]
+        with self._interface_lock:
+            self._reconcile_atom_events(events)
+            if plan.requires_realization:
+                self._publish_watched_graph(events, full=True)
+            reader = KernelRead(
+                self.database_socket,
+                self.selection.instance_id,
+                timeout=runtime_timeout("request"),
+            )
+            query = """
+                SELECT a.instance_id, a.id, s.generation::VARCHAR
+                FROM ontology.applicable_model a JOIN ops.source_generations s
+                    ON s.scope = 'atoms' AND s.manifest_sha256 = a.manifest_sha256
+                    AND s.model_sha256 = a.model_sha256
+            """
+            rows = reader.select(query)
+            if len(rows) != 1:
+                raise WorkbenchUnavailableError(
+                    "Rename Atom receipt is unavailable"
+                )
+            project, catalog, source_generation = rows[0]
+            if (
+                project != plan.project
+                or source_generation == receipt.basis[0]
+            ):
+                raise StaleProjectionBasis("Rename Atom scope did not advance")
+            realization = None
+            if plan.requires_realization:
+                rows = reader.select("""
+                    SELECT r.generation::VARCHAR
+                    FROM ops.realization_source_generation r
+                    JOIN ontology.applicable_model a ON a.instance_id = r.instance_id
+                        AND a.manifest_sha256 = r.manifest_sha256 AND a.model_sha256 = r.model_sha256
+                    WHERE r.scope = 'realization'
+                """)
+                if len(rows) != 1:
+                    raise WorkbenchUnavailableError(
+                        "Rename Realization receipt is unavailable"
+                    )
+                realization = rows[0][0]
+            return (source_generation, catalog), realization
 
     def _await_kernel(self, *, ready):
         expected = {
@@ -423,20 +532,22 @@ class KernelClient:
         capture=None,
         graph=None,
         graph_after_atoms=False,
+        source=None,
     ):
+        source = self._source if source is None else source
         generation = str(uuid4())
         try:
             count = 0
             if graph is not None and not graph_after_atoms:
-                count = self._source.stage_graph(
+                count = source.stage_graph(
                     graph, self.sql_writer, generation, start=count
                 )
             if capture is not None:
-                count = self._source.stage_atoms(
+                count = source.stage_atoms(
                     capture, self.sql_writer, generation, start=count
                 )
             if graph is not None and graph_after_atoms:
-                count = self._source.stage_graph(
+                count = source.stage_graph(
                     graph, self.sql_writer, generation, start=count
                 )
             seal_capture(

@@ -59,6 +59,9 @@ class SourceProviders:
         self._lock = threading.Lock()
         self._stopping = False
 
+    def rebind_structure(self, snapshot):
+        self._snapshot = str(snapshot)
+
     def stage_graph(self, request, writer, generation, *, start):
         if (
             request.get("control_root", f"{self._root}/{self._control}")

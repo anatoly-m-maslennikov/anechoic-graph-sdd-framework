@@ -24,6 +24,7 @@ LIFECYCLE_REQUEST_PATH = "/database/lifecycle-request"
 ATOM_PUBLICATION_PATH = "/database/atom-publication"
 GRAPH_PUBLICATION_PATH = "/database/graph-publication"
 REBUILD_PUBLICATION_PATH = "/database/rebuild-publication"
+FORMAL_PUBLICATION_PATH = "/database/formal-publication"
 WORKER_RUNS_PATH = "/jobs/worker-runs"
 DELIVERY_MODES = ("file", "inline", "auto")
 
@@ -149,6 +150,24 @@ class RebuildPublication(BaseModel):
     selection: NativeProjectSelection | None
     has_graph: bool
     has_capture: bool
+
+
+class FormalJobBasis(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid")
+    project: str
+    rebuilder: Literal["model_build", "structure_refresh"]
+    scope: str
+    digest: str | None
+    basis: tuple[str, str]
+
+
+class FormalPublication(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid")
+    instance_id: str
+    model_pin: tuple[str, str, str]
+    job: FormalJobBasis
+    binding: KernelBinding
+    realization_generation: str | None = None
 
 
 class StaleProjectionBasis(ValueError):
