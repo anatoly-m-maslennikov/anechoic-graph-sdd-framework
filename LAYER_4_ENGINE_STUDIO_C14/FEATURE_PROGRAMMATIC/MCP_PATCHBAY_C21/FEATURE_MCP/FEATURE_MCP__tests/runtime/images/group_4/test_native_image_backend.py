@@ -82,6 +82,10 @@ class NativeImageBackendTests(unittest.TestCase):
             source = self.package / layer / "AN-S-1-source.md"
             source.parent.mkdir(parents=True)
             source.write_text("fixture source\n")
+        kernel = self.package / "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/DB_KERNEL_beta_C115"
+        (kernel / "src").mkdir(parents=True)
+        for name in ("Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "src/main.rs"):
+            (kernel / name).write_text("fixture")
         registry = self.package / TOOL_REGISTRY
         registry.parent.mkdir(parents=True, exist_ok=True)
         registry.write_text('{"asset":true}\n')

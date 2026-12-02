@@ -142,6 +142,11 @@ def setup_fixture(self, env):
 
 def write_fixture(self, version, env):
     LICENSE_INPUTS = env["LICENSE_INPUTS"]
+    for relative in env["runtime_images"]._REQUIRED:
+        if "/DB_KERNEL_beta_C115/" in relative:
+            path = self.root / relative
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("fixture")
     DOCKERFILE = env["DOCKERFILE"]
     DOCKERIGNORE = env["DOCKERIGNORE"]
     TOOL_REGISTRY = env["TOOL_REGISTRY"]

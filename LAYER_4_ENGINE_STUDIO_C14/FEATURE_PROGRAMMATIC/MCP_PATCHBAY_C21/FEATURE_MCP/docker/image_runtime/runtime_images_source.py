@@ -16,6 +16,7 @@ try:
         ENGINE_ROOT,
         RETIRED_ASSETS,
         _GENERATED_ASSETS,
+        _C115_ROOT,
         _REQUIRED,
         ImageError,
         _excluded_directory,
@@ -28,6 +29,7 @@ except ImportError:
         ENGINE_ROOT,
         RETIRED_ASSETS,
         _GENERATED_ASSETS,
+        _C115_ROOT,
         _REQUIRED,
         ImageError,
         _excluded_directory,
@@ -246,14 +248,19 @@ class ImageSource:
             if not count:
                 raise self._input_error()
 
-    def _engine_directories(self, folder, names):
+    def _engine_directories(self, folder, names, c115):
         retained = []
         for name in sorted(names):
             path = folder / name
             if (
                 _excluded_directory(name)
                 or _excluded_file(name)
-                or re.search(r"_beta_C[0-9]+\Z", name)
+                or (path != c115 and re.search(r"_beta_C[0-9]+\Z", name))
+                or (folder == c115 and name != "src")
+                or (
+                    folder.is_relative_to(c115)
+                    and name in {"target", "tests", "fixtures"}
+                )
             ):
                 continue
             if path.is_symlink() or not path.is_dir():
@@ -269,6 +276,7 @@ class ImageSource:
             + selector
         )
         engine = root / ENGINE_ROOT
+        c115 = root / _C115_ROOT
         if engine.is_symlink() or not engine.is_dir():
             raise self._input_error()
         selected = set(required)
@@ -280,9 +288,16 @@ class ImageSource:
             engine, followlinks=False, onerror=unavailable
         ):
             folder = Path(current)
-            directories[:] = self._engine_directories(folder, directories)
+            directories[:] = self._engine_directories(folder, directories, c115)
             for name in sorted(names):
-                if _excluded_file(name):
+                if (
+                    _excluded_file(name)
+                    or folder == c115
+                    or (
+                        folder.is_relative_to(c115)
+                        and Path(name).suffix not in {".rs", ".sql"}
+                    )
+                ):
                     continue
                 path = folder / name
                 relative = path.relative_to(root).as_posix()

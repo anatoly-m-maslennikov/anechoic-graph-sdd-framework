@@ -77,6 +77,7 @@ class DockerfileUVEntrypointTests(unittest.TestCase):
                 "rust_build",
                 "atom_loader",
                 "graph_loader",
+                "db_kernel",
                 "runtime_build",
                 "current",
                 "openapi_build",
@@ -114,12 +115,44 @@ class DockerfileUVEntrypointTests(unittest.TestCase):
         self.assertIn("LABEL org.anechoic.runtime.stack=current", current)
         self.assertTrue(current.strip().endswith("USER anechoic"))
 
+    def test_image_packages_c115_with_the_shared_target_platform_library(self):
+        dockerfile = _dockerfile()
+        build = dockerfile.split("FROM rust_build AS db_kernel\n")[1].split(
+            "\nFROM ", 1
+        )[0]
+        self.assertIn("ARG TARGETARCH", build)
+        self.assertIn("anechoic-c115-target-${TARGETARCH}", build)
+        self.assertIn("target=/db-kernel/target,sharing=locked", build)
+        self.assertIn("target=/usr/local/cargo/registry,sharing=locked", build)
+        self.assertIn(
+            "COPY --from=graph_loader /libduckdb.so /usr/local/lib/libduckdb.so",
+            build,
+        )
+        self.assertIn(
+            "DUCKDB_LIB_DIR=/usr/local/lib cargo build --locked --release", build
+        )
+        self.assertIn("/v2.0.0/libduckdb.so", dockerfile)
+        self.assertIn("RUN /sbin/ldconfig", dockerfile)
+        binary = "/usr/local/bin/anechoic-db-kernel-beta"
+        self.assertEqual(
+            re.findall(r"(?m)^COPY --from=db_kernel .+$", dockerfile),
+            [f"COPY --from=db_kernel /anechoic-db-kernel-beta {binary}"],
+        )
+        self.assertIn(f"ANECHOIC_C115_BINARY={binary}", dockerfile)
+        self.assertIn(
+            "ANECHOIC_DUCKPGQ_EXTENSION_DIRECTORY=/home/anechoic/.duckdb/extensions",
+            dockerfile,
+        )
+        self.assertNotIn("ANECHOIC_DATABASE_KERNEL", dockerfile)
+
     def test_image_copies_runtime_components_and_canonical_ca_skill(self):
         dockerfile = _dockerfile()
         self.assertIn(
             (
-                "COPY LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC ./"
-                "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC"
+                "--mount=type=bind,source=LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC,"
+                "target=/programmatic mkdir -p LAYER_4_ENGINE_STUDIO_C14 "
+                "&& cp -a --no-preserve=ownership /programmatic LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC "
+                "&& rm -rf LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/*_beta_C*"
             ),
             dockerfile,
         )

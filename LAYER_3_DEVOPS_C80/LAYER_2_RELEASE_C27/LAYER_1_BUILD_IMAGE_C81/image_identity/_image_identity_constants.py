@@ -74,7 +74,12 @@ _SECRETS = frozenset(
         ".DS_Store",
     }
 )
+_C115_ROOT = ENGINE + "/FEATURE_PROGRAMMATIC/DB_KERNEL_beta_C115"
 _REQUIRED = (
+    _C115_ROOT + "/Cargo.toml",
+    _C115_ROOT + "/Cargo.lock",
+    _C115_ROOT + "/rust-toolchain.toml",
+    _C115_ROOT + "/src/main.rs",
     "LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/engine/pyproject.toml",
     "LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/engine/uv.lock",
     "version.toml",
