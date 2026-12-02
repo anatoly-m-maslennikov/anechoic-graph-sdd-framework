@@ -182,9 +182,10 @@ dependencies in the lockfile.
 ## Event source
 
 Build with `--no-default-features --features event-source` to enable
-`--event-source PROJECT CONTROL`, where PROJECT is the admitted absolute,
-canonical Project root and CONTROL is its selected root-relative directory
-name. This mode does not open a database or select a write grant. One process
+`--event-source PROJECT CONTROL [--startup-fence] [SNAPSHOT]`, where
+PROJECT is the admitted absolute, canonical Project root and CONTROL is its
+selected root-relative directory name. SNAPSHOT is an optional canonical
+absolute file path inside the Project. This mode does not open a database or select a write grant. One process
 owns one Project registration; hosts can run one per mounted Project. The
 internal `--startup-fence` option lets a polling host take one baseline, wait
 for one byte on stdin, then rescan and request full reconciliation. Native
@@ -197,14 +198,15 @@ The Rust watcher then uses `ANECHOIC_ATOM_WATCHER` or finds
 the comparison did not supply one. A missing watcher stops Project startup.
 
 The process emits newline-delimited JSON. Each batch has `project`, `changes`,
-`reconcile`, `coverage`, and `watch_backend` (`native` or `poll`). Each change
-has a `kind` and ordered Project-relative `paths`;
-rename pairs retain their order. The first batch requests reconciliation after
-registration. A true `reconcile` also reports changes that need a full scan,
-queue overflow, notification errors, and watch coverage changes. The host must
-reconcile the Project before treating its view as current. `coverage` is false
-when the selected control directory cannot be watched or scanned. Excluded framework
-and protected paths are omitted. The source does not dispatch loader work.
+`reconcile`, `coverage_lost`, `coverage`, and `watch_backend` (`native` or
+`poll`). Each change has a `kind` and ordered Project-relative `paths`; rename
+pairs retain their order. The source reports admitted Project sources and the
+selected control directory. Excluded framework and protected paths are omitted.
+
+The first batch requests full recovery. `coverage_lost` identifies unreliable
+coverage that requires full recovery; `reconcile` can also be set for a covered
+change. `coverage` is false when the control directory cannot be watched or
+scanned. The source does not dispatch loader work.
 
 On macOS and in the Docker runtime namespace, the event source polls source
 metadata once per second for bind-mount compatibility. It pairs moves when
