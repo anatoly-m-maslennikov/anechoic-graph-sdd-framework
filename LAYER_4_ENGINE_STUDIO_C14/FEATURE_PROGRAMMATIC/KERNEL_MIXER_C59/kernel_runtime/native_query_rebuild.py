@@ -327,6 +327,7 @@ class NativeQueryRebuild:
                         after_stage=rebuild_dependents,
                         capture=capture,
                         read_only=True,
+                        publish_lifecycle=scope == "all",
                         stage_scope={"generation": generation},
                         selection=selection,
                     )

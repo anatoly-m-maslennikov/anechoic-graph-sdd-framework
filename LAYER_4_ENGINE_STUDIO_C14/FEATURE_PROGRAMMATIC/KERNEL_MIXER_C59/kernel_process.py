@@ -264,6 +264,16 @@ def _database_connection(owner):
             yield store._connection
 
 
+@contextmanager
+def _database_reader(owner):
+    """Lease an admitted Project connection for one read-only request."""
+    store = owner._store
+    if store is None or not store._available or store._result_sessions is None:
+        raise WorkbenchUnavailableError("Project database unavailable")
+    with store._result_sessions.lease(store) as session:
+        yield session._connection
+
+
 class _LifecycleRequest(BaseModel):
     model_config = ConfigDict(strict=True, extra="forbid")
     instance_id: str
@@ -395,7 +405,7 @@ def create_app(owner, *, write_grant=None):
             atom_publication_route(owner, database_connection, authorized),
             graph_publication_route(owner, database_connection, authorized),
             rebuild_publication_route(owner, database_connection, authorized),
-            sql_read_route(database_connection, instance_id),
+            sql_read_route(partial(_database_reader, owner), instance_id),
             sql_write_route(database_connection, instance_id, write_grant),
         ]
     )
