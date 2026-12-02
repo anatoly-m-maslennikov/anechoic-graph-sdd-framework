@@ -24,3 +24,37 @@ Implement AN-T-4179 Publication and recovery. Publish the applicable Model, affe
 
 - Use two Projects with overlapping Atom IDs and different Models. Verify successful publication with a rejected edge, an aborted refresh, unchanged retry, recovery, removal, move and incomplete scan. Verify that the second Project stays unchanged.
 - C63 Local Release succeeds for the exact candidate. Record the source identity and Release receipt in this Task.
+
+## Execution receipt
+
+AN2 completed C63 Local Release `an-t-4184-atomic-generations` on source
+`0bddaa2118d7147878d73587d616784b537bf852`, tree
+`56b2291ac325f98521e0d0e29fef485bcae282fa`. C63 delivered version
+`0.4.4.78` and image
+`sha256:bc7ba42a3dba93948e51f217a257553cc2eb5a4dc4c8ba552a075f0adadbc7bb`.
+
+The official receipt is
+`.anechoic_runtime/simple_local_release/reports/an-t-4184-atomic-generations.md`
+in the primary Project. Its SHA-256 is
+`4018c10c354f2c99a7e4934023816617bebba46a2a1e599890ba15e42270983f`.
+Preflight, Static, Dev E2E Canary, and Verify Candidate Canary passed
+on the exact released source.
+
+Disposable two-Project fixtures verified overlapping Atom IDs under
+different Models, rejected-edge publication, aborted admission, unchanged
+retry, recovery, move, removal, and incomplete coverage. The second
+Project stayed unchanged.
+
+The same fixtures verified concurrent direct SQL in disk and memory modes.
+Both readers saw the last committed generation while admission was paused.
+The writer remained serialized, and rollback preserved the prior generation
+and recorded a diagnostic. The focused run passed 35 tests.
+
+The disposable host run passed 17 cases, including watcher coverage loss,
+Structure recovery, and projection reuse after reopening the unaffected
+Project. The source and verification evidence are recorded in
+`/Users/am/.bb/thread-storage/thr_mbmyvgsbqh/AN-T-4184-seal.json`.
+
+Production startup reused the admitted database projection. AN2 observed
+MCP Ready on port 7777, Archive complete, and zero ingestion issues.
+Live SQL returned 56,328 Atoms, including 50,534 Archived.
