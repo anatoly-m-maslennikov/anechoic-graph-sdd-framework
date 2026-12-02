@@ -3,7 +3,6 @@
 from hashlib import sha256
 from pathlib import Path
 from uuid import uuid4
-from types import SimpleNamespace
 from unittest.mock import Mock
 
 import duckdb
@@ -115,7 +114,10 @@ def test_analysis_is_fenced_by_current_graph_and_catalog():
             realization_projection.publish_analysis(db, basis, metrics)
         assert db.execute(
             "SELECT * FROM import_nodes ORDER BY 1"
-        ).fetchall() == [("node-1",), ("node-2",)]
+        ).fetchall() == [
+            ("node-1",),
+            ("node-2",),
+        ]
         current = realization_projection.analysis_basis(db)
         realization_projection.publish_analysis(db, current, metrics)
         assert db.execute(
@@ -155,10 +157,8 @@ def test_graph_publication_changes_revision_in_same_transaction(
         realization_projection.boundary_tables, "replace_boundaries", Mock()
     )
     with duckdb.connect() as db:
-        store = SimpleNamespace(
-            _connection=db, mark_graph_registration_changed=Mock()
-        )
-        selection = SimpleNamespace(structure_snapshot=snapshot)
+        store = Mock(_connection=db, mark_graph_registration_changed=Mock())
+        selection = Mock(structure_snapshot=snapshot)
         prepared = (
             {},
             {},
@@ -206,7 +206,7 @@ def test_graph_rejects_structure_changed_after_capture(tmp_path):
     }
     prepared = (None, None, None, None, None, None, None, (None, {}, evidence))
     with duckdb.connect() as db:
-        store = SimpleNamespace(_connection=db)
+        store = Mock(_connection=db)
         with pytest.raises(
             ValueError, match="Structure changed after capture"
         ):
@@ -214,7 +214,7 @@ def test_graph_rejects_structure_changed_after_capture(tmp_path):
                 store,
                 None,
                 prepared,
-                selection=SimpleNamespace(structure_snapshot=snapshot),
+                selection=Mock(structure_snapshot=snapshot),
                 model_pin=None,
             )
         assert not db.execute(

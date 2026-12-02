@@ -70,13 +70,12 @@ class WorkerTests(unittest.TestCase):
 
 class GenerationTests(_WorkerFixture, unittest.TestCase):
     def test_large_graph_uses_framed_artifact(self):
-        from types import SimpleNamespace
         from FEATURE_PROGRAMMATIC.WORKERS_beta_C69.generation import (
             worker_graph,
         )
 
         inputs = {"manifest": "m", "carrier_schema": "c", "graph": "new"}
-        reuse = SimpleNamespace(
+        reuse = Mock(
             graph_config={},
             inputs={**inputs, "graph": "old"},
             endpoints={},
@@ -114,13 +113,12 @@ class GenerationTests(_WorkerFixture, unittest.TestCase):
             self.assertIn("batch_artifact", result)
 
     def test_large_analysis_uses_framed_artifact(self):
-        from types import SimpleNamespace
         from FEATURE_PROGRAMMATIC.WORKERS_beta_C69.generation import (
             worker_graph,
         )
 
         inputs = {"graph": {}, "specs": []}
-        reuse = SimpleNamespace(graph_config={})
+        reuse = Mock(graph_config={})
         rows = {"code": [], "specs": [], "bindings": [], "state": []}
         with (
             tempfile.TemporaryDirectory() as output,
@@ -136,14 +134,13 @@ class GenerationTests(_WorkerFixture, unittest.TestCase):
             )
 
     def test_analysis_worker_uses_committed_inputs_without_graph_rebuild(self):
-        from types import SimpleNamespace
 
         from FEATURE_PROGRAMMATIC.WORKERS_beta_C69.generation import (
             worker_graph,
         )
 
         inputs = {"graph": {}, "specs": []}
-        reuse = SimpleNamespace(graph_config={})
+        reuse = Mock(graph_config={})
         result = {"code": [], "bindings": [], "specs": [], "state": []}
         with (
             patch.object(

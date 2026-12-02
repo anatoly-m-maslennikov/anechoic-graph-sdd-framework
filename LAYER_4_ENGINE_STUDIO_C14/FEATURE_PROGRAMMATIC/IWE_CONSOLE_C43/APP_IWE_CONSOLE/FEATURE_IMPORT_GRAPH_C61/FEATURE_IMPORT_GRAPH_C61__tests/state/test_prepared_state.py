@@ -4,8 +4,7 @@ import json
 import os
 import shutil
 import unittest
-from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61.STATE_ANALYSIS import (
     STATE_ANALYSIS__shared as state,
@@ -17,7 +16,7 @@ class PreparedStateTest(unittest.TestCase):
         shutil.which(os.getenv("LEAN_BIN") or "lean"), "Lean is required"
     )
     def test_real_lean_matches_live_analysis_after_source_is_removed(self):
-        source = SimpleNamespace(language="python", status="ok")
+        source = Mock(language="python", status="ok")
         sources = {"action.py": source}
         text = {"action.py": "def action():\n    return 1\n"}
         expected = state.analyze_state(
@@ -38,7 +37,7 @@ class PreparedStateTest(unittest.TestCase):
         self.assertTrue(expected)
 
     def test_round_trip_keeps_cases_when_source_changes(self):
-        source = SimpleNamespace(language="python", status="ok")
+        source = Mock(language="python", status="ok")
         text = {"action.py": "def action():\n    return 1\n"}
         inputs = state.prepare_state_inputs(
             {"action.py": source}, None, text.__getitem__, code_units=[]
