@@ -4,7 +4,7 @@ import os
 import threading
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import Mock, patch
+from unittest.mock import patch
 
 import duckdb
 import pytest

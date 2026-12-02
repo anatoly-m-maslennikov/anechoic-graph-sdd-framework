@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import os
 import signal
-from hashlib import sha256
 import threading
 from collections.abc import Callable, Mapping
 from contextlib import contextmanager
