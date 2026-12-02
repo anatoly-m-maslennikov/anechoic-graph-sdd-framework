@@ -10,6 +10,10 @@ from tempfile import TemporaryDirectory
 import uvicorn
 
 from FEATURE_PROGRAMMATIC.STUDIO_INGRESS.ingress import create_app
+from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
+    http_log_config,
+    http_log_level,
+)
 from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 
@@ -102,6 +106,8 @@ async def serve(settings, *, host="0.0.0.0", port=8092):
                     host=host,
                     port=port,
                     access_log=False,
+                    log_config=http_log_config("STUDIO_INGRESS"),
+                    log_level=http_log_level(),
                 )
             )
             serving = asyncio.create_task(server.serve())

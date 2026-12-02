@@ -20,6 +20,10 @@ from starlette.routing import Route
 from FEATURE_PROGRAMMATIC.tool_http_contract.tool_http_contract__shared import (
     Invocation,
 )
+from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
+    http_log_config,
+    http_log_level,
+)
 from FEATURE_PROGRAMMATIC.ARTIFACTS_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS.atom_lifecycle_tools__shared import (
     descriptors as lifecycle_descriptors,
     invoke as invoke_lifecycle,
@@ -76,6 +80,32 @@ def _receipt(value, expected):
         and isinstance(value["instance_id"], str)
         and _INSTANCE.fullmatch(value["instance_id"]) is not None
         and (expected is None or value["instance_id"] == expected)
+    )
+
+
+def _binding(value, project):
+    if not isinstance(value, dict) or set(value) != {
+        "root",
+        "control_root",
+        "manifest_path",
+        "project_prefix",
+        "manifest_sha256",
+    }:
+        return False
+    if not all(isinstance(item, str) for item in value.values()):
+        return False
+    root, control, manifest = (
+        Path(value[key]) for key in ("root", "control_root", "manifest_path")
+    )
+    return (
+        all(
+            path.is_absolute() and ".." not in path.parts
+            for path in (root, control, manifest)
+        )
+        and control.is_relative_to(root)
+        and manifest.is_relative_to(root)
+        and value["project_prefix"] == project["prefix"]
+        and _INSTANCE.fullmatch(value["manifest_sha256"]) is not None
     )
 
 
@@ -181,7 +211,7 @@ async def _invoke_direct(request, data, content, forwarded, headers):
                 )
                 if (
                     context.get("instance_id") != project["instance_id"]
-                    or not isinstance(binding, dict)
+                    or not _binding(binding, project)
                     or not isinstance(database, str)
                     or not Path(database).is_absolute()
                 ):
@@ -456,7 +486,11 @@ def main():
     ):
         raise ValueError("Private socket directory is unavailable or unsafe")
     uvicorn.run(
-        create_app(args.workbench_socket), uds=args.socket, access_log=False
+        create_app(args.workbench_socket),
+        uds=args.socket,
+        access_log=False,
+        log_config=http_log_config("API_BACKEND"),
+        log_level=http_log_level(),
     )
 
 

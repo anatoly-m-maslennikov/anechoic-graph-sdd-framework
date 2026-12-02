@@ -49,7 +49,7 @@ def _shared_mcp_command():
         "-B",
         "-P",
         "-m",
-        "FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.gateway.shared_http_server",
+        "FEATURE_PROGRAMMATIC.STUDIO_INGRESS.shared_runtime",
         "--host-settings",
         settings,
     ]

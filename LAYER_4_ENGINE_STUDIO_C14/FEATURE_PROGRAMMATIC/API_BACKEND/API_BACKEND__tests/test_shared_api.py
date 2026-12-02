@@ -162,8 +162,9 @@ def test_direct_atom_tool_uses_a_held_workbench_lease():
             "binding": {
                 "root": "/project",
                 "control_root": "/project/.anechoic",
+                "manifest_path": "/project/.anechoic/AN-S-1.md",
                 "project_prefix": "AN",
-                "manifest_sha256": "digest",
+                "manifest_sha256": "b" * 64,
             },
         }
         calls = []
@@ -211,11 +212,19 @@ def test_direct_atom_tool_uses_a_held_workbench_lease():
                         json=body,
                         headers={"X-Anechoic-Project-Instance": INSTANCE},
                     )
+                    context["binding"]["manifest_path"] = "/project/../outside"
+                    invalid = await browser.post(
+                        "/",
+                        json=body,
+                        headers={"X-Anechoic-Project-Instance": INSTANCE},
+                    )
+                    assert invalid.status_code == 503
         assert response.json() == {
             "result": {"value": {"status": "completed"}, "text": None},
             "project": project,
         }
-        assert calls == [("POST", "/lifecycle-lease")]
+        assert calls == [("POST", "/lifecycle-lease")] * 2
+        context["binding"]["manifest_path"] = "/project/.anechoic/AN-S-1.md"
         tool.assert_awaited_once_with(
             "atom_lifecycle_change_atom_status",
             {"atom_id": "AN-T-1", "target_status": "done"},

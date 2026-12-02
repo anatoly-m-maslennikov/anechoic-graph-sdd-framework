@@ -97,10 +97,14 @@ class DockerLoggingTests(unittest.TestCase):
             "ANECHOIC_HOST_SETTINGS": "/settings.toml",
         }
         for mode, module, flags in (
-            ("mcp", "server", ["--project-root", "/project"]),
+            (
+                "mcp",
+                "FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.server",
+                ["--project-root", "/project"],
+            ),
             (
                 "mcp-http",
-                "server",
+                "FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.server",
                 [
                     "--project-root",
                     "/project",
@@ -110,7 +114,7 @@ class DockerLoggingTests(unittest.TestCase):
             ),
             (
                 "shared-mcp",
-                "shared_http_server",
+                "FEATURE_PROGRAMMATIC.STUDIO_INGRESS.shared_runtime",
                 ["--host-settings", "/settings.toml"],
             ),
         ):
@@ -126,7 +130,7 @@ class DockerLoggingTests(unittest.TestCase):
                 )
                 self.assertEqual(
                     [
-                        f"FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.{module}",
+                        module,
                         *flags,
                     ],
                     command[4:],

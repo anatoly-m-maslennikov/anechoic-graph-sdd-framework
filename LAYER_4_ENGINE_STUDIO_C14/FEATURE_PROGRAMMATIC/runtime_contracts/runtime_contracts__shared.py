@@ -7,6 +7,8 @@ from .code_access_client import (
     code_access_identity as code_access_identity,
 )
 from .formal_spec_client import formal_spec_request as formal_spec_request
+from .http_logging import http_log_config as http_log_config
+from .http_logging import http_log_level as http_log_level
 from .json_line_client import (
     JsonLineClient as JsonLineClient,
 )
