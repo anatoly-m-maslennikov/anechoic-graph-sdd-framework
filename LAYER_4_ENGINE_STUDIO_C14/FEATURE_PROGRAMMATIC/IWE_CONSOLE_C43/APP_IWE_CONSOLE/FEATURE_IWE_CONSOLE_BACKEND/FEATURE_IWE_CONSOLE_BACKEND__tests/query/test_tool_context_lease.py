@@ -25,7 +25,7 @@ def test_context_lease_is_released_when_reader_closes():
         backend.frontier = object()
         backend._lease = AsyncMock(return_value=(entry, selection))
         backend._current_config = lambda: None
-        backend._current_tool = AsyncMock()
+        backend._current_tool = AsyncMock(return_value=(selection, None))
         backend._remember = lambda _: {
             "prefix": "AN",
             "instance_id": selection.instance_id,

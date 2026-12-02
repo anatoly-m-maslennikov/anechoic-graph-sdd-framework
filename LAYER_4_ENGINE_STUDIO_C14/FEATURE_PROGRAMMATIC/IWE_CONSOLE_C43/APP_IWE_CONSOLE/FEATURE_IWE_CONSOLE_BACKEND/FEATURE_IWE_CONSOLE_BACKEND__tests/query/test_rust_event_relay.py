@@ -657,6 +657,7 @@ class RustEventRelayTest(TestCase):
         client = KernelClient.__new__(KernelClient)
         client._interface_lock = RLock()
         client._rust_batch = None
+        client._watcher_atom_attempt = None
         client._current_selection = None
         client._admitted = Mock(
             root=Path("/project"),
@@ -768,6 +769,7 @@ class RustEventRelayTest(TestCase):
         client._interface_lock = RLock()
         client._pending_atom_events = {}
         client._rust_batch = None
+        client._watcher_atom_attempt = None
         client._current_selection = None
         client.complete_startup_archive = Mock()
         client._admitted = Mock(
