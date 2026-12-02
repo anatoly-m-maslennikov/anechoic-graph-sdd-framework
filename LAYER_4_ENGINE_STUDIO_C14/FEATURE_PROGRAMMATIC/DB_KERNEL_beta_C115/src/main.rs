@@ -5,10 +5,12 @@ mod delivery;
 mod grid;
 mod output;
 mod publication;
+mod realization_capture;
 mod results;
 mod saved;
 mod toon;
 mod values;
+mod workspace;
 
 unsafe extern "C" {
     fn getuid() -> u32;
@@ -62,6 +64,7 @@ struct State {
     _database: Database,
     publication: std::sync::RwLock<()>,
     results: Mutex<std::collections::HashMap<String, results::Retained>>,
+    workspaces: Mutex<workspace::WorkspaceResults>,
     log_tx: std::sync::mpsc::SyncSender<LogRecord>,
     #[cfg(test)]
     pause: Mutex<Option<(std::sync::mpsc::Sender<()>, std::sync::mpsc::Receiver<()>)>>,
@@ -358,6 +361,7 @@ fn run() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     )?;
     saved::init(&writer)?;
     results::init(&writer)?;
+    workspace::init(&writer)?;
     let (log_tx, log_rx) = std::sync::mpsc::sync_channel(128);
     let result_ttl = match env::var("C115_RESULT_TTL_SECONDS") {
         Ok(value) => Duration::from_secs(value.parse()?),
@@ -376,6 +380,7 @@ fn run() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         _database: db,
         publication: std::sync::RwLock::new(()),
         results: Mutex::new(std::collections::HashMap::new()),
+        workspaces: Mutex::new(workspace::WorkspaceResults::default()),
         log_tx,
         #[cfg(test)]
         pause: Mutex::new(None),
@@ -447,6 +452,7 @@ mod tests {
         writer.exec("CREATE TABLE IF NOT EXISTS query_log_records (log_id VARCHAR PRIMARY KEY, \"at\" TIMESTAMPTZ, sql VARCHAR, outcome VARCHAR, error VARCHAR, row_count BIGINT, column_count BIGINT)").unwrap();
         saved::init(&writer).unwrap();
         results::init(&writer).unwrap();
+        workspace::init(&writer).unwrap();
         let (log_tx, log_rx) = std::sync::mpsc::sync_channel(128);
         let state = Arc::new(State {
             writer: Mutex::new(writer),
@@ -460,6 +466,7 @@ mod tests {
             _database: db,
             publication: std::sync::RwLock::new(()),
             results: Mutex::new(std::collections::HashMap::new()),
+            workspaces: Mutex::new(workspace::WorkspaceResults::default()),
             log_tx,
             pause: Mutex::new(None),
             read_barrier: Mutex::new(None),

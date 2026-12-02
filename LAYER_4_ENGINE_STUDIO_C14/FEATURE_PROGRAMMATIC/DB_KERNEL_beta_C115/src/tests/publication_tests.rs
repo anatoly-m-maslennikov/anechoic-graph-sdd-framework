@@ -300,6 +300,30 @@ fn scoped_rebuilds_retain_unaffected_ids_and_publish_owned_facts() {
     header["has_capture"] = json!(false);
     header["target"] = json!("realization_graph");
 
+    let interface = |name, arguments| {
+        call(&socket, "/database", json!({
+            "instance_id":INSTANCE,"operation":"interface_call","args":[name,arguments],"kwargs":{}
+        }), None).1
+    };
+    let initial = interface("workspace_open", json!({"session_id":"publication"}));
+    let view_id = initial["result"]["active_view_id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    assert_eq!(
+        interface(
+            "view_update",
+            json!({"workspace_id":"publication","view_id":view_id,
+        "expected_revision":0, "sql":IMPORTS})
+        )["result"]["revision"],
+        1
+    );
+    let view_run = interface(
+        "view_run",
+        json!({"workspace_id":"publication","view_id":view_id}),
+    );
+    let old_view_query = view_run["result"]["query_id"].as_str().unwrap().to_owned();
+    assert_eq!(view_run["result"]["row_count"], 2);
     let import_id = retain(&socket, IMPORTS);
     let atom_id = retain(
         &socket,
@@ -314,7 +338,22 @@ fn scoped_rebuilds_retain_unaffected_ids_and_publish_owned_facts() {
     let (status, response) = publish(&graph_generation);
     assert_eq!(status, 200, "{response}");
     let graph_ids = &response["result"]["result_ids"];
-    assert_eq!(graph_ids.as_object().unwrap().len(), 1, "{response}");
+    assert_eq!(graph_ids.as_object().unwrap().len(), 2, "{response}");
+    let view_fetch = interface(
+        "view_fetch",
+        json!({
+            "workspace_id":"publication","view_id":view_id,"offset":1,"page_size":1,"result_delivery":"inline",
+        }),
+    );
+    assert_eq!(view_fetch["result"]["query_id"], graph_ids[&old_view_query]);
+    assert_eq!(view_fetch["result"]["rows"], json!([["pkg/later.py"]]));
+    assert_eq!(
+        interface(
+            "view_get",
+            json!({"workspace_id":"publication","view_id":view_id})
+        )["result"]["result"]["row_count"],
+        3
+    );
     let import_id = graph_ids[&import_id].as_str().unwrap();
     assert_eq!(
         operation(&socket, "page", json!([import_id, 1]))["result"]["rows"],
@@ -447,4 +486,279 @@ fn scoped_rebuilds_retain_unaffected_ids_and_publish_owned_facts() {
         json!([[0]])
     );
     assert_eq!(publish(&generation).0, 409);
+    let mut graph: Value = serde_json::from_str(input.lines().next().unwrap()).unwrap();
+    let capture = &mut graph["result"]["capture"];
+    capture["mode"] = json!("addressed");
+    capture["coverage"] = json!({"complete":["pkg"],"incomplete":["pkg/seed.py"]});
+    capture["actions"] = json!({"replaced":["pkg/seed.py"],"reused":["pkg/__init__.py","pkg/later.py"],"removed":[]});
+    capture["hashes_complete"] = json!(false);
+    capture["failures"] = json!([{"path":"pkg/seed.py","stage":"read","code":"read_error","diagnostic":"owned test read failure"}]);
+    capture["bindings"] = json!({"pkg/pkg__spec_bind.yaml":{
+        "owner":"pkg","signature":"stat:owned","sha256":null,"status":"valid",
+        "pins":[["implements","AN-S-1",1]]
+    }});
+    let seed = &mut capture["sources"]["pkg/seed.py"];
+    seed["sha256"] = Value::Null;
+    seed["source"]["status"] = json!("read_error");
+    seed["source"]["error_message"] = json!("owned test read failure");
+    graph["result"]["changed"] = json!({"pkg/seed.py":seed["source"]});
+    graph["result"]["trace"] =
+        json!([[["pkg","pkg/pkg__spec_bind.yaml","implements","AN-S-1",1]],{"pkg":"valid"}]);
+    for node in graph["result"]["facts"][0].as_array_mut().unwrap() {
+        if node[3] == "pkg/seed.py" {
+            node[4] = json!("read_error");
+        }
+    }
+
+    header["target"] = json!("realization_graph");
+    header["has_graph"] = json!(true);
+    header["has_capture"] = json!(false);
+    header["atom_epoch"] = json!(2);
+    let mut incomplete = graph.clone();
+    incomplete["result"]["capture"]["sources"]
+        .as_object_mut()
+        .unwrap()
+        .remove("pkg/seed.py");
+    incomplete["result"]["capture"]["hashes_complete"] = json!(true);
+    incomplete["result"]["capture"]["actions"]["replaced"] = json!([]);
+    incomplete["result"]["removed"] = json!(["pkg/seed.py"]);
+    incomplete["result"]["facts"][0]
+        .as_array_mut()
+        .unwrap()
+        .retain(|node| node[3] != "pkg/seed.py");
+    assert_eq!(publish(&submit(&header, &[incomplete])).0, 400);
+    assert_eq!(
+        rows(&socket, "SELECT COUNT(*) FROM main.import_read_issues"),
+        json!([[0]])
+    );
+    assert_eq!(
+        rows(&socket, "SELECT COUNT(*) FROM stg.realization_bindings"),
+        json!([[0]])
+    );
+    let (status, response) = publish(&submit(&header, &[graph]));
+    assert_eq!(status, 200, "{response}");
+    assert_eq!(
+        rows(
+            &socket,
+            "SELECT capture_mode, hashes_complete, issue_count FROM ops.realization_source_generation"
+        ),
+        json!([["addressed", false, 1]])
+    );
+    assert_eq!(
+        rows(
+            &socket,
+            "SELECT relative_path, error_message FROM main.import_read_issues"
+        ),
+        json!([["pkg/seed.py", "owned test read failure"]])
+    );
+    assert_eq!(
+        rows(
+            &socket,
+            "SELECT owner_path, pins[1].atom_id FROM stg.realization_bindings"
+        ),
+        json!([["pkg", "AN-S-1"]])
+    );
+    assert_eq!(
+        rows(
+            &socket,
+            "SELECT entry_kind, atom_id FROM main.implementation_rmedo"
+        ),
+        json!([["implements", "AN-S-1"]])
+    );
+
+    header["target"] = json!("atoms");
+    header["has_graph"] = json!(false);
+    header["has_capture"] = json!(true);
+    header["graph_epoch"] = json!(2);
+    let mut graph_header = header.clone();
+    graph_header["target"] = json!("realization_graph");
+    graph_header["has_graph"] = json!(true);
+    graph_header["has_capture"] = json!(false);
+    let before = rows(&socket, BASIS);
+    let rejected = json!({"error":"fixture input drift","capture":{"failures":[
+        {"path":"pkg/seed.py","stage":"validation","code":"input_drift","diagnostic":"fixture input drift"}
+    ]}});
+    let (status, reply) = publish(&submit(&graph_header, &[rejected]));
+    assert_eq!(
+        (status, reply["error"]["message"].as_str()),
+        (400, Some("fixture input drift"))
+    );
+    assert_eq!(rows(&socket, BASIS), before);
+    assert_eq!(
+        rows(
+            &socket,
+            "SELECT code, attempted FROM ops.ingestion_issues_realization ORDER BY code"
+        ),
+        json!([["input_drift", true], ["read_error", false]])
+    );
+    let error = json!([
+        "discovery_error",
+        ["_anechoic_test", "owned discovery failure"]
+    ]);
+    let before = rows(&socket, BASIS);
+    let (status, reply) = publish(&submit(&header, &[error, Value::Null]));
+    assert_eq!(
+        (status, reply["error"]["message"].as_str()),
+        (400, Some("owned discovery failure"))
+    );
+    assert_eq!(rows(&socket, BASIS), before);
+    assert_eq!(
+        rows(
+            &socket,
+            "SELECT code, attempted FROM ops.ingestion_issues_atoms"
+        ),
+        json!([["discovery_error", true]])
+    );
+
+    let new_path = "_anechoic_test/AN-S-3--new.md";
+    let model = header["model_pin"][0].as_str().unwrap();
+    let absolute = format!(
+        "{}/{new_path}",
+        std::path::Path::new(model).parent().unwrap().display()
+    );
+    let body = "\n## Summary\n\nNew fixture Atom\n";
+    let carrier = format!(
+        "---\nidentity:\n  atom_id: AN-S-3\ncontext:\n  container:\n    component: C00\nstate:\n  status: active\n  version: 1\n---\n{body}"
+    );
+    let digest_and_body = {
+        let reader = state.readers[0].lock().unwrap();
+        reader
+            .read_params(
+                "SELECT sha256(?), to_base64(encode(?))",
+                &[json!(carrier), json!(body)],
+            )
+            .unwrap()
+    };
+    let mut atom = facts
+        .iter()
+        .find(|f| f[0] == "atoms" && f[1]["ref"] == "AN-S-2")
+        .unwrap()[1]
+        .clone();
+    let reference = "AN-S-3";
+    atom["source_path"] = json!(new_path);
+    atom["id"] = json!(reference);
+    atom["ref"] = json!(reference);
+    atom["_exact_ref"] = json!("AN-S-3@1");
+    atom["_source_bytes"] = json!(carrier.len());
+    atom["_source_lines"] = json!(carrier.lines().count());
+    atom["_source_sha256"] = digest_and_body[0][0].clone();
+    atom["_content_bytes"]["@"][1] = digest_and_body[0][1].clone();
+    atom["header_json"]["identity"]["atom_id"] = json!(reference);
+    atom["header_json"]
+        .as_object_mut()
+        .unwrap()
+        .remove("relations");
+    let added_frames = [
+        json!(["atoms", atom]),
+        json!(["containment", {"source_kind":"Atom","source_ref":reference,"target_kind":"Component",
+            "target_ref":"C00","relation_type":"CONTAINED_BY","derived":false}]),
+        json!(["versions", [absolute, {"@":["tuple",[1,2,carrier.len(),0,0]]}]]),
+        json!(["carrier_hashes", [new_path, digest_and_body[0][0]]]),
+    ];
+    let metric_sql = "SELECT round(spec_full_kb * 1000)::BIGINT FROM component_metrics WHERE denominator = 'implementation'";
+    let old_metric = rows(&socket, metric_sql)[0][0].as_i64().unwrap();
+    let mut added = facts.clone();
+    let end = added.len() - 1;
+    added.splice(end..end, added_frames);
+    let (status, response) = publish(&submit(&header, &added));
+    assert_eq!(status, 200, "{response}");
+    assert_eq!(
+        rows(
+            &socket,
+            "SELECT reference, \"content.summary\" FROM main.atoms WHERE reference = 'AN-S-3'"
+        ),
+        json!([["AN-S-3", "New fixture Atom"]])
+    );
+    assert_eq!(
+        rows(
+            &socket,
+            "SELECT count(*) FROM main.relations WHERE source_ref = 'AN-S-3' OR target_ref = 'AN-S-3'"
+        ),
+        json!([[2]])
+    );
+    assert_eq!(
+        rows(
+            &socket,
+            "SELECT carrier_count FROM ops.source_generations WHERE scope = 'atoms'"
+        ),
+        json!([[3]])
+    );
+    assert_eq!(
+        rows(
+            &socket,
+            "SELECT count(*) FROM ops.ingestion_issues_atoms WHERE attempted"
+        ),
+        json!([[0]])
+    );
+    assert_eq!(
+        rows(&socket, metric_sql),
+        json!([[old_metric + carrier.len() as i64]])
+    );
+    header["atom_epoch"] = json!(3);
+    let (status, response) = publish(&submit(&header, &facts));
+    assert_eq!(status, 200, "{response}");
+    assert_eq!(
+        rows(
+            &socket,
+            "SELECT count(*) FROM internal.reference WHERE ref = 'AN-S-3'"
+        ),
+        json!([[0]])
+    );
+    assert_eq!(
+        rows(
+            &socket,
+            "SELECT carrier_count FROM ops.source_generations WHERE scope = 'atoms'"
+        ),
+        json!([[2]])
+    );
+    assert_eq!(rows(&socket, metric_sql), json!([[old_metric]]));
+    let longer_body = "\n## Summary\n\nA longer fixture note\n";
+    let longer_carrier = new_source.replace("\nNote\n", "\nA longer fixture note\n");
+    let longer = {
+        let reader = state.readers[0].lock().unwrap();
+        reader
+            .read_params(
+                "SELECT sha256(?), to_base64(encode(?))",
+                &[json!(longer_carrier), json!(longer_body)],
+            )
+            .unwrap()
+    };
+    for frame in &mut facts {
+        if frame[0] == "atoms" && frame[1]["source_path"] == changed_file {
+            frame[1]["_source_sha256"] = longer[0][0].clone();
+            frame[1]["_content_bytes"]["@"][1] = longer[0][1].clone();
+            frame[1]["_source_bytes"] = json!(longer_carrier.len());
+        }
+        if frame[0] == "carrier_hashes" && frame[1][0] == changed_file {
+            frame[1][1] = longer[0][0].clone();
+        }
+        if frame[0] == "versions"
+            && frame[1][0]
+                .as_str()
+                .is_some_and(|p| p.ends_with(changed_file))
+        {
+            frame[1][1]["@"][1][2] = json!(longer_carrier.len());
+        }
+    }
+    header["atom_epoch"] = json!(4);
+    let (status, response) = publish(&submit(&header, &facts));
+    assert_eq!(status, 200, "{response}");
+    assert_eq!(
+        rows(
+            &socket,
+            "SELECT \"content.summary\" FROM atoms WHERE reference = 'AN-S-2'"
+        ),
+        json!([["A longer fixture note"]])
+    );
+    assert_eq!(
+        rows(&socket, metric_sql),
+        json!([[old_metric + (longer_carrier.len() - new_source.len()) as i64]])
+    );
+    assert_eq!(
+        rows(
+            &socket,
+            "SELECT count(*) FROM main.relations WHERE source_ref = 'AN-S-2' AND relation_type = 'REFERENCES'"
+        ),
+        json!([[1]])
+    );
 }

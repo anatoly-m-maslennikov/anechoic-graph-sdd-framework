@@ -26,8 +26,13 @@ positions and support the trailing View directives in ordinary SQL.
 The Result decoder handles scalar dates, times, timestamps, decimals, BLOBs,
 large integers, lists, arrays, structs, and string-keyed maps.
 
-Saved Runs, saved Views, and query-log operations use fixture-local
-database storage. Result IDs are process-local. `C115_RESULT_TTL_SECONDS`
+Saved Runs, saved Views, query-log records, and Workspace documents use
+fixture-local database storage. Private Workspaces bind to a session ID.
+Views support optimistic revision updates, ordering, focus, duplication,
+Run, Check, Fetch, and Save. Workspace documents keep SQL and revisions
+across restart. The server keeps View results in memory, pins them while
+owned by a View, and updates their IDs when a rebuild commits.
+Result IDs are process-local. `C115_RESULT_TTL_SECONDS`
 sets the Result lifetime and defaults to 3600. Pins retain Results across
 expiry within one process. Startup removes only Result tables with a C115
 ownership record in the fixture database.
@@ -52,14 +57,23 @@ new query ID. A scoped rebuild follows affected Result dependencies.
 Lifecycle reads and retained paging can continue while publication stages
 its changes. Run admission waits for publication.
 
-A complete Realization capture can update import facts, test edges, source
-metadata, and generation rows when the checkpoint has matching graph
-registration. Atom publication can update an existing plain Summary with
-the same byte length, heading structure, identity and header. It retires the
-Current-specific cached Atom frontier when the content changes. Other Atom
-edits, partial captures, diagnostic and binding captures, native traces and
-schema changes remain open. Uploads allow up to 32 nonempty parts of at most
-64 KiB each.
+Full and addressed Realization captures can update imports, test edges,
+source metadata, binding sidecars, traces, diagnostics, and generations.
+The publisher requires source evidence for captured module paths. It
+rejects omissions in incomplete coverage unless the capture explicitly
+authorizes removal. A rejected producer capture can record attempted
+diagnostics without advancing a generation.
+
+A complete Atom capture can change a plain Summary and its byte counts.
+It can also add or remove a simple non-governing Current SPEC under an
+existing Component and its registered containment relations. The server
+keeps the captured Model and Project Manifest fixed and retires Current's
+cached Atom frontier after content changes. Authored Relation or
+governing header changes, deferred Archive captures, and broader parsed
+Atom shapes remain outside this fixture admission. An Atom discovery
+failure records attempted evidence after rollback.
+
+Uploads allow up to 32 nonempty parts of at most 64 KiB each.
 
 The private socket and grant file restrict access by operating-system user.
 They do not attest that a same-user caller is an owned test. The zero-client
@@ -99,9 +113,11 @@ rollback. The UDS server is in the test process; the probe is not a normal
 launcher or public-gateway test.
 
 The ignored Rust test `scoped_rebuilds_retain_unaffected_ids_and_publish_owned_facts`
-uses the frozen database and staged upload. It checks one Graph scope with
-a test edge, one retained Result subtree, and one Atom Summary edit. The
-test verifies affected IDs, unaffected paging, late rollback and readback.
+uses the frozen database and staged upload. It checks scoped Graph, Result,
+and Atom publication, View Result replacement, incomplete coverage, binding
+and trace evidence, rejected producer receipts, and Atom addition and removal.
+The test verifies affected IDs, unaffected paging, late rollback and readback.
+The subprocess Workspace test exercises revision races and restart.
 
 Set `C115_TIMING=1` with the frozen database and SQL variables to collect five
 sequential samples on fresh copies. Each sample records two client reads and
