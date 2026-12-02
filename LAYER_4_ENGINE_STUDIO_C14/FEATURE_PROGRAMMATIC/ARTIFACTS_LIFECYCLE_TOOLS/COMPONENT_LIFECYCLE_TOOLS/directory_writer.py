@@ -42,6 +42,17 @@ class ComponentDirectoryGrant:
             for path in (self.source, self.destination)
         ):
             raise ValueError("Component directory is outside the control root")
+        declared = selection.parameters.get("project", {}).get(
+            "component_destinations", {}
+        )
+        if (
+            not self.source.name.endswith(f"_{self.component_id}")
+            or declared.get(self.component_id)
+            != self.destination.relative_to(control).as_posix()
+        ):
+            raise ValueError(
+                "Component destination lacks admitted Project authority"
+            )
 
 
 def _rename_exclusive(source_parent, source, target_parent, target):

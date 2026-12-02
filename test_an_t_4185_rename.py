@@ -59,6 +59,13 @@ def test_restart_after_rename_retries_restage_once_and_rebuilds(
         instance_id="first",
         manifest_sha256="manifest",
         control_relative=control,
+        parameters={
+            "project": {
+                "component_destinations": {
+                    "C14": destination.relative_to(control).as_posix(),
+                }
+            },
+        },
     )
     plan = component_rename_plan(
         selection,
@@ -236,6 +243,13 @@ def test_component_grant_checks_project_and_both_paths(tmp_path):
         instance_id="first",
         manifest_sha256="manifest",
         control_relative=control,
+        parameters={
+            "project": {
+                "component_destinations": {
+                    "C14": destination.relative_to(control).as_posix(),
+                }
+            },
+        },
     )
     grant = ComponentDirectoryGrant(
         tmp_path, "first", "manifest", "C14", source, destination, basis
@@ -251,6 +265,13 @@ def test_component_grant_checks_project_and_both_paths(tmp_path):
             rename_component_directory(
                 plan, basis, grant=invalid, selection=selection
             )
+    with pytest.raises(ValueError, match="lacks admitted Project authority"):
+        rename_component_directory(
+            plan,
+            basis,
+            grant=grant,
+            selection=SimpleNamespace(**{**vars(selection), "parameters": {}}),
+        )
     with pytest.raises(OSError):
         rename_component_directory(
             plan, basis, grant=grant, selection=selection
@@ -286,6 +307,13 @@ def test_same_device_mount_alias_is_denied(tmp_path, monkeypatch):
         instance_id="first",
         manifest_sha256="manifest",
         control_relative=control,
+        parameters={
+            "project": {
+                "component_destinations": {
+                    "C14": destination.relative_to(control).as_posix(),
+                }
+            },
+        },
     )
     grant = ComponentDirectoryGrant(
         tmp_path, "first", "manifest", "C14", source, destination, basis
@@ -318,6 +346,13 @@ def test_directory_collision_after_preflight_never_overwrites(
         instance_id="first",
         manifest_sha256="manifest",
         control_relative=control,
+        parameters={
+            "project": {
+                "component_destinations": {
+                    "C14": destination.relative_to(control).as_posix(),
+                }
+            },
+        },
     )
     grant = ComponentDirectoryGrant(
         tmp_path, "first", "manifest", "C14", source, destination, basis

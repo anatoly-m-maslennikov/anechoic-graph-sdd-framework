@@ -462,6 +462,25 @@ def test_graph_enabled_kernel_recovers_lost_formal_reply(
         )
         if move:
             assert realization == staged_realization
+            with pytest.raises(ValueError, match="staged Component identity"):
+                client.publish_formal_rebuild(
+                    job,
+                    initial,
+                    model,
+                    graph={
+                        **graph,
+                        "structure_snapshot": str(
+                            initial.selection.structure_snapshot
+                        ),
+                    },
+                    realization_generation=staged_realization,
+                )
+            assert reader.select(
+                "SELECT catalog_generation FROM int.formal_committed_basis"
+            ) == [[catalog]]
+            assert reader.select(
+                "SELECT scope FROM int.pending_formal_rebuilds"
+            ) == [[job.scope]]
         call = client._call
         dropped = []
 
@@ -483,9 +502,10 @@ def test_graph_enabled_kernel_recovers_lost_formal_reply(
         assert dropped == [receipt]
         assert receipt["catalog_generation"] != catalog
         assert reader.select("SELECT * FROM int.pending_formal_rebuilds") == []
-        assert reader.select(
+        ((new_realization,),) = reader.select(
             "SELECT generation::VARCHAR FROM ops.realization_source_generation WHERE scope = 'realization'"
-        ) != [(staged_realization,)]
+        )
+        assert new_realization != staged_realization
 
 
 def _graph_candidate(generation, stage, selected, result, model):

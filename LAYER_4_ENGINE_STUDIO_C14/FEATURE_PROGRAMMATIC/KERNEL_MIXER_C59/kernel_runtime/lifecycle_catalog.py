@@ -4,7 +4,7 @@ import json
 from hashlib import sha256
 from pathlib import Path
 
-from .formal_rebuild_store import publish_formal_result
+from .formal_rebuild_store import publish_formal_result, read_formal_rename
 
 
 def _model(pin):
@@ -155,6 +155,43 @@ def publish_lifecycle_catalog(connection, pin, selection):
     )
 
 
+def _confirm_formal_destination(writer, job, selection):
+    if job.rebuilder != "structure_refresh":
+        return
+    rename = read_formal_rename(writer, job.project, job.scope)
+    if rename is None:
+        return
+    destination = Path(rename[2]).relative_to(selection.control_relative)
+    rows = writer.execute(
+        """
+        SELECT c.component_id
+        FROM mrt.project_structure c
+        JOIN stg.atoms row ON row.relative_path = ? || c.source_path
+            AND row.exact_ref = c.ref AND row.admitted
+        JOIN src.atom_carriers carrier ON carrier.relative_path = row.relative_path
+            AND carrier.sha256 = c.sha256
+        WHERE c.component_id = ?
+          AND json_extract_string(c.component_extra, '$.spec_directory') = ?
+          AND json_extract_string(c.component_extra, '$.intended_spec_directory') = ?
+          AND EXISTS (
+              SELECT 1 FROM stg.atoms member
+              WHERE member.admitted AND starts_with(member.relative_path, ?)
+          )
+        """,
+        [
+            selection.control_relative.as_posix() + "/",
+            job.scope,
+            destination.as_posix(),
+            destination.as_posix(),
+            rename[2] + "/",
+        ],
+    ).fetchall()
+    if rows != [(job.scope,)]:
+        raise ValueError(
+            "Formal rename destination lacks the staged Component identity"
+        )
+
+
 def publish_formal_catalog(
     connection,
     job,
@@ -176,6 +213,7 @@ def publish_formal_catalog(
 
     def admit(writer):
         publish_lifecycle_catalog(writer, pin, selection)
+        _confirm_formal_destination(writer, job, selection)
         return publish_dependents(writer) is True
 
     return publish_formal_result(
