@@ -134,7 +134,9 @@ def _source(reader, database, revisions, reference, version, read_mode):
         if type(version) is not int or version < 1:
             raise ValueError("Version must be a positive integer")
         if reference.version is None:
-            source = revisions.target(f"{reference.atom_id}@{version}")
+            source = revisions.target(
+                f"{reference.atom_id}@{version}", allow_draft=True
+            )
             return reader.read(source.path)
         if version != reference.version:
             raise ValueError("Atom reference and Version disagree")

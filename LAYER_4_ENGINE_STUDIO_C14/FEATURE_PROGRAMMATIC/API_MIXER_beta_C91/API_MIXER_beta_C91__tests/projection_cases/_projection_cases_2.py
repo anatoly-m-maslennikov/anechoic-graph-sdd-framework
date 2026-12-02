@@ -8,7 +8,9 @@ class ProjectionCases2:
         refused = self.call(0, "query_run", {"sql": "SELECT 1"})
         self.assertEqual("project_build_pending", refused["error"]["code"])
         refused = self.call(
-            0, "atom_lifecycle_archive", {"target": {"ref": "AN-S-1"}}
+            0,
+            "atom_lifecycle_change_atom_status",
+            {"atom_id": "AN-S-1", "target_status": "archived"},
         )
         self.assertEqual("project_build_pending", refused["error"]["code"])
         self.assertEqual(

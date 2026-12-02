@@ -109,6 +109,20 @@ def test_inherited_archived_summary_keeps_current_identity(project):
     seed(project, "AN-S-1", 2, "draft", "Topic", replaces=("AN-S-90@4",))
     result = _change(project, "AN-S-1@2-draft", "active")
     assert result["saved"]["ref_id"] == "AN-S-1@2"
+
+
+def test_exact_current_predecessor_skips_same_version_draft(project):
+    reader, _, _ = project
+    seed(project, "AN-S-1", 2, "active", "Topic")
+    draft = seed(project, "AN-S-1", 2, "draft", "Separate draft")
+    seed(project, "AN-S-1", 3, "draft", "Topic", replaces=("AN-S-1@2",))
+
+    result = _change(project, "AN-S-1@3-draft", "active")
+
+    assert result["saved"]["ref_id"] == "AN-S-1@3"
+    assert result["effects"][1]["from_ref"] == "AN-S-1@2"
+    assert result["effects"][1]["status"] == "archived"
+    assert reader.read(draft).header["state"]["status"] == "draft"
     assert len(result["effects"]) == 2
 
 

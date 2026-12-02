@@ -71,8 +71,8 @@ it contains a `## Purpose` section with prose.
 
 ## Planning Ticket lifecycle
 
-Use `atom_lifecycle_create_draft` with `newAtom.template: task` and an
-optional `newAtom.label`. The Ticket Model declares the navigation labels.
+Use `atom_lifecycle_create_update_atom` with `header.atom_family: TKT`,
+`header.context.template: task`, and an optional `header.context.label`. The Ticket Model declares the navigation labels.
 Use the stable ID of a Current planning Ticket or a first Draft as the
 container when creating a child.
 

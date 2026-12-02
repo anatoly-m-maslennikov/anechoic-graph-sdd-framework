@@ -10,19 +10,15 @@ import tempfile
 import threading
 import time
 import unittest
+from hashlib import sha256
 from http.server import BaseHTTPRequestHandler
-
-from ._lifecycle_format_fixture import check_failures, tool_cases
 
 import httpx2
 
 ENGINE = Path(__file__).resolve().parents[3]
-DIGEST = "a" * 64
+MANIFEST = b"Bound Project Manifest\n"
+DIGEST = sha256(MANIFEST).hexdigest()
 MODULE = "FEATURE_PROGRAMMATIC.API_MIXER_beta_C91.API_MIXER_beta_C91__shared"
-UNKNOWN = {
-    "code": "write_outcome_unknown",
-    "message": "The lifecycle write outcome is unknown.",
-}
 
 
 class Server(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
@@ -69,6 +65,7 @@ class LifecycleTest(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(dir="/tmp")
         self.root = Path(self.temp.name).resolve()
+        (self.root / "manifest").write_bytes(MANIFEST)
         self.servers = []
         for kind in ("db", "jobs"):
             path = self.root / (kind + ".sock")
@@ -128,12 +125,6 @@ class LifecycleTest(unittest.TestCase):
             "PYTHONPATH": str(ENGINE),
             "ANECHOIC_LOG_LEVEL": "ERROR",
         }
-        settings = self.root / ".anechoic_global_runtime_settings.toml"
-        settings.write_text(
-            '[container]\nhttp_port = 7777\n[atom_lifecycle]\nrouting = "legacy"\n',
-            encoding="utf-8",
-        )
-        env["ANECHOIC_HOST_SETTINGS"] = str(settings)
         env.pop("ANECHOIC_BETA_DIRECT_MANIFEST", None)
         self.process = subprocess.Popen(
             args,
@@ -184,8 +175,7 @@ class LifecycleTest(unittest.TestCase):
         }
         return self.api.post("/tools", json=envelope | changes).json()
 
-    def test_all_tools_use_project_bound_lifecycle_ipc(self):
-        cases = tool_cases()
+    def test_catalog_lists_only_direct_lifecycle_tools(self):
         tools = self.api.get(
             "/tools", params={"instance_id": "instance"}
         ).json()["result"]["tools"]
@@ -206,8 +196,7 @@ class LifecycleTest(unittest.TestCase):
             ),
         )
         self.assertEqual(
-            set(cases)
-            | {
+            {
                 "atom_lifecycle_create_update_atom",
                 "atom_lifecycle_change_atom_status",
             },
@@ -217,25 +206,6 @@ class LifecycleTest(unittest.TestCase):
                 if item["name"].startswith("atom_lifecycle_")
             },
         )
-        for name, args in cases.items():
-            value = self.call(name, args)["result"]["value"]
-            self.assertEqual(
-                "draft_created"
-                if name == "atom_lifecycle_update"
-                else "completed",
-                value["status"],
-            )
-            request = {
-                **self.binding,
-                "instance_id": "instance",
-                "name": name,
-                "arguments": args,
-            }
-            self.assertEqual(
-                ("/jobs/lifecycle", request), self.jobs.requests[-1]
-            )
-            if name == "atom_lifecycle_direct_update":
-                self.assertEqual({"status": "completed"}, value)
 
     def test_backend_runs_two_native_tools_without_lifecycle_job(
         self,
@@ -293,73 +263,35 @@ class LifecycleTest(unittest.TestCase):
     def test_invalid_inputs_and_project_binding_are_rejected(self):
         for args in (
             {},
-            {"target": None},
-            {"target": {}, "extra": 1},
-            {"target": {}, "targetStatus": 5},
+            {"atom_id": None, "target_status": "active"},
+            {
+                "atom_id": "AN-S-1@1-draft",
+                "target_status": "active",
+                "extra": 1,
+            },
+            {"atom_id": "AN-S-1@1-draft", "target_status": 5},
         ):
-            response = self.call("atom_lifecycle_promote_draft", args)
+            response = self.call("atom_lifecycle_change_atom_status", args)
             self.assertEqual("tool_input_invalid", response["error"]["code"])
         response = self.call(
-            "atom_lifecycle_archive", {"target": {}}, instance_id="other"
+            "atom_lifecycle_change_atom_status",
+            {"atom_id": "AN-S-1", "target_status": "archived"},
+            instance_id="other",
         )
         self.assertEqual("value_error", response["error"]["code"])
         self.assertEqual([], self.jobs.requests)
 
-    def test_status_and_failure_results(self):
-        check_failures(self, UNKNOWN)
-
-    def test_validated_native_keeps_unknown_fields_and_error_details(self):
-        native = {
-            "outcome": "completed",
-            "savedDraft": {"ref_id": "EX-S-2", "extra": {"value": None}},
-            "artifact": {"path": "one.md", "other": [1, True]},
-        }
-        self.jobs.response = {
-            "result": {
-                "write_state": "known",
-                "projection": {"state": "ready"},
-                "lifecycle": native,
-            }
-        }
-        result = self.call("atom_lifecycle_create_draft", {"newAtom": {}})[
-            "result"
-        ]["value"]
-        self.assertEqual(
-            {
-                "status": "completed",
-                "savedDraft": native["savedDraft"],
-                "artifact": native["artifact"],
-            },
-            result,
+    def test_changed_manifest_refuses_before_catalog_lookup(self):
+        (self.root / "manifest").write_bytes(b"Changed Manifest\n")
+        response = self.call(
+            "atom_lifecycle_create_update_atom",
+            {"summary": "Refuse stale write"},
         )
-        self.check_native_error()
-
-    def check_native_error(self):
-        error = {
-            "code": "specific",
-            "details": {"value": None},
-            "extra": [1, True],
-        }
-        native = {
-            "outcome": "failed",
-            "errors": [error],
-            "warnings": [{"message": "keep"}],
-            "effects": [],
-        }
-        self.jobs.response = {
-            "result": {
-                "write_state": "known",
-                "projection": {"state": "ready"},
-                "lifecycle": native,
-            }
-        }
-        result = self.call("atom_lifecycle_archive", {"target": {}})["result"][
-            "value"
-        ]
         self.assertEqual(
-            ([error], native["warnings"], []),
-            (result["errors"], result["warnings"], result["effects"]),
+            "project_manifest_reload_required", response["error"]["code"]
         )
+        self.assertEqual([], self.servers[0].requests)
+        self.assertEqual([], self.jobs.requests)
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-"""Capture Ticket deltas and apply indexed lifecycle writes in children."""
+"""Capture Ticket deltas in children."""
 
 import argparse
 import json
@@ -12,7 +12,7 @@ import time
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
     import capture_ticket_delta  # fmt: skip
@@ -21,9 +21,16 @@ from FEATURE_PROGRAMMATIC.WORKERS_beta_C69.refresh.native_refresh import (
     _ReuseHint,
     _ticket_delta,
 )
-from .lifecycle_worker import _validate_indexed, run as lifecycle_run
-from .lifecycle_request import _Binding
 from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
+
+
+class _Binding(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid")
+    root: str = Field(min_length=1)
+    control_root: str = Field(min_length=1)
+    manifest_path: str = Field(min_length=1)
+    manifest_sha256: str = Field(min_length=1)
+    project_prefix: str = Field(min_length=1)
 
 
 class _Envelope(BaseModel):
@@ -38,16 +45,6 @@ class _TicketDelta(_Envelope):
     paths: list[Annotated[str, Field(min_length=1)]] = Field(
         min_length=1, max_length=32
     )
-
-
-class _IndexedLifecycle(_Envelope):
-    kind: Literal["indexed_lifecycle"]
-    request: Any
-
-
-_REQUEST = TypeAdapter(
-    Annotated[_TicketDelta | _IndexedLifecycle, Field(discriminator="kind")]
-)
 
 
 def _within_start_window(start_by):
@@ -66,9 +63,7 @@ def _admit(request):
     ):
         return None
     try:
-        admitted = _REQUEST.validate_python(request)
-        if isinstance(admitted, _IndexedLifecycle):
-            admitted.request = _validate_indexed(admitted.request)
+        admitted = _TicketDelta.model_validate(request)
     except ValidationError, TypeError, ValueError, KeyError:
         return None
     return admitted if _within_start_window(admitted.start_by) else None
@@ -82,15 +77,12 @@ def _capture(connection, request, read_fd, write_fd):
         signal.signal(signal.SIGINT, signal.SIG_DFL)
         connection.close()
         os.close(read_fd)
-        if isinstance(request, _IndexedLifecycle):
-            result = lifecycle_run(request.request)
-        else:
-            result = _ticket_delta(
-                request.binding.model_dump(),
-                request.reuse,
-                request.paths,
-                capture_ticket_delta,
-            )
+        result = _ticket_delta(
+            request.binding.model_dump(),
+            request.reuse,
+            request.paths,
+            capture_ticket_delta,
+        )
         with os.fdopen(write_fd, "w") as out:
             json.dump(result, out, ensure_ascii=False, separators=(",", ":"))
     finally:

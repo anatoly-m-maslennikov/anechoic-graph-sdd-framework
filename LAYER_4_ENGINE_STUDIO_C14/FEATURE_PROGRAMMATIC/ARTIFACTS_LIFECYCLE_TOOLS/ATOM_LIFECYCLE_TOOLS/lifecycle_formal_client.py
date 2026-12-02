@@ -44,7 +44,7 @@ def validate_candidate(model, header, content, *, timeout):
     if result != {"result": {"valid": True}}:
         raise RuntimeError("C75 did not confirm candidate validation")
     template = header["context"].get("template")
-    if template in _PROJECT_SPEC and header["state"]["status"] != "draft":
+    if template in _PROJECT_SPEC:
         with open_serialized_model_binding(model) as binding:
             binding.validate_project_spec(
                 template,

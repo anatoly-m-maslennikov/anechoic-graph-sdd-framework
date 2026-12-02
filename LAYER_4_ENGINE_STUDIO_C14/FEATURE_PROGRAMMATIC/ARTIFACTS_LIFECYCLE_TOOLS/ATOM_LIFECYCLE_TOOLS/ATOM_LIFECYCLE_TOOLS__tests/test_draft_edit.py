@@ -2,9 +2,12 @@ import pytest
 
 from FEATURE_PROGRAMMATIC.ARTIFACTS_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS__tests.test_create_update_atom import (
     SPEC,
+    TICKET,
     _database,
     create_update_atom,
     project as project,
+    _seed,
+    CONTROL,
 )
 
 
@@ -60,8 +63,44 @@ def test_draft_edit_rejects_stale_or_non_draft_selector(project):
             expected_updated_at="stale",
             summary="Blocked edit",
         )
-    with pytest.raises(ValueError, match="exact ID@Version-draft"):
+    with pytest.raises(ValueError, match="exact Draft or Ticket Asset"):
         create_update_atom(
             reader, writer, database, atom_id=created["atom_id"], edit=True
         )
     assert reader.read(created["path"]).content == created["content"]
+
+
+def test_exact_current_ticket_asset_body_edit_preserves_revision(project):
+    reader, writer = project
+    database = _database([], status="active")
+    asset = _seed(
+        writer,
+        CONTROL / "__TICKETS/ASSETS/AN-T-1-WORK_LOG--notes.md",
+        "AN-T-1",
+        1,
+        "active",
+        "Notes",
+        {**TICKET, "context": {"template": "work_log"}},
+    )
+    before = reader.read(asset)
+    edited = create_update_atom(
+        reader,
+        writer,
+        database,
+        atom_id="AN-T-1@1",
+        edit=True,
+        content=before.content + "\n## Work\n\nAn in-place edit.\n",
+    )
+    assert edited["ref_id"] == "AN-T-1@1" and edited["status"] == "active"
+    assert reader.root / edited["path"] == asset
+    assert reader.read(asset).content == edited["content"]
+    with pytest.raises(ValueError, match="changed after it was read"):
+        create_update_atom(
+            reader,
+            writer,
+            database,
+            atom_id="AN-T-1@1",
+            edit=True,
+            expected_updated_at="2026-01-01T00:00:00+00:00",
+            content=before.content,
+        )

@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-12-01T00:14:00+00:00'
+  updated_at: '2026-12-02T11:19:51.728399+00:00'
 ---
 ## Summary
 
@@ -44,10 +44,9 @@ ComponentManifest(
 
 ## Component Contract
 
-Provide one Tool dispatch entry for the Current and Beta Backend. It owns the
-legacy argument adapter and the C75 validation call.
+Provide one Tool dispatch entry for the Current and Beta Backend. It owns direct request admission and the C75 validation call.
 
-Create Update Atom creates, revises, copies, or edits one Draft. Change Atom Status moves one selected revision through an admitted transition and applies its replacement and containment effects.
+Create Update Atom creates, revises, copies, or edits one Draft. It also edits the Content of an exact Current Ticket Asset. Change Atom Status moves one selected revision through an admitted transition and applies its replacement and containment effects.
 
 Atom File Reader searches and reads admitted Project carriers. Atom File Writer stages and applies guarded changes and recovers interrupted moves. These L1 Adapters import only their own Package and declared libraries. Both L2 Tools import the L1 Atom File Reader and Atom File Writer directly.
 

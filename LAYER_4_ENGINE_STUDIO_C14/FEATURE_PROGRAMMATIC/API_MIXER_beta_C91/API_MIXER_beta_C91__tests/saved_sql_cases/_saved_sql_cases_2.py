@@ -79,21 +79,6 @@ class SavedSqlCases2:
         for shared in (False, True):
             self.exercise_views(shared)
 
-    def test_lifecycle_direct_and_shared_binding(self):
-        for shared in (False, True):
-            args = {"target": {"ref": "AN-S-1"}}
-            result = self.value(shared, "atom_lifecycle_archive", args)
-            self.assertEqual("completed", result["status"])
-            request = {
-                **self.servers[1].lease["worker_binding"],
-                "instance_id": INSTANCE,
-                "name": "atom_lifecycle_archive",
-                "arguments": args,
-            }
-            self.assertEqual(
-                ("/jobs/lifecycle", request), self.servers[0].requests[-1]
-            )
-
     def test_atom_document_direct_and_shared_binding(self):
         for shared in (False, True):
             args = {"ref_id": "AN-S-1@2-draft"}

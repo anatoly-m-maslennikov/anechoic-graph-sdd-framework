@@ -19,20 +19,20 @@ test(
     calls.push(args);
     if (calls.length === 1) return new Promise(
       (resolve) => { release = resolve; });
-    return { artifact: { updated_at: 'three' } };
+    return { source: { updated_at: 'three' } };
   }, () => {});
   draft.edit('first');
   const first = draft.save();
   draft.edit('second');
   const flush = draft.flush();
   assert.equal(calls.length, 1);
-  release({ artifact: { updated_at: 'two' } });
+  release({ source: { updated_at: 'two' } });
   assert.equal(await first, true);
   assert.equal(await flush, true);
   assert.deepEqual(calls.map((call) =>
-    call.expectedUpdatedAt), ['one', 'two']);
-  assert.deepEqual(calls.map((call) => call.changes),
-    [{ body: 'first' }, { body: 'second' }]);
+    call.expected_updated_at), ['one', 'two']);
+  assert.deepEqual(calls.map((call) => call.content),
+    ['first', 'second']);
   assert.equal(draft.dirty, false);
   draft.dispose();
 });
@@ -41,7 +41,7 @@ test('failed saves preserve edits and a retry clears the error', async () => {
   let attempts = 0;
   const draft = new DraftSave(doc, async () => ++attempts === 1
     ? { status: 'failed', errors: [{ message: 'conflict' }] }
-    : { artifact: { updated_at: 'two' } }, () => {});
+    : { source: { updated_at: 'two' } }, () => {});
   draft.edit('new'); draft.remove({ type: 'REL', ref_id: 'AN-T-2' });
   assert.equal(await draft.flush(), false);
   assert.equal(draft.error, 'conflict');
@@ -86,13 +86,13 @@ test('continuous typing does not postpone the five-second save',
   const calls: Record<string, unknown>[] = [];
   const draft = new DraftSave(doc, async (_name, args) => {
     calls.push(args);
-    return { artifact: { updated_at: 'two' } };
+    return { source: { updated_at: 'two' } };
   }, () => {});
   draft.edit('first');
   context.mock.timers.tick(4000);
   draft.edit('second');
   context.mock.timers.tick(1000);
-  assert.deepEqual(calls[0].changes, { body: 'second' });
+  assert.deepEqual(calls[0].content, 'second');
   await draft.flush();
   draft.dispose();
 });

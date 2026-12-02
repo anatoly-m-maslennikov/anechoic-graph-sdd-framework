@@ -9,11 +9,6 @@ from ._archive_sources import API, OWNER, write_ticket
 
 class ArchiveCases2:
     def test_live_write_and_archive_publication(self):
-        settings = self.directory / ".anechoic_global_runtime_settings.toml"
-        settings.write_text(
-            '[container]\nhttp_port = 7777\n[atom_lifecycle]\nrouting = "legacy"\n'
-        )
-        self.env["ANECHOIC_HOST_SETTINGS"] = str(settings)
         write_ticket(
             self.tickets / "09_archived",
             "AN-T-2@7-TASK--older.md",
@@ -108,29 +103,31 @@ class ArchiveCases2:
     def create_drafts(self, client, live):
         created = self.call(
             client,
-            "atom_lifecycle_create_draft",
+            "atom_lifecycle_create_update_atom",
             {
-                "newAtom": {
-                    "template": "task",
+                "header": {
+                    "atom_family": "TKT",
+                    "context": {"template": "task"},
                     "container": {"component": "C00"},
-                    "body": "## Summary\n\nCreate another Task\n",
-                }
+                    "priority": 2,
+                },
+                "summary": "Create another Task",
             },
         )
         self.assertIn("result", created, created)
         self.assertEqual(
             "AN-T-100",
-            created["result"]["value"].get("savedDraft", {}).get("atom_id"),
+            created["result"]["value"].get("source", {}).get("atom_id"),
             created,
         )
         revision = self.call(
             client,
-            "atom_lifecycle_create_draft",
-            {"sourceCurrent": {"ref_id": "AN-T-2", "version": 2}},
+            "atom_lifecycle_create_update_atom",
+            {"atom_id": "AN-T-2@2"},
         )
         self.assertEqual(
             8,
-            revision["result"]["value"].get("savedDraft", {}).get("version"),
+            revision["result"]["value"].get("source", {}).get("version"),
             revision,
         )
         live = [

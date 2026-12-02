@@ -72,7 +72,6 @@ class OrchestratorTests(WorkerDiagnosticsCases, unittest.TestCase):
             status, health = call("GET", "/health")
             self.assertEqual(200, status)
             self.assertEqual("test", health["result"]["instance_id"])
-            self.assertIs(False, health["result"]["lifecycle_active"])
             self.assertEqual(
                 409, call("GET", "/jobs/worker-runs?instance_id=other")[0]
             )
@@ -86,26 +85,6 @@ class OrchestratorTests(WorkerDiagnosticsCases, unittest.TestCase):
             self.assertEqual(200, status)
             self.assertIsNone(result["result"]["active"])
             self.assertEqual("failed", result["result"]["latest"]["state"])
-
-    def test_health_reports_lifecycle_between_admission_and_completion(self):
-        jobs = GenerationJobs(
-            "test",
-            {
-                "root": "/tmp",
-                "control_root": ".",
-                "manifest_path": "manifest.md",
-                "manifest_sha256": "a" * 64,
-                "project_prefix": "AN",
-            },
-            "socket",
-        )
-        self.assertIs(False, jobs.health()["lifecycle_active"])
-        with jobs.lock:
-            jobs.lifecycle_job = object()
-        self.assertIs(True, jobs.health()["lifecycle_active"])
-        with jobs.lock:
-            jobs.lifecycle_job = None
-        self.assertIs(False, jobs.health()["lifecycle_active"])
 
     def test_real_worker_success(self):
         with tempfile.TemporaryDirectory() as directory:

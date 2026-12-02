@@ -15,13 +15,13 @@ class SharedQueryLifecycle:
         created = await self.console(
             http,
             first,
-            "atom_lifecycle_create_draft",
+            "atom_lifecycle_create_update_atom",
             {
-                "sourceCurrent": ref | {"version": current["version"]},
+                "atom_id": current["exact_ref"],
             },
         )
         self.assertEqual("completed", created["status"], created)
-        draft_ref = created["savedDraft"]["ref_id"]
+        draft_ref = created["source"]["ref_id"]
         draft = await self.console(
             http, first, "iwe_console_atom_document", {"ref_id": draft_ref}
         )
@@ -41,24 +41,25 @@ class SharedQueryLifecycle:
         updated = await self.console(
             http,
             first,
-            "atom_lifecycle_update",
+            "atom_lifecycle_create_update_atom",
             {
-                "target": {"ref_id": draft_ref, "version": draft["version"]},
-                "expectedUpdatedAt": draft["updated_at"],
-                "changes": {
-                    "body": draft["body"]
+                "atom_id": draft_ref,
+                "edit": True,
+                "expected_updated_at": draft["updated_at"],
+                "content": (
+                    draft["body"]
                     + "\n## Work\n\nEdited through IWE Console.\n"
-                },
+                ),
             },
         )
         self.assertEqual("completed", updated["status"], updated)
         published = await self.console(
             http,
             first,
-            "atom_lifecycle_promote_draft",
+            "atom_lifecycle_change_atom_status",
             {
-                "target": {"ref_id": draft_ref, "version": draft["version"]},
-                "targetStatus": "backlog",
+                "atom_id": draft_ref,
+                "target_status": "active",
             },
         )
         self.assertEqual("completed", published["status"], published)

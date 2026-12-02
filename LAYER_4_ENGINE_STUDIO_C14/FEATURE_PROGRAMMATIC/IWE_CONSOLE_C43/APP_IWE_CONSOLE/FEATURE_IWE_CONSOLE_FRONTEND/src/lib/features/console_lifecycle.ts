@@ -71,18 +71,16 @@ export class DraftSave {
     this.error = ''; this.saving = true; this.notify();
     this.pending = (async () => {
       try {
-        const changes: Record<string, unknown> = {};
-        if (body !== this.savedBody) changes.body = body;
-        if (removed.length) changes.removeRelations = removed;
         const result = lifecycleResult(
-          await this.call('atom_lifecycle_update', {
-          target: { ref_id: this.document.exact_ref,
-            version: this.document.version }, changes,
-          ...(this.updatedAt ? { expectedUpdatedAt: this.updatedAt } : {}),
+          await this.call('atom_lifecycle_create_update_atom', {
+          atom_id: this.document.exact_ref, edit: true,
+          ...(body !== this.savedBody ? { content: body } : {}),
+          ...(removed.length ? { remove_relations: removed } : {}),
+          ...(this.updatedAt ? { expected_updated_at: this.updatedAt } : {}),
         }));
-        if (!result.artifact?.updated_at) throw new Error(
+        if (!result.saved?.updated_at) throw new Error(
           'Save response has no updated timestamp');
-        this.updatedAt = result.artifact.updated_at;
+        this.updatedAt = result.saved.updated_at;
         this.savedBody = body;
         this.removed = this.removed.filter((r) => !removed.some((
           saved) => saved.type === r.type && saved.ref_id === r.ref_id));

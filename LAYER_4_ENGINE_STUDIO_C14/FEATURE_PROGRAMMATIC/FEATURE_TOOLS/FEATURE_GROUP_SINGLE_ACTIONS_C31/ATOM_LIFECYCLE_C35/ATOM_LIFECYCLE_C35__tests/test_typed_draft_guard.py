@@ -2,7 +2,7 @@
 
 import unittest
 
-from ..drafts.native_draft_guards import _validate_c9_typed_manifest
+from ..typed_manifest import _validate_c9_typed_manifest
 
 
 class TypedDraftGuardTests(unittest.TestCase):

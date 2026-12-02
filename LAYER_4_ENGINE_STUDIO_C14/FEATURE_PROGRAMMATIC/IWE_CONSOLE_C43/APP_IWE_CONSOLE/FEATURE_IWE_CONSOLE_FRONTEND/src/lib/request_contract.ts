@@ -7,7 +7,7 @@ export class WorkbenchRequestError extends Error {
 }
 
 type Artifact = { ref_id?: string; updated_at?: string; version?: number };
-export type LifecycleResult = { artifact?: Artifact; savedDraft?: Artifact;
+export type LifecycleResult = { saved?: Artifact;
   publicationPending?: boolean };
 
 function record(value: unknown): Record<string, unknown> {
@@ -42,14 +42,14 @@ export function lifecycleResult(value: unknown): LifecycleResult {
     throw new WorkbenchRequestError(errors || 'Lifecycle request failed',
       typeof code === 'string' ? code : undefined);
   }
-  return { artifact: artifact(result.artifact),
-    savedDraft: artifact(result.savedDraft),
+  const source = record(result.source);
+  return { saved: artifact(source.saved ?? source),
     ...(record(result.publication).state === 'pending' ?
       { publicationPending: true } : {}) };
 }
 
 export function artifactRef(result: LifecycleResult): string {
-  const item = result.savedDraft || result.artifact;
+  const item = result.saved;
   if (!item?.ref_id) throw new Error(
     'Lifecycle response has no Atom reference');
   return item.ref_id;
