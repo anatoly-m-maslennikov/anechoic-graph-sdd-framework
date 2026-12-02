@@ -539,6 +539,7 @@ class RustEventRelayTest(TestCase):
                 os.environ,
                 {
                     "ANECHOIC_ATOM_INGEST": str(executable),
+                    "ANECHOIC_ATOM_WATCHER": str(executable),
                     "ANECHOIC_KERNEL_WRITE_GRANT": "secret",
                 },
             ):

@@ -66,9 +66,10 @@ class FormalHost:
 
     def wait_ready(self, previous, timeout):
         with self.changed:
-            if self.changed.wait_for(
-                lambda: self.generation != previous, timeout
-            ):
+            changed = self.changed.wait_for(
+                lambda: self.closed or self.generation != previous, timeout
+            )
+            if changed and not self.closed:
                 return self.client.selection.instance_id, self.generation
         return None
 

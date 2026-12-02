@@ -139,7 +139,7 @@ def _collect_rows(rows, identifiers, subjects, records, typed, node_locations):
     return custom_found
 
 
-def describe_committed_model(control, spec_rows):
+def _describe_committed_model(control, spec_rows):
     rows = []
     has_c9 = False
     control = PurePosixPath(control)
@@ -247,9 +247,16 @@ def validate_typed_lifecycle_candidate(declarations, header, body):
 
 
 def compile_active_model_rows(
-    rows, *, has_c9, node_locations=None, node_metadata=None
+    rows,
+    *,
+    has_c9,
+    node_locations=None,
+    node_metadata=None,
+    snapshot_control=None,
 ):
-    """Lower ingested carrier rows; None selects the reviewed Model."""
+    """Lower Model rows, or describe formal inputs in a committed Spec snapshot."""
+    if snapshot_control is not None:
+        return _describe_committed_model(snapshot_control, rows)
     if type(has_c9) is not bool:
         raise ValueError("has_c9 must be a boolean")
     rows = tuple(rows)

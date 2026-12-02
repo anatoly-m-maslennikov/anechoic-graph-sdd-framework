@@ -192,7 +192,8 @@ assert not implementations, implementations
                 **{**os.environ, "PYTHONPATH": str(ENGINE)},
                 "ANECHOIC_RUNTIME_NAMESPACE": "docker",
                 "ANECHOIC_DUCKPGQ_EXTENSION_DIRECTORY": str(
-                    ROOT / ".anechoic_tmp/workbench/extensions"
+                    os.environ.get("ANECHOIC_DUCKPGQ_EXTENSION_DIRECTORY")
+                    or ROOT / ".anechoic_tmp/workbench/extensions"
                 ),
             }
             with kernel_process(root, selection, environment) as (
@@ -205,11 +206,12 @@ assert not implementations, implementations
                 self._assert_worker(
                     client, instance, "model_build", "completed"
                 )
-                (generation,) = (root / ".anechoic_tmp/manifest_runtime").glob(
-                    "generation-*"
-                )
                 self._check_worker_changes(
-                    client, instance, generation, component, original
+                    client,
+                    instance,
+                    root / ".anechoic_tmp/manifest_runtime",
+                    component,
+                    original,
                 )
 
     def test_kernel_rejects_changed_binding(self):

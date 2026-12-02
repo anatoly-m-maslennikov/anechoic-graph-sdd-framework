@@ -137,12 +137,12 @@ def compile_committed_catalog(
 
 
 def _describe_committed(args, spec_rows, manifest_path, accepted_model, **_):
-    from .LAYER_2_FORMAL_MODEL_C51.FEATURE_FORMAL_MODEL_GENERATOR.\
-        manifest_compiler_CS1.manifest_compiler_CS1__shared import describe_committed_model  # fmt: skip
-
     snapshot = SpecSnapshot(spec_rows)
-    model_inputs, payload = describe_committed_model(
-        args.control_root, snapshot.rows
+    model_inputs, payload = compile_ingested(
+        args,
+        {"spec_rows": snapshot.rows},
+        compile_structure,
+        describe=True,
     )
     with open_serialized_model(accepted_model) as model:
         try:

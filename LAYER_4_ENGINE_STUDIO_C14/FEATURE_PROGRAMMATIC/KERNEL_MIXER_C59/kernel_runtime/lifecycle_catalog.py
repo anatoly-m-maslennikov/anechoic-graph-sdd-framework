@@ -66,6 +66,8 @@ def structure_matches_catalog(connection, selection):
 
 
 def save_restart_selection(connection, selection):
+    if not isinstance(selection, NativeProjectSelection):
+        return
     connection.execute("CREATE SCHEMA IF NOT EXISTS ops")
     connection.execute(
         "CREATE TABLE IF NOT EXISTS ops.formal_bootstrap_binding ("

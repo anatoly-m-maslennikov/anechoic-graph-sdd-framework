@@ -149,7 +149,6 @@ ComponentManifest(
                       'native._package__shared.load_native_model',
                       'FEATURE_MODEL_VALIDATION__shared.open_serialized_model',
                       'manifest_compiler_CS1.ingestion._package__shared.compile_ingested',
-                      'manifest_compiler_CS1__shared.describe_committed_model',
                       'LAYER_2_PROJECT_STRUCTURE_C93__rows.formal_structure_inputs',
                       'FEATURE_MODEL_VALIDATION__shared.open_admitted_model',
                       'manifest_compiler_CS1.ingestion._package__shared.compile_ingested_cli',

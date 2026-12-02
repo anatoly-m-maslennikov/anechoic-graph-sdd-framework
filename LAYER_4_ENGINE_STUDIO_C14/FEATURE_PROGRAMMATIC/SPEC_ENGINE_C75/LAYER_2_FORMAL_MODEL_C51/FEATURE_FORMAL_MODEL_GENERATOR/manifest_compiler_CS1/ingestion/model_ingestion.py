@@ -236,7 +236,14 @@ def _check_generation(directory):
         )
 
 
-def compile_ingested(args, raw, compile_structure, *, compile_snapshot=None):
+def compile_ingested(
+    args, raw, compile_structure, *, compile_snapshot=None, describe=False
+):
+    if describe:
+        return compile_active_model_rows(
+            raw["spec_rows"], has_c9=False, snapshot_control=args.control_root
+        )
+
     diagnostics = []
     try:
         inputs = ModelInputs.model_validate(raw)

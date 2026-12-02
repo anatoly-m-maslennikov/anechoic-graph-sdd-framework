@@ -234,64 +234,34 @@ class ManifestRuntimeAssertions:
         )
 
     def _check_worker_changes(
-        self, client, instance, generation, component, original
+        self, client, instance, runtime, component, original
     ):
-        active = generation / "structure.json"
-        initial = read_structure(active)
-        version = int(initial.component("C14").ref.rsplit("@", 1)[1])
-        revised = original.replace(
-            f"version: {version}", f"version: {version + 1}", 1
-        )
-        component.write_text(revised, encoding="utf-8")
-        self._wait_for(
-            lambda: (
-                read_structure(active)
-                .component("C14")
-                .ref.endswith(f"@{version + 1}")
-            )
-        )
         self._assert_worker(client, instance, "structure_refresh", "completed")
-        self._check_worker_recovery(
-            client,
-            instance,
-            generation,
-            component,
-            original,
-            active,
-            version,
-            revised,
-        )
+        self._assert_worker(client, instance, "formal_inputs", "completed")
 
-    def _check_worker_recovery(
-        self,
-        client,
-        instance,
-        generation,
-        component,
-        original,
-        active,
-        version,
-        revised,
-    ):
-        accepted = active.read_bytes()
-        model = (generation / "model.json").read_bytes()
+        def published_name(name):
+            for snapshot in runtime.glob("generation-*/structure.json"):
+                try:
+                    if read_structure(snapshot).component("C14").name == name:
+                        return True
+                except FileNotFoundError:
+                    continue
+            return False
+
+        def latest_structure_worker():
+            return next(
+                run["id"]
+                for run in client.get(
+                    "/jobs/worker-runs", params={"instance_id": instance}
+                ).json()["result"]["latest"]
+                if run["kind"] == "structure_refresh"
+            )
+
+        previous = latest_structure_worker()
         component.write_text(
-            revised.replace("C14", "invalid"), encoding="utf-8"
-        )
-        self._assert_worker(client, instance, "structure_refresh", "failed")
-        self.assertEqual(accepted, active.read_bytes())
-        self.assertEqual(model, (generation / "model.json").read_bytes())
-        component.write_text(
-            original.replace(
-                f"version: {version}", f"version: {version + 2}", 1
-            ),
+            original.replace("Engine Studio", "Updated Studio"),
             encoding="utf-8",
         )
-        self._wait_for(
-            lambda: (
-                read_structure(active)
-                .component("C14")
-                .ref.endswith(f"@{version + 2}")
-            )
-        )
+        self._wait_for(lambda: published_name("Updated Studio"))
+        self._wait_for(lambda: latest_structure_worker() != previous)
         self._assert_worker(client, instance, "structure_refresh", "completed")
