@@ -2,9 +2,9 @@
 
 import json
 from contextlib import ExitStack, closing, contextmanager
+from dataclasses import dataclass, replace
 from hashlib import sha256
 from pathlib import Path
-from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 import duckdb
@@ -32,6 +32,33 @@ from starlette.applications import Starlette
 from starlette.testclient import TestClient
 
 
+@dataclass
+class _Selection:
+    root: Path
+    structure_snapshot: Path
+    manifest_ref: str
+    manifest_sha256: str
+    instance_id: str
+    project_name: str
+    project_prefix: str = "AN"
+    control_relative: Path = Path("_anechoic_test")
+
+    @property
+    def control_root(self):
+        return self.root / self.control_relative
+
+    @property
+    def manifest_path(self):
+        return self.control_root / "AN-S-1-PROJECT_MANIFEST--manifest.md"
+
+
+@dataclass
+class _ModelInputs:
+    model_generation: tuple[Path, str, str]
+    relation_types: set[str]
+    inverses: dict[str, str]
+
+
 def _binding(root, name):
     root.mkdir()
     model = {"model_sha256": name, "module_sources": {}}
@@ -57,11 +84,13 @@ def _binding(root, name):
             }
         )
     )
-    selection = SimpleNamespace(
+    selection = _Selection(
+        root=root,
         structure_snapshot=snapshot,
         manifest_ref=project["ref"],
         manifest_sha256=name,
         instance_id=name,
+        project_name=name,
     )
     return (root, name, sha256(raw).hexdigest()), selection
 
@@ -182,9 +211,7 @@ def test_refresh_uses_the_callers_transaction(tmp_path):
             publish_lifecycle_catalog(
                 store._connection,
                 pin,
-                SimpleNamespace(
-                    **{**vars(selection), "instance_id": "foreign"}
-                ),
+                replace(selection, instance_id="foreign"),
             )
         assert read_catalog(reader) == original
     finally:
@@ -320,15 +347,7 @@ def test_startup_clears_reviewed_current_legacy_tables(tmp_path):
 
 def _project_with_relation(stack, root, name, *, allows_relation):
     pin, selection = _binding(root, name)
-    selection.root = root
-    selection.project_prefix = "AN"
-    selection.project_name = name
-    selection.control_relative = Path("_anechoic_test")
-    selection.control_root = root / selection.control_relative
     selection.control_root.mkdir()
-    selection.manifest_path = (
-        selection.control_root / "AN-S-1-PROJECT_MANIFEST--manifest.md"
-    )
     carrier = (
         "---\nidentity: {atom_id: AN-S-1}\n"
         "context: {container: {component: C00}}\n"
@@ -367,7 +386,7 @@ def _project_with_relation(stack, root, name, *, allows_relation):
     relations = {"CONTAINED_BY", "CONTAINS"}
     if allows_relation:
         relations.add("RELATED")
-    owner._inputs = SimpleNamespace(
+    owner._inputs = _ModelInputs(
         model_generation=pin,
         relation_types=relations,
         inverses={"CONTAINED_BY": "CONTAINS"},

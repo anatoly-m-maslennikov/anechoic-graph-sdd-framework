@@ -60,7 +60,6 @@ class QueryStoreAccess:
                 "AND table_type = 'BASE TABLE')"
             ).fetchall()
             for (schema,) in journals:
-                # DuckDB can report unbound columns for cross-catalog views.
                 rows = self._connection.execute(
                     f"DESCRIBE SELECT * FROM {schema}.work_journal"
                 ).fetchall()

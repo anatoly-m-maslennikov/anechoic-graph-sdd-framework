@@ -2,7 +2,6 @@
 
 import argparse
 from contextlib import ExitStack, closing
-from types import SimpleNamespace
 from uuid import uuid7
 
 import duckdb
@@ -39,7 +38,7 @@ def test_native_journal_mount_reads_only_the_durable_journal(tmp_path, disk):
             "INSERT INTO main.work_journal VALUES ('old', 1, 'author', '2026-12-02', '{}')"
         )
 
-    args = SimpleNamespace(
+    args = argparse.Namespace(
         journal_storage="duckdb",
         project_root=root,
         journal_relative=None,

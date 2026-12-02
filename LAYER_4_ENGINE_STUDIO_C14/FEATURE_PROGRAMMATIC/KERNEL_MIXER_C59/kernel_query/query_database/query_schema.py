@@ -170,7 +170,6 @@ def public_schema(
         if rows:
             qualified = f"{schema}.{name}"
             if qualified in _PUBLIC_ROLE_ALIASES | PUBLIC_ROLES:
-                # Some DuckDB views expose placeholders until bound.
                 rows = [
                     (column, kind)
                     for column, kind, *_ in connection.execute(

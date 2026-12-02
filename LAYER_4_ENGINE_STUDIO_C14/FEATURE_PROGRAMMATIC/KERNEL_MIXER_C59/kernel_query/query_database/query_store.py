@@ -216,7 +216,6 @@ class QueryStore(
             ) from exc
 
     def _clear_lifecycle_catalog(self):
-        # Private SQL opens before the startup binding has been admitted.
         connection = self._connection
         connection.begin()
         try:
