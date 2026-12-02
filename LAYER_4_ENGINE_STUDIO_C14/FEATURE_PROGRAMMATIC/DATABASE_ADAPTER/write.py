@@ -69,9 +69,9 @@ def open_write(socket_path, instance_id, *, credential):
         socket_path, instance_id, credential, {"C45", "C59"}
     )
     protocol = WriteProtocol(socket_path, instance_id, headers=headers)
-    if operations == ("execute",):
-        return protocol
-    if credential.component != "C45":
+    if credential.component == "C59":
+        if operations == ("execute",):
+            return protocol
         raise ValueError("Database write credential scope denied")
     if len(operations) == 1 and operations[0] in _PUBLICATION_PATHS:
         return _PublicationWrite(protocol, _PUBLICATION_PATHS[operations[0]])

@@ -163,7 +163,7 @@ class Isolation(unittest.TestCase):
         )
         self.assertIn("they receive no DB client grant", normalized_contract)
         self.assertIn(
-            "C115 has no generic write, transaction execution, shared writer or projection publication endpoint.",
+            "Keep write credentials separate from existing public query credentials.",
             normalized_solution,
         )
         self.assertIn("C111 may not obtain or call a write handle.", text)
