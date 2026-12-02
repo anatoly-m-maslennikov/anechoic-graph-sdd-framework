@@ -39,7 +39,7 @@ class ReleaseInputsTests(unittest.TestCase):
             selected = release_inputs.read_release_selection(self.root)
             self.assertEqual(selected, release_inputs.read_release_selection(self.root, ".anechoic_anechoic"))
             self.assertEqual("AN-S-001@1", selected.manifest_ref)
-            self.assertEqual(62807, selected.parameters["project_mcp"]["http_port"])
+            self.assertEqual(56317, selected.parameters["project_mcp"]["http_port"])
             self.assertEqual(sha256(path.read_bytes()).hexdigest(), selected.manifest_sha256)
             expected = sha256(f"{self.root}\0.anechoic_anechoic".encode()).hexdigest()
             self.assertEqual(expected, selected.instance_id)
