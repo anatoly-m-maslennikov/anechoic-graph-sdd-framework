@@ -1,13 +1,14 @@
 """Qualify C45 publication against the sealed C115 process over its UDS."""
 
 import asyncio
-from contextlib import ExitStack, asynccontextmanager
+from contextlib import ExitStack, asynccontextmanager, suppress
 from dataclasses import dataclass, replace
 from hashlib import sha256
 import json
 import os
 from pathlib import Path
-from tempfile import TemporaryDirectory
+import socket
+import sys
 from time import monotonic, sleep
 from types import SimpleNamespace
 from unittest.mock import Mock
@@ -44,12 +45,6 @@ from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BA
 )
 from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.backend_client import (
     backend_client,
-)
-from FEATURE_PROGRAMMATIC.STUDIO_INGRESS_C117.shared_runtime import (
-    _API,
-    _WORKBENCH,
-    _start,
-    _stop,
 )
 from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared import (
     WorkbenchUnavailableError,
@@ -631,34 +626,50 @@ def test_partial_direct_effect_reaches_the_tool_receipt():
 
 @asynccontextmanager
 async def _public_workbench(args):
-    with TemporaryDirectory(prefix="an-c116-", dir="/tmp") as directory:
-        root = Path(directory).resolve()
-        workbench, api = root / "workbench.sock", root / "api.sock"
-        owner = await _start(
-            _WORKBENCH,
-            workbench,
-            "--project-root",
-            args.project_root,
-            "--control-root",
-            args.control_root,
-            "--instance-id",
-            args.instance_id,
-        )
-        try:
-            backend = await _start(
-                _API, api, "--workbench-socket", workbench, "--pinned"
-            )
-            try:
-                async with httpx2.AsyncClient(
-                    transport=httpx2.AsyncHTTPTransport(uds=str(api)),
-                    base_url="http://localhost:8092",
-                    timeout=30,
-                ) as client:
-                    yield client
-            finally:
-                await _stop(backend)
-        finally:
-            await _stop(owner, parent_pipe=True)
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        port = probe.getsockname()[1]
+    launcher = await asyncio.create_subprocess_exec(
+        sys.executable,
+        "-B",
+        "-P",
+        "-m",
+        "FEATURE_PROGRAMMATIC.STUDIO_INGRESS_C117.shared_runtime",
+        "--project-root",
+        args.project_root,
+        "--control-root",
+        args.control_root,
+        "--host",
+        "127.0.0.1",
+        "--port",
+        str(port),
+    )
+    try:
+        async with httpx2.AsyncClient(
+            base_url=f"http://127.0.0.1:{port}", trust_env=False, timeout=None
+        ) as client:
+            while launcher.returncode is None:
+                try:
+                    health = await client.get("/anechoic/health")
+                except httpx2.ConnectError:
+                    pass
+                else:
+                    if (
+                        health.status_code == 200
+                        and health.json().get("state") == "ready"
+                    ):
+                        break
+                await asyncio.sleep(0.05)
+            else:
+                raise RuntimeError(
+                    f"C117 exited during startup: {launcher.returncode}"
+                )
+            yield client
+    finally:
+        if launcher.returncode is None:
+            with suppress(ProcessLookupError):
+                launcher.terminate()
+        await launcher.wait()
 
 
 _SQL = "SELECT reference FROM atoms WHERE status_group = 'Current' ORDER BY reference"
