@@ -72,7 +72,7 @@ def test_scopes_route_with_the_original_caller(monkeypatch):
     requests = []
 
     def transport(socket_path, timeout, path, payload, headers):
-        assert socket_path == _SOCKET and timeout == 4
+        assert socket_path == _SOCKET and timeout is None
         assert headers["Authorization"] == "Bearer test-bearer"
         requests.append(
             (path, headers["X-Anechoic-Component"], json.loads(payload))
@@ -84,13 +84,12 @@ def test_scopes_route_with_the_original_caller(monkeypatch):
         _SOCKET,
         _INSTANCE,
         credential=credential("C45", "atom_basis"),
-        timeout=4,
     )
     catalog = open_read(
-        _SOCKET, _INSTANCE, credential=credential("C111", "select"), timeout=4
+        _SOCKET, _INSTANCE, credential=credential("C111", "select")
     )
     writer = open_write(
-        _SOCKET, _INSTANCE, credential=credential("C45", "run"), timeout=4
+        _SOCKET, _INSTANCE, credential=credential("C45", "run")
     )
     assert not hasattr(atom, "rebuild_basis")
     assert not hasattr(catalog, "select")
