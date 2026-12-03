@@ -13,8 +13,11 @@ context:
   lens: SWD/SWCS
 state:
   status: active
-  version: 1
-  updated_at: '2026-11-29T10:00:22.390399+00:00'
+  version: 2
+  updated_at: '2026-12-03T21:36:27+00:00'
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-5212@1
 ---
 
 ## Summary
@@ -25,8 +28,7 @@ Use configured Python runtime timeouts
 
 ### Prose Claim
 
-Every non-test Python site that sets an elapsed-time limit obtains it
-through the Studio Runtime Settings Seed library. Use a declared timeout
+Every non-test Python site that sets an elapsed-time limit gets it through the Studio Runtime Settings Seed library. Use a declared timeout
 setting or a remaining budget resolved by the Seed. The mounted settings
 file supplies the durations and the single runtime switch.
 

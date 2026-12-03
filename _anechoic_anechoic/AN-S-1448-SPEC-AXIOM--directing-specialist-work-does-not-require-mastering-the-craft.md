@@ -13,8 +13,11 @@ context:
   template: axiom
 state:
   status: "active"
-  version: 6
-  updated_at: "2026-11-27T12:46:31.209270+00:00"
+  version: 7
+  updated_at: '2026-12-03T21:36:27+00:00'
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-1448@6
 ---
 
 **2.1**
@@ -27,4 +30,4 @@ Directing specialist work does not require mastering the craft
 
 ### Prose Claim
 
-A person can direct specialist work by relying on expertise provided by others, without mastering or performing that work personally.
+A person can direct specialist work by relying on someone else's expertise, without mastering or performing that work personally.

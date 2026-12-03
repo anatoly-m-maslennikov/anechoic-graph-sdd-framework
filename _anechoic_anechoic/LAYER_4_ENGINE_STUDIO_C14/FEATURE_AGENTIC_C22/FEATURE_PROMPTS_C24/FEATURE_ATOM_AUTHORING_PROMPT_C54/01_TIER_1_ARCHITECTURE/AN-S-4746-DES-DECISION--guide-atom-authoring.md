@@ -8,12 +8,14 @@ context:
   template: decision
   lens: DES
 relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-4746@1
   IS_SOLUTION_FOR:
   - AN-S-4745@1
 state:
   status: active
-  version: 1
-  updated_at: '2026-11-24T00:00:00+00:00'
+  version: 3
+  updated_at: '2026-12-03T21:36:27+00:00'
 ---
 
 ## Summary
@@ -24,7 +26,7 @@ Guide atom authoring
 
 ### Prose Claim
 
-The prompt instructs the agent to preserve meaning and applicability, derive Summary last, use the lifecycle result, and report unresolved uncertainty. Missing necessary input for a new Atom is a question to the Actor.
+The prompt instructs the agent to preserve meaning and applicability and derive Summary last. It also directs the agent to use the lifecycle result and report unresolved uncertainty. Missing necessary input for a new Atom is a question to the Actor.
 
 ### Formal Claim
 

@@ -8,8 +8,11 @@ context:
   lens: DES
 state:
   status: active
-  version: 5
-  updated_at: "2026-11-27T16:29:34.309627+00:00"
+  version: 6
+  updated_at: '2026-12-03T21:36:27+00:00'
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-2190@5
 ---
 
 ## Summary
@@ -28,4 +31,4 @@ declare_entity(entity_name='Schema', instance=Aspect(address='PROJECT STRUCTURE/
 
 ## Semantics
 
-The structure of derived records and their declared columns, formats and generation. A schema describes data structure; it is distinct from the data values and the files carrying them.
+The structure of derived records and their declared columns, formats and generation. A schema describes data structure. Data values and their files are separate from the schema.

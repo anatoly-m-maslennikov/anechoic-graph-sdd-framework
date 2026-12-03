@@ -8,8 +8,11 @@ context:
   lens: DES
 state:
   status: active
-  version: 14
-  updated_at: 2026-11-10 20:47:54 +0400
+  version: 15
+  updated_at: '2026-12-03T21:36:27+00:00'
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-1248@14
 ---
 ## Summary
 
@@ -20,4 +23,4 @@ Package Agent-Host Integrations
 
 
 ### Prose Claim
-APPS **must** own installable host-specific integration packages and wiring while referencing, rather than duplicating, provider-neutral Tools, Prompts, Skills, MCP, Apps, **and** methodology behavior.
+APPS **must** own installable host-specific integration packages and wiring. They **must** reference provider-neutral Tools, Prompts, Skills, MCP, Apps, and methodology behavior. They **must not** duplicate them.

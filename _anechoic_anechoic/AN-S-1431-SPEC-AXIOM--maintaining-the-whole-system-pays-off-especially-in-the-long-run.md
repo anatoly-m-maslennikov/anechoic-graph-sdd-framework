@@ -13,8 +13,11 @@ context:
   template: axiom
 state:
   status: "active"
-  version: 7
-  updated_at: "2026-11-27T17:10:27.229094+00:00"
+  version: 9
+  updated_at: '2026-12-03T22:03:11+00:00'
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-1431@8
 ---
 
 **3.7**
@@ -27,4 +30,4 @@ Maintaining the whole system pays off, especially in the long run
 
 ### Prose Claim
 
-Keeping a system’s parts consistent and working together reduces the time, effort, and money needed to keep it running over its life.
+When a system's parts stay consistent and work together, it costs less to operate over its life. It also takes less time and effort to keep it running.

@@ -12,8 +12,11 @@ context:
   lens: DES
 state:
   status: active
-  version: 3
-  updated_at: "2026-11-27T17:35:01.150345+00:00"
+  version: 4
+  updated_at: '2026-12-03T21:36:27+00:00'
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-2541@3
 ---
 ## Summary
 
@@ -25,4 +28,4 @@ Delegate Subject Atom gatherer prompt responsibilities
 
 The receiving Scope Unit is SUBJECT_ATOM_GATHERER_PROMPT. Apply AN-S-5167 to its local admission rules.
 
-Provide the prompt for gathering Atoms for one Subject.
+Supply the prompt for gathering Atoms for one Subject.

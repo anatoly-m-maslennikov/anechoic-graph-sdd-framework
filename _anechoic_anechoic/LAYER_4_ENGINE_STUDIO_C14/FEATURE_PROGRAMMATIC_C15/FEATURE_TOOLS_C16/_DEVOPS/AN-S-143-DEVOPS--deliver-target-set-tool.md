@@ -8,8 +8,11 @@ context:
   lens: DevOps
 state:
   status: active
-  version: 17
-  updated_at: 2026-11-02 19:46:47 +0400
+  version: 18
+  updated_at: '2026-12-03T21:36:27+00:00'
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-143@17
 ---
 ## Summary
 
@@ -17,4 +20,4 @@ Deliver TARGET_SET Tool
 
 # Deliver TARGET_SET Tool
 
-the `TARGET_SET` Tool **must** deliver its canonical executable Carrier at `LAYER_2_FRAMEWORK_ENGINE/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/TARGET_SET/target_set.py`; that Carrier realizes `CA-R-1153` through `CA-M-219`.
+the `TARGET_SET` Tool **must** deliver its canonical executable Carrier at `LAYER_2_FRAMEWORK_ENGINE/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/TARGET_SET/target_set.py`. That Carrier realizes `CA-R-1153` through `CA-M-219`.

@@ -8,12 +8,14 @@ context:
   template: decision
   lens: DES
 relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-4750@1
   IS_SOLUTION_FOR:
   - AN-S-4749@1
 state:
   status: active
-  version: 1
-  updated_at: '2026-11-24T00:00:00+00:00'
+  version: 3
+  updated_at: '2026-12-03T21:36:27+00:00'
 ---
 
 ## Summary
@@ -24,7 +26,7 @@ Guide subject atom gathering
 
 ### Prose Claim
 
-The gatherer prompt is located in FEATURE_SUBJECT_TREE_ATOM_REWRITE_PROMPT, not a separate C57 directory. It instructs a read-only handoff and forbids rewriting Atoms or creating or updating Drafts.
+FEATURE_SUBJECT_TREE_ATOM_REWRITE_PROMPT holds the gatherer prompt. There is no separate C57 directory for this prompt. It instructs a read-only handoff and forbids rewriting Atoms or creating or updating Drafts.
 
 ### Formal Claim
 

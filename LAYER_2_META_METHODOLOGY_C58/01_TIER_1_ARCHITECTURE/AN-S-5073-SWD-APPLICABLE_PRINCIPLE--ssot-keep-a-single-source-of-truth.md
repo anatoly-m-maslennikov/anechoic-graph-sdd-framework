@@ -13,13 +13,14 @@ context:
   template: applicable_principle
 state:
   status: "active"
-  version: 1
-  updated_at: "2026-11-27T14:48:15.929584+00:00"
+  version: 2
+  updated_at: '2026-12-03T21:36:27+00:00'
 relations:
   APPLIES:
   - AN-S-1432
   IS_REPLACEMENT_FOR:
-  - AN-S-1446
+  - AN-S-5073@1
+
 ---
 
 **3.2**
@@ -38,4 +39,4 @@ Keep one source of truth for each piece of Project information. Make copies from
 
 ### Examples
 
-A Project maintains a decision in one source and generates a view from it. When the decision changes, the view can be refreshed from that source.
+A Project maintains a decision in one source and generates a view from it. When the decision changes, a user or tool can refresh the view from that source.

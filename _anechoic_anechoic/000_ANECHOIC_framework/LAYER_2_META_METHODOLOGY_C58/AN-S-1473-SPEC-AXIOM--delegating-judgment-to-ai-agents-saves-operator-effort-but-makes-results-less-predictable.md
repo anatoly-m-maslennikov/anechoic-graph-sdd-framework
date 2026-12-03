@@ -13,8 +13,11 @@ context:
   template: axiom
 state:
   status: "active"
-  version: 6
-  updated_at: "2026-11-27T12:46:31.214777+00:00"
+  version: 7
+  updated_at: '2026-12-03T21:36:27+00:00'
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-1473@6
 ---
 
 **2.2**
@@ -27,4 +30,4 @@ Delegating judgment to AI Agents saves Operator effort but makes results less pr
 
 ### Prose Claim
 
-When AI Agents decide on the Operator’s behalf, the Operator spends less effort making those decisions but has less certainty that the results will match their expectations.
+The Operator spends less effort when AI Agents decide on their behalf. The Operator has less certainty that the results will meet their expectations.

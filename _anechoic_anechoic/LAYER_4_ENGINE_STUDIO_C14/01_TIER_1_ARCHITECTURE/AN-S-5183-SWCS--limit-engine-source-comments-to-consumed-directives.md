@@ -8,8 +8,11 @@ context:
   lens: SWD/SWCS
 state:
   status: active
-  version: 2
-  updated_at: "2026-11-27T18:09:40.995150+00:00"
+  version: 3
+  updated_at: '2026-12-03T21:36:27+00:00'
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-5183@2
 ---
 
 ## Summary
@@ -18,4 +21,6 @@ Limit Engine source comments to consumed directives
 
 ## Claim
 
-Engine source and tests must contain no prose comments. Keep comment syntax only when an interpreter, build tool or static analyzer uses it, including shebangs, encoding declarations, type annotations and applicable lint suppressions. An explicit purge must preserve code behavior, string literals, docstrings and required directives.
+Engine source and tests must contain no prose comments. Keep only comments that an interpreter, build tool, or static analyzer uses. These include shebangs, encoding declarations, type annotations, and applicable lint suppressions.
+
+An explicit purge must preserve code behavior, string literals, docstrings and required directives.

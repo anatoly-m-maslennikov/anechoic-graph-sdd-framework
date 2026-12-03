@@ -8,8 +8,11 @@ context:
   lens: DES
 state:
   status: active
-  version: 22
-  updated_at: 2026-11-11 03:47:42 +0400
+  version: 23
+  updated_at: '2026-12-03T21:36:27+00:00'
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-1462@22
 ---
 ## Summary
 
@@ -19,4 +22,4 @@ Require per-run approval for raw session access
 
 ### Prose Claim
 
-ANECHOIC **must** read raw session transcripts for a review run **only** **after** the operator explicitly approves that run **and** its bounded session scope.
+ANECHOIC **must** wait for the Operator’s explicit approval before reading raw session transcripts for the review run. Approval must cover the run and its bounded session scope.

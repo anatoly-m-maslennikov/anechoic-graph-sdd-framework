@@ -9,8 +9,11 @@ context:
   lens: DES
 state:
   status: active
-  version: 1
-  updated_at: '2026-11-26T16:38:46.211162+00:00'
+  version: 2
+  updated_at: '2026-12-03T21:41:55+00:00'
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-3352@1
 ---
 
 ## Summary
@@ -22,5 +25,5 @@ Report Python wildcard and private imports
 ### Prose Claim
 
 Use declared exports to check private API use. Report wildcard imports as
-uncertain when their symbols cannot be resolved. Preserve documented public
+uncertain when the check cannot resolve their symbols. Preserve documented public
 re-exports.

@@ -30,6 +30,7 @@ source_languages = "default"
 status = "error"
 ruff_lint = "default"
 web_lint = "default"
+prose_writing = "warning"
 
 [static_checks.size_and_complexity]
 status = "warning"

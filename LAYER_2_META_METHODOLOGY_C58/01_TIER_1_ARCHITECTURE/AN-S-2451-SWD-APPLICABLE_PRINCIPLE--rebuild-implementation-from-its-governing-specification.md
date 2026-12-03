@@ -13,9 +13,11 @@ context:
   template: applicable_principle
 state:
   status: "active"
-  version: 29
-  updated_at: '2026-11-27T17:49:09.957980+00:00'
+  version: 30
+  updated_at: '2026-12-03T21:36:27+00:00'
 relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-2451@29
   SERVES:
   - AN-S-3037
 ---
@@ -27,7 +29,7 @@ Rebuild Implementation from its governing specification
 
 ## Scope
 
-The creation or evolution of this Project's Implementation.
+Creating or evolving this Project's Implementation.
 
 ## Claim
 

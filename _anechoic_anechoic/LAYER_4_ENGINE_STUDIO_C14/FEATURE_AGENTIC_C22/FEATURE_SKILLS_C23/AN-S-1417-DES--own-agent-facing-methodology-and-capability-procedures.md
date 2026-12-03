@@ -12,8 +12,11 @@ context:
   lens: DES
 state:
   status: active
-  version: 26
-  updated_at: "2026-11-27T16:16:01.404965+00:00"
+  version: 27
+  updated_at: '2026-12-03T21:36:27+00:00'
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-1417@26
 ---
 ## Summary
 
@@ -23,4 +26,4 @@ Own Agent-Facing Methodology and Capability Procedures
 
 
 ### Prose Claim
-SKILLS **must** own agent-facing procedures that select **and** invoke exact FRAMEWORK_METHODOLOGY authority **and** applicable programmatic capabilities **without** duplicating their meaning **or** mechanics.
+SKILLS **must** own agent-facing procedures that select and invoke exact FRAMEWORK_METHODOLOGY authority and applicable programmatic capabilities. These procedures **must not** duplicate their meaning or mechanics.

@@ -12,8 +12,11 @@ context:
   lens: DES
 state:
   status: active
-  version: 23
-  updated_at: "2026-11-27T16:16:01.404965+00:00"
+  version: 24
+  updated_at: '2026-12-03T21:36:27+00:00'
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-1415@23
 ---
 ## Summary
 
@@ -23,4 +26,7 @@ Own Agent-Facing Methodology-Application Procedures
 
 
 ### Prose Claim
-AGENTIC **must** own `PROMPTS` **and** `SKILLS`: prompt implementations that guide agent execution **or** request Operator input, and agent-facing procedures that interpret Operator intent, select applicable FRAMEWORK_METHODOLOGY authority, **and** invoke programmatic capabilities **without** duplicating their mechanics.
+AGENTIC **must** own `PROMPTS` and `SKILLS`.
+Prompts guide agent execution or request Operator input.
+Skills interpret Operator intent and select applicable FRAMEWORK_METHODOLOGY authority.
+Skills invoke programmatic capabilities **without** duplicating their mechanics.

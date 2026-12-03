@@ -12,12 +12,14 @@ context:
   template: POLICY
   lens: SWD/SWCS
 relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-5072@3
   CONTRIBUTES_TO:
   - AN-S-4741
 state:
   status: "active"
-  version: 3
-  updated_at: '2026-11-29T09:23:25.908805+00:00'
+  version: 4
+  updated_at: '2026-12-03T21:36:27+00:00'
 ---
 
 ## Summary
@@ -63,12 +65,13 @@ end ProgrammaticFailures
 
 Use the shared operation failure boundary where it applies. Preserve the
 cause. Report a stable error code, a safe message, and the known target
-or source and field. Apply AN-S-5071 to diagnostic records. If the sink
+or source and field. Apply AN-S-5071 to diagnostic records.
+
+If the sink
 fails, report that failure through an available channel and retain the
 primary outcome.
 
-Use the failure result shape declared by the Component Contract. The
-Solution names its shared failure type or handler and defines where
-execution stops, which effects remain, and what the caller receives.
+Use the failure result shape declared by the Component Contract. The Solution names its shared failure type or handler. It defines where execution stops, which effects remain, and what the caller receives.
+
 Apply AN-S-1255@14 to partial and uncertain effects and AN-S-1252@17
 to shared failure handling.

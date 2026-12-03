@@ -9,11 +9,11 @@ context:
   lens: QA
 relations:
   IS_REPLACEMENT_FOR:
-  - AN-S-4740@2
+  - AN-S-4740@3
 state:
   status: active
-  version: 3
-  updated_at: '2026-12-01T05:28:30.711358+00:00'
+  version: 4
+  updated_at: '2026-12-03T21:36:27+00:00'
 ---
 
 ## Summary
@@ -25,8 +25,7 @@ Check source ownership and boundaries
 ### Prose Claim
 
 Static checks Manifest import and export boundaries across Engine Studio.
-Require Lean for state analysis. Fail when Lean is missing or execution
-fails, and report unresolved state cases separately.
+Require Lean for state analysis. Fail if Lean is absent or if execution fails, and report unresolved state cases separately.
 
 #### Runtime calls
 

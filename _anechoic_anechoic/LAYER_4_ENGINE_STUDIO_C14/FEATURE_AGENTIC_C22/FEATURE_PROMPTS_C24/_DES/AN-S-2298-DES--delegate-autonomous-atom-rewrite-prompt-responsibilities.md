@@ -12,8 +12,11 @@ context:
   lens: DES
 state:
   status: active
-  version: 3
-  updated_at: "2026-11-27T17:35:01.150345+00:00"
+  version: 4
+  updated_at: '2026-12-03T21:36:27+00:00'
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-2298@3
 ---
 ## Summary
 
@@ -25,4 +28,4 @@ Delegate autonomous Atom rewrite prompt responsibilities
 
 The receiving Scope Unit is AUTONOMOUS_ATOM_REWRITE_PROMPT. Apply AN-S-5166 to its local admission rules.
 
-Provide the prompt for autonomous Atom rewriting.
+Supply the prompt for autonomous Atom rewriting.

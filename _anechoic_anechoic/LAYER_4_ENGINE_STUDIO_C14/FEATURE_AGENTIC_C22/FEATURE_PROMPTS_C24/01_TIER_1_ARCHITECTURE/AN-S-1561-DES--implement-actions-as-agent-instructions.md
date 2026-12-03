@@ -12,8 +12,11 @@ context:
   lens: DES
 state:
   status: active
-  version: 16
-  updated_at: "2026-11-27T16:16:01.404965+00:00"
+  version: 17
+  updated_at: '2026-12-03T21:36:27+00:00'
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-1561@16
 ---
 ## Summary
 
@@ -23,4 +26,4 @@ Implement Actions as Agent Instructions
 
 ### Prose Claim
 
-ACTION_PROMPTS **must** own self-contained agent-facing prompt implementations of methodology Actions. An ACTION_PROMPT supplies executable instructions **and** invocation context but does **not** own the Action meaning, Workflow state, Step transition, **or** Operator authority.
+ACTION_PROMPTS **must** own self-contained agent-facing prompt implementations of methodology Actions. An ACTION_PROMPT supplies executable instructions and invocation context. It does **not** own the Action meaning, Workflow state, Step transition, or Operator authority.

@@ -16,7 +16,7 @@ from .language_checks import (
     language_checks__shared as source_languages,
 )
 from .source_inventory import source_inventory__shared as source_comments
-from .source_inventory import source_sizes
+from .source_inventory import prose_lint, source_sizes
 from .source_inventory.source_timeouts import check as check_source_timeouts
 from .suite_config import load_suite_config
 
@@ -360,6 +360,8 @@ def _source_checks(root, modes):
             source_languages.check, force="source_languages" in modes
         ),
     }
+    if "prose_writing" in modes:
+        checks["prose_writing"] = prose_lint.check
     if "prose_comments" in modes:
         checks["prose_comments"] = _prose_checks
     for name, scan in checks.items():

@@ -8,8 +8,11 @@ context:
   lens: DevOps
 state:
   status: active
-  version: 26
-  updated_at: "2026-11-27T16:29:34.309627+00:00"
+  version: 27
+  updated_at: '2026-12-03T21:36:27+00:00'
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-2406@26
 ---
 ## Summary
 
@@ -23,7 +26,7 @@ Bind the rebuilt ATOM_READ operation's source authority under CONNECTOR_TOOLS wh
 
 ### Prose Claim
 
-CONNECTOR_TOOLS owns the current ATOM_READ contracts flattened into its role directories at `.anechoic_anechoic/CA-SU-14_LAYER_2_FRAMEWORK_ENGINE/CA-SU-15_FEATURE_PROGRAMMATIC/CA-SU-17_FEATURE_CONNECTOR_TOOLS/`. The explicit executable binding remains `LAYER_2_FRAMEWORK_ENGINE/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ATOM_READ/atom_read.py`; its Delivery directory remains `LAYER_2_FRAMEWORK_ENGINE/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ATOM_READ/`.
+CONNECTOR_TOOLS owns the current ATOM_READ contracts flattened into its role directories at `.anechoic_anechoic/CA-SU-14_LAYER_2_FRAMEWORK_ENGINE/CA-SU-15_FEATURE_PROGRAMMATIC/CA-SU-17_FEATURE_CONNECTOR_TOOLS/`. The explicit executable binding remains `LAYER_2_FRAMEWORK_ENGINE/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ATOM_READ/atom_read.py`. Its Delivery directory remains `LAYER_2_FRAMEWORK_ENGINE/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ATOM_READ/`.
 
 ## Details
 

@@ -13,9 +13,11 @@ context:
   template: applicable_principle
 state:
   status: "active"
-  version: 9
-  updated_at: '2026-11-27T17:49:09.957980+00:00'
+  version: 10
+  updated_at: '2026-12-03T21:36:27+00:00'
 relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-1453@9
   SERVES:
   - AN-S-3037
 ---
@@ -30,7 +32,7 @@ Give Operators clear guidance for using the framework
 
 ### Prose Claim
 
-Provide the Operator with enough clear guidance to use the framework efficiently toward their Project goals.
+Give the Operator enough clear guidance to use the framework efficiently toward their Project goals.
 
 ## Details
 

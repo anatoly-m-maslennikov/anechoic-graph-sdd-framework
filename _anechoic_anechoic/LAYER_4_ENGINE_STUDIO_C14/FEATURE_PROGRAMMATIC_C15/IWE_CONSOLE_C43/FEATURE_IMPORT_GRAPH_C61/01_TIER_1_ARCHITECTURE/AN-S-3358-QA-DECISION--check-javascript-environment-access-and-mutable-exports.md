@@ -9,8 +9,11 @@ context:
   lens: QA
 state:
   status: active
-  version: 3
-  updated_at: "2026-11-27T18:09:40.995150+00:00"
+  version: 4
+  updated_at: '2026-12-03T21:41:55+00:00'
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-3358@3
 ---
 
 ## Summary
@@ -22,5 +25,4 @@ Check JavaScript environment access and mutable exports
 ### Prose Claim
 
 Check supported process.env effects against ENV grants. Follow known aliases
-of exported mutable objects to the owner and retain unresolved findings when
-the alias cannot be resolved.
+of exported mutable objects to the owner. Retain unresolved findings when the check cannot resolve the alias.

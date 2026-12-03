@@ -8,8 +8,11 @@ context:
   lens: DES
 state:
   status: active
-  version: 15
-  updated_at: 2026-11-10 20:47:54 +0400
+  version: 17
+  updated_at: '2026-12-03T22:03:11+00:00'
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-1419@16
 ---
 ## Summary
 
@@ -19,4 +22,4 @@ Route generated-data pipeline work
 
 ### Prose Claim
 
-Skills that handle generated-data pipeline work **must** route stage selection, validation, **and** materialization through the governed stage vocabulary **and** deterministic Tools **without** redefining either.
+Skills for generated-data pipelines **must** route stage selection, validation, and materialization through the governed stage vocabulary and deterministic Tools. They **must not** redefine the vocabulary or the Tools.

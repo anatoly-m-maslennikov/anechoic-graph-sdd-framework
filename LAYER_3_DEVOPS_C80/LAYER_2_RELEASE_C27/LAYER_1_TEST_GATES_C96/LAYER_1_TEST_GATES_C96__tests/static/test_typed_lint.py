@@ -25,6 +25,7 @@ class TypedLintTests(unittest.TestCase):
             ("[static_checks.tests]" + groups)
             .replace('status = "error"', 'status = "off"')
             .replace('status = "warning"', 'status = "off"')
+            .replace('prose_writing = "warning"', 'prose_writing = "off"')
             .replace('state_boundaries = "error"', 'state_boundaries = "off"')
         )
         plan = root / settings._PATH

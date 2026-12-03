@@ -8,12 +8,14 @@ context:
   template: DECISION
   lens: QA
 relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-3365@6
   IS_SOLUTION_FOR:
   - AN-S-3287@8
 state:
   status: active
-  version: 6
-  updated_at: "2026-11-27T18:09:40.995150+00:00"
+  version: 7
+  updated_at: '2026-12-03T21:36:27+00:00'
 ---
 
 ## Summary
@@ -24,8 +26,7 @@ Run a selected or discovered Project Test Suite and report its results.
 
 ### Prose Claim
 
-The suite validates its request, discovers or selects test modules, runs
-them in fresh interpreters, and returns results and a status.
+The suite validates its request and discovers or selects test modules. It runs the modules in fresh interpreters and returns their results and a status.
 
 ### Formal Claim
 

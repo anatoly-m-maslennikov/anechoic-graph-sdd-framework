@@ -13,8 +13,11 @@ context:
   template: axiom
 state:
   status: "active"
-  version: 7
-  updated_at: "2026-11-27T17:10:27.208797+00:00"
+  version: 9
+  updated_at: '2026-12-03T22:03:11+00:00'
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-1436@8
 ---
 
 **3.5**
@@ -27,4 +30,4 @@ Repeated work becomes more efficient through automation
 
 ### Prose Claim
 
-Automating repeated work uses cheap computation to save Operator time and mental effort, LLM tokens, and time spent waiting for results.
+Automation uses cheap computation for repeated work. It saves Operator time and mental effort, LLM tokens, and waiting time.

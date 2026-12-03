@@ -13,9 +13,11 @@ context:
   template: applicable_principle
 state:
   status: "active"
-  version: 9
-  updated_at: '2026-11-27T17:49:09.957980+00:00'
+  version: 10
+  updated_at: '2026-12-03T21:36:27+00:00'
 relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-1487@9
   APPLIES:
   - AN-S-1434
   SERVES:
@@ -32,7 +34,7 @@ Prioritize problems by the rework they can cause
 
 ### Prose Claim
 
-Put the most effort into early checks and lasting fixes where a problem would force the most downstream work to be redone.
+Focus early checks and lasting fixes on problems that cause the most downstream rework.
 
 ## Details
 

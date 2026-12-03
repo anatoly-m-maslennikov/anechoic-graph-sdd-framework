@@ -13,8 +13,11 @@ context:
   lens: SWD/SWCS
 state:
   status: "active"
-  version: 2
-  updated_at: '2026-11-29T09:23:25.908805+00:00'
+  version: 3
+  updated_at: '2026-12-03T21:36:27+00:00'
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-5049@2
 ---
 
 ## Summary
@@ -45,4 +48,4 @@ end ProgrammaticImports
 
 Use current source and Component Manifests for the Static import gate.
 Allow exact declared entry bypasses. Report unresolved imports separately.
-Fail the gate if the Component or its source cannot be checked.
+Fail the gate if it cannot check the Component or its source.

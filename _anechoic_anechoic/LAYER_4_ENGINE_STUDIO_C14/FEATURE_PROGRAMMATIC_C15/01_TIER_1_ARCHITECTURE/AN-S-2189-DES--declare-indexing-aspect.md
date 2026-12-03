@@ -8,8 +8,11 @@ context:
   lens: DES
 state:
   status: active
-  version: 5
-  updated_at: "2026-11-27T16:29:34.309627+00:00"
+  version: 6
+  updated_at: '2026-12-03T21:36:27+00:00'
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-2189@5
 ---
 
 ## Summary
@@ -28,4 +31,4 @@ declare_entity(entity_name='Indexing', instance=Aspect(address='PROJECT STRUCTUR
 
 ## Semantics
 
-Reconciliation of selected source changes into derived searchable rows and graph facts, including affected neighbors. Indexing does not make its cache authoritative over source files.
+Indexing reconciles selected source changes into searchable rows and graph facts. It includes affected neighbors. Indexing does not make its cache authoritative over source files.

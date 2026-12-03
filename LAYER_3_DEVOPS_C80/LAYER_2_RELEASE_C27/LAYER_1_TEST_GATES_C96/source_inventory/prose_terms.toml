@@ -1,0 +1,19 @@
+[[terms]]
+preferred = "YAML Front Matter"
+variants = ["YAML frontmatter", "YAML front-matter"]
+source = "AN-S-4821"
+
+[[terms]]
+preferred = "Atom ID"
+variants = ["Atom-ID", "Atom identifier"]
+source = "AN-S-3118"
+
+[[terms]]
+preferred = "Ref ID"
+variants = ["Ref-ID", "Ref identifier"]
+source = "AN-S-3118"
+
+[[terms]]
+preferred = "front matter"
+variants = ["frontmatter"]
+source = "AN-S-4821"

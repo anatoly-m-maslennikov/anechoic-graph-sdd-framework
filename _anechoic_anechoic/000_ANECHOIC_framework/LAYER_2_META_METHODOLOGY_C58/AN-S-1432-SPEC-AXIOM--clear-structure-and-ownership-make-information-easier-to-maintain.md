@@ -13,8 +13,11 @@ context:
   template: axiom
 state:
   status: "active"
-  version: 6
-  updated_at: "2026-11-27T12:46:31.191060+00:00"
+  version: 7
+  updated_at: '2026-12-03T21:36:27+00:00'
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-1432@6
 ---
 
 **1.3**
@@ -27,4 +30,4 @@ Clear structure and ownership make information easier to maintain
 
 ### Prose Claim
 
-Information is easier to maintain when we know what belongs where, what must be covered, and which source to change.
+Information is easier to maintain when we know where it belongs, what it must cover, and which source to change.

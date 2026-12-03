@@ -15,7 +15,7 @@ _GROUPS = {
     "tests": {"suite_coverage", "static_tests"},
     "format": {"ruff_format", "prose_comments"},
     "types_and_data_models": {"mypy", "web_types", "source_languages"},
-    "lint": {"ruff_lint", "web_lint"},
+    "lint": {"ruff_lint", "web_lint", "prose_writing"},
     "size_and_complexity": {
         "module_statements",
         "function_statements",
@@ -51,7 +51,12 @@ def load(root):
     modes = {}
     for group, names in _GROUPS.items():
         checks = groups[group]
-        if not isinstance(checks, dict) or checks.keys() != names | {"status"}:
+        optional = {"prose_writing"} if group == "lint" else set()
+        expected = names | {"status"}
+        if (
+            not isinstance(checks, dict)
+            or not (expected - optional) <= checks.keys() <= expected
+        ):
             raise ValueError(
                 f"static_checks.{group} must define status and {sorted(names)}"
             )
@@ -61,7 +66,7 @@ def load(root):
                 f"static_checks.{group}.status: expected {_MODES}"
             )
         for name in names:
-            mode = checks[name]
+            mode = checks.get(name, "off")
             if mode == "default":
                 mode = default
             if mode not in _MODES:

@@ -12,8 +12,11 @@ context:
   lens: DES
 state:
   status: active
-  version: 16
-  updated_at: "2026-11-27T16:16:01.404965+00:00"
+  version: 17
+  updated_at: '2026-12-03T21:36:27+00:00'
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-1424@16
 ---
 ## Summary
 
@@ -23,4 +26,4 @@ Request Operator Decisions and Input
 
 ### Prose Claim
 
-OPERATOR_PROMPTS **must** own user-facing prompts that request an Operator decision, authorization, clarification, **or** input. They **must not** be treated as agent-executable Action implementations **or** as substitutes for the Operator's response.
+OPERATOR_PROMPTS **must** own user-facing prompts that request an Operator decision, authorization, clarification, **or** input. Do **not** treat these prompts as executable Action implementations or as substitutes for the Operator's response.
