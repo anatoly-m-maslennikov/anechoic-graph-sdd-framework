@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-12-03T22:08:59.191468+00:00'
+  updated_at: '2026-12-03T22:52:48.185344+00:00'
 ---
 
 ## Summary
@@ -523,6 +523,106 @@ The C115 source references in the findings resolve to
   [AN-T-4242](/Users/am/Documents/My_Repos/anechoic-graph-sdd-framework/_anechoic_anechoic/__TICKETS/TASKS/in_queue/AN-T-4215-EPIC--engine-studio-formal-spec-refinement/in_queue/AN-T-4242-CODE_SPEC_MISMATCH--c115-ordinary-all-rebuild-cannot-admit-the-frozen-full-size-capture.md)
 - **AN-T-4243 and AN-T-4244 add P26 and P27.** These are source-confirmed
   mismatches. Their recorded runtime impact remains open.
+
+## Recurrence prevention for all 50 issues
+
+Each row defines the check or operating control that would catch the
+original failure or stop work when its prerequisites fail. The owner
+column names the proposed accountable role. It does not assign work.
+Use the issue ID to find the original disposition, source pin, and links.
+
+**Focused** means a relevant fix or check has a passing receipt within
+the recorded scope. **Partial** means a receipt covers some of the
+criterion. **Open** means the criterion has no passing receipt in the
+inventory or pilot. These labels describe evidence on the cited pins.
+
+Treat each criterion as pending on a new candidate until the responsible
+owner accepts evidence for that candidate. Use the smallest check that
+reaches the failure boundary. Keep the cheap checks separate from
+native, routed, full-size, and delivery checks.
+
+AN-T-4257 groups all 50 issue IDs by failure mode. AN-T-4258 verified
+the exact-name, zero-skip source-isolation runner, pinned standalone
+formatting, and C112 checks with stub transport. Its native C115 test
+and timing phases are pending. The register preserves those limits.
+
+### Product and candidate defects
+
+| Issue | Preventive control | Proposed owner | Pass criterion | Evidence |
+| --- | --- | --- | --- | --- |
+| P01 | SQL admission refusal test | C115 admission owner | Admit a single allowed read. Refuse a write or multi-statement request before execution. Confirm that refused requests leave the fixture unchanged. | Focused. Native admission probe passed. |
+| P02 | Rebuild and affected Result replay | C115 rebuild owner | On the same frozen fixture, matched Current and Selected runs complete public rebuild and return the expected refreshed rows and Result IDs. An injected failure preserves the prior state. Include full-size `all` under P08. | Partial. Standalone 14/14 and typed rebuild evidence. |
+| P03 | Startup and projection parity replay | C115 startup and projection owner | Match Current at foreground and full sizes for admission counts, typed identities, Header types, and ordered digests. Verify the real Graph and audit producer through the public route. | Partial. Both sizes passed with local audit inputs. |
+| P04 | Audit authority and remapping matrix | C115 audit and Result owner | Existing grants admit the intended audit calls. Denied callers leave state unchanged. Declared Content, Relation behavior, and remapping for unknown dependencies match Current with the live audit producer. | Partial. Targeted isolated controls passed. |
+| P05 | Archive read-cap and rollback replay | C115 Archive owner | A fixture exceeds the old 8 MiB internal read bound. Bounded reads commit all intended scopes once. Force a failure and verify the original foreground and pending scopes survive. | Focused. Fixed Archive path and routed replay passed. |
+| P06 | Empty and nonempty retained column test | C115 Result owner | Match Current on empty typed collections, zero-row headers, and retained Pages including a later nonempty page. Compare every `has_values` flag. | Focused. Corrected Example matched 12/12. |
+| P07 | MAP and LIST wire parity test | C115 Result serializer owner | Match Current's typed and untyped empty MAP and list on Run and Page, including metadata and ordered rows. Refuse an unsupported non-string key explicitly. | Focused. Native and public comparisons passed. |
+| P08 | Ordinary full-size rebuild and limit check | C115 rebuild owner with AN-T-4190 qualification owner | Measure bytes, parts, largest frame, staging, and commit headroom independently. The frozen workload commits through ordinary routed `all` with paired parity, and an over-limit or injected failure preserves prior Results. | Partial. Meter and focused rollback passed. Ordinary full size stayed open at cutoff. |
+| P09 | Routed reader and observation continuity replay | C45 publication owner with C59 and C115 owners | Two granted public readers overlap the paused witnessed watcher write. Ordinary writes retain their intended fence. Verify retained IDs, durable history across restart, and the exact Selected and Current route. | Partial. Bounded public pair passed. Full size stayed open at cutoff. |
+| P10 | Adapter contract and formal authority check | C45/C112 adapter owner with C115 spec owner | Match actual RO/RW calls, routes, owners, and imports to admitted declarations. Exercise both permitted and denied operations. Formal compilation accepts the same source. | Partial. Revised Drafts passed offline checks. |
+| P11 | Matched retained Result type and resource test | C115 Result owner | Current comparison preserves Full and Preview schemas, ordered rows, metadata, and NULL and VARIANT behavior. On the same workload and endpoint, independently sampled memory meets an approved bound. | Partial. Native type matrix passed. RSS reduction was unproved. |
+| P12 | Retained Refresh catalog visibility test | C115 Refresh owner | Supported catalog reads see the same objects as the prior path throughout Refresh. Dependent Results and snapshot behavior match, and a forced failure preserves prior state. | Open. Two alternatives failed and the prior path remained in use. |
+| P13 | Public selection and drift test | C45 Selected routing owner | On ordinary Selected C117, Project load and first Summary succeed with host storage defaults. A deliberate Manifest or catalog drift is still refused before dispatch. | Focused. Corrected Selected pin passed the ordinary Example. |
+| P14 | Publication fault and recovery matrix | C45 watcher and Selected startup owner | A failed delivery produces one explicit outcome and zero automatic retries or fallback. Replaying the same watcher ID cannot duplicate committed effects. Coverage loss and recovery are observable. The permitted single pre-commit restage remains inside the original invocation. | Partial. Startup and focused repeat controls passed. Recovery remained open. |
+| P15 | Rust/Python carrier parser corpus | C30 Rust Atom loader owner | For the shared malformed and valid corpus, Rust agrees with Python and the byte contract on accept/refuse, typed Header, identity, and preserved framing. Rebuild old stages after a parser-semantics change. | Focused. Focused corrected cases passed. |
+| P16 | Manifest selection equivalence tests | C30 capture owner with Model validator owner | Rust and the approved validator agree on the selected control root or refusal for the corpus, including name spelling and reserved roots. Record the approved scan-depth exception and verify the compiled Model. | Partial. 19/20 matched; one depth limit and compiled Model scope remain. |
+| P17 | Darwin and Linux watcher convergence suite | C30 Rust watcher owner | Directory moves, root replacement, symlinks, same-inode round trips, and queue overflow converge to a fresh scan. Each live registration is unique, with any out-of-tree scope explicit. | Focused. Corresponding native recovery cases passed. |
+| P18 | Watcher alias and restart stress test | C30 Rust watcher owner | Alias and split-batch events converge on both platforms. Invalid root replacement preserves the checkpoint, real deletion clears stale rows, and the journal stays within its bound during sustained churn. | Partial. Reproductions passed on corrected pins. Sustained RSS stayed unmeasured. |
+| P19 | Staging budget and atomic capture test | C30 Rust staging owner | Admit a valid near-limit entry and keep metadata-only diagnostics for over-limit input. Invalid ancestors and mid-capture moves cannot corrupt unrelated rows or commit stale paths. | Focused. Budget, eligibility, and identity fixes passed retests. |
+| P20 | Parse-byte digest and private scratch test | C61 capture owner | The returned digest identifies the exact parsed bytes, including under a concurrent source change. Temporary Graph staging stays inside private Runtime scratch. The check proves both behaviors independently. | Focused. Exact-byte control and private-scratch repair recorded. |
+| P21 | Bounded typed capture at the gated startup endpoint | C59 Current capture owner | Replay the large capture at the approved memory budget and complete startup inside its timeout. Confirm ordered parity and the updated image's normal delivery evidence. | Focused. Paged reader passed the gated release. |
+| P22 | Watcher-driven browser and cold startup check | C59 Current watcher owner with Delivery | All original Workspace and promotion cases pass without unnecessary full scans. Cold startup on the intended image reaches the SQL-ready marker. Raw health responses and startup traces survive failure. | Partial. Browser cases and loader marker verified. Initial cold failure cause remained unknown. |
+| P23 | Pinned dependency advisory scan | Rust dependency owner for C30 | Audit the candidate lockfile against a dated advisory snapshot. No unresolved applicable advisory remains without a recorded owner decision. Retain advisory and maintenance output. | Focused. Patched lockfile passed the dated vulnerability scan. |
+| P24 | Matched end-to-end benchmark before substitution | C30 parser owner | Compare baseline and candidate on identical fixtures, caches, and cold Workbench readiness endpoints. Verify output parity and agreed wall-time and memory thresholds before changing the parser. | Focused. The paired result informed the decision to retain Python on that path. |
+| P25 | Retained projection reuse after coverage loss | Current Rust watcher integration owner | Confirm unchanged Structure reuses the projection after coverage loss. A changed Structure still rebuilds and passes the same packaged canary. | Focused. Host and C63 receipts passed. |
+| P26 | Query-log retention and completion contract tests | C115 query-log owner with Workbench spec owner | Under the accepted 48-hour rule, verify physical expiry and the admitted visibility of named and SQL reads. With a saturated log queue, prove Run completion meets the contract and record the log-delivery outcome separately. | Open. AN-T-4243 is source-confirmed. No passing runtime control for this criterion. |
+| P27 | Scoped compatibility admission matrix | C115 startup/admission owner with C45 launcher owner | Ordinary launch without the required publication binding is refused unless an admitted compatibility contract explicitly defines that profile. Verify declared fixture behavior and a valid Selected launch independently. | Open. AN-T-4244 is source-confirmed. Selected exposure was unproved. |
+
+### Compiler, tooling and harness failures
+
+| Issue | Preventive control | Proposed owner | Pass criterion | Evidence |
+| --- | --- | --- | --- | --- |
+| T01 | Pinned crate-local check and lint sequence | C115 Rust crate owner | Verify formatter, compiler and all-target Clippy on the candidate lockfile. The relevant build and linked test suites pass. A known compile and lint defect produces the expected nonzero result. | Partial. Historical seals passed. Pilot verified the standalone formatter only. |
+| T02 | Crate-root and exact isolation preflight | C115 fixture owner with Project Ticket owner | Resolve the exact crate manifest and Draft identities before execution. Run all named isolation tests without skips, validate fixture imports, and verify proposed IDs are unused before allocation. | Partial. Pilot caught a deliberate identity mismatch and unexpected skip. |
+| T03 | Native readiness and extension preflight | C115 native test owner | Match the binary and extension identities, observe socket readiness from the expected process, and retain stderr and exit status. Repeated clean attempts execute the original cases and establish a disposition for any repeat failure. | Partial. Extension rerun and later suites passed. Intermittent cause remained open. |
+| T04 | Rollback harness self-check and native fault control | C115 rebuild test owner | Prove the fixture distinguishes internal schemas from application schemas, reaches the intended injection, and observes expected effects before, during, and after rollback. | Focused. Later scoped socket and framing suites passed. |
+| T05 | Frozen comparison input manifest | AN-T-4190 fixture owner | Verify filesystem, Model/Structure, Runtime domain, capture hashes, producer pins, and intended Project for both arms before any replay. Mismatched inputs stop the run with the exact field named. | Partial. Runtime-domain recapture and later 62,940-path check passed. |
+| T06 | Paired endpoint and readiness contract | C115 performance qualification owner | Label transport, route, start and ready events, fixtures, cache state, and timing scope. Use identical inputs and equivalent endpoints for parity and performance. A private trace cannot satisfy the routed assertion. | Partial. Bounded routed comparison exists. Full-path profiling remained open. |
+| T07 | Observer ancestry and readiness assertion | C45/C117 harness owner | Observe the intended process identity and ancestry after environment setup. Record requested events with request and process identities. Missing events or wrong ancestry fail the receipt before it supports a claim. | Partial. Corrected producer meter passed. A later routed observer was missed. |
+| T08 | Matched Static and zero-skip qualification | C96 Check owner with C115 fixture owner | Compare baseline and candidate at the same check settings and test count. Zero required skips. List inherited and new denials with their authority status. New source or fixture failures are visible and attributed. | Partial. Exact Static receipt and pilot skip calibration exist. Authority retained inherited denials. |
+| T09 | C61 dependency and linker preflight | C61 Rust build owner | Resolve the correct frontend dependencies, executable, DuckDB library and architecture before collection. The expected six Rust cases run without skips. Report debug-strip warnings separately from link failure. | Focused. Provisioned parity and rebuilt digest suite passed. |
+| T10 | Isolated or serialized Cargo registry test | C81 build owner | Two build stages install against their intended cache policy without concurrent unpack errors. An injected build failure exposes child stdout/stderr and the exact failed stage in the surfaced receipt. | Partial. Cache access was serialized. Exposed diagnostics need their own check. |
+| T11 | Positive and negative packaged loader canary | C30 loader owner with Delivery | A real Rust execution emits its loader marker and proves database reuse. A missing marker fails the canary. All mocked browser requests are answered by the mock. | Focused. Fixed fixture and packaged loader marker verified. |
+| T12 | Packaging inputs comparison and Docker-free source test | C81 and Studio packaging owners | Both image paths select all required C115 inputs and the intended DuckDB library. Source-only tests never reach Docker cleanup. The intended image passes the Selected smoke check. | Focused. Guarded source checks and bounded Selected image passed. |
+| T13 | Self-contained source and Project binding preflight | Worktree tooling owner with Project admission owner | Verify pinned objects and Project binding in the destination before analysis. Refuse unresolved alternates or an inadmissible root with an attributable cause. Host metadata does not block scoped cleanup. | Partial. Self-contained export worked. MCP binding required manual handling. |
+| T14 | Builder ownership, cache diagnostics, and recovery verification | C81 builder owner with C63 Delivery | Run against a verified builder and exact cache context. Save terminal daemon status and cache-hit evidence. Recovery uses the original identity and leaves shared caches untouched. Verify the real recovery path separately from mocks. | Partial. Warm cache hit and mocked recovery verified on their own pins. |
+| T15 | Guard attribution and resource telemetry control | AN-T-4190 resource/guard owner | Force each guard stop and record the actual threshold or failed probe. Verify one settlement path and sample private DB, WAL, staging and anonymous spill usage, tied to the owned process. | Partial. Swap and settlement had receipts. Full descriptor-based attribution was unverified. |
+| T16 | Current startup observer and failure classification | C59 Current startup and harness owners | One fully observed Current attempt reaches its intended dispatch point with matching basis, raw health evidence, child exit information and relay provenance. Parser and teardown controls refuse to mask any unattributed failure. | Partial. Parser and teardown defects were isolated. The -9 signal source stayed unknown. |
+| T17 | Faithful Darwin rollback observation | C115 native fixture owner | The intended native fault point is reached through the normal execution path. Capturing it does not change the query outcome. Verify rollback and cleanup at that point. | Open. A different pre-COMMIT injection cannot establish the native CTAS claim. |
+| T18 | Terminal C61 authority audit test | C61 call-audit owner | The full audit completes on a Project corpus with the original C00 scope case. Each import or call is admitted, denied, or reported as unresolved with evidence. No uncaught mapping exception truncates the report. | Partial. Later reports completed. The original mapping cause stayed unknown. |
+| T19 | Immutable same-image observer before installation claims | C63 Delivery owner | Record the exact image identity for the separate observer run and subsequent decision. If the image changes, invalidate that receipt. Admit parallel build work only when host capacity covers both arms. | Partial. Separate same-image control was adopted. C63 has no supported pause for this step. |
+
+### Host and environment constraints
+
+| Issue | Preventive control | Proposed owner | Pass criterion | Evidence |
+| --- | --- | --- | --- | --- |
+| H01 | Free-space admission and owned abort | Delivery host operator | Measure free space on the actual build and work volumes. The approved floor plus the measured peak for the proposed workload fits before admission. Check free space during execution and verify terminal settlement after a stop. | Partial. Scoped abort and recovery are evidenced. Workload-specific headroom still matters. |
+| H02 | Serialized memory and swap admission | AN-T-4190 qualification owner with host operator | Verify an exclusive window, fresh headroom, functioning guard probes, and owned process identity before the full-size run. A guard stop records the actual metric and a settled terminal state. | Partial. Guard stops and a later bounded private control are evidenced. No full-size pass at cutoff. |
+| H03 | Authorized host and sandbox capability preflight | Host operator with the affected harness owner | Prove required browser launch, watcher registration, and owner-bound process and group inspection in the intended environment before running the expensive check. Report a prerequisite failure explicitly. | Partial. Some authorized native tests ran. Darwin group settlement remained unproved. |
+| H04 | Pinned toolchain and native library preflight | C115 Rust build owner | Resolve Rust 1.100.1, required Cargo components, DuckDB 2.0.0, and the matching DuckPGQ binary for the actual host and target. Confirm from that same environment before admitting linked tests. | Partial. Artifact identities were recorded, but the pilot could not establish the linked environment. |
+
+### Acceptance for prevention evidence
+
+- Record the issue ID, responsible owner, exact candidate, check or
+  operating control, and observed outcome. A check that was skipped
+  or failed before the target boundary cannot satisfy the criterion.
+- When practical, retain a failure on the original pin or a deliberate
+  negative control, then a pass on the corrected pin. A resource guard
+  passes its stop test by refusing or settling the owned workload as
+  specified. Record actual runtime qualification separately.
+- A grouped run can satisfy several rows when its receipt names each
+  exact assertion and outcome. Review any unmet part of a row before
+  marking it covered.
 
 ## Review notes
 
