@@ -37,4 +37,8 @@ previous-image compatibility until the interface supplies equivalent evidence.
 ## Definition of Done
 
 - Run the local two-Project canary without an image. Verify the packaged interface and same-frozen-source Model parity, preserving previous-image compatibility until the API supplies equivalent evidence.
+- For each exercised failure through the local two-Project MCP canary or
+  the packaged API Backend and MCP routes, record one explicit error and
+  verify that the invocation ends without automatic retry or fallback to
+  another Project, route or image.
 - C63 Local Release succeeds for the exact candidate. Record the source identity and Release receipt in this Task.

@@ -36,4 +36,7 @@ Structure checks to verify the supported paths.
 ## Definition of Done
 
 - Verify no callers or grants remain for the retired entries. Run Model assembly and Structure tests and verify the exact revised bindings.
+- Exercise requests for the retired Model and Concern Tree entries and
+  failures on retained paths. Verify one explicit error for each failed
+  invocation and confirm that it ends without automatic retry or fallback.
 - C63 Local Release succeeds for the exact candidate. Record the source identity and Release receipt in this Task.

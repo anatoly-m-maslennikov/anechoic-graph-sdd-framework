@@ -117,9 +117,33 @@ recorded evidence stand. Use each Task's existing acceptance criteria.
    required. Record the scope of formal, bounded fixture, full-size and
    packaged checks separately.
 
+## Failure handling for remaining Tasks
+
+A failed invocation ends with one explicit error to its caller when the
+reply can be delivered. If the transport fails after possible dispatch,
+keep the existing unknown outcome and diagnostics when the result cannot
+be confirmed. Do not invent an error receipt.
+
+The failing request must not start an automatic retry or switch to a
+fallback route, even if delivery fails. A caller can start a later attempt
+as a separate invocation under normal admission.
+
+Record the invocation, its route and the explicit error. Verify that the
+failed invocation ended without a retry or fallback. Apply this proof to
+AN-T-4190, AN-T-4188, AN-T-4191 and AN-T-4189. Omit rollback
+demonstrations from product acceptance.
+
+Keep existing source safeguards, including transaction atomicity, cleanup
+and publication protections. If a governing Spec conflicts with this Task
+wording, give AN0 the exact revision and clause. AN0 owns Spec corrections.
+
 ## Definition of Done
 
 - Open Stage 1 Tasks are tracked here with their original Refs and evidence.
 - The API Backend, source loaders, builders, and passive DB Server follow the contracts in AN-T-4148.
-- Project database migration, publication, and recovery pass the checks in AN-T-4179.
+- Retain the database migration, publication and recovery safeguards in
+  AN-T-4179. Keep accepted evidence and the unaffected checks, including
+  issue routing and Project separation.
+- For the four remaining Tasks, use [Failure handling for remaining Tasks](#failure-handling-for-remaining-tasks)
+  in place of AN-T-4179's forced-abort, rollback and retry demonstration.
 - Record the exact source and successful C63 Local Release receipt for each delivered Task.

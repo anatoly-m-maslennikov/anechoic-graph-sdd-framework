@@ -37,4 +37,8 @@ result through Workbench SQL.
 
 - The public catalogs expose both direct lifecycle tools and omit retired entries. Source and Manifest checks find no callers or grants for retired entries.
 - MCP and Console tests cover the supported lifecycle operations. Include creating a Task under a Draft Epic with no Current revision. Verify published results through Workbench SQL.
+- For each exercised failure of Create Update Atom or Change Atom Status
+  through MCP or Console, verify one explicit error and confirm that the
+  invocation ends without automatic retry or fallback to a legacy tool or
+  another route. Preserve existing file and publication safeguards.
 - C63 Local Release succeeds for the exact candidate. Record the source identity and release receipt in this Task.

@@ -60,21 +60,28 @@ actual allowed and denied routes. Check Project, Runtime, caller, interface
 and operation scope. Verify C45's named routes, C111's catalog and exact
 Atom reads, and denial of frontend DB access.
 
-Record the scope of isolated bounded replay separately from full-size
-rollback and retry, Workbench SQL parity, full-path profiling and AN2
-acceptance with the exact C63 receipt. Bind each result or open item to the
-candidate and route.
+Record the scope of isolated bounded replay separately from explicit failure
+results, full-size parity, Workbench SQL parity, full-path profiling and
+AN2 acceptance with the exact C63 receipt. Bind each result or open item
+to the candidate and route.
 
 ## Definition of Done
 
-- Compare the Python and Rust servers on the same frozen Projects and SQL operations. Check startup, concurrent reads, incremental refresh, rollback, and the existing Workbench SQL endpoints.
+- Compare the Python and Rust servers on the same frozen Projects and SQL operations. Check startup, concurrent reads, incremental refresh and the existing Workbench SQL endpoints.
+- On the exercised Current and selected C115 routes, record one explicit
+  error for each failed invocation. Verify that it ends without automatic
+  retry or fallback, including a switch from selected C115 to Current.
+  Preserve the existing transaction and publication safeguards.
 - C63 Local Release succeeds for the exact candidate. Record the source identity and Release receipt in this Task.
 
 Compare the fixed native `content.summary` projection on Current
 `34ff806b` and selected C115 mode 2, including Summary extraction,
-the rejection of a non-Summary SQL column, and rollback on a real
-observed Header shape change. Exercise the native audit reset targets,
-undeclared Relation findings and dependent Result receipts. Native
+the rejection of a non-Summary SQL column, and one explicit error per
+failed invocation on a real observed Header shape change. Verify that each
+failed invocation ends without automatic retry or fallback.
+
+Exercise the native audit reset targets, undeclared Relation findings and
+dependent Result receipts. Native
 selection does not issue async audit credentials. The general declared
 Content seam and its audit operations have explicit fixture evidence
 only. Full AN-S-2565 conformance requires a separate baseline with the
