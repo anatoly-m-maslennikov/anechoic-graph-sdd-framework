@@ -1,5 +1,6 @@
 """Read-only historical projection checks on disposable database copies."""
 
+from c115_fixture_sync import wait_for_socket
 import hashlib
 import json
 import os
@@ -40,14 +41,7 @@ def check_projection_rows(self, read, mode):
 
 
 def wait_for_projection(self, process, sock, name):
-    for _ in range(2000):
-        if process.poll() is not None:
-            self.fail(f"{name} copy failed to start")
-        if sock.exists():
-            break
-        time.sleep(0.005)
-    else:
-        self.fail(f"{name} copy did not become ready")
+    wait_for_socket(process, sock)
 
 
 def run_projection_mode(self, mode, control, expected, digest):
@@ -110,7 +104,7 @@ def run_projection_mode(self, mode, control, expected, digest):
             }
         finally:
             process.terminate()
-            process.wait(timeout=5)
+            process.wait()
 
 
 def run_independent_projection_counts_and_revision_rows(self):

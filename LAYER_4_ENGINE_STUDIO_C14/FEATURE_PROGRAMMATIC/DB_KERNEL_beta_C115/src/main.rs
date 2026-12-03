@@ -79,6 +79,8 @@ struct State {
     pause: Mutex<Option<(std::sync::mpsc::Sender<()>, std::sync::mpsc::Receiver<()>)>>,
     #[cfg(test)]
     read_barrier: Mutex<Option<Arc<std::sync::Barrier>>>,
+    #[cfg(test)]
+    writer_lock_probe: Mutex<Option<std::sync::mpsc::Sender<bool>>>,
 }
 impl State {
     fn read_snapshot<T>(
@@ -257,6 +259,14 @@ fn route(
             || req.statements.iter().any(|s| s.sql.is_empty())
         {
             return fail();
+        }
+        #[cfg(test)]
+        if let Some(probe) = state.writer_lock_probe.lock().unwrap().take() {
+            let blocked = matches!(
+                state.writer.try_lock(),
+                Err(std::sync::TryLockError::WouldBlock)
+            );
+            probe.send(blocked).unwrap();
         }
         let Ok(conn) = state.writer.lock() else {
             return fail();
@@ -505,6 +515,8 @@ fn run() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         pause: Mutex::new(None),
         #[cfg(test)]
         read_barrier: Mutex::new(None),
+        #[cfg(test)]
+        writer_lock_probe: Mutex::new(None),
     });
     start_logging(&state, log_rx);
     typed_publication::start_expiry(&state);
@@ -535,6 +547,19 @@ mod tests {
 
     #[path = "publication_tests.rs"]
     mod publication_tests;
+
+    struct PendingSignal<'a, T>(&'a Mutex<Option<T>>);
+
+    impl<T> Drop for PendingSignal<'_, T> {
+        fn drop(&mut self) {
+            drop(
+                self.0
+                    .lock()
+                    .unwrap_or_else(|poisoned| poisoned.into_inner())
+                    .take(),
+            );
+        }
+    }
 
     fn fixture(instance: &str) -> Arc<State> {
         fixture_at(instance, ":memory:")
@@ -603,6 +628,7 @@ mod tests {
             log_tx,
             pause: Mutex::new(None),
             read_barrier: Mutex::new(None),
+            writer_lock_probe: Mutex::new(None),
         });
         start_logging(&state, log_rx);
         state
@@ -660,9 +686,6 @@ mod tests {
     }
     fn call(socket: &str, path: &str, payload: Value, grant: Option<&str>) -> (u16, Value) {
         let mut stream = UnixStream::connect(socket).unwrap();
-        stream
-            .set_read_timeout(Some(Duration::from_secs(5)))
-            .unwrap();
         let data = serde_json::to_vec(&payload).unwrap();
         let auth = grant
             .map(|v| format!("Authorization: Bearer {v}\r\n"))
@@ -794,7 +817,9 @@ mod tests {
         *state.pause.lock().unwrap() = Some((entered_tx, release_rx));
         *state.read_barrier.lock().unwrap() = Some(Arc::new(std::sync::Barrier::new(2)));
         let writer_socket = socket.path.clone();
+        let pending = Arc::clone(&state);
         let writer = thread::spawn(move || {
+            let _pending = PendingSignal(&pending.pause);
             write(
                 &writer_socket,
                 "frozen-overlap",
@@ -803,7 +828,9 @@ mod tests {
                 Some("secret"),
             )
         });
-        entered_rx.recv_timeout(Duration::from_secs(5)).unwrap();
+        entered_rx
+            .recv()
+            .expect("writer reached the staged transaction");
         let sql = "SELECT reference, \"content.summary\" FROM atoms ORDER BY reference";
         let mut readers = Vec::new();
         for _ in 0..2 {
@@ -894,7 +921,9 @@ mod tests {
         let (release_tx, release_rx) = mpsc::channel();
         *state.pause.lock().unwrap() = Some((entered_tx, release_rx));
         let writer_socket = socket.path.clone();
+        let pending = Arc::clone(&state);
         let writer = thread::spawn(move || {
+            let _pending = PendingSignal(&pending.pause);
             write(
                 &writer_socket,
                 "workbench",
@@ -902,7 +931,9 @@ mod tests {
                 Some("secret"),
             )
         });
-        entered_rx.recv_timeout(Duration::from_secs(5)).unwrap();
+        entered_rx
+            .recv()
+            .expect("writer reached the staged transaction");
         let mut runs = Vec::new();
         for _ in 0..2 {
             let socket = socket.path.clone();
@@ -941,20 +972,19 @@ mod tests {
         for id in &ids {
             assert_eq!(page(id)["result"]["rows"], json!([[2]]));
         }
-        let mut logged = false;
-        for _ in 0..100 {
-            let response = read(
-                &socket,
-                "workbench",
-                "SELECT count(*) FROM query_log_records WHERE outcome = 'success'",
-            );
-            if response.1["result"]["rows"] == json!([[2]]) {
-                logged = true;
-                break;
-            }
-            thread::sleep(Duration::from_millis(10));
-        }
-        assert!(logged, "both retained Runs must enqueue logging");
+        let (logged, fence) = mpsc::channel();
+        assert!(state.log_tx.send(LogEvent::Fence(logged)).is_ok());
+        assert!(fence.recv().unwrap(), "query log writes must succeed");
+        let response = read(
+            &socket,
+            "workbench",
+            "SELECT count(*) FROM query_log_records WHERE outcome = 'success'",
+        );
+        assert_eq!(
+            response.1["result"]["rows"],
+            json!([[2]]),
+            "both retained Runs must enqueue logging"
+        );
         let foreign = call(&socket, "/database", json!({"instance_id":"other","operation":"page","args":[ids[0],0],"kwargs":{"result_delivery":"inline"}}), None).1;
         assert!(foreign.get("error").is_some());
     }
@@ -1177,7 +1207,9 @@ mod tests {
         let (release_tx, release_rx) = mpsc::channel();
         *state.pause.lock().unwrap() = Some((entered_tx, release_rx));
         let first_socket = socket.path.clone();
+        let pending = Arc::clone(&state);
         let first = thread::spawn(move || {
+            let _pending = PendingSignal(&pending.pause);
             write(
                 &first_socket,
                 "project-a",
@@ -1185,7 +1217,9 @@ mod tests {
                 Some("secret"),
             )
         });
-        entered_rx.recv_timeout(Duration::from_secs(5)).unwrap();
+        entered_rx
+            .recv()
+            .expect("writer reached the staged transaction");
         let barrier = Arc::new(std::sync::Barrier::new(3));
         *state.read_barrier.lock().unwrap() = Some(Arc::clone(&barrier));
         let x = socket.path.clone();
@@ -1199,19 +1233,25 @@ mod tests {
         for r in [first_read.join().unwrap(), second_read.join().unwrap()] {
             assert_eq!(r.1, json!({"result":{"rows":[[1]]}}));
         }
-        let (done_tx, done_rx) = mpsc::channel();
+        let (probe_tx, probe_rx) = mpsc::channel();
+        *state.writer_lock_probe.lock().unwrap() = Some(probe_tx);
         let second_socket = socket.path.clone();
+        let pending = Arc::clone(&state);
         let second = thread::spawn(move || {
-            let r = write(
+            let _pending = PendingSignal(&pending.writer_lock_probe);
+            write(
                 &second_socket,
                 "project-a",
                 json!([{"sql":"INSERT INTO data VALUES (?)","parameters":[3]}]),
                 Some("secret"),
-            );
-            done_tx.send(()).unwrap();
-            r
+            )
         });
-        assert!(done_rx.recv_timeout(Duration::from_millis(200)).is_err());
+        assert!(
+            probe_rx
+                .recv()
+                .expect("second writer reached the writer lock"),
+            "the first transaction must exclude the second writer"
+        );
         assert_eq!(
             read(&socket_b, "project-b", "SELECT i FROM data").1,
             json!({"result":{"rows":[[1]]}})

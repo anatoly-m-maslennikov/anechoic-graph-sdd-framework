@@ -167,6 +167,7 @@ class Isolation(unittest.TestCase):
                         "c115_test_contract",
                         "c115_startup_cases",
                         "c115_fixture_support",
+                        "c115_fixture_sync",
                         "c115_process_boundary",
                         "c115_projection_cases",
                         "c115_atom_replay",

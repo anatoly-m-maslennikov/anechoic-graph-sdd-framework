@@ -1,11 +1,10 @@
 """Workspace view and revision fixture checks."""
 
+from c115_fixture_sync import run_fixture_pair, wait_for_socket
 import os
 import subprocess
 import tempfile
-import time
 from pathlib import Path
-import threading
 
 from test_process import request
 
@@ -50,11 +49,9 @@ def open_workspace(self, interface, root):
 
 
 def check_workspace_revisions(self, interface, refs):
-    race = threading.Barrier(2)
     responses = [None, None]
 
     def update(index):
-        race.wait(timeout=5)
         responses[index] = interface(
             "view_update",
             **refs,
@@ -62,11 +59,7 @@ def check_workspace_revisions(self, interface, refs):
             sql=f"SELECT {index + 1} AS n",
         )
 
-    writers = [threading.Thread(target=update, args=(i,)) for i in range(2)]
-    for writer in writers:
-        writer.start()
-    for writer in writers:
-        writer.join(timeout=5)
+    run_fixture_pair(update)
     self.assertEqual(sum("result" in r for r in responses), 1, responses)
     self.assertEqual(
         sum(
@@ -233,19 +226,17 @@ def run_workspace_revisions_results_and_restart(self):
                     os.environ["ANECHOIC_DUCKPGQ_EXTENSION_DIRECTORY"],
                 ]
             )
-            for _ in range(1000):
-                if child.poll() is not None:
-                    self.fail("workspace fixture exited")
-                if sock.exists():
-                    return child
-                time.sleep(0.005)
-            child.kill()
-            child.wait(timeout=5)
-            self.fail("workspace fixture did not become ready")
+            try:
+                wait_for_socket(child, sock)
+            except BaseException:
+                stop(child)
+                raise
+            return child
 
         def stop(child):
-            child.terminate()
-            child.wait(timeout=5)
+            if child.poll() is None:
+                child.terminate()
+                child.wait()
             sock.unlink(missing_ok=True)
 
         def interface(op, **args):

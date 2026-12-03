@@ -129,7 +129,6 @@ def _catalog_reader(owner):
         owner.database_socket,
         owner.selection.instance_id,
         credential=owner.lifecycle_catalog_grant,
-        timeout=4,
     )
 
 

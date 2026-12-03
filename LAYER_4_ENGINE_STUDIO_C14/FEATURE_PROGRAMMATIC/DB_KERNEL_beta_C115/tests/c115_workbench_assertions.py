@@ -1,9 +1,9 @@
 """Workbench and startup assertions for standalone C115 fixtures."""
 
+from c115_fixture_sync import wait_for_log_rows
 import hashlib
 import json
 import os
-import time
 from pathlib import Path
 
 from test_process import raw_request, request
@@ -107,11 +107,9 @@ class WorkbenchAssertionSupport:
             self.start(config=config, rejected=True)
 
     def _check_query_log(self, interface):
-        for _ in range(100):
-            logs = interface("query_log_list")["items"]
-            if len(logs) >= 5:
-                break
-            time.sleep(0.01)
+        logs = wait_for_log_rows(
+            lambda: interface("query_log_list")["items"], 5
+        )
         self.assertGreaterEqual(len(logs), 5)
         self.assertEqual(
             interface("query_log_get", log_id=logs[0]["log_id"]), logs[0]

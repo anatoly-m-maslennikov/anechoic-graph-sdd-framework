@@ -1,5 +1,6 @@
 """Support frozen Atom publication replay."""
 
+from c115_fixture_sync import wait_for_socket
 import hashlib
 import json
 import tempfile
@@ -134,7 +135,7 @@ class AtomReplayPart1:
                         self._publish_case()
             finally:
                 self.process.terminate()
-                self.process.wait(timeout=5)
+                self.process.wait()
         self._report()
 
     def _read_startup_wire(self):
@@ -345,16 +346,7 @@ class AtomReplayPart1:
         )
 
     def _await_and_publish_startup(self):
-        for loop__ in range(2000):
-            self._ = loop__
-            if self.sock.exists():
-                break
-            self.test.assertIsNone(
-                self.process.poll(), "Atom replay exited before readiness"
-            )
-            time.sleep(0.005)
-        else:
-            self.test.fail("Atom replay did not become ready")
+        wait_for_socket(self.process, self.sock)
         self.startup_ns = time.perf_counter_ns() - self.launched
         if self.startup:
             self._read_startup_wire()

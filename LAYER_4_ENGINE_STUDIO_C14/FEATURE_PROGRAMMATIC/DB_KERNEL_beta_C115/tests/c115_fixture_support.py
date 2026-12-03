@@ -1,11 +1,11 @@
 """Shared setup and transport for standalone C115 fixture cases."""
 
+from c115_fixture_sync import wait_for_socket
 import hashlib
 import json
 import os
 import subprocess
 import tempfile
-import time
 from copy import deepcopy
 from pathlib import Path
 from uuid import uuid4
@@ -123,20 +123,16 @@ class FixtureSupport:
                 stderr=stderr,
             )
         if rejected:
-            self.assertNotEqual(self.process.wait(timeout=5), 0)
+            self.assertNotEqual(self.process.wait(), 0)
             self.assertFalse(self.socket.exists())
             return
-        for _ in range(150):
-            if self.socket.exists() or self.process.poll() is not None:
-                break
-            time.sleep(0.02)
-        self.assertTrue(self.socket.exists(), self.stderr.read_text())
+        wait_for_socket(self.process, self.socket)
 
     def stop(self):
         process = getattr(self, "process", None)
         if process is not None and process.poll() is None:
             process.terminate()
-            process.wait(timeout=5)
+            process.wait()
         self.socket.unlink(missing_ok=True)
 
     def call(self, route, body=None, *, credential=None, expected=200):

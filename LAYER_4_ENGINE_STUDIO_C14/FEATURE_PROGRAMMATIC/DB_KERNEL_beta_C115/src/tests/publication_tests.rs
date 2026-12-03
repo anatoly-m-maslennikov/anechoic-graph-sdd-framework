@@ -136,8 +136,14 @@ fn frozen_rebuild_publishes_graph_and_results_atomically() {
     let (release_tx, release_rx) = mpsc::channel();
     *state.pause.lock().unwrap() = Some((entered_tx, release_rx));
     let publish_socket = socket.path.clone();
-    let writer = thread::spawn(move || call(&publish_socket, ROUTE, request, Some("secret")));
-    entered_rx.recv_timeout(Duration::from_secs(5)).unwrap();
+    let pending = Arc::clone(&state);
+    let writer = thread::spawn(move || {
+        let _pending = PendingSignal(&pending.pause);
+        call(&publish_socket, ROUTE, request, Some("secret"))
+    });
+    entered_rx
+        .recv()
+        .expect("publication reached the staged transaction");
 
     *state.read_barrier.lock().unwrap() = Some(Arc::new(std::sync::Barrier::new(2)));
     let read_a = socket.path.clone();
@@ -1451,7 +1457,9 @@ fn typed_rebuild_keeps_committed_pages_visible_until_result_remap() {
     let (release, finish) = mpsc::channel();
     *state.pause.lock().unwrap() = Some((entered, finish));
     thread::scope(|scope| {
+        let release = release;
         let committing = scope.spawn(|| {
+            let _pending = PendingSignal(&state.pause);
             call(
                 typed_publication::Action::Commit,
                 json!({
@@ -1459,7 +1467,9 @@ fn typed_rebuild_keeps_committed_pages_visible_until_result_remap() {
                 }),
             )
         });
-        staged.recv_timeout(Duration::from_secs(5)).unwrap();
+        staged
+            .recv()
+            .expect("typed publication reached the staged transaction");
         let page = results::operation(&state, &query("page", json!([old, 0])));
         release.send(()).unwrap();
         let (status, receipt) = committing.join().unwrap();

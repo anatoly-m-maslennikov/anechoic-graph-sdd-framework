@@ -1,5 +1,6 @@
 """Workbench grid, file delivery and saved view fixture checks."""
 
+from c115_fixture_sync import wait_for_log_rows, wait_for_socket
 import os
 import subprocess
 import tempfile
@@ -27,13 +28,12 @@ def check_grid_and_bookmark(self, op):
     )["result"]
     bookmark = result["saved_query_id"]
     self.assertIn("query_log", op("schema")["result"]["tables"])
-    for _ in range(100):
-        logs = op("interface_call", ["query_log_list", {"limit": 1}])[
+    logs = wait_for_log_rows(
+        lambda: op("interface_call", ["query_log_list", {"limit": 1}])[
             "result"
-        ]["items"]
-        if logs:
-            break
-        time.sleep(0.01)
+        ]["items"],
+        1,
+    )
     self.assertEqual(len(logs), 1)
     self.assertEqual(logs[0]["sql"], sql)
     self.assertEqual(logs[0]["outcome"], "success")
@@ -309,20 +309,13 @@ def run_grid_delivery_bookmarks_and_retained_lifecycle(self):
                 env={**os.environ, "C115_RESULT_TTL_SECONDS": "1"},
             )
             self.addCleanup(stop, process)
-            for _ in range(1000):
-                if sock.exists():
-                    return process
-                if process.poll() is not None:
-                    self.fail(
-                        "Workbench fixture exited before socket readiness"
-                    )
-                time.sleep(0.005)
-            self.fail("Workbench fixture did not become ready")
+            wait_for_socket(process, sock)
+            return process
 
         def stop(process):
             if process.poll() is None:
                 process.terminate()
-                process.wait(timeout=5)
+                process.wait()
             sock.unlink(missing_ok=True)
 
         def op(operation, args=(), **kwargs):

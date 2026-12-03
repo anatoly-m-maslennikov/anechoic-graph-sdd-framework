@@ -1,5 +1,6 @@
 """Timing checks on fresh private frozen database copies."""
 
+from c115_fixture_sync import run_fixture_pair, wait_for_socket
 import json
 import hashlib
 import os
@@ -7,7 +8,6 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
-import threading
 import time
 
 from test_process import request
@@ -15,7 +15,6 @@ from test_process import request
 
 def measure_timed_queries(self, sock, sql):
     records = [None, None]
-    barrier = threading.Barrier(3)
 
     def timed(label, route, payload):
         before = time.perf_counter_ns()
@@ -31,7 +30,6 @@ def measure_timed_queries(self, sock, sql):
 
     def read(index):
         try:
-            barrier.wait(timeout=10)
             records[index] = timed(
                 f"read-{index + 1}",
                 "/database/read",
@@ -40,15 +38,7 @@ def measure_timed_queries(self, sock, sql):
         except Exception as error:
             records[index] = {"failure": repr(error)}
 
-    threads = [
-        threading.Thread(target=read, args=(index,)) for index in range(2)
-    ]
-    for thread in threads:
-        thread.start()
-    barrier.wait(timeout=10)
-    for thread in threads:
-        thread.join(timeout=15)
-    self.assertTrue(all(not thread.is_alive() for thread in threads))
+    run_fixture_pair(read)
     for record in records:
         self.assertEqual(record.get("status"), 200, record)
         self.assertEqual(
@@ -131,14 +121,7 @@ def time_snapshot(self, sample, source, expected, sql):
             ]
         )
         try:
-            for _ in range(400):
-                if sock.exists():
-                    break
-                if process.poll() is not None:
-                    self.fail("timing process exited before readiness")
-                time.sleep(0.005)
-            else:
-                self.fail("timing process did not become ready")
+            wait_for_socket(process, sock)
             startup = time.perf_counter_ns() - start
             records = measure_timed_queries(self, sock, sql)
             return {
@@ -149,7 +132,7 @@ def time_snapshot(self, sample, source, expected, sql):
             }
         finally:
             process.terminate()
-            process.wait(timeout=5)
+            process.wait()
 
 
 def run_repeat_private_snapshot_timings(self):

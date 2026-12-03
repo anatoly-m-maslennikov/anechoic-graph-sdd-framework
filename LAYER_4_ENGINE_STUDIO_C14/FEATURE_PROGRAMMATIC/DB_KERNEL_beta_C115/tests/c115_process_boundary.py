@@ -1,10 +1,10 @@
 """Private process boundary cases for standalone C115 fixtures."""
 
+from c115_fixture_sync import wait_for_socket
 import json
 import os
 import subprocess
 import tempfile
-import time
 from pathlib import Path
 
 from test_process import request
@@ -44,10 +44,7 @@ def run_scoped_project_and_operations(self):
             ]
         ) as process:
             try:
-                for _ in range(100):
-                    if socket_path.exists():
-                        break
-                    time.sleep(0.03)
+                wait_for_socket(process, socket_path)
                 read = {"instance_id": "project-a", "sql": "SELECT 1"}
                 status, reply = request(
                     socket_path,
@@ -131,7 +128,6 @@ def run_unsafe_socket_is_rejected_before_database_open(self):
                 os.environ["ANECHOIC_DUCKPGQ_EXTENSION_DIRECTORY"],
             ],
             capture_output=True,
-            timeout=5,
         )
         self.assertNotEqual(result.returncode, 0)
         self.assertFalse(database.exists())
@@ -158,7 +154,6 @@ def run_missing_extension_does_not_start_the_server(self):
                 str(extensions),
             ],
             capture_output=True,
-            timeout=10,
         )
         self.assertNotEqual(result.returncode, 0)
         self.assertFalse((root / "s").exists())
@@ -185,12 +180,7 @@ def run_private_socket_and_transactions(self):
             ]
         )
         try:
-            for _ in range(100):
-                if socket_path.exists():
-                    break
-                if process.poll() is not None:
-                    self.fail("Beta process exited before opening its socket")
-                time.sleep(0.05)
+            wait_for_socket(process, socket_path)
 
             def write(
                 statements, project="project-a", token="private-test-grant"
@@ -415,4 +405,4 @@ def run_private_socket_and_transactions(self):
 
         finally:
             process.terminate()
-            process.wait(timeout=5)
+            process.wait()

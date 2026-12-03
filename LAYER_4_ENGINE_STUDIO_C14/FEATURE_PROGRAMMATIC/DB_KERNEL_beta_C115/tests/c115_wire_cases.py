@@ -1,5 +1,6 @@
 """Private-copy Current wire replay fixture helpers."""
 
+from c115_fixture_sync import wait_for_socket
 import tempfile
 import base64
 import hashlib
@@ -226,14 +227,7 @@ def launch_wire(self, root, source, expected_hash, digest):
 
 
 def wait_for_wire(self, process, sock):
-    for _ in range(2000):
-        if sock.exists():
-            break
-        if process.poll() is not None:
-            self.fail("wire replay exited before readiness")
-        time.sleep(0.005)
-    else:
-        self.fail("wire replay did not become ready")
+    wait_for_socket(process, sock)
 
 
 def run_replay_captured_wire_on_private_copy(self):
@@ -286,7 +280,7 @@ def run_replay_captured_wire_on_private_copy(self):
             )
         finally:
             process.terminate()
-            process.wait(timeout=5)
+            process.wait()
     self.assertEqual(digest(source), expected_hash)
     self.assertEqual(
         differences, [], "wire differences: " + ", ".join(differences)

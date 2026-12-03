@@ -1,9 +1,9 @@
 """Two-project replay and rollback cases for standalone C115 fixtures."""
 
+from c115_fixture_sync import wait_for_socket
 import os
 import subprocess
 import tempfile
-import time
 from pathlib import Path
 
 
@@ -44,7 +44,7 @@ def run_two_fixture_projects_and_transaction_recovery(
             for process in processes:
                 process.terminate()
             for process in processes:
-                process.wait(timeout=5)
+                process.wait()
 
 
 def _check_fixture_project_rollback(self, run, sockets, request):
@@ -168,14 +168,7 @@ def _start_fixture_projects(self, root, processes, sockets, request):
         )
         processes.append(process)
         sockets.append(sock)
-        for _ in range(200):
-            if sock.exists():
-                break
-            if process.poll() is not None:
-                self.fail(f"{name} exited before readiness")
-            time.sleep(0.025)
-        else:
-            self.fail(f"{name} did not become ready")
+        wait_for_socket(process, sock)
         status, body = request(
             sock,
             "/database/write",

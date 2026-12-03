@@ -1,5 +1,6 @@
 """Concurrent query and page checks on private frozen copies."""
 
+from c115_fixture_sync import run_fixture_pair, wait_for_socket
 import hashlib
 import json
 import tempfile
@@ -7,19 +8,16 @@ from pathlib import Path
 import os
 import shutil
 import subprocess
-import threading
 import time
 
 from test_process import request
 
 
 def measure_concurrent_queries(self, sock, sql):
-    barrier = threading.Barrier(3)
     observations = [None, None]
 
     def run(index):
         try:
-            barrier.wait(timeout=10)
             start = time.perf_counter_ns()
             response = request(
                 sock,
@@ -42,15 +40,7 @@ def measure_concurrent_queries(self, sock, sql):
         except Exception as error:
             observations[index] = {"failure": repr(error)}
 
-    threads = [
-        threading.Thread(target=run, args=(index,)) for index in range(2)
-    ]
-    for thread in threads:
-        thread.start()
-    barrier.wait(timeout=10)
-    for thread in threads:
-        thread.join(timeout=15)
-    self.assertTrue(all(not thread.is_alive() for thread in threads))
+    run_fixture_pair(run)
     for observation in observations:
         self.assertIsNotNone(observation)
         self.assertEqual(observation.get("status"), 200, observation)
@@ -140,14 +130,7 @@ def start_frozen_copy(self, root, source, expected, digest):
 
 
 def wait_for_frozen(self, process, sock):
-    for _ in range(400):
-        if sock.exists():
-            break
-        if process.poll() is not None:
-            self.fail("frozen database process exited before readiness")
-        time.sleep(0.025)
-    else:
-        self.fail("frozen database process did not become ready")
+    wait_for_socket(process, sock)
 
 
 def run_disposable_copy_of_frozen_database(self):
@@ -209,5 +192,5 @@ def run_disposable_copy_of_frozen_database(self):
             )
         finally:
             process.terminate()
-            process.wait(timeout=5)
+            process.wait()
     self.assertEqual(digest(source), expected)

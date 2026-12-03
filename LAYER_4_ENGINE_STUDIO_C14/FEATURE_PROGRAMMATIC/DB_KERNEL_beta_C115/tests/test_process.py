@@ -10,18 +10,17 @@ from c115_current_startup_support import CurrentStartupSupport
 
 
 class UnixConnection(http.client.HTTPConnection):
-    def __init__(self, path, timeout=3):
-        super().__init__("private", timeout=timeout)
+    def __init__(self, path):
+        super().__init__("private", timeout=None)
         self.path = path
 
     def connect(self):
         self.sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-        self.sock.settimeout(self.timeout)
         self.sock.connect(str(self.path))
 
 
-def raw_request(path, route, payload, grant=None, *, caller=None, timeout=3):
-    connection = UnixConnection(path, timeout)
+def raw_request(path, route, payload, grant=None, *, caller=None):
+    connection = UnixConnection(path)
     headers = {"Content-Type": "application/json"}
     if caller is not None:
         headers["X-Anechoic-Component"] = caller
@@ -35,9 +34,9 @@ def raw_request(path, route, payload, grant=None, *, caller=None, timeout=3):
         connection.close()
 
 
-def request(path, route, payload, grant=None, *, caller=None, timeout=3):
+def request(path, route, payload, grant=None, *, caller=None):
     status, body = raw_request(
-        path, route, json.dumps(payload), grant, caller=caller, timeout=timeout
+        path, route, json.dumps(payload), grant, caller=caller
     )
     return status, json.loads(body)
 

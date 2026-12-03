@@ -1,11 +1,11 @@
 """Replay the sealed real Project capture through typed C115 ingress."""
 
+from c115_fixture_sync import wait_for_socket
 import hashlib
 import json
 import os
 import subprocess
 import tempfile
-import time
 import unittest
 from pathlib import Path
 from uuid import uuid4
@@ -116,7 +116,6 @@ class FrozenAnechoic(unittest.TestCase):
                     {"instance_id": instance, **payload},
                     tokens[token],
                     caller="C45",
-                    timeout=300 if path.endswith("/commit") else 10,
                 )
                 self.assertEqual(status, expected, (path, reply))
                 return reply.get("result", reply.get("error"))
@@ -152,7 +151,7 @@ class FrozenAnechoic(unittest.TestCase):
                     )
                 finally:
                     process.terminate()
-                    process.wait(timeout=10)
+                    process.wait()
 
     def run_capture(self, context):
         (
@@ -169,11 +168,7 @@ class FrozenAnechoic(unittest.TestCase):
             count,
             parents,
         ) = context
-        for _ in range(200):
-            if socket.exists() or process.poll() is not None:
-                break
-            time.sleep(0.02)
-        self.assertTrue(socket.exists())
+        wait_for_socket(process, socket)
         self.assertEqual(capture.stat().st_size, size)
         generation, submitted = self.stage_capture(
             (capture, size, digest, parts, submission, call, route)

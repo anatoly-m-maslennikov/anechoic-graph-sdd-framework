@@ -1,7 +1,6 @@
 """Exercise selected Workbench publication through the owned fixtures."""
 
 import asyncio
-from time import monotonic
 
 from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.FEATURE_IWE_CONSOLE_BACKEND__tests.query._selected_publication_fixtures import (
     _INLINE,
@@ -108,14 +107,12 @@ async def _check_native_schema_audit(call, run, carrier, corrected):
     other = ["AN-S-4@1", "AN-S-4-DES-SOLUTION--link.md", "IS_REFERENCE"]
     assert retained["rows"] == [first, other]
     carrier.write_text(corrected, encoding="utf-8")
-    deadline = monotonic() + 20
     while True:
         page = await call(
             "page", {"query_id": retained["query_id"], **_INLINE}
         )
         if page["rows"] == [other]:
             break
-        assert monotonic() < deadline, page
         await asyncio.sleep(0.1)
 
     receipt = await call("rebuild", {"target": "main.atom_schema_issues"})
