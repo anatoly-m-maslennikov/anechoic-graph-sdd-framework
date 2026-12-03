@@ -22,9 +22,8 @@ class TypedLintTests(unittest.TestCase):
         groups = source.read_text().split("[static_checks.tests]", 1)[1]
         groups = (
             ("[static_checks.tests]" + groups)
-            .replace('status = "error"', 'status = "off"')
-            .replace('status = "warning"', 'status = "off"')
-            .replace('state_boundaries = "error"', 'state_boundaries = "off"')
+            .replace(' = "error"', ' = "off"')
+            .replace(' = "warning"', ' = "off"')
         )
         plan = root / settings._PATH
         plan.parent.mkdir(parents=True)
@@ -60,18 +59,12 @@ class TypedLintTests(unittest.TestCase):
             self.assertEqual(1, static_checks.check(root))
 
     def test_static_checks_inherit_group_mode_with_explicit_override(self):
-        root = Path(self.enterContext(TemporaryDirectory())).resolve()
         settings = static_checks.static_check_settings
-        source = (static_checks.FRAMEWORK / settings._PATH).read_text()
-        plan = root / settings._PATH
-        plan.parent.mkdir(parents=True)
-        plan.write_text(
-            source.replace('parameters = "default"', 'parameters = "off"')
-        )
-        modes = settings.load(root)
-        self.assertEqual("warning", modes["module_statements"])
-        self.assertEqual("warning", modes["nesting"])
-        self.assertEqual("off", modes["parameters"])
+        modes = settings.load(static_checks.FRAMEWORK)
+        self.assertEqual("error", modes["module_statements"])
+        self.assertEqual("error", modes["function_statements"])
+        self.assertEqual("error", modes["nesting"])
+        self.assertEqual("warning", modes["parameters"])
         self.assertEqual("error", modes["mypy"])
         self.assertEqual("warning", modes["code_access"])
         self.assertEqual("warning", modes["call_boundaries"])

@@ -7,10 +7,13 @@ tier: 1
 context:
   template: component_manifest
   lens: SPEC
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-3070@7
 state:
   status: active
-  version: 7
-  updated_at: '2026-11-30T20:14:18.609231+00:00'
+  version: 8
+  updated_at: '2026-12-02T22:29:37+00:00'
 ---
 ## Summary
 
@@ -45,11 +48,6 @@ ComponentManifest(
 ## Component Contract
 
 ### Reserve the scheduler roles
-
-#### Guarantee
-
-SCHEDULERS groups the C41 and C42 role declarations. The group has
-zero process entry points and owns zero runtime state.
 
 ```python group
 declare_group_contract(

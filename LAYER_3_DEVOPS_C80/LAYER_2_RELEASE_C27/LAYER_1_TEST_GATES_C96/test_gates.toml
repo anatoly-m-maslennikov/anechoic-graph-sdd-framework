@@ -32,11 +32,11 @@ ruff_lint = "default"
 web_lint = "default"
 
 [static_checks.size_and_complexity]
-status = "warning"
+status = "error"
 module_statements = "default"
 function_statements = "default"
 nesting = "default"
-parameters = "default"
+parameters = "warning"
 
 [static_checks.boundaries]
 status = "warning"

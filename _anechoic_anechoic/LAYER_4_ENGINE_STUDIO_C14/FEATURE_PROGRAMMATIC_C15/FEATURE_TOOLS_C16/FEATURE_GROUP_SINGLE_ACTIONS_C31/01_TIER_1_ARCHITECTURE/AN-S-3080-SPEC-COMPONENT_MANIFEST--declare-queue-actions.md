@@ -8,9 +8,9 @@ context:
   template: component_manifest
   lens: SPEC
 state:
-  status: "active"
-  version: 4
-  updated_at: "2026-11-26T15:52:29.713703+00:00"
+  status: active
+  version: 6
+  updated_at: '2026-11-29T02:30:53+00:00'
 ---
 
 ## Summary
@@ -27,4 +27,10 @@ ComponentManifest(
     name='QUEUE_ACTIONS',
     lens_whitelist=[],
 )
+```
+
+## Component Boundaries
+
+```python
+{'code': {'peer_access': 'peer-open'}}
 ```

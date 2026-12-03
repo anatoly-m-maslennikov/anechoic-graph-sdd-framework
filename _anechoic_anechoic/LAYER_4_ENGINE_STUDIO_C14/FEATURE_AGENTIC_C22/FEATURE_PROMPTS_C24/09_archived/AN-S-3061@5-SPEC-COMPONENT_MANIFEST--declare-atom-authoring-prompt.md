@@ -8,9 +8,9 @@ context:
   template: component_manifest
   lens: SPEC
 state:
-  status: draft
-  version: 6
-  updated_at: '2026-11-29T02:30:53+00:00'
+  status: archived
+  version: 5
+  updated_at: '2026-11-26T15:52:29.876615+00:00'
 ---
 
 ## Summary
@@ -32,8 +32,7 @@ ComponentManifest(
 ## Component Boundaries
 
 ```python
-{'code': {'peer_access': 'peer-open',
-'imports': {'only': []}, 'exports': {}},
+{'code': {'imports': {'only': []}, 'exports': {}},
  'state': {'reads': [], 'writes': []}}
 ```
 

@@ -7,10 +7,13 @@ tier: 1
 context:
   template: component_manifest
   lens: SPEC
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-3068@8
 state:
   status: active
-  version: 8
-  updated_at: '2026-11-30T20:13:15.346291+00:00'
+  version: 9
+  updated_at: '2026-12-02T22:29:37+00:00'
 ---
 ## Summary
 
@@ -49,5 +52,5 @@ ComponentManifest(
 
 C34 retains the service-control obligations of AN-S-1214@7. The
 current Studio release has zero C34 process entry points and zero
-C34 runtime state. Existing native Atom actions use the Single
-Actions Runtime under the interface declared in AN-S-3056@73.
+C34 runtime state. C31 handles the Task, Epic, and Ticket Asset requests admitted by
+its `task_lifecycle` interface in AN-S-3071@7.

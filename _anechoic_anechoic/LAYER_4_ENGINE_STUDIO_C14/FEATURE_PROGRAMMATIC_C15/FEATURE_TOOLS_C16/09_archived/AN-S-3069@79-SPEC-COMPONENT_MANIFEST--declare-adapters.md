@@ -11,11 +11,10 @@ relations:
   IS_REPLACEMENT_FOR:
   - AN-S-3069@77
   - AN-S-3069@78
-  - AN-S-3069@79
 state:
-  status: draft
-  version: 80
-  updated_at: '2026-12-02T09:19:59.940633+00:00'
+  status: archived
+  version: 79
+  updated_at: '2026-12-01T08:57:06.265691+00:00'
 ---
 ## Summary
 
@@ -25,12 +24,6 @@ Declare ADAPTERS
 
 Provide guarded filesystem access, carrier I/O, and Journal storage.
 Read validated Structure snapshots and check reviewed Model declarations.
-
-The Atom loader reuse review in AN-T-4207 starts with the existing
-Rust `notify` watcher and DuckDB Appender. Evaluate maintained rename
-pairing and event batching. Keep the C45 dispatch and Project staging
-contracts from AN-T-4200. Verify per-Project scope, exclusions, and
-restart reconciliation across two mounted Projects.
 
 ## Component Identity
 

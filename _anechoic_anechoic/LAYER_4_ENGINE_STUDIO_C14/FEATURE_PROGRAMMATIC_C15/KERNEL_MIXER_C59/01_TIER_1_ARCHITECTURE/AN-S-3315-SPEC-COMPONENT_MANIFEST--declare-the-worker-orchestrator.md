@@ -8,9 +8,9 @@ context:
   template: component_manifest
   lens: SPEC
 state:
-  status: "active"
-  version: 6
-  updated_at: "2026-11-26T15:52:28.214607+00:00"
+  status: active
+  version: 7
+  updated_at: '2026-11-29T02:30:53+00:00'
 ---
 ## Summary
 
@@ -35,7 +35,8 @@ ComponentManifest(
 ## Component Boundaries
 
 ```python
-{'code': {'imports': {'only': []},
+{'code': {'peer_access': 'peer-open',
+'imports': {'only': []},
           'exports': {'ORCHESTRATOR_C66__shared.Orchestrator': None}},
  'io': {'server': {'compiler_worker': {'transport': 'in_process',
                                        'entry': 'ORCHESTRATOR_C66__shared.Orchestrator.run_worker'},

@@ -1,6 +1,6 @@
 ---
 atom_family: SPEC
-atom_id: AN-S-3075
+atom_id: AN-S-3074
 container:
   component: C32
 tier: 1
@@ -8,14 +8,14 @@ context:
   template: component_manifest
   lens: SPEC
 state:
-  status: draft
-  version: 6
-  updated_at: '2026-11-29T02:30:53+00:00'
+  status: archived
+  version: 4
+  updated_at: '2026-11-26T15:52:29.740671+00:00'
 ---
 
 ## Summary
 
-Declare WORKFLOW_SCHEDULER
+Declare BATCH_SCHEDULER
 
 ## Component Identity
 
@@ -23,14 +23,8 @@ Declare WORKFLOW_SCHEDULER
 from anechoic.model import ComponentManifest
 
 ComponentManifest(
-    component_id='C42',
-    name='WORKFLOW_SCHEDULER',
+    component_id='C41',
+    name='BATCH_SCHEDULER',
     lens_whitelist=[],
 )
-```
-
-## Component Boundaries
-
-```python
-{'code': {'peer_access': 'peer-open'}}
 ```
