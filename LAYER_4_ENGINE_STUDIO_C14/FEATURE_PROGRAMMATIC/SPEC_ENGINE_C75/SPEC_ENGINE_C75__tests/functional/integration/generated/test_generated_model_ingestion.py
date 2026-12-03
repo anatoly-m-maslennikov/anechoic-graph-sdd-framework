@@ -150,9 +150,6 @@ def _check_candidate(stage, outcome, result, accepted, mode):
     elif outcome == "reused":
         assert not response["model_diagnostics"]
         assert descriptor == accepted
-    else:
-        assert response["model_diagnostics"]
-        assert descriptor["model_sha256"] == accepted["model_sha256"]
 
 
 def test_c50_formal_outcomes_drive_cli_cases():
@@ -176,7 +173,6 @@ def test_c50_formal_outcomes_drive_cli_cases():
         fixtures = {
             "compiled": inputs,
             "reused": {**inputs, "accepted_model": accepted},
-            "fallback": {**inputs, "has_c9": True, "accepted_model": accepted},
             "failed": {**inputs, "has_c9": True, "accepted_model": tampered},
         }
         assert set(fixtures) == contract_outcomes

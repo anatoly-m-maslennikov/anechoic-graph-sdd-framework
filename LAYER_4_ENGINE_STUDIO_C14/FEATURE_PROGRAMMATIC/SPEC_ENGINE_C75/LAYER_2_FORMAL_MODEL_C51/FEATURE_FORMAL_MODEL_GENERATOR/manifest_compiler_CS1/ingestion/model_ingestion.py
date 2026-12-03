@@ -93,13 +93,14 @@ def _restore(directory, accepted):
     )
 
 
-def _reuse(directory, inputs, fallback):
+def _stage(directory, inputs):
+    if inputs.issues:
+        raise ValueError(
+            "Model source ingestion failed: "
+            + json.dumps(inputs.issues, default=str)
+        )
     witness = (
-        _inputs_sha256(inputs)
-        if fallback is None
-        and not inputs.issues
-        and inputs.compiler_sha256 is not None
-        else None
+        _inputs_sha256(inputs) if inputs.compiler_sha256 is not None else None
     )
     if (
         witness is not None
@@ -107,67 +108,28 @@ def _reuse(directory, inputs, fallback):
         and inputs.accepted_model is not None
         and inputs.accepted_model.get("model_inputs_sha256") == witness
     ):
-        try:
-            _restore(directory, inputs.accepted_model)
-        except (
-            AttributeError,
-            ImportError,
-            RuntimeError,
-            ValueError,
-            TypeError,
-            KeyError,
-            SyntaxError,
-        ):
-            inputs.accepted_model = None
-        else:
-            mark_startup_timing("model_ready", mode="reused")
-            return witness, sha256(
-                (directory / "model.json").read_bytes()
-            ).hexdigest()
-    return witness, None
-
-
-def _stage(directory, inputs, diagnostics, fallback=None):
-    witness, digest = _reuse(directory, inputs, fallback)
-    if digest is not None:
-        return digest
-    try:
-        if fallback is not None:
-            raise ValueError(str(fallback))
-        if inputs.issues:
-            raise ValueError(
-                "Model source ingestion failed: "
-                + json.dumps(inputs.issues, default=str)
-            )
-        node_locations, node_metadata = {}, {}
-        write_model_records(
-            directory,
-            _records(inputs, node_locations, node_metadata),
-            node_locations=node_locations,
-            node_metadata=node_metadata,
-        )
-        digest = _serialize(directory, witness)
-        reused = False
-    except (
-        OSError,
-        AttributeError,
-        ImportError,
-        RuntimeError,
-        ValueError,
-        TypeError,
-        KeyError,
-        SyntaxError,
-    ) as error:
-        _diagnose(inputs, diagnostics, fallback, error)
-        for child in directory.iterdir():
-            shutil.rmtree(
-                child
-            ) if child.is_dir() and not child.is_symlink() else child.unlink()
         _restore(directory, inputs.accepted_model)
-        digest = _serialize(directory)
-        reused = inputs.accepted_model is not None
-    mark_startup_timing("model_ready", mode="reused" if reused else "built")
+        mark_startup_timing("model_ready", mode="reused")
+        return sha256((directory / "model.json").read_bytes()).hexdigest()
+
+    node_locations, node_metadata = {}, {}
+    write_model_records(
+        directory,
+        _records(inputs, node_locations, node_metadata),
+        node_locations=node_locations,
+        node_metadata=node_metadata,
+    )
+    digest = _serialize(directory, witness)
+    mark_startup_timing("model_ready", mode="built")
     return digest
+
+
+def _discard_staging(directory):
+    for child in directory.iterdir():
+        if child.is_dir() and not child.is_symlink():
+            shutil.rmtree(child)
+        else:
+            child.unlink()
 
 
 def _serialize(directory, witness=None):
@@ -245,23 +207,15 @@ def compile_ingested(
         )
 
     diagnostics = []
+    staging = False
     try:
         inputs = ModelInputs.model_validate(raw)
         _check_generation(args.generation)
-        digest = _stage(args.generation, inputs, diagnostics)
-        try:
-            snapshot = _structure(
-                args, digest, compile_structure, inputs, compile_snapshot
-            )
-        except (OSError, RuntimeError, TypeError, ValueError) as error:
-            if diagnostics:
-                raise
-            digest = _stage(
-                args.generation, inputs, diagnostics, fallback=error
-            )
-            snapshot = _structure(
-                args, digest, compile_structure, inputs, compile_snapshot
-            )
+        staging = True
+        digest = _stage(args.generation, inputs)
+        snapshot = _structure(
+            args, digest, compile_structure, inputs, compile_snapshot
+        )
         mark_startup_timing("structure_ready", mode="built")
         return {
             "structure": snapshot,
@@ -278,6 +232,12 @@ def compile_ingested(
         KeyError,
         SyntaxError,
     ) as error:
+        if staging:
+            _diagnose(inputs, diagnostics, error)
+            try:
+                _discard_staging(args.generation)
+            except OSError as cleanup_error:
+                _diagnose(inputs, diagnostics, cleanup_error, include_issues=False)
         return {
             "error": {"code": "model_compile_failed", "message": str(error)},
             "model_diagnostics": diagnostics,

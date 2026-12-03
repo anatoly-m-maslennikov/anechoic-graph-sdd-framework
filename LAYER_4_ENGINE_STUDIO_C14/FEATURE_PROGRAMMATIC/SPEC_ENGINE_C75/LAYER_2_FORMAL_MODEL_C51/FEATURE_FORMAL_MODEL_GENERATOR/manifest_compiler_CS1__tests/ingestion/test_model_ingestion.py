@@ -15,78 +15,41 @@ from ._model_ingestion_fixture import (
 
 
 class ModelIngestionTests(ModelIngestionFixture):
-    def test_candidate_admission_failure_restores_accepted_model(self):
+    def test_candidate_admission_failure_stops(self):
         with TemporaryDirectory() as tmp:
             root, digest, inputs = self.prepare(tmp)
-            first = Path(tmp) / "first"
-            result = compile_model(root, digest, first, inputs)
-            self.assertEqual(0, result.returncode, result.stderr)
-            accepted = json.loads((first / "model.json").read_text())
-            stage = (Path(tmp) / "second").resolve()
+            stage = (Path(tmp) / "stage").resolve()
             stage.mkdir()
-            args = model_args(stage, root, digest)
-            open_model = model_ingestion.open_admitted_model
-            calls = 0
-
-            def reject_candidate(*args, **kwargs):
-                nonlocal calls
-                calls += 1
-                if calls == 1:
-                    raise OSError("candidate admission failed")
-                return open_model(*args, **kwargs)
-
             with patch.object(
                 model_ingestion,
                 "open_admitted_model",
-                side_effect=reject_candidate,
-            ):
-                outcome = model_ingestion.compile_ingested(
-                    args,
-                    {
-                        **inputs,
-                        "accepted_model": accepted,
-                        "force_rebuild": True,
-                    },
-                    compile_structure,
+                side_effect=OSError("candidate admission failed"),
+            ) as admission:
+                failure = model_ingestion.compile_ingested(
+                    model_args(stage, root, digest), inputs, compile_structure
                 )
-            self.assertNotIn("error", outcome)
-            self.assertEqual(
-                accepted["model_sha256"],
-                json.loads((stage / "model.json").read_text())["model_sha256"],
-            )
-            self.assertIn(
-                "candidate admission failed",
-                outcome["model_diagnostics"][0]["message"],
-            )
+            admission.assert_called_once()
+            self.assertIn("candidate admission failed", failure["error"]["message"])
+            self.assertEqual(1, len(failure["model_diagnostics"]))
+            self.assertEqual([], list(stage.iterdir()))
 
-            self.check_failed_fallback(tmp, args, inputs, accepted)
-
-    def check_failed_fallback(self, tmp, args, inputs, accepted):
-        failed_stage = (Path(tmp) / "third").resolve()
-        failed_stage.mkdir()
-        args.generation = failed_stage
-        with patch.object(
-            model_ingestion,
-            "open_admitted_model",
-            side_effect=[
-                OSError("candidate admission failed"),
-                KeyError("fallback admission failed"),
-            ],
-        ):
-            failure = model_ingestion.compile_ingested(
-                args,
-                {
-                    **inputs,
-                    "accepted_model": accepted,
-                    "force_rebuild": True,
-                },
-                compile_structure,
-            )
-        self.assertIn("fallback admission failed", failure["error"]["message"])
-        self.assertIn(
-            "candidate admission failed",
-            failure["model_diagnostics"][0]["message"],
-        )
+    def test_structure_failure_stops(self):
+        with TemporaryDirectory() as tmp:
+            root, digest, inputs = self.prepare(tmp)
+            stage = (Path(tmp) / "stage").resolve()
+            stage.mkdir()
+            with patch.object(
+                model_ingestion,
+                "_structure",
+                side_effect=ValueError("Structure failed"),
+            ) as structure:
+                failure = model_ingestion.compile_ingested(
+                    model_args(stage, root, digest), inputs, compile_structure
+                )
+            structure.assert_called_once()
+            self.assertEqual("Structure failed", failure["error"]["message"])
+            self.assertEqual(1, len(failure["model_diagnostics"]))
+            self.assertEqual([], list(stage.iterdir()))
 
     def test_identical_inputs_reuse_and_force_rebuild(self):
         with TemporaryDirectory() as tmp:

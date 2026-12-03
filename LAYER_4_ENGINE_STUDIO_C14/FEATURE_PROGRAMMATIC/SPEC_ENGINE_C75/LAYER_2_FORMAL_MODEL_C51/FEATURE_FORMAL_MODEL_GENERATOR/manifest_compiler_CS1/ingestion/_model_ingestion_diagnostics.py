@@ -3,9 +3,9 @@
 from uuid import uuid4
 
 
-def _diagnose(inputs, diagnostics, fallback, error):
+def _diagnose(inputs, diagnostics, error, *, include_issues=True):
     attempt = uuid4().hex
-    for issue in inputs.issues if inputs.issues and fallback is None else [{}]:
+    for issue in inputs.issues if inputs.issues and include_issues else [{}]:
         diagnostics.append(
             {
                 "attempt_id": attempt,
