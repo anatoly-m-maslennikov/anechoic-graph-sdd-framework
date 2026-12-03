@@ -1,32 +1,23 @@
 """Find ad-hoc Python timeouts."""
 
 import ast
-from pathlib import Path
-from subprocess import SubprocessError
 import sys
 import tokenize
+from pathlib import Path
+from subprocess import SubprocessError
 
 from . import source_inventory__shared as sources
 from .timeout_syntax import _violations as _violations
 
 
-def _test_file(path):
-    test_owned = {"source_inventory", "language_checks", "suite_runner"}
-    if path.name.startswith("test_") or any(
-        part.endswith("__tests") for part in path.parts
-    ):
-        return True
-    return "FEATURE_PROJECT_TOOLS" in path.parts and (
-        test_owned.intersection(path.parts)
-        or path.name.startswith("_release_canary")
-    )
+_SETTINGS_DEFINITIONS = Path(
+    "LAYER_4_ENGINE_STUDIO_C14/runtime_settings_CS7/_timeout_settings.py"
+)
 
 
 def findings(root: Path) -> list[str]:
     reports = []
-    for relative in sources.source_paths(root, {".py"}):
-        if _test_file(relative) or relative.name == "_timeout_settings.py":
-            continue
+    for relative in sources.source_paths(root, {".py"}, roots=(".",)):
         path = root / relative
         if path.resolve() != path:
             raise ValueError(
@@ -36,6 +27,15 @@ def findings(root: Path) -> list[str]:
             continue
         with tokenize.open(path) as file:
             tree = ast.parse(file.read(), filename=str(relative))
+        if relative == _SETTINGS_DEFINITIONS:
+            for item in tree.body:
+                if isinstance(item, ast.ClassDef) and item.name in {
+                    "TimeoutSettings", "ContainerStartupSettings"
+                }:
+                    item.body = [
+                        node for node in item.body
+                        if not isinstance(node, ast.AnnAssign)
+                    ]
         reports.extend(
             f"{relative}:{node.lineno}: {use} sets an ad-hoc timeout"
             for node, use in _violations(tree)
