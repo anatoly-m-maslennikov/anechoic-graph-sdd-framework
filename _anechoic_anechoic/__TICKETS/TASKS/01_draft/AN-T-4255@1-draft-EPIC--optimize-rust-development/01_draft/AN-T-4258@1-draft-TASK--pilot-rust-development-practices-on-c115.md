@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-12-03T22:22:02Z'
+  updated_at: '2026-12-03T22:26:31Z'
 ---
 
 ## Summary
@@ -22,7 +22,8 @@ Pilot Rust development practices on DB Kernel Beta (C115)
 Use the exact-name, zero-skip recipe for private C115 source-isolation
 checks. It caught a missing reverse scan that the standard command reported
 with exit 0. The six matched source-check samples establish no speed gain.
-Keep the Rust fast recipe and native qualification open.
+The standalone pinned formatter passed. Keep the timed Rust fast recipe
+and native qualification open.
 
 [Optimize Rust development Epic](../../AN-T-4255@1-draft-EPIC--optimize-rust-development.md) ·
 [Inventory](AN-T-4256@1-draft-TASK--inventory-rust-and-db-kernel-beta-issues.md) ·
@@ -96,6 +97,47 @@ The reversible workflow change is the private runner in this thread's
 storage. It invokes existing tests, requires their exact discovery and
 count, and treats a skip as a failed qualification. Stop invoking it to
 revert. The Task adds no runner to the product tree or to any default gate.
+
+### Rank 3 · Standalone pinned formatter follow-up
+
+The [official Rust distribution manifest](https://static.rust-lang.org/dist/channel-rust-1.100.1.toml)
+matched its published SHA-256
+`5b7037aed7436905b9c8ebc5af92554df9e045408a294a8f08f216ff7687d273`.
+The `rustfmt-preview` entry for `aarch64-apple-darwin` was available.
+The [formatter archive](https://static.rust-lang.org/dist/2026-11-27/rustfmt-1.100.1-aarch64-apple-darwin.tar.xz)
+matched the manifest SHA-256
+`714c9d5f41eaaaf4b436b0880eec137a19daf98966514eeba435fdb040ea18e1`.
+
+The initial standalone `--version` exited 134 because dyld could not
+load `@rpath/librustc_driver-97877d6cb8c2c408.dylib`. The matching
+[rustc archive](https://static.rust-lang.org/dist/2026-11-27/rustc-1.100.1-aarch64-apple-darwin.tar.xz)
+matched the manifest SHA-256
+`48a4996564c1abca4cc127fb6c4a074fa3f30a5a4e28541352410507dd994201`.
+Extracted only its driver and `libLLVM.dylib` to the formatter's private
+`lib` directory. This used no installer, compiler invocation, global
+environment change or shared cache.
+
+The staged executable reported
+`rustfmt 1.11.0-stable (20ddd01716 2026-11-25)`. Ran from the archived
+C115 crate root. The crate has one implicit Cargo binary target at
+`src/main.rs` and uses Rust edition 2024. Rustfmt follows its modules.
+
+```sh
+formatter="$BB_THREAD_STORAGE/rustfmt-1.100.1/extracted/rustfmt-1.100.1-aarch64-apple-darwin/rustfmt-preview/bin/rustfmt"
+LC_ALL=C /usr/bin/time -p "$formatter" --check --edition 2024 src/main.rs
+```
+
+Exit 0, zero diff records and no formatter diagnostics. Wall time was
+0.19 s, user time 0.17 s and system time 0.02 s. This is one formatter
+sample with uncontrolled OS cache and excludes download and staging.
+All 69 tracked C115 crate files matched the pinned Git blobs after the
+check. Cargo orchestration, linking and matched Rust timings remain
+unmeasured.
+
+The private `rustfmt-1.100.1` directory retains `download.log`,
+`manifest-verification.txt`, `runtime-manifest-verification.txt`,
+`binary.log`, `runtime.log`, `fmt.stdout`, `fmt.stderr`, `fmt.exit`,
+and `pin-verification.txt`. The loader failure is in `binary.log`.
 
 ### Rank 2 · Authority and FFI review
 
