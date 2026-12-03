@@ -119,7 +119,23 @@ def _site_reason(components, denials, row):
     return None
 
 
-def report_call_boundaries(components, sites):
+def _missing_authority(components, row):
+    missing = []
+    for role, identity in (("caller", row[9]), ("provider", row[11])):
+        if identity is None or identity in components:
+            continue
+        if identity == "C00":
+            missing.append(
+                f"{role} C00 is the Project root and has no Component authority"
+            )
+        else:
+            missing.append(
+                f"{role} {identity} is absent from the Component layout"
+            )
+    return ". ".join(missing)
+
+
+def _call_verdicts(components, sites):
     resolved = [row for row in sites if row[8] == "resolved"]
     runtimes = [row for row in resolved if _runtime_site(row)]
     component_sites = [
@@ -132,23 +148,45 @@ def report_call_boundaries(components, sites):
         {
             (row[9], row[11], row[13])
             for row in runtimes
-            if row[13] is not None
+            if row[13] is not None and not _missing_authority(components, row)
         },
     )
     checks = [
         *runtimes,
         *(row for row in component_sites if row[13] is not None),
     ]
+    decisions = [
+        (
+            row,
+            _missing_authority(components, row)
+            or _site_reason(components, denials, row),
+        )
+        for row in checks
+    ]
+    unnamed = [row for row in component_sites if row[13] is None]
+    return decisions, unnamed
+
+
+def _report_site(row, reason):
+    path, line, column = row[3:6]
+    print(f"{path}:{line}:{column + 1}: {reason}", file=sys.stderr)
+
+
+def report_call_boundaries(components, sites):
+    decisions, unnamed = _call_verdicts(components, sites)
     denied = 0
-    for row in checks:
-        if reason := _site_reason(components, denials, row):
-            path, line, column = row[3:6]
-            print(f"{path}:{line}:{column + 1}: {reason}", file=sys.stderr)
+    for row, reason in decisions:
+        if reason:
+            _report_site(row, reason)
             denied += 1
-    unnamed = sum(row[13] is None for row in component_sites)
+    for row in unnamed:
+        if reason := _missing_authority(components, row):
+            _report_site(
+                row, f"No unique named in-process interface. {reason}"
+            )
     print(
-        f"Call boundaries: {len(checks) - denied} allowed, {denied} denied, "
-        f"{unnamed} without a unique in-process interface",
+        f"Call boundaries: {len(decisions) - denied} allowed, {denied} denied, "
+        f"{len(unnamed)} without a unique in-process interface",
         file=sys.stderr,
     )
     _report_unresolved(sites)

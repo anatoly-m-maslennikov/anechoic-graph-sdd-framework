@@ -52,6 +52,12 @@ def move_batch(writer, changes):
         except BaseException:
             recover_pending(writer)
             raise
+    for source, destination in records:
+        if source == destination:
+            writer.record_effect("modify", source)
+        else:
+            writer.record_effect("remove", source)
+            writer.record_effect("create", destination)
     _discard(writer)
 
 

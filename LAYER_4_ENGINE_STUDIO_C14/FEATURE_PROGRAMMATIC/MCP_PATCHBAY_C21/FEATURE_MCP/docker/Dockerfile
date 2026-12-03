@@ -44,6 +44,19 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry,sharing=locked \
     && install -s target/release/anechoic-graph-source-capture /anechoic-graph-source-capture \
     && install -m644 target/duckdb-download/*/v2.0.0/libduckdb.so /libduckdb.so
 
+FROM rust_build AS db_kernel
+ARG TARGETARCH
+WORKDIR /db-kernel
+COPY --from=graph_loader /libduckdb.so /usr/local/lib/libduckdb.so
+COPY LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/DB_KERNEL_beta_C115/Cargo.toml \
+    LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/DB_KERNEL_beta_C115/Cargo.lock \
+    LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/DB_KERNEL_beta_C115/rust-toolchain.toml ./
+COPY LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/DB_KERNEL_beta_C115/src ./src
+RUN --mount=type=cache,target=/usr/local/cargo/registry,sharing=locked \
+    --mount=type=cache,id=anechoic-c115-target-${TARGETARCH},target=/db-kernel/target,sharing=locked \
+    DUCKDB_LIB_DIR=/usr/local/lib cargo build --locked --release \
+    && install -s target/release/anechoic-db-kernel-beta /anechoic-db-kernel-beta
+
 FROM \
     python:3.14.7-slim@sha256:\
 51dafde81dbdb6ebde285137a295cf18a47ca95234fe388a343719cb97305b3d \
@@ -102,8 +115,11 @@ COPY --from=runtime_build / /
 COPY --from=atom_loader /anechoic-atom-ingest /usr/local/bin/anechoic-atom-ingest
 COPY --from=graph_loader /anechoic-graph-source-capture /usr/local/bin/anechoic-graph-source-capture
 COPY --from=graph_loader /libduckdb.so /usr/local/lib/libduckdb.so
+COPY --from=db_kernel /anechoic-db-kernel-beta /usr/local/bin/anechoic-db-kernel-beta
 ENV ANECHOIC_ATOM_INGEST=/usr/local/bin/anechoic-atom-ingest \
-    ANECHOIC_C61_CAPTURE_BIN=/usr/local/bin/anechoic-graph-source-capture
+    ANECHOIC_C61_CAPTURE_BIN=/usr/local/bin/anechoic-graph-source-capture \
+    ANECHOIC_C115_BINARY=/usr/local/bin/anechoic-db-kernel-beta \
+    ANECHOIC_DUCKPGQ_EXTENSION_DIRECTORY=/home/anechoic/.duckdb/extensions
 ARG RUNTIME_UID=1000
 ARG RUNTIME_GID=1000
 WORKDIR /workspace
@@ -114,9 +130,10 @@ COPY LAYER_2_META_METHODOLOGY_C58 ./LAYER_2_META_METHODOLOGY_C58
 COPY \
 LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/docker/resources/DuckPGQ.LICENSE \
     /usr/local/share/licenses/duckpgq/LICENSE
-COPY LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC \
-    ./LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC
-RUN rm -rf LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/*_beta_C*
+RUN --mount=type=bind,source=LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC,target=/programmatic \
+    mkdir -p LAYER_4_ENGINE_STUDIO_C14 \
+    && cp -a --no-preserve=ownership /programmatic LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC \
+    && rm -rf LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/*_beta_C*
 COPY LAYER_4_ENGINE_STUDIO_C14/runtime_settings_CS7 \
     ./LAYER_4_ENGINE_STUDIO_C14/runtime_settings_CS7
 COPY LAYER_4_ENGINE_STUDIO_C14/FEATURE_AGENTIC/FEATURE_SKILLS/ane \

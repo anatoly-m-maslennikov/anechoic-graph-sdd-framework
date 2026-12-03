@@ -31,6 +31,7 @@ class QueryObservability:
         events: list[dict[str, str | None]] | None = None,
         *,
         initialize: bool = False,
+        verified_rows: list[dict[str, str | None]] | None = None,
     ) -> None:
         """Mirror watcher history under the database-owner lock."""
         with self._lock:
@@ -39,9 +40,16 @@ class QueryObservability:
                     "query store unavailable; Workbench restart required"
                 )
             try:
-                mirror_change_log(
-                    self._connection, log, events, initialize=initialize
-                )
+                if verified_rows is None:
+                    mirror_change_log(
+                        self._connection, log, events, initialize=initialize
+                    )
+                else:
+                    if events is not None or not initialize:
+                        raise ValueError("Invalid verified watcher snapshot")
+                    log.mirror_rows(
+                        self._connection, verified_rows, replace=True
+                    )
             except WorkbenchUnavailableError:
                 self._available = False
                 raise

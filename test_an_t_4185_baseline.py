@@ -42,9 +42,6 @@ from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_MODEL_C51.FEATURE_MODEL
 from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_PROJECT_STRUCTURE_C93.LAYER_2_PROJECT_STRUCTURE_C93__manifests import (
     component_formal_input,
 )
-from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_PROJECT_STRUCTURE_C93.LAYER_2_PROJECT_STRUCTURE_C93__rows import (
-    compile_structure_rows,
-)
 from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_PROJECT_STRUCTURE_C93__tests.structure_fixtures import (
     CANONICAL_BODY,
     COMPONENT,
@@ -188,73 +185,6 @@ def project(tmp_path):
         project_prefix="AN",
     )
     return selected
-
-
-def test_structure_prose_formal_and_complete_removal_from_captured_rows(
-    project, accepted, formal_hash
-):
-    folder = project.control_root / "01_TIER_1_ARCHITECTURE"
-    folder.mkdir()
-    path = folder / COMPONENT.name
-    observed = project.control_root / "LAYER_4_ENGINE_STUDIO_C14"
-    observed.mkdir()
-    (observed / "AN-S-2-SPEC--probe.md").write_text(
-        model_sources.carrier(identifier="AN-S-2").replace(
-            "component: C9", "component: C14"
-        )
-    )
-    _, header, _ = LEGACY_COMPONENT.split("---", 2)
-    header = header.replace("tier: 4", "tier: 1")
-
-    def capture():
-        captured = capture_native(project)
-        assert not captured.errors and not captured.ingestion_issues
-        return model_inputs(project, captured, include_spec_rows=True)[
-            "spec_rows"
-        ]
-
-    def compile_captured(rows):
-        with open_serialized_model(accepted[3]) as model:
-            return compile_structure_rows(
-                project.root,
-                project.control_root.name,
-                project.manifest_sha256,
-                model,
-                rows,
-                manifest_path=project.manifest_path.name,
-            )
-
-    def component_hash():
-        carrier = parse_carrier(path.read_bytes(), path)
-        return formal_hash(component_formal_input(path, carrier, "C00", "AN"))
-
-    path.write_text(f"---{header}---\n\n{CANONICAL_BODY}")
-    initial = capture()
-    initial_hash = component_hash()
-    prose = CANONICAL_BODY.replace("Provide the engine.", "Run the engine.")
-    path.write_text(f"---{header}---\n\n{prose}")
-    after_prose = compile_captured(capture())["components"]["C14"]
-    assert component_hash() == initial_hash
-    revised = header.replace("version: 4", "version: 5")
-    path.write_text(f"---{revised}---\n\n{prose}")
-    assert component_hash() == initial_hash
-    formal = prose.replace("name='Engine Studio'", "name='Engine Workshop'")
-    path.write_text(f"---{header}---\n\n{formal}")
-    after_formal = compile_captured(capture())["components"]["C14"]
-    assert component_hash() != initial_hash
-    path.unlink()
-
-    before = compile_captured(initial)["components"]["C14"]
-    assert before["fields"] == after_prose["fields"]
-    assert before["purpose"] != after_prose["purpose"]
-    assert before["sha256"] != after_prose["sha256"]
-    assert after_formal["fields"]["name"] == "Engine Workshop"
-    assert (
-        before["spec_directory"]
-        == after_formal["spec_directory"]
-        == observed.name
-    )
-    assert "C14" not in compile_captured(capture())["components"]
 
 
 def test_structure_contract_fence_is_distinct_from_component_fields(

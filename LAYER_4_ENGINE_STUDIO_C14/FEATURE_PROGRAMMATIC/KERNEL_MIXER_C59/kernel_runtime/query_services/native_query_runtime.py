@@ -19,10 +19,20 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
     sources.capture.native_capture_types import (
     NativeCapture,
 )  # fmt: skip
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__pub import (
+    CEILINGS,
+    ReadContext,
+)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.project.manifest_pin__pub import (
+    check_native_manifest,
+)
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import (
     ManifestIdentity,
     NativeProjectSelection,
     RealizationOptions,
+)
+from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared import (
+    StaleProjectionBasis,
 )
 from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
     JsonLineClient,
@@ -65,6 +75,7 @@ class NativeQueryInputs:
     status_domains: dict[str, set[str]] | None = None
     model_generation: tuple[str, str, str] | None = None
     realization_options: RealizationOptions | None = None
+    watcher_owner_epoch: str | None = None
 
 
 class NativeQueryRuntime(
@@ -109,6 +120,9 @@ class NativeQueryRuntime(
         self._workspaces = WorkspaceStore(self._root, transient_results=True)
         self._query_log = QueryLog(self._root)
         self._change_log = WatcherChangeLog(self._root)
+        self._watcher_batches = self._change_log.batch_owner(
+            selection, owner_epoch=getattr(inputs, "watcher_owner_epoch", None)
+        )
         self._interface_lock = threading.RLock()
         self._watcher = None
         self._watch_pending: set[PurePosixPath] | None = set()
@@ -127,6 +141,141 @@ class NativeQueryRuntime(
             ]
             | None
         ) = None
+
+    def watcher_batch_admit(self, request):
+        with self._interface_lock:
+            self._owner()
+            if isinstance(request, dict) and set(request) == {
+                "receipt",
+                "selection",
+                "model_pin",
+            }:
+                selection = request["selection"]
+                self._admit_projection_selection(selection)
+                if (
+                    self._inputs.model_generation is None
+                    or request["model_pin"]
+                    != list(self._inputs.model_generation)
+                    or selection.manifest_path.parent
+                    not in (selection.root, selection.control_root)
+                    or self._change_log._path.resolve()
+                    != self._change_log._path
+                ):
+                    raise WorkbenchUnavailableError(
+                        "Watcher rebind attestation is unavailable or stale"
+                    )
+                reader = ReadContext(
+                    roots=[str(selection.root)], limits=dict(CEILINGS)
+                )
+                check_native_manifest(reader, selection, None)
+                entry = self._watcher_batches.rebind(
+                    request["receipt"], selection
+                )
+            else:
+                entry = self._watcher_batches.admit(request)
+            return {
+                "receipt": entry["receipt"],
+                "sql_state": entry["sql_state"],
+                "delivery_state": entry["delivery_state"],
+            }
+
+    def watcher_batch_ack(self, request):
+        if not isinstance(request, dict) or set(request) != {
+            "receipt",
+            "disposition",
+        }:
+            raise ValueError("Invalid watcher acknowledgement")
+        with self._interface_lock:
+            self._owner()
+            return self._watcher_batches.acknowledge(
+                request["receipt"], request["disposition"]
+            )
+
+    def _watcher_entry(self, receipt, *, selection=None):
+        projection_selection = selection or self._projection_selection
+        entry = self._watcher_batches.lookup(receipt)
+        rows = self._watcher_batches.verified_rows(prune=False)
+        if "history_revision" in entry:
+            selection = self._watcher_batches.selection
+            reader = ReadContext(
+                roots=[str(selection.root)], limits=dict(CEILINGS)
+            )
+            check_native_manifest(reader, selection, None)
+            revision = self._watcher_batches.revision(rows)
+            if revision != entry["history_revision"]:
+                if entry.get("rebind_snapshot"):
+                    if (
+                        entry["mirror_generation"]
+                        != self._watcher_batches.mirror_generation
+                        and entry["sql_state"] == "uncommitted"
+                        and entry.get("atom_commit") is None
+                        and receipt["manifest_sha256"]
+                        == projection_selection.manifest_sha256
+                    ):
+                        raise StaleProjectionBasis(
+                            "Watcher snapshot receipt is stale"
+                        )
+                    raise ValueError("Watcher snapshot receipt is stale")
+                if (
+                    entry["mirror_generation"]
+                    == self._watcher_batches.mirror_generation
+                ):
+                    raise ValueError("Watcher snapshot receipt is stale")
+                entry["rows"] = rows
+                entry["replace"] = True
+                entry["history_revision"] = revision
+        return entry
+
+    def _stage_watcher_entry(self, store, entry):
+        if entry["sql_state"] == "committed":
+            return
+        if (
+            entry["sql_state"] == "unknown"
+            or entry["mirror_generation"]
+            != self._watcher_batches.mirror_generation
+        ):
+            rows = self._watcher_batches.verified_rows()
+            replace = True
+        else:
+            rows, replace = entry["rows"], entry["replace"]
+        entry["sql_state"] = "unknown"
+        self._change_log.mirror_rows(
+            store._connection, rows, replace=replace, in_transaction=True
+        )
+
+    def watcher_batch_publish(self, request):
+        if not isinstance(request, dict) or set(request) != {"receipt"}:
+            raise ValueError("Invalid watcher publication")
+        with self._interface_lock:
+            store = self._owner()
+            entry = self._watcher_entry(request["receipt"])
+            if (
+                request["receipt"]["manifest_sha256"]
+                != self._projection_selection.manifest_sha256
+            ):
+                raise ValueError(
+                    "Watcher receipt requires an admitted projection"
+                )
+            if entry["sql_state"] != "committed":
+
+                def publish():
+                    with self._transaction(store):
+                        self._stage_watcher_entry(store, entry)
+                        staged = store.prepare_result_rebuild(
+                            tables={"change_log"}
+                        )
+                    replaced = store.commit_result_rebuild(
+                        staged, preserve_ids=True
+                    )
+                    self._workspaces.replace_result_ids(replaced)
+
+                with store._lock:
+                    store._result_sessions.publish(publish)
+                entry["sql_state"] = "committed"
+            return {
+                "receipt": entry["receipt"],
+                "sql_state": entry["sql_state"],
+            }
 
     def _lifecycle_atom_paths(self, effects) -> set[PurePosixPath] | None:
         changes = []

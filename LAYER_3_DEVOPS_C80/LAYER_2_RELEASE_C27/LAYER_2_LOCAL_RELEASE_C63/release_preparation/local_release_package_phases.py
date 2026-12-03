@@ -157,6 +157,7 @@ def prepare_image(
     cleanup_runner,
     *,
     provenance=None,
+    private_builder=None,
 ):
     _verify_package(package, package_identity)
     _verify_package(prepared_product, product_identity)
@@ -168,6 +169,11 @@ def prepare_image(
         project_root=root,
         build_provenance=provenance
         or release_image_provenance(root, selection, cleanup_runner),
+        **(
+            {"private_builder": private_builder}
+            if private_builder is not None
+            else {}
+        ),
     )
     fingerprint = manager.identity(use_packaged_assets=True).fingerprint
     image = manager.resolve(use_packaged_assets=True)
@@ -184,12 +190,26 @@ def prepare_image(
     return manager, image, fingerprint
 
 
-def restore_image(root, staging, package, provenance, image, fingerprint):
+def restore_image(
+    root,
+    staging,
+    package,
+    provenance,
+    image,
+    fingerprint,
+    *,
+    private_builder=None,
+):
     manager = _image_manager(
         package,
         staging / "image_builds",
         project_root=root,
         build_provenance=provenance,
+        **(
+            {"private_builder": private_builder}
+            if private_builder is not None
+            else {}
+        ),
     )
     if (
         manager.resolve(explicit_id=image, build_if_missing=False) != image

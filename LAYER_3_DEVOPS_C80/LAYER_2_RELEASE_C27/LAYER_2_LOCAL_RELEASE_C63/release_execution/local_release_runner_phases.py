@@ -244,6 +244,11 @@ class RunnerPhases:
             self.product_identity,
             self.cleanup_runner,
             provenance=provenance,
+            **(
+                {"private_builder": self.private_builder}
+                if self.private_builder is not None
+                else {}
+            ),
         )
         timings = getattr(result[0], "build_timings", None)
         if timings is not None:

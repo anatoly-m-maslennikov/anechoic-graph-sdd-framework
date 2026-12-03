@@ -51,6 +51,21 @@ class ReleaseImageCompatibilityTests(unittest.TestCase):
             ENGINE
             + "/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/docker/Dockerfile.dockerignore": "ignore",
             TOOL_REGISTRY: '{"tools":[]}',
+            **dict.fromkeys(
+                (
+                    ENGINE
+                    + "/FEATURE_PROGRAMMATIC/DB_KERNEL_beta_C115/"
+                    + name
+                    for name in (
+                        "Cargo.toml",
+                        "Cargo.lock",
+                        "rust-toolchain.toml",
+                        "src/main.rs",
+                        "src/capture.sql",
+                    )
+                ),
+                "fixture",
+            ),
             ENGINE + "/FEATURE_PROGRAMMATIC/API_BACKEND_C116/__init__.py": "",
             ENGINE
             + "/FEATURE_PROGRAMMATIC/API_BACKEND_C116/openapi.py": "pass\n",
@@ -135,6 +150,15 @@ class ReleaseImageCompatibilityTests(unittest.TestCase):
         rows = {path: mode for path, _, mode in before["manifest"]}
         self.assertEqual(rows[TOOL_REGISTRY], 0o644)
         self.assertIn(ENGINE + "/mod/.pyc", rows)
+
+        kernel = ENGINE + "/FEATURE_PROGRAMMATIC/DB_KERNEL_beta_C115"
+        capture = kernel + "/src/capture.sql"
+        self.assertIn(kernel + "/Cargo.lock", rows)
+        self.assertIn(capture, rows)
+        (self.root / capture).write_text("changed capture")
+        changed = self.assert_compatible()
+        self.assertNotEqual(before["fingerprint"], changed["fingerprint"])
+        (self.root / capture).write_text(self.files[capture])
         (self.root / ENGINE / "mod/mod__tests/test.py").write_text("changed")
         (self.root / ENGINE / "mod/test_support/fixture.py").write_text(
             "changed"

@@ -127,6 +127,8 @@ class RunnerDelivery:
         try:
             self.manager.prune_build_cache()
         except OSError, RuntimeError:
+            if self.private_builder is not None:
+                raise
             self.cleanup.pending = True
             self.cleanup.notes.append("Docker build cache cleanup failed.")
         if (

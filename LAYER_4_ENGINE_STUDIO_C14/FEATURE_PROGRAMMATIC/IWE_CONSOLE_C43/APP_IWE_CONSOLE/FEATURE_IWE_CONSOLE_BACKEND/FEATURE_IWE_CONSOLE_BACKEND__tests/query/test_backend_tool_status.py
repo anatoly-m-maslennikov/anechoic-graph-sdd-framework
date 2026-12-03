@@ -89,7 +89,9 @@ class ToolStatusTests(unittest.IsolatedAsyncioTestCase):
             manifest_sha256="a" * 64,
             instance_id="test",
         )
-        api = BackendToolAPI(Mock(selection=selection), {})
+        api = BackendToolAPI(
+            Mock(selection=selection, typed_publication=False), {}
+        )
         api._selection = selection
         api._database_socket = "/tmp/database.sock"
         invoke = AsyncMock(return_value={"result": {}})

@@ -96,12 +96,24 @@ class ReleaseImageFixture(unittest.TestCase):
             self.fail(str(argv))
         return subprocess.CompletedProcess(argv, 0)
 
-    def make_manager(self, package=None, provenance=True):
+    def make_manager(
+        self,
+        package=None,
+        provenance=True,
+        *,
+        executor=None,
+        private_builder=None,
+    ):
         self.manager = images.ImageManager(
             package or self.package,
             project_root=self.root,
             build_temp_root=self.build,
-            executor=self.docker,
+            executor=executor or self.docker,
             build_provenance=self.provenance if provenance else None,
+            **(
+                {"private_builder": private_builder}
+                if private_builder is not None
+                else {}
+            ),
         )
         return self.manager

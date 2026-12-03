@@ -17,7 +17,6 @@ from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
     http_log_config,
     http_log_level,
 )
-from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 
 async def _start(module, socket, *arguments):
@@ -34,11 +33,10 @@ async def _start(module, socket, *arguments):
         stdout=sys.stderr,
     )
     try:
-        async with asyncio.timeout(runtime_timeout("work")):
-            while not socket.exists():
-                if child.returncode is not None:
-                    raise RuntimeError(f"{module} exited before readiness")
-                await asyncio.sleep(0.05)
+        while not socket.exists():
+            if child.returncode is not None:
+                raise RuntimeError(f"{module} exited before readiness")
+            await asyncio.sleep(0.05)
         return child
     except BaseException:
         await _stop(child)
@@ -53,17 +51,7 @@ async def _stop(child, *, parent_pipe=False):
     if not parent_pipe:
         with suppress(ProcessLookupError):
             child.terminate()
-    try:
-        await asyncio.wait_for(child.wait(), runtime_timeout("drain"))
-    except TimeoutError:
-        with suppress(ProcessLookupError):
-            child.terminate()
-        try:
-            await asyncio.wait_for(child.wait(), runtime_timeout("shutdown"))
-        except TimeoutError:
-            with suppress(ProcessLookupError):
-                child.kill()
-            await child.wait()
+    await child.wait()
 
 
 _WORKBENCH = (
@@ -174,7 +162,6 @@ async def _run(workbench_args, pinned, http, host, port):
                         access_log=False,
                         log_config=http_log_config("STUDIO_INGRESS"),
                         log_level=http_log_level(),
-                        timeout_graceful_shutdown=runtime_timeout("drain"),
                     )
                 )
                 serving = asyncio.create_task(server.serve())

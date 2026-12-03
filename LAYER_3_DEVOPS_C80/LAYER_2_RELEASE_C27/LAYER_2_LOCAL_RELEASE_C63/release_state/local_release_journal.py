@@ -67,7 +67,7 @@ class Journal:
             raise state.LocalReleaseError("local-release-run-id-exists")
         self.data = {
             **load_gate_plan(functional_suite),
-            "schema": 3,
+            "schema": 4 if len(options) == 3 else 3,
             "run_id": self.run_id,
             "binding": state.binding(selection),
             "options": options,

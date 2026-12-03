@@ -3,8 +3,9 @@
 import json
 import os
 import select
+import signal
 import subprocess
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from pathlib import Path
 from queue import Queue
 import sys
@@ -12,6 +13,7 @@ from tempfile import TemporaryDirectory
 from threading import Event, RLock
 from unittest import TestCase, skipUnless
 from unittest.mock import Mock, patch
+from uuid import UUID
 
 from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.workbench_queries.execution import (
     kernel_client as kernel_module,
@@ -24,6 +26,78 @@ _send_events = kernel_module._send_events
 RustEvents = rust_module.RustEvents
 _decode = rust_module._decode
 relay_rust_events = rust_module.relay_rust_events
+
+
+def _write_finite_event_source(executable, evidence):
+    executable.write_text(
+        f"#!{sys.executable} -B\n"
+        "import json, os, signal, sys\n"
+        "from pathlib import Path\n"
+        'assert sys.argv[-1] == "--startup-fence"\n'
+        "assert sys.stdin.buffer.read(1) == b'\\n'\n"
+        f"evidence = Path({str(evidence)!r})\n"
+        "first = not evidence.exists()\n"
+        'with evidence.open("a") as log:\n'
+        '    print(os.getenv("ANECHOIC_KERNEL_WRITE_GRANT"), file=log)\n'
+        'frame = {"project":sys.argv[2],"reconcile":True,"coverage":True,"watch_backend":"poll","changes":[]}\n'
+        "print(json.dumps(frame), flush=True)\n"
+        "if first:\n"
+        '    frame.update(reconcile=False, changes=[{"kind":"rename_both","paths":["control/a","control/b"]}])\n'
+        "    print(json.dumps(frame), flush=True)\n"
+        "    os.kill(os.getpid(), signal.SIGKILL)\n"
+    )
+    executable.chmod(0o755)
+
+
+def _run_finite_event_source(root, executable):
+    received, exits = [], []
+    stopped = Event()
+    client = Mock(
+        available=True,
+        source_events=lambda batch, **kw: received.append((batch, kw)),
+    )
+    with patch.dict(
+        os.environ,
+        {
+            "ANECHOIC_ATOM_INGEST": str(executable),
+            "ANECHOIC_ATOM_WATCHER": str(executable),
+            "ANECHOIC_KERNEL_WRITE_GRANT": "secret",
+        },
+    ):
+        watcher = RustEvents(Mock(root=root, control_relative=Path("control")))
+        _relay_through_second_exit(watcher, client, stopped, exits)
+    return received, exits
+
+
+def _relay_through_second_exit(watcher, client, stopped, exits):
+    read, close = watcher._read, watcher.close
+
+    def read_finite_source(*args):
+        """Deliver EOF after the startup byte, including when that byte is missing."""
+        watcher.process.stdin.close()
+        read(*args)
+
+    def reap():
+        process = watcher.process
+        if process is None:
+            stopped.set()
+            return
+        try:
+            with suppress(OSError):
+                process.stdin.close()
+            exits.append(process.wait())
+        finally:
+            if len(exits) >= 2:
+                stopped.set()
+            close()
+
+    with (
+        patch.object(watcher, "_read", side_effect=read_finite_source),
+        patch.object(watcher, "close", side_effect=reap),
+    ):
+        thread = relay_rust_events(client, watcher, stopped, _send_events)
+        thread.join()
+    assert not thread.is_alive()
 
 
 class RustEventRelayTest(TestCase):
@@ -186,8 +260,8 @@ class RustEventRelayTest(TestCase):
                         )
                     )
                 finally:
-                    process.terminate()
-                    process.wait(timeout=5)
+                    process.kill()
+                    process.wait()
 
     @skipUnless(
         os.environ.get("ANECHOIC_TEST_RUST_EVENT_SOURCE"),
@@ -240,7 +314,7 @@ class RustEventRelayTest(TestCase):
                 watcher = RustEvents(selection)
                 initial_process = watcher.process
                 initial_process.kill()
-                initial_process.wait(timeout=5)
+                initial_process.wait()
                 thread = relay_rust_events(
                     client, watcher, stopped, _send_events
                 )
@@ -375,8 +449,6 @@ class RustEventRelayTest(TestCase):
         "Rust binary not supplied",
     )
     def test_real_poll_covered_independent_paths_and_ambiguous_hardlinks(self):
-        import signal
-
         with TemporaryDirectory() as directory:
             root = Path(directory).resolve()
             (root / "control").mkdir()
@@ -515,87 +587,41 @@ class RustEventRelayTest(TestCase):
         with TemporaryDirectory() as directory:
             root = Path(directory).resolve()
             (root / "control").mkdir()
-            executable = root / "event-source"
-            evidence = root / "environment"
-            executable.write_text(
-                f"#!{sys.executable}\n"
-                "import json, os, sys, time\n"
-                'assert sys.argv[-1] == "--startup-fence"\n'
-                "assert sys.stdin.buffer.read(1) == b'\\n'\n"
-                f'open({str(evidence)!r}, "w").write(str(os.getenv("ANECHOIC_KERNEL_WRITE_GRANT")))\n'
-                'print(json.dumps({"project":sys.argv[2],"reconcile":True,"coverage":True,"watch_backend":"poll","changes":[]} ), flush=True)\n'
-                'print(json.dumps({"project":sys.argv[2],"reconcile":False,"coverage":True,"watch_backend":"poll","changes":[{"kind":"rename_both","paths":["control/a","control/b"]}]}), flush=True)\n'
-                "time.sleep(60)\n"
+            executable, evidence = root / "event-source", root / "environment"
+            _write_finite_event_source(executable, evidence)
+            received, exits = _run_finite_event_source(root, executable)
+            self.assertEqual(
+                evidence.read_text().splitlines(), ["None", "None"]
             )
-            executable.chmod(0o755)
-            selection = Mock(root=root, control_relative=Path("control"))
-            received = Queue()
-            client = Mock(
-                available=True,
-                source_events=lambda batch, **kw: received.put((batch, kw)),
-            )
-            stopped = Event()
-            with patch.dict(
-                os.environ,
+        self.assertEqual(exits, [-signal.SIGKILL, 0])
+        self._assert_restarted_event_order(received)
+
+    def _assert_restarted_event_order(self, received):
+        recovery = (
+            [],
+            {"atom_source": True, "reconcile": True, "coverage_lost": True},
+        )
+        self.assertEqual(len(received), 3)
+        first, rename, restarted = received
+        self.assertEqual(first, recovery)
+        batch, options = rename
+        self.assertEqual(
+            batch,
+            [
                 {
-                    "ANECHOIC_ATOM_INGEST": str(executable),
-                    "ANECHOIC_ATOM_WATCHER": str(executable),
-                    "ANECHOIC_KERNEL_WRITE_GRANT": "secret",
-                },
-            ):
-                watcher = RustEvents(selection)
-                thread = relay_rust_events(
-                    client, watcher, stopped, _send_events
-                )
-                try:
-                    self.assertEqual(
-                        received.get(timeout=5),
-                        (
-                            [],
-                            {
-                                "atom_source": True,
-                                "reconcile": True,
-                                "coverage_lost": True,
-                            },
-                        ),
-                    )
-                    batch, options = received.get(timeout=5)
-                    self.assertEqual(
-                        batch,
-                        [
-                            {
-                                "operation": "rename",
-                                "old_path": "control/a",
-                                "new_path": "control/b",
-                            }
-                        ],
-                    )
-                    self.assertEqual(
-                        options,
-                        {
-                            "atom_source": True,
-                            "reconcile": False,
-                            "coverage_lost": False,
-                        },
-                    )
-                    self.assertEqual(evidence.read_text(), "None")
-                    watcher.process.kill()
-                    self.assertEqual(
-                        received.get(timeout=5),
-                        (
-                            [],
-                            {
-                                "atom_source": True,
-                                "reconcile": True,
-                                "coverage_lost": True,
-                            },
-                        ),
-                    )
-                finally:
-                    stopped.set()
-                    thread.join(timeout=7)
-                    watcher.close()
-                self.assertFalse(thread.is_alive())
+                    "operation": "rename",
+                    "old_path": "control/a",
+                    "new_path": "control/b",
+                }
+            ],
+        )
+        batch_id = options.pop("watcher_batch_id")
+        self.assertEqual(str(UUID(batch_id)), batch_id)
+        self.assertEqual(
+            options,
+            {"atom_source": True, "reconcile": False, "coverage_lost": False},
+        )
+        self.assertEqual(restarted, recovery)
 
     def test_partition_keeps_rename_pairs_and_excludes_private_paths(self):
         selection = Mock(
@@ -650,10 +676,11 @@ class RustEventRelayTest(TestCase):
         self.assertTrue(submission.full)
         self.assertEqual(submission.events, [])
 
-    def test_rust_dispatch_and_retry_route_each_loader_once(self):
+    def test_rust_dispatch_refusal_fences_old_delivery(self):
         client = KernelClient.__new__(KernelClient)
         client._interface_lock = RLock()
         client._rust_batch = None
+        client._watcher_atom_attempt = None
         client._current_selection = None
         client._admitted = Mock(
             root=Path("/project"),
@@ -686,16 +713,6 @@ class RustEventRelayTest(TestCase):
             [source], full=False
         )
         client._publish_watched_graph.reset_mock()
-        client._publish_watched_graph.side_effect = [
-            WorkbenchUnavailableError("retry"),
-            None,
-        ]
-        with self.assertRaises(WorkbenchUnavailableError):
-            client.source_events([atom, source], atom_source=True)
-        client.source_events([atom, source], atom_source=True)
-        client._apply_atom_events.assert_called_once_with([atom], retry=True)
-        self.assertEqual(client._publish_watched_graph.call_count, 2)
-        client._publish_watched_graph.reset_mock(side_effect=True)
         client._apply_atom_events.reset_mock()
         atom_removed = {
             "operation": "remove",
@@ -760,11 +777,20 @@ class RustEventRelayTest(TestCase):
             [source], full=True
         )
 
-    def test_c45_reconciliation_retries_and_project_events_keep_graph(self):
+        client._publish_watched_graph.reset_mock()
+        client._publish_watched_graph.side_effect = WorkbenchUnavailableError("unconfirmed")
+        with self.assertRaises(WorkbenchUnavailableError):
+            client.source_events([atom, source], atom_source=True)
+        with self.assertRaises(WorkbenchUnavailableError):
+            client.source_events([atom, source], atom_source=True)
+        self.assertEqual(client._publish_watched_graph.call_count, 1)
+
+    def test_c45_reconciliation_failure_fences_old_delivery(self):
         client = KernelClient.__new__(KernelClient)
         client._interface_lock = RLock()
         client._pending_atom_events = {}
         client._rust_batch = None
+        client._watcher_atom_attempt = None
         client._current_selection = None
         client.complete_startup_archive = Mock()
         client._admitted = Mock(
@@ -773,36 +799,25 @@ class RustEventRelayTest(TestCase):
             manifest_path=Path("/project/manifest.md"),
             structure_snapshot=None,
         )
-        client._publish_watched_atoms = Mock(
-            side_effect=[RuntimeError("unavailable"), None, None]
-        )
+        client._publish_watched_atoms = Mock()
         client._publish_watched_graph = Mock()
         client.write_request = Mock()
-        with self.assertRaises(WorkbenchUnavailableError):
-            client.source_events(
-                [], atom_source=True, reconcile=True, coverage_lost=True
-            )
         client.source_events(
             [], atom_source=True, reconcile=True, coverage_lost=True
         )
         self.assertEqual(
             client._publish_watched_atoms.call_args.kwargs, {"full": True}
         )
+        client._publish_watched_graph.assert_called_once_with([], full=True)
         event = {
             "operation": "update",
             "old_path": None,
             "new_path": "control/a.md",
         }
-        client._publish_watched_atoms.side_effect = [
-            RuntimeError("race"),
-            None,
-        ]
+        client._publish_watched_atoms.reset_mock()
+        client._publish_watched_atoms.side_effect = RuntimeError("unavailable")
         with self.assertRaises(WorkbenchUnavailableError):
             client.source_events([event], atom_source=True)
-        client.source_events([event], atom_source=True)
-        self.assertEqual(
-            client._publish_watched_atoms.call_args.args, ([event],)
-        )
-        self.assertEqual(client._publish_watched_atoms.call_args.kwargs, {})
-        self.assertEqual(client.complete_startup_archive.call_count, 2)
-        client._publish_watched_graph.assert_called_once_with([], full=True)
+        with self.assertRaises(WorkbenchUnavailableError):
+            client.source_events([event], atom_source=True)
+        client._publish_watched_atoms.assert_called_once()

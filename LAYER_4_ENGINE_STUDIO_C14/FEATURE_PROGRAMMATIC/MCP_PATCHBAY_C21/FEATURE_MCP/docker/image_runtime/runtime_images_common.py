@@ -54,7 +54,12 @@ _GENERATED_ASSETS = frozenset({TOOL_REGISTRY})
 SCHEMA_LABEL = "org.anechoic.runtime.schema"
 FINGERPRINT_LABEL = "org.anechoic.runtime.fingerprint"
 SCHEMA = "1"
+_C115_ROOT = ENGINE_ROOT + "/FEATURE_PROGRAMMATIC/DB_KERNEL_beta_C115"
 _REQUIRED = (
+    _C115_ROOT + "/Cargo.toml",
+    _C115_ROOT + "/Cargo.lock",
+    _C115_ROOT + "/rust-toolchain.toml",
+    _C115_ROOT + "/src/main.rs",
     "LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/engine/pyproject.toml",
     "LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/engine/uv.lock",
     "version.toml",

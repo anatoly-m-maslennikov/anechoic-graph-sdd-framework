@@ -20,6 +20,16 @@ Publish Project generations atomically and recover ingestion issues
 
 Implement AN-T-4179 Publication and recovery. Publish the applicable Model, affected projections, graph data, findings and issue updates in one Project transaction. Preserve Current admission behavior, including retaining a valid Atom with a disallowed edge omitted and diagnosed. On abort, keep the previous admitted generation queryable and persist input issues or runtime diagnostics separately. Deduplicate active issues. Clear resolved issues or issues whose inputs a complete scan proves out of scope. Retain issues for uninspected paths.
 
+## Validation flow
+
+Follow Stage 2 [Spec validation and evidence](../../AN-T-4180@1-draft-SUB_EPIC--refactoring-2-stage-2-finish-runtime-isolation-and-restructure-studio.md#spec-validation-and-evidence).
+Give AN0 the Spec pins and contradictions for review and correction.
+Implement and validate against the Specs that AN0 reviewed or corrected.
+
+Use the two-Project control to trace generation and issue outcomes under
+AN-T-4179. Check the rejected edge, prior generation after abort, unchanged
+retry and issue recovery after removal, move and incomplete scans.
+
 ## Definition of Done
 
 - Use two Projects with overlapping Atom IDs and different Models. Verify successful publication with a rejected edge, an aborted refresh, unchanged retry, recovery, removal, move and incomplete scan. Verify that the second Project stays unchanged.

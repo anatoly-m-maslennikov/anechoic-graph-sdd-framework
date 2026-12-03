@@ -51,17 +51,7 @@ class LifecycleExecution:
             )
         process = self._start_lifecycle_process()
         try:
-            stdout, stderr = process.communicate(
-                lc.json.dumps(request),
-                timeout=runtime_timeout("lifecycle"),
-            )
-        except lc.subprocess.TimeoutExpired:
-            try:
-                lc.os.killpg(process.pid, lc.signal.SIGKILL)
-            except ProcessLookupError:
-                pass
-            process.communicate()
-            raise RuntimeError("Lifecycle worker deadline exceeded") from None
+            stdout, stderr = process.communicate(lc.json.dumps(request))
         finally:
             with self.lock:
                 self.process = None

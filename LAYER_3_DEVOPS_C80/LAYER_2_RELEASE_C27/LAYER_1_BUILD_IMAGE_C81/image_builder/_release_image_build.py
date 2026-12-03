@@ -112,10 +112,18 @@ class ImageBuild:
 
     def _run_build(self, context, buildx, iidfile, build_tag, label_args):
         started = monotonic()
+        private = self.private_builder
+        if private is not None:
+            self._verify_private_builder()
+            buildx = Path(private["buildx_config"])
         output = self._run(
             (
                 "docker",
-                "build",
+                *(
+                    ("buildx", "build", "--builder", private["name"], "--load")
+                    if private
+                    else ("build",)
+                ),
                 "--progress=plain",
                 "--iidfile",
                 str(iidfile),
@@ -136,6 +144,8 @@ class ImageBuild:
             buildx=buildx,
             build_progress=True,
         )
+        if private is not None:
+            self._verify_private_builder()
         self.build_timings.update(
             docker_build_seconds=round(monotonic() - started, 3),
             **_build_progress(output),
@@ -177,7 +187,10 @@ class ImageBuild:
             iidfile = stage / "image.id"
             build_tag = f"anechoic-runtime:build-{uuid4().hex}"
             guarded = monotonic()
-            self._run(_ENSURE_BUILD_SPACE, cwd=context, buildx=buildx)
+            if self.private_builder is None:
+                self._run(_ENSURE_BUILD_SPACE, cwd=context, buildx=buildx)
+            else:
+                self._verify_private_builder()
             checked = monotonic()
             self._verify_context(context, identity)
             self.build_timings.update(

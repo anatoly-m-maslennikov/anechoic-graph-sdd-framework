@@ -13,7 +13,7 @@ _MODULE = "FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.formal_runtime"
 _PROJECT_SPEC = {"axiom", "applicable_principle", "project_contract"}
 
 
-def validate_candidate(model, header, content, *, timeout):
+def validate_candidate(model, header, content):
     request = json.dumps(
         {
             "operation": "validate_lifecycle_candidate",
@@ -31,7 +31,6 @@ def validate_candidate(model, header, content, *, timeout):
             input=request + "\n",
             capture_output=True,
             text=True,
-            timeout=timeout,
             check=True,
         )
         result = json.loads(reply.stdout)

@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 
 def staging_client(calls, staged):
-    def post_json(socket, timeout, path, body, headers):
+    def post_json(socket, path, body, headers):
         payload = json.loads(body)
         calls.append((path, payload))
         if path == "/database/write":

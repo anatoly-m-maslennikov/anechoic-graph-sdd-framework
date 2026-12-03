@@ -265,6 +265,10 @@ def analysis_basis(connection):
     return tuple(rows[0][:5])
 
 
+class StaleAnalysisBasis(ValueError):
+    """The analysis basis changed before its result could be published."""
+
+
 def publish_analysis(connection, basis, measurements, state=None):
     from ... import boundary_tables
     from ...native_projection import replace_component_metrics
@@ -272,7 +276,7 @@ def publish_analysis(connection, basis, measurements, state=None):
     connection.execute("BEGIN TRANSACTION")
     try:
         if analysis_basis(connection) != tuple(basis):
-            raise ValueError("Analysis Graph basis changed")
+            raise StaleAnalysisBasis("Analysis Graph basis changed")
         if not isinstance(measurements, list) or any(
             not isinstance(row, (tuple, list))
             or len(row) != 10

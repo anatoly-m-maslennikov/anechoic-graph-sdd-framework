@@ -8,11 +8,11 @@ from tempfile import TemporaryDirectory
 import threading
 import unittest
 
-from FEATURE_PROGRAMMATIC.DATABASE_READ_ONLY.kernel_read__pub import (
+from FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.compatibility import (
     KernelRead,
     KernelReadError,
 )
-from FEATURE_PROGRAMMATIC.DATABASE_READ_WRITE.kernel_write__pub import (
+from FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.compatibility import (
     KernelWrite,
     KernelWriteError,
 )
@@ -63,13 +63,11 @@ class KernelWriteTests(unittest.TestCase):
             {"sql": "INSERT INTO x VALUES (?)", "parameters": [42]},
             {"sql": "DELETE FROM x WHERE v = ?", "parameters": [1]},
         ]
-        client = KernelWrite(
-            self.path, "project", write_grant="secret", timeout=2
-        )
+        client = KernelWrite(self.path, "project", write_grant="secret")
         self.assertEqual(2, client.execute(statements))
         self.assertEqual(
             [[42]],
-            KernelRead(self.path, "project", timeout=2).select("SELECT 42"),
+            KernelRead(self.path, "project").select("SELECT 42"),
         )
         self.assertEqual(
             (
@@ -94,15 +92,13 @@ class KernelWriteTests(unittest.TestCase):
             (200, {"result": {"executed": 0}}),
             (200, {"error": {"message": "Read denied"}}),
         ]
-        client = KernelWrite(
-            self.path, "project", write_grant="secret", timeout=2
-        )
+        client = KernelWrite(self.path, "project", write_grant="secret")
         with self.assertRaisesRegex(KernelWriteError, "Denied"):
             client.execute([])
         with self.assertRaisesRegex(KernelWriteError, "invalid write count"):
             client.execute([{"sql": "SELECT 1", "parameters": []}])
         with self.assertRaisesRegex(KernelReadError, "Read denied"):
-            KernelRead(self.path, "project", timeout=2).select("SELECT 1")
+            KernelRead(self.path, "project").select("SELECT 1")
         self.assertEqual(3, len(self.server.requests))
 
     def test_grant_required(self):

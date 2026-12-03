@@ -12,6 +12,8 @@ from pydantic import (
     AfterValidator,
     BaseModel,
     ConfigDict,
+    Field,
+    StrictInt,
     StrictStr,
     TypeAdapter,
 )
@@ -25,6 +27,7 @@ ATOM_PUBLICATION_PATH = "/database/atom-publication"
 GRAPH_PUBLICATION_PATH = "/database/graph-publication"
 REBUILD_PUBLICATION_PATH = "/database/rebuild-publication"
 FORMAL_PUBLICATION_PATH = "/database/formal-publication"
+SELECTED_LAUNCH_HEADER = "X-Anechoic-Selected-Launch"
 WORKER_RUNS_PATH = "/jobs/worker-runs"
 DELIVERY_MODES = ("file", "inline", "auto")
 
@@ -48,6 +51,16 @@ DATABASE_OPERATIONS = (
 )
 
 
+def _watcher_uuid(value: str) -> str:
+    identifier = UUID(value)
+    if identifier.int == 0 or str(identifier) != value:
+        raise ValueError("Watcher identity must be a nonzero canonical UUID")
+    return value
+
+
+type _WatcherUUID = Annotated[StrictStr, AfterValidator(_watcher_uuid)]
+
+
 class KernelBinding(BaseModel):
     model_config = ConfigDict(strict=True, extra="forbid")
 
@@ -61,6 +74,7 @@ class KernelBinding(BaseModel):
     ticket_labels: tuple[str, ...]
     status_domains: dict[str, set[str]]
     realization_options: RealizationOptions | None
+    watcher_owner_epoch: _WatcherUUID | None = None
 
 
 PROJECT_SELECTION = TypeAdapter(NativeProjectSelection)
@@ -87,6 +101,61 @@ class _SourceEvent(BaseModel):
 SOURCE_EVENTS = TypeAdapter(list[_SourceEvent])
 
 
+type _Sha256 = Annotated[StrictStr, Field(pattern=r"^[0-9a-f]{64}$")]
+
+
+class WatcherBatch(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid")
+
+    instance_id: _Sha256
+    manifest_sha256: _Sha256
+    batch_id: _WatcherUUID
+    owner_epoch: _WatcherUUID
+    delivery_sequence: Annotated[StrictInt, Field(gt=0)]
+    events: list[_SourceEvent]
+
+
+class WatcherReceipt(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid")
+
+    instance_id: _Sha256
+    manifest_sha256: _Sha256
+    batch_id: _WatcherUUID
+    owner_epoch: _WatcherUUID
+    delivery_sequence: Annotated[StrictInt, Field(gt=0)]
+    payload_sha256: _Sha256
+
+
+class WatcherBatchReply(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid")
+
+    receipt: WatcherReceipt
+    sql_state: Literal["committed", "uncommitted", "unknown"]
+    delivery_state: Literal["active", "completed", "fenced"]
+
+
+class WatcherBatchAck(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid")
+
+    receipt: WatcherReceipt
+    disposition: Literal["completed", "fenced"]
+
+
+class CurrentWatcherAtomAttempt(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid")
+
+    watcher_receipt: WatcherReceipt
+    generation: _WatcherUUID
+    submitted_epoch: Annotated[StrictInt, Field(ge=0)]
+    model_pin: tuple[str, str, str]
+    operation: Literal["capture", "capture_delta"]
+    paths: list[_SourcePath]
+
+
+class CurrentWatcherAtomProof(CurrentWatcherAtomAttempt):
+    accepted_epoch: Annotated[StrictInt, Field(gt=0)]
+
+
 class AtomBasisRequest(BaseModel):
     model_config = ConfigDict(strict=True, extra="forbid")
 
@@ -95,6 +164,7 @@ class AtomBasisRequest(BaseModel):
     full: bool = False
     archive: bool = False
     selection: NativeProjectSelection | None
+    watcher_commit: CurrentWatcherAtomAttempt | None = None
 
 
 class GraphBasisRequest(BaseModel):
@@ -128,6 +198,7 @@ class AtomPublication(BaseModel):
     paths: list[_SourcePath]
     archive: bool = False
     selection: NativeProjectSelection | None
+    watcher_receipt: WatcherReceipt | None = None
 
 
 class GraphPublication(BaseModel):

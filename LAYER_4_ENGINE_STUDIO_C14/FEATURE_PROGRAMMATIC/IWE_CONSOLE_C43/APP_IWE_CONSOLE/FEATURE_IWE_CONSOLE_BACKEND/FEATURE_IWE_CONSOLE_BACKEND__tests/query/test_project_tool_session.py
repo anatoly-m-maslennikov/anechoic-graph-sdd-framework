@@ -189,3 +189,141 @@ class ProjectToolSessionTests(unittest.IsolatedAsyncioTestCase):
         )
         ready = await self._invoke(client, beta)
         self.assertEqual({"value": {}, "text": None}, ready.json()["result"])
+
+
+class SelectedHostBindingTests(unittest.IsolatedAsyncioTestCase):
+    async def test_shared_recheck_preserves_host_defaults_and_refuses_drift(
+        self,
+    ):
+        from dataclasses import replace
+        from unittest.mock import AsyncMock
+        from ._selected_publication_fixtures import _fixture_selection
+
+        with TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            root = _project(root, "example")
+            manifest = Mock()
+            manifest.name, manifest.prefix, manifest.parameters = (
+                "example",
+                "EXAMPLE",
+                {},
+            )
+            raw = _fixture_selection(
+                root, ".anechoic_example", validator=lambda *_: manifest
+            )
+            config = host_runtime_config.HostRuntimeConfig(
+                root / "host.toml", root, 8092, "c" * 64, single_project=True
+            )
+            original = host_runtime_config.resolve_host_project(
+                config, root, selector=lambda _: raw
+            )
+            gateway = object.__new__(shared_backend_process.ProjectToolSession)
+            gateway.selection = original
+            gateway._selected_launch_id = (
+                "12345678-1234-4234-8234-123456789abc"
+            )
+            gateway._catalog_digest = "same"
+            gateway._process = object()
+            gateway._http = object()
+            gateway._checked_selected_backend = Mock()
+            gateway.selected_candidate = AsyncMock(
+                return_value=(
+                    gateway._selected_launch_id,
+                    {"tools": [], "blacklist": []},
+                    "same",
+                )
+            )
+
+            async def adopt(_entry, _selected, install):
+                install()
+
+            backend = shared_backend_process.SharedBackend(config)
+            backend.pool = Mock(adopt_selected=AsyncMock(side_effect=adopt))
+            entry = Mock(
+                selection=original,
+                gateway=gateway,
+                adoption_lock=asyncio.Lock(),
+            )
+            target = "FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.workbench_queries.sessions.server.shared_backend_process.select_runtime_project"
+            with patch(target, return_value=raw) as select:
+                selected, launch = await backend._selected_tool(entry)
+            self.assertEqual(original, selected)
+            self.assertEqual(gateway._selected_launch_id, launch)
+            select.assert_called_once_with(
+                root,
+                control_root=".anechoic_example",
+                instance_id=raw.instance_id,
+                host_root=None,
+            )
+            self.assertEqual(
+                "disk",
+                selected.parameters["runtime"]["iwe_console"]["storage"],
+            )
+            self.assertEqual(
+                "files", selected.parameters["runtime"]["journal"]["storage"]
+            )
+            for changed, digest in (
+                (replace(raw, manifest_sha256="d" * 64), "same"),
+                (
+                    replace(
+                        raw,
+                        parameters={
+                            "project_mcp": {"release_workflows_enabled": True}
+                        },
+                    ),
+                    "same",
+                ),
+                (raw, "changed"),
+            ):
+                gateway.selected_candidate.return_value = (
+                    launch,
+                    {"tools": [], "blacklist": []},
+                    digest,
+                )
+                with patch(target, return_value=changed):
+                    with self.assertRaisesRegex(
+                        shared_backend_process.ToolProtocolError,
+                        "Selected launch binding changed",
+                    ):
+                        await backend._selected_tool(entry)
+
+            gateway.selected_candidate.reset_mock()
+            with patch(
+                target, return_value=replace(raw, instance_id="e" * 64)
+            ):
+                with self.assertRaisesRegex(
+                    shared_backend_process.SharedProjectRefusal,
+                    "project_declarations_stale",
+                ):
+                    await backend._selected_tool(entry)
+            gateway.selected_candidate.assert_not_awaited()
+            explicit = replace(
+                raw,
+                parameters={"runtime": {"iwe_console": {"storage": "memory"}}},
+            )
+            preserved = host_runtime_config.resolve_host_project(
+                config, root, selector=lambda _: explicit
+            )
+            self.assertEqual(
+                "memory",
+                preserved.parameters["runtime"]["iwe_console"]["storage"],
+            )
+
+            gateway.selection = raw
+            gateway.selected_candidate.return_value = (
+                launch,
+                {"tools": [], "blacklist": []},
+                "same",
+            )
+            entry.selection = raw
+            pinned = object.__new__(shared_backend_process.PinnedBackend)
+            pinned.pool = Mock(adopt_selected=AsyncMock(side_effect=adopt))
+            with patch(target, return_value=raw) as select:
+                pinned_selection, _ = await pinned._selected_tool(entry)
+            self.assertEqual(raw, pinned_selection)
+            select.assert_called_once_with(
+                str(root),
+                control_root=".anechoic_example",
+                instance_id=raw.instance_id,
+                host_root=None,
+            )

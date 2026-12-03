@@ -4,6 +4,7 @@ from dataclasses import replace
 import logging
 from pathlib import PurePosixPath
 import threading
+from uuid import uuid4
 
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import (
     rebind_native_selection,
@@ -106,29 +107,26 @@ def _send_events(
     reconcile=False,
     coverage_lost=False,
 ):
-    first_attempt = True
-    while client.available and not stopped.is_set():
-        try:
-            if atom_source:
-                client.source_events(
-                    batch,
-                    atom_source=True,
-                    reconcile=reconcile,
-                    coverage_lost=coverage_lost,
-                )
-            else:
-                client.source_events(batch)
-            return True
-        except ValueError as error:
-            _LOG.warning("Project source update refused: %s", error)
-            return False
-        except (OSError, WorkbenchUnavailableError) as error:
-            if first_attempt:
-                _LOG.warning(
-                    "Project source event relay will retry: %s", error
-                )
-                first_attempt = False
-            stopped.wait(_POLL_SECONDS)
+    watcher = (
+        {"watcher_batch_id": str(uuid4())} if atom_source and batch else {}
+    )
+    if not client.available or stopped.is_set():
+        return False
+    try:
+        if atom_source:
+            client.source_events(
+                batch,
+                atom_source=True,
+                reconcile=reconcile,
+                coverage_lost=coverage_lost,
+                **watcher,
+            )
+        else:
+            client.source_events(batch)
+        return True
+    except (ValueError, OSError, WorkbenchUnavailableError) as error:
+        client.mark_source_coverage_failed()
+        _LOG.warning("Project source update failed: %s", error)
     return False
 
 
@@ -136,12 +134,25 @@ def relay_source_events(client, watcher, *, journal):
     stopped = threading.Event()
 
     def relay():
-        client.complete_startup_archive()
+        try:
+            client.complete_startup_archive()
+        except WorkbenchUnavailableError as error:
+            client.mark_source_coverage_failed()
+            _LOG.warning("Archive source publication failed: %s", error)
+            return
         while client.available and not stopped.is_set():
             if stopped.wait(_POLL_SECONDS):
                 break
-            if journal:
-                _send_events(client, stopped, [])
+            if getattr(client, "typed_publication", False):
+                try:
+                    client.publish_pending_atoms()
+                except WorkbenchUnavailableError as error:
+                    client.mark_source_coverage_failed()
+                    _LOG.warning("Atom source publication failed: %s", error)
+                    break
+            elif journal:
+                if not _send_events(client, stopped, []):
+                    break
 
     thread = threading.Thread(
         target=relay, name="project-source-events", daemon=True

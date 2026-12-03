@@ -109,6 +109,7 @@ def run_local_release(
     runner: Callable[[tuple[str, ...], Path], Any] | None = None,
     test_modules: tuple[str, ...] | None = None,
     image_mode: str | None = None,
+    private_builder: dict[str, str] | None = None,
     resume: bool = False,
     functional_suite: Literal["off", "full", "fast"] | None = None,
     started_at: float | None = None,
@@ -134,6 +135,11 @@ def run_local_release(
             test_modules,
             image_mode,
             resume=resume,
+            **(
+                {"private_builder": private_builder}
+                if private_builder is not None
+                else {}
+            ),
             functional_suite=functional_suite,
             started_at=started_at,
         )

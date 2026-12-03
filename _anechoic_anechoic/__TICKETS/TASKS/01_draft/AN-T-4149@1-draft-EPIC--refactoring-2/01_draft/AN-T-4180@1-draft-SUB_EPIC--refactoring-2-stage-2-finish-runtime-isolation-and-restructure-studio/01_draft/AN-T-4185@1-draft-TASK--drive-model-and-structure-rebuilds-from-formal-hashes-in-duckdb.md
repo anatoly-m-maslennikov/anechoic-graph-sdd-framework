@@ -20,6 +20,16 @@ Drive Model and Structure rebuilds from formal hashes in DuckDB
 
 Expose formal section hashes in DuckDB views. Every 100 ms the Orchestrator compares them with the last successfully applied hashes in ops. Call C51 or C93 on new, changed or removed inputs. Rebuilders read one committed input generation and publish the output and applied hash together. Publish typed Model, templates, Status rules and Structure for lifecycle reads. Check and apply required folder renames through the Component lifecycle Tool before marking the Structure hash applied.
 
+## Validation flow
+
+Follow Stage 2 [Spec validation and evidence](../../AN-T-4180@1-draft-SUB_EPIC--refactoring-2-stage-2-finish-runtime-isolation-and-restructure-studio.md#spec-validation-and-evidence).
+Give AN0 the Spec pins and contradictions for review and correction.
+Implement and validate against the Specs that AN0 reviewed or corrected.
+
+Check the formal-hash routes to C51 and C93 against the committed input
+generation. Verify that prose edits skip jobs, stale or failed jobs preserve
+the prior result, and retry can complete after the folder rename.
+
 ## Definition of Done
 
 - Verify that prose edits skip rebuilds, formal edits trigger the relevant job, and stale or failed work preserves the previous result. Verify restart, removal and retry after an already-applied folder rename.

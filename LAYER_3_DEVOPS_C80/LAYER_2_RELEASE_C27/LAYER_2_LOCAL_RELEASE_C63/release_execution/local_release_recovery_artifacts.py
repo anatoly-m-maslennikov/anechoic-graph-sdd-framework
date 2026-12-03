@@ -41,6 +41,8 @@ class RecoveryArtifacts:
         try:
             self._restore_artifacts()
         except LocalReleaseError, OSError, RuntimeError:
+            if self.private_builder is not None:
+                raise
             if data.get("delivery") is not None:
                 raise
             first = IMAGE if self._package_matches() else BUILD
@@ -113,6 +115,11 @@ class RecoveryArtifacts:
             data["provenance"],
             self.candidate_image,
             self.candidate_fingerprint,
+            **(
+                {"private_builder": self.private_builder}
+                if self.private_builder is not None
+                else {}
+            ),
         )
 
     def _verify_installed(self):

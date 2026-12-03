@@ -109,12 +109,23 @@ class NativeQueryRebuild:
     ) -> None:
         connection = store._connection
         if target in ("all", "change_log"):
-            mirror_change_log(
-                connection,
-                self._change_log,
-                initialize=True,
-                in_transaction=True,
-            )
+            owner = getattr(self, "_watcher_batches", None)
+            if owner is None:
+                mirror_change_log(
+                    connection,
+                    self._change_log,
+                    initialize=True,
+                    in_transaction=True,
+                )
+            else:
+                rows = owner.verified_rows()
+                owner.note_mirror()
+                self._change_log.mirror_rows(
+                    connection,
+                    rows,
+                    replace=True,
+                    in_transaction=True,
+                )
         if target in ("all", "query_log"):
             connection.execute("DELETE FROM ops.query_log_records")
             store.record_query_attempts(query_attempts)

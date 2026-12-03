@@ -12,7 +12,6 @@ import sys
 import threading
 from time import time_ns
 
-from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared import (
     excluded_source_path,
 )
@@ -20,6 +19,10 @@ from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared impo
 _LOG = logging.getLogger(__name__)
 _MAX_LINE = 8 * 1024 * 1024
 _POLL = 0.1
+
+
+class _DispatchFailed(OSError):
+    """A source event failed and must not be submitted again."""
 
 
 def _mark_watcher(mode, pid):
@@ -176,10 +179,6 @@ class RustEvents:
                 process.terminate()
             except ProcessLookupError:
                 pass
-            try:
-                process.wait(timeout=runtime_timeout("shutdown"))
-            except subprocess.TimeoutExpired:
-                process.kill()
         process.wait()
         with suppress(OSError, ValueError):
             process.stdin.close()
@@ -194,6 +193,9 @@ class RustEvents:
                 process.stdin.write(b"\n")
                 process.stdin.flush()
                 self._read(client, stopped, send)
+            except _DispatchFailed as error:
+                _LOG.warning("Rust event dispatch failed: %s", error)
+                return
             except (OSError, ValueError, json.JSONDecodeError) as error:
                 _LOG.warning("Rust event source lost coverage: %s", error)
             finally:
@@ -251,7 +253,7 @@ class RustEvents:
             reconcile=reconcile,
             coverage_lost=lost,
         ):
-            raise OSError("Rust event reconciliation was not accepted")
+            raise _DispatchFailed("Rust event reconciliation was not accepted")
         if coverage and not covered and self.process.poll() is None:
             _mark_watcher(backend, self.process.pid)
         return coverage

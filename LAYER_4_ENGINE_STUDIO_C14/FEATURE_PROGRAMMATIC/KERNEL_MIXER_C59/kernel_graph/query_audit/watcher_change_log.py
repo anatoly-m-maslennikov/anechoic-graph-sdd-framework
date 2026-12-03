@@ -1,227 +1,198 @@
-"""Bounded durable watcher observations for one Workbench Project."""
+"""Current watcher delivery, SQL mirror and Atom receipt ownership."""
 
 from __future__ import annotations
 
-import datetime as dt
+import hashlib
 import json
 import sys
 from typing import Any
-from pathlib import Path, PurePosixPath
+from uuid import UUID
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
-    settings.project.project__shared import (
-        console_state_path,
-    )  # fmt: skip
+from FEATURE_PROGRAMMATIC.watcher_history.watcher_history import (
+    WatcherChangeLog as _RetainedHistory,
+    _history_events,
+    _written_history_state,
+    validate_change_record,
+)
 
 from ...errors import WorkbenchUnavailableError
+from ._watcher_history_state import _WatcherHistoryState
 
 
-_OPERATIONS = {"create", "update", "rename", "move", "remove"}
+class WatcherChangeLog(_RetainedHistory):
+    """Use the shared retained file with the Current receipt and SQL owner."""
 
-
-def _path_value(value: object, field: str, *, required: bool) -> str | None:
-    if value is None and not required:
-        return None
-    if not isinstance(value, str) or not value:
-        raise ValueError(
-            f"{field} must be a non-empty string"
-            if required
-            else f"{field} must be a string or null"
-        )
-    try:
-        value.encode("utf-8")
-    except UnicodeEncodeError as error:
-        raise ValueError(f"{field} must be valid UTF-8") from error
-    path = PurePosixPath(value)
-    if path.is_absolute() or ".." in path.parts:
-        raise ValueError(f"{field} must be repository-relative")
-    return value
-
-
-def validate_change_record(value: object) -> dict[str, str | None]:
-    """Validate the one four-field record shape shared by file and DuckDB."""
-    fields = {"observed_at", "operation", "old_path", "new_path"}
-    if not isinstance(value, dict) or set(value) != fields:
-        raise ValueError("watcher change log is unavailable")
-    observed_at, operation = value["observed_at"], value["operation"]
-    if (
-        not isinstance(observed_at, str)
-        or not isinstance(operation, str)
-        or operation not in _OPERATIONS
-    ):
-        raise ValueError("watcher change log is unavailable")
-    try:
-        timestamp = dt.datetime.fromisoformat(observed_at)
-    except ValueError as error:
-        raise ValueError("watcher change log is unavailable") from error
-    if timestamp.tzinfo is None:
-        raise ValueError("watcher change log is unavailable")
-    old_path = _path_value(
-        value["old_path"],
-        "old_path",
-        required=operation in {"remove", "rename", "move"},
-    )
-    new_path = _path_value(
-        value["new_path"],
-        "new_path",
-        required=operation in {"create", "update", "rename", "move"},
-    )
-    if (operation in {"create", "update"} and old_path is not None) or (
-        operation == "remove" and new_path is not None
-    ):
-        raise ValueError("watcher change log is unavailable")
-    return {
-        "observed_at": observed_at,
-        "operation": operation,
-        "old_path": old_path,
-        "new_path": new_path,
-    }
-
-
-class WatcherChangeLog:
-    "Own the runtime NDJSON file; QueryStore mirrors returned retained rows."
-
-    TTL = dt.timedelta(hours=48)
-    MAX_ROWS = 100_000
-
-    def __init__(self, root: Path) -> None:
-        self._path = (
-            console_state_path(Path(root)) / "watcher-change-log.ndjson"
-        )
-        self._rows: list[dict[str, str | None]] | None = None
-        self._next_expiry: dt.datetime | None = None
+    def batch_owner(self, selection, owner_epoch=None):
+        return WatcherBatchOwner(selection, self, owner_epoch)
 
     @staticmethod
-    def _now() -> dt.datetime:
-        return dt.datetime.now(dt.UTC)
-
-    def _read(self) -> list[dict[str, str | None]]:
-        if not self._path.exists():
-            return []
-        try:
-            lines = self._path.read_text(encoding="utf-8").splitlines()
-        except (OSError, UnicodeError) as error:
-            raise ValueError("watcher change log is unavailable") from error
-        try:
-            return [
-                validate_change_record(json.loads(line))
-                for line in lines
-                if line
-            ]
-        except json.JSONDecodeError as error:
-            raise ValueError("watcher change log is unavailable") from error
-
-    def _write(self, rows: list[dict[str, str | None]]) -> None:
-        self._path.parent.mkdir(parents=True, exist_ok=True)
-        temporary = self._path.with_suffix(".tmp")
-        content = "".join(
-            json.dumps(row, ensure_ascii=False, separators=(",", ":")) + "\n"
-            for row in rows
-        )
-        temporary.write_text(content, encoding="utf-8")
-        temporary.replace(self._path)
-
-    def _append(self, rows: list[dict[str, str | None]]) -> None:
-        self._path.parent.mkdir(parents=True, exist_ok=True)
-        with self._path.open("a", encoding="utf-8") as handle:
-            for row in rows:
-                handle.write(
-                    json.dumps(row, ensure_ascii=False, separators=(",", ":"))
-                    + "\n"
-                )
-
-    def _set_rows(self, rows: list[dict[str, str | None]]) -> None:
-        self._rows = rows
-        self._next_expiry = min(
-            (
-                dt.datetime.fromisoformat(str(row["observed_at"])) + self.TTL
-                for row in rows
-            ),
-            default=None,
+    def mirror_rows(connection, rows, *, replace, in_transaction=False):
+        mirror_change_rows(
+            connection, rows, replace=replace, in_transaction=in_transaction
         )
 
-    def _cached_rows(self) -> list[dict[str, str | None]]:
-        if self._rows is None:
-            self._set_rows(self._read())
-        assert self._rows is not None
-        return self._rows
 
-    @classmethod
-    def _retain(
-        cls, rows: list[dict[str, str | None]], now: dt.datetime
-    ) -> list[dict[str, str | None]]:
-        cutoff = now - cls.TTL
-        dated: list[tuple[dt.datetime, int, dict[str, str | None]]] = []
-        for index, row in enumerate(rows):
-            timestamp = dt.datetime.fromisoformat(str(row["observed_at"]))
-            if timestamp >= cutoff:
-                dated.append((timestamp, index, row))
-        if len(dated) > cls.MAX_ROWS:
-            retained_indexes = {
-                index for _at, index, _row in sorted(dated)[: -cls.MAX_ROWS]
-            }
-            dated = [item for item in dated if item[1] not in retained_indexes]
-        return [row for _at, _index, row in dated]
+class WatcherBatchOwner(_WatcherHistoryState):
+    """Bind a live Runtime's watcher receipts to one durable history owner."""
 
-    def append_delta(
-        self,
-        events: object,
-    ) -> tuple[list[dict[str, str | None]], list[dict[str, str | None]], bool]:
-        "Append a batch, reporting whether retention required a full replacement."
-        if not isinstance(events, list):
-            raise ValueError("watcher events must be a list")
-        now = self._now()
-        original = self._cached_rows()
-        before = original
-        replace_required = False
-        if self._next_expiry is not None and now >= self._next_expiry:
-            before = self._retain(before, now)
-            replace_required = before != original
-        observed_at = now.isoformat()
-        additions: list[dict[str, str | None]] = []
-        for event in events:
-            if (
-                not isinstance(event, dict)
-                or set(event) - {"operation", "old_path", "new_path"}
-                or "operation" not in event
-            ):
-                raise ValueError("watcher event is invalid")
-            additions.append(
-                validate_change_record(
-                    {
-                        "observed_at": observed_at,
-                        "operation": event["operation"],
-                        "old_path": event.get("old_path"),
-                        "new_path": event.get("new_path"),
-                    }
-                )
+    def __init__(self, selection, history, owner_epoch=None):
+        self.selection = selection
+        self.history = history
+        if owner_epoch is not None and (
+            not isinstance(owner_epoch, str)
+            or str(UUID(owner_epoch)) != owner_epoch
+            or UUID(owner_epoch).int == 0
+        ):
+            raise ValueError("Invalid watcher owner epoch")
+        self.owner_epoch = owner_epoch
+        self.active = None
+        self.tombstone = None
+        self.last_sequence = 0
+        self.fenced = False
+        self.uncertain = False
+        self.verified_state = None
+        self.mirror_generation = 0
+
+    def _delivery(self, request):
+        if self.uncertain:
+            raise WorkbenchUnavailableError(
+                "Watcher history admission is uncertain"
             )
-        retained = self._retain(before + additions, now)
-        replace_required = replace_required or retained != before + additions
-        if replace_required:
-            self._write(retained)
-        elif additions:
-            self._append(additions)
-        self._set_rows(retained)
-        return retained, additions, replace_required
+        if not isinstance(request, dict) or set(request) != {
+            "instance_id",
+            "manifest_sha256",
+            "owner_epoch",
+            "delivery_sequence",
+            "batch_id",
+            "events",
+        }:
+            raise ValueError("Invalid watcher batch")
+        if (
+            request["instance_id"] != self.selection.instance_id
+            or self.owner_epoch is None
+            or request["owner_epoch"] != self.owner_epoch
+        ):
+            raise ValueError("Foreign watcher batch")
+        sequence = request["delivery_sequence"]
+        if type(sequence) is not int or sequence < 1:
+            raise ValueError("Invalid watcher delivery sequence")
+        batch = request["batch_id"]
+        if (
+            not isinstance(batch, str)
+            or str(UUID(batch)) != batch
+            or UUID(batch).int == 0
+        ):
+            raise ValueError("Invalid watcher batch identity")
+        events = request["events"]
+        admitted, _ = _history_events(self.selection.control_relative, events)
+        payload = json.dumps(
+            events, sort_keys=True, separators=(",", ":"), ensure_ascii=False
+        )
+        digest = hashlib.sha256(payload.encode("utf-8")).hexdigest()
+        identity = {
+            "instance_id": request["instance_id"],
+            "manifest_sha256": request["manifest_sha256"],
+            "owner_epoch": self.owner_epoch,
+            "delivery_sequence": sequence,
+            "batch_id": batch,
+            "payload_sha256": digest,
+        }
+        return identity, admitted
 
-    def append(
-        self, events: object
-    ) -> tuple[list[dict[str, str | None]], bool]:
-        rows, additions, replace_required = self.append_delta(events)
-        return rows, bool(additions) or replace_required
+    def admit(self, request):
+        identity, admitted = self._delivery(request)
+        sequence = identity["delivery_sequence"]
+        if self.active is not None:
+            entry = self.active
+            if entry["original_receipt"] != identity:
+                raise ValueError("Watcher batch identity changed")
+            self._verified()
+            return entry
+        if self.tombstone is not None and sequence == self.last_sequence:
+            if self.tombstone["original_receipt"] != identity:
+                raise ValueError("Watcher batch identity changed")
+            return self.tombstone
+        if request["manifest_sha256"] != self.selection.manifest_sha256:
+            raise ValueError("Foreign watcher batch")
+        if self.fenced or sequence != self.last_sequence + 1:
+            raise ValueError(
+                "Watcher delivery sequence is stale or unavailable"
+            )
+        return self._append_delivery(identity, admitted)
 
-    def prune(self) -> tuple[list[dict[str, str | None]], bool]:
-        before = self._cached_rows()
-        now = self._now()
-        if self._next_expiry is None or now < self._next_expiry:
-            return before, False
-        retained = self._retain(before, now)
-        changed = retained != before
-        if changed:
-            self._write(retained)
-        self._set_rows(retained)
-        return retained, changed
+    def _append_delivery(self, identity, admitted):
+        state, _, prefix = self._verified()
+        try:
+            retained, additions, replace = self.history.append_delta(admitted)
+            if replace:
+                expected = _written_history_state(retained)
+            elif additions:
+                expected = _written_history_state(
+                    additions, prefix=prefix, prefix_length=state["length"]
+                )
+            else:
+                expected = state
+            _, actual, _ = self._verified(expected=expected)
+            if actual != retained:
+                raise ValueError("Watcher history changed during admission")
+        except (OSError, ValueError, RuntimeError) as error:
+            self.uncertain = True
+            raise WorkbenchUnavailableError(
+                "Watcher history admission is uncertain"
+            ) from error
+        entry = {
+            "receipt": identity,
+            "original_receipt": identity,
+            "rows": retained if replace else additions,
+            "replace": replace,
+            "sql_state": "uncommitted",
+            "delivery_state": "active",
+            "mirror_generation": self.mirror_generation,
+        }
+        if replace:
+            entry["history_revision"] = self.revision(retained)
+        self.active = entry
+        return entry
+
+    def lookup(self, receipt):
+        if not isinstance(receipt, dict):
+            raise ValueError("Invalid watcher receipt")  # noqa: TRY004
+        entry = self.active
+        if entry is None or entry["receipt"] != receipt:
+            raise ValueError("Foreign or stale watcher receipt")
+        if (
+            receipt["instance_id"] != self.selection.instance_id
+            or receipt["manifest_sha256"] != self.selection.manifest_sha256
+        ):
+            raise ValueError("Foreign or stale watcher receipt")
+        return entry
+
+    def acknowledge(self, receipt, disposition):
+        if disposition not in {"completed", "fenced"}:
+            raise ValueError("Invalid watcher acknowledgement")
+        if self.active is None:
+            if (
+                self.tombstone is not None
+                and self.tombstone["receipt"] == receipt
+                and self.tombstone["delivery_state"] == disposition
+            ):
+                return {"receipt": receipt, "disposition": disposition}
+            raise ValueError("Unknown watcher acknowledgement")
+        entry = self.lookup(receipt)
+        if disposition == "completed" and entry["sql_state"] != "committed":
+            raise ValueError("Watcher SQL commit is not confirmed")
+        if disposition == "completed":
+            self.verified_rows(prune=False)
+        self.last_sequence = receipt["delivery_sequence"]
+        self.tombstone = {
+            "receipt": entry["receipt"],
+            "original_receipt": entry["original_receipt"],
+            "sql_state": entry["sql_state"],
+            "delivery_state": disposition,
+        }
+        self.active = None
+        self.fenced = disposition == "fenced"
+        return {"receipt": receipt, "disposition": disposition}
 
 
 def mirror_change_log(
@@ -242,6 +213,13 @@ def mirror_change_log(
         if not changed and not initialize:
             return
         replace = True
+    mirror_change_rows(
+        connection, rows, replace=replace, in_transaction=in_transaction
+    )
+
+
+def mirror_change_rows(connection, rows, *, replace, in_transaction=False):
+    """Mirror an already persisted receipt; never append it to history again."""
     retained = [validate_change_record(row) for row in rows]
     if not retained and not replace:
         return

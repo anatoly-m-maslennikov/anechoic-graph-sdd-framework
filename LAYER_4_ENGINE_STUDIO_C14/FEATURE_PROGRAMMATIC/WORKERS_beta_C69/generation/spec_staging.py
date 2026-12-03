@@ -6,13 +6,12 @@ import os
 from pathlib import PurePosixPath
 from uuid import uuid4
 
-from FEATURE_PROGRAMMATIC.DATABASE_READ_ONLY.kernel_read__pub import (
+from FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.compatibility import (
     read_spec_page,
 )
-from FEATURE_PROGRAMMATIC.DATABASE_READ_WRITE.kernel_write__pub import (
+from FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.compatibility import (
     stage_spec_batch,
 )
-from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 _PART = 256 * 1024
 _BATCH = 4 * 1024 * 1024
@@ -35,7 +34,6 @@ def _spec_basis(binding, database):
         *_database_endpoint(database),
         binding["manifest_sha256"],
         None,
-        timeout=runtime_timeout("work"),
     )
 
 
@@ -97,15 +95,13 @@ def _stage_spec_rows(binding, inputs, database):
     captured = inputs["spec_rows"]
     generation = uuid4().hex
     endpoint = _database_endpoint(database)
-    timeout = runtime_timeout("work")
     manifest = binding["manifest_sha256"]
-    read = partial(read_spec_page, *endpoint, manifest, timeout=timeout)
+    read = partial(read_spec_page, *endpoint, manifest)
     write = partial(
         stage_spec_batch,
         *endpoint,
         manifest,
         write_grant=os.environ.get("ANECHOIC_BETA_SPEC_WRITE_GRANT"),
-        timeout=timeout,
     )
     _upload(write, generation, inputs["spec_basis"], captured)
     rows = _rows(read, generation, len(captured))

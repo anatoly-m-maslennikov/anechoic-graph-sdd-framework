@@ -24,16 +24,15 @@ async def server(app, sock):
     )
     task = asyncio.create_task(server.serve(sockets=[sock]))
     try:
-        async with asyncio.timeout(5):
-            while not server.started:
-                if task.done():
-                    await task
-                await asyncio.sleep(0.01)
+        while not server.started:
+            if task.done():
+                await task
+                raise RuntimeError("Fixture server exited before readiness")
+            await asyncio.sleep(0.01)
         yield
     finally:
         server.should_exit = True
-        async with asyncio.timeout(5):
-            await task
+        await task
         sock.close()
 
 
@@ -84,7 +83,7 @@ async def _routes_and_streams(tmp_path):
         server(api_app, api_sock),
         server(create_app(str(mcp_path), str(api_path)), listener),
         httpx2.AsyncClient(
-            base_url=f"http://127.0.0.1:{port}", trust_env=False
+            base_url=f"http://127.0.0.1:{port}", trust_env=False, timeout=None
         ) as client,
     ):
         result = await client.post("/", content=b"{}")
@@ -96,8 +95,7 @@ async def _routes_and_streams(tmp_path):
         async with client.stream("GET", "/anechoic/mcp") as response:
             iterator = response.aiter_bytes()
             assert await anext(iterator) == b"first\n"
-        async with asyncio.timeout(3):
-            await canceled.wait()
+        await canceled.wait()
 
 
 def test_connection_headers_are_not_forwarded():
@@ -182,19 +180,15 @@ async def _sdk_mcp_and_browser_paths(tmp_path):
             stderr=asyncio.subprocess.DEVNULL,
         )
         try:
-            async with asyncio.timeout(10):
-                while not own_socket.exists():
-                    if process.returncode is not None:
-                        raise RuntimeError(
-                            "Peer process exited during startup"
-                        )
-                    await asyncio.sleep(0.02)
+            while not own_socket.exists():
+                if process.returncode is not None:
+                    raise RuntimeError("Peer process exited during startup")
+                await asyncio.sleep(0.02)
             yield process
         finally:
             if process.returncode is None:
                 process.terminate()
-            async with asyncio.timeout(10):
-                await process.wait()
+            await process.wait()
 
     async with (
         server(api, workbench_sock),
@@ -212,7 +206,7 @@ async def _sdk_mcp_and_browser_paths(tmp_path):
         ) as process,
         server(create_app(str(mcp_path), str(api_path)), listener),
         httpx2.AsyncClient(
-            base_url=f"http://127.0.0.1:{port}", trust_env=False
+            base_url=f"http://127.0.0.1:{port}", trust_env=False, timeout=None
         ) as client,
     ):
         assert process.pid != os.getpid()

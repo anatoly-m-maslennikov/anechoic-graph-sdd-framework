@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 from pathlib import Path, PurePosixPath
@@ -65,7 +66,15 @@ class ImageManager(ImageBuild, ImageInputIdentity):
         timeout: float | None = None,
         executor=None,
         source_provider=None,
+        private_builder=None,
     ):
+        self.private_builder = (
+            dict(private_builder)
+            if isinstance(private_builder, dict)
+            else private_builder
+        )
+        if private_builder is not None:
+            self._validate_private_builder_shape()
         self.source_provider = source_provider
         self._source_map = {}
         self.source_root = Path(source_root)
@@ -144,6 +153,127 @@ class ImageManager(ImageBuild, ImageInputIdentity):
                 "org.anechoic.project.name": p["project_name"],
                 "org.anechoic.source.head_commit": p["head_commit"],
             }
+
+    def _validate_private_builder_shape(self):
+        binding = self.private_builder
+        keys = {
+            "name",
+            "node",
+            "endpoint",
+            "container_id",
+            "daemon_id",
+            "buildx_config",
+            "registry_sha256",
+            "docker_config",
+            "owner_label",
+            "image_id",
+            "started_at",
+        }
+        if (
+            not isinstance(binding, dict)
+            or set(binding) != keys
+            or any(
+                not isinstance(value, str) or not value
+                for value in binding.values()
+            )
+        ):
+            raise ValueError("invalid private builder identity")
+        if any(
+            re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.-]{0,127}", binding[key])
+            is None
+            for key in ("name", "node", "endpoint")
+        ):
+            raise ValueError("invalid private builder identity")
+        if (
+            re.fullmatch(r"[0-9a-f]{64}", binding["container_id"]) is None
+            or re.fullmatch(r"sha256:[0-9a-f]{64}", binding["image_id"])
+            is None
+            or _SHA.fullmatch(binding["registry_sha256"]) is None
+        ):
+            raise ValueError("invalid private builder identity")
+        docker_config = Path(binding["docker_config"])
+        if (
+            not docker_config.is_absolute()
+            or docker_config.resolve() != docker_config
+        ):
+            raise ValueError("invalid Docker configuration")
+        config = Path(binding["buildx_config"])
+        if not config.is_absolute() or config.resolve() != config:
+            raise ValueError("invalid private builder configuration")
+
+    def _verify_private_builder(self):
+        binding = self.private_builder
+        self._validate_private_builder_shape()
+        config = Path(binding["buildx_config"])
+        registry = config / "instances" / binding["name"]
+        if (
+            config.is_symlink()
+            or not config.is_dir()
+            or registry.is_symlink()
+            or not registry.is_file()
+        ):
+            raise RuntimeError("private builder identity unavailable")
+        try:
+            raw = registry.read_bytes()
+            if (
+                len(raw) > 65536
+                or hashlib.sha256(raw).hexdigest()
+                != binding["registry_sha256"]
+            ):
+                raise ValueError("builder registry changed")
+            record = json.loads(raw, object_pairs_hook=_unique)
+            nodes = record["Nodes"]
+            if (
+                record["Name"] != binding["name"]
+                or record["Driver"] != "docker-container"
+                or len(nodes) != 1
+                or nodes[0]["Name"] != binding["node"]
+                or nodes[0]["Endpoint"] != binding["endpoint"]
+            ):
+                raise ValueError("builder registry differs")
+            if (
+                os.environ.get("DOCKER_CONTEXT") != binding["endpoint"]
+                or os.environ.get("DOCKER_CONFIG") != binding["docker_config"]
+                or os.environ.get("DOCKER_HOST")
+            ):
+                raise ValueError("Docker endpoint differs")
+            daemon = self._run(
+                ("docker", "info", "--format", "{{.ID}}"), buildx=config
+            ).strip()
+            rows = json.loads(
+                self._run(
+                    (
+                        "docker",
+                        "container",
+                        "inspect",
+                        binding["container_id"],
+                    ),
+                    buildx=config,
+                ),
+                object_pairs_hook=_unique,
+            )
+            if (
+                daemon != binding["daemon_id"]
+                or len(rows) != 1
+                or rows[0]["Id"] != binding["container_id"]
+                or rows[0]["Name"] != "/buildx_buildkit_" + binding["node"]
+                or rows[0]["Image"] != binding["image_id"]
+                or rows[0]["State"]["Running"] is not True
+                or rows[0]["State"]["StartedAt"] != binding["started_at"]
+                or rows[0]["Config"]["Labels"].get(
+                    "org.anechoic.qualification.solve"
+                )
+                != binding["owner_label"]
+            ):
+                raise ValueError("builder container differs")
+        except (
+            OSError,
+            AttributeError,
+            KeyError,
+            TypeError,
+            ValueError,
+        ) as error:
+            raise RuntimeError("private builder identity changed") from error
 
     def _docker_environment(self, buildx):
         env = {
@@ -245,6 +375,8 @@ class ImageManager(ImageBuild, ImageInputIdentity):
         use_packaged_assets: bool = False,
     ) -> str:
         self.build_timings = {}
+        if self.private_builder is not None:
+            self._verify_private_builder()
         if (
             type(build_if_missing) is not bool
             or type(use_packaged_assets) is not bool
@@ -283,6 +415,9 @@ class ImageManager(ImageBuild, ImageInputIdentity):
         return tag
 
     def prune_build_cache(self) -> None:
+        if self.private_builder is not None:
+            self._verify_private_builder()
+            return
         with tempfile.TemporaryDirectory(dir=self.build_temp_root) as buildx:
             self._run(_PRUNE_BUILD_CACHE, buildx=buildx)
 

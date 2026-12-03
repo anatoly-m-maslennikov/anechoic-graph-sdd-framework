@@ -8,7 +8,7 @@ from pathlib import Path, PurePosixPath
 from tempfile import TemporaryDirectory
 from threading import Condition
 
-from FEATURE_PROGRAMMATIC.DATABASE_READ_ONLY.kernel_read__pub import (
+from FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.compatibility import (
     KernelRead,
 )
 from ...MANIFEST_RUNTIME_C62.MANIFEST_RUNTIME_C62__shared import (
@@ -47,7 +47,6 @@ class FormalHost:
         self.reader = KernelRead(
             client.database_socket,
             client.selection.instance_id,
-            timeout=client.sql_writer.timeout,
         )
         self.staged = None
         self._described = None

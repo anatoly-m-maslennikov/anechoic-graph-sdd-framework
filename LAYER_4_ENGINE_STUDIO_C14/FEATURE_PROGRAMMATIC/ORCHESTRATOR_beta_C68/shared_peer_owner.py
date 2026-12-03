@@ -286,8 +286,8 @@ async def _serve(path, config, pool, admission, stopped):
         finally:
             server.close()
             server.close_clients()
+            await asyncio.to_thread(admission.stop)
             await server.wait_closed()
-            await asyncio.to_thread(admission.close)
             await asyncio.gather(*clients, return_exceptions=True)
 
 

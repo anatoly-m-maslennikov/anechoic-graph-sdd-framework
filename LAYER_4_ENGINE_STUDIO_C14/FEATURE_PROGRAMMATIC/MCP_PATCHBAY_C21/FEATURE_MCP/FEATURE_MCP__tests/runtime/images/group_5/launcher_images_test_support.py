@@ -148,5 +148,17 @@ class ImageFixture:
         exporter.mkdir()
         for name in ("__init__.py", "openapi.py"):
             (exporter / name).write_text("fixture")
+        kernel = (
+            root
+            / "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/DB_KERNEL_beta_C115"
+        )
+        (kernel / "src").mkdir(parents=True)
+        for name in (
+            "Cargo.toml",
+            "Cargo.lock",
+            "rust-toolchain.toml",
+            "src/main.rs",
+        ):
+            (kernel / name).write_text("fixture")
         self._add_fixture_sources(root)
         return root

@@ -104,6 +104,7 @@ class LocalReleaseRun(RunnerPhases, RunnerDelivery, ResumableRelease):
         image_mode,
         *,
         resume=False,
+        private_builder=None,
         functional_suite=None,
         started_at=None,
     ):
@@ -114,6 +115,15 @@ class LocalReleaseRun(RunnerPhases, RunnerDelivery, ResumableRelease):
         self.requested_image_mode, self.image_mode = (
             image_mode,
             image_mode if image_mode is not None else "refresh",
+        )
+        if private_builder is not None and not isinstance(
+            private_builder, dict
+        ):
+            raise LocalReleaseError("local-release-private-builder-invalid")
+        self.private_builder = (
+            dict(private_builder)
+            if isinstance(private_builder, dict)
+            else private_builder
         )
         self.resume = resume
         self.release_started_at = started_at

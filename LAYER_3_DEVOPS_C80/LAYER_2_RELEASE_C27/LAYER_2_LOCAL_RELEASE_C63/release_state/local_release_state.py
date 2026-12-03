@@ -189,7 +189,7 @@ def _read(path):
 def _checked(data, run_id):
     if (
         not isinstance(data, dict)
-        or data.get("schema") not in (1, 2, 3)
+        or data.get("schema") not in (1, 2, 3, 4)
         or data.get("run_id") != run_id
         or not isinstance(data.get("done"), list)
         or not valid_gate_plan(data)
@@ -199,7 +199,11 @@ def _checked(data, run_id):
         )
         or not isinstance(data.get("binding"), list)
         or not isinstance(data.get("options"), list)
-        or len(data["options"]) != 2
+        or len(data["options"]) != (3 if data.get("schema") == 4 else 2)
+        or (
+            data.get("schema") == 4
+            and not isinstance(data["options"][2], dict)
+        )
         or not isinstance(data.get("logs"), dict)
         or not isinstance(data.get("proofs", {}), dict)
         or (

@@ -52,6 +52,8 @@ class ResumableRelease(RecoveryArtifacts, ReleaseProgress):
             self.image_mode,
             list(self.test_modules) if self.test_modules is not None else None,
         ]
+        if self.private_builder is not None:
+            options.append(self.private_builder)
         self.journal = Journal(
             self.root,
             self.run_id,
@@ -115,7 +117,11 @@ class ResumableRelease(RecoveryArtifacts, ReleaseProgress):
             self.test_scope = "configured test gates"
 
     def _restore_options(self):
-        mode, modules = self.journal.data["options"]
+        options = self.journal.data["options"]
+        mode, modules = options[:2]
+        recorded_builder = options[2] if len(options) == 3 else None
+        if recorded_builder != self.private_builder:
+            raise LocalReleaseError("local-release-resume-builder-changed")
         selected = (
             list(self.test_modules) if self.test_modules is not None else None
         )

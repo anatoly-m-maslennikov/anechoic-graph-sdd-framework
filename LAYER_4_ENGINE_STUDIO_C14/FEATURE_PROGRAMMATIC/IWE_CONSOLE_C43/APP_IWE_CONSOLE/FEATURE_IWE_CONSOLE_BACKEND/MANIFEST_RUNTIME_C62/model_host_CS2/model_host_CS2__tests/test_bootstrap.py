@@ -25,6 +25,5 @@ assert not any('FEATURE_FORMAL_MODEL_GENERATOR' in name for name in sys.modules)
             [sys.executable, "-B", "-P", "-c", source],
             cwd=code_root,
             env=environment,
-            timeout=30,
             check=True,
         )
