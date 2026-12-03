@@ -323,7 +323,7 @@ class KernelClient:
             binding=binding,
             realization_generation=realization_generation,
         )
-        generation = sha256(
+        candidate_sha256 = sha256(
             binding.model_pin[2].encode("ascii")
             + selection.structure_snapshot.read_bytes()
         ).hexdigest()
@@ -343,21 +343,21 @@ class KernelClient:
         ):
             try:
                 receipt = self._send_capture(FORMAL_PUBLICATION_PATH, upload)
-            except (
-                httpx2.TransportError,
-                StaleProjectionBasis,
-                WorkbenchUnavailableError,
-            ):
-                receipt = self._recover_formal_publication(job)
+            except httpx2.TransportError:
+                # A lost reply may follow a commit. Read its proof once.
+                receipt = self._recover_formal_publication(
+                    job, candidate_sha256
+                )
                 if receipt is None:
                     raise
-            if (
-                receipt.get("instance_id") != selection.instance_id
-                or receipt.get("catalog_generation") != generation
-            ):
-                raise WorkbenchUnavailableError(
-                    "Formal publication receipt differs"
+            else:
+                committed = self._recover_formal_publication(
+                    job, candidate_sha256
                 )
+                if committed is None or receipt != committed:
+                    raise WorkbenchUnavailableError(
+                        "Formal publication receipt differs"
+                    )
             upload.confirmed = True
             self._source.rebind_structure(selection.structure_snapshot)
             self._admitted = selection
@@ -433,14 +433,16 @@ class KernelClient:
             raise StaleProjectionBasis("Compiler source generation advanced")
         return rows
 
-    def _recover_formal_publication(self, job):
+    def _recover_formal_publication(self, job, candidate_sha256):
         reader = KernelRead(
             self.database_socket,
             self.selection.instance_id,
         )
         rows = reader.select("""
             SELECT r.project, r.rebuilder, r.scope, r.digest, r.source_generation,
-                   r.prior_catalog_generation, r.catalog_generation
+                   r.prior_catalog_generation,
+                   coalesce(r.candidate_sha256, r.catalog_generation),
+                   r.catalog_generation
             FROM ops.formal_publication_receipts r
             JOIN ontology.applicable_model a ON a.instance_id = r.project
                 AND a.id = r.catalog_generation
@@ -451,6 +453,7 @@ class KernelClient:
             job.scope,
             job.digest,
             *job.basis,
+            candidate_sha256,
         )
         for row in rows:
             if tuple(row[:-1]) == requested:

@@ -147,8 +147,9 @@ def test_released_catalog_binding_and_applied_marker_commit_together(
         assert pending(reader) == []
 
 
+@pytest.mark.parametrize("wrong_receipt", [False, True])
 def test_native_owner_keeps_prior_binding_on_rollback(
-    project, accepted, monkeypatch
+    project, accepted, monkeypatch, wrong_receipt
 ):
     _, stage_dir, outcome, model = accepted
     with open_serialized_model(model) as compiled:
@@ -306,7 +307,7 @@ def test_native_owner_keeps_prior_binding_on_rollback(
             assert not client._interface_lock._is_owned()
             yield submitted
 
-        def lost_reply(path, submitted):
+        def interrupted_reply(path, submitted):
             assert client._interface_lock._is_owned()
             stream = BytesIO(
                 b"".join(
@@ -323,6 +324,8 @@ def test_native_owner_keeps_prior_binding_on_rollback(
                 make_inputs=lambda _: candidate_inputs,
             )
             calls.append((path, receipt))
+            if wrong_receipt:
+                return {**receipt, "catalog_generation": prior_catalog}
             raise httpx2.ReadError("Reply lost after commit")
 
         client = backend.KernelClient.__new__(backend.KernelClient)
@@ -331,9 +334,9 @@ def test_native_owner_keeps_prior_binding_on_rollback(
         client._interface_lock = RLock()
         client._model_pin = prior_inputs.model_generation
         client._staged_capture = prepare_upload
-        client._send_capture = lost_reply
+        client._send_capture = interrupted_reply
         client._source = Mock(rebind_structure=rebounds.append)
-        assert client._recover_formal_publication(job) is None
+        assert client._recover_formal_publication(job, "0" * 64) is None
         rows = client.read_committed_specs(job)
         assert [row["exact_ref"] for row in rows] == [selected.manifest_ref]
         runtime = import_module(
@@ -363,18 +366,38 @@ def test_native_owner_keeps_prior_binding_on_rollback(
         assert (
             compiler.worker_runs()["latest"][0]["kind"] == "structure_refresh"
         )
+        if wrong_receipt:
+            with pytest.raises(
+                backend.WorkbenchUnavailableError, match="receipt differs"
+            ):
+                client.publish_formal_rebuild(job, submission.binding, model)
+            assert rebounds == []
+            assert client._model_pin == prior_inputs.model_generation
+
+            def stale_request(*_):
+                raise backend.StaleProjectionBasis("Job has already committed")
+
+            client._send_capture = stale_request
+            with pytest.raises(backend.StaleProjectionBasis):
+                client.publish_formal_rebuild(job, submission.binding, model)
+            assert len(calls) == 1
+            assert rebounds == []
+            return
         receipt = client.publish_formal_rebuild(job, submission.binding, model)
         assert len(calls) == 1 and calls[0][1] == receipt
         assert rebounds == [updated.structure_snapshot]
         assert client._model_pin == candidate_inputs.model_generation
         assert (
-            client._recover_formal_publication(replace(job, digest="0" * 64))
+            client._recover_formal_publication(
+                replace(job, digest="0" * 64), receipt["catalog_generation"]
+            )
             is None
         )
         with pytest.raises(backend.StaleProjectionBasis, match="source"):
             client.read_committed_specs(job)
         assert receipt["instance_id"] == selected.instance_id
         assert receipt["catalog_generation"] != prior_catalog
+        assert client._recover_formal_publication(job, prior_catalog) is None
         assert owner.selection == updated and owner._inputs is candidate_inputs
         assert owner._capture.carrier_hashes == capture.carrier_hashes
         assert owner._capture_epoch == prior_epoch + 1

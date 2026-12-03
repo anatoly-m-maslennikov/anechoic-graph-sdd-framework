@@ -61,7 +61,7 @@ def publish(connection, job, output, *, realization_generation=None):
             "INSERT OR REPLACE INTO fixture_output VALUES (?, ?, ?, ?)",
             [job.project, job.rebuilder, job.scope, output],
         )
-        return True
+        return "0" * 64
 
     with transaction(connection):
         return publish_formal_result(

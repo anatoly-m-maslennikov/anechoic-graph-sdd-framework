@@ -83,7 +83,7 @@ def save_restart_selection(connection, selection):
 
 
 def publish_lifecycle_catalog(connection, pin, selection):
-    """Publish the admitted binding in the catalog shared by all sessions."""
+    """Publish the admitted catalog and return its compiler candidate digest."""
     snapshot = selection.structure_snapshot
     if pin is None or snapshot is None:
         return
@@ -110,7 +110,7 @@ def publish_lifecycle_catalog(connection, pin, selection):
         if prior is not None and prior[1] != selection.instance_id:
             raise ValueError("Lifecycle Project instance changed")
         if prior == (generation, selection.instance_id):
-            return
+            return generation
 
     model = _model(pin)
     connection.execute("CREATE SCHEMA IF NOT EXISTS ontology")
@@ -176,6 +176,8 @@ def publish_lifecycle_catalog(connection, pin, selection):
         "FROM mrt.project_structure"
     )
 
+    return generation
+
 
 def _confirm_formal_destination(writer, job, selection):
     if job.rebuilder != "structure_refresh":
@@ -235,9 +237,9 @@ def publish_formal_catalog(
         )
 
     def admit(writer):
-        publish_lifecycle_catalog(writer, pin, selection)
+        candidate_sha256 = publish_lifecycle_catalog(writer, pin, selection)
         _confirm_formal_destination(writer, job, selection)
-        return publish_dependents(writer) is True
+        return candidate_sha256 if publish_dependents(writer) is True else None
 
     return publish_formal_result(
         connection,
