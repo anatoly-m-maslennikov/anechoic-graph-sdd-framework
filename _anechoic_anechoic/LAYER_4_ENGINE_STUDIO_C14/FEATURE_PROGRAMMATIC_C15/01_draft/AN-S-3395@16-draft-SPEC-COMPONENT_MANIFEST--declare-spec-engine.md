@@ -13,7 +13,7 @@ relations:
 state:
   status: draft
   version: 16
-  updated_at: '2026-12-03T12:56:48+04:00'
+  updated_at: '2026-12-03T12:56:49+00:00'
 ---
 ## Summary
 
@@ -85,7 +85,6 @@ ComponentManifest(
                                                                           'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional/comparisons/chain', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional/comparisons/framing', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional/comparisons/scope', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional/contracts/boundaries', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional/contracts/dispatch', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional/contracts/model', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional/contracts/shape', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional/integration/api', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional/integration/console', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional/workflows/trace', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional/workflows/trace_values']},
                       'compile_project__pub': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests/generation']},
                       'formal_chain__pub': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional/comparisons/chain']},
-                      'render_concern_tree__pub.render_concern_tree': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional/contracts/shape']},
                       'formal_operations._package__shared.compile_workflow': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61/FEATURE_IMPORT_GRAPH_C61__tests/workflow', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_FORMAL_SPECIFICATION_C94/LEAN_TRANSLATOR_C84__tests/functional', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional/contracts/dispatch', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional/workflows/trace', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional/workflows/trace_spec', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional/workflows/trace_values', 'C75']},
                       'formal_operations._package__shared.verify_formal_chain': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_FORMAL_SPECIFICATION_C94/LAYER_4_TRANSLATION_VALIDATOR_C86__tests/functional', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional/comparisons/chain', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional/comparisons/framing', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional/contracts/boundaries', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional/contracts/dispatch', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional/contracts/model', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional/contracts/shape', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional/integration/api', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional/integration/console', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional/workflows/trace', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional/workflows/trace_values', 'C75']},
                       'formal_operations._package__shared.formal_chain__pub': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional/comparisons/chain']},
@@ -99,9 +98,6 @@ ComponentManifest(
                       'LAYER_2_PROJECT_STRUCTURE_C93__manifests.apply_component_destinations',
                       'PROJECT_SUPPORT.PROJECT_SELECTION.PROJECT_SELECTION__shared.discover_native_project',
                       'PROJECT_SUPPORT.PROJECT_SELECTION.PROJECT_SELECTION__shared.resolve_native_project',
-                      'carriers.concern.concern_path__pub.PROJECT_COMPONENTS_CONCERN_PATH',
-                      'carriers.concern.concern_path__pub.concern_locator_parts',
-                      'carriers.concern.concern_path__pub.concern_path_parts',
                       'model.model_capture.model_inputs',
                       'sources.sources__shared.mark_startup_timing','SPEC_ENGINE_C75__tests.functional._package__shared.C45_QUERY_RUN_PIN',
                       'SPEC_ENGINE_C75__tests.functional.comparisons.chain.test_direct_manifest_chain._manifest',
@@ -139,12 +135,8 @@ ComponentManifest(
                       'SPEC_ENGINE_C75__tests.functional.workflows.trace.test_trace_cases.SOLUTION',
                       'SPEC_ENGINE_C75__tests.functional.workflows.trace_spec.test_trace_spec.transition',
                       'formal_chain__pub',
-                      'render_concern_tree__pub.render_concern_tree',
                       'LAYER_2_PROJECT_STRUCTURE_C93__rows.StructureAdmissionError',
                       'C30',
-                      'concern_path__pub.PROJECT_COMPONENTS_CONCERN_PATH',
-                      'concern_path__pub.concern_locator_parts',
-                      'concern_path__pub.concern_path_parts',
                       'model_capture.model_inputs',
                       'FEATURE_TOOLS__shared.resolve_native_project',
                       'FEATURE_TOOLS__shared.discover_native_project',
@@ -184,9 +176,6 @@ ComponentManifest(
  'io': {'server': {'compile_project': {
      'transport': 'cli',
      'module': 'FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.compile_project__pub',
- }, 'render_concern_tree': {
-     'transport': 'cli',
-     'module': 'FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.render_concern_tree__pub',
  },
                    'formal_verification': {'transport': 'json_lines',
                         'runner': 'managed_python',
@@ -212,8 +201,7 @@ ComponentManifest(
             {'component': 'C93', 'interface': 'audit_runtime_calls'},
         ]},
  'process': {'runtime': True, 'layer': 3, 'peer_access': 'peer-open',
-             'entry_points': ['compile_project', 'render_concern_tree',
-                              'formal_verification']},
+             'entry_points': ['compile_project', 'formal_verification']},
  'state': {'reads': ['compiled runtime assets', 'pinned Project Spec snapshot', 'Current Project Concern sources'], 'writes': ['private staged Model descriptor']}}
 ```
 
@@ -221,14 +209,13 @@ ComponentManifest(
 
 ### Prepare a managed Project
 
-Select a receipt-bound Model asset or the bundled Model and report the
-fallback. Use one ingested snapshot for the Model and Structure builds.
-Return the candidate after both are ready. Use the Model admitted
-from the descriptor selected by C50 for Structure. This selected
-Model can be reused, compiled, or restored as a fallback. The
-bootstrap Model may differ. Preserve the selected Model fingerprint
-and descriptor digest in the returned candidate. Runtime admission
-publishes it.
+Resolve the declared bootstrap Model before ingestion. Use one ingested
+snapshot for the Model and Structure builds. Use the Model admitted
+from the descriptor selected by C50 for Structure. The selected Model
+can be reused or compiled, and the bootstrap Model may differ. Return
+the candidate after both are ready, with the selected Model fingerprint
+and descriptor digest. Runtime admission publishes it. On failure,
+return one error with diagnostics and end the invocation.
 
 ```python trace
 declare_trace_contract(action='prepare_spec_engine', cases={
@@ -262,8 +249,10 @@ declare_trace_contract(action='prepare_spec_engine', cases={
 
 ### Select the bootstrap Model
 
-Observe the runtime asset admission result. Use the bundled Model only
-after a refusal or miss is reported with a reason.
+Use the bundled Model when declared as the bootstrap input and no
+receipt-bound asset is selected. Otherwise admit the selected receipt
+and its exact asset. If that asset is missing or refused, return one
+error with the reason. End the invocation without retry or substitution.
 
 ```python trace
 declare_trace_contract(action='select_bootstrap_model', cases={
@@ -272,12 +261,10 @@ declare_trace_contract(action='select_bootstrap_model', cases={
         'forbid_effect': ('C75.bootstrap_fallback',),
     },
     'bundled': {
-        'must_effect': (('C75.bootstrap_fallback', 'reported'),
-                        ('C75.bootstrap_model', 'selected', {'source': 'bundled'})),
-        'must_precede': ((('C75.bootstrap_fallback', 'reported'), ('C75.bootstrap_model', 'selected')),),
-        'value_types': {('C75.bootstrap_fallback', 'reason'): 'nonempty_string'},
+        'must_effect': (('C75.bootstrap_model', 'selected', {'source': 'bundled'}),),
+        'forbid_effect': ('C75.bootstrap_fallback',),
     },
-    'failed': {'forbid_effect': ('C75.bootstrap_model',)},
+    'failed': {'forbid_effect': ('C75.bootstrap_model', 'C75.bootstrap_fallback')},
 })
 ```
 
