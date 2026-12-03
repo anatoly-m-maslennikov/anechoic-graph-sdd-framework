@@ -18,6 +18,9 @@ from .language_checks import (
 from .source_inventory import source_inventory__shared as source_comments
 from .source_inventory import source_sizes
 from .source_inventory.source_timeouts import check as check_source_timeouts
+from .source_inventory.rust_build_storage import (
+    check as check_rust_build_storage,
+)
 from .suite_config import load_suite_config
 
 
@@ -345,6 +348,7 @@ def _suite_checks(root, modes):
 
 def _source_checks(root, modes):
     checks = {
+        "rust_build_storage": check_rust_build_storage,
         "timeouts": check_source_timeouts,
         "python_roots": python_boundaries.check,
         "launches": python_launch_policy.check,

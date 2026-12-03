@@ -1,0 +1,2 @@
+[build]
+target-dir = ".anechoic_build/rust/target"

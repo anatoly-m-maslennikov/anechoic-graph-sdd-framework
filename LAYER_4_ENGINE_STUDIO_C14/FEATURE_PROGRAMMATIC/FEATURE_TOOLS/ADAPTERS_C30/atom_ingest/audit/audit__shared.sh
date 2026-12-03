@@ -26,7 +26,14 @@ case "$system/$(uname -m)" in
         ;;
 esac
 
-dir=$(mktemp -d "${TMPDIR:-/tmp}/anechoic-audit.XXXXXXXX")
+repo=$(git -C "$(dirname "$0")" rev-parse --show-toplevel 2>/dev/null || :)
+if [ -n "$repo" ]; then
+    temp_base="$repo/.anechoic_tmp/rust"
+    mkdir -p "$temp_base"
+else
+    temp_base="${TMPDIR:-/tmp}"
+fi
+dir=$(mktemp -d "$temp_base/anechoic-audit.XXXXXXXX")
 trap 'rm -rf "$dir"' EXIT
 cd "$dir"
 cat > Cargo.lock

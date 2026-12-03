@@ -15,7 +15,7 @@ _GROUPS = {
     "tests": {"suite_coverage", "static_tests"},
     "format": {"ruff_format", "prose_comments"},
     "types_and_data_models": {"mypy", "web_types", "source_languages"},
-    "lint": {"ruff_lint", "web_lint"},
+    "lint": {"ruff_lint", "web_lint", "rust_build_storage"},
     "size_and_complexity": {
         "module_statements",
         "function_statements",

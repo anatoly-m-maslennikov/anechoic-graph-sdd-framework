@@ -9,27 +9,25 @@ context:
   lens: DES
 relations:
   IS_SOLUTION_FOR:
-  - AN-S-4780@1
+  - AN-S-4780@3
+  IS_REPLACEMENT_FOR:
+  - AN-S-4781@1
 state:
   status: active
-  version: 1
-  updated_at: '2026-11-24T00:00:00+00:00'
+  version: 3
+  updated_at: '2026-12-03T17:39:59.914200+00:00'
 ---
-
 ## Summary
 
 Hold App placeholders
 
 ## Claim
 
-### Prose Claim
-
-The current App grouping has no executable entry point. Its empty entry-point set is modeled below; the model does not inspect the filesystem.
-
 ### Formal Claim
 
-```lean
-def appEntryPoints : List String := []
-
-theorem no_app_entry_points : appEntryPoints = [] := by rfl
+```python group
+component_group(
+    roles={},
+    entry_points=(),
+)
 ```

@@ -18,7 +18,7 @@ relations:
   - AN-T-4225@7
   - AN-T-4225@8
 state:
-  status: in_queue
+  status: done
   version: 9
   updated_at: '2026-12-02T23:55:07.438816+00:00'
 ---

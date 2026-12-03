@@ -18,7 +18,11 @@ CODE_ROOTS = (
     "LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27",
     "LAYER_5_USER_SETUP_C65",
 )
-GENERATED_STATE_DIRECTORIES = (".anechoic_runtime", ".anechoic_tmp")
+GENERATED_STATE_DIRECTORIES = (
+    ".anechoic_runtime",
+    ".anechoic_tmp",
+    ".anechoic_build",
+)
 GENERATED_STATE_PATHSPECS = tuple(
     f":(exclude,glob)**/{name}/**" for name in GENERATED_STATE_DIRECTORIES
 )

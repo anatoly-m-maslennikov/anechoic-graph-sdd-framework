@@ -17,7 +17,7 @@ relations:
 state:
   status: draft
   version: 6
-  updated_at: '2026-12-02T23:59:43.622683+00:00'
+  updated_at: '2026-12-03T01:04:33.354959+00:00'
 ---
 # Summary
 
@@ -51,12 +51,6 @@ declare_entity(
                     'runtime_settings_CS7__public.mounted_settings_path': 'public',
                     'runtime_settings_CS7__public.parse_container_settings': 'public',
                     'runtime_settings_CS7__public.read_container_settings': 'public',
-                    'runtime_settings_CS7__public.remaining_timeout': 'public',
-                    'runtime_settings_CS7__public.runtime_deadline': 'public',
-                    'runtime_settings_CS7__public.runtime_timeout': 'public',
-                    'runtime_settings_CS7__public.runtime_timeout_values': 'public',
-                    'runtime_settings_CS7__public.DEFAULT_TIMEOUTS': 'public',
-                    '_timeout_settings.DEFAULT_TIMEOUTS': {'private': ['C30']},
                 
                     'runtime_settings_CS7__public.atom_lifecycle_routing': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution']},
                            },
@@ -69,14 +63,14 @@ declare_entity(
 
 ## Purpose
 
-Give the Operator one place to configure Studio storage, runtime deadlines,
+Give the Operator one place to configure Studio storage, startup,
 and Local Release retention.
 
 ## Contract
 
-Supply validated database and Work Journal storage choices and resolve
-named Python runtime timeouts. The Operator can disable these timeouts
-with a single switch. Reject invalid settings explicitly.
+Supply validated database and Work Journal storage choices, startup settings
+and retention. Reject invalid settings explicitly. Do not configure or apply
+elapsed-time timeouts.
 
 Validate the optional `[retention]` table in global runtime settings.
 `temporary_hours` and `release_logs_days` accept positive integers. Their
@@ -91,22 +85,10 @@ apply its declared overrides. A retention-only file is valid in this
 flow and uses the selected image's startup defaults. Omit `container.mode`
 or set it to `projects`. Reject single-Project mode and invalid input.
 
-For Release timeouts in folder-only mode, read the same canonical file
-from the mounted root. Use the default timeouts if it is absent. Legacy
-settings lookup is available to callers outside folder-only mode.
-
 Validate database modes `memory` and `disk`, and Work Journal modes
 `files` and `duckdb`. Local Release applies the resolved TTLs under
 AN-S-4733. Project selection is independent of retention.
 
-Expose named durations and deadline calculations through the Seed
-library. Use at most ten duration settings, with five as the target.
-The `timeouts.enabled` switch defaults to enabled. Workers share the
-same mounted configuration. This switch also governs tests, fixtures, test
-helpers and development tools. When disabled, they do not impose elapsed-time
-limits. Polling cadence and explicit cancellation remain available.
-
-The defaults in seconds are build 600, work 120, I/O 300, lifecycle 300,
-lifecycle wait 610, analysis 60, request 30, drain 15, shutdown 5, and
-probe 0.5. Shared values replace local worker, subprocess, and HTTP
-defaults. Studio readiness waits track process exit without a deadline.
+Project code, including tests and development tools, does not impose
+elapsed-time timeouts. Polling cadence and explicit cancellation remain
+available. Studio readiness waits track process exit without a deadline.

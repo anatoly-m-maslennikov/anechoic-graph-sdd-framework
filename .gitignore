@@ -28,6 +28,7 @@ __pycache__/
 # Local configuration and secrets
 /.codex/hooks.json
 /.anechoic_runtime/
+/.anechoic_build/
 /.anechoic_tmp/
 .anechoic_tmp/
 /.anechoic_runtime_config.toml

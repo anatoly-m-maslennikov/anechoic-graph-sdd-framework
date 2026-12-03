@@ -10,10 +10,11 @@ context:
 relations:
   IS_REPLACEMENT_FOR:
   - AN-S-3072@7
+  - AN-S-3072@8
 state:
   status: active
-  version: 8
-  updated_at: '2026-12-02T22:29:37+00:00'
+  version: 9
+  updated_at: '2026-12-03T17:44:17.305245+00:00'
 ---
 ## Summary
 
@@ -22,7 +23,7 @@ Declare WORKFLOWS
 ## Purpose
 
 Reserve the Workflows group under C16. AN-S-2481@26 assigns logical
-Tool policy to C18. AN-S-2422@12 assigns sequencing of independent
+Tool policy to C18. AN-S-2422@13 assigns sequencing of independent
 Atom Actions to C18.
 
 ## Component Identity

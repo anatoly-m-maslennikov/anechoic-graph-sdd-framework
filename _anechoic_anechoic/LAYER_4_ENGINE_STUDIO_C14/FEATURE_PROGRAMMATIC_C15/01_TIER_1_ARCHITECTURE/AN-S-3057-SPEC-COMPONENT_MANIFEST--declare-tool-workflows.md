@@ -7,19 +7,17 @@ tier: 1
 context:
   template: component_manifest
   lens: SPEC
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-3057@8
 state:
-  status: "active"
-  version: 8
-  updated_at: "2026-12-01T00:16:29.125202+00:00"
+  status: active
+  version: 9
+  updated_at: '2026-12-03T17:41:10.893359+00:00'
 ---
 ## Summary
 
 Declare TOOL_WORKFLOWS
-
-## Purpose
-
-Own logical Tool policy under AN-S-2481@26 and sequencing of
-independent Atom Actions under AN-S-2422@12.
 
 ## Component Identity
 
@@ -44,11 +42,21 @@ ComponentManifest(
 
 ## Component Contract
 
-### Reserve the Tool Workflow runtime boundary
+### Reserve Tool Workflow execution
 
-#### Guarantee
+```python group
+declare_group_contract(
+    roles={},
+    entry_points=(),
+)
+```
 
-C18 owns Workflow policy. It has zero process entry points and
-owns zero runtime state in the current Studio release. Call the
-existing native Atom Lifecycle interface under AN-S-3056@73.
-The C31 process executes the admitted operations.
+#### References
+
+- AN-S-2481@26
+- AN-S-2422
+
+## Semantics
+
+C18 owns the policy for choosing and ordering Actions. Admitted Tools and
+their callers apply it in their own Runtime.

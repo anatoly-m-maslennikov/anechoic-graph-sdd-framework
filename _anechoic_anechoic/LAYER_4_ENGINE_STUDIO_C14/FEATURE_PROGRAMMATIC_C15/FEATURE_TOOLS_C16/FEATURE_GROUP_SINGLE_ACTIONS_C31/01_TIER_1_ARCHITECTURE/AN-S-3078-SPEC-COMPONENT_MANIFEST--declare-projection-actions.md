@@ -10,10 +10,11 @@ context:
 relations:
   IS_REPLACEMENT_FOR:
   - AN-S-3078@8
+  - AN-S-3078@9
 state:
   status: active
-  version: 9
-  updated_at: '2026-12-01T07:26:10.604808+00:00'
+  version: 10
+  updated_at: '2026-12-03T15:57:34.713464+00:00'
 ---
 ## Summary
 
@@ -365,3 +366,93 @@ ComponentManifest(
                    'subject_projections': {'module': 'FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.GENERATE_ENTITY_GRAPH_C37.render_subject_projections',
                                            'transport': 'cli'}}}}
 ```
+
+## Component Contract
+
+### Govern Projection effects
+
+#### Claim
+
+##### Formal Claim
+
+```lean
+import Lean
+
+namespace ProjectionActionsContract
+
+inductive Intent where
+  | describe
+  | generate
+  | persist
+  deriving DecidableEq
+
+structure DestinationEvidence where
+  explicitPath : Bool
+  unambiguousConfiguredPath : Bool
+  inRegisteredProjectionRoot : Bool
+  escapesThroughSymlink : Bool
+  pathTraversal : Bool
+  withinGovernedAtomOrJournalAuthority : Bool
+  deriving DecidableEq
+
+structure WriteRequest where
+  intent : Intent
+  exactFrontierSelected : Bool
+  destination : DestinationEvidence
+  makesProjectionAuthoritative : Bool
+  oneCarrierForSelectedFrontier : Bool
+  atomicReplacement : Bool
+  deriving DecidableEq
+
+def admitsDerivedWrite (request : WriteRequest) : Bool :=
+  let destination := request.destination
+  request.intent == .persist &&
+    request.exactFrontierSelected &&
+    (destination.explicitPath || destination.unambiguousConfiguredPath) &&
+    destination.inRegisteredProjectionRoot &&
+    !destination.escapesThroughSymlink &&
+    !destination.pathTraversal &&
+    !destination.withinGovernedAtomOrJournalAuthority &&
+    !request.makesProjectionAuthoritative &&
+    request.oneCarrierForSelectedFrontier &&
+    request.atomicReplacement
+
+theorem describeHasNoWrite (request : WriteRequest) :
+    admitsDerivedWrite { request with intent := .describe } = false := rfl
+
+theorem ordinaryGenerationHasNoWrite (request : WriteRequest) :
+    admitsDerivedWrite { request with intent := .generate } = false := rfl
+
+theorem refusesAuthoritativeProjection (request : WriteRequest) :
+    admitsDerivedWrite { request with makesProjectionAuthoritative := true } = false := by
+  simp [admitsDerivedWrite]
+
+theorem writeRequiresRegisteredDestination (request : WriteRequest)
+    (admitted : admitsDerivedWrite request = true) :
+    request.destination.inRegisteredProjectionRoot = true := by
+  simp [admitsDerivedWrite] at admitted
+  grind
+
+theorem deniesSymlinkEscape (request : WriteRequest)
+    (escapes : request.destination.escapesThroughSymlink = true) :
+    admitsDerivedWrite request = false := by
+  simp [admitsDerivedWrite, escapes]
+
+theorem deniesGovernedAuthorityDestination (request : WriteRequest)
+    (governed : request.destination.withinGovernedAtomOrJournalAuthority = true) :
+    admitsDerivedWrite request = false := by
+  simp [admitsDerivedWrite, governed]
+
+theorem writeRequiresOneAtomicReplacement (request : WriteRequest)
+    (admitted : admitsDerivedWrite request = true) :
+    request.oneCarrierForSelectedFrontier = true ∧ request.atomicReplacement = true := by
+  simp [admitsDerivedWrite] at admitted
+  grind
+
+end ProjectionActionsContract
+```
+
+## Semantics
+
+Projection lineage connects derived output to the Project sources that
+govern it.
