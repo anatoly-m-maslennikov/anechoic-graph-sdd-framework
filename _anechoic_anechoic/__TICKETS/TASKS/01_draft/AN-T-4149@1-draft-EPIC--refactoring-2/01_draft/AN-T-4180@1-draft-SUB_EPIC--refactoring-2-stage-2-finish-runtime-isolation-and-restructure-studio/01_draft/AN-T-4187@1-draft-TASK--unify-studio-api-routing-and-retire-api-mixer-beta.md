@@ -20,6 +20,16 @@ Unify Studio API routing and retire API Mixer Beta
 
 Expose one API Backend to MCP and IWE Console. Route Workbench operations to C45, source rebuilds to the Orchestrator, and lifecycle commands directly to AN-T-4173 Tools. Move useful C91 routes and tests and its build-time OpenAPI generator to the API Backend. Retire C91 launch paths and Component declarations after the move.
 
+## Validation flow
+
+Follow Stage 2 [Spec validation and evidence](../../AN-T-4180@1-draft-SUB_EPIC--refactoring-2-stage-2-finish-runtime-isolation-and-restructure-studio.md#spec-validation-and-evidence).
+Give AN0 the Spec pins and contradictions for review and correction.
+Implement and validate against the Specs that AN0 reviewed or corrected.
+
+Trace MCP and IWE Console to the API Backend in the Runtime Call Graph.
+Use both frontend routes to check saved queries, Views and direct Atom
+Tools. Check the packaged OpenAPI contract on the candidate.
+
 ## Definition of Done
 
 - Exercise both frontends, saved Workbench queries and Views, direct Atom Tools, and the packaged OpenAPI contract. Verify the Runtime Call Graph has no frontend-to-frontend calls and that MCP and IWE Console each call only the API Backend.

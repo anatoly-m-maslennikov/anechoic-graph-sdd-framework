@@ -26,7 +26,7 @@ from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
 )
 from FEATURE_PROGRAMMATIC.ARTIFACTS_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS.atom_lifecycle_tools__shared import (
     descriptors as lifecycle_descriptors,
-    invoke as invoke_lifecycle,
+    invoke_current as invoke_lifecycle,
 )
 
 from . import workbench_web
@@ -357,7 +357,10 @@ async def invoke(request):
     forwarded = {"content-type": "application/json"}
     if headers:
         forwarded["x-anechoic-project-instance"] = headers[0]
-    if data.name in lifecycle_descriptors():
+    if (
+        request.app.state.direct_lifecycle
+        and data.name in lifecycle_descriptors()
+    ):
         return await _invoke_direct(request, data, content, forwarded, headers)
     return await exchange(
         request,
@@ -469,6 +472,9 @@ def create_app(workbench_socket, *, frontend=None, pinned=False):
                 gateway, shared=not pinned, frontend=frontend
             ),
         ],
+    )
+    app.state.direct_lifecycle = (
+        os.environ.get("ANECHOIC_DATABASE_KERNEL") != "C115"
     )
     gateway.app = app
     app.state.pinned = pinned

@@ -108,22 +108,21 @@ def kernel_process(root, selection, environment, *, digest=None):
             with httpx2.Client(
                 transport=httpx2.HTTPTransport(uds=str(socket)),
                 base_url="http://private",
-                timeout=5,
+                timeout=None,
                 trust_env=False,
             ) as client:
                 yield process, client, instance, log
+        except BaseException:
+            if process.poll() is None:
+                process.terminate()
+            raise
         finally:
             process.stdin.close()
-            try:
-                process.wait(timeout=15)
-            except subprocess.TimeoutExpired:
-                process.terminate()
-                process.wait(timeout=10)
+            process.wait()
 
 
 def wait_ready(process, client, log, socket):
-    deadline = time.monotonic() + 45
-    while process.poll() is None and time.monotonic() < deadline:
+    while process.poll() is None:
         try:
             if socket.exists() and client.get("/health").status_code == 200:
                 return

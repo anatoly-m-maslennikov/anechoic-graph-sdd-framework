@@ -7,8 +7,10 @@ import os
 import subprocess
 import sys
 import threading
+from copy import deepcopy
 from dataclasses import replace
 from pathlib import Path, PurePosixPath
+from uuid import UUID
 
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
     ADAPTERS_C30__pub import (
@@ -53,7 +55,6 @@ from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared impo
 from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared import (
     is_trace_path,
 )
-from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 from .. import boundary_tables, realization_projection
 from .. import native_realization_helpers as realization_helpers
@@ -356,6 +357,9 @@ class NativeQueryProjection:
         )
 
     def atom_basis(self, scope):
+        proof = getattr(scope, "watcher_commit", None)
+        if proof is not None:
+            return self._watcher_commit_basis(scope, proof)
         self._owner()
         selection = scope.selection or self._projection_selection
         self._admit_projection_selection(selection)
@@ -397,6 +401,38 @@ class NativeQueryProjection:
             )
         return {"epoch": self._capture_epoch, "capture": request}
 
+    def _watcher_commit_basis(self, scope, proof):
+        if (
+            scope.events
+            or scope.directories
+            or scope.full
+            or scope.archive
+            or scope.selection is not None
+        ):
+            raise ValueError("Mixed watcher commit proof request")
+        with self._interface_lock:
+            self._owner()
+            requested = proof.model_dump(mode="json")
+            entry = self._watcher_batches.lookup(requested["watcher_receipt"])
+            recorded = entry.get("atom_commit")
+            if (
+                entry["sql_state"] != "committed"
+                or self._watcher_batches.uncertain
+                or recorded is None
+                or self._projection_selection.manifest_sha256
+                != requested["watcher_receipt"]["manifest_sha256"]
+                or {
+                    key: value
+                    for key, value in recorded.items()
+                    if key != "accepted_epoch"
+                }
+                != requested
+                or tuple(requested["model_pin"])
+                != self._inputs.model_generation
+            ):
+                raise ValueError("Watcher Atom commit proof is unavailable")
+            return {"watcher_commit": deepcopy(recorded)}
+
     def publish_atoms(self, submission, prepared_capture, *, generation=None):
         with self._interface_lock:
             store = self._owner()
@@ -406,45 +442,34 @@ class NativeQueryProjection:
                 )
             selection = submission.selection or self._projection_selection
             self._admit_projection_selection(selection)
-            if submission.archive and (
-                not self._archive_pending
-                or (
-                    submission.operation == "capture_delta"
-                    and set(submission.paths) != set(self._archive_pending)
-                )
-            ):
-                raise StaleProjectionBasis(
-                    "Archive publication scope has changed"
-                )
-            if isinstance(prepared_capture, AtomDiscoveryError):
-                self._record_atom_failure(store, None, prepared_capture)
-                raise prepared_capture
-            domains = self._inputs.status_domains
-            if submission.operation == "capture":
-                require_capture_binding(prepared_capture, selection, domains)
-                if prepared_capture.deferred_archives is not None:
+            receipt = getattr(submission, "watcher_receipt", None)
+            if receipt is not None and hasattr(receipt, "model_dump"):
+                receipt = receipt.model_dump(mode="json")
+            self._validate_watcher_atom_receipt(
+                receipt, selection, submission, generation
+            )
+            watcher = (
+                self._watcher_entry(receipt, selection=selection)
+                if receipt is not None
+                else None
+            )
+            attempt = None
+            if watcher is not None:
+                if watcher.get("atom_commit") is not None:
                     raise ValueError(
-                        "Atom refresh requires a complete capture"
+                        "Watcher Atom publication already committed"
                     )
-                capture = prepared_capture
-            else:
-                if selection != self._projection_selection:
-                    raise StaleProjectionBasis(
-                        "Capture delta requires the same Project Manifest"
-                    )
-                manifest = selection.manifest_path.relative_to(
-                    selection.root
-                ).as_posix()
-                require_delta_scope(
-                    prepared_capture, submission.paths, manifest
-                )
-                capture = merge_delta(
-                    self._capture,
-                    prepared_capture,
-                    selection.root,
-                    selection.manifest_path,
-                    domains,
-                )
+                attempt = {
+                    "watcher_receipt": receipt.copy(),
+                    "generation": str(generation),
+                    "submitted_epoch": submission.epoch,
+                    "model_pin": list(submission.model_pin),
+                    "operation": submission.operation,
+                    "paths": list(submission.paths),
+                }
+            capture = self._prepare_atom_publication(
+                submission, prepared_capture, selection, store
+            )
             self._retain_capture(
                 self._publish_atom_capture(
                     store,
@@ -454,9 +479,71 @@ class NativeQueryProjection:
                     generation=generation,
                     coverage=submission.paths,
                     archive=submission.archive,
+                    watcher=watcher,
                 )
             )
+            if watcher is not None:
+                watcher["sql_state"] = "committed"
+                if self._capture_epoch != submission.epoch + 1:
+                    raise ValueError("Watcher Atom accepted epoch differs")
+                watcher["atom_commit"] = attempt | {
+                    "accepted_epoch": self._capture_epoch
+                }
             return {"accepted": True, "epoch": self._capture_epoch}
+
+    def _prepare_atom_publication(
+        self, submission, prepared_capture, selection, store
+    ):
+        if submission.archive and (
+            not self._archive_pending
+            or (
+                submission.operation == "capture_delta"
+                and set(submission.paths) != set(self._archive_pending)
+            )
+        ):
+            raise StaleProjectionBasis("Archive publication scope has changed")
+        if isinstance(prepared_capture, AtomDiscoveryError):
+            self._record_atom_failure(store, None, prepared_capture)
+            raise prepared_capture
+        domains = self._inputs.status_domains
+        if submission.operation == "capture":
+            require_capture_binding(prepared_capture, selection, domains)
+            if prepared_capture.deferred_archives is not None:
+                raise ValueError("Atom refresh requires a complete capture")
+            capture = prepared_capture
+        else:
+            if selection != self._projection_selection:
+                raise StaleProjectionBasis(
+                    "Capture delta requires the same Project Manifest"
+                )
+            manifest = selection.manifest_path.relative_to(
+                selection.root
+            ).as_posix()
+            require_delta_scope(prepared_capture, submission.paths, manifest)
+            capture = merge_delta(
+                self._capture,
+                prepared_capture,
+                selection.root,
+                selection.manifest_path,
+                domains,
+            )
+        return capture
+
+    def _validate_watcher_atom_receipt(
+        self, receipt, selection, submission, generation
+    ):
+        if receipt is not None:
+            if selection.manifest_sha256 != receipt["manifest_sha256"]:
+                raise ValueError("Foreign or stale watcher receipt")
+            if (
+                submission.archive
+                or submission.instance_id != self.selection.instance_id
+                or submission.model_pin != self._inputs.model_generation
+                or generation is None
+                or str(UUID(str(generation))) != str(generation)
+                or UUID(str(generation)).int == 0
+            ):
+                raise ValueError("Invalid watcher Atom publication binding")
 
     def _manifest_needs_reload(self, previous: NativeCapture | None) -> bool:
         reader = ReadContext(
@@ -606,13 +693,7 @@ class NativeQueryProjection:
                     )
                     self._analysis_process = process
                 try:
-                    stdout, stderr = process.communicate(
-                        json.dumps(inputs), timeout=runtime_timeout("analysis")
-                    )
-                except subprocess.TimeoutExpired:
-                    os.killpg(process.pid, 9)
-                    process.communicate()
-                    raise
+                    stdout, stderr = process.communicate(json.dumps(inputs))
                 finally:
                     with self._analysis_lock:
                         self._analysis_process = None
@@ -700,12 +781,14 @@ class NativeQueryProjection:
         coverage=(),
         generation=None,
         archive=False,
+        watcher=None,
     ):
         options = {
             "incremental": incremental,
             "coverage": coverage,
             "generation": generation,
             "archive": archive,
+            "watcher": watcher,
         }
         with store._lock:
             return store._result_sessions.publish(

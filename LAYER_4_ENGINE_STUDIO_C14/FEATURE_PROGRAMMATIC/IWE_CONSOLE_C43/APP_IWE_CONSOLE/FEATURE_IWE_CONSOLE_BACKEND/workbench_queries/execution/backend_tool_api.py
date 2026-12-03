@@ -23,10 +23,14 @@ from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared impo
 from FEATURE_PROGRAMMATIC.ARTIFACTS_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS.atom_lifecycle_tools__shared import (
     descriptors as lifecycle_descriptors,
     invoke as invoke_lifecycle,
+    invoke_sync as invoke_lifecycle_sync,
 )
 from runtime_settings_CS7.runtime_settings_CS7__public import (
     atom_lifecycle_routing,
 )
+
+from .lifecycle_publication import complete_direct_lifecycle
+from ..providers.registry_lifecycle_provider import LIFECYCLE_TOOL_NAMES
 
 from ...project_admission import pinned_project, project_tool_policy
 from ...tool_registry_runtime import (
@@ -242,7 +246,11 @@ class BackendToolAPI:
             name in _DIRECT_LIFECYCLE
             or (
                 name.startswith("atom_lifecycle_")
-                and atom_lifecycle_routing() == "direct"
+                and (
+                    name in LIFECYCLE_TOOL_NAMES
+                    if getattr(self._owner, "typed_publication", False)
+                    else atom_lifecycle_routing() == "direct"
+                )
             )
         )
 
@@ -256,6 +264,25 @@ class BackendToolAPI:
             "project_prefix": selected.project_prefix,
             "manifest_sha256": selected.manifest_sha256,
         }
+        if getattr(self._owner, "typed_publication", False):
+
+            def execute():
+                with self._owner._interface_lock:
+                    return invoke_lifecycle_sync(
+                        name,
+                        envelope["arguments"],
+                        self._database_socket,
+                        binding,
+                        selected.instance_id,
+                        database_grant=self._owner.lifecycle_catalog_grant,
+                        complete=lambda reply, effects: (
+                            complete_direct_lifecycle(
+                                self._owner, reply, effects
+                            )
+                        ),
+                    )
+
+            return JSONResponse(await anyio.to_thread.run_sync(execute))
         return JSONResponse(
             await invoke_lifecycle(
                 name,
@@ -263,6 +290,16 @@ class BackendToolAPI:
                 self._database_socket,
                 binding,
                 selected.instance_id,
+                **(
+                    {"database_grant": grant}
+                    if (
+                        grant := getattr(
+                            self._owner, "lifecycle_catalog_grant", None
+                        )
+                    )
+                    is not None
+                    else {}
+                ),
             )
         )
 

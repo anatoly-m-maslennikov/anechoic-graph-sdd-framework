@@ -4,10 +4,6 @@ from datetime import datetime, timezone
 import re
 from pathlib import Path
 
-from FEATURE_PROGRAMMATIC.DATABASE_READ_ONLY.database_reader__pub import (
-    open_project_database,
-)
-
 from ..ATOM_FILE_READER.atom_file_reader__pub import (
     AtomFileReader,
     FAMILY_MARKERS,
@@ -27,13 +23,20 @@ from .edit_asset import edit_ticket_asset
 
 
 def run_create_update(
-    binding, database_connection, args, *, write_grant=None, edit_asset=False
+    binding,
+    database_connection,
+    args,
+    *,
+    open_database,
+    write_grant=None,
+    edit_asset=False,
+    record_effect=None,
 ):
     """Open the Project Adapters and return the verified effect and catalog ID."""
     require_project_grant(
         write_grant, binding, database_connection["instance"], "create_update"
     )
-    database, catalog = open_project_database(binding, **database_connection)
+    database, catalog = open_database(binding, **database_connection)
     root = Path(binding["root"])
     control = Path(binding["control_root"])
     reader = AtomFileReader(
@@ -44,6 +47,7 @@ def run_create_update(
         control,
         tier_one=catalog.tier_one_directory(),
         write_grant=write_grant,
+        record_effect=record_effect,
     )
     action = edit_ticket_asset if edit_asset else create_update_atom
     return action(reader, writer, database, **args), catalog.generation

@@ -22,6 +22,17 @@ Retire legacy Atom lifecycle tools and superseded Single Actions
 - Review the other C31 Single Actions. Remove a tool when it has no required callers or when a supported entry preserves its behavior. Record which tools remain and why.
 - Update affected tool catalogs, Component Manifests, bindings, documentation, and tests. Keep existing file operations and validation available through supported owners.
 
+## Validation flow
+
+Follow Stage 2 [Spec validation and evidence](../../AN-T-4180@1-draft-SUB_EPIC--refactoring-2-stage-2-finish-runtime-isolation-and-restructure-studio.md#spec-validation-and-evidence).
+Give AN0 the Spec pins and contradictions for review and correction.
+Implement and validate against the Specs that AN0 reviewed or corrected.
+
+Trace each retired entry from its callers to the revised catalogs, bindings
+and grants. Exercise the supported MCP and Console operations, including Task
+creation under a Draft Epic with no Current revision. Read the published
+result through Workbench SQL.
+
 ## Definition of Done
 
 - The public catalogs expose both direct lifecycle tools and omit retired entries. Source and Manifest checks find no callers or grants for retired entries.

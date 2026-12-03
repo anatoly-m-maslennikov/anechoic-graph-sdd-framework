@@ -1,16 +1,18 @@
 """Exercise worker state with real child processes."""
 
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 from importlib import import_module
 import json
 import os
 from pathlib import Path
 import subprocess
 import sys
-from threading import Thread
-import time
-
 import tempfile
+from threading import Event
+from time import sleep
 import unittest
+from unittest.mock import Mock, patch
 
 
 Orchestrator = import_module(
@@ -19,53 +21,68 @@ Orchestrator = import_module(
 ).Orchestrator
 
 
-def _run(owner, code, *, kind="model_build", timeout=5, cwd=None, env=None):
+def _run(owner, code, *, kind="model_build", cwd=None, env=None):
     return owner.run_worker(
-        kind, [sys.executable, "-c", code], cwd=cwd, env=env, timeout=timeout
+        kind, [sys.executable, "-B", "-c", code], cwd=cwd, env=env
     )
+
+
+@contextmanager
+def _active_worker(owner, code, **kwargs):
+    registered = Event()
+    start = owner._start
+
+    def register(*args):
+        job = start(*args)
+        registered.set()
+        return job
+
+    with (
+        patch.object(owner, "_start", side_effect=register),
+        ThreadPoolExecutor(1) as pool,
+    ):
+        result = pool.submit(_run, owner, code, **kwargs)
+        result.add_done_callback(lambda _: registered.set())
+        try:
+            registered.wait()
+            if result.done():
+                result.result()
+                raise AssertionError("Worker exited before release")
+            yield result
+        finally:
+            owner.stop()
 
 
 class TestOrchestrator(unittest.TestCase):
     def test_running_and_completed_snapshots(self):
-        temporary = tempfile.TemporaryDirectory()
-        tmp_path = Path(temporary.name).resolve()
+        with tempfile.TemporaryDirectory() as temporary:
+            self._assert_live_snapshot(Path(temporary).resolve())
+
+    def _assert_live_snapshot(self, workdir):
         owner = Orchestrator()
-        result = []
         code = (
-            "import os,sys,time; print(os.getcwd()); "
-            "print(os.environ['WORKER_TEST']); sys.stdout.flush(); "
-            "time.sleep(.4)"
+            "import os,time\nfrom pathlib import Path\n"
+            "print(os.getcwd())\nprint(os.environ['WORKER_TEST'])\n"
+            "while not Path('release').exists(): time.sleep(0.01)"
         )
-        thread = Thread(
-            target=lambda: result.append(
-                _run(
-                    owner,
-                    code,
-                    cwd=tmp_path,
-                    env={**os.environ, "WORKER_TEST": "yes"},
-                )
-            )
-        )
-        thread.start()
-        deadline = time.monotonic() + 3
-        while (
-            not owner.worker_runs()["active"] and time.monotonic() < deadline
-        ):
-            time.sleep(0.01)
-        snapshot = owner.worker_runs()
-        assert len(snapshot["active"]) == 1
-        active = snapshot["active"][0]
-        assert active["pid"] > 0 and active["status"] == "running"
-        active["status"] = "changed"
-        json.dumps(owner.worker_runs())
-        thread.join(5)
-        assert not thread.is_alive()
-        assert result[0].stdout.decode().splitlines() == [str(tmp_path), "yes"]
+        with _active_worker(
+            owner, code, cwd=workdir, env={**os.environ, "WORKER_TEST": "yes"}
+        ) as result:
+            snapshot = owner.worker_runs()
+            assert len(snapshot["active"]) == 1
+            active = snapshot["active"][0]
+            assert active["pid"] > 0 and active["status"] == "running"
+            active["status"] = "changed"
+            json.dumps(owner.worker_runs())
+            (workdir / "release").touch()
+            assert result.result().stdout.decode().splitlines() == [
+                str(workdir),
+                "yes",
+            ]
         terminal = owner.worker_runs()
         assert terminal["active"] == []
         assert terminal["latest"][0]["status"] == "completed"
         assert terminal["latest"][0]["id"] == active["id"]
-        temporary.cleanup()
 
     def test_nonzero_and_bounded_latest(self):
         owner = Orchestrator()
@@ -84,38 +101,41 @@ class TestOrchestrator(unittest.TestCase):
         }
         assert all(run["status"] == "completed" for run in latest)
 
-    def test_timeout_kills_and_reaps(self):
+    def test_interruption_kills_and_reaps(self):
         owner = Orchestrator()
-        with self.assertRaises(subprocess.TimeoutExpired):
-            _run(owner, "import time; time.sleep(10)", timeout=0.1)
-        snapshot = owner.worker_runs()
-        assert snapshot["active"] == []
-        run = snapshot["latest"][0]
-        assert run["status"] == "timed_out"
-        with self.assertRaises(ProcessLookupError):
-            os.kill(run["pid"], 0)
+        start = owner._start
+        children = []
+
+        def interrupt(*args):
+            job = start(*args)
+            children.append(job.process)
+            job.process.communicate = Mock(side_effect=KeyboardInterrupt)
+            return job
+
+        try:
+            with patch.object(owner, "_start", side_effect=interrupt):
+                with self.assertRaises(KeyboardInterrupt):
+                    _run(owner, "import signal; signal.pause()")
+            snapshot = owner.worker_runs()
+            assert snapshot["active"] == []
+            run = snapshot["latest"][0]
+            assert run["status"] == "failed"
+            with self.assertRaises(ProcessLookupError):
+                os.kill(run["pid"], 0)
+        finally:
+            for child in children:
+                if child.poll() is None:
+                    child.kill()
+                    child.wait()
 
     def test_stop_kills_active_child_and_rejects_launch(self):
         owner = Orchestrator()
-        results = []
-        thread = Thread(
-            target=lambda: results.append(
-                _run(owner, "import time; time.sleep(30)", timeout=40)
-            )
-        )
-        thread.start()
-        deadline = time.monotonic() + 3
-        while (
-            not owner.worker_runs()["active"] and time.monotonic() < deadline
-        ):
-            time.sleep(0.01)
-        active = owner.worker_runs()["active"]
-        assert len(active) == 1
-        owner.stop()
-        owner.stop()
-        thread.join(3)
-        assert not thread.is_alive()
-        assert results[0].returncode != 0
+        with _active_worker(owner, "import signal; signal.pause()") as result:
+            active = owner.worker_runs()["active"]
+            assert len(active) == 1
+            owner.stop()
+            owner.stop()
+            assert result.result().returncode != 0
         snapshot = owner.worker_runs()
         assert snapshot["active"] == []
         assert snapshot["latest"][0]["status"] == "cancelled"
@@ -123,6 +143,50 @@ class TestOrchestrator(unittest.TestCase):
             os.kill(active[0]["pid"], 0)
         with self.assertRaises(RuntimeError):
             _run(owner, "pass")
+
+    def test_stop_settles_its_descendant_and_preserves_other_process(self):
+        code = (
+            "import os,signal,subprocess,sys\nfrom pathlib import Path\n"
+            "tool=subprocess.Popen([sys.executable, '-B', '-c', 'import signal; signal.pause()'])\n"
+            "Path('pending').write_text(str(tool.pid))\n"
+            "os.replace('pending', 'tool.pid')\ntool.wait()"
+        )
+        with tempfile.TemporaryDirectory() as temporary:
+            self._assert_scope_stop(Path(temporary), code)
+
+    def _assert_scope_stop(self, workdir, code):
+        owner = Orchestrator()
+        independent = subprocess.Popen(
+            [sys.executable, "-B", "-c", "import signal; signal.pause()"]
+        )
+        try:
+            with _active_worker(owner, code, cwd=workdir) as result:
+                tool = self._await_tool(workdir / "tool.pid", result)
+                run = owner.worker_runs()["active"][0]
+                assert os.getpgid(tool) == os.getpgid(run["pid"])
+                assert os.getpgid(tool) != os.getpgid(independent.pid)
+                owner.stop()
+                assert result.result().returncode != 0
+                assert independent.poll() is None
+                assert (
+                    owner.worker_runs()["latest"][0]["status"] == "cancelled"
+                )
+                with self.assertRaises(ProcessLookupError):
+                    os.kill(tool, 0)
+        finally:
+            independent.kill()
+            independent.wait()
+
+    @staticmethod
+    def _await_tool(marker, result):
+        while not marker.exists():
+            if result.done():
+                result.result()
+                raise AssertionError(
+                    "The compiler exited before its tool started"
+                )
+            sleep(0.02)
+        return int(marker.read_text())
 
 
 if __name__ == "__main__":

@@ -41,7 +41,6 @@ from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
     ExplicitBlockingRuntimeFailure,
 )
 from pydantic import BaseModel, ConfigDict, JsonValue
-from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 from starlette.applications import Starlette
 from starlette.requests import Request
 from starlette.responses import JSONResponse, StreamingResponse
@@ -78,6 +77,7 @@ def _inputs(binding):
         status_domains=binding.status_domains,
         model_generation=binding.model_pin,
         realization_options=binding.realization_options,
+        watcher_owner_epoch=getattr(binding, "watcher_owner_epoch", None),
     )
 
 
@@ -139,9 +139,7 @@ def _close_owner(owner):
 
     worker = threading.Thread(target=close, daemon=True)
     worker.start()
-    worker.join(timeout=runtime_timeout("drain"))
-    if worker.is_alive():
-        raise RuntimeError("Workbench shutdown timed out")
+    worker.join()
     if errors:
         raise errors[0]
 
@@ -175,6 +173,9 @@ def _source_events(value):
 
 _SOURCE_ARGUMENTS = {
     "source_events": _source_events,
+    "watcher_batch_admit": None,
+    "watcher_batch_publish": None,
+    "watcher_batch_ack": None,
     "graph_basis": lambda data: GraphBasisRequest.model_validate(
         {"events": data} if isinstance(data, list) else data
     ),
@@ -191,6 +192,13 @@ _PRIVATE_OPERATIONS = frozenset(_SOURCE_ARGUMENTS) | {
 
 def _operations(owner):
     methods = {name: getattr(owner, name) for name in DATABASE_OPERATIONS}
+    for name in (
+        "watcher_batch_admit",
+        "watcher_batch_publish",
+        "watcher_batch_ack",
+    ):
+        if hasattr(owner, name):
+            methods[name] = getattr(owner, name)
     methods["complete_lifecycle"] = partial(
         owner.complete_lifecycle, forwarded=True
     )
@@ -204,6 +212,19 @@ def _request_arguments(operation, args, kwargs):
         parse = _SOURCE_ARGUMENTS[operation]
         if parse is not None:
             args = [parse(args[0])]
+        if (
+            operation == "watcher_batch_admit"
+            and isinstance(args[0], dict)
+            and set(args[0]) == {"receipt", "selection", "model_pin"}
+        ):
+            args = [
+                args[0]
+                | {
+                    "selection": PROJECT_SELECTION.validate_json(
+                        json.dumps(args[0]["selection"])
+                    )
+                }
+            ]
     if operation == "rebuild_basis" and "selection" in kwargs:
         kwargs = kwargs | {
             "selection": PROJECT_SELECTION.validate_json(
@@ -498,7 +519,6 @@ def main(argv=None):
                 create_app(owner, write_grant=write_grant),
                 uds=str(socket),
                 log_level="warning",
-                timeout_graceful_shutdown=runtime_timeout("drain"),
             )
         )
         threading.Thread(

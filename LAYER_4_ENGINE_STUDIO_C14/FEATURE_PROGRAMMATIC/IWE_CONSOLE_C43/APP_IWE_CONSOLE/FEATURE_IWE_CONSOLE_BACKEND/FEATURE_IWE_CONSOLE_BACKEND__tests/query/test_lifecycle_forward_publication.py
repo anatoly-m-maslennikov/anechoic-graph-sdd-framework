@@ -11,7 +11,7 @@ from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BA
 
 class LifecycleForwardPublicationTest(TestCase):
     def setUp(self):
-        self.client = Mock(_interface_lock=RLock())
+        self.client = Mock(_interface_lock=RLock(), typed_publication=False)
         self.client.write_request.side_effect = lambda _op, receipt: receipt
 
     def test_known_effects_are_published_before_receipt(self):

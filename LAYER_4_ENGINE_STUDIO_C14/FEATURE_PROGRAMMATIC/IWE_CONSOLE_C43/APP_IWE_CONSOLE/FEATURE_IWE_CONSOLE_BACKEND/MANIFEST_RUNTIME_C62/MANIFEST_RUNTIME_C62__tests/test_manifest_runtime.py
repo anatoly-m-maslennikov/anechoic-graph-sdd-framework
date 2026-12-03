@@ -62,8 +62,7 @@ assert not implementations, implementations
             check=True,
         )
 
-    def test_startup_compiler_waits_for_worker_in_every_environment(self):
-        switch = "ANECHOIC_TEST_IMAGE_DEADLINES"
+    def test_startup_compiler_failure_does_not_yield(self):
         with (
             tempfile.TemporaryDirectory() as temporary,
             patch.dict(os.environ, {"ANECHOIC_RUNTIME_NAMESPACE": "docker"}),
@@ -89,21 +88,15 @@ assert not implementations, implementations
             orchestrator = NonCallableMock(
                 spec_set=["run_worker"], run_worker=Mock(return_value=result)
             )
-            os.environ.pop(switch, None)
-            for setting in (None, "1", "0"):
-                if setting is not None:
-                    os.environ[switch] = setting
-                with (
-                    self.subTest(setting=setting),
-                    self.assertRaisesRegex(RuntimeError, "compiler failed"),
+            with self.assertRaisesRegex(RuntimeError, "compiler failed"):
+                with run_manifest_runtime(
+                    selection, orchestrator=orchestrator
                 ):
-                    with run_manifest_runtime(
-                        selection, orchestrator=orchestrator
-                    ):
-                        self.fail("A failed compiler must not yield")
-                self.assertIsNone(
-                    orchestrator.run_worker.call_args.kwargs["timeout"]
-                )
+                    self.fail("A failed compiler must not yield")
+            orchestrator.run_worker.assert_called_once()
+            self.assertNotIn(
+                "timeout", orchestrator.run_worker.call_args.kwargs
+            )
 
     def test_startup_rejects_tampered_generation_before_yield(self):
         for target in ("descriptor", "module", "structure", "fingerprint"):
@@ -226,7 +219,7 @@ assert not implementations, implementations
                 {**os.environ, "PYTHONPATH": str(ENGINE)},
                 digest="b" * 64,
             ) as (process, _, _, log):
-                process.wait(timeout=30)
+                process.wait()
                 log.seek(0)
                 self.assertNotEqual(0, process.returncode)
                 self.assertIn("Project binding changed", log.read())

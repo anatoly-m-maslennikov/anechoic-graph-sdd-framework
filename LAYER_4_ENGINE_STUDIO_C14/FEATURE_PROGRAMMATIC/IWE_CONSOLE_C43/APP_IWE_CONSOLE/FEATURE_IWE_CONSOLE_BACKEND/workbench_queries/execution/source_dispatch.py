@@ -63,6 +63,14 @@ class SourceProviders:
         self._snapshot = str(snapshot)
 
     def stage_graph(self, request, writer, generation, *, start):
+        return self.transfer_graph(
+            request,
+            lambda frames: append_capture(
+                writer, generation, frames, start=start
+            ),
+        )
+
+    def transfer_graph(self, request, transfer):
         if (
             request.get("control_root", f"{self._root}/{self._control}")
             != f"{self._root}/{self._control}"
@@ -74,13 +82,19 @@ class SourceProviders:
             request = {**request, "include_capture": True}
 
         def stage(source):
-            return append_capture(
-                writer, generation, _graph_record(source), start=start
-            )
+            return transfer(_graph_record(source))
 
         return self._graph.request(request, copy_response=stage)
 
     def stage_atoms(self, request, writer, generation, *, start):
+        return self.transfer_atoms(
+            request,
+            lambda frames: append_capture(
+                writer, generation, frames, start=start
+            ),
+        )
+
+    def transfer_atoms(self, request, transfer):
         binding = request["binding"]
         if (
             binding["root"] != self._root
@@ -90,12 +104,7 @@ class SourceProviders:
         operation = request["operation"]
 
         def stage(header, source):
-            return append_capture(
-                writer,
-                generation,
-                _capture_frames(operation, header, source),
-                start=start,
-            )
+            return transfer(_capture_frames(operation, header, source))
 
         with closing(capture_worker(operation)) as worker:
             with self._lock:

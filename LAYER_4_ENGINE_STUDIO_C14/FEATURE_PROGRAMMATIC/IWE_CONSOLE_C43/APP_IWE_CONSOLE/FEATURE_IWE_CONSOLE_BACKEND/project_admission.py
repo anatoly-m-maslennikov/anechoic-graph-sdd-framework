@@ -16,6 +16,11 @@ _admit_project = AdmissionClient()
 atexit.register(_admit_project.close)
 
 
+def stop_project_admission():
+    """Fence and settle this launch's owned Project admission exchange."""
+    _admit_project.stop()
+
+
 def select_runtime_project(
     project_root, control_root=None, *, instance_id=None, host_root=None
 ):

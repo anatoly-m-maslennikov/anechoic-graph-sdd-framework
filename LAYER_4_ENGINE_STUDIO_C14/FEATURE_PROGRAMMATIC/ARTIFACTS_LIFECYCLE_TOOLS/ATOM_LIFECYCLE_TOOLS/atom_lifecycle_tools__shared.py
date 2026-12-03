@@ -1,7 +1,6 @@
 """Compose the new Atom Tools with the L0 read-only Project catalog."""
 
 import asyncio
-from functools import partial
 from pathlib import Path
 import re
 
@@ -14,12 +13,13 @@ from FEATURE_PROGRAMMATIC.ARTIFACTS_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS.CREATE_
     StaleDraft,
     run_create_update,
 )
-from FEATURE_PROGRAMMATIC.DATABASE_READ_ONLY.kernel_read__pub import (
+from .project_database import open_lifecycle_database
+
+from FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.read import (
     KernelReadError,
 )
 from runtime_settings_CS7.runtime_settings_CS7__public import (
     atom_lifecycle_read_mode,
-    runtime_timeout,
 )
 
 from FEATURE_PROGRAMMATIC.tool_http_contract.tool_http_contract__shared import (
@@ -84,27 +84,90 @@ def descriptors():
     }
 
 
-async def invoke(name, arguments, database_socket, binding, instance_id):
+async def invoke(
+    name,
+    arguments,
+    database_socket,
+    binding,
+    instance_id,
+    *,
+    database_grant=None,
+):
     return await asyncio.to_thread(
-        invoke_sync, name, arguments, database_socket, binding, instance_id
+        invoke_sync,
+        name,
+        arguments,
+        database_socket,
+        binding,
+        instance_id,
+        database_grant=database_grant,
     )
 
 
-def invoke_sync(name, arguments, database_socket, binding, instance_id):
+async def invoke_current(
+    name, arguments, database_socket, binding, instance_id
+):
+    """Dispatch a lifecycle call under C45's admitted Current lease."""
+    return await invoke(name, arguments, database_socket, binding, instance_id)
+
+
+def invoke_sync(
+    name,
+    arguments,
+    database_socket,
+    binding,
+    instance_id,
+    *,
+    database_grant=None,
+    complete=None,
+):
     if database_socket is None or binding is None:
         return failure(
             "workbench_unavailable", "Admitted Project catalog is unavailable"
         )
+    if database_grant is not None and (
+        database_grant.component != "C111"
+        or database_grant.instance_id != instance_id
+    ):
+        return failure(
+            "workbench_unavailable", "Lifecycle catalog grant denied"
+        )
     if name == "atom_lifecycle_archive" and "targets" in arguments:
-        return _archive_many(arguments, database_socket, binding, instance_id)
+        return _archive_many(
+            arguments,
+            database_socket,
+            binding,
+            instance_id,
+            database_grant,
+            complete,
+        )
     try:
         command, args = _request(name, arguments)
     except KeyError, TypeError, ValueError:
         return failure(
             "tool_input_invalid", "Invalid Atom lifecycle arguments"
         )
+    effects = []
+    reply = _invoke_effect(
+        name,
+        command,
+        args,
+        database_socket,
+        binding,
+        instance_id,
+        database_grant,
+        effects.append if complete is not None else None,
+    )
+    return complete(reply, effects) if complete is not None else reply
+
+
+def _invoke_effect(
+    name, command, args, socket, binding, instance, grant, record_effect
+):
     try:
-        value = _execute(command, args, database_socket, binding, instance_id)
+        value = _execute(
+            command, args, socket, binding, instance, grant, record_effect
+        )
     except KernelReadError as error:
         return failure("workbench_unavailable", str(error))
     except StaleDraft as error:
@@ -119,7 +182,9 @@ def invoke_sync(name, arguments, database_socket, binding, instance_id):
     return {"result": {"value": value, "text": None}}
 
 
-def _archive_many(arguments, socket, binding, instance):
+def _archive_many(
+    arguments, socket, binding, instance, database_grant, complete
+):
     targets = arguments["targets"]
     if (
         set(arguments) != {"targets"}
@@ -152,6 +217,8 @@ def _archive_many(arguments, socket, binding, instance):
             socket,
             binding,
             instance,
+            database_grant=database_grant,
+            complete=complete,
         )
         value = reply.get("result", {}).get("value")
         action = value or {"status": "failed", "errors": [reply["error"]]}
@@ -182,20 +249,31 @@ def _request(name, arguments):
     return command, args
 
 
-def _execute(name, args, socket, binding, instance):
+def _execute(
+    name, args, socket, binding, instance, database_grant, record_effect
+):
     database_connection = {
         "socket": socket,
         "instance": instance,
-        "timeout": runtime_timeout("request"),
-        "validate": partial(
-            validate_candidate, timeout=runtime_timeout("lifecycle")
+        **(
+            {"credential": database_grant}
+            if database_grant is not None
+            else {}
         ),
+        **({"typed": True} if record_effect is not None else {}),
+        "validate": validate_candidate,
     }
     receipt, generation = _run_tool(
         name,
         binding,
         database_connection,
-        {**args, "read_mode": atom_lifecycle_read_mode()},
+        {
+            **args,
+            "read_mode": "database"
+            if record_effect is not None
+            else atom_lifecycle_read_mode(),
+        },
+        record_effect,
     )
     return {
         "status": "completed",
@@ -207,21 +285,28 @@ def _execute(name, args, socket, binding, instance):
     }
 
 
-def _run_tool(name, binding, database_connection, args):
+def _run_tool(name, binding, database_connection, args, record_effect):
     instance = database_connection["instance"]
+    effect_options = (
+        {"record_effect": record_effect} if record_effect is not None else {}
+    )
     if name == CHANGE:
         return run_change_status(
             binding,
             database_connection,
             args,
+            open_database=open_lifecycle_database,
             write_grant=_write_grant(binding, instance, "change_status"),
+            **effect_options,
         )
     draft, generation = run_create_update(
         binding,
         database_connection,
         args,
         edit_asset=name == EDIT_ASSET,
+        open_database=open_lifecycle_database,
         write_grant=_write_grant(binding, instance, "create_update"),
+        **effect_options,
     )
     if name != CREATE_ASSET:
         return draft, generation
@@ -234,7 +319,9 @@ def _run_tool(name, binding, database_connection, args):
                 "target_status": "active",
                 "read_mode": args["read_mode"],
             },
+            open_database=open_lifecycle_database,
             write_grant=_write_grant(binding, instance, "change_status"),
+            **effect_options,
         )
     except (RuntimeError, OSError, ValueError) as error:
         raise RuntimeError(

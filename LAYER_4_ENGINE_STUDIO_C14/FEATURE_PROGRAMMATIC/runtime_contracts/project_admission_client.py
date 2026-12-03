@@ -114,4 +114,22 @@ class AdmissionClient(JsonLineClient):
             "instance_id": instance_id,
             "host_root": str(host_root) if host_root is not None else None,
         }
-        return _selection(self.request(request))
+        selection = self.request(request)
+        with self._owner:
+            if self._stopping:
+                raise self._unavailable()
+        if isinstance(selection, ValueError):
+            raise selection
+        return selection
+
+    def _read_response(self, read_stream, copy_response):
+        response = super()._read_response(read_stream, copy_response)
+        try:
+            return _selection(response)
+        except ValueError as refusal:
+            # The service can still admit another Project after a valid refusal.
+            return refusal
+
+    def _terminal_close(self):
+        self._interrupt()
+        self._dispose()

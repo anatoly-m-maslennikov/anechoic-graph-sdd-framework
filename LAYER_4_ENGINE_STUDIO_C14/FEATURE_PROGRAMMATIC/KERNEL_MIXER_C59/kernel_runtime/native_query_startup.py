@@ -246,7 +246,11 @@ class NativeQueryStartup:
         )
 
     def _start_change_tracking(self, store, local_watcher):
-        store.sync_change_log(self._change_log, initialize=True)
+        rows = self._watcher_batches.verified_rows()
+        self._watcher_batches.note_mirror()
+        store.sync_change_log(
+            self._change_log, initialize=True, verified_rows=rows
+        )
         store.record_query_attempts(
             self._query_log.bind(
                 lambda record: store.record_query_attempts([record])

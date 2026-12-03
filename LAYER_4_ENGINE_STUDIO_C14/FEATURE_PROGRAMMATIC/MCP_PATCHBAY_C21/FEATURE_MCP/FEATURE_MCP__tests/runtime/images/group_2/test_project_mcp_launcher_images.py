@@ -40,7 +40,7 @@ class ImageGoldenTests(ImageFixture, unittest.TestCase):
     def test_identity_is_source_bound_but_independent_of_project_context(
         self,
     ) -> None:
-        source = APP.parents[2]
+        source = APP.parents[3]
 
         def no_docker(*_args, **_kwargs):
             return self.fail("identity must not invoke Docker")

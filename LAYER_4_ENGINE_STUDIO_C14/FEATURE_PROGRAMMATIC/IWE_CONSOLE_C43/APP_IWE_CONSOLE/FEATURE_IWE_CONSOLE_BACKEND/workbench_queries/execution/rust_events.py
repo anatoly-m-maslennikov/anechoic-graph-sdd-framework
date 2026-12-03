@@ -12,7 +12,6 @@ import sys
 import threading
 from time import time_ns
 
-from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared import (
     excluded_source_path,
 )
@@ -176,10 +175,6 @@ class RustEvents:
                 process.terminate()
             except ProcessLookupError:
                 pass
-            try:
-                process.wait(timeout=runtime_timeout("shutdown"))
-            except subprocess.TimeoutExpired:
-                process.kill()
         process.wait()
         with suppress(OSError, ValueError):
             process.stdin.close()

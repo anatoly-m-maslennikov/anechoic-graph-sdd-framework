@@ -3,13 +3,17 @@
 from __future__ import annotations
 
 import argparse
-from contextlib import asynccontextmanager
+import asyncio
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import asynccontextmanager, contextmanager, suppress
 import hmac
 import logging
 import os
 from pathlib import Path
+from queue import SimpleQueue
 import re
 import shlex
+import signal
 import stat
 import sys
 import threading
@@ -17,6 +21,7 @@ from functools import partial
 
 import anyio
 from starlette.applications import Starlette
+from starlette.datastructures import Headers
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.routing import Route
@@ -25,15 +30,17 @@ import uvicorn
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.project.\
     native_workflow_definition__pub import declared_release_entrypoint  # fmt: skip
 from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared import (
+    SELECTED_LAUNCH_HEADER,
     QueryExecutionError,
     WorkbenchUnavailableError,
 )
 
-from ....kernel_client import kernel_client
+from ..kernel_client import SelectedStartupUnexposed, kernel_client
+from ..selected_publication import selected_kernel
 from ....backend_tool_api import BackendToolAPI
+from ....project_admission import stop_project_admission
 from ....workbench_operations import WorkbenchOperations
 from ...providers._package__shared import dispatch_lifecycle
-from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 _LOG = logging.getLogger(__name__)
 
@@ -191,9 +198,88 @@ def _worker_runs_route(owner, instance_id):
     return Route("/jobs/worker-runs", worker_runs)
 
 
-def _health_route(owner, instance_id):
+class SelectedLaunchLease:
+    """Fence a committed selected owner before disposing its dispatch state."""
+
+    def __init__(self, owner):
+        self.owner = owner
+        self.identity = owner.committed_launch_id
+        self._condition = threading.Condition()
+        self._accepting = self.identity is not None
+        self._in_flight = 0
+
+    def _ready(self):
+        return (
+            self._accepting
+            and self.owner.available
+            and self.owner.committed_launch_id == self.identity
+        )
+
+    def ready(self):
+        with self._condition:
+            return self._ready()
+
+    def acquire(self, identity):
+        with self._condition:
+            if not self._ready():
+                return "workbench_unavailable"
+            if identity != [self.identity]:
+                return "tool_registry_stale"
+            self._in_flight += 1
+            return None
+
+    def release(self):
+        with self._condition:
+            self._in_flight -= 1
+            if not self._in_flight:
+                self._condition.notify_all()
+
+    def fence(self):
+        with self._condition:
+            self._accepting = False
+
+    def drain(self):
+        with self._condition:
+            self._condition.wait_for(lambda: self._in_flight == 0)
+
+
+class SelectedLaunchGate:
+    def __init__(self, app, lease):
+        self.app = app
+        self.lease = lease
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http" or scope["path"] == "/health":
+            await self.app(scope, receive, send)
+            return
+        identity = (
+            Headers(scope=scope).getlist(SELECTED_LAUNCH_HEADER)
+            if scope["path"] in {"/", "/workbench"}
+            else [self.lease.identity]
+        )
+        error = self.lease.acquire(identity)
+        if error is not None:
+            message = (
+                "Selected launch changed"
+                if error == "tool_registry_stale"
+                else "Selected launch unavailable"
+            )
+            await _error(error, message)(scope, receive, send)
+            return
+        try:
+            await self.app(scope, receive, send)
+        finally:
+            self.lease.release()
+
+
+def _health_route(owner, instance_id, selected_lease=None, current_stop=None):
     async def health(_request):
-        ready = owner.available
+        ready = (
+            selected_lease.ready()
+            if selected_lease is not None
+            else owner.available
+            and (current_stop is None or not current_stop.stopped.is_set())
+        )
         return JSONResponse(
             {
                 "ready": ready,
@@ -201,6 +287,11 @@ def _health_route(owner, instance_id):
                 "manifest_sha256": owner.selection.manifest_sha256,
                 "pid": os.getpid(),
                 "kernel_pid": owner.pid,
+                **(
+                    {"selected_launch_id": selected_lease.identity}
+                    if selected_lease is not None
+                    else {}
+                ),
             },
             status_code=200 if ready else 503,
         )
@@ -222,7 +313,11 @@ def _tool_context_route(owner, instance_id):
             ("instance_id", instance_id)
         ]:
             return _error("value_error", "Invalid Tool request binding")
-        if not owner.available or owner.database_socket is None:
+        if (
+            getattr(owner, "typed_publication", False) is True
+            or not owner.available
+            or owner.database_socket is None
+        ):
             return _error(
                 "workbench_unavailable", "Project catalog unavailable"
             )
@@ -278,7 +373,13 @@ def _workbench_route(methods, instance_id):
     return Route("/workbench", workbench, methods=["POST"])
 
 
-def create_app(owner):
+def create_app(owner, *, selected_lease=None, current_stop=None):
+    if getattr(owner, "typed_publication", False) is True:
+        selected_lease = selected_lease or SelectedLaunchLease(owner)
+        if selected_lease.owner is not owner:
+            raise ValueError(
+                "Selected launch lease belongs to a different owner"
+            )
     methods = _operations(owner)
     tools = BackendToolAPI(owner, methods)
     instance_id = owner.selection.instance_id
@@ -288,12 +389,15 @@ def create_app(owner):
         try:
             yield
         finally:
+            if selected_lease is not None:
+                selected_lease.fence()
+                await anyio.to_thread.run_sync(selected_lease.drain)
             await tools.close()
 
-    return Starlette(
+    app = Starlette(
         lifespan=lifespan,
         routes=[
-            _health_route(owner, instance_id),
+            _health_route(owner, instance_id, selected_lease, current_stop),
             _tool_context_route(owner, instance_id),
             _workbench_route(methods, instance_id),
             _worker_runs_route(owner, instance_id),
@@ -301,15 +405,400 @@ def create_app(owner):
             Route("/", tools.invoke, methods=["POST"]),
         ],
     )
+    if selected_lease is not None:
+        app.add_middleware(SelectedLaunchGate, lease=selected_lease)
+    elif current_stop is not None:
+        app.add_middleware(_CurrentStopGate, owner_stop=current_stop)
+    return app
 
 
-def _watch_parent(state, stopped):
+class SelectedLaunch:
+    def __init__(self, continuation=None):
+        self.continuation = continuation
+        self.process = None
+        self.drift = threading.Event()
+        self._stopping = False
+        self._lock = threading.Lock()
+        self.lease = None
+        self.owner = None
+        self.kernel = None
+        self.app = None
+        self.lifespan = None
+
+    def catalog_drift(self):
+        with self._lock:
+            self.drift.set()
+            if self.lease is not None:
+                self.lease.fence()
+
+    def attach(self, lease):
+        with self._lock:
+            if self.drift.is_set() or self._stopping:
+                lease.fence()
+            self.lease = lease
+
+    def bind_process(self, process):
+        with self._lock:
+            self.process = process
+            if self._stopping:
+                self._terminate()
+
+    def stop(self):
+        with self._lock:
+            if self._stopping:
+                return
+            self._stopping = True
+            if self.lease is not None:
+                self.lease.fence()
+            self._terminate()
+
+    def _terminate(self):
+        process = self.process
+        if process is not None and process.poll() is None:
+            with suppress(ProcessLookupError):
+                process.terminate()
+
+    def disposed(self):
+        return self.process is None or self.process.poll() is not None
+
+
+class SelectedBackend:
+    """Keep the private Backend and socket while replacing its selected owner."""
+
+    def __init__(self, args, stopped):
+        self._args = args
+        self._root = Path(args.project_root)
+        self._root_identity = self._project_identity()
+        self._stopped = stopped
+        self._worker = ThreadPoolExecutor(
+            max_workers=1, thread_name_prefix="selected-owner"
+        )
+        self._active = None
+        self._launch = None
+        self._history_owner = None
+        self._app = Starlette(lifespan=self._lifespan)
+
+    def stop(self):
+        self._stopped.set()
+        # _install publishes the launch before checking this stop latch.
+        # SelectedLaunch fences leases and binds late children under its lock.
+        launch = self._launch
+        if launch is not None:
+            launch.stop()
+
+    def _project_identity(self):
+        if self._root.resolve(strict=True) != self._root:
+            raise WorkbenchUnavailableError("Selected Project root changed")
+        info = self._root.stat()
+        return info.st_dev, info.st_ino
+
+    async def _work(self, work, *args):
+        operation = asyncio.get_running_loop().run_in_executor(
+            self._worker, partial(work, *args)
+        )
+        try:
+            return await asyncio.shield(operation)
+        except asyncio.CancelledError:
+            await asyncio.gather(operation, return_exceptions=True)
+            raise
+
+    def _enter(self, args, launch):
+        if self._project_identity() != self._root_identity:
+            raise WorkbenchUnavailableError("Selected Project root changed")
+        kernel = kernel_client(args, selected_launch=launch)
+        owner = kernel.__enter__()
+        launch.kernel, launch.owner = kernel, owner
+
+    async def _install(self, args, launch):
+        self._launch = launch
+        try:
+            if self._stopped.is_set():
+                raise WorkbenchUnavailableError("Selected launch stopped")
+            await self._work(self._enter, args, launch)
+            self._history_owner = launch.owner
+            launch.attach(SelectedLaunchLease(launch.owner))
+            if (
+                not launch.lease.ready()
+                or self._project_identity() != self._root_identity
+            ):
+                raise WorkbenchUnavailableError(
+                    "Selected startup binding changed"
+                )
+            launch.app = create_app(launch.owner, selected_lease=launch.lease)
+            lifespan = launch.app.router.lifespan_context(launch.app)
+            await lifespan.__aenter__()
+            launch.lifespan = lifespan
+            if self._stopped.is_set() or not launch.lease.ready():
+                raise WorkbenchUnavailableError(
+                    "Selected launch was fenced before install"
+                )
+            launch.continuation = None
+            self._active = launch
+        except BaseException:
+            await self._dispose(launch)
+            raise
+
+    async def _dispose(self, launch):
+        if self._active is launch:
+            self._active = None
+        try:
+            if launch.lease is not None:
+                launch.lease.fence()
+                await self._work(launch.lease.drain)
+            if launch.lifespan is not None:
+                await launch.lifespan.__aexit__(None, None, None)
+                launch.lifespan = None
+        finally:
+            if launch.kernel is not None:
+                kernel, launch.kernel = launch.kernel, None
+                await self._work(kernel.__exit__, None, None, None)
+        if not launch.disposed():
+            raise WorkbenchUnavailableError(
+                "Selected child disposal is unconfirmed"
+            )
+        if self._launch is launch:
+            self._launch = None
+
+    async def _close_authority(self):
+        if self._history_owner is not None:
+            owner, self._history_owner = self._history_owner, None
+            await self._work(owner.close_selected_continuity)
+
+    async def _replace(self, old):
+        old.lease.fence()
+        try:
+            await self._work(old.lease.drain)
+            if self._stopped.is_set():
+                return
+            selection = await self._work(old.owner.selected_replacement)
+        finally:
+            await self._dispose(old)
+        if self._stopped.is_set():
+            return
+        continuation = await self._work(
+            old.owner.selected_continuation, selection, self._root_identity
+        )
+        args = argparse.Namespace(**vars(self._args))
+        args.manifest_sha256 = selection.manifest_sha256
+        while not self._stopped.is_set():
+            launch = SelectedLaunch(continuation)
+            try:
+                await self._install(args, launch)
+            except SelectedStartupUnexposed:
+                if (
+                    launch.process is None
+                    or not launch.disposed()
+                    or launch.drift.is_set()
+                    or await self._work(continuation.status) != "pending"
+                ):
+                    raise
+                _LOG.warning(
+                    "Selected successor startup failed while handoff is pending"
+                )
+                await asyncio.sleep(0.1)
+                continue
+            return
+
+    async def _monitor(self):
+        try:
+            while not self._stopped.is_set() and self._active is not None:
+                launch = self._active
+                if launch.drift.is_set():
+                    await self._replace(launch)
+                elif not launch.owner.available:
+                    await self._dispose(launch)
+                    await self._close_authority()
+                    return
+                else:
+                    await asyncio.sleep(0.1)
+        except Exception as error:
+            _LOG.warning(
+                "Selected Project owner fenced: %s", type(error).__name__
+            )
+            if self._active is not None:
+                await self._dispose(self._active)
+            await self._close_authority()
+
+    @asynccontextmanager
+    async def _lifespan(self, _app):
+        try:
+            await self._install(self._args, SelectedLaunch())
+            monitor = asyncio.create_task(self._monitor())
+            try:
+                yield
+            finally:
+                self.stop()
+                await monitor
+        finally:
+            try:
+                try:
+                    if self._active is not None:
+                        await self._dispose(self._active)
+                finally:
+                    await self._close_authority()
+            finally:
+                self._worker.shutdown()
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            await self._app(scope, receive, send)
+        elif self._active is not None:
+            await self._active.app(scope, receive, send)
+        else:
+            response = (
+                JSONResponse({"ready": False}, status_code=503)
+                if scope["path"] == "/health"
+                else _error(
+                    "workbench_unavailable", "Selected launch unavailable"
+                )
+            )
+            await response(scope, receive, send)
+
+
+class _CurrentOwnerStop:
+    """Fence a single Current launch and act on its exact owned child."""
+
+    def __init__(self, stopped):
+        self.stopped = stopped
+        self._lock = threading.Lock()
+        self._orchestrator = None
+        self._process = None
+        self._signalled = False
+
+    def bind_orchestrator(self, orchestrator):
+        with self._lock:
+            if self.stopped.is_set():
+                raise WorkbenchUnavailableError("Current launch stopped")
+            self._orchestrator = orchestrator
+
+    def bind_process(self, process):
+        with self._lock:
+            self._process = process
+            if self.stopped.is_set():
+                self._kill_child()
+                raise WorkbenchUnavailableError("Current launch stopped")
+
+    def stop(self):
+        with self._lock:
+            self.stopped.set()
+            if self._signalled:
+                return
+            self._kill_child()
+            self._signalled = True
+            orchestrator = self._orchestrator
+        if orchestrator is not None:
+            orchestrator.request_stop()
+
+    def _kill_child(self):
+        process = self._process
+        if process is not None and process.poll() is None:
+            with suppress(ProcessLookupError):
+                process.kill()
+
+
+class _CurrentStopGate:
+    def __init__(self, app, owner_stop):
+        self._app = app
+        self._stopped = owner_stop.stopped
+
+    async def __call__(self, scope, receive, send):
+        if (
+            scope["type"] != "http"
+            or scope["path"] == "/health"
+            or not self._stopped.is_set()
+        ):
+            await self._app(scope, receive, send)
+            return
+        await _error("workbench_unavailable", "Current launch stopped")(
+            scope, receive, send
+        )
+
+
+class _OwnerServer(uvicorn.Server):
+    def __init__(self, config, *, request_stop):
+        super().__init__(config)
+        self._request_stop = request_stop
+
+    def handle_exit(self, sig, frame):
+        loop = asyncio.get_running_loop()
+        handle_exit = super().handle_exit
+
+        def drain():
+            with suppress(RuntimeError):
+                loop.call_soon_threadsafe(handle_exit, sig, frame)
+
+        self._request_stop(drain)
+
+
+@contextmanager
+def _startup_signals(stop):
+    pending = SimpleQueue()
+
+    def request_stop(after=None):
+        pending.put(partial(stop_then, after))
+
+    def enqueue(_sig, _frame):
+        request_stop()
+
+    def stop_then(after):
+        try:
+            stop()
+        except OSError, RuntimeError:
+            _LOG.exception("Explicit Backend owner stop failed")
+        finally:
+            if after is not None:
+                after()
+
+    def dispatch():
+        while (action := pending.get()) is not None:
+            action()
+
+    relay = threading.Thread(target=dispatch, name="backend-owner-signals")
+    relay.start()
+    prior = {}
+    try:
+        for signum in (signal.SIGTERM, signal.SIGINT):
+            prior[signum] = signal.signal(signum, enqueue)
+        yield request_stop
+    finally:
+        for signum, handler in prior.items():
+            signal.signal(signum, handler)
+        pending.put(None)
+        relay.join()
+
+
+def _stop_launch(state, stopped):
+    stopped.set()
+    try:
+        current_stop = state.get("current_stop")
+        if current_stop is not None:
+            current_stop.stop()
+        stop_selected = state.get("stop_selected")
+        if stop_selected is not None:
+            stop_selected()
+    finally:
+        stop_project_admission()
+
+
+def _watch_parent(state, stop):
     while os.read(sys.stdin.fileno(), 4096):
         pass
-    stopped.set()
-    server = state.get("server")
-    if server is not None:
-        server.should_exit = True
+    try:
+        stop()
+    finally:
+        server = state.get("server")
+        if server is not None:
+            server.should_exit = True
+
+
+@contextmanager
+def _launch_stop(state, stopped):
+    stop = partial(_stop_launch, state, stopped)
+    with _startup_signals(stop) as request_stop:
+        threading.Thread(
+            target=_watch_parent, args=(state, stop), daemon=True
+        ).start()
+        yield request_stop
 
 
 def _watch_kernel(owner, server):
@@ -317,7 +806,7 @@ def _watch_kernel(owner, server):
     server.should_exit = True
 
 
-def main(argv=None):
+def _parse_args(argv):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--socket", required=True)
     parser.add_argument("--project-root", required=True)
@@ -331,28 +820,50 @@ def main(argv=None):
     parser.add_argument(
         "--default-journal-storage", choices=("files", "duckdb")
     )
-    args = parser.parse_args(argv)
+    return parser.parse_args(argv)
+
+
+def main(argv=None):
+    args = _parse_args(argv)
     socket = _socket_path(args.socket)
     stopped = threading.Event()
-    state = {}
-    watcher = threading.Thread(
-        target=_watch_parent, args=(state, stopped), daemon=True
+    selected = selected_kernel() == "C115"
+    current_stop = None if selected else _CurrentOwnerStop(stopped)
+    state = {"current_stop": current_stop}
+    with _launch_stop(state, stopped) as request_stop:
+        if selected:
+            _serve_selected(args, socket, stopped, state, request_stop)
+        else:
+            _serve_current(args, socket, current_stop, state, request_stop)
+
+
+def _serve_selected(args, socket, stopped, state, request_stop):
+    backend = SelectedBackend(args, stopped)
+    state["stop_selected"] = backend.stop
+    server = _OwnerServer(
+        uvicorn.Config(backend, uds=str(socket), log_level="warning"),
+        request_stop=request_stop,
     )
-    watcher.start()
-    with kernel_client(args) as owner:
-        server = uvicorn.Server(
+    state["server"] = server
+    if not stopped.is_set():
+        server.run()
+
+
+def _serve_current(args, socket, current_stop, state, request_stop):
+    with kernel_client(args, current_stop=current_stop) as owner:
+        server = _OwnerServer(
             uvicorn.Config(
-                create_app(owner),
+                create_app(owner, current_stop=current_stop),
                 uds=str(socket),
                 log_level="warning",
-                timeout_graceful_shutdown=runtime_timeout("drain"),
-            )
+            ),
+            request_stop=request_stop,
         )
         state["server"] = server
         threading.Thread(
             target=_watch_kernel, args=(owner, server), daemon=True
         ).start()
-        if not stopped.is_set() and owner.available:
+        if not current_stop.stopped.is_set() and owner.available:
             server.run()
 
 

@@ -32,7 +32,6 @@ from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
 )
 from .process import _CODE_ROOT, _command, _environment
 from .structure_host_CS3.structure_host_CS3__shared import publish_structure
-from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 _COMPONENT_PATH = re.compile(r"(?!__).+_C[0-9]+$")
 
@@ -44,7 +43,6 @@ def _compile(selection, generation, *options, orchestrator, committed=None):
     kind = "model_build" if model_build else "structure_refresh"
     if "--formal-inputs" in options:
         kind = "formal_inputs"
-    timeout = runtime_timeout("request") if kind != "model_build" else None
     result = orchestrator.run_worker(
         kind,
         (
@@ -59,7 +57,6 @@ def _compile(selection, generation, *options, orchestrator, committed=None):
         ),
         cwd=_CODE_ROOT,
         env=_environment(),
-        timeout=timeout,
         **(
             {"input_bytes": json.dumps(committed).encode("utf-8")}
             if committed is not None

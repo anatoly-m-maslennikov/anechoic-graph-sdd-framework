@@ -26,6 +26,17 @@ Use the existing C45 and Current Kernel path for watcher delivery and public que
 
 Reuse existing event filtering and mount behavior. Preserve rename pairs, directory moves, batching and missed-event recovery.
 
+## Validation flow
+
+Follow Stage 2 [Spec validation and evidence](../../AN-T-4180@1-draft-SUB_EPIC--refactoring-2-stage-2-finish-runtime-isolation-and-restructure-studio.md#spec-validation-and-evidence).
+Give AN0 the Spec pins and contradictions for review and correction.
+Implement and validate against the Specs that AN0 reviewed or corrected.
+
+Trace the Rust watcher through C45, the Atom loader and Current C59 on
+host and in packaged Studio. Use the two-Project controls for coverage
+recovery and two authorized clients reading during staging, failed
+publication and recovery.
+
 ## Definition of Done
 
 - Verify watched add, edit, rename, move and delete through Atom staging in two mounted Projects. Verify restart reconciliation, excluded paths, and no cross-Project effects.

@@ -5,13 +5,15 @@ from __future__ import annotations
 import threading
 from typing import Any
 
+from FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.write import open_write
+
 from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared import (
-    DELIVERY_MODES,
     QueryExecutionError,
     WorkbenchUnavailableError,
 )
 
 from ._workbench_limit import limit
+from ._workbench_result_options import result_options
 from ...workbench_tools import ATOM_DOCUMENT
 
 RUN, PAGE = "query_run", "query_page"
@@ -49,6 +51,14 @@ class WorkbenchOperations:
 
     def __init__(self, *, query_owner: Any, lock=None) -> None:
         self._query_owner = query_owner
+        grant = getattr(query_owner, "workbench_database_grant", None)
+        self._database = None
+        if grant is not None:
+            self._database = open_write(
+                query_owner.database_socket,
+                query_owner.selection.instance_id,
+                credential=grant,
+            )
         self._lock = lock if lock is not None else threading.RLock()
 
     def call(self, name: str, arguments: Any) -> dict[str, Any]:  # noqa: C901
@@ -75,7 +85,7 @@ class WorkbenchOperations:
                 return self._run_query(arguments)
             if name == CHECK:
                 sql, cursor = self._sql(arguments, {"sql", "cursor_position"})
-                return self._query_owner.check(sql, cursor_position=cursor)
+                return self._query("check", sql, cursor_position=cursor)
             if name == PAGE:
                 return self._page_query(arguments)
             if name == SCHEMA:
@@ -113,7 +123,8 @@ class WorkbenchOperations:
             delivery,
             result_format,
         ) = self._run(arguments)
-        return self._query_owner.run(
+        return self._query(
+            "run",
             sql,
             page_size=page_size,
             cursor_position=cursor,
@@ -134,7 +145,8 @@ class WorkbenchOperations:
             delivery,
             result_format,
         ) = self._page(arguments)
-        return self._query_owner.page(
+        return self._query(
+            "page",
             query_id,
             offset,
             page_size=page_size,
@@ -143,6 +155,22 @@ class WorkbenchOperations:
             result_delivery=delivery,
             result_format=result_format,
         )
+
+    def _query(self, operation, *args, **kwargs):
+        if self._database is None:
+            return getattr(self._query_owner, operation)(*args, **kwargs)
+        try:
+            return self._database.operation(
+                operation,
+                args,
+                {
+                    key: value
+                    for key, value in kwargs.items()
+                    if value is not None
+                },
+            )
+        except RuntimeError as error:
+            raise QueryExecutionError(str(error)) from error
 
     def _rebuild(self, arguments):
         if (
@@ -200,29 +228,6 @@ class WorkbenchOperations:
             raise ValueError("name must be a string")
         return value
 
-    @staticmethod
-    def _result_options(
-        arguments: dict[str, Any],
-    ) -> tuple[int | None, str, str]:
-        preview = arguments.get("preview")
-        if preview is not None and (
-            isinstance(preview, bool)
-            or not isinstance(preview, int)
-            or preview < 0
-        ):
-            raise ValueError("preview must be a non-negative integer")
-        delivery = arguments.get("result_delivery", "file")
-        if delivery not in DELIVERY_MODES:
-            raise ValueError("result_delivery must be file, inline or auto")
-        result_format = arguments.get("result_format", "json_matrix")
-        if not isinstance(result_format, str) or result_format not in {
-            "json_matrix",
-            "csv",
-            "toon",
-        }:
-            raise ValueError("result_format must be json_matrix, csv or toon")
-        return preview, delivery, result_format
-
     def _run(
         self, arguments: Any
     ) -> tuple[str, int, int | None, bool, int | None, str | None, str, str]:
@@ -242,7 +247,7 @@ class WorkbenchOperations:
         save = arguments.get("save", False)
         if type(save) is not bool:
             raise ValueError("save must be a boolean")
-        preview, delivery, result_format = self._result_options(arguments)
+        preview, delivery, result_format = result_options(arguments)
         if "name" in arguments and not isinstance(arguments["name"], str):
             raise ValueError("name must be a string")
         query_name = arguments.get("name")
@@ -296,7 +301,7 @@ class WorkbenchOperations:
             or offset < 0
         ):
             raise ValueError("offset must be a non-negative integer")
-        preview, delivery, result_format = self._result_options(arguments)
+        preview, delivery, result_format = result_options(arguments)
         return (
             query_id,
             offset,

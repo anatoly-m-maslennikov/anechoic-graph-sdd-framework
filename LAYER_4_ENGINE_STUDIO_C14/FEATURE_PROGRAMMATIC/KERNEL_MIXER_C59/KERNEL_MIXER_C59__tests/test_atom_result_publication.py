@@ -1,28 +1,23 @@
 """Check retained results when watched Atom facts are published."""
 
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import contextmanager
 from threading import Barrier, Event
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
+
 
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.capture_process_client__pub import (
     capture_project,
 )
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__tests import (
+    _watcher_result_cases,
+    _watcher_result_rollback_case,
     test_atom_stage_recovery as fixture,
 )
 
-
-@contextmanager
-def _transaction(store):
-    store._connection.execute("BEGIN TRANSACTION")
-    try:
-        yield
-        store._connection.execute("COMMIT")
-    except BaseException:
-        store._connection.execute("ROLLBACK")
-        raise
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__tests._watcher_result_cases import (
+    _transaction,
+)
 
 
 class AtomResultPublicationTests(fixture.AtomStageRecoveryTests):
@@ -30,6 +25,35 @@ class AtomResultPublicationTests(fixture.AtomStageRecoveryTests):
     test_rejected_duplicates_are_staged_through_edits_and_offline_removal = (
         None
     )
+
+    def test_watcher_retry_after_rebuild_uses_snapshot_without_duplicates(
+        self,
+    ):
+        _watcher_result_cases.watcher_retry_after_rebuild_uses_snapshot_without_duplicates(
+            self
+        )
+
+    def test_watcher_retry_after_rebuild_expiry_uses_retained_snapshot(self):
+        _watcher_result_cases.watcher_retry_after_rebuild_expiry_uses_retained_snapshot(
+            self
+        )
+
+    def test_rebind_refreshes_snapshot_after_owner_rebuild_expiry(self):
+        _watcher_result_cases.rebind_refreshes_snapshot_after_owner_rebuild_expiry(
+            self
+        )
+
+    def test_watcher_rebuild_tracks_expiry_and_refuses_disappeared_history(
+        self,
+    ):
+        _watcher_result_cases.watcher_rebuild_tracks_expiry_and_refuses_disappeared_history(
+            self
+        )
+
+    def test_watcher_history_rolls_back_with_atom_results_and_reconciles(self):
+        _watcher_result_rollback_case.watcher_history_rolls_back_with_atom_results_and_reconciles(
+            self
+        )
 
     def test_atom_publication_refreshes_affected_results_atomically(self):
         selection, owner, store = self.selection, self.owner, self.store

@@ -44,6 +44,16 @@ Code Access or call contracts. Report violations with source evidence.
 Use the C50 Model Generator review path for the changed Component
 Manifest constraint.
 
+## Validation flow
+
+Follow Stage 2 [Spec validation and evidence](../../AN-T-4180@1-draft-SUB_EPIC--refactoring-2-stage-2-finish-runtime-isolation-and-restructure-studio.md#spec-validation-and-evidence).
+Give AN0 the Spec pins and contradictions for review and correction.
+Implement and validate against the Specs that AN0 reviewed or corrected.
+
+Tie the C50 review and C75 compilation to the Runtime host, L0 Feature,
+import rank and call rank declarations. Compare allowed and forbidden edges
+against the compiled Model and check the defaults outside the migration.
+
 ## Definition of Done
 
 - The reviewed Model compiles and Studio admits the new fields.

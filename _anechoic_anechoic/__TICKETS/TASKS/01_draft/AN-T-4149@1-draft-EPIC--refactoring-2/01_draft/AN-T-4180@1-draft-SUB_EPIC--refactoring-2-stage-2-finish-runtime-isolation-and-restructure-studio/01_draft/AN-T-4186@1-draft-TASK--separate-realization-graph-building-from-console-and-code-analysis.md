@@ -20,6 +20,16 @@ Separate Realization Graph building from Console and Code Analysis
 
 After AN-T-4140, have the Orchestrator run C61 independently on staged Realization Graph facts and published Structure. Publish graph and Call Graph results through the DB Server. C73 computes code and test metrics and runs Lean trace checks using published inputs. C75 owns formal workflow Mermaid generation.
 
+## Validation flow
+
+Follow Stage 2 [Spec validation and evidence](../../AN-T-4180@1-draft-SUB_EPIC--refactoring-2-stage-2-finish-runtime-isolation-and-restructure-studio.md#spec-validation-and-evidence).
+Give AN0 the Spec pins and contradictions for review and correction.
+Implement and validate against the Specs that AN0 reviewed or corrected.
+
+Check graph SQL parity and C61 readiness before C73 metrics complete.
+Trace Code Analysis to the pinned workflow and Console graph reads through
+the API Backend.
+
 ## Definition of Done
 
 - Verify graph SQL parity and independent graph readiness when metrics run later. Verify Code Analysis reads the pinned workflow and that Console obtains graph data through the API Backend.

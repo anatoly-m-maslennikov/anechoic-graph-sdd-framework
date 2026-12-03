@@ -28,6 +28,16 @@ site, Runtime and interface when known, and resolution status.
 Use explicit Runtime boundary calls and supported static source
 evidence. Keep dynamic and ambiguous targets unresolved.
 
+## Validation flow
+
+Follow Stage 2 [Spec validation and evidence](../../AN-T-4180@1-draft-SUB_EPIC--refactoring-2-stage-2-finish-runtime-isolation-and-restructure-studio.md#spec-validation-and-evidence).
+Give AN0 the Spec pins and contradictions for review and correction.
+Implement and validate against the Specs that AN0 reviewed or corrected.
+
+Use the Studio entry point to compare full and incremental graph SQL,
+diagnostics and incomplete builds. Trace known calls to the admitted Runtime
+Model and retain source evidence for unresolved call sites.
+
 ## Definition of Done
 
 - Rust produces the published graph through the existing Studio

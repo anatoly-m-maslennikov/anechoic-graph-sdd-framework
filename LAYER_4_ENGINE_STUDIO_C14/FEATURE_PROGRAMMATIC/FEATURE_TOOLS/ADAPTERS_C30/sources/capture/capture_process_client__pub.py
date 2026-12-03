@@ -46,7 +46,6 @@ def capture_worker(operation):
     return JsonLineClient(
         _MODULE,
         name="Project capture",
-        timeout_name="work" if operation == "capture_delta" else None,
     )
 
 

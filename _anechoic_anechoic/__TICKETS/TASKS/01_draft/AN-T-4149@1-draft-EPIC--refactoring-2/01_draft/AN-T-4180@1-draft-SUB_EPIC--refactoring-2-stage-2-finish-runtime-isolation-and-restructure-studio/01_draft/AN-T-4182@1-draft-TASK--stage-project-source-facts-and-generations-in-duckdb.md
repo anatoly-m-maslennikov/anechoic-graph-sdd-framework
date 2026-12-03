@@ -24,6 +24,17 @@ Source Loaders can read their declared capture scope directly and
 open disposable private DuckDB files for staging. Publish Project
 rows only through RW.
 
+## Validation flow
+
+Follow Stage 2 [Spec validation and evidence](../../AN-T-4180@1-draft-SUB_EPIC--refactoring-2-stage-2-finish-runtime-isolation-and-restructure-studio.md#spec-validation-and-evidence).
+Give AN0 the Spec pins and contradictions for review and correction.
+Implement and validate against the Specs that AN0 reviewed or corrected.
+
+Compare full and incremental source inventory, parsed rows and diagnostics
+through Project-scoped SQL. Trace offline and watcher changes through RW to
+staging, generation and coverage. Record foreground Ready and Archive
+completion separately.
+
 ## Definition of Done
 
 - Verify the same source inventory, parsed data and diagnostics on full and incremental loads. Report foreground Ready and Archive completion separately. Verify offline changes and watcher add, edit, rename, move and delete.
