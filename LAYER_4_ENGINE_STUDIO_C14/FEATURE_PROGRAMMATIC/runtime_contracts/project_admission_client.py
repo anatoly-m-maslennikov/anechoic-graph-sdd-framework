@@ -123,11 +123,14 @@ class AdmissionClient(JsonLineClient):
         return selection
 
     def _read_response(self, read_stream, copy_response):
+        """Read a selection while keeping the service open after a valid refusal.
+
+        The service can still admit another Project after a valid refusal.
+        """
         response = super()._read_response(read_stream, copy_response)
         try:
             return _selection(response)
         except ValueError as refusal:
-            # The service can still admit another Project after a valid refusal.
             return refusal
 
     def _terminal_close(self):

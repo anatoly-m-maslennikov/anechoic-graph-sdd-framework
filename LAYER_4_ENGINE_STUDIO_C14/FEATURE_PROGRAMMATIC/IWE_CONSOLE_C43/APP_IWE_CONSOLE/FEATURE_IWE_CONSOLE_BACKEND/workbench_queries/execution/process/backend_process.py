@@ -479,9 +479,12 @@ class SelectedBackend:
         self._app = Starlette(lifespan=self._lifespan)
 
     def stop(self):
+        """Fence a launch that exists now or binds after this stop.
+
+        _install publishes the launch before checking this stop latch.
+        SelectedLaunch fences leases and binds late children under its lock.
+        """
         self._stopped.set()
-        # _install publishes the launch before checking this stop latch.
-        # SelectedLaunch fences leases and binds late children under its lock.
         launch = self._launch
         if launch is not None:
             launch.stop()
