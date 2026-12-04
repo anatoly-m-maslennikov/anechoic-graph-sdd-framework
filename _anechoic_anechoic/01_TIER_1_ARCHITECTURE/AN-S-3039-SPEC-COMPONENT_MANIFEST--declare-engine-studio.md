@@ -39,7 +39,7 @@ ComponentManifest(
 ## Component Boundaries
 
 ```python
-{'code': {'imports': [], 'exports': {}}}
+{'code': {'imports': ['runtime_settings_CS7__public.atom_lifecycle_read_mode'], 'exports': {}}}
 ```
 
 ## Component Contract
