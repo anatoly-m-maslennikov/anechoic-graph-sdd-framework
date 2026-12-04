@@ -567,6 +567,7 @@ mod tests {
             ])
         );
         assert_eq!(timestamp_frames[2]["type"], "done");
+        assert!(state.results.lock().unwrap().is_empty());
         assert_eq!(state.active.load(Ordering::Relaxed), 0);
     }
 
