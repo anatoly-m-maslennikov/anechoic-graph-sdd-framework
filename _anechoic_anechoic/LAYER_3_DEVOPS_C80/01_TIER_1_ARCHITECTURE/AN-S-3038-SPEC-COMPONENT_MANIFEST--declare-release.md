@@ -153,6 +153,7 @@ ComponentManifest(
                                'source_inventory.source_inventory__shared.GENERATED_STATE_DIRECTORIES',
                                'source_inventory.source_inventory__shared.ROOT',
                                'source_inventory.source_inventory__shared.repository_paths',
+                               'source_inventory.prose_lint',
                                'source_inventory.source_sizes',
                                'source_inventory.source_timeouts._violations',
                                'source_inventory.source_timeouts.check',
