@@ -157,9 +157,15 @@ class Isolation(unittest.TestCase):
             self.assertIn("Current", draft)
         normalized_contract = " ".join(contract.split())
         normalized_solution = " ".join(solution.split())
-        self.assertIn("C111 retains only its committed catalog and exact-path read access.", normalized_contract)
+        self.assertIn(
+            "C111 retains only its committed catalog and exact-path read access.",
+            normalized_contract,
+        )
         self.assertIn("they receive no DB client grant", normalized_contract)
-        self.assertIn("C115 has no generic write, transaction execution, shared writer or projection publication endpoint.", normalized_solution)
+        self.assertIn(
+            "C115 has no generic write, transaction execution, shared writer or projection publication endpoint.",
+            normalized_solution,
+        )
         self.assertIn("C111 may not obtain or call a write handle.", text)
         self.assertIn("AN-S-5259@1-draft", contract)
         self.assertIn("AN-S-5260@1-draft", solution)
