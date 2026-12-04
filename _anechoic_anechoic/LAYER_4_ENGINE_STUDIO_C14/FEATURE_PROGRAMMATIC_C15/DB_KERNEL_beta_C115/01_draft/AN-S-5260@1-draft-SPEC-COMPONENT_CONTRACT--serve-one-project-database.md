@@ -13,7 +13,7 @@ relations:
 state:
   status: draft
   version: 1
-  updated_at: '2026-12-01T23:08:39+00:00'
+  updated_at: '2026-12-04T22:40:18+00:00'
 ---
 ## Summary
 
@@ -21,94 +21,68 @@ Serve admitted query databases
 
 ## Guarantee
 
-C115 is a passive Project query executor. It opens an admitted, completed
-immutable database generation read-only and executes authorized queries.
-It does not write the Project projection, execute publication transactions,
-or select or activate a generation.
+Each Project has one live DuckDB database file. C115 opens and owns that
+file. All read-only and read-write sessions for the Project use the same
+database instance. The query path creates no database copy or separate
+database for either access mode.
 
-An owner-only startup or provisioning interface admits database paths. It may
-create an empty DuckDB file at a supplied path, using exclusive creation that
-refuses an existing path. This exception does not grant Project write authority.
-Existing and newly created databases are opened read-only for query service.
+Only the provisioning owner may admit the Project database path or create
+the file. Create must refuse an existing path. Bind every connection and
+request to the admitted Project, Runtime, caller, endpoint, and access mode.
+Reject file aliases, path substitution, and credentials for another Project.
 
-One C115 process can serve two or more databases at once. Each request selects
-one admitted database. Credentials, technical logs and query state are isolated
-by database. A credential for one database must not authorize access to
-another. Keep external file access restrictions. The investigated metadata
-filesystem path values are not a release blocker.
+An explicitly authorized read-write caller can execute DuckDB SQL against
+the Project database, including CREATE, ALTER, DROP, INSERT, UPDATE, and
+DELETE. An authorized read-only caller can read committed state and cannot
+change data or schema. Existing public Workbench and catalog grants remain
+read-only unless the authority declarations explicitly change.
 
-The database path and the private listener path are independent. Validate
-each owner-controlled path and reject duplicate database file identities.
-Preflight admitted existing databases, grants and listener paths before
-serving. If startup fails after an exclusive creation, retain that created
-database for the owner; do not remove it as a startup rollback.
+C115 is the only process that opens the live Project database for service.
+The Python owner retains source capture, transformation and rebuild logic.
+It submits database work to C115 under its admitted write authority. C115
+executes the work and settles the transaction without an independent open
+of the file by the Python owner.
 
-The admitted Python owner executes schema changes, source capture, `stg` to
-`int`, `biz` and `mrt` projections, writes, rebuild orchestration and the
-publish or activate decision. It completes and closes the writable generation
-before C115 opens it. C115 must not have a generic write or transaction
-capability, a shared writer, or a projection publication endpoint.
-
-Bind each generation and query to the exact Project, Runtime, endpoint,
-caller and authority. Query-local state is allowed only to serve queries.
-It must not write a Project projection or decide publication. C115 may enable
-DuckDB technical logging in owner-admitted storage. These writes do not grant
-public SQL or callers a general write capability. An import, method choice or credential
-possession does not by itself grant access.
+Each Project has separate grants, connections, query state, and DuckDB logs.
+Disable external access and extension autoload. Read-write authority applies
+to the admitted Project database. DuckDB may create its own recovery WAL
+beside that file.
 
 C111 retains only its committed catalog and exact-path read access. C21 and
 C46 use C116 and C45; they receive no DB client grant. User SQL remains
 restricted to the existing secured read-only boundary. The Python owner must
 not confer its write authority on a public caller.
 
-Readers see only a complete published generation. The Python owner validates
-the admitted Manifest, Model, Structure, catalog and relevant epochs. It
-commits projection changes before activation. Preserve existing Workspace
-references and Result remapping where the admitted caller uses them.
+Readers see committed changes through the same database instance. A reader
+already in a transaction keeps its transaction view as provided by DuckDB.
+The Python owner validates the admitted Manifest, Model, Structure, catalog,
+and relevant epochs before submitting projection changes.
 
-A reader already using an old generation must finish against that generation.
-Keep its generation alive while an in-flight reader depends on it. Activate
-a completed successor atomically; a failed handoff leaves the prior
-generation available.
-
-A failed publication preserves the previous committed projection and
-Workspace state. A lost or ambiguous response remains unknown until existing
-authoritative evidence resolves it. One failed invocation returns one
-explicit error when possible. It must not be replayed or switched to Current.
+Projection transactions commit all intended changes or roll them back.
+A failed write preserves prior committed state. A lost or ambiguous response
+remains unknown until authoritative evidence resolves it. One failed
+invocation returns one explicit error when possible. It must not be replayed
+or switched to Current.
 
 The Python owner retains the existing C45 Workbench operation envelope and
 separate authority for saved SQL definitions. `run`, `check`, `schema`,
 `load` and `saved_list` remain available within their declared scopes.
 Reuse the existing retained Result and Page behavior where it serves callers.
 
-The admitted inner operations remain `query_log_list`, `query_log_get`,
-`workspace_open`, `workspace_list`, `workspace_get`, `view_create`,
-`view_duplicate`, `view_list`, `view_get`, `view_update`, `view_run`,
-`view_check`, `view_focus`, `view_rename` and `view_remove`. Preserve their
-existing scoped Result behavior.
-
-The separate save authority covers `run_save`, `view_run_save`, direct
-`save_view` and inner Workspace `view_save`. The wrapper and operation names
-alone do not grant authority.
-
-Save operations remain separately authorized. The owner derives the effective
-save operation from the validated Boolean save flag. Reject malformed flags,
-wrong credentials and unsupported operations before dispatch. Preserve the
-existing explicit error envelope and request binding.
-
-Disable external access and extension autoload in the query executor. User
-SQL remains a single admitted read-only statement. Query-local state may not
-change the Project generation or become an independent write authority.
+Existing Workspace and View operations retain their scoped Result behavior.
+Saved definitions keep their separate write authority. The owner derives the
+effective save operation from the validated Boolean save flag. Reject
+malformed flags, wrong credentials and unsupported operations before dispatch.
+Preserve the explicit error envelope and request binding.
 
 A Run evaluates admitted SQL once. Reuse existing retained output and Page
 contracts where supported. Preserve scope, row order, metadata and explicit
 errors. Do not re-execute SQL to supply a Page or replay a failed Run.
 
-Enable the pinned DuckDB built-in QueryLog in owner-admitted storage. Its
-shared visibility and buffering behavior are accepted. Preserve scoped Project
-access and do not add an application-authored per-Run history write. Saved SQL definitions
-have a separate authorization and durable lifecycle. History expiry must not
-delete a saved definition. Neither history nor definitions contain output rows.
+Use only the built-in DuckDB QueryLog for C115 history. Authorized callers
+read its system view with SQL. Do not create a CSV sink, a history mirror, or
+an application history writer. DuckDB controls event frequency, buffering and
+lifetime. Saved SQL definitions have their own lifecycle.
 
 Keep Current as the default. Current streaming and Arrow conversion are
 separate follow-up work and are not gates for the immediate C115 query check.
@@ -132,12 +106,23 @@ Atom rows. It preserves native audit reset targets and untouched scopes.
 Declared-Content and async-audit fixtures remain separately scoped evidence;
 they do not grant those operations to a normal native caller.
 
-The former C115 typed startup, Atom, audit and rebuild transformation paths,
-including their upload allowance, are not the target architecture. Remove
-them when the Python owner and query-execution boundary replace their complete
-behavior. A Draft change alone does not authorize or prove that migration.
+The Python owner retains source, Atom, audit, and rebuild transformation
+logic. Keep those responsibilities outside C115 while moving their database
+execution to the single owner.
 
 ## Acceptance evidence
+
+Start the normal Project route with one admitted database file. Execute
+CREATE, INSERT, ALTER, UPDATE, and DROP with an admitted write grant. Read
+the committed changes using the read-only grant. Verify an explicit refusal
+and unchanged state on an attempted read-only write. Verify rollback after
+an injected write failure and verify committed state after restart.
+
+Check the file identity throughout startup, reads, writes, rebuild, and
+shutdown. Verify that none of those operations creates or activates a
+database copy. Run ordinary SQL and read its event through DuckDB's system
+view on the same Project. Verify that the route creates no CSV or separate
+history store.
 
 Verify the exact caller import and export declarations and the complete
 native route and operation inventory. Verify rejection for an excluded
