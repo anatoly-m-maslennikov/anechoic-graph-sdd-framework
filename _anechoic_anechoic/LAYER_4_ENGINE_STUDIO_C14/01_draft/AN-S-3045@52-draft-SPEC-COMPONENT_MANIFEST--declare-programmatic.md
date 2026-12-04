@@ -448,7 +448,7 @@ ComponentManifest(
                                        'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_FORMAL_SPECIFICATION_C94/LAYER_4_TRANSLATION_VALIDATOR_C86__tests/functional']},
                       'runtime_contracts.runtime_contracts__shared.open_model_binding': {'private': ['CS2', 'C16', 'C62',
                                                                                                      'C31']},
-                      'runtime_contracts.runtime_contracts__shared.open_serialized_model_binding': {'private': ['C31']},
+                      'runtime_contracts.runtime_contracts__shared.open_serialized_model_binding': {'private': ['C31', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/ARTIFACTS_LIFECYCLE_TOOLS/ATOM_LIFECYCLE_TOOLS', 'C111']},
                       'tool_http_contract.tool_http_contract__shared.tool_failure': {'private': ['C111']},
                       'tool_http_contract.tool_http_contract__shared.Invocation': {'private': ['C116', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/transport_support']},
                       'tool_http_contract.tool_http_contract__shared.TOOL_REST_PATH': {'private': ['C116', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/gateway', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/transport_support']},

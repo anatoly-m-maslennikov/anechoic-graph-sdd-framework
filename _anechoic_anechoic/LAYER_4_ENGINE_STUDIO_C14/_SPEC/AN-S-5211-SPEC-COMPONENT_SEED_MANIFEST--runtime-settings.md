@@ -52,6 +52,7 @@ declare_entity(
                     'runtime_settings_CS7__public.DEFAULT_TIMEOUTS': 'public',
                     '_timeout_settings.DEFAULT_TIMEOUTS': {'private': ['C30']},
                 
+                    'runtime_settings_CS7__public.atom_lifecycle_read_mode': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/ARTIFACTS_LIFECYCLE_TOOLS/ATOM_LIFECYCLE_TOOLS', 'C111', 'LAYER_4_ENGINE_STUDIO_C14/runtime_settings_CS7/runtime_settings_CS7__tests']},
                     'runtime_settings_CS7__public.atom_lifecycle_routing': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution']},
                            },
             },

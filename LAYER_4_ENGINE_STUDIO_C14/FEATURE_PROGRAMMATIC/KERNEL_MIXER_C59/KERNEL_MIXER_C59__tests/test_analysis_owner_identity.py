@@ -6,7 +6,7 @@ from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.kernel_runtime import (
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.kernel_runtime.kernel_runtime__shared import (
     native_query_projection as module,
 )
 
@@ -51,7 +51,7 @@ def test_analysis_error_records_owner_and_does_not_resubmit(capsys, stale):
 def test_startup_analysis_waits_for_deferred_archive(
     local_watcher, deferred, immediate
 ):
-    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.kernel_runtime import (
+    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.kernel_runtime.kernel_runtime__shared import (
         native_query_startup,
     )
 

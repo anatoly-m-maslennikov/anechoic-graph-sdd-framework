@@ -821,6 +821,7 @@ ComponentManifest(
                                'KERNEL_MIXER_C59__shared.NativeQueryOwner',
                                'import_graph__shared._read_pins',
                                'workbench_operations.WorkbenchOperations',
+                               'workbench_queries.providers._package__shared.dispatch_lifecycle',
                                'backend_process._release_command',
                                'project_admission.project_tool_policy',
                                'FEATURE_IWE_CONSOLE_BACKEND__shared.HostRuntimeConfig',

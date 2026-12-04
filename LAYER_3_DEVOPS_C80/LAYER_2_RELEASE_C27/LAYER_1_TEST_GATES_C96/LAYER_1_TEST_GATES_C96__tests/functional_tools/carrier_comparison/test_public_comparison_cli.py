@@ -10,7 +10,9 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
+from release_runtime_settings.release_runtime_settings__shared import (
+    runtime_timeout,
+)
 
 
 _ASSETS = Path(__file__).parent / "assets/c88_public_chain.json"
