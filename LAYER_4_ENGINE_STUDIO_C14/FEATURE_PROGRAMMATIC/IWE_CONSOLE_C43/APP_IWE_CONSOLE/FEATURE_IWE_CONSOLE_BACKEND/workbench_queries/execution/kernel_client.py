@@ -126,6 +126,9 @@ class _CaptureStage:
         self.refused = False
         self.confirmed = False
 
+    def may_discard(self):
+        return not self.dispatched or self.refused or self.confirmed
+
 
 def _capture_reply_confirmed(path, submission, result):
     if not isinstance(result, dict):
@@ -1383,7 +1386,7 @@ class KernelClient:
             )
             yield stage
         finally:
-            if not stage.dispatched or stage.refused or stage.confirmed:
+            if stage.may_discard():
                 try:
                     discard_capture(self.sql_writer, generation)
                 except RuntimeError:
