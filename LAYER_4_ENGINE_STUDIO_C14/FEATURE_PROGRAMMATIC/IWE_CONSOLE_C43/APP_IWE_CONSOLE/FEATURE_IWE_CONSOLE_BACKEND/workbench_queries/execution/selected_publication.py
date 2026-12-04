@@ -377,6 +377,7 @@ class SelectedPublication:
             raise
 
     def _settle_failed_upload(self, upload, error, commit_started, cleanup):
+        """Keep cleanup separate from a failed pre-commit operation."""
         known_refusal = (
             isinstance(error, KernelWriteError) and not error.outcome_unknown
         )
@@ -394,7 +395,6 @@ class SelectedPublication:
             return
         discard, generation = cleanup
         try:
-            # Cleanup is separate from a failed pre-commit operation.
             discard()
         except KernelWriteError as cleanup_error:
             if cleanup_error.outcome_unknown:

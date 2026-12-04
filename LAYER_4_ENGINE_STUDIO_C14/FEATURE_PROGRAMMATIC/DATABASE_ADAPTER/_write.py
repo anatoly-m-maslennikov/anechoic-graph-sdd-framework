@@ -58,6 +58,10 @@ class WriteProtocol:
         return executed
 
     def _write(self, payload, *, path="/database/write"):
+        """A commit error can hide rollback failure or an earlier commit.
+
+        Only an exact pre-commit refusal envelope settles the call.
+        """
         request = json.dumps(
             payload, ensure_ascii=False, allow_nan=False
         ).encode("utf-8")
@@ -75,8 +79,6 @@ class WriteProtocol:
                 fault = result.get("error", {})
                 if not isinstance(fault, dict):
                     raise ValueError("Invalid error envelope")
-                # A commit error can conceal a failed rollback or an earlier commit.
-                # Only the exact pre-commit refusal envelope settles that call.
                 refusal = (
                     path.rsplit("/", 1)[-1] in {"stage", "seal", "discard"}
                     and set(result) == {"error"}
