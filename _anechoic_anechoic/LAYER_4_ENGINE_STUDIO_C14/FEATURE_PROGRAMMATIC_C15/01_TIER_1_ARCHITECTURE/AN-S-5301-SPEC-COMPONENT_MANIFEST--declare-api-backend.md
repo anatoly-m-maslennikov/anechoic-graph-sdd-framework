@@ -45,7 +45,7 @@ ComponentManifest(
                     'runtime_contracts.runtime_contracts__shared.http_log_config',
                     'runtime_contracts.runtime_contracts__shared.http_log_level',
                     'ATOM_LIFECYCLE_TOOLS.atom_lifecycle_tools__shared.descriptors',
-                    'ATOM_LIFECYCLE_TOOLS.atom_lifecycle_tools__shared.invoke']},
+                    'ATOM_LIFECYCLE_TOOLS.atom_lifecycle_tools__shared.invoke_current']},
           'exports': {'API_BACKEND_C116__shared.create_app': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/API_BACKEND_C116/API_BACKEND_C116__tests']}}},
  'io': {'server': {'tool_rest': {'transport': 'http',
                                 'socket': 'private Unix socket',

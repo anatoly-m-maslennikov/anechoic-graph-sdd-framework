@@ -9,7 +9,7 @@ from unittest.mock import patch
 import duckdb
 import pytest
 
-from ..kernel_runtime import native_query_startup
+from ..kernel_runtime.kernel_runtime__shared import native_query_startup
 from ..kernel_runtime.native_query_startup import NativeQueryStartup
 from ..kernel_services.service_interface import ServiceInterface
 from ..workspace import WorkspaceStore

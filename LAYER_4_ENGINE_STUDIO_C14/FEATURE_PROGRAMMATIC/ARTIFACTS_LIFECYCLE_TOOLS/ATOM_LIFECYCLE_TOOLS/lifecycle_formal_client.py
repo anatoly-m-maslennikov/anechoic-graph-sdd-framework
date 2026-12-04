@@ -4,7 +4,7 @@ import json
 import subprocess
 import sys
 
-from FEATURE_PROGRAMMATIC.runtime_contracts.model_runtime_client import (
+from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
     open_serialized_model_binding,
 )
 

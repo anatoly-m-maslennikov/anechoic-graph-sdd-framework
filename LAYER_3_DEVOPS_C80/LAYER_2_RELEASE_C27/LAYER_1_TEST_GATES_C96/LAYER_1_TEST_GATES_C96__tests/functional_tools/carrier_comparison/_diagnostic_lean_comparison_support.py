@@ -7,7 +7,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
+from release_runtime_settings.release_runtime_settings__shared import (
+    runtime_timeout,
+)
 from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[6]
