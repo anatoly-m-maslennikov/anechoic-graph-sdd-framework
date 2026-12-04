@@ -48,7 +48,13 @@ class NativeQueryStartup:
             key: workbench[key] for key in _STORE_OPTIONS if key in workbench
         }
         generation = getattr(self, "_generation_database", None)
-        project_path = migrate_project_database(self._root)
+        live = getattr(self, "_live_database", None)
+        if live is None:
+            project_path = migrate_project_database(self._root)
+        else:
+            if generation is not None or storage != "disk":
+                raise ValueError("Live Project storage requires one disk database")
+            project_path, _ = live
         path = generation or project_path
         try:
             journal_disk = (
@@ -72,6 +78,7 @@ class NativeQueryStartup:
                 journal_path=journal_path,
                 journal_disk=journal_disk,
                 native=True,
+                **({"project_connection": live[1]} if live is not None else {}),
                 **options,
             )
             if generation is not None:

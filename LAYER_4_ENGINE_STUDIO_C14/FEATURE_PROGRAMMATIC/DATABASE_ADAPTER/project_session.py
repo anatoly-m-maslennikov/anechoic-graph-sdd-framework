@@ -1,5 +1,6 @@
 """Owner-scoped SQL session on a Project's live kernel connection."""
 
+from itertools import islice
 import json
 import socket
 import threading
@@ -20,6 +21,9 @@ class ProjectConnection:
         ):
             raise ValueError("Project session credential scope denied")
         self._lock = threading.RLock()
+        self._address = (socket_path, instance_id, credential)
+        self._rows = iter(())
+        self.description = None
         self._socket = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
         self._reader = self._socket.makefile("rb")
         self._closed = False
@@ -94,7 +98,47 @@ class ProjectConnection:
         self._request("rollback")
 
     def execute(self, sql, parameters=()):
-        return self._request("execute", sql=sql, parameters=list(parameters))
+        statement = sql.strip().removesuffix(";").upper()
+        if not parameters and statement in {"BEGIN", "BEGIN TRANSACTION", "COMMIT", "ROLLBACK"}:
+            command = {"BEGIN TRANSACTION": "begin"}.get(statement, statement.lower())
+            self._request(command)
+            self._rows = iter(())
+            self.description = None
+            return self
+        with self._lock:
+            value = self._request("execute", sql=sql, parameters=list(parameters))
+            columns, rows = value["columns"], value["rows"]
+            if (
+                not isinstance(columns, list)
+                or any(not isinstance(name, str) for name in columns)
+                or not isinstance(rows, list)
+                or any(not isinstance(row, list) or len(row) != len(columns) for row in rows)
+            ):
+                self.close()
+                raise KernelWriteError("Invalid Project SQL result")
+            self.description = [
+                (name, None, None, None, None, None, None) for name in columns
+            ]
+            self._rows = iter(map(tuple, rows))
+            return self
+
+    def executemany(self, sql, parameters):
+        for row in parameters:
+            self.execute(sql, row)
+        return self
+
+    def cursor(self):
+        path, instance, credential = self._address
+        return type(self)(path, instance, credential=credential)
+
+    def fetchone(self):
+        return next(self._rows, None)
+
+    def fetchmany(self, size=1):
+        return list(islice(self._rows, size))
+
+    def fetchall(self):
+        return list(self._rows)
 
     def close(self):
         with self._lock:

@@ -91,8 +91,10 @@ class NativeQueryRuntime(
         inputs: NativeQueryInputs,
         *,
         generation_database: Path | None = None,
+        live_database=None,
     ) -> None:
         self._generation_database = generation_database
+        self._live_database = live_database
         self.selection = selection
         self._projection_selection = selection
         self._root = selection.root

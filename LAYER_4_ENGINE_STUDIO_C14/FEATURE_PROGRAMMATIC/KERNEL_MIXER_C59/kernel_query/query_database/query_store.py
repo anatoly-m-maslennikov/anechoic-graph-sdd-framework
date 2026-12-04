@@ -49,7 +49,26 @@ def _connect(
     journal_disk: bool = False,
     *,
     readers=None,
+    project_connection=None,
 ) -> tuple[Any, Any | None]:
+    if project_connection is not None:
+        connection = project_connection()
+        journal_source = None
+        try:
+            journal_source = initialize_journal(
+                connection, database_path, journal_path, journal_disk
+            )
+            if readers is not None:
+                for _ in range(2):
+                    readers.append(connection.cursor())
+        except BaseException:
+            for reader in readers or ():
+                reader.close()
+            connection.close()
+            if journal_source is not None:
+                journal_source.close()
+            raise
+        return connection, journal_source
     connection = database_file_adapter.open_database(
         extension_directory, database_path
     )
@@ -103,6 +122,7 @@ class QueryStore(
         journal_path: Path | None = None,
         journal_disk: bool = False,
         retain_legacy: bool = False,
+        project_connection=None,
     ) -> None:
         _validate_settings(
             result_ttl_seconds,
@@ -121,12 +141,19 @@ class QueryStore(
         self._journal_lock = threading.Lock()
         self._journal_disk = journal_disk
         readers = [] if native else None
+        if project_connection is not None and (
+            database_path is None
+            or not database_path.is_absolute()
+            or (journal_path is not None and journal_path != database_path)
+        ):
+            raise ValueError("Live Project connection requires the one Project database")
         self._connection, self._journal_source = _connect(
             extension_directory,
             database_path,
             journal_path,
             journal_disk,
             readers=readers,
+            project_connection=project_connection,
         )
         self._result_sessions = ResultSessions(readers) if native else None
         self._initialize_tracking()
