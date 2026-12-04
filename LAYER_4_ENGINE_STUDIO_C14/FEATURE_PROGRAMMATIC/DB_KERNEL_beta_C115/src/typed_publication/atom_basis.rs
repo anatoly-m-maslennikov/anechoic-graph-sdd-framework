@@ -150,6 +150,119 @@ fn covers(scope: &str, path: &str) -> bool {
     Path::new(path).starts_with(scope)
 }
 
+fn carrier_prior(conn: &Connection, paths: &BTreeSet<String>, manifest: &str) -> Result<Value> {
+    let mut addressed = Vec::new();
+    let mut versions = BTreeMap::new();
+    let mut hashes = BTreeMap::new();
+    let mut classified = BTreeMap::new();
+    conn.scan_in_transaction(
+        "SELECT relative_path, observed_version, sha256, classified_template
+         FROM src.atom_carriers ORDER BY relative_path",
+        &[],
+        |row| {
+            let path = row[0].as_str().ok_or("Invalid committed carrier path")?;
+            let in_scope = paths.iter().any(|scope| covers(scope, path));
+            if (in_scope || path == manifest) && !row[1].is_null() {
+                versions.insert(path.to_owned(), row[1].clone());
+            }
+            if in_scope {
+                addressed.push(path.to_owned());
+                if !row[2].is_null() {
+                    hashes.insert(path.to_owned(), row[2].clone());
+                }
+                if !row[3].is_null() {
+                    classified.insert(path.to_owned(), row[3].clone());
+                }
+            }
+            Ok(())
+        },
+    )?;
+    Ok(json!({"paths":addressed, "versions":versions, "hashes":hashes, "classified":classified}))
+}
+
+#[cfg(test)]
+mod carrier_scan_tests {
+    use super::*;
+    use crate::database::Database;
+
+    #[test]
+    fn bounded_carrier_scan_matches_small_and_handles_large_basis() -> Result<()> {
+        let database = Database::open(":memory:", "")?;
+        let conn = database.connect()?;
+        conn.exec("CREATE SCHEMA src")?;
+        conn.exec("CREATE TABLE src.atom_carriers(relative_path VARCHAR, observed_version VARCHAR, sha256 VARCHAR, classified_template VARCHAR)")?;
+        conn.exec("INSERT INTO src.atom_carriers SELECT 'root/' || lpad(i::VARCHAR, 6, '0') || repeat('x', 150), CASE WHEN i % 2 = 0 THEN 'v' ELSE NULL END, 'hash', CASE WHEN i % 3 = 0 THEN 'class' ELSE NULL END FROM range(100) t(i)")?;
+        conn.exec("INSERT INTO src.atom_carriers VALUES ('manifest', 'pinned', NULL, NULL)")?;
+        conn.exec("INSERT INTO src.atom_carriers VALUES ('rooted/not-a-child.md', 'v', 'h', 'c'), ('root/é.md', NULL, NULL, NULL)")?;
+        let sql = "SELECT relative_path, observed_version, sha256, classified_template FROM src.atom_carriers ORDER BY relative_path";
+        let small = conn.read_in_transaction(sql)?;
+        let paths = BTreeSet::from(["root".to_owned()]);
+        let prior = carrier_prior(&conn, &paths, "manifest")?;
+        let mut addressed = Vec::new();
+        let mut versions = BTreeMap::new();
+        let mut hashes = BTreeMap::new();
+        let mut classified = BTreeMap::new();
+        for row in &small {
+            let path = row[0].as_str().ok_or("Invalid path")?;
+            let in_scope = paths.iter().any(|scope| covers(scope, path));
+            if (in_scope || path == "manifest") && !row[1].is_null() {
+                versions.insert(path, &row[1]);
+            }
+            if in_scope {
+                addressed.push(path);
+                if !row[2].is_null() {
+                    hashes.insert(path, &row[2]);
+                }
+                if !row[3].is_null() {
+                    classified.insert(path, &row[3]);
+                }
+            }
+        }
+        assert_eq!(
+            prior,
+            json!({"paths":addressed, "versions":versions, "hashes":hashes, "classified":classified})
+        );
+        conn.begin()?;
+        assert_eq!(carrier_prior(&conn, &paths, "manifest")?, prior);
+        let writer = database.connect()?;
+        writer.exec("INSERT INTO src.atom_carriers VALUES ('root/new.md', 'v', 'h', 'c')")?;
+        assert_eq!(carrier_prior(&conn, &paths, "manifest")?, prior);
+        conn.exec("ROLLBACK")?;
+        assert_ne!(carrier_prior(&conn, &paths, "manifest")?, prior);
+        writer.exec("DELETE FROM src.atom_carriers WHERE relative_path = 'root/new.md'")?;
+        conn.exec("INSERT INTO src.atom_carriers SELECT 'large/' || lpad(i::VARCHAR, 6, '0') || repeat('y', 150), 'v', repeat('h', 64), 'class' FROM range(50000) t(i)")?;
+        let error = conn.read_in_transaction(sql).unwrap_err();
+        assert_eq!(error.to_string(), "read result exceeds limit");
+        assert_eq!(carrier_prior(&conn, &paths, "manifest")?, prior);
+        conn.exec("CREATE SCHEMA ops")?;
+        conn.exec("CREATE TABLE ops.source_generations(scope VARCHAR, deferred VARCHAR[])")?;
+        conn.exec("INSERT INTO ops.source_generations VALUES ('atoms', []::VARCHAR[])")?;
+        conn.exec("CREATE TABLE ops.ingestion_issues_atoms(code VARCHAR, attempted BOOLEAN)")?;
+        let binding: Binding = serde_json::from_value(json!({
+            "kernel":"C115", "socket":"/p/sock",
+            "selection":{
+                "root":"/p", "control_root":"/p/root", "control_relative":"root",
+                "instance_id":"instance", "project_name":"P", "project_prefix":"P",
+                "manifest_path":"/p/manifest", "manifest_ref":"P-S-1",
+                "manifest_sha256":"digest", "parameters":{}, "host_root":null,
+                "structure_snapshot":null
+            },
+            "model_pin":["/p/model", "digest", "digest"], "structure_sha256":"digest",
+            "realization_options":null,
+            "status_domains":{"C":[],"P":[],"S":[],"T":[]}
+        }))?;
+        let scope: Scope = serde_json::from_value(json!({
+            "events":[{"operation":"update", "old_path":null, "new_path":"root"}],
+            "directories":["root"]
+        }))?;
+        let watcher = resolve(&conn, &binding, &scope)?.ok_or("missing watcher basis")?;
+        assert_eq!(watcher.request["prior"], prior);
+        assert_eq!(watcher.request["paths"], json!(["root"]));
+        assert!(conn.read("SELECT repeat('z', 9000000)").is_err());
+        Ok(())
+    }
+}
+
 fn resolve(conn: &Connection, binding: &Binding, scope: &Scope) -> Result<Option<Resolved>> {
     if (scope.archive || scope.full)
         && (!scope.events.is_empty()
@@ -202,10 +315,26 @@ fn resolve(conn: &Connection, binding: &Binding, scope: &Scope) -> Result<Option
     if !scope.archive && !scope.full && !endpoints.keys().any(|path| binding.source_path(path)) {
         return Ok(None);
     }
-    let carriers = conn.read_in_transaction(
-        "SELECT relative_path, observed_version, sha256, classified_template
-         FROM src.atom_carriers ORDER BY relative_path",
-    )?;
+    let old_paths: Vec<_> = endpoints
+        .iter()
+        .filter_map(|(path, old)| (*old && binding.source_path(path)).then_some(*path))
+        .collect();
+    let mut old_directories = BTreeSet::new();
+    if !old_paths.is_empty() {
+        conn.scan_in_transaction(
+            "SELECT relative_path FROM src.atom_carriers ORDER BY relative_path",
+            &[],
+            |row| {
+                let carrier = row[0].as_str().ok_or("Invalid committed carrier path")?;
+                for path in &old_paths {
+                    if carrier != *path && covers(path, carrier) {
+                        old_directories.insert(*path);
+                    }
+                }
+                Ok(())
+            },
+        )?;
+    }
     let mut paths = if scope.archive {
         pending.clone()
     } else {
@@ -215,12 +344,7 @@ fn resolve(conn: &Connection, binding: &Binding, scope: &Scope) -> Result<Option
         if binding.source_path(path)
             && (path.ends_with(".md")
                 || directories.contains(path)
-                || (old
-                    && carriers.iter().any(|row| {
-                        row[0]
-                            .as_str()
-                            .is_some_and(|carrier| carrier != path && covers(path, carrier))
-                    })))
+                || (old && old_directories.contains(path)))
         {
             paths.insert(path.to_owned());
         }
@@ -260,31 +384,9 @@ fn resolve(conn: &Connection, binding: &Binding, scope: &Scope) -> Result<Option
             request,
         }));
     }
-    let mut addressed = Vec::new();
-    let mut versions = BTreeMap::new();
-    let mut hashes = BTreeMap::new();
-    let mut classified = BTreeMap::new();
-    for row in &carriers {
-        let path = row[0].as_str().ok_or("Invalid committed carrier path")?;
-        let in_scope = paths.iter().any(|scope| covers(scope, path));
-        if (in_scope || path == binding.manifest_path()) && !row[1].is_null() {
-            versions.insert(path, &row[1]);
-        }
-        if in_scope {
-            addressed.push(path);
-            if !row[2].is_null() {
-                hashes.insert(path, &row[2]);
-            }
-            if !row[3].is_null() {
-                classified.insert(path, &row[3]);
-            }
-        }
-    }
     request["operation"] = json!("capture_delta");
     request["paths"] = json!(paths);
-    request["prior"] = json!({
-        "paths":addressed, "versions":versions, "hashes":hashes, "classified":classified
-    });
+    request["prior"] = carrier_prior(conn, &paths, binding.manifest_path())?;
     Ok(Some(Resolved {
         operation: Capture::CaptureDelta,
         paths,
