@@ -185,6 +185,7 @@ class NativeQueryRuntime(
                 "manifest_sha256": selection.manifest_sha256,
                 "model_pin": list(self._inputs.model_generation),
                 "structure_sha256": structure_digest,
+                "history_directory": str(self._query_log.engine_directory()),
                 "atom_epoch": self._capture_epoch,
                 "realization_epoch": self._realization_epoch,
             }

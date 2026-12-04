@@ -39,6 +39,23 @@ class QueryLog:
         self._closed = False
         self._on_record: Callable[[dict[str, Any]], None] | None = None
 
+    def engine_directory(self) -> Path:
+        """Prepare the private engine history directory for this Project."""
+        if self._directory.is_symlink():
+            raise ValueError("query log is unavailable")
+        self._directory.mkdir(parents=True, exist_ok=True)
+        directory = self._directory / "duckdb"
+        directory.mkdir(mode=0o700, exist_ok=True)
+        info = directory.lstat()
+        if (
+            not stat.S_ISDIR(info.st_mode)
+            or info.st_uid != os.getuid()
+            or info.st_mode & 0o077
+            or directory.resolve() != directory
+        ):
+            raise ValueError("query log is unavailable")
+        return directory
+
     @staticmethod
     def _now() -> dt.datetime:
         return dt.datetime.now(dt.UTC)

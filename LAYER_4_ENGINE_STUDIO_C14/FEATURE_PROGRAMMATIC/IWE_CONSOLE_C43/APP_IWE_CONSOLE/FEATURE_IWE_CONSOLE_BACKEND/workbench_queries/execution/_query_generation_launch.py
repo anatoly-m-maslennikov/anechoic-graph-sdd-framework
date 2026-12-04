@@ -12,9 +12,6 @@ from time import sleep
 from uuid import UUID, uuid4
 
 from FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.read import open_read
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
-    console_state_path,
-)
 from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared import (
     WorkbenchUnavailableError,
 )
@@ -149,21 +146,30 @@ class QueryGeneration:
             raise WorkbenchUnavailableError(
                 "C115 extension directory is unavailable"
             )
-        history = console_state_path(admitted.root) / "query_log"
-        if history.is_symlink():
+        value = receipt.get("history_directory")
+        if not isinstance(value, str):
             raise WorkbenchUnavailableError(
-                "Query history directory is unsafe"
+                "Query history directory is unavailable"
             )
-        history.mkdir(parents=True, exist_ok=True)
-        log_dir = history / "duckdb"
-        log_dir.mkdir(mode=0o700, exist_ok=True)
-        log_info = log_dir.lstat()
-        if (
-            not stat.S_ISDIR(log_info.st_mode)
-            or log_info.st_uid != os.getuid()
-            or log_info.st_mode & 0o077
-            or log_dir.resolve() != log_dir
-        ):
+        log_dir = Path(value)
+        allowed = {
+            admitted.root / ".anechoic_runtime" / name / "query_log" / "duckdb"
+            for name in ("iwe_console", "workbench")
+        }
+        try:
+            log_info = log_dir.lstat()
+            safe = (
+                log_dir in allowed
+                and stat.S_ISDIR(log_info.st_mode)
+                and log_info.st_uid == os.getuid()
+                and not log_info.st_mode & 0o077
+                and log_dir.resolve(strict=True) == log_dir
+            )
+        except OSError as error:
+            raise WorkbenchUnavailableError(
+                "Query history directory is unavailable"
+            ) from error
+        if not safe:
             raise WorkbenchUnavailableError(
                 "Query history directory is unsafe"
             )
