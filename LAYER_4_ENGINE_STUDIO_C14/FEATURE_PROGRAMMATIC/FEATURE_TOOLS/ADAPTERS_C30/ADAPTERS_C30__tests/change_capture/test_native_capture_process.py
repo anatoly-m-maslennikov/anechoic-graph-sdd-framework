@@ -1,30 +1,25 @@
 """Check the one-shot carrier capture process and its streamed payload."""
 
-from dataclasses import fields, replace
-from io import BytesIO, StringIO
 import json
 import os
-from pathlib import PurePosixPath
 import subprocess
 import sys
 import unittest
-from unittest.mock import patch
+from dataclasses import fields, replace
+from io import BytesIO
+from pathlib import PurePosixPath
 
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__tests.ADAPTERS_C30__tests__shared import (
     NativeCaptureFixture,
 )
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.lifecycle_capture_wire__pub import (
-    unpack_capture_value,
     read_lifecycle_capture,
     require_capture_binding,
+    unpack_capture_value,
 )
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.inventory.native_source_rows__pub import (
     capture_native,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture import (
-    native_capture_process,
-)
-
 
 _MODULE = (
     "FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture."
@@ -34,21 +29,32 @@ _MODULE = (
 
 class NativeCaptureProcessTests(NativeCaptureFixture, unittest.TestCase):
     def test_broken_pipe_error_keeps_type_and_capture_identity(self):
-        stderr = StringIO()
-        with (
-            patch.object(
-                native_capture_process,
-                "run",
-                side_effect=BrokenPipeError(32, "Broken pipe"),
-            ),
-            patch.object(sys, "stderr", stderr),
-        ):
-            self.assertEqual(1, native_capture_process.main())
-        record = json.loads(stderr.getvalue())
+        binding = {
+            "root": str(self.root),
+            "control_root": self.control.name,
+            "manifest_path": self.manifest.relative_to(self.root).as_posix(),
+            "manifest_sha256": self.selection.manifest_sha256,
+            "project_prefix": "AN",
+        }
+        request = (
+            json.dumps({"operation": "capture", "binding": binding}).encode()
+            + b"\n"
+        )
+        with subprocess.Popen(
+            [sys.executable, "-B", "-P", "-u", "-m", _MODULE],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+        ) as process:
+            process.stdout.close()
+            process.stdout = None
+            _, stderr = process.communicate(request)
+            self.assertEqual(1, process.returncode, stderr)
+        record = json.loads(stderr)
         self.assertEqual("BrokenPipeError", record["error"]["type"])
         self.assertEqual("[Errno 32] Broken pipe", record["error"]["message"])
-        self.assertEqual(os.getpid(), record["capture_process"]["pid"])
-        self.assertEqual(os.getppid(), record["capture_process"]["parent_pid"])
+        self.assertEqual(process.pid, record["capture_process"]["pid"])
+        self.assertEqual(os.getpid(), record["capture_process"]["parent_pid"])
 
     def request(self, operation="capture", *, previous=None, **options):
         binding = {
