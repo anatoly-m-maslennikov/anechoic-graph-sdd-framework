@@ -113,7 +113,9 @@ class SourceProviders:
             with closing(worker):
                 with self._lock:
                     if self._stopping or self._capture is not None:
-                        raise RuntimeError("Project source service unavailable")
+                        raise RuntimeError(
+                            "Project source service unavailable"
+                        )
                     self._capture = worker
                 try:
                     return worker.request(request, read_stream=stage)

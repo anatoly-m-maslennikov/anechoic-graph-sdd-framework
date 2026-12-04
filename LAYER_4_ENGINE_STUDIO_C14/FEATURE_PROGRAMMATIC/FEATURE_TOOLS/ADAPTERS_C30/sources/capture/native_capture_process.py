@@ -183,11 +183,14 @@ def main():
         print(
             json.dumps(
                 {
-                    "capture_process": {"pid": os.getpid(), "parent_pid": os.getppid()},
+                    "capture_process": {
+                        "pid": os.getpid(),
+                        "parent_pid": os.getppid(),
+                    },
                     "error": {
                         "type": type(error).__name__,
                         "message": str(error),
-                    }
+                    },
                 }
             ),
             file=sys.stderr,
