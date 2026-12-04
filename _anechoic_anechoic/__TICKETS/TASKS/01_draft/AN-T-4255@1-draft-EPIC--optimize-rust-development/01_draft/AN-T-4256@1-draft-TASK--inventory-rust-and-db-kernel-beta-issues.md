@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-12-03T22:52:48.185344+00:00'
+  updated_at: '2026-12-04T16:19:04.751948+00:00'
 ---
 
 ## Summary
@@ -623,6 +623,36 @@ and timing phases are pending. The register preserves those limits.
 - A grouped run can satisfy several rows when its receipt names each
   exact assertion and outcome. Review any unmet part of a row before
   marking it covered.
+
+## Focused qualification on 2026-12-04
+
+Integrated candidate `2d47b9b5fb902a77a55f69f1709fe44fe9a5de06`, tree
+`5c1fc24b62fcedcf96bb33fdb0a5a96dde5ff168`. The isolated inventory
+and the clean integrated source used for qualification are separate.
+
+- 58 routing and analysis tests, 64 publication and continuity tests,
+  and five packaging source checks passed. The routing group also
+  passed 17 subtests. Three exact C115 source-isolation tests passed.
+  Zero required tests skipped.
+- The optional runner verifies the clean pin, compares exact test
+  discovery with the saved manifest, and rejects skipped or missing
+  tests. Negative controls confirmed that it refuses an exit-zero
+  skip and stops before execution when a required test is absent.
+- Fresh focused evidence is mapped to 18 issue IDs. The ledger records
+  the remaining criterion for all 50. Fixture, stub and source results
+  provide evidence for their own boundaries.
+- The integrated owner has an ordinary Example receipt and a failing
+  Selected dependent-Result control. Full-size Current and Selected
+  parity, native rollback, and prospective Code Access remain open.
+  Rebind affected Result and logging controls after the reviewed
+  streaming and Rust query-log implementation has an exact source pin.
+
+[Runner](/Users/am/.bb/thread-storage/thr_s7mk2nxt95/rust-inventory/full-coverage/run-controls.py) ·
+[Exact test manifest](/Users/am/.bb/thread-storage/thr_s7mk2nxt95/rust-inventory/full-coverage/controls.json) ·
+[Candidate receipt](/Users/am/.bb/thread-storage/thr_s7mk2nxt95/rust-inventory/full-coverage/verified/receipt.json) ·
+[Negative controls](/Users/am/.bb/thread-storage/thr_s7mk2nxt95/rust-inventory/full-coverage/calibration/receipt.json) ·
+[Coverage ledger](/Users/am/.bb/thread-storage/thr_s7mk2nxt95/rust-inventory/full-coverage/coverage-ledger.json) ·
+[48-hour issue review](/Users/am/.bb/thread-storage/thr_s7mk2nxt95/rust-inventory/latest-48h/review.md)
 
 ## Review notes
 
