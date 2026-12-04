@@ -33,6 +33,35 @@ def _source_generation(receipt):
     return value
 
 
+def _history_directory(receipt, root):
+    value = receipt.get("history_directory")
+    if not isinstance(value, str):
+        raise WorkbenchUnavailableError(
+            "Query history directory is unavailable"
+        )
+    log_dir = Path(value)
+    allowed = {
+        root / ".anechoic_runtime" / name / "query_log" / "duckdb"
+        for name in ("iwe_console", "workbench")
+    }
+    try:
+        log_info = log_dir.lstat()
+        safe = (
+            log_dir in allowed
+            and stat.S_ISDIR(log_info.st_mode)
+            and log_info.st_uid == os.getuid()
+            and not log_info.st_mode & 0o077
+            and log_dir.resolve(strict=True) == log_dir
+        )
+    except OSError as error:
+        raise WorkbenchUnavailableError(
+            "Query history directory is unavailable"
+        ) from error
+    if not safe:
+        raise WorkbenchUnavailableError("Query history directory is unsafe")
+    return log_dir
+
+
 class QueryGeneration:
     def __init__(self, producer, binding):
         self.instance = binding.selection.instance_id
@@ -146,33 +175,7 @@ class QueryGeneration:
             raise WorkbenchUnavailableError(
                 "C115 extension directory is unavailable"
             )
-        value = receipt.get("history_directory")
-        if not isinstance(value, str):
-            raise WorkbenchUnavailableError(
-                "Query history directory is unavailable"
-            )
-        log_dir = Path(value)
-        allowed = {
-            admitted.root / ".anechoic_runtime" / name / "query_log" / "duckdb"
-            for name in ("iwe_console", "workbench")
-        }
-        try:
-            log_info = log_dir.lstat()
-            safe = (
-                log_dir in allowed
-                and stat.S_ISDIR(log_info.st_mode)
-                and log_info.st_uid == os.getuid()
-                and not log_info.st_mode & 0o077
-                and log_dir.resolve(strict=True) == log_dir
-            )
-        except OSError as error:
-            raise WorkbenchUnavailableError(
-                "Query history directory is unavailable"
-            ) from error
-        if not safe:
-            raise WorkbenchUnavailableError(
-                "Query history directory is unsafe"
-            )
+        log_dir = _history_directory(receipt, admitted.root)
         child_env = os.environ.copy()
         child_env["ANECHOIC_C115_QUERY_LOG_DIR"] = str(log_dir)
         self.process = subprocess.Popen(
