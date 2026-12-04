@@ -17,6 +17,7 @@ import signal
 import stat
 import sys
 import threading
+import time
 from functools import partial
 
 import anyio
@@ -423,6 +424,9 @@ class SelectedLaunch:
         self.drift = threading.Event()
         self._stopping = False
         self._lock = threading.Lock()
+        self._source_stop = None
+        self._stop_started_ns = None
+        self._signal_sent_ns = None
         self.lease = None
         self.owner = None
         self.kernel = None
@@ -447,11 +451,20 @@ class SelectedLaunch:
             if self._stopping:
                 self._terminate()
 
+    def bind_source_stop(self, event):
+        with self._lock:
+            self._source_stop = event
+            if self._stopping:
+                event.set()
+
     def stop(self):
         with self._lock:
             if self._stopping:
                 return
             self._stopping = True
+            self._stop_started_ns = time.monotonic_ns()
+            if self._source_stop is not None:
+                self._source_stop.set()
             if self.lease is not None:
                 self.lease.fence()
             self._terminate()
@@ -461,6 +474,15 @@ class SelectedLaunch:
         if process is not None and process.poll() is None:
             with suppress(ProcessLookupError):
                 process.terminate()
+                self._signal_sent_ns = time.monotonic_ns()
+
+    def stop_evidence(self):
+        with self._lock:
+            return {
+                "stop_started_ns": self._stop_started_ns,
+                "signal_sent_ns": self._signal_sent_ns,
+                "kernel_pid": self.process.pid if self.process else None,
+            }
 
     def disposed(self):
         return self.process is None or self.process.poll() is not None

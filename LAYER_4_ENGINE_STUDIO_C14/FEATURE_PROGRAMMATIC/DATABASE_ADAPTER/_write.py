@@ -4,6 +4,7 @@ from hashlib import sha256
 from http.client import HTTPException
 from itertools import chain
 import json
+import time
 
 from . import _transport
 from .framing import CAPTURE_PART_BYTES, capture_parts
@@ -107,9 +108,11 @@ class WriteProtocol:
             TypeError,
             KeyError,
         ) as error:
-            raise KernelWriteError(
+            failure = KernelWriteError(
                 "Cannot write the admitted Project through the Kernel"
-            ) from error
+            )
+            failure.observed_ns = time.monotonic_ns()
+            raise failure from error
 
 
 class KernelWrite:

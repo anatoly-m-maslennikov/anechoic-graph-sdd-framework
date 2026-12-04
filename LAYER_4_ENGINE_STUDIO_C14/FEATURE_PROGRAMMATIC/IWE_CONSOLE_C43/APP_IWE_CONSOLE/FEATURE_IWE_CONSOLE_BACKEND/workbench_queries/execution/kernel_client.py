@@ -1802,6 +1802,8 @@ def kernel_client(args, *, selected_launch=None, current_stop=None):
                 source_stop = threading.Event()
                 if current_stop is not None:
                     current_stop.bind_source_stop(source_stop)
+                if selected_launch is not None:
+                    selected_launch.bind_source_stop(source_stop)
                 stopped, thread = relay_source_events(
                     client, None, journal=journal, stopped=source_stop
                 )
@@ -1855,7 +1857,17 @@ def _open_kernel(
             else None
         )
         with (
-            closing(SourceProviders(args, snapshot)) as source,
+            closing(
+                SourceProviders(
+                    args,
+                    snapshot,
+                    stop_evidence=(
+                        selected_launch.stop_evidence
+                        if selected_launch is not None
+                        else None
+                    ),
+                )
+            ) as source,
             httpx2.Client(
                 transport=httpx2.HTTPTransport(uds=str(socket)),
                 base_url="http://anechoic-kernel",

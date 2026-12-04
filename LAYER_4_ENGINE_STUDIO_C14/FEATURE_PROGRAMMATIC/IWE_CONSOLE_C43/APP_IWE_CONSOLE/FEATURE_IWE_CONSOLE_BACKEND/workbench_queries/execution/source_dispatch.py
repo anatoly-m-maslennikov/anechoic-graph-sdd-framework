@@ -3,6 +3,7 @@
 import threading
 import json
 import os
+import time
 from contextlib import closing, suppress
 
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.project.manifest_pin__pub import (
@@ -48,7 +49,7 @@ def _graph_record(source):
 
 
 class SourceProviders:
-    def __init__(self, args, snapshot):
+    def __init__(self, args, snapshot, *, stop_evidence=None):
         self._root = args.project_root
         self._control = args.control_root
         self._snapshot = str(snapshot)
@@ -60,6 +61,7 @@ class SourceProviders:
         self._capture = None
         self._lock = threading.Lock()
         self._stopping = False
+        self._stop_evidence = stop_evidence
 
     def rebind_structure(self, snapshot):
         self._snapshot = str(snapshot)
@@ -121,13 +123,21 @@ class SourceProviders:
                 try:
                     return worker.request(request, read_stream=stage)
                 except BaseException as error:
+                    caught_ns = time.monotonic_ns()
                     cause = error.__cause__
                     number = getattr(cause, "errno", None)
                     failure = {
                         "type": type(error).__name__,
                         "cause_type": type(cause).__name__ if cause else None,
                         "cause_errno": number if type(number) is int else None,
+                        "caught_ns": caught_ns,
+                        "transport_observed_ns": getattr(
+                            error, "observed_ns", None
+                        ),
                     }
+                    if self._stop_evidence is not None:
+                        with suppress(Exception):
+                            failure["selected_stop"] = self._stop_evidence()
                     raise
                 finally:
                     with self._lock:
