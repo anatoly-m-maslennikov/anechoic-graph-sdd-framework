@@ -46,18 +46,27 @@ class PublicationUploadTests(unittest.TestCase):
         for unknown in (False, True):
             with self.subTest(unknown=unknown):
                 writer = Mock(instance_id="project")
-                writer._write.side_effect = KernelWriteError("failed", outcome_unknown=unknown)
+                writer._write.side_effect = KernelWriteError(
+                    "failed", outcome_unknown=unknown
+                )
                 upload = PublicationUpload(writer, "/rebuild", "one")
                 with self.assertRaises(KernelWriteError):
                     upload.append([b"a" * 65536])
-                for action in (lambda: upload.append([b"x" * 65536]),
-                               lambda: upload.seal({}), upload.commit, upload.discard):
+                for action in (
+                    lambda: upload.append([b"x" * 65536]),
+                    lambda: upload.seal({}),
+                    upload.commit,
+                    upload.discard,
+                ):
                     with self.assertRaises(KernelWriteError):
                         action()
                 self.assertEqual(writer._write.call_count, 1)
                 self.assertEqual(upload.outcome_unknown, unknown)
                 writer._write.side_effect = None
-                writer._write.return_value = {"generation": "two", "status": "sealed"}
+                writer._write.return_value = {
+                    "generation": "two",
+                    "status": "sealed",
+                }
                 PublicationUpload(writer, "/rebuild", "two").seal({})
                 self.assertEqual(writer._write.call_count, 2)
 
@@ -68,8 +77,12 @@ class PublicationUploadTests(unittest.TestCase):
         with self.assertRaises(KernelWriteError):
             upload.commit(rebuild_target="all")
         self.assertTrue(upload.outcome_unknown)
-        for action in (lambda: upload.append([b"x" * 65536]),
-                       lambda: upload.seal({}), upload.commit, upload.discard):
+        for action in (
+            lambda: upload.append([b"x" * 65536]),
+            lambda: upload.seal({}),
+            upload.commit,
+            upload.discard,
+        ):
             with self.assertRaises(KernelWriteError):
                 action()
         self.assertEqual(writer._write.call_count, 1)
@@ -77,16 +90,44 @@ class PublicationUploadTests(unittest.TestCase):
     def test_response_contract_and_commit_ambiguity(self):
         writer = WriteProtocol("socket", "project", headers={})
         cases = [
-            (400, b'{"error":{"code":"value_error","message":"refused"}}', "stage", False),
-            (200, b'{"error":{"code":"value_error","message":"refused"}}', "stage", True),
+            (
+                400,
+                b'{"error":{"code":"value_error","message":"refused"}}',
+                "stage",
+                False,
+            ),
+            (
+                200,
+                b'{"error":{"code":"value_error","message":"refused"}}',
+                "stage",
+                True,
+            ),
             (400, b'{"error":{"code":"value_error"}}', "stage", True),
-            (500, b'{"error":{"code":"value_error","message":"failed"}}', "stage", True),
-            (400, b'{"error":{"code":"value_error","message":"failed"}}', "commit", True),
-            (409, b'{"error":{"code":"publication_state_conflict","message":"conflict"}}', "stage", True),
+            (
+                500,
+                b'{"error":{"code":"value_error","message":"failed"}}',
+                "stage",
+                True,
+            ),
+            (
+                400,
+                b'{"error":{"code":"value_error","message":"failed"}}',
+                "commit",
+                True,
+            ),
+            (
+                409,
+                b'{"error":{"code":"publication_state_conflict","message":"conflict"}}',
+                "stage",
+                True,
+            ),
         ]
         for status, body, action, unknown in cases:
             with self.subTest(status=status, action=action, body=body):
-                with patch("FEATURE_PROGRAMMATIC.DATABASE_ADAPTER._transport.post_json", return_value=(status, body)):
+                with patch(
+                    "FEATURE_PROGRAMMATIC.DATABASE_ADAPTER._transport.post_json",
+                    return_value=(status, body),
+                ):
                     with self.assertRaises(KernelWriteError) as caught:
                         writer._write({}, path="/rebuild/" + action)
                 self.assertEqual(caught.exception.outcome_unknown, unknown)

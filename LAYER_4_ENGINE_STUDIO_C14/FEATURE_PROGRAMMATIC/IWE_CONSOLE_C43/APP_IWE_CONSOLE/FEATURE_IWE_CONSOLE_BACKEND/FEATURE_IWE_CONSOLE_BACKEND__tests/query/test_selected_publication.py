@@ -55,9 +55,7 @@ def test_watcher_commit_checks_same_upload_after_transport_failure():
 
 
 def test_unconfirmed_watcher_remains_fenced(tmp_path):
-    _selected_watcher_cases.unconfirmed_watcher_remains_fenced(
-        tmp_path
-    )
+    _selected_watcher_cases.unconfirmed_watcher_remains_fenced(tmp_path)
 
 
 def test_selected_and_default_route_real_c111_status_change(

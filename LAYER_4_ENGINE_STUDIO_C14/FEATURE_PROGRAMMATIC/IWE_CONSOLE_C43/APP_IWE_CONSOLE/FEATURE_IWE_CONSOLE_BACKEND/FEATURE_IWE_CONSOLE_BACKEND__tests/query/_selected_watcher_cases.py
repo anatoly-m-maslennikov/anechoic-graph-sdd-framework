@@ -134,7 +134,9 @@ def watcher_commit_checks_same_upload_after_transport_failure():
     assert upload.commit.call_count == 1
 
     refused = Mock()
-    refused.commit.side_effect = KernelWriteError("refused", outcome_unknown=False)
+    refused.commit.side_effect = KernelWriteError(
+        "refused", outcome_unknown=False
+    )
     with pytest.raises(KernelWriteError):
         _commit_watcher(refused)
     assert refused.commit.call_count == 1
@@ -183,7 +185,9 @@ def unconfirmed_watcher_remains_fenced(tmp_path):
             batch, atom_source=True, watcher_batch_id=batch_id
         )
     with pytest.raises(WorkbenchUnavailableError):
-        client.source_events(batch, atom_source=True, watcher_batch_id=batch_id)
+        client.source_events(
+            batch, atom_source=True, watcher_batch_id=batch_id
+        )
     client._publish_watched_atoms.assert_called_once_with(
         batch, watcher_receipt=receipt
     )

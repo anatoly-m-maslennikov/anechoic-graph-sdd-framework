@@ -410,7 +410,9 @@ def create_app(owner, *, selected_lease=None, current_stop=None):
     if selected_lease is not None:
         app.add_middleware(SelectedLaunchGate, lease=selected_lease)
     elif current_stop is not None:
-        app.add_middleware(_CurrentStopGate, owner_stop=current_stop, owner=owner)
+        app.add_middleware(
+            _CurrentStopGate, owner_stop=current_stop, owner=owner
+        )
     return app
 
 

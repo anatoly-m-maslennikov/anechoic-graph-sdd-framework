@@ -133,6 +133,19 @@ def _commit_watcher(upload, *, rebuild_target=None):
         ) from error
 
 
+def _commit_publication(upload, *, rebuild_target, watcher):
+    if watcher:
+        return _commit_watcher(upload, rebuild_target=rebuild_target)
+    try:
+        return upload.commit(rebuild_target=rebuild_target)
+    except KernelWriteError as error:
+        if not error.outcome_unknown:
+            raise
+        raise PublicationCommitUnconfirmed(
+            "C115 publication commit could not be confirmed"
+        ) from error
+
+
 class SelectedPublication:
     def __init__(self, socket, binding, *, continuation=None):
         self.socket = socket
@@ -343,45 +356,53 @@ class SelectedPublication:
             if self.catalog_check is not None:
                 self.catalog_check()
             commit_started = True
-            if watcher_commit or (facts is not None and "batch" in facts):
-                return _commit_watcher(upload, rebuild_target=rebuild_target)
-            try:
-                return upload.commit(rebuild_target=rebuild_target)
-            except KernelWriteError as error:
-                if not error.outcome_unknown:
-                    raise
-                raise PublicationCommitUnconfirmed(
-                    "C115 publication commit could not be confirmed"
-                ) from error
+            return _commit_publication(
+                upload,
+                rebuild_target=rebuild_target,
+                watcher=watcher_commit
+                or (facts is not None and "batch" in facts),
+            )
         except BaseException as error:
-            if (
-                getattr(upload, "outcome_unknown", False) is True
-                or (
-                    isinstance(error, KernelWriteError)
-                    and error.outcome_unknown
-                )
-                or (
-                    commit_started
-                    and not (
-                        isinstance(error, KernelWriteError)
-                        and not error.outcome_unknown
-                    )
-                )
-            ):
-                self.outcome_unknown = True
-                raise
-            if not isinstance(error, Exception):
-                raise
-            if getattr(upload, "needs_discard", True) is False:
-                raise
-            try:
-                # Cleanup is a separate operation after a known pre-commit failure.
-                writer.upload(generation, allowance=allowance).discard()
-            except KernelWriteError as error:
-                if error.outcome_unknown:
-                    self.outcome_unknown = True
-                if error.receipt.get("code") != "publication_state_conflict":
-                    _LOG.warning(
-                        "Could not discard C115 source upload %s", generation
-                    )
+            self._settle_failed_upload(
+                upload,
+                error,
+                commit_started,
+                (
+                    lambda: writer.upload(
+                        generation, allowance=allowance
+                    ).discard(),
+                    generation,
+                ),
+            )
             raise
+
+    def _settle_failed_upload(self, upload, error, commit_started, cleanup):
+        known_refusal = (
+            isinstance(error, KernelWriteError) and not error.outcome_unknown
+        )
+        if (
+            getattr(upload, "outcome_unknown", False) is True
+            or (isinstance(error, KernelWriteError) and error.outcome_unknown)
+            or (commit_started and not known_refusal)
+        ):
+            self.outcome_unknown = True
+            return
+        if (
+            not isinstance(error, Exception)
+            or getattr(upload, "needs_discard", True) is False
+        ):
+            return
+        discard, generation = cleanup
+        try:
+            # Cleanup is separate from a failed pre-commit operation.
+            discard()
+        except KernelWriteError as cleanup_error:
+            if cleanup_error.outcome_unknown:
+                self.outcome_unknown = True
+            if (
+                cleanup_error.receipt.get("code")
+                != "publication_state_conflict"
+            ):
+                _LOG.warning(
+                    "Could not discard C115 source upload %s", generation
+                )

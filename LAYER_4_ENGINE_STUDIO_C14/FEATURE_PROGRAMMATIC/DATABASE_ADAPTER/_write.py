@@ -13,7 +13,9 @@ class KernelWriteError(RuntimeError):
     def __init__(self, message, *, receipt=None, outcome_unknown=None):
         super().__init__(message)
         self.receipt = receipt or {}
-        self.outcome_unknown = True if outcome_unknown is None else outcome_unknown
+        self.outcome_unknown = (
+            True if outcome_unknown is None else outcome_unknown
+        )
 
 
 class WriteProtocol:
@@ -80,7 +82,8 @@ class WriteProtocol:
                     and set(result) == {"error"}
                     and set(fault) == {"code", "message"}
                     and isinstance(fault["message"], str)
-                    and (status, fault["code"]) in {
+                    and (status, fault["code"])
+                    in {
                         (400, "value_error"),
                         (403, "database_grant_denied"),
                         (409, "stale_projection_basis"),
@@ -88,7 +91,8 @@ class WriteProtocol:
                 )
                 raise KernelWriteError(
                     str(fault.get("message", "Kernel write failed")),
-                    receipt=fault, outcome_unknown=not refusal,
+                    receipt=fault,
+                    outcome_unknown=not refusal,
                 )
             value = result["result"]
             if not isinstance(value, dict):

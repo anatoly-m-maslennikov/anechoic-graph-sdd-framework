@@ -778,7 +778,9 @@ class RustEventRelayTest(TestCase):
         )
 
         client._publish_watched_graph.reset_mock()
-        client._publish_watched_graph.side_effect = WorkbenchUnavailableError("unconfirmed")
+        client._publish_watched_graph.side_effect = WorkbenchUnavailableError(
+            "unconfirmed"
+        )
         with self.assertRaises(WorkbenchUnavailableError):
             client.source_events([atom, source], atom_source=True)
         with self.assertRaises(WorkbenchUnavailableError):
