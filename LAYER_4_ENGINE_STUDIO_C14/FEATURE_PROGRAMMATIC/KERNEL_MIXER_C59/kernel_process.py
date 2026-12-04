@@ -213,7 +213,6 @@ _PRIVATE_OPERATIONS = frozenset(_SOURCE_ARGUMENTS) | {
     "complete_analysis_batch",
     "rebuild_basis",
     "startup_graph_basis",
-    "snapshot_generation",
     "prepare_generation_saved_query",
     "save_generation_query",
     "prepare_generation_view_run",
@@ -235,8 +234,6 @@ def _operations(owner):
     ):
         if hasattr(owner, name):
             methods[name] = getattr(owner, name)
-    if getattr(owner, "_generation_database", None) is not None:
-        methods["snapshot_generation"] = owner.snapshot_generation
         methods["prepare_generation_saved_query"] = (
             owner.prepare_generation_saved_query
         )

@@ -178,7 +178,7 @@ pub(super) fn run(args: &[String], phase: &mut &'static str) -> Result<(), Error
             return Err("Database socket is already occupied".into());
         }
         let grant = private_file(Path::new(&entry.grant_file))?;
-        crate::admission::Admission::query_only(&grant, &entry.instance_id, socket)?;
+        crate::admission::Admission::live_project(&grant, &entry.instance_id)?;
         let value: serde_json::Value = serde_json::from_str(&grant)?;
         for item in value["grants"]
             .as_array()
@@ -226,7 +226,7 @@ pub(super) fn run(args: &[String], phase: &mut &'static str) -> Result<(), Error
             entry.instance_id,
             entry.grant_file,
             config.extension_directory.clone(),
-            "--query-generation".into(),
+            "--project-database".into(),
         ];
         let (sender, receiver) = std::sync::mpsc::channel();
         let (start, wait) = std::sync::mpsc::channel();

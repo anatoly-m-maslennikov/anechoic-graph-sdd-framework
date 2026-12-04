@@ -44,7 +44,6 @@ struct State {
     result_ttl: Duration,
     admission: admission::Admission,
     _database: Database,
-    _generation_database: Option<Database>,
     results: Mutex<std::collections::HashMap<String, results::Retained>>,
 }
 impl State {
@@ -265,12 +264,7 @@ fn run(phase: &mut &'static str) -> Result<(), Box<dyn std::error::Error + Send 
 }
 
 fn query_entry(args: &[String]) -> bool {
-    args.len() == 7
-        && !args[1].starts_with('-')
-        && matches!(
-            args[6].as_str(),
-            "--query-generation" | "--project-database"
-        )
+    args.len() == 7 && !args[1].starts_with('-') && args[6] == "--project-database"
 }
 
 fn run_args(
@@ -297,12 +291,7 @@ fn run_args(
         return Err("empty Project binding or grant".into());
     }
     let socket = Path::new(&args[2]);
-    let live = args[6] == "--project-database";
-    let admission = if live {
-        admission::Admission::live_project(&grant, &args[3])?
-    } else {
-        admission::Admission::query_only(&grant, &args[3], socket)?
-    };
+    let admission = admission::Admission::live_project(&grant, &args[3])?;
     let parent = socket
         .parent()
         .ok_or("socket requires a private parent directory")?;
@@ -317,57 +306,39 @@ fn run_args(
         return Err("socket directory or path is unavailable or unsafe".into());
     }
     let db_path = Path::new(&args[1]);
-    if !db_path.is_absolute()
-        || (!live && database_identity.is_none() && db_path.parent() != Some(parent))
-        || db_path == socket
-    {
-        return Err("checkpoint database must be inside the private socket directory".into());
+    if !db_path.is_absolute() || db_path == socket {
+        return Err("Project database path is unavailable or unsafe".into());
     }
     let info = fs::symlink_metadata(db_path)?;
-    if !info.file_type().is_file() || info.uid() != unsafe { getuid() } {
-        return Err("database path must be a regular owned file".into());
+    let directory = db_path
+        .parent()
+        .ok_or("Missing Project database directory")?;
+    let directory_info = fs::symlink_metadata(directory)?;
+    if !info.file_type().is_file()
+        || info.uid() != unsafe { getuid() }
+        || info.nlink() != 1
+        || info.mode() & 0o022 != 0
+        || !directory_info.is_dir()
+        || directory_info.uid() != unsafe { getuid() }
+        || directory_info.mode() & 0o022 != 0
+        || db_path.canonicalize()? != db_path
+    {
+        return Err("Project database path is unavailable or unsafe".into());
     }
-    if live {
-        let directory = db_path
-            .parent()
-            .ok_or("Missing Project database directory")?;
-        let directory_info = fs::symlink_metadata(directory)?;
-        if !directory_info.is_dir()
-            || directory_info.uid() != unsafe { getuid() }
-            || directory_info.mode() & 0o022 != 0
-            || info.mode() & 0o022 != 0
-            || db_path.canonicalize()? != db_path
-        {
-            return Err("Project database directory is unavailable or unsafe".into());
-        }
-    }
-    let database_identity = database_identity.or(live.then(|| (info.dev(), info.ino())));
-    if let Some(expected) = database_identity {
-        let info = fs::symlink_metadata(db_path)?;
-        if !info.file_type().is_file() || (info.dev(), info.ino()) != expected {
-            return Err("Database identity changed before open".into());
-        }
+    let identity = (info.dev(), info.ino());
+    if database_identity.is_some_and(|expected| expected != identity) {
+        return Err("Database identity changed before open".into());
     }
     *phase = "database_open";
-    let (db, generation) = if live {
-        (Database::open(&args[1], &args[5])?, None)
-    } else {
-        (
-            Database::open(":memory:", &args[5])?,
-            Some(Database::open_read_only(&args[1], &args[5])?),
-        )
-    };
-    if let Some(expected) = database_identity {
-        let info = fs::symlink_metadata(db_path)?;
-        if !info.file_type().is_file() || (info.dev(), info.ino()) != expected {
-            return Err("Database identity changed during open".into());
-        }
+    let db = Database::open(&args[1], &args[5])?;
+    let info = fs::symlink_metadata(db_path)?;
+    if !info.file_type().is_file() || (info.dev(), info.ino()) != identity {
+        return Err("Database identity changed during open".into());
     }
     *phase = "database_connect";
     let writer = db.connect()?;
-    let source = generation.as_ref().unwrap_or(&db);
-    let r1 = source.connect()?;
-    let r2 = source.connect()?;
+    let r1 = db.connect()?;
+    let r2 = db.connect()?;
     *phase = "extension_load";
     for conn in [&writer, &r1, &r2] {
         conn.exec("LOAD duckpgq")?;
@@ -389,19 +360,11 @@ fn run_args(
         let escaped = name.replace('\'', "''");
         writer.exec(&format!("ATTACH '{escaped}' AS framework (READ_ONLY)"))?;
     }
-    writer.exec("SET enable_external_access = false")?;
-    writer.exec("SET autoinstall_known_extensions = false")?;
-    writer.exec("SET autoload_known_extensions = false")?;
-    if !live {
-        writer.exec("SET lock_configuration = true")?;
-    }
     r1.exec("SET enable_external_access = false")?;
     r1.exec("SET autoinstall_known_extensions = false")?;
     r1.exec("SET autoload_known_extensions = false")?;
     r1.exec("CALL enable_logging('QueryLog', storage='memory')")?;
-    if live {
-        r1.exec("SET allowed_configs = ['active_grammar_extensions']")?;
-    }
+    r1.exec("SET allowed_configs = ['active_grammar_extensions']")?;
     r1.exec("SET lock_configuration = true")?;
     writer.exec("CREATE SCHEMA IF NOT EXISTS workbench_results")?;
     writer.exec("CREATE SCHEMA IF NOT EXISTS c115_private")?;
@@ -421,7 +384,6 @@ fn run_args(
         result_ttl,
         admission,
         _database: db,
-        _generation_database: generation,
         results: Mutex::new(std::collections::HashMap::new()),
     });
     *phase = "socket_bind";
@@ -463,7 +425,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn shipping_entry_requires_explicit_query_generation() {
+    fn shipping_entry_requires_explicit_live_project_mode() {
         let args = |items: &[&str]| {
             items
                 .iter()
@@ -477,7 +439,7 @@ mod tests {
             "instance",
             "/grant",
             "/extensions",
-            "--query-generation"
+            "--project-database"
         ])));
         assert!(!query_entry(&args(&[
             "server",
@@ -579,15 +541,13 @@ mod tests {
                 )
                 .unwrap();
         }
-        let generation = Database::open_read_only(path.to_str().unwrap(), "").unwrap();
-        let scratch = Database::open(":memory:", "").unwrap();
-        let reader = generation.connect().unwrap();
+        let database = Database::open(path.to_str().unwrap(), "").unwrap();
+        let reader = database.connect().unwrap();
         reader.exec("SET enable_external_access=false; SET autoload_known_extensions=false; SET lock_configuration=true").unwrap();
         let grant = json!({"instance_id":"test", "grants":[{"component":"C45", "token":"x".repeat(32), "operations":["run"]}]}).to_string();
-        let admission =
-            admission::Admission::query_only(&grant, "test", &dir.path().join("socket")).unwrap();
+        let admission = admission::Admission::live_project(&grant, "test").unwrap();
         let state = Arc::new(State {
-            writer: Mutex::new(scratch.connect().unwrap()),
+            writer: Mutex::new(database.connect().unwrap()),
             readers: vec![Mutex::new(reader)],
             next: AtomicUsize::new(0),
             active: AtomicUsize::new(0),
@@ -595,8 +555,7 @@ mod tests {
             fixture_directory: None,
             result_ttl: Duration::from_secs(60),
             admission,
-            _database: scratch,
-            _generation_database: Some(generation),
+            _database: database,
             results: Mutex::new(std::collections::HashMap::new()),
         });
         let call = |sql: &str, token: &str| {
@@ -711,9 +670,8 @@ mod tests {
             .unwrap();
             conn.exec("CREATE TABLE mrt_project_structure (component_id VARCHAR, parent VARCHAR, source_path VARCHAR, fields VARCHAR, component_extra VARCHAR, ref VARCHAR, sha256 VARCHAR)").unwrap();
         }
-        let generation = Database::open_read_only(path.to_str().unwrap(), "").unwrap();
-        let scratch = Database::open(":memory:", "").unwrap();
-        let writer = scratch.connect().unwrap();
+        let database = Database::open(path.to_str().unwrap(), "").unwrap();
+        let writer = database.connect().unwrap();
         writer.exec("CREATE SCHEMA workbench_results").unwrap();
         writer.exec("CREATE SCHEMA c115_private").unwrap();
         results::init(&writer).unwrap();
@@ -724,19 +682,17 @@ mod tests {
             {"component":"C111", "token":lifecycle_token, "operations":["select"]}
         ]})
         .to_string();
-        let admission =
-            admission::Admission::query_only(&grant, "test", &dir.path().join("socket")).unwrap();
+        let admission = admission::Admission::live_project(&grant, "test").unwrap();
         let state = State {
             writer: Mutex::new(writer),
-            readers: vec![Mutex::new(generation.connect().unwrap())],
+            readers: vec![Mutex::new(database.connect().unwrap())],
             next: AtomicUsize::new(0),
             active: AtomicUsize::new(0),
             instance: "test".into(),
             fixture_directory: None,
             result_ttl: Duration::from_secs(3600),
             admission,
-            _database: scratch,
-            _generation_database: Some(generation),
+            _database: database,
             results: Mutex::new(std::collections::HashMap::new()),
         };
         let authorization = format!("Bearer {token}");

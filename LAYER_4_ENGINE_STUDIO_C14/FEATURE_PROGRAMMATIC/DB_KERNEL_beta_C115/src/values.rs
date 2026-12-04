@@ -59,15 +59,15 @@ fn list_value(items: &[Value], child: &Logical) -> Result<DuckValue> {
 fn untyped_list(items: &[Value]) -> Result<DuckValue> {
     let matching = |test: fn(&Value) -> bool| items.iter().all(|item| item.is_null() || test(item));
     let element_type = if matching(Value::is_string) {
-        d::duckdb_type_DUCKDB_TYPE_VARCHAR
+        d::DUCKDB_TYPE_DUCKDB_TYPE_VARCHAR
     } else if matching(Value::is_boolean) {
-        d::duckdb_type_DUCKDB_TYPE_BOOLEAN
+        d::DUCKDB_TYPE_DUCKDB_TYPE_BOOLEAN
     } else if matching(Value::is_i64) {
-        d::duckdb_type_DUCKDB_TYPE_BIGINT
+        d::DUCKDB_TYPE_DUCKDB_TYPE_BIGINT
     } else if matching(Value::is_u64) {
-        d::duckdb_type_DUCKDB_TYPE_UBIGINT
+        d::DUCKDB_TYPE_DUCKDB_TYPE_UBIGINT
     } else if matching(Value::is_f64) {
-        d::duckdb_type_DUCKDB_TYPE_DOUBLE
+        d::DUCKDB_TYPE_DUCKDB_TYPE_DOUBLE
     } else {
         return Err(invalid());
     };
@@ -161,10 +161,7 @@ pub fn bind_structured(
 ) -> Result<()> {
     unsafe {
         let kind = Logical(d::duckdb_param_logical_type(stmt, index));
-        if kind.0.is_null() {
-            return Err(invalid());
-        }
-        let value = if d::duckdb_get_type_id(kind.0) == 0 {
+        let value = if kind.0.is_null() || d::duckdb_get_type_id(kind.0) == 0 {
             if let Some(items) = value.as_array() {
                 untyped_list(items)?
             } else if value.get("$binary").is_some() {

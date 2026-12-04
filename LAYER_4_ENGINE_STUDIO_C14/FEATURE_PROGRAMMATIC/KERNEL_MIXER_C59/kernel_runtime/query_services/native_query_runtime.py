@@ -151,46 +151,6 @@ class NativeQueryRuntime(
             | None
         ) = None
 
-    def snapshot_generation(self):
-        """Return a closed snapshot from the admitted Python generation owner."""
-        if self._generation_database is None:
-            raise WorkbenchUnavailableError("Generation owner is unavailable")
-        from ...kernel_query.query_database.query_database__shared import (
-            snapshot_generation,
-        )
-
-        with self._interface_lock:
-            if self._capture is None or self._archive_pending:
-                raise WorkbenchUnavailableError(
-                    "Generation source coverage is incomplete"
-                )
-            selection = self._projection_selection
-            structure = selection.structure_snapshot
-            if structure is None or self._inputs.model_generation is None:
-                raise WorkbenchUnavailableError(
-                    "Generation Model binding is unavailable"
-                )
-            reader = ReadContext(
-                roots=[str(selection.root)], limits=dict(CEILINGS)
-            )
-            check_native_manifest(reader, selection, None)
-            structure_digest = sha256(structure.read_bytes()).hexdigest()
-            result = snapshot_generation(
-                self._owner(), instance_id=selection.instance_id
-            )
-            check_native_manifest(reader, selection, None)
-            if sha256(structure.read_bytes()).hexdigest() != structure_digest:
-                raise WorkbenchUnavailableError("Generation Structure changed")
-            return result | {
-                "instance_id": selection.instance_id,
-                "project_root": str(selection.root),
-                "manifest_sha256": selection.manifest_sha256,
-                "model_pin": list(self._inputs.model_generation),
-                "structure_sha256": structure_digest,
-                "atom_epoch": self._capture_epoch,
-                "realization_epoch": self._realization_epoch,
-            }
-
     def watcher_batch_admit(self, request):
         with self._interface_lock:
             self._owner()

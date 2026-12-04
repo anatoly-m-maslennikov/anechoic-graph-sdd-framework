@@ -1,7 +1,6 @@
 """Keep generation queries within the admitted read surface."""
 
 from pathlib import Path
-from hashlib import sha256
 import asyncio
 from contextlib import contextmanager
 import json
@@ -53,63 +52,6 @@ def test_query_generation_preserves_error_class_without_replay(monkeypatch):
         )
     assert type(error.value).__name__ == "QueryExecutionError"
     assert reader.operation.call_count == 1
-
-
-def test_generation_uses_confirmed_current_model_and_fences_project_drift(
-    monkeypatch, tmp_path
-):
-    from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.workbench_queries.execution import (
-        _query_generation_launch as launch,
-    )
-
-    structure = tmp_path / "structure"
-    structure.write_bytes(b"new structure")
-    database = tmp_path / "generation.duckdb"
-    database.write_bytes(b"completed generation")
-    stat = database.stat()
-    selection = Mock(
-        instance_id="id", root=tmp_path, manifest_sha256="manifest"
-    )
-    binding = Mock(selection=selection, model_pin=("old", "old", "old"))
-    producer = Mock(
-        _admitted=selection,
-        _model_pin=("new", "new", "new"),
-        lifecycle_snapshot=structure,
-        database_socket=tmp_path / "producer.sock",
-    )
-    receipt = {
-        "instance_id": "id",
-        "project_root": str(tmp_path),
-        "manifest_sha256": "manifest",
-        "model_pin": ["new"] * 3,
-        "structure_sha256": sha256(structure.read_bytes()).hexdigest(),
-        "source_generation": "17d47d06-dc76-4d44-a0da-f30d545668b1",
-        "path": str(database),
-        "device": stat.st_dev,
-        "inode": stat.st_ino,
-        "size": stat.st_size,
-        "sha256": sha256(database.read_bytes()).hexdigest(),
-    }
-    producer.write_request = Mock(return_value=receipt)
-    monkeypatch.setenv("ANECHOIC_DUCKPGQ_EXTENSION_DIRECTORY", str(tmp_path))
-    monkeypatch.setattr(
-        launch, "_executable", lambda: Path("/private/bin/c115")
-    )
-    spawn = Mock(return_value=Mock())
-    monkeypatch.setattr(launch.subprocess, "Popen", spawn)
-    generation = launch.QueryGeneration(producer, binding)
-    assert generation.scope == ("id", str(tmp_path), "manifest")
-    receipt["model_pin"] = ["wrong"] * 3
-    with pytest.raises(WorkbenchUnavailableError, match="model_pin"):
-        launch.QueryGeneration(producer, binding)
-    producer._admitted = Mock(
-        instance_id="id", root=tmp_path, manifest_sha256="other"
-    )
-    with pytest.raises(
-        WorkbenchUnavailableError, match="Project binding changed"
-    ):
-        launch.QueryGeneration(producer, binding)
-    spawn.assert_called_once()
 
 
 def test_lifecycle_uses_active_scoped_catalog_lease(monkeypatch, tmp_path):

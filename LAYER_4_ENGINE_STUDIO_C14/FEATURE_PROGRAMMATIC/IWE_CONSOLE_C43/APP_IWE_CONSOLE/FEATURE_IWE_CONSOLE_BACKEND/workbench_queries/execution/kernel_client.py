@@ -2096,11 +2096,7 @@ def _run_source_owner(
             rust_thread.join()
 
 
-def _admit_generation_target(kernel, generation_owner, generation_target):
-    if generation_owner and (
-        kernel != "Current" or generation_target is not None
-    ):
-        raise ValueError("Generation owner requires a private Python Runtime")
+def _admit_generation_target(kernel, generation_target):
     if generation_target is not None:
         if kernel != "Current":
             raise ValueError("Generation producer requires the Python owner")
@@ -2134,12 +2130,9 @@ def _open_kernel(
     selected_launch=None,
     current_stop=None,
     generation_target=None,
-    generation_owner=False,
     live_project_session=None,
 ):
-    generation_target = _admit_generation_target(
-        kernel, generation_owner, generation_target
-    )
+    generation_target = _admit_generation_target(kernel, generation_target)
     snapshot = binding.selection.structure_snapshot
     with TemporaryDirectory(prefix="anechoic-db-", dir="/tmp") as directory:
         socket = Path(directory).resolve() / "db.sock"
@@ -2193,7 +2186,7 @@ def _open_kernel(
                             "generation_database": socket.parent
                             / "generation.duckdb"
                         }
-                        if generation_target is not None or generation_owner
+                        if generation_target is not None
                         else {}
                     ),
                 )
@@ -2220,8 +2213,7 @@ def _open_kernel(
                     source,
                     publication=publication,
                     selected_launch=selected_launch,
-                    generation_build=generation_target is not None
-                    or generation_owner,
+                    generation_build=generation_target is not None,
                 )
                 try:
                     client.start(

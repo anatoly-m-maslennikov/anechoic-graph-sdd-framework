@@ -18,25 +18,12 @@ struct ProjectGrants {
 }
 pub struct Admission(ProjectGrants);
 impl Admission {
-    pub(crate) fn query_only(
-        data: &str,
-        instance: &str,
-        _socket: &Path,
-    ) -> Result<Self, &'static str> {
-        Self::parse(data, instance, false)
-    }
-
     pub(crate) fn live_project(data: &str, instance: &str) -> Result<Self, &'static str> {
-        Self::parse(data, instance, true)
-    }
-
-    fn parse(data: &str, instance: &str, live: bool) -> Result<Self, &'static str> {
         let project: ProjectGrants =
             serde_json::from_str(data).map_err(|_| "Invalid Project grant file")?;
         let mut tokens = HashSet::new();
         if project.instance_id != instance
             || project.grants.is_empty()
-            || (!live && project.framework_path.is_some())
             || !project.grants.iter().all(|g| {
                 g.token.len() >= 32
                     && g.token
@@ -46,13 +33,11 @@ impl Admission {
                     && !g.operations.is_empty()
                     && match g.component.as_str() {
                         "C59" => {
-                            live && g.operations.len() == 1
+                            g.operations.len() == 1
                                 && (g.operations.contains("execute")
                                     || g.operations.contains("session"))
                         }
-                        "C45" if g.operations.contains("execute") => {
-                            live && g.operations.len() == 1
-                        }
+                        "C45" if g.operations.contains("execute") => g.operations.len() == 1,
                         "C45" => g.operations.iter().all(|op| {
                             matches!(
                                 op.as_str(),
