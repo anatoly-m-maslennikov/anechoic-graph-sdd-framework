@@ -50,6 +50,19 @@ This later authority does not change AN-T-4200's C45 → Current C59 path or its
 
 The Operator established the inbound boundary in @thread:thr_hxi6ijrbbr#msg=3921 and confirmed that DB adapters are libraries, not runtimes, in @thread:thr_hxi6ijrbbr#msg=3943. AN0's Stage 2 closure decision and approved grant scope are recorded at @thread:thr_ubfg8ww4bq#msg=162013.
 
+## Immediate delivery scope
+
+Qualify C115 create, open and query on the ordinary selected route, with an
+explicit error on failure. Defer Current streaming, Arrow conversion,
+producer read-ahead and their parity or memory optimization controls. The
+Current mode remains the default; do not claim its streaming is complete.
+Do not introduce retained query output or a Page fallback.
+
+Query history and saved SQL definition durability are separate open work.
+The history mechanism must be database-owned and must not delay a Run. A
+separately authorized saved definition requires durable acknowledgement.
+Neither mechanism stores output rows. Preserve earlier receipts and failures.
+
 ## Operator scope update: query output and technical logs
 
 Run evaluates SQL once and returns output in one bounded stream. Do not retain
@@ -58,11 +71,11 @@ file export. Workspace and clients must not depend on stored output. Preserve
 in-flight generation leases until the stream settles and retire old generations
 after their actual readers settle. A stream failure is explicit; do not replay.
 
-C115 may write its own technical logs in an owner-admitted DuckDB log store.
-Query history and saved SQL definitions live in that log, without output rows.
-Preserve separate saved-definition authority and lifecycle; history expiry must
-not silently delete saved SQL. Project generations remain read-only to C115.
-No general public SQL write or Project publication capability follows.
+C115 may write technical diagnostics. Database-owned lazy query history and
+durable saved SQL definitions remain separate decisions, with no output rows.
+Preserve saved-definition authority; history expiry must not delete saved SQL.
+Project generations remain read-only to C115. No general public SQL write or
+Project publication capability follows.
 
 This update supersedes retained Result, Page, dependent-Result and output-remap
 requirements in the historical migration inventory below. Preserve the old

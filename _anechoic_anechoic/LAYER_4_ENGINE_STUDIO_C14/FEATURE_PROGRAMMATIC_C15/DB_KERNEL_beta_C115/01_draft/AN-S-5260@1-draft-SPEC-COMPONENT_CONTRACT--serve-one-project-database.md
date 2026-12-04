@@ -106,13 +106,16 @@ within that response. Preserve row order, column metadata and explicit failure.
 Do not persist query output, create dependent Result relations, or re-execute
 SQL to supply later pages. A stream failure must not be reported as success.
 
-C115 writes technical query history and saved SQL definitions to its admitted
-DuckDB query log. The log must not contain output rows. Keep saved definitions
-distinct from transient query attempts, with their existing separate save
-authority and lifecycle. History retention must not silently delete a saved
-definition. Preserve log isolation, bounded diagnostics and explicit errors.
+Technical query history is a separate database-owned logging decision. Do not
+add a per-Run C115 log write or make a query wait for history persistence.
+The logging mechanism and its isolation remain open. Saved SQL definitions
+have a separate authorization and durable lifecycle. History expiry must not
+delete a saved definition. Neither history nor definitions contain output rows.
 
-Keep Current as the default. The Python owner preserves the existing target
+Keep Current as the default. Current streaming and Arrow conversion are
+separate follow-up work and are not gates for the immediate C115 query check.
+Do not create new retained-output paths while they are deferred. The Python
+owner preserves the existing target
 aliases, mode-2 Header and native `content.summary` behavior, Model relation
 checks, audit scopes, observation ordering and watcher coverage. It retains
 explicit failure, independently initiated work, and owned cleanup semantics.

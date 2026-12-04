@@ -62,17 +62,21 @@ in bounded units during that response. Preserve order, metadata and explicit
 failure, including a failure after partial delivery. Do not retain output for
 later Page, rematerialize it on refresh, or re-execute SQL for pagination.
 
-C115 owns technical logging. It writes query history and saved SQL definitions
-to an owner-admitted DuckDB query log, without output rows. Keep that write
-scope separate from read-only Project generations and public SQL authority.
-Preserve saved-definition authorization and lifecycle. A history retention
-rule must not silently remove a saved definition.
+Database-owned lazy query history is a separate open decision. Do not add a
+C115 per-Run log write or make query completion wait for that history. Keep
+saved SQL definition authorization and durable lifecycle separate. History
+expiry must not remove a saved definition. Neither store contains output rows.
 
 Retire the C115-specific typed upload, source decoding and projection logic
 only after the Python owner supplies equivalent behavior through the reviewed
 query boundary. Preserve Current as default, scoped C111 reads, C116/C45 public
 routes and existing compatibility exports. Keep prior receipts as evidence
 for their exact sources; they do not qualify this new architecture.
+
+Current streaming, Arrow conversion and producer read-ahead optimization are
+deferred from the immediate C115 query check. They remain separate work; their
+absence is not evidence that they are complete. Do not create new retained
+query-output paths as an interim solution.
 
 ## Implementation convergence
 
