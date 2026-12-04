@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
+import csv
 import datetime as dt
+import fcntl
 import json
+import os
+import stat
 import sys
 import threading
 import uuid
@@ -138,10 +142,109 @@ class QueryLog:
             retained.extend(current)
         return retained
 
+    @staticmethod
+    def _engine_item(path: Path, index: int, row: dict) -> dict[str, Any]:
+        timestamp, sql = row.get("timestamp"), row.get("message")
+        if not isinstance(timestamp, str) or not isinstance(sql, str):
+            raise ValueError("query log is unavailable")
+        return {
+            "log_id": str(
+                uuid.uuid5(
+                    uuid.NAMESPACE_URL,
+                    f"{path.name}:{index}:{timestamp}:{sql}",
+                )
+            ),
+            "at": timestamp,
+            "sql": sql,
+            "outcome": None,
+            "error": None,
+            "row_count": None,
+            "column_count": None,
+        }
+
+    @staticmethod
+    def _remove_expired_engine(path: Path, stream, info) -> None:
+        guard_path = path.with_suffix(".lock")
+        try:
+            guard_fd = os.open(guard_path, os.O_RDONLY | os.O_NOFOLLOW)
+        except FileNotFoundError:
+            # Older C115 processes hold the retention lock on the CSV.
+            QueryLog._remove_locked_engine(path, stream.fileno(), info)
+            return
+        with os.fdopen(guard_fd, "rb") as guard:
+            guard_info = os.fstat(guard.fileno())
+            if not stat.S_ISREG(guard_info.st_mode) or guard_info.st_nlink != 1:
+                raise ValueError("query log lock is unavailable")
+            if QueryLog._remove_locked_engine(path, guard.fileno(), info):
+                observed = guard_path.lstat()
+                if (observed.st_dev, observed.st_ino) == (
+                    guard_info.st_dev, guard_info.st_ino
+                ):
+                    guard_path.unlink()
+
+    @staticmethod
+    def _remove_locked_engine(path: Path, fd: int, info) -> bool:
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return False
+        try:
+            observed = path.lstat()
+        except FileNotFoundError:
+            return False
+        if (observed.st_dev, observed.st_ino) == (info.st_dev, info.st_ino):
+            path.unlink()
+            return True
+        return False
+
+    def _engine_file(
+        self, path: Path, now: dt.datetime
+    ) -> list[dict[str, Any]]:
+        try:
+            fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+            with os.fdopen(fd, "r", encoding="utf-8", newline="") as stream:
+                info = os.fstat(stream.fileno())
+                if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+                    raise ValueError("query log is unavailable")
+                rows = csv.DictReader(stream, strict=True)
+                items = [
+                    self._engine_item(path, index, row)
+                    for index, row in enumerate(rows)
+                    if row.get("type") == "QueryLog"
+                ]
+                current = self._retain(items, now)
+                if (
+                    not current
+                    and info.st_mtime < (now - self._TTL).timestamp()
+                ):
+                    self._remove_expired_engine(path, stream, info)
+                return current
+        except (OSError, UnicodeError, csv.Error) as error:
+            raise ValueError("query log is unavailable") from error
+
+    def _engine_records(self, now: dt.datetime) -> list[dict[str, Any]]:
+        # Retain access to files produced by the earlier engine logging path.
+        directory = self._directory / "duckdb"
+        if not directory.exists() and not directory.is_symlink():
+            return []
+        info = directory.lstat()
+        if (
+            self._directory.is_symlink()
+            or not stat.S_ISDIR(info.st_mode)
+            or info.st_uid != os.getuid()
+            or info.st_mode & 0o077
+        ):
+            raise ValueError("query log is unavailable")
+        result = []
+        for path in sorted(directory.glob("duckdb-query-*.csv")):
+            result.extend(self._engine_file(path, now))
+        return result
+
     def _retained(self, now: dt.datetime) -> list[dict[str, Any]]:
         return (
             self._hourly_records(now)
             + self._retain(self._read_legacy(), now)
+            + self._engine_records(now)
         )
 
     def _new_record(
@@ -197,7 +300,7 @@ class QueryLog:
                     records.extend(self._read_hour(path))
             records.extend(self._read_legacy())
             now = self._now()
-            yield self._retain(records, now)
+            yield self._retain(records, now) + self._engine_records(now)
 
     def append(self, sql: str, result: dict[str, Any]) -> dict[str, Any]:
         now = self._now()

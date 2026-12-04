@@ -63,9 +63,9 @@ workflow. AN-S-5259@1-draft provides the current C115 declaration baseline.
    Verify the exact reference and Summary. Record the source commit,
    native binary, Tool receipt, query result, and process settlement.
 
-Keep the retention lock separate from the engine's query log file. DuckDB
-locks that file while writing it. The lifecycle and query path must start
-with both the history owner and the secured reader enabled.
+For the live database candidate, read history through DuckDB's built-in
+QueryLog with the secured SQL reader. Existing history CSV files retain
+their separate retention lock where present.
 
 ## Database ownership
 

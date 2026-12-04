@@ -229,6 +229,28 @@ class QueryLogTests(unittest.TestCase):
             self.assertEqual(self.log.list()["items"], [])
             self.assertFalse(path.exists())
 
+    def test_engine_history_retention_uses_separate_lock(self):
+        now = dt.datetime(2026, 12, 4, tzinfo=dt.UTC)
+        later = now + dt.timedelta(hours=49)
+        directory = self.log._directory / "duckdb"
+        directory.mkdir(mode=0o700, parents=True)
+        path = directory / "duckdb-query-active.csv"
+        path.write_text("timestamp,type,message\n", encoding="utf-8")
+        os.utime(path, (now.timestamp(), now.timestamp()))
+        lock = path.with_suffix(".lock")
+
+        with (
+            patch.object(QueryLog, "_now", return_value=later),
+            lock.open("x") as live,
+        ):
+            fcntl.flock(live.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+            self.assertEqual(self.log.list()["items"], [])
+            self.assertTrue(path.exists())
+            fcntl.flock(live.fileno(), fcntl.LOCK_UN)
+            self.assertEqual(self.log.list()["items"], [])
+            self.assertFalse(path.exists())
+            self.assertFalse(lock.exists())
+
 
 if __name__ == "__main__":
     unittest.main()
