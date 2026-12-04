@@ -11,7 +11,6 @@ from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.gateway.http_server impor
 )
 from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.gateway.shared_backend import (
     SharedBackendGateway,
-    ToolProtocolError,
 )
 
 
@@ -115,16 +114,20 @@ def test_shared_stream_checks_project_and_terminal():
                 "done",
             ]
             frames[0]["project"]["instance_id"] = "b" * 64
-            with pytest.raises(ToolProtocolError):
+            with pytest.raises(RuntimeError) as wrong_project:
                 await collect()
+            assert type(wrong_project.value).__name__ == "ToolProtocolError"
+            assert wrong_project.value.code == "project_receipt_mismatch"
             frames[0]["project"]["instance_id"] = instance
             frames.pop()
             received = []
-            with pytest.raises(ToolProtocolError):
+            with pytest.raises(RuntimeError) as incomplete:
                 async for frame in gateway.astream_tool(
                     "query_run", {}, project_instance_id=instance
                 ):
                     received.append(frame["type"])
+            assert type(incomplete.value).__name__ == "ToolProtocolError"
+            assert incomplete.value.code == "tool_runtime_failure"
             assert received == ["columns", "row"]
 
     asyncio.run(check())
