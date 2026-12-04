@@ -334,7 +334,8 @@ fn run_args(
         let directory_info = fs::symlink_metadata(directory)?;
         if !directory_info.is_dir()
             || directory_info.uid() != unsafe { getuid() }
-            || directory_info.mode() & 0o077 != 0
+            || directory_info.mode() & 0o022 != 0
+            || info.mode() & 0o022 != 0
             || db_path.canonicalize()? != db_path
         {
             return Err("Project database directory is unavailable or unsafe".into());
@@ -373,6 +374,21 @@ fn run_args(
         conn.exec("SET active_grammar_extensions = ['duckpgq']")?;
     }
     *phase = "database_initialize";
+    if let Some(framework) = admission.framework_path() {
+        let info = fs::symlink_metadata(framework)?;
+        if !framework.is_absolute()
+            || !info.file_type().is_file()
+            || framework.canonicalize()? != framework
+            || framework == db_path
+        {
+            return Err("Framework database path is unavailable or unsafe".into());
+        }
+        let name = framework
+            .to_str()
+            .ok_or("Invalid Framework database path")?;
+        let escaped = name.replace('\'', "''");
+        writer.exec(&format!("ATTACH '{escaped}' AS framework (READ_ONLY)"))?;
+    }
     writer.exec("SET enable_external_access = false")?;
     writer.exec("SET autoinstall_known_extensions = false")?;
     writer.exec("SET autoload_known_extensions = false")?;

@@ -17,6 +17,13 @@ from secrets import compare_digest
 
 import anyio
 import uvicorn
+from FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.project_session import (
+    ProjectConnection,
+    ProjectSessionGrant,
+)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.project.project_database__pub import (
+    live_project_database,
+)
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.project.manifest_pin__pub import (
     NativeManifestChanged,
 )
@@ -122,6 +129,21 @@ def _owner(args, binding):
     selection = _admit_kernel_binding(args, binding)
     generation = getattr(args, "generation_database", None)
     options = {} if generation is None else {"generation_database": generation}
+    handoff = getattr(args, "live_project_session", None)
+    if handoff is not None:
+        grant = ProjectSessionGrant.parse(handoff, selection.instance_id)
+        database = live_project_database(selection.root)
+        if generation is not None or grant.database_path != database:
+            raise ValueError("Live Project database binding differs")
+        options["live_database"] = (
+            database,
+            partial(
+                ProjectConnection,
+                grant.socket_path,
+                grant.instance_id,
+                credential=grant,
+            ),
+        )
     owner = NativeQueryOwner(selection, _inputs(binding), **options)
     try:
         owner.prepare_database()
@@ -547,6 +569,7 @@ def main(argv=None):
     parser.add_argument("--structure-snapshot", required=True)
     args = parser.parse_args(argv)
     write_grant = os.environ.pop("ANECHOIC_KERNEL_WRITE_GRANT", None)
+    args.live_project_session = os.environ.pop("ANECHOIC_C115_PROJECT_SESSION", None)
     socket = _socket_path(args.socket)
     if args.generation_database is not None:
         generation = Path(args.generation_database)

@@ -14,6 +14,7 @@ struct Grant {
 struct ProjectGrants {
     instance_id: String,
     grants: Vec<Grant>,
+    framework_path: Option<std::path::PathBuf>,
 }
 pub struct Admission(ProjectGrants);
 impl Admission {
@@ -35,6 +36,7 @@ impl Admission {
         let mut tokens = HashSet::new();
         if project.instance_id != instance
             || project.grants.is_empty()
+            || (!live && project.framework_path.is_some())
             || !project.grants.iter().all(|g| {
                 g.token.len() >= 32
                     && g.token
@@ -66,6 +68,10 @@ impl Admission {
         }
         Ok(Self(project))
     }
+    pub(crate) fn framework_path(&self) -> Option<&Path> {
+        self.0.framework_path.as_deref()
+    }
+
     pub fn permits(
         &self,
         path: &str,

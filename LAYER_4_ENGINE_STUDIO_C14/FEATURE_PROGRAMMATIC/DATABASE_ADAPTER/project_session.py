@@ -1,12 +1,64 @@
 """Owner-scoped SQL session on a Project's live kernel connection."""
 
+from dataclasses import dataclass, field
 from itertools import islice
 import json
+import os
+from pathlib import Path
 import socket
+import stat
 import threading
 
 from ._transport import RESPONSE_LIMIT, scoped_headers
 from .write import KernelWriteError
+
+
+@dataclass(frozen=True)
+class ProjectSessionGrant:
+    database_path: Path
+    socket_path: Path
+    instance_id: str
+    token: str = field(repr=False)
+    operations = ("session",)
+    component = "C59"
+
+    def encode(self):
+        return json.dumps({
+            "database": str(self.database_path), "socket": str(self.socket_path),
+            "instance_id": self.instance_id, "token": self.token,
+        })
+
+    @classmethod
+    def parse(cls, text, instance_id):
+        value = json.loads(text)
+        if (
+            not isinstance(value, dict)
+            or set(value) != {"database", "socket", "instance_id", "token"}
+            or any(not isinstance(item, str) for item in value.values())
+            or value["instance_id"] != instance_id
+        ):
+            raise ValueError("Invalid Project SQL session binding")
+        database, endpoint = Path(value["database"]), Path(value["socket"])
+        token = value["token"]
+        if (
+            not database.is_absolute()
+            or database.resolve(strict=True) != database
+            or not endpoint.is_absolute()
+            or endpoint.parent.resolve(strict=True) != endpoint.parent
+            or len(token) < 32
+            or any(not char.isascii() or not (char.isalnum() or char in "-_") for char in token)
+        ):
+            raise ValueError("Invalid Project SQL session paths or credential")
+        info = endpoint.lstat()
+        parent = endpoint.parent.stat()
+        if (
+            not stat.S_ISSOCK(info.st_mode)
+            or info.st_uid != os.getuid()
+            or parent.st_uid != os.getuid()
+            or parent.st_mode & 0o077
+        ):
+            raise ValueError("Project SQL session socket is unavailable")
+        return cls(database, endpoint, instance_id, token)
 
 
 class ProjectConnection:
@@ -99,8 +151,13 @@ class ProjectConnection:
 
     def execute(self, sql, parameters=()):
         statement = sql.strip().removesuffix(";").upper()
-        if not parameters and statement in {"BEGIN", "BEGIN TRANSACTION", "COMMIT", "ROLLBACK"}:
-            command = {"BEGIN TRANSACTION": "begin"}.get(statement, statement.lower())
+        transactions = {
+            "BEGIN": "begin", "BEGIN TRANSACTION": "begin",
+            "BEGIN TRANSACTION READ ONLY": "begin_read_only",
+            "COMMIT": "commit", "ROLLBACK": "rollback",
+        }
+        if not parameters and statement in transactions:
+            command = transactions[statement]
             self._request(command)
             self._rows = iter(())
             self.description = None
@@ -121,6 +178,17 @@ class ProjectConnection:
             ]
             self._rows = iter(map(tuple, rows))
             return self
+
+    def admit_select(self, sql):
+        try:
+            self._request("admit_select", sql=sql)
+        except KernelWriteError as error:
+            if error.receipt.get("code") == "query_error":
+                raise ValueError("public SQL must contain exactly one native SELECT statement") from error
+            raise
+
+    def execute_producer_write(self, sql, parameters):
+        self._request("producer_write", sql=sql, parameters=parameters)
 
     def executemany(self, sql, parameters):
         for row in parameters:

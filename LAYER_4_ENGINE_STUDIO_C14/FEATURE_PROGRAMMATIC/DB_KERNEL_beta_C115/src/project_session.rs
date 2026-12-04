@@ -12,7 +12,10 @@ const FRAME_LIMIT: u64 = 8 * 1024 * 1024;
 #[serde(tag = "operation", rename_all = "snake_case", deny_unknown_fields)]
 enum Command {
     Execute { sql: String, parameters: Vec<Value> },
+    AdmitSelect { sql: String },
+    ProducerWrite { sql: String, parameters: Vec<Value> },
     Begin,
+    BeginReadOnly,
     Commit,
     Rollback,
 }
@@ -23,7 +26,12 @@ fn dispatch(conn: &Connection, request: &[u8]) -> Value {
     };
     let outcome = match command {
         Command::Execute { sql, parameters } => conn.query_project_statement(&sql, &parameters),
+        Command::AdmitSelect { sql } => conn.columns(&sql).map(|_| json!({})),
+        Command::ProducerWrite { sql, parameters } => {
+            conn.execute_write(&sql, &parameters).map(|()| json!({}))
+        }
         Command::Begin => conn.begin().map(|()| json!({})),
+        Command::BeginReadOnly => conn.exec("BEGIN TRANSACTION READ ONLY").map(|()| json!({})),
         Command::Commit => conn.finish(Ok(json!({}))),
         Command::Rollback => conn.rollback().map(|()| json!({})),
     };

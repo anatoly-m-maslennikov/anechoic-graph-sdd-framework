@@ -83,3 +83,47 @@ def migrate_project_database(root: Path) -> Path:
             os.unlink(temporary)
     _check_database_files(target)
     return target
+
+
+def live_project_database(root: Path) -> Path:
+    """Select one existing Project file or the path of a new Project file."""
+    target = root / PROJECT_DATABASE
+    legacy = console_state_path(root) / LEGACY_DATABASE.name
+    for database in (target, legacy):
+        _check_database_files(database)
+    existing = [database for database in (target, legacy) if database.exists()]
+    if len(existing) > 1:
+        raise ValueError("Project has two candidate database files")
+    return existing[0] if existing else target
+
+
+def provision_live_project_database(root: Path) -> Path:
+    """Create an empty database only when this Project has no database."""
+    import fcntl
+
+    target = root / PROJECT_DATABASE
+    directory = target.parent
+    directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+    info = directory.stat()
+    if (
+        directory.resolve(strict=True) != directory
+        or info.st_uid != os.getuid()
+        or info.st_mode & 0o022
+    ):
+        raise ValueError(_DIRECTORY_ERROR)
+
+    lock = os.open(
+        directory / ".project-owner.lock",
+        os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW,
+        0o600,
+    )
+    with os.fdopen(lock, "a+b") as guard:
+        fcntl.flock(guard, fcntl.LOCK_EX)
+        database = live_project_database(root)
+        if not database.exists():
+            import duckdb
+
+            with duckdb.connect(str(database), config={"threads": 1}) as owner:
+                owner.execute("CHECKPOINT")
+            database.chmod(0o600)
+        return database

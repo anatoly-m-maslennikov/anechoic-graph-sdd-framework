@@ -25,6 +25,10 @@ class _Read(BaseModel):
 def admit_sql_read(connection, sql):
     if not isinstance(sql, str):
         raise ValueError("SQL must be a string")
+    admit_select = getattr(connection, "admit_select", None)
+    if admit_select is not None:
+        admit_select(sql)
+        return
     try:
         statements = connection.extract_statements(sql)
     except Exception:
