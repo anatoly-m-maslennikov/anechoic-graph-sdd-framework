@@ -189,7 +189,11 @@ class JsonLineClient:
         if self._name == "Project capture":
             with self._owner:
                 settled = self._capture_settled
-                report = settled is not None and not self._capture_wait_reported
+                report = (
+                    settled is not None
+                    and settled[1] != 0
+                    and not self._capture_wait_reported
+                )
                 if report:
                     self._capture_wait_reported = True
             if report:
