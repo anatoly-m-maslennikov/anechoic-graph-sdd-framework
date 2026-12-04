@@ -7,10 +7,11 @@ from typing import Any
 
 async def close_gateway(
     selection: Any | None, gateway: Any, operation: str, *, report
-) -> None:
+) -> bool:
     closing = asyncio.create_task(gateway.close())
     try:
         await asyncio.shield(closing)
+        return True
     except asyncio.CancelledError:
         await asyncio.shield(closing)
         raise
@@ -18,6 +19,7 @@ async def close_gateway(
         raise
     except Exception as error:
         report(selection, error, operation)
+        return False
 
 
 async def cleanup_gateway(

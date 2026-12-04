@@ -146,14 +146,14 @@ class SharedProjectPoolTests(unittest.IsolatedAsyncioTestCase):
             "anechoic: technical diagnostics unavailable\n", stream.getvalue()
         )
 
-    async def test_eviction_close_failure_warns_and_does_not_leak_reservation(
+    async def test_eviction_close_failure_fences_only_the_unsettled_project(
         self,
     ):
         factory = _Factory(
             {
                 "/projects/alpha": {
                     "close_error": RuntimeError("eviction failed")
-                },
+                }
             }
         )
         pool = SharedProjectPool(1, factory)
@@ -162,11 +162,78 @@ class SharedProjectPoolTests(unittest.IsolatedAsyncioTestCase):
         with patch.object(
             shared_project_pool, "report_failure", return_value=(None, None)
         ) as report:
-            second = await pool.acquire(_selection("beta"))
+            with self.assertRaisesRegex(ProjectCapacityError, "unconfirmed"):
+                await pool.acquire(_selection("beta"))
         self.assertEqual(1, factory.gates["/projects/alpha"].closed)
         self.assertIsNone(report.call_args.args[0])
-        self.assertEqual("/projects/beta", str(second.selection.root))
         self.assertFalse(pool._pending)
+        with self.assertRaisesRegex(ProjectCapacityError, "unconfirmed"):
+            await pool.acquire(_selection("alpha"))
+        self.assertIs(pool._retiring["/projects/alpha"], first)
+        with self.assertRaises(ProjectCapacityError):
+            await pool.acquire(_selection("beta"))
+        self.assertNotIn("/projects/beta", factory.gates)
+        with self.assertRaisesRegex(ProjectCapacityError, "unconfirmed"):
+            await pool.close()
+        self.assertIs(pool._retiring["/projects/alpha"], first)
+        with self.assertRaisesRegex(ProjectCapacityError, "unconfirmed"):
+            await pool.close()
+
+    async def test_evicted_key_stays_fenced_until_close_completes(self):
+        started, release = asyncio.Event(), asyncio.Event()
+        factory = _Factory(
+            {
+                "/projects/alpha": {
+                    "close_started": started,
+                    "close_release": release,
+                }
+            }
+        )
+        pool = SharedProjectPool(2, factory)
+        first = await pool.acquire(_selection("alpha"))
+        await pool.release(first)
+        other = await pool.acquire(_selection("gamma"))
+        pending = asyncio.create_task(pool.acquire(_selection("beta")))
+        await started.wait()
+        with self.assertRaisesRegex(ProjectCapacityError, "unconfirmed"):
+            await pool.acquire(_selection("alpha"))
+        release.set()
+        second = await pending
+        await pool.release(second)
+        fresh = await pool.acquire(_selection("alpha"))
+        self.assertIsNot(fresh.gateway, first.gateway)
+        await pool.release(fresh)
+        await pool.release(other)
+        await pool.close()
+
+    async def test_cancelled_eviction_keeps_key_fenced_until_close_finishes(
+        self,
+    ):
+        started, release = asyncio.Event(), asyncio.Event()
+        factory = _Factory(
+            {
+                "/projects/alpha": {
+                    "close_started": started,
+                    "close_release": release,
+                }
+            }
+        )
+        pool = SharedProjectPool(1, factory)
+        first = await pool.acquire(_selection("alpha"))
+        await pool.release(first)
+        pending = asyncio.create_task(pool.acquire(_selection("beta")))
+        await started.wait()
+        pending.cancel()
+        await asyncio.sleep(0)
+        with self.assertRaisesRegex(ProjectCapacityError, "unconfirmed"):
+            await pool.acquire(_selection("alpha"))
+        self.assertFalse(pending.done())
+        release.set()
+        with self.assertRaises(asyncio.CancelledError):
+            await pending
+        fresh = await pool.acquire(_selection("alpha"))
+        self.assertIsNot(fresh.gateway, first.gateway)
+        await pool.release(fresh)
         await pool.close()
 
     async def test_pending_and_busy_admissions_refuse_without_replay(self):

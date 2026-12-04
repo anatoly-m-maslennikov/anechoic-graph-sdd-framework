@@ -43,6 +43,8 @@ class SharedProjectPool:
         self.gateway_factory = gateway_factory
         self._entries: dict[str, LoadedProject] = {}
         self._pending: set[str] = set()
+        self._retiring: dict[str, LoadedProject] = {}
+        self._replacing: dict[str, str] = {}
         self._pending_tasks: dict[str, asyncio.Task[Any] | None] = {}
         self._closed = False
         self._clock = 0
@@ -87,6 +89,10 @@ class SharedProjectPool:
         async with self._lock:
             if self._closed:
                 raise ProjectCapacityError("Project gateway pool is closed")
+            if key in self._retiring:
+                raise ProjectCapacityError(
+                    "Previous Project gateway settlement is unconfirmed"
+                )
             entry = self._entries.get(key)
             if entry is not None:
                 entry.in_flight += 1
@@ -97,7 +103,10 @@ class SharedProjectPool:
                     "Selected Project gateway is initializing"
                 )
             if (
-                len(self._entries) + len(self._pending)
+                len(self._entries)
+                + len(self._pending)
+                + len(self._retiring)
+                - len(self._replacing)
                 >= self.max_loaded_projects
             ):
                 idle = [
@@ -110,7 +119,10 @@ class SharedProjectPool:
                         "All loaded Project gateways are busy"
                     )
                 evicted = min(idle, key=lambda item: item.touched)
-                del self._entries[self._key(evicted.selection)]
+                evicted_key = self._key(evicted.selection)
+                self._retiring[evicted_key] = evicted
+                self._replacing[key] = evicted_key
+                del self._entries[evicted_key]
             self._pending.add(key)
             self._pending_tasks[key] = current
         return key, entry, evicted
@@ -123,12 +135,18 @@ class SharedProjectPool:
         gateway = None
         try:
             if evicted is not None:
-                await close_gateway(
-                    evicted.selection,
-                    evicted.gateway,
-                    "shared_project_pool.eviction_close",
-                    report=self._report,
+                closing = asyncio.create_task(
+                    self._close_evicted(evicted, key)
                 )
+                try:
+                    settled = await asyncio.shield(closing)
+                except asyncio.CancelledError:
+                    await asyncio.shield(closing)
+                    raise
+                if not settled:
+                    raise ProjectCapacityError(
+                        "Previous Project gateway settlement is unconfirmed"
+                    )
             gateway = self.gateway_factory(selection.root, selection=selection)
             await gateway.initialize()
             return await self._store(selection, key, gateway)
@@ -161,6 +179,20 @@ class SharedProjectPool:
             async with self._lock:
                 self._pending.discard(key)
                 self._pending_tasks.pop(key, None)
+                self._replacing.pop(key, None)
+
+    async def _close_evicted(self, entry, replacement_key):
+        settled = await close_gateway(
+            entry.selection,
+            entry.gateway,
+            "shared_project_pool.eviction_close",
+            report=self._report,
+        )
+        if settled:
+            async with self._lock:
+                self._retiring.pop(self._key(entry.selection), None)
+                self._replacing.pop(replacement_key, None)
+        return settled
 
     async def _store(
         self, selection: Any, key: str, gateway: Any
@@ -228,6 +260,10 @@ class SharedProjectPool:
         current = asyncio.current_task()
         async with self._lock:
             if self._closed:
+                if self._retiring:
+                    raise ProjectCapacityError(
+                        "Previous Project gateway settlement is unconfirmed"
+                    )
                 return
             self._closed = True
             entries, self._entries = list(self._entries.values()), {}
@@ -255,6 +291,10 @@ class SharedProjectPool:
                 for entry in entries
             )
         )
+        if self._retiring:
+            raise ProjectCapacityError(
+                "Previous Project gateway settlement is unconfirmed"
+            )
 
     def status(self) -> dict[str, object]:
         return {

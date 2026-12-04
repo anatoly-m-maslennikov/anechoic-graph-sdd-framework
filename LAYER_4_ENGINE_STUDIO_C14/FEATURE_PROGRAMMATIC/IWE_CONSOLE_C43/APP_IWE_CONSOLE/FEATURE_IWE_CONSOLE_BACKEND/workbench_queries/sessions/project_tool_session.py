@@ -42,6 +42,8 @@ class ProjectToolSession:
         self._process = None
         self._http = None
         self._closed = False
+        self._close_settled = False
+        self._close_lock = asyncio.Lock()
         self.tools = ()
         self.tool_blacklist = frozenset()
         self._catalog_digest = None
@@ -462,18 +464,27 @@ class ProjectToolSession:
         return self._tool_result(response)
 
     async def close(self):
-        if self._closed:
-            return
-        self._closed = True
-        try:
-            if self._http is not None:
-                await self._http.aclose()
-        finally:
-            if self._process is not None:
-                process = self._process
-                if process.stdin is not None:
-                    process.stdin.close()
-
-                await asyncio.to_thread(process.wait)
-            if self._directory is not None:
-                self._directory.cleanup()
+        async with self._close_lock:
+            if self._closed:
+                if not self._close_settled:
+                    raise RuntimeError(
+                        "Project Tool session settlement is unconfirmed"
+                    )
+                return
+            self._closed = True
+            try:
+                if self._http is not None:
+                    await self._http.aclose()
+            finally:
+                if self._process is not None:
+                    process = self._process
+                    if process.stdin is not None:
+                        process.stdin.close()
+                    status = await asyncio.to_thread(process.wait)
+                    if status != 0:
+                        raise RuntimeError(
+                            "Project Tool session exited without confirmed shutdown"
+                        )
+                if self._directory is not None:
+                    self._directory.cleanup()
+            self._close_settled = True

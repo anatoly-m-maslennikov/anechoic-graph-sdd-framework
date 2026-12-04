@@ -818,6 +818,10 @@ class KernelClient:
         )
 
     def selected_continuation(self, selection, root_identity):
+        if self._publication.outcome_unknown is True:
+            raise WorkbenchUnavailableError(
+                "Selected publication outcome is unresolved"
+            )
         if self.available:
             raise WorkbenchUnavailableError(
                 "Selected predecessor is still live"

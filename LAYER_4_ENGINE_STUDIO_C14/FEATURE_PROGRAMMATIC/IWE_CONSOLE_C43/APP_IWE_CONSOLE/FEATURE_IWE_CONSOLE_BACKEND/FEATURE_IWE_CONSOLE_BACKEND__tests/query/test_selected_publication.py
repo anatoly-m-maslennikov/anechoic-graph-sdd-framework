@@ -96,3 +96,7 @@ def test_public_c116_disabled_graph(tmp_path, sealed, monkeypatch):
     _selected_audit_cases.public_c116_disabled_graph(
         tmp_path, sealed, monkeypatch
     )
+
+
+def test_continuation_refuses_unknown_publication_before_watcher_ack():
+    _selected_watcher_cases.continuation_refuses_unknown_publication_before_watcher_ack()

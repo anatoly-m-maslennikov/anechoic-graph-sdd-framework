@@ -263,3 +263,35 @@ def _check_selected_observations(owner, rows, tmp_path, catalog):
     runtime = owner("project", catalog, 2, "runtime_diagnostics")
     assert "live_runs" not in runtime
     assert runtime["runtime_diagnostics"] == ()
+
+
+def continuation_refuses_unknown_publication_before_watcher_ack():
+    process = Mock()
+    process.poll.return_value = 0
+    publication = Mock(outcome_unknown=True)
+    client = kernel_module.KernelClient(
+        None,
+        (process, None),
+        None,
+        None,
+        None,
+        None,
+        None,
+        None,
+        publication=publication,
+    )
+    client._selected_watcher = ["receipt", "uncommitted", False]
+    with pytest.raises(
+        WorkbenchUnavailableError, match="outcome is unresolved"
+    ):
+        client.selected_continuation("selection", "root")
+    publication.acknowledge_watcher.assert_not_called()
+    publication.prepare_continuation.assert_not_called()
+    publication.outcome_unknown = False
+    client.selected_continuation("selection", "root")
+    publication.acknowledge_watcher.assert_called_once_with(
+        "receipt", "fenced"
+    )
+    publication.prepare_continuation.assert_called_once_with(
+        "selection", "root"
+    )

@@ -327,3 +327,85 @@ class SelectedHostBindingTests(unittest.IsolatedAsyncioTestCase):
                 instance_id=raw.instance_id,
                 host_root=None,
             )
+
+
+class ProjectCloseSettlementTests(unittest.IsolatedAsyncioTestCase):
+    async def test_second_close_waits_for_the_actual_child_wait(self):
+        import threading
+
+        session = shared_backend_process.ProjectToolSession(
+            Path("/project"), selection=None
+        )
+        started = asyncio.Event()
+        release = threading.Event()
+        loop = asyncio.get_running_loop()
+
+        def wait():
+            loop.call_soon_threadsafe(started.set)
+            release.wait()
+            return 0
+
+        session._process = Mock(stdin=None, wait=Mock(side_effect=wait))
+        first = asyncio.create_task(session.close())
+        try:
+            await started.wait()
+            second = asyncio.create_task(session.close())
+            await asyncio.sleep(0)
+            self.assertFalse(second.done())
+        finally:
+            release.set()
+        await first
+        await second
+        session._process.wait.assert_called_once()
+
+    async def test_failed_child_wait_stays_unconfirmed_on_second_close(self):
+        session = shared_backend_process.ProjectToolSession(
+            Path("/project"), selection=None
+        )
+        session._process = Mock(
+            stdin=None, wait=Mock(side_effect=OSError("wait failed"))
+        )
+        with self.assertRaisesRegex(OSError, "wait failed"):
+            await session.close()
+        with self.assertRaisesRegex(RuntimeError, "settlement is unconfirmed"):
+            await session.close()
+        session._process.wait.assert_called_once()
+
+    async def test_nonzero_parent_exit_does_not_prove_child_settlement(self):
+        session = shared_backend_process.ProjectToolSession(
+            Path("/project"), selection=None
+        )
+        session._process = Mock(stdin=None, wait=Mock(return_value=-9))
+        with self.assertRaisesRegex(
+            RuntimeError, "without confirmed shutdown"
+        ):
+            await session.close()
+        with self.assertRaisesRegex(RuntimeError, "settlement is unconfirmed"):
+            await session.close()
+
+    async def test_selected_backend_reports_failed_lifespan_shutdown(self):
+        from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.workbench_queries.execution.process import (
+            backend_process,
+        )
+
+        stopped = Mock()
+        stopped.is_set.return_value = False
+        server = Mock()
+        server.lifespan.error_occurred = False
+        server.lifespan.shutdown_failed = True
+        with (
+            patch.object(backend_process, "SelectedBackend"),
+            patch.object(backend_process.uvicorn, "Config"),
+            patch.object(backend_process, "_OwnerServer", return_value=server),
+        ):
+            with self.assertRaisesRegex(
+                RuntimeError, "shutdown is unconfirmed"
+            ):
+                backend_process._serve_selected(
+                    Mock(), Path("/tmp/test.sock"), stopped, {}, Mock()
+                )
+            server.lifespan.shutdown_failed = False
+            backend_process._serve_selected(
+                Mock(), Path("/tmp/test.sock"), stopped, {}, Mock()
+            )
+        self.assertEqual(server.run.call_count, 2)

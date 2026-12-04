@@ -847,6 +847,8 @@ def _serve_selected(args, socket, stopped, state, request_stop):
     state["server"] = server
     if not stopped.is_set():
         server.run()
+        if server.lifespan.error_occurred or server.lifespan.shutdown_failed:
+            raise RuntimeError("Selected owner shutdown is unconfirmed")
 
 
 def _serve_current(args, socket, current_stop, state, request_stop):

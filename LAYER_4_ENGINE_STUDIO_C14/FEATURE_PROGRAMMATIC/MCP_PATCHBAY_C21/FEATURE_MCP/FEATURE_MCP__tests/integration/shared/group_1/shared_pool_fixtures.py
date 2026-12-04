@@ -29,6 +29,8 @@ class _Gate:
 
     async def close(self):
         self.closed += 1
+        if self.behavior.get("close_started") is not None:
+            self.behavior["close_started"].set()
         if self.behavior.get("close_release") is not None:
             await self.behavior["close_release"].wait()
         if self.behavior.get("close_error") is not None:
