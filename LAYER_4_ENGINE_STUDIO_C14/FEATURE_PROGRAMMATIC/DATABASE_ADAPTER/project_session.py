@@ -2,6 +2,7 @@
 
 from base64 import b64decode
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from itertools import islice
 import json
 import os
@@ -65,6 +66,12 @@ class ProjectSessionGrant:
 def _encode_parameter(value):
     if isinstance(value, bytes):
         return {"$binary": value.hex()}
+    if isinstance(value, datetime):
+        zoned = value.utcoffset() is not None
+        origin = datetime(1970, 1, 1, tzinfo=timezone.utc if zoned else None)
+        delta = value - origin
+        micros = (delta.days * 86400 + delta.seconds) * 1_000_000 + delta.microseconds
+        return {"$timestamptz" if zoned else "$timestamp": micros}
     if isinstance(value, (list, tuple)):
         return [_encode_parameter(item) for item in value]
     if isinstance(value, dict):
@@ -79,6 +86,8 @@ def _decode_cell(kind, value):
         if not isinstance(value, str) or not value.startswith("base64:"):
             raise ValueError("Invalid Project BLOB result")
         return b64decode(value.removeprefix("base64:"), validate=True)
+    if kind in {12, 20, 21, 22, 31}:
+        return datetime.fromisoformat(value)
     if kind in {5, 9, 16, 32} and isinstance(value, str):
         return int(value)
     return value

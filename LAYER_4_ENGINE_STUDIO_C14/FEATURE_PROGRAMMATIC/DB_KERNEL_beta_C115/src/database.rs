@@ -433,13 +433,11 @@ impl Connection {
     }
 
     pub fn execute_project_statement(&self, sql: &str, parameters: &[Value]) -> Result<()> {
-        let stmt = self.prepare_project_statement(sql)?;
-        self.execute_prepared(&stmt, parameters).map(drop)
+        self.execute_project_sql(sql, parameters).map(drop)
     }
 
     pub fn query_project_statement(&self, sql: &str, parameters: &[Value]) -> Result<Value> {
-        let stmt = self.prepare_project_statement(sql)?;
-        let mut result = self.execute_prepared(&stmt, parameters)?;
+        let mut result = self.execute_project_sql(sql, parameters)?;
         let count = unsafe { d::duckdb_column_count(&mut result.0) };
         let mut columns = Vec::with_capacity(count as usize);
         let mut types = Vec::with_capacity(count as usize);
@@ -455,17 +453,34 @@ impl Connection {
         Ok(json!({"columns":columns,"types":types,"rows":rows}))
     }
 
-    fn prepare_project_statement(&self, sql: &str) -> Result<Statement> {
+    fn execute_project_sql(&self, sql: &str, parameters: &[Value]) -> Result<ResultSet> {
         let stmt = self.prepare_one(sql)?;
+        let kind = unsafe { d::duckdb_prepared_statement_type(stmt.0) };
         if matches!(
-            unsafe { d::duckdb_prepared_statement_type(stmt.0) },
+            kind,
             d::duckdb_statement_type_DUCKDB_STATEMENT_TYPE_TRANSACTION
                 | d::duckdb_statement_type_DUCKDB_STATEMENT_TYPE_ATTACH
                 | d::duckdb_statement_type_DUCKDB_STATEMENT_TYPE_DETACH
         ) {
             return Err("The Project owner controls transaction and database attachment".into());
         }
-        Ok(stmt)
+        if kind != d::duckdb_statement_type_DUCKDB_STATEMENT_TYPE_EXTENSION {
+            return self.execute_prepared(&stmt, parameters);
+        }
+
+        // DuckPGQ graph DDL uses the extension execution path. Running a
+        // prepared extension statement is unsafe on the pinned library.
+        if !parameters.is_empty() {
+            return Err("Extension statements do not accept bound parameters".into());
+        }
+        drop(stmt);
+        let mut result = ResultSet(unsafe { std::mem::zeroed() });
+        if unsafe { d::duckdb_query(self.0, c(sql)?.as_ptr(), &mut result.0) } != 0 {
+            return Err(native_error(unsafe {
+                d::duckdb_result_error(&mut result.0)
+            }));
+        }
+        Ok(result)
     }
 
     fn execute_prepared(&self, stmt: &Statement, parameters: &[Value]) -> Result<ResultSet> {

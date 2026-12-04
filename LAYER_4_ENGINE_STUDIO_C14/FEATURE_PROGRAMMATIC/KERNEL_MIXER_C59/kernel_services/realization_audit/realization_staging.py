@@ -15,13 +15,14 @@ _DIGEST = re.compile(r"[0-9a-f]{64}")
 
 
 def _initialize(connection):
+    for schema in ("src", "stg", "ops"):
+        connection.execute(f"CREATE SCHEMA IF NOT EXISTS {schema}")
     connection.execute("""
-        CREATE SCHEMA IF NOT EXISTS src;
-        CREATE SCHEMA IF NOT EXISTS stg;
-        CREATE SCHEMA IF NOT EXISTS ops;
         CREATE TABLE IF NOT EXISTS src.realization_sources (
             relative_path VARCHAR PRIMARY KEY, sha256 VARCHAR, signature VARCHAR NOT NULL
-        );
+        )
+    """)
+    connection.execute("""
         CREATE TABLE IF NOT EXISTS stg.realization_files (
             relative_path VARCHAR PRIMARY KEY, language VARCHAR NOT NULL,
             status VARCHAR NOT NULL, error_message VARCHAR,
@@ -29,24 +30,32 @@ def _initialize(connection):
                 "column" INTEGER, type_only BOOLEAN, previous_image BOOLEAN)[] NOT NULL,
             forwarded STRUCT(source VARCHAR, name VARCHAR, line INTEGER, "column" INTEGER)[] NOT NULL,
             named_uses STRUCT(name VARCHAR, line INTEGER, "column" INTEGER)[] NOT NULL
-        );
+        )
+    """)
+    connection.execute("""
         CREATE TABLE IF NOT EXISTS stg.realization_bindings (
             relative_path VARCHAR PRIMARY KEY, owner_path VARCHAR NOT NULL,
             signature VARCHAR NOT NULL, sha256 VARCHAR, status VARCHAR NOT NULL,
             pins STRUCT(section VARCHAR, atom_id VARCHAR, version INTEGER)[] NOT NULL
-        );
+        )
+    """)
+    connection.execute("""
         CREATE TABLE IF NOT EXISTS ops.realization_binding_generation (
             scope VARCHAR PRIMARY KEY, generation UUID NOT NULL,
             instance_id VARCHAR NOT NULL, manifest_sha256 VARCHAR NOT NULL,
             model_sha256 VARCHAR, coverage VARCHAR[] NOT NULL,
             binding_count BIGINT NOT NULL, hashes_complete BOOLEAN NOT NULL
-        );
+        )
+    """)
+    connection.execute("""
         CREATE TABLE IF NOT EXISTS ops.ingestion_issues_realization (
             relative_path VARCHAR NOT NULL, stage VARCHAR NOT NULL,
             code VARCHAR NOT NULL, diagnostic VARCHAR NOT NULL,
             attempted BOOLEAN NOT NULL,
             PRIMARY KEY (relative_path, stage, code, diagnostic, attempted)
-        );
+        )
+    """)
+    connection.execute("""
         CREATE TABLE IF NOT EXISTS ops.realization_source_generation (
             scope VARCHAR PRIMARY KEY, generation UUID NOT NULL,
             instance_id VARCHAR NOT NULL, manifest_sha256 VARCHAR NOT NULL, model_sha256 VARCHAR,
@@ -55,7 +64,7 @@ def _initialize(connection):
             reused VARCHAR[] NOT NULL, removed VARCHAR[] NOT NULL,
             source_count BIGINT NOT NULL, hashes_complete BOOLEAN NOT NULL,
             issue_count BIGINT NOT NULL, observed_at TIMESTAMPTZ NOT NULL
-        );
+        )
     """)
 
 

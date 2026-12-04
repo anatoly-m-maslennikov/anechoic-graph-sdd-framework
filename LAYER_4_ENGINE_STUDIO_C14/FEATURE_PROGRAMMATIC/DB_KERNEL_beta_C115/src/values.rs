@@ -42,6 +42,57 @@ fn binary(value: &Value) -> Result<Vec<u8>> {
         .collect()
 }
 
+fn list_value(items: &[Value], child: &Logical) -> Result<DuckValue> {
+    if child.0.is_null() {
+        return Err(invalid());
+    }
+    let values = items
+        .iter()
+        .map(|item| typed(item, child))
+        .collect::<Result<Vec<_>>>()?;
+    let mut pointers: Vec<_> = values.iter().map(|value| value.0).collect();
+    wrap(unsafe {
+        d::duckdb_create_list_value(child.0, pointers.as_mut_ptr(), pointers.len() as u64)
+    })
+}
+
+fn untyped_list(items: &[Value]) -> Result<DuckValue> {
+    let matching = |test: fn(&Value) -> bool| items.iter().all(|item| item.is_null() || test(item));
+    let element_type = if matching(Value::is_string) {
+        d::duckdb_type_DUCKDB_TYPE_VARCHAR
+    } else if matching(Value::is_boolean) {
+        d::duckdb_type_DUCKDB_TYPE_BOOLEAN
+    } else if matching(Value::is_i64) {
+        d::duckdb_type_DUCKDB_TYPE_BIGINT
+    } else if matching(Value::is_u64) {
+        d::duckdb_type_DUCKDB_TYPE_UBIGINT
+    } else if matching(Value::is_f64) {
+        d::duckdb_type_DUCKDB_TYPE_DOUBLE
+    } else {
+        return Err(invalid());
+    };
+    let child = Logical(unsafe { d::duckdb_create_logical_type(element_type) });
+    list_value(items, &child)
+}
+
+fn timestamp(value: &Value, zoned: bool) -> Result<DuckValue> {
+    let key = if zoned { "$timestamptz" } else { "$timestamp" };
+    let micros = value
+        .as_object()
+        .filter(|fields| fields.len() == 1)
+        .and_then(|fields| fields.get(key))
+        .and_then(Value::as_i64)
+        .ok_or_else(invalid)?;
+    let native = d::duckdb_timestamp { micros };
+    wrap(unsafe {
+        if zoned {
+            d::duckdb_create_timestamp_tz(native)
+        } else {
+            d::duckdb_create_timestamp(native)
+        }
+    })
+}
+
 fn typed(value: &Value, kind: &Logical) -> Result<DuckValue> {
     unsafe {
         if value.is_null() {
@@ -67,18 +118,12 @@ fn typed(value: &Value, kind: &Logical) -> Result<DuckValue> {
                 let bytes = binary(value)?;
                 d::duckdb_create_blob(bytes.as_ptr(), bytes.len() as u64)
             }
+            12 => return timestamp(value, false),
+            31 => return timestamp(value, true),
             24 => {
                 let items = value.as_array().ok_or_else(invalid)?;
                 let child = Logical(d::duckdb_list_type_child_type(kind.0));
-                if child.0.is_null() {
-                    return Err(invalid());
-                }
-                let values: Vec<DuckValue> = items
-                    .iter()
-                    .map(|v| typed(v, &child))
-                    .collect::<Result<_>>()?;
-                let mut pointers: Vec<_> = values.iter().map(|v| v.0).collect();
-                d::duckdb_create_list_value(child.0, pointers.as_mut_ptr(), pointers.len() as u64)
+                return list_value(items, &child);
             }
             25 => {
                 let fields = value.as_object().ok_or_else(invalid)?;
@@ -119,9 +164,19 @@ pub fn bind_structured(
         if kind.0.is_null() {
             return Err(invalid());
         }
-        let value = if d::duckdb_get_type_id(kind.0) == 0 && value.get("$binary").is_some() {
-            let bytes = binary(value)?;
-            wrap(d::duckdb_create_blob(bytes.as_ptr(), bytes.len() as u64))?
+        let value = if d::duckdb_get_type_id(kind.0) == 0 {
+            if let Some(items) = value.as_array() {
+                untyped_list(items)?
+            } else if value.get("$binary").is_some() {
+                let bytes = binary(value)?;
+                wrap(d::duckdb_create_blob(bytes.as_ptr(), bytes.len() as u64))?
+            } else if value.get("$timestamptz").is_some() {
+                timestamp(value, true)?
+            } else if value.get("$timestamp").is_some() {
+                timestamp(value, false)?
+            } else {
+                return Err(invalid());
+            }
         } else {
             typed(value, &kind)?
         };
