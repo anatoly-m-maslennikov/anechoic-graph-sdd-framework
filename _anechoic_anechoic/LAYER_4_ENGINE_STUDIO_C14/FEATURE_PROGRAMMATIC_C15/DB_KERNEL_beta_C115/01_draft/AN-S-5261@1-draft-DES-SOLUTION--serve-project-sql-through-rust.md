@@ -13,7 +13,7 @@ relations:
 state:
   status: draft
   version: 1
-  updated_at: '2026-12-01T23:08:39+00:00'
+  updated_at: '2026-12-04T22:40:18+00:00'
 ---
 ## Summary
 
@@ -23,27 +23,19 @@ Serve Project SQL through Rust
 
 ### Prose Claim
 
-Run C115 as a passive Project query executor on its private Unix socket.
-C115 opens a completed immutable Project generation read-only. It executes
-admitted queries and may use query-local state only to serve those queries.
-It cannot execute Project writes or publication transactions.
+Run C115 as the owner of the single live DuckDB database file described in
+AN-S-5260. Provisioning binds the file identity and the private listener to
+the admitted Project. C115 opens one DuckDB database instance for that file.
+Its query sessions use separate connections to that instance.
 
-The admitted Python owner executes schema changes, source capture, `stg`
-to `int`, `biz` and `mrt` projection SQL, writes and rebuild orchestration.
-It owns the publish and activate decision. Reuse existing Current projection
-logic where its ownership and access contracts permit. Move required logic to
-an admitted Python owner or library without an undeclared private import.
+Use a read-only transaction for read-only SQL and enforce the read-only grant
+at dispatch. Use an admitted read-write connection for write SQL and DDL.
+Keep write credentials separate from existing public query credentials.
 
-Complete and close the writable generation before a C115 reader opens it.
-Bind the immutable generation and query to the exact Project, Runtime,
-endpoint, caller and authority. Keep a prior generation available while an
-in-flight query depends on it. A failed handoff leaves the
-prior generation active. C115 does not activate or retire generations.
-
-The Python owner must not give C111, C21, C46 or a public caller its write
-authority. Keep the existing public Workbench SQL boundary read-only. C115
-has no generic write, transaction execution, shared writer or projection
-publication endpoint. Do not retain those operations under a new name.
+The Python owner computes transformation inputs and sends database work to
+C115 through the admitted adapter. Run rebuild work in the owner transaction.
+Remove generation export, copy, activation, retirement, and query-time
+handoff when the live owner path replaces them.
 
 Preserve the Project, Runtime, caller, endpoint, Manifest, Model, Structure,
 catalog and epoch checks at their actual owners. The owner must preserve
@@ -51,21 +43,18 @@ startup readiness, stale-basis refusal, watcher coverage and audit scopes.
 One failed invocation returns an explicit error when possible, with no
 automatic retry or fallback. An unknown effect remains unknown.
 
-The Python owner commits publication before activation. Readers see the prior
-complete generation until activation. On failure, retain the prior projection
-and Workspace state. Settle the owned writer, query readers and resources
-before declaring a generation closed. Preserve existing Workspace Result
-references and applicable remaps.
+Commit projection changes in the owner transaction. Existing readers use
+DuckDB transaction visibility to finish their reads. Preserve the earlier
+committed state on failure. Keep retained Results and Workspace references
+where existing callers use them.
 
 Run evaluates admitted user SQL once on the secured reader. Reuse the existing
 retained Result and Page behavior where it works. Preserve order, metadata,
 isolation and explicit failure. Do not re-execute SQL for pagination.
 
-Enable pinned DuckDB built-in QueryLog using owner-admitted storage. Shared
-visibility and buffer delay are accepted. Do not add a C115 per-Run history
-write. Keep
-saved SQL definition authorization and durable lifecycle separate. History
-expiry must not remove a saved definition. Neither store contains output rows.
+Enable DuckDB QueryLog in the Project database instance. Read the built-in
+system view through the ordinary SQL path. Use the in-memory storage supplied
+by DuckDB and leave saved SQL definitions under their separate authority.
 
 Retire the C115-specific typed upload, source decoding and projection logic
 only after the Python owner supplies equivalent behavior through the reviewed
@@ -80,14 +69,10 @@ where it serves the normal query flow.
 
 ## Implementation convergence
 
-The current code does not implement this target. C59 owns Python projection
-logic and a DuckDB connection. C115 owns another writer, typed publication,
-Result refresh and Workspace installation. A separate Python writer cannot
-safely share that file with the running C115 owner.
+The accepted baseline gives the Python owner a writable Project file and
+opens a read-only copy in C115. The cutover must move the live file open and
+SQL execution to C115 and connect the Python producer through that owner.
 
-The existing Python owner must create and activate immutable generations.
-Define its generation handoff and post-commit installation. Preserve supported
-Result registry and output-remap behavior across that handoff.
-Update the C115, C45 and C112 Manifests and retire the old route declarations
-together with the implementation. Existing source does not yet prove this
-handoff, reader continuity or the new streaming and query-log behavior.
+Update the C115, C45 and database adapter declarations with the implementation.
+Use the contract's acceptance cases to verify that normal startup, rebuild,
+and queries use the same file and that a write is visible to authorized readers.
