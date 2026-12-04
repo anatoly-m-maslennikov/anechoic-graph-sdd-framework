@@ -44,31 +44,16 @@ def _tool(name="echo", schema=None):
     }
 
 
-class _Gateway:
+class _Catalog:
     behavior = "ok"
-    close_error = False
-    instances = []
     tools = []
 
-    def __init__(self, root, *, selection):
-        self.root = Path(root)
-        self.selection = selection
-        self.ready = True
-        self.tools = list(self.tools)
-        self.tool_blacklist = frozenset()
-        self.closed = False
-        self.instances.append(self)
-
-    async def initialize(self):
-        if self.behavior == "error":
-            raise RuntimeError("initialize failed")
-        if self.behavior == "cancel":
+    def __new__(cls, selection):
+        if cls.behavior == "error":
+            raise RuntimeError("catalog failed")
+        if cls.behavior == "cancel":
             raise asyncio.CancelledError
-
-    async def close(self):
-        self.closed = True
-        if self.close_error:
-            raise RuntimeError("close failed")
+        return list(cls.tools)
 
 
 class SharedProjectCatalogTests(unittest.IsolatedAsyncioTestCase):
@@ -89,8 +74,8 @@ class SharedProjectCatalogTests(unittest.IsolatedAsyncioTestCase):
             encoding="utf-8",
         )
         self.config = load_host_runtime_config(self.config_path)
-        _Gateway.behavior, _Gateway.close_error = "ok", False
-        _Gateway.instances, _Gateway.tools = [], [_tool()]
+        _Catalog.behavior = "ok"
+        _Catalog.tools = [_tool()]
 
     def _project(self, name):
         root = self.projects / name
@@ -155,8 +140,8 @@ class SharedProjectCatalogTests(unittest.IsolatedAsyncioTestCase):
             _tool("root_ref", {"$ref": "#/$defs/Args"}),
             _tool("root_all_of", {"allOf": [{"type": "object"}]}),
         ]
-        _Gateway.tools = invalid
-        frontier = await discover_frontier(self.config, _Gateway)
+        _Catalog.tools = invalid
+        frontier = await discover_frontier(self.config, _Catalog)
         self.assertNotIn("root_ref", frontier.tools)
         self.assertNotIn("root_all_of", frontier.tools)
         self.assertEqual(
@@ -171,30 +156,26 @@ class SharedProjectCatalogTests(unittest.IsolatedAsyncioTestCase):
         self,
     ):
         expected = _tool()
-        frontier = await discover_frontier(self.config, _Gateway)
+        frontier = await discover_frontier(self.config, _Catalog)
         self.assertEqual(public_tool(expected), frontier.tools["echo"].tool)
         self.assertNotIn(
             "project_root", expected["inputSchema"].get("properties", {})
         )
         self.assertEqual(2, len(frontier.project_contracts))
-        self.assertTrue(
-            all(instance.closed for instance in _Gateway.instances)
-        )
 
-        class ConflictingGateway(_Gateway):
-            def __init__(self, root, *, selection):
-                super().__init__(root, selection=selection)
-                if root.name == "beta":
-                    self.tools = [
-                        _tool(
-                            schema={
-                                "type": "object",
-                                "properties": {"other": {"type": "string"}},
-                            }
-                        )
-                    ]
+        def conflicting_catalog(selection):
+            if selection.root.name == "beta":
+                return [
+                    _tool(
+                        schema={
+                            "type": "object",
+                            "properties": {"other": {"type": "string"}},
+                        }
+                    )
+                ]
+            return [_tool()]
 
-        frontier = await discover_frontier(self.config, ConflictingGateway)
+        frontier = await discover_frontier(self.config, conflicting_catalog)
         self.assertIn("echo", frontier.quarantined)
         self.assertNotIn("echo", frontier.tools)
         self.assertIn(
@@ -202,34 +183,38 @@ class SharedProjectCatalogTests(unittest.IsolatedAsyncioTestCase):
             [row["code"] for row in frontier.warnings],
         )
 
-    async def test_initialize_failure_closes_gateway_and_cancellation_rethrows(
-        self,
-    ):
-        _Gateway.behavior = "error"
-        failed = await discover_frontier(self.config, _Gateway)
-        self.assertTrue(
-            all(instance.closed for instance in _Gateway.instances)
-        )
+    async def test_catalog_failure_and_cancellation_remain_visible(self):
+        _Catalog.behavior = "error"
+        failed = await discover_frontier(self.config, _Catalog)
         self.assertIn(
             "PROJECT_CANDIDATE_INVALID",
             [row["code"] for row in failed.warnings],
         )
-
-        _Gateway.instances = []
-        _Gateway.behavior = "cancel"
+        _Catalog.behavior = "cancel"
         with self.assertRaises(asyncio.CancelledError):
-            await discover_frontier(self.config, _Gateway)
-        self.assertTrue(
-            all(instance.closed for instance in _Gateway.instances)
-        )
+            await discover_frontier(self.config, _Catalog)
 
-    async def test_close_failure_is_visible_as_warning(self):
-        _Gateway.close_error = True
-        frontier = await discover_frontier(self.config, _Gateway)
-        self.assertIn(
-            "PROJECT_CANDIDATE_CLOSE_FAILED",
-            [row["code"] for row in frontier.warnings],
-        )
+    async def test_registry_failures_are_not_downgraded_to_warnings(self):
+        for error, expected in (
+            (
+                catalog.backend_tool_api.ToolRegistryStaleError("changed"),
+                "tool_registry_stale",
+            ),
+            (
+                catalog.backend_tool_api.ToolRegistryRuntimeError(
+                    "bad registry"
+                ),
+                "tool_runtime_failure",
+            ),
+        ):
+
+            def fail(_selection):
+                raise error
+
+            with self.subTest(expected=expected):
+                with self.assertRaises(catalog.ToolProtocolError) as caught:
+                    await discover_frontier(self.config, fail)
+                self.assertEqual(expected, caught.exception.code)
 
     def test_catalog_discovers_visible_control_root(self):
         root = self.roots[0]

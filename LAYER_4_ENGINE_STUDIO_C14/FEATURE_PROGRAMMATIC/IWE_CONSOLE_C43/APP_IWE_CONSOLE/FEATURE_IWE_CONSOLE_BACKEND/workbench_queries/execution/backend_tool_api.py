@@ -33,7 +33,11 @@ from runtime_settings_CS7.runtime_settings_CS7__public import (
 from .lifecycle_publication import complete_direct_lifecycle
 from ..providers.registry_lifecycle_provider import LIFECYCLE_TOOL_NAMES
 
-from ...project_admission import pinned_project, project_tool_policy
+from ...project_admission import (
+    pinned_project,
+    project_tool_policy,
+    select_runtime_project,
+)
 from ...tool_registry_runtime import (
     ToolInputValidationError,
     ToolOutputValidationError,
@@ -134,6 +138,40 @@ def _context(value, selection):
     )
 
 
+def _tool_blacklist(registry, selection):
+    exclusions, release_enabled = project_tool_policy(selection.parameters)
+    blacklist = registry.global_blacklist | frozenset(exclusions)
+    if not release_enabled:
+        blacklist |= _RELEASE
+    if blacklist & {"workbench_status", "iwe_console_status"}:
+        blacklist |= {"workbench_status", "iwe_console_status"}
+    if "query_run" in blacklist:
+        blacklist |= {"query_template"}
+    return blacklist
+
+
+def read_only_tool_catalog(selection):
+    """Read the packaged frontier without creating a Project owner."""
+    current = select_runtime_project(
+        selection.root,
+        selection.control_root,
+        instance_id=selection.instance_id,
+        host_root=selection.host_root,
+    )
+    if current.manifest_sha256 != selection.manifest_sha256:
+        raise ToolRegistryStaleError("Project binding changed")
+    registry = load_active_registry(
+        Path(__file__).resolve().parents[2], current.root, None
+    )
+    registry.ensure_current()
+    blacklist = _tool_blacklist(registry, current)
+    return [
+        tool.model_dump(by_alias=True, mode="json")
+        for tool in registry.tools
+        if tool.name not in blacklist
+    ]
+
+
 class BackendToolAPI:
     def __init__(self, owner, methods):
         self._owner = owner
@@ -161,14 +199,7 @@ class BackendToolAPI:
             selection.root,
             provider_context,
         )
-        exclusions, release_enabled = project_tool_policy(selection.parameters)
-        blacklist = registry.global_blacklist | frozenset(exclusions)
-        if not release_enabled:
-            blacklist |= _RELEASE
-        if blacklist & {"workbench_status", "iwe_console_status"}:
-            blacklist |= {"workbench_status", "iwe_console_status"}
-        if "query_run" in blacklist:
-            blacklist |= {"query_template"}
+        blacklist = _tool_blacklist(registry, selection)
         return registry, selection, blacklist
 
     async def _active(self):

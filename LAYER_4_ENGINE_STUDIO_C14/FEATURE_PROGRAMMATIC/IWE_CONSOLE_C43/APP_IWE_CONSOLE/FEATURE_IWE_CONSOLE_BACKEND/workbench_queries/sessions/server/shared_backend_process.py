@@ -122,9 +122,7 @@ class SharedBackend:
         self._known_projects = {}
 
     async def initialize(self):
-        self.frontier = await discover_frontier(
-            self.config, self.pool.gateway_factory
-        )
+        self.frontier = await discover_frontier(self.config)
 
     async def close(self):
         self.frontier = None

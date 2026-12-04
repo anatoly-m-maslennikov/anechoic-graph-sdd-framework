@@ -5,6 +5,7 @@ from unittest.mock import AsyncMock, Mock, NonCallableMock
 import os
 from pathlib import Path
 import subprocess
+import tempfile
 import sys
 import unittest
 from unittest.mock import patch
@@ -180,6 +181,111 @@ assert not loaded, loaded
                 self.assertEqual(
                     {"workbench_status", "iwe_console_status"}, api._load()[2]
                 )
+
+    def test_read_only_catalog_matches_serving_policy_without_owner(self):
+        module = sys.modules[BackendToolAPI.__module__]
+        selection = Mock(
+            root=Path("/project"),
+            control_root=Path("/project/.anechoic"),
+            host_root=None,
+            instance_id="instance",
+            manifest_sha256="a" * 64,
+            parameters={},
+        )
+        names = (
+            "query_run",
+            "query_template",
+            "workbench_status",
+            "iwe_console_status",
+            "local_release_command",
+            "allowed",
+        )
+        tools = [Mock(name=name) for name in names]
+        for tool, name in zip(tools, names, strict=True):
+            tool.name = name
+            tool.model_dump.return_value = {"name": name}
+        registry = Mock(tools=tools, global_blacklist=frozenset())
+        api = BackendToolAPI(Mock(selection=selection), {})
+        with (
+            patch.object(
+                module, "select_runtime_project", return_value=selection
+            ),
+            patch.object(module, "pinned_project", return_value=selection),
+            patch.object(
+                module, "load_active_registry", return_value=registry
+            ),
+            patch.object(
+                module,
+                "project_tool_policy",
+                return_value=(["query_run", "workbench_status"], False),
+            ),
+            patch(
+                "subprocess.Popen",
+                side_effect=AssertionError("unexpected process"),
+            ),
+        ):
+            rows = module.read_only_tool_catalog(selection)
+            serving_blacklist = api._load()[2]
+        self.assertEqual([{"name": "allowed"}], rows)
+        self.assertEqual(
+            set(names) - {"allowed"}, serving_blacklist.intersection(names)
+        )
+        registry.ensure_current.assert_called_once()
+
+    def test_packaged_catalog_matches_serving_without_project_start(self):
+        module = sys.modules[BackendToolAPI.__module__]
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            selection = Mock(
+                root=root,
+                control_root=root / "_anechoic_test",
+                host_root=None,
+                instance_id="instance",
+                manifest_sha256="a" * 64,
+                parameters={},
+            )
+            owner = Mock(selection=selection)
+            api = BackendToolAPI(owner, {})
+            with (
+                patch.object(
+                    module, "select_runtime_project", return_value=selection
+                ),
+                patch.object(module, "pinned_project", return_value=selection),
+                patch(
+                    "subprocess.Popen",
+                    side_effect=AssertionError("unexpected process"),
+                ),
+            ):
+                rows = module.read_only_tool_catalog(selection)
+                registry, _, blocked = api._load()
+                expected = [
+                    tool.model_dump(by_alias=True, mode="json")
+                    for tool in registry.tools
+                    if tool.name not in blocked
+                ]
+            self.assertTrue(rows)
+            self.assertEqual(expected, rows)
+            self.assertEqual([], list(root.iterdir()))
+
+    def test_read_only_catalog_rejects_changed_manifest(self):
+        module = sys.modules[BackendToolAPI.__module__]
+        selected = Mock(
+            root=Path("/project"),
+            control_root=Path("/project/.anechoic"),
+            host_root=None,
+            instance_id="instance",
+            manifest_sha256="a" * 64,
+        )
+        current = Mock(manifest_sha256="b" * 64)
+        with (
+            patch.object(
+                module, "select_runtime_project", return_value=current
+            ),
+            patch.object(module, "load_active_registry") as load,
+            self.assertRaises(ToolRegistryStaleError),
+        ):
+            module.read_only_tool_catalog(selected)
+        load.assert_not_called()
 
     def _assert_tool_response(self, response, status, code):
         self.assertEqual(response.status_code, status)

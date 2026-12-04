@@ -6,12 +6,11 @@ from pydantic import ConfigDict, InstanceOf
 from pydantic.dataclasses import dataclass
 
 import asyncio
-import json
+import os
+
 from concurrent.futures import CancelledError as FutureCancelledError
 from dataclasses import field
-from contextlib import suppress
 from pathlib import Path
-import os
 from typing import Annotated, Any, Callable
 
 from ...host_runtime_config import HostRuntimeConfig, resolve_host_project
@@ -22,6 +21,7 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selectio
     is_native_control_name,
 )
 from .project_tool_session import ToolProtocolError
+from ..execution._package__shared import backend_tool_api
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.PROJECT_SUPPORT.RUNTIME_SUPPORT.RUNTIME_SUPPORT__shared import (
     report_failure,
 )
@@ -158,13 +158,8 @@ def _add_project(
 
 
 async def _discover_project(
-    config: HostRuntimeConfig,
-    root: Path,
-    gateway_factory: Callable[..., Any],
-    frontier: SharedToolFrontier,
-    selector=None,
-) -> None:
-    gateway = None
+    config, root, catalog_loader, frontier, selector=None
+):
     selection = None
     try:
         if selector is None:
@@ -180,54 +175,35 @@ async def _discover_project(
             and selection.root.parent != config.projects_root
         ):
             raise ValueError("Project root is not a direct host child")
-        gateway = gateway_factory(selection.root, selection=selection)
-        await gateway.initialize()
-        _add_project(frontier, selection, native_tools(gateway))
+        tools = await asyncio.to_thread(catalog_loader, selection)
+        _add_project(frontier, selection, tools)
     except asyncio.CancelledError, FutureCancelledError:
         raise
     except ToolProtocolError:
         raise
+    except backend_tool_api.ToolRegistryStaleError as error:
+        raise ToolProtocolError(
+            "tool_registry_stale", "Tool registry changed"
+        ) from error
+    except backend_tool_api.ToolRegistryRuntimeError as error:
+        raise ToolProtocolError(
+            "tool_runtime_failure", "Tool catalog unavailable"
+        ) from error
     except OSError, RuntimeError, TypeError, ValueError, KeyError:
         frontier.warning(
             "PROJECT_CANDIDATE_INVALID", selection.root if selection else None
         )
-    finally:
-        if gateway is not None:
-            try:
-                await gateway.close()
-                with suppress(Exception):
-                    process = getattr(gateway, "_process", None)
-                    pid = getattr(process, "pid", None)
-                    if isinstance(pid, int):
-                        os.write(
-                            2,
-                            (
-                                "C117_DISCOVERY_SETTLED "
-                                + json.dumps(
-                                    {
-                                        "broker_pid": os.getpid(),
-                                        "owner_pid": pid,
-                                    }
-                                )
-                                + "\n"
-                            ).encode(),
-                        )
-            except asyncio.CancelledError, FutureCancelledError:
-                raise
-            except OSError, RuntimeError, TypeError, ValueError, KeyError:
-                frontier.warning(
-                    "PROJECT_CANDIDATE_CLOSE_FAILED",
-                    selection.root if selection else None,
-                )
 
 
 async def discover_frontier(
     config: HostRuntimeConfig,
-    gateway_factory: Callable[..., Any],
+    catalog_loader: Callable[
+        ..., Any
+    ] = backend_tool_api.read_only_tool_catalog,
     *,
     selector=None,
 ) -> SharedToolFrontier:
-    "Eagerly union direct child Projects; discovery children never stay warm."
+    "Union read-only Tool catalogs for the admitted Projects."
     frontier = SharedToolFrontier()
     try:
         roots = _candidate_paths(config, frontier)
@@ -238,7 +214,7 @@ async def discover_frontier(
         roots = []
     for root in roots:
         await _discover_project(
-            config, root, gateway_factory, frontier, selector
+            config, root, catalog_loader, frontier, selector
         )
     for name in frontier.quarantined:
         frontier.tools.pop(name, None)
