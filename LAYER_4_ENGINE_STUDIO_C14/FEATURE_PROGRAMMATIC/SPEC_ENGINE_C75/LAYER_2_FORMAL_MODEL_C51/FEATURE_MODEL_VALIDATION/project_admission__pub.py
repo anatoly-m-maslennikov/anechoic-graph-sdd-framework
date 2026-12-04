@@ -46,6 +46,8 @@ def _stop_compiler():
 
 def _request_stop(_signum, _frame):
     global _stopping
+    if _stopping:
+        return
     _stopping = True
     if _compiler_job is None and not _compiler_spawning:
         raise KeyboardInterrupt
@@ -179,7 +181,8 @@ def _selection(encoded):
     return selection
 
 
-def main():
+def main(*, restore_handlers=True):
+    global _stopping
     prior = {}
     try:
         prior[signal.SIGTERM] = signal.signal(signal.SIGTERM, _request_stop)
@@ -188,8 +191,11 @@ def main():
     except KeyboardInterrupt:
         pass
     finally:
-        for signum, handler in prior.items():
-            signal.signal(signum, handler)
+        if restore_handlers:
+            for signum, handler in prior.items():
+                signal.signal(signum, handler)
+        else:
+            _stopping = True
 
 
 def _serve():
@@ -218,4 +224,4 @@ def _serve():
 
 
 if __name__ == "__main__":
-    main()
+    main(restore_handlers=False)
