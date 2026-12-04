@@ -65,6 +65,25 @@ class CurrentCaptureSettlementTests(unittest.TestCase):
         discard.assert_called_once()
         self.assertEqual(self.http.request.call_count, 1)
 
+    def test_formal_stale_refusal_cleans_its_stage(self):
+        self.http.request.return_value = httpx2.Response(
+            409,
+            json={
+                "error": {"code": "stale_projection_basis", "message": "stale"}
+            },
+        )
+        with (
+            patch.object(kernel_module, "seal_capture"),
+            patch.object(kernel_module, "discard_capture") as discard,
+        ):
+            with self.assertRaises(kernel_module.StaleProjectionBasis):
+                with self.client._staged_capture(self.submission) as stage:
+                    self.client._send_capture(
+                        kernel_module.FORMAL_PUBLICATION_PATH, stage
+                    )
+        discard.assert_called_once()
+        self.assertEqual(self.http.request.call_count, 1)
+
     def test_transport_loss_keeps_the_upload_and_does_not_redispatch(self):
         self.http.request.side_effect = httpx2.ConnectError("lost")
         with (

@@ -1526,6 +1526,7 @@ class KernelClient:
                         ATOM_PUBLICATION_PATH,
                         GRAPH_PUBLICATION_PATH,
                         REBUILD_PUBLICATION_PATH,
+                        FORMAL_PUBLICATION_PATH,
                     }
                     and response.status_code == 409
                     and set(envelope) == {"error"}
