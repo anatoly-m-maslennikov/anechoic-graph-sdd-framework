@@ -155,16 +155,12 @@ class Isolation(unittest.TestCase):
         for draft in (contract, solution):
             self.assertIn("component: C115", draft)
             self.assertIn("Current", draft)
-        self.assertIn(
-            "C21 and C46 use the C116 HTTP API mediated by C45.", contract
-        )
-        self.assertIn("DB client declaration or DB grant.", contract)
-        self.assertIn("Only C45 may read `rebuild_basis`", contract)
+        normalized_contract = " ".join(contract.split())
+        normalized_solution = " ".join(solution.split())
+        self.assertIn("C111 retains only its committed catalog and exact-path read access.", normalized_contract)
+        self.assertIn("they receive no DB client grant", normalized_contract)
+        self.assertIn("C115 has no generic write, transaction execution, shared writer or projection publication endpoint.", normalized_solution)
         self.assertIn("C111 may not obtain or call a write handle.", text)
-        self.assertIn(
-            "Do not grant either interface to MCP or the IWE Console frontend.",
-            solution,
-        )
         self.assertIn("AN-S-5259@1-draft", contract)
         self.assertIn("AN-S-5260@1-draft", solution)
 

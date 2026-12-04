@@ -80,13 +80,6 @@ impl Drop for Database {
         unsafe { d::duckdb_close(&mut self.0) }
     }
 }
-#[derive(Default)]
-pub(crate) struct TransactionTrace {
-    pub commit: Option<bool>,
-    pub rollback: Option<bool>,
-    pub writer_poisoned: Option<bool>,
-}
-
 pub struct Connection(d::duckdb_connection, std::cell::Cell<bool>);
 unsafe impl Send for Connection {}
 impl Drop for Connection {
@@ -161,6 +154,7 @@ impl Connection {
         }
         Ok(count)
     }
+    #[cfg(test)]
     pub fn read(&self, sql: &str) -> Result<Vec<Vec<Value>>> {
         self.read_params(sql, &[])
     }
@@ -480,42 +474,23 @@ impl Connection {
     }
 
     pub fn finish<T>(&self, result: Result<T>) -> Result<T> {
-        self.finish_observed(result, &mut TransactionTrace::default())
-    }
-
-    pub(crate) fn finish_observed<T>(
-        &self,
-        result: Result<T>,
-        trace: &mut TransactionTrace,
-    ) -> Result<T> {
-        let result = match result {
+        match result {
             Ok(value) => {
-                let attempted = self.1.get();
-                let committed = self.exec("COMMIT").is_ok();
-                trace.commit = attempted.then_some(committed);
-                if !committed {
-                    let attempted = self.1.get();
-                    let rolled_back = self.rollback().is_ok();
-                    trace.rollback = attempted.then_some(rolled_back);
+                if self.exec("COMMIT").is_err() {
+                    let _ = self.rollback();
                     Err(error())
                 } else {
                     Ok(value)
                 }
             }
             Err(e) => {
-                let attempted = self.1.get();
-                let rolled_back = self.exec("ROLLBACK").is_ok();
-                trace.rollback = attempted.then_some(rolled_back);
-                if !rolled_back {
-                    self.1.set(false);
+                if self.rollback().is_err() {
                     Err(error())
                 } else {
                     Err(e)
                 }
             }
-        };
-        trace.writer_poisoned = Some(!self.1.get());
-        result
+        }
     }
 }
 
@@ -809,47 +784,22 @@ mod tests {
     }
 
     #[test]
-    fn diagnostic_transaction_status_tracks_real_native_returns() -> Result<()> {
+    fn transaction_commit_rollback_and_poison_guards() -> Result<()> {
         let db = Database::open(":memory:", "")?;
         let conn = db.connect()?;
         conn.begin()?;
         conn.exec("CREATE TABLE committed_example (n INTEGER)")?;
-        let mut commit = TransactionTrace::default();
-        conn.finish_observed(Ok(()), &mut commit)?;
-        assert_eq!(
-            (commit.commit, commit.rollback, commit.writer_poisoned),
-            (Some(true), None, Some(false))
-        );
-
+        conn.finish(Ok(()))?;
         conn.begin()?;
         conn.exec("INSERT INTO committed_example VALUES (1)")?;
-        let mut rollback = TransactionTrace::default();
-        assert!(
-            conn.finish_observed::<()>(Err("forced".into()), &mut rollback)
-                .is_err()
-        );
-        assert_eq!(
-            (rollback.commit, rollback.rollback, rollback.writer_poisoned),
-            (None, Some(true), Some(false))
-        );
+        assert!(conn.finish::<()>(Err("forced".into())).is_err());
         assert_eq!(
             conn.read("SELECT count(*) FROM committed_example")?,
             vec![vec![json!(0)]]
         );
-
-        let mut failed = TransactionTrace::default();
-        assert!(conn.finish_observed::<()>(Ok(()), &mut failed).is_err());
-        assert_eq!(
-            (failed.commit, failed.rollback, failed.writer_poisoned),
-            (Some(false), Some(false), Some(true))
-        );
+        assert!(conn.finish::<()>(Ok(())).is_err());
         assert!(conn.exec("SELECT 1").is_err());
-        let mut skipped = TransactionTrace::default();
-        assert!(conn.finish_observed::<()>(Ok(()), &mut skipped).is_err());
-        assert_eq!(
-            (skipped.commit, skipped.rollback, skipped.writer_poisoned),
-            (None, None, Some(true))
-        );
+        assert!(conn.finish::<()>(Ok(())).is_err());
         Ok(())
     }
 
