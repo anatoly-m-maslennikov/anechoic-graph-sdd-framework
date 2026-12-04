@@ -14,7 +14,7 @@ import anyio
 from mcp import types
 from pydantic import ValidationError
 from starlette.applications import Starlette
-from starlette.responses import JSONResponse
+from starlette.responses import JSONResponse, StreamingResponse
 from starlette.routing import Route
 
 from FEATURE_PROGRAMMATIC.tool_http_contract.tool_http_contract__shared import (
@@ -339,6 +339,138 @@ async def _invocation_body(request, origin, *, internal):
     return data, content
 
 
+class _QueryFrames:
+    def __init__(self, expected):
+        self.expected = expected
+        self.project_seen = False
+        self.state = "start"
+        self.width = None
+        self.count = 0
+        self.terminal = None
+
+    def accept(self, frame):
+        if not isinstance(frame, dict):
+            raise ToolProtocolError(
+                "tool_runtime_failure", "Invalid query stream frame"
+            )
+        if not self.project_seen:
+            if (
+                set(frame) != {"type", "project"}
+                or frame["type"] != "project"
+                or not _receipt(frame["project"], self.expected)
+            ):
+                raise ToolProtocolError(
+                    "project_receipt_mismatch", "Project receipt differs"
+                )
+            self.project_seen = True
+            return None
+        kind = frame.get("type")
+        if (
+            self.state == "start"
+            and kind == "columns"
+            and set(frame) == {"type", "columns"}
+            and isinstance(frame["columns"], list)
+        ):
+            self.width, self.state = len(frame["columns"]), "rows"
+            return frame
+        if (
+            self.state == "rows"
+            and kind == "row"
+            and set(frame) == {"type", "values"}
+            and isinstance(frame["values"], list)
+            and len(frame["values"]) == self.width
+        ):
+            self.count += 1
+            return frame
+        if (
+            self.state == "rows"
+            and kind == "done"
+            and set(frame) == {"type", "row_count"}
+            and type(frame["row_count"]) is int
+            and frame["row_count"] == self.count
+        ):
+            self.state, self.terminal = "done", frame
+            return None
+        if (
+            self.state in {"start", "rows"}
+            and kind == "error"
+            and set(frame) == {"type", "code", "message"}
+            and isinstance(frame["code"], str)
+            and isinstance(frame["message"], str)
+        ):
+            self.state, self.terminal = "done", frame
+            return None
+        raise ToolProtocolError(
+            "tool_runtime_failure", "Invalid query stream sequence"
+        )
+
+    def finish(self, remaining):
+        if remaining or not self.project_seen or self.state != "done":
+            raise ToolProtocolError(
+                "tool_runtime_failure", "Query stream outcome unknown"
+            )
+        return self.terminal
+
+
+async def _query_stream(peer, content, headers, expected):
+    """Validate the Project receipt and forward one complete framed Run."""
+    forwarded = {**headers, "accept": "application/x-ndjson"}
+    async with peer.stream(
+        "POST", "/", content=content, headers=forwarded
+    ) as response:
+        if (
+            response.status_code != 200
+            or response.headers.get("content-type", "")
+            .split(";", 1)[0]
+            .lower()
+            != "application/x-ndjson"
+        ):
+            raise ToolProtocolError(
+                "tool_runtime_failure", "Query stream refused"
+            )
+        buffer = bytearray()
+        frames = _QueryFrames(expected)
+        async for chunk in response.aiter_bytes(chunk_size=65536):
+            buffer.extend(chunk)
+            while b"\n" in buffer:
+                line, _, rest = buffer.partition(b"\n")
+                buffer = bytearray(rest)
+                if len(line) > 8 * 1024 * 1024:
+                    raise ToolProtocolError(
+                        "tool_runtime_failure",
+                        "Query stream frame exceeds limit",
+                    )
+                frame = frames.accept(json.loads(line))
+                if frame is not None:
+                    yield frame
+            if len(buffer) > 8 * 1024 * 1024:
+                raise ToolProtocolError(
+                    "tool_runtime_failure", "Query stream frame exceeds limit"
+                )
+        yield frames.finish(buffer)
+
+
+def _public_query_stream(source):
+    async def frames():
+        try:
+            async for frame in source:
+                yield (
+                    json.dumps(
+                        frame,
+                        ensure_ascii=False,
+                        allow_nan=False,
+                        separators=(",", ":"),
+                    )
+                    + "\n"
+                ).encode()
+        except ToolProtocolError, httpx2.HTTPError, OSError, ValueError:
+            yield b'{"type":"error","code":"workbench_unavailable","message":"Query stream failed"}\n'
+        finally:
+            await source.aclose()
+
+    return StreamingResponse(frames(), media_type="application/x-ndjson")
+
+
 async def invoke(request):
     host = request.headers.get("host", "")
     internal = host == "anechoic-backend"
@@ -357,6 +489,14 @@ async def invoke(request):
     forwarded = {"content-type": "application/json"}
     if headers:
         forwarded["x-anechoic-project-instance"] = headers[0]
+    if request.headers.get("accept") == "application/x-ndjson":
+        if data.name != "query_run" or len(headers) != 1:
+            return _fault("invalid_tool_request")
+        return _public_query_stream(
+            _query_stream(
+                request.app.state.peer, content, forwarded, headers[0]
+            )
+        )
     if (
         request.app.state.direct_lifecycle
         and data.name in lifecycle_descriptors()
@@ -407,6 +547,52 @@ class WebGateway:
             raise ToolProtocolError(
                 "tool_runtime_failure", "Backend unavailable"
             ) from error
+
+    async def astream_tool(
+        self,
+        name,
+        arguments,
+        *,
+        public_base_url=None,
+        project_instance_id=None,
+    ):
+        if (
+            name != "query_run"
+            or not isinstance(project_instance_id, str)
+            or not _INSTANCE.fullmatch(project_instance_id)
+        ):
+            raise ToolProtocolError(
+                "tool_runtime_failure", "Query stream unavailable"
+            )
+        content = json.dumps(
+            {
+                "name": name,
+                "arguments": arguments,
+                "session_id": None,
+                "public_base_url": public_base_url,
+            },
+            ensure_ascii=False,
+            allow_nan=False,
+            separators=(",", ":"),
+        ).encode()
+        if len(content) > _LIMIT:
+            raise ToolProtocolError(
+                "tool_runtime_failure", "Query request exceeds limit"
+            )
+        source = _query_stream(
+            self.app.state.peer,
+            content,
+            {
+                "content-type": "application/json",
+                "x-anechoic-project-instance": project_instance_id,
+            },
+            project_instance_id,
+        )
+        try:
+            async for frame in source:
+                yield frame
+        finally:
+            await source.aclose()
 
     async def call_tool(
         self,

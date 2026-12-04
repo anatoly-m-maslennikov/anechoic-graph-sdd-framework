@@ -197,3 +197,41 @@ def test_lifecycle_lease_keeps_old_generation_until_call_returns():
         router.activate(new)
         assert router.take_retired() == ()
     assert router.take_retired() == (old,)
+
+
+def test_async_stream_cancellation_releases_generation(monkeypatch):
+    import asyncio
+
+    async def control():
+        first, second = Generation("old"), Generation("new")
+        entered, closed = asyncio.Event(), asyncio.Event()
+        calls = []
+
+        async def stream(owner, credential, sql, options):
+            calls.append((owner.name, sql))
+            try:
+                yield {"type": "columns", "columns": []}
+                entered.set()
+                await asyncio.Event().wait()
+            finally:
+                closed.set()
+
+        monkeypatch.setattr(module, "query_generation_astream", stream)
+        router = module.GenerationRouter("bound")
+        router.activate(first)
+        source = router.astream("SELECT 1", {})
+        assert (await anext(source))["type"] == "columns"
+        router.activate(second)
+        task = asyncio.create_task(anext(source))
+        await entered.wait()
+        assert router.retired() == ()
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+        await source.aclose()
+        assert closed.is_set()
+        assert calls == [("old", "SELECT 1")]
+        # A local close does not prove that the remote query handler settled.
+        assert router.retired() == ()
+
+    asyncio.run(control())

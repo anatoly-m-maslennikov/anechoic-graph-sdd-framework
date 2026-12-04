@@ -204,6 +204,30 @@ impl Connection {
         }
         crate::output::rows(&mut result.0, workbench)
     }
+    /// Deliver an admitted read-only query to a caller without storing its rows.
+    pub fn stream_workbench(
+        &self,
+        sql: &str,
+        mut visit: impl FnMut(Vec<Value>) -> Result<()>,
+    ) -> Result<()> {
+        self.exec("BEGIN TRANSACTION READ ONLY")?;
+        let outcome = (|| {
+            let statement = self.prepare(sql, &[1])?;
+            let mut result = ResultSet(unsafe { std::mem::zeroed() });
+            if unsafe { d::duckdb_execute_prepared_streaming(statement.0, &mut result.0) } != 0 {
+                return Err(native_error(unsafe {
+                    d::duckdb_result_error(&mut result.0)
+                }));
+            }
+            crate::output::stream_rows(&mut result.0, true, &mut visit)
+        })();
+        if self.exec("ROLLBACK").is_err() {
+            self.1.set(false);
+            return Err(error());
+        }
+        outcome
+    }
+
     pub fn columns(&self, sql: &str) -> Result<Vec<(String, String)>> {
         let stmt = self.prepare(sql, &[1])?;
         let count = unsafe { d::duckdb_prepared_statement_column_count(stmt.0) };
@@ -1105,6 +1129,59 @@ mod tests {
             conn.read("SELECT count(*) FROM c115_private.owned_results")?,
             vec![vec![json!(0)]]
         );
+        Ok(())
+    }
+
+    #[test]
+    fn streaming_query_settles_on_completion_failure_and_cancel() -> Result<()> {
+        let db = Database::open(":memory:", "")?;
+        let conn = db.connect()?;
+        let mut seen = 0u64;
+        conn.stream_workbench("SELECT i FROM range(10000) t(i) ORDER BY i;", |row| {
+            assert_eq!(row, vec![json!(seen)]);
+            seen += 1;
+            Ok(())
+        })?;
+        assert_eq!(seen, 10000);
+        let mut visited = 0u64;
+        assert!(
+            conn.stream_workbench("SELECT i FROM range(10000) t(i)", |_| {
+                visited += 1;
+                Err("client cancelled".into())
+            })
+            .is_err()
+        );
+        assert_eq!(visited, 1);
+        assert!(
+            conn.stream_workbench("CREATE TABLE no_write(i INT)", |_| Ok(()))
+                .is_err()
+        );
+        assert!(
+            conn.stream_workbench("SELECT 1; SELECT 2", |_| Ok(()))
+                .is_err()
+        );
+        assert_eq!(conn.read("SELECT 42")?, vec![vec![json!(42)]]);
+        Ok(())
+    }
+
+    #[test]
+    fn streaming_query_reports_engine_failure_after_rows() -> Result<()> {
+        let db = Database::open(":memory:", "")?;
+        let conn = db.connect()?;
+        conn.exec("SET threads=1")?;
+        let mut partial = 0u64;
+        let fault = "SELECT CASE WHEN i >= 4000000 THEN error('late-stream-fault') ELSE i END FROM range(5000000) t(i)";
+        let outcome = conn.stream_workbench(fault, |_| {
+            partial += 1;
+            Ok(())
+        });
+        println!(
+            "delivered_before_failure={partial} outcome={:?}",
+            outcome.as_ref().err().map(ToString::to_string)
+        );
+        assert!(outcome.is_err());
+        assert!(partial > 0);
+        assert_eq!(conn.read("SELECT 42")?, vec![vec![json!(42)]]);
         Ok(())
     }
 

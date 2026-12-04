@@ -12,6 +12,54 @@ class KernelReadError(RuntimeError):
         self.code = code
 
 
+class _StreamSequence:
+    def __init__(self):
+        self.state = "start"
+        self.count = 0
+        self.width = None
+
+    def accept(self, frame):
+        if not isinstance(frame, dict):
+            raise KernelReadError("Invalid Kernel query stream frame")
+        kind = frame.get("type")
+        if (
+            self.state == "start"
+            and kind == "columns"
+            and set(frame) == {"type", "columns"}
+            and isinstance(frame["columns"], list)
+        ):
+            self.state, self.width = "rows", len(frame["columns"])
+            return False
+        if (
+            self.state == "rows"
+            and kind == "row"
+            and set(frame) == {"type", "values"}
+            and isinstance(frame["values"], list)
+            and len(frame["values"]) == self.width
+        ):
+            self.count += 1
+            return False
+        if (
+            self.state == "rows"
+            and kind == "done"
+            and set(frame) == {"type", "row_count"}
+            and type(frame["row_count"]) is int
+            and frame["row_count"] == self.count
+        ):
+            self.state = "done"
+            return True
+        if (
+            self.state in {"start", "rows"}
+            and kind == "error"
+            and set(frame) == {"type", "code", "message"}
+            and isinstance(frame["code"], str)
+            and isinstance(frame["message"], str)
+        ):
+            self.state = "done"
+            return True
+        raise KernelReadError("Invalid Kernel query stream sequence")
+
+
 class ReadProtocol:
     def __init__(self, socket_path, instance_id, *, headers=None):
         self.socket_path = socket_path
@@ -50,6 +98,51 @@ class ReadProtocol:
             },
             path="/database",
         )
+
+    async def astream_query(self, sql, options):
+        """Read one cancellable query stream with a terminal receipt."""
+        request = json.dumps(
+            {
+                "instance_id": self.instance_id,
+                "operation": "run",
+                "args": [sql],
+                "kwargs": options,
+            }
+        )
+        try:
+            async with _transport.post_query_stream_async(
+                self.socket_path, "/database", request, self._headers
+            ) as response:
+                sequence = _StreamSequence()
+                while True:
+                    line = await response.readline()
+                    if not line:
+                        raise KernelReadError(
+                            "Kernel query stream ended without a terminal receipt"
+                        )
+                    if len(
+                        line
+                    ) > _transport.RESPONSE_LIMIT or not line.endswith(b"\n"):
+                        raise KernelReadError(
+                            "Kernel query stream frame exceeds limit"
+                        )
+                    frame = json.loads(line)
+                    if sequence.accept(frame):
+                        if await response.read(1):
+                            raise KernelReadError(
+                                "Data followed the Kernel query terminal"
+                            )
+                        if frame["type"] == "error":
+                            raise KernelReadError(
+                                frame["message"], code=frame["code"]
+                            )
+                        yield frame
+                        return
+                    yield frame
+        except (HTTPException, OSError, ValueError, TypeError) as error:
+            raise KernelReadError(
+                "Cannot read the admitted query stream"
+            ) from error
 
     def atom_basis(self, scope):
         return self._read(

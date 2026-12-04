@@ -1,6 +1,7 @@
 """Serve the Project's Tool catalog and dispatch from the same registry."""
 
 import asyncio
+import json
 import logging
 from concurrent.futures import CancelledError as FutureCancelledError
 from contextlib import nullcontext
@@ -8,7 +9,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import anyio
-from starlette.responses import JSONResponse
+from starlette.responses import JSONResponse, StreamingResponse
 
 from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
     ExplicitBlockingRuntimeFailure,
@@ -189,6 +190,7 @@ class BackendToolAPI:
             raise ToolRegistryStaleError("Project binding changed") from error
         workbench = SimpleNamespace(  # pragma: anechoic-model-adapter - workbench interface
             call=self._workbench,
+            astream=self._workbench_astream,
             release_command=self._release,
         )
         provider_context = SimpleNamespace(  # pragma: anechoic-model-adapter - registry interface
@@ -218,6 +220,10 @@ class BackendToolAPI:
         return await anyio.to_thread.run_sync(
             self._methods["workbench"], name, arguments
         )
+
+    def _workbench_astream(self, name, arguments):
+        workbench = self._methods["workbench"].__self__
+        return workbench.stream_call(name, arguments)
 
     async def _release(self, name, arguments):
         return await anyio.to_thread.run_sync(
@@ -356,6 +362,49 @@ class BackendToolAPI:
             )
         )
 
+    def _stream_response(self, registry, name, envelope, direct):
+        if name != "query_run" or direct:
+            return _failure("tool_unavailable", "Unknown Tool")
+        context = _context(envelope, self._selection)
+        source = registry.astream(name, envelope["arguments"], context=context)
+
+        async def frames():
+            try:
+                async for frame in source:
+                    yield (
+                        json.dumps(
+                            frame,
+                            ensure_ascii=False,
+                            allow_nan=False,
+                            separators=(",", ":"),
+                        )
+                        + "\n"
+                    ).encode()
+            except Exception as error:
+                code = next(
+                    (
+                        label
+                        for kind, label in _ERRORS
+                        if isinstance(error, kind)
+                    ),
+                    "internal",
+                )
+                yield (
+                    json.dumps(
+                        {
+                            "type": "error",
+                            "code": code,
+                            "message": "Query stream failed",
+                        },
+                        separators=(",", ":"),
+                    )
+                    + "\n"
+                ).encode()
+            finally:
+                await source.aclose()
+
+        return StreamingResponse(frames(), media_type="application/x-ndjson")
+
     async def invoke(self, request):
         try:
             envelope = self._admit(await request.json())
@@ -365,6 +414,8 @@ class BackendToolAPI:
             direct = self._routes_lifecycle_directly(name)
             if name in self._blacklist or not registry.permits(name):
                 return _failure("tool_unavailable", "Unknown Tool")
+            if request.headers.get("accept") == "application/x-ndjson":
+                return self._stream_response(registry, name, envelope, direct)
             with anyio.CancelScope(shield=True):
                 if direct:
                     return await self._direct_lifecycle(name, envelope)

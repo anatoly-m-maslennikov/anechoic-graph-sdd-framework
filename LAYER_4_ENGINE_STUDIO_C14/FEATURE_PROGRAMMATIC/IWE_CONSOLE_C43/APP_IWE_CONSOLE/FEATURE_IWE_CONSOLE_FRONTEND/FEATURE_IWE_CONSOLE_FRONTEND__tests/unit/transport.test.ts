@@ -174,3 +174,37 @@ test('MCP preserves validated Tool diagnostics and codes', async () => {
       'query_run', {})).save_error, 'save failed');
   } finally { globalThis.window = previous; }
 });
+
+test('HTTP query stream requires a complete terminal and keeps partial errors',
+  async () => {
+  const previous = globalThis.fetch;
+  const caller = new HttpOperationCaller(instance, '/Project A');
+  const columns = { type: 'columns', columns: [{ name: 'v', type: 'INTEGER' }] };
+  const row = { type: 'row', values: [1] };
+  const done = { type: 'done', row_count: 1 };
+  const send = (frames: object[]) => new Response(
+    frames.map((frame) => JSON.stringify(frame) + '\n').join(''),
+    { headers: { 'content-type': 'application/x-ndjson' } },
+  );
+  try {
+    globalThis.fetch = async (_url, request) => {
+      assert.equal(new Headers(request?.headers).get('accept'), 'application/x-ndjson');
+      assert.equal(JSON.parse(String(request?.body)).arguments.project_root, '/Project A');
+      return send([columns, row, done]);
+    };
+    const received: unknown[] = [];
+    await caller.stream('query_run', { sql: 'SELECT 1' }, (frame) => received.push(frame));
+    assert.deepEqual(received, [columns, row, done]);
+    globalThis.fetch = async () => send([columns, row]);
+    const partial: unknown[] = [];
+    await assert.rejects(caller.stream('query_run', {}, (frame) => partial.push(frame)),
+      /without a terminal receipt/);
+    assert.deepEqual(partial, [columns, row]);
+    globalThis.fetch = async () => send([columns, row, {
+      type: 'error', code: 'query_error', message: 'query failed',
+    }]);
+    await assert.rejects(caller.stream('query_run', {}, () => {}), {
+      message: 'query failed', code: 'query_error',
+    });
+  } finally { globalThis.fetch = previous; }
+});

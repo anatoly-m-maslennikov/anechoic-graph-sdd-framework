@@ -4,10 +4,20 @@ import type {
   Schema, SourceSyncStatus, ViewRunResponse, WorkspaceState, WorkspaceView,
 } from './types';
 import type { OperationCaller } from './transport';
+import type { QueryStreamFrame } from './request_contract';
 import type { QueryRun } from './query_run.generated';
 
 export class WorkbenchApi {
   constructor(private readonly caller: OperationCaller) {}
+
+  streamRun(sql: string, cursorPosition: number,
+    receive: (frame: QueryStreamFrame) => void,
+    signal?: AbortSignal): Promise<void> {
+    if (!this.caller.stream) throw new Error('Query streaming is unavailable.');
+    return this.caller.stream('query_run', {
+      sql, cursor_position: cursorPosition, result_delivery: 'inline',
+    }, receive, signal);
+  }
 
   run(
     sql: string, cursorPosition: number,

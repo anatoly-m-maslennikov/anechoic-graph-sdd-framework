@@ -112,6 +112,38 @@ class WorkbenchOperations:
                 )
             raise ValueError("Unknown Workbench tool")
 
+    def stream_call(self, name, arguments):
+        """Admit one Run for streaming without retaining output."""
+        if name != RUN:
+            raise ValueError("Only query Run can stream")
+        if isinstance(arguments, dict):
+            arguments = {"result_delivery": "inline", **arguments}
+        (
+            sql,
+            page_size,
+            cursor,
+            save,
+            preview,
+            query_name,
+            delivery,
+            result_format,
+        ) = self._run(arguments)
+        if save:
+            raise WorkbenchUnavailableError(
+                "Saved SQL logging is not available"
+            )
+        options = {
+            "page_size": page_size,
+            "save": False,
+            "result_delivery": delivery,
+            "result_format": result_format,
+        }
+        if cursor is not None:
+            options["cursor_position"] = cursor
+        if preview is not None:
+            options["preview"] = preview
+        return self._query_owner.astream_query(sql, options)
+
     def _run_query(self, arguments):
         (
             sql,
@@ -286,8 +318,7 @@ class WorkbenchOperations:
         ):
             raise ValueError(
                 (
-                    "Expected query_id and optional pagination, grid and "
-                    "result options"
+                    "Expected query_id and optional pagination, grid and result options"
                 )
             )
         if "grid" in arguments and not isinstance(arguments["grid"], dict):

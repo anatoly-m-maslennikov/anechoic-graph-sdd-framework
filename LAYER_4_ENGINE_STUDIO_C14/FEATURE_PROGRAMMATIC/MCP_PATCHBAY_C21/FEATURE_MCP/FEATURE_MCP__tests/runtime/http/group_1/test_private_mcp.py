@@ -67,3 +67,67 @@ def test_shared_gateway_attaches_without_owning_the_backend(tmp_path):
         await gateway.close()
 
     asyncio.run(check())
+
+
+def test_shared_stream_checks_project_and_terminal():
+    import json
+
+    from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.backend_client import (
+        ToolProtocolError,
+    )
+
+    async def check():
+        instance = "a" * 64
+        frames = [
+            {
+                "type": "project",
+                "project": {"prefix": "AN", "instance_id": instance},
+            },
+            {"type": "columns", "columns": [{"name": "v", "type": "INTEGER"}]},
+            {"type": "row", "values": [1]},
+            {"type": "done", "row_count": 1},
+        ]
+
+        async def peer(request):
+            assert request.headers["accept"] == "application/x-ndjson"
+            return httpx2.Response(
+                200,
+                headers={"content-type": "application/x-ndjson"},
+                content="".join(
+                    json.dumps(frame) + "\n" for frame in frames
+                ).encode(),
+            )
+
+        gateway = SharedBackendGateway(None)
+        async with httpx2.AsyncClient(
+            transport=httpx2.MockTransport(peer), base_url="http://workbench"
+        ) as client:
+            gateway._http = client
+
+            async def collect():
+                return [
+                    frame
+                    async for frame in gateway.astream_tool(
+                        "query_run", {}, project_instance_id=instance
+                    )
+                ]
+
+            assert [frame["type"] for frame in await collect()] == [
+                "columns",
+                "row",
+                "done",
+            ]
+            frames[0]["project"]["instance_id"] = "b" * 64
+            with pytest.raises(ToolProtocolError):
+                await collect()
+            frames[0]["project"]["instance_id"] = instance
+            frames.pop()
+            received = []
+            with pytest.raises(ToolProtocolError):
+                async for frame in gateway.astream_tool(
+                    "query_run", {}, project_instance_id=instance
+                ):
+                    received.append(frame["type"])
+            assert received == ["columns", "row"]
+
+    asyncio.run(check())

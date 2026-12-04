@@ -107,6 +107,25 @@ def _lease_envelope(value, frontier, *, pinned=False):
     return envelope
 
 
+class _LeasedStreamResponse(StreamingResponse):
+    """Release the pool lease even if streaming never starts."""
+
+    def __init__(self, content, release):
+        super().__init__(content, media_type="application/x-ndjson")
+        self._release = release
+
+    async def __call__(self, scope, receive, send):
+        try:
+            await super().__call__(scope, receive, send)
+        finally:
+            release = asyncio.create_task(self._release())
+            try:
+                await asyncio.shield(release)
+            except asyncio.CancelledError:
+                await release
+                raise
+
+
 class SharedBackend:
     pinned = False
 
@@ -325,8 +344,11 @@ class SharedBackend:
     def _source(self, arguments):
         return arguments["project_root"]
 
-    async def dispatch(self, envelope, *, expected_instance=None):
+    async def dispatch(
+        self, envelope, *, expected_instance=None, stream=False
+    ):
         entry = project = None
+        handed_off = False
         try:
             if self.frontier is None:
                 raise SharedProjectRefusal("shared_gateway_unavailable")
@@ -346,6 +368,12 @@ class SharedBackend:
             self._current_config()
             selected, launch = await self._current_tool(entry, selected, name)
             project = self._remember(selected)
+            if stream:
+                response = self._stream_response(
+                    entry, envelope, source, launch, project
+                )
+                handed_off = True
+                return response
             result = await self._call_tool(
                 entry,
                 envelope,
@@ -372,8 +400,48 @@ class SharedBackend:
             )
             return _fault("shared_gateway_failure", project=project)
         finally:
-            if entry is not None:
+            if entry is not None and not handed_off:
                 await self.pool.release(entry)
+
+    def _stream_response(self, entry, envelope, source, launch, project):
+        name, arguments = envelope["name"], envelope["arguments"]
+        if name != "query_run":
+            raise SharedProjectRefusal("invalid_tool_request")
+        native = {
+            key: value
+            for key, value in arguments.items()
+            if key != "project_root"
+        }
+
+        async def frames():
+            try:
+                async with entry.gateway.astream_tool(
+                    name,
+                    native,
+                    session_id=envelope["session_id"],
+                    public_base_url=envelope["public_base_url"],
+                    asserted_project_root=source,
+                    **(
+                        {"expected_launch": launch}
+                        if launch is not None
+                        else {}
+                    ),
+                ) as response:
+                    yield (
+                        json.dumps(
+                            {"type": "project", "project": project},
+                            separators=(",", ":"),
+                        )
+                        + "\n"
+                    ).encode()
+                    async for chunk in response.aiter_bytes():
+                        yield chunk
+            except OSError, RuntimeError, TypeError, ValueError:
+                yield b'{"type":"error","code":"workbench_unavailable","message":"Query stream failed"}\n'
+
+        return _LeasedStreamResponse(
+            frames(), lambda: self.pool.release(entry)
+        )
 
     @staticmethod
     def _validate_lease_instance(request, selected):
@@ -535,6 +603,7 @@ def create_app(config, gateway_factory=None, *, selection=None):
             expected_instance=request.headers.get(
                 "X-Anechoic-Project-Instance"
             ),
+            stream=request.headers.get("accept") == "application/x-ndjson",
         )
 
     return Starlette(

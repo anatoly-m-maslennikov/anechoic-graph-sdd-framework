@@ -105,6 +105,23 @@ def query_generation_operation(owner, credential, operation, args, kwargs):
     return _normalize_artifact(owner, value)
 
 
+async def query_generation_astream(owner, credential, sql, options):
+    """Forward one cancellable Run from its admitted generation."""
+    reader = open_read(owner.socket, owner.instance, credential=credential)
+    stream = reader.astream(sql, options)
+    try:
+        async for frame in stream:
+            yield frame
+    except KernelReadError as error:
+        if error.code == "value_error":
+            raise ValueError(str(error)) from error
+        if error.code == "query_error":
+            raise QueryExecutionError(str(error)) from error
+        raise WorkbenchUnavailableError(str(error)) from error
+    finally:
+        await stream.aclose()
+
+
 def _normalize_artifact(owner, value):
     artifact = value.get("result_file")
     if artifact is not None:

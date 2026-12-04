@@ -115,11 +115,13 @@ impl Layout {
                             };
                             let stamp = d::duckdb_from_timestamp(d::duckdb_timestamp { micros });
                             let suffix = if *kind == 31 { "+00:00" } else { "" };
-                            json!(format!(
-                                "{}T{}{suffix}",
-                                date(stamp.date)?,
-                                time(stamp.time)?
-                            ))
+                            let mut clock = time(stamp.time)?;
+                            if *kind == 22 && native.rem_euclid(1_000) != 0 {
+                                clock.truncate(8);
+                                clock
+                                    .push_str(&format!(".{:09}", native.rem_euclid(1_000_000_000)));
+                            }
+                            json!(format!("{}T{}{suffix}", date(stamp.date)?, clock))
                         }
                         13 if workbench => {
                             let value = get!(d::duckdb_date);
@@ -265,6 +267,35 @@ pub fn rows(result: &mut d::duckdb_result, workbench: bool) -> Result<Vec<Vec<Va
         })?;
     }
     Ok(output)
+}
+
+/// Visit a streaming query once without retaining the complete output.
+pub fn stream_rows(
+    result: &mut d::duckdb_result,
+    workbench: bool,
+    mut visit: impl FnMut(Vec<Value>) -> Result<()>,
+) -> Result<()> {
+    let layout = result_layout(result)?;
+    loop {
+        let chunk = Chunk(unsafe { d::duckdb_fetch_chunk(*result) });
+        if chunk.0.is_null() {
+            break;
+        }
+        visit_chunk(&chunk, &layout, workbench, &mut |row| {
+            if serde_json::to_vec(&row)?.len() > 8 * 1024 * 1024 - 1024 {
+                return Err("query result row exceeds limit".into());
+            }
+            visit(row)
+        })?;
+    }
+    let message = unsafe { d::duckdb_result_error(result) };
+    if !message.is_null() {
+        return Err(unsafe { CStr::from_ptr(message) }
+            .to_string_lossy()
+            .into_owned()
+            .into());
+    }
+    Ok(())
 }
 
 fn result_layout(result: &mut d::duckdb_result) -> Result<Vec<Layout>> {

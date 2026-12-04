@@ -3,6 +3,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use std::{
     collections::{BTreeSet, HashMap},
+    io::Write,
     time::{Duration, Instant},
 };
 use uuid::Uuid;
@@ -278,6 +279,88 @@ fn drop_expired(state: &State, conn: &Connection) -> crate::database::Result<()>
         .lock()
         .map_err(|_| "Result registry unavailable")?;
     prune(&mut registry, conn, state.result_ttl)
+}
+
+/// Write one response as bounded frames; no query output is retained.
+pub fn stream_operation(
+    state: &State,
+    body: &[u8],
+    stream: &mut impl Write,
+) -> std::io::Result<()> {
+    fn frame(stream: &mut impl Write, value: &Value) -> std::io::Result<()> {
+        serde_json::to_writer(&mut *stream, value)?;
+        stream.write_all(b"\n")?;
+        stream.flush()
+    }
+    stream.write_all(
+        b"HTTP/1.1 200 OK\r\nContent-Type: application/x-ndjson\r\nConnection: close\r\n\r\n",
+    )?;
+    let parsed = serde_json::from_slice::<Envelope>(body).ok();
+    let request = parsed.and_then(|env| {
+        if env.instance_id != state.instance || env.operation != "run" || env.args.len() != 1 {
+            return None;
+        }
+        let sql = env.args[0].as_str()?.to_owned();
+        let options = serde_json::from_value::<RunOptions>(env.kwargs).ok()?;
+        if options.save
+            || options.name.is_some()
+            || options.result_delivery == "file"
+            || options.result_format != "json_matrix"
+            || !supported(
+                options.page_size,
+                &options.result_delivery,
+                &options.result_format,
+            )
+            || validate_cursor(&sql, options.cursor_position).is_err()
+        {
+            return None;
+        }
+        Some((sql, options))
+    });
+    let Some((sql, options)) = request else {
+        return frame(
+            stream,
+            &json!({"type":"error","code":"value_error","message":"Invalid Run request"}),
+        );
+    };
+    let Ok(conn) = reader(state) else {
+        return frame(
+            stream,
+            &json!({"type":"error","code":"workbench_unavailable","message":"Query reader unavailable"}),
+        );
+    };
+    let selected = workbench_sql(&conn, &sql);
+    let Ok(columns) = conn.columns(selected) else {
+        drop(conn);
+        return frame(
+            stream,
+            &json!({"type":"error","code":"query_error","message":"query failed during execution"}),
+        );
+    };
+    let columns: Vec<_> = columns
+        .into_iter()
+        .map(|(name, kind)| json!({"name":name,"type":kind}))
+        .collect();
+    frame(stream, &json!({"type":"columns","columns":columns}))?;
+    let mut emitted = 0u64;
+    let result = conn.stream_workbench(selected, |row| {
+        if options.preview.is_none_or(|limit| emitted < limit) {
+            frame(stream, &json!({"type":"row","values":row}))?;
+            emitted += 1;
+        }
+        Ok(())
+    });
+    drop(conn);
+    if let Err(error) = result {
+        return match error.downcast::<std::io::Error>() {
+            Ok(io) => Err(*io),
+            Err(_) => frame(
+                stream,
+                &json!({"type":"error","code":"query_error","message":"query failed during execution"}),
+            ),
+        };
+    }
+    frame(stream, &json!({"type":"done","row_count":emitted}))
 }
 
 pub fn operation(state: &State, body: &[u8]) -> Value {

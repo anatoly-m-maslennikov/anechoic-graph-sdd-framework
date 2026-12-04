@@ -257,6 +257,26 @@ def test_compatibility_routes_use_the_same_backend_tool_contract(tmp_path):
                     },
                 )
             sent.append(json.loads(await request.aread()))
+            if request.headers.get("accept") == "application/x-ndjson":
+                frames = [
+                    {
+                        "type": "project",
+                        "project": {"prefix": "AN", "instance_id": INSTANCE},
+                    },
+                    {
+                        "type": "columns",
+                        "columns": [{"name": "value", "type": "INTEGER"}],
+                    },
+                    {"type": "row", "values": [1]},
+                    {"type": "done", "row_count": 1},
+                ]
+                return httpx2.Response(
+                    200,
+                    headers={"content-type": "application/x-ndjson"},
+                    content="".join(
+                        json.dumps(frame) + "\n" for frame in frames
+                    ).encode(),
+                )
             return httpx2.Response(
                 200,
                 json={
@@ -278,12 +298,20 @@ def test_compatibility_routes_use_the_same_backend_tool_contract(tmp_path):
                     "/anechoic/demo/api/run",
                     json={"project_root": "/project", "sql": "select 1"},
                 )
-                assert result.json() == {"rows": [[1]]}
+                frames = [
+                    json.loads(line) for line in result.text.splitlines()
+                ]
+                assert [frame["type"] for frame in frames] == [
+                    "columns",
+                    "row",
+                    "done",
+                ]
+                assert frames[1]["values"] == [1]
                 assert sent[-1]["name"] == "query_run"
                 assert sent[-1]["arguments"] == {
                     "project_root": "/project",
                     "sql": "select 1",
-                    "result_delivery": "file",
+                    "result_delivery": "inline",
                 }
                 interface = await client.post(
                     "/anechoic/demo/api/interface",
@@ -336,5 +364,110 @@ def test_pinned_mcp_keeps_private_tool_body_capacity():
         assert public.json()["error"]["code"] == "invalid_tool_request"
         assert private.json()["result"]["value"] == {}
         assert len(calls) == 1 and len(calls[0]) > 65536
+
+    asyncio.run(check())
+
+
+def test_stream_checks_project_and_does_not_invent_terminal():
+    import json
+
+    async def check():
+        project = {"prefix": "AN", "instance_id": "b" * 64}
+        frames = [
+            {"type": "project", "project": project},
+            {"type": "columns", "columns": [{"name": "v", "type": "INTEGER"}]},
+            {"type": "row", "values": [1]},
+        ]
+
+        async def peer(request):
+            assert request.headers["accept"] == "application/x-ndjson"
+            return httpx2.Response(
+                200,
+                headers={"content-type": "application/x-ndjson"},
+                content="".join(
+                    json.dumps(frame) + "\n" for frame in frames
+                ).encode(),
+            )
+
+        app = create_app("/unused")
+        async with httpx2.AsyncClient(
+            transport=httpx2.MockTransport(peer), base_url="http://workbench"
+        ) as upstream:
+            app.state.peer = upstream
+            async with httpx2.AsyncClient(
+                transport=httpx2.ASGITransport(app=app),
+                base_url="http://localhost:8092",
+            ) as client:
+                headers = {
+                    "X-Anechoic-Project-Instance": INSTANCE,
+                    "accept": "application/x-ndjson",
+                }
+                mismatch = await client.post("/", json=BODY, headers=headers)
+                values = [
+                    json.loads(line) for line in mismatch.text.splitlines()
+                ]
+                assert [frame["type"] for frame in values] == ["error"]
+                project["instance_id"] = INSTANCE
+                partial = await client.post("/", json=BODY, headers=headers)
+                values = [
+                    json.loads(line) for line in partial.text.splitlines()
+                ]
+                assert [frame["type"] for frame in values] == [
+                    "columns",
+                    "row",
+                    "error",
+                ]
+                assert all(frame["type"] != "done" for frame in values)
+
+    asyncio.run(check())
+
+
+def test_stream_preserves_nanosecond_timestamp_text():
+    import json
+
+    async def check():
+        stamp = "2025-01-02T03:04:05.123456789"
+        frames = [
+            {
+                "type": "project",
+                "project": {"prefix": "AN", "instance_id": INSTANCE},
+            },
+            {
+                "type": "columns",
+                "columns": [{"name": "t", "type": "TIMESTAMP_NS"}],
+            },
+            {"type": "row", "values": [stamp]},
+            {"type": "done", "row_count": 1},
+        ]
+
+        async def peer(_request):
+            return httpx2.Response(
+                200,
+                headers={"content-type": "application/x-ndjson"},
+                content="".join(
+                    json.dumps(frame) + "\n" for frame in frames
+                ).encode(),
+            )
+
+        app = create_app("/unused")
+        async with httpx2.AsyncClient(
+            transport=httpx2.MockTransport(peer), base_url="http://workbench"
+        ) as upstream:
+            app.state.peer = upstream
+            async with httpx2.AsyncClient(
+                transport=httpx2.ASGITransport(app=app),
+                base_url="http://localhost:8092",
+            ) as client:
+                response = await client.post(
+                    "/",
+                    json=BODY,
+                    headers={
+                        "X-Anechoic-Project-Instance": INSTANCE,
+                        "accept": "application/x-ndjson",
+                    },
+                )
+        result = [json.loads(line) for line in response.text.splitlines()]
+        assert result[1]["values"] == [stamp]
+        assert result[-1] == {"type": "done", "row_count": 1}
 
     asyncio.run(check())

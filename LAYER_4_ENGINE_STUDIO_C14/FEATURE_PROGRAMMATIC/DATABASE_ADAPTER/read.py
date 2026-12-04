@@ -30,6 +30,16 @@ class _QueryRead:
             raise ValueError("Save must be handled by the Workbench owner")
         return self._protocol.query_operation(name, list(args), kwargs)
 
+    def astream(self, sql, options):
+        """Start one cancellable admitted Run."""
+        if "run" not in self._operations:
+            raise ValueError("Database query operation denied")
+        if not isinstance(sql, str) or not isinstance(options, dict):
+            raise TypeError("Invalid Database query arguments")
+        if options.get("save", False) is not False or "name" in options:
+            raise ValueError("Save must be handled by the Workbench owner")
+        return self._protocol.astream_query(sql, options)
+
 
 class _AtomBasisRead:
     def __init__(self, protocol):

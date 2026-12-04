@@ -584,6 +584,12 @@ class KernelClient:
             },
         )
 
+    def astream_query(self, sql, options):
+        """Use one admitted Selected generation for a cancellable Run."""
+        if self._query_router is None:
+            raise WorkbenchUnavailableError("Query stream is unavailable")
+        return self._query_router.astream(sql, options)
+
     def _generation_request(self, operation, args, kwargs):
         if operation == "run":
             save = kwargs.get("save", False)

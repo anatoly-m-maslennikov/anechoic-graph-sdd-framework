@@ -1,5 +1,13 @@
+export type QueryStreamFrame =
+  | { type: 'columns'; columns: Array<{ name: string; type: string }> }
+  | { type: 'row'; values: unknown[] }
+  | { type: 'done'; row_count: number };
+
 export interface OperationCaller {
   call<T>(name: string, arguments_: Record<string, unknown>): Promise<T>;
+  stream?(name: string, arguments_: Record<string, unknown>,
+    receive: (frame: QueryStreamFrame) => void,
+    signal?: AbortSignal): Promise<void>;
 }
 
 export class WorkbenchRequestError extends Error {

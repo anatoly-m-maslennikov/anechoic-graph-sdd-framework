@@ -2,7 +2,7 @@
 
 import json
 
-from starlette.responses import JSONResponse
+from starlette.responses import JSONResponse, StreamingResponse
 from starlette.routing import Route
 
 from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.transport_support._tool_rest_support import (
@@ -131,6 +131,49 @@ async def _catalog(gateway, shared):
     return fault("shared_gateway_failure", status=503)
 
 
+def _valid_stream_request(data, expected, content):
+    return (
+        data.name == "query_run"
+        and expected is not None
+        and len(content) <= MAX_TOOL_REQUEST_BYTES
+    )
+
+
+def _stream_invoke(gateway, data, expected):
+    source = gateway.astream_tool(
+        data.name,
+        data.arguments,
+        public_base_url=data.public_base_url,
+        project_instance_id=expected,
+        session_id=data.session_id,
+    )
+
+    async def frames():
+        try:
+            async for frame in source:
+                yield (
+                    json.dumps(
+                        frame,
+                        ensure_ascii=False,
+                        allow_nan=False,
+                        separators=(",", ":"),
+                    )
+                    + "\n"
+                ).encode()
+        except ToolProtocolError, OSError, ValueError:
+            yield b'{"type":"error","code":"workbench_unavailable","message":"Query stream failed"}\n'
+        finally:
+            await source.aclose()
+
+    return StreamingResponse(frames(), media_type="application/x-ndjson")
+
+
+async def _direct_or_refuse_stream(request, gateway, data, expected):
+    if request.headers.get("accept") == "application/x-ndjson":
+        return fault("shared_gateway_failure", status=503)
+    return await _direct_result(gateway, data, expected)
+
+
 async def _invoke(request, gateway, shared):
     origin = request_origin(request)
     if origin is None:
@@ -153,7 +196,11 @@ async def _invoke(request, gateway, shared):
     except ValueError, RecursionError:
         return fault("invalid_tool_request")
     if not shared:
-        return await _direct_result(gateway, data, expected)
+        return await _direct_or_refuse_stream(request, gateway, data, expected)
+    if request.headers.get("accept") == "application/x-ndjson":
+        if not _valid_stream_request(data, expected, content):
+            return fault("invalid_tool_request")
+        return _stream_invoke(gateway, data, expected)
     if len(content) > MAX_TOOL_REQUEST_BYTES:
         return fault("invalid_tool_request")
     forwarded = {"Content-Type": "application/json"}

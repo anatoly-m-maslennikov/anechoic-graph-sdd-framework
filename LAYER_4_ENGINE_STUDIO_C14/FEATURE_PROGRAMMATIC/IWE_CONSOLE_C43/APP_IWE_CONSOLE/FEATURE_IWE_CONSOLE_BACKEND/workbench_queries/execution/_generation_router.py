@@ -8,10 +8,14 @@ from FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.read import (
     open_read,
 )
 from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared import (
+    QueryExecutionError,
     WorkbenchUnavailableError,
 )
 
-from ._selected_workbench import query_generation_operation
+from ._selected_workbench import (
+    query_generation_astream,
+    query_generation_operation,
+)
 
 
 class GenerationRouter:
@@ -105,6 +109,32 @@ class GenerationRouter:
         finally:
             with self._lock:
                 self._leases[generation] -= 1
+
+    async def astream(self, sql, options):
+        """Keep the admitted generation leased until its stream is closed."""
+        self._validate_operation("run", [sql], options)
+        generation = self._lease_operation("run", [sql], options)
+        source = query_generation_astream(
+            generation, generation.credential, sql, options
+        )
+        settled = False
+        try:
+            async for frame in source:
+                if frame.get("type") == "done":
+                    settled = True
+                yield frame
+        except QueryExecutionError, ValueError:
+            # These are received terminal refusals, not lost transport.
+            settled = True
+            raise
+        finally:
+            try:
+                await source.aclose()
+            finally:
+                with self._lock:
+                    if not settled:
+                        self._unknown.add(generation)
+                    self._leases[generation] -= 1
 
     @contextmanager
     def active_lease(self):

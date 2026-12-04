@@ -1,6 +1,7 @@
 """Own one pinned Project's private Backend and raw Tool protocol."""
 
 import asyncio
+from contextlib import asynccontextmanager
 import json
 import os
 import secrets
@@ -462,6 +463,68 @@ class ProjectToolSession:
                 "tool_runtime_failure", "Backend unavailable"
             ) from error
         return self._tool_result(response)
+
+    @asynccontextmanager
+    async def astream_tool(
+        self,
+        name,
+        arguments,
+        *,
+        session_id=None,
+        public_base_url=None,
+        asserted_project_root=None,
+        expected_launch=None,
+    ):
+        """Keep the exact Project Backend response owned until it settles."""
+        if (
+            expected_launch is not None
+            and expected_launch != self._selected_launch_id
+        ):
+            raise ToolProtocolError(
+                "tool_registry_stale", "Selected launch changed"
+            )
+        if not self.ready or self._http is None:
+            raise ToolProtocolError(
+                "tool_runtime_failure", "Backend unavailable"
+            )
+        process, http = self._process, self._http
+        self._checked_selected_backend(process, http)
+        headers = {"Accept": "application/x-ndjson"}
+        headers.update(
+            self._selected_request(
+                expected_launch or self._selected_launch_id
+            ).get("headers", {})
+        )
+        try:
+            async with http.stream(
+                "POST",
+                "/",
+                headers=headers,
+                json={
+                    "name": name,
+                    "arguments": arguments,
+                    "instance_id": self.selection.instance_id,
+                    "session_id": session_id,
+                    "public_base_url": public_base_url,
+                    "asserted_project_root": asserted_project_root,
+                },
+            ) as response:
+                self._checked_selected_backend(process, http)
+                if (
+                    response.status_code != 200
+                    or response.headers.get("content-type", "")
+                    .split(";", 1)[0]
+                    .lower()
+                    != "application/x-ndjson"
+                ):
+                    raise ToolProtocolError(
+                        "tool_runtime_failure", "Backend stream refused"
+                    )
+                yield response
+        except httpx2.HTTPError as error:
+            raise ToolProtocolError(
+                "tool_runtime_failure", "Backend stream unavailable"
+            ) from error
 
     async def close(self):
         async with self._close_lock:

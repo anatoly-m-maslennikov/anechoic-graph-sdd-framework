@@ -47,6 +47,17 @@ class WorkbenchProvider:
             arguments = {"result_delivery": "auto", **arguments}
         return await self.gateway.workbench.call(name, arguments)
 
+    async def astream(self, name, arguments):
+        """Use the admitted Workbench Run without collecting its rows."""
+        if name != RUN:
+            raise ValueError("Only query Run can stream")
+        stream = self.gateway.workbench.astream(name, arguments)
+        try:
+            async for frame in stream:
+                yield frame
+        finally:
+            await stream.aclose()
+
     def prepare_arguments(
         self, name: str, arguments: dict[str, Any], context: Any
     ) -> dict[str, Any]:

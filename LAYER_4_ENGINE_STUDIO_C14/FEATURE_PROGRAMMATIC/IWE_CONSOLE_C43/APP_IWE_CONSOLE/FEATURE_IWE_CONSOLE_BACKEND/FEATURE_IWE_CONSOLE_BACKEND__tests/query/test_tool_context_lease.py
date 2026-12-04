@@ -137,3 +137,50 @@ def test_tool_context_uses_the_pinned_project_binding(tmp_path):
                 assert duplicate.json()["error"]["code"] == "tool_unavailable"
 
     asyncio.run(check())
+
+
+def test_query_stream_releases_lease_when_response_cannot_start():
+    async def check():
+        backend = SharedBackend(Mock(max_loaded_projects=1))
+        entry = Mock(gateway=Mock(selected_launch_id="launch"))
+        selection = Mock(instance_id="a" * 64)
+        backend.frontier = object()
+        backend._lease = AsyncMock(return_value=(entry, selection))
+        backend._current_config = lambda: None
+        backend._current_tool = AsyncMock(return_value=(selection, "launch"))
+        backend._remember = lambda _: {
+            "prefix": "AN",
+            "instance_id": selection.instance_id,
+        }
+        backend.pool.release = AsyncMock()
+        response = await backend.dispatch(
+            {
+                "name": "query_run",
+                "arguments": {"project_root": "/project"},
+                "session_id": None,
+                "public_base_url": None,
+            },
+            expected_instance=selection.instance_id,
+            stream=True,
+        )
+        backend.pool.release.assert_not_awaited()
+
+        async def receive():
+            return {"type": "http.request", "body": b"", "more_body": False}
+
+        async def send(_message):
+            raise OSError("connection closed")
+
+        from starlette.requests import ClientDisconnect
+
+        try:
+            await response(
+                {"type": "http", "asgi": {"spec_version": "2.4"}},
+                receive,
+                send,
+            )
+        except ClientDisconnect:
+            pass
+        backend.pool.release.assert_awaited_once_with(entry)
+
+    asyncio.run(check())

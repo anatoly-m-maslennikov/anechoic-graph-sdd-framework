@@ -1,6 +1,7 @@
 """Bounded HTTP transport for one private Project socket."""
 
-from contextlib import closing
+import asyncio
+from contextlib import asynccontextmanager, closing, suppress
 from http.client import HTTPConnection
 from pathlib import Path
 import socket
@@ -59,3 +60,57 @@ def scoped_headers(socket_path, instance_id, credential, callers):
         }
     except (AttributeError, TypeError) as error:
         raise ValueError("Database credential binding denied") from error
+
+
+@asynccontextmanager
+async def post_query_stream_async(socket_path, path, request, headers):
+    """Own a cancellable, close-delimited private query response."""
+    payload = request.encode("utf-8")
+    if len(payload) > 16 * 1024 * 1024 or path != "/database":
+        raise ValueError("Invalid query stream request")
+    reader, writer = await asyncio.open_unix_connection(
+        str(socket_path), limit=RESPONSE_LIMIT + 1
+    )
+    try:
+        fields = {**headers, "Accept": "application/x-ndjson"}
+        if any(
+            not isinstance(key, str)
+            or not isinstance(value, str)
+            or "\r" in key
+            or "\n" in key
+            or ":" in key
+            or "\r" in value
+            or "\n" in value
+            for key, value in fields.items()
+        ):
+            raise ValueError("Invalid query stream headers")
+        head = (
+            f"POST {path} HTTP/1.1\r\nHost: private\r\n"
+            f"Content-Length: {len(payload)}\r\nConnection: close\r\n"
+            + "".join(f"{key}: {value}\r\n" for key, value in fields.items())
+            + "\r\n"
+        ).encode("ascii")
+        writer.write(head + payload)
+        await writer.drain()
+        response = await reader.readuntil(b"\r\n\r\n")
+        if len(response) > 16384:
+            raise ValueError("Invalid query response headers")
+        lines = response[:-4].split(b"\r\n")
+        if not lines or lines[0] != b"HTTP/1.1 200 OK":
+            raise ValueError("Query stream was refused")
+        content_types = []
+        for line in lines[1:]:
+            name, separator, value = line.partition(b":")
+            if not separator:
+                raise ValueError("Invalid query response headers")
+            if name.lower() == b"content-type":
+                content_types.append(value.strip().split(b";", 1)[0].lower())
+            if name.lower() in (b"transfer-encoding", b"content-length"):
+                raise ValueError("Invalid query stream framing")
+        if content_types != [b"application/x-ndjson"]:
+            raise ValueError("Invalid query stream content type")
+        yield reader
+    finally:
+        writer.close()
+        with suppress(OSError):
+            await writer.wait_closed()

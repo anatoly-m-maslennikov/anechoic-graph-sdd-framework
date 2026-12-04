@@ -129,6 +129,60 @@ class RegisteredTool:
     output_validator: Draft202012Validator | None
 
 
+class _OutputFrames:
+    def __init__(self):
+        self.state, self.width, self.count, self.terminal = (
+            "start",
+            None,
+            0,
+            None,
+        )
+
+    def accept(self, frame):
+        if not isinstance(frame, dict):
+            raise ToolOutputValidationError("tool-stream-invalid")
+        kind = frame.get("type")
+        if (
+            self.state == "start"
+            and kind == "columns"
+            and set(frame) == {"type", "columns"}
+            and isinstance(frame["columns"], list)
+        ):
+            if any(
+                not isinstance(column, dict)
+                or not isinstance(column.get("name"), str)
+                or not isinstance(column.get("type"), str)
+                for column in frame["columns"]
+            ):
+                raise ToolOutputValidationError("tool-stream-invalid")
+            self.width, self.state = len(frame["columns"]), "rows"
+            return True
+        if (
+            self.state == "rows"
+            and kind == "row"
+            and set(frame) == {"type", "values"}
+            and isinstance(frame["values"], list)
+            and len(frame["values"]) == self.width
+        ):
+            self.count += 1
+            return True
+        if (
+            self.state == "rows"
+            and kind == "done"
+            and set(frame) == {"type", "row_count"}
+            and type(frame["row_count"]) is int
+            and frame["row_count"] == self.count
+        ):
+            self.state, self.terminal = "done", frame
+            return False
+        raise ToolOutputValidationError("tool-stream-invalid")
+
+    def finish(self):
+        if self.state != "done":
+            raise ToolOutputValidationError("tool-stream-incomplete")
+        return self.terminal
+
+
 @dataclass(
     config=ConfigDict(
         strict=True, extra="forbid", arbitrary_types_allowed=True
@@ -191,6 +245,34 @@ class ActiveToolRegistry:
         return await _provider_hook(
             provider, "present_result", name, value, context
         )
+
+    async def astream(self, name, arguments, *, context=None):
+        """Admit one query stream through its registered provider."""
+        self.ensure_current()
+        if name != "query_run" or not self.permits(name):
+            raise ToolRegistryRuntimeError("tool-unavailable")
+        registered = self.routes[name]
+        try:
+            registered.input_validator.validate(arguments)
+        except ValidationError as error:
+            raise ToolInputValidationError("tool-input-invalid") from error
+        provider = await registered.binding.resolve()
+        arguments = await _provider_hook(
+            provider, "prepare_arguments", name, arguments, context
+        )
+        self.ensure_current()
+        method = getattr(provider, "astream", None)
+        if not callable(method):
+            raise ToolRegistryRuntimeError("tool-stream-unavailable")
+        stream = method(name, arguments)
+        frames = _OutputFrames()
+        try:
+            async for frame in stream:
+                if frames.accept(frame):
+                    yield frame
+            yield frames.finish()
+        finally:
+            await stream.aclose()
 
     async def close(self) -> None:
         for binding in self.bindings:

@@ -1,6 +1,7 @@
 import { TOOL_REST_PATH } from './query_run.generated';
 
-import { WorkbenchRequestError, type OperationCaller } from './request_contract';
+import { WorkbenchRequestError, type OperationCaller,
+  type QueryStreamFrame } from './request_contract';
 export { WorkbenchRequestError, type OperationCaller } from './request_contract';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -72,6 +73,74 @@ export function toolFailure(value: unknown, message?
 export class HttpOperationCaller implements OperationCaller {
   constructor(private readonly projectInstance: string | undefined,
     private readonly projectRoot: string | null) {}
+
+  async stream(name: string, arguments_: Record<string, unknown>,
+    receive: (frame: QueryStreamFrame) => void,
+    signal?: AbortSignal): Promise<void> {
+    if (name !== 'query_run' || !this.projectInstance ||
+        !/^[0-9a-f]{64}$/.test(this.projectInstance)) {
+      throw new Error('The Console page has no valid query binding.');
+    }
+    const response = await fetch(TOOL_REST_PATH, {
+      method: 'POST', signal,
+      headers: { 'content-type': 'application/json',
+        accept: 'application/x-ndjson',
+        'X-Anechoic-Project-Instance': this.projectInstance },
+      body: JSON.stringify({ name,
+        arguments: this.projectRoot ?
+          { ...arguments_, project_root: this.projectRoot } : arguments_,
+        session_id: null, public_base_url: null }),
+    });
+    if (!response.ok || response.headers.get('content-type')?.split(';')[0] !==
+        'application/x-ndjson' || !response.body) {
+      throw new Error('The query stream was refused.');
+    }
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder('utf-8', { fatal: true });
+    let buffer = '', state = 'start', width = 0, rows = 0;
+    let terminal: QueryStreamFrame | undefined;
+    try {
+      while (true) {
+        const part = await reader.read();
+        buffer += decoder.decode(part.value, { stream: !part.done });
+        let newline = buffer.indexOf('\n');
+        while (newline >= 0) {
+          const line = buffer.slice(0, newline);
+          buffer = buffer.slice(newline + 1);
+          if (line.length > 8 * 1024 * 1024) throw new Error('Query frame too large.');
+          const frame: unknown = JSON.parse(line);
+          if (!isRecord(frame)) throw new Error('Invalid query frame.');
+          if (state === 'start' && frame.type === 'columns' &&
+              Array.isArray(frame.columns) && frame.columns.every((column) =>
+                isRecord(column) && typeof column.name === 'string' &&
+                typeof column.type === 'string')) {
+            width = frame.columns.length; state = 'rows';
+            receive(frame as QueryStreamFrame);
+          } else if (state === 'rows' && frame.type === 'row' &&
+              Array.isArray(frame.values) && frame.values.length === width) {
+            rows++; receive(frame as QueryStreamFrame);
+          } else if (state === 'rows' && frame.type === 'done' &&
+              Number.isSafeInteger(frame.row_count) && frame.row_count === rows) {
+            terminal = frame as QueryStreamFrame; state = 'done';
+          } else if ((state === 'start' || state === 'rows') &&
+              frame.type === 'error' && typeof frame.message === 'string' &&
+              typeof frame.code === 'string') {
+            throw new WorkbenchRequestError(frame.message, frame.code);
+          } else throw new Error('Invalid query stream sequence.');
+          newline = buffer.indexOf('\n');
+        }
+        if (buffer.length > 8 * 1024 * 1024) throw new Error('Query frame too large.');
+        if (part.done) break;
+      }
+      if (buffer || state !== 'done' || !terminal) {
+        throw new Error('The query stream ended without a terminal receipt.');
+      }
+      receive(terminal);
+    } finally {
+      await reader.cancel().catch(() => undefined);
+      reader.releaseLock();
+    }
+  }
 
   async call<T>(name: string, arguments_: Record<string, unknown>): Promise<T> {
     if (!this.projectInstance || !/^[0-9a-f]{64}$/.test(this.projectInstance)) {

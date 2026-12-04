@@ -84,8 +84,9 @@ fn serve(mut stream: UnixStream, state: Arc<State>) {
     let mut bytes = Vec::new();
     let mut buf = [0; 8192];
     let mut query_event = None;
+    let mut stream_handled = false;
     let response = (|| {
-        let (end, path, caller, auth, length) = loop {
+        let (end, path, caller, auth, length, accepts_stream) = loop {
             if bytes.len() > 16384 {
                 return None;
             }
@@ -104,6 +105,7 @@ fn serve(mut stream: UnixStream, state: Arc<State>) {
                     }
                     let mut len = None;
                     let mut auth = None;
+                    let mut accept = None;
                     let mut caller = None;
                     for h in req.headers.iter() {
                         if h.name.eq_ignore_ascii_case("transfer-encoding") {
@@ -121,6 +123,12 @@ fn serve(mut stream: UnixStream, state: Arc<State>) {
                             }
                             caller = Some(std::str::from_utf8(h.value).ok()?.to_owned());
                         }
+                        if h.name.eq_ignore_ascii_case("accept") {
+                            if accept.is_some() {
+                                return None;
+                            }
+                            accept = Some(std::str::from_utf8(h.value).ok()?.to_owned());
+                        }
                         if h.name.eq_ignore_ascii_case("authorization") {
                             if auth.is_some() {
                                 return None;
@@ -128,7 +136,7 @@ fn serve(mut stream: UnixStream, state: Arc<State>) {
                             auth = Some(std::str::from_utf8(h.value).ok()?.to_owned());
                         }
                     }
-                    break (end, req.path?.to_owned(), caller, auth, len?);
+                    break (end, req.path?.to_owned(), caller, auth, len?, accept.as_deref() == Some("application/x-ndjson"));
                 }
             }
         };
@@ -141,6 +149,18 @@ fn serve(mut stream: UnixStream, state: Arc<State>) {
                 return None;
             }
             bytes.extend_from_slice(&buf[..n]);
+        }
+        if accepts_stream && path == "/database" {
+            let body = &bytes[end..end + length];
+            if !state.admission.permits(&path, caller.as_deref(), auth.as_deref(), body) {
+                return Some((403, json!({"error":{"code":"database_grant_denied","message":"Database grant denied"}})));
+            }
+            stream_handled = true;
+            let result = results::stream_operation(&state, body, &mut stream);
+            if let Err(error) = result {
+                diagnostic::emit(&diagnostic::response_failure("response_body", 200, &error));
+            }
+            return None;
         }
         let reply = route(
             &state,
@@ -158,6 +178,10 @@ fn serve(mut stream: UnixStream, state: Arc<State>) {
         400,
         json!({"error":{"code":"value_error","message":"Invalid request"}}),
     ));
+    if stream_handled {
+        state.active.fetch_sub(1, Ordering::Release);
+        return;
+    }
     let body = serde_json::to_vec(&response.1).unwrap_or_default();
     let body = if body.len() > 8 * 1024 * 1024 {
         if query_event.is_some() {
@@ -456,6 +480,94 @@ mod tests {
             assert!(!event.contains("/secret"));
             assert!(!event.contains("BODY"));
         }
+    }
+
+    #[test]
+    fn query_stream_uses_one_scoped_http_response() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::set_permissions(dir.path(), fs::Permissions::from_mode(0o700)).unwrap();
+        let path = dir.path().canonicalize().unwrap().join("generation.duckdb");
+        {
+            let db = Database::open(path.to_str().unwrap(), "").unwrap();
+            db.connect()
+                .unwrap()
+                .exec(
+                    "CREATE TABLE atoms (reference VARCHAR); INSERT INTO atoms VALUES ('A'), ('B')",
+                )
+                .unwrap();
+        }
+        let generation = Database::open_read_only(path.to_str().unwrap(), "").unwrap();
+        let scratch = Database::open(":memory:", "").unwrap();
+        let reader = generation.connect().unwrap();
+        reader.exec("SET enable_external_access=false; SET autoload_known_extensions=false; SET lock_configuration=true").unwrap();
+        let grant = json!({"instance_id":"test", "grants":[{"component":"C45", "token":"x".repeat(32), "operations":["run"]}]}).to_string();
+        let admission =
+            admission::Admission::query_only(&grant, "test", &dir.path().join("socket")).unwrap();
+        let state = Arc::new(State {
+            writer: Mutex::new(scratch.connect().unwrap()),
+            readers: vec![Mutex::new(reader)],
+            next: AtomicUsize::new(0),
+            active: AtomicUsize::new(0),
+            instance: "test".into(),
+            fixture_directory: None,
+            result_ttl: Duration::from_secs(60),
+            admission,
+            _database: scratch,
+            _generation_database: Some(generation),
+            results: Mutex::new(std::collections::HashMap::new()),
+        });
+        let call = |sql: &str, token: &str| {
+            let body = json!({"instance_id":"test", "operation":"run", "args":[sql], "kwargs":{"result_delivery":"inline"}}).to_string();
+            let (mut client, server) = UnixStream::pair().unwrap();
+            let state = Arc::clone(&state);
+            state.active.fetch_add(1, Ordering::Relaxed);
+            let worker = thread::spawn(move || serve(server, state));
+            write!(client, "POST /database HTTP/1.1\r\nContent-Length: {}\r\nAccept: application/x-ndjson\r\nX-Anechoic-Component: C45\r\nAuthorization: Bearer {}\r\n\r\n{}", body.len(), token, body).unwrap();
+            let mut response = String::new();
+            client.read_to_string(&mut response).unwrap();
+            worker.join().unwrap();
+            response
+        };
+        let response = call(
+            "SELECT reference FROM atoms ORDER BY reference",
+            &"x".repeat(32),
+        );
+        let (header, body) = response.split_once("\r\n\r\n").unwrap();
+        assert!(header.contains("application/x-ndjson"));
+        let frames: Vec<Value> = body
+            .lines()
+            .map(|line| serde_json::from_str(line).unwrap())
+            .collect();
+        assert_eq!(frames[1], json!({"type":"row", "values":["A"]}));
+        assert_eq!(frames[2], json!({"type":"row", "values":["B"]}));
+        assert_eq!(frames[3], json!({"type":"done", "row_count":2}));
+        let denied = call("INSERT INTO atoms VALUES ('C')", &"x".repeat(32));
+        assert!(denied.contains("query_error"));
+        assert!(!denied.contains("\"type\":\"done\""));
+        let foreign = call("SELECT 1", &"y".repeat(32));
+        assert!(foreign.starts_with("HTTP/1.1 403"));
+        let timestamps = call(
+            "SELECT TIMESTAMP_NS '2025-01-02 03:04:05.123456789', TIMESTAMP_NS '1969-12-31 23:59:59.999999999', TIMESTAMP '2025-01-02 03:04:05.123456', TIMESTAMP_MS '2025-01-02 03:04:05.123'",
+            &"x".repeat(32),
+        );
+        let timestamp_frames: Vec<Value> = timestamps
+            .split_once("\r\n\r\n")
+            .unwrap()
+            .1
+            .lines()
+            .map(|line| serde_json::from_str(line).unwrap())
+            .collect();
+        assert_eq!(
+            timestamp_frames[1]["values"],
+            json!([
+                "2025-01-02T03:04:05.123456789",
+                "1969-12-31T23:59:59.999999999",
+                "2025-01-02T03:04:05.123456",
+                "2025-01-02T03:04:05.123000"
+            ])
+        );
+        assert_eq!(timestamp_frames[2]["type"], "done");
+        assert_eq!(state.active.load(Ordering::Relaxed), 0);
     }
 
     #[test]
