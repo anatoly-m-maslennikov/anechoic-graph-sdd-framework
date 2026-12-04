@@ -1,4 +1,6 @@
 //! Bounded, content-free diagnostics for the owned kernel process.
+#[path = "diagnostic_messages.rs"]
+mod messages;
 use serde_json::{Value, json};
 use std::{error::Error, io::Write};
 use uuid::Uuid;
@@ -80,6 +82,11 @@ pub(crate) fn publication(
         Some("Atom delta cannot replace a different admission identity") => "delta_identity",
         Some("Atom capture lacks the Manifest version witness") => "delta_manifest_witness",
         Some("Atom delta requires matching Archive placement") => "delta_archive_placement",
+        Some(message)
+            if operation == "atom_publication" && messages::ATOM_FAILURES.contains(&message) =>
+        {
+            message
+        }
         Some(_) => "unclassified",
         None => "none",
     };
@@ -186,5 +193,21 @@ mod tests {
         .unwrap();
         assert_eq!(event["detail"], "read_result_limit");
         assert_eq!(event["outcome"], "unknown");
+        let reply = (
+            400,
+            json!({"error":{"code":"value_error", "message":"Capture delta contains an unaddressed change"}}),
+        );
+        let event = publication(
+            "atom_publication",
+            "commit",
+            None,
+            &reply,
+            &Default::default(),
+        )
+        .unwrap();
+        assert_eq!(
+            event["detail"],
+            "Capture delta contains an unaddressed change"
+        );
     }
 }
