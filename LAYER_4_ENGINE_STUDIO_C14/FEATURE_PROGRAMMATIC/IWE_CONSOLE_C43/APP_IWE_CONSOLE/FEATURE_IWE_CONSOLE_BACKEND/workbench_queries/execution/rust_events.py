@@ -194,7 +194,12 @@ class RustEvents:
                 process.stdin.flush()
                 self._read(client, stopped, send)
             except _DispatchFailed as error:
-                _LOG.warning("Rust event dispatch failed: %s", error)
+                _LOG.warning(
+                    "Rust event dispatch failed: %s; owner_pid=%s stopping=%s",
+                    error,
+                    os.getpid(),
+                    stopped.is_set(),
+                )
                 return
             except (OSError, ValueError, json.JSONDecodeError) as error:
                 _LOG.warning("Rust event source lost coverage: %s", error)

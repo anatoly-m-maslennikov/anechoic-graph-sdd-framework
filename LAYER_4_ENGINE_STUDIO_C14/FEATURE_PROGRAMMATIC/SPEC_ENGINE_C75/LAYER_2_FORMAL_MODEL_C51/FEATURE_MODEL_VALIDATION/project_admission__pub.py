@@ -180,12 +180,16 @@ def _selection(encoded):
 
 
 def main():
-    signal.signal(signal.SIGTERM, _request_stop)
-    signal.signal(signal.SIGINT, _request_stop)
+    prior = {}
     try:
+        prior[signal.SIGTERM] = signal.signal(signal.SIGTERM, _request_stop)
+        prior[signal.SIGINT] = signal.signal(signal.SIGINT, _request_stop)
         _serve()
     except KeyboardInterrupt:
         pass
+    finally:
+        for signum, handler in prior.items():
+            signal.signal(signum, handler)
 
 
 def _serve():

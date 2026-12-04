@@ -6,8 +6,10 @@ from pydantic import ConfigDict, InstanceOf
 from pydantic.dataclasses import dataclass
 
 import asyncio
+import json
 from concurrent.futures import CancelledError as FutureCancelledError
 from dataclasses import field
+from contextlib import suppress
 from pathlib import Path
 import os
 from typing import Annotated, Any, Callable
@@ -193,6 +195,23 @@ async def _discover_project(
         if gateway is not None:
             try:
                 await gateway.close()
+                with suppress(Exception):
+                    process = getattr(gateway, "_process", None)
+                    pid = getattr(process, "pid", None)
+                    if isinstance(pid, int):
+                        os.write(
+                            2,
+                            (
+                                "C117_DISCOVERY_SETTLED "
+                                + json.dumps(
+                                    {
+                                        "broker_pid": os.getpid(),
+                                        "owner_pid": pid,
+                                    }
+                                )
+                                + "\n"
+                            ).encode(),
+                        )
             except asyncio.CancelledError, FutureCancelledError:
                 raise
             except OSError, RuntimeError, TypeError, ValueError, KeyError:

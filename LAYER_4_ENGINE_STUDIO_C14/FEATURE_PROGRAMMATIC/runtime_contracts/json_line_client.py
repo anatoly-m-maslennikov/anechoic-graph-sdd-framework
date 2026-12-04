@@ -141,14 +141,18 @@ class JsonLineClient:
         with self._owner:
             connection, responses = self._connection, self._responses
             self._connection = self._responses = None
+        settled = None
         try:
             if connection is not None:
                 self._close_socket(connection, responses)
         finally:
             if self._process is not None:
-                self._process.wait()
+                pid = self._process.pid
+                status = self._process.wait()
                 with self._owner:
                     self._process = None
+                settled = pid, status
+        return settled
 
     @staticmethod
     def _close_socket(connection, responses):
@@ -177,4 +181,20 @@ class JsonLineClient:
         """Interrupt the exact exchange before waiting for the request lock."""
         self._interrupt()
         with self._lock:
-            self._dispose()
+            settled = self._dispose()
+        if self._name == "Project admission":
+            with suppress(Exception):
+                os.write(
+                    2,
+                    (
+                        "C53_ADMISSION_WAIT "
+                        + json.dumps(
+                            {
+                                "owner_pid": os.getpid(),
+                                "child_pid": settled[0],
+                                "status": settled[1],
+                            }
+                        )
+                        + "\n"
+                    ).encode(),
+                )

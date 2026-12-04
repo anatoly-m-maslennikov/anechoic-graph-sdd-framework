@@ -1,6 +1,7 @@
 """Poll committed formal inputs and coordinate rebuilds for one Project."""
 
 import logging
+import os
 from concurrent.futures import ThreadPoolExecutor
 from pydantic.dataclasses import dataclass
 from threading import Event, Thread
@@ -161,8 +162,9 @@ class FormalRebuildWatcher:
                 except (OSError, RuntimeError, ValueError) as error:
                     if self._stopping():
                         _LOG.warning(
-                            "Formal rebuild poll failed during owner stop: %s",
+                            "Formal rebuild poll failed during owner stop: %s; owner_pid=%s",
                             type(error).__name__,
+                            os.getpid(),
                         )
                     else:
                         if self._on_failure is not None:

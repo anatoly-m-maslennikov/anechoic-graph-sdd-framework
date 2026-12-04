@@ -1569,7 +1569,22 @@ def _close_kernel_process(process, bootstrap):
     elif process.poll() is None:
         with suppress(ProcessLookupError):
             process.terminate()
-    process.wait()
+    status = process.wait()
+    with suppress(Exception):
+        os.write(
+            2,
+            (
+                "C45_KERNEL_WAIT "
+                + json.dumps(
+                    {
+                        "owner_pid": os.getpid(),
+                        "kernel_pid": process.pid,
+                        "status": status,
+                    }
+                )
+                + "\n"
+            ).encode(),
+        )
 
 
 def _start(

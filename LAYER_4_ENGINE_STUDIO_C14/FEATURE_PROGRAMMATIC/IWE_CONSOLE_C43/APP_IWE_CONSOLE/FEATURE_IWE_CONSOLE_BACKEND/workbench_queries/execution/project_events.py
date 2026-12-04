@@ -2,6 +2,7 @@
 
 from dataclasses import replace
 import logging
+import os
 from pathlib import PurePosixPath
 import threading
 from uuid import uuid4
@@ -126,7 +127,12 @@ def _send_events(
         return True
     except (ValueError, OSError, WorkbenchUnavailableError) as error:
         client.mark_source_coverage_failed()
-        _LOG.warning("Project source update failed: %s", error)
+        _LOG.warning(
+            "Project source update failed: %s; owner_pid=%s stopping=%s",
+            error,
+            os.getpid(),
+            stopped.is_set(),
+        )
     return False
 
 
