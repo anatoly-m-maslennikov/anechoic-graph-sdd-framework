@@ -56,32 +56,23 @@ Qualify C115 create, open and query on the ordinary selected route, with an
 explicit error on failure. Defer Current streaming, Arrow conversion,
 producer read-ahead and their parity or memory optimization controls. The
 Current mode remains the default; do not claim its streaming is complete.
-Do not introduce retained query output or a Page fallback.
+Reuse existing retained Result, Save and Page behavior where it serves callers.
 
-Query history and saved SQL definition durability are separate open work.
-The history mechanism must be database-owned and must not delay a Run. A
-separately authorized saved definition requires durable acknowledgement.
-Neither mechanism stores output rows. Preserve earlier receipts and failures.
+Enable pinned DuckDB built-in QueryLog in owner-admitted storage. The Operator
+accepts shared visibility and buffer delay. Saved SQL definitions keep their
+separate durable lifecycle. Preserve earlier receipts and failures.
 
 ## Operator scope update: query output and technical logs
 
-Run evaluates SQL once and returns output in one bounded stream. Do not retain
-output for a later Page, Result join, refresh remap, Workspace reference or
-file export. Workspace and clients must not depend on stored output. Preserve
-in-flight generation leases until the stream settles and retire old generations
-after their actual readers settle. A stream failure is explicit; do not replay.
+Reuse the existing retained Result, Save and Page behavior where it supports
+normal callers. Evaluate each Run once, preserve Project and Result scope,
+and return explicit errors. Do not replay a failed request. Determine whether
+existing callers need dependent Results; do not add a new join requirement.
 
-C115 may write technical diagnostics. Database-owned lazy query history and
-durable saved SQL definitions remain separate decisions, with no output rows.
-Preserve saved-definition authority; history expiry must not delete saved SQL.
-Project generations remain read-only to C115. No general public SQL write or
-Project publication capability follows.
-
-This update supersedes retained Result, Page, dependent-Result and output-remap
-requirements in the historical migration inventory below. Preserve the old
-receipts as evidence of their exact scope. Reconcile related Drafts and public
-wire contracts before deleting the replaced implementation. The metadata path
-values investigated in the private controls are not a release blocker.
+C115 may enable DuckDB technical logging without granting public SQL general
+write access. Enable the pinned built-in QueryLog. Saved SQL definitions have
+a separate durable lifecycle. Keep Project generations read-only to C115.
+Preserve prior receipts and unresolved outcomes.
 
 ## Validation flow
 

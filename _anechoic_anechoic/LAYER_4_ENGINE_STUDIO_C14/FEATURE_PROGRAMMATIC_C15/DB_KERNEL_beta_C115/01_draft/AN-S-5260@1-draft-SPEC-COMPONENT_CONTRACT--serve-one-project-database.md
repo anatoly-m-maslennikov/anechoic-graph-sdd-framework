@@ -51,10 +51,9 @@ capability, a shared writer, or a projection publication endpoint.
 
 Bind each generation and query to the exact Project, Runtime, endpoint,
 caller and authority. Query-local state is allowed only to serve queries.
-It must not write a Project projection or decide publication. C115 may write
-its own technical logs, including query history and saved SQL definitions,
-to an owner-admitted DuckDB log store. These writes do not grant public SQL
-or callers a general write capability. An import, method choice or credential
+It must not write a Project projection or decide publication. C115 may enable
+DuckDB technical logging in owner-admitted storage. These writes do not grant
+public SQL or callers a general write capability. An import, method choice or credential
 possession does not by itself grant access.
 
 C111 retains only its committed catalog and exact-path read access. C21 and
@@ -64,8 +63,8 @@ not confer its write authority on a public caller.
 
 Readers see only a complete published generation. The Python owner validates
 the admitted Manifest, Model, Structure, catalog and relevant epochs. It
-commits projection changes before activation. Workspace state must not
-reference stored query output or require output remapping.
+commits projection changes before activation. Preserve existing Workspace
+references and Result remapping where the admitted caller uses them.
 
 A reader already using an old generation must finish against that generation.
 Keep its generation alive while an in-flight reader depends on it. Activate
@@ -80,13 +79,13 @@ explicit error when possible. It must not be replayed or switched to Current.
 The Python owner retains the existing C45 Workbench operation envelope and
 separate authority for saved SQL definitions. `run`, `check`, `schema`,
 `load` and `saved_list` remain available within their declared scopes.
-There is no later Page by Result ID and no retained query output.
+Reuse the existing retained Result and Page behavior where it serves callers.
 
 The admitted inner operations remain `query_log_list`, `query_log_get`,
 `workspace_open`, `workspace_list`, `workspace_get`, `view_create`,
 `view_duplicate`, `view_list`, `view_get`, `view_update`, `view_run`,
-`view_check`, `view_focus`, `view_rename` and `view_remove`. A view must not
-retain or fetch prior query output.
+`view_check`, `view_focus`, `view_rename` and `view_remove`. Preserve their
+existing scoped Result behavior.
 
 The separate save authority covers `run_save`, `view_run_save`, direct
 `save_view` and inner Workspace `view_save`. The wrapper and operation names
@@ -101,21 +100,20 @@ Disable external access and extension autoload in the query executor. User
 SQL remains a single admitted read-only statement. Query-local state may not
 change the Project generation or become an independent write authority.
 
-A Run evaluates the admitted SQL once and streams its output in bounded units
-within that response. Preserve row order, column metadata and explicit failure.
-Do not persist query output, create dependent Result relations, or re-execute
-SQL to supply later pages. A stream failure must not be reported as success.
+A Run evaluates admitted SQL once. Reuse existing retained output and Page
+contracts where supported. Preserve scope, row order, metadata and explicit
+errors. Do not re-execute SQL to supply a Page or replay a failed Run.
 
-Technical query history is a separate database-owned logging decision. Do not
-add a per-Run C115 log write or make a query wait for history persistence.
-The logging mechanism and its isolation remain open. Saved SQL definitions
+Enable the pinned DuckDB built-in QueryLog in owner-admitted storage. Its
+shared visibility and buffering behavior are accepted. Preserve scoped Project
+access and do not add an application-authored per-Run history write. Saved SQL definitions
 have a separate authorization and durable lifecycle. History expiry must not
 delete a saved definition. Neither history nor definitions contain output rows.
 
 Keep Current as the default. Current streaming and Arrow conversion are
 separate follow-up work and are not gates for the immediate C115 query check.
-Do not create new retained-output paths while they are deferred. The Python
-owner preserves the existing target
+Reuse the existing output path where applicable. The Python owner preserves
+the existing target
 aliases, mode-2 Header and native `content.summary` behavior, Model relation
 checks, audit scopes, observation ordering and watcher coverage. It retains
 explicit failure, independently initiated work, and owned cleanup semantics.

@@ -54,16 +54,16 @@ automatic retry or fallback. An unknown effect remains unknown.
 The Python owner commits publication before activation. Readers see the prior
 complete generation until activation. On failure, retain the prior projection
 and Workspace state. Settle the owned writer, query readers and resources
-before declaring a generation closed. Do not create output remaps or store
-query output in Workspace.
+before declaring a generation closed. Preserve existing Workspace Result
+references and applicable remaps.
 
-Run evaluates admitted user SQL once on the secured reader and streams output
-in bounded units during that response. Preserve order, metadata and explicit
-failure, including a failure after partial delivery. Do not retain output for
-later Page, rematerialize it on refresh, or re-execute SQL for pagination.
+Run evaluates admitted user SQL once on the secured reader. Reuse the existing
+retained Result and Page behavior where it works. Preserve order, metadata,
+isolation and explicit failure. Do not re-execute SQL for pagination.
 
-Database-owned lazy query history is a separate open decision. Do not add a
-C115 per-Run log write or make query completion wait for that history. Keep
+Enable pinned DuckDB built-in QueryLog using owner-admitted storage. Shared
+visibility and buffer delay are accepted. Do not add a C115 per-Run history
+write. Keep
 saved SQL definition authorization and durable lifecycle separate. History
 expiry must not remove a saved definition. Neither store contains output rows.
 
@@ -75,8 +75,8 @@ for their exact sources; they do not qualify this new architecture.
 
 Current streaming, Arrow conversion and producer read-ahead optimization are
 deferred from the immediate C115 query check. They remain separate work; their
-absence is not evidence that they are complete. Do not create new retained
-query-output paths as an interim solution.
+absence is not evidence that they are complete. Reuse existing saved output
+where it serves the normal query flow.
 
 ## Implementation convergence
 
@@ -86,8 +86,8 @@ Result refresh and Workspace installation. A separate Python writer cannot
 safely share that file with the running C115 owner.
 
 The existing Python owner must create and activate immutable generations.
-Define its generation handoff and post-commit installation. Remove the retained
-Result registry and output-remap paths when the streaming route is verified.
+Define its generation handoff and post-commit installation. Preserve supported
+Result registry and output-remap behavior across that handoff.
 Update the C115, C45 and C112 Manifests and retire the old route declarations
 together with the implementation. Existing source does not yet prove this
 handoff, reader continuity or the new streaming and query-log behavior.
