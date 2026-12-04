@@ -1,12 +1,14 @@
 """Check the one-shot carrier capture process and its streamed payload."""
 
 from dataclasses import fields, replace
-from io import BytesIO
+from io import BytesIO, StringIO
 import json
+import os
 from pathlib import PurePosixPath
 import subprocess
 import sys
 import unittest
+from unittest.mock import patch
 
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__tests.ADAPTERS_C30__tests__shared import (
     NativeCaptureFixture,
@@ -19,6 +21,9 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.lifecycle_c
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.inventory.native_source_rows__pub import (
     capture_native,
 )
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture import (
+    native_capture_process,
+)
 
 
 _MODULE = (
@@ -28,6 +33,23 @@ _MODULE = (
 
 
 class NativeCaptureProcessTests(NativeCaptureFixture, unittest.TestCase):
+    def test_broken_pipe_error_keeps_type_and_capture_identity(self):
+        stderr = StringIO()
+        with (
+            patch.object(
+                native_capture_process,
+                "run",
+                side_effect=BrokenPipeError(32, "Broken pipe"),
+            ),
+            patch.object(sys, "stderr", stderr),
+        ):
+            self.assertEqual(1, native_capture_process.main())
+        record = json.loads(stderr.getvalue())
+        self.assertEqual("BrokenPipeError", record["error"]["type"])
+        self.assertEqual("[Errno 32] Broken pipe", record["error"]["message"])
+        self.assertEqual(os.getpid(), record["capture_process"]["pid"])
+        self.assertEqual(os.getppid(), record["capture_process"]["parent_pid"])
+
     def request(self, operation="capture", *, previous=None, **options):
         binding = {
             "root": str(self.root),
@@ -218,6 +240,9 @@ class NativeCaptureProcessTests(NativeCaptureFixture, unittest.TestCase):
         self.assertEqual(
             "NativeManifestChanged", json.loads(result.stderr)["error"]["type"]
         )
+        identity = json.loads(result.stderr)["capture_process"]
+        self.assertGreater(identity["pid"], 0)
+        self.assertEqual(os.getpid(), identity["parent_pid"])
         self.assertEqual(
             "NativeManifestChanged", json.loads(result.stdout)["error"]["type"]
         )

@@ -1,6 +1,7 @@
 """Run one Project-bound capture request on standard streams."""
 
 import json
+import os
 import sys
 from dataclasses import replace
 from typing import Literal
@@ -182,6 +183,7 @@ def main():
         print(
             json.dumps(
                 {
+                    "capture_process": {"pid": os.getpid(), "parent_pid": os.getppid()},
                     "error": {
                         "type": type(error).__name__,
                         "message": str(error),
