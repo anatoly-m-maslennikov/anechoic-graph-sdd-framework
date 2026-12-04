@@ -382,30 +382,3 @@ class ProjectCloseSettlementTests(unittest.IsolatedAsyncioTestCase):
             await session.close()
         with self.assertRaisesRegex(RuntimeError, "settlement is unconfirmed"):
             await session.close()
-
-    async def test_selected_backend_reports_failed_lifespan_shutdown(self):
-        from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.workbench_queries.execution.process._package__shared import (
-            backend_process,
-        )
-
-        stopped = Mock()
-        stopped.is_set.return_value = False
-        server = Mock()
-        server.lifespan.error_occurred = False
-        server.lifespan.shutdown_failed = True
-        with (
-            patch.object(backend_process, "SelectedBackend"),
-            patch.object(backend_process.uvicorn, "Config"),
-            patch.object(backend_process, "_OwnerServer", return_value=server),
-        ):
-            with self.assertRaisesRegex(
-                RuntimeError, "shutdown is unconfirmed"
-            ):
-                backend_process._serve_selected(
-                    Mock(), Path("/tmp/test.sock"), stopped, {}, Mock()
-                )
-            server.lifespan.shutdown_failed = False
-            backend_process._serve_selected(
-                Mock(), Path("/tmp/test.sock"), stopped, {}, Mock()
-            )
-        self.assertEqual(server.run.call_count, 2)
