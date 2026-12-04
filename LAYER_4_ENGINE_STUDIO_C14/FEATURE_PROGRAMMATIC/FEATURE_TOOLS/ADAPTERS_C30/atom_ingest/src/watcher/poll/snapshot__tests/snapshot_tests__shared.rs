@@ -5,6 +5,16 @@ use std::{
 };
 
 #[test]
+fn changed_directory_diagnostic_is_bounded_and_redacted() {
+    let error = changed_directory("private/path", (2, 3), (4, 5));
+    assert_eq!(error.kind(), io::ErrorKind::WouldBlock);
+    assert_eq!(
+        error.to_string(),
+        "source directory changed during scan: path_sha256=0a889c61c065f90bb2af91f471c95af9859d3fd20353557e53e5cf30b836cd21 previous=2:3 observed=4:5"
+    );
+}
+
+#[test]
 fn snapshots_pair_moves_and_report_changes_without_cross_project_paths()
 -> io::Result<()> {
     let dir = std::env::temp_dir().join(format!(

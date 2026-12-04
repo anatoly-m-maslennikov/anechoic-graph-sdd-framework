@@ -1,5 +1,5 @@
 use super::super::source_events::scoped_extra;
-use super::identity;
+use super::{changed_directory, identity};
 use serde_json::{Value, json};
 use std::{
     collections::{BTreeMap, HashMap},
@@ -76,11 +76,11 @@ pub(super) fn scan_extra(
         );
     }
     for (path, entry) in &result {
-        if entry.directory && identity(&root.join(path))? != entry.id {
-            return Err(io::Error::new(
-                io::ErrorKind::WouldBlock,
-                "source directory changed during scan",
-            ));
+        if entry.directory {
+            let observed = identity(&root.join(path))?;
+            if observed != entry.id {
+                return Err(changed_directory(path, entry.id, observed));
+            }
         }
     }
     if identity(control)? != control_id {

@@ -4,12 +4,31 @@ mod snapshot;
 use super::identity;
 use crate::Result;
 use serde_json::json;
+use sha2::{Digest, Sha256};
 use std::{
     io::{self, Read, Write},
     path::Path,
     thread,
     time::Duration,
 };
+
+fn changed_directory(
+    path: &str,
+    previous: (u64, u64),
+    observed: (u64, u64),
+) -> io::Error {
+    io::Error::new(
+        io::ErrorKind::WouldBlock,
+        format!(
+            "source directory changed during scan: path_sha256={:x} previous={}:{} observed={}:{}",
+            Sha256::digest(path.as_bytes()),
+            previous.0,
+            previous.1,
+            observed.0,
+            observed.1
+        ),
+    )
+}
 
 pub(super) fn serve(
     root: &Path,
