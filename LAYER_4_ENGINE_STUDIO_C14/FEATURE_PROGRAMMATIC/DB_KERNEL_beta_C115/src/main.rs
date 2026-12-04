@@ -19,7 +19,7 @@ use std::{
     env, fs,
     io::{Read, Write},
     os::unix::{
-        fs::{MetadataExt, PermissionsExt},
+        fs::{MetadataExt, OpenOptionsExt, PermissionsExt},
         net::{UnixListener, UnixStream},
     },
     path::Path,
@@ -80,6 +80,20 @@ fn route(
         _ => unreachable!(),
     }
 }
+fn enable_query_log(conn: &Connection, socket: &Path) -> database::Result<()> {
+    let path = socket.with_extension("querylog.csv");
+    let path_text = path.to_str().ok_or("Invalid query log path")?;
+    fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .mode(0o600)
+        .open(&path)?;
+    let escaped = path_text.replace('\'', "''");
+    conn.exec(&format!(
+        "CALL enable_logging('QueryLog', storage='file', storage_path='{escaped}')"
+    ))
+}
+
 fn serve(mut stream: UnixStream, state: Arc<State>) {
     let mut bytes = Vec::new();
     let mut buf = [0; 8192];
@@ -329,6 +343,7 @@ fn run_args(
         conn.exec("SET active_grammar_extensions = ['duckpgq']")?;
     }
     *phase = "database_initialize";
+    enable_query_log(&r1, socket)?;
     writer.exec("SET enable_external_access = false")?;
     writer.exec("SET autoinstall_known_extensions = false")?;
     writer.exec("SET autoload_known_extensions = false")?;
@@ -480,6 +495,28 @@ mod tests {
             assert!(!event.contains("/secret"));
             assert!(!event.contains("BODY"));
         }
+    }
+
+    #[test]
+    fn engine_query_log_records_query_in_private_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let socket = dir.path().join("query.sock");
+        let log = socket.with_extension("querylog.csv");
+        {
+            let db = Database::open(":memory:", "").unwrap();
+            let conn = db.connect().unwrap();
+            enable_query_log(&conn, &socket).unwrap();
+            assert!(enable_query_log(&conn, &socket).is_err());
+            conn.exec("SET enable_external_access=false").unwrap();
+            conn.exec("SET lock_configuration=true").unwrap();
+            conn.exec("SELECT 873512 AS query_log_probe").unwrap();
+        }
+        let text = fs::read_to_string(&log).unwrap();
+        assert!(text.contains("SELECT 873512 AS query_log_probe"));
+        assert_eq!(
+            fs::metadata(log).unwrap().permissions().mode() & 0o777,
+            0o600
+        );
     }
 
     #[test]
