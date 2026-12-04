@@ -32,6 +32,7 @@ use std::{
 };
 
 struct State {
+    // Serializes query-local scratch writes and Result cleanup.
     writer: Mutex<Connection>,
     readers: Vec<Mutex<Connection>>,
     next: AtomicUsize,
@@ -42,7 +43,6 @@ struct State {
     admission: admission::Admission,
     _database: Database,
     _generation_database: Option<Database>,
-    publication: std::sync::RwLock<()>,
     results: Mutex<std::collections::HashMap<String, results::Retained>>,
 }
 impl State {
@@ -332,7 +332,6 @@ fn run_args(
         admission,
         _database: db,
         _generation_database: Some(generation),
-        publication: std::sync::RwLock::new(()),
         results: Mutex::new(std::collections::HashMap::new()),
     });
     *phase = "socket_bind";
@@ -507,7 +506,6 @@ mod tests {
             admission,
             _database: scratch,
             _generation_database: Some(generation),
-            publication: std::sync::RwLock::new(()),
             results: Mutex::new(std::collections::HashMap::new()),
         };
         let authorization = format!("Bearer {token}");
