@@ -3,6 +3,7 @@
 import asyncio
 import logging
 from concurrent.futures import CancelledError as FutureCancelledError
+from contextlib import nullcontext
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -248,7 +249,10 @@ class BackendToolAPI:
                 name.startswith("atom_lifecycle_")
                 and (
                     name in LIFECYCLE_TOOL_NAMES
-                    if getattr(self._owner, "typed_publication", False)
+                    if (
+                        getattr(self._owner, "typed_publication", False)
+                        or vars(self._owner).get("_query_owner") is not None
+                    )
                     else atom_lifecycle_routing() == "direct"
                 )
             )
@@ -264,23 +268,39 @@ class BackendToolAPI:
             "project_prefix": selected.project_prefix,
             "manifest_sha256": selected.manifest_sha256,
         }
-        if getattr(self._owner, "typed_publication", False):
+        if (
+            getattr(self._owner, "typed_publication", False)
+            or vars(self._owner).get("_query_owner") is not None
+        ):
 
             def execute():
                 with self._owner._interface_lock:
-                    return invoke_lifecycle_sync(
-                        name,
-                        envelope["arguments"],
-                        self._database_socket,
-                        binding,
-                        selected.instance_id,
-                        database_grant=self._owner.lifecycle_catalog_grant,
-                        complete=lambda reply, effects: (
-                            complete_direct_lifecycle(
-                                self._owner, reply, effects
-                            )
-                        ),
+                    query_owner = vars(self._owner).get("_query_owner")
+                    lease = (
+                        query_owner.lifecycle_generation()
+                        if query_owner is not None
+                        else nullcontext(None)
                     )
+                    with lease as generation:
+                        return invoke_lifecycle_sync(
+                            name,
+                            envelope["arguments"],
+                            generation.socket
+                            if generation is not None
+                            else self._database_socket,
+                            binding,
+                            selected.instance_id,
+                            database_grant=(
+                                generation.catalog_credential
+                                if generation is not None
+                                else self._owner.lifecycle_catalog_grant
+                            ),
+                            complete=lambda reply, effects: (
+                                complete_direct_lifecycle(
+                                    self._owner, reply, effects
+                                )
+                            ),
+                        )
 
             return JSONResponse(await anyio.to_thread.run_sync(execute))
         return JSONResponse(

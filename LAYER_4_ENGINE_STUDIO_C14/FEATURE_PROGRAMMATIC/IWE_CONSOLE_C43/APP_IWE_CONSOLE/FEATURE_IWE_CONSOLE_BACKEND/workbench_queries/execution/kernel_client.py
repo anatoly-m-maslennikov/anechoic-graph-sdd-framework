@@ -6,7 +6,7 @@ import os
 import subprocess
 import sys
 import threading
-from contextlib import closing, contextmanager, suppress
+from contextlib import closing, contextmanager, nullcontext, suppress
 from dataclasses import replace
 from functools import partial
 from hashlib import sha256
@@ -98,6 +98,7 @@ from .project_events import (
 )
 from .rust_events import RustEvents, relay_rust_events
 from .source_dispatch import SourceProviders
+from ._generation_storage import finish_generation
 from .selected_publication import (
     SelectedPublication,
     WatcherCommitUnconfirmed,
@@ -106,6 +107,24 @@ from .selected_publication import (
 )
 
 _LOG = logging.getLogger(__name__)
+_ACTIVATION_LOG = logging.getLogger("anechoic.workbench.generation")
+
+
+def _configure_activation_log():
+    """Bind the owner's bounded INFO receipts to its stderr channel."""
+    if not _ACTIVATION_LOG.handlers:
+        handler = logging.StreamHandler()
+        handler.setFormatter(
+            logging.Formatter("%(levelname)s %(name)s %(message)s")
+        )
+        _ACTIVATION_LOG.addHandler(handler)
+    level = logging.getLevelNamesMapping().get(
+        os.environ.get("ANECHOIC_LOG_LEVEL", "INFO").upper(), logging.INFO
+    )
+    _ACTIVATION_LOG.setLevel(level)
+    _ACTIVATION_LOG.propagate = False
+
+
 _OPERATIONS = frozenset(DATABASE_OPERATIONS) - {
     "atom_basis",
     "graph_basis",
@@ -179,7 +198,14 @@ class KernelClient:
         *,
         publication=None,
         selected_launch=None,
+        generation_build=False,
     ):
+        _configure_activation_log()
+        self._generation_build = generation_build
+        self._query_router = None
+        self._query_owner = None
+        self._query_process = None
+        self._query_launch_id = None
         self.selection = selection
         self._process, self._bootstrap = process
         self._http = http
@@ -204,13 +230,18 @@ class KernelClient:
         self._watcher_atom_pending = None
         self._watcher_next_sequence = 1
         self._selected_watcher = None
-        self._archive_complete = False
+        self._archive_complete = bool(
+            publication is not None
+            and getattr(publication, "archive_complete", False)
+        )
         self._archive_failed = False
         self._formal_host = None
 
     @property
     def available(self):
-        return self._process.poll() is None
+        return self._process.poll() is None and (
+            self._query_process is None or self._query_process.poll() is None
+        )
 
     @property
     def source_coverage_ready(self):
@@ -224,6 +255,8 @@ class KernelClient:
 
     @property
     def committed_launch_id(self):
+        if self._query_router is not None:
+            return self._query_launch_id
         return (
             self._publication.committed_launch_id
             if self.typed_publication
@@ -255,7 +288,7 @@ class KernelClient:
             current_selection or binding.selection, binding.status_domains
         )
         basis = self.write_request("startup_graph_basis")
-        if basis["defer_archives"]:
+        if basis["defer_archives"] and not self._generation_build:
             capture["defer_archives"] = []
         submission = StartupPublication(
             instance_id=self.selection.instance_id,
@@ -350,7 +383,24 @@ class KernelClient:
             self._model_pin = binding.model_pin
             self._model = model
             self.lifecycle_snapshot = selection.structure_snapshot
+            if self._query_owner is not None:
+                self._refresh_query_generation()
             return receipt
+
+    def _refresh_query_generation(self):
+        try:
+            self._query_owner.refresh()
+        except (
+            OSError,
+            ValueError,
+            RuntimeError,
+            KeyError,
+            TypeError,
+        ) as error:
+            self.mark_source_coverage_failed()
+            raise WorkbenchUnavailableError(
+                "Query generation activation failed; explicit recovery required"
+            ) from error
 
     def read_committed_specs(self, job):
         """Page through just the admitted source generation selected for this job."""
@@ -507,6 +557,18 @@ class KernelClient:
         return partial(self._request, name)
 
     def _request(self, operation, *args, **kwargs):
+        if self._query_owner is not None and operation == "interface_call":
+            if len(args) != 2 or kwargs:
+                raise ValueError("Invalid Workbench interface request")
+            name, arguments = args
+            if name in {"view_run", "view_fetch", "view_check", "view_remove"}:
+                return self._generation_workspace(name, arguments)
+        if self._query_router is not None and operation in {
+            "check",
+            "run",
+            "page",
+        }:
+            return self._generation_request(operation, args, kwargs)
         if self.typed_publication:
             return self._publication.workbench_operation(
                 operation, args, kwargs
@@ -521,6 +583,161 @@ class KernelClient:
                 "instance_id": self.selection.instance_id,
             },
         )
+
+    def _generation_request(self, operation, args, kwargs):
+        if operation == "run":
+            save = kwargs.get("save", False)
+            if type(save) is not bool:
+                raise ValueError("save must be a boolean")
+            name = kwargs.get("name")
+            if name is not None and not save:
+                raise ValueError("name is only supported when save is true")
+            if save:
+                return self._saved_generation_run(args, kwargs)
+            if name is None:
+                kwargs = {
+                    key: value
+                    for key, value in kwargs.items()
+                    if key != "name"
+                }
+        return self._query_router.operation(operation, args, kwargs)
+
+    def _saved_generation_run(self, args, kwargs):
+        if len(args) != 1 or not isinstance(args[0], str):
+            raise ValueError("Invalid Run SQL")
+        sql = args[0]
+        prepared = self.write_request(
+            "prepare_generation_saved_query", sql, kwargs.get("name")
+        )
+        if prepared.get("sql") != sql or set(prepared) != {"sql", "name"}:
+            raise WorkbenchUnavailableError("Saved query admission differs")
+        options = {
+            key: value for key, value in kwargs.items() if key != "name"
+        }
+        options["save"] = False
+        result = self._query_router.operation("run", args, options)
+        return self._save_completed_generation_query(
+            result, sql, prepared["name"]
+        )
+
+    def _save_completed_generation_query(self, result, sql, name):
+        try:
+            saved = self.write_request("save_generation_query", sql, name)
+        except ValueError as error:
+            result |= {"outcome": "partial", "save_error": str(error)}
+        else:
+            if (
+                not isinstance(saved.get("saved_query_id"), str)
+                or not saved["saved_query_id"]
+                or saved.get("kind") != "query"
+                or saved.get("sql") != sql
+                or not isinstance(saved.get("saved_at"), str)
+                or saved.get("name") != name
+            ):
+                raise WorkbenchUnavailableError(
+                    "Saved query outcome is unknown"
+                )
+            result |= saved
+        return result
+
+    def _generation_workspace(self, name, arguments):
+        if name == "view_remove":
+            removed = self.write_request("remove_generation_view", arguments)
+            if removed["prior"] is not None:
+                self._query_owner.result_control(removed["prior"], "drop")
+            return removed["result"]
+        if name == "view_check":
+            prepared = self.write_request(
+                "prepare_generation_view_check", arguments
+            )
+            checked = self._query_router.operation(
+                "check",
+                [prepared["sql"]],
+                {"cursor_position": prepared["cursor_position"]},
+            )
+            return {
+                "workspace_id": prepared["workspace_id"],
+                "view_id": prepared["view_id"],
+            } | checked
+        if name == "view_fetch":
+            prepared = self.write_request(
+                "prepare_generation_view_fetch", arguments
+            )
+            page = self._query_router.operation(
+                "page",
+                [prepared["query_id"], prepared["offset"]],
+                {
+                    key: prepared[key]
+                    for key in (
+                        "page_size",
+                        "preview",
+                        "grid",
+                        "result_delivery",
+                        "result_format",
+                    )
+                },
+            )
+            return {
+                "workspace_id": prepared["workspace_id"],
+                "view_id": prepared["view_id"],
+            } | page
+        return self._generation_view_run(arguments)
+
+    def _generation_view_run(self, arguments):
+        prepared = self.write_request("prepare_generation_view_run", arguments)
+        if prepared["prior"] is not None:
+            self._query_owner.result_control(prepared["prior"], "drop")
+        saved = {}
+        result_id = None
+        try:
+            result = self._query_router.operation(
+                "run",
+                [prepared["sql"]],
+                {
+                    "page_size": 1,
+                    "preview": prepared["preview"],
+                    "result_delivery": "file",
+                },
+            )
+            result_id = result["query_id"]
+            self._query_owner.result_control(result_id, "pin")
+            metadata = {
+                "status": "success",
+                "error": None,
+                "query_id": result_id,
+                "row_count": result["row_count"],
+                "column_count": result["column_count"],
+            }
+            if prepared["save"]:
+                original = prepared["current"]["sql"]
+                admitted = self.write_request(
+                    "prepare_generation_saved_query",
+                    original,
+                    prepared["arguments"].get("name"),
+                )
+                saved = self._save_completed_generation_query(
+                    {}, original, admitted["name"]
+                )
+        except WorkbenchUnavailableError:
+            raise
+        except (QueryExecutionError, ValueError) as error:
+            if result_id is not None:
+                self._query_owner.result_control(result_id, "drop")
+            metadata = {
+                "status": "failed",
+                "error": str(error),
+                "query_id": None,
+                "row_count": None,
+                "column_count": None,
+            }
+        try:
+            return self.write_request(
+                "finish_generation_view_run", prepared, metadata, saved
+            )
+        except ValueError:
+            if metadata["query_id"] is not None:
+                self._query_owner.result_control(metadata["query_id"], "drop")
+            raise
 
     def _lifecycle_headers(self):
         return {"Authorization": f"Bearer {self.sql_writer.write_grant}"}
@@ -568,16 +785,37 @@ class KernelClient:
         coverage_lost=False,
         watcher_batch_id=None,
     ):
+        activation = None
         with self._interface_lock:
             if atom_source:
                 if self.typed_publication:
-                    return self._selected_source_events(
+                    result = self._selected_source_events(
                         batch, watcher_batch_id, coverage_lost
                     )
-                return self._current_source_events(
-                    batch, reconcile, coverage_lost, watcher_batch_id
+                else:
+                    result = self._current_source_events(
+                        batch, reconcile, coverage_lost, watcher_batch_id
+                    )
+                    if self._query_owner is not None and (
+                        batch or coverage_lost
+                    ):
+                        generation = self._query_owner.generations[-1]
+                        activation = (
+                            generation.source_generation,
+                            generation.generation_digest,
+                        )
+            else:
+                result = self.write_request("source_events", batch)
+        if activation is not None:
+            with suppress(Exception):
+                _ACTIVATION_LOG.info(
+                    "query_generation_activated owner_pid=%s source_generation=%s generation_sha256=%s effective_level=%s handler_count=%s",
+                    os.getpid(),
+                    *activation,
+                    _ACTIVATION_LOG.getEffectiveLevel(),
+                    len(_ACTIVATION_LOG.handlers),
                 )
-            return self.write_request("source_events", batch)
+        return result
 
     def _current_source_events(
         self, batch, reconcile, coverage_lost, watcher_batch_id
@@ -605,6 +843,13 @@ class KernelClient:
         atoms, graph = partition_source_events(
             self._current_selection or self._admitted, batch
         )
+        analysis_batch = uuid4().hex
+        if self.write_request("begin_analysis_batch", analysis_batch) != {
+            "batch": analysis_batch
+        }:
+            raise WorkbenchUnavailableError(
+                "Analysis batch admission is unknown"
+            )
         if self._watcher_atom_attempt is not None:
             self._recover_current_watcher_atom()
             self._rust_batch[1] = True
@@ -618,9 +863,17 @@ class KernelClient:
         if batch and not self._rust_batch[5]:
             self.write_request("source_events", batch)
             self._rust_batch[5] = True
+        if self._query_owner is not None and (batch or coverage_lost):
+            self._refresh_query_generation()
         if self._rust_batch[4] is not None:
             self._ack_current_watcher(self._rust_batch[4])
             self._watcher_next_sequence += 1
+        if self.write_request("complete_analysis_batch", analysis_batch) != {
+            "batch": analysis_batch
+        }:
+            raise WorkbenchUnavailableError(
+                "Analysis batch completion is unknown"
+            )
         self._rust_batch = None
         return
 
@@ -866,6 +1119,10 @@ class KernelClient:
         )
 
     def selected_continuation(self, selection, root_identity):
+        if self._publication is None:
+            raise WorkbenchUnavailableError(
+                "Generation owner continuation is not established"
+            )
         if self._publication.outcome_unknown is True:
             raise WorkbenchUnavailableError(
                 "Selected publication outcome is unresolved"
@@ -885,7 +1142,8 @@ class KernelClient:
         return self._publication.prepare_continuation(selection, root_identity)
 
     def close_selected_continuity(self):
-        self._publication.close_continuity()
+        if self._publication is not None:
+            self._publication.close_continuity()
 
     def _publish_selected_watcher(self, batch, batch_id, coverage_lost):
         identity = (batch_id, json.dumps(batch, sort_keys=True), coverage_lost)
@@ -1150,7 +1408,7 @@ class KernelClient:
         with self._interface_lock:
             if self._archive_complete:
                 return
-            if self.typed_publication and self._archive_failed:
+            if self._archive_failed:
                 raise WorkbenchUnavailableError(
                     "Archive publication failed; explicit recovery required"
                 )
@@ -1158,11 +1416,10 @@ class KernelClient:
                 self._publish_watched_atoms([], archive=True)
             except (ValueError, RuntimeError, OSError) as error:
                 _LOG.warning("Archive source publication pending: %s", error)
-                if self.typed_publication:
-                    self._archive_failed = True
-                    raise WorkbenchUnavailableError(
-                        "Archive source publication failed"
-                    ) from error
+                self._archive_failed = True
+                raise WorkbenchUnavailableError(
+                    "Archive source publication failed"
+                ) from error
             else:
                 self._archive_complete = True
 
@@ -1560,7 +1817,8 @@ class KernelClient:
             try:
                 self._http.close()
             finally:
-                _close_kernel_process(self._process, self._bootstrap)
+                status = _close_kernel_process(self._process, self._bootstrap)
+        return status
 
 
 def _close_kernel_process(process, bootstrap):
@@ -1585,10 +1843,18 @@ def _close_kernel_process(process, bootstrap):
                 + "\n"
             ).encode(),
         )
+    return status
 
 
 def _start(
-    selection, socket, write_grant, model_pin, snapshot, *, manifest_sha256
+    selection,
+    socket,
+    write_grant,
+    model_pin,
+    snapshot,
+    *,
+    manifest_sha256,
+    generation_database=None,
 ):
     engine = Path(__file__).resolve().parents[6]
     root = engine.parent
@@ -1631,6 +1897,8 @@ def _start(
         )
         if value is not None:
             command.extend(["--" + name.replace("_", "-"), value])
+    if generation_database is not None:
+        command.extend(["--generation-database", str(generation_database)])
     parent, child = socketpair()
     try:
         process = subprocess.Popen(
@@ -1715,11 +1983,15 @@ def _retained_selection(retained, selected):
 
 
 @contextmanager
-def _kernel_binding(args, *, kernel="Current", current_stop=None):
+def _kernel_binding(
+    args, *, kernel="Current", current_stop=None, selected_stop=None
+):
     orchestrator = (
-        Orchestrator()
-        if current_stop is None
+        Orchestrator(stopped=selected_stop)
+        if selected_stop is not None
         else Orchestrator(stopped=current_stop.stopped)
+        if current_stop is not None
+        else Orchestrator()
     )
     if current_stop is not None:
         current_stop.bind_orchestrator(orchestrator)
@@ -1772,22 +2044,23 @@ def kernel_client(args, *, selected_launch=None, current_stop=None):
         )
     if current_stop is not None and kernel != "Current":
         raise WorkbenchUnavailableError("Current stop requires Current mode")
-    options = {"kernel": kernel} if kernel == "C115" else {}
+    options = {"generation_owner": True} if kernel == "C115" else {}
     if current_stop is not None:
         options["current_stop"] = current_stop
-    with _kernel_binding(args, **options) as (
+    binding_options = {"kernel": kernel} if kernel == "C115" else {}
+    if selected_launch is not None:
+        binding_options["selected_stop"] = selected_launch.stopped
+    if current_stop is not None:
+        binding_options["current_stop"] = current_stop
+    with _kernel_binding(args, **binding_options) as (
         binding,
         orchestrator,
         model,
         current_selection,
     ):
         selection = binding.selection
-        journal = (
-            kernel == "Current"
-            and journal_storage(selection.parameters) == "duckdb"
-        )
+        journal = journal_storage(selection.parameters) == "duckdb"
         rust_watcher = None
-        rust_thread = None
         try:
             rust_watcher = RustEvents(selection)
             with _open_kernel(
@@ -1799,35 +2072,80 @@ def kernel_client(args, *, selected_launch=None, current_stop=None):
                 selected_launch=selected_launch,
                 **options,
             ) as client:
-                source_stop = threading.Event()
-                if current_stop is not None:
-                    current_stop.bind_source_stop(source_stop)
-                if selected_launch is not None:
-                    selected_launch.bind_source_stop(source_stop)
-                stopped, thread = relay_source_events(
-                    client, None, journal=journal, stopped=source_stop
+                from ._query_generation_launch import selected_generation
+
+                query_owner = (
+                    selected_generation(client, binding)
+                    if kernel == "C115"
+                    else nullcontext()
                 )
-                try:
-                    rust_thread = relay_rust_events(
-                        client, rust_watcher, stopped, _send_events
+                with query_owner:
+                    yield from _run_source_owner(
+                        client,
+                        selection,
+                        journal,
+                        rust_watcher,
+                        current_stop,
+                        selected_launch,
                     )
-                    if kernel == "Current":
-                        client._formal_host = FormalHost(client, _bind_model)
-                        client._formal_host.start()
-                    yield client
-                finally:
-                    stopped.set()
-                    if (
-                        current_stop is not None
-                        and current_stop.stopped.is_set()
-                    ):
-                        client.wait()
-                    thread.join()
-                    if rust_thread is not None:
-                        rust_thread.join()
         finally:
             if rust_watcher is not None:
                 rust_watcher.close()
+
+
+def _run_source_owner(
+    client, selection, journal, rust_watcher, current_stop, selected_launch
+):
+    """Keep the existing source owner alive for the duration of the Backend."""
+    rust_thread = None
+    source_stop = threading.Event()
+    if current_stop is not None:
+        current_stop.bind_source_stop(source_stop)
+    if selected_launch is not None:
+        selected_launch.bind_source_stop(source_stop)
+    stopped, thread = relay_source_events(
+        client, None, journal=journal, stopped=source_stop
+    )
+    try:
+        rust_thread = relay_rust_events(
+            client, rust_watcher, stopped, _send_events
+        )
+        client._formal_host = FormalHost(client, _bind_model)
+        client._formal_host.start()
+        yield client
+    finally:
+        stopped.set()
+        if current_stop is not None and current_stop.stopped.is_set():
+            client.wait()
+        thread.join()
+        if rust_thread is not None:
+            rust_thread.join()
+
+
+def _admit_generation_target(kernel, generation_owner, generation_target):
+    if generation_owner and (
+        kernel != "Current" or generation_target is not None
+    ):
+        raise ValueError("Generation owner requires a private Python Runtime")
+    if generation_target is not None:
+        if kernel != "Current":
+            raise ValueError("Generation producer requires the Python owner")
+        generation_target = Path(generation_target)
+        parent = generation_target.parent
+        info = parent.stat()
+        if (
+            not generation_target.is_absolute()
+            or parent.resolve(strict=True) != parent
+            or not parent.is_dir()
+            or info.st_uid != os.getuid()
+            or info.st_mode & 0o077
+            or generation_target.exists()
+            or generation_target.is_symlink()
+        ):
+            raise ValueError(
+                "Generation target directory is unavailable or unsafe"
+            )
+    return generation_target
 
 
 @contextmanager
@@ -1841,7 +2159,12 @@ def _open_kernel(
     kernel="Current",
     selected_launch=None,
     current_stop=None,
+    generation_target=None,
+    generation_owner=False,
 ):
+    generation_target = _admit_generation_target(
+        kernel, generation_owner, generation_target
+    )
     snapshot = binding.selection.structure_snapshot
     with TemporaryDirectory(prefix="anechoic-db-", dir="/tmp") as directory:
         socket = Path(directory).resolve() / "db.sock"
@@ -1889,13 +2212,24 @@ def _open_kernel(
                     binding.model_pin,
                     snapshot,
                     manifest_sha256=binding.selection.manifest_sha256,
+                    **(
+                        {
+                            "generation_database": socket.parent
+                            / "generation.duckdb"
+                        }
+                        if generation_target is not None or generation_owner
+                        else {}
+                    ),
                 )
+                if selected_launch is not None:
+                    selected_launch.bind_process(process[0])
             else:
                 writer = None
                 process = publication.launch()
                 if selected_launch is not None:
                     selected_launch.bind_process(process[0])
             client = None
+            body_completed = False
             try:
                 if current_stop is not None:
                     current_stop.bind_process(process[0])
@@ -1910,6 +2244,8 @@ def _open_kernel(
                     source,
                     publication=publication,
                     selected_launch=selected_launch,
+                    generation_build=generation_target is not None
+                    or generation_owner,
                 )
                 try:
                     client.start(
@@ -1922,8 +2258,15 @@ def _open_kernel(
                         "Selected startup failed"
                     ) from error
                 yield client
+                body_completed = True
             finally:
                 if client is None:
-                    _close_kernel_process(*process)
+                    status = _close_kernel_process(*process)
                 else:
-                    client.close()
+                    status = client.close()
+                if generation_target is not None and body_completed:
+                    finish_generation(
+                        socket.parent / "generation.duckdb",
+                        generation_target,
+                        status,
+                    )

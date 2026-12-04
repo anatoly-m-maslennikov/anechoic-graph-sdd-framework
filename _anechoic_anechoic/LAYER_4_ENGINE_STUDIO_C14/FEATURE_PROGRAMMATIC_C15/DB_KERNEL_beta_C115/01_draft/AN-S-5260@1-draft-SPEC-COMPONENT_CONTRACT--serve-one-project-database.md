@@ -17,182 +17,117 @@ state:
 ---
 ## Summary
 
-Serve one Project database
+Serve admitted query databases
 
 ## Guarantee
 
-C115 is a passive Project database server. It imports and exports no
-Component code and makes no outbound Component calls. Its one DB Server
-API exposes the `database_read` and `database_write` interfaces on the
-admitted Project socket. C45 and C111 use the single in-process C112
-Database Adapter Library, with distinct read and write handles and
-separately scoped credentials. A method choice conveys no authority.
+C115 is a passive Project query executor. It opens an admitted, completed
+immutable database generation read-only and executes authorized queries.
+It does not write the Project projection, execute publication transactions,
+or select or activate a generation.
 
-On every request C115 checks the exact calling Component, admitted Runtime
-and Project binding, declared interface and named operation grant before
-dispatch. A declaration permits a call edge; the operation grant
-independently authorizes the request. Reject missing or mismatched bindings.
-C111 may obtain only a catalog and exact-path read handle. It cannot obtain
-or call a write handle. C45 reads Atom and rebuild basis and uses only its
-named startup, Atom, rebuild, Workbench and save operations.
+An owner-only startup or provisioning interface admits database paths. It may
+create an empty DuckDB file at a supplied path, using exclusive creation that
+refuses an existing path. This exception does not grant Project write authority.
+Existing and newly created databases are opened read-only for query service.
 
-C21 and C46 use the C116 HTTP API mediated by C45. They have no DB adapter
-import, DB client declaration or DB grant. C45's database calls remain
-subject to the same server admission rules.
+One C115 process can serve two or more databases at once. Each request selects
+one admitted database. Credentials, retained Results and their identifiers are
+isolated by database. A credential or Result identifier for one database must
+not authorize or address another. Public SQL must not expose host paths.
 
-The private socket reads a complete admitted request or observes EOF,
-disconnect or shutdown. It writes the existing receipt or observes
-the transport failure. No elapsed limit decides either outcome.
-A failed invocation ends with one explicit error receipt when delivery
-is possible. Preserve the failure diagnostics in that receipt. Do not
-retry the failed invocation or switch its route.
+The database path and the private listener path are independent. Validate
+each owner-controlled path and reject duplicate database file identities.
+Preflight admitted existing databases, grants and listener paths before
+serving. If startup fails after an exclusive creation, retain that created
+database for the owner; do not remove it as a startup rollback.
 
-A rebuild that mirrors the query log waits for its owner Fence. The
-acknowledgement confirms prior log work. A failed acknowledgement or
-loss of its sender makes the operation unavailable before publication.
-Acknowledgement alone establishes neither commit nor rollback. The
-existing publication transaction owns those outcomes.
+The admitted Python owner executes schema changes, source capture, `stg` to
+`int`, `biz` and `mrt` projections, writes, rebuild orchestration and the
+publish or activate decision. It completes and closes the writable generation
+before C115 opens it. C115 must not have a generic write or transaction
+capability, a shared writer, or a projection publication endpoint.
 
-These rules do not change the private launch input, grants, staging
-expiry, or Result retention. For explicitly selected native mode 2 only,
-the server may admit one finite, server-owned expanded upload profile for
-the committed Graph-enabled all basis, including its existing alias.
-The request cannot select or increase its limits. Keep the ordinary
-ceilings for other targets, Graph-disabled all, startup and Atom uploads.
-Refuse over-limit input with one explicit error and release owned staging.
+Bind each generation and query to the exact Project, Runtime, endpoint,
+caller and authority. Query-local state is allowed only to serve queries.
+It must not write a Project projection or decide publication. An import,
+method choice or credential possession does not by itself grant access.
 
-Select a profile only after its complete upload, decode, transaction,
-Result refresh and cleanup workspace has measured headroom under an
-explicitly supported deployment concurrency envelope. The qualification
-run and its guard are evidence; neither reserves production space. Until
-that envelope is approved, expanded ordinary admission remains held.
+C111 retains only its committed catalog and exact-path read access. C21 and
+C46 use C116 and C45; they receive no DB client grant. User SQL remains
+restricted to the existing secured read-only boundary. The Python owner must
+not confer its write authority on a public caller.
 
-The RO interface gives independent readers a complete committed snapshot
-per request, subject to the named operation grant. Native clients have no
-generic SQL grant. RW serializes authorized writes and publishes each
-bounded batch in one transaction. The Workbench operation route uses RW
-because it can create or change Results and saved state. Its operation
-grants remain separate from arbitrary SQL writes. If a batch or publication fails, roll
-back its projection and Result changes and return an error receipt.
+Readers see only a complete published generation. The Python owner validates
+the admitted Manifest, Model, Structure, catalog and relevant epochs. It
+commits projection changes and affected Results before activation. It installs
+Result and Workspace remaps only after confirmed publication.
 
-C112 has no Runtime, server or independent caller identity. Its explicit
-`open_read()` and `open_write()` factories require an exact Runtime binding
-and separately scoped credential. They return distinct handles; no mode
-argument or credential substitution is permitted. C112 sends the calling
-Component's identity. Its static leaf exports and imports restrict callers;
-they do not replace C115 grant enforcement.
+A reader already using an old generation must finish against that generation.
+Keep its generation alive while any reader or retained Result depends on it.
+Activate a completed successor atomically; a failed handoff leaves the prior
+generation and its Results available.
 
-Runtime admission must explicitly select C115 for production publication.
-The server checks the private endpoint, Project instance, Project and
-control roots, exact Manifest revision and digest, Model descriptor pin,
-and tied Structure snapshot identity and digest.
+A failed publication preserves the previous committed projection, Results
+and Workspace. A lost or ambiguous response remains unknown until existing
+authoritative evidence resolves it. One failed invocation returns one
+explicit error when possible. It must not be replayed or switched to Current.
 
-C45 owns startup and ongoing Atom publication. Each uses its own typed
-RW grant and supports stage, seal, commit, and discard. Bind each upload
-to the endpoint, caller, Project, operation, and upload UUID. C45 uses
-the typed RO Atom basis for publication.
+The Python owner retains the existing C45 Workbench operation envelope and
+separate save authority. Direct `run` without save, `page`, `check`, `schema`,
+`load` and `saved_list` remain available within their declared scopes.
 
-Startup commits the Model and Structure catalog, lifecycle lookup, and
-first Atom generation together before the server becomes ready. A
-failure keeps the server unready. A later caller-initiated startup is a
-separate invocation and must pass normal admission. Production startup
-requires a non-null admitted selection.
+The admitted inner operations remain `query_log_list`, `query_log_get`,
+`workspace_open`, `workspace_list`, `workspace_get`, `view_create`,
+`view_duplicate`, `view_list`, `view_get`, `view_update`, `view_run` without
+save, `view_check`, `view_fetch`, `view_focus`, `view_rename` and `view_remove`.
 
-Ongoing Atom publication checks the committed catalog generation, Atom
-epoch, and resolved Project-relative source scope. It commits in one
-transaction. A failure preserves the last committed generation and
-retained Results. Return the reason and affected scope for a rejected
-capture.
+The separate save authority covers `run_save`, `view_run_save`, direct
+`save_view` and inner Workspace `view_save`. The wrapper and operation names
+alone do not grant authority.
 
-C111 uses its own catalog-only RO credential. It can read the committed
-catalog and resolve a unique Current or exact Atom revision in that
-catalog generation. Its source receipt remains independent of
-projection publication. C111 has no RW grant.
+Save operations remain separately authorized. The owner derives the effective
+save operation from the validated Boolean save flag. Reject malformed flags,
+wrong credentials and unsupported operations before dispatch. Preserve the
+existing explicit error envelope and request binding.
 
-After committed startup, C45 can use the private Workbench operation
-route. Bind each credential to the admitted C115 Runtime, exact socket,
-Project instance, Manifest, Model, and Structure. Validate the caller,
-instance, and effective operation before dispatch.
+Disable external access and extension autoload in the query executor. User
+SQL remains a single admitted read-only statement. Query-local state may not
+change the Project generation or become an independent write authority.
 
-The Workbench credential authorizes these exact operations.
-
-- Direct operations are `run` without save, `page`, `check`, `schema`,
-  `load`, and `saved_list`.
-- Inner operations are `query_log_list`, `query_log_get`,
-  `workspace_open`, `workspace_list`, `workspace_get`, `view_create`,
-  `view_duplicate`, `view_list`, `view_get`, `view_update`, `view_run`
-  without save, `view_check`, `view_fetch`, `view_focus`, `view_rename`,
-  and `view_remove`.
-
-A separate credential authorizes `run_save`, `view_run_save`, direct
-`save_view`, and inner Workspace `view_save`. The server derives
-`run_save` and `view_run_save` from their respective Boolean save flags.
-The wrapper and operation prefixes confer no authority.
-
-A Run evaluates the admitted SQL once. Stream large output in bounded
-units into one stable retained Result. Preserve Result identity, order,
-metadata, lifetime, Page behavior and explicit failure semantics. Avoid a
-redundant whole-result copy when these semantics and authority are preserved.
+A Run evaluates the admitted SQL once. Stream large output in bounded units
+into one stable retained Result. Preserve Result identity, order, metadata,
+lifetime, Page behavior and explicit failure semantics. Avoid redundant
+whole-result copies where the same authority and semantics are preserved.
 
 Refresh sees the staged publication and earlier dependent Results. Commit
-the publication and affected Results atomically. Apply the same no-redundant-
-copy requirement where the secured SQL boundary and transaction semantics
-can be preserved. A missing safe implementation keeps this requirement open.
+all affected changes atomically. Avoid redundant copies only where secured
+SQL evaluation and transaction visibility remain intact. A missing safe
+implementation keeps this requirement open.
 
-Keep Result pin, unpin, and drop internal to the selected server.
-Keep Current as the default. Keep each selected Project's requests and
-Result IDs on one kernel.
+Keep Current as the default. The Python owner preserves the existing target
+aliases, mode-2 Header and native `content.summary` behavior, Model relation
+checks, audit scopes, observation ordering and watcher coverage. It retains
+explicit failure, independently initiated work, and owned cleanup semantics.
 
-Only C45 may read `rebuild_basis` or issue `rebuild_publication`.
-Use a different singleton credential for each route. Bind the basis to
-the admitted Runtime, endpoint, Project, Manifest, Model, Structure,
-catalog generation, Atom and Graph epochs, and resolved Current target.
+C112 remains an in-process library. It has no Runtime or independent caller
+grant. Its read and write handles retain separate Runtime bindings and
+credentials. Existing C69, C91, C59 and C67 compatibility remains required.
 
-Seal the upload UUID against that basis and validate it again at commit.
-Result-only scopes admit zero source frames. Graph-only rebuild follows
-AN-S-5194@7. Refuse an explicit Graph target when Graph is disabled.
-Allow `all` in a Graph-disabled Project without Graph input.
+The Python owner publishes the Model and Structure catalog, lifecycle lookup
+and initial Atom generation before readiness. Each later Atom or Graph change
+checks its admitted scope and committed basis. It preserves covered-empty
+observation snapshots, watcher ordering and relevant source receipts.
 
-Commit projection and affected Result changes together. Install
-replacement IDs and Workspace references after commit. A failure
-preserves the previous projection and Result IDs.
+The owner derives undeclared Relation findings from the admitted Model and
+Atom rows. It preserves native audit reset targets and untouched scopes.
+Declared-Content and async-audit fixtures remain separately scoped evidence;
+they do not grant those operations to a normal native caller.
 
-The selected server has no generic SQL grant or independent Graph
-publication grant. Native `/database/read` and `/database/write` are denied.
-Explicit standalone fixture mode retains the legacy and generic SQL wire.
-Refuse carrier and containment shapes outside the admitted projection.
-
-Derive observed Header columns and values in schema mode 2 from the
-admitted Atom capture. Publish the Current Atom and carrier roles in
-the same transaction. Refuse mode 1 before activation until qualified.
-
-The selected C45 Project Backend owns the watcher history through C15's
-non-Runtime library. C45 relays typed facts using its existing publication
-grants. The Current C59 Runtime retains ownership of its own history and
-SQL mirror. C115 has no watcher file access.
-
-Startup and rebuild targets that own observation roles require an explicit
-snapshot. Covered-empty is a snapshot. Graph and Result rebuilds admit no
-observation facts.
-
-Selected native mode 2 requires admitted Model relations and the scoped
-observation and Result refresh contract independently of the credentials
-in the grant file. The native Atom projection exposes the synthetic
-`content.summary` shape of Current `34ff806b`. This evidence does not
-establish the general declared Content contract of AN-S-2565.
-
-Derive undeclared relation findings from the committed Model and the
-admitted Atom rows. Keep intake evidence in its own role. Rebuild
-`atom_schema_issues` with the Atom projection. Reset the other native
-audit roles in the admitted rebuild scope.
-
-The separately built declared Content fixture admits the named C45
-`atom_audit_basis` and `atom_audit_publication` credentials. It binds
-audit jobs to the admitted Project, catalog, Atom generation, coverage
-and ordering fence. The basis pages committed Content. Async publication
-can replace only its four scoped audit roles and derived revision issues.
-Normal native selection rejects both async audit credentials and
-caller-supplied Content and audit facts.
+The former C115 typed startup, Atom, audit and rebuild transformation paths,
+including their upload allowance, are not the target architecture. Remove
+them when the Python owner and query-execution boundary replace their complete
+behavior. A Draft change alone does not authorize or prove that migration.
 
 ## Acceptance evidence
 

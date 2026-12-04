@@ -19,6 +19,14 @@ from .formal_rebuild_store import _pending
 from .lifecycle_catalog import publish_formal_catalog, save_restart_selection
 
 
+class FormalBasisRefused(StaleProjectionBasis):
+    """Carry a bounded owner-side refusal reason to the HTTP boundary."""
+
+    def __init__(self, reason):
+        super().__init__("Formal publication basis has changed")
+        self.reason = reason
+
+
 def _runtime_parameters(parameters):
     settings = dict(parameters)
     project = dict(settings.get("project", {}))
@@ -129,11 +137,11 @@ def publish_formal_binding(
 
         with store._lock:
             if not _pending(store._connection, job):
-                return None
+                raise FormalBasisRefused("pending_basis")
             try:
                 store._result_sessions.publish(attempt)
-            except StaleProjectionBasis:
-                return None
+            except StaleProjectionBasis as error:
+                raise FormalBasisRefused("stale_basis") from error
             owner.selection = selection
             owner._projection_selection = selection
             owner._inputs = inputs

@@ -420,6 +420,7 @@ def create_app(owner, *, selected_lease=None, current_stop=None):
 class SelectedLaunch:
     def __init__(self, continuation=None):
         self.continuation = continuation
+        self.stopped = threading.Event()
         self.process = None
         self.drift = threading.Event()
         self._stopping = False
@@ -462,6 +463,7 @@ class SelectedLaunch:
             if self._stopping:
                 return
             self._stopping = True
+            self.stopped.set()
             self._stop_started_ns = time.monotonic_ns()
             if self._source_stop is not None:
                 self._source_stop.set()

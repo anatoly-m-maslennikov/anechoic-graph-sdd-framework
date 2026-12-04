@@ -194,6 +194,23 @@ if __name__ == "__main__":
 
 
 class FormalPollStopTests(unittest.TestCase):
+    def test_failed_formal_rebuild_is_not_resubmitted(self):
+        owner = Orchestrator()
+        attempts = []
+        job = Mock(rebuilder="model_build")
+
+        def rebuild(item):
+            attempts.append(item)
+            raise ValueError("Graph inputs changed")
+
+        with self.assertLogs(level="ERROR") as logs:
+            owner.start_formal_rebuilds(lambda: [job], rebuild)
+            owner._formal_rebuilds._thread.join()
+            owner.stop_formal_rebuilds()
+        self.assertEqual(attempts, [job])
+        self.assertIn("Formal rebuild failed", "\n".join(logs.output))
+        self.assertFalse(owner.formal_rebuilds_ready)
+
     def test_owner_stop_fences_an_inflight_poll(self):
         stopped = Event()
         entered = Event()

@@ -5,6 +5,7 @@ mod database;
 mod delivery;
 mod diagnostic;
 mod grid;
+mod multi_database;
 mod output;
 mod publication;
 mod realization_capture;
@@ -39,24 +40,13 @@ use std::{
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct ReadRequest {
-    instance_id: String,
-    sql: String,
-}
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
 struct SqlStatement {
     sql: String,
     parameters: Vec<Value>,
 }
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct WriteRequest {
-    instance_id: String,
-    statements: Vec<SqlStatement>,
-}
 struct State {
     writer: Mutex<Connection>,
+    query_only: bool,
     readers: Vec<Mutex<Connection>>,
     next: AtomicUsize,
     await_startup: std::sync::atomic::AtomicBool,
@@ -68,6 +58,7 @@ struct State {
     uploads: Mutex<typed_publication::Uploads>,
     expanded_all: Option<typed_publication::ExpandedLimits>,
     _database: Database,
+    _generation_database: Option<Database>,
     publication: std::sync::RwLock<()>,
     unsaved_run: std::sync::RwLock<()>,
     // A completed unsaved Run may enqueue while an Atom writer has the writer mutex.
@@ -153,146 +144,29 @@ fn route(
     authorization: Option<&str>,
     body: &[u8],
 ) -> (u16, Value) {
-    if !state.admission.permits(path, caller, authorization, body) {
+    if !state.query_only
+        || !matches!(
+            path,
+            "/database" | "/database/lifecycle-catalog" | "/database/lifecycle-atom-path"
+        )
+        || !state.admission.permits(path, caller, authorization, body)
+    {
         return (
             403,
             json!({"error":{"code":"database_grant_denied","message":"Database grant denied"}}),
         );
     }
-    let fail = || {
-        (
-            400,
-            json!({"error":{"code":"query_error","message":"SQL request failed"}}),
-        )
-    };
-    let binding = state.admission.publication();
-    if let (Some(binding), Some((operation, action))) = (binding, typed_publication::route(path)) {
-        return typed_publication::handle(state, binding, operation, action, body);
+    match path {
+        "/database" => (200, results::operation(state, body)),
+        "/database/lifecycle-catalog" => typed_publication::catalog(state, body),
+        "/database/lifecycle-atom-path" => typed_publication::find_atom_path(state, body),
+        _ => unreachable!(),
     }
-    if path == "/database/startup-publication" {
-        return publication::startup(state, body);
-    }
-    if state.await_startup.load(Ordering::Acquire)
-        && !(path == "/database/write"
-            && matches!(&state.admission, admission::Admission::Fixture(_)))
-    {
-        return (
-            503,
-            json!({"error":{"code":"workbench_unavailable","message":"Workbench unavailable"}}),
-        );
-    }
-    if let Some(binding) = binding {
-        match path {
-            "/database/atom-basis" => return typed_publication::basis(state, binding, body),
-            "/database/atom-audit-basis" => {
-                return typed_publication::audit_basis(state, binding, body);
-            }
-            "/database/rebuild-basis" => {
-                return typed_publication::rebuild_basis(state, binding, body);
-            }
-            "/database/lifecycle-catalog" => return typed_publication::catalog(state, body),
-            "/database/lifecycle-atom-path" => {
-                return typed_publication::find_atom_path(state, body);
-            }
-            _ => {}
-        }
-    }
-    if path == "/database" {
-        return (200, results::operation(state, body));
-    }
-    if path == "/database/read" {
-        let binding_error = || {
-            (
-                200,
-                json!({"error":{"code":"query_error","message":"Invalid lifecycle SQL binding"}}),
-            )
-        };
-        let Ok(req) = serde_json::from_slice::<ReadRequest>(body) else {
-            return binding_error();
-        };
-        if req.instance_id != state.instance {
-            return binding_error();
-        }
-        let idx = state.next.fetch_add(1, Ordering::Relaxed) % state.readers.len();
-        let Ok(conn) = state.readers[idx].lock() else {
-            return fail();
-        };
-        if matches!(conn.statement_count(&req.sql), Ok(count) if count > 1) {
-            return (
-                200,
-                json!({"error":{"code":"query_error","message":"public SQL must contain exactly one native SELECT statement"}}),
-            );
-        }
-        #[cfg(test)]
-        {
-            let barrier = state.read_barrier.lock().unwrap().clone();
-            if let Some(barrier) = barrier {
-                barrier.wait();
-            }
-        }
-        return match conn.read(&req.sql) {
-            Ok(rows) => (200, json!({"result":{"rows":rows}})),
-            Err(_) => (
-                200,
-                json!({"error":{"code":"query_error","message":"Lifecycle SQL failed"}}),
-            ),
-        };
-    }
-    if matches!(
-        path,
-        "/database/rebuild-publication" | "/database/atom-publication"
-    ) {
-        return publication::handle(state, body, path == "/database/atom-publication");
-    }
-    if path == "/database/write" {
-        let Ok(req) = serde_json::from_slice::<WriteRequest>(body) else {
-            return fail();
-        };
-        if req.instance_id != state.instance {
-            return (
-                403,
-                json!({"error":{"code":"write_denied","message":"SQL Project binding denied"}}),
-            );
-        }
-        if req.statements.is_empty()
-            || req.statements.len() > 256
-            || req.statements.iter().any(|s| s.sql.is_empty())
-        {
-            return fail();
-        }
-        #[cfg(test)]
-        if let Some(probe) = state.writer_lock_probe.lock().unwrap().take() {
-            let blocked = matches!(
-                state.writer.try_lock(),
-                Err(std::sync::TryLockError::WouldBlock)
-            );
-            probe.send(blocked).unwrap();
-        }
-        let Ok(conn) = state.writer.lock() else {
-            return fail();
-        };
-        return match conn.write(&req.statements, || {
-            #[cfg(test)]
-            if let Some((entered, release)) = state.pause.lock().unwrap().take() {
-                entered.send(()).unwrap();
-                release.recv().unwrap();
-            }
-        }) {
-            Ok(()) => (200, json!({"result":{"executed":req.statements.len()}})),
-            Err(_) => (
-                400,
-                json!({"error":{"code":"query_error","message":"SQL batch failed"}}),
-            ),
-        };
-    }
-    (
-        404,
-        json!({"error":{"code":"not_found","message":"Unknown route"}}),
-    )
 }
 fn serve(mut stream: UnixStream, state: Arc<State>) {
     let mut bytes = Vec::new();
     let mut buf = [0; 8192];
+    let mut query_event = None;
     let response = (|| {
         let (end, path, caller, auth, length) = loop {
             if bytes.len() > 16384 {
@@ -341,13 +215,7 @@ fn serve(mut stream: UnixStream, state: Arc<State>) {
                 }
             }
         };
-        if length > 16 * 1024 * 1024
-            || (length > typed_publication::MAX_STAGE_REQUEST
-                && matches!(
-                    typed_publication::route(&path),
-                    Some((_, typed_publication::Action::Stage))
-                ))
-        {
+        if length > 16 * 1024 * 1024 {
             return None;
         }
         while bytes.len() < end + length {
@@ -357,13 +225,17 @@ fn serve(mut stream: UnixStream, state: Arc<State>) {
             }
             bytes.extend_from_slice(&buf[..n]);
         }
-        Some(route(
+        let reply = route(
             &state,
             &path,
             caller.as_deref(),
             auth.as_deref(),
             &bytes[end..end + length],
-        ))
+        );
+        if state.query_only && path == "/database" {
+            query_event = Some(diagnostic::query_response(&state.instance, &reply));
+        }
+        Some(reply)
     })()
     .unwrap_or((
         400,
@@ -371,6 +243,12 @@ fn serve(mut stream: UnixStream, state: Arc<State>) {
     ));
     let body = serde_json::to_vec(&response.1).unwrap_or_default();
     let body = if body.len() > 8 * 1024 * 1024 {
+        if query_event.is_some() {
+            query_event = Some(diagnostic::query_response(
+                &state.instance,
+                &(200, json!({"error":{"code":"query_error"}})),
+            ));
+        }
         b"{\"error\":{\"code\":\"query_error\",\"message\":\"Read result exceeds limit\"}}".to_vec()
     } else {
         body
@@ -385,6 +263,12 @@ fn serve(mut stream: UnixStream, state: Arc<State>) {
     };
     let failure = write_response(&mut stream, response.0, reason, &body);
     state.active.fetch_sub(1, Ordering::Release);
+    if let Some(mut event) = query_event {
+        if failure.is_some() {
+            event["outcome"] = json!("unknown");
+        }
+        diagnostic::emit(&event);
+    }
     if let Some((phase, error)) = failure {
         diagnostic::emit(&diagnostic::response_failure(phase, response.0, &error));
     }
@@ -411,7 +295,29 @@ fn write_response(
 }
 
 fn run(phase: &mut &'static str) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
-    let mut args: Vec<String> = env::args().collect();
+    let args: Vec<String> = env::args().collect();
+    if args.get(1).is_some_and(|arg| arg == "--databases") {
+        return multi_database::run(&args, phase);
+    }
+    if !query_entry(&args) {
+        return Err("Expected an owner-supplied read-only query database".into());
+    }
+    run_args(args, phase, None, None, None)
+}
+
+fn query_entry(args: &[String]) -> bool {
+    args.len() == 7
+        && !args[1].starts_with('-')
+        && args.get(6).is_some_and(|arg| arg == "--query-generation")
+}
+
+fn run_args(
+    mut args: Vec<String>,
+    phase: &mut &'static str,
+    ready: Option<std::sync::mpsc::Sender<()>>,
+    database_identity: Option<(u64, u64)>,
+    start: Option<std::sync::mpsc::Receiver<()>>,
+) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     let fixture = args.get(1).is_some_and(|arg| arg == "--fixture-grant");
     if fixture {
         args.remove(1);
@@ -428,7 +334,11 @@ fn run(phase: &mut &'static str) -> Result<(), Box<dyn std::error::Error + Send 
         args.remove(1);
     }
     let await_startup = args.get(6).is_some_and(|arg| arg == "--await-startup");
-    if args.len() != 6 + usize::from(await_startup) {
+    let query_only = args.get(6).is_some_and(|arg| arg == "--query-generation");
+    if query_only && (fixture || profile != typed_publication::Profile::Native) {
+        return Err("Query generation requires scoped grants".into());
+    }
+    if args.len() != 6 + usize::from(await_startup || query_only) {
         return Err("usage: anechoic-db-kernel-beta [--fixture-grant] DATABASE SOCKET INSTANCE_ID GRANT_FILE EXTENSION_DIRECTORY [--await-startup]".into());
     }
     let meta = fs::symlink_metadata(&args[4])?;
@@ -445,7 +355,9 @@ fn run(phase: &mut &'static str) -> Result<(), Box<dyn std::error::Error + Send 
         return Err("empty Project binding or grant".into());
     }
     let socket = Path::new(&args[2]);
-    let admission = if fixture {
+    let admission = if query_only {
+        admission::Admission::query_only(&grant, &args[3], socket)?
+    } else if fixture {
         admission::Admission::Fixture(grant)
     } else {
         admission::Admission::scoped(&grant, &args[3], socket, await_startup, profile)?
@@ -464,7 +376,10 @@ fn run(phase: &mut &'static str) -> Result<(), Box<dyn std::error::Error + Send 
         return Err("socket directory or path is unavailable or unsafe".into());
     }
     let db_path = Path::new(&args[1]);
-    if !db_path.is_absolute() || db_path.parent() != Some(parent) || db_path == socket {
+    if !db_path.is_absolute()
+        || (database_identity.is_none() && db_path.parent() != Some(parent))
+        || db_path == socket
+    {
         return Err("checkpoint database must be inside the private socket directory".into());
     }
     match fs::symlink_metadata(db_path) {
@@ -474,12 +389,33 @@ fn run(phase: &mut &'static str) -> Result<(), Box<dyn std::error::Error + Send 
         Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e.into()),
         _ => {}
     }
+    if let Some(expected) = database_identity {
+        let info = fs::symlink_metadata(db_path)?;
+        if !query_only || !info.file_type().is_file() || (info.dev(), info.ino()) != expected {
+            return Err("Database identity changed before open".into());
+        }
+    }
     *phase = "database_open";
-    let db = Database::open(&args[1], &args[5])?;
+    let generation = if query_only {
+        Some(Database::open_read_only(&args[1], &args[5])?)
+    } else {
+        None
+    };
+    if let Some(expected) = database_identity {
+        let info = fs::symlink_metadata(db_path)?;
+        if !info.file_type().is_file() || (info.dev(), info.ino()) != expected {
+            return Err("Database identity changed during open".into());
+        }
+    }
+    let db = if query_only {
+        Database::open(":memory:", &args[5])?
+    } else {
+        Database::open(&args[1], &args[5])?
+    };
     *phase = "database_connect";
     let writer = db.connect()?;
-    let r1 = db.connect()?;
-    let r2 = db.connect()?;
+    let r1 = generation.as_ref().unwrap_or(&db).connect()?;
+    let r2 = generation.as_ref().unwrap_or(&db).connect()?;
     *phase = "extension_load";
     for conn in [&writer, &r1, &r2] {
         conn.exec("LOAD duckpgq")?;
@@ -490,6 +426,12 @@ fn run(phase: &mut &'static str) -> Result<(), Box<dyn std::error::Error + Send 
     writer.exec("SET autoinstall_known_extensions = false")?;
     writer.exec("SET autoload_known_extensions = false")?;
     writer.exec("SET lock_configuration = true")?;
+    if query_only {
+        r1.exec("SET enable_external_access = false")?;
+        r1.exec("SET autoinstall_known_extensions = false")?;
+        r1.exec("SET autoload_known_extensions = false")?;
+        r1.exec("SET lock_configuration = true")?;
+    }
     writer.exec("CREATE SCHEMA IF NOT EXISTS workbench_results")?;
     writer.exec("CREATE TABLE IF NOT EXISTS query_log_records (log_id VARCHAR PRIMARY KEY, \"at\" TIMESTAMPTZ, sql VARCHAR, outcome VARCHAR, error VARCHAR, row_count BIGINT, column_count BIGINT)")?;
     writer.exec(
@@ -501,9 +443,12 @@ fn run(phase: &mut &'static str) -> Result<(), Box<dyn std::error::Error + Send 
         CREATE VIEW IF NOT EXISTS ops.query_log_records AS SELECT * FROM main.query_log_records;
         CREATE VIEW IF NOT EXISTS ops.query_log AS SELECT * FROM main.query_log",
     )?;
-    saved::init(&writer)?;
+    writer.exec("CREATE SCHEMA IF NOT EXISTS c115_private")?;
+    if !query_only {
+        saved::init(&writer)?;
+        workspace::init(&writer)?;
+    }
     results::init(&writer)?;
-    workspace::init(&writer)?;
     let (log_tx, log_rx) = std::sync::mpsc::sync_channel(128);
     let result_ttl = match env::var("C115_RESULT_TTL_SECONDS") {
         Ok(value) => Duration::from_secs(value.parse()?),
@@ -515,6 +460,7 @@ fn run(phase: &mut &'static str) -> Result<(), Box<dyn std::error::Error + Send 
         .and_then(|binding| typed_publication::ExpandedLimits::selected_profile(binding.profile));
     let state = Arc::new(State {
         writer: Mutex::new(writer),
+        query_only,
         readers: vec![Mutex::new(r1), Mutex::new(r2)],
         next: AtomicUsize::new(0),
         await_startup: std::sync::atomic::AtomicBool::new(await_startup),
@@ -526,6 +472,7 @@ fn run(phase: &mut &'static str) -> Result<(), Box<dyn std::error::Error + Send 
         uploads: Mutex::default(),
         expanded_all,
         _database: db,
+        _generation_database: generation,
         publication: std::sync::RwLock::new(()),
         unsaved_run: std::sync::RwLock::new(()),
         run_log: std::sync::RwLock::new(()),
@@ -543,7 +490,18 @@ fn run(phase: &mut &'static str) -> Result<(), Box<dyn std::error::Error + Send 
     typed_publication::start_expiry(&state);
     *phase = "socket_bind";
     let listener = UnixListener::bind(socket)?;
+    let _owned_socket = if database_identity.is_some() {
+        Some(multi_database::SocketGuard::new(socket)?)
+    } else {
+        None
+    };
     fs::set_permissions(socket, fs::Permissions::from_mode(0o600))?;
+    if let Some(ready) = ready {
+        ready.send(())?;
+    }
+    if let Some(start) = start {
+        start.recv()?;
+    }
     *phase = "serve";
     for stream in listener.incoming() {
         let stream = stream?;
@@ -568,6 +526,51 @@ fn main() {
 mod tests {
     use super::*;
     use std::sync::mpsc;
+
+    #[test]
+    fn shipping_entry_requires_explicit_query_generation() {
+        let args = |items: &[&str]| {
+            items
+                .iter()
+                .map(|item| (*item).to_owned())
+                .collect::<Vec<_>>()
+        };
+        assert!(query_entry(&args(&[
+            "server",
+            "/db",
+            "/socket",
+            "instance",
+            "/grant",
+            "/extensions",
+            "--query-generation"
+        ])));
+        assert!(!query_entry(&args(&[
+            "server",
+            "/db",
+            "/socket",
+            "instance",
+            "/grant",
+            "/extensions"
+        ])));
+        assert!(!query_entry(&args(&[
+            "server",
+            "/db",
+            "/socket",
+            "instance",
+            "/grant",
+            "/extensions",
+            "--await-startup"
+        ])));
+        assert!(!query_entry(&args(&[
+            "server",
+            "--fixture-grant",
+            "/db",
+            "/socket",
+            "instance",
+            "/grant",
+            "--query-generation"
+        ])));
+    }
 
     #[test]
     fn diagnostic_response_write_failure_is_bounded_and_does_not_skip_body() {
@@ -626,6 +629,188 @@ mod tests {
         }
     }
 
+    #[test]
+    fn query_generation_serves_check_run_page_without_project_writes() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("generation.duckdb");
+        {
+            let db = Database::open(path.to_str().unwrap(), "").unwrap();
+            let conn = db.connect().unwrap();
+            conn.exec("CREATE TABLE atoms (reference VARCHAR, relative_path VARCHAR, filename VARCHAR, status_group VARCHAR)").unwrap();
+            conn.exec("INSERT INTO atoms VALUES ('AN-S-001', '.', 'AN-S-001.md', 'Current')")
+                .unwrap();
+            conn.exec("CREATE TABLE native_references (reference VARCHAR, exact_ref VARCHAR)")
+                .unwrap();
+            conn.exec("INSERT INTO native_references VALUES ('AN-S-001','AN-S-001@1')")
+                .unwrap();
+            conn.exec("CREATE TABLE int_lifecycle_generation (id VARCHAR, model VARCHAR, structure VARCHAR)").unwrap();
+            conn.exec(&format!(
+                "INSERT INTO int_lifecycle_generation VALUES ('{}','model','structure')",
+                "a".repeat(64)
+            ))
+            .unwrap();
+            conn.exec("CREATE TABLE mrt_project_structure (component_id VARCHAR, parent VARCHAR, source_path VARCHAR, fields VARCHAR, component_extra VARCHAR, ref VARCHAR, sha256 VARCHAR)").unwrap();
+        }
+        let generation = Database::open_read_only(path.to_str().unwrap(), "").unwrap();
+        let scratch = Database::open(":memory:", "").unwrap();
+        let writer = scratch.connect().unwrap();
+        writer.exec("CREATE SCHEMA workbench_results").unwrap();
+        writer.exec("CREATE SCHEMA c115_private").unwrap();
+        results::init(&writer).unwrap();
+        let token = "x".repeat(32);
+        let lifecycle_token = "y".repeat(32);
+        let grant = json!({"instance_id":"test", "grants":[
+            {"component":"C45", "token":token, "operations":["check","run","page","pin","unpin","drop"]},
+            {"component":"C111", "token":lifecycle_token, "operations":["select"]}
+        ]})
+        .to_string();
+        let admission =
+            admission::Admission::query_only(&grant, "test", &dir.path().join("socket")).unwrap();
+        let (log_tx, log_rx) = std::sync::mpsc::sync_channel(128);
+        let state = State {
+            writer: Mutex::new(writer),
+            query_only: true,
+            readers: vec![Mutex::new(generation.connect().unwrap())],
+            next: AtomicUsize::new(0),
+            await_startup: std::sync::atomic::AtomicBool::new(false),
+            active: AtomicUsize::new(0),
+            instance: "test".into(),
+            fixture_directory: None,
+            result_ttl: Duration::from_secs(3600),
+            uploads: Mutex::default(),
+            expanded_all: None,
+            admission,
+            _database: scratch,
+            _generation_database: Some(generation),
+            publication: std::sync::RwLock::new(()),
+            unsaved_run: std::sync::RwLock::new(()),
+            run_log: std::sync::RwLock::new(()),
+            results: Mutex::new(std::collections::HashMap::new()),
+            workspaces: Mutex::new(workspace::WorkspaceResults::default()),
+            log_tx,
+            pause: Mutex::new(None),
+            read_barrier: Mutex::new(None),
+            writer_lock_probe: Mutex::new(None),
+        };
+        let authorization = format!("Bearer {token}");
+        let call = |operation: &str, args: Value| {
+            let kwargs = if matches!(operation, "run" | "page") {
+                json!({"result_delivery":"inline"})
+            } else {
+                json!({})
+            };
+            let body =
+                json!({"instance_id":"test", "operation":operation, "args":args, "kwargs":kwargs})
+                    .to_string();
+            route(
+                &state,
+                "/database",
+                Some("C45"),
+                Some(&authorization),
+                body.as_bytes(),
+            )
+        };
+        let lifecycle_auth = format!("Bearer {lifecycle_token}");
+        let catalog_body = json!({"instance_id":"test"}).to_string();
+        let catalog = route(
+            &state,
+            "/database/lifecycle-catalog",
+            Some("C111"),
+            Some(&lifecycle_auth),
+            catalog_body.as_bytes(),
+        );
+        assert_eq!(catalog.0, 200, "{catalog:?}");
+        assert_eq!(catalog.1["result"]["rows"].as_array().unwrap().len(), 1);
+        assert_eq!(
+            route(
+                &state,
+                "/database/lifecycle-catalog",
+                Some("C45"),
+                Some(&authorization),
+                catalog_body.as_bytes()
+            )
+            .0,
+            403
+        );
+        assert_eq!(
+            route(
+                &state,
+                "/database/read",
+                Some("C111"),
+                Some(&lifecycle_auth),
+                catalog_body.as_bytes()
+            )
+            .0,
+            403
+        );
+        for path in [
+            "/database/write",
+            "/database/startup-publication",
+            "/database/atom-publication",
+            "/database/rebuild-publication",
+            "/database/graph-publication",
+        ] {
+            assert_eq!(
+                route(&state, path, Some("C45"), Some(&authorization), b"{}").0,
+                403,
+                "{path} must not be exposed"
+            );
+        }
+        let check = call("check", json!(["SELECT reference FROM atoms"]));
+        assert_eq!(check.1["result"]["valid"], true, "{check:?}");
+        let run = call("run", json!(["SELECT reference FROM atoms"]));
+        assert_eq!(run.0, 200);
+        assert_eq!(run.1["result"]["rows"], json!([["AN-S-001"]]), "{run:?}");
+        let id = run.1["result"]["query_id"].as_str().unwrap();
+        assert_eq!(
+            call("page", json!([id, 0])).1["result"]["rows"],
+            json!([["AN-S-001"]])
+        );
+        assert_eq!(call("pin", json!([id])).1["result"]["changed"], true);
+        assert_eq!(call("unpin", json!([id])).1["result"]["changed"], true);
+        assert_eq!(call("drop", json!([id])).1["result"]["changed"], true);
+        assert_eq!(
+            call("page", json!([id, 0])).1["error"]["message"],
+            "unknown query_id"
+        );
+        assert_eq!(
+            call("run", json!(["INSERT INTO atoms VALUES ('BAD')"])).1["error"]["code"],
+            "query_error"
+        );
+        let before = state.results.lock().unwrap().len();
+        let save = json!({
+            "instance_id":"test", "operation":"run",
+            "args":["SELECT error('must not execute')"],
+            "kwargs":{"save":true,"result_delivery":"inline"}
+        });
+        let refused = results::operation(&state, &serde_json::to_vec(&save).unwrap());
+        assert_eq!(refused["error"]["code"], "value_error");
+        assert_eq!(state.results.lock().unwrap().len(), before);
+        assert_eq!(
+            route(
+                &state,
+                "/database",
+                Some("C45"),
+                Some(&authorization),
+                &serde_json::to_vec(&save).unwrap()
+            )
+            .0,
+            403
+        );
+        assert_eq!(
+            route(
+                &state,
+                "/database/write",
+                Some("C45"),
+                Some(&authorization),
+                b"{}"
+            )
+            .0,
+            403
+        );
+        drop(log_rx);
+    }
+
     fn fixture(instance: &str) -> Arc<State> {
         fixture_at(instance, ":memory:")
     }
@@ -674,6 +859,7 @@ mod tests {
         let (log_tx, log_rx) = std::sync::mpsc::sync_channel(128);
         let state = Arc::new(State {
             writer: Mutex::new(writer),
+            query_only: false,
             readers: vec![Mutex::new(a), Mutex::new(b)],
             next: AtomicUsize::new(0),
             await_startup: std::sync::atomic::AtomicBool::new(false),
@@ -685,6 +871,7 @@ mod tests {
             expanded_all,
             admission: admission::Admission::Fixture("secret".into()),
             _database: db,
+            _generation_database: None,
             publication: std::sync::RwLock::new(()),
             unsaved_run: std::sync::RwLock::new(()),
             run_log: std::sync::RwLock::new(()),

@@ -29,6 +29,14 @@ ComponentManifest(
 )
 ```
 
+## Query-only migration
+
+The boundary below records the existing typed publication routes during
+migration. It is not the target query-only interface. Keep its controls until
+the Python owner and immutable-generation reader are verified, then replace
+the structured routes and grants in the same cutover. Do not expose a C115
+write, transaction or projection-publication substitute.
+
 ## Component Boundaries
 
 ```python

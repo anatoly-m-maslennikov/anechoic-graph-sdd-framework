@@ -2,6 +2,10 @@
 
 from pathlib import Path
 
+from FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.read import (
+    KernelReadError,
+    open_read,
+)
 from FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.write import (
     KernelWriteError,
     open_write,
@@ -79,6 +83,29 @@ def workbench_operation(owner, operation, args, kwargs):
         if code == "query_error":
             raise QueryExecutionError(str(error)) from error
         raise WorkbenchUnavailableError(str(error)) from error
+    return _normalize_artifact(owner, value)
+
+
+def query_generation_operation(owner, credential, operation, args, kwargs):
+    """Use the read-only query surface for a completed generation."""
+    effective = _effective_operation(operation, args, kwargs)
+    if effective not in ("check", "run", "page"):
+        raise WorkbenchUnavailableError(
+            "Query generation operation is unavailable"
+        )
+    reader = open_read(owner.socket, owner.instance, credential=credential)
+    try:
+        value = reader.operation(operation, args, kwargs)
+    except KernelReadError as error:
+        if error.code == "value_error":
+            raise ValueError(str(error)) from error
+        if error.code == "query_error":
+            raise QueryExecutionError(str(error)) from error
+        raise WorkbenchUnavailableError(str(error)) from error
+    return _normalize_artifact(owner, value)
+
+
+def _normalize_artifact(owner, value):
     artifact = value.get("result_file")
     if artifact is not None:
         path = Path(artifact["path"])

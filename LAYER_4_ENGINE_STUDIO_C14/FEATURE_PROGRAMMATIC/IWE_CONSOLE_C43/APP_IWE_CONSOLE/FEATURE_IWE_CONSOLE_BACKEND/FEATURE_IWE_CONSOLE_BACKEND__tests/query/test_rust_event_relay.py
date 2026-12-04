@@ -689,7 +689,15 @@ class RustEventRelayTest(TestCase):
             structure_snapshot=None,
         )
         client.complete_startup_archive = Mock()
-        client.write_request = Mock()
+        client._query_owner = None
+        client.write_request = Mock(
+            side_effect=lambda operation, *args: (
+                {"batch": args[0]}
+                if operation
+                in ("begin_analysis_batch", "complete_analysis_batch")
+                else {"accepted": True}
+            )
+        )
         client._apply_atom_events = Mock()
         client._reconcile_atom_events = Mock()
         client._publish_watched_graph = Mock()
@@ -803,7 +811,15 @@ class RustEventRelayTest(TestCase):
         )
         client._publish_watched_atoms = Mock()
         client._publish_watched_graph = Mock()
-        client.write_request = Mock()
+        client._query_owner = None
+        client.write_request = Mock(
+            side_effect=lambda operation, *args: (
+                {"batch": args[0]}
+                if operation
+                in ("begin_analysis_batch", "complete_analysis_batch")
+                else {"accepted": True}
+            )
+        )
         client.source_events(
             [], atom_source=True, reconcile=True, coverage_lost=True
         )

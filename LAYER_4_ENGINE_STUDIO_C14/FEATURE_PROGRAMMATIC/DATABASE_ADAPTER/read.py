@@ -5,6 +5,32 @@ from ._read import KernelReadError as KernelReadError, ReadProtocol
 from ._transport import scoped_headers
 
 
+class _QueryRead:
+    """Dispatch only the query operations named in one read credential."""
+
+    def __init__(self, protocol, operations):
+        self._protocol = protocol
+        self._operations = frozenset(operations)
+
+    def operation(self, name, args, kwargs):
+        if name not in self._operations or name not in {
+            "check",
+            "run",
+            "page",
+            "pin",
+            "unpin",
+            "drop",
+        }:
+            raise ValueError("Database query operation denied")
+        if not isinstance(args, (list, tuple)) or not isinstance(kwargs, dict):
+            raise TypeError("Invalid Database query arguments")
+        if name == "run" and (
+            kwargs.get("save", False) is not False or "name" in kwargs
+        ):
+            raise ValueError("Save must be handled by the Workbench owner")
+        return self._protocol.query_operation(name, list(args), kwargs)
+
+
 class _AtomBasisRead:
     def __init__(self, protocol):
         self._protocol = protocol
@@ -46,6 +72,17 @@ def open_read(socket_path, instance_id, *, credential):
     operations, headers = scoped_headers(
         socket_path, instance_id, credential, {"C45", "C111"}
     )
+    if credential.component == "C45" and set(operations) <= {
+        "check",
+        "run",
+        "page",
+        "pin",
+        "unpin",
+        "drop",
+    }:
+        return _QueryRead(
+            ReadProtocol(socket_path, instance_id, headers=headers), operations
+        )
     handle = _HANDLES.get((credential.component, operations))
     if handle is None:
         raise ValueError("Database read credential scope denied")

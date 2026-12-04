@@ -120,7 +120,9 @@ def _admit_kernel_binding(args, binding):
 @contextmanager
 def _owner(args, binding):
     selection = _admit_kernel_binding(args, binding)
-    owner = NativeQueryOwner(selection, _inputs(binding))
+    generation = getattr(args, "generation_database", None)
+    options = {} if generation is None else {"generation_database": generation}
+    owner = NativeQueryOwner(selection, _inputs(binding), **options)
     try:
         owner.prepare_database()
         yield owner
@@ -185,20 +187,51 @@ _SOURCE_ARGUMENTS = {
     ),
 }
 _PRIVATE_OPERATIONS = frozenset(_SOURCE_ARGUMENTS) | {
+    "begin_analysis_batch",
+    "complete_analysis_batch",
     "rebuild_basis",
     "startup_graph_basis",
+    "snapshot_generation",
+    "prepare_generation_saved_query",
+    "save_generation_query",
+    "prepare_generation_view_run",
+    "finish_generation_view_run",
+    "prepare_generation_view_fetch",
+    "prepare_generation_view_check",
+    "remove_generation_view",
 }
 
 
 def _operations(owner):
     methods = {name: getattr(owner, name) for name in DATABASE_OPERATIONS}
     for name in (
+        "begin_analysis_batch",
+        "complete_analysis_batch",
         "watcher_batch_admit",
         "watcher_batch_publish",
         "watcher_batch_ack",
     ):
         if hasattr(owner, name):
             methods[name] = getattr(owner, name)
+    if getattr(owner, "_generation_database", None) is not None:
+        methods["snapshot_generation"] = owner.snapshot_generation
+        methods["prepare_generation_saved_query"] = (
+            owner.prepare_generation_saved_query
+        )
+        methods["save_generation_query"] = owner.save_generation_query
+        methods["prepare_generation_view_run"] = (
+            owner.prepare_generation_view_run
+        )
+        methods["finish_generation_view_run"] = (
+            owner.finish_generation_view_run
+        )
+        methods["prepare_generation_view_fetch"] = (
+            owner.prepare_generation_view_fetch
+        )
+        methods["prepare_generation_view_check"] = (
+            owner.prepare_generation_view_check
+        )
+        methods["remove_generation_view"] = owner.remove_generation_view
     methods["complete_lifecycle"] = partial(
         owner.complete_lifecycle, forwarded=True
     )
@@ -358,8 +391,10 @@ def _authorized(write_grant, request):
 
 
 def _call_operation(owner, methods, method, args, kwargs):
-    if method == methods["status"] or (
-        method == methods["run"] and not kwargs.get("save")
+    if (
+        method == methods["status"]
+        or method == methods.get("begin_analysis_batch")
+        or (method == methods["run"] and not kwargs.get("save"))
     ):
         return method(*args, **kwargs)
     with owner._interface_lock:
@@ -494,6 +529,7 @@ def main(argv=None):
         return
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--socket", required=True)
+    parser.add_argument("--generation-database")
     parser.add_argument("--project-root", required=True)
     parser.add_argument("--control-root", required=True)
     parser.add_argument("--instance-id", required=True)
@@ -512,6 +548,18 @@ def main(argv=None):
     args = parser.parse_args(argv)
     write_grant = os.environ.pop("ANECHOIC_KERNEL_WRITE_GRANT", None)
     socket = _socket_path(args.socket)
+    if args.generation_database is not None:
+        generation = Path(args.generation_database)
+        if (
+            not generation.is_absolute()
+            or str(generation) != args.generation_database
+            or generation.parent != socket.parent
+            or generation == socket
+            or generation.exists()
+            or generation.is_symlink()
+        ):
+            raise ValueError("Invalid private generation database path")
+        args.generation_database = generation
     binding = KernelBinding.model_validate_json(sys.stdin.buffer.readline())
     with _owner(args, binding) as owner:
         server = uvicorn.Server(

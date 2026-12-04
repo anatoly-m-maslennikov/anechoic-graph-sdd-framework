@@ -56,6 +56,7 @@ from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared impo
     is_trace_path,
 )
 
+from ..errors import WorkbenchUnavailableError
 from .. import boundary_tables, realization_projection
 from .. import native_realization_helpers as realization_helpers
 from ..native_projection import (
@@ -664,11 +665,63 @@ class NativeQueryProjection:
             return
         with self._analysis_lock:
             self._analysis_dirty = True
-            if self._analysis_thread is None:
+            if (
+                self._analysis_thread is None
+                and getattr(self, "_analysis_batch", None) is None
+            ):
                 self._analysis_thread = threading.Thread(
                     target=self._run_deferred_analysis, daemon=True
                 )
                 self._analysis_thread.start()
+
+    def begin_analysis_batch(self, token):
+        """Fence an owned Atom and Graph batch before its first publication."""
+        if not self._valid_analysis_batch_token(token):
+            raise ValueError("Invalid analysis batch identity")
+        with self._analysis_lock:
+            if self._watch_stop.is_set() or self._analysis_batch is not None:
+                raise WorkbenchUnavailableError(
+                    "Analysis batch is unavailable"
+                )
+            self._analysis_batch = token
+            worker = self._analysis_thread
+        if worker is not None:
+            worker.join()
+        with self._analysis_lock:
+            if self._watch_stop.is_set() or self._analysis_thread is not None:
+                raise WorkbenchUnavailableError(
+                    "Analysis batch settlement is unavailable"
+                )
+        return {"batch": token}
+
+    def complete_analysis_batch(self, token):
+        """Release only the settled batch and schedule its current basis."""
+        if not self._valid_analysis_batch_token(token):
+            raise ValueError("Invalid analysis batch identity")
+        with self._analysis_lock:
+            if (
+                self._watch_stop.is_set()
+                or self._analysis_batch is None
+                or self._analysis_batch != token
+            ):
+                raise WorkbenchUnavailableError(
+                    "Analysis batch identity changed"
+                )
+            self._analysis_batch = None
+            if self._analysis_dirty and self._analysis_thread is None:
+                self._analysis_thread = threading.Thread(
+                    target=self._run_deferred_analysis, daemon=True
+                )
+                self._analysis_thread.start()
+        return {"batch": token}
+
+    @staticmethod
+    def _valid_analysis_batch_token(token):
+        return (
+            isinstance(token, str)
+            and len(token) == 32
+            and all(character in "0123456789abcdef" for character in token)
+        )
 
     def _execute_deferred_analysis(self, inputs):
         engine = Path(__file__).resolve().parents[3]
@@ -725,7 +778,11 @@ class NativeQueryProjection:
         rejected_basis = None
         while True:
             with self._analysis_lock:
-                if not self._analysis_dirty or self._watch_stop.is_set():
+                if (
+                    not self._analysis_dirty
+                    or self._watch_stop.is_set()
+                    or getattr(self, "_analysis_batch", None) is not None
+                ):
                     self._analysis_thread = None
                     return
                 self._analysis_dirty = False
@@ -755,7 +812,8 @@ class NativeQueryProjection:
                 try:
                     if not self._watch_stop.is_set():
                         print(
-                            f"Deferred Realization analysis failed: {error}",
+                            f"Deferred Realization analysis failed: {error}; "
+                            f"kernel_pid={os.getpid()} owner_pid={os.getppid()}",
                             file=sys.stderr,
                         )
                     if isinstance(

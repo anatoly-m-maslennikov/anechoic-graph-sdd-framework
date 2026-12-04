@@ -1,6 +1,9 @@
 """Publish complete Project source uploads."""
 
 import json
+import logging
+import os
+from contextlib import suppress
 from functools import partial
 
 import anyio
@@ -17,13 +20,13 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.native_capt
 from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared import (
     ATOM_PUBLICATION_PATH,
     FORMAL_PUBLICATION_PATH,
-    FormalPublication,
     GRAPH_PUBLICATION_PATH,
-    GraphPublication,
     REBUILD_PUBLICATION_PATH,
     STARTUP_PUBLICATION_PATH,
     AtomPublication,
     CaptureUpload,
+    FormalPublication,
+    GraphPublication,
     QueryExecutionError,
     RebuildPublication,
     StaleProjectionBasis,
@@ -36,6 +39,9 @@ from starlette.routing import Route
 
 from . import realization_projection
 from .capture_upload import read_capture_upload
+from .kernel_runtime.kernel_runtime__shared import FormalBasisRefused
+
+_LOG = logging.getLogger(__name__)
 
 
 def _error(code, message, status):
@@ -244,6 +250,14 @@ def _publication_route(path, receive, owner, database, authorized):
                     ),
                 )
         except StaleProjectionBasis as error:
+            if isinstance(error, FormalBasisRefused):
+                with suppress(Exception):
+                    _LOG.warning(
+                        "formal_publication_refused reason=%s kernel_pid=%s owner_pid=%s",
+                        error.reason,
+                        os.getpid(),
+                        os.getppid(),
+                    )
             return _error("stale_projection_basis", str(error), 409)
         except QueryExecutionError as error:
             return _error("query_error", str(error), 400)

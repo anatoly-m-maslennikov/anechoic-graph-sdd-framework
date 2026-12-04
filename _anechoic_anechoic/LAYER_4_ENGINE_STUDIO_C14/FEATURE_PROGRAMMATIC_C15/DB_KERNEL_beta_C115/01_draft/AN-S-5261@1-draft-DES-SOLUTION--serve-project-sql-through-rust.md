@@ -23,141 +23,61 @@ Serve Project SQL through Rust
 
 ### Prose Claim
 
-Run C115 as a passive Project database server. Keep DuckDB behind a private
-Unix socket. Its one DB Server API has separate `database_read` and
-`database_write` formal interfaces. C112 provides one in-process library
-with `read.open_read()` and `write.open_write()`. The factories require an
-exact Runtime binding and separately scoped credentials and return distinct
-handles. There is no mode switch. A method choice conveys no authority.
-Check caller, Runtime, Project, interface and named operation on every
-request. Use the RW surface for publication and Workbench operations.
+Run C115 as a passive Project query executor on its private Unix socket.
+C115 opens a completed immutable Project generation read-only. It executes
+admitted queries and may use query-local state only to serve those queries.
+It cannot execute Project writes or publication transactions.
 
-Bind the transport grant to an authenticated calling Component, the
-Project instance, and the allowed operations. Issue the grant through the
-approved Runtime boundary. Enforce the binding on the server. Deny
-requests with no binding, a mismatched binding, or an excluded caller.
-Do not grant either interface to MCP or the IWE Console frontend. Their
-Workbench operations go through the API Backend.
+The admitted Python owner executes schema changes, source capture, `stg`
+to `int`, `biz` and `mrt` projection SQL, writes and rebuild orchestration.
+It owns the publish and activate decision. Reuse existing Current projection
+logic where its ownership and access contracts permit. Move required logic to
+an admitted Python owner or library without an undeclared private import.
 
-Use secured reader connections for single read-only SQL statements.
-For Run, evaluate once and use bounded streaming for large output. Keep
-one stable retained Result for Page, with its order, metadata, lifetime and
-explicit failure behavior. Avoid redundant whole-result copies where the
-existing semantics and authority remain intact.
+Complete and close the writable generation before a C115 reader opens it.
+Bind the immutable generation and query to the exact Project, Runtime,
+endpoint, caller and authority. Keep a prior generation available while an
+in-flight query or retained Result depends on it. A failed handoff leaves the
+prior generation active. C115 does not activate or retire generations.
 
-Refresh must see the staged publication and earlier dependent Results and
-commit their changes atomically. Avoid redundant copies only where secured
-SQL evaluation and this transaction visibility remain intact. The safe
-refresh implementation remains to be established.
+The Python owner must not give C111, C21, C46 or a public caller its write
+authority. Keep the existing public Workbench SQL boundary read-only. C115
+has no generic write, transaction execution, shared writer or projection
+publication endpoint. Do not retain those operations under a new name.
 
-Disable extension autoload and external access and lock the configuration
-before serving. Serialize RW batches. Commit publication, projection,
-and affected Result changes together. On failure preserve the last
-complete generation and return the error receipt.
+Preserve the Project, Runtime, caller, endpoint, Manifest, Model, Structure,
+catalog and epoch checks at their actual owners. The owner must preserve
+startup readiness, stale-basis refusal, watcher coverage and audit scopes.
+One failed invocation returns an explicit error when possible, with no
+automatic retry or fallback. An unknown effect remains unknown.
 
-The C112 library runs inside admitted callers and owns no Runtime or grant.
-Its closed package exposes only declared leaf symbols. C111 can obtain only
-its catalog and exact-path read handle; C45 has the declared read and write
-entry points. The server imports no Component, exports no Component code,
-and makes no outbound Component calls. Static imports do not grant access.
+The Python owner commits publication and affected Result refreshes before
+activation. Readers see the prior complete generation until activation.
+Install Result IDs and Workspace remaps only after confirmed publication.
+On failure, retain the prior projection and Results. Settle the owned writer,
+query readers and resources before declaring a generation closed.
 
-Start the explicitly selected C115 server with a private Runtime grant
-file bound to its socket and Project. The file pins the admitted
-selection, Model descriptor, Structure snapshot, and Status domains.
-The handles receive credentials for their own exact operations.
+Run evaluates admitted user SQL once on the secured reader. Stream large
+output in bounded units into one stable retained Result. Preserve ordering,
+metadata, lifetime and Page behavior. Refresh must see staged changes and
+prior dependent Results; avoid redundant copies only where this visibility
+and the read-only boundary remain intact.
 
-C45 uses separate credentials for startup and Atom publication. Stage
-ordered parts under an upload UUID, then seal the exact submission.
-Keep staged bytes in the private Project Runtime directory. Decode
-newline-terminated frames across part boundaries without concatenating
-the stream in memory. For a new rebuild, validate the exact part count,
-byte count, and SHA-256 at seal. Discard and failed commits release the
-staging file. Restart releases every pending upload.
-
-Commit consumes the sealed upload in one transaction. C45 reads the
-committed Atom basis under a separate RO credential and supplies
-canonical Project-relative events.
-
-For startup, verify the raw Model and module data and the Structure
-snapshot against the Runtime pins. Publish the lifecycle catalog and
-initial Atom projection in the same transaction. Report readiness only
-after commit. For ongoing publication, resolve capture scope from the
-committed basis and check it again when applying the upload.
-
-C111 reads the lifecycle catalog and resolves Atom paths through its
-own RO credential. The selected server grants only the exact catalog,
-typed publication, and Workbench operations in its contract. Explicit
-standalone fixtures retain the legacy wire.
-
-Preserve the existing C45 operation envelope for private
-`POST /database`. The envelope contains `instance_id`, `operation`,
-`args`, and `kwargs`. The Runtime grant file lists the exact operations
-under distinct C45 Workbench and save bearer tokens.
-
-For `interface_call`, require an empty `kwargs` object and two arguments.
-The first is the exact inner operation name. The second is its argument
-object. For Run, classify `kwargs.save`. For View Run, classify the
-inner argument object's `save`. A missing flag means false. Reject a
-non-Boolean flag and deny a credential for the wrong effective operation.
-
-Deny a malformed envelope, unknown operation, or mismatched grant with
-HTTP 403. An admitted Workbench request before committed startup gets
-HTTP 503. After startup, an admitted operation uses the existing
-Workbench result or error envelope and validates its own arguments.
-
-Keep Current as the default. Use disposable Projects and frozen
-Current artifacts to qualify the scoped Beta path. A rejected capture
-reports its scope and leaves the last complete generation in place.
-
-For selected rebuild, use `POST /database/rebuild-basis` and the stage,
-seal, commit, and discard actions under `/database/rebuild-publication`.
-Resolve the target on the server. For the admitted Graph-enabled all
-basis, advertise only the server-owned finite expanded profile, if that
-profile has completed its capacity and concurrency qualification. Bind
-its digest to the first part, require contiguous bounded parts, and seal
-the exact byte count, part count and digest. Revalidate the same basis at
-seal and in the writer transaction. Keep the existing serialization of
-expanded and ordinary staged bytes. A reservation accounts for the
-Project Runtime; it is not a cross-Project filesystem reservation.
-
-Decode only the admitted bounded Graph chunks and verify their terminator,
-decoded count and digest. Preserve the fact prefix, Graph and complete
-Atom ordering. On refusal, discard or failed commit, release owned staging
-and return an explicit error when delivery is possible. An unknown effect
-stays unknown; it cannot authorize replay or a route change.
-
-Use Current's target aliases. The Atom and Graph flags in the basis
-determine which producer frames are permitted. A Result-only rebuild
-seals an empty stream. For a combined rebuild, the Graph frame precedes
-the complete Atom capture. Refresh dependent Results in the same
-transaction and install the identity remap after commit.
-
-For mode 2, infer the Header shape from the admitted raw Headers.
-Materialize domain rows in `mrt.atoms` and lookup fields in
-`int.atom_projection_carriers`. Preserve the Current compatibility
-views. Refresh affected retained Results during source publication.
-
-Seal the typed publication fact prefix with the same ordered bytes
-and checksum as the source frames. The role declarations identify
-covered-empty inputs. Retain watcher timestamps and retention order.
-Rebuild query-log rows from the server's own Workbench attempts.
-
-Page the committed projected Content required by one C45 audit job.
-An audit commits its covered roles and derived revision issues together.
-A pending newer Atom generation keeps its audit marked pending when a
-coherent earlier full seed commits.
+Retire the C115-specific typed upload, source decoding and projection logic
+only after the Python owner supplies equivalent behavior through the reviewed
+query boundary. Preserve Current as default, scoped C111 reads, C116/C45 public
+routes and existing compatibility exports. Keep prior receipts as evidence
+for their exact sources; they do not qualify this new architecture.
 
 ## Implementation convergence
 
-This Draft is the target, not a claim that the pinned code implements it.
-The existing code has two adapter paths. Move the write implementation and
-the pure 64 KiB `CAPTURE_PART_BYTES` and `capture_parts` primitive under
-C112. Its write handle and C15 compatibility helper use that one primitive.
-Keep Current SQL staging in C15 and low-level transport internal to C112.
-Remove the present write-adapter import of the C15 helper. Preserve narrow
-C69 `read_spec_page` and `stage_spec_batch` compatibility exports and C91's
-read-error export; give C69 no C115 credential or generic adapter factory.
-Reconcile C15 compatibility imports and exports and the callers' bindings
-before formal compile and implementation acceptance. Preserve C59/C67
-compatibility. No implementation, formal compile or runtime proof follows
-from this Draft.
+The current code does not implement this target. C59 owns Python projection
+logic and a DuckDB connection. C115 owns another writer, typed publication,
+Result refresh and Workspace installation. A separate Python writer cannot
+safely share that file with the running C115 owner.
+
+The existing Python owner must create and activate immutable generations.
+Define its generation handoff, Result registry and post-commit installation.
+Update the C115, C45 and C112 Manifests and retire the old route declarations
+together with the implementation. Existing source does not yet prove this
+handoff, reader continuity or retained Result behavior.

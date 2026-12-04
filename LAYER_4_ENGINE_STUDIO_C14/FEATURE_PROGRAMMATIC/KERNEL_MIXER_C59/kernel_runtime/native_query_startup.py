@@ -47,22 +47,43 @@ class NativeQueryStartup:
         options = {
             key: workbench[key] for key in _STORE_OPTIONS if key in workbench
         }
-        path = migrate_project_database(self._root)
+        generation = getattr(self, "_generation_database", None)
+        project_path = migrate_project_database(self._root)
+        path = generation or project_path
         try:
             journal_disk = (
                 self._journal_mode == "duckdb"
                 or pending_database_journal(self._root)
             )
-            return QueryStore(
+            journal_path = (
+                project_path
+                if journal_disk
+                or (
+                    (generation is not None or storage == "memory")
+                    and project_path.is_file()
+                )
+                else None
+            )
+            store = QueryStore(
                 extension_directory=self._inputs.extension_directory,
-                database_path=path if storage == "disk" else None,
-                journal_path=path
-                if journal_disk or (storage == "memory" and path.is_file())
+                database_path=path
+                if storage == "disk" or generation
                 else None,
+                journal_path=journal_path,
                 journal_disk=journal_disk,
                 native=True,
                 **options,
             )
+            if generation is not None:
+                try:
+                    info = generation.lstat()
+                    if generation.is_symlink() or not generation.is_file():
+                        raise ValueError("Working generation is unavailable")
+                    store._generation_identity = (info.st_dev, info.st_ino)
+                except BaseException:
+                    store.close()
+                    raise
+            return store
         except IOException as error:
             if "Could not set lock on file" in str(error):
                 raise WorkbenchUnavailableError(

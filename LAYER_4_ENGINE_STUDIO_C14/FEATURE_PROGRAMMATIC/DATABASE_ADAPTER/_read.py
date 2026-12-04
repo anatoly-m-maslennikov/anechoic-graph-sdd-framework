@@ -40,6 +40,17 @@ class ReadProtocol:
             raise KernelReadError("Kernel returned invalid read rows")
         return rows
 
+    def query_operation(self, operation, args, kwargs):
+        return self._read(
+            {
+                "instance_id": self.instance_id,
+                "operation": operation,
+                "args": args,
+                "kwargs": kwargs,
+            },
+            path="/database",
+        )
+
     def atom_basis(self, scope):
         return self._read(
             {"instance_id": self.instance_id, "scope": scope},

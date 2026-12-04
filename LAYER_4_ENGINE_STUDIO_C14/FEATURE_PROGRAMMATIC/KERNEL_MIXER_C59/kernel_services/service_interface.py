@@ -19,6 +19,120 @@ from ..workspace import WorkspaceStore as WorkspaceStore
 
 
 class ServiceInterface(InterfaceDispatch):
+    def prepare_generation_saved_query(self, sql, name):
+        """Validate a save request before the query executor is called."""
+        return {
+            "sql": SavedQueryStore._sql(sql),
+            "name": SavedQueryStore._name(name),
+        }
+
+    def save_generation_query(self, sql, name):
+        """Record one completed query through the Python Journal owner."""
+        return self._saved_queries.save_query(sql, name)
+
+    def prepare_generation_view_run(self, arguments):
+        """Validate and clear a View before its query-local Result is replaced."""
+        with self._interface_lock:
+            args, save, preview = self._view_run_args(arguments)
+            current = self._workspaces.get_view(
+                args["workspace_id"], args["view_id"]
+            )
+            selected = select_statement(
+                current["sql"], args.get("cursor_position")
+            )
+            view, prior = self._workspaces.clear_result(
+                args["workspace_id"], args["view_id"]
+            )
+            return {
+                "arguments": args,
+                "current": current,
+                "view": view,
+                "prior": prior,
+                "sql": selected,
+                "save": save,
+                "preview": preview,
+            }
+
+    def finish_generation_view_run(self, prepared, metadata, saved):
+        """Install one verified query Result in the Python Workspace."""
+        with self._interface_lock:
+            args, view, current = (
+                prepared["arguments"],
+                prepared["view"],
+                prepared["current"],
+            )
+            latest = self._workspaces.get_view(
+                args["workspace_id"], args["view_id"]
+            )
+            if (
+                latest["revision"] != view["revision"]
+                or latest.get("result") is not None
+            ):
+                raise WorkbenchUnavailableError(
+                    "Workspace changed during query"
+                )
+            return self._complete_view_run(
+                args, view, current, metadata, saved
+            )
+
+    def prepare_generation_view_fetch(self, arguments):
+        with self._interface_lock:
+            args = self._view_fetch_args(arguments)
+            view = self._workspaces.get_view(
+                args["workspace_id"], args["view_id"]
+            )
+            result = view.get("result")
+            if (
+                not isinstance(result, dict)
+                or result.get("status") != "success"
+                or not isinstance(result.get("query_id"), str)
+            ):
+                raise ValueError("view has no current result")
+            return {
+                "workspace_id": view["workspace_id"],
+                "view_id": view["view_id"],
+                "query_id": result["query_id"],
+                "offset": self._offset(args.get("offset", 0)),
+                "page_size": self._limit(
+                    args.get("page_size", 100), "page_size"
+                ),
+                "preview": QueryStore._preview(args.get("preview")),
+                "grid": args.get("grid"),
+                "result_delivery": args.get("result_delivery", "file"),
+                "result_format": args.get("result_format", "json_matrix"),
+            }
+
+    def remove_generation_view(self, arguments):
+        with self._interface_lock:
+            args = self._arguments(
+                "view_remove",
+                arguments,
+                {"workspace_id", "view_id"},
+                {"workspace_id", "view_id"},
+            )
+            result, prior = self._workspaces.remove(
+                args["workspace_id"], args["view_id"]
+            )
+            return {"result": result, "prior": prior}
+
+    def prepare_generation_view_check(self, arguments):
+        with self._interface_lock:
+            args = self._arguments(
+                "view_check",
+                arguments,
+                {"workspace_id", "view_id", "cursor_position"},
+                {"workspace_id", "view_id"},
+            )
+            view = self._workspaces.get_view(
+                args["workspace_id"], args["view_id"]
+            )
+            return {
+                "workspace_id": view["workspace_id"],
+                "view_id": view["view_id"],
+                "sql": view["sql"],
+                "cursor_position": args.get("cursor_position"),
+            }
+
     def run(
         self,
         sql: str,

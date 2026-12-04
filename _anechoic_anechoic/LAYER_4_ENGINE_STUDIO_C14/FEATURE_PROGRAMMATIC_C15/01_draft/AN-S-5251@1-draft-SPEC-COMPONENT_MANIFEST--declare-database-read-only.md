@@ -51,6 +51,20 @@ ComponentManifest(
  'io': {'client': []}}
 ```
 
+## Query-only migration
+
+The declared write and framing leaves record the existing implementation.
+They are not the target C115 publication interface. Preserve them until the
+Python owner and immutable-generation reader are verified. Then remove the
+obsolete C115 bindings without granting a new query or write authority.
+Keep unrelated Current and compatibility consumers valid during cutover.
+
+The query-generation read handle admits C45 only for its named Check, Run
+and Page operations. It cannot dispatch a save or a database write. The
+credential and socket stay bound to the exact Runtime and Project. Keep the
+existing C111 catalog handle separate. This is a target until the complete
+owner, generation and public-route checks pass.
+
 ## Component Contract
 
 Provide one in-process Database Adapter Library with no Runtime, server,

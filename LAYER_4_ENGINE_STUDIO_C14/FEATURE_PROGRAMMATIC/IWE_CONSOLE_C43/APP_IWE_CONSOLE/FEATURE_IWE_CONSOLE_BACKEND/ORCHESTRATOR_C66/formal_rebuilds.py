@@ -156,6 +156,12 @@ class FormalRebuildWatcher:
                     error = active.exception()
                     if error is not None:
                         _LOG.error("Formal rebuild failed", exc_info=error)
+                        if (
+                            not self._stopping()
+                            and self._on_failure is not None
+                        ):
+                            self._on_failure()
+                        break
                     active = None
                 try:
                     jobs = tuple(read_pending())

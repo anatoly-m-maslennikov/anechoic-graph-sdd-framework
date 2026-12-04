@@ -267,6 +267,13 @@ pub fn reader(state: &State) -> std::sync::LockResult<std::sync::MutexGuard<'_, 
         % state.readers.len();
     state.readers[idx].lock()
 }
+fn result_reader(state: &State) -> std::sync::LockResult<std::sync::MutexGuard<'_, Connection>> {
+    if state.query_only {
+        state.writer.lock()
+    } else {
+        reader(state)
+    }
+}
 pub fn init(conn: &Connection) -> crate::database::Result<()> {
     conn.exec(
         "CREATE TABLE IF NOT EXISTS c115_private.owned_results (physical_id VARCHAR PRIMARY KEY)",
@@ -396,6 +403,9 @@ fn dispatch(state: &State, mut env: Envelope, view_run: bool) -> Value {
             let Ok(options) = serde_json::from_value::<RunOptions>(env.kwargs) else {
                 return fail("value_error", "Invalid Run options");
             };
+            if state.query_only && (options.save || options.name.is_some()) {
+                return fail("value_error", "Save must be handled by the Workbench owner");
+            }
             let Some(sql) = (env.args.len() == 1)
                 .then(|| env.args[0].as_str())
                 .flatten()
@@ -437,11 +447,20 @@ fn dispatch(state: &State, mut env: Envelope, view_run: bool) -> Value {
                     "Workbench unavailable; restart required",
                 );
             };
+            let result_guard = if state.query_only {
+                match state.writer.lock() {
+                    Ok(guard) => Some(guard),
+                    Err(_) => return fail("workbench_unavailable", "Result storage unavailable"),
+                }
+            } else {
+                None
+            };
+            let result_conn: &Connection = result_guard.as_deref().unwrap_or(&conn);
             let prune = if unsaved {
                 let legacy = state.publication.try_read();
-                legacy.is_ok() && drop_expired(state, &conn).is_err()
+                legacy.is_ok() && drop_expired(state, result_conn).is_err()
             } else {
-                drop_expired(state, &conn).is_err()
+                drop_expired(state, result_conn).is_err()
             };
             if prune {
                 return fail(
@@ -487,10 +506,17 @@ fn dispatch(state: &State, mut env: Envelope, view_run: bool) -> Value {
                 let page = if view_run {
                     Ok(result.metadata(&id))
                 } else {
-                    result_page(&conn, &id, &result, 0, options.page_size, &Grid::default())
+                    result_page(
+                        result_conn,
+                        &id,
+                        &result,
+                        0,
+                        options.page_size,
+                        &Grid::default(),
+                    )
                 };
                 if page.is_err() {
-                    let _ = conn.transaction(|| conn.remove_retained(&id));
+                    let _ = result_conn.transaction(|| result_conn.remove_retained(&id));
                     log = Some((
                         sql.to_owned(),
                         Some("query result delivery failed"),
@@ -502,7 +528,7 @@ fn dispatch(state: &State, mut env: Envelope, view_run: bool) -> Value {
                 if let Ok(mut registry) = state.results.lock() {
                     registry.insert(id.clone(), result.clone());
                 } else {
-                    let _ = conn.transaction(|| conn.remove_retained(&id));
+                    let _ = result_conn.transaction(|| result_conn.remove_retained(&id));
                     return fail(
                         "workbench_unavailable",
                         "Workbench unavailable; restart required",
@@ -533,7 +559,7 @@ fn dispatch(state: &State, mut env: Envelope, view_run: bool) -> Value {
                     return json!({"result":page});
                 }
                 let read = |offset, size| {
-                    result_page(&conn, &id, &result, offset, size, &Grid::default())
+                    result_page(result_conn, &id, &result, offset, size, &Grid::default())
                         .map_err(|_| "query result delivery failed".into())
                 };
                 json!({"result": delivery::deliver(state.fixture_directory.as_deref(), page,
@@ -581,7 +607,13 @@ fn dispatch(state: &State, mut env: Envelope, view_run: bool) -> Value {
             else {
                 return fail("query_error", "query failed during execution");
             };
-            if conn.transaction(|| conn.remove_retained(&id)).is_err() {
+            let Ok(result_conn) = result_reader(state) else {
+                return fail("workbench_unavailable", "Result storage unavailable");
+            };
+            if result_conn
+                .transaction(|| result_conn.remove_retained(&id))
+                .is_err()
+            {
                 return fail(
                     "workbench_unavailable",
                     "Result cleanup failed; restart required",
@@ -606,7 +638,7 @@ fn dispatch(state: &State, mut env: Envelope, view_run: bool) -> Value {
             let (Some(id), Some(offset)) = (env.args[0].as_str(), env.args[1].as_u64()) else {
                 return fail("value_error", "Invalid Page arguments");
             };
-            let Ok(conn) = reader(state) else {
+            let Ok(conn) = result_reader(state) else {
                 return fail(
                     "workbench_unavailable",
                     "Workbench unavailable; restart required",
@@ -685,7 +717,7 @@ fn dispatch(state: &State, mut env: Envelope, view_run: bool) -> Value {
             let Ok(_capture) = state.publication.read() else {
                 return unavailable();
             };
-            let Ok(conn) = reader(state) else {
+            let Ok(conn) = result_reader(state) else {
                 return unavailable();
             };
             let Ok(mut registry) = state.results.lock() else {
@@ -708,7 +740,11 @@ fn dispatch(state: &State, mut env: Envelope, view_run: bool) -> Value {
                     }
                 }
             }
-            json!({"result":null})
+            if state.query_only {
+                json!({"result":{"changed":true}})
+            } else {
+                json!({"result":null})
+            }
         }
         _ => fail("value_error", "Operation is not supported by this Beta"),
     }

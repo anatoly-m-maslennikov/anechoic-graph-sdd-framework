@@ -167,6 +167,41 @@ impl Admission {
         Ok(Self::Scoped(grants))
     }
 
+    pub(crate) fn query_only(
+        data: &str,
+        instance: &str,
+        socket: &Path,
+    ) -> Result<Self, &'static str> {
+        let admission = Self::scoped(
+            data,
+            instance,
+            socket,
+            false,
+            typed_publication::Profile::Native,
+        )?;
+        let Self::Scoped(project) = &admission else {
+            return Err("Invalid query-only grants");
+        };
+        if project.publication.is_some()
+            || project
+                .grants
+                .iter()
+                .any(|grant| match grant.component.as_str() {
+                    "C45" => grant.operations.iter().any(|op| {
+                        !matches!(
+                            op.as_str(),
+                            "check" | "run" | "page" | "pin" | "unpin" | "drop"
+                        )
+                    }),
+                    "C111" => grant.operations.len() != 1 || !grant.operations.contains("select"),
+                    _ => true,
+                })
+        {
+            return Err("Invalid query-only grants");
+        }
+        Ok(admission)
+    }
+
     pub(crate) fn publication(&self) -> Option<&typed_publication::Binding> {
         match self {
             Self::Scoped(project) => project.publication.as_deref(),
@@ -234,6 +269,11 @@ impl Admission {
                     return false;
                 };
                 let operation = match path {
+                    "/database/lifecycle-catalog" | "/database/lifecycle-atom-path"
+                        if caller == "C111" =>
+                    {
+                        "select"
+                    }
                     "/database/read" => "select",
                     "/database/write" => "transaction",
                     "/database" => match request["operation"].as_str() {

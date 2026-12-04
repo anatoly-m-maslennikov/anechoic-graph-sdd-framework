@@ -34,7 +34,13 @@ ComponentManifest(
 ## Component Boundaries
 
 ```python
-{'code': {'exports': {'workbench_queries.execution.kernel_client.KernelClient': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/FEATURE_IWE_CONSOLE_BACKEND__tests/query']},
+{'code': {'exports': {'workbench_queries.execution.formal_host.FormalHost': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/FEATURE_IWE_CONSOLE_BACKEND__tests/query']},
+                      'workbench_queries.execution._generation_router': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/FEATURE_IWE_CONSOLE_BACKEND__tests/query']},
+                      'workbench_queries.execution._query_generation_launch': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/FEATURE_IWE_CONSOLE_BACKEND__tests/query']},
+                      'workbench_queries.execution._generation_storage.finish_generation': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/FEATURE_IWE_CONSOLE_BACKEND__tests/query']},
+                      'workbench_queries.execution._selected_workbench': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/FEATURE_IWE_CONSOLE_BACKEND__tests/query']},
+                      'workbench_queries.execution.backend_tool_api': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/FEATURE_IWE_CONSOLE_BACKEND__tests/query']},
+                      'workbench_queries.execution.kernel_client.KernelClient': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/FEATURE_IWE_CONSOLE_BACKEND__tests/query']},
                       'FEATURE_IWE_CONSOLE_BACKEND__tests.query.test_backend_tool_status.make_tool_app': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/FEATURE_IWE_CONSOLE_BACKEND__tests']},
 
                       'FEATURE_IWE_CONSOLE_BACKEND__tests.projection.relations.test_relations.atom': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/FEATURE_IWE_CONSOLE_BACKEND__tests/projection/changes']},
@@ -191,7 +197,13 @@ ComponentManifest(
                       'workbench_queries.execution.rust_events': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/FEATURE_IWE_CONSOLE_BACKEND__tests/query']},
                       'workbench_queries.execution.lifecycle_publication.complete_lifecycle': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/FEATURE_IWE_CONSOLE_BACKEND__tests/query']},
                       'workbench_queries.providers._package__shared.dispatch_lifecycle': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution/process']}},
-          'imports': ['component_rename__pub.ComponentRename',
+          'imports': ['workbench_queries.execution.formal_host.FormalHost',
+                      'workbench_queries.execution._generation_router',
+                      'workbench_queries.execution._query_generation_launch',
+                      'workbench_queries.execution._generation_storage.finish_generation',
+                      'workbench_queries.execution._selected_workbench',
+                      'workbench_queries.execution.backend_tool_api',
+                      'component_rename__pub.ComponentRename',
                       'component_rename__pub.ComponentRenameReceipt',
                       'component_rename__pub.component_rename_plan',
                       'directory_writer._rename_exclusive',
@@ -878,6 +890,14 @@ In selected mode, C45 uses its scoped C112 handles to submit prepared
 facts and rebuilds to C115. The live Project Backend owns retained watcher
 history through the C15 watcher-history library. It controls continuation
 and relays typed snapshots and deltas with the existing grants.
+
+## Query-only migration
+
+The selected typed-publication bindings above describe the existing route.
+They remain migration controls, not the target interface. The Python owner
+must own source transforms, rebuild and generation activation. C45 keeps the
+public route and its caller controls. Retire obsolete C115 bindings only when
+the replacement and its declared access are verified together.
 
 ## Component Contract
 

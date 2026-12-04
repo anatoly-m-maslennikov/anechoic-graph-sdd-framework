@@ -120,3 +120,31 @@ def test_propagates_the_precommit_basis_code(monkeypatch):
     with pytest.raises(KernelReadError) as fault:
         atom.atom_basis({})
     assert fault.value.code == "workbench_unavailable"
+
+
+def test_query_read_only_dispatch_and_local_refusals(monkeypatch):
+    calls = []
+
+    def transport(path, route, body, headers):
+        calls.append((path, route, json.loads(body), headers))
+        return 200, b'{"result":{"rows":[["ok"]]}}'
+
+    monkeypatch.setattr(_transport, "post_json", transport)
+    handle = open_read(
+        _SOCKET,
+        _INSTANCE,
+        credential=credential("C45", "check", "run", "page"),
+    )
+    assert handle.operation("run", ["SELECT 1"], {}) == {"rows": [["ok"]]}
+    assert calls[0][1] == "/database"
+    assert calls[0][2]["instance_id"] == _INSTANCE
+    for name, kwargs in (
+        ("run", {"save": True}),
+        ("run", {"name": "x"}),
+        ("schema", {}),
+    ):
+        with pytest.raises(ValueError):
+            handle.operation(name, ["SELECT 1"], kwargs)
+    assert len(calls) == 1
+    with pytest.raises(ValueError, match="denied"):
+        open_read(_SOCKET, _INSTANCE, credential=credential("C111", "run"))

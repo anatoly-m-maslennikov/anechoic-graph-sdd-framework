@@ -71,7 +71,12 @@ class QueryStoreAccess:
                 ]
             return result
 
-    def close(self, *, retain_projection: bool = True) -> None:
+    def close(
+        self,
+        *,
+        retain_projection: bool = True,
+        finalize_generation: bool = False,
+    ) -> None:
         with self._lock:
             if (
                 self._retain_legacy
@@ -96,12 +101,50 @@ class QueryStoreAccess:
                     )
             self._retain_legacy = False
             try:
-                if self._result_sessions is not None:
-                    self._result_sessions.close()
-                self._connection.close()
+                if finalize_generation:
+                    try:
+                        if self._result_sessions is not None:
+                            self._result_sessions.close()
+                        if self._journal_source is not None:
+                            self._snapshot_generation_journal()
+                    finally:
+                        self._connection.close()
+                else:
+                    if self._result_sessions is not None:
+                        self._result_sessions.close()
+                    self._connection.close()
             finally:
                 if self._journal_source is not None:
                     self._journal_source.close()
+
+    def _snapshot_generation_journal(self) -> None:
+        """Replace the attached journal mirror with a closed generation snapshot."""
+        connection = self._connection
+        connection.execute("BEGIN TRANSACTION")
+        try:
+            connection.execute(
+                "CREATE TEMP TABLE generation_journal_snapshot AS "
+                "SELECT record_id, position, author, local_date, event "
+                "FROM journal_store.main.work_journal"
+            )
+            connection.execute("DROP VIEW ops.work_journal")
+            connection.execute("DROP VIEW main.work_journal")
+            connection.execute(
+                "CREATE TABLE main.work_journal (record_id VARCHAR PRIMARY KEY, "
+                "position BIGINT NOT NULL, author VARCHAR NOT NULL, "
+                "local_date VARCHAR NOT NULL, event JSON NOT NULL)"
+            )
+            connection.execute(
+                "INSERT INTO main.work_journal SELECT * FROM generation_journal_snapshot"
+            )
+            connection.execute(
+                "CREATE VIEW ops.work_journal AS SELECT * FROM main.work_journal"
+            )
+            connection.execute("DROP TABLE generation_journal_snapshot")
+            connection.execute("COMMIT")
+        except BaseException:
+            connection.execute("ROLLBACK")
+            raise
 
 
 def _initialize_connection(

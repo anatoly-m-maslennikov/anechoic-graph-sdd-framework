@@ -1,9 +1,8 @@
 """Reconcile committed Project inputs and dispatch the formal workers."""
 
+import json
 from contextlib import ExitStack
 from dataclasses import replace
-from pydantic.dataclasses import dataclass
-import json
 from pathlib import Path, PurePosixPath
 from tempfile import TemporaryDirectory
 from threading import Condition
@@ -11,11 +10,12 @@ from threading import Condition
 from FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.compatibility import (
     KernelRead,
 )
+from pydantic.dataclasses import dataclass
+
 from ...MANIFEST_RUNTIME_C62.MANIFEST_RUNTIME_C62__shared import (
     compile_committed_generation,
     open_committed_model,
 )
-
 
 _CURRENT = """
 SELECT instance_id, source_generation, catalog_generation, manifest_sha256
@@ -243,6 +243,11 @@ class FormalHost:
         )
 
     def rebuild(self, job):
+        """Keep the admitted basis stable until this formal operation settles."""
+        with self.client._interface_lock:
+            return self._rebuild_locked(job)
+
+    def _rebuild_locked(self, job):
         current = self._binding()
         if current is None or current[1].basis != job.basis:
             return False

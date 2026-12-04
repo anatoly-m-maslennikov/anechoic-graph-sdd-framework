@@ -21,6 +21,14 @@ unsafe impl Send for Database {}
 unsafe impl Sync for Database {}
 impl Database {
     pub fn open(path: &str, extension_dir: &str) -> Result<Self> {
+        Self::open_with_access(path, extension_dir, false)
+    }
+
+    pub fn open_read_only(path: &str, extension_dir: &str) -> Result<Self> {
+        Self::open_with_access(path, extension_dir, true)
+    }
+
+    fn open_with_access(path: &str, extension_dir: &str, read_only: bool) -> Result<Self> {
         unsafe {
             let mut config = ptr::null_mut();
             if d::duckdb_create_config(&mut config) != 0 {
@@ -35,6 +43,16 @@ impl Database {
                     d::duckdb_destroy_config(&mut config);
                     return Err(error());
                 }
+            }
+            if read_only
+                && d::duckdb_set_config(
+                    config,
+                    c("access_mode")?.as_ptr(),
+                    c("READ_ONLY")?.as_ptr(),
+                ) != 0
+            {
+                d::duckdb_destroy_config(&mut config);
+                return Err(error());
             }
             let mut db = ptr::null_mut();
             let mut message = ptr::null_mut();
@@ -576,6 +594,291 @@ impl Connection {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn replacement_scan_qualified_result_probe() -> Result<()> {
+        unsafe extern "C" fn observe(
+            _info: d::duckdb_replacement_scan_info,
+            name: *const std::ffi::c_char,
+            data: *mut std::ffi::c_void,
+        ) {
+            let values = unsafe { &*(data.cast::<std::sync::Mutex<Vec<String>>>()) };
+            if let Ok(mut values) = values.lock() {
+                values.push(
+                    unsafe { CStr::from_ptr(name) }
+                        .to_string_lossy()
+                        .into_owned(),
+                );
+            }
+        }
+        let values = Box::new(std::sync::Mutex::new(Vec::<String>::new()));
+        let db = Database::open(":memory:", "")?;
+        unsafe {
+            d::duckdb_add_replacement_scan(
+                db.0,
+                Some(observe),
+                (&*values as *const std::sync::Mutex<Vec<String>>)
+                    .cast_mut()
+                    .cast(),
+                None,
+            );
+        }
+        let conn = db.connect()?;
+        conn.exec("CREATE SCHEMA workbench_results; CREATE SCHEMA other")?;
+        assert!(
+            conn.read("SELECT * FROM workbench_results.query_probe")
+                .is_err()
+        );
+        assert!(conn.read("SELECT * FROM other.query_probe").is_err());
+        let observed = values.lock().map_err(|_| "probe lock failed")?.clone();
+        println!("qualified_result_replacement_names={observed:?}");
+        assert_eq!(observed, vec!["query_probe", "query_probe"]);
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "requires an explicitly supplied Python generation"]
+    fn read_only_real_generation_baseline_probe() -> Result<()> {
+        let path = std::env::var("C115_TEST_PYTHON_GENERATION")?;
+        let extension = std::env::var("ANECHOIC_DUCKPGQ_EXTENSION_DIRECTORY")?;
+        let source = Database::open_read_only(&path, &extension)?;
+        let conn = source.connect()?;
+        conn.exec("LOAD duckpgq")?;
+        let count = conn.read("SELECT count(*) FROM atoms")?;
+        let columns = conn.read("SELECT schema_name, table_name, column_name, data_type FROM duckdb_columns() WHERE database_name = current_database() AND internal = false ORDER BY 1, 2, column_index")?;
+        let views = conn.read("SELECT schema_name, view_name, sql FROM duckdb_views() WHERE database_name = current_database() AND internal = false ORDER BY 1, 2")?;
+        println!(
+            "baseline atoms={count:?} columns={} views={}",
+            columns.len(),
+            views.len()
+        );
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "requires an explicitly supplied Python generation"]
+    fn path_neutral_copy_real_generation_probe() -> Result<()> {
+        let path = std::env::var("C115_TEST_PYTHON_GENERATION")?;
+        let extension = std::env::var("ANECHOIC_DUCKPGQ_EXTENSION_DIRECTORY")?;
+        let source = Database::open_read_only(&path, &extension)?;
+        let original = source.connect()?;
+        original.exec("LOAD duckpgq")?;
+        let count = original.read("SELECT count(*) FROM atoms")?;
+        let columns_sql = "SELECT schema_name, table_name, column_name, data_type FROM duckdb_columns() WHERE database_name = current_database() AND internal = false ORDER BY 1, 2, column_index";
+        let columns = original.read(columns_sql)?;
+        let views_sql = "SELECT schema_name, view_name, sql FROM duckdb_views() WHERE database_name = current_database() AND internal = false ORDER BY 1, 2";
+        let views = original.read(views_sql)?;
+        let scratch = Database::open(":memory:", &extension)?;
+        let conn = scratch.connect()?;
+        conn.exec("LOAD duckpgq")?;
+        conn.exec(&format!(
+            "ATTACH '{}' AS generation (READ_ONLY)",
+            path.replace('\'', "''")
+        ))?;
+        let mut result = ResultSet(unsafe { std::mem::zeroed() });
+        let copy = c("COPY FROM DATABASE generation TO memory")?;
+        if unsafe { d::duckdb_query(conn.0, copy.as_ptr(), &mut result.0) } != 0 {
+            return Err(native_error(unsafe {
+                d::duckdb_result_error(&mut result.0)
+            }));
+        }
+        drop(result);
+        conn.exec("DETACH generation")?;
+        conn.exec("SET secret_directory = ''; SET enable_external_access = false; SET lock_configuration = true")?;
+        assert_eq!(conn.read("SELECT count(*) FROM atoms")?, count);
+        assert_eq!(conn.read(columns_sql)?, columns);
+        assert_eq!(conn.read(views_sql)?, views);
+        assert!(
+            conn.read("SELECT path FROM duckdb_databases() WHERE path IS NOT NULL")?
+                .is_empty()
+        );
+        let absolute_settings = conn.read(
+            "SELECT name FROM duckdb_settings() WHERE starts_with(value, '/') ORDER BY name",
+        )?;
+        if !absolute_settings.is_empty() {
+            return Err(format!("absolute settings visible: {absolute_settings:?}").into());
+        }
+        let actual = std::fs::canonicalize(&path)?;
+        let actual = actual.to_str().ok_or("invalid canonical path")?;
+        let leaks = conn.read_params(
+            "SELECT count(*) FROM duckdb_views() WHERE contains(coalesce(sql, ''), ?)",
+            &[json!(actual)],
+        )?;
+        assert_eq!(leaks, vec![vec![json!(0)]]);
+        println!(
+            "copy atoms={count:?} columns={} views={} absolute_settings={} canonical_path_views=0",
+            columns.len(),
+            views.len(),
+            absolute_settings.len()
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn path_neutral_copy_catalog_probe() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let path = dir.path().join("generation.duckdb");
+        let path = path.to_str().ok_or("invalid generation path")?;
+        {
+            let db = Database::open(path, "")?;
+            let conn = db.connect()?;
+            conn.exec("CREATE SCHEMA admitted; CREATE TABLE admitted.facts(id INTEGER, amount DECIMAL(18,3), tags VARCHAR[], nested STRUCT(x INTEGER)); INSERT INTO admitted.facts VALUES (1, 12.345, ['a', NULL], {'x': 2}), (2, NULL, NULL, NULL); CREATE VIEW main.atoms AS SELECT * FROM admitted.facts")?;
+        }
+        let scratch = Database::open(":memory:", "")?;
+        let conn = scratch.connect()?;
+        conn.exec(&format!(
+            "ATTACH '{}' AS generation (READ_ONLY)",
+            path.replace('\'', "''")
+        ))?;
+        conn.exec("COPY FROM DATABASE generation TO memory")?;
+        conn.exec("DETACH generation")?;
+        conn.exec("CREATE SCHEMA workbench_results; CREATE TABLE workbench_results.query_abc AS SELECT 42 AS value")?;
+        conn.exec("SET enable_external_access = false; SET lock_configuration = true")?;
+        assert_eq!(conn.read("SELECT id, amount::VARCHAR, tags[1], nested.x, value FROM atoms CROSS JOIN workbench_results.query_abc ORDER BY id")?, vec![vec![json!(1),json!("12.345"),json!("a"),json!(2),json!(42)],vec![json!(2),Value::Null,Value::Null,Value::Null,json!(42)]]);
+        assert!(
+            conn.read("INSERT INTO admitted.facts VALUES (3, NULL, NULL, NULL)")
+                .is_err()
+        );
+        assert!(conn.read("SELECT * FROM read_csv('/etc/passwd')").is_err());
+        assert!(
+            conn.read("SELECT path FROM duckdb_databases() WHERE path IS NOT NULL")?
+                .is_empty()
+        );
+        let setting =
+            conn.read("SELECT value FROM duckdb_settings() WHERE name = 'secret_directory'")?;
+        assert_eq!(setting.len(), 1);
+        assert!(
+            std::path::Path::new(setting[0][0].as_str().ok_or("missing secret directory")?)
+                .is_absolute()
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn attached_generation_and_result_store_expose_path_in_database_metadata() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let path = dir.path().join("generation.duckdb");
+        let path = path.to_str().ok_or("invalid generation path")?;
+        {
+            let generation = Database::open(path, "")?;
+            let writer = generation.connect()?;
+            writer.exec(
+                "CREATE TABLE atoms(reference VARCHAR); INSERT INTO atoms VALUES ('AN-S-001')",
+            )?;
+        }
+        let scratch = Database::open(":memory:", "")?;
+        let reader = scratch.connect()?;
+        reader.exec(&format!(
+            "ATTACH '{}' AS generation (READ_ONLY)",
+            path.replace('\'', "''")
+        ))?;
+        reader.exec("CREATE SCHEMA workbench_results; CREATE TABLE workbench_results.query_abc AS SELECT 42 AS value")?;
+        reader.exec("SET search_path = 'memory.main,generation.main'; SET enable_external_access = false; SET lock_configuration = true")?;
+        assert_eq!(
+            reader.read(
+                "SELECT reference, value FROM atoms CROSS JOIN workbench_results.query_abc"
+            )?,
+            vec![vec![json!("AN-S-001"), json!(42)]]
+        );
+        assert!(
+            reader
+                .read("INSERT INTO workbench_results.query_abc VALUES (1)")
+                .is_err()
+        );
+        assert!(
+            reader
+                .read("SELECT * FROM read_csv('/etc/passwd')")
+                .is_err()
+        );
+        let canonical = std::fs::canonicalize(path)?;
+        assert_eq!(
+            reader
+                .read("SELECT path FROM duckdb_databases() WHERE database_name = 'generation'")?,
+            vec![vec![json!(
+                canonical.to_str().ok_or("invalid canonical path")?
+            )]]
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn read_only_generations_remain_independent_and_refuse_writes() -> Result<()> {
+        if let Some(path) = std::env::var_os("C115_TEST_PYTHON_GENERATION") {
+            let path = path.into_string().map_err(|_| "invalid fixture path")?;
+            let db = Database::open_read_only(&path, "")?;
+            let reader = db.connect()?;
+            assert_eq!(
+                reader.read("SELECT reference FROM atoms ORDER BY reference")?,
+                vec![vec![json!("AN-S-001")]]
+            );
+            assert!(
+                reader
+                    .exec("CREATE TABLE forbidden (value INTEGER)")
+                    .is_err()
+            );
+            let scratch = Database::open(":memory:", "")?;
+            let result_store = scratch.connect()?;
+            result_store.exec("CREATE SCHEMA workbench_results")?;
+            result_store.exec("CREATE SCHEMA c115_private")?;
+            result_store.exec(
+                "CREATE TABLE c115_private.owned_results (physical_id VARCHAR PRIMARY KEY)",
+            )?;
+            let result_id = "a".repeat(32);
+            let (_, count) = reader.retain_streamed(
+                &scratch,
+                "SELECT reference FROM atoms ORDER BY reference",
+                &result_id,
+                None,
+            )?;
+            assert_eq!(count, 1);
+            let result_sql = format!("SELECT reference FROM workbench_results.query_{result_id}");
+            assert_eq!(
+                result_store.read(&result_sql)?,
+                vec![vec![json!("AN-S-001")]]
+            );
+            assert!(reader.read(&result_sql).is_err());
+            println!("python_generation_read_and_write_refusal: verified");
+        }
+        let dir = tempfile::tempdir()?;
+        let missing = dir.path().join("missing.duckdb");
+        assert!(Database::open_read_only(missing.to_str().ok_or("invalid path")?, "").is_err());
+        assert!(!missing.exists());
+        let old_path = dir.path().join("old.duckdb");
+        let new_path = dir.path().join("new.duckdb");
+        for (path, value) in [(&old_path, 41), (&new_path, 42)] {
+            let db = Database::open(path.to_str().ok_or("invalid path")?, "")?;
+            let conn = db.connect()?;
+            conn.exec("CREATE TABLE generation (value INTEGER)")?;
+            conn.exec(&format!("INSERT INTO generation VALUES ({value})"))?;
+        }
+        let old = Database::open_read_only(old_path.to_str().ok_or("invalid path")?, "")?;
+        let old_reader = old.connect()?;
+        let new = Database::open_read_only(new_path.to_str().ok_or("invalid path")?, "")?;
+        let new_reader = new.connect()?;
+        assert_eq!(
+            old_reader.read("SELECT value FROM generation")?,
+            vec![vec![json!(41)]]
+        );
+        assert_eq!(
+            new_reader.read("SELECT value FROM generation")?,
+            vec![vec![json!(42)]]
+        );
+        assert!(
+            old_reader
+                .exec("INSERT INTO generation VALUES (99)")
+                .is_err()
+        );
+        assert!(
+            new_reader
+                .exec("CREATE TABLE forbidden (value INTEGER)")
+                .is_err()
+        );
+        assert_eq!(
+            old_reader.read("SELECT value FROM generation")?,
+            vec![vec![json!(41)]]
+        );
+        Ok(())
+    }
 
     #[test]
     fn diagnostic_transaction_status_tracks_real_native_returns() -> Result<()> {

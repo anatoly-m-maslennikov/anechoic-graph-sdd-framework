@@ -63,6 +63,8 @@ def _publish_effects(client, outcome):
             else client._publish_watched_atoms
         )
         receipt = publish(events or [], full=events is None)
+        if vars(client).get("_query_owner") is not None:
+            client._refresh_query_generation()
     except Exception as error:  # noqa: BLE001 - preserve the source outcome
         _LOG.exception("Lifecycle Atom publication failed")
         cause = error
