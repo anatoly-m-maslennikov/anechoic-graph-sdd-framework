@@ -85,6 +85,7 @@ class ToolStatusTests(unittest.IsolatedAsyncioTestCase):
             root=Path("/project"),
             host_root=None,
             control_root=Path("/project/.anechoic"),
+            control_relative=Path(".anechoic"),
             manifest_path=Path("/project/.anechoic/manifest.md"),
             project_prefix="AN",
             manifest_sha256="a" * 64,
@@ -187,6 +188,7 @@ assert not loaded, loaded
         selection = Mock(
             root=Path("/project"),
             control_root=Path("/project/.anechoic"),
+            control_relative=Path(".anechoic"),
             host_root=None,
             instance_id="instance",
             manifest_sha256="a" * 64,
@@ -207,7 +209,9 @@ assert not loaded, loaded
         registry = Mock(tools=tools, global_blacklist=frozenset())
         api = BackendToolAPI(Mock(selection=selection), {})
         with (
-            patch.object(module, "pinned_project", return_value=selection),
+            patch.object(
+                module, "pinned_project", return_value=selection
+            ) as pin,
             patch.object(
                 module, "load_active_registry", return_value=registry
             ),
@@ -223,6 +227,9 @@ assert not loaded, loaded
         ):
             rows = module.read_only_tool_catalog(selection)
             serving_blacklist = api._load()[2]
+        self.assertEqual(
+            pin.call_args_list[0].args[0].control_root, ".anechoic"
+        )
         self.assertEqual([{"name": "allowed"}], rows)
         self.assertEqual(
             set(names) - {"allowed"}, serving_blacklist.intersection(names)
@@ -236,6 +243,7 @@ assert not loaded, loaded
             selection = Mock(
                 root=root,
                 control_root=root / "_anechoic_test",
+                control_relative=Path("_anechoic_test"),
                 host_root=None,
                 instance_id="instance",
                 manifest_sha256="a" * 64,
@@ -266,6 +274,7 @@ assert not loaded, loaded
         selected = Mock(
             root=Path("/project"),
             control_root=Path("/project/.anechoic"),
+            control_relative=Path(".anechoic"),
             host_root=None,
             instance_id="instance",
             manifest_sha256="a" * 64,

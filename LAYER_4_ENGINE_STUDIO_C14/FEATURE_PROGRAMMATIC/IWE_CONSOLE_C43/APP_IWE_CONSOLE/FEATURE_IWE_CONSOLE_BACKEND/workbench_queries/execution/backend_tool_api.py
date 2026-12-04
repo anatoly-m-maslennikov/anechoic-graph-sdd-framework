@@ -153,7 +153,7 @@ def read_only_tool_catalog(selection):
     """Read the packaged frontier without creating a Project owner."""
     binding = SimpleNamespace(  # pragma: anechoic-model-adapter - project binding interface
         project_root=selection.root,
-        control_root=selection.control_root,
+        control_root=selection.control_relative.as_posix(),
         instance_id=selection.instance_id,
         host_project_root=selection.host_root,
         manifest_sha256=selection.manifest_sha256,

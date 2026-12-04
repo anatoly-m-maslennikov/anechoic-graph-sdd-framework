@@ -216,6 +216,17 @@ class SharedProjectCatalogTests(unittest.IsolatedAsyncioTestCase):
                     await discover_frontier(self.config, fail)
                 self.assertEqual(expected, caught.exception.code)
 
+    async def test_catalog_rebinds_real_project_selection(self):
+        selection = await asyncio.to_thread(
+            catalog.resolve_host_project, self.config, self.roots[0]
+        )
+        rows = await asyncio.to_thread(
+            catalog.backend_tool_api.read_only_tool_catalog, selection
+        )
+        self.assertTrue(rows)
+        self.assertIn("query_run", {row["name"] for row in rows})
+        self.assertFalse((selection.root / ".anechoic_runtime").exists())
+
     def test_catalog_discovers_visible_control_root(self):
         root = self.roots[0]
         (root / ".anechoic_alpha").rename(root / "_anechoic_alpha")
