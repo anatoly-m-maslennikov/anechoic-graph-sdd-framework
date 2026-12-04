@@ -157,6 +157,67 @@ fn publish_capture(
         .ok_or_else(|| "Atom epoch overflow".into())
 }
 
+const PRIOR_CARRIERS: &str =
+    "SELECT c.relative_path, c.sha256, c.observed_version, s.admitted, s.exact_ref,
+            CASE WHEN s.admitted AND s.status_group = 'Current' THEN s.atom_id END,
+            json_extract_string(s.parsed, '$.status') = 'ready', c.classified_template
+     FROM src.atom_carriers c LEFT JOIN stg.atoms s USING (relative_path)";
+
+fn read_prior_carriers(conn: &Connection) -> Result<BTreeMap<String, Vec<Value>>> {
+    let mut prior = BTreeMap::new();
+    conn.scan_in_transaction(PRIOR_CARRIERS, &[], |row| {
+        let path = row[0]
+            .as_str()
+            .ok_or("Invalid committed carrier path")?
+            .to_owned();
+        prior.insert(path, row);
+        Ok(())
+    })?;
+    Ok(prior)
+}
+
+#[cfg(test)]
+mod prior_scan_tests {
+    use super::*;
+    use crate::database::Database;
+
+    #[test]
+    fn streams_prior_without_changing_public_read_limit() -> Result<()> {
+        let database = Database::open(":memory:", "")?;
+        let conn = database.connect()?;
+        conn.exec("CREATE SCHEMA src")?;
+        conn.exec("CREATE SCHEMA stg")?;
+        conn.exec("CREATE TABLE src.atom_carriers(relative_path VARCHAR, sha256 VARCHAR, observed_version VARCHAR, classified_template VARCHAR)")?;
+        conn.exec("CREATE TABLE stg.atoms(relative_path VARCHAR, admitted BOOLEAN, exact_ref VARCHAR, status_group VARCHAR, atom_id VARCHAR, parsed JSON)")?;
+        conn.exec("INSERT INTO src.atom_carriers VALUES ('root/a.md', 'hash', 'version', NULL), ('root/b.md', NULL, NULL, 'template')")?;
+        conn.exec("INSERT INTO stg.atoms VALUES ('root/a.md', true, 'ref', 'Current', 'P-S-1', '{\"status\":\"ready\"}')")?;
+        let original = conn.read_in_transaction(PRIOR_CARRIERS)?;
+        let expected: BTreeMap<_, _> = original
+            .into_iter()
+            .map(|row| (row[0].as_str().unwrap().to_owned(), row))
+            .collect();
+        assert_eq!(read_prior_carriers(&conn)?, expected);
+        conn.exec("INSERT INTO src.atom_carriers SELECT 'large/' || lpad(i::VARCHAR, 6, '0') || repeat('y', 150), repeat('h', 64), 'v', 'class' FROM range(50000) t(i)")?;
+        assert_eq!(
+            conn.read_in_transaction(PRIOR_CARRIERS)
+                .unwrap_err()
+                .to_string(),
+            "read result exceeds limit"
+        );
+        let actual = read_prior_carriers(&conn)?;
+        assert_eq!(actual.len(), 50002);
+        for (path, row) in expected {
+            assert_eq!(actual.get(&path), Some(&row));
+        }
+        conn.begin()?;
+        conn.exec("INSERT INTO src.atom_carriers VALUES ('root/staged.md', 'h', 'v', NULL)")?;
+        assert!(read_prior_carriers(&conn)?.contains_key("root/staged.md"));
+        conn.exec("ROLLBACK")?;
+        assert!(!read_prior_carriers(&conn)?.contains_key("root/staged.md"));
+        Ok(())
+    }
+}
+
 fn apply(
     conn: &Connection,
     generation: &str,
@@ -194,21 +255,7 @@ fn apply(
     {
         return Err("Capture delta differs from the requested scopes".into());
     }
-    let existing = conn.read_in_transaction(
-        "SELECT c.relative_path, c.sha256, c.observed_version, s.admitted, s.exact_ref,
-                CASE WHEN s.admitted AND s.status_group = 'Current' THEN s.atom_id END,
-                json_extract_string(s.parsed, '$.status') = 'ready', c.classified_template
-         FROM src.atom_carriers c LEFT JOIN stg.atoms s USING (relative_path)",
-    )?;
-    let prior: BTreeMap<_, _> = existing
-        .iter()
-        .map(|row| {
-            Ok((
-                row[0].as_str().ok_or("Invalid committed carrier path")?,
-                row,
-            ))
-        })
-        .collect::<Result<_>>()?;
+    let prior = read_prior_carriers(conn)?;
     let manifest = conn.read_in_transaction(
         "SELECT relative_path, atom_id FROM stg.atoms WHERE admitted AND status_group = 'Current'
          AND json_extract_string(parsed, '$.header_json.context.template') = 'project_manifest'",
@@ -277,7 +324,7 @@ fn apply(
         || disposed != delta.addressed.iter().map(String::as_str).collect()
         || prior
             .keys()
-            .any(|path| covered(path, paths) && !disposed.contains(path))
+            .any(|path| covered(path, paths) && !disposed.contains(path.as_str()))
     {
         return Err("Atom delta has incomplete or conflicting carrier dispositions".into());
     }
@@ -296,7 +343,8 @@ fn apply(
     }
     let mut revisions = BTreeMap::<&str, Vec<&str>>::new();
     let mut current_slots = BTreeMap::<(&str, bool), Vec<&str>>::new();
-    for (&path, row) in &prior {
+    for (path, row) in &prior {
+        let path = path.as_str();
         if row[3] != true
             || delta.removed.contains(path)
             || delta.candidates.contains_key(path)
@@ -568,7 +616,7 @@ fn apply(
                 || is_archive(path)
                 || prior
                     .keys()
-                    .copied()
+                    .map(String::as_str)
                     .chain(replaced.iter().map(String::as_str))
                     .any(|carrier| is_archive(carrier) && within(carrier, path))
         })

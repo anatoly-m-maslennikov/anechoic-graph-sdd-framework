@@ -258,6 +258,11 @@ mod carrier_scan_tests {
         let watcher = resolve(&conn, &binding, &scope)?.ok_or("missing watcher basis")?;
         assert_eq!(watcher.request["prior"], prior);
         assert_eq!(watcher.request["paths"], json!(["root"]));
+        conn.begin()?;
+        conn.exec("INSERT INTO ops.ingestion_issues_atoms VALUES ('unrelated', true)")?;
+        let staged = resolve(&conn, &binding, &scope)?.ok_or("missing staged watcher basis")?;
+        assert_eq!(staged.request, watcher.request);
+        conn.exec("ROLLBACK")?;
         assert!(conn.read("SELECT repeat('z', 9000000)").is_err());
         Ok(())
     }
