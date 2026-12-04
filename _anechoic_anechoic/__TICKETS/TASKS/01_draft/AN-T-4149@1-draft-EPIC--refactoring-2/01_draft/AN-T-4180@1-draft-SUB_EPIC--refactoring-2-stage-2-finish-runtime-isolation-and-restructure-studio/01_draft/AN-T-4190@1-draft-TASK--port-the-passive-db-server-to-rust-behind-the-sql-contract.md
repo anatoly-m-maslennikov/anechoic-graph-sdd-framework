@@ -20,14 +20,14 @@ Serve admitted read-only queries through the Rust DB Kernel
 
 - Move capture, transformations, writes, publication and generation decisions to the admitted Python owners.
 - Retain Project isolation, atomic publication, error receipts and query behavior. C115 opens completed generations read-only and runs admitted queries.
-- Profile the full path, including Python generation and retained Results.
+- Profile the full path, including Python generation, query streaming and the technical query log.
 
 ## Staged C115 boundary
 
 The owner can create an empty DuckDB at a supplied path without overwriting an
 existing path, or open an existing database read-only. One C115 process serves
 multiple selected databases concurrently. Verify separate database credentials,
-Result identities and query state, and reject cross-database access and SQL
+technical-log and query state, and reject cross-database access and public SQL
 writes. Creation does not transfer Project publication authority to C115.
 
 AN-T-4190 qualifies C115 as an isolated read-only query Kernel and then qualifies the selected route with Python-owned generation publication. Current is the default. C115 has zero cross-Component code imports and exports and zero outbound Component calls.
@@ -49,6 +49,26 @@ The populated observations described by AN-S-2565 still lack production producer
 This later authority does not change AN-T-4200's C45 → Current C59 path or its historical release evidence. AN-T-4191 remains independent. AN-T-4190 retains its full parity and exact C63 acceptance requirements.
 
 The Operator established the inbound boundary in @thread:thr_hxi6ijrbbr#msg=3921 and confirmed that DB adapters are libraries, not runtimes, in @thread:thr_hxi6ijrbbr#msg=3943. AN0's Stage 2 closure decision and approved grant scope are recorded at @thread:thr_ubfg8ww4bq#msg=162013.
+
+## Operator scope update: query output and technical logs
+
+Run evaluates SQL once and returns output in one bounded stream. Do not retain
+output for a later Page, Result join, refresh remap, Workspace reference or
+file export. Workspace and clients must not depend on stored output. Preserve
+in-flight generation leases until the stream settles and retire old generations
+after their actual readers settle. A stream failure is explicit; do not replay.
+
+C115 may write its own technical logs in an owner-admitted DuckDB log store.
+Query history and saved SQL definitions live in that log, without output rows.
+Preserve separate saved-definition authority and lifecycle; history expiry must
+not silently delete saved SQL. Project generations remain read-only to C115.
+No general public SQL write or Project publication capability follows.
+
+This update supersedes retained Result, Page, dependent-Result and output-remap
+requirements in the historical migration inventory below. Preserve the old
+receipts as evidence of their exact scope. Reconcile related Drafts and public
+wire contracts before deleting the replaced implementation. The metadata path
+values investigated in the private controls are not a release blocker.
 
 ## Validation flow
 
@@ -84,8 +104,7 @@ the rejection of a non-Summary SQL column, and one explicit error per
 failed invocation on a real observed Header shape change. Verify that each
 failed invocation ends without automatic retry or fallback.
 
-Exercise the native audit reset targets, undeclared Relation findings and
-dependent Result receipts. Native
+Exercise the native audit reset targets and undeclared Relation findings. Native
 selection does not issue async audit credentials. The general declared
 Content seam and its audit operations have explicit fixture evidence
 only. Full AN-S-2565 conformance requires a separate baseline with the
@@ -93,6 +112,9 @@ compiled declared schema on its native route.
 
 
 ## Query-only migration plan
+
+The inventory and crosswalk below record the earlier migration plan. Apply the
+Operator scope update above wherever they require retained query output.
 
 This plan changes the target. Python owns capture, transformation, writes,
 publication and generation activation. C115 opens completed immutable
