@@ -231,7 +231,6 @@ def test_async_stream_cancellation_releases_generation(monkeypatch):
         await source.aclose()
         assert closed.is_set()
         assert calls == [("old", "SELECT 1")]
-        # A local close does not prove that the remote query handler settled.
-        assert router.retired() == ()
+        assert router.retired() == (), "Local close does not prove remote settlement"
 
     asyncio.run(control())

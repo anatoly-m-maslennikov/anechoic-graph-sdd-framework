@@ -113,7 +113,7 @@ class GenerationRouter:
                 self._leases[generation] -= 1
 
     async def astream(self, sql, options):
-        """Keep the admitted generation leased until its stream is closed."""
+        """Lease the generation; received refusals settle the request."""
         self._validate_operation("run", [sql], options)
         generation = self._lease_operation("run", [sql], options)
         source = query_generation_astream(
@@ -126,7 +126,6 @@ class GenerationRouter:
                     settled = True
                 yield frame
         except QueryExecutionError, ValueError:
-            # These are received terminal refusals, not lost transport.
             settled = True
             raise
         finally:
