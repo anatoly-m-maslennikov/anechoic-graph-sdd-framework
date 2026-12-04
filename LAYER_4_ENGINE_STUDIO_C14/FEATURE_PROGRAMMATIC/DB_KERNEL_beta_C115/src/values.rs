@@ -26,6 +26,22 @@ fn wrap(raw: d::duckdb_value) -> Result<DuckValue> {
         Ok(DuckValue(raw))
     }
 }
+fn binary(value: &Value) -> Result<Vec<u8>> {
+    let hex = value
+        .as_object()
+        .filter(|fields| fields.len() == 1)
+        .and_then(|fields| fields.get("$binary"))
+        .and_then(Value::as_str)
+        .ok_or_else(invalid)?;
+    if !hex.is_ascii() || hex.len() % 2 != 0 {
+        return Err(invalid());
+    }
+    hex.as_bytes()
+        .chunks_exact(2)
+        .map(|pair| Ok(u8::from_str_radix(std::str::from_utf8(pair)?, 16)?))
+        .collect()
+}
+
 fn typed(value: &Value, kind: &Logical) -> Result<DuckValue> {
     unsafe {
         if value.is_null() {
@@ -46,6 +62,10 @@ fn typed(value: &Value, kind: &Logical) -> Result<DuckValue> {
             17 => {
                 let s = value.as_str().ok_or_else(invalid)?;
                 d::duckdb_create_varchar_length(s.as_ptr().cast(), s.len() as u64)
+            }
+            18 => {
+                let bytes = binary(value)?;
+                d::duckdb_create_blob(bytes.as_ptr(), bytes.len() as u64)
             }
             24 => {
                 let items = value.as_array().ok_or_else(invalid)?;
@@ -99,7 +119,12 @@ pub fn bind_structured(
         if kind.0.is_null() {
             return Err(invalid());
         }
-        let value = typed(value, &kind)?;
+        let value = if d::duckdb_get_type_id(kind.0) == 0 && value.get("$binary").is_some() {
+            let bytes = binary(value)?;
+            wrap(d::duckdb_create_blob(bytes.as_ptr(), bytes.len() as u64))?
+        } else {
+            typed(value, &kind)?
+        };
         if d::duckdb_bind_value(stmt, index, value.0) != 0 {
             return Err(invalid());
         }

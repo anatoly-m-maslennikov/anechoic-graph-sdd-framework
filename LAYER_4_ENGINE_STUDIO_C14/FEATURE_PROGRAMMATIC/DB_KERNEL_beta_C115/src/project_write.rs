@@ -30,7 +30,7 @@ pub(crate) fn execute(database: &Database, body: &[u8]) -> (u16, Value) {
             crate::results::fail("value_error", "Invalid SQL batch size"),
         );
     }
-    let Ok(connection) = database.connect() else {
+    let Ok(connection) = database.connect_project() else {
         return (
             503,
             crate::results::fail("database_unavailable", "Write connection unavailable"),

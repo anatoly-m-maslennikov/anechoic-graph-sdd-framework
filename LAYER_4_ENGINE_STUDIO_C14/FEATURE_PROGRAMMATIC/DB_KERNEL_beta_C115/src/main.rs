@@ -161,7 +161,7 @@ fn serve(mut stream: UnixStream, state: Arc<State>) {
             if !state.admission.permits(&path, caller.as_deref(), auth.as_deref(), body) {
                 return Some((403, results::fail("database_grant_denied", "Database grant denied")));
             }
-            let Ok(session) = state._database.connect() else {
+            let Ok(session) = state._database.connect_project() else {
                 return Some((503, results::fail("database_unavailable", "Session connection unavailable")));
             };
             stream_handled = true;
@@ -399,6 +399,9 @@ fn run_args(
     r1.exec("SET autoinstall_known_extensions = false")?;
     r1.exec("SET autoload_known_extensions = false")?;
     r1.exec("CALL enable_logging('QueryLog', storage='memory')")?;
+    if live {
+        r1.exec("SET allowed_configs = ['active_grammar_extensions']")?;
+    }
     r1.exec("SET lock_configuration = true")?;
     writer.exec("CREATE SCHEMA IF NOT EXISTS workbench_results")?;
     writer.exec("CREATE SCHEMA IF NOT EXISTS c115_private")?;

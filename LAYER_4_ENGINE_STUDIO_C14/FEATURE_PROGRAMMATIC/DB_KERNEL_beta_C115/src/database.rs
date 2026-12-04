@@ -67,6 +67,12 @@ impl Database {
             Ok(Self(db))
         }
     }
+    pub fn connect_project(&self) -> Result<Connection> {
+        let connection = self.connect()?;
+        connection.exec("SET active_grammar_extensions = ['duckpgq']")?;
+        Ok(connection)
+    }
+
     pub fn connect(&self) -> Result<Connection> {
         let mut p = ptr::null_mut();
         if unsafe { d::duckdb_connect(self.0, &mut p) } != 0 {
@@ -436,15 +442,17 @@ impl Connection {
         let mut result = self.execute_prepared(&stmt, parameters)?;
         let count = unsafe { d::duckdb_column_count(&mut result.0) };
         let mut columns = Vec::with_capacity(count as usize);
+        let mut types = Vec::with_capacity(count as usize);
         for index in 0..count {
             let name = unsafe { d::duckdb_column_name(&mut result.0, index) };
             if name.is_null() {
                 return Err(error());
             }
             columns.push(unsafe { CStr::from_ptr(name) }.to_str()?.to_owned());
+            types.push(unsafe { d::duckdb_column_type(&mut result.0, index) });
         }
-        let rows = crate::output::rows(&mut result.0, false)?;
-        Ok(json!({"columns":columns,"rows":rows}))
+        let rows = crate::output::rows(&mut result.0, true)?;
+        Ok(json!({"columns":columns,"types":types,"rows":rows}))
     }
 
     fn prepare_project_statement(&self, sql: &str) -> Result<Statement> {

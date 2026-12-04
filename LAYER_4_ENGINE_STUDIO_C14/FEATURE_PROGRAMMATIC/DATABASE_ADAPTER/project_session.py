@@ -1,5 +1,6 @@
 """Owner-scoped SQL session on a Project's live kernel connection."""
 
+from base64 import b64decode
 from dataclasses import dataclass, field
 from itertools import islice
 import json
@@ -59,6 +60,28 @@ class ProjectSessionGrant:
         ):
             raise ValueError("Project SQL session socket is unavailable")
         return cls(database, endpoint, instance_id, token)
+
+
+def _encode_parameter(value):
+    if isinstance(value, bytes):
+        return {"$binary": value.hex()}
+    if isinstance(value, (list, tuple)):
+        return [_encode_parameter(item) for item in value]
+    if isinstance(value, dict):
+        return {key: _encode_parameter(item) for key, item in value.items()}
+    return value
+
+
+def _decode_cell(kind, value):
+    if value is None:
+        return None
+    if kind == 18:
+        if not isinstance(value, str) or not value.startswith("base64:"):
+            raise ValueError("Invalid Project BLOB result")
+        return b64decode(value.removeprefix("base64:"), validate=True)
+    if kind in {5, 9, 16, 32} and isinstance(value, str):
+        return int(value)
+    return value
 
 
 class ProjectConnection:
@@ -163,11 +186,16 @@ class ProjectConnection:
             self.description = None
             return self
         with self._lock:
-            value = self._request("execute", sql=sql, parameters=list(parameters))
-            columns, rows = value["columns"], value["rows"]
+            value = self._request(
+                "execute", sql=sql, parameters=_encode_parameter(list(parameters)),
+            )
+            columns, types, rows = value["columns"], value["types"], value["rows"]
             if (
                 not isinstance(columns, list)
                 or any(not isinstance(name, str) for name in columns)
+                or not isinstance(types, list)
+                or len(types) != len(columns)
+                or any(type(kind) is not int for kind in types)
                 or not isinstance(rows, list)
                 or any(not isinstance(row, list) or len(row) != len(columns) for row in rows)
             ):
@@ -176,7 +204,10 @@ class ProjectConnection:
             self.description = [
                 (name, None, None, None, None, None, None) for name in columns
             ]
-            self._rows = iter(map(tuple, rows))
+            self._rows = (
+                tuple(_decode_cell(kind, item) for kind, item in zip(types, row, strict=True))
+                for row in rows
+            )
             return self
 
     def admit_select(self, sql):
@@ -188,7 +219,9 @@ class ProjectConnection:
             raise
 
     def execute_producer_write(self, sql, parameters):
-        self._request("producer_write", sql=sql, parameters=parameters)
+        self._request(
+            "producer_write", sql=sql, parameters=_encode_parameter(parameters),
+        )
 
     def executemany(self, sql, parameters):
         for row in parameters:
