@@ -446,20 +446,6 @@ impl Connection {
         Ok((result, count))
     }
 
-    pub fn write(
-        &self,
-        statements: &[crate::SqlStatement],
-        before_commit: impl FnOnce(),
-    ) -> Result<()> {
-        self.transaction(|| {
-            for item in statements {
-                self.execute_write(&item.sql, &item.parameters)?;
-            }
-            before_commit();
-            Ok(())
-        })
-    }
-
     pub fn execute_write(&self, sql: &str, parameters: &[Value]) -> Result<()> {
         let stmt = self.prepare(sql, &[2, 3, 5, 7, 9, 15, 30])?;
         self.bind(&stmt, parameters)?;
