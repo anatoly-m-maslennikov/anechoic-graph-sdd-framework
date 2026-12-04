@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-12-04T16:19:04.751948+00:00'
+  updated_at: '2026-12-04T16:25:06.058867+00:00'
 ---
 
 ## Summary
@@ -653,6 +653,29 @@ and the clean integrated source used for qualification are separate.
 [Negative controls](/Users/am/.bb/thread-storage/thr_s7mk2nxt95/rust-inventory/full-coverage/calibration/receipt.json) ·
 [Coverage ledger](/Users/am/.bb/thread-storage/thr_s7mk2nxt95/rust-inventory/full-coverage/coverage-ledger.json) ·
 [48-hour issue review](/Users/am/.bb/thread-storage/thr_s7mk2nxt95/rust-inventory/latest-48h/review.md)
+
+### Native and Code Access follow-up
+
+- The retained Darwin binary passed the one-process, two-database
+  control against the integrated crate's matching Rust source
+  fingerprint. Both databases answered their authorized queries.
+  The control verified foreign-credential and write refusals,
+  exclusive create, and unchanged existing database bytes. The
+  process group settled. Wall time was 3.462 seconds.
+  The receipt identifies the retained artifact and copied inputs.
+  [Native receipt](/Users/am/.bb/thread-storage/thr_s7mk2nxt95/rust-inventory/full-coverage/native-2d47/receipt.json)
+- Verified 30 files in the Code Access owner's evidence ledger.
+  Prospective Code Access passed on isolated `c2bdbe3173`, with
+  12 named calls allowed and zero denied. The configured result
+  retained 177 active-declaration import warnings. The owner
+  integrated the repairs at `18aff9ff28`. The streaming and query-log
+  successor still requires a sealed pin and combined gate evidence.
+  [Authority handoff](/Users/am/.bb/thread-storage/thr_fj4cs5a2w3/4190-code-access/handoff.md)
+- The bounded native receipt updates P01, P10, P27, T03 and H04.
+  The authority receipt updates P10, T08 and T18. Full-size parity,
+  Darwin rollback at the actual fault point, and the streaming and
+  query-log acceptance controls remain open. The earlier dated
+  cutoff and issue classifications are preserved.
 
 ## Review notes
 
