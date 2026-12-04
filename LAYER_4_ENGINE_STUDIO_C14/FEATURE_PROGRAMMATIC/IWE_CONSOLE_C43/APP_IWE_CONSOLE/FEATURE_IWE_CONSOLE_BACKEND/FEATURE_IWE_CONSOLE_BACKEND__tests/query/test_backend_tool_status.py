@@ -207,9 +207,6 @@ assert not loaded, loaded
         registry = Mock(tools=tools, global_blacklist=frozenset())
         api = BackendToolAPI(Mock(selection=selection), {})
         with (
-            patch.object(
-                module, "select_runtime_project", return_value=selection
-            ),
             patch.object(module, "pinned_project", return_value=selection),
             patch.object(
                 module, "load_active_registry", return_value=registry
@@ -247,9 +244,6 @@ assert not loaded, loaded
             owner = Mock(selection=selection)
             api = BackendToolAPI(owner, {})
             with (
-                patch.object(
-                    module, "select_runtime_project", return_value=selection
-                ),
                 patch.object(module, "pinned_project", return_value=selection),
                 patch(
                     "subprocess.Popen",
@@ -276,10 +270,9 @@ assert not loaded, loaded
             instance_id="instance",
             manifest_sha256="a" * 64,
         )
-        current = Mock(manifest_sha256="b" * 64)
         with (
             patch.object(
-                module, "select_runtime_project", return_value=current
+                module, "pinned_project", side_effect=ValueError("changed")
             ),
             patch.object(module, "load_active_registry") as load,
             self.assertRaises(ToolRegistryStaleError),

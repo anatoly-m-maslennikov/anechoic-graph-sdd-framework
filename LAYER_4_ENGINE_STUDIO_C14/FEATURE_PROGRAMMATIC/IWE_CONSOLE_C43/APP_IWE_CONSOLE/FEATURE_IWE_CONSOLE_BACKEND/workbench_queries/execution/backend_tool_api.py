@@ -36,7 +36,6 @@ from ..providers.registry_lifecycle_provider import LIFECYCLE_TOOL_NAMES
 from ...project_admission import (
     pinned_project,
     project_tool_policy,
-    select_runtime_project,
 )
 from ...tool_registry_runtime import (
     ToolInputValidationError,
@@ -152,14 +151,17 @@ def _tool_blacklist(registry, selection):
 
 def read_only_tool_catalog(selection):
     """Read the packaged frontier without creating a Project owner."""
-    current = select_runtime_project(
-        selection.root,
-        selection.control_root,
+    binding = SimpleNamespace(  # pragma: anechoic-model-adapter - project binding interface
+        project_root=selection.root,
+        control_root=selection.control_root,
         instance_id=selection.instance_id,
-        host_root=selection.host_root,
+        host_project_root=selection.host_root,
+        manifest_sha256=selection.manifest_sha256,
     )
-    if current.manifest_sha256 != selection.manifest_sha256:
-        raise ToolRegistryStaleError("Project binding changed")
+    try:
+        current = pinned_project(binding)
+    except ValueError as error:
+        raise ToolRegistryStaleError("Project binding changed") from error
     registry = load_active_registry(
         Path(__file__).resolve().parents[2], current.root, None
     )
