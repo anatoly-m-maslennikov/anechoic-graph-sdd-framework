@@ -377,6 +377,15 @@ pub fn operation(state: &State, body: &[u8]) -> Value {
     if env.instance_id != state.instance {
         return fail("value_error", "Invalid Project binding");
     }
+    if matches!(
+        env.operation.as_str(),
+        "run" | "page" | "pin" | "unpin" | "drop"
+    ) {
+        return fail(
+            "value_error",
+            "Query output is available only in the Run stream",
+        );
+    }
     dispatch(state, env)
 }
 
