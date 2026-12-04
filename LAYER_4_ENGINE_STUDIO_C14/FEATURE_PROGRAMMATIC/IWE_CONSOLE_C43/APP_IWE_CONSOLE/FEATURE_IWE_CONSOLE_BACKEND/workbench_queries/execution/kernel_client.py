@@ -119,6 +119,47 @@ class SelectedStartupUnexposed(WorkbenchUnavailableError):
     """Selected startup failed before its owner could receive any dispatch."""
 
 
+class _CaptureStage:
+    def __init__(self, generation):
+        self.generation = generation
+        self.dispatched = False
+        self.refused = False
+        self.confirmed = False
+
+
+def _capture_reply_confirmed(path, submission, result):
+    if not isinstance(result, dict):
+        return False
+    if path == STARTUP_PUBLICATION_PATH:
+        return result == {"accepted": True}
+    if path in {ATOM_PUBLICATION_PATH, GRAPH_PUBLICATION_PATH}:
+        epoch = getattr(submission, "epoch", None)
+        accepted_epoch = result.get("epoch")
+        return (
+            set(result) == {"accepted", "epoch"}
+            and result["accepted"] is True
+            and type(epoch) is int
+            and type(accepted_epoch) is int
+            and (
+                accepted_epoch == epoch + 1
+                or (path == GRAPH_PUBLICATION_PATH and accepted_epoch == epoch)
+            )
+        )
+    if path == REBUILD_PUBLICATION_PATH:
+        ids = result.get("result_ids")
+        return (
+            set(result) == {"status", "target", "result_ids"}
+            and result["status"] == "ready"
+            and result["target"] == submission.target
+            and isinstance(ids, dict)
+            and all(
+                isinstance(key, str) and isinstance(value, str)
+                for key, value in ids.items()
+            )
+        )
+    return False
+
+
 class KernelClient:
     typed_publication = False
 
@@ -296,6 +337,7 @@ class KernelClient:
                 raise WorkbenchUnavailableError(
                     "Formal publication receipt differs"
                 )
+            upload.confirmed = True
             self._source.rebind_structure(selection.structure_snapshot)
             self._admitted = selection
             self._current_selection = None
@@ -1192,10 +1234,10 @@ class KernelClient:
         return result
 
     def _publish_current_watcher_atom(self, submission, command):
-        with self._staged_capture(submission, capture=command) as generation:
+        with self._staged_capture(submission, capture=command) as stage:
             attempt = CurrentWatcherAtomAttempt(
                 watcher_receipt=submission.watcher_receipt,
-                generation=generation,
+                generation=stage.generation,
                 submitted_epoch=submission.epoch,
                 model_pin=submission.model_pin,
                 operation=submission.operation,
@@ -1204,11 +1246,13 @@ class KernelClient:
             self._watcher_atom_attempt = attempt
             self._watcher_atom_pending = self._pending_atom_events.copy()
             try:
-                result = self._send_capture(ATOM_PUBLICATION_PATH, generation)
+                result = self._send_capture(ATOM_PUBLICATION_PATH, stage)
             except NativeManifestChanged, StaleProjectionBasis:
-                self._watcher_atom_attempt = None
-                self._watcher_atom_pending = None
-                raise
+                if stage.refused or not stage.dispatched:
+                    self._watcher_atom_attempt = None
+                    self._watcher_atom_pending = None
+                    raise
+                result = None
             except OSError, RuntimeError, ValueError:
                 result = None
             if (
@@ -1220,8 +1264,11 @@ class KernelClient:
             ):
                 self._watcher_atom_attempt = None
                 self._watcher_atom_pending = None
+                stage.confirmed = True
                 return result
-        return self._recover_current_watcher_atom()
+            result = self._recover_current_watcher_atom()
+            stage.confirmed = True
+            return result
 
     def _recover_current_watcher_atom(self):
         attempt = self._watcher_atom_attempt
@@ -1267,28 +1314,37 @@ class KernelClient:
         self._watcher_atom_pending = None
         return {"accepted": True, "epoch": proof.accepted_epoch}
 
-    def _send_capture(self, path, generation):
+    def _send_capture(self, path, stage):
         return self._call(
             "POST",
             path,
-            json={"generation": generation},
+            json={"generation": stage.generation},
             headers=self._lifecycle_headers(),
+            _capture_stage=stage,
         )
 
     def _publish_capture(
         self, path, submission, *, confirm_watcher_graph=False, **sources
     ):
-        with self._staged_capture(submission, **sources) as generation:
+        with self._staged_capture(submission, **sources) as stage:
             try:
-                result = self._send_capture(path, generation)
-            except OSError, RuntimeError:
+                result = self._send_capture(path, stage)
+            except (OSError, RuntimeError, ValueError) as error:
+                if stage.dispatched and not stage.refused:
+                    if confirm_watcher_graph:
+                        self._rust_batch[2] = "unknown"
+                    raise WorkbenchUnavailableError(
+                        "Publication outcome is unknown"
+                    ) from error
+                raise
+            stage.confirmed = _capture_reply_confirmed(
+                path, submission, result
+            )
+            if not stage.confirmed:
                 if confirm_watcher_graph:
                     self._rust_batch[2] = "unknown"
-                raise
-            if confirm_watcher_graph and result.get("accepted") is not True:
-                self._rust_batch[2] = "unknown"
                 raise WorkbenchUnavailableError(
-                    "Watcher Graph commit could not be confirmed"
+                    "Publication outcome is unknown"
                 )
             return result
 
@@ -1304,6 +1360,7 @@ class KernelClient:
     ):
         source = self._source if source is None else source
         generation = str(uuid4())
+        stage = _CaptureStage(generation)
         try:
             count = 0
             if graph is not None and not graph_after_atoms:
@@ -1324,12 +1381,15 @@ class KernelClient:
                 submission.model_dump_json(),
                 count,
             )
-            yield generation
+            yield stage
         finally:
-            try:
-                discard_capture(self.sql_writer, generation)
-            except RuntimeError:
-                _LOG.warning("Could not discard source upload %s", generation)
+            if not stage.dispatched or stage.refused or stage.confirmed:
+                try:
+                    discard_capture(self.sql_writer, generation)
+                except RuntimeError:
+                    _LOG.warning(
+                        "Could not discard source upload %s", generation
+                    )
 
     def _refresh_manifest(self):
         try:
@@ -1430,8 +1490,10 @@ class KernelClient:
     def worker_runs(self):
         return self._orchestrator.worker_runs()
 
-    def _call(self, method, path, **kwargs):
+    def _call(self, method, path, *, _capture_stage=None, **kwargs):
         try:
+            if _capture_stage is not None:
+                _capture_stage.dispatched = True
             response = self._http.request(method, path, **kwargs)
             envelope = response.json()
         except (httpx2.HTTPError, ValueError, RuntimeError) as error:
@@ -1457,6 +1519,20 @@ class KernelClient:
                     "workbench_unavailable": WorkbenchUnavailableError,
                 }
                 code = fault.get("code")
+                if (
+                    _capture_stage is not None
+                    and path
+                    in {
+                        ATOM_PUBLICATION_PATH,
+                        GRAPH_PUBLICATION_PATH,
+                        REBUILD_PUBLICATION_PATH,
+                    }
+                    and response.status_code == 409
+                    and set(envelope) == {"error"}
+                    and set(fault) == {"code", "message"}
+                    and code == "stale_projection_basis"
+                ):
+                    _capture_stage.refused = True
                 if code in errors:
                     raise errors[code](fault["message"])
                 if code in {"atom_not_found", "tool_input_invalid"}:
@@ -1701,8 +1777,11 @@ def kernel_client(args, *, selected_launch=None, current_stop=None):
                 selected_launch=selected_launch,
                 **options,
             ) as client:
+                source_stop = threading.Event()
+                if current_stop is not None:
+                    current_stop.bind_source_stop(source_stop)
                 stopped, thread = relay_source_events(
-                    client, None, journal=journal
+                    client, None, journal=journal, stopped=source_stop
                 )
                 try:
                     rust_thread = relay_rust_events(

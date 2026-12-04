@@ -657,6 +657,13 @@ class _CurrentOwnerStop:
         self._orchestrator = None
         self._process = None
         self._signalled = False
+        self._source_stop = None
+
+    def bind_source_stop(self, event):
+        with self._lock:
+            self._source_stop = event
+            if self.stopped.is_set():
+                event.set()
 
     def bind_orchestrator(self, orchestrator):
         with self._lock:
@@ -674,6 +681,8 @@ class _CurrentOwnerStop:
     def stop(self):
         with self._lock:
             self.stopped.set()
+            if self._source_stop is not None:
+                self._source_stop.set()
             if self._signalled:
                 return
             self._kill_child()

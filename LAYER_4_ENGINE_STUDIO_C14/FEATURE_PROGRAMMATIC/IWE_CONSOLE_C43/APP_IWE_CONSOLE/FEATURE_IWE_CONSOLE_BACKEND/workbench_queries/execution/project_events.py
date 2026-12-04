@@ -130,10 +130,12 @@ def _send_events(
     return False
 
 
-def relay_source_events(client, watcher, *, journal):
-    stopped = threading.Event()
+def relay_source_events(client, watcher, *, journal, stopped=None):
+    stopped = stopped or threading.Event()
 
     def relay():
+        if stopped.is_set():
+            return
         try:
             client.complete_startup_archive()
         except WorkbenchUnavailableError as error:
