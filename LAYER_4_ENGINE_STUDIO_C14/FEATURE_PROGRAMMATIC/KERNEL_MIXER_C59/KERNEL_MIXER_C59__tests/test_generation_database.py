@@ -4,7 +4,7 @@ import os
 import threading
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import duckdb
 import pytest
@@ -328,38 +328,37 @@ def test_closed_snapshot_receipt_binds_its_source_basis(tmp_path):
             store.close(finalize_generation=True)
 
 
-def test_history_refusal_precedes_snapshot_creation(tmp_path, monkeypatch):
-    from ..kernel_query.query_database import query_database__shared
-    from ..kernel_runtime.query_services import native_query_runtime
-
-    owner = native_query_runtime.NativeQueryRuntime.__new__(
-        native_query_runtime.NativeQueryRuntime
+def test_history_refusal_precedes_snapshot_creation(tmp_path):
+    from ._watcher_runtime_fixture import (
+        admitted_watcher_manifest,
+        new_watcher_runtime,
     )
-    structure = tmp_path / "structure"
-    structure.write_bytes(b"structure")
+
+    class Selection:
+        root = tmp_path
+        instance_id = "instance"
+        structure_snapshot = tmp_path / "structure"
+
+    class Inputs:
+        model_generation = ("model",)
+
+    class RefusedHistory:
+        def engine_directory(self):
+            raise ValueError("history unavailable")
+
+    Selection.structure_snapshot.write_bytes(b"structure")
+    owner = new_watcher_runtime()
     owner._generation_database = tmp_path / "database"
     owner._interface_lock = threading.RLock()
     owner._capture = object()
     owner._archive_pending = ()
-    owner._projection_selection = SimpleNamespace(
-        structure_snapshot=structure, root=tmp_path, instance_id="instance"
-    )
-    owner._inputs = SimpleNamespace(model_generation=("model",))
-    owner._query_log = SimpleNamespace(
-        engine_directory=lambda: (_ for _ in ()).throw(
-            ValueError("history unavailable")
-        )
-    )
-    monkeypatch.setattr(native_query_runtime, "ReadContext", lambda **_: None)
-    monkeypatch.setattr(
-        native_query_runtime, "check_native_manifest", lambda *_: None
-    )
-    invoked = []
-    monkeypatch.setattr(
-        query_database__shared,
-        "snapshot_generation",
-        lambda *_args, **_kwargs: invoked.append(True),
-    )
-    with pytest.raises(ValueError, match="history unavailable"):
+    owner._projection_selection = Selection()
+    owner._inputs = Inputs()
+    owner._query_log = RefusedHistory()
+    owner._owner = Mock()
+    with (
+        admitted_watcher_manifest(),
+        pytest.raises(ValueError, match="history unavailable"),
+    ):
         owner.snapshot_generation()
-    assert invoked == []
+    owner._owner.assert_not_called()
