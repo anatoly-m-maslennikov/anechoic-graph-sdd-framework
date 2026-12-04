@@ -188,7 +188,8 @@ class NativeQueryStartup:
             raise
         self._store = store
         self._startup_complete = True
-        self._schedule_analysis()
+        if local_watcher:
+            self._schedule_analysis()
 
     def _start_local_watcher(self):
         from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.watch.watch__shared import (

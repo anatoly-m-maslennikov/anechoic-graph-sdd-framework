@@ -2,6 +2,7 @@
 
 import os
 from threading import Event, Lock, RLock, Thread
+from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
@@ -36,6 +37,44 @@ def test_analysis_error_records_owner_and_does_not_resubmit(capsys, stale):
         f"Deferred Realization analysis failed: {error}; "
         f"kernel_pid={os.getpid()} owner_pid={os.getppid()}"
     )
+
+
+@pytest.mark.parametrize(
+    ("local_watcher", "deferred", "immediate"),
+    [
+        (False, (), False),
+        (False, ("archive",), False),
+        (False, None, False),
+        (True, None, True),
+    ],
+)
+def test_startup_analysis_waits_for_deferred_archive(
+    local_watcher, deferred, immediate
+):
+    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.kernel_runtime import (
+        native_query_startup,
+    )
+
+    capture = Mock(deferred_archives=deferred)
+    owner = Mock()
+    owner._root = Path("/project")
+    owner._store = Mock()
+    owner._inputs.realization_options = None
+    owner._import_options.return_value = None
+    owner._startup_projection.return_value = capture
+    owner._retain_capture.side_effect = lambda value: setattr(
+        owner, "_capture", value
+    )
+    native_query_startup.NativeQueryStartup.start(
+        owner, local_watcher=local_watcher, capture=capture
+    )
+    assert owner._schedule_analysis.call_count == int(immediate)
+    if not immediate:
+        owner._capture_epoch = 0
+        module.NativeQueryProjection._retain_capture(
+            owner, Mock(deferred_archives=None)
+        )
+        owner._schedule_analysis.assert_called_once_with()
 
 
 def test_batch_defers_analysis_until_graph_basis_is_settled(monkeypatch):
