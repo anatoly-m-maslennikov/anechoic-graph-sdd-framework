@@ -384,7 +384,7 @@ class ProjectCloseSettlementTests(unittest.IsolatedAsyncioTestCase):
             await session.close()
 
     async def test_selected_backend_reports_failed_lifespan_shutdown(self):
-        from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.workbench_queries.execution.process import (
+        from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.workbench_queries.execution.process._package__shared import (
             backend_process,
         )
 
