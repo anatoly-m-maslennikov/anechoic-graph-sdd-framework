@@ -380,6 +380,7 @@ class BackendToolAPI:
                         )
                         + "\n"
                     ).encode()
+                    await asyncio.sleep(0)
             except Exception as error:
                 code = next(
                     (
@@ -401,7 +402,8 @@ class BackendToolAPI:
                     + "\n"
                 ).encode()
             finally:
-                await source.aclose()
+                with anyio.CancelScope(shield=True):
+                    await source.aclose()
 
         return StreamingResponse(frames(), media_type="application/x-ndjson")
 

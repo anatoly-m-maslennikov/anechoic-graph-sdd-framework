@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import anyio
+
 from pydantic import ConfigDict, InstanceOf
 from pydantic.dataclasses import dataclass
 
@@ -272,7 +274,8 @@ class ActiveToolRegistry:
                     yield frame
             yield frames.finish()
         finally:
-            await stream.aclose()
+            with anyio.CancelScope(shield=True):
+                await stream.aclose()
 
     async def close(self) -> None:
         for binding in self.bindings:

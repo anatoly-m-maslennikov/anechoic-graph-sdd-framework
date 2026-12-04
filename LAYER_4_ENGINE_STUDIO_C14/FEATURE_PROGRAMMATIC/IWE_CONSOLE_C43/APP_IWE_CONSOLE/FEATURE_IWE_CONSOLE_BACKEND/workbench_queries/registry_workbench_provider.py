@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import anyio
+
 from pathlib import Path
 from typing import Any
 
@@ -56,7 +58,8 @@ class WorkbenchProvider:
             async for frame in stream:
                 yield frame
         finally:
-            await stream.aclose()
+            with anyio.CancelScope(shield=True):
+                await stream.aclose()
 
     def prepare_arguments(
         self, name: str, arguments: dict[str, Any], context: Any

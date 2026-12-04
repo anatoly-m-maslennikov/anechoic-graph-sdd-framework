@@ -1,5 +1,7 @@
 """Pin admitted query generations while requests and Results use them."""
 
+import anyio
+
 from contextlib import contextmanager
 from threading import RLock
 
@@ -129,7 +131,8 @@ class GenerationRouter:
             raise
         finally:
             try:
-                await source.aclose()
+                with anyio.CancelScope(shield=True):
+                    await source.aclose()
             finally:
                 with self._lock:
                     if not settled:

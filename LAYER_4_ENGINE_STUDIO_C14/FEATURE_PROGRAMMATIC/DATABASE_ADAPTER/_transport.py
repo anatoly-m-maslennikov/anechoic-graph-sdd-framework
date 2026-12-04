@@ -1,6 +1,7 @@
 """Bounded HTTP transport for one private Project socket."""
 
 import asyncio
+import anyio
 from contextlib import asynccontextmanager, closing, suppress
 from http.client import HTTPConnection
 from pathlib import Path
@@ -112,5 +113,5 @@ async def post_query_stream_async(socket_path, path, request, headers):
         yield reader
     finally:
         writer.close()
-        with suppress(OSError):
+        with anyio.CancelScope(shield=True), suppress(OSError):
             await writer.wait_closed()

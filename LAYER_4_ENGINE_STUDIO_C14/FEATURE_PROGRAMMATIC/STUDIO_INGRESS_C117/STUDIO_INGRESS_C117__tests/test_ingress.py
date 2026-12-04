@@ -261,3 +261,73 @@ async def _sdk_mcp_and_browser_paths(tmp_path):
         )
         assert spoofed.status_code == 421
         assert len(invocations) == 2
+
+
+def test_stream_stops_writing_after_disconnect():
+    async def check():
+        first = asyncio.Event()
+        known_closed = False
+        finalized = asyncio.Event()
+        writes = []
+
+        class FastStream(httpx2.AsyncByteStream):
+            async def __aiter__(self):
+                for _ in range(100000):
+                    yield b"x" * 64
+
+            async def aclose(self):
+                await asyncio.sleep(0)
+                finalized.set()
+
+        async def upstream(_request):
+            return httpx2.Response(
+                200,
+                headers={"content-type": "application/x-ndjson"},
+                stream=FastStream(),
+            )
+
+        async with httpx2.AsyncClient(
+            transport=httpx2.MockTransport(upstream), base_url="http://backend"
+        ) as client:
+            app = create_app("/unused", "/unused")
+            app.state.clients = {"backend": client, "mcp": client}
+            request_sent = False
+
+            async def receive():
+                nonlocal request_sent, known_closed
+                if not request_sent:
+                    request_sent = True
+                    return {
+                        "type": "http.request",
+                        "body": b"{}",
+                        "more_body": False,
+                    }
+                await first.wait()
+                known_closed = True
+                return {"type": "http.disconnect"}
+
+            async def send(message):
+                if message["type"] == "http.response.body" and message.get(
+                    "body"
+                ):
+                    writes.append(known_closed)
+                    first.set()
+
+            scope = {
+                "type": "http",
+                "asgi": {"version": "3.0", "spec_version": "2.3"},
+                "http_version": "1.1",
+                "method": "POST",
+                "scheme": "http",
+                "path": "/anechoic/Example/api/run",
+                "raw_path": b"/anechoic/Example/api/run",
+                "query_string": b"",
+                "headers": [(b"host", b"localhost:8092")],
+                "server": ("localhost", 8092),
+                "client": ("127.0.0.1", 1234),
+            }
+            await asyncio.wait_for(app(scope, receive, send), timeout=2)
+        assert finalized.is_set()
+        assert writes and not any(writes)
+
+    asyncio.run(check())

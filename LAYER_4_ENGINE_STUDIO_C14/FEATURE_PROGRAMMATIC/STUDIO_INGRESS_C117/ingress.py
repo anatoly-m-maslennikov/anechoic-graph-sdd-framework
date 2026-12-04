@@ -1,9 +1,11 @@
 """Forward the public listener to the MCP and API processes."""
 
+import asyncio
 import argparse
 import re
 from contextlib import asynccontextmanager
 
+import anyio
 import httpx2
 import uvicorn
 from starlette.applications import Starlette
@@ -106,8 +108,10 @@ def create_app(mcp_socket, backend_socket):
             try:
                 async for chunk in response.aiter_raw():
                     yield chunk
+                    await asyncio.sleep(0)
             finally:
-                await response.aclose()
+                with anyio.CancelScope(shield=True):
+                    await response.aclose()
 
         result = StreamingResponse(body(), status_code=response.status_code)
         result.raw_headers = _headers(response.headers.raw)

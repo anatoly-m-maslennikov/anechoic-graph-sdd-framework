@@ -1,6 +1,10 @@
 """Serve the public Tool REST contract on the loopback transport."""
 
+import asyncio
 import json
+
+
+import anyio
 
 from starlette.responses import JSONResponse, StreamingResponse
 from starlette.routing import Route
@@ -160,10 +164,12 @@ def _stream_invoke(gateway, data, expected):
                     )
                     + "\n"
                 ).encode()
+                await asyncio.sleep(0)
         except ToolProtocolError, OSError, ValueError:
             yield b'{"type":"error","code":"workbench_unavailable","message":"Query stream failed"}\n'
         finally:
-            await source.aclose()
+            with anyio.CancelScope(shield=True):
+                await source.aclose()
 
     return StreamingResponse(frames(), media_type="application/x-ndjson")
 

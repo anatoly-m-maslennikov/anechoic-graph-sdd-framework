@@ -1,5 +1,7 @@
 """Dispatch explicitly admitted C115 Workbench operations."""
 
+import anyio
+
 from pathlib import Path
 
 from FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.read import (
@@ -119,7 +121,8 @@ async def query_generation_astream(owner, credential, sql, options):
             raise QueryExecutionError(str(error)) from error
         raise WorkbenchUnavailableError(str(error)) from error
     finally:
-        await stream.aclose()
+        with anyio.CancelScope(shield=True):
+            await stream.aclose()
 
 
 def _normalize_artifact(owner, value):

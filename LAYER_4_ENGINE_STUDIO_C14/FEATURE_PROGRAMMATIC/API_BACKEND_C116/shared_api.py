@@ -1,5 +1,6 @@
 """Expose the shared Tool contract through the pinned Workbench peer."""
 
+import asyncio
 import argparse
 import json
 import os
@@ -463,10 +464,12 @@ def _public_query_stream(source):
                     )
                     + "\n"
                 ).encode()
+                await asyncio.sleep(0)
         except ToolProtocolError, httpx2.HTTPError, OSError, ValueError:
             yield b'{"type":"error","code":"workbench_unavailable","message":"Query stream failed"}\n'
         finally:
-            await source.aclose()
+            with anyio.CancelScope(shield=True):
+                await source.aclose()
 
     return StreamingResponse(frames(), media_type="application/x-ndjson")
 
@@ -592,7 +595,8 @@ class WebGateway:
             async for frame in source:
                 yield frame
         finally:
-            await source.aclose()
+            with anyio.CancelScope(shield=True):
+                await source.aclose()
 
     async def call_tool(
         self,

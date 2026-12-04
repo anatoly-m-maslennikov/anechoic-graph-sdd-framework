@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+import anyio
+
+import asyncio
+
 import json
 from collections.abc import Iterator
 from pathlib import Path
@@ -216,6 +220,7 @@ async def _operation_response(
                         )
                         + "\n"
                     ).encode()
+                    await asyncio.sleep(0)
             except (
                 ToolProtocolError,
                 SharedGatewayRefusal,
@@ -224,7 +229,8 @@ async def _operation_response(
             ):
                 yield b'{"type":"error","code":"workbench_unavailable","message":"Query stream failed"}\n'
             finally:
-                await source.aclose()
+                with anyio.CancelScope(shield=True):
+                    await source.aclose()
 
         return StreamingResponse(frames(), media_type="application/x-ndjson")
     response = await gateway.call_tool(

@@ -436,6 +436,7 @@ class SharedBackend:
                     ).encode()
                     async for chunk in response.aiter_bytes():
                         yield chunk
+                        await asyncio.sleep(0)
             except OSError, RuntimeError, TypeError, ValueError:
                 yield b'{"type":"error","code":"workbench_unavailable","message":"Query stream failed"}\n'
 
