@@ -2,10 +2,6 @@
 
 from __future__ import annotations
 
-import anyio
-
-import asyncio
-
 import json
 from collections.abc import Iterator
 from pathlib import Path
@@ -194,45 +190,12 @@ async def _operation_response(
     else:
         name, arguments = fixed_name, await _arguments(request, shared)
         if name == "query_run":
-            arguments = {"result_delivery": "inline", **arguments}
+            arguments = {"result_delivery": "file", **arguments}
     selection = await gateway.select_project(arguments.get("project_root"))
     if not _project_name_matches(
         selection, request.path_params["project_name"]
     ):
         return _unknown_project()
-    if name == "query_run":
-        source = gateway.astream_tool(
-            name,
-            arguments,
-            public_base_url=public_base_url,
-            project_instance_id=selection["instance_id"],
-        )
-
-        async def frames():
-            try:
-                async for frame in source:
-                    yield (
-                        json.dumps(
-                            frame,
-                            ensure_ascii=False,
-                            allow_nan=False,
-                            separators=(",", ":"),
-                        )
-                        + "\n"
-                    ).encode()
-                    await asyncio.sleep(0)
-            except (
-                ToolProtocolError,
-                SharedGatewayRefusal,
-                OSError,
-                ValueError,
-            ):
-                yield b'{"type":"error","code":"workbench_unavailable","message":"Query stream failed"}\n'
-            finally:
-                with anyio.CancelScope(shield=True):
-                    await source.aclose()
-
-        return StreamingResponse(frames(), media_type="application/x-ndjson")
     response = await gateway.call_tool(
         name,
         arguments,

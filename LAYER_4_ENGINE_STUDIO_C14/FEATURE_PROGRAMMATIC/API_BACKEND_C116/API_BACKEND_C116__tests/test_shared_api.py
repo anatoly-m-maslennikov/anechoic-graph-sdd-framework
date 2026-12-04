@@ -298,20 +298,13 @@ def test_compatibility_routes_use_the_same_backend_tool_contract(tmp_path):
                     "/anechoic/demo/api/run",
                     json={"project_root": "/project", "sql": "select 1"},
                 )
-                frames = [
-                    json.loads(line) for line in result.text.splitlines()
-                ]
-                assert [frame["type"] for frame in frames] == [
-                    "columns",
-                    "row",
-                    "done",
-                ]
-                assert frames[1]["values"] == [1]
+                assert result.status_code == 200
+                assert result.json() == {"rows": [[1]]}
                 assert sent[-1]["name"] == "query_run"
                 assert sent[-1]["arguments"] == {
                     "project_root": "/project",
                     "sql": "select 1",
-                    "result_delivery": "inline",
+                    "result_delivery": "file",
                 }
                 interface = await client.post(
                     "/anechoic/demo/api/interface",
