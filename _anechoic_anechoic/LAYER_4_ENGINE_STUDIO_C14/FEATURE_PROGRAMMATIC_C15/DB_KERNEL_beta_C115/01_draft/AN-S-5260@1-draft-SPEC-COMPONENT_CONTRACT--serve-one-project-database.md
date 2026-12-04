@@ -53,8 +53,19 @@ loss of its sender makes the operation unavailable before publication.
 Acknowledgement alone establishes neither commit nor rollback. The
 existing publication transaction owns those outcomes.
 
-These rules do not change the private launch input, grants, input
-and resource ceilings, staging expiry, or Result retention.
+These rules do not change the private launch input, grants, staging
+expiry, or Result retention. For explicitly selected native mode 2 only,
+the server may admit one finite, server-owned expanded upload profile for
+the committed Graph-enabled all basis, including its existing alias.
+The request cannot select or increase its limits. Keep the ordinary
+ceilings for other targets, Graph-disabled all, startup and Atom uploads.
+Refuse over-limit input with one explicit error and release owned staging.
+
+Select a profile only after its complete upload, decode, transaction,
+Result refresh and cleanup workspace has measured headroom under an
+explicitly supported deployment concurrency envelope. The qualification
+run and its guard are evidence; neither reserves production space. Until
+that envelope is approved, expanded ordinary admission remains held.
 
 The RO interface gives independent readers a complete committed snapshot
 per request, subject to the named operation grant. Native clients have no

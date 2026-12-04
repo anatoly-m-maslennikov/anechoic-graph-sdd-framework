@@ -111,8 +111,20 @@ reports its scope and leaves the last complete generation in place.
 
 For selected rebuild, use `POST /database/rebuild-basis` and the stage,
 seal, commit, and discard actions under `/database/rebuild-publication`.
-Resolve the target on the server. Seal the returned basis with the UUID
-and recheck it inside the writer transaction before staging changes.
+Resolve the target on the server. For the admitted Graph-enabled all
+basis, advertise only the server-owned finite expanded profile, if that
+profile has completed its capacity and concurrency qualification. Bind
+its digest to the first part, require contiguous bounded parts, and seal
+the exact byte count, part count and digest. Revalidate the same basis at
+seal and in the writer transaction. Keep the existing serialization of
+expanded and ordinary staged bytes. A reservation accounts for the
+Project Runtime; it is not a cross-Project filesystem reservation.
+
+Decode only the admitted bounded Graph chunks and verify their terminator,
+decoded count and digest. Preserve the fact prefix, Graph and complete
+Atom ordering. On refusal, discard or failed commit, release owned staging
+and return an explicit error when delivery is possible. An unknown effect
+stays unknown; it cannot authorize replay or a route change.
 
 Use Current's target aliases. The Atom and Graph flags in the basis
 determine which producer frames are permitted. A Result-only rebuild
