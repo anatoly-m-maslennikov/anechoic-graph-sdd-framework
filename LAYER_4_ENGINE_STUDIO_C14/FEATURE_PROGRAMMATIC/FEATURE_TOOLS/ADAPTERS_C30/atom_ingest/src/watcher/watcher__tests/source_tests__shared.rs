@@ -68,6 +68,57 @@ mod coverage {
     }
 
     #[test]
+    fn native_ignores_existing_runtime_history_writes() -> Result<()> {
+        use std::io::Write;
+        let dir = std::env::temp_dir().join(format!(
+            "history-watch-{}-{}",
+            std::process::id(),
+            SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos()
+        ));
+        let control = dir.join("control");
+        let history = dir.join(".anechoic_runtime/iwe_console/query_log");
+        fs::create_dir_all(&control)?;
+        fs::create_dir_all(&history)?;
+        let dir = dir.canonicalize()?;
+        let control = dir.join("control");
+        let history = dir.join(".anechoic_runtime/iwe_console/query_log");
+        let (tx, rx) = sync_channel(64);
+        let _watcher = native::native_paths(&dir, &control, move |event| {
+            if let Ok(event) = event {
+                drop(tx.try_send(event));
+            }
+        })?;
+        fs::write(control.join("ready.md"), "ready")?;
+        loop {
+            let event = rx.recv_timeout(Duration::from_secs(5))?;
+            if event.paths.iter().any(|p| p == &control.join("ready.md")) {
+                break;
+            }
+        }
+        while rx.recv_timeout(Duration::from_millis(500)).is_ok() {}
+        let path = history.join("duckdb-control.csv");
+        fs::write(&path, "header\n")?;
+        fs::OpenOptions::new()
+            .append(true)
+            .open(&path)?
+            .write_all(b"query\n")?;
+        fs::remove_file(&path)?;
+        let mut events = Vec::new();
+        while let Ok(event) = rx.recv_timeout(Duration::from_millis(500)) {
+            events.push(event);
+        }
+        let outcome = batch(&dir, &control, events, false);
+        assert_eq!(outcome["reconcile"], false, "{outcome}");
+        assert_eq!(outcome["changes"], json!([]), "{outcome}");
+        fs::write(control.join("AN-T-1.md"), "control")?;
+        let event = rx.recv_timeout(Duration::from_secs(5))?;
+        assert!(event.paths.iter().any(|p| p.starts_with(&control)));
+        drop(_watcher);
+        fs::remove_dir_all(dir)?;
+        Ok(())
+    }
+
+    #[test]
     fn native_registrations_are_isolated() -> Result<()> {
         let dir = std::env::temp_dir().join(format!(
             "event-source-{}-{}",

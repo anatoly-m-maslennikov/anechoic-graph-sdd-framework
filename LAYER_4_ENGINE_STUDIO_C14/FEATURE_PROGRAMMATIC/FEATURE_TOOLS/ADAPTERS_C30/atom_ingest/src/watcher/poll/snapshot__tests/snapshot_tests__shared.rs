@@ -180,3 +180,36 @@ fn project_snapshot_includes_sources_and_skips_excluded_directories()
     fs::remove_dir_all(dir)?;
     Ok(())
 }
+
+#[test]
+fn runtime_history_writes_do_not_change_poll_snapshot() -> io::Result<()> {
+    use std::io::Write;
+    let dir = std::env::temp_dir().join(format!(
+        "history-poll-{}-{}",
+        std::process::id(),
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_err(io::Error::other)?
+            .as_nanos()
+    ));
+    let control = dir.join("control");
+    let history = dir.join(".anechoic_runtime/iwe_console/query_log");
+    fs::create_dir_all(&control)?;
+    fs::create_dir_all(&history)?;
+    let before = scan_extra(&dir, &control, None)?.1;
+    let path = history.join("duckdb-control.csv");
+    fs::write(&path, "header\n")?;
+    let after_create = scan_extra(&dir, &control, None)?.1;
+    assert_eq!(changes(&before, &after_create), (Vec::new(), false));
+    fs::OpenOptions::new()
+        .append(true)
+        .open(&path)?
+        .write_all(b"query\n")?;
+    let after_write = scan_extra(&dir, &control, None)?.1;
+    assert_eq!(changes(&after_create, &after_write), (Vec::new(), false));
+    fs::remove_file(path)?;
+    let after_delete = scan_extra(&dir, &control, None)?.1;
+    assert_eq!(changes(&after_write, &after_delete), (Vec::new(), false));
+    fs::remove_dir_all(dir)?;
+    Ok(())
+}
