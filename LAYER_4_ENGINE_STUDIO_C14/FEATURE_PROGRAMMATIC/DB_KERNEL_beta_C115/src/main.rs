@@ -607,7 +607,7 @@ mod tests {
     }
 
     #[test]
-    fn query_generation_refuses_retained_output_without_project_writes() {
+    fn query_generation_serves_check_run_page_without_project_writes() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("generation.duckdb");
         {
@@ -736,20 +736,25 @@ mod tests {
         }
         let check = call("check", json!(["SELECT reference FROM atoms"]));
         assert_eq!(check.1["result"]["valid"], true, "{check:?}");
-        for (operation, args) in [
-            ("run", json!(["SELECT error('must not execute')"])),
-            ("page", json!(["missing", 0])),
-            ("pin", json!(["missing"])),
-            ("unpin", json!(["missing"])),
-            ("drop", json!(["missing"])),
-        ] {
-            let refused = call(operation, args);
-            assert_eq!(
-                refused.1["error"]["code"], "value_error",
-                "{operation}: {refused:?}"
-            );
-        }
-        assert!(state.results.lock().unwrap().is_empty());
+        let run = call("run", json!(["SELECT reference FROM atoms"]));
+        assert_eq!(run.0, 200);
+        assert_eq!(run.1["result"]["rows"], json!([["AN-S-001"]]), "{run:?}");
+        let id = run.1["result"]["query_id"].as_str().unwrap();
+        assert_eq!(
+            call("page", json!([id, 0])).1["result"]["rows"],
+            json!([["AN-S-001"]])
+        );
+        assert_eq!(call("pin", json!([id])).1["result"]["changed"], true);
+        assert_eq!(call("unpin", json!([id])).1["result"]["changed"], true);
+        assert_eq!(call("drop", json!([id])).1["result"]["changed"], true);
+        assert_eq!(
+            call("page", json!([id, 0])).1["error"]["message"],
+            "unknown query_id"
+        );
+        assert_eq!(
+            call("run", json!(["INSERT INTO atoms VALUES ('BAD')"])).1["error"]["code"],
+            "query_error"
+        );
         let before = state.results.lock().unwrap().len();
         let save = json!({
             "instance_id":"test", "operation":"run",
