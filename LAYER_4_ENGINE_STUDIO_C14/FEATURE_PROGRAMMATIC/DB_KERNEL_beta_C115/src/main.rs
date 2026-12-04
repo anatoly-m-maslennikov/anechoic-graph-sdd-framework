@@ -105,19 +105,26 @@ fn enable_query_log(
     }
     let path = directory.join(format!("duckdb-query-{}.csv", uuid::Uuid::new_v4()));
     let path_text = path.to_str().ok_or("Invalid query log path")?;
-    let file = fs::OpenOptions::new()
+    // DuckDB locks its CSV when it opens the log. Hold the retention lock
+    // on a separate file so it cannot conflict with the engine's lock.
+    let guard = fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .mode(0o600)
+        .open(path.with_extension("lock"))?;
+    if unsafe { flock(guard.as_raw_fd(), 2 | 4) } != 0 {
+        return Err(std::io::Error::last_os_error().into());
+    }
+    fs::OpenOptions::new()
         .write(true)
         .create_new(true)
         .mode(0o600)
         .open(&path)?;
-    if unsafe { flock(file.as_raw_fd(), 2 | 4) } != 0 {
-        return Err(std::io::Error::last_os_error().into());
-    }
     let escaped = path_text.replace('\'', "''");
     conn.exec(&format!(
         "CALL enable_logging('QueryLog', storage='file', storage_path='{escaped}')"
     ))?;
-    Ok((path, file))
+    Ok((path, guard))
 }
 
 fn serve(mut stream: UnixStream, state: Arc<State>) {
@@ -531,14 +538,17 @@ mod tests {
         let socket = dir.path().canonicalize().unwrap().join("query.sock");
         let log;
         {
-            let db = Database::open(":memory:", "").unwrap();
+            let database = dir.path().join("project.duckdb");
+            let path = database.to_str().unwrap();
+            drop(Database::open(path, "").unwrap());
+            let db = Database::open_read_only(path, "").unwrap();
             let conn = db.connect().unwrap();
             let (path, guard) = enable_query_log(&conn, &socket).unwrap();
             log = path;
-            drop(guard);
             conn.exec("SET enable_external_access=false").unwrap();
             conn.exec("SET lock_configuration=true").unwrap();
             conn.exec("SELECT 873512 AS query_log_probe").unwrap();
+            drop(guard);
         }
         let text = fs::read_to_string(&log).unwrap();
         assert!(text.contains("SELECT 873512 AS query_log_probe"));

@@ -181,13 +181,38 @@ class QueryLog:
 
     @staticmethod
     def _remove_expired_engine(path: Path, stream, info) -> None:
+        guard_path = path.with_suffix(".lock")
         try:
-            fcntl.flock(stream.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
+            guard_fd = os.open(guard_path, os.O_RDONLY | os.O_NOFOLLOW)
+        except FileNotFoundError:
+            # Older C115 processes hold the retention lock on the CSV.
+            QueryLog._remove_locked_engine(path, stream.fileno(), info)
             return
-        observed = path.lstat()
+        with os.fdopen(guard_fd, "rb") as guard:
+            guard_info = os.fstat(guard.fileno())
+            if not stat.S_ISREG(guard_info.st_mode) or guard_info.st_nlink != 1:
+                raise ValueError("query log lock is unavailable")
+            if QueryLog._remove_locked_engine(path, guard.fileno(), info):
+                observed = guard_path.lstat()
+                if (observed.st_dev, observed.st_ino) == (
+                    guard_info.st_dev, guard_info.st_ino
+                ):
+                    guard_path.unlink()
+
+    @staticmethod
+    def _remove_locked_engine(path: Path, fd: int, info) -> bool:
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return False
+        try:
+            observed = path.lstat()
+        except FileNotFoundError:
+            return False
         if (observed.st_dev, observed.st_ino) == (info.st_dev, info.st_ino):
             path.unlink()
+            return True
+        return False
 
     def _engine_file(
         self, path: Path, now: dt.datetime
