@@ -64,10 +64,29 @@ pub(crate) fn publication(
     } else {
         "unknown"
     };
+    let detail = match reply
+        .1
+        .get("error")
+        .and_then(|value| value.get("message"))
+        .and_then(Value::as_str)
+    {
+        Some("read result exceeds limit") => "read_result_limit",
+        Some("native projection scan requires a streaming result") => "internal_scan_not_streaming",
+        Some("database operation failed") => "database_operation_failed",
+        Some("Atom delta has incomplete or conflicting carrier dispositions") => {
+            "delta_dispositions"
+        }
+        Some("Capture delta differs from the requested scopes") => "delta_scope",
+        Some("Atom delta cannot replace a different admission identity") => "delta_identity",
+        Some("Atom capture lacks the Manifest version witness") => "delta_manifest_witness",
+        Some("Atom delta requires matching Archive placement") => "delta_archive_placement",
+        Some(_) => "unclassified",
+        None => "none",
+    };
     Some(
         json!({"component":"C115", "role":"kernel", "pid":std::process::id(), "event":"publication_response",
         "operation":operation, "phase":phase, "generation":generation,
-        "http_status":reply.0, "class":class, "outcome":outcome,
+        "http_status":reply.0, "class":class, "detail":detail, "outcome":outcome,
         "commit":trace.commit, "rollback":trace.rollback,
         "writer_poisoned":trace.writer_poisoned}),
     )
@@ -107,6 +126,7 @@ mod tests {
         .unwrap();
         assert_eq!(event["generation"], id);
         assert_eq!(event["outcome"], "unknown");
+        assert_eq!(event["detail"], "unclassified");
         let mut output = Vec::new();
         emit_to(&mut output, &event);
         assert!(output.len() < 1024);
@@ -148,5 +168,23 @@ mod tests {
         let startup = startup("database_open", &err).to_string();
         assert!(startup.contains("io_permission_denied"));
         assert!(!startup.contains("/secret"));
+    }
+
+    #[test]
+    fn known_publication_failure_has_only_a_static_detail() {
+        let reply = (
+            400,
+            json!({"error":{"code":"value_error", "message":"read result exceeds limit"}}),
+        );
+        let event = publication(
+            "atom_publication",
+            "commit",
+            None,
+            &reply,
+            &Default::default(),
+        )
+        .unwrap();
+        assert_eq!(event["detail"], "read_result_limit");
+        assert_eq!(event["outcome"], "unknown");
     }
 }
