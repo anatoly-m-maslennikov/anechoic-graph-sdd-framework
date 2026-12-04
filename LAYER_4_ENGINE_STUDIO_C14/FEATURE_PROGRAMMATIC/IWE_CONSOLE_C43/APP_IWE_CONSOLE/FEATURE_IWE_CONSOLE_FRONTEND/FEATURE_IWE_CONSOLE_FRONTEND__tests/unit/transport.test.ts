@@ -179,8 +179,8 @@ test('HTTP query stream requires a complete terminal and keeps partial errors',
   async () => {
   const previous = globalThis.fetch;
   const caller = new HttpOperationCaller(instance, '/Project A');
-  const columns = { type: 'columns', columns: [{ name: 'v', type: 'INTEGER' }] };
-  const row = { type: 'row', values: [1] };
+  const columns = { type: 'columns', columns: [{ name: 't', type: 'TIMESTAMP_NS' }] };
+  const row = { type: 'row', values: ['2025-01-02T03:04:05.123456789'] };
   const done = { type: 'done', row_count: 1 };
   const send = (frames: object[]) => new Response(
     frames.map((frame) => JSON.stringify(frame) + '\n').join(''),
