@@ -80,8 +80,8 @@ fn route(
         _ => unreachable!(),
     }
 }
-fn enable_query_log(conn: &Connection, socket: &Path) -> database::Result<()> {
-    let path = socket.with_extension("querylog.csv");
+fn enable_query_log(conn: &Connection, socket: &Path) -> database::Result<std::path::PathBuf> {
+    let path = socket.with_extension(format!("querylog-{}.csv", uuid::Uuid::new_v4()));
     let path_text = path.to_str().ok_or("Invalid query log path")?;
     fs::OpenOptions::new()
         .write(true)
@@ -91,7 +91,8 @@ fn enable_query_log(conn: &Connection, socket: &Path) -> database::Result<()> {
     let escaped = path_text.replace('\'', "''");
     conn.exec(&format!(
         "CALL enable_logging('QueryLog', storage='file', storage_path='{escaped}')"
-    ))
+    ))?;
+    Ok(path)
 }
 
 fn serve(mut stream: UnixStream, state: Arc<State>) {
@@ -501,12 +502,11 @@ mod tests {
     fn engine_query_log_records_query_in_private_file() {
         let dir = tempfile::tempdir().unwrap();
         let socket = dir.path().join("query.sock");
-        let log = socket.with_extension("querylog.csv");
+        let log;
         {
             let db = Database::open(":memory:", "").unwrap();
             let conn = db.connect().unwrap();
-            enable_query_log(&conn, &socket).unwrap();
-            assert!(enable_query_log(&conn, &socket).is_err());
+            log = enable_query_log(&conn, &socket).unwrap();
             conn.exec("SET enable_external_access=false").unwrap();
             conn.exec("SET lock_configuration=true").unwrap();
             conn.exec("SELECT 873512 AS query_log_probe").unwrap();
