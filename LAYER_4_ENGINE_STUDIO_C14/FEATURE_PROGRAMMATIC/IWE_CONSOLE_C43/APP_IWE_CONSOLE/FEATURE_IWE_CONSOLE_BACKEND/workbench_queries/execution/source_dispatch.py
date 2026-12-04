@@ -1,7 +1,9 @@
 """Own the Source Loader and Graph processes for one bound Project."""
 
 import threading
-from contextlib import closing
+import json
+import os
+from contextlib import closing, suppress
 
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.project.manifest_pin__pub import (
     NativeManifestChanged,
@@ -106,16 +108,40 @@ class SourceProviders:
         def stage(header, source):
             return transfer(_capture_frames(operation, header, source))
 
-        with closing(capture_worker(operation)) as worker:
-            with self._lock:
-                if self._stopping or self._capture is not None:
-                    raise RuntimeError("Project source service unavailable")
-                self._capture = worker
-            try:
-                return worker.request(request, read_stream=stage)
-            finally:
+        worker = capture_worker(operation)
+        try:
+            with closing(worker):
                 with self._lock:
-                    self._capture = None
+                    if self._stopping or self._capture is not None:
+                        raise RuntimeError("Project source service unavailable")
+                    self._capture = worker
+                try:
+                    return worker.request(request, read_stream=stage)
+                finally:
+                    with self._lock:
+                        self._capture = None
+        finally:
+            settled = worker.settlement
+            if settled is not None and settled[1] != 0:
+                with self._lock:
+                    stopping = self._stopping
+                with suppress(Exception):
+                    os.write(
+                        2,
+                        (
+                            "C45_CAPTURE_SETTLED "
+                            + json.dumps(
+                                {
+                                    "owner_pid": os.getpid(),
+                                    "child_pid": settled[0],
+                                    "status": settled[1],
+                                    "operation": operation,
+                                    "stopping": stopping,
+                                }
+                            )
+                            + "\n"
+                        ).encode(),
+                    )
 
     def close(self):
         with self._lock:

@@ -25,6 +25,8 @@ class JsonLineClient:
         self._process = None
         self._closed = False
         self._stopping = False
+        self._capture_settled = None
+        self._capture_wait_reported = False
 
     def _start(self):
         parent, child = socket.socketpair()
@@ -151,6 +153,8 @@ class JsonLineClient:
                 status = self._process.wait()
                 with self._owner:
                     self._process = None
+                    if self._name == "Project capture":
+                        self._capture_settled = (pid, status)
                 settled = pid, status
         return settled
 
@@ -167,6 +171,12 @@ class JsonLineClient:
         with self._owner:
             self._closed = True
 
+    @property
+    def settlement(self):
+        """Return the observed capture child wait, when one has completed."""
+        with self._owner:
+            return self._capture_settled
+
     def _terminal_close(self):
         self._fence()
         self._dispose()
@@ -176,6 +186,28 @@ class JsonLineClient:
         self._fence()
         with self._lock:
             self._dispose()
+        if self._name == "Project capture":
+            with self._owner:
+                settled = self._capture_settled
+                report = settled is not None and not self._capture_wait_reported
+                if report:
+                    self._capture_wait_reported = True
+            if report:
+                with suppress(Exception):
+                    os.write(
+                        2,
+                        (
+                            "C30_CAPTURE_WAIT "
+                            + json.dumps(
+                                {
+                                    "owner_pid": os.getpid(),
+                                    "child_pid": settled[0],
+                                    "status": settled[1],
+                                }
+                            )
+                            + "\n"
+                        ).encode(),
+                    )
 
     def stop(self):
         """Interrupt the exact exchange before waiting for the request lock."""
