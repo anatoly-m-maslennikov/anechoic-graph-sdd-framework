@@ -353,7 +353,14 @@ pub fn stream_operation(
     drop(conn);
     if let Err(error) = result {
         return match error.downcast::<std::io::Error>() {
-            Ok(io) => Err(*io),
+            Ok(io) => {
+                crate::diagnostic::emit(&json!({
+                    "component":"C115", "role":"query", "pid":std::process::id(),
+                    "event":"stream_read_settled", "read_transaction":"rolled_back",
+                    "delivery":"unknown"
+                }));
+                Err(*io)
+            }
             Err(_) => frame(
                 stream,
                 &json!({"type":"error","code":"query_error","message":"query failed during execution"}),

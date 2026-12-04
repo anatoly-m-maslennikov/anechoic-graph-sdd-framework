@@ -567,6 +567,41 @@ mod tests {
             ])
         );
         assert_eq!(timestamp_frames[2]["type"], "done");
+        struct ClosedAfterRow {
+            bytes: Vec<u8>,
+            closed: bool,
+            attempts_after_error: usize,
+        }
+        impl std::io::Write for ClosedAfterRow {
+            fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+                if self.closed {
+                    self.attempts_after_error += 1;
+                    return Err(std::io::ErrorKind::BrokenPipe.into());
+                }
+                self.bytes.extend_from_slice(bytes);
+                if self
+                    .bytes
+                    .windows(b"\"type\":\"row\"".len())
+                    .any(|part| part == b"\"type\":\"row\"")
+                {
+                    self.closed = true;
+                }
+                Ok(bytes.len())
+            }
+            fn flush(&mut self) -> std::io::Result<()> {
+                Ok(())
+            }
+        }
+        let mut closed = ClosedAfterRow {
+            bytes: Vec::new(),
+            closed: false,
+            attempts_after_error: 0,
+        };
+        let request = json!({"instance_id":"test", "operation":"run", "args":["SELECT i FROM range(10000) AS t(i)"], "kwargs":{"result_delivery":"inline"}}).to_string();
+        assert!(results::stream_operation(&state, request.as_bytes(), &mut closed).is_err());
+        assert_eq!(closed.attempts_after_error, 1);
+        let after_close = call("SELECT 42", &"x".repeat(32));
+        assert!(after_close.contains("\"row_count\":1"));
         assert!(state.results.lock().unwrap().is_empty());
         assert_eq!(state.active.load(Ordering::Relaxed), 0);
     }
