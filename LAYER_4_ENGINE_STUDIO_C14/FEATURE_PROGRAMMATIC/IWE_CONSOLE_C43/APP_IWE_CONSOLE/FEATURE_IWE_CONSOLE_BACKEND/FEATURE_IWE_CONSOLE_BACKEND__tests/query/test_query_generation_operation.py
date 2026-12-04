@@ -77,12 +77,7 @@ def test_generation_uses_confirmed_current_model_and_fences_project_drift(
         lifecycle_snapshot=structure,
         database_socket=tmp_path / "producer.sock",
     )
-    history = (
-        tmp_path / ".anechoic_runtime" / "iwe_console" / "query_log" / "duckdb"
-    )
-    history.mkdir(parents=True, mode=0o700)
     receipt = {
-        "history_directory": str(history),
         "instance_id": "id",
         "project_root": str(tmp_path),
         "manifest_sha256": "manifest",
@@ -104,9 +99,6 @@ def test_generation_uses_confirmed_current_model_and_fences_project_drift(
     monkeypatch.setattr(launch.subprocess, "Popen", spawn)
     generation = launch.QueryGeneration(producer, binding)
     assert generation.scope == ("id", str(tmp_path), "manifest")
-    assert spawn.call_args.kwargs["env"]["ANECHOIC_C115_QUERY_LOG_DIR"] == str(
-        history
-    )
     receipt["model_pin"] = ["wrong"] * 3
     with pytest.raises(WorkbenchUnavailableError, match="model_pin"):
         launch.QueryGeneration(producer, binding)

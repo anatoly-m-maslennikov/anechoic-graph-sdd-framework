@@ -326,39 +326,3 @@ def test_closed_snapshot_receipt_binds_its_source_basis(tmp_path):
                 snapshot_generation(store, instance_id="different")
         finally:
             store.close(finalize_generation=True)
-
-
-def test_history_refusal_precedes_snapshot_creation(tmp_path):
-    from ._watcher_runtime_fixture import (
-        admitted_watcher_manifest,
-        new_watcher_runtime,
-    )
-
-    class Selection:
-        root = tmp_path
-        instance_id = "instance"
-        structure_snapshot = tmp_path / "structure"
-
-    class Inputs:
-        model_generation = ("model",)
-
-    class RefusedHistory:
-        def engine_directory(self):
-            raise ValueError("history unavailable")
-
-    Selection.structure_snapshot.write_bytes(b"structure")
-    owner = new_watcher_runtime()
-    owner._generation_database = tmp_path / "database"
-    owner._interface_lock = threading.RLock()
-    owner._capture = object()
-    owner._archive_pending = ()
-    owner._projection_selection = Selection()
-    owner._inputs = Inputs()
-    owner._query_log = RefusedHistory()
-    owner._owner = Mock()
-    with (
-        admitted_watcher_manifest(),
-        pytest.raises(ValueError, match="history unavailable"),
-    ):
-        owner.snapshot_generation()
-    owner._owner.assert_not_called()

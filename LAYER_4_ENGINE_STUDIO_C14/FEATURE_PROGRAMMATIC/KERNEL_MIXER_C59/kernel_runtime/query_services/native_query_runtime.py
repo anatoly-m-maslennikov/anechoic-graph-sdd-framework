@@ -173,7 +173,6 @@ class NativeQueryRuntime(
             )
             check_native_manifest(reader, selection, None)
             structure_digest = sha256(structure.read_bytes()).hexdigest()
-            history_directory = str(self._query_log.engine_directory())
             result = snapshot_generation(
                 self._owner(), instance_id=selection.instance_id
             )
@@ -186,7 +185,6 @@ class NativeQueryRuntime(
                 "manifest_sha256": selection.manifest_sha256,
                 "model_pin": list(self._inputs.model_generation),
                 "structure_sha256": structure_digest,
-                "history_directory": history_directory,
                 "atom_epoch": self._capture_epoch,
                 "realization_epoch": self._realization_epoch,
             }

@@ -22,6 +22,14 @@ impl Admission {
         instance: &str,
         _socket: &Path,
     ) -> Result<Self, &'static str> {
+        Self::parse(data, instance, false)
+    }
+
+    pub(crate) fn live_project(data: &str, instance: &str) -> Result<Self, &'static str> {
+        Self::parse(data, instance, true)
+    }
+
+    fn parse(data: &str, instance: &str, live: bool) -> Result<Self, &'static str> {
         let project: ProjectGrants =
             serde_json::from_str(data).map_err(|_| "Invalid Project grant file")?;
         let mut tokens = HashSet::new();
@@ -35,6 +43,14 @@ impl Admission {
                     && tokens.insert(&g.token)
                     && !g.operations.is_empty()
                     && match g.component.as_str() {
+                        "C59" => {
+                            live && g.operations.len() == 1
+                                && (g.operations.contains("execute")
+                                    || g.operations.contains("session"))
+                        }
+                        "C45" if g.operations.contains("execute") => {
+                            live && g.operations.len() == 1
+                        }
                         "C45" => g.operations.iter().all(|op| {
                             matches!(
                                 op.as_str(),
@@ -46,7 +62,7 @@ impl Admission {
                     }
             })
         {
-            return Err("Invalid query-only grants");
+            return Err("Invalid database grants");
         }
         Ok(Self(project))
     }
@@ -70,6 +86,8 @@ impl Admission {
             return false;
         }
         let operation = match path {
+            "/database/write" if matches!(caller, "C45" | "C59") => "execute",
+            "/database/session" if caller == "C59" => "session",
             "/database/lifecycle-catalog" | "/database/lifecycle-atom-path" if caller == "C111" => {
                 "select"
             }

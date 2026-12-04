@@ -6,13 +6,14 @@ mod grid;
 mod lifecycle;
 mod multi_database;
 mod output;
+mod project_session;
+mod project_write;
 mod results;
 mod toon;
 mod values;
 
 unsafe extern "C" {
     fn getuid() -> u32;
-    fn flock(fd: i32, operation: i32) -> i32;
 }
 use database::{Connection, Database};
 use serde_json::{Value, json};
@@ -20,8 +21,7 @@ use std::{
     env, fs,
     io::{Read, Write},
     os::unix::{
-        fs::{MetadataExt, OpenOptionsExt, PermissionsExt},
-        io::AsRawFd,
+        fs::{MetadataExt, PermissionsExt},
         net::{UnixListener, UnixStream},
     },
     path::Path,
@@ -46,7 +46,6 @@ struct State {
     _database: Database,
     _generation_database: Option<Database>,
     results: Mutex<std::collections::HashMap<String, results::Retained>>,
-    _query_log_guard: Option<fs::File>,
 }
 impl State {
     fn read_snapshot<T>(
@@ -68,7 +67,10 @@ fn route(
 ) -> (u16, Value) {
     if !matches!(
         path,
-        "/database" | "/database/lifecycle-catalog" | "/database/lifecycle-atom-path"
+        "/database"
+            | "/database/write"
+            | "/database/lifecycle-catalog"
+            | "/database/lifecycle-atom-path"
     ) || !state.admission.permits(path, caller, authorization, body)
     {
         return (
@@ -78,48 +80,12 @@ fn route(
     }
     match path {
         "/database" => (200, results::operation(state, body)),
+        "/database/write" => project_write::execute(&state._database, body),
         "/database/lifecycle-catalog" => lifecycle::catalog(state, body),
         "/database/lifecycle-atom-path" => lifecycle::find_atom_path(state, body),
         _ => unreachable!(),
     }
 }
-fn enable_query_log(
-    conn: &Connection,
-    socket: &Path,
-) -> database::Result<(std::path::PathBuf, fs::File)> {
-    let directory = match env::var_os("ANECHOIC_C115_QUERY_LOG_DIR") {
-        Some(path) => std::path::PathBuf::from(path),
-        None => socket
-            .parent()
-            .ok_or("Invalid query log directory")?
-            .to_owned(),
-    };
-    let info = fs::symlink_metadata(&directory)?;
-    if !directory.is_absolute()
-        || !info.is_dir()
-        || info.uid() != unsafe { getuid() }
-        || info.mode() & 0o077 != 0
-        || directory.canonicalize()? != directory
-    {
-        return Err("Query log directory is unavailable or unsafe".into());
-    }
-    let path = directory.join(format!("duckdb-query-{}.csv", uuid::Uuid::new_v4()));
-    let path_text = path.to_str().ok_or("Invalid query log path")?;
-    let file = fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .mode(0o600)
-        .open(&path)?;
-    if unsafe { flock(file.as_raw_fd(), 2 | 4) } != 0 {
-        return Err(std::io::Error::last_os_error().into());
-    }
-    let escaped = path_text.replace('\'', "''");
-    conn.exec(&format!(
-        "CALL enable_logging('QueryLog', storage='file', storage_path='{escaped}')"
-    ))?;
-    Ok((path, file))
-}
-
 fn serve(mut stream: UnixStream, state: Arc<State>) {
     let mut bytes = Vec::new();
     let mut buf = [0; 8192];
@@ -189,6 +155,18 @@ fn serve(mut stream: UnixStream, state: Arc<State>) {
                 return None;
             }
             bytes.extend_from_slice(&buf[..n]);
+        }
+        if path == "/database/session" {
+            let body = &bytes[end..end + length];
+            if !state.admission.permits(&path, caller.as_deref(), auth.as_deref(), body) {
+                return Some((403, results::fail("database_grant_denied", "Database grant denied")));
+            }
+            let Ok(session) = state._database.connect() else {
+                return Some((503, results::fail("database_unavailable", "Session connection unavailable")));
+            };
+            stream_handled = true;
+            let _ = project_session::serve(session, &mut stream);
+            return None;
         }
         if accepts_stream && path == "/database" {
             let body = &bytes[end..end + length];
@@ -281,7 +259,7 @@ fn run(phase: &mut &'static str) -> Result<(), Box<dyn std::error::Error + Send 
         return multi_database::run(&args, phase);
     }
     if !query_entry(&args) {
-        return Err("Expected an owner-supplied read-only query database".into());
+        return Err("Expected an owner-supplied Project database".into());
     }
     run_args(args, phase, None, None, None)
 }
@@ -289,7 +267,10 @@ fn run(phase: &mut &'static str) -> Result<(), Box<dyn std::error::Error + Send 
 fn query_entry(args: &[String]) -> bool {
     args.len() == 7
         && !args[1].starts_with('-')
-        && args.get(6).is_some_and(|arg| arg == "--query-generation")
+        && matches!(
+            args[6].as_str(),
+            "--query-generation" | "--project-database"
+        )
 }
 
 fn run_args(
@@ -300,7 +281,7 @@ fn run_args(
     start: Option<std::sync::mpsc::Receiver<()>>,
 ) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     if !query_entry(&args) {
-        return Err("Expected an owner-supplied read-only query database".into());
+        return Err("Expected an owner-supplied Project database".into());
     }
     let meta = fs::symlink_metadata(&args[4])?;
     if !meta.file_type().is_file()
@@ -316,7 +297,12 @@ fn run_args(
         return Err("empty Project binding or grant".into());
     }
     let socket = Path::new(&args[2]);
-    let admission = admission::Admission::query_only(&grant, &args[3], socket)?;
+    let live = args[6] == "--project-database";
+    let admission = if live {
+        admission::Admission::live_project(&grant, &args[3])?
+    } else {
+        admission::Admission::query_only(&grant, &args[3], socket)?
+    };
     let parent = socket
         .parent()
         .ok_or("socket requires a private parent directory")?;
@@ -332,18 +318,29 @@ fn run_args(
     }
     let db_path = Path::new(&args[1]);
     if !db_path.is_absolute()
-        || (database_identity.is_none() && db_path.parent() != Some(parent))
+        || (!live && database_identity.is_none() && db_path.parent() != Some(parent))
         || db_path == socket
     {
         return Err("checkpoint database must be inside the private socket directory".into());
     }
-    match fs::symlink_metadata(db_path) {
-        Ok(info) if !info.file_type().is_file() || info.uid() != unsafe { getuid() } => {
-            return Err("database path must be a regular owned file".into());
-        }
-        Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e.into()),
-        _ => {}
+    let info = fs::symlink_metadata(db_path)?;
+    if !info.file_type().is_file() || info.uid() != unsafe { getuid() } {
+        return Err("database path must be a regular owned file".into());
     }
+    if live {
+        let directory = db_path
+            .parent()
+            .ok_or("Missing Project database directory")?;
+        let directory_info = fs::symlink_metadata(directory)?;
+        if !directory_info.is_dir()
+            || directory_info.uid() != unsafe { getuid() }
+            || directory_info.mode() & 0o077 != 0
+            || db_path.canonicalize()? != db_path
+        {
+            return Err("Project database directory is unavailable or unsafe".into());
+        }
+    }
+    let database_identity = database_identity.or(live.then(|| (info.dev(), info.ino())));
     if let Some(expected) = database_identity {
         let info = fs::symlink_metadata(db_path)?;
         if !info.file_type().is_file() || (info.dev(), info.ino()) != expected {
@@ -351,32 +348,41 @@ fn run_args(
         }
     }
     *phase = "database_open";
-    let generation = Database::open_read_only(&args[1], &args[5])?;
+    let (db, generation) = if live {
+        (Database::open(&args[1], &args[5])?, None)
+    } else {
+        (
+            Database::open(":memory:", &args[5])?,
+            Some(Database::open_read_only(&args[1], &args[5])?),
+        )
+    };
     if let Some(expected) = database_identity {
         let info = fs::symlink_metadata(db_path)?;
         if !info.file_type().is_file() || (info.dev(), info.ino()) != expected {
             return Err("Database identity changed during open".into());
         }
     }
-    let db = Database::open(":memory:", &args[5])?;
     *phase = "database_connect";
     let writer = db.connect()?;
-    let r1 = generation.connect()?;
-    let r2 = generation.connect()?;
+    let source = generation.as_ref().unwrap_or(&db);
+    let r1 = source.connect()?;
+    let r2 = source.connect()?;
     *phase = "extension_load";
     for conn in [&writer, &r1, &r2] {
         conn.exec("LOAD duckpgq")?;
         conn.exec("SET active_grammar_extensions = ['duckpgq']")?;
     }
     *phase = "database_initialize";
-    let (_, query_log_guard) = enable_query_log(&r1, socket)?;
     writer.exec("SET enable_external_access = false")?;
     writer.exec("SET autoinstall_known_extensions = false")?;
     writer.exec("SET autoload_known_extensions = false")?;
-    writer.exec("SET lock_configuration = true")?;
+    if !live {
+        writer.exec("SET lock_configuration = true")?;
+    }
     r1.exec("SET enable_external_access = false")?;
     r1.exec("SET autoinstall_known_extensions = false")?;
     r1.exec("SET autoload_known_extensions = false")?;
+    r1.exec("CALL enable_logging('QueryLog', storage='memory')")?;
     r1.exec("SET lock_configuration = true")?;
     writer.exec("CREATE SCHEMA IF NOT EXISTS workbench_results")?;
     writer.exec("CREATE SCHEMA IF NOT EXISTS c115_private")?;
@@ -396,9 +402,8 @@ fn run_args(
         result_ttl,
         admission,
         _database: db,
-        _generation_database: Some(generation),
+        _generation_database: generation,
         results: Mutex::new(std::collections::HashMap::new()),
-        _query_log_guard: Some(query_log_guard),
     });
     *phase = "socket_bind";
     let listener = UnixListener::bind(socket)?;
@@ -525,27 +530,20 @@ mod tests {
     }
 
     #[test]
-    fn engine_query_log_records_query_in_private_file() {
-        let dir = tempfile::tempdir().unwrap();
-        fs::set_permissions(dir.path(), fs::Permissions::from_mode(0o700)).unwrap();
-        let socket = dir.path().canonicalize().unwrap().join("query.sock");
-        let log;
-        {
-            let db = Database::open(":memory:", "").unwrap();
-            let conn = db.connect().unwrap();
-            let (path, guard) = enable_query_log(&conn, &socket).unwrap();
-            log = path;
-            drop(guard);
-            conn.exec("SET enable_external_access=false").unwrap();
-            conn.exec("SET lock_configuration=true").unwrap();
-            conn.exec("SELECT 873512 AS query_log_probe").unwrap();
-        }
-        let text = fs::read_to_string(&log).unwrap();
-        assert!(text.contains("SELECT 873512 AS query_log_probe"));
-        assert_eq!(
-            fs::metadata(log).unwrap().permissions().mode() & 0o777,
-            0o600
-        );
+    fn engine_query_log_is_visible_to_another_connection() {
+        let db = Database::open(":memory:", "").unwrap();
+        let conn = db.connect().unwrap();
+        let reader = db.connect().unwrap();
+        conn.exec("SET enable_external_access=false").unwrap();
+        conn.exec("CALL enable_logging('QueryLog', storage='memory')")
+            .unwrap();
+        conn.exec("SET lock_configuration=true").unwrap();
+        conn.exec("SELECT 873512 AS query_log_probe").unwrap();
+        conn.exec("SELECT 1").unwrap();
+        let rows = reader
+            .read("SELECT message FROM duckdb_logs WHERE type = 'QueryLog'")
+            .unwrap();
+        assert!(rows.contains(&vec![json!("SELECT 873512 AS query_log_probe")]));
     }
 
     #[test]
@@ -581,7 +579,6 @@ mod tests {
             _database: scratch,
             _generation_database: Some(generation),
             results: Mutex::new(std::collections::HashMap::new()),
-            _query_log_guard: None,
         });
         let call = |sql: &str, token: &str| {
             let body = json!({"instance_id":"test", "operation":"run", "args":[sql], "kwargs":{"result_delivery":"inline"}}).to_string();
@@ -722,7 +719,6 @@ mod tests {
             _database: scratch,
             _generation_database: Some(generation),
             results: Mutex::new(std::collections::HashMap::new()),
-            _query_log_guard: None,
         };
         let authorization = format!("Bearer {token}");
         let call = |operation: &str, args: Value| {
