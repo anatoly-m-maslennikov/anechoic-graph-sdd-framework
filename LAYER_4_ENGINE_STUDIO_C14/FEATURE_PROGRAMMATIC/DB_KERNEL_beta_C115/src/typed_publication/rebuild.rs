@@ -201,6 +201,54 @@ fn expanded_scope(binding: &Binding, scope: &Scope<'_>) -> bool {
     binding.profile == Profile::Native && scope.kind == Kind::All && scope.graph(binding)
 }
 
+#[cfg(test)]
+mod expanded_scope_tests {
+    use super::*;
+
+    #[test]
+    fn only_native_graph_enabled_all_is_expanded() {
+        let mut binding: Binding = serde_json::from_value(json!({
+            "kernel":"C115", "socket":"/project/socket",
+            "selection":{
+                "root":"/project", "control_root":"/project/_control", "control_relative":"_control",
+                "instance_id":"instance", "project_name":"Example", "project_prefix":"AN",
+                "manifest_path":"/project/_control/manifest.md", "manifest_ref":"AN-S-1@1",
+                "manifest_sha256":"a".repeat(64), "host_root":null, "structure_snapshot":"/project/structure.json"
+            },
+            "model_pin":["/project/model", "b".repeat(64), "c".repeat(64)],
+            "structure_sha256":"d".repeat(64), "realization_options":{},
+            "status_domains":{"C":["active"],"P":["active"],"S":["active"],"T":["active"]}
+        })).unwrap();
+        let all = Scope {
+            target: "all",
+            kind: Kind::All,
+        };
+        assert!(expanded_scope(&binding, &all));
+        for kind in [
+            Kind::Atoms,
+            Kind::Realization,
+            Kind::Observation,
+            Kind::Result,
+            Kind::Results,
+        ] {
+            assert!(!expanded_scope(
+                &binding,
+                &Scope {
+                    target: "other",
+                    kind
+                }
+            ));
+        }
+        binding.realization_options = None;
+        assert!(!expanded_scope(&binding, &all));
+        binding.realization_options = Some(Default::default());
+        binding.profile = Profile::ReducedFixture;
+        assert!(!expanded_scope(&binding, &all));
+        binding.profile = Profile::DeclaredContentFixture;
+        assert!(!expanded_scope(&binding, &all));
+    }
+}
+
 fn basis_sha256(basis: &Value) -> Result<String> {
     Ok(format!("{:x}", Sha256::digest(serde_json::to_vec(basis)?)))
 }

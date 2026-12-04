@@ -18,6 +18,13 @@ pub(crate) struct ExpandedLimits {
 }
 
 impl ExpandedLimits {
+    pub(crate) fn selected_profile(profile: super::Profile) -> Option<Self> {
+        (profile == super::Profile::Native).then_some(Self {
+            max_bytes: 576 * 1024 * 1024,
+            decoded_graph_bytes: 96 * 1024 * 1024,
+        })
+    }
+
     pub(super) fn max_parts(self) -> u64 {
         self.max_bytes.div_ceil(MAX_PART_BYTES as u64)
     }
@@ -100,6 +107,23 @@ impl Storage {
 mod tests {
     use super::*;
     use std::io::Read;
+
+    #[test]
+    fn expanded_profile_is_native_and_finite() {
+        let limits = ExpandedLimits::selected_profile(super::super::Profile::Native).unwrap();
+        assert_eq!(limits.max_bytes, 603_979_776);
+        assert_eq!(limits.max_parts(), 9_216);
+        assert_eq!(limits.decoded_graph_bytes, 100_663_296);
+        assert!(limits.is_expansion());
+        assert!(ExpandedLimits::selected_profile(super::super::Profile::ReducedFixture).is_none());
+        assert!(
+            ExpandedLimits::selected_profile(super::super::Profile::DeclaredContentFixture)
+                .is_none()
+        );
+        assert_eq!(PROJECT_BYTES, 512 * 1024 * 1024);
+        assert_eq!(MAX_PARTS, 8_192);
+        assert_eq!(MAX_PART_BYTES, 65_536);
+    }
 
     #[test]
     fn orders_parts_checks_retries_and_seal_and_leaves_no_named_payload() {

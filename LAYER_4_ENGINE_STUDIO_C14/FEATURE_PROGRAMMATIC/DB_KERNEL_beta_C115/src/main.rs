@@ -510,6 +510,9 @@ fn run(phase: &mut &'static str) -> Result<(), Box<dyn std::error::Error + Send 
         Err(env::VarError::NotPresent) => Duration::from_secs(3600),
         Err(error) => return Err(error.into()),
     };
+    let expanded_all = admission
+        .publication()
+        .and_then(|binding| typed_publication::ExpandedLimits::selected_profile(binding.profile));
     let state = Arc::new(State {
         writer: Mutex::new(writer),
         readers: vec![Mutex::new(r1), Mutex::new(r2)],
@@ -521,8 +524,7 @@ fn run(phase: &mut &'static str) -> Result<(), Box<dyn std::error::Error + Send 
         result_ttl,
         admission,
         uploads: Mutex::default(),
-        // Provision only after routed commit-workspace qualification.
-        expanded_all: None,
+        expanded_all,
         _database: db,
         publication: std::sync::RwLock::new(()),
         unsaved_run: std::sync::RwLock::new(()),
