@@ -42,7 +42,7 @@ def tool_app(tmp_path, monkeypatch):
     queries = []
 
     class Kernel:
-        def __init__(self, path, instance, *, timeout):
+        def __init__(self, path, instance):
             assert path == "db.sock" and instance == "project-1"
 
         def select(self, sql):
