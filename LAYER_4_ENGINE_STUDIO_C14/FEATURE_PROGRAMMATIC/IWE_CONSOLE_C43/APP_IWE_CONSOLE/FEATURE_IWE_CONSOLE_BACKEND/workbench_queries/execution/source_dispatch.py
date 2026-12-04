@@ -109,6 +109,7 @@ class SourceProviders:
             return transfer(_capture_frames(operation, header, source))
 
         worker = capture_worker(operation)
+        failure = None
         try:
             with closing(worker):
                 with self._lock:
@@ -119,6 +120,15 @@ class SourceProviders:
                     self._capture = worker
                 try:
                     return worker.request(request, read_stream=stage)
+                except BaseException as error:
+                    cause = error.__cause__
+                    number = getattr(cause, "errno", None)
+                    failure = {
+                        "type": type(error).__name__,
+                        "cause_type": type(cause).__name__ if cause else None,
+                        "cause_errno": number if type(number) is int else None,
+                    }
+                    raise
                 finally:
                     with self._lock:
                         self._capture = None
@@ -139,6 +149,7 @@ class SourceProviders:
                                     "status": settled[1],
                                     "operation": operation,
                                     "stopping": stopping,
+                                    "failure": failure,
                                 }
                             )
                             + "\n"
