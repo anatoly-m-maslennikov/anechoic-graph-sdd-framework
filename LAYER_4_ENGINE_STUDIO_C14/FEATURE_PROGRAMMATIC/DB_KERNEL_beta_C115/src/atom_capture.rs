@@ -193,10 +193,7 @@ pub fn publish(
     } else {
         None
     };
-    let committed_rows = conn.read_in_transaction(
-        "SELECT c.relative_path, c.sha256, coalesce(s.admitted, false)
-          FROM src.atom_carriers c LEFT JOIN stg.atoms s USING (relative_path)",
-    )?;
+    let committed_rows = committed_carriers(conn)?;
     let committed: BTreeMap<_, _> = committed_rows
         .iter()
         .map(|row| {
@@ -431,6 +428,50 @@ pub fn publish(
     }
     conn.exec("DELETE FROM ops.runtime_diagnostics WHERE operation = 'atom_publication'")?;
     Ok(deferred)
+}
+
+const COMMITTED_CARRIERS: &str = "SELECT c.relative_path, c.sha256, coalesce(s.admitted, false)
+          FROM src.atom_carriers c LEFT JOIN stg.atoms s USING (relative_path)";
+
+fn committed_carriers(conn: &Connection) -> Result<Vec<Vec<Value>>> {
+    let mut rows = Vec::new();
+    conn.scan_in_transaction(COMMITTED_CARRIERS, &[], |row| {
+        rows.push(row);
+        Ok(())
+    })?;
+    Ok(rows)
+}
+
+#[cfg(test)]
+mod committed_scan_tests {
+    use super::*;
+    use crate::database::Database;
+
+    #[test]
+    fn complete_capture_carriers_match_and_exceed_read_limit() -> Result<()> {
+        let database = Database::open(":memory:", "")?;
+        let conn = database.connect()?;
+        conn.exec(
+            "CREATE SCHEMA src; CREATE SCHEMA stg;
+            CREATE TABLE src.atom_carriers(relative_path VARCHAR, sha256 VARCHAR);
+            CREATE TABLE stg.atoms(relative_path VARCHAR, admitted BOOLEAN);
+            INSERT INTO src.atom_carriers SELECT 'a/' || i, 'hash' FROM range(100) t(i);
+            INSERT INTO stg.atoms VALUES ('a/1', true), ('a/2', false)",
+        )?;
+        assert_eq!(
+            committed_carriers(&conn)?,
+            conn.read_in_transaction(COMMITTED_CARRIERS)?
+        );
+        conn.exec("INSERT INTO src.atom_carriers SELECT repeat('x', 180) || i, repeat('f', 64) FROM range(50000) t(i)")?;
+        assert_eq!(
+            conn.read_in_transaction(COMMITTED_CARRIERS)
+                .unwrap_err()
+                .to_string(),
+            "read result exceeds limit"
+        );
+        assert_eq!(committed_carriers(&conn)?.len(), 50100);
+        Ok(())
+    }
 }
 
 #[derive(Debug)]
