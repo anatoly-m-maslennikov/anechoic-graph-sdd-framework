@@ -191,8 +191,8 @@ class JsonLineClient:
                         + json.dumps(
                             {
                                 "owner_pid": os.getpid(),
-                                "child_pid": settled[0],
-                                "status": settled[1],
+                                "child_pid": settled[0] if settled else None,
+                                "status": settled[1] if settled else None,
                             }
                         )
                         + "\n"
