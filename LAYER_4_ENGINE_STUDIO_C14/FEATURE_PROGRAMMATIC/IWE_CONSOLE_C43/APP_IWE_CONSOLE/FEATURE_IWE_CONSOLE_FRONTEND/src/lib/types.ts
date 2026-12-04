@@ -96,7 +96,7 @@ export type QueryLogItem = {
   log_id: string;
   at: string;
   sql: string;
-  outcome: 'success' | 'failed';
+  outcome: 'success' | 'failed' | null;
   error?: string | null;
   row_count?: number | null;
   column_count?: number | null;

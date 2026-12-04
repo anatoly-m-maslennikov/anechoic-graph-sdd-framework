@@ -2,20 +2,24 @@
 
 from __future__ import annotations
 
+import csv
 import datetime as dt
-from concurrent.futures import ThreadPoolExecutor
-from contextlib import contextmanager
+import fcntl
 import json
-from pathlib import Path
+import os
+import stat
 import sys
 import threading
-from typing import Any, Callable
 import uuid
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
+from pathlib import Path
+from typing import Any, Callable
 
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
     settings.project.project__shared import (
-        console_state_path,
-    )  # fmt: skip
+    console_state_path,
+)  # fmt: skip
 
 
 class QueryLog:
@@ -138,9 +142,83 @@ class QueryLog:
             retained.extend(current)
         return retained
 
+    def _engine_records(self, now: dt.datetime) -> list[dict[str, Any]]:
+        directory = self._directory / "duckdb"
+        if not directory.exists() and not directory.is_symlink():
+            return []
+        info = directory.lstat()
+        if (
+            self._directory.is_symlink()
+            or not stat.S_ISDIR(info.st_mode)
+            or info.st_uid != os.getuid()
+            or info.st_mode & 0o077
+        ):
+            raise ValueError("query log is unavailable")
+        result = []
+        for path in sorted(directory.glob("duckdb-query-*.csv")):
+            try:
+                fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+                with os.fdopen(
+                    fd, "r", encoding="utf-8", newline=""
+                ) as stream:
+                    info = os.fstat(stream.fileno())
+                    if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+                        raise ValueError("query log is unavailable")
+                    rows = list(csv.DictReader(stream, strict=True))
+                    current = []
+                    for index, row in enumerate(rows):
+                        if row.get("type") != "QueryLog":
+                            continue
+                        timestamp, sql = (
+                            row.get("timestamp"),
+                            row.get("message"),
+                        )
+                        if not isinstance(timestamp, str) or not isinstance(
+                            sql, str
+                        ):
+                            raise ValueError("query log is unavailable")
+                        item = {
+                            "log_id": str(
+                                uuid.uuid5(
+                                    uuid.NAMESPACE_URL,
+                                    f"{path.name}:{index}:{timestamp}:{sql}",
+                                )
+                            ),
+                            "at": timestamp,
+                            "sql": sql,
+                            "outcome": None,
+                            "error": None,
+                            "row_count": None,
+                            "column_count": None,
+                        }
+                        if self._at(item) > now - self._TTL:
+                            current.append(item)
+                    result.extend(current)
+                    if (
+                        not current
+                        and info.st_mtime < (now - self._TTL).timestamp()
+                    ):
+                        try:
+                            fcntl.flock(
+                                stream.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB
+                            )
+                        except BlockingIOError:
+                            continue
+                        observed = path.lstat()
+                        if (observed.st_dev, observed.st_ino) == (
+                            info.st_dev,
+                            info.st_ino,
+                        ):
+                            path.unlink()
+            except (OSError, UnicodeError, csv.Error) as error:
+                raise ValueError("query log is unavailable") from error
+        return result
+
     def _retained(self, now: dt.datetime) -> list[dict[str, Any]]:
-        return self._hourly_records(now) + self._retain(
-            self._read_legacy(), now
+        return (
+            self._hourly_records(now)
+            + self._retain(self._read_legacy(), now)
+            + self._engine_records(now)
         )
 
     def _new_record(
@@ -195,7 +273,8 @@ class QueryLog:
                 for path in sorted(self._directory.glob("query-log-*.ndjson")):
                     records.extend(self._read_hour(path))
             records.extend(self._read_legacy())
-            yield self._retain(records, self._now())
+            now = self._now()
+            yield self._retain(records, now) + self._engine_records(now)
 
     def append(self, sql: str, result: dict[str, Any]) -> dict[str, Any]:
         now = self._now()

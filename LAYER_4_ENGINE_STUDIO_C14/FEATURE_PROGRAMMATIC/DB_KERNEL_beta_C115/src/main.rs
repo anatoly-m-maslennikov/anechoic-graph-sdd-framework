@@ -12,6 +12,7 @@ mod values;
 
 unsafe extern "C" {
     fn getuid() -> u32;
+    fn flock(fd: i32, operation: i32) -> i32;
 }
 use database::{Connection, Database};
 use serde_json::{Value, json};
@@ -20,6 +21,7 @@ use std::{
     io::{Read, Write},
     os::unix::{
         fs::{MetadataExt, OpenOptionsExt, PermissionsExt},
+        io::AsRawFd,
         net::{UnixListener, UnixStream},
     },
     path::Path,
@@ -44,6 +46,7 @@ struct State {
     _database: Database,
     _generation_database: Option<Database>,
     results: Mutex<std::collections::HashMap<String, results::Retained>>,
+    _query_log_guard: Option<fs::File>,
 }
 impl State {
     fn read_snapshot<T>(
@@ -80,19 +83,41 @@ fn route(
         _ => unreachable!(),
     }
 }
-fn enable_query_log(conn: &Connection, socket: &Path) -> database::Result<std::path::PathBuf> {
-    let path = socket.with_extension(format!("querylog-{}.csv", uuid::Uuid::new_v4()));
+fn enable_query_log(
+    conn: &Connection,
+    socket: &Path,
+) -> database::Result<(std::path::PathBuf, fs::File)> {
+    let directory = match env::var_os("ANECHOIC_C115_QUERY_LOG_DIR") {
+        Some(path) => std::path::PathBuf::from(path),
+        None => socket
+            .parent()
+            .ok_or("Invalid query log directory")?
+            .to_owned(),
+    };
+    let info = fs::symlink_metadata(&directory)?;
+    if !directory.is_absolute()
+        || !info.is_dir()
+        || info.uid() != unsafe { getuid() }
+        || info.mode() & 0o077 != 0
+        || directory.canonicalize()? != directory
+    {
+        return Err("Query log directory is unavailable or unsafe".into());
+    }
+    let path = directory.join(format!("duckdb-query-{}.csv", uuid::Uuid::new_v4()));
     let path_text = path.to_str().ok_or("Invalid query log path")?;
-    fs::OpenOptions::new()
+    let file = fs::OpenOptions::new()
         .write(true)
         .create_new(true)
         .mode(0o600)
         .open(&path)?;
+    if unsafe { flock(file.as_raw_fd(), 2 | 4) } != 0 {
+        return Err(std::io::Error::last_os_error().into());
+    }
     let escaped = path_text.replace('\'', "''");
     conn.exec(&format!(
         "CALL enable_logging('QueryLog', storage='file', storage_path='{escaped}')"
     ))?;
-    Ok(path)
+    Ok((path, file))
 }
 
 fn serve(mut stream: UnixStream, state: Arc<State>) {
@@ -344,7 +369,7 @@ fn run_args(
         conn.exec("SET active_grammar_extensions = ['duckpgq']")?;
     }
     *phase = "database_initialize";
-    enable_query_log(&r1, socket)?;
+    let (_, query_log_guard) = enable_query_log(&r1, socket)?;
     writer.exec("SET enable_external_access = false")?;
     writer.exec("SET autoinstall_known_extensions = false")?;
     writer.exec("SET autoload_known_extensions = false")?;
@@ -373,6 +398,7 @@ fn run_args(
         _database: db,
         _generation_database: Some(generation),
         results: Mutex::new(std::collections::HashMap::new()),
+        _query_log_guard: Some(query_log_guard),
     });
     *phase = "socket_bind";
     let listener = UnixListener::bind(socket)?;
@@ -501,12 +527,15 @@ mod tests {
     #[test]
     fn engine_query_log_records_query_in_private_file() {
         let dir = tempfile::tempdir().unwrap();
-        let socket = dir.path().join("query.sock");
+        fs::set_permissions(dir.path(), fs::Permissions::from_mode(0o700)).unwrap();
+        let socket = dir.path().canonicalize().unwrap().join("query.sock");
         let log;
         {
             let db = Database::open(":memory:", "").unwrap();
             let conn = db.connect().unwrap();
-            log = enable_query_log(&conn, &socket).unwrap();
+            let (path, guard) = enable_query_log(&conn, &socket).unwrap();
+            log = path;
+            drop(guard);
             conn.exec("SET enable_external_access=false").unwrap();
             conn.exec("SET lock_configuration=true").unwrap();
             conn.exec("SELECT 873512 AS query_log_probe").unwrap();
@@ -552,6 +581,7 @@ mod tests {
             _database: scratch,
             _generation_database: Some(generation),
             results: Mutex::new(std::collections::HashMap::new()),
+            _query_log_guard: None,
         });
         let call = |sql: &str, token: &str| {
             let body = json!({"instance_id":"test", "operation":"run", "args":[sql], "kwargs":{"result_delivery":"inline"}}).to_string();
@@ -692,6 +722,7 @@ mod tests {
             _database: scratch,
             _generation_database: Some(generation),
             results: Mutex::new(std::collections::HashMap::new()),
+            _query_log_guard: None,
         };
         let authorization = format!("Bearer {token}");
         let call = |operation: &str, args: Value| {

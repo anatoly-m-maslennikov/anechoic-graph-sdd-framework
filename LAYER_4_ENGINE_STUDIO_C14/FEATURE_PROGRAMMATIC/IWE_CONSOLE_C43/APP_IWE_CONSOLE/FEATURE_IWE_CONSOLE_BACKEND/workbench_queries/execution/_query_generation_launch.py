@@ -1,17 +1,20 @@
 """Bind the Selected query process to a Python-owned closed generation."""
 
-from contextlib import contextmanager, suppress
-from hashlib import sha256
 import json
 import os
-from pathlib import Path
-from secrets import token_urlsafe
 import stat
 import subprocess
+from contextlib import contextmanager, suppress
+from hashlib import sha256
+from pathlib import Path
+from secrets import token_urlsafe
 from time import sleep
 from uuid import UUID, uuid4
 
 from FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.read import open_read
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
+    console_state_path,
+)
 from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared import (
     WorkbenchUnavailableError,
 )
@@ -146,6 +149,26 @@ class QueryGeneration:
             raise WorkbenchUnavailableError(
                 "C115 extension directory is unavailable"
             )
+        history = console_state_path(admitted.root) / "query_log"
+        if history.is_symlink():
+            raise WorkbenchUnavailableError(
+                "Query history directory is unsafe"
+            )
+        history.mkdir(parents=True, exist_ok=True)
+        log_dir = history / "duckdb"
+        log_dir.mkdir(mode=0o700, exist_ok=True)
+        log_info = log_dir.lstat()
+        if (
+            not stat.S_ISDIR(log_info.st_mode)
+            or log_info.st_uid != os.getuid()
+            or log_info.st_mode & 0o077
+            or log_dir.resolve() != log_dir
+        ):
+            raise WorkbenchUnavailableError(
+                "Query history directory is unsafe"
+            )
+        child_env = os.environ.copy()
+        child_env["ANECHOIC_C115_QUERY_LOG_DIR"] = str(log_dir)
         self.process = subprocess.Popen(
             [
                 str(_executable()),
@@ -158,6 +181,7 @@ class QueryGeneration:
             ],
             stdin=subprocess.DEVNULL,
             stdout=2,
+            env=child_env,
         )
 
     def ready(self):

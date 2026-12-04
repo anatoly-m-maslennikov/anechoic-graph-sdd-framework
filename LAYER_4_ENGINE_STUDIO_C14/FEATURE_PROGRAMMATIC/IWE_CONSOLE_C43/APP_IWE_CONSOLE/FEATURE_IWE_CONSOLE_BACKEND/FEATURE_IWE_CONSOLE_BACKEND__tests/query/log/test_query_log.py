@@ -1,16 +1,17 @@
 from __future__ import annotations
 
 import datetime as dt
-from contextlib import redirect_stderr
-from io import StringIO
+import fcntl
 import json
-from pathlib import Path
+import os
 import tempfile
 import threading
 import time
 import unittest
+from contextlib import redirect_stderr
+from io import StringIO
+from pathlib import Path
 from unittest.mock import patch
-
 
 APP_ROOT = Path(__file__).resolve().parents[5]
 
@@ -198,6 +199,35 @@ class QueryLogTests(unittest.TestCase):
             self.log.append_async("SELECT 1", self.result)
             self.log.close()
         self.assertEqual([], received)
+
+    def test_engine_history_is_read_and_expires_without_removing_live_file(
+        self,
+    ):
+        now = dt.datetime(2026, 12, 4, tzinfo=dt.UTC)
+        directory = self.log._directory / "duckdb"
+        directory.mkdir(mode=0o700, parents=True)
+        path = directory / "duckdb-query-control.csv"
+        path.write_text(
+            "timestamp,type,message\n2026-12-04 00:00:00+00,QueryLog,SELECT 42\n",
+            encoding="utf-8",
+        )
+        with patch.object(QueryLog, "_now", return_value=now):
+            item = self.log.list()["items"][0]
+            self.assertEqual(item["sql"], "SELECT 42")
+            self.assertIsNone(item["outcome"])
+            self.assertEqual(self.log.get(item["log_id"]), item)
+            with self.log.snapshot() as snapshot:
+                self.assertIn(item, snapshot)
+        later = now + dt.timedelta(hours=49)
+        os.utime(path, (now.timestamp(), now.timestamp()))
+        with path.open("r") as live:
+            fcntl.flock(live.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+            with patch.object(QueryLog, "_now", return_value=later):
+                self.assertEqual(self.log.list()["items"], [])
+                self.assertTrue(path.exists())
+        with patch.object(QueryLog, "_now", return_value=later):
+            self.assertEqual(self.log.list()["items"], [])
+            self.assertFalse(path.exists())
 
 
 if __name__ == "__main__":
