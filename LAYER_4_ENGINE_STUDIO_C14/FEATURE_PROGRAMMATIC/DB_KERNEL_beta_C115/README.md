@@ -19,5 +19,6 @@ Use the pinned Rust toolchain in `rust-toolchain.toml` and DuckDB 2.0.0. Set
 private build storage. Run `cargo check --locked` and focused `cargo test
 --locked` checks. Native query tests also require the DuckPGQ extension.
 
-The older Python publication and Studio fixture tests in `tests/` describe the
-retired interface. They do not qualify this query-only server.
+The process control in `tests/test_multi_database.py` checks two databases in
+one process. Set `C115_TEST_BINARY`, `C115_TEST_GENERATION`, and
+`C115_TEST_EXTENSION_DIRECTORY` to the built binary and owned test assets.

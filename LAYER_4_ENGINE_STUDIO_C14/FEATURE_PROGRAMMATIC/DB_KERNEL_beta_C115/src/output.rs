@@ -267,20 +267,6 @@ pub fn rows(result: &mut d::duckdb_result, workbench: bool) -> Result<Vec<Vec<Va
     Ok(output)
 }
 
-pub(crate) fn visit_stream(
-    result: &mut d::duckdb_result,
-    mut visit: impl FnMut(Vec<Value>) -> Result<()>,
-) -> Result<()> {
-    let layout = result_layout(result)?;
-    loop {
-        let chunk = Chunk(unsafe { d::duckdb_fetch_chunk(*result) });
-        if chunk.0.is_null() {
-            return Ok(());
-        }
-        visit_chunk(&chunk, &layout, false, &mut visit)?;
-    }
-}
-
 fn result_layout(result: &mut d::duckdb_result) -> Result<Vec<Layout>> {
     unsafe {
         (0..d::duckdb_column_count(result))

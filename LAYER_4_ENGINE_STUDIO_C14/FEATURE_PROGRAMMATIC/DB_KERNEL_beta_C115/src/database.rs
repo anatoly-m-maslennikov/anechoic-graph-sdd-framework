@@ -194,31 +194,6 @@ impl Connection {
     ) -> Result<Vec<Vec<Value>>> {
         self.read_values(sql, parameters, false)
     }
-    // The visitor must finish before issuing another statement on this connection.
-    pub(crate) fn scan_in_transaction(
-        &self,
-        sql: &'static str,
-        parameters: &[Value],
-        visit: impl FnMut(Vec<Value>) -> Result<()>,
-    ) -> Result<()> {
-        let stmt = self.prepare(sql, &[1])?;
-        self.bind(&stmt, parameters)?;
-        let mut result = ResultSet(unsafe { std::mem::zeroed() });
-        if unsafe { d::duckdb_execute_prepared_streaming(stmt.0, &mut result.0) } != 0 {
-            return Err(native_error(unsafe {
-                d::duckdb_result_error(&mut result.0)
-            }));
-        }
-        if !unsafe { d::duckdb_result_is_streaming(result.0) } {
-            return Err("native projection scan requires a streaming result".into());
-        }
-        crate::output::visit_stream(&mut result.0, visit)?;
-        let message = unsafe { d::duckdb_result_error(&mut result.0) };
-        if !message.is_null() {
-            return Err(native_error(message));
-        }
-        Ok(())
-    }
     fn read_values(
         &self,
         sql: &str,
@@ -377,31 +352,6 @@ impl Connection {
         )
     }
 
-    pub fn refresh_retained(
-        &self,
-        sql: &str,
-        physical_id: &str,
-        preview: Option<u64>,
-    ) -> Result<(Vec<Value>, u64)> {
-        let columns = self.columns(sql)?;
-        let stage = format!("workbench_results.stage_{physical_id}");
-        let table = format!("workbench_results.query_{physical_id}");
-        let ordinal = format!("__workbench_snapshot_{physical_id}");
-        let limit = preview.map(|n| format!(" LIMIT {n}")).unwrap_or_default();
-        let temp = format!("snapshot_{physical_id}");
-        self.exec(&format!("CREATE TEMP TABLE {temp} AS {sql}"))?;
-        self.exec(&format!(
-            "CREATE TABLE {stage} AS SELECT row_number() OVER () AS {ordinal}, * FROM {temp}{limit}"
-        ))?;
-        self.exec(&format!("DROP TABLE {temp}"))?;
-        let metadata = self.retained_metadata(&stage, &columns)?;
-        self.exec(&format!("DROP TABLE {table}"))?;
-        self.exec(&format!(
-            "ALTER TABLE {stage} RENAME TO query_{physical_id}"
-        ))?;
-        Ok(metadata)
-    }
-
     fn retained_metadata(
         &self,
         table: &str,
@@ -527,14 +477,6 @@ impl Connection {
 
     pub fn rollback(&self) -> Result<()> {
         self.exec("ROLLBACK").inspect_err(|_| self.1.set(false))
-    }
-
-    pub(crate) fn rollback_observed(&self, trace: &mut TransactionTrace) -> Result<()> {
-        let attempted = self.1.get();
-        let result = self.rollback();
-        trace.rollback = attempted.then_some(result.is_ok());
-        trace.writer_poisoned = Some(!self.1.get());
-        result
     }
 
     pub fn finish<T>(&self, result: Result<T>) -> Result<T> {
@@ -1034,42 +976,6 @@ mod tests {
     }
 
     #[test]
-    fn refresh_reads_staged_predecessor_and_commits_atomically() -> Result<()> {
-        let db = Database::open(":memory:", "")?;
-        let writer = db.connect()?;
-        let reader = db.connect()?;
-        writer.exec("CREATE SCHEMA workbench_results")?;
-        writer.exec("CREATE SCHEMA c115_private")?;
-        writer.exec("CREATE TABLE c115_private.owned_results (physical_id VARCHAR)")?;
-        writer.exec("CREATE TABLE source_values(n INTEGER)")?;
-        writer.exec("INSERT INTO source_values VALUES (1)")?;
-        let first = "11111111111111111111111111111111";
-        let second = "22222222222222222222222222222222";
-        writer.retain_streamed(&db, "SELECT n FROM source_values", first, None)?;
-        let dependent = format!("SELECT n * 2 AS n FROM workbench_results.query_{first}");
-        writer.retain_streamed(&db, &dependent, second, None)?;
-        writer.begin()?;
-        writer.exec("UPDATE source_values SET n = 7")?;
-        writer.refresh_retained("SELECT n FROM source_values", first, None)?;
-        writer.refresh_retained(&dependent, second, None)?;
-        let query = |id: &str| format!("SELECT n FROM workbench_results.query_{id}");
-        assert_eq!(
-            writer.read_in_transaction(&query(first))?,
-            vec![vec![json!(7)]]
-        );
-        assert_eq!(
-            writer.read_in_transaction(&query(second))?,
-            vec![vec![json!(14)]]
-        );
-        assert_eq!(reader.read(&query(first))?, vec![vec![json!(1)]]);
-        assert_eq!(reader.read(&query(second))?, vec![vec![json!(2)]]);
-        writer.exec("COMMIT")?;
-        assert_eq!(reader.read(&query(first))?, vec![vec![json!(7)]]);
-        assert_eq!(reader.read(&query(second))?, vec![vec![json!(14)]]);
-        Ok(())
-    }
-
-    #[test]
     fn large_retained_full_and_preview_match_baseline() -> Result<()> {
         let db = Database::open(":memory:", "")?;
         let conn = db.connect()?;
@@ -1253,7 +1159,7 @@ mod tests {
     }
 
     #[test]
-    fn private_scan_keeps_public_result_budget() -> Result<()> {
+    fn public_read_enforces_result_budget() -> Result<()> {
         let db = Database::open(":memory:", "")?;
         let conn = db.connect()?;
         let sql = "SELECT i, repeat('x', 1024 * 1024) FROM range(9) t(i)";
@@ -1261,16 +1167,6 @@ mod tests {
             conn.read(sql).unwrap_err().to_string(),
             "read result exceeds limit"
         );
-        conn.transaction(|| {
-            let mut seen = 0;
-            conn.scan_in_transaction(sql, &[], |row| {
-                assert_eq!(row[0], json!(seen));
-                assert_eq!(row[1].as_str().unwrap().len(), 1024 * 1024);
-                seen += 1;
-                Ok(())
-            })?;
-            assert_eq!(seen, 9);
-            Ok(())
-        })
+        Ok(())
     }
 }

@@ -482,9 +482,7 @@ fn dispatch(state: &State, mut env: Envelope) -> Value {
                     "Workbench unavailable; restart required",
                 );
             };
-            if let Ok(_capture) = state.publication.try_read()
-                && drop_expired(state, &conn).is_err()
-            {
+            if drop_expired(state, &conn).is_err() {
                 return fail(
                     "workbench_unavailable",
                     "Result cleanup failed; restart required",
@@ -528,9 +526,6 @@ fn dispatch(state: &State, mut env: Envelope) -> Value {
                     "workbench_unavailable",
                     "Workbench unavailable; restart required",
                 )
-            };
-            let Ok(_capture) = state.publication.read() else {
-                return unavailable();
             };
             let Ok(conn) = result_reader(state) else {
                 return unavailable();
