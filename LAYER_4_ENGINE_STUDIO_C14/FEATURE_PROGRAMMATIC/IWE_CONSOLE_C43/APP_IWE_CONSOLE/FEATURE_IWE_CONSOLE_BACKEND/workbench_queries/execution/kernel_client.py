@@ -214,7 +214,10 @@ class KernelClient:
 
     @property
     def source_coverage_ready(self):
-        return not self._source_coverage_failed
+        orchestrator = getattr(self, "_orchestrator", None)
+        return not self._source_coverage_failed and (
+            orchestrator is None or orchestrator.formal_rebuilds_ready
+        )
 
     def mark_source_coverage_failed(self):
         self._source_coverage_failed = True

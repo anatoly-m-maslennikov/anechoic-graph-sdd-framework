@@ -121,8 +121,12 @@ def rebuild_formal(
 class FormalRebuildWatcher:
     """Keep polling during builds and serialize writes to the shared catalog."""
 
-    def __init__(self, read_pending, rebuild):
+    def __init__(
+        self, read_pending, rebuild, *, stopped=None, on_failure=None
+    ):
         self._stop = Event()
+        self._owner_stopped = stopped
+        self._on_failure = on_failure
         self._thread = Thread(
             name="formal-rebuilds",
             target=self._poll,
@@ -137,12 +141,16 @@ class FormalRebuildWatcher:
         self._stop.set()
         self._thread.join()
 
+    def _stopping(self):
+        return self._stop.is_set() or (
+            self._owner_stopped is not None and self._owner_stopped.is_set()
+        )
+
     def _poll(self, read_pending, rebuild):
         active = None
         previous_scope = None
-        last_read_error = None
         with ThreadPoolExecutor(max_workers=1) as workers:
-            while not self._stop.is_set():
+            while not self._stopping():
                 if active is not None and active.done():
                     error = active.exception()
                     if error is not None:
@@ -150,13 +158,18 @@ class FormalRebuildWatcher:
                     active = None
                 try:
                     jobs = tuple(read_pending())
-                    last_read_error = None
                 except (OSError, RuntimeError, ValueError) as error:
-                    if last_read_error != str(error):
+                    if self._stopping():
+                        _LOG.warning(
+                            "Formal rebuild poll failed during owner stop: %s",
+                            type(error).__name__,
+                        )
+                    else:
+                        if self._on_failure is not None:
+                            self._on_failure()
                         _LOG.exception("Formal rebuild poll failed")
-                    last_read_error = str(error)
-                    jobs = ()
-                if active is None and jobs and not self._stop.is_set():
+                    break
+                if active is None and jobs and not self._stopping():
                     job = next(
                         (
                             job

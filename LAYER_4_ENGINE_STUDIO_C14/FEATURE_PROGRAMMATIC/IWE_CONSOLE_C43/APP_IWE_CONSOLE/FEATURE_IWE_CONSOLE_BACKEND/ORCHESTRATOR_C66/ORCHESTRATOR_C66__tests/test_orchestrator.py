@@ -191,3 +191,44 @@ class TestOrchestrator(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FormalPollStopTests(unittest.TestCase):
+    def test_owner_stop_fences_an_inflight_poll(self):
+        stopped = Event()
+        entered = Event()
+        release = Event()
+        calls = []
+        owner = Orchestrator(stopped=stopped)
+
+        def pending():
+            calls.append("read")
+            entered.set()
+            release.wait()
+            raise RuntimeError("transport lost")
+
+        with self.assertLogs(level="WARNING") as logs:
+            owner.start_formal_rebuilds(pending, Mock())
+            entered.wait()
+            stopped.set()
+            release.set()
+            owner.stop_formal_rebuilds()
+        self.assertEqual(calls, ["read"])
+        self.assertIn("poll failed during owner stop", "\n".join(logs.output))
+        self.assertTrue(owner.formal_rebuilds_ready)
+
+    def test_live_poll_failure_is_explicit_and_not_repeated(self):
+        owner = Orchestrator()
+        calls = []
+
+        def pending():
+            calls.append("read")
+            raise RuntimeError("live failure")
+
+        with self.assertLogs(level="ERROR") as logs:
+            owner.start_formal_rebuilds(pending, Mock())
+            owner._formal_rebuilds._thread.join()
+            owner.stop_formal_rebuilds()
+        self.assertEqual(calls, ["read"])
+        self.assertIn("Formal rebuild poll failed", "\n".join(logs.output))
+        self.assertFalse(owner.formal_rebuilds_ready)

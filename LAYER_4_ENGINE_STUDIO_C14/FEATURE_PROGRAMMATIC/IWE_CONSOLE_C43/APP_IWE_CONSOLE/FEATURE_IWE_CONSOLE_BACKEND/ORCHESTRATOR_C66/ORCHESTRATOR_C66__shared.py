@@ -41,6 +41,7 @@ class Orchestrator:
         self._jobs = {}
         self._stopped = Event() if stopped is None else stopped
         self._formal_rebuilds = None
+        self._formal_failed = Event()
 
     def attach_formal_reader(self, reader, rebuild):
         self.start_formal_rebuilds(
@@ -52,9 +53,18 @@ class Orchestrator:
         with self._lock:
             if self._stopped.is_set() or self._formal_rebuilds is not None:
                 raise RuntimeError("Cannot start the formal rebuild watcher")
-            watcher = FormalRebuildWatcher(read_pending, rebuild)
+            watcher = FormalRebuildWatcher(
+                read_pending,
+                rebuild,
+                stopped=self._stopped,
+                on_failure=self._formal_failed.set,
+            )
             watcher.start()
             self._formal_rebuilds = watcher
+
+    @property
+    def formal_rebuilds_ready(self):
+        return not self._formal_failed.is_set()
 
     def formal_job(self, project, basis):
         return FormalJob(project, "formal_inputs", "project", None, basis)
