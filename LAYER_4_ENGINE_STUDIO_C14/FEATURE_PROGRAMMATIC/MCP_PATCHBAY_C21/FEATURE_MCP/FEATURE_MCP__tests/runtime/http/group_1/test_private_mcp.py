@@ -11,6 +11,7 @@ from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.gateway.http_server impor
 )
 from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.gateway.shared_backend import (
     SharedBackendGateway,
+    ToolProtocolError,
 )
 
 
@@ -71,10 +72,6 @@ def test_shared_gateway_attaches_without_owning_the_backend(tmp_path):
 
 def test_shared_stream_checks_project_and_terminal():
     import json
-
-    from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.backend_client import (
-        ToolProtocolError,
-    )
 
     async def check():
         instance = "a" * 64
