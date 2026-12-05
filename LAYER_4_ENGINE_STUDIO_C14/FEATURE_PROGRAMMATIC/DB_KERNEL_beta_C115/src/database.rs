@@ -67,6 +67,12 @@ impl Database {
             Ok(Self(db))
         }
     }
+    pub fn connect_project(&self) -> Result<Connection> {
+        let connection = self.connect()?;
+        connection.exec("SET active_grammar_extensions = ['duckpgq']")?;
+        Ok(connection)
+    }
+
     pub fn connect(&self) -> Result<Connection> {
         let mut p = ptr::null_mut();
         if unsafe { d::duckdb_connect(self.0, &mut p) } != 0 {
@@ -119,6 +125,17 @@ impl Connection {
         Ok(())
     }
     fn prepare(&self, sql: &str, allowed: &[u32]) -> Result<Statement> {
+        let stmt = self.prepare_one(sql)?;
+        if !allowed.contains(&unsafe { d::duckdb_prepared_statement_type(stmt.0) }) {
+            return Err(error());
+        }
+        Ok(stmt)
+    }
+
+    fn prepare_one(&self, sql: &str) -> Result<Statement> {
+        if !self.1.get() {
+            return Err(error());
+        }
         unsafe {
             let mut extracted = ptr::null_mut();
             let count = d::duckdb_extract_statements(self.0, c(sql)?.as_ptr(), &mut extracted);
@@ -138,11 +155,7 @@ impl Connection {
                 let invalid = Statement(stmt);
                 return Err(native_error(d::duckdb_prepare_error(invalid.0)));
             }
-            let stmt = Statement(stmt);
-            if !allowed.contains(&d::duckdb_prepared_statement_type(stmt.0)) {
-                return Err(error());
-            }
-            Ok(stmt)
+            Ok(Statement(stmt))
         }
     }
     pub fn statement_count(&self, sql: &str) -> Result<u64> {
@@ -416,14 +429,69 @@ impl Connection {
 
     pub fn execute_write(&self, sql: &str, parameters: &[Value]) -> Result<()> {
         let stmt = self.prepare(sql, &[2, 3, 5, 7, 9, 15, 30])?;
-        self.bind(&stmt, parameters)?;
+        self.execute_prepared(&stmt, parameters).map(drop)
+    }
+
+    pub fn execute_project_statement(&self, sql: &str, parameters: &[Value]) -> Result<()> {
+        self.execute_project_sql(sql, parameters).map(drop)
+    }
+
+    pub fn query_project_statement(&self, sql: &str, parameters: &[Value]) -> Result<Value> {
+        let mut result = self.execute_project_sql(sql, parameters)?;
+        let count = unsafe { d::duckdb_column_count(&mut result.0) };
+        let mut columns = Vec::with_capacity(count as usize);
+        let mut types = Vec::with_capacity(count as usize);
+        for index in 0..count {
+            let name = unsafe { d::duckdb_column_name(&mut result.0, index) };
+            if name.is_null() {
+                return Err(error());
+            }
+            columns.push(unsafe { CStr::from_ptr(name) }.to_str()?.to_owned());
+            types.push(unsafe { d::duckdb_column_type(&mut result.0, index) });
+        }
+        let rows = crate::output::rows(&mut result.0, true)?;
+        Ok(json!({"columns":columns,"types":types,"rows":rows}))
+    }
+
+    fn execute_project_sql(&self, sql: &str, parameters: &[Value]) -> Result<ResultSet> {
+        let stmt = self.prepare_one(sql)?;
+        let kind = unsafe { d::duckdb_prepared_statement_type(stmt.0) };
+        if matches!(
+            kind,
+            d::duckdb_statement_type_DUCKDB_STATEMENT_TYPE_TRANSACTION
+                | d::duckdb_statement_type_DUCKDB_STATEMENT_TYPE_ATTACH
+                | d::duckdb_statement_type_DUCKDB_STATEMENT_TYPE_DETACH
+        ) {
+            return Err("The Project owner controls transaction and database attachment".into());
+        }
+        if kind != d::duckdb_statement_type_DUCKDB_STATEMENT_TYPE_EXTENSION {
+            return self.execute_prepared(&stmt, parameters);
+        }
+
+        // DuckPGQ graph DDL uses the extension execution path. Running a
+        // prepared extension statement is unsafe on the pinned library.
+        if !parameters.is_empty() {
+            return Err("Extension statements do not accept bound parameters".into());
+        }
+        drop(stmt);
+        let mut result = ResultSet(unsafe { std::mem::zeroed() });
+        if unsafe { d::duckdb_query(self.0, c(sql)?.as_ptr(), &mut result.0) } != 0 {
+            return Err(native_error(unsafe {
+                d::duckdb_result_error(&mut result.0)
+            }));
+        }
+        Ok(result)
+    }
+
+    fn execute_prepared(&self, stmt: &Statement, parameters: &[Value]) -> Result<ResultSet> {
+        self.bind(stmt, parameters)?;
         let mut result = ResultSet(unsafe { std::mem::zeroed() });
         if unsafe { d::duckdb_execute_prepared(stmt.0, &mut result.0) } != 0 {
             return Err(native_error(unsafe {
                 d::duckdb_result_error(&mut result.0)
             }));
         }
-        Ok(())
+        Ok(result)
     }
 
     fn bind(&self, stmt: &Statement, parameters: &[Value]) -> Result<()> {

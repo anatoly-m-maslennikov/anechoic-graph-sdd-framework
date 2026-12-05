@@ -1,18 +1,19 @@
 # DB Kernel Beta
 
-The server opens owner-selected DuckDB databases read-only and serves scoped
-queries over private Unix sockets. An owner configuration can create a database
-at an explicitly supplied path without replacing an existing file. It can serve
-multiple independent databases in one process.
+The server owns one live DuckDB file per Project. It serves authorized readers
+and writers against that file over a private Unix socket. Owner configuration
+can provision a database without replacing an existing file and can start
+independent Project databases in one process.
 
-Each database has a private grant file and socket. C45 grants admit Check, Run,
-Page, pin, unpin, and drop. C111 select grants admit the lifecycle catalog and
-exact Atom-path read routes. The latter remain until their Python replacements
-are connected. Publication and Project mutation routes are refused.
+Each Project has a private grant file and socket. C45 read grants admit Check,
+Run, Page, and Result controls. C111 select grants admit the lifecycle catalog
+and exact Atom-path reads. A separate write grant admits SQL batches with DDL
+and data changes. The Python producer uses its own Project-bound session for
+transactions and projection SQL.
 
-The server stores retained Results and query-local data in memory, separate from
-the read-only Project database. Result IDs are process-local. Set
-`C115_RESULT_TTL_SECONDS` to change their lifetime from the default one hour.
+Result IDs are process-local. Set `C115_RESULT_TTL_SECONDS` to change their
+lifetime from the default one hour. Query history uses DuckDB’s built-in
+`duckdb_logs` view for the life of the Project database instance.
 
 Use the pinned Rust toolchain in `rust-toolchain.toml` and DuckDB 2.0.0. Set
 `DUCKDB_LIB_DIR` to the compatible shared library and `CARGO_TARGET_DIR` to

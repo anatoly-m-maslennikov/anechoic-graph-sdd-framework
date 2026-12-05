@@ -2,12 +2,8 @@
 
 from __future__ import annotations
 
-import csv
 import datetime as dt
-import fcntl
 import json
-import os
-import stat
 import sys
 import threading
 import uuid
@@ -38,23 +34,6 @@ class QueryLog:
         )
         self._closed = False
         self._on_record: Callable[[dict[str, Any]], None] | None = None
-
-    def engine_directory(self) -> Path:
-        """Prepare the private engine history directory for this Project."""
-        if self._directory.is_symlink():
-            raise ValueError("query log is unavailable")
-        self._directory.mkdir(parents=True, exist_ok=True)
-        directory = self._directory / "duckdb"
-        directory.mkdir(mode=0o700, exist_ok=True)
-        info = directory.lstat()
-        if (
-            not stat.S_ISDIR(info.st_mode)
-            or info.st_uid != os.getuid()
-            or info.st_mode & 0o077
-            or directory.resolve() != directory
-        ):
-            raise ValueError("query log is unavailable")
-        return directory
 
     @staticmethod
     def _now() -> dt.datetime:
@@ -159,83 +138,10 @@ class QueryLog:
             retained.extend(current)
         return retained
 
-    @staticmethod
-    def _engine_item(path: Path, index: int, row: dict) -> dict[str, Any]:
-        timestamp, sql = row.get("timestamp"), row.get("message")
-        if not isinstance(timestamp, str) or not isinstance(sql, str):
-            raise ValueError("query log is unavailable")
-        return {
-            "log_id": str(
-                uuid.uuid5(
-                    uuid.NAMESPACE_URL,
-                    f"{path.name}:{index}:{timestamp}:{sql}",
-                )
-            ),
-            "at": timestamp,
-            "sql": sql,
-            "outcome": None,
-            "error": None,
-            "row_count": None,
-            "column_count": None,
-        }
-
-    @staticmethod
-    def _remove_expired_engine(path: Path, stream, info) -> None:
-        try:
-            fcntl.flock(stream.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
-            return
-        observed = path.lstat()
-        if (observed.st_dev, observed.st_ino) == (info.st_dev, info.st_ino):
-            path.unlink()
-
-    def _engine_file(
-        self, path: Path, now: dt.datetime
-    ) -> list[dict[str, Any]]:
-        try:
-            fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
-            with os.fdopen(fd, "r", encoding="utf-8", newline="") as stream:
-                info = os.fstat(stream.fileno())
-                if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
-                    raise ValueError("query log is unavailable")
-                rows = csv.DictReader(stream, strict=True)
-                items = [
-                    self._engine_item(path, index, row)
-                    for index, row in enumerate(rows)
-                    if row.get("type") == "QueryLog"
-                ]
-                current = self._retain(items, now)
-                if (
-                    not current
-                    and info.st_mtime < (now - self._TTL).timestamp()
-                ):
-                    self._remove_expired_engine(path, stream, info)
-                return current
-        except (OSError, UnicodeError, csv.Error) as error:
-            raise ValueError("query log is unavailable") from error
-
-    def _engine_records(self, now: dt.datetime) -> list[dict[str, Any]]:
-        directory = self._directory / "duckdb"
-        if not directory.exists() and not directory.is_symlink():
-            return []
-        info = directory.lstat()
-        if (
-            self._directory.is_symlink()
-            or not stat.S_ISDIR(info.st_mode)
-            or info.st_uid != os.getuid()
-            or info.st_mode & 0o077
-        ):
-            raise ValueError("query log is unavailable")
-        result = []
-        for path in sorted(directory.glob("duckdb-query-*.csv")):
-            result.extend(self._engine_file(path, now))
-        return result
-
     def _retained(self, now: dt.datetime) -> list[dict[str, Any]]:
         return (
             self._hourly_records(now)
             + self._retain(self._read_legacy(), now)
-            + self._engine_records(now)
         )
 
     def _new_record(
@@ -291,7 +197,7 @@ class QueryLog:
                     records.extend(self._read_hour(path))
             records.extend(self._read_legacy())
             now = self._now()
-            yield self._retain(records, now) + self._engine_records(now)
+            yield self._retain(records, now)
 
     def append(self, sql: str, result: dict[str, Any]) -> dict[str, Any]:
         now = self._now()

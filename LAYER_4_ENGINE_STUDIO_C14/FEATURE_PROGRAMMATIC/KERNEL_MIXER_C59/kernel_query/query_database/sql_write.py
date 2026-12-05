@@ -44,14 +44,17 @@ async def _read_batch(request):
 
 def _write_batch(database, statements):
     with database() as connection:
-        for statement in statements:
-            parsed = connection.extract_statements(statement.sql)
-            if len(parsed) != 1 or parsed[0].type.name not in _WRITE_TYPES:
-                raise ValueError("Each batch entry must be one SQL write")
+        write = getattr(connection, "execute_producer_write", None)
+        if write is None:
+            write = connection.execute
+            for statement in statements:
+                parsed = connection.extract_statements(statement.sql)
+                if len(parsed) != 1 or parsed[0].type.name not in _WRITE_TYPES:
+                    raise ValueError("Each batch entry must be one SQL write")
         connection.execute("BEGIN TRANSACTION")
         try:
             for statement in statements:
-                connection.execute(statement.sql, statement.parameters)
+                write(statement.sql, statement.parameters)
             connection.execute("COMMIT")
         except BaseException:
             connection.execute("ROLLBACK")

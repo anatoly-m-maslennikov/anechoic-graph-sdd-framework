@@ -92,8 +92,8 @@ def _publish(database: Path, digest: str, records) -> None:
         candidate.replace(database)
 
 
-def attach_framework(connection, *, source: Path = _SOURCE) -> None:
-    "Attach a read-only Framework database before disabling external access."
+def prepare_framework_database(*, source: Path = _SOURCE) -> Path | None:
+    """Return the delivered Framework database when configured."""
     value = os.environ.get("ANECHOIC_FRAMEWORK_DB_ROOT")
     if not value:
         return
@@ -120,5 +120,12 @@ def attach_framework(connection, *, source: Path = _SOURCE) -> None:
         digest, records = _inputs(source)
         if not _current(database, digest):
             _publish(database, digest, records)
+        return database
+
+
+def attach_framework(connection, *, source: Path = _SOURCE) -> None:
+    """Attach the read-only Framework before disabling external access."""
+    database = prepare_framework_database(source=source)
+    if database is not None:
         escaped = str(database).replace("'", "''")
         connection.execute(f"ATTACH '{escaped}' AS framework (READ_ONLY)")

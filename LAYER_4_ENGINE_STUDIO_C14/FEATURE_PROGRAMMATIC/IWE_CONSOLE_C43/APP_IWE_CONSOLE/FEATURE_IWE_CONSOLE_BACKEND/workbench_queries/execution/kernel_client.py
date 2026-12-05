@@ -107,23 +107,6 @@ from .selected_publication import (
 )
 
 _LOG = logging.getLogger(__name__)
-_ACTIVATION_LOG = logging.getLogger("anechoic.workbench.generation")
-
-
-def _configure_activation_log():
-    """Bind the owner's bounded INFO receipts to its stderr channel."""
-    if not _ACTIVATION_LOG.handlers:
-        handler = logging.StreamHandler()
-        handler.setFormatter(
-            logging.Formatter("%(levelname)s %(name)s %(message)s")
-        )
-        _ACTIVATION_LOG.addHandler(handler)
-    level = logging.getLevelNamesMapping().get(
-        os.environ.get("ANECHOIC_LOG_LEVEL", "INFO").upper(), logging.INFO
-    )
-    _ACTIVATION_LOG.setLevel(level)
-    _ACTIVATION_LOG.propagate = False
-
 
 _OPERATIONS = frozenset(DATABASE_OPERATIONS) - {
     "atom_basis",
@@ -200,7 +183,6 @@ class KernelClient:
         selected_launch=None,
         generation_build=False,
     ):
-        _configure_activation_log()
         self._generation_build = generation_build
         self._query_router = None
         self._query_owner = None
@@ -791,7 +773,6 @@ class KernelClient:
         coverage_lost=False,
         watcher_batch_id=None,
     ):
-        activation = None
         with self._interface_lock:
             if atom_source:
                 if self.typed_publication:
@@ -802,25 +783,8 @@ class KernelClient:
                     result = self._current_source_events(
                         batch, reconcile, coverage_lost, watcher_batch_id
                     )
-                    if self._query_owner is not None and (
-                        batch or coverage_lost
-                    ):
-                        generation = self._query_owner.generations[-1]
-                        activation = (
-                            generation.source_generation,
-                            generation.generation_digest,
-                        )
             else:
                 result = self.write_request("source_events", batch)
-        if activation is not None:
-            with suppress(Exception):
-                _ACTIVATION_LOG.info(
-                    "query_generation_activated owner_pid=%s source_generation=%s generation_sha256=%s effective_level=%s handler_count=%s",
-                    os.getpid(),
-                    *activation,
-                    _ACTIVATION_LOG.getEffectiveLevel(),
-                    len(_ACTIVATION_LOG.handlers),
-                )
         return result
 
     def _current_source_events(
@@ -1861,6 +1825,7 @@ def _start(
     *,
     manifest_sha256,
     generation_database=None,
+    live_project_session=None,
 ):
     engine = Path(__file__).resolve().parents[6]
     root = engine.parent
@@ -1870,6 +1835,9 @@ def _start(
         "PYTHONPATH": os.pathsep.join(map(str, paths)),
         "ANECHOIC_KERNEL_WRITE_GRANT": write_grant,
     }
+    environment.pop("ANECHOIC_C115_PROJECT_SESSION", None)
+    if live_project_session is not None:
+        environment["ANECHOIC_C115_PROJECT_SESSION"] = live_project_session.encode()
     command = [
         sys.executable,
         "-B",
@@ -2050,7 +2018,7 @@ def kernel_client(args, *, selected_launch=None, current_stop=None):
         )
     if current_stop is not None and kernel != "Current":
         raise WorkbenchUnavailableError("Current stop requires Current mode")
-    options = {"generation_owner": True} if kernel == "C115" else {}
+    options = {}
     if current_stop is not None:
         options["current_stop"] = current_stop
     binding_options = {"kernel": kernel} if kernel == "C115" else {}
@@ -2069,31 +2037,31 @@ def kernel_client(args, *, selected_launch=None, current_stop=None):
         rust_watcher = None
         try:
             rust_watcher = RustEvents(selection)
-            with _open_kernel(
+            from ._live_query_launch import live_project_kernel
+
+            live_owner = (
+                live_project_kernel(selection) if kernel == "C115" else nullcontext()
+            )
+            with live_owner as database, _open_kernel(
                 args,
                 binding,
                 model,
                 orchestrator,
                 current_selection=current_selection,
                 selected_launch=selected_launch,
+                live_project_session=database.session_grant if database else None,
                 **options,
             ) as client:
-                from ._query_generation_launch import selected_generation
-
-                query_owner = (
-                    selected_generation(client, binding)
-                    if kernel == "C115"
-                    else nullcontext()
+                if database is not None:
+                    database.bind(client)
+                yield from _run_source_owner(
+                    client,
+                    selection,
+                    journal,
+                    rust_watcher,
+                    current_stop,
+                    selected_launch,
                 )
-                with query_owner:
-                    yield from _run_source_owner(
-                        client,
-                        selection,
-                        journal,
-                        rust_watcher,
-                        current_stop,
-                        selected_launch,
-                    )
         finally:
             if rust_watcher is not None:
                 rust_watcher.close()
@@ -2128,11 +2096,7 @@ def _run_source_owner(
             rust_thread.join()
 
 
-def _admit_generation_target(kernel, generation_owner, generation_target):
-    if generation_owner and (
-        kernel != "Current" or generation_target is not None
-    ):
-        raise ValueError("Generation owner requires a private Python Runtime")
+def _admit_generation_target(kernel, generation_target):
     if generation_target is not None:
         if kernel != "Current":
             raise ValueError("Generation producer requires the Python owner")
@@ -2166,11 +2130,9 @@ def _open_kernel(
     selected_launch=None,
     current_stop=None,
     generation_target=None,
-    generation_owner=False,
+    live_project_session=None,
 ):
-    generation_target = _admit_generation_target(
-        kernel, generation_owner, generation_target
-    )
+    generation_target = _admit_generation_target(kernel, generation_target)
     snapshot = binding.selection.structure_snapshot
     with TemporaryDirectory(prefix="anechoic-db-", dir="/tmp") as directory:
         socket = Path(directory).resolve() / "db.sock"
@@ -2218,12 +2180,13 @@ def _open_kernel(
                     binding.model_pin,
                     snapshot,
                     manifest_sha256=binding.selection.manifest_sha256,
+                    live_project_session=live_project_session,
                     **(
                         {
                             "generation_database": socket.parent
                             / "generation.duckdb"
                         }
-                        if generation_target is not None or generation_owner
+                        if generation_target is not None
                         else {}
                     ),
                 )
@@ -2250,8 +2213,7 @@ def _open_kernel(
                     source,
                     publication=publication,
                     selected_launch=selected_launch,
-                    generation_build=generation_target is not None
-                    or generation_owner,
+                    generation_build=generation_target is not None,
                 )
                 try:
                     client.start(

@@ -66,9 +66,13 @@ class _WorkbenchWrite:
 
 def open_write(socket_path, instance_id, *, credential):
     operations, headers = scoped_headers(
-        socket_path, instance_id, credential, {"C45"}
+        socket_path, instance_id, credential, {"C45", "C59"}
     )
     protocol = WriteProtocol(socket_path, instance_id, headers=headers)
+    if operations == ("execute",):
+        return protocol
+    if credential.component != "C45":
+        raise ValueError("Database write credential scope denied")
     if len(operations) == 1 and operations[0] in _PUBLICATION_PATHS:
         return _PublicationWrite(protocol, _PUBLICATION_PATHS[operations[0]])
     if set(operations) <= _WORKBENCH_OPERATIONS:
