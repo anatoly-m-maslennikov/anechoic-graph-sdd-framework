@@ -1,0 +1,40 @@
+---
+atom_family: TKT
+atom_id: AN-T-4260
+container:
+  atom: AN-T-4256
+priority: 2
+context:
+  template: problem
+state:
+  status: draft
+  version: 1
+  updated_at: '2026-12-04T18:03:56.567933+00:00'
+---
+## Summary
+
+SQL admission refusal test
+
+## Claim
+
+### Prose Claim
+
+Focused native two-database control refused SQL mutation on the byte-equivalent C115 successor.
+
+## Resolution criteria
+
+Admit a single allowed read. Refuse a write or multi-statement request before execution. Confirm that refused requests leave the fixture unchanged.
+
+Complete the whole admission matrix on the supported route and exact candidate.
+
+## Evidence
+
+Focused evidence available. Valid read, explicit multi-statement refusal, then valid read. Database SHA-256 was unchanged. [Native entry receipt](/Users/am/.bb/thread-storage/thr_s7mk2nxt95/rust-inventory/full-coverage/entry-contract-r03.json)
+
+[Analysis Report](/Users/am/.bb/thread-storage/thr_s7mk2nxt95/rust-inventory/full-coverage/analysis-report.md). Inventory reference P01 under [AN-T-4256](../../AN-T-4256@1-draft-TASK--inventory-rust-and-db-kernel-beta-issues.md).
+
+## Policy and implementation ownership
+
+[AN-S-4740](../../../../../../../LAYER_4_ENGINE_STUDIO_C14/01_TIER_1_ARCHITECTURE/AN-S-4740-QA-POLICY--check-source-ownership-and-boundaries.md), [AN-S-5049](../../../../../../../LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/AN-S-5049-SWCS-POLICY--require-zero-programmatic-import-violations.md), [AN-S-5303](../../../../../../../LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/DB_KERNEL_beta_C115/01_draft/AN-S-5303@1-draft-SWE-POLICY--admit-c115-operations-only-through-the-declared-owner-boundary.md).
+
+**Owner** C115 admission owner
