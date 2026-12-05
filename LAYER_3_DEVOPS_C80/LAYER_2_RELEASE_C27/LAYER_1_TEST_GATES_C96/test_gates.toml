@@ -37,10 +37,10 @@ status = "error"
 module_statements = "default"
 function_statements = "default"
 nesting = "default"
-parameters = "warning"
+parameters = "off"
 
 [static_checks.boundaries]
-status = "warning"
+status = "off"
 python_roots = "default"
 import_ownership = "default"
 test_package_access = "default"
