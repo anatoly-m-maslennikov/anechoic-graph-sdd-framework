@@ -1,0 +1,45 @@
+---
+atom_family: SPEC
+atom_id: AN-S-5403
+container:
+  component: C221
+tier: 2
+context:
+  template: entry_manifest
+  lens: SPEC
+state:
+  status: draft
+  version: 2
+  updated_at: '2026-12-05T10:44:36.186734+00:00'
+---
+## Summary
+
+view_focus
+
+## Identity
+
+```lean
+import ConsoleEntries
+import ErrorPolicy
+
+open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
+
+def entryIdentity : EntryIdentity := ⟨.workbench, "view_focus", .endpoint⟩
+```
+
+## Purpose
+
+Set the active View.
+
+## Contract declaration
+
+```lean
+def entryContract : Contract := viewFocus
+```
+
+## Solution declaration
+
+```lean
+def entrySolution : Option (List Step) :=
+  (consoleWorkspaceEntries.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
+```

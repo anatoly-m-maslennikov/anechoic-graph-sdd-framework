@@ -1,0 +1,585 @@
+[
+  {
+    "name": "CONTAINS_RECURSIVELY",
+    "authority": "Derived",
+    "counterpart_of": null,
+    "sources": [
+      "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT/AN-S-2674-CONT-MANIFEST_RELATION--derive-recursive-containment-from-direct-containment.md@27"
+    ],
+    "path": "relations/contains_recursively.md",
+    "from": 111,
+    "to": 117
+  },
+  {
+    "name": "IS_RECURSIVELY_CONTAINED_BY",
+    "authority": "Derived",
+    "counterpart_of": "CONTAINS_RECURSIVELY",
+    "sources": [
+      "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT/AN-S-2674-CONT-MANIFEST_RELATION--derive-recursive-containment-from-direct-containment.md@27"
+    ],
+    "path": "relations/is_recursively_contained_by.md",
+    "from": 120,
+    "to": 120
+  },
+  {
+    "name": "IS_DERIVED_FROM",
+    "authority": "Derived",
+    "counterpart_of": null,
+    "sources": [
+      "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT/AN-S-2680-CONT-MANIFEST_RELATION--declare-is-derived-from.md@42"
+    ],
+    "path": "relations/is_derived_from.md",
+    "from": 123,
+    "to": 129
+  },
+  {
+    "name": "IS_SOURCE_FOR",
+    "authority": "Derived",
+    "counterpart_of": "IS_DERIVED_FROM",
+    "sources": [
+      "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT/AN-S-2680-CONT-MANIFEST_RELATION--declare-is-derived-from.md@42"
+    ],
+    "path": "relations/is_source_for.md",
+    "from": 132,
+    "to": 132
+  },
+  {
+    "name": "CARRIES_SSOT_FOR",
+    "authority": "SSOT",
+    "counterpart_of": null,
+    "sources": [
+      "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT/AN-S-2691-CONT-MANIFEST_RELATION--declare-carries-ssot-for.md@22"
+    ],
+    "path": "relations/carries_ssot_for.md",
+    "from": 135,
+    "to": 146
+  },
+  {
+    "name": "HAS_SSOT_CARRIER",
+    "authority": "Derived",
+    "counterpart_of": "CARRIES_SSOT_FOR",
+    "sources": [
+      "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT/AN-S-2691-CONT-MANIFEST_RELATION--declare-carries-ssot-for.md@22"
+    ],
+    "path": "relations/has_ssot_carrier.md",
+    "from": 149,
+    "to": 149
+  },
+  {
+    "name": "IS_PROPERTY_OF",
+    "authority": "SSOT",
+    "counterpart_of": null,
+    "sources": [
+      "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT/AN-S-2711-CONT-MANIFEST_RELATION--define-property-bearing-and-its-inverse.md@18"
+    ],
+    "path": "relations/is_property_of.md",
+    "from": 152,
+    "to": 163
+  },
+  {
+    "name": "HAS_PROPERTY",
+    "authority": "Derived",
+    "counterpart_of": "IS_PROPERTY_OF",
+    "sources": [
+      "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT/AN-S-2711-CONT-MANIFEST_RELATION--define-property-bearing-and-its-inverse.md@18"
+    ],
+    "path": "relations/has_property.md",
+    "from": 166,
+    "to": 166
+  },
+  {
+    "name": "IS_NARROWER_THAN",
+    "authority": "SSOT",
+    "counterpart_of": null,
+    "sources": [
+      "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT/AN-S-2712-CONT-MANIFEST_RELATION--define-is-narrower-than.md@13"
+    ],
+    "path": "relations/is_narrower_than.md",
+    "from": 169,
+    "to": 177
+  },
+  {
+    "name": "HAS_NARROWER",
+    "authority": "Derived",
+    "counterpart_of": "IS_NARROWER_THAN",
+    "sources": [
+      "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT/AN-S-2712-CONT-MANIFEST_RELATION--define-is-narrower-than.md@13"
+    ],
+    "path": "relations/has_narrower.md",
+    "from": 180,
+    "to": 181
+  },
+  {
+    "name": "IS_INSTANCE_OF",
+    "authority": "SSOT",
+    "counterpart_of": null,
+    "sources": [
+      "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT/AN-S-2713-CONT-MANIFEST_RELATION--define-is-instance-of.md@13"
+    ],
+    "path": "relations/is_instance_of.md",
+    "from": 184,
+    "to": 191
+  },
+  {
+    "name": "HAS_INSTANCE",
+    "authority": "Derived",
+    "counterpart_of": "IS_INSTANCE_OF",
+    "sources": [
+      "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT/AN-S-2713-CONT-MANIFEST_RELATION--define-is-instance-of.md@13"
+    ],
+    "path": "relations/has_instance.md",
+    "from": 194,
+    "to": 195
+  },
+  {
+    "name": "HAS_AXIS_VALUE",
+    "authority": "SSOT",
+    "counterpart_of": null,
+    "sources": [
+      "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT/AN-S-2714-CONT-MANIFEST_RELATION--define-axis-value-membership-and-its-inverse.md@14"
+    ],
+    "path": "relations/has_axis_value.md",
+    "from": 198,
+    "to": 210
+  },
+  {
+    "name": "IS_AXIS_VALUE_FOR",
+    "authority": "Derived",
+    "counterpart_of": "HAS_AXIS_VALUE",
+    "sources": [
+      "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT/AN-S-2714-CONT-MANIFEST_RELATION--define-axis-value-membership-and-its-inverse.md@14"
+    ],
+    "path": "relations/is_axis_value_for.md",
+    "from": 213,
+    "to": 214
+  },
+  {
+    "name": "IS_CONTAINED_BY",
+    "authority": "SSOT",
+    "counterpart_of": null,
+    "sources": [
+      "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT/AN-S-2715-CONT-MANIFEST_RELATION--define-composition-and-its-inverse.md@22",
+      "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT/AN-S-3147-CONT-MANIFEST_NODE--declare-atom-constraints.md@9",
+      "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT/AN-S-3149-CONT-MANIFEST_NODE--declare-project-manifest-constraints.md@7",
+      "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT/AN-S-3152-CONT-MANIFEST_NODE--declare-project-goal-constraints.md@6",
+      "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT/AN-S-3154-CONT-MANIFEST_NODE--declare-contract-constraints.md@6",
+      "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT/AN-S-3155-CONT-MANIFEST_NODE--declare-component-seed-manifest-constraints.md@8",
+      "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT/AN-S-3198-CONT-MANIFEST_NODE--declare-applicable-principle-constraints.md@6",
+      "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT/AN-S-3313-CONT-MANIFEST_NODE--declare-project-contract-constraints.md@6",
+      "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT/AN-S-3146-CONT-MANIFEST_NODE--declare-project-constraints.md@7",
+      "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT/AN-S-3150-CONT-MANIFEST_NODE--declare-component-manifest-constraints.md@7",
+      "__PROJECT_CONFIG/CUSTOM_MODEL/AN-C-3194-MANIFEST_NODE--declare-axiom-spec-template.md@5",
+      "__PROJECT_CONFIG/CUSTOM_MODEL/AN-C-3197-MANIFEST_NODE--declare-entry-manifest-template.md@1"
+    ],
+    "path": "relations/is_contained_by.md",
+    "from": 217,
+    "to": 269
+  },
+  {
+    "name": "CONTAINS",
+    "authority": "Derived",
+    "counterpart_of": "IS_CONTAINED_BY",
+    "sources": [
+      "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT/AN-S-2715-CONT-MANIFEST_RELATION--define-composition-and-its-inverse.md@22"
+    ],
+    "path": "relations/contains.md",
+    "from": 272,
+    "to": 273
+  },
+  {
+    "name": "IS_BLOCKED_BY",
+    "authority": "SSOT",
+    "counterpart_of": null,
+    "sources": [
+      "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT/AN-S-2726-CONT-MANIFEST_RELATION--declare-is-blocked-by.md@4"
+    ],
+    "path": "relations/is_blocked_by.md",
+    "from": 276,
+    "to": 283
+  },
+  {
+    "name": "BLOCKS",
+    "authority": "Derived",
+    "counterpart_of": "IS_BLOCKED_BY",
+    "sources": [
+      "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT/AN-S-2726-CONT-MANIFEST_RELATION--declare-is-blocked-by.md@4"
+    ],
+    "path": "relations/blocks.md",
+    "from": 286,
+    "to": 286
+  },
+  {
+    "name": "IS_WORK_REPORT_FOR",
+    "authority": "SSOT",
+    "counterpart_of": null,
+    "sources": [
+      "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT/AN-S-2734-CONT-MANIFEST_RELATION--declare-is-work-report-for.md@5"
+    ],
+    "path": "relations/is_work_report_for.md",
+    "from": 289,
+    "to": 298
+  },
+  {
+    "name": "HAS_WORK_REPORT",
+    "authority": "Derived",
+    "counterpart_of": "IS_WORK_REPORT_FOR",
+    "sources": [
+      "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT/AN-S-2734-CONT-MANIFEST_RELATION--declare-is-work-report-for.md@5"
+    ],
+    "path": "relations/has_work_report.md",
+    "from": 301,
+    "to": 301
+  },
+  {
+    "name": "IS_CHILD_OF",
+    "authority": "SSOT",
+    "counterpart_of": null,
+    "sources": [
+      "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT/AN-S-3106-CONT-MANIFEST_RELATION--declare-is-child-of.md@8",
+      "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT/AN-S-3148-CONT-MANIFEST_NODE--declare-component-constraints.md@6",
+      "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT/AN-S-3146-CONT-MANIFEST_NODE--declare-project-constraints.md@7"
+    ],
+    "path": "relations/is_child_of.md",
+    "from": 304,
+    "to": 317
+  },
+  {
+    "name": "IS_PARENT_FOR",
+    "authority": "Derived",
+    "counterpart_of": "IS_CHILD_OF",
+    "sources": [
+      "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT/AN-S-3106-CONT-MANIFEST_RELATION--declare-is-child-of.md@8"
+    ],
+    "path": "relations/is_parent_for.md",
+    "from": 320,
+    "to": 320
+  },
+  {
+    "name": "IS_REPLACEMENT_FOR",
+    "authority": "SSOT",
+    "counterpart_of": null,
+    "sources": [
+      "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT/AN-S-3289-CONT-MANIFEST_RELATION--declare-is-replacement-for.md@9"
+    ],
+    "path": "relations/is_replacement_for.md",
+    "from": 323,
+    "to": 330
+  },
+  {
+    "name": "IS_REPLACED_BY",
+    "authority": "Derived",
+    "counterpart_of": "IS_REPLACEMENT_FOR",
+    "sources": [
+      "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT/AN-S-3289-CONT-MANIFEST_RELATION--declare-is-replacement-for.md@9"
+    ],
+    "path": "relations/is_replaced_by.md",
+    "from": 333,
+    "to": 333
+  },
+  {
+    "name": "SERVES",
+    "authority": "SSOT",
+    "counterpart_of": null,
+    "sources": [
+      "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT/AN-S-3320-CONT-MANIFEST_RELATION--declare-serves.md@6"
+    ],
+    "path": "relations/serves.md",
+    "from": 336,
+    "to": 342
+  },
+  {
+    "name": "IS_SERVED_BY",
+    "authority": "Derived",
+    "counterpart_of": "SERVES",
+    "sources": [
+      "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT/AN-S-3320-CONT-MANIFEST_RELATION--declare-serves.md@6"
+    ],
+    "path": "relations/is_served_by.md",
+    "from": 345,
+    "to": 345
+  },
+  {
+    "name": "CONTRIBUTES_TO",
+    "authority": "SSOT",
+    "counterpart_of": null,
+    "sources": [
+      "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT/AN-S-3322-CONT-MANIFEST_RELATION--declare-contributes-to.md@11"
+    ],
+    "path": "relations/contributes_to.md",
+    "from": 348,
+    "to": 354
+  },
+  {
+    "name": "HAS_CONTRIBUTION",
+    "authority": "Derived",
+    "counterpart_of": "CONTRIBUTES_TO",
+    "sources": [
+      "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT/AN-S-3322-CONT-MANIFEST_RELATION--declare-contributes-to.md@11"
+    ],
+    "path": "relations/has_contribution.md",
+    "from": 357,
+    "to": 357
+  },
+  {
+    "name": "IS_SOLUTION_FOR",
+    "authority": "SSOT",
+    "counterpart_of": null,
+    "sources": [
+      "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT/AN-S-3323-CONT-MANIFEST_RELATION--declare-is-solution-for.md@6"
+    ],
+    "path": "relations/is_solution_for.md",
+    "from": 360,
+    "to": 366
+  },
+  {
+    "name": "HAS_SOLUTION",
+    "authority": "Derived",
+    "counterpart_of": "IS_SOLUTION_FOR",
+    "sources": [
+      "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT/AN-S-3323-CONT-MANIFEST_RELATION--declare-is-solution-for.md@6"
+    ],
+    "path": "relations/has_solution.md",
+    "from": 369,
+    "to": 369
+  },
+  {
+    "name": "ANSWERS",
+    "authority": "SSOT",
+    "counterpart_of": null,
+    "sources": [
+      "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT/AN-S-3362-CONT-MANIFEST_RELATION--declare-answers.md@5"
+    ],
+    "path": "relations/answers.md",
+    "from": 372,
+    "to": 378
+  },
+  {
+    "name": "IS_ANSWERED_BY",
+    "authority": "Derived",
+    "counterpart_of": "ANSWERS",
+    "sources": [
+      "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT/AN-S-3362-CONT-MANIFEST_RELATION--declare-answers.md@5"
+    ],
+    "path": "relations/is_answered_by.md",
+    "from": 381,
+    "to": 381
+  },
+  {
+    "name": "HAS_REALIZATION",
+    "authority": "SSOT",
+    "counterpart_of": null,
+    "sources": [
+      "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT/AN-S-4854-CONT-MANIFEST_RELATION--declare-has-realization.md@4"
+    ],
+    "path": "relations/has_realization.md",
+    "from": 384,
+    "to": 390
+  },
+  {
+    "name": "IS_REALIZATION_OF",
+    "authority": "Derived",
+    "counterpart_of": "HAS_REALIZATION",
+    "sources": [
+      "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT/AN-S-4854-CONT-MANIFEST_RELATION--declare-has-realization.md@4"
+    ],
+    "path": "relations/is_realization_of.md",
+    "from": 393,
+    "to": 393
+  },
+  {
+    "name": "IMPORTS",
+    "authority": "Derived",
+    "counterpart_of": null,
+    "sources": [
+      "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT/AN-S-4861-CONT-MANIFEST_RELATION--declare-imports.md@3"
+    ],
+    "path": "relations/imports.md",
+    "from": 396,
+    "to": 402
+  },
+  {
+    "name": "IS_IMPORTED_BY",
+    "authority": "Derived",
+    "counterpart_of": "IMPORTS",
+    "sources": [
+      "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT/AN-S-4861-CONT-MANIFEST_RELATION--declare-imports.md@3"
+    ],
+    "path": "relations/is_imported_by.md",
+    "from": 405,
+    "to": 405
+  },
+  {
+    "name": "IS_SIBLING_OF",
+    "authority": "Derived",
+    "counterpart_of": null,
+    "sources": [
+      "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT/AN-S-4865-CONT-MANIFEST_RELATION--declare-is-sibling-of.md@3"
+    ],
+    "path": "relations/is_sibling_of.md",
+    "from": 408,
+    "to": 414
+  },
+  {
+    "name": "IS_UPSTREAM_LAYER_FOR",
+    "authority": "Derived",
+    "counterpart_of": null,
+    "sources": [
+      "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT/AN-S-4866-CONT-MANIFEST_RELATION--declare-is-upstream-layer-for.md@4"
+    ],
+    "path": "relations/is_upstream_layer_for.md",
+    "from": 417,
+    "to": 423
+  },
+  {
+    "name": "IS_DOWNSTREAM_LAYER_FOR",
+    "authority": "Derived",
+    "counterpart_of": "IS_UPSTREAM_LAYER_FOR",
+    "sources": [
+      "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT/AN-S-4866-CONT-MANIFEST_RELATION--declare-is-upstream-layer-for.md@4"
+    ],
+    "path": "relations/is_downstream_layer_for.md",
+    "from": 426,
+    "to": 426
+  },
+  {
+    "name": "CALLS_API_OF",
+    "authority": "Derived",
+    "counterpart_of": null,
+    "sources": [
+      "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT/AN-S-4868-CONT-MANIFEST_RELATION--declare-calls-api-of.md@3"
+    ],
+    "path": "relations/calls_api_of.md",
+    "from": 429,
+    "to": 435
+  },
+  {
+    "name": "HAS_API_CALLER",
+    "authority": "Derived",
+    "counterpart_of": "CALLS_API_OF",
+    "sources": [
+      "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT/AN-S-4868-CONT-MANIFEST_RELATION--declare-calls-api-of.md@3"
+    ],
+    "path": "relations/has_api_caller.md",
+    "from": 438,
+    "to": 438
+  },
+  {
+    "name": "STARTS_PROCESS_OF",
+    "authority": "Derived",
+    "counterpart_of": null,
+    "sources": [
+      "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT/AN-S-4870-CONT-MANIFEST_RELATION--declare-starts-process-of.md@3"
+    ],
+    "path": "relations/starts_process_of.md",
+    "from": 441,
+    "to": 447
+  },
+  {
+    "name": "HAS_PROCESS_STARTED_BY",
+    "authority": "Derived",
+    "counterpart_of": "STARTS_PROCESS_OF",
+    "sources": [
+      "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT/AN-S-4870-CONT-MANIFEST_RELATION--declare-starts-process-of.md@3"
+    ],
+    "path": "relations/has_process_started_by.md",
+    "from": 450,
+    "to": 450
+  },
+  {
+    "name": "READS_STATE_OWNED_BY",
+    "authority": "Derived",
+    "counterpart_of": null,
+    "sources": [
+      "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT/AN-S-4872-CONT-MANIFEST_RELATION--declare-reads-state-owned-by.md@3"
+    ],
+    "path": "relations/reads_state_owned_by.md",
+    "from": 453,
+    "to": 459
+  },
+  {
+    "name": "HAS_STATE_READER",
+    "authority": "Derived",
+    "counterpart_of": "READS_STATE_OWNED_BY",
+    "sources": [
+      "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT/AN-S-4872-CONT-MANIFEST_RELATION--declare-reads-state-owned-by.md@3"
+    ],
+    "path": "relations/has_state_reader.md",
+    "from": 462,
+    "to": 462
+  },
+  {
+    "name": "WRITES_STATE_OWNED_BY",
+    "authority": "Derived",
+    "counterpart_of": null,
+    "sources": [
+      "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT/AN-S-4874-CONT-MANIFEST_RELATION--declare-writes-state-owned-by.md@3"
+    ],
+    "path": "relations/writes_state_owned_by.md",
+    "from": 465,
+    "to": 471
+  },
+  {
+    "name": "HAS_STATE_WRITER",
+    "authority": "Derived",
+    "counterpart_of": "WRITES_STATE_OWNED_BY",
+    "sources": [
+      "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT/AN-S-4874-CONT-MANIFEST_RELATION--declare-writes-state-owned-by.md@3"
+    ],
+    "path": "relations/has_state_writer.md",
+    "from": 474,
+    "to": 474
+  },
+  {
+    "name": "PUBLISHES_EVENTS_CONSUMED_BY",
+    "authority": "Derived",
+    "counterpart_of": null,
+    "sources": [
+      "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT/AN-S-4876-CONT-MANIFEST_RELATION--declare-publishes-events-consumed-by.md@3"
+    ],
+    "path": "relations/publishes_events_consumed_by.md",
+    "from": 477,
+    "to": 483
+  },
+  {
+    "name": "CONSUMES_EVENTS_PUBLISHED_BY",
+    "authority": "Derived",
+    "counterpart_of": "PUBLISHES_EVENTS_CONSUMED_BY",
+    "sources": [
+      "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT/AN-S-4876-CONT-MANIFEST_RELATION--declare-publishes-events-consumed-by.md@3"
+    ],
+    "path": "relations/consumes_events_published_by.md",
+    "from": 486,
+    "to": 486
+  },
+  {
+    "name": "APPLIES",
+    "authority": "SSOT",
+    "counterpart_of": null,
+    "sources": [
+      "__PROJECT_CONFIG/CUSTOM_MODEL/AN-C-3195-MANIFEST_RELATION--declare-applies.md@2"
+    ],
+    "path": "relations/applies.md",
+    "from": 489,
+    "to": 495
+  },
+  {
+    "name": "IS_APPLIED_BY",
+    "authority": "Derived",
+    "counterpart_of": "APPLIES",
+    "sources": [
+      "__PROJECT_CONFIG/CUSTOM_MODEL/AN-C-3195-MANIFEST_RELATION--declare-applies.md@2"
+    ],
+    "path": "relations/is_applied_by.md",
+    "from": 498,
+    "to": 498
+  },
+  {
+    "name": "IS_COUNTERPART_OF",
+    "authority": "SSOT",
+    "counterpart_of": null,
+    "sources": [],
+    "path": "relations/is_counterpart_of.md",
+    "from": 501,
+    "to": 507
+  }
+]

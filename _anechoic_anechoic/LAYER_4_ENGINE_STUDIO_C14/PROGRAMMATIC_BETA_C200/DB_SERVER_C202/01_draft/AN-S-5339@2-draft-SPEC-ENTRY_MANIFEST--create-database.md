@@ -1,0 +1,45 @@
+---
+atom_family: SPEC
+atom_id: AN-S-5339
+container:
+  component: C202
+tier: 2
+context:
+  template: entry_manifest
+  lens: SPEC
+state:
+  status: draft
+  version: 2
+  updated_at: '2026-12-05T10:44:36.186734+00:00'
+---
+## Summary
+
+create_database
+
+## Identity
+
+```lean
+import RuntimeEntries
+import ErrorPolicy
+
+open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
+
+def entryIdentity : EntryIdentity := ⟨.dbServer, "create_database", .endpoint⟩
+```
+
+## Purpose
+
+Provision a new database at the admitted target.
+
+## Contract declaration
+
+```lean
+def entryContract : Contract := create_database
+```
+
+## Solution declaration
+
+```lean
+def entrySolution : Option (List Step) :=
+  (storageEntries.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
+```

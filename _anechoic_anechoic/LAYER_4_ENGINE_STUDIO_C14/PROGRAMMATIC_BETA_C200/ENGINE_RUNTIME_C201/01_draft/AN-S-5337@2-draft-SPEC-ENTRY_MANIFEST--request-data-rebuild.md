@@ -1,0 +1,45 @@
+---
+atom_family: SPEC
+atom_id: AN-S-5337
+container:
+  component: C201
+tier: 2
+context:
+  template: entry_manifest
+  lens: SPEC
+state:
+  status: draft
+  version: 2
+  updated_at: '2026-12-05T10:44:36.186734+00:00'
+---
+## Summary
+
+request_data_rebuild
+
+## Identity
+
+```lean
+import RuntimeEntries
+import ErrorPolicy
+
+open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
+
+def entryIdentity : EntryIdentity := ⟨.engineRuntime, "request_data_rebuild", .endpoint⟩
+```
+
+## Purpose
+
+Dispatch one registered data rebuild target.
+
+## Contract declaration
+
+```lean
+def entryContract : Contract := request_data_rebuild
+```
+
+## Solution declaration
+
+```lean
+def entrySolution : Option (List Step) :=
+  (runtimeEntries.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
+```

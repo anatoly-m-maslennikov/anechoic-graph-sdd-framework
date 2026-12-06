@@ -1,0 +1,95 @@
+import WorkbenchReplySemantics
+
+namespace Anechoic.Programmatic.Endpoint
+
+structure ExplicitError where
+  fault : Fault
+  code : String
+  message : String
+  deriving DecidableEq, Repr
+
+inductive Reply where
+  | succeeded (value : Value)
+  | refused (error : ExplicitError)
+  | failed (error : ExplicitError)
+  | failedWithValue (value : Value) (error : ExplicitError)
+  | partiallySucceeded (value : Option Value) (error : ExplicitError)
+  | unknown (error : ExplicitError)
+  deriving Repr
+
+def replyKind : Reply → ResultKind
+  | .succeeded _ => .succeeded
+  | .refused _ => .refused
+  | .failed _ | .failedWithValue .. => .failed
+  | .partiallySucceeded _ _ => .partiallySucceeded
+  | .unknown _ => .unknown
+
+def Reply.payload : Reply → Option Value
+  | .succeeded value | .failedWithValue value _ => some value
+  | .partiallySucceeded value _ => value
+  | _ => none
+
+def validError (branch : OutcomeCase) (error : ExplicitError) : Bool :=
+  branch.faults.contains error.fault && !error.code.isEmpty && !error.message.isEmpty
+
+def ExplicitError.fields (error : ExplicitError) : Fault × String × String :=
+  (error.fault, error.code, error.message)
+
+def partialBodyShape (spec : Contract) : Shape :=
+  if spec.owner == .atomLifecycle && spec.name == atom_lifecycle_create_update_atom.name then
+    lifecycleReceipt ["create", "edit", "move"]
+  else spec.output
+
+def canCarryFailedValue (spec : Contract) : Bool :=
+  spec.owner == .workbench ||
+    match spec.owner with
+    | .apiBackend => ["invoke_tool", "route_workbench"].contains spec.name
+    | .mcp => spec.name == "mcp_call_tool"
+    | .iweConsole => spec.name == "submit_workspace_action"
+    | _ => false
+
+def acceptsReply (spec : Contract) (reply : Reply) : Bool :=
+  let kind := replyKind reply
+  (observedCase spec kind).any fun branch =>
+    match reply with
+    | .succeeded value => conforms 32 spec.output value && validWorkbenchReplyBody spec kind (some value) none
+    | .refused error | .failed error | .unknown error => validError branch error
+    | .failedWithValue value error => canCarryFailedValue spec && conforms 32 spec.output value &&
+        validError branch error && validWorkbenchReplyBody spec kind (some value) (some error.fields)
+    | .partiallySucceeded value error =>
+        (!branch.effects.contains .file || value.isSome) &&
+        value.all (conforms 32 (partialBodyShape spec)) && validError branch error &&
+        validWorkbenchReplyBody spec kind value (some error.fields)
+
+def shapeCase (spec : Contract) (branch : OutcomeCase) : Option Reply :=
+  let diagnostic := branch.faults.head?.map fun fault => ⟨fault, "test_case", "Bounded contract witness"⟩
+  let embedded := workbenchErrorWitness spec branch.kind |>.map fun (body, fault, code, message) =>
+    (body, ExplicitError.mk fault code message)
+  match branch.kind with
+  | .succeeded => (witness 32 spec.output).map Reply.succeeded
+  | .refused => diagnostic.map Reply.refused
+  | .failed => (embedded.map fun (body, error) => Reply.failedWithValue body error) <|> diagnostic.map Reply.failed
+  | .partiallySucceeded => (embedded.map fun (body, error) => Reply.partiallySucceeded (some body) error) <|>
+      (if branch.effects.contains .file then do
+        let error ← diagnostic
+        let value ← witness 32 (partialBodyShape spec)
+        some (.partiallySucceeded (some value) error)
+      else diagnostic.map (Reply.partiallySucceeded none))
+  | .unknown => diagnostic.map Reply.unknown
+
+def coveredShapeCases (spec : Contract) : Bool :=
+  spec.cases.all fun branch => (shapeCase spec branch).any (acceptsReply spec)
+
+example : acceptsReply queryRebuild (.partiallySucceeded none ⟨.sql, "refresh_failed", "Query refused"⟩) =
+    true := by decide
+
+example : acceptsReply queryRebuild (.partiallySucceeded none ⟨.sql, "", "Query refused"⟩) =
+    false := by decide
+
+example : acceptsReply queryPage (.unknown ⟨.outcomeUnknown, "lost", "Reply unavailable"⟩) =
+    false := by decide
+
+example : acceptsReply execute_query (.unknown ⟨.outcomeUnknown, "lost", "Reply unavailable"⟩) =
+    true := by decide
+
+end Anechoic.Programmatic.Endpoint

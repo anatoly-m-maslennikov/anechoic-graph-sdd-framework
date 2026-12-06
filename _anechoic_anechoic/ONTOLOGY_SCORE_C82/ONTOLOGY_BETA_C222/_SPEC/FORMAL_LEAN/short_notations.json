@@ -1,0 +1,58 @@
+[
+  {
+    "symbol": "$",
+    "context": "canonical",
+    "relation": "HAS_INSTANCE",
+    "operand_order": "source_then_target",
+    "source": "Operator decision, AN-T-4215"
+  },
+  {
+    "symbol": ".",
+    "context": "canonical",
+    "relation": "IS_PROPERTY_OF",
+    "operand_order": "target_then_source",
+    "source": "Operator decision, AN-T-4215"
+  },
+  {
+    "symbol": "/",
+    "context": "canonical",
+    "relation": "CONTAINS",
+    "operand_order": "source_then_target",
+    "source": "AN-S-3165@8"
+  },
+  {
+    "symbol": "//",
+    "context": "canonical",
+    "relation": "HAS_NARROWER",
+    "operand_order": "source_then_target",
+    "source": "AN-S-3165@8"
+  },
+  {
+    "symbol": "<$",
+    "context": "canonical",
+    "relation": "IS_INSTANCE_OF",
+    "operand_order": "source_then_target",
+    "source": "Operator decision, AN-T-4215"
+  },
+  {
+    "symbol": "<//",
+    "context": "canonical",
+    "relation": "IS_NARROWER_THAN",
+    "operand_order": "source_then_target",
+    "source": "Operator decision, AN-T-4215"
+  },
+  {
+    "symbol": ">|",
+    "context": "concern_path",
+    "relation": "HAS_AXIS_VALUE",
+    "operand_order": "source_then_target",
+    "source": "AN-S-3165@8"
+  },
+  {
+    "symbol": "|<",
+    "context": "concern_path",
+    "relation": "IS_AXIS_VALUE_FOR",
+    "operand_order": "source_then_target",
+    "source": "AN-S-3165@8"
+  }
+]

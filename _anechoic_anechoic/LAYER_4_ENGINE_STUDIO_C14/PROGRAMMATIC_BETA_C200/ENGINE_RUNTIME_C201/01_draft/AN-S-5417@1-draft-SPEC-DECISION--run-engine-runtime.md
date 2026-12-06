@@ -1,0 +1,125 @@
+---
+atom_family: SPEC
+atom_id: AN-S-5417
+container:
+  component: C201
+tier: 1
+context:
+  template: DECISION
+  lens: SPEC
+state:
+  status: draft
+  version: 1
+  updated_at: '2026-12-05T15:40:53.031453+00:00'
+---
+
+## Summary
+
+Run Engine Runtime
+
+## Claim
+
+### Prose Claim
+
+Engine Runtime is the single entry point for enabled Projects and shared services.
+
+### Formal Claim
+
+#### Startup
+
+```lean
+import c201_boundaries
+import c201_contract
+
+open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
+
+-- Start is the Engine Runtime process entry point.
+
+structure c201_enabled_project_database where
+  project_root : String
+  database_path : String
+  existing_database_at_path : Except String Bool
+
+inductive c201_startup_step where
+  | read_startup_file (input : RuntimeStartupRead)
+  | start_and_probe_db_server
+  | open_all_project_databases (calls : List (String × List RuntimeDatabaseStart))
+  | install_schema_and_bootstrap_model (project_root : String) (database_path : String)
+  | start_watcher_and_anechoic_loader (project_root : String)
+  | start_and_probe_backend_then_mcp
+  deriving DecidableEq, Repr
+
+def db_adapter_calls : List Contract := [provision_database, open_read, read_sql, open_write, write_sql]
+def file_adapter_calls : List Contract := [open_file_read, read_file, find_files]
+def loader_calls : List Contract := [load_anechoic, load_implementation]
+def builder_calls : List Contract :=
+  [compileModelAndTemplates, compileStructure, publishToBeGraph].map mvpEndpointContract
+
+-- Advance only after the current step succeeds. Use File Adapter RO for global
+-- settings, enabled Project Manifest identities, and DB path checks.
+-- After DB Server health succeeds, use the DB Adapter to create missing DBs
+-- and open all DBs at their configured paths. Stop startup on the first error.
+-- After every Open succeeds, the schema Processor installs the schema and Project
+-- Model writes the shipped bootstrap Model to its tables via DB Adapter RW.
+-- Start the shared watchers and ANECHOIC Loaders once those writes commit.
+-- Start API Backend, then MCP. Check each service's health before using it.
+def enabled_project_startup_steps (settings : GlobalProjectSettings) (databases : List c201_enabled_project_database) :
+    Except String (List c201_startup_step) := do
+  if databases.map c201_enabled_project_database.project_root != startupProjectRoots settings then
+    throw "Startup database list must match the enabled Projects"
+  let calls ← databases.mapM fun project => do
+    let operations ← runtimeDatabaseStartup project.database_path project.existing_database_at_path
+    pure (project.project_root, operations)
+  pure ((runtimeStartupReads settings).map c201_startup_step.read_startup_file ++
+    [.start_and_probe_db_server, .open_all_project_databases calls] ++
+    databases.map (fun project => .install_schema_and_bootstrap_model
+      project.project_root project.database_path) ++
+    databases.map (fun project => .start_watcher_and_anechoic_loader project.project_root) ++
+    [.start_and_probe_backend_then_mcp])
+
+-- Engine Runtime calls Atom and Relation Projection after the ANECHOIC Loader
+-- commits its initial foreground STG batch. Projection returns its receipt
+-- after committing the first queryable Atoms for that Project.
+-- Engine Runtime records that receipt in Project state. API Backend reads it
+-- through project_readiness for the same Project. GET /health checks the service.
+def record_project_ready_from_atom_commit (state : RuntimeState)
+    (staged : StagingReceipt) (request : AtomProjectionRequest) (commit : AtomProjectionCommit) :
+    Option RuntimeState :=
+  (foregroundPublication state staged request commit).bind (commitForeground state)
+
+-- Use the same watcher once Model, Structure, and Architecture have published
+-- compatible outputs. Return one explicit error on failure.
+def can_start_implementation_loader (model_published structure_compatible architecture_compatible : Bool) : Bool :=
+  model_published && structure_compatible && architecture_compatible
+
+-- Check the Solution's Adapter calls and Backend readiness handoff against the Manifest.
+example :
+    db_adapter_calls.all (fun call =>
+      (adapterAction call.owner call.name).any db_adapter_access.contains) &&
+    file_adapter_calls.all (fun call =>
+      (adapterAction call.owner call.name).any file_adapter_access.contains) &&
+    component_api.component.direct.any (fun endpoint =>
+      endpoint.name == project_readiness.name &&
+      endpoint.callers.contains (.component .apiBackend) &&
+      component_boundaries endpoint.work) = true := by decide
+
+example :
+    (enabled_project_startup_steps ⟨["/a", "/b"]⟩
+      [⟨"/a", "/a/data.db", .ok true⟩, ⟨"/b", "/b/data.db", .ok false⟩]).toOption =
+      some [.read_startup_file .globalSettings, .read_startup_file (.projectManifestIdentity "/a"),
+        .read_startup_file (.projectManifestIdentity "/b"),
+        .start_and_probe_db_server, .open_all_project_databases
+          [("/a", [.openAt "/a/data.db"]), ("/b", [.createAt "/b/data.db", .openAt "/b/data.db"])],
+        .install_schema_and_bootstrap_model "/a" "/a/data.db",
+        .install_schema_and_bootstrap_model "/b" "/b/data.db",
+        .start_watcher_and_anechoic_loader "/a", .start_watcher_and_anechoic_loader "/b",
+        .start_and_probe_backend_then_mcp] := by decide
+
+example :
+    (enabled_project_startup_steps ⟨["/a", "/b"]⟩ [⟨"/a", "/a/data.db", .ok true⟩]).toOption = none ∧
+    (enabled_project_startup_steps ⟨["/a"]⟩ [⟨"/a", "/a/data.db", .error "Path check failed"⟩]).toOption =
+      none := by decide
+
+example : can_start_implementation_loader true true false = false ∧
+    can_start_implementation_loader true true true = true := by decide
+```

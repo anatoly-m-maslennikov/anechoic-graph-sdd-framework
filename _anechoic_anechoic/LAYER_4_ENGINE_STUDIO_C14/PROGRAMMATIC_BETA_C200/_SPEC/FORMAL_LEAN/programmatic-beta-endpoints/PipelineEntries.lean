@@ -1,0 +1,38 @@
+import EntryManifest
+
+namespace Anechoic.Programmatic.Endpoint
+
+def loaderEntries : List EndpointManifest := [
+  ⟨load_anechoic, "Capture and stage ANECHOIC source and format parse issues.",
+    [.bindExactScope, .subscribeWatcher, .captureFiles, .parseSource, .commitStaging]⟩,
+  ⟨load_implementation, "Capture and stage code, imports, calls, and parse issues.",
+    [.bindExactScope, .resolveActiveBasis, .subscribeWatcher, .captureFiles,
+      .parseImplementation, .commitStaging]⟩]
+
+def formalBuildSteps : List Step :=
+  [.bindExactScope, .readStaged, .validateInputs, .buildOutput, .inspectOutput,
+    .loadTables, .commitAppliedHashes]
+
+def projectionSteps : List Step :=
+  [.bindExactScope, .readDataSnapshot, .validateInputs, .buildOutput, .inspectOutput, .loadTables]
+
+def processorEntries : List EndpointManifest := [
+  ⟨prepare_schema, "Install the admitted Project database schema.",
+    [.bindExactScope, .validateInputs, .loadTables, .checkReceipts]⟩,
+  ⟨cleanup_staging, "Remove staging that no retained or in-flight work needs.",
+    [.bindExactScope, .checkReceipts, .dispatchSql, .settleSql]⟩,
+  ⟨apply_retention, "Apply the Project database retention policy.",
+    [.bindExactScope, .checkReceipts, .dispatchSql, .settleSql]⟩,
+  ⟨publish_project_manifest, "Publish validated Project Manifest tables for hot reload.", projectionSteps⟩,
+  ⟨materialize_current_hashes, "Publish Current hashes of the admitted formal sections.",
+    [.bindExactScope, .readStaged, .dispatchSql, .settleSql]⟩,
+  ⟨compileModelAndTemplates, "Publish the validated Project Model and its Templates.", formalBuildSteps⟩,
+  ⟨compileStructure, "Publish the Component and Seed identities.", formalBuildSteps⟩,
+  ⟨publishToBeGraph, "Publish the architecture and formal to-be graph.", formalBuildSteps⟩,
+  ⟨publish_as_is, "Publish the implementation graph from staged code facts.",
+    [.bindExactScope, .readStaged, .resolveActiveBasis, .buildOutput, .inspectOutput, .loadTables]⟩,
+  ⟨check_spec_bind, "Compare bound implementation with the governing formal Spec.", projectionSteps⟩,
+  ⟨publish_atoms_and_relations, "Publish queryable Atoms and Relations.", projectionSteps⟩,
+  ⟨publish_audit, "Publish audited findings for the admitted coverage.", projectionSteps⟩]
+
+end Anechoic.Programmatic.Endpoint

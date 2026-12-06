@@ -1,0 +1,81 @@
+---
+atom_family: SPEC
+atom_id: AN-S-5315
+container:
+  component: C200
+tier: 1
+context:
+  template: component_manifest
+  lens: SPEC
+state:
+  status: draft
+  version: 2
+  updated_at: '2026-12-05T10:44:36.186734+00:00'
+---
+## Summary
+
+Declare IWE Console
+
+## Purpose
+
+Provide the standalone browser Workspace.
+
+## Component Identity
+
+```python
+from anechoic.model import ComponentManifest
+
+ComponentManifest(
+    component_id='C208',
+    layer=2,
+    name='IWE Console',
+    lens_whitelist=['SPEC'],
+)
+```
+
+## Component Boundaries
+
+```python
+{}
+```
+
+## Formal Boundaries
+
+```lean
+import Manifest
+
+open Anechoic.Programmatic
+
+def componentBoundaries := (manifest .iweConsole).allow
+```
+
+## Component Contract
+
+```lean
+import CompleteInventory
+
+open Anechoic.Programmatic.Endpoint
+
+def componentAPI := componentInventory .iweConsole
+```
+
+## Solution
+
+```lean
+import Manifest
+
+open Anechoic.Programmatic
+
+def componentSolution := (manifest .iweConsole).solution
+```
+
+### Startup
+
+The user opens the Console through `open_console`. The browser binds the selected
+Workspace and uses the API Backend for Console operations.
+
+## Exact Spec references
+
+- [AN-S-5379@2-draft](../IWE_CONSOLE_C208/01_draft/AN-S-5379@2-draft-SPEC-ENTRY_MANIFEST--open-console.md) · open_console
+- [AN-S-5380@2-draft](../IWE_CONSOLE_C208/01_draft/AN-S-5380@2-draft-SPEC-ENTRY_MANIFEST--select-workspace.md) · select_workspace
+- [AN-S-5381@2-draft](../IWE_CONSOLE_C208/01_draft/AN-S-5381@2-draft-SPEC-ENTRY_MANIFEST--submit-workspace-action.md) · submit_workspace_action
