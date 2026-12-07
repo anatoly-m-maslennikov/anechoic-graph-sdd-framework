@@ -30,6 +30,7 @@ source_languages = "default"
 status = "error"
 ruff_lint = "default"
 web_lint = "default"
+python_dead_ends = "warning"
 
 [static_checks.size_and_complexity]
 status = "warning"
@@ -47,12 +48,75 @@ code_access = "default"
 call_boundaries = "default"
 state_boundaries = "error"
 storage_imports = "default"
+python_write_encapsulation = "off"
+python_module_encapsulation = "off"
+resource_obligations = "default"
+encapsulation_contracts = "default"
 
 [static_checks.python_runtime]
 status = "error"
 timeouts = "default"
 launches = "default"
 bytecode = "default"
+
+[[encapsulation_contracts]]
+name = "C59 Query Store boundary"
+sources = [
+    "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/kernel_query/query_results.py",
+    "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/kernel_process.py",
+]
+exports = ["QueryResults.run"]
+owned_values = [
+    {unit = "QueryResults.run", expression = "result.columns", kind = "state", mutable_children = true},
+    {unit = "_database_connection", expression = "store._connection", kind = "capability", capability_operations = ["execute"]},
+]
+
+[[encapsulation_contracts]]
+name = "Atom File Writer read-only Header"
+sources = [
+    "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/ARTIFACTS_LIFECYCLE_TOOLS/ATOM_LIFECYCLE_TOOLS/ATOM_FILE_WRITER/atom_file_writer__pub.py",
+]
+read_only_inputs = [{unit = "AtomFileWriter.create", parameter = "header"}]
+input_dispatch = [
+    {unit = "AtomFileWriter.create", call = "self.encode", target = "AtomFileWriter.encode"},
+]
+input_readers = [{unit = "AtomFileWriter.encode", call = "yaml.safe_dump"}]
+
+[[resource_obligations]]
+name = "C59 SQL Check result table"
+sources = ["LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/kernel_query/query_results.py"]
+entry = "QueryResults.check"
+dispatch = [
+    {unit = "QueryResults.check", call = "self._materialize", target = "QueryResults._materialize"},
+    {unit = "QueryResults._materialize", call = "self._materialize_table", target = "QueryResults._materialize_table"},
+]
+contexts = [{unit = "QueryResults.check", expression = "self._lock"}]
+operations = [
+    {unit = "QueryResults._materialize_table", call = "self._connection.execute", argument_prefix = "CREATE TABLE workbench_results.", action = "acquire"},
+    {unit = "QueryResults.check", call = "self._connection.execute", argument_prefix = "DROP TABLE workbench_results.", action = "release"},
+    {unit = "QueryResults._materialize", call = "WorkbenchUnavailableError", action = "preserve"},
+    {unit = "QueryResults._materialize", call = "self._admit_query", action = "preserve"},
+    {unit = "QueryResults._materialize", call = "self._describe_relation", action = "preserve"},
+    {unit = "QueryResults._materialize", call = "uuid.uuid4", action = "preserve"},
+    {unit = "QueryResults._materialize", call = "quote_identifier", action = "preserve"},
+    {unit = "QueryResults._materialize", call = "self._dependencies", action = "preserve"},
+    {unit = "QueryResults._materialize", call = "time.monotonic", action = "preserve"},
+    {unit = "QueryResults._materialize", call = "_Result", action = "preserve"},
+    {unit = "QueryResults._materialize_table", call = "ctas_source_sql", action = "preserve"},
+    {unit = "QueryResults._materialize_table", call = "relation.sql_query", action = "preserve"},
+    {unit = "QueryResults._materialize_table", call = "quote_identifier", action = "preserve"},
+    {unit = "QueryResults._materialize_table", call = "self._connection.sql", action = "preserve"},
+    {unit = "QueryResults._materialize_table", call = "tuple", action = "preserve"},
+    {unit = "QueryResults._materialize_table", call = "result_columns", action = "preserve"},
+    {unit = "QueryResults._materialize_table", call = "is_duckdb_internal", action = "preserve", may_raise = false},
+    {unit = "QueryResults._materialize_table", call = "print", action = "preserve"},
+    {unit = "QueryResults._materialize_table", call = "WorkbenchUnavailableError", action = "preserve"},
+    {unit = "QueryResults._materialize_table", call = "_query_failure", action = "preserve"},
+    {unit = "QueryResults._materialize_table", call = "QueryExecutionError", action = "preserve"},
+    {unit = "QueryResults.check", call = "quote_identifier", action = "preserve"},
+    {unit = "QueryResults.check", call = "print", action = "preserve"},
+    {unit = "QueryResults.check", call = "WorkbenchUnavailableError", action = "preserve"},
+]
 
 [storage_import_owners]
 filesystem = [
