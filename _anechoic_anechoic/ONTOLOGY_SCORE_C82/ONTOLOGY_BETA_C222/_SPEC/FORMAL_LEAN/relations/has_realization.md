@@ -16,3 +16,9 @@ def has_realization : Relation where
   ]
   definition := .ssot
 ```
+
+## Formal Validation
+
+```lean
+#guard (relation_manifest_validation.check has_realization).isNone
+```

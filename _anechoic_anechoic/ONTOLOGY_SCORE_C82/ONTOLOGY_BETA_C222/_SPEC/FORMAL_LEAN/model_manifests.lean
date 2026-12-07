@@ -1,277 +1,1278 @@
+import anechoic_model_base
 import relation_catalog
 
 namespace Anechoic.Model
 
 open Anechoic.RelationModel
 
-structure ModelRelationFact where
-  source : String
-  relation : Relation
-  target : String
-
 -- Model Manifest
-structure Model where
-  name : String
+def anechoic_model : Model where
+  name := "Anechoic Model"
+  address := "Model"
 
-def model : Model where
-  name := "Model"
+#guard (model_manifest_validation.check anechoic_model).isNone
+
+def anechoic_project_model : ProjectModel "Anechoic" anechoic_model where
+  inherits := anechoic_model
+
+#guard (project_model_manifest_validation.check anechoic_project_model).isNone
+
+theorem anechoic_project_model_name :
+    anechoic_project_model.name = "Anechoic Project Model" := rfl
+
+def anechoic_project : Project anechoic_model where
+  project_name := "Anechoic"
+  project_model := some anechoic_project_model
+
+#guard (project_manifest_validation.check anechoic_project).isNone
+
+theorem anechoic_project_name :
+    anechoic_project.name = "Anechoic Project" := rfl
+
+theorem anechoic_project_uses_its_project_model :
+    anechoic_project.effective_model_name = anechoic_project_model.name := rfl
+
+-- Actor Manifest
+def actor_parent : ModelRelationFact :=
+  ⟨"Actor", is_contained_by, anechoic_model.address⟩
+
+-- Operator Manifest
+def operator_parent : ModelRelationFact :=
+  ⟨"Actor//Operator", is_narrower_than, actor_parent.source⟩
+
+-- AI Agent Manifest
+def ai_agent_parent : ModelRelationFact :=
+  ⟨"Actor//AI Agent", is_narrower_than, actor_parent.source⟩
+
+-- Carrier Manifest
+def carrier_parent : ModelRelationFact :=
+  ⟨"Carrier", is_contained_by, anechoic_model.address⟩
+
+-- Filesystem Manifest
+def filesystem_parent : ModelRelationFact :=
+  ⟨"Carrier/Filesystem", is_contained_by, "Carrier"⟩
+
+-- File Manifest
+def file_parent : ModelRelationFact :=
+  ⟨"Carrier/Filesystem/File", is_contained_by, "Carrier/Filesystem"⟩
+
+-- Folder Manifest
+def folder_parent : ModelRelationFact :=
+  ⟨"Carrier/Filesystem/Folder", is_contained_by, "Carrier/Filesystem"⟩
+
+-- Database Manifest
+def database_parent : ModelRelationFact :=
+  ⟨"Carrier/Database", is_contained_by, "Carrier"⟩
+
+-- Database Record Manifest
+def database_record_parent : ModelRelationFact :=
+  ⟨"Carrier/Database/Database Record", is_contained_by, "Carrier/Database"⟩
+
+-- Anechoic Lean eDSL Manifest
+def anechoic_lean_edsl_parent : ModelRelationFact :=
+  ⟨"Model/Anechoic Lean eDSL", is_contained_by, anechoic_model.address⟩
 
 -- Graph Manifest
-structure Graph where
-  name : String
+def graph : Graph where
+  name := "Graph"
 
 def graph_parent : ModelRelationFact :=
-  ⟨"Graph", is_contained_by, model.name⟩
+  ⟨graph.name, is_contained_by, anechoic_model.address⟩
+
+-- Relation Manifest
+def relation_parent : ModelRelationFact :=
+  ⟨"Graph/Relation", is_contained_by, "Graph"⟩
 
 -- Node Manifest
-structure NodeRef where
-  name : String
-  deriving DecidableEq
+def node_parent : ModelRelationFact :=
+  ⟨"Graph/Node", is_contained_by, "Graph"⟩
 
-structure PropertyRef where
-  node : Option NodeRef
-  path : List String
-  deriving DecidableEq
+-- Component Manifest
+def component : Node where
+  ref := ⟨"Component"⟩
+  properties := ["Boundaries", "Contract", "Solution", "Endpoints"]
+  authority := .ssot
 
-structure Node where
-  ref : NodeRef
-  properties : List String
-  authority : Authority
+def component_parent : ModelRelationFact :=
+  ⟨component.ref.name, is_narrower_than, node_parent.source⟩
 
+def component_property_relations : List ModelRelationFact :=
+  component.properties.map fun name =>
+    ⟨name, is_property_of, component.ref.name⟩
+
+-- Component Seed Manifest
+def component_seed_parent : ModelRelationFact :=
+  ⟨"Component Seed", is_narrower_than, component.ref.name⟩
+
+-- Property Manifest
+def property_parent : ModelRelationFact :=
+  ⟨"Property", is_contained_by, "Graph"⟩
+
+-- Atom Manifest
 def atom : Node where
   ref := ⟨"Atom"⟩
   properties := ["Header", "Content"]
   authority := .ssot
 
+def atom_parent : ModelRelationFact :=
+  ⟨atom.ref.name, is_narrower_than, node_parent.source⟩
+
 def atom_identity : PropertyRef :=
   ⟨some atom.ref, ["Header", "Atom ID"]⟩
 
--- Property Manifest
-structure Property where
-  name : String
+structure AtomRootProperty where
+  label : String
+  occurrences : Cardinality
+  values : Cardinality
 
-def property_parent : ModelRelationFact :=
-  ⟨"Property", is_contained_by, "Graph"⟩
+def atom_root_property (property : PropertyManifest) : AtomRootProperty :=
+  ⟨property.property.name, property.cardinality, property.value.cardinality⟩
 
-def exactly (count : Nat) : Cardinality := ⟨count, some count⟩
+def atom_validation : Validation .model (List String × List AtomRootProperty) where
+  check := fun (labels, root_properties) =>
+    let required := ["Header", "Content"]
+    Validation.require
+      (labels.isPerm required && (root_properties.map (·.label)).isPerm required)
+      "Atom root Properties must be exactly Header and Content" <|>
+    Validation.require
+      (root_properties.all fun property => property.occurrences == exactly 1)
+      "Atom root Properties must each occur exactly once" <|>
+    Validation.require
+      (root_properties.all fun property => property.values == exactly 0)
+      "Atom root Properties must hold zero direct values"
 
-inductive PropertyOwner where
-  | node (ref : NodeRef)
-  | property (ref : PropertyRef)
+-- Atom.Header Manifest
+namespace Atom
 
-inductive PropertySubject where
-  | owned (owner : PropertyOwner)
-  | global
-
-structure PropertyValue where
-  cardinality : Cardinality
-  value_type : Type := Empty
-  allowed_values : Option (List value_type) := none
-  authority : Option Authority := none
-  accepts : value_type → Prop := fun _ => True
-
-structure PropertyManifest where
-  property : Property
-  subject : PropertySubject
-  cardinality : Cardinality
-  value : PropertyValue
-  after : Option PropertyRef := none
-
-def PropertyManifest.ref (manifest : PropertyManifest) : PropertyRef :=
-  match manifest.subject with
-  | .global => ⟨none, [manifest.property.name]⟩
-  | .owned (.node node) => ⟨some node, [manifest.property.name]⟩
-  | .owned (.property owner) => ⟨owner.node, owner.path ++ [manifest.property.name]⟩
-
-def cardinality_allows (cardinality : Cardinality) (count : Nat) : Bool :=
-  decide (cardinality.minimum ≤ count) &&
-    cardinality.maximum.all (fun maximum => decide (count ≤ maximum))
-
-def atom_header : PropertyManifest where
+def header : PropertyManifest where
   property := ⟨"Header"⟩
   subject := .owned (.node atom.ref)
   cardinality := exactly 1
   value := { cardinality := exactly 0 }
 
-def atom_content : PropertyManifest where
+end Atom
+
+-- Atom.Content Manifest
+namespace Atom
+
+def content : PropertyManifest where
   property := ⟨"Content"⟩
   subject := .owned (.node atom.ref)
   cardinality := exactly 1
-  after := some atom_header.ref
+  after := some Atom.header.ref
   value := { cardinality := exactly 0 }
 
-def atom_id : PropertyManifest where
+end Atom
+
+-- Atom.Header.Atom ID Manifest
+namespace Atom.Header
+
+def id : PropertyManifest where
   property := ⟨"Atom ID"⟩
-  subject := .owned (.property atom_header.ref)
+  subject := .owned (.property Atom.header.ref)
   cardinality := exactly 1
   after := some ⟨some atom.ref, ["Header", "Atom Family"]⟩
-  value := { value_type := String, authority := some .ssot, cardinality := exactly 1 }
+  value := { format := String, authority := some .ssot, cardinality := exactly 1 }
 
-def atom_state : PropertyManifest where
+end Atom.Header
+
+-- Atom.Header.State Manifest
+namespace Atom.Header
+
+def state : PropertyManifest where
   property := ⟨"State"⟩
-  subject := .owned (.property atom_header.ref)
+  subject := .owned (.property Atom.header.ref)
   cardinality := exactly 1
   after := some ⟨some atom.ref, ["Header", "Relations"]⟩
   value := { cardinality := exactly 0 }
 
-def atom_version : PropertyManifest where
+end Atom.Header
+
+-- Atom Family Format Manifest
+inductive AtomFamily where
+  | spec | ticket | project_config
+  deriving DecidableEq, Repr
+
+def AtomFamily.marker : AtomFamily → String
+  | .spec => "SPEC"
+  | .ticket => "TKT"
+  | .project_config => "PROJECT_CONFIG"
+
+-- Atom.Header.Atom Family Manifest
+namespace Atom.Header
+
+def family : PropertyManifest where
+  property := ⟨"Atom Family"⟩
+  subject := .owned (.property Atom.header.ref)
+  cardinality := exactly 1
+  value := {
+    format := AtomFamily
+    cardinality := exactly 1
+    rule := some (.closed_list [.spec, .ticket, .project_config])
+    authority := some .ssot
+  }
+
+end Atom.Header
+
+-- Specification Atom Manifest
+def spec_atom_parent : ModelRelationFact :=
+  ⟨"Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Specification", is_narrower_than, atom.ref.name⟩
+
+def spec_atom_family : NodeRef × AtomFamily :=
+  (⟨spec_atom_parent.source⟩, .spec)
+
+-- Ticket Atom Manifest
+def ticket_atom_parent : ModelRelationFact :=
+  ⟨"Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Ticket", is_narrower_than, atom.ref.name⟩
+
+def ticket_atom_family : NodeRef × AtomFamily :=
+  (⟨ticket_atom_parent.source⟩, .ticket)
+
+-- Project Config Atom Manifest
+def project_config_atom_parent : ModelRelationFact :=
+  ⟨"Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//project_config", is_narrower_than, atom.ref.name⟩
+
+def project_config_atom_family : NodeRef × AtomFamily :=
+  (⟨project_config_atom_parent.source⟩, .project_config)
+
+-- Atom.Header.Concern Manifest
+namespace Atom.Header
+
+def concern : PropertyManifest where
+  property := ⟨"Concern"⟩
+  subject := .owned (.property Atom.header.ref)
+  cardinality := ⟨0, some 1⟩
+  after := some Atom.Header.id.ref
+  value := { cardinality := exactly 0 }
+
+end Atom.Header
+
+-- Atom.Header.Concern.Subject Manifest
+namespace Atom.Header.Concern
+
+def subject : PropertyManifest where
+  property := ⟨"Subject"⟩
+  subject := .owned (.property Atom.Header.concern.ref)
+  cardinality := ⟨0, some 1⟩
+  value := { format := String, cardinality := exactly 1, authority := some .ssot }
+
+end Atom.Header.Concern
+
+-- Atom.Header.Concern.Path Manifest
+namespace Atom.Header.Concern
+
+def path : PropertyManifest where
+  property := ⟨"Path"⟩
+  subject := .owned (.property Atom.Header.concern.ref)
+  cardinality := ⟨0, some 1⟩
+  after := some Atom.Header.Concern.subject.ref
+  value := { format := String, cardinality := exactly 1, authority := some .ssot }
+
+end Atom.Header.Concern
+
+-- Atom.Header.Concern.Relation Manifest
+namespace Atom.Header.Concern
+
+def relation : PropertyManifest where
+  property := ⟨"Relation"⟩
+  subject := .owned (.property Atom.Header.concern.ref)
+  cardinality := ⟨0, some 1⟩
+  after := some Atom.Header.Concern.path.ref
+  value := { format := String, cardinality := exactly 1, authority := some .ssot }
+
+end Atom.Header.Concern
+
+-- Atom Container Format Manifest
+inductive AtomContainerRef where
+  | component (component_id : String)
+  | atom (atom_id : String)
+  deriving DecidableEq, Repr
+
+-- Atom.Header.Container Manifest
+namespace Atom.Header
+
+def container : PropertyManifest where
+  property := ⟨"Container"⟩
+  subject := .owned (.property Atom.header.ref)
+  cardinality := exactly 1
+  after := some Atom.Header.concern.ref
+  value := { format := AtomContainerRef, cardinality := exactly 1, authority := some .ssot }
+
+end Atom.Header
+
+-- Atom.Header.Context Manifest
+namespace Atom.Header
+
+def context : PropertyManifest where
+  property := ⟨"Context"⟩
+  subject := .owned (.property Atom.header.ref)
+  cardinality := ⟨0, some 1⟩
+  value := { cardinality := exactly 0 }
+
+end Atom.Header
+
+-- Atom.Header.Context.Template Manifest
+namespace Atom.Header.Context
+
+def template : PropertyManifest where
+  property := ⟨"Template"⟩
+  subject := .owned (.property Atom.Header.context.ref)
+  cardinality := ⟨0, some 1⟩
+  value := { format := String, cardinality := exactly 1, authority := some .ssot }
+
+end Atom.Header.Context
+
+-- Atom.Content.Summary Manifest
+namespace Atom.Content
+
+def summary : PropertyManifest where
+  property := ⟨"Summary"⟩
+  subject := .owned (.property Atom.content.ref)
+  cardinality := exactly 1
+  value := { format := String, cardinality := exactly 1, authority := some .ssot }
+
+end Atom.Content
+
+-- Atom.Header.State.Status Manifest
+namespace Atom.Header.State
+
+def status : PropertyManifest where
+  property := ⟨"Status"⟩
+  subject := .owned (.property Atom.Header.state.ref)
+  cardinality := exactly 1
+  value := { format := String, cardinality := exactly 1, rule := some .open_list }
+
+end Atom.Header.State
+
+-- Atom Status Instance Manifest
+namespace Atom.Header.State
+
+structure Status where
+  value : status.value.format
+
+end Atom.Header.State
+
+-- Status Group Manifest
+-- AN-S-2125@13
+namespace Atom.Header.State
+
+inductive StatusGroup where
+  | current | draft | archived
+  deriving DecidableEq
+
+end Atom.Header.State
+
+-- Base Status Values Manifest
+-- AN-S-2125@13
+def base_atom_status_groups : List (String × Atom.Header.State.StatusGroup) :=
+  [("draft", .draft), ("archived", .archived)]
+
+def reserved_custom_ticket_statuses : List String :=
+  ["draft", "ready", "active", "archived", "in_progress"]
+
+-- Specification Status Values Manifest
+-- AN-S-4913@7
+def specification_status_groups : List (String × Atom.Header.State.StatusGroup) :=
+  [("ready", .draft), ("active", .current)]
+
+-- Ticket Status Values Manifest
+-- AN-S-4914@6
+def ticket_status_groups : List (String × Atom.Header.State.StatusGroup) :=
+  [("in_queue", .current), ("active", .current), ("done", .current),
+   ("canceled", .current), ("resolved", .current), ("complete", .current)]
+
+-- Project Config Status Values Manifest
+-- AN-S-4915@4
+def project_config_status_groups : List (String × Atom.Header.State.StatusGroup) :=
+  [("active", .current)]
+
+-- Atom.Header.State.Version Manifest
+namespace Atom.Header.State
+
+def version : PropertyManifest where
   property := ⟨"Version"⟩
-  subject := .owned (.property atom_state.ref)
+  subject := .owned (.property Atom.Header.state.ref)
   cardinality := exactly 1
   after := some ⟨some atom.ref, ["Header", "State", "Status"]⟩
   value := {
-    value_type := Nat
+    format := Nat
     authority := some .ssot
     cardinality := exactly 1
-    accepts := fun version => 1 ≤ version
+    rule := some (.predicate (fun version => 1 ≤ version) (fun _ => inferInstance))
   }
 
--- Property Constraints
-theorem PropertyManifest.owner_is_not_self (manifest : PropertyManifest) (owner : PropertyRef)
-    (bound : manifest.subject = .owned (.property owner)) : manifest.ref ≠ owner := by
-  intro same
-  have lengths := congrArg (fun ref : PropertyRef => ref.path.length) same
-  simp [PropertyManifest.ref, bound] at lengths
+end Atom.Header.State
 
--- Node Constraints
-def check_atom_declared_root_properties (node : Node) : Bool :=
-  node.ref == atom.ref && node.properties.isPerm ["Header", "Content"]
+-- Atom Status Instance Constraint Manifest
+def atom_status_groups (family : AtomFamily) (custom_ticket_statuses : List String := []) :
+    List (String × Atom.Header.State.StatusGroup) :=
+  base_atom_status_groups ++
+    (match family with
+     | .spec => specification_status_groups
+     | .ticket =>
+         ticket_status_groups ++ (custom_ticket_statuses.filterMap fun status =>
+           if reserved_custom_ticket_statuses.contains status then none else some (status, .current))
+     | .project_config => project_config_status_groups)
 
-private def atom_root_property_manifests (properties : List PropertyManifest) : List PropertyManifest :=
-  properties.filter fun property =>
-    match property.subject with
-    | .owned (.node owner) => owner == atom.ref
-    | _ => false
+def allowed_atom_statuses (family : AtomFamily) (custom_ticket_statuses : List String := []) :
+    List String :=
+  (atom_status_groups family custom_ticket_statuses).map Prod.fst
 
-def check_atom_owned_root_properties (properties : List PropertyManifest) : Bool :=
-  (atom_root_property_manifests properties).map (·.property.name) |>.isPerm ["Header", "Content"]
+def atom_status_constraint (custom_ticket_statuses : List String := []) :
+    InstanceConstraint (AtomFamily × String) where
+  name := "Atom Status by Family"
+  properties := [Atom.Header.family, Atom.Header.State.status]
+  holds := fun (family, status) => status ∈ allowed_atom_statuses family custom_ticket_statuses
 
-def check_atom_root_property_occurrences (properties : List PropertyManifest) : Bool :=
-  (atom_root_property_manifests properties).all fun property =>
-    property.cardinality == exactly 1
+-- Atom Template Instance Constraint Manifest
+def atom_template_constraint : InstanceConstraint (AtomFamily × Option String) where
+  name := "Atom Template by Family"
+  properties := [Atom.Header.family, Atom.Header.Context.template]
+  holds := fun (family, template) => family = .ticket → template.isSome = true
 
--- constraint-manifests.md
-inductive ConstraintScope where
-  | model | instance | population
+-- Atom Revision Identity Population Constraint Manifest
+structure AtomRevision where
+  atom_id : String
+  version : Nat
+  family : AtomFamily
+  status : String
+
+def atom_revision_uniqueness : PopulationConstraint AtomRevision where
+  name := "Unique Atom ID and Version"
+  holds := fun revisions => (revisions.map fun revision => (revision.atom_id, revision.version)).Nodup
+
+-- Current Atom Population Constraint Manifest
+def atom_statuses_in_uniqueness_scope : AtomFamily → List String
+  | .spec | .project_config => ["ready", "active"]
+  | .ticket => ["in_queue", "active"]
+
+def current_atom_identity_key (revision : AtomRevision) : Option (AtomFamily × Option String × String) :=
+  if revision.status ∈ atom_statuses_in_uniqueness_scope revision.family then
+    some (revision.family, if revision.family == .spec then some revision.status else none, revision.atom_id)
+  else
+    none
+
+def current_atom_uniqueness : PopulationConstraint AtomRevision where
+  name := "Unique Current Atom ID by Family and Group"
+  holds := fun revisions => (revisions.filterMap current_atom_identity_key).Nodup
+
+-- Component Architecture Property Binding
+inductive ComponentKind where
+  | component | seed
+  deriving DecidableEq
+
+structure ComponentIdentity where
+  kind : ComponentKind
+  id : String
+  deriving DecidableEq
+
+inductive ComponentArchitectureProperty where
+  | boundaries | contract | solution
+
+inductive ComponentArchitectureTemplate where
+  | component_manifest | component_seed_manifest | component_solution
+  deriving DecidableEq
+
+structure ComponentArchitectureContent (Value : Type) where
+  boundaries : Option Value := none
+  contract : Option Value := none
+  solution : Option Value := none
+
+structure ComponentArchitectureAtom (Value : Type) where
+  identity : ComponentIdentity
+  template : ComponentArchitectureTemplate
+  status : String
+  content : ComponentArchitectureContent Value
+
+inductive ComponentPropertyLookupError where
+  | ambiguous
+  deriving DecidableEq
+
+def component_architecture_property {Value : Type} (identity : ComponentIdentity)
+    (property : ComponentArchitectureProperty) (atoms : List (ComponentArchitectureAtom Value)) :
+    Except ComponentPropertyLookupError (Option Value) :=
+  let template :=
+    match identity.kind, property with
+    | .seed, _ => ComponentArchitectureTemplate.component_seed_manifest
+    | .component, .solution => .component_solution
+    | .component, _ => .component_manifest
+  match atoms.filter (fun atom => atom.identity == identity &&
+      atom.template == template && atom.status == "active") with
+  | [] => .ok none
+  | [atom] => .ok (match property with
+      | .boundaries => atom.content.boundaries
+      | .contract => atom.content.contract
+      | .solution => atom.content.solution)
+  | _ => .error .ambiguous
 
 -- model-property-manifest.md
 def model_property_parent : ModelRelationFact :=
   ⟨"Model Property", is_narrower_than, "Property"⟩
 
--- authority-property-manifest.md
-def authority_property : PropertyManifest where
-  property := ⟨"Authority"⟩
-  subject := .global
-  cardinality := exactly 1
-  value := {
-    value_type := Authority
-    cardinality := exactly 1
-    allowed_values := some [.ssot, .derived]
-  }
+-- Axis Manifest
+def axis_parent : ModelRelationFact :=
+  ⟨"Graph/Axis", is_contained_by, graph_parent.source⟩
+
+-- Meta Axis Manifest
+def meta_axis : Manifest where
+  name := "Meta Axis"
+  parent := axis_parent.source
+  parent_relation := is_narrower_than
+  axes := { authority := .ssot, ontology_level := .model }
+
+-- Axis Requirement Manifest
+def axis_requirement : AxisManifest where
+  name := "Requirement"
+  axes := { requirement := .mandatory, authority := .ssot }
+  format := AxisRequirement
+  rule := some (.closed_list [.mandatory, .optional])
+  applies_to := some [axis_parent.source]
+
+def axis_requirement_parent : ModelRelationFact :=
+  ⟨meta_axis.parent_fact.source ++ "//" ++ axis_requirement.name, is_narrower_than, meta_axis.parent_fact.source⟩
+
+-- Graph Scope Axis Manifest
+def graph_scope : AxisManifest where
+  name := "Graph Scope"
+  axes := { requirement := .mandatory, authority := .ssot }
+  format := String
+  rule := some (.closed_list ["Model", "Structure"])
+
+def graph_scope_parent : ModelRelationFact :=
+  ⟨"Graph/Axis//" ++ graph_scope.name, is_narrower_than, axis_parent.source⟩
+
+-- Authority Axis Manifest
+def authority_axis : AxisManifest where
+  name := "Authority"
+  axes := { requirement := .mandatory, authority := .ssot }
+  format := String
+  rule := some (.closed_list ["SSOT", "Derived"])
 
 def authority_parent : ModelRelationFact :=
-  ⟨authority_property.property.name, is_instance_of, "Model Property"⟩
+  ⟨"Graph/Axis//" ++ authority_axis.name, is_narrower_than, axis_parent.source⟩
+
+-- Lens Axis Manifest
+def lens_axis : AxisManifest where
+  name := "Lens"
+  axes := { requirement := .mandatory, authority := .ssot }
+  format := String
+  rule := some (.closed_list [
+    "SPEC",
+    "SPEC//DES",
+    "SPEC//DES//DOM",
+    "SPEC//DES//DOM//CONTINUANT",
+    "SPEC//DES//DOM//OCCURRENT",
+    "SPEC//DES//IO",
+    "SPEC//DES//IO//INBOUND",
+    "SPEC//DES//IO//INBOUND//Inbound DTA",
+    "SPEC//DES//IO//INBOUND//Public API",
+    "SPEC//DES//IO//INBOUND//UI",
+    "SPEC//DES//IO//INBOUND//UI//UX",
+    "SPEC//DES//IO//INBOUND//UI//VIZ",
+    "SPEC//DES//IO//OUTBOUND",
+    "SPEC//DES//IO//OUTBOUND//Consumed API",
+    "SPEC//DES//IO//OUTBOUND//Outbound DTA",
+    "SPEC//SWE",
+    "SPEC//SWE//DevOps",
+    "SPEC//SWE//QA",
+    "SPEC//SWE//SWD",
+    "SPEC//SWE//SWD//DBT",
+    "SPEC//SWE//SWD//Internal API",
+    "SPEC//SWE//SWD//Internal API//IPC",
+    "SPEC//SWE//SWD//SWA",
+    "SPEC//SWE//SWD//SWCS",
+    "SPEC//SYS"
+  ])
+  applies_to := some [spec_atom_parent.source]
+
+def lens_parent : ModelRelationFact :=
+  ⟨"Graph/Axis//" ++ lens_axis.name, is_narrower_than, axis_parent.source⟩
+
+-- Temporality Axis Manifest
+def temporality_axis : AxisManifest where
+  name := "Temporality"
+  axes := { requirement := .optional, authority := .ssot }
+  format := String
+  rule := some (.closed_list ["Continuant", "Occurrent"])
+  applies_to := some ["Graph/Node", "Actor"]
+
+def temporality_parent : ModelRelationFact :=
+  ⟨"Graph/Axis//" ++ temporality_axis.name, is_narrower_than, axis_parent.source⟩
+
+-- Control Flow Axis Manifest
+def control_flow_axis : AxisManifest where
+  name := "Control Flow"
+  axes := { requirement := .optional, authority := .ssot }
+  format := String
+  rule := some (.closed_list ["Declarative", "Imperative"])
+  applies_to := some ["Graph/Node"]
+
+def control_flow_parent : ModelRelationFact :=
+  ⟨"Graph/Axis//" ++ control_flow_axis.name, is_narrower_than, axis_parent.source⟩
+
+-- Perspective Axis Manifest
+def perspective_axis : AxisManifest where
+  name := "Perspective"
+  axes := { requirement := .optional, authority := .ssot }
+  format := String
+  rule := some (.closed_list ["To Be", "As Is", "Recorded"])
+  applies_to := some ["Graph/Node"]
+
+def perspective_parent : ModelRelationFact :=
+  ⟨"Graph/Axis//" ++ perspective_axis.name, is_narrower_than, axis_parent.source⟩
+
+-- Functional Axis Manifest
+def functional_axis : AxisManifest where
+  name := "Functional"
+  axes := { requirement := .optional, authority := .ssot }
+  format := String
+  rule := some (.closed_list ["yes", "no"])
+  applies_to := some ["Graph/Relation"]
+
+def functional_parent : ModelRelationFact :=
+  ⟨"Graph/Axis//" ++ functional_axis.name, is_narrower_than, axis_parent.source⟩
+
+-- Transitive Axis Manifest
+def transitive_axis : AxisManifest where
+  name := "Transitive"
+  axes := { requirement := .optional, authority := .ssot }
+  format := String
+  rule := some (.closed_list ["yes", "no"])
+  applies_to := some ["Graph/Relation"]
+
+def transitive_parent : ModelRelationFact :=
+  ⟨"Graph/Axis//" ++ transitive_axis.name, is_narrower_than, axis_parent.source⟩
 
 -- relations-property-manifest.md
-def atom_relations : PropertyManifest where
+namespace Atom.Header
+
+def relations : PropertyManifest where
   property := ⟨"Relations"⟩
-  subject := .owned (.property atom_header.ref)
+  subject := .owned (.property Atom.header.ref)
   cardinality := ⟨0, some 1⟩
   after := some ⟨some atom.ref, ["Header", "Context"]⟩
   value := { cardinality := exactly 0 }
 
--- relation-property-manifest.md
-def is_task_atom_id (value : String) : Bool :=
-  match value.splitOn "-" with
-  | [project_prefix, "T", number] =>
-      !project_prefix.isEmpty && project_prefix.toList.all (fun char => 'A' ≤ char && char ≤ 'Z') &&
-      !number.isEmpty && number.toList.all (fun char => '0' ≤ char && char ≤ '9')
-  | _ => false
+end Atom.Header
 
-def is_blocked_by_property : PropertyManifest where
-  property := ⟨is_blocked_by.name⟩
-  subject := .owned (.property atom_relations.ref)
+-- Atom Relation Property Pattern Manifest
+def atom_relation_source_path : String :=
+  "Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom"
+
+def atom_relation_pattern : PropertyPattern where
+  owner := Atom.Header.relations.ref
+  names := (relation_catalog.filter fun relation =>
+    relation.endpoints.any fun pair =>
+      pair.source.level != .model_entities &&
+        (pair.source.allowed_types.isEmpty || pair.source.allowed_types.any fun path =>
+          path == atom_relation_source_path || path.startsWith (atom_relation_source_path ++ "//"))).map (·.name)
+
+#guard (atom_relation_pattern.names.contains is_blocked_by.name &&
+  atom_relation_pattern.names.contains blocks.source.name &&
+  !atom_relation_pattern.names.contains imports.name &&
+  !atom_relation_pattern.names.contains "UNKNOWN_RELATION")
+
+#guard (decide atom_relation_pattern.names.Nodup)
+
+private def ticket_relation_reference (relation : Relation) : PropertyManifest where
+  property := ⟨relation.name⟩
+  subject := .owned (.property Atom.Header.relations.ref)
   cardinality := ⟨0, some 1⟩
-  value := {
-    value_type := String
-    authority := some .ssot
-    cardinality := ⟨1, none⟩
-    accepts := fun target => is_task_atom_id target = true
-  }
+  value := { format := String, cardinality := ⟨1, none⟩, authority := some relation.authority }
+
+-- relation-property-manifest.md
+namespace Atom.Header.Relations
+
+def is_blocked_by : PropertyManifest :=
+  ticket_relation_reference Anechoic.RelationModel.is_blocked_by
+
+end Atom.Header.Relations
 
 -- blocks-property-manifest.md
-def blocks_property : PropertyManifest where
-  property := ⟨blocks.source.name⟩
-  subject := .owned (.property atom_relations.ref)
-  cardinality := ⟨0, some 1⟩
-  value := {
-    value_type := String
-    authority := some .derived
-    cardinality := ⟨1, none⟩
-    accepts := fun target => is_task_atom_id target = true
-  }
+namespace Atom.Header.Relations
 
-example : atom_id.ref = atom_identity := by decide
-example : atom_version.ref.path = ["Header", "State", "Version"] := by decide
+def blocks : PropertyManifest :=
+  ticket_relation_reference Anechoic.RelationModel.blocks.source
 
-example : check_atom_declared_root_properties atom = true := by decide
-example : check_atom_declared_root_properties
-    { atom with properties := ["Header", "Content", "Atom ID"] } = false := by decide
+end Atom.Header.Relations
 
-example : check_atom_owned_root_properties
-    [atom_header, atom_content, atom_id, atom_state, atom_version,
-     atom_relations, is_blocked_by_property, blocks_property] = true := by decide
+example : Atom.Header.State.version.ref.path = ["Header", "State", "Version"] := by decide
 
-example : check_atom_owned_root_properties
-    [atom_header, atom_content, { atom_id with subject := .owned (.node atom.ref) }] = false := by decide
-
-example : check_atom_root_property_occurrences [atom_header, atom_content, atom_id] =
-    true := by decide
-
-example : check_atom_root_property_occurrences
-    [atom_header, { atom_content with cardinality := ⟨0, some 1⟩ }] = false := by decide
-
-example : atom_relations.after = some ⟨some atom.ref, ["Header", "Context"]⟩ := rfl
-
-example : atom_state.after = some atom_relations.ref := rfl
-
-example : is_blocked_by_property.ref.path =
-    ["Header", "Relations", is_blocked_by.name] := rfl
-
-example : blocks_property.ref.path = ["Header", "Relations", blocks.source.name] := rfl
-
-example : is_blocked_by_property.value.authority = some .ssot := rfl
-
-example : blocks_property.value.authority = some .derived := rfl
-
-#guard is_task_atom_id "AN-T-123" && !is_task_atom_id "AN-T-123@2" &&
-    !is_task_atom_id "AN-S-123"
-
-
-example : [graph_parent, property_parent, model_property_parent, authority_parent].map
+example : component_property_relations.map
     (fun fact => (fact.source, fact.relation.name, fact.target)) = [
-    ("Graph", "IS_CONTAINED_BY", "Model"),
-    ("Property", "IS_CONTAINED_BY", "Graph"),
-    ("Model Property", "IS_NARROWER_THAN", "Property"),
-    ("Authority", "IS_INSTANCE_OF", "Model Property")
+    ("Boundaries", "IS_PROPERTY_OF", "Component"),
+    ("Contract", "IS_PROPERTY_OF", "Component"),
+    ("Solution", "IS_PROPERTY_OF", "Component"),
+    ("Endpoints", "IS_PROPERTY_OF", "Component")
   ] := rfl
 
-example : authority_property.ref = ⟨none, ["Authority"]⟩ := rfl
+example : (component_seed_parent.source, component_seed_parent.relation.name,
+    component_seed_parent.target) = ("Component Seed", "IS_NARROWER_THAN", "Component") := rfl
 
-example : authority_property.value.allowed_values = some [.ssot, .derived] := rfl
+#guard (atom_validation.check (atom.properties, [atom_root_property Atom.header, atom_root_property Atom.content])).isNone
 
-example : cardinality_allows atom_header.cardinality 0 = false ∧
-    cardinality_allows atom_header.cardinality 1 = true ∧
-    cardinality_allows atom_header.cardinality 2 = false := by decide
+#guard atom_validation.check
+  (atom.properties ++ ["Extra Root"], [atom_root_property Atom.header, atom_root_property Atom.content]) ==
+  some "Atom root Properties must be exactly Header and Content"
 
-example : cardinality_allows atom_content.cardinality 0 = false ∧
-    cardinality_allows atom_content.cardinality 1 = true ∧
-    cardinality_allows atom_content.cardinality 2 = false := by decide
+#guard atom_validation.check
+  (atom.properties, [atom_root_property Atom.header, { atom_root_property Atom.content with occurrences := ⟨0, some 1⟩ }]) ==
+  some "Atom root Properties must each occur exactly once"
 
-example : cardinality_allows atom_header.value.cardinality 0 = true ∧
-    cardinality_allows atom_header.value.cardinality 1 = false := by decide
+example : Atom.Header.relations.after = some ⟨some atom.ref, ["Header", "Context"]⟩ := rfl
 
-example : cardinality_allows atom_content.value.cardinality 0 = true ∧
-    cardinality_allows atom_content.value.cardinality 1 = false := by decide
+example : Atom.Header.state.after = some Atom.Header.relations.ref := rfl
+
+example : Atom.Header.Relations.is_blocked_by.ref.path =
+    ["Header", "Relations", is_blocked_by.name] := rfl
+
+example : Atom.Header.Relations.blocks.ref.path = ["Header", "Relations", blocks.source.name] := rfl
+
+example : Atom.Header.Relations.is_blocked_by.value.authority = some .ssot := rfl
+
+example : Atom.Header.Relations.blocks.value.authority = some .derived := rfl
+
+example : Anechoic.RelationModel.is_blocked_by.endpoints.map (·.target.reference_form) =
+    [some "base_atom_id"] := rfl
+
+example : Anechoic.RelationModel.is_blocked_by.endpoints.map
+    (fun pair => (pair.source.allowed_types, pair.target.allowed_types)) =
+  [([ticket_atom_parent.source], [ticket_atom_parent.source])] := rfl
+
+
+example : [graph_parent, actor_parent, carrier_parent, filesystem_parent, file_parent,
+    folder_parent, database_parent, database_record_parent, anechoic_lean_edsl_parent,
+    node_parent, relation_parent, property_parent, model_property_parent, axis_parent,
+    meta_axis.parent_fact, axis_requirement_parent, graph_scope_parent, authority_parent,
+    lens_parent, temporality_parent, control_flow_parent,
+    perspective_parent, functional_parent, transitive_parent].map
+    (fun fact => (fact.source, fact.relation.name, fact.target)) = [
+    ("Graph", "IS_CONTAINED_BY", "Model"),
+    ("Actor", "IS_CONTAINED_BY", "Model"),
+    ("Carrier", "IS_CONTAINED_BY", "Model"),
+    ("Carrier/Filesystem", "IS_CONTAINED_BY", "Carrier"),
+    ("Carrier/Filesystem/File", "IS_CONTAINED_BY", "Carrier/Filesystem"),
+    ("Carrier/Filesystem/Folder", "IS_CONTAINED_BY", "Carrier/Filesystem"),
+    ("Carrier/Database", "IS_CONTAINED_BY", "Carrier"),
+    ("Carrier/Database/Database Record", "IS_CONTAINED_BY", "Carrier/Database"),
+    ("Model/Anechoic Lean eDSL", "IS_CONTAINED_BY", "Model"),
+    ("Graph/Node", "IS_CONTAINED_BY", "Graph"),
+    ("Graph/Relation", "IS_CONTAINED_BY", "Graph"),
+    ("Property", "IS_CONTAINED_BY", "Graph"),
+    ("Model Property", "IS_NARROWER_THAN", "Property"),
+    ("Graph/Axis", "IS_CONTAINED_BY", "Graph"),
+    ("Graph/Axis//Meta Axis", "IS_NARROWER_THAN", "Graph/Axis"),
+    ("Graph/Axis//Meta Axis//Requirement", "IS_NARROWER_THAN", "Graph/Axis//Meta Axis"),
+    ("Graph/Axis//Graph Scope", "IS_NARROWER_THAN", "Graph/Axis"),
+    ("Graph/Axis//Authority", "IS_NARROWER_THAN", "Graph/Axis"),
+    ("Graph/Axis//Lens", "IS_NARROWER_THAN", "Graph/Axis"),
+    ("Graph/Axis//Temporality", "IS_NARROWER_THAN", "Graph/Axis"),
+    ("Graph/Axis//Control Flow", "IS_NARROWER_THAN", "Graph/Axis"),
+    ("Graph/Axis//Perspective", "IS_NARROWER_THAN", "Graph/Axis"),
+    ("Graph/Axis//Functional", "IS_NARROWER_THAN", "Graph/Axis"),
+    ("Graph/Axis//Transitive", "IS_NARROWER_THAN", "Graph/Axis")
+  ] := rfl
+
+example : [graph_parent, actor_parent, carrier_parent, filesystem_parent, file_parent,
+    folder_parent, database_parent, database_record_parent, anechoic_lean_edsl_parent,
+    node_parent, relation_parent, property_parent, axis_parent].all
+    (fun fact => fact.relation.endpoints.any fun pair =>
+      pair.source.allowed_types.contains fact.source && pair.target.allowed_types.contains fact.target)
+    = true := by decide
+
+example : anechoic_lean_edsl_parent.relation.endpoints.any (fun pair =>
+    (pair.source.allowed_types ++ pair.target.allowed_types).any
+      ["Graph/eDSL", "Graph/eDSL/Classes", "Graph/eDSL/Functions",
+       "Graph/eDSL/Classes/Format", "Graph/eDSL/Classes/Cardinality"].contains) = false := by decide
+
+example : anechoic_lean_edsl_parent.relation.endpoints.any (fun pair =>
+    pair.source.allowed_types.contains anechoic_lean_edsl_parent.source &&
+    pair.target.allowed_types.contains "Graph") = false := by decide
+
+example : is_contained_by.endpoints.any (fun pair =>
+    pair.source.allowed_types.contains "Graph/Lens") = false := by decide
+
+example : has_axis_value.endpoints.any (fun pair =>
+    pair.source.allowed_types.contains actor_parent.source) = true := by decide
+
+example : has_axis_value.endpoints.any (fun pair =>
+    pair.source.allowed_types.contains "Graph/Node//Actor") = false := by decide
+
+example : lens_axis.name = "Lens" := rfl
+
+example : (match (show Option (ValueRule String) from lens_axis.value.rule) with
+  | some (.closed_list values) =>
+      (values.length == 25) && values.contains "SPEC//DES//DOM" && !values.contains "SSOT"
+  | _ => false) = true := by decide
+
+example : authority_axis.name = "Authority" := rfl
+
+example : authority_axis.value.format = String := rfl
+
+example : authority_axis.value.rule = some (.closed_list ["SSOT", "Derived"]) := rfl
+
+example : graph_scope.value.rule = some (.closed_list ["Model", "Structure"]) := rfl
+
+example : axis_requirement.value.rule = some (.closed_list [.mandatory, .optional]) := rfl
+
+example : [axis_requirement, authority_axis, graph_scope, lens_axis].map AxisManifest.cardinality =
+    List.replicate 4 (exactly 1) := rfl
+
+example : [temporality_axis, control_flow_axis, perspective_axis, functional_axis, transitive_axis].map
+    AxisManifest.cardinality = List.replicate 5 ⟨0, some 1⟩ := rfl
+
+example : cardinality_allows Atom.header.cardinality 0 = false ∧
+    cardinality_allows Atom.header.cardinality 1 = true ∧
+    cardinality_allows Atom.header.cardinality 2 = false := by decide
+
+example : cardinality_allows Atom.content.cardinality 0 = false ∧
+    cardinality_allows Atom.content.cardinality 1 = true ∧
+    cardinality_allows Atom.content.cardinality 2 = false := by decide
+
+example : cardinality_allows Atom.header.value.cardinality 0 = true ∧
+    cardinality_allows Atom.header.value.cardinality 1 = false := by decide
+
+example : cardinality_allows Atom.content.value.cardinality 0 = true ∧
+    cardinality_allows Atom.content.value.cardinality 1 = false := by decide
+
+example : (operator_parent.relation.name, operator_parent.target) = ("IS_NARROWER_THAN", "Actor") := rfl
+example : (ai_agent_parent.relation.name, ai_agent_parent.target) = ("IS_NARROWER_THAN", "Actor") := rfl
+
+example : Atom.Header.State.status.value.format = String := rfl
+
+example : Atom.Header.State.status.value.cardinality = exactly 1 := rfl
+
+example : ({ value := "active" } : Atom.Header.State.Status).value = "active" := rfl
+
+example : specification_status_groups = [("ready", .draft), ("active", .current)] := rfl
+
+example : atom_status_constraint.holds (.project_config, "active") := by
+  change "active" ∈ allowed_atom_statuses .project_config
+  decide
+
+example : ¬ atom_status_constraint.holds (.project_config, "ready") := by
+  change "ready" ∉ allowed_atom_statuses .project_config
+  decide
+
+example : ("needs_review", Atom.Header.State.StatusGroup.current) ∈ atom_status_groups .ticket ["needs_review"] := by
+  decide
+
+example : "ready" ∉ allowed_atom_statuses .ticket ["ready"] := by
+  decide
+
+example : ¬ atom_status_constraint.holds (.spec, "in_queue") := by
+  change "in_queue" ∉ allowed_atom_statuses .spec
+  decide
+
+example : atom_template_constraint.holds (.ticket, some "task") := by
+  intro _
+  rfl
+
+example : ¬ atom_template_constraint.holds (.ticket, none) := by
+  intro check
+  cases check rfl
+
+#guard (population_constraint_validation.check current_atom_uniqueness).isNone
+
+private def sample_revision (family : AtomFamily) (status : String) (version : Nat) :
+    AtomRevision := ⟨"AN-EXAMPLE-7", version, family, status⟩
+
+example : current_atom_uniqueness.holds
+    [sample_revision .spec "active" 1, sample_revision .spec "ready" 2] := by
+  change ([sample_revision .spec "active" 1, sample_revision .spec "ready" 2].filterMap
+    current_atom_identity_key).Nodup
+  decide
+
+example : ¬ current_atom_uniqueness.holds
+    [sample_revision .spec "ready" 1, sample_revision .spec "ready" 2] := by
+  change ¬ ([sample_revision .spec "ready" 1, sample_revision .spec "ready" 2].filterMap
+    current_atom_identity_key).Nodup
+  decide
+
+example : ¬ current_atom_uniqueness.holds
+    [sample_revision .ticket "in_queue" 1, sample_revision .ticket "active" 2] := by
+  change ¬ ([sample_revision .ticket "in_queue" 1, sample_revision .ticket "active" 2].filterMap
+    current_atom_identity_key).Nodup
+  decide
+
+example : ¬ current_atom_uniqueness.holds
+    [sample_revision .project_config "ready" 1, sample_revision .project_config "active" 2] := by
+  change ¬ ([sample_revision .project_config "ready" 1, sample_revision .project_config "active" 2].filterMap
+    current_atom_identity_key).Nodup
+  decide
+
+#guard (population_constraint_validation.check atom_revision_uniqueness).isNone
+
+example : ¬ atom_revision_uniqueness.holds
+    [sample_revision .spec "draft" 1, sample_revision .spec "archived" 1] := by
+  change ¬ ([sample_revision .spec "draft" 1, sample_revision .spec "archived" 1].map
+    (fun revision => (revision.atom_id, revision.version))).Nodup
+  decide
+
+private def sample_component_manifest : ComponentArchitectureAtom String :=
+  ⟨⟨.component, "C1"⟩, .component_manifest, "active",
+    { boundaries := some "read", contract := some "input and output" }⟩
+
+private def sample_component_solution : ComponentArchitectureAtom String :=
+  ⟨⟨.component, "C1"⟩, .component_solution, "active", { solution := some "implementation" }⟩
+
+private def sample_seed_manifest : ComponentArchitectureAtom String :=
+  ⟨⟨.seed, "C1"⟩, .component_seed_manifest, "active", { solution := some "seed implementation" }⟩
+
+example : component_architecture_property ⟨.component, "C1"⟩ .boundaries
+    [{ sample_component_manifest with status := "ready" }, sample_component_manifest] =
+    .ok (some "read") := rfl
+
+example : component_architecture_property ⟨.component, "C1"⟩ .contract
+    [sample_component_manifest] = .ok (some "input and output") := rfl
+
+example : component_architecture_property ⟨.component, "C1"⟩ .solution
+    [sample_component_manifest, sample_component_solution, sample_seed_manifest] =
+    .ok (some "implementation") := rfl
+
+example : component_architecture_property ⟨.seed, "C1"⟩ .solution
+    [sample_component_manifest, sample_component_solution, sample_seed_manifest] =
+    .ok (some "seed implementation") := rfl
+
+example : component_architecture_property ⟨.component, "C2"⟩ .boundaries
+    [sample_component_manifest] = .ok none := rfl
+
+example : component_architecture_property ⟨.component, "C1"⟩ .boundaries
+    [sample_component_manifest, sample_component_manifest] = .error .ambiguous := rfl
+
+example : ¬ (axis_assignment_validation axis_requirement).check none := by
+  change AxisRequirement.mandatory ≠ AxisRequirement.optional
+  decide
+
+example : ¬ (property_values_validation Atom.Header.State.version).check [(0 : Nat)] := by
+  intro accepted
+  have zero := accepted.2 (0 : Nat) (by simp)
+  change 1 ≤ (0 : Nat) at zero
+  omega
+
+
+theorem graph_parent_is_direct :
+    (graph_parent.relation.name, graph_parent.target) =
+    (is_contained_by.name, anechoic_model.address) := rfl
+
+theorem ai_agent_parent_is_direct :
+    (ai_agent_parent.relation.name, ai_agent_parent.target) =
+    (is_narrower_than.name, actor_parent.source) := rfl
+
+theorem operator_parent_is_direct :
+    (operator_parent.relation.name, operator_parent.target) =
+    (is_narrower_than.name, actor_parent.source) := rfl
+
+theorem carrier_parent_is_direct :
+    (carrier_parent.relation.name, carrier_parent.target) =
+    (is_contained_by.name, anechoic_model.address) := rfl
+
+theorem filesystem_parent_is_direct :
+    (filesystem_parent.relation.name, filesystem_parent.target) =
+    (is_contained_by.name, carrier_parent.source) := rfl
+
+theorem file_parent_is_direct :
+    (file_parent.relation.name, file_parent.target) =
+    (is_contained_by.name, filesystem_parent.source) := rfl
+
+theorem folder_parent_is_direct :
+    (folder_parent.relation.name, folder_parent.target) =
+    (is_contained_by.name, filesystem_parent.source) := rfl
+
+theorem database_parent_is_direct :
+    (database_parent.relation.name, database_parent.target) =
+    (is_contained_by.name, carrier_parent.source) := rfl
+
+theorem database_record_parent_is_direct :
+    (database_record_parent.relation.name, database_record_parent.target) =
+    (is_contained_by.name, database_parent.source) := rfl
+
+theorem anechoic_lean_edsl_parent_is_direct :
+    (anechoic_lean_edsl_parent.relation.name, anechoic_lean_edsl_parent.target) =
+    (is_contained_by.name, anechoic_model.address) := rfl
+
+theorem model_property_parent_is_direct :
+    (model_property_parent.relation.name, model_property_parent.target) =
+    (is_narrower_than.name, property_parent.source) := rfl
+
+#guard (manifest_validation.check meta_axis).isNone
+
+theorem meta_axis_has_model_parent :
+    meta_axis.parent = axis_parent.source ∧
+    meta_axis.parent_relation.name = is_narrower_than.name ∧
+    meta_axis.axes.ontology_level = .model := ⟨rfl, rfl, rfl⟩
+
+theorem spec_atom_binding_valid :
+    (spec_atom_parent.relation.name, spec_atom_parent.target) =
+      (is_narrower_than.name, atom.ref.name) ∧
+    spec_atom_family = (⟨spec_atom_parent.source⟩, .spec) := ⟨rfl, rfl⟩
+
+theorem ticket_atom_binding_valid :
+    (ticket_atom_parent.relation.name, ticket_atom_parent.target) =
+      (is_narrower_than.name, atom.ref.name) ∧
+    ticket_atom_family = (⟨ticket_atom_parent.source⟩, .ticket) := ⟨rfl, rfl⟩
+
+theorem project_config_atom_binding_valid :
+    (project_config_atom_parent.relation.name, project_config_atom_parent.target) =
+      (is_narrower_than.name, atom.ref.name) ∧
+    project_config_atom_family = (⟨project_config_atom_parent.source⟩, .project_config) := ⟨rfl, rfl⟩
+
+theorem atom_header_cardinalities :
+    (Atom.header.cardinality, Atom.header.value.cardinality) =
+    (exactly 1, exactly 0) := rfl
+
+theorem atom_content_cardinalities :
+    (Atom.content.cardinality, Atom.content.value.cardinality) =
+    (exactly 1, exactly 0) := rfl
+
+theorem atom_header_state_cardinalities :
+    (Atom.Header.state.cardinality, Atom.Header.state.value.cardinality) =
+    (exactly 1, exactly 0) := rfl
+
+theorem atom_state_follows_relations : Atom.Header.state.after = some Atom.Header.relations.ref := rfl
+
+theorem atom_header_concern_cardinalities :
+    (Atom.Header.concern.cardinality, Atom.Header.concern.value.cardinality) =
+    (⟨0, some 1⟩, exactly 0) := rfl
+
+theorem atom_header_context_cardinalities :
+    (Atom.Header.context.cardinality, Atom.Header.context.value.cardinality) =
+    (⟨0, some 1⟩, exactly 0) := rfl
+
+theorem atom_relations_cardinalities :
+    (Atom.Header.relations.cardinality, Atom.Header.relations.value.cardinality) =
+    (⟨0, some 1⟩, exactly 0) := rfl
+
+theorem atom_relations_follow_context : Atom.Header.relations.after = some Atom.Header.context.ref := rfl
+
+theorem atom_content_summary_shape :
+    (Atom.Content.summary.cardinality, Atom.Content.summary.value.cardinality) = (exactly 1, exactly 1) ∧
+    Atom.Content.summary.value.format = String := ⟨rfl, rfl⟩
+
+theorem atom_header_atom_family_shape :
+    (Atom.Header.family.cardinality, Atom.Header.family.value.cardinality) = (exactly 1, exactly 1) ∧
+    Atom.Header.family.value.format = AtomFamily := ⟨rfl, rfl⟩
+
+theorem atom_families_are_closed :
+    Atom.Header.family.value.rule = some (.closed_list [.spec, .ticket, .project_config]) := rfl
+
+theorem atom_header_atom_id_shape :
+    (Atom.Header.id.cardinality, Atom.Header.id.value.cardinality) = (exactly 1, exactly 1) ∧
+    Atom.Header.id.value.format = String := ⟨rfl, rfl⟩
+
+theorem atom_id_is_identity : Atom.Header.id.ref = atom_identity := rfl
+
+theorem atom_header_concern_path_shape :
+    (Atom.Header.Concern.path.cardinality, Atom.Header.Concern.path.value.cardinality) = (⟨0, some 1⟩, exactly 1) ∧
+    Atom.Header.Concern.path.value.format = String := ⟨rfl, rfl⟩
+
+theorem atom_header_concern_relation_shape :
+    (Atom.Header.Concern.relation.cardinality, Atom.Header.Concern.relation.value.cardinality) = (⟨0, some 1⟩, exactly 1) ∧
+    Atom.Header.Concern.relation.value.format = String := ⟨rfl, rfl⟩
+
+theorem atom_header_concern_subject_shape :
+    (Atom.Header.Concern.subject.cardinality, Atom.Header.Concern.subject.value.cardinality) = (⟨0, some 1⟩, exactly 1) ∧
+    Atom.Header.Concern.subject.value.format = String := ⟨rfl, rfl⟩
+
+theorem atom_header_container_shape :
+    (Atom.Header.container.cardinality, Atom.Header.container.value.cardinality) = (exactly 1, exactly 1) ∧
+    Atom.Header.container.value.format = AtomContainerRef := ⟨rfl, rfl⟩
+
+theorem atom_header_context_template_shape :
+    (Atom.Header.Context.template.cardinality, Atom.Header.Context.template.value.cardinality) = (⟨0, some 1⟩, exactly 1) ∧
+    Atom.Header.Context.template.value.format = String := ⟨rfl, rfl⟩
+
+theorem atom_header_state_status_shape :
+    (Atom.Header.State.status.cardinality, Atom.Header.State.status.value.cardinality) = (exactly 1, exactly 1) ∧
+    Atom.Header.State.status.value.format = String := ⟨rfl, rfl⟩
+
+theorem atom_status_accepts_declared_values : Atom.Header.State.status.value.rule = some .open_list := rfl
+
+theorem atom_header_state_version_shape :
+    (Atom.Header.State.version.cardinality, Atom.Header.State.version.value.cardinality) = (exactly 1, exactly 1) ∧
+    Atom.Header.State.version.value.format = Nat := ⟨rfl, rfl⟩
+
+theorem atom_version_admits_one : (property_values_validation Atom.Header.State.version).check [(1 : Nat)] := by
+  constructor
+  · rfl
+  · intro value member
+    have same : value = (1 : Nat) := List.mem_singleton.mp member
+    subst value
+    exact Nat.le_refl 1
+
+theorem atom_version_refuses_zero :
+    ¬ (property_values_validation Atom.Header.State.version).check [(0 : Nat)] := by
+  intro accepted
+  have zero := accepted.2 (0 : Nat) (by simp)
+  change 1 ≤ (0 : Nat) at zero
+  omega
+
+theorem is_blocked_by_reference_property_matches_relation :
+    Atom.Header.Relations.is_blocked_by.ref.path = ["Header", "Relations", is_blocked_by.name] ∧
+    Atom.Header.Relations.is_blocked_by.value.authority = some .ssot := ⟨rfl, rfl⟩
+
+theorem blocks_reference_property_matches_relation :
+    Atom.Header.Relations.blocks.ref.path = ["Header", "Relations", blocks.source.name] ∧
+    Atom.Header.Relations.blocks.value.authority = some .derived := ⟨rfl, rfl⟩
+
+#guard (axis_manifest_validation.check axis_requirement).isNone
+
+theorem axis_requirement_closed_values : axis_requirement.value.rule = some (.closed_list [.mandatory, .optional]) := rfl
+
+theorem axis_requirement_assignment_presence : ¬ (axis_assignment_validation axis_requirement).check none := by
+  change AxisRequirement.mandatory ≠ AxisRequirement.optional
+  decide
+
+#guard (axis_manifest_validation.check authority_axis).isNone
+
+theorem authority_axis_closed_values : authority_axis.value.rule = some (.closed_list ["SSOT", "Derived"]) := rfl
+
+theorem authority_axis_assignment_presence : ¬ (axis_assignment_validation authority_axis).check none := by
+  change AxisRequirement.mandatory ≠ AxisRequirement.optional
+  decide
+
+theorem authority_axis_refuses_unknown_value :
+    ¬ (axis_assignment_validation authority_axis).check (some "Local") := by
+  change "Local" ∉ ["SSOT", "Derived"]
+  decide
+
+#guard (axis_manifest_validation.check graph_scope).isNone
+
+theorem graph_scope_closed_values : graph_scope.value.rule = some (.closed_list ["Model", "Structure"]) := rfl
+
+theorem graph_scope_assignment_presence : ¬ (axis_assignment_validation graph_scope).check none := by
+  change AxisRequirement.mandatory ≠ AxisRequirement.optional
+  decide
+
+#guard (axis_manifest_validation.check lens_axis).isNone
+
+theorem lens_axis_assignment_presence : ¬ (axis_assignment_validation lens_axis).check none := by
+  change AxisRequirement.mandatory ≠ AxisRequirement.optional
+  decide
+
+theorem lens_axis_admits_domain_and_refuses_authority :
+    (axis_assignment_validation lens_axis).check (some "SPEC//DES//DOM") ∧
+    ¬ (axis_assignment_validation lens_axis).check (some "SSOT") := by
+  let values : List String :=
+    match (show Option (ValueRule String) from lens_axis.rule) with
+    | some (.closed_list values) => values
+    | _ => []
+  change "SPEC//DES//DOM" ∈ values ∧ "SSOT" ∉ values
+  decide
+
+#guard (axis_manifest_validation.check temporality_axis).isNone
+
+theorem temporality_axis_closed_values : temporality_axis.value.rule = some (.closed_list ["Continuant", "Occurrent"]) := rfl
+
+theorem temporality_axis_assignment_presence : (axis_assignment_validation temporality_axis).check none := rfl
+
+#guard (axis_manifest_validation.check control_flow_axis).isNone
+
+theorem control_flow_axis_closed_values : control_flow_axis.value.rule = some (.closed_list ["Declarative", "Imperative"]) := rfl
+
+theorem control_flow_axis_assignment_presence : (axis_assignment_validation control_flow_axis).check none := rfl
+
+#guard (axis_manifest_validation.check perspective_axis).isNone
+
+theorem perspective_axis_closed_values : perspective_axis.value.rule = some (.closed_list ["To Be", "As Is", "Recorded"]) := rfl
+
+theorem perspective_axis_assignment_presence : (axis_assignment_validation perspective_axis).check none := rfl
+
+#guard (axis_manifest_validation.check functional_axis).isNone
+
+theorem functional_axis_closed_values : functional_axis.value.rule = some (.closed_list ["yes", "no"]) := rfl
+
+theorem functional_axis_assignment_presence : (axis_assignment_validation functional_axis).check none := rfl
+
+#guard (axis_manifest_validation.check transitive_axis).isNone
+
+theorem transitive_axis_closed_values : transitive_axis.value.rule = some (.closed_list ["yes", "no"]) := rfl
+
+theorem transitive_axis_assignment_presence : (axis_assignment_validation transitive_axis).check none := rfl
+
+theorem container_kinds_are_distinct (component_id atom_id : String) :
+    AtomContainerRef.component component_id ≠ AtomContainerRef.atom atom_id := by
+  intro same
+  cases same
+
+theorem atom_family_markers_are_distinct :
+    ([AtomFamily.spec, .ticket, .project_config].map AtomFamily.marker).Nodup := by decide
+
+theorem status_instance_keeps_value :
+    ∀ value : String, ({ value := value } : Atom.Header.State.Status).value = value := fun _ => rfl
+
+theorem status_groups_are_distinct :
+    ([.current, .draft, .archived] : List Atom.Header.State.StatusGroup).Nodup := by decide
+
+theorem base_atom_status_groups_assign_each_status_once : (base_atom_status_groups.map Prod.fst).Nodup := by decide
+
+theorem base_statuses_exhaust_base_groups :
+    base_atom_status_groups = [("draft", .draft), ("archived", .archived)] := rfl
+
+theorem project_config_status_groups_assign_each_status_once : (project_config_status_groups.map Prod.fst).Nodup := by decide
+
+theorem project_config_adds_only_active :
+    project_config_status_groups = [("active", .current)] := rfl
+
+theorem ticket_status_groups_assign_each_status_once : (ticket_status_groups.map Prod.fst).Nodup := by decide
+
+theorem ticket_queue_and_active_are_current :
+    [("in_queue", Atom.Header.State.StatusGroup.current), ("active", .current)].all
+      ticket_status_groups.contains = true := by decide
+
+theorem node_parent_is_graph :
+    (node_parent.relation.name, node_parent.target) = (is_contained_by.name, graph.name) := rfl
+
+structure ManifestValidationRule where
+  kind : Lean.Name
+  validator : Lean.Name
+  manifests : List String
+
+def manifest_validation_pattern : PatternManifest ManifestValidationRule where
+  name := "Manifest Validation"
+  rules := [
+    ⟨``Manifest, ``manifest_validation, ["meta-axis-manifest.md"]⟩,
+    ⟨``PatternManifest, ``pattern_manifest_validation, ["manifest-validation-pattern-manifest.md"]⟩,
+    ⟨``Model, ``model_manifest_validation, ["model-manifest.md"]⟩,
+    ⟨``ProjectModel, ``project_model_manifest_validation, ["project-model-manifest.md"]⟩,
+    ⟨``Project, ``project_manifest_validation, ["project-manifest.md"]⟩,
+    ⟨``Graph, ``graph_manifest_validation, ["graph-manifest.md"]⟩,
+    ⟨``Node, ``node_manifest_validation, ["atom-manifest.md", "component-manifest.md"]⟩,
+    ⟨``PropertyManifest, ``property_declaration_validation, [
+      "atom-header-manifest.md", "atom-header-state-manifest.md",
+      "atom-header-state-status-manifest.md", "atom-header-state-version-manifest.md",
+      "atom-header-atom-family-manifest.md", "atom-header-atom-id-manifest.md",
+      "atom-header-concern-manifest.md", "atom-header-concern-path-manifest.md",
+      "atom-header-concern-relation-manifest.md", "atom-header-concern-subject-manifest.md",
+      "atom-header-container-manifest.md", "atom-header-context-manifest.md",
+      "atom-header-context-template-manifest.md", "atom-content-manifest.md",
+      "atom-content-summary-manifest.md", "relations-property-manifest.md",
+      "relation-property-manifest.md", "blocks-property-manifest.md"]⟩,
+    ⟨``AxisManifest, ``axis_manifest_validation, [
+      "axis-requirement-manifest.md", "graph-scope-axis-manifest.md", "authority-axis-manifest.md",
+      "lens-axis-manifest.md",
+      "temporality-axis-manifest.md",
+      "control-flow-axis-manifest.md", "perspective-axis-manifest.md",
+      "functional-axis-manifest.md", "transitive-axis-manifest.md"]⟩,
+    ⟨``InstanceConstraint, ``instance_constraint_validation, [
+      "atom-status-instance-constraint-manifest.md", "atom-template-instance-constraint-manifest.md"]⟩,
+    ⟨``PopulationConstraint, ``population_constraint_validation, [
+      "atom-revision-identity-population-constraint-manifest.md",
+      "current-atom-population-constraint-manifest.md"]⟩,
+    ⟨``PropertyPattern, ``property_pattern_validation, ["atom-relation-pattern-manifest.md"]⟩,
+    ⟨``AllowedValue, ``allowed_value_validation, []⟩,
+    ⟨``Relation, ``relation_manifest_validation, []⟩,
+    ⟨``IsCounterpartOf, ``counterpart_manifest_validation, []⟩
+  ]
+
+def manifest_validation_rules_issue (rules : List ManifestValidationRule) : Option String :=
+  Validation.require (decide (rules.map (·.kind)).Nodup)
+    "Each Manifest template must have exactly one validator" <|>
+  Validation.require (decide (rules.flatMap (·.manifests)).Nodup)
+    "A concrete Manifest can name only one template" <|>
+  Validation.require (rules.all fun rule => !rule.kind.isAnonymous && !rule.validator.isAnonymous)
+    "Each rule must name a Manifest template and its validator"
+
+#guard (manifest_validation_rules_issue manifest_validation_pattern.rules).isNone
 
 end Anechoic.Model

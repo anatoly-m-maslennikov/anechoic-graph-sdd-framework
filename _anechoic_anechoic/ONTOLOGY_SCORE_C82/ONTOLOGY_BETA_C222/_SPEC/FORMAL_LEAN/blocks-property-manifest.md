@@ -3,19 +3,23 @@
 ## Meaning
 
 Derive BLOCKS from the inverse of IS_BLOCKED_BY.
-Materialize the stable Task Atom IDs in the DB.
+Materialize the blocking Ticket Atom references in the DB.
 
 ## Formal Manifest
 
 ```lean
-def blocks_property : PropertyManifest where
-  property := ⟨blocks.source.name⟩
-  subject := .owned (.property atom_relations.ref)
-  cardinality := ⟨0, some 1⟩
-  value := {
-    value_type := String
-    authority := some .derived
-    cardinality := ⟨1, none⟩
-    accepts := fun target => is_task_atom_id target = true
-  }
+namespace Atom.Header.Relations
+
+def blocks : PropertyManifest :=
+  ticket_relation_reference Anechoic.RelationModel.blocks.source
+
+end Atom.Header.Relations
+```
+
+## Formal Validation
+
+```lean
+theorem blocks_reference_property_matches_relation :
+    Atom.Header.Relations.blocks.ref.path = ["Header", "Relations", blocks.source.name] ∧
+    Atom.Header.Relations.blocks.value.authority = some .derived := ⟨rfl, rfl⟩
 ```

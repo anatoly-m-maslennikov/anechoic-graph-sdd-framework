@@ -16,3 +16,9 @@ def calls_api_of : Relation where
   ]
   definition := .from_evidence "AN-S-4868"
 ```
+
+## Formal Validation
+
+```lean
+#guard (relation_manifest_validation.check calls_api_of).isNone
+```

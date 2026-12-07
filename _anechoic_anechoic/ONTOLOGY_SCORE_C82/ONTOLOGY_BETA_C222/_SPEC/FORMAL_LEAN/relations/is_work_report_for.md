@@ -19,3 +19,9 @@ def is_work_report_for : Relation where
     { side := .source, other_count := some ⟨1, some 1⟩ }
   ]
 ```
+
+## Formal Validation
+
+```lean
+#guard (relation_manifest_validation.check is_work_report_for).isNone
+```

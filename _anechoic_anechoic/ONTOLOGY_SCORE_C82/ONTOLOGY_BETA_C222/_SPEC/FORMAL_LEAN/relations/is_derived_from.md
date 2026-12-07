@@ -16,3 +16,9 @@ def is_derived_from : Relation where
   ]
   definition := .from_evidence "AN-S-2680"
 ```
+
+## Formal Validation
+
+```lean
+#guard (relation_manifest_validation.check is_derived_from).isNone
+```

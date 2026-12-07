@@ -18,3 +18,9 @@ def is_narrower_than : Relation where
   acyclic := true
   short_notations := [⟨.canonical, "<//", .source_then_target⟩]
 ```
+
+## Formal Validation
+
+```lean
+#guard (relation_manifest_validation.check is_narrower_than).isNone
+```

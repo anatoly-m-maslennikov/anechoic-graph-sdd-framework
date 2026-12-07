@@ -3,6 +3,7 @@ import json
 import re
 import sys
 from collections import defaultdict
+from copy import deepcopy
 from pathlib import Path
 
 descriptor, output = map(Path, sys.argv[1:])
@@ -111,7 +112,7 @@ meanings = {
     ),
     "IS_INSTANCE_OF": (
         "Relate an instance to the Model entity that defines it.",
-        "Authority is a global instance of Axis.",
+        "The target kind supplies the constraints for that instance.",
     ),
     "HAS_AXIS_VALUE": (
         "Assign an Axis value to an admitted Model entity.",
@@ -122,8 +123,8 @@ meanings = {
         "Each Atom has one container, either a Component or an Atom.",
     ),
     "IS_BLOCKED_BY": (
-        "Relate a Task to the Task it depends on.",
-        "Name the blocking Task by its stable Atom ID.",
+        "Relate a Ticket Atom to the Ticket Atom that blocks it.",
+        "Name the blocking Ticket by its stable Atom ID.",
     ),
     "IS_WORK_REPORT_FOR": (
         "Relate a Work Report to the Task whose execution it records.",
@@ -225,9 +226,24 @@ def save(name, authority, counterpart_name, references, lines, notations=()):
         })
     md = f"# {name}\n\n## Meaning\n\n" + "\n".join(meaning) + "\n\n"
     md += "## Formal Manifest\n\n```lean\n" + code + "\n```\n"
+    identifier = name_of(name)
+    relation = identifier + ".source" if counterpart_name else identifier
+    validation = f"#guard (relation_manifest_validation.check {relation}).isNone"
+    if counterpart_name:
+        original = name_of(counterpart_name)
+        validation += (
+            f"\n\ntheorem {identifier}_reverses_endpoint_pairs :\n"
+            f"    {relation}.endpoints =\n"
+            f"      {original}.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl"
+            f"\n\ntheorem {identifier}_reverses_{original} (facts : RelationFacts) (source target : String) :\n"
+            f"    (match {relation}.definition with\n"
+            "      | .derived holds => holds facts source target\n"
+            f"      | _ => False) ↔ facts {original}.name target source := Iff.rfl"
+        )
+    md += "\n## Formal Validation\n\n```lean\n" + validation + "\n```\n"
     path = directory / f"{name.lower()}.md"
     path.write_text(md)
-    sections.append((name, code))
+    sections.append((name, code, validation))
     inventory.append({
         "name": name, "authority": authority, "counterpart_of": counterpart_name,
         "sources": references, "path": str(path.relative_to(output)),
@@ -244,11 +260,37 @@ for subject, binding in model["bindings"]["declarations"]:
     cases = arguments.get("endpoint_pairs")
     if cases is None:
         cases = [{key: arguments[key] for key in ("source_endpoint", "target_endpoint")}]
+    if name in {"IS_CONTAINED_BY", "HAS_AXIS_VALUE", "IS_BLOCKED_BY"}:
+        cases = deepcopy(cases)
+    if name == "IS_BLOCKED_BY":
+        ticket_atom = "Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Ticket"
+        for case in cases:
+            for side in ("source_endpoint", "target_endpoint"):
+                assert case[side]["entity_paths"] == [ticket_atom + "//Task"]
+                case[side]["entity_paths"] = [ticket_atom]
     if name == "IS_CONTAINED_BY":
+        edsl_path = "Model/Anechoic Lean eDSL"
+        for case in cases:
+            source_paths = case["source_endpoint"]["entity_paths"]
+            target_paths = case["target_endpoint"]["entity_paths"]
+            if target_paths == ["Graph"]:
+                source_paths.remove("Graph/eDSL")
+                source_paths.remove("Graph/Lens")
+            if target_paths == ["Model"]:
+                source_paths.extend(["Actor", edsl_path])
+            for paths in (source_paths, target_paths):
+                for index, path in enumerate(paths):
+                    if path == "Graph/eDSL" or path.startswith("Graph/eDSL/"):
+                        paths[index] = path.replace("Graph/eDSL", edsl_path, 1)
         cases = [*cases, {
             "source_endpoint": {"level": "model_entities", "entity_paths": ["Property"]},
             "target_endpoint": {"level": "model_entities", "entity_paths": ["Graph"]},
         }]
+    if name == "HAS_AXIS_VALUE":
+        for case in cases:
+            paths = case["source_endpoint"].get("entity_paths", [])
+            if "Graph/Node//Actor" in paths:
+                paths[paths.index("Graph/Node//Actor")] = "Actor"
     rules = list(scoped_rules[name])
     for field, side in (("sources_per_target", "target"), ("targets_per_source", "source")):
         if field in arguments:
@@ -290,6 +332,8 @@ for subject, binding in model["bindings"]["declarations"]:
     if "forbidden_status_pairs" in arguments:
         lines.append(f"  forbidden_status_pairs := {pairs(arguments['forbidden_status_pairs'])}")
     references = [source]
+    if name == "IS_BLOCKED_BY":
+        references.append(canonical_decision)
     if scoped_rules[name]:
         for target_subject, target_binding in model["bindings"]["declarations"]:
             if name in target_binding["arguments"].get("instance_relation_constraints", {}):
@@ -323,19 +367,22 @@ save("IS_COUNTERPART_OF", "SSOT", None, [], [
     '  definition := .ssot',
 ])
 
-schema = (output / "relation_schema.lean").read_text()
 end = "\nend Anechoic.RelationModel\n"
-assert schema.endswith(end)
-compiled = schema[:-len(end)] + "\n\n"
+compiled = "import anechoic_model_base\n\nnamespace Anechoic.RelationModel\n\n"
 line = compiled.count("\n") + 1
-for item, (name, code) in zip(inventory, sections, strict=True):
-    text = f"-- {name}\n{code}\n\n"
+for item, (name, code, validation) in zip(inventory, sections, strict=True):
+    text = f"-- {name}\n{code}\n\n{validation}\n\n"
     item["from"] = line + 1
     item["to"] = line + code.count("\n") + 1
     compiled += text
     line += text.count("\n")
+relation_entries = [
+    name_of(item["name"]) + (".source" if item["counterpart_of"] else "")
+    for item in inventory
+]
+catalog = "def relation_catalog : List Relation := [\n  " + ",\n  ".join(relation_entries) + "\n]\n\n"
 checks = (output / "relation_checks.lean").read_text()
-(output / "relation_catalog.lean").write_text(compiled + checks + end)
+(output / "relation_catalog.lean").write_text(compiled + catalog + checks + end)
 (output / "inventory.json").write_text(json.dumps(inventory, ensure_ascii=False, indent=2) + "\n")
 
 keys = {(row["context"], row["symbol"]) for row in notation_rows}

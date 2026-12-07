@@ -11,9 +11,9 @@ Each Atom has one container, either a Component or an Atom.
 def is_contained_by : Relation where
   name := "IS_CONTAINED_BY"
   endpoints := [
-    { source := { level := .model_entities, allowed_types := ["Graph", "Carrier"] }
+    { source := { level := .model_entities, allowed_types := ["Graph", "Carrier", "Actor", "Model/Anechoic Lean eDSL"] }
       target := { level := .model_entities, allowed_types := ["Model"] } },
-    { source := { level := .model_entities, allowed_types := ["Graph/Node", "Graph/Relation", "Graph/eDSL", "Graph/Axis", "Graph/Lens"] }
+    { source := { level := .model_entities, allowed_types := ["Graph/Node", "Graph/Relation", "Graph/Axis"] }
       target := { level := .model_entities, allowed_types := ["Graph"] } },
     { source := { level := .model_entities, allowed_types := ["Carrier/Filesystem", "Carrier/Database"] }
       target := { level := .model_entities, allowed_types := ["Carrier"] } },
@@ -37,10 +37,10 @@ def is_contained_by : Relation where
       target := { level := .model_entities, allowed_types := ["Graph/Node//Artifact//SSOT//Realization/Structure"] } },
     { source := { level := .model_entities, allowed_types := ["Graph/Node//Artifact//SSOT//Realization/Content Artifacts/Module/Unit"] }
       target := { level := .model_entities, allowed_types := ["Graph/Node//Artifact//SSOT//Realization/Content Artifacts/Module"] } },
-    { source := { level := .model_entities, allowed_types := ["Graph/eDSL/Classes", "Graph/eDSL/Functions"] }
-      target := { level := .model_entities, allowed_types := ["Graph/eDSL"] } },
-    { source := { level := .model_entities, allowed_types := ["Graph/eDSL/Classes/Format", "Graph/eDSL/Classes/Cardinality"] }
-      target := { level := .model_entities, allowed_types := ["Graph/eDSL/Classes"] } },
+    { source := { level := .model_entities, allowed_types := ["Model/Anechoic Lean eDSL/Classes", "Model/Anechoic Lean eDSL/Functions"] }
+      target := { level := .model_entities, allowed_types := ["Model/Anechoic Lean eDSL"] } },
+    { source := { level := .model_entities, allowed_types := ["Model/Anechoic Lean eDSL/Classes/Format", "Model/Anechoic Lean eDSL/Classes/Cardinality"] }
+      target := { level := .model_entities, allowed_types := ["Model/Anechoic Lean eDSL/Classes"] } },
     { source := { level := .instances, allowed_types := ["Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom"] }
       target := { level := .instances, allowed_types := ["Graph/Node//Artifact//SSOT//Prescribed/Structure/Component", "Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom"] } },
     { source := { level := .model_entities, allowed_types := ["Property"] }
@@ -61,4 +61,10 @@ def is_contained_by : Relation where
     { side := .source, applies_to := some "Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Specification//Axiom", allowed_other_types := some ["Graph/Node//Artifact//SSOT//Prescribed/Structure/Component//Project Spec"], other_count := some ⟨1, some 1⟩ },
     { side := .source, applies_to := some "Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Specification//Manifest//Entry Manifest", allowed_other_types := some ["Graph/Node//Artifact//SSOT//Prescribed/Structure/Component"], other_count := some ⟨1, some 1⟩ }
   ]
+```
+
+## Formal Validation
+
+```lean
+#guard (relation_manifest_validation.check is_contained_by).isNone
 ```

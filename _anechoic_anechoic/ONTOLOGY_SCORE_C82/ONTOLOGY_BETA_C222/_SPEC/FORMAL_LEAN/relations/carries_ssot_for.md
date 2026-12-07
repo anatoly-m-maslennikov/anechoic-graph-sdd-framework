@@ -21,3 +21,9 @@ def carries_ssot_for : Relation where
     { side := .target, other_count := some ⟨1, some 1⟩ }
   ]
 ```
+
+## Formal Validation
+
+```lean
+#guard (relation_manifest_validation.check carries_ssot_for).isNone
+```

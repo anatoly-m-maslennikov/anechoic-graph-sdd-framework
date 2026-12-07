@@ -21,3 +21,9 @@ def is_property_of : Relation where
   ]
   short_notations := [⟨.canonical, ".", .target_then_source⟩]
 ```
+
+## Formal Validation
+
+```lean
+#guard (relation_manifest_validation.check is_property_of).isNone
+```

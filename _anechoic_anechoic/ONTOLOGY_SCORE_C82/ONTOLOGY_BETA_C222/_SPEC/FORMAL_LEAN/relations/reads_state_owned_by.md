@@ -16,3 +16,9 @@ def reads_state_owned_by : Relation where
   ]
   definition := .from_evidence "AN-S-4872"
 ```
+
+## Formal Validation
+
+```lean
+#guard (relation_manifest_validation.check reads_state_owned_by).isNone
+```

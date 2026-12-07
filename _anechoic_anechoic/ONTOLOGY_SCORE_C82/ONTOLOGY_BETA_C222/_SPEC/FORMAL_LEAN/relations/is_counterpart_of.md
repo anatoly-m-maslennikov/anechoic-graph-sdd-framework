@@ -16,3 +16,9 @@ def is_counterpart_of : Relation where
   ]
   definition := .ssot
 ```
+
+## Formal Validation
+
+```lean
+#guard (relation_manifest_validation.check is_counterpart_of).isNone
+```

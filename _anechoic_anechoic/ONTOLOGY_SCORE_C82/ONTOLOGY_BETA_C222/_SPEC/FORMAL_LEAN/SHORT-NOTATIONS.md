@@ -9,4 +9,4 @@
 - `x >| y` · `x HAS_AXIS_VALUE y`
 - `y |< x` · `y IS_AXIS_VALUE_FOR x`
 
-`Model/Graph/Property//Model Property $ Authority`
+`Model/Graph/Axis//Authority`

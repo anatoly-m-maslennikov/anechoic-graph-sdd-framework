@@ -16,3 +16,9 @@ def starts_process_of : Relation where
   ]
   definition := .from_evidence "AN-S-4870"
 ```
+
+## Formal Validation
+
+```lean
+#guard (relation_manifest_validation.check starts_process_of).isNone
+```

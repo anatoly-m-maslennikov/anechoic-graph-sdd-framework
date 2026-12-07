@@ -16,3 +16,9 @@ def contains_recursively : Relation where
   ]
   definition := .transitive_closure_of "CONTAINS"
 ```
+
+## Formal Validation
+
+```lean
+#guard (relation_manifest_validation.check contains_recursively).isNone
+```

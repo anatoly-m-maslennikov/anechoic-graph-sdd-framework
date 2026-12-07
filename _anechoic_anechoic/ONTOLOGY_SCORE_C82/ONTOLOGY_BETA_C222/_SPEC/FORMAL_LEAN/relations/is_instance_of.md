@@ -3,7 +3,7 @@
 ## Meaning
 
 Relate an instance to the Model entity that defines it.
-Authority is a global instance of Axis.
+The target kind supplies the constraints for that instance.
 
 ## Formal Manifest
 
@@ -16,4 +16,10 @@ def is_instance_of : Relation where
   ]
   definition := .ssot
   short_notations := [⟨.canonical, "<$", .source_then_target⟩]
+```
+
+## Formal Validation
+
+```lean
+#guard (relation_manifest_validation.check is_instance_of).isNone
 ```

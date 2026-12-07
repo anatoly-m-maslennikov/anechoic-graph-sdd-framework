@@ -16,3 +16,9 @@ def imports : Relation where
   ]
   definition := .from_evidence "AN-S-4861"
 ```
+
+## Formal Validation
+
+```lean
+#guard (relation_manifest_validation.check imports).isNone
+```

@@ -1,111 +1,6 @@
-import Lean
+import anechoic_model_base
 
 namespace Anechoic.RelationModel
-
-inductive Authority where
-  | ssot | derived
-  deriving DecidableEq, Repr
-
-inductive EndpointLevel where
-  | model_entities | instances | model_entities_or_instances
-  deriving DecidableEq, Repr
-
-structure Endpoint where
-  level : EndpointLevel
-  allowed_types : List String := []
-  reference_form : Option String := none
-  deriving DecidableEq, Repr
-
-structure EndpointPair where
-  source : Endpoint
-  target : Endpoint
-  deriving DecidableEq, Repr
-
-structure Cardinality where
-  minimum : Nat
-  maximum : Option Nat
-  deriving DecidableEq, Repr
-
-inductive EndpointSide where
-  | source | target
-  deriving DecidableEq, Repr
-
-def EndpointSide.reverse : EndpointSide → EndpointSide
-  | .source => .target
-  | .target => .source
-
-structure EndpointConstraint where
-  side : EndpointSide
-  applies_to : Option String := none
-  allowed_other_types : Option (List String) := none
-  other_count : Option Cardinality := none
-  deriving DecidableEq, Repr
-
-abbrev RelationFacts := String → String → String → Prop
-
-inductive RelationDefinition where
-  | ssot
-  | from_evidence (governing_spec : String)
-  | transitive_closure_of (relation : String)
-  | derived (holds : RelationFacts → String → String → Prop)
-
-inductive NotationContext where
-  | canonical | concern_path
-  deriving DecidableEq, Repr
-
-inductive NotationOperandOrder where
-  | source_then_target | target_then_source
-  deriving DecidableEq, Repr
-
-structure ShortNotation where
-  context : NotationContext
-  symbol : String
-  operand_order : NotationOperandOrder
-  deriving DecidableEq, Repr
-
-def ShortNotation.endpoints (entry : ShortNotation) (left right : α) : α × α :=
-  match entry.operand_order with
-  | .source_then_target => (left, right)
-  | .target_then_source => (right, left)
-
-structure Relation where
-  name : String
-  endpoints : List EndpointPair
-  definition : RelationDefinition
-  acyclic : Bool := false
-  endpoint_constraints : List EndpointConstraint := []
-  forbidden_status_pairs : List (String × String) := []
-  short_notations : List ShortNotation := []
-  axes : List (String × String) := []
-
-def Relation.authority (relation : Relation) : Authority :=
-  match relation.definition with
-  | .ssot => .ssot
-  | _ => .derived
-
-structure IsCounterpartOf where
-  source : Relation
-  target : Relation
-  source_is_derived : source.authority = .derived
-
-def counterpart_relation (name : String) (original : Relation)
-    (axes : List (String × String) := original.axes)
-    (short_notations : List ShortNotation := []) : IsCounterpartOf where
-  source := {
-    name := name
-    endpoints := original.endpoints.map (fun pair => ⟨pair.target, pair.source⟩)
-    definition := .derived (fun facts source target => facts original.name target source)
-    acyclic := original.acyclic
-    endpoint_constraints := original.endpoint_constraints.map
-      (fun rule => { rule with side := rule.side.reverse })
-    forbidden_status_pairs := original.forbidden_status_pairs.map
-      (fun (source, target) => (target, source))
-    short_notations := short_notations
-    axes := axes
-  }
-  target := original
-  source_is_derived := rfl
-
 
 -- CONTAINS_RECURSIVELY
 def contains_recursively : Relation where
@@ -116,8 +11,21 @@ def contains_recursively : Relation where
   ]
   definition := .transitive_closure_of "CONTAINS"
 
+#guard (relation_manifest_validation.check contains_recursively).isNone
+
 -- IS_RECURSIVELY_CONTAINED_BY
 def is_recursively_contained_by := counterpart_relation "IS_RECURSIVELY_CONTAINED_BY" contains_recursively
+
+#guard (relation_manifest_validation.check is_recursively_contained_by.source).isNone
+
+theorem is_recursively_contained_by_reverses_endpoint_pairs :
+    is_recursively_contained_by.source.endpoints =
+      contains_recursively.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl
+
+theorem is_recursively_contained_by_reverses_contains_recursively (facts : RelationFacts) (source target : String) :
+    (match is_recursively_contained_by.source.definition with
+      | .derived holds => holds facts source target
+      | _ => False) ↔ facts contains_recursively.name target source := Iff.rfl
 
 -- IS_DERIVED_FROM
 def is_derived_from : Relation where
@@ -128,8 +36,21 @@ def is_derived_from : Relation where
   ]
   definition := .from_evidence "AN-S-2680"
 
+#guard (relation_manifest_validation.check is_derived_from).isNone
+
 -- IS_SOURCE_FOR
 def is_source_for := counterpart_relation "IS_SOURCE_FOR" is_derived_from
+
+#guard (relation_manifest_validation.check is_source_for.source).isNone
+
+theorem is_source_for_reverses_endpoint_pairs :
+    is_source_for.source.endpoints =
+      is_derived_from.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl
+
+theorem is_source_for_reverses_is_derived_from (facts : RelationFacts) (source target : String) :
+    (match is_source_for.source.definition with
+      | .derived holds => holds facts source target
+      | _ => False) ↔ facts is_derived_from.name target source := Iff.rfl
 
 -- CARRIES_SSOT_FOR
 def carries_ssot_for : Relation where
@@ -145,8 +66,21 @@ def carries_ssot_for : Relation where
     { side := .target, other_count := some ⟨1, some 1⟩ }
   ]
 
+#guard (relation_manifest_validation.check carries_ssot_for).isNone
+
 -- HAS_SSOT_CARRIER
 def has_ssot_carrier := counterpart_relation "HAS_SSOT_CARRIER" carries_ssot_for
+
+#guard (relation_manifest_validation.check has_ssot_carrier.source).isNone
+
+theorem has_ssot_carrier_reverses_endpoint_pairs :
+    has_ssot_carrier.source.endpoints =
+      carries_ssot_for.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl
+
+theorem has_ssot_carrier_reverses_carries_ssot_for (facts : RelationFacts) (source target : String) :
+    (match has_ssot_carrier.source.definition with
+      | .derived holds => holds facts source target
+      | _ => False) ↔ facts carries_ssot_for.name target source := Iff.rfl
 
 -- IS_PROPERTY_OF
 def is_property_of : Relation where
@@ -162,8 +96,21 @@ def is_property_of : Relation where
   ]
   short_notations := [⟨.canonical, ".", .target_then_source⟩]
 
+#guard (relation_manifest_validation.check is_property_of).isNone
+
 -- HAS_PROPERTY
 def has_property := counterpart_relation "HAS_PROPERTY" is_property_of
+
+#guard (relation_manifest_validation.check has_property.source).isNone
+
+theorem has_property_reverses_endpoint_pairs :
+    has_property.source.endpoints =
+      is_property_of.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl
+
+theorem has_property_reverses_is_property_of (facts : RelationFacts) (source target : String) :
+    (match has_property.source.definition with
+      | .derived holds => holds facts source target
+      | _ => False) ↔ facts is_property_of.name target source := Iff.rfl
 
 -- IS_NARROWER_THAN
 def is_narrower_than : Relation where
@@ -176,9 +123,22 @@ def is_narrower_than : Relation where
   acyclic := true
   short_notations := [⟨.canonical, "<//", .source_then_target⟩]
 
+#guard (relation_manifest_validation.check is_narrower_than).isNone
+
 -- HAS_NARROWER
 def has_narrower := counterpart_relation "HAS_NARROWER" is_narrower_than
   (short_notations := [⟨.canonical, "//", .source_then_target⟩])
+
+#guard (relation_manifest_validation.check has_narrower.source).isNone
+
+theorem has_narrower_reverses_endpoint_pairs :
+    has_narrower.source.endpoints =
+      is_narrower_than.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl
+
+theorem has_narrower_reverses_is_narrower_than (facts : RelationFacts) (source target : String) :
+    (match has_narrower.source.definition with
+      | .derived holds => holds facts source target
+      | _ => False) ↔ facts is_narrower_than.name target source := Iff.rfl
 
 -- IS_INSTANCE_OF
 def is_instance_of : Relation where
@@ -190,15 +150,28 @@ def is_instance_of : Relation where
   definition := .ssot
   short_notations := [⟨.canonical, "<$", .source_then_target⟩]
 
+#guard (relation_manifest_validation.check is_instance_of).isNone
+
 -- HAS_INSTANCE
 def has_instance := counterpart_relation "HAS_INSTANCE" is_instance_of
   (short_notations := [⟨.canonical, "$", .source_then_target⟩])
+
+#guard (relation_manifest_validation.check has_instance.source).isNone
+
+theorem has_instance_reverses_endpoint_pairs :
+    has_instance.source.endpoints =
+      is_instance_of.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl
+
+theorem has_instance_reverses_is_instance_of (facts : RelationFacts) (source target : String) :
+    (match has_instance.source.definition with
+      | .derived holds => holds facts source target
+      | _ => False) ↔ facts is_instance_of.name target source := Iff.rfl
 
 -- HAS_AXIS_VALUE
 def has_axis_value : Relation where
   name := "HAS_AXIS_VALUE"
   endpoints := [
-    { source := { level := .model_entities, allowed_types := ["Graph/Node//Actor", "Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Specification", "Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//project_config", "Graph/Node//Artifact//SSOT//Recorded//Event Record"] }
+    { source := { level := .model_entities, allowed_types := ["Actor", "Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Specification", "Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//project_config", "Graph/Node//Artifact//SSOT//Recorded//Event Record"] }
       target := { level := .model_entities, allowed_types := ["Graph/Axis//Temporality/Continuant"] } },
     { source := { level := .model_entities, allowed_types := ["Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Ticket"] }
       target := { level := .model_entities, allowed_types := ["Graph/Axis//Temporality/Occurrent"] } },
@@ -209,17 +182,30 @@ def has_axis_value : Relation where
   short_notations := [⟨.concern_path, ">|", .source_then_target⟩]
   axes := [("Functional", "no"), ("Transitive", "no")]
 
+#guard (relation_manifest_validation.check has_axis_value).isNone
+
 -- IS_AXIS_VALUE_FOR
 def is_axis_value_for := counterpart_relation "IS_AXIS_VALUE_FOR" has_axis_value (axes := [("Functional", "no"), ("Transitive", "no")])
   (short_notations := [⟨.concern_path, "|<", .source_then_target⟩])
+
+#guard (relation_manifest_validation.check is_axis_value_for.source).isNone
+
+theorem is_axis_value_for_reverses_endpoint_pairs :
+    is_axis_value_for.source.endpoints =
+      has_axis_value.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl
+
+theorem is_axis_value_for_reverses_has_axis_value (facts : RelationFacts) (source target : String) :
+    (match is_axis_value_for.source.definition with
+      | .derived holds => holds facts source target
+      | _ => False) ↔ facts has_axis_value.name target source := Iff.rfl
 
 -- IS_CONTAINED_BY
 def is_contained_by : Relation where
   name := "IS_CONTAINED_BY"
   endpoints := [
-    { source := { level := .model_entities, allowed_types := ["Graph", "Carrier"] }
+    { source := { level := .model_entities, allowed_types := ["Graph", "Carrier", "Actor", "Model/Anechoic Lean eDSL"] }
       target := { level := .model_entities, allowed_types := ["Model"] } },
-    { source := { level := .model_entities, allowed_types := ["Graph/Node", "Graph/Relation", "Graph/eDSL", "Graph/Axis", "Graph/Lens"] }
+    { source := { level := .model_entities, allowed_types := ["Graph/Node", "Graph/Relation", "Graph/Axis"] }
       target := { level := .model_entities, allowed_types := ["Graph"] } },
     { source := { level := .model_entities, allowed_types := ["Carrier/Filesystem", "Carrier/Database"] }
       target := { level := .model_entities, allowed_types := ["Carrier"] } },
@@ -243,10 +229,10 @@ def is_contained_by : Relation where
       target := { level := .model_entities, allowed_types := ["Graph/Node//Artifact//SSOT//Realization/Structure"] } },
     { source := { level := .model_entities, allowed_types := ["Graph/Node//Artifact//SSOT//Realization/Content Artifacts/Module/Unit"] }
       target := { level := .model_entities, allowed_types := ["Graph/Node//Artifact//SSOT//Realization/Content Artifacts/Module"] } },
-    { source := { level := .model_entities, allowed_types := ["Graph/eDSL/Classes", "Graph/eDSL/Functions"] }
-      target := { level := .model_entities, allowed_types := ["Graph/eDSL"] } },
-    { source := { level := .model_entities, allowed_types := ["Graph/eDSL/Classes/Format", "Graph/eDSL/Classes/Cardinality"] }
-      target := { level := .model_entities, allowed_types := ["Graph/eDSL/Classes"] } },
+    { source := { level := .model_entities, allowed_types := ["Model/Anechoic Lean eDSL/Classes", "Model/Anechoic Lean eDSL/Functions"] }
+      target := { level := .model_entities, allowed_types := ["Model/Anechoic Lean eDSL"] } },
+    { source := { level := .model_entities, allowed_types := ["Model/Anechoic Lean eDSL/Classes/Format", "Model/Anechoic Lean eDSL/Classes/Cardinality"] }
+      target := { level := .model_entities, allowed_types := ["Model/Anechoic Lean eDSL/Classes"] } },
     { source := { level := .instances, allowed_types := ["Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom"] }
       target := { level := .instances, allowed_types := ["Graph/Node//Artifact//SSOT//Prescribed/Structure/Component", "Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom"] } },
     { source := { level := .model_entities, allowed_types := ["Property"] }
@@ -268,22 +254,48 @@ def is_contained_by : Relation where
     { side := .source, applies_to := some "Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Specification//Manifest//Entry Manifest", allowed_other_types := some ["Graph/Node//Artifact//SSOT//Prescribed/Structure/Component"], other_count := some ⟨1, some 1⟩ }
   ]
 
+#guard (relation_manifest_validation.check is_contained_by).isNone
+
 -- CONTAINS
 def contains := counterpart_relation "CONTAINS" is_contained_by
   (short_notations := [⟨.canonical, "/", .source_then_target⟩])
+
+#guard (relation_manifest_validation.check contains.source).isNone
+
+theorem contains_reverses_endpoint_pairs :
+    contains.source.endpoints =
+      is_contained_by.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl
+
+theorem contains_reverses_is_contained_by (facts : RelationFacts) (source target : String) :
+    (match contains.source.definition with
+      | .derived holds => holds facts source target
+      | _ => False) ↔ facts is_contained_by.name target source := Iff.rfl
 
 -- IS_BLOCKED_BY
 def is_blocked_by : Relation where
   name := "IS_BLOCKED_BY"
   endpoints := [
-    { source := { level := .instances, allowed_types := ["Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Ticket//Task"] }
-      target := { level := .instances, allowed_types := ["Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Ticket//Task"], reference_form := some "base_atom_id" } }
+    { source := { level := .instances, allowed_types := ["Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Ticket"] }
+      target := { level := .instances, allowed_types := ["Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Ticket"], reference_form := some "base_atom_id" } }
   ]
   definition := .ssot
   acyclic := true
 
+#guard (relation_manifest_validation.check is_blocked_by).isNone
+
 -- BLOCKS
 def blocks := counterpart_relation "BLOCKS" is_blocked_by
+
+#guard (relation_manifest_validation.check blocks.source).isNone
+
+theorem blocks_reverses_endpoint_pairs :
+    blocks.source.endpoints =
+      is_blocked_by.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl
+
+theorem blocks_reverses_is_blocked_by (facts : RelationFacts) (source target : String) :
+    (match blocks.source.definition with
+      | .derived holds => holds facts source target
+      | _ => False) ↔ facts is_blocked_by.name target source := Iff.rfl
 
 -- IS_WORK_REPORT_FOR
 def is_work_report_for : Relation where
@@ -297,8 +309,21 @@ def is_work_report_for : Relation where
     { side := .source, other_count := some ⟨1, some 1⟩ }
   ]
 
+#guard (relation_manifest_validation.check is_work_report_for).isNone
+
 -- HAS_WORK_REPORT
 def has_work_report := counterpart_relation "HAS_WORK_REPORT" is_work_report_for
+
+#guard (relation_manifest_validation.check has_work_report.source).isNone
+
+theorem has_work_report_reverses_endpoint_pairs :
+    has_work_report.source.endpoints =
+      is_work_report_for.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl
+
+theorem has_work_report_reverses_is_work_report_for (facts : RelationFacts) (source target : String) :
+    (match has_work_report.source.definition with
+      | .derived holds => holds facts source target
+      | _ => False) ↔ facts is_work_report_for.name target source := Iff.rfl
 
 -- IS_CHILD_OF
 def is_child_of : Relation where
@@ -316,8 +341,21 @@ def is_child_of : Relation where
     { side := .source, applies_to := some "Graph/Node//Artifact//SSOT//Prescribed/Structure/Component//Project Spec", other_count := some ⟨0, some 0⟩ }
   ]
 
+#guard (relation_manifest_validation.check is_child_of).isNone
+
 -- IS_PARENT_FOR
 def is_parent_for := counterpart_relation "IS_PARENT_FOR" is_child_of
+
+#guard (relation_manifest_validation.check is_parent_for.source).isNone
+
+theorem is_parent_for_reverses_endpoint_pairs :
+    is_parent_for.source.endpoints =
+      is_child_of.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl
+
+theorem is_parent_for_reverses_is_child_of (facts : RelationFacts) (source target : String) :
+    (match is_parent_for.source.definition with
+      | .derived holds => holds facts source target
+      | _ => False) ↔ facts is_child_of.name target source := Iff.rfl
 
 -- IS_REPLACEMENT_FOR
 def is_replacement_for : Relation where
@@ -329,8 +367,21 @@ def is_replacement_for : Relation where
   definition := .ssot
   forbidden_status_pairs := [("active", "active")]
 
+#guard (relation_manifest_validation.check is_replacement_for).isNone
+
 -- IS_REPLACED_BY
 def is_replaced_by := counterpart_relation "IS_REPLACED_BY" is_replacement_for
+
+#guard (relation_manifest_validation.check is_replaced_by.source).isNone
+
+theorem is_replaced_by_reverses_endpoint_pairs :
+    is_replaced_by.source.endpoints =
+      is_replacement_for.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl
+
+theorem is_replaced_by_reverses_is_replacement_for (facts : RelationFacts) (source target : String) :
+    (match is_replaced_by.source.definition with
+      | .derived holds => holds facts source target
+      | _ => False) ↔ facts is_replacement_for.name target source := Iff.rfl
 
 -- SERVES
 def serves : Relation where
@@ -341,8 +392,21 @@ def serves : Relation where
   ]
   definition := .ssot
 
+#guard (relation_manifest_validation.check serves).isNone
+
 -- IS_SERVED_BY
 def is_served_by := counterpart_relation "IS_SERVED_BY" serves
+
+#guard (relation_manifest_validation.check is_served_by.source).isNone
+
+theorem is_served_by_reverses_endpoint_pairs :
+    is_served_by.source.endpoints =
+      serves.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl
+
+theorem is_served_by_reverses_serves (facts : RelationFacts) (source target : String) :
+    (match is_served_by.source.definition with
+      | .derived holds => holds facts source target
+      | _ => False) ↔ facts serves.name target source := Iff.rfl
 
 -- CONTRIBUTES_TO
 def contributes_to : Relation where
@@ -353,8 +417,21 @@ def contributes_to : Relation where
   ]
   definition := .ssot
 
+#guard (relation_manifest_validation.check contributes_to).isNone
+
 -- HAS_CONTRIBUTION
 def has_contribution := counterpart_relation "HAS_CONTRIBUTION" contributes_to
+
+#guard (relation_manifest_validation.check has_contribution.source).isNone
+
+theorem has_contribution_reverses_endpoint_pairs :
+    has_contribution.source.endpoints =
+      contributes_to.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl
+
+theorem has_contribution_reverses_contributes_to (facts : RelationFacts) (source target : String) :
+    (match has_contribution.source.definition with
+      | .derived holds => holds facts source target
+      | _ => False) ↔ facts contributes_to.name target source := Iff.rfl
 
 -- IS_SOLUTION_FOR
 def is_solution_for : Relation where
@@ -365,8 +442,21 @@ def is_solution_for : Relation where
   ]
   definition := .ssot
 
+#guard (relation_manifest_validation.check is_solution_for).isNone
+
 -- HAS_SOLUTION
 def has_solution := counterpart_relation "HAS_SOLUTION" is_solution_for
+
+#guard (relation_manifest_validation.check has_solution.source).isNone
+
+theorem has_solution_reverses_endpoint_pairs :
+    has_solution.source.endpoints =
+      is_solution_for.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl
+
+theorem has_solution_reverses_is_solution_for (facts : RelationFacts) (source target : String) :
+    (match has_solution.source.definition with
+      | .derived holds => holds facts source target
+      | _ => False) ↔ facts is_solution_for.name target source := Iff.rfl
 
 -- ANSWERS
 def answers : Relation where
@@ -377,8 +467,21 @@ def answers : Relation where
   ]
   definition := .ssot
 
+#guard (relation_manifest_validation.check answers).isNone
+
 -- IS_ANSWERED_BY
 def is_answered_by := counterpart_relation "IS_ANSWERED_BY" answers
+
+#guard (relation_manifest_validation.check is_answered_by.source).isNone
+
+theorem is_answered_by_reverses_endpoint_pairs :
+    is_answered_by.source.endpoints =
+      answers.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl
+
+theorem is_answered_by_reverses_answers (facts : RelationFacts) (source target : String) :
+    (match is_answered_by.source.definition with
+      | .derived holds => holds facts source target
+      | _ => False) ↔ facts answers.name target source := Iff.rfl
 
 -- HAS_REALIZATION
 def has_realization : Relation where
@@ -389,8 +492,21 @@ def has_realization : Relation where
   ]
   definition := .ssot
 
+#guard (relation_manifest_validation.check has_realization).isNone
+
 -- IS_REALIZATION_OF
 def is_realization_of := counterpart_relation "IS_REALIZATION_OF" has_realization
+
+#guard (relation_manifest_validation.check is_realization_of.source).isNone
+
+theorem is_realization_of_reverses_endpoint_pairs :
+    is_realization_of.source.endpoints =
+      has_realization.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl
+
+theorem is_realization_of_reverses_has_realization (facts : RelationFacts) (source target : String) :
+    (match is_realization_of.source.definition with
+      | .derived holds => holds facts source target
+      | _ => False) ↔ facts has_realization.name target source := Iff.rfl
 
 -- IMPORTS
 def imports : Relation where
@@ -401,8 +517,21 @@ def imports : Relation where
   ]
   definition := .from_evidence "AN-S-4861"
 
+#guard (relation_manifest_validation.check imports).isNone
+
 -- IS_IMPORTED_BY
 def is_imported_by := counterpart_relation "IS_IMPORTED_BY" imports
+
+#guard (relation_manifest_validation.check is_imported_by.source).isNone
+
+theorem is_imported_by_reverses_endpoint_pairs :
+    is_imported_by.source.endpoints =
+      imports.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl
+
+theorem is_imported_by_reverses_imports (facts : RelationFacts) (source target : String) :
+    (match is_imported_by.source.definition with
+      | .derived holds => holds facts source target
+      | _ => False) ↔ facts imports.name target source := Iff.rfl
 
 -- IS_SIBLING_OF
 def is_sibling_of : Relation where
@@ -413,6 +542,8 @@ def is_sibling_of : Relation where
   ]
   definition := .from_evidence "AN-S-4865"
 
+#guard (relation_manifest_validation.check is_sibling_of).isNone
+
 -- IS_UPSTREAM_LAYER_FOR
 def is_upstream_layer_for : Relation where
   name := "IS_UPSTREAM_LAYER_FOR"
@@ -422,8 +553,21 @@ def is_upstream_layer_for : Relation where
   ]
   definition := .from_evidence "AN-S-4866"
 
+#guard (relation_manifest_validation.check is_upstream_layer_for).isNone
+
 -- IS_DOWNSTREAM_LAYER_FOR
 def is_downstream_layer_for := counterpart_relation "IS_DOWNSTREAM_LAYER_FOR" is_upstream_layer_for
+
+#guard (relation_manifest_validation.check is_downstream_layer_for.source).isNone
+
+theorem is_downstream_layer_for_reverses_endpoint_pairs :
+    is_downstream_layer_for.source.endpoints =
+      is_upstream_layer_for.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl
+
+theorem is_downstream_layer_for_reverses_is_upstream_layer_for (facts : RelationFacts) (source target : String) :
+    (match is_downstream_layer_for.source.definition with
+      | .derived holds => holds facts source target
+      | _ => False) ↔ facts is_upstream_layer_for.name target source := Iff.rfl
 
 -- CALLS_API_OF
 def calls_api_of : Relation where
@@ -434,8 +578,21 @@ def calls_api_of : Relation where
   ]
   definition := .from_evidence "AN-S-4868"
 
+#guard (relation_manifest_validation.check calls_api_of).isNone
+
 -- HAS_API_CALLER
 def has_api_caller := counterpart_relation "HAS_API_CALLER" calls_api_of
+
+#guard (relation_manifest_validation.check has_api_caller.source).isNone
+
+theorem has_api_caller_reverses_endpoint_pairs :
+    has_api_caller.source.endpoints =
+      calls_api_of.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl
+
+theorem has_api_caller_reverses_calls_api_of (facts : RelationFacts) (source target : String) :
+    (match has_api_caller.source.definition with
+      | .derived holds => holds facts source target
+      | _ => False) ↔ facts calls_api_of.name target source := Iff.rfl
 
 -- STARTS_PROCESS_OF
 def starts_process_of : Relation where
@@ -446,8 +603,21 @@ def starts_process_of : Relation where
   ]
   definition := .from_evidence "AN-S-4870"
 
+#guard (relation_manifest_validation.check starts_process_of).isNone
+
 -- HAS_PROCESS_STARTED_BY
 def has_process_started_by := counterpart_relation "HAS_PROCESS_STARTED_BY" starts_process_of
+
+#guard (relation_manifest_validation.check has_process_started_by.source).isNone
+
+theorem has_process_started_by_reverses_endpoint_pairs :
+    has_process_started_by.source.endpoints =
+      starts_process_of.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl
+
+theorem has_process_started_by_reverses_starts_process_of (facts : RelationFacts) (source target : String) :
+    (match has_process_started_by.source.definition with
+      | .derived holds => holds facts source target
+      | _ => False) ↔ facts starts_process_of.name target source := Iff.rfl
 
 -- READS_STATE_OWNED_BY
 def reads_state_owned_by : Relation where
@@ -458,8 +628,21 @@ def reads_state_owned_by : Relation where
   ]
   definition := .from_evidence "AN-S-4872"
 
+#guard (relation_manifest_validation.check reads_state_owned_by).isNone
+
 -- HAS_STATE_READER
 def has_state_reader := counterpart_relation "HAS_STATE_READER" reads_state_owned_by
+
+#guard (relation_manifest_validation.check has_state_reader.source).isNone
+
+theorem has_state_reader_reverses_endpoint_pairs :
+    has_state_reader.source.endpoints =
+      reads_state_owned_by.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl
+
+theorem has_state_reader_reverses_reads_state_owned_by (facts : RelationFacts) (source target : String) :
+    (match has_state_reader.source.definition with
+      | .derived holds => holds facts source target
+      | _ => False) ↔ facts reads_state_owned_by.name target source := Iff.rfl
 
 -- WRITES_STATE_OWNED_BY
 def writes_state_owned_by : Relation where
@@ -470,8 +653,21 @@ def writes_state_owned_by : Relation where
   ]
   definition := .from_evidence "AN-S-4874"
 
+#guard (relation_manifest_validation.check writes_state_owned_by).isNone
+
 -- HAS_STATE_WRITER
 def has_state_writer := counterpart_relation "HAS_STATE_WRITER" writes_state_owned_by
+
+#guard (relation_manifest_validation.check has_state_writer.source).isNone
+
+theorem has_state_writer_reverses_endpoint_pairs :
+    has_state_writer.source.endpoints =
+      writes_state_owned_by.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl
+
+theorem has_state_writer_reverses_writes_state_owned_by (facts : RelationFacts) (source target : String) :
+    (match has_state_writer.source.definition with
+      | .derived holds => holds facts source target
+      | _ => False) ↔ facts writes_state_owned_by.name target source := Iff.rfl
 
 -- PUBLISHES_EVENTS_CONSUMED_BY
 def publishes_events_consumed_by : Relation where
@@ -482,8 +678,21 @@ def publishes_events_consumed_by : Relation where
   ]
   definition := .from_evidence "AN-S-4876"
 
+#guard (relation_manifest_validation.check publishes_events_consumed_by).isNone
+
 -- CONSUMES_EVENTS_PUBLISHED_BY
 def consumes_events_published_by := counterpart_relation "CONSUMES_EVENTS_PUBLISHED_BY" publishes_events_consumed_by
+
+#guard (relation_manifest_validation.check consumes_events_published_by.source).isNone
+
+theorem consumes_events_published_by_reverses_endpoint_pairs :
+    consumes_events_published_by.source.endpoints =
+      publishes_events_consumed_by.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl
+
+theorem consumes_events_published_by_reverses_publishes_events_consumed_by (facts : RelationFacts) (source target : String) :
+    (match consumes_events_published_by.source.definition with
+      | .derived holds => holds facts source target
+      | _ => False) ↔ facts publishes_events_consumed_by.name target source := Iff.rfl
 
 -- APPLIES
 def applies : Relation where
@@ -494,8 +703,21 @@ def applies : Relation where
   ]
   definition := .ssot
 
+#guard (relation_manifest_validation.check applies).isNone
+
 -- IS_APPLIED_BY
 def is_applied_by := counterpart_relation "IS_APPLIED_BY" applies
+
+#guard (relation_manifest_validation.check is_applied_by.source).isNone
+
+theorem is_applied_by_reverses_endpoint_pairs :
+    is_applied_by.source.endpoints =
+      applies.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl
+
+theorem is_applied_by_reverses_applies (facts : RelationFacts) (source target : String) :
+    (match is_applied_by.source.definition with
+      | .derived holds => holds facts source target
+      | _ => False) ↔ facts applies.name target source := Iff.rfl
 
 -- IS_COUNTERPART_OF
 def is_counterpart_of : Relation where
@@ -505,6 +727,63 @@ def is_counterpart_of : Relation where
       target := { level := .model_entities, allowed_types := ["Relation"] } }
   ]
   definition := .ssot
+
+#guard (relation_manifest_validation.check is_counterpart_of).isNone
+
+def relation_catalog : List Relation := [
+  contains_recursively,
+  is_recursively_contained_by.source,
+  is_derived_from,
+  is_source_for.source,
+  carries_ssot_for,
+  has_ssot_carrier.source,
+  is_property_of,
+  has_property.source,
+  is_narrower_than,
+  has_narrower.source,
+  is_instance_of,
+  has_instance.source,
+  has_axis_value,
+  is_axis_value_for.source,
+  is_contained_by,
+  contains.source,
+  is_blocked_by,
+  blocks.source,
+  is_work_report_for,
+  has_work_report.source,
+  is_child_of,
+  is_parent_for.source,
+  is_replacement_for,
+  is_replaced_by.source,
+  serves,
+  is_served_by.source,
+  contributes_to,
+  has_contribution.source,
+  is_solution_for,
+  has_solution.source,
+  answers,
+  is_answered_by.source,
+  has_realization,
+  is_realization_of.source,
+  imports,
+  is_imported_by.source,
+  is_sibling_of,
+  is_upstream_layer_for,
+  is_downstream_layer_for.source,
+  calls_api_of,
+  has_api_caller.source,
+  starts_process_of,
+  has_process_started_by.source,
+  reads_state_owned_by,
+  has_state_reader.source,
+  writes_state_owned_by,
+  has_state_writer.source,
+  publishes_events_consumed_by,
+  consumes_events_published_by.source,
+  applies,
+  is_applied_by.source,
+  is_counterpart_of
+]
 
 example : blocks.source.name = "BLOCKS" ∧ blocks.target.name = "IS_BLOCKED_BY" := ⟨rfl, rfl⟩
 
