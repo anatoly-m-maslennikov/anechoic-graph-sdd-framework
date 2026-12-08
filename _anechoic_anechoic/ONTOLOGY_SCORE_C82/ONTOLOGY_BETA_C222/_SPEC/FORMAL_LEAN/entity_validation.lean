@@ -470,10 +470,9 @@ def validate_entity_instance (entity : ModelEntity) (input : Json) : Except Stri
 
 def verify_compiled_entities (parents : List ModelRelationFact)
     (properties : List CompiledPropertyRule) (model_config_templates : List AtomTemplate) : IO Unit := do
-  let abstract_kinds := [spec_manifest_parent.source, ticket_atom_parent.source,
-    ticket_issue_parent.source, ticket_asset_parent.source]
   let candidates := parents.filterMap fun parent =>
-    if parent.relation.name == is_narrower_than.name && !abstract_kinds.contains parent.source then
+    if parent.relation.name == is_narrower_than.name &&
+        !abstract_atom_kinds.any (·.source == parent.source) then
       some ⟨parent.source⟩
     else none
   let mut count := 0

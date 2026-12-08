@@ -2,6 +2,8 @@ import model_manifests
 
 namespace Anechoic.Model.Stage2
 
+open Anechoic.RelationModel (is_narrower_than)
+
 inductive TemplateScope where
   | model | project | ticket
   deriving DecidableEq, Repr
@@ -10,38 +12,56 @@ structure Template where
   id : String
   scope : TemplateScope
   sections : List String
+  name : String
+  address : String
+  parent : String
+  parent_relation : String
   deriving DecidableEq, Repr
 
+private def template_at (id : String) (scope : TemplateScope) (sections : List String)
+    (name : String) (placement : ModelRelationFact) : Template :=
+  ⟨id, scope, sections, name, placement.source, placement.target, placement.relation.name⟩
+
+private def model_manifest_template (id name : String) (parent : String)
+    (sections : List String := ["Meaning", "Formal Manifest"]) : Template :=
+  template_at id .model sections name ⟨parent ++ "//" ++ name, is_narrower_than, parent⟩
+
 def entity_manifest_templates : List Template :=
-  ["node_manifest", "relation_manifest", "property_manifest", "property_pattern_manifest", "axis_manifest"].map
-    (fun id => ⟨id, .model, ["Meaning", "Formal Manifest"]⟩)
+  [("node_manifest", "Node Manifest"), ("relation_manifest", "Relation Manifest"),
+    ("property_manifest", "Property Manifest"), ("property_pattern_manifest", "Property Pattern Manifest"),
+    ("axis_manifest", "Axis Manifest")].map fun (id, name) =>
+      model_manifest_template id name entity_manifest_parent.source
 
 def model_templates : List Template :=
   entity_manifest_templates ++ [
-    ⟨"manifest", .model, ["Meaning", "Formal Manifest"]⟩,
-    ⟨"model_manifest", .model, ["Meaning", "Formal Manifest"]⟩,
-    ⟨"workflow_manifest", .model, ["Meaning", "Formal Manifest"]⟩,
-    ⟨"constraint_manifest", .model, ["Formal Manifest"]⟩,
-    ⟨"validation_manifest", .model, ["Formal Manifest"]⟩]
+    template_at "manifest" .model ["Meaning", "Formal Manifest"] "Manifest" spec_manifest_parent,
+    model_manifest_template "model_manifest" "Model Manifest" spec_manifest_parent.source,
+    model_manifest_template "workflow_manifest" "Workflow Manifest" spec_manifest_parent.source,
+    model_manifest_template "constraint_manifest" "Constraint Manifest" spec_manifest_parent.source ["Formal Manifest"],
+    model_manifest_template "validation_manifest" "Validation Manifest" spec_manifest_parent.source ["Formal Manifest"]]
+
+private def atom_template_at (scope : TemplateScope) (template : AtomTemplate) (sections : List String)
+    (placement : ModelRelationFact) : Template :=
+  template_at template.token.toLower scope sections template.name placement
 
 def project_templates : List Template := [
-  ⟨"decision", .project, ["Decision", "Details"]⟩,
-  ⟨"component_manifest", .project, ["Purpose", "Formal Identity", "Formal Boundaries", "Formal Contract"]⟩,
-  ⟨"solution", .project, ["Purpose", "Formal Endpoints", "Formal Solution"]⟩,
-  ⟨endpoint_manifest_template.token, .project, ["Purpose", "Formal Identity", "Formal Contract", "Formal Solution"]⟩,
-  ⟨"policy", .project, ["Policy", "Details"]⟩,
-  ⟨"axiom", .project, ["Axiom", "Example"]⟩]
+  atom_template_at .project decision_template ["Decision", "Details"] decision_template_parent,
+  atom_template_at .project component_manifest_template
+    ["Purpose", "Formal Identity", "Formal Boundaries", "Formal Contract"] component_manifest_template_parent,
+  atom_template_at .project solution_template ["Purpose", "Formal Endpoints", "Formal Solution"] solution_template_parent,
+  atom_template_at .project endpoint_manifest_template
+    ["Purpose", "Formal Identity", "Formal Contract", "Formal Solution"] endpoint_manifest_template_parent,
+  atom_template_at .project policy_template ["Policy", "Details"] policy_template_parent,
+  atom_template_at .project axiom_template ["Axiom", "Example"] axiom_template_ownership]
 
 def ticket_templates : List Template := [
-  ⟨"task", .ticket, ["Task", "Decomposition", "Definition of Done"]⟩,
-  ⟨"issue", .ticket, ["Issue", "Details"]⟩,
-  ⟨work_report_template.token, .ticket, ["Work log", "Resolution"]⟩,
-  ⟨analysis_report_template.token, .ticket, ["Topic", "Approach", "Results"]⟩,
-  ⟨spec_proposal_template.token, .ticket, ["Scope", "Proposal", "Details"]⟩]
+  atom_template_at .ticket task_template ["Task", "Decomposition", "Definition of Done"] task_template_parent,
+  template_at "issue" .ticket ["Issue", "Details"] "Issue" ticket_issue_parent,
+  atom_template_at .ticket work_report_template ["Work log", "Resolution"] work_report_template_parent,
+  atom_template_at .ticket analysis_report_template ["Topic", "Approach", "Results"] analysis_report_template_parent,
+  atom_template_at .ticket spec_proposal_template ["Scope", "Proposal", "Details"] spec_proposal_template_parent]
 
-def ticket_template_parent (template : Template) : String :=
-  let declared := Anechoic.Model.ticket_templates.find? (·.token == template.id)
-  (declared.map (·.parent.name)).getD ticket_atom_parent.source
+def template_catalog : List Template := model_templates ++ project_templates ++ ticket_templates
 
 def templates_for (family : AtomFamily) (scope : TemplateScope) : List Template :=
   match family, scope with

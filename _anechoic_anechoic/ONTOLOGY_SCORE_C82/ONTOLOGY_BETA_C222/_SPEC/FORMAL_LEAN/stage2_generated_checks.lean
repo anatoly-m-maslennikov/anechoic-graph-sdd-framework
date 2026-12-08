@@ -6,7 +6,7 @@ open Anechoic.Model (ticket_atom_parent ticket_asset_parent work_report_template
   question_template decision_template project_config_atom_parent axiom_template_ownership
   endpoint_manifest_template)
 
-#guard (ticket_templates.map fun template => (template.id, ticket_template_parent template)) ==
+#guard (ticket_templates.map fun template => (template.id, template.parent)) ==
   [("task", ticket_atom_parent.source), ("issue", ticket_atom_parent.source),
    ("work_report", ticket_asset_parent.source), ("analysis_report", ticket_asset_parent.source),
    ("spec_proposal", ticket_asset_parent.source)]
@@ -107,7 +107,8 @@ private def check_roots (seed : Nat) : IO Nat := do
   return 8
 
 private def check_fences (seed : Nat) : IO Nat := do
-  let template : Template := ⟨"decision", .project, ["Decision", "Details"]⟩
+  let some template := (templates_for .spec .project).find? (·.id == "decision")
+    | throw (IO.userError "Missing Decision Template")
   let body := String.join (["Summary", "Decision", "Details"].map (render_section seed))
   let heading := s!"Other {seed}"
   let check := content_diagnostics template false canonical_revision_validation
@@ -134,7 +135,7 @@ private def check_fences (seed : Nat) : IO Nat := do
   let mut count := 0
   for round in [:8] do
     let value := mix seed round
-    for template in model_templates ++ project_templates ++ ticket_templates do
+    for template in template_catalog do
       count := count + (← check_template value template)
     count := count + (← check_roots value)
     count := count + (← check_fences value)

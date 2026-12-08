@@ -6,14 +6,6 @@ import json
 from pathlib import Path
 
 
-NOTATION = {
-    "IS_CONTAINED_BY": "/",
-    "IS_NARROWER_THAN": "//",
-    "IS_PROPERTY_OF": ".",
-    "IS_INSTANCE_OF": "$",
-}
-
-
 def _axis_suffix(values):
     if not values:
         return ""
@@ -62,17 +54,17 @@ def render_model_tree(tree):
     if len(nodes) != len(tree["nodes"]):
         raise ValueError("Duplicate Model node identity")
     children = defaultdict(list)
+    notations = tree["parent_notations"]
     for key, node in nodes.items():
         parent = node.get("parent")
         if parent is None:
             continue
-        children[parent].append((key, NOTATION[node["parent_relation"]]))
+        children[parent].append((key, notations[node["parent_relation"]]))
 
     lines = [
         "# Anechoic Model and Structure",
         "",
-        "`/` contains. `//` has a narrower kind. `.` has a Property. "
-        "`$` has an instance. `<-->` gives the reverse name of the same Relation.",
+        "The tree uses the Model's Relation notation. `<-->` gives the reverse name of the same Relation.",
         "",
         "Axes appear in alphabetical order by name.",
         "",
@@ -85,7 +77,8 @@ def render_model_tree(tree):
         seen.add(key)
         prefix = f"`{marker}` " if marker else ""
         node = nodes[key]
-        kind = " (Spec Atom Template)" if node.get("kind") == "spec_atom_template" else ""
+        kind_label = node.get("kind_label")
+        kind = f" ({kind_label})" if kind_label else ""
         axes = _axis_suffix(node.get("axes"))
         lines.append(f"{'  ' * depth}- {prefix}{node['label']}{kind}{axes}")
         if reverse_name := node.get("reverse_name"):

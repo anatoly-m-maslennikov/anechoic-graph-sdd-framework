@@ -206,7 +206,7 @@
   },
   "atom-template-instance-constraint-manifest.md": {
     "blocks": [
-      2564
+      2728
     ],
     "proofs": "\n## Formal Validation\n\n```lean\n#guard atom_template_catalog_valid .spec && atom_template_catalog_valid .ticket\n\nexample : atom_template_constraint.holds (.ticket, some \"task\") := rfl\n\nexample : ¬ atom_template_constraint.holds (.ticket, some \"issue\") := by\n  change ¬ (atom_template_admitted .ticket (some \"issue\") = true)\n  decide\n\nexample : ¬ atom_template_constraint.holds (.ticket, none) := by\n  change ¬ (atom_template_admitted .ticket none = true)\n  decide\n\nexample : atom_template_constraint.holds (.spec, none) := rfl\n\nexample : ¬ atom_template_constraint.holds (.spec, some \"task\") := by\n  change ¬ (atom_template_admitted .spec (some \"task\") = true)\n  decide\n\nexample : atom_template_constraint.holds (.project_config, none) := rfl\n\nexample : ¬ atom_template_constraint.holds (.project_config, some \"task\") := by\n  change ¬ (atom_template_admitted .project_config (some \"task\") = true)\n  decide\n```\n",
     "template": "constraint_manifest"
@@ -565,7 +565,7 @@
   },
   "spec-manifest-group-manifest.md": {
     "blocks": [
-      135
+      288
     ],
     "proofs": "\n## Formal Validation\n\n```lean\n#guard spec_manifest_parent.target == spec_atom_family.1.name\n```\n",
     "template": "manifest"

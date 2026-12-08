@@ -255,6 +255,9 @@ def spec_atom_family : NodeRef × AtomFamily :=
 def spec_manifest_parent : ModelRelationFact :=
   ⟨spec_atom_parent.source ++ "//Manifest", is_narrower_than, spec_atom_parent.source⟩
 
+def entity_manifest_parent : ModelRelationFact :=
+  ⟨spec_manifest_parent.source ++ "//Entity Manifest", is_narrower_than, spec_manifest_parent.source⟩
+
 -- Decision Template Manifest
 def decision_template : AtomTemplate where
   name := "Decision"
@@ -694,6 +697,9 @@ def atom_status_constraint (custom_ticket_statuses : List String := []) :
   holds := fun (family, status) => status ∈ allowed_atom_statuses family custom_ticket_statuses
 
 -- Atom Template Instance Constraint Manifest
+def abstract_atom_kinds : List ModelRelationFact :=
+  [spec_manifest_parent, entity_manifest_parent, ticket_atom_parent, ticket_issue_parent, ticket_asset_parent]
+
 def spec_templates : List AtomTemplate :=
   [decision_template, component_manifest_template, endpoint_manifest_template,
     solution_template, policy_template, axiom_template, entry_manifest_template]

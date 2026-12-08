@@ -129,7 +129,7 @@ python3 verify.py /absolute/path/to/lean
 Node declarations list root labels. A Property Pattern supplies the names a direct child may use.
 Instance Constraints require at least two distinct Properties. Population Constraints apply predicates to lists of instances.
 
-The Model tree is built from compiled Formal Manifests. Parent links and Property ownership determine the tree and its tiers. Concern provides navigation.
+The Model tree is built from compiled Formal Manifests and the Lean template catalog. Parent links and Property ownership determine the tree and its tiers. Concern provides navigation.
 The verifier checks every parent, rejects duplicate direct parents and cycles, and can export the checked tree.
 
 ```sh
@@ -151,7 +151,7 @@ PYTHONPATH="LAYER_4_ENGINE_STUDIO_C14${PYTHONPATH:+:$PYTHONPATH}" \
 
 Project Structure supplies Component identities and parent links. The Lean export supplies the Beta Canonical Model and optional Project Model, including the shared identity of each Relation and its reverse.
 
-The tree displays declared Axis assignments in alphabetical order by Axis name. Each Relation direction shows its own Authority. For example, `A:D` means Authority Derived. JSON retains the full Axis names and values, including each Property's Value Authority.
+The tree displays declared Axis assignments in alphabetical order by Axis name. Each Relation direction shows its own Authority. The JSON supplies the Markdown renderer with the declared Relation notation, template labels, and full Axis names and values.
 
 ## Template scope
 
@@ -159,7 +159,7 @@ Model covers templates for ontology declarations such as Node, Property, Relatio
 
 ### Model to Lean stage 2
 
-The Stage 2 template catalog and body sections are declared in `stage2_model.lean`. The Entity Manifest group includes Node, Relation, Property, Axis, and Property Pattern Manifests. The tree export uses that catalog. `stage2_validation.lean` checks headings, formal blocks, revision diagnostic severity, Endpoint signatures, and roots. The same command runs the randomized Stage 2 cases.
+The Stage 2 template catalog in `stage2_model.lean` supplies the names, placements, scope, and body sections. It uses the declared parent facts for existing Templates, including the Axiom's Project Model ownership. `stage2_validation.lean` checks headings, formal blocks, revision diagnostic severity, Endpoint signatures, and roots. The same command runs the randomized Stage 2 cases.
 
 In Beta, Ticket Assets use an `A` filename code, for example `AN-A-123@2-draft-WORK_REPORT--summary.md`. Tasks and Issues use `T`. The code applies to the filename marker. The Current carrier format uses the Atom ID verbatim as the marker and needs a paired migration before it can use this rule.
 
