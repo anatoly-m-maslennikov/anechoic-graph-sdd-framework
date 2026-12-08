@@ -90,6 +90,7 @@ path_notations = {
     "IS_NARROWER_THAN": [("canonical", "<//", "source_then_target", canonical_decision)],
     "HAS_INSTANCE": [("canonical", "$", "source_then_target", canonical_decision)],
     "IS_INSTANCE_OF": [("canonical", "<$", "source_then_target", canonical_decision)],
+    "IS_COUNTERPART_OF": [("canonical", "<-->", "target_then_source", canonical_decision)],
     "IS_PROPERTY_OF": [("canonical", ".", "target_then_source", canonical_decision)],
     "HAS_AXIS_VALUE": [("concern_path", ">|", "source_then_target", concern_path_spec)],
     "IS_AXIS_VALUE_FOR": [("concern_path", "|<", "source_then_target", concern_path_spec)],
@@ -117,7 +118,7 @@ meanings = {
     ),
     "IS_INSTANCE_OF": (
         "Relate an instance to the Model entity that classifies it.",
-        "An Axis declaration is a Model instance of Axis or Meta Axis.",
+        "Axis and Relation declarations are instances of their Model classifiers.",
     ),
     "HAS_AXIS_VALUE": (
         "Assign an Axis value to an admitted Model entity.",
@@ -201,7 +202,7 @@ meanings = {
     ),
     "IS_COUNTERPART_OF": (
         "Declare a Relation's counterpart once, from the Derived Relation.",
-        "The counterpart can be SSOT or Derived.",
+        "Write `x <--> y` for `y IS_COUNTERPART_OF x`. The original can be SSOT or Derived.",
     ),
 }
 notation_rows = []
@@ -302,13 +303,20 @@ for subject, binding in model["bindings"]["declarations"]:
             if "Graph/Node//Actor" in paths:
                 paths[paths.index("Graph/Node//Actor")] = "Actor"
     if name == "IS_INSTANCE_OF":
-        cases = [*cases, {
-            "source_endpoint": {"level": "model_entities", "entity_paths": ["Graph/Axis"]},
-            "target_endpoint": {
-                "level": "model_entities",
-                "entity_paths": ["Graph/Axis", "Graph/Axis$Meta Axis"],
+        cases = [
+            *cases,
+            {
+                "source_endpoint": {"level": "model_entities", "entity_paths": ["Graph/Axis"]},
+                "target_endpoint": {
+                    "level": "model_entities",
+                    "entity_paths": ["Graph/Axis", "Graph/Axis$Meta Axis"],
+                },
             },
-        }]
+            {
+                "source_endpoint": {"level": "model_entities", "entity_paths": ["Graph/Relation"]},
+                "target_endpoint": {"level": "model_entities", "entity_paths": ["Graph/Relation"]},
+            },
+        ]
     rules = list(scoped_rules[name])
     for field, side in (("sources_per_target", "target"), ("targets_per_source", "source")):
         if field in arguments:
@@ -375,6 +383,7 @@ for item in inventory:
     assert reversed_endpoint == (item["counterpart_of"] is not None)
     assert arguments["relation_name"] == (item["counterpart_of"] or item["name"])
 
+counterpart_notations = path_notations["IS_COUNTERPART_OF"]
 save("IS_COUNTERPART_OF", "SSOT", None, [], [
     'def is_counterpart_of : Relation where',
     '  name := "IS_COUNTERPART_OF"',
@@ -383,7 +392,8 @@ save("IS_COUNTERPART_OF", "SSOT", None, [], [
     '      target := { level := .model_entities, allowed_types := ["Relation"] } }',
     '  ]',
     '  definition := .ssot',
-])
+    f"  short_notations := {lean_notations(counterpart_notations)}",
+], notations=counterpart_notations)
 
 end = "\nend Anechoic.RelationModel\n"
 compiled = "import anechoic_model_base\n\nnamespace Anechoic.RelationModel\n\n"
@@ -407,7 +417,7 @@ checks = (output / "relation_checks.lean").read_text()
 )
 
 keys = {(row["context"], row["symbol"]) for row in notation_rows}
-assert len(keys) == len(notation_rows) == 8
+assert len(keys) == len(notation_rows) == 9
 context_order = {"canonical": 0, "concern_path": 1}
 notation_rows.sort(key=lambda row: (context_order[row["context"]], row["symbol"]))
 (output / "short_notations.json").write_text(json.dumps(notation_rows, ensure_ascii=False, indent=2) + "\n")

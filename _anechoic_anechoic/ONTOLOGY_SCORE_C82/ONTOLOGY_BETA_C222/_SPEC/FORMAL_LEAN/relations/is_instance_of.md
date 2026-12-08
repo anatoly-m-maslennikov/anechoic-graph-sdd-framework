@@ -5,7 +5,7 @@ IS_INSTANCE_OF
 ## Meaning
 
 Relate an instance to the Model entity that classifies it.
-An Axis declaration is a Model instance of Axis or Meta Axis.
+Axis and Relation declarations are instances of their Model classifiers.
 
 ## Formal Manifest
 
@@ -16,7 +16,9 @@ def is_instance_of : Relation where
     { source := { level := .instances }
       target := { level := .model_entities } },
     { source := { level := .model_entities, allowed_types := ["Graph/Axis"] }
-      target := { level := .model_entities, allowed_types := ["Graph/Axis", "Graph/Axis$Meta Axis"] } }
+      target := { level := .model_entities, allowed_types := ["Graph/Axis", "Graph/Axis$Meta Axis"] } },
+    { source := { level := .model_entities, allowed_types := ["Graph/Relation"] }
+      target := { level := .model_entities, allowed_types := ["Graph/Relation"] } }
   ]
   definition := .ssot
   short_notations := [⟨.canonical, "<$", .source_then_target⟩]

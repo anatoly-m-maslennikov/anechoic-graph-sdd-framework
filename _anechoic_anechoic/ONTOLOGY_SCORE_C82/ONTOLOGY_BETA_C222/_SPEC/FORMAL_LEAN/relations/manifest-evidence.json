@@ -204,7 +204,7 @@
   },
   "is_counterpart_of.md": {
     "blocks": [
-      274
+      339
     ],
     "proofs": "\n## Formal Validation\n\n```lean\n#guard (relation_manifest_validation.check is_counterpart_of).isNone\n```\n",
     "template": "relation_manifest"
@@ -232,7 +232,7 @@
   },
   "is_instance_of.md": {
     "blocks": [
-      439
+      606
     ],
     "proofs": "\n## Formal Validation\n\n```lean\n#guard (relation_manifest_validation.check is_instance_of).isNone\n```\n",
     "template": "relation_manifest"

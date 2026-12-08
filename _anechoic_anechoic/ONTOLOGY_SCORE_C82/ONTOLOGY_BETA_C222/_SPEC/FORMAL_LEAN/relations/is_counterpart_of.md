@@ -5,7 +5,7 @@ IS_COUNTERPART_OF
 ## Meaning
 
 Declare a Relation's counterpart once, from the Derived Relation.
-The counterpart can be SSOT or Derived.
+Write `x <--> y` for `y IS_COUNTERPART_OF x`. The original can be SSOT or Derived.
 
 ## Formal Manifest
 
@@ -17,4 +17,5 @@ def is_counterpart_of : Relation where
       target := { level := .model_entities, allowed_types := ["Relation"] } }
   ]
   definition := .ssot
+  short_notations := [⟨.canonical, "<-->", .target_then_source⟩]
 ```

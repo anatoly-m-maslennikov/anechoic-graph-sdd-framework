@@ -147,7 +147,9 @@ def is_instance_of : Relation where
     { source := { level := .instances }
       target := { level := .model_entities } },
     { source := { level := .model_entities, allowed_types := ["Graph/Axis"] }
-      target := { level := .model_entities, allowed_types := ["Graph/Axis", "Graph/Axis$Meta Axis"] } }
+      target := { level := .model_entities, allowed_types := ["Graph/Axis", "Graph/Axis$Meta Axis"] } },
+    { source := { level := .model_entities, allowed_types := ["Graph/Relation"] }
+      target := { level := .model_entities, allowed_types := ["Graph/Relation"] } }
   ]
   definition := .ssot
   short_notations := [⟨.canonical, "<$", .source_then_target⟩]
@@ -729,6 +731,7 @@ def is_counterpart_of : Relation where
       target := { level := .model_entities, allowed_types := ["Relation"] } }
   ]
   definition := .ssot
+  short_notations := [⟨.canonical, "<-->", .target_then_source⟩]
 
 #guard (relation_manifest_validation.check is_counterpart_of).isNone
 
@@ -855,7 +858,12 @@ example : has_axis_value.short_notations =
 example : is_axis_value_for.source.short_notations =
     [⟨.concern_path, "|<", .source_then_target⟩] := rfl
 
-example : is_counterpart_of.short_notations = [] := rfl
+example : is_counterpart_of.short_notations =
+    [⟨.canonical, "<-->", .target_then_source⟩] := rfl
+
+example : (ShortNotation.mk .canonical "<-->" .target_then_source).endpoints
+    "CONTAINS_RECURSIVELY" "IS_RECURSIVELY_CONTAINED_BY" =
+    ("IS_RECURSIVELY_CONTAINED_BY", "CONTAINS_RECURSIVELY") := rfl
 
 example : (ShortNotation.mk .canonical "." .target_then_source).endpoints "x" "y" =
     ("y", "x") := rfl

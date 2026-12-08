@@ -66,7 +66,12 @@ example : has_axis_value.short_notations =
 example : is_axis_value_for.source.short_notations =
     [⟨.concern_path, "|<", .source_then_target⟩] := rfl
 
-example : is_counterpart_of.short_notations = [] := rfl
+example : is_counterpart_of.short_notations =
+    [⟨.canonical, "<-->", .target_then_source⟩] := rfl
+
+example : (ShortNotation.mk .canonical "<-->" .target_then_source).endpoints
+    "CONTAINS_RECURSIVELY" "IS_RECURSIVELY_CONTAINED_BY" =
+    ("IS_RECURSIVELY_CONTAINED_BY", "CONTAINS_RECURSIVELY") := rfl
 
 example : (ShortNotation.mk .canonical "." .target_then_source).endpoints "x" "y" =
     ("y", "x") := rfl

@@ -132,7 +132,10 @@ The verifier checks every parent, rejects duplicate direct parents and cycles, a
 
 ```sh
 python3 verify.py /absolute/path/to/lean /absolute/path/to/tree.json
+python3 render_model_tree.py /absolute/path/to/tree.json > tree.md
 ```
+
+The Markdown tree groups each declared Relation counterpart below its original. Both Relations have their own instance link to Relation in the Model tree.
 
 ## Template scope
 

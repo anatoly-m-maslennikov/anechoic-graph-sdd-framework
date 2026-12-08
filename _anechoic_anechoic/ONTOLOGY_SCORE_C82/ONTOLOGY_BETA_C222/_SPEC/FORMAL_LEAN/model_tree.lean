@@ -52,7 +52,8 @@ private def model_tree_identity (root : Model) (parents : Std.HashMap String Mod
     current := edge.parent
   throw s!"Model parent cycle from {child}"
 
-def model_tree (root : Model) (edges : List ModelTreeEdge) : Except String Json := do
+def model_tree (root : Model) (edges : List ModelTreeEdge)
+    (counterparts : Std.HashMap String String := {}) : Except String Json := do
   let mut parents : Std.HashMap String ModelTreeEdge := {}
   for edge in edges do
     if edge.child == root.address || parents.contains edge.child then
@@ -65,9 +66,12 @@ def model_tree (root : Model) (edges : List ModelTreeEdge) : Except String Json 
   for edge in edges do
     let (name, tier) ← model_tree_identity root parents edge.child
     names := name :: names
-    nodes := nodes.push (Json.mkObj [
+    let fields : List (String × Json) := [
       ("id", .str edge.child), ("label", .str edge.label), ("tier", toJson tier),
-      ("parent", .str edge.parent), ("parent_relation", .str edge.relation)])
+      ("parent", .str edge.parent), ("parent_relation", .str edge.relation)]
+    let pairing := (counterparts[edge.child]?).toList.map (fun original =>
+      ("counterpart_of", Json.str original))
+    nodes := nodes.push (Json.mkObj (fields ++ pairing))
   if let some issue := model_qualified_name_validation.check names.reverse then throw issue
   return Json.mkObj [("root", .str root.address), ("nodes", .arr nodes)]
 
@@ -194,8 +198,26 @@ private def verify_axis_membership (facts : List ModelRelationFact) (axes : List
 #guard !(verify_axis_membership
   [⟨"Graph/Axis//Authority", is_narrower_than, axis_parent.source⟩] [authority_axis]).isOk
 
+private def relation_instance_id (name : String) : String :=
+  relation_parent.source ++ "$" ++ name
+
+private def relation_counterpart_paths (counterparts : List IsCounterpartOf) :
+    Except String (Std.HashMap String String) := do
+  let relations := Std.HashSet.ofList (relation_catalog.map (·.name))
+  let mut paths : Std.HashMap String String := {}
+  for pair in counterparts do
+    let source := pair.source.name
+    let target := pair.target.name
+    unless relations.contains source && relations.contains target && source != target do
+      throw s!"{source}: expected two distinct declared Relations for the counterpart"
+    let source_path := relation_instance_id source
+    if paths.contains source_path then throw s!"{source}: duplicate counterpart declaration"
+    paths := paths.insert source_path (relation_instance_id target)
+  return paths
+
 def verify_model_tree (facts : List ModelRelationFact) (manifests : List Manifest)
-    (nodes : List Node) (properties : List PropertyManifest) (axes : List AxisManifest) : IO Unit := do
+    (nodes : List Node) (properties : List PropertyManifest) (axes : List AxisManifest)
+    (counterparts : List IsCounterpartOf) : IO Unit := do
   let parent_facts := facts ++ manifests.map Manifest.parent_fact
   for fact in parent_facts do
     unless [is_contained_by.name, is_narrower_than.name, is_instance_of.name].contains fact.relation.name do
@@ -203,8 +225,8 @@ def verify_model_tree (facts : List ModelRelationFact) (manifests : List Manifes
   IO.ofExcept (verify_axis_membership parent_facts axes)
   let direct_edges := parent_facts.map fact_edge
   let relation_edges := relation_catalog.map fun relation =>
-    ⟨relation_parent.source ++ "/" ++ relation.name, relation.name,
-      relation_parent.source, is_contained_by.name⟩
+    ⟨relation_instance_id relation.name, relation.name, relation_parent.source, is_instance_of.name⟩
+  let pairing ← IO.ofExcept (relation_counterpart_paths counterparts)
   for manifest in manifests do
     if let some issue := manifest_validation.check manifest then
       throw (IO.userError s!"{manifest.name}: {issue}")
@@ -213,7 +235,7 @@ def verify_model_tree (facts : List ModelRelationFact) (manifests : List Manifes
       throw (IO.userError s!"Node has no declared Model parent: {node.ref.name}")
   let edges := direct_edges ++ nodes.flatMap node_property_edges ++
     properties.flatMap property_edge ++ relation_edges
-  match model_tree anechoic_model (stage2_tree_edges edges) with
+  match model_tree anechoic_model (stage2_tree_edges edges) pairing with
   | .error issue => throw (IO.userError issue)
   | .ok tree =>
     let atom_schemas ← verify_atom_schemas direct_edges nodes properties

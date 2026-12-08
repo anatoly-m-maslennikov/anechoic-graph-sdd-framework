@@ -231,6 +231,7 @@ run_cmd do
   let mut parent_facts : Array (System.FilePath × Name) := #[]
   let mut general_manifests : Array Name := #[]
   let mut axes : Array (System.FilePath × Name) := #[]
+  let mut counterparts : Array Name := #[]
   let mut properties : Array (BlockOrigin × Name) := #[]
   let mut theorems : Array (System.FilePath × Name × Expr) := #[]
   for (module_name, root) in [(`model_manifests, `Anechoic.Model), (`relation_catalog, `Anechoic.RelationModel)] do
@@ -294,6 +295,8 @@ run_cmd do
             general_manifests := general_manifests.push declaration.name
           if kind == ``AxisManifest then
             axes := axes.push (source.manifest, declaration.name)
+          if kind == ``IsCounterpartOf then
+            counterparts := counterparts.push declaration.name
       else if kind.isSome then
         throwError "{name}: canonical declaration has no source Manifest"
   for origin in origins do
@@ -341,8 +344,9 @@ run_cmd do
   if (← getThe Elab.Command.State).messages.hasErrors then return
   let manifest_terms : Array (TSyntax `term) := general_manifests.map fun name => ⟨(mkIdent name).raw⟩
   let axis_terms : Array (TSyntax `term) := axes.map fun entry => ⟨(mkIdent entry.2).raw⟩
+  let counterpart_terms : Array (TSyntax `term) := counterparts.map fun name => ⟨(mkIdent name).raw⟩
   Elab.Command.elabCommand (← `(#eval verify_model_tree
-    [$parent_terms,*] [$manifest_terms,*] [$node_terms,*] [$property_terms,*] [$axis_terms,*]))
+    [$parent_terms,*] [$manifest_terms,*] [$node_terms,*] [$property_terms,*] [$axis_terms,*] [$counterpart_terms,*]))
   if (← getThe Elab.Command.State).messages.hasErrors then return
   logInfo m!"PASS {template_checks.size} Manifest declarations checked by {manifest_validation_pattern.rules.length} registered template validators ({properties.size} Properties)"
 

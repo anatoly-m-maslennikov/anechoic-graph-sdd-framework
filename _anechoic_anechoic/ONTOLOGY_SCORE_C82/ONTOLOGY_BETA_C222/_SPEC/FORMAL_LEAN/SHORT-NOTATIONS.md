@@ -6,6 +6,7 @@
 - `x.y` · `y IS_PROPERTY_OF x`
 - `x$y` · `x HAS_INSTANCE y`
 - `y <$ x` · `y IS_INSTANCE_OF x`
+- `x <--> y` · `y IS_COUNTERPART_OF x`
 - `x >| y` · `x HAS_AXIS_VALUE y`
 - `y |< x` · `y IS_AXIS_VALUE_FOR x`
 
