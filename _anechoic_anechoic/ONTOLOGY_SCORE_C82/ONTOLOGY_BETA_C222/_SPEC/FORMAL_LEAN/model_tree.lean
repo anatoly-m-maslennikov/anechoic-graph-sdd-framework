@@ -98,7 +98,9 @@ def model_tree (roots : List ModelTreeRoot) (edges : List ModelTreeEdge)
         | .model => ("model_manifest_template", "Model Manifest Template")
         | .project => ("spec_atom_template", "Spec Atom Template")
         | .ticket => ("ticket_atom_template", "Ticket Atom Template")
-      [("kind", Json.str kind), ("kind_label", Json.str label), ("template_id", Json.str template.id)]
+      [("kind", Json.str kind), ("kind_label", Json.str label), ("template_id", Json.str template.id)] ++
+        template.viewpoint_branch.toList.map (fun branch =>
+          ("viewpoint_branch", Json.mkObj [("root", .str branch.root), ("aliases", toJson branch.aliases)]))
     nodes := nodes.push (Json.mkObj (fields ++ axes ++ pairing ++ template_fields))
   if let some issue := model_qualified_name_validation.check names.reverse then throw issue
   return Json.mkObj [("roots", toJson (roots.map (·.model.address))), ("nodes", .arr nodes),
@@ -183,7 +185,8 @@ private def template_edges (facts : List ModelRelationFact) (templates : List St
   return (current_facts.filter fun fact => !template_ids.contains fact.source).map fact_edge ++ edges
 
 private def test_template : Stage2.Template :=
-  ⟨"new_rule", .project, ["Rule"], "New Rule", "Project/New Rule", "Project", is_contained_by.name⟩
+  { id := "new_rule", scope := .project, sections := ["Rule"], name := "New Rule",
+    address := "Project/New Rule", parent := "Project", parent_relation := is_contained_by.name }
 
 #guard (match template_edges [] [test_template] [] with
   | .ok [edge] => edge.label == test_template.name && edge.parent == test_template.parent &&

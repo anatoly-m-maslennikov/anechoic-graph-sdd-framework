@@ -7,13 +7,14 @@ structure ActiveModelManifest where
   source : ManifestSource
   family : AtomFamily
   template_id : String
+  viewpoint : Option String
   header_valid : Bool
   body : String
 
 private def check_active_manifest (entry : ActiveModelManifest)
     (compile : ManifestSource → String → IO (Except Diagnostic (ProjectContribution Value))) :
     IO (CheckedManifest × Option (ProjectContribution Value)) := do
-  let issues := build_diagnostics entry.family .model entry.template_id entry.header_valid entry.body
+  let issues := build_diagnostics entry.family .model entry.template_id entry.viewpoint entry.header_valid entry.body
   if !issues.isEmpty then return (⟨entry.source, [], issues⟩, none)
   let code ← IO.ofExcept (formal_lean_source entry.body "Formal Manifest")
   match ← compile entry.source code with

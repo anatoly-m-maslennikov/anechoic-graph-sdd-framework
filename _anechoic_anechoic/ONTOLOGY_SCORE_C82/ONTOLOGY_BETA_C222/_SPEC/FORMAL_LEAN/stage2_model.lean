@@ -8,28 +8,6 @@ inductive TemplateScope where
   | model | project | ticket
   deriving DecidableEq, Repr
 
-structure ViewpointBranch where
-  root : String
-  aliases : List String
-  deriving DecidableEq, Repr
-
-def ontology_viewpoint_branch : ViewpointBranch := ⟨"ONT", ["DOM", "SPEC//DES//DOM"]⟩
-def structure_viewpoint_branch : ViewpointBranch := ⟨"SWE", ["SPEC//SWE"]⟩
-
-private def viewpoint_parts (path : String) : List String :=
-  (path.replace "//" "/").splitOn "/"
-
-def ViewpointBranch.admits (branch : ViewpointBranch) (viewpoint : String) : Bool :=
-  let roots := (branch.root :: branch.aliases).map viewpoint_parts
-  let path := viewpoint_parts viewpoint
-  let declared := match (show Option (ValueRule String) from viewpoint_axis.value.rule) with
-    | some (.closed_list values) => values.map viewpoint_parts
-    | _ => []
-  roots.any fun root =>
-    let suffix := path.drop root.length
-    root.isPrefixOf path &&
-      (suffix.isEmpty || roots.any (fun alias => declared.contains (alias ++ suffix)))
-
 structure Template where
   id : String
   scope : TemplateScope

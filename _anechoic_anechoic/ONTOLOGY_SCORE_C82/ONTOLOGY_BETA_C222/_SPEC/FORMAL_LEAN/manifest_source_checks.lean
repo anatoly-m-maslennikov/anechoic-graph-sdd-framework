@@ -69,7 +69,10 @@ private def formals (file : System.FilePath) (text : String)
     | none | some "spec" => pure .spec
     | some "project_config" => pure .project_config
     | some family => throw (IO.userError s!"{file}: unknown Model Manifest family {family}")
-  let issues := Anechoic.Model.Stage2.build_diagnostics family .model evidence.template true text
+  let some template := Anechoic.Model.Stage2.lookup_template family .model evidence.template
+    | throw (IO.userError s!"{file}: unknown Model Manifest Template {evidence.template}")
+  let issues := Anechoic.Model.Stage2.content_diagnostics template false
+    Anechoic.Model.Stage2.canonical_revision_validation text
   unless issues.isEmpty do
     throw (IO.userError s!"{file}: {repr issues}")
   let code ← IO.ofExcept ((Anechoic.Model.Stage2.formal_lean_source text "Formal Manifest").mapError

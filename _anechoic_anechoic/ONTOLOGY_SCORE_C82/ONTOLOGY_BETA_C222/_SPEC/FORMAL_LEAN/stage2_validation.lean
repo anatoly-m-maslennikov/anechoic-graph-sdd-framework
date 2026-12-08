@@ -117,16 +117,21 @@ def content_diagnostics (template : Template) (is_draft : Bool)
   return issues.reverse
 
 def revision_diagnostics (family : AtomFamily) (scope : TemplateScope) (template_id : String)
-    (policy : RevisionValidation) (header_valid is_draft : Bool) (body : String) : List Diagnostic :=
+    (viewpoint : Option String) (policy : RevisionValidation)
+    (header_valid is_draft : Bool) (body : String) : List Diagnostic :=
   let header_issues :=
     if header_valid then [] else [⟨"Header", policy.header, "Invalid Header"⟩]
-  match (templates_for family scope).find? (·.id == template_id) with
+  match lookup_template family scope template_id with
   | none => header_issues ++ [⟨"Template", policy.header, "Template is not admitted in this scope"⟩]
-  | some template => header_issues ++ content_diagnostics template is_draft policy body
+  | some template =>
+    let viewpoint_issues := template.viewpoint_branch.toList.filterMap fun branch =>
+      if viewpoint.any branch.admits then none
+      else some ⟨"Header.Context.Viewpoint", policy.header, s!"Expected a Viewpoint in the {branch.root} branch"⟩
+    header_issues ++ viewpoint_issues ++ content_diagnostics template is_draft policy body
 
 def build_diagnostics (family : AtomFamily) (scope : TemplateScope) (template_id : String)
-    (header_valid : Bool) (body : String) : List Diagnostic :=
-  (revision_diagnostics family scope template_id canonical_revision_validation
+    (viewpoint : Option String) (header_valid : Bool) (body : String) : List Diagnostic :=
+  (revision_diagnostics family scope template_id viewpoint canonical_revision_validation
     header_valid false body).map fun issue => { issue with severity := .warning }
 
 def validate_roots (project_name : String) (has_project_model : Bool)
