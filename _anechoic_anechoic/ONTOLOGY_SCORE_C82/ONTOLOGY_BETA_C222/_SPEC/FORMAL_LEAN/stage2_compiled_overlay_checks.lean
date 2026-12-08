@@ -35,7 +35,7 @@ private def check_combined_failure : IO Unit :=
     let right := contribution "project/right.md" `Model.Right "def stage2_shared : String := \"right\"\n"
     compile_module root "Stage2Left" left.value
     compile_module root "Stage2Right" right.value
-    let overlay ← IO.ofExcept ((compose_named_model_overlay [] [] [⟨left, []⟩, ⟨right, []⟩]).mapError reprStr)
+    let overlay ← IO.ofExcept (compose_named_model_overlay [] [] [⟨left, []⟩, ⟨right, []⟩])
     require "both individually compiled sources pass Manifest selection"
       (overlay.effective.map (·.source) == [left.source, right.source])
     IO.FS.writeFile (root / "Stage2Combined.lean") "import Stage2Left\nimport Stage2Right\n"
@@ -79,14 +79,14 @@ private def check_combined_failure : IO Unit :=
   let dependency : CanonicalDependency String :=
     ⟨consumer.qualified_name, canonical.qualified_name, `required,
       fun value => (evidence.find? (·.1 == value)).any (·.2)⟩
-  let valid ← IO.ofExcept ((compose_named_model_overlay [canonical, consumer] [dependency]
-    [⟨compatible, []⟩]).mapError reprStr)
+  let valid ← IO.ofExcept (compose_named_model_overlay [canonical, consumer] [dependency]
+    [⟨compatible, []⟩])
   require "whole replacement keeps the exact compiled compatible contribution"
     (valid.effective.map (·.value) == [consumer.value, compatible.value] &&
       valid.admission.warnings.isEmpty)
   for rejected in [missing, incompatible] do
-    let result ← IO.ofExcept ((compose_named_model_overlay [canonical, consumer] [dependency]
-      [⟨rejected, []⟩]).mapError reprStr)
+    let result ← IO.ofExcept (compose_named_model_overlay [canonical, consumer] [dependency]
+      [⟨rejected, []⟩])
     require "rejection restores the exact compiled canonical provider and consumer"
       (result.effective.map (·.value) == [canonical.value, consumer.value] &&
         result.admission.retained.isEmpty &&

@@ -146,7 +146,7 @@ AN-T-4320 declares the Stage 2 templates and their body sections in `stage2_mode
 
 `stage2_model_overlay.lean` replaces whole canonical contributions by qualified name. It checks the dependencies of remaining canonical Manifests, omits overrides that break them, and rechecks the affected Project and canonical dependencies.
 
-`stage2_model_name_selection.lean` checks Project prerequisites and selects the first eligible contribution for each qualified name by path. Each duplicate warning identifies the selected and skipped sources. If dependency checks leave incompatible choices, the result identifies the sources and prerequisites that prevent selection.
+`stage2_model_name_selection.lean` checks Project prerequisites and selects the earliest compatible set in Project-relative path order. A selected source keeps its exact prerequisites. Each duplicate warning identifies the selected and skipped sources.
 
 `stage2_model_publication.lean` checks the startup Model selection and build outcome against the running canonical Model. It takes the combined Model validation result from the compiler and preserves the Manifest warnings in the build decision.
 
