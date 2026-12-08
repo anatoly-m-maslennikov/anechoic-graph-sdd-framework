@@ -11,7 +11,7 @@ relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5186@7
   ANSWERS:
-  - AN-S-5301@1
+  - AN-S-5301@3-draft
 state:
   status: "draft"
   version: 9
