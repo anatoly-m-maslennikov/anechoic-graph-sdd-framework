@@ -9,7 +9,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-12-08T18:22:29.705292+00:00'
+  updated_at: '2026-12-08T18:26:16.335550+00:00'
 ---
 
 ## Summary
@@ -77,7 +77,14 @@ failure branch. Keep the shared diagnostic shape and failure ownership
 in AN-S-5071@3 and AN-S-5072@4. The owning Contract declares caller
 delivery. The Solution declares its ordering, side effects and diagnostic
 count. Allow native transaction abort within its declared boundary.
-Reuse the reviewed C116 Draft pair for independent reply delivery.
+Use the reviewed C116 Draft pair as the reply-delivery control.
+
+A request–reply operation succeeds when it delivers the declared answer
+to the requesting Component at the Contract's caller-facing boundary.
+The Solution may record internal completion before delivery. Allow a
+success terminal only after the delivery transition on every reachable
+path, regardless of its branch label. An unresolved delivery leaves
+success unverified.
 
 AN-S-5072@4 still cites archived AN-S-1252@17 and AN-S-1255@14 in
 prose. Review the binding against Active AN-S-1252@18 and AN-S-1255@16
@@ -336,7 +343,7 @@ case until evidence identifies a specific missing declaration.
 | [AN-T-4457](../../ISSUES/resolved/AN-T-4457-PROBLEM--strict-settings-migration-changed-invalid-logging-input-behavior.md) | Resolved | Formal Contract | QA · Behavior and effects | Generated | Replay malformed logging settings through the selected settings loader. Assert the governing validation error remains observable through the migration. |
 | [AN-T-4458](../../ISSUES/resolved/AN-T-4458-PROBLEM--boundary-reader-used-the-obsolete-nested-tool-api-path.md) | Resolved | Spec bindings | QA · Exact authority | Static + Generated | Resolve the admitted flat Tool API Boundary path. Compare the reader's normalized result and reject the obsolete nested path as the current declaration. |
 | [AN-T-4459](../../ISSUES/resolved/AN-T-4459-PROBLEM--live-model-fixtures-broke-two-schema-tests.md) | Resolved | Preflight and evidence | QA · Generated controls | Generated + Fixture | Pin the live Model fixture and require both schema tests to execute through the current and comparison compilers. Fail for a malformed schema fixture. |
-| [AN-T-4460](../../ISSUES/resolved/AN-T-4460-PROBLEM--tool-api-verifier-missed-delivery-on-an-unlabeled-success-branch.md) | Resolved | Formal Solution | QA · Behavior and effects | Lean + Generated | On AN-S-5301@3-draft and AN-S-5186@9-draft, remove only reply delivery from one success path. Keep dispatch and terminal success. Check with and without a branch label and observe actual HTTP control responses. |
+| [AN-T-4460](../../ISSUES/resolved/AN-T-4460-PROBLEM--tool-api-verifier-missed-delivery-on-an-unlabeled-success-branch.md) | Resolved | Formal Solution | QA · Behavior and effects | Lean + Generated | On AN-S-5301@3-draft and AN-S-5186@9-draft, remove only reply delivery from one success path. Keep dispatch and the reported success terminal. Reject that terminal with and without a branch label. Observe the reply at the caller-facing HTTP boundary. |
 | [AN-T-4461](../../ISSUES/resolved/AN-T-4461-PROBLEM--active-model-lean-check-exceeded-120-seconds.md) | Resolved | Runtime | QA · Operational profile | Generated + Fixture | Verify the same Model propositions and negative control after proof optimization. Record Lean performance on the representative corpus under the admitted runner settings. |
 | [AN-T-4462](../../ISSUES/resolved/AN-T-4462-PROBLEM--offline-receipt-checker-accepted-matching-but-incorrect-result-values.md) | Resolved | Preflight and evidence | QA · Receipt checks | Generated | Feed two identical but incorrect Result snapshots to the checker. Assert both must satisfy the independent expected predicate before parity can pass. |
 | [AN-T-4463](../../ISSUES/resolved/AN-T-4463-PROBLEM--offline-rebuild-checker-accepted-a-baseline-read-after-dispatch.md) | Resolved | Preflight and evidence | QA · Receipt checks | Generated | Create a rebuild receipt where the first baseline Page read occurs after dispatch. Require the comparator to reject that ordering. |
