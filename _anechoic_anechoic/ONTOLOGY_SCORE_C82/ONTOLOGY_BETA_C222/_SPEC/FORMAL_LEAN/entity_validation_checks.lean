@@ -18,6 +18,7 @@ private structure AtomFixture where
   viewpoint : Option Json := none
   container : Json := .arr #[.str "component", .str "C1"]
   navigation_labels : Array Json := #[]
+  scope : Option Json := none
   header_values : Array Json := #[]
   header_extra : Array Json := #[]
   summary : Option Json := some (.str "Summary")
@@ -36,7 +37,8 @@ private def fixture (sample : AtomFixture := {}) : Json :=
   let tier_entries := (sample.tier.getD default_tier).toArray.map fun value => occurrence "Tier" #[value]
   let context := (sample.template.toArray.map fun name =>
     occurrence "Template" #[.str name]) ++ sample.navigation_labels ++
-      sample.viewpoint.toArray.map (fun value => occurrence "Viewpoint" #[value])
+      sample.viewpoint.toArray.map (fun value => occurrence "Viewpoint" #[value]) ++
+      sample.scope.toArray.map (fun value => occurrence "Scope" #[value])
   let entries := entries ++ tier_entries ++ (if context.isEmpty then #[] else #[occurrence "Context" #[] context]) ++
     sample.header_extra
   .arr #[occurrence "Header" sample.header_values entries,
@@ -251,7 +253,7 @@ private def expect_result (label : String) (result : Except String α)
     header_extra := #[occurrence "Context" #[] #[occurrence "Template" #[.str "DECISION"],
       occurrence "Template" #[.str "policy"]]]
   })) (some "Header.Context.Template: invalid Property occurrence count")
-  IO.println s!"PASS seven Specification Templates and {comparisons} selector comparisons"
+  IO.println s!"PASS {spec_templates.length} Specification Templates and {comparisons} selector comparisons"
 
 #eval show IO Unit from do
   let ticket := entity_model ticket_atom_family.1
@@ -366,7 +368,7 @@ private def expect_result (label : String) (result : Except String α)
     expect_result label (validate_entity_instance entity (fixture input)) expected
   IO.println "PASS 12 optional Ticket navigation label controls"
 
-#guard (spec_templates.map (·.scope)) == List.replicate 7 .project
+#guard spec_templates.all (·.scope == .project)
 #guard (ticket_templates.map (·.scope)) == List.replicate 10 .ticket
 #guard !atom_template_catalog_valid .project_config [task_template]
 #guard (manifest_validation_rules_issue
@@ -595,5 +597,28 @@ private def ticket_revision_bound (scope : NodeRef) (name : String) (minimum max
     (validate_entity_instance { workflow with model_config_templates := [] } (fixture config))
     (some "Header.Context.Template:")
   IO.println "PASS seven targeted Tier, Viewpoint, and inherited Workflow controls"
+
+#eval show IO Unit from do
+  let ticket := entity_model task_template.ref
+  let sample : AtomFixture := { family := .ticket, status := .str "active", template := some "task" }
+  for id in ["C21", "EP123"] do
+    expect_result s!"Ticket Scope admits {id}"
+      (validate_entity_instance ticket (fixture { sample with scope := some (.str id) }))
+  expect_result "Ticket Scope refuses a non-Component reference"
+    (validate_entity_instance ticket (fixture { sample with scope := some (.str "AN-S-12") }))
+    (some "Header.Context.Scope:")
+  let spec := entity_model decision_template.ref
+  expect_result "Specification has no Ticket Scope"
+    (validate_entity_instance spec (fixture { scope := some (.str "C21") }))
+    (some "Header.Context.Scope: Scope belongs to Ticket Atoms")
+  expect_result "Header Ref ID cannot be authored"
+    (validate_entity_instance spec (fixture {
+      header_extra := #[occurrence "Derived" #[] #[occurrence "Ref ID" #[.str "AN-S-1@1"]]]
+    })) (some "Header.Derived: Derived Property cannot be authored")
+  let .arr fields := fixture {} | throw (IO.userError "Expected Atom fixture fields")
+  expect_result "Derived Carrier cannot be authored"
+    (validate_entity_instance spec (.arr (fields.push (occurrence "Derived"))))
+    (some "Derived: Derived Property cannot be authored")
+  IO.println "PASS Component and Endpoint Ticket Scope and Derived property refusal controls"
 
 end Anechoic.Model

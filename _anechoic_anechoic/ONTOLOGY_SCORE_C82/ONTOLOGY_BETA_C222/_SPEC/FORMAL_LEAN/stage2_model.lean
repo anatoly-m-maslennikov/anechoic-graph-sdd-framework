@@ -49,8 +49,10 @@ private def atom_template_at (scope : TemplateScope) (template : AtomTemplate) (
   template_at template.token.toLower scope sections template.name placement
 
 def structure_templates : List Template :=
-  [atom_template_at .project component_manifest_template
-    ["Purpose", "Formal Identity", "Formal Boundaries", "Formal Contract"] component_manifest_template_parent,
+  let component := atom_template_at .project component_manifest_template
+    ["Purpose", "Formal Identity", "Formal Boundaries", "Formal Contract"] component_manifest_template_parent
+  [component,
+   atom_template_at .project project_manifest_template component.sections project_manifest_template_parent,
    atom_template_at .project endpoint_manifest_template
     ["Purpose", "Formal Identity", "Formal Contract", "Formal Solution"] endpoint_manifest_template_parent].map
       fun template => { template with viewpoint_branch := some structure_viewpoint_branch }

@@ -10,7 +10,7 @@ def abstract_atom_kinds : List ModelRelationFact :=
     ticket_atom_parent, ticket_issue_parent, ticket_asset_parent]
 
 def spec_templates : List AtomTemplate :=
-  [decision_template, component_manifest_template, endpoint_manifest_template,
+  [decision_template, component_manifest_template, project_manifest_template, endpoint_manifest_template,
     solution_template, policy_template, axiom_template, entry_manifest_template]
 
 def ticket_templates : List AtomTemplate :=

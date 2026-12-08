@@ -13,7 +13,7 @@ The Component Manifest carries Boundaries and Contract. The Solution Atom carrie
 ```lean
 def component : Node where
   ref := ⟨"Component"⟩
-  properties := ["Name", "ID", "Ordering", "Layer", "Language", "Boundaries", "Contract", "Solution", "Endpoints"]
+  properties := ["Name", "ID", "Ordering", "Layer", "Execution", "Language", "Boundaries", "Contract", "Solution", "Endpoints"]
   authority := "SSOT"
 
 def component_parent : ModelRelationFact :=

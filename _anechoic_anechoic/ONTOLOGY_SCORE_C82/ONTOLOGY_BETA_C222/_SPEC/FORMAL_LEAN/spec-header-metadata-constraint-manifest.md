@@ -15,7 +15,7 @@ def spec_header_metadata_admitted (family : AtomFamily) (template : Option NodeR
       else none
     let viewpoint_is_spec := template == some axiom_template.ref || template == some entry_manifest_template.ref
     let structure_template := spec_templates.any (fun entry =>
-      some entry.ref == template && entry.parent.name == structure_manifest_parent.source)
+      some entry.ref == template && entry.ref.name.startsWith (structure_manifest_parent.source ++ "//"))
     tier.isSome && required_tier.all (fun value => tier == some value) &&
       (!viewpoint_is_spec || viewpoint.all (· == "SPEC")) &&
       (!structure_template || viewpoint.all structure_viewpoint_branch.admits)

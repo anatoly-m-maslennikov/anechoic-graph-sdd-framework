@@ -4,7 +4,7 @@ Atom Manifest
 
 ## Meaning
 
-Header and Content are the two root Properties of an Atom.
+Header and Content are the two authored root Properties. Derived holds computed values.
 The Atom takes its identity from Header.Atom ID.
 
 ## Formal Manifest
@@ -12,7 +12,7 @@ The Atom takes its identity from Header.Atom ID.
 ```lean
 def atom : Node where
   ref := ⟨"Atom"⟩
-  properties := ["Header", "Content"]
+  properties := ["Header", "Content", "Derived"]
   authority := "SSOT"
 
 def atom_parent : ModelRelationFact :=

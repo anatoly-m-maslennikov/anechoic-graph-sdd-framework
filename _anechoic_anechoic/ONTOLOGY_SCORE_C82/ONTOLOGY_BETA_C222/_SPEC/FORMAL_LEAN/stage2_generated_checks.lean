@@ -110,6 +110,7 @@ private def check_viewpoint_branches (seed : Nat) : IO Unit := do
   let cases := [
     (.project, "component_manifest", ["SWE", "SPEC//SWE//QA", "SWE/SWD/SWA"], ["ONT/CONT", "SWE/Unknown", "SWEX"]),
     (.project, "endpoint_manifest", ["SWE/DevOps", "SWE/SWD/Internal API/IPC"], ["DOM/OCCU", "SWE///QA"]),
+    (.project, "project_manifest", ["SWE", "SWE/SWD"], ["ONT", "SPEC"]),
     (.model, "manifest", ["ONT", "ONT/CONT", "ONT/OCCU", "DOM", "DOM/CONT", "SPEC//DES//DOM//OCCURRENT"],
       ["SWE", "ONT/Unknown", "DOMX/CONT"]),
     (.model, "node_manifest", ["ONT/CONT", "DOM/OCCU"], ["SPEC//DES//IO", "SWE/SWD"])]

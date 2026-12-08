@@ -350,7 +350,8 @@ private def compile_model_entity (entity : ModelEntity) : Except String Compiled
     let bounds := property.rules.foldl (fun bounds rule =>
       (intersect_cardinality bounds.1 rule.occurrences, intersect_cardinality bounds.2 rule.values))
       (⟨0, none⟩, ⟨0, none⟩)
-    { label := property.path.getLastD "", occurrences := bounds.1, values := bounds.2 : AtomRootProperty }
+    { label := property.path.getLastD "", occurrences := bounds.1, values := bounds.2,
+      derived := property.rules.any (·.authority == some "Derived") : AtomRootProperty }
   if let some issue := atom_validation.check (roots.map (·.label), roots) then
     throw issue
   for reference in atom_identity :: atom_instance_constraint_properties do
@@ -451,6 +452,12 @@ private def validate_compiled_instance (entity : CompiledEntity) (input : Json) 
     | _ => throw "Header.Context.Label: expected one String"
   unless ticket_navigation_label_admitted entity.family (entity.template.map (·.token)) label do
     throw s!"Header.Context.Label: {ticket_navigation_label_constraint.name}"
+  let scope ← match ← instance_values input Atom.Header.Context.scope.ref.path with
+    | none => pure none
+    | some #[.str value] => pure (some value)
+    | _ => throw "Header.Context.Scope: expected one Component or Endpoint ID"
+  unless ticket_scope_admitted entity.family scope do
+    throw s!"Header.Context.Scope: {ticket_scope_constraint.name}"
   for rule in entity.instance_rules do
     (rule.check input).mapError (fun issue => s!"{rule.scope.name}: {issue}")
 

@@ -171,9 +171,9 @@
   },
   "atom-manifest.md": {
     "blocks": [
-      273
+      284
     ],
-    "proofs": "\n## Formal Validation\n\n```lean\nstructure AtomRootProperty where\n  label : String\n  occurrences : Cardinality\n  values : Cardinality\n\ndef atom_root_property (property : PropertyManifest) : AtomRootProperty :=\n  ⟨property.property.name, property.cardinality, property.value.cardinality⟩\n\ndef atom_validation : Validation .model (List String × List AtomRootProperty) where\n  check := fun (labels, root_properties) =>\n    let required := [\"Header\", \"Content\"]\n    Validation.require\n      (labels.isPerm required && (root_properties.map (·.label)).isPerm required)\n      \"Atom root Properties must be exactly Header and Content\" <|>\n    Validation.require\n      (root_properties.all fun property => property.occurrences == exactly 1)\n      \"Atom root Properties must each occur exactly once\" <|>\n    Validation.require\n      (root_properties.all fun property => property.values == exactly 0)\n      \"Atom root Properties must hold zero direct values\"\n```\n\n```lean\n#guard (atom_validation.check (atom.properties, [atom_root_property Atom.header, atom_root_property Atom.content])).isNone\n\n#guard atom_validation.check\n  (atom.properties ++ [\"Extra Root\"], [atom_root_property Atom.header, atom_root_property Atom.content]) ==\n  some \"Atom root Properties must be exactly Header and Content\"\n\n#guard atom_validation.check\n  (atom.properties, [atom_root_property Atom.header, { atom_root_property Atom.content with occurrences := ⟨0, some 1⟩ }]) ==\n  some \"Atom root Properties must each occur exactly once\"\n```\n",
+    "proofs": "\n## Formal Validation\n\n```lean\nstructure AtomRootProperty where\n  label : String\n  occurrences : Cardinality\n  values : Cardinality\n  derived : Bool := false\n\ndef atom_root_property (property : PropertyManifest) : AtomRootProperty :=\n  ⟨property.property.name, property.cardinality, property.value.cardinality,\n    property.value.authority == some \"Derived\"⟩\n\ndef atom_validation : Validation .model (List String × List AtomRootProperty) where\n  check := fun (labels, root_properties) =>\n    let required := [\"Header\", \"Content\"]\n    let (derived, authored) := root_properties.partition (·.derived)\n    let derived_labels := derived.map (·.label)\n    Validation.require\n      (labels.isPerm (required ++ derived_labels) && (authored.map (·.label)).isPerm required &&\n        (derived_labels == [] || derived_labels == [\"Derived\"]))\n      \"Atom roots must be authored Header and Content, with optional Derived\" <|>\n    Validation.require\n      (root_properties.all fun property => property.occurrences == exactly 1)\n      \"Atom root Properties must each occur exactly once\" <|>\n    Validation.require\n      (root_properties.all fun property => property.values == exactly 0)\n      \"Atom root Properties must hold zero direct values\"\n```\n\n```lean\nprivate def declared_atom_roots : List AtomRootProperty :=\n  [Atom.header, Atom.content, Atom.derived].map atom_root_property\n\n#guard (atom_validation.check (atom.properties, declared_atom_roots)).isNone\n\n#guard atom_validation.check (atom.properties ++ [\"Extra Root\"], declared_atom_roots) ==\n  some \"Atom roots must be authored Header and Content, with optional Derived\"\n\n#guard atom_validation.check (atom.properties, [\n  atom_root_property Atom.header,\n  { atom_root_property Atom.content with occurrences := ⟨0, some 1⟩ },\n  atom_root_property Atom.derived]) == some \"Atom root Properties must each occur exactly once\"\n```\n",
     "template": "node_manifest"
   },
   "atom-relation-pattern-manifest.md": {
@@ -206,7 +206,7 @@
   },
   "atom-template-instance-constraint-manifest.md": {
     "blocks": [
-      2782
+      2809
     ],
     "proofs": "\n## Formal Validation\n\n```lean\n#guard atom_template_catalog_valid .spec && atom_template_catalog_valid .ticket\n\nexample : atom_template_constraint.holds (.ticket, some \"task\") := rfl\n\nexample : ¬ atom_template_constraint.holds (.ticket, some \"issue\") := by\n  change ¬ (atom_template_admitted .ticket (some \"issue\") = true)\n  decide\n\nexample : ¬ atom_template_constraint.holds (.ticket, none) := by\n  change ¬ (atom_template_admitted .ticket none = true)\n  decide\n\nexample : atom_template_constraint.holds (.spec, none) := rfl\n\nexample : ¬ atom_template_constraint.holds (.spec, some \"task\") := by\n  change ¬ (atom_template_admitted .spec (some \"task\") = true)\n  decide\n\nexample : atom_template_constraint.holds (.project_config, none) := rfl\n\nexample : ¬ atom_template_constraint.holds (.project_config, some \"task\") := by\n  change ¬ (atom_template_admitted .project_config (some \"task\") = true)\n  decide\n```\n",
     "template": "constraint_manifest"
@@ -314,9 +314,9 @@
   },
   "component-manifest.md": {
     "blocks": [
-      441
+      454
     ],
-    "proofs": "\n## Formal Validation\n\n```lean\nexample : component_property_relations.map\n    (fun fact => (fact.source, fact.relation.name, fact.target)) = [\n    (\"Name\", \"IS_PROPERTY_OF\", \"Component\"),\n    (\"ID\", \"IS_PROPERTY_OF\", \"Component\"),\n    (\"Ordering\", \"IS_PROPERTY_OF\", \"Component\"),\n    (\"Layer\", \"IS_PROPERTY_OF\", \"Component\"),\n    (\"Language\", \"IS_PROPERTY_OF\", \"Component\"),\n    (\"Boundaries\", \"IS_PROPERTY_OF\", \"Component\"),\n    (\"Contract\", \"IS_PROPERTY_OF\", \"Component\"),\n    (\"Solution\", \"IS_PROPERTY_OF\", \"Component\"),\n    (\"Endpoints\", \"IS_PROPERTY_OF\", \"Component\")\n  ] := rfl\n```\n",
+    "proofs": "\n## Formal Validation\n\n```lean\nexample : component_property_relations.map\n    (fun fact => (fact.source, fact.relation.name, fact.target)) = [\n    (\"Name\", \"IS_PROPERTY_OF\", \"Component\"),\n    (\"ID\", \"IS_PROPERTY_OF\", \"Component\"),\n    (\"Ordering\", \"IS_PROPERTY_OF\", \"Component\"),\n    (\"Layer\", \"IS_PROPERTY_OF\", \"Component\"),\n    (\"Execution\", \"IS_PROPERTY_OF\", \"Component\"),\n    (\"Language\", \"IS_PROPERTY_OF\", \"Component\"),\n    (\"Boundaries\", \"IS_PROPERTY_OF\", \"Component\"),\n    (\"Contract\", \"IS_PROPERTY_OF\", \"Component\"),\n    (\"Solution\", \"IS_PROPERTY_OF\", \"Component\"),\n    (\"Endpoints\", \"IS_PROPERTY_OF\", \"Component\")\n  ] := rfl\n```\n",
     "template": "node_manifest"
   },
   "constraint-manifests.md": {
@@ -413,7 +413,7 @@
   },
   "manifest-validation-pattern-manifest.md": {
     "blocks": [
-      2855
+      4000
     ],
     "proofs": "\n## Formal Validation\n\n```lean\ndef manifest_validation_rules_issue (rules : List ManifestValidationRule) : Option String :=\n  Validation.require (decide (rules.map (·.kind)).Nodup)\n    \"Each Manifest template must have exactly one validator\" <|>\n  Validation.require (decide (rules.flatMap (·.manifests)).Nodup)\n    \"A concrete Manifest can name only one template\" <|>\n  Validation.require (rules.all fun rule => !rule.kind.isAnonymous && !rule.validator.isAnonymous)\n    \"Each rule must name a Manifest template and its validator\" <|>\n  Validation.require (rules.all fun rule => rule.scope == (if rule.kind == ``Project then .project else .model))\n    \"A Manifest template must have its declared Model or Project scope\"\n\n#guard (manifest_validation_rules_issue manifest_validation_pattern.rules).isNone\n```\n",
     "template": "manifest"
@@ -600,7 +600,7 @@
   },
   "spec-header-metadata-constraint-manifest.md": {
     "blocks": [
-      1422
+      1437
     ],
     "proofs": "\n## Formal Validation\n\n```lean\n#guard spec_header_metadata_admitted .spec (some axiom_template.ref) (some 0) (some \"SPEC\")\n#guard !spec_header_metadata_admitted .spec (some axiom_template.ref) (some 1) (some \"SPEC\")\n#guard !spec_header_metadata_admitted .spec (some entry_manifest_template.ref) (some 2) (some \"DES\")\n#guard !spec_header_metadata_admitted .ticket none (some 1) none\n```\n",
     "template": "constraint_manifest"
@@ -779,5 +779,222 @@
     ],
     "proofs": "\n## Formal Validation\n\n```lean\n#guard (axis_manifest_validation.check viewpoint_axis).isNone\n\ntheorem viewpoint_axis_assignment_presence : ¬ (axis_assignment_validation viewpoint_axis).check none := by\n  change \"Mandatory\" ≠ \"Optional\"\n  decide\n```\n\n```lean\ntheorem viewpoint_axis_admits_domain_and_refuses_authority :\n    (axis_assignment_validation viewpoint_axis).check (some \"SPEC//DES//DOM\") ∧\n    ¬ (axis_assignment_validation viewpoint_axis).check (some \"SSOT\") := by\n  let values : List String :=\n    match (show Option (ValueRule String) from viewpoint_axis.rule) with\n    | some (.closed_list values) => values\n    | _ => []\n  change \"SPEC//DES//DOM\" ∈ values ∧ \"SSOT\" ∉ values\n  decide\n```\n",
     "template": "axis_manifest"
+  },
+  "artifact-model-manifest.md": {
+    "blocks": [
+      217
+    ],
+    "proofs": "",
+    "template": "node_manifest"
+  },
+  "ssot-artifact-model-manifest.md": {
+    "blocks": [
+      226
+    ],
+    "proofs": "",
+    "template": "node_manifest"
+  },
+  "executable-file-model-manifest.md": {
+    "blocks": [
+      245
+    ],
+    "proofs": "",
+    "template": "node_manifest"
+  },
+  "realization-model-manifest.md": {
+    "blocks": [
+      237
+    ],
+    "proofs": "",
+    "template": "node_manifest"
+  },
+  "content-artifacts-model-manifest.md": {
+    "blocks": [
+      255
+    ],
+    "proofs": "",
+    "template": "node_manifest"
+  },
+  "realization-structure-model-manifest.md": {
+    "blocks": [
+      259
+    ],
+    "proofs": "",
+    "template": "node_manifest"
+  },
+  "asset-model-manifest.md": {
+    "blocks": [
+      219
+    ],
+    "proofs": "",
+    "template": "node_manifest"
+  },
+  "module-model-manifest.md": {
+    "blocks": [
+      243
+    ],
+    "proofs": "",
+    "template": "node_manifest"
+  },
+  "prompt-model-manifest.md": {
+    "blocks": [
+      223
+    ],
+    "proofs": "",
+    "template": "node_manifest"
+  },
+  "package-model-manifest.md": {
+    "blocks": [
+      235
+    ],
+    "proofs": "",
+    "template": "node_manifest"
+  },
+  "unit-model-manifest.md": {
+    "blocks": [
+      209
+    ],
+    "proofs": "",
+    "template": "node_manifest"
+  },
+  "asset-package-model-manifest.md": {
+    "blocks": [
+      233
+    ],
+    "proofs": "",
+    "template": "node_manifest"
+  },
+  "executable-package-model-manifest.md": {
+    "blocks": [
+      253
+    ],
+    "proofs": "",
+    "template": "node_manifest"
+  },
+  "project-realization-model-manifest.md": {
+    "blocks": [
+      257
+    ],
+    "proofs": "",
+    "template": "node_manifest"
+  },
+  "agentic-package-model-manifest.md": {
+    "blocks": [
+      253
+    ],
+    "proofs": "",
+    "template": "node_manifest"
+  },
+  "implementation-package-model-manifest.md": {
+    "blocks": [
+      291
+    ],
+    "proofs": "",
+    "template": "node_manifest"
+  },
+  "test-package-model-manifest.md": {
+    "blocks": [
+      251
+    ],
+    "proofs": "",
+    "template": "node_manifest"
+  },
+  "component-package-model-manifest.md": {
+    "blocks": [
+      279
+    ],
+    "proofs": "",
+    "template": "node_manifest"
+  },
+  "module-language-manifest.md": {
+    "blocks": [
+      372
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "unit-form-manifest.md": {
+    "blocks": [
+      441
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "component-execution-manifest.md": {
+    "blocks": [
+      353
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "atom-derived-manifest.md": {
+    "blocks": [
+      222
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "atom-header-derived-manifest.md": {
+    "blocks": [
+      247
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "atom-header-derived-ref-id-manifest.md": {
+    "blocks": [
+      287
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "atom-derived-carrier-manifest.md": {
+    "blocks": [
+      250
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "atom-derived-carrier-file-manifest.md": {
+    "blocks": [
+      268
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "atom-derived-carrier-file-path-manifest.md": {
+    "blocks": [
+      301
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "atom-derived-carrier-file-name-manifest.md": {
+    "blocks": [
+      301
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "atom-header-context-scope-manifest.md": {
+    "blocks": [
+      590
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "ticket-scope-instance-constraint-manifest.md": {
+    "blocks": [
+      385
+    ],
+    "proofs": "\n## Formal Validation\n\n```lean\n#guard ticket_scope_admitted .ticket (some \"C21\")\n#guard ticket_scope_admitted .ticket (some \"EP123\")\n#guard !ticket_scope_admitted .spec (some \"C21\")\n```\n",
+    "template": "constraint_manifest"
+  },
+  "spec-project-manifest-template-manifest.md": {
+    "blocks": [
+      331
+    ],
+    "proofs": "",
+    "template": "manifest"
   }
 }

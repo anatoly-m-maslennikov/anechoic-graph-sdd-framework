@@ -98,10 +98,179 @@ def relation_parent : ModelRelationFact :=
 def node_parent : ModelRelationFact :=
   ⟨"Graph/Node", is_contained_by, "Graph"⟩
 
+def artifact : Node where
+  ref := ⟨node_parent.source ++ "//Artifact"⟩
+  properties := []
+  authority := "SSOT"
+
+def artifact_parent : ModelRelationFact :=
+  ⟨artifact.ref.name, is_narrower_than, node_parent.source⟩
+
+def ssot_artifact : Node where
+  ref := ⟨artifact.ref.name ++ "//SSOT"⟩
+  properties := []
+  authority := "SSOT"
+
+def ssot_artifact_parent : ModelRelationFact :=
+  ⟨ssot_artifact.ref.name, is_narrower_than, artifact.ref.name⟩
+
+def executable_file : Node where
+  ref := ⟨file_parent.source ++ "//Executable File"⟩
+  properties := []
+  authority := "SSOT"
+
+def executable_file_parent : ModelRelationFact :=
+  ⟨executable_file.ref.name, is_narrower_than, file_parent.source⟩
+
+def realization : Node where
+  ref := ⟨ssot_artifact.ref.name ++ "//Realization"⟩
+  properties := []
+  authority := "SSOT"
+
+def realization_parent : ModelRelationFact :=
+  ⟨realization.ref.name, is_narrower_than, ssot_artifact.ref.name⟩
+
+def content_artifacts : Node where
+  ref := ⟨realization.ref.name ++ "/Content Artifacts"⟩
+  properties := []
+  authority := "SSOT"
+
+def content_artifacts_parent : ModelRelationFact :=
+  ⟨content_artifacts.ref.name, is_contained_by, realization.ref.name⟩
+
+def realization_structure : Node where
+  ref := ⟨realization.ref.name ++ "/Structure"⟩
+  properties := []
+  authority := "SSOT"
+
+def realization_structure_parent : ModelRelationFact :=
+  ⟨realization_structure.ref.name, is_contained_by, realization.ref.name⟩
+
+def asset : Node where
+  ref := ⟨content_artifacts.ref.name ++ "/Asset"⟩
+  properties := []
+  authority := "SSOT"
+
+def asset_parent : ModelRelationFact :=
+  ⟨asset.ref.name, is_contained_by, content_artifacts.ref.name⟩
+
+def module_node : Node where
+  ref := ⟨content_artifacts.ref.name ++ "/Module"⟩
+  properties := ["Language"]
+  authority := "SSOT"
+
+def module_parent : ModelRelationFact :=
+  ⟨module_node.ref.name, is_contained_by, content_artifacts.ref.name⟩
+
+def prompt : Node where
+  ref := ⟨content_artifacts.ref.name ++ "/Prompt"⟩
+  properties := []
+  authority := "SSOT"
+
+def prompt_parent : ModelRelationFact :=
+  ⟨prompt.ref.name, is_contained_by, content_artifacts.ref.name⟩
+
+def package : Node where
+  ref := ⟨realization_structure.ref.name ++ "/Package"⟩
+  properties := []
+  authority := "SSOT"
+
+def package_parent : ModelRelationFact :=
+  ⟨package.ref.name, is_contained_by, realization_structure.ref.name⟩
+
+def unit : Node where
+  ref := ⟨module_node.ref.name ++ "/Unit"⟩
+  properties := ["Form"]
+  authority := "SSOT"
+
+def unit_parent : ModelRelationFact :=
+  ⟨unit.ref.name, is_contained_by, module_node.ref.name⟩
+
+def asset_package : Node where
+  ref := ⟨package.ref.name ++ "//Asset Package"⟩
+  properties := []
+  authority := "SSOT"
+
+def asset_package_parent : ModelRelationFact :=
+  ⟨asset_package.ref.name, is_narrower_than, package.ref.name⟩
+
+def executable_package : Node where
+  ref := ⟨package.ref.name ++ "//Executable Package"⟩
+  properties := []
+  authority := "SSOT"
+
+def executable_package_parent : ModelRelationFact :=
+  ⟨executable_package.ref.name, is_narrower_than, package.ref.name⟩
+
+def project_realization : Node where
+  ref := ⟨package.ref.name ++ "//Project Realization"⟩
+  properties := []
+  authority := "SSOT"
+
+def project_realization_parent : ModelRelationFact :=
+  ⟨project_realization.ref.name, is_narrower_than, package.ref.name⟩
+
+def agentic_package : Node where
+  ref := ⟨asset_package.ref.name ++ "//Agentic Package"⟩
+  properties := []
+  authority := "SSOT"
+
+def agentic_package_parent : ModelRelationFact :=
+  ⟨agentic_package.ref.name, is_narrower_than, asset_package.ref.name⟩
+
+def implementation_package : Node where
+  ref := ⟨executable_package.ref.name ++ "//Implementation Package"⟩
+  properties := []
+  authority := "SSOT"
+
+def implementation_package_parent : ModelRelationFact :=
+  ⟨implementation_package.ref.name, is_narrower_than, executable_package.ref.name⟩
+
+def test_package : Node where
+  ref := ⟨executable_package.ref.name ++ "//Test Package"⟩
+  properties := []
+  authority := "SSOT"
+
+def test_package_parent : ModelRelationFact :=
+  ⟨test_package.ref.name, is_narrower_than, executable_package.ref.name⟩
+
+def component_package : Node where
+  ref := ⟨implementation_package.ref.name ++ "//Component Package"⟩
+  properties := []
+  authority := "SSOT"
+
+def component_package_parent : ModelRelationFact :=
+  ⟨component_package.ref.name, is_narrower_than, implementation_package.ref.name⟩
+
+namespace «Graph/Node//Artifact//SSOT//Realization/Content Artifacts/Module»
+
+def language : PropertyManifest where
+  property := ⟨"Language"⟩
+  subject := .owned (.node module_node.ref)
+  cardinality := ⟨0, some 1⟩
+  value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
+
+end «Graph/Node//Artifact//SSOT//Realization/Content Artifacts/Module»
+
+namespace «Graph/Node//Artifact//SSOT//Realization/Content Artifacts/Module/Unit»
+
+def form : PropertyManifest where
+  property := ⟨"Form"⟩
+  subject := .owned (.node unit.ref)
+  cardinality := exactly 1
+  value := {
+    format := String
+    cardinality := exactly 1
+    authority := some "SSOT"
+    rule := some (.closed_list ["class", "function", "method"])
+  }
+
+end «Graph/Node//Artifact//SSOT//Realization/Content Artifacts/Module/Unit»
+
 -- Component Manifest
 def component : Node where
   ref := ⟨"Component"⟩
-  properties := ["Name", "ID", "Ordering", "Layer", "Language", "Boundaries", "Contract", "Solution", "Endpoints"]
+  properties := ["Name", "ID", "Ordering", "Layer", "Execution", "Language", "Boundaries", "Contract", "Solution", "Endpoints"]
   authority := "SSOT"
 
 def component_parent : ModelRelationFact :=
@@ -180,6 +349,21 @@ end Component
 theorem component_language_accepts_any_string (language : String) :
     Component.language.value.allows language := True.intro
 
+namespace Component
+
+def execution : PropertyManifest where
+  property := ⟨"Execution"⟩
+  subject := .owned (.node component.ref)
+  cardinality := exactly 1
+  value := {
+    format := String
+    cardinality := exactly 1
+    authority := some "SSOT"
+    rule := some (.closed_list ["Component", "Independent Runtime", "Root Runtime"])
+  }
+
+end Component
+
 def component_layer_admitted (ordering : String) (layer : Option Int) : Bool :=
   (ordering == "Ordered" && layer.isSome) || (ordering == "Unordered" && layer.isNone)
 
@@ -205,7 +389,7 @@ def property_parent : ModelRelationFact :=
 -- Atom Manifest
 def atom : Node where
   ref := ⟨"Atom"⟩
-  properties := ["Header", "Content"]
+  properties := ["Header", "Content", "Derived"]
   authority := "SSOT"
 
 def atom_parent : ModelRelationFact :=
@@ -218,16 +402,21 @@ structure AtomRootProperty where
   label : String
   occurrences : Cardinality
   values : Cardinality
+  derived : Bool := false
 
 def atom_root_property (property : PropertyManifest) : AtomRootProperty :=
-  ⟨property.property.name, property.cardinality, property.value.cardinality⟩
+  ⟨property.property.name, property.cardinality, property.value.cardinality,
+    property.value.authority == some "Derived"⟩
 
 def atom_validation : Validation .model (List String × List AtomRootProperty) where
   check := fun (labels, root_properties) =>
     let required := ["Header", "Content"]
+    let (derived, authored) := root_properties.partition (·.derived)
+    let derived_labels := derived.map (·.label)
     Validation.require
-      (labels.isPerm required && (root_properties.map (·.label)).isPerm required)
-      "Atom root Properties must be exactly Header and Content" <|>
+      (labels.isPerm (required ++ derived_labels) && (authored.map (·.label)).isPerm required &&
+        (derived_labels == [] || derived_labels == ["Derived"]))
+      "Atom roots must be authored Header and Content, with optional Derived" <|>
     Validation.require
       (root_properties.all fun property => property.occurrences == exactly 1)
       "Atom root Properties must each occur exactly once" <|>
@@ -368,6 +557,15 @@ def component_manifest_template : AtomTemplate where
 
 def component_manifest_template_parent : ModelRelationFact :=
   ⟨component_manifest_template.ref.name, is_narrower_than, component_manifest_template.parent.name⟩
+
+def project_manifest_template : AtomTemplate where
+  name := "Project Manifest"
+  scope := .project
+  parent := component_manifest_template.ref
+  token := "project_manifest"
+
+def project_manifest_template_parent : ModelRelationFact :=
+  ⟨project_manifest_template.ref.name, is_narrower_than, project_manifest_template.parent.name⟩
 
 -- Endpoint Manifest Template
 def endpoint_manifest_template : AtomTemplate where
@@ -585,6 +783,76 @@ def workflow_template_parent : ModelRelationFact :=
 
 #guard workflow_template.accepts "workflow"
 
+namespace Atom
+
+def derived : PropertyManifest where
+  property := ⟨"Derived"⟩
+  subject := .owned (.node atom.ref)
+  cardinality := exactly 1
+  value := { cardinality := exactly 0, authority := some "Derived" }
+
+end Atom
+
+namespace Atom.Header
+
+def derived : PropertyManifest where
+  property := ⟨"Derived"⟩
+  subject := .owned (.property Atom.header.ref)
+  cardinality := exactly 1
+  value := { cardinality := exactly 0, authority := some "Derived" }
+
+end Atom.Header
+
+namespace Atom.Header.Derived
+
+def ref_id : PropertyManifest where
+  property := ⟨"Ref ID"⟩
+  subject := .owned (.property Atom.Header.derived.ref)
+  cardinality := exactly 1
+  value := { format := String, cardinality := exactly 1, authority := some "Derived" }
+
+end Atom.Header.Derived
+
+namespace Atom.Derived
+
+def carrier : PropertyManifest where
+  property := ⟨"Carrier"⟩
+  subject := .owned (.property Atom.derived.ref)
+  cardinality := exactly 1
+  value := { cardinality := exactly 0, authority := some "Derived" }
+
+end Atom.Derived
+
+namespace Atom.Derived.Carrier
+
+def file : PropertyManifest where
+  property := ⟨"File"⟩
+  subject := .owned (.property Atom.Derived.carrier.ref)
+  cardinality := exactly 1
+  value := { cardinality := exactly 0, authority := some "Derived" }
+
+end Atom.Derived.Carrier
+
+namespace Atom.Derived.Carrier.File
+
+def path : PropertyManifest where
+  property := ⟨"Path"⟩
+  subject := .owned (.property Atom.Derived.Carrier.file.ref)
+  cardinality := exactly 1
+  value := { format := String, cardinality := exactly 1, authority := some "Derived" }
+
+end Atom.Derived.Carrier.File
+
+namespace Atom.Derived.Carrier.File
+
+def name : PropertyManifest where
+  property := ⟨"Name"⟩
+  subject := .owned (.property Atom.Derived.Carrier.file.ref)
+  cardinality := exactly 1
+  value := { format := String, cardinality := exactly 1, authority := some "Derived" }
+
+end Atom.Derived.Carrier.File
+
 -- Atom.Header.Concern Manifest
 namespace Atom.Header
 
@@ -764,6 +1032,36 @@ def version : PropertyManifest where
 
 end Atom.Header.State
 
+namespace Atom.Header.Context
+
+def scope : PropertyManifest where
+  property := ⟨"Scope"⟩
+  subject := .owned (.property Atom.Header.context.ref)
+  cardinality := ⟨0, some 1⟩
+  value := {
+    format := String
+    cardinality := exactly 1
+    authority := some "SSOT"
+    rule := some (.predicate (fun (value : String) =>
+      let digits := if value.startsWith "EP" then (value.drop 2).toString
+        else if value.startsWith "C" then (value.drop 1).toString else ""
+      (!digits.isEmpty && digits.toList.all Char.isDigit) = true) (fun _ => inferInstance))
+  }
+
+end Atom.Header.Context
+
+def ticket_scope_admitted (family : AtomFamily) (scope : Option String) : Bool :=
+  scope.isNone || family == .ticket
+
+def ticket_scope_constraint : InstanceConstraint (AtomFamily × Option String) where
+  name := "Scope belongs to Ticket Atoms"
+  properties := [Atom.Header.family, Atom.Header.Context.scope]
+  holds := fun (family, scope) => ticket_scope_admitted family scope = true
+
+#guard ticket_scope_admitted .ticket (some "C21")
+#guard ticket_scope_admitted .ticket (some "EP123")
+#guard !ticket_scope_admitted .spec (some "C21")
+
 -- Atom Status Instance Constraint Manifest
 def atom_status_groups (family : AtomFamily) (custom_ticket_statuses : List String := []) :
     List (String × Atom.Header.State.StatusGroup) :=
@@ -791,7 +1089,7 @@ def abstract_atom_kinds : List ModelRelationFact :=
     ticket_atom_parent, ticket_issue_parent, ticket_asset_parent]
 
 def spec_templates : List AtomTemplate :=
-  [decision_template, component_manifest_template, endpoint_manifest_template,
+  [decision_template, component_manifest_template, project_manifest_template, endpoint_manifest_template,
     solution_template, policy_template, axiom_template, entry_manifest_template]
 
 def ticket_templates : List AtomTemplate :=
@@ -1091,7 +1389,7 @@ def spec_header_metadata_admitted (family : AtomFamily) (template : Option NodeR
       else none
     let viewpoint_is_spec := template == some axiom_template.ref || template == some entry_manifest_template.ref
     let structure_template := spec_templates.any (fun entry =>
-      some entry.ref == template && entry.parent.name == structure_manifest_parent.source)
+      some entry.ref == template && entry.ref.name.startsWith (structure_manifest_parent.source ++ "//"))
     tier.isSome && required_tier.all (fun value => tier == some value) &&
       (!viewpoint_is_spec || viewpoint.all (· == "SPEC")) &&
       (!structure_template || viewpoint.all structure_viewpoint_branch.admits)
@@ -1196,6 +1494,7 @@ example : component_property_relations.map
     ("ID", "IS_PROPERTY_OF", "Component"),
     ("Ordering", "IS_PROPERTY_OF", "Component"),
     ("Layer", "IS_PROPERTY_OF", "Component"),
+    ("Execution", "IS_PROPERTY_OF", "Component"),
     ("Language", "IS_PROPERTY_OF", "Component"),
     ("Boundaries", "IS_PROPERTY_OF", "Component"),
     ("Contract", "IS_PROPERTY_OF", "Component"),
@@ -1206,15 +1505,18 @@ example : component_property_relations.map
 example : (api_endpoint_parent.source, api_endpoint_parent.relation.name,
     api_endpoint_parent.target) = ("API Endpoint", "IS_NARROWER_THAN", "Component") := rfl
 
-#guard (atom_validation.check (atom.properties, [atom_root_property Atom.header, atom_root_property Atom.content])).isNone
+private def declared_atom_roots : List AtomRootProperty :=
+  [Atom.header, Atom.content, Atom.derived].map atom_root_property
 
-#guard atom_validation.check
-  (atom.properties ++ ["Extra Root"], [atom_root_property Atom.header, atom_root_property Atom.content]) ==
-  some "Atom root Properties must be exactly Header and Content"
+#guard (atom_validation.check (atom.properties, declared_atom_roots)).isNone
 
-#guard atom_validation.check
-  (atom.properties, [atom_root_property Atom.header, { atom_root_property Atom.content with occurrences := ⟨0, some 1⟩ }]) ==
-  some "Atom root Properties must each occur exactly once"
+#guard atom_validation.check (atom.properties ++ ["Extra Root"], declared_atom_roots) ==
+  some "Atom roots must be authored Header and Content, with optional Derived"
+
+#guard atom_validation.check (atom.properties, [
+  atom_root_property Atom.header,
+  { atom_root_property Atom.content with occurrences := ⟨0, some 1⟩ },
+  atom_root_property Atom.derived]) == some "Atom root Properties must each occur exactly once"
 
 example : Atom.Header.relations.after = some ⟨some atom.ref, ["Header", "Context"]⟩ := rfl
 
@@ -1746,7 +2048,13 @@ def manifest_validation_pattern : PatternManifest ManifestValidationRule where
     ⟨``ProjectModel, .model, ``project_model_manifest_validation, ["project-model-manifest.md"]⟩,
     ⟨``Project, .project, ``project_manifest_validation, ["project-manifest.md"]⟩,
     ⟨``Graph, .model, ``graph_manifest_validation, ["graph-manifest.md"]⟩,
-    ⟨``Node, .model, ``node_manifest_validation, ["atom-manifest.md", "component-manifest.md"]⟩,
+    ⟨``Node, .model, ``node_manifest_validation, ["atom-manifest.md", "component-manifest.md",
+      "artifact-model-manifest.md", "ssot-artifact-model-manifest.md", "executable-file-model-manifest.md",
+      "realization-model-manifest.md", "content-artifacts-model-manifest.md", "realization-structure-model-manifest.md",
+      "asset-model-manifest.md", "module-model-manifest.md", "prompt-model-manifest.md",
+      "package-model-manifest.md", "unit-model-manifest.md", "asset-package-model-manifest.md",
+      "executable-package-model-manifest.md", "project-realization-model-manifest.md", "agentic-package-model-manifest.md",
+      "implementation-package-model-manifest.md", "test-package-model-manifest.md", "component-package-model-manifest.md"]⟩,
     ⟨``PropertyManifest, .model, ``property_declaration_validation, [
       "atom-header-manifest.md", "atom-header-state-manifest.md",
       "atom-header-state-status-manifest.md", "atom-header-state-version-manifest.md",
@@ -1757,7 +2065,11 @@ def manifest_validation_pattern : PatternManifest ManifestValidationRule where
       "atom-header-context-template-manifest.md", "atom-content-manifest.md",
       "atom-content-summary-manifest.md", "relations-property-manifest.md",
       "component-name-manifest.md", "component-id-manifest.md", "component-ordering-manifest.md",
-      "component-layer-manifest.md", "component-language-manifest.md"]⟩,
+      "component-layer-manifest.md", "component-language-manifest.md",
+      "module-language-manifest.md", "unit-form-manifest.md", "component-execution-manifest.md",
+      "atom-derived-manifest.md", "atom-header-derived-manifest.md", "atom-header-derived-ref-id-manifest.md",
+      "atom-derived-carrier-manifest.md", "atom-derived-carrier-file-manifest.md", "atom-derived-carrier-file-path-manifest.md",
+      "atom-derived-carrier-file-name-manifest.md", "atom-header-context-scope-manifest.md"]⟩,
     ⟨``AxisManifest, .model, ``axis_manifest_validation, [
       "obligatoriness-axis-manifest.md", "graph-scope-axis-manifest.md", "authority-axis-manifest.md",
       "viewpoint-axis-manifest.md",
@@ -1766,7 +2078,8 @@ def manifest_validation_pattern : PatternManifest ManifestValidationRule where
       "functional-axis-manifest.md", "transitive-axis-manifest.md"]⟩,
     ⟨``InstanceConstraint, .model, ``instance_constraint_validation, [
       "atom-status-instance-constraint-manifest.md", "atom-template-instance-constraint-manifest.md",
-      "component-layer-constraint-manifest.md"]⟩,
+      "component-layer-constraint-manifest.md",
+      "ticket-scope-instance-constraint-manifest.md"]⟩,
     ⟨``PopulationConstraint, .model, ``population_constraint_validation, [
       "atom-revision-identity-population-constraint-manifest.md",
       "current-atom-population-constraint-manifest.md"]⟩,
