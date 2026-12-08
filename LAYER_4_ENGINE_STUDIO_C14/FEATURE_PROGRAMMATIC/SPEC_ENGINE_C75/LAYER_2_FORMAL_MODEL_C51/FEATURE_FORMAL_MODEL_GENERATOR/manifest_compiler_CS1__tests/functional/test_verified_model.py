@@ -206,6 +206,16 @@ class VerifiedModelTests(unittest.TestCase):
             ) as model:
                 self.assert_active_model(model, descriptor)
 
+                header, body = contract_header()
+                header["context"]["template"] = "axiom"
+                header["relations"] = {"IS_REPLACEMENT_FOR": ["AN-S-1@1"]}
+                model.validate_project_spec("axiom", header, "C00", body)
+                header["relations"] = {"IS_REFERENCE": ["AN-S-1@1"]}
+                with self.assertRaisesRegex(
+                    ValueError, "IS_REFERENCE: undeclared authored Relation"
+                ):
+                    model.validate_project_spec("axiom", header, "C00", body)
+
     def test_header_predicate_checks_observed_values(self):
         control = Path(__file__).resolve().parents[7] / "_anechoic_anechoic"
         selected = read_active_model_sources(

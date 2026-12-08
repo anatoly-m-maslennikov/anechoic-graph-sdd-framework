@@ -1,4 +1,14 @@
+from pathlib import Path
 import unittest
+
+# fmt: off
+from .....LAYER_2_FORMAL_SPECIFICATION_C94.LAYER_4_SPEC_COMPARISON_C88.\
+    _package__shared import compare_trace_workflow
+# fmt: on
+
+from ...console_case_driver import pinned_patchbay_rest_claims
+
+ROOT = Path(__file__).resolve().parents[7]
 
 
 class ToolApiObligationTests(unittest.TestCase):
@@ -58,3 +68,28 @@ class ToolApiObligationTests(unittest.TestCase):
         from ._tool_api_query_cases import check_explicit_facts
 
         check_explicit_facts(self)
+
+    def test_active_backend_detects_missing_required_delivery(self):
+        claims = pinned_patchbay_rest_claims(ROOT)
+        contract = claims["contract"]["operations"]["forward_tool_rest"]
+        workflow = claims["solution"]
+        (case,) = (
+            case
+            for case in contract["cases"]
+            if case["output"] == "shared_invocation"
+        )
+        result = compare_trace_workflow(case, workflow)
+        self.assertEqual("matched", result["status"], result)
+
+        (branch,) = (
+            state
+            for state in workflow["states"]
+            if state["name"] == "shared_invocation"
+        )
+        (delivery,) = branch["transitions"]
+        delivery["expect"]["target"] = "unrelated_delivery"
+        result = compare_trace_workflow(case, workflow)
+        self.assertEqual("conflicting", result["status"], result)
+        facts = {fact["key"]: fact["status"] for fact in result["facts"]}
+        self.assertEqual("matched", facts["terminal_output"])
+        self.assertEqual("conflicting", facts["must_effect"])
