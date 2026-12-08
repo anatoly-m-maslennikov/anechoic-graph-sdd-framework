@@ -6,6 +6,7 @@ Anechoic Canonical Model Manifest
 
 The Anechoic Canonical Model is the root of the ontology.
 Each entity has one local name, unique within its parent namespace.
+The same local name can occur on separate branches. Along one parent chain, each name occurs only once.
 Its qualified name identifies it and supplies the source of its direct parent relation.
 
 ## Formal Manifest

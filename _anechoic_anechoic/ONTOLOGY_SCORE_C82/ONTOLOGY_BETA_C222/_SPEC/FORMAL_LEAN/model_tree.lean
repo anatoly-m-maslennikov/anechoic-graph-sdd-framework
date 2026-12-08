@@ -33,6 +33,8 @@ private def node_property_edges (node : Node) : List ModelTreeEdge :=
 private def model_tree_identity (root : Model) (parents : Std.HashMap String ModelTreeEdge)
     (child : String) : Except String (Name × Nat) := do
   let mut seen : Std.HashSet String := {}
+  let mut label_owners : Std.HashMap String String :=
+    ({} : Std.HashMap String String).insert root.name root.address
   let mut current := child
   let mut labels := []
   for depth in [:parents.size + 1] do
@@ -42,6 +44,9 @@ private def model_tree_identity (root : Model) (parents : Std.HashMap String Mod
     seen := seen.insert current
     let some edge := parents[current]? | throw s!"Unknown Model parent {current} for {child}"
     if edge.label.trimAscii.isEmpty then throw s!"Empty Model name at {current}"
+    if let some other := label_owners[edge.label]? then
+      throw s!"Repeated Model name '{edge.label}' on one parent chain at {other} and {current}"
+    label_owners := label_owners.insert edge.label current
     labels := edge.label :: labels
     current := edge.parent
   throw s!"Model parent cycle from {child}"
@@ -79,6 +84,26 @@ def model_tree (root : Model) (edges : List ModelTreeEdge) : Except String Json 
 ] with
   | .error issue => issue.startsWith "Duplicate qualified Model name"
   | .ok _ => false)
+
+private def rejects_repeated_ancestor (edges : List ModelTreeEdge) (name : String) : Bool :=
+  match model_tree ⟨"Model", "Model"⟩ edges with
+  | .error issue => issue.startsWith s!"Repeated Model name '{name}' on one parent chain"
+  | .ok _ => false
+
+#guard rejects_repeated_ancestor [
+  ⟨"Model//Model", "Model", "Model", is_narrower_than.name⟩
+] "Model"
+
+#guard rejects_repeated_ancestor [
+  ⟨"x", "x", "Model", is_contained_by.name⟩,
+  ⟨"x//x", "x", "x", is_narrower_than.name⟩
+] "x"
+
+#guard rejects_repeated_ancestor [
+  ⟨"leaf", "Atom", "middle", is_narrower_than.name⟩,
+  ⟨"middle", "Example", "atom", is_narrower_than.name⟩,
+  ⟨"atom", "Atom", "Model", is_contained_by.name⟩
+] "Atom"
 
 private def verify_atom_schemas (edges : List ModelTreeEdge) (nodes : List Node)
     (properties : List PropertyManifest) : IO Nat := do
@@ -129,7 +154,8 @@ private def stage2_template_edges : List ModelTreeEdge :=
   let grouping := ⟨entity_group, "Entity Manifest", spec_manifest_parent.source, is_narrower_than.name⟩
   grouping :: (Stage2.model_templates ++ Stage2.project_templates ++ Stage2.ticket_templates).map
     (fun template =>
-      let label := String.intercalate " " ((template.id.splitOn "_").map String.capitalize)
+      let label := if template.id == "manifest" then "General Manifest"
+        else String.intercalate " " ((template.id.splitOn "_").map String.capitalize)
       let parent := match template.scope with
         | .model =>
           if Stage2.entity_manifest_kinds.any (fun kind => template.id.startsWith (kind ++ "_")) then
