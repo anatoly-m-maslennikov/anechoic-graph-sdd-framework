@@ -9,7 +9,7 @@ context:
 state:
   status: active
   version: 1
-  updated_at: '2026-12-08T14:07:30.295206+00:00'
+  updated_at: '2026-12-08T18:32:22.576353+00:00'
 ---
 ## Summary
 
@@ -35,7 +35,9 @@ The Occurrent Validation Manifest for Atom Revision declares the checks and thei
 
 ### Spec · Model Concern branch
 
-Admit the Ontology, Continuant, and Occurrent Lenses. Entity Manifest groups four templates: Node Manifest, Relation Manifest, Property Manifest, and Axis Manifest. Each also has a corresponding Pattern Manifest. Keep Workflow Manifest, Validation Manifest, and one detached Constraint Manifest.
+The Atom Header uses `context.viewpoint` for Model Specs. Ontology/Continuant uses `ONT/CONT`. Ontology/Occurrent uses `ONT/OCCU`.
+
+Entity Manifest groups four templates: Node Manifest, Relation Manifest, Property Manifest, and Axis Manifest. Each also has a corresponding Pattern Manifest. Keep Workflow Manifest, Validation Manifest, and one detached Constraint Manifest.
 
 | Template | Additional sections |
 | --- | --- |
@@ -49,7 +51,7 @@ Admit the Ontology, Continuant, and Occurrent Lenses. Entity Manifest groups fou
 
 A detached Constraint uses the same template whether its Lean declaration checks the Model, one instance, or a population. The declaration uses the corresponding base type. Summary names the rule. Keep rules owned by one Entity in its Entity Manifest.
 
-A Validation Manifest uses the Occurrent Lens. It references the shared Lean checks, declares when they run, and declares the severity and effect of a failed check for that operation. `Error` and `Warning` are validation result severities.
+A Validation Manifest uses the Ontology/Occurrent Viewpoint. It references the shared Lean checks, declares when they run, and declares the severity and effect of a failed check for that operation. `Error` and `Warning` are validation result severities.
 
 The Project's effective Atom Revision Validation Manifest controls revision checks and their effects. The canonical Manifest makes a broken Header a blocking Error. It also makes a missing Summary an Error on a non-Draft save or promotion. Other broken Content yields a Warning and allows the revision to proceed, including heading and Formal code block violations.
 

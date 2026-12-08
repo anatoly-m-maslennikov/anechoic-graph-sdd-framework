@@ -378,14 +378,14 @@ private def validate_compiled_instance (entity : CompiledEntity) (input : Json) 
     | none => pure none
     | some #[value] => some <$> value.getInt?
     | _ => throw "Header.Tier: expected one integer"
-  let lens ← match ← instance_values input Atom.Header.Context.lens.ref.path with
+  let viewpoint ← match ← instance_values input Atom.Header.Context.viewpoint.ref.path with
     | none => pure none
     | some #[.str value] => pure (some value)
-    | _ => throw "Header.Context.Lens: expected one String"
+    | _ => throw "Header.Context.Viewpoint: expected one String"
   unless spec_header_metadata_admitted entity.family template_ref tier none do
     throw s!"Header.Tier: {spec_header_metadata_constraint.name}"
-  unless spec_header_metadata_admitted entity.family template_ref tier lens do
-    throw s!"Header.Context.Lens: {spec_header_metadata_constraint.name}"
+  unless spec_header_metadata_admitted entity.family template_ref tier viewpoint do
+    throw s!"Header.Context.Viewpoint: {spec_header_metadata_constraint.name}"
   let label ← match ← instance_values input Atom.Header.Context.label.ref.path with
     | none => pure none
     | some #[.str label] => pure (some label)

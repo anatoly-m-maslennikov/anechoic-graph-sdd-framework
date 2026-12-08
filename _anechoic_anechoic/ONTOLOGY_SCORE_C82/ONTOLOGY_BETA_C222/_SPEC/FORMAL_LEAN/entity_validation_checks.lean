@@ -15,7 +15,7 @@ private structure AtomFixture where
   id : Array Json := #[.str "AN-1"]
   template : Option String := none
   tier : Option (Option Json) := none
-  lens : Option Json := none
+  viewpoint : Option Json := none
   container : Json := .arr #[.str "component", .str "C1"]
   navigation_labels : Array Json := #[]
   header_values : Array Json := #[]
@@ -36,7 +36,7 @@ private def fixture (sample : AtomFixture := {}) : Json :=
   let tier_entries := (sample.tier.getD default_tier).toArray.map fun value => occurrence "Tier" #[value]
   let context := (sample.template.toArray.map fun name =>
     occurrence "Template" #[.str name]) ++ sample.navigation_labels ++
-      sample.lens.toArray.map (fun value => occurrence "Lens" #[value])
+      sample.viewpoint.toArray.map (fun value => occurrence "Viewpoint" #[value])
   let entries := entries ++ tier_entries ++ (if context.isEmpty then #[] else #[occurrence "Context" #[] context]) ++
     sample.header_extra
   .arr #[occurrence "Header" sample.header_values entries,
@@ -524,9 +524,9 @@ private def ticket_revision_bound (scope : NodeRef) (name : String) (minimum max
   let decision := entity_model decision_template.ref
   expect_result "Specification Tier supports signed integer values"
     (validate_entity_instance decision (fixture { tier := some (some (toJson (-1 : Int))) }))
-  expect_result "Lens has a String format"
-    (validate_entity_instance decision (fixture { lens := some (toJson (2 : Nat)) }))
-    (some "Header.Context.Lens:")
+  expect_result "Viewpoint has a String format"
+    (validate_entity_instance decision (fixture { viewpoint := some (toJson (2 : Nat)) }))
+    (some "Header.Context.Viewpoint:")
   let ticket := entity_model task_template.ref
   expect_result "Tier is scoped to Specification"
     (validate_entity_instance ticket (fixture {
@@ -538,6 +538,6 @@ private def ticket_revision_bound (scope : NodeRef) (name : String) (minimum max
   expect_result "Workflow is unavailable without the Project Model declaration"
     (validate_entity_instance { workflow with model_config_templates := [] } (fixture config))
     (some "Header.Context.Template:")
-  IO.println "PASS seven targeted Tier, Lens, and inherited Workflow controls"
+  IO.println "PASS seven targeted Tier, Viewpoint, and inherited Workflow controls"
 
 end Anechoic.Model

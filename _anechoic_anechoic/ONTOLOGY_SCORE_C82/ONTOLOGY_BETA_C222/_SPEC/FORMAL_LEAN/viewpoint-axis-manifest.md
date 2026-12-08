@@ -1,19 +1,21 @@
 ## Summary
 
-Lens Axis Manifest
+Viewpoint Axis Manifest
 
 ## Meaning
 
-Lens classifies Spec Atoms by concern path.
-Each Lens value is assigned independently of the other Axes.
+Viewpoint classifies Specs independently of the other Axes.
+Ontology/Continuant uses `ONT/CONT`. Ontology/Occurrent uses `ONT/OCCU`.
 
 ## Formal Manifest
 
 ```lean
-def lens_axis : AxisManifest where
-  name := "Lens"
+def ontology_viewpoints : List String := ["ONT/CONT", "ONT/OCCU"]
+
+def viewpoint_axis : AxisManifest where
+  name := "Viewpoint"
   axes := { requirement := "Mandatory", authority := "SSOT" }
-  rule := some (.closed_list [
+  rule := some (.closed_list ([
     "SPEC",
     "SPEC//DES",
     "SPEC//DES//DOM",
@@ -39,9 +41,9 @@ def lens_axis : AxisManifest where
     "SPEC//SWE//SWD//SWA",
     "SPEC//SWE//SWD//SWCS",
     "SPEC//SYS"
-  ])
+  ] ++ ontology_viewpoints))
   applies_to := some [spec_atom_parent.source]
 
-def lens_parent : ModelRelationFact :=
-  ⟨"Graph/Axis//" ++ lens_axis.name, is_narrower_than, axis_parent.source⟩
+def viewpoint_parent : ModelRelationFact :=
+  ⟨"Graph/Axis//" ++ viewpoint_axis.name, is_narrower_than, axis_parent.source⟩
 ```

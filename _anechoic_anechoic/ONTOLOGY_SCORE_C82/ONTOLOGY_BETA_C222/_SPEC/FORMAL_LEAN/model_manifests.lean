@@ -745,17 +745,17 @@ theorem tier_property_shape :
 
 namespace Atom.Header.Context
 
-def lens : PropertyManifest where
-  property := ⟨"Lens"⟩
+def viewpoint : PropertyManifest where
+  property := ⟨"Viewpoint"⟩
   subject := .owned (.property Atom.Header.context.ref)
   cardinality := ⟨0, some 1⟩
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 
 end Atom.Header.Context
 
-theorem lens_property_shape :
-    Atom.Header.Context.lens.value.format = String ∧
-    Atom.Header.Context.lens.value.cardinality = exactly 1 := ⟨rfl, rfl⟩
+theorem viewpoint_property_shape :
+    Atom.Header.Context.viewpoint.value.format = String ∧
+    Atom.Header.Context.viewpoint.value.cardinality = exactly 1 := ⟨rfl, rfl⟩
 
 def component_manifest_container_admitted (template : Option NodeRef) (container : AtomContainerRef) : Bool :=
   match container with
@@ -774,21 +774,21 @@ def component_manifest_container_constraint : InstanceConstraint (Option NodeRef
 #guard component_manifest_container_admitted (some decision_template.ref) (.atom "AN-S-1")
 
 def spec_header_metadata_admitted (family : AtomFamily) (template : Option NodeRef)
-    (tier : Option Int) (lens : Option String) : Bool :=
-  if family != .spec then tier.isNone && lens.isNone
+    (tier : Option Int) (viewpoint : Option String) : Bool :=
+  if family != .spec then tier.isNone && viewpoint.isNone
   else
     let required_tier := if template == some component_manifest_template.ref then some (1 : Int)
       else if template == some solution_template.ref || template == some axiom_template.ref then some 0
       else none
-    let lens_is_spec := template == some axiom_template.ref || template == some entry_manifest_template.ref
+    let viewpoint_is_spec := template == some axiom_template.ref || template == some entry_manifest_template.ref
     tier.isSome && required_tier.all (fun value => tier == some value) &&
-      (!lens_is_spec || lens.all (· == "SPEC"))
+      (!viewpoint_is_spec || viewpoint.all (· == "SPEC"))
 
 def spec_header_metadata_constraint :
     InstanceConstraint (AtomFamily × Option NodeRef × Option Int × Option String) where
-  name := "Specification Tier and Lens"
-  properties := [Atom.Header.family, Atom.Header.Context.template, Atom.Header.tier, Atom.Header.Context.lens]
-  holds := fun (family, template, tier, lens) => spec_header_metadata_admitted family template tier lens = true
+  name := "Specification Tier and Viewpoint"
+  properties := [Atom.Header.family, Atom.Header.Context.template, Atom.Header.tier, Atom.Header.Context.viewpoint]
+  holds := fun (family, template, tier, viewpoint) => spec_header_metadata_admitted family template tier viewpoint = true
 
 #guard spec_header_metadata_admitted .spec (some axiom_template.ref) (some 0) (some "SPEC")
 #guard !spec_header_metadata_admitted .spec (some axiom_template.ref) (some 1) (some "SPEC")
@@ -912,11 +912,13 @@ def authority_axis : AxisManifest where
 def authority_parent : ModelRelationFact :=
   ⟨"Graph/Axis//" ++ authority_axis.name, is_narrower_than, axis_parent.source⟩
 
--- Lens Axis Manifest
-def lens_axis : AxisManifest where
-  name := "Lens"
+-- Viewpoint Axis Manifest
+def ontology_viewpoints : List String := ["ONT/CONT", "ONT/OCCU"]
+
+def viewpoint_axis : AxisManifest where
+  name := "Viewpoint"
   axes := { requirement := "Mandatory", authority := "SSOT" }
-  rule := some (.closed_list [
+  rule := some (.closed_list ([
     "SPEC",
     "SPEC//DES",
     "SPEC//DES//DOM",
@@ -942,11 +944,11 @@ def lens_axis : AxisManifest where
     "SPEC//SWE//SWD//SWA",
     "SPEC//SWE//SWD//SWCS",
     "SPEC//SYS"
-  ])
+  ] ++ ontology_viewpoints))
   applies_to := some [spec_atom_parent.source]
 
-def lens_parent : ModelRelationFact :=
-  ⟨"Graph/Axis//" ++ lens_axis.name, is_narrower_than, axis_parent.source⟩
+def viewpoint_parent : ModelRelationFact :=
+  ⟨"Graph/Axis//" ++ viewpoint_axis.name, is_narrower_than, axis_parent.source⟩
 
 -- Temporality Axis Manifest
 def temporality_axis : AxisManifest where
@@ -1099,7 +1101,7 @@ example : [graph_parent, actor_parent, carrier_parent, filesystem_parent, file_p
     folder_parent, database_parent, database_record_parent, anechoic_lean_edsl_parent,
     node_parent, relation_parent, property_parent, model_property_parent, axis_parent,
     meta_axis.parent_fact, axis_requirement_parent, graph_scope_parent, authority_parent,
-    lens_parent, temporality_parent, control_flow_parent,
+    viewpoint_parent, temporality_parent, control_flow_parent,
     perspective_parent, functional_parent, transitive_parent].map
     (fun fact => (fact.source, fact.relation.name, fact.target)) = [
     ("Graph", "IS_CONTAINED_BY", "Model"),
@@ -1120,7 +1122,7 @@ example : [graph_parent, actor_parent, carrier_parent, filesystem_parent, file_p
     ("Graph/Axis//Meta Axis//Requirement", "IS_NARROWER_THAN", "Graph/Axis//Meta Axis"),
     ("Graph/Axis//Graph Scope", "IS_NARROWER_THAN", "Graph/Axis"),
     ("Graph/Axis//Authority", "IS_NARROWER_THAN", "Graph/Axis"),
-    ("Graph/Axis//Lens", "IS_NARROWER_THAN", "Graph/Axis"),
+    ("Graph/Axis//Viewpoint", "IS_NARROWER_THAN", "Graph/Axis"),
     ("Graph/Axis//Temporality", "IS_NARROWER_THAN", "Graph/Axis"),
     ("Graph/Axis//Control Flow", "IS_NARROWER_THAN", "Graph/Axis"),
     ("Graph/Axis//Perspective", "IS_NARROWER_THAN", "Graph/Axis"),
@@ -1153,11 +1155,12 @@ example : has_axis_value.endpoints.any (fun pair =>
 example : has_axis_value.endpoints.any (fun pair =>
     pair.source.allowed_types.contains "Graph/Node//Actor") = false := by decide
 
-example : lens_axis.name = "Lens" := rfl
+example : viewpoint_axis.name = "Viewpoint" := rfl
 
-example : (match (show Option (ValueRule String) from lens_axis.value.rule) with
+example : (match (show Option (ValueRule String) from viewpoint_axis.value.rule) with
   | some (.closed_list values) =>
-      (values.length == 25) && values.contains "SPEC//DES//DOM" && !values.contains "SSOT"
+      (values.length == 27) && values.contains "SPEC//DES//DOM" &&
+        ontology_viewpoints.all values.contains && !values.contains "SSOT"
   | _ => false) = true := by decide
 
 example : authority_axis.name = "Authority" := rfl
@@ -1170,7 +1173,7 @@ example : graph_scope.value.rule = some (.closed_list ["Model", "Structure"]) :=
 
 example : axis_requirement.value.rule = some (.closed_list ["Mandatory", "Optional"]) := rfl
 
-example : [axis_requirement, authority_axis, graph_scope, lens_axis].map AxisManifest.cardinality =
+example : [axis_requirement, authority_axis, graph_scope, viewpoint_axis].map AxisManifest.cardinality =
     List.replicate 4 (exactly 1) := rfl
 
 example : [temporality_axis, control_flow_axis, perspective_axis, functional_axis, transitive_axis].map
@@ -1525,17 +1528,17 @@ theorem graph_scope_assignment_presence : ¬ (axis_assignment_validation graph_s
   change "Mandatory" ≠ "Optional"
   decide
 
-#guard (axis_manifest_validation.check lens_axis).isNone
+#guard (axis_manifest_validation.check viewpoint_axis).isNone
 
-theorem lens_axis_assignment_presence : ¬ (axis_assignment_validation lens_axis).check none := by
+theorem viewpoint_axis_assignment_presence : ¬ (axis_assignment_validation viewpoint_axis).check none := by
   change "Mandatory" ≠ "Optional"
   decide
 
-theorem lens_axis_admits_domain_and_refuses_authority :
-    (axis_assignment_validation lens_axis).check (some "SPEC//DES//DOM") ∧
-    ¬ (axis_assignment_validation lens_axis).check (some "SSOT") := by
+theorem viewpoint_axis_admits_domain_and_refuses_authority :
+    (axis_assignment_validation viewpoint_axis).check (some "SPEC//DES//DOM") ∧
+    ¬ (axis_assignment_validation viewpoint_axis).check (some "SSOT") := by
   let values : List String :=
-    match (show Option (ValueRule String) from lens_axis.rule) with
+    match (show Option (ValueRule String) from viewpoint_axis.rule) with
     | some (.closed_list values) => values
     | _ => []
   change "SPEC//DES//DOM" ∈ values ∧ "SSOT" ∉ values
@@ -1632,7 +1635,7 @@ def manifest_validation_pattern : PatternManifest ManifestValidationRule where
       "relation-property-manifest.md", "blocks-property-manifest.md"]⟩,
     ⟨``AxisManifest, .model, ``axis_manifest_validation, [
       "axis-requirement-manifest.md", "graph-scope-axis-manifest.md", "authority-axis-manifest.md",
-      "lens-axis-manifest.md",
+      "viewpoint-axis-manifest.md",
       "temporality-axis-manifest.md",
       "control-flow-axis-manifest.md", "perspective-axis-manifest.md",
       "functional-axis-manifest.md", "transitive-axis-manifest.md"]⟩,

@@ -77,7 +77,7 @@ structure EndpointSignature where
   output_type : String
   deriving DecidableEq, Repr
 
-def model_lenses : List String := ["Ontology", "Continuant", "Occurrent"]
+#guard ontology_viewpoints == ["ONT/CONT", "ONT/OCCU"]
 
 inductive RootKind where
   | canonical_model | project_structure | project_model

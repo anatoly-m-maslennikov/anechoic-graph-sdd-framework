@@ -38,7 +38,7 @@ def manifest_validation_pattern : PatternManifest ManifestValidationRule where
       "relation-property-manifest.md", "blocks-property-manifest.md"]⟩,
     ⟨``AxisManifest, .model, ``axis_manifest_validation, [
       "axis-requirement-manifest.md", "graph-scope-axis-manifest.md", "authority-axis-manifest.md",
-      "lens-axis-manifest.md",
+      "viewpoint-axis-manifest.md",
       "temporality-axis-manifest.md",
       "control-flow-axis-manifest.md", "perspective-axis-manifest.md",
       "functional-axis-manifest.md", "transitive-axis-manifest.md"]⟩,

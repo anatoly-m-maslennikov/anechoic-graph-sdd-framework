@@ -254,11 +254,11 @@ private def cases (selected : Selection) (seed : Nat) : List Case := Id.run do
       test "Tier is required" (some absent_tier) (.invalid "Header.Tier:")
     ]
   if selected.kind == axiom_template.ref || selected.kind == entry_manifest_template.ref then
-    let with_lens := fun value : Json => under data ["Header", "Context"] (fun rows =>
-      rows.push (property Atom.Header.Context.lens #[value]))
+    let with_viewpoint := fun value : Json => under data ["Header", "Context"] (fun rows =>
+      rows.push (property Atom.Header.Context.viewpoint #[value]))
     generated := generated ++ [
-      test "declared Lens" (some (with_lens (.str "SPEC"))) .valid,
-      test "wrong Lens" (some (with_lens (.str "DES"))) (.invalid "Header.Context.Lens:")
+      test "declared Viewpoint" (some (with_viewpoint (.str "SPEC"))) .valid,
+      test "wrong Viewpoint" (some (with_viewpoint (.str "DES"))) (.invalid "Header.Context.Viewpoint:")
     ]
   if selected.kind == task_template.ref || selected.kind == epic_template.ref then
     let wrong_label := if selected.kind == task_template.ref then "Subepic" else "Subtask"
@@ -313,7 +313,7 @@ private def missing_templates : List Case :=
         none, .uncovered "The compiled Model has no declaration for this Template"⟩
 
 private def missing_properties : List Case :=
-  [["Header", "Tier"], ["Header", "Context", "Lens"]].filterMap fun path =>
+  [["Header", "Tier"], ["Header", "Context", "Viewpoint"]].filterMap fun path =>
     if compiled_atom_properties.any (·.ref.path == path) then none
     else some ⟨s!"legacy {String.intercalate "." path}", basis ⟨.spec, spec_atom_family.1, none⟩,
       Json.mkObj [("property", toJson path)], none,

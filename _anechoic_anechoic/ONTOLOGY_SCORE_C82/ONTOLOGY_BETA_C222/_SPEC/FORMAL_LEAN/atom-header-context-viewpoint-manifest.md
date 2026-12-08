@@ -1,19 +1,19 @@
 ## Summary
 
-Atom.Header.Context.Lens Property Manifest
+Atom.Header.Context.Viewpoint Property Manifest
 
 ## Meaning
 
-A Specification may name its Lens in Context.
-When present, the Lens contains one String.
+A Specification may name its Viewpoint in Context.
+When present, the Viewpoint contains one String.
 
 ## Formal Manifest
 
 ```lean
 namespace Atom.Header.Context
 
-def lens : PropertyManifest where
-  property := ⟨"Lens"⟩
+def viewpoint : PropertyManifest where
+  property := ⟨"Viewpoint"⟩
   subject := .owned (.property Atom.Header.context.ref)
   cardinality := ⟨0, some 1⟩
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
