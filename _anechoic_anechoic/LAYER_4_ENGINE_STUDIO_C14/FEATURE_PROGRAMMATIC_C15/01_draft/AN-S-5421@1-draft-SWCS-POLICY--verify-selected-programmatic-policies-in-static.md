@@ -1,0 +1,82 @@
+---
+atom_family: SPEC
+atom_id: AN-S-5421
+container:
+  component: C15
+tier: 0
+context:
+  template: POLICY
+  lens: SWD/SWCS
+state:
+  status: draft
+  version: 1
+  updated_at: '2026-12-08T14:30:12.462802+00:00'
+concern:
+  subject: Module
+  relation: is_contained_by
+  path: Model/Graph/Node//Artifact//SSOT//Realization/Content Artifacts
+---
+
+## Summary
+
+Verify selected Programmatic Policies in Static
+
+## Semantics
+
+Apply this Policy when a selected Programmatic Policy requires a Static
+check. Use the existing Static suite in C96. Spec Bind identifies the
+implementing checker. The Policy and its selected scope define what to
+check.
+
+## Claim
+
+### Prose Claim
+
+Read the selected Policy revision, declared scope and values, and
+effective checker settings. An enabled rule must run its bound checker
+with the declared values and scope. Missing bindings, stale pins, and
+settings that skip an enabled requirement leave that check incomplete.
+Honor the declared selection of optional checks.
+
+Use resolved source or Model facts to report violations. An unknown call,
+rebound target, or heuristic candidate stays unverified until resolved.
+Record the rule, analyzed source, and reason. A candidate alone does not
+fail Static. An unresolved obligation required by the selected Policy
+blocks a verified pass.
+
+Retain the current policy limits and ownership. Apply AN-S-5050 to
+module size, AN-S-5212 to configurable Python timeouts, and AN-S-5071
+and AN-S-5072 to shared diagnostic and failure boundaries. For each
+enabled checked rule, exercise a valid case and a violating case.
+
+### Formal Claim
+
+```lean
+namespace ProgrammaticStaticPolicy
+
+inductive Finding where
+  | satisfied
+  | violation
+  | unverified
+
+def result (bindingMatches ranConfiguredRule : Bool) (finding : Finding) :
+    Finding :=
+  if bindingMatches && ranConfiguredRule then finding else .unverified
+
+def failsOnViolation : Finding → Bool
+  | .violation => true
+  | _ => false
+
+def verifiedPass : Finding → Bool
+  | .satisfied => true
+  | _ => false
+
+example : verifiedPass (result true true .satisfied) = true := by rfl
+example : verifiedPass (result true false .satisfied) = false := by rfl
+example : verifiedPass (result false true .satisfied) = false := by rfl
+example : failsOnViolation (result true true .violation) = true := by rfl
+example : failsOnViolation (result true true .unverified) = false := by rfl
+example : verifiedPass (result true true .unverified) = false := by rfl
+
+end ProgrammaticStaticPolicy
+```
