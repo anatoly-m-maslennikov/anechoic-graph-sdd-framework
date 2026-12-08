@@ -8,9 +8,9 @@ context:
   template: task
   label: Task
 state:
-  status: draft
+  status: done
   version: 1
-  updated_at: '2026-12-08T22:22:06.321655+00:00'
+  updated_at: '2026-12-08T22:51:33.001731+00:00'
 ---
 
 ## Summary
@@ -23,4 +23,6 @@ Return the outcome, grouped failures, next action, and full evidence links. Use 
 
 ## Evidence
 
-The QA suite and Local Release CLI default to compact output with a full log path. Use `--verbose` for full terminal output. The selected suite and exit semantics stay the same. QA links the complete run evidence. Local Release returns the candidate, verified gates, and receipt or failure paths.
+QA and Local Release default to compact JSON with the full `log` path.
+Use `--verbose` for terminal output. Release keeps complete gate logs.
+QA includes the first matching unittest failure and its bounded excerpt.

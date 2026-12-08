@@ -8,9 +8,9 @@ context:
   template: task
   label: Task
 state:
-  status: draft
+  status: done
   version: 1
-  updated_at: '2026-12-08T21:38:20.984745+00:00'
+  updated_at: '2026-12-08T22:51:33.001731+00:00'
 ---
 
 ## Summary
@@ -23,4 +23,7 @@ Return the owning Component, exact Active Spec revisions, bound endpoints, and m
 
 ## Evidence
 
-Workbench `get_ticket_context` resolves Ticket containment and returns paged Component, Active Spec, endpoint, binding, and test evidence. The DuckDB fixture covers a nested Ticket and rejects stale pins. Live MCP routing remains unverified.
+Workbench `get_ticket_context` returns paged Ticket ownership, exact
+Active Spec, declared endpoints, bindings, and test paths. The native
+MCP stdio test verified discovery and the Ticket revision in the result.
+The DuckDB fixture covers a nested Ticket and rejects stale pins.

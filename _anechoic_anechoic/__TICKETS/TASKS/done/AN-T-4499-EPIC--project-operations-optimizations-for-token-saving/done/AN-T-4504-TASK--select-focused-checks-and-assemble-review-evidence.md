@@ -8,9 +8,9 @@ context:
   template: task
   label: Task
 state:
-  status: draft
+  status: done
   version: 1
-  updated_at: '2026-12-08T21:38:20.984745+00:00'
+  updated_at: '2026-12-08T22:51:33.001731+00:00'
 ---
 
 ## Summary
@@ -23,4 +23,7 @@ Use the diff and Realization Graph to select checks for the edit loop. Report ch
 
 ## Evidence
 
-Workbench `get_change_context` returns Active Spec pins and test candidates for changed paths and direct import callers. It reports missing binding or test edges and paths the graph cannot resolve. The result supports focused review and keeps Release qualification separate.
+Workbench `get_change_context` reports changed Spec references,
+resolved import source lines, exact Active pins, test candidates, and
+missing graph evidence. The native MCP stdio test verifies the route.
+Focused checks do not change the required Release gates.
