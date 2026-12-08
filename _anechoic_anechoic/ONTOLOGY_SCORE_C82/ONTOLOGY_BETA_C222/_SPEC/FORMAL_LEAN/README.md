@@ -108,11 +108,11 @@
 
 The [base module](anechoic_model_base.lean) owns the shared Manifest types, including their fields and value rules. Model definitions import that module. The Relation catalog imports it too.
 
-The verifier checks direct imports and matches each Markdown Lean block to one source location. Sections appear in order as Meaning, Formal Manifest, and Formal Validation. An owned Property uses its parent’s namespace, such as `Atom.Header.id`.
+The verifier checks direct imports and matches each formal declaration and retained proof to one compiled source location. Body validation and source extraction use the same fence rules. An owned Property uses its parent’s namespace, such as `Atom.Header.id`.
 
 Lean checks required fields and their types. The verifier also refuses additions to a base declaration’s namespace and Model entries that depend on `sorry`.
 
-A concrete Property Manifest contains one canonical Property definition and local constraint proofs. Formats have their own declarations.
+A concrete Property Manifest contains one canonical Property definition. Formats have their own declarations.
 
 Every Manifest template owns its shared Formal Validation. The Manifest Validation Pattern selects the rule for each template, and the verifier applies it automatically. A concrete Manifest can also have validation for its own rules. Shared checks cover Node and Axis declarations, Property paths and cardinality, Relation endpoint declarations, and counterpart direction.
 

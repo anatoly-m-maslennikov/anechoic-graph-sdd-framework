@@ -8,16 +8,23 @@ structure Diagnostic where
   message : String
   deriving DecidableEq, Repr
 
+structure BodyCodeBlock where
+  info : String
+  first_line : Nat
+  end_line : Nat
+  indent : Nat
+
 structure BodySection where
   heading : String
   text : List String := []
-  blocks : List String := []
+  blocks : List BodyCodeBlock := []
   deriving Inhabited
 
 private structure Fence where
   marker : Char
   width : Nat
   info : String
+  indent : Nat
 
 private def fence (line : String) : Option Fence := do
   let chars := line.toList
@@ -26,8 +33,10 @@ private def fence (line : String) : Option Fence := do
     let rest := chars.drop indent.length
     let marker ← rest.head?
     let width := (rest.takeWhile (· == marker)).length
-    if (marker != '`' && marker != '~') || width < 3 then none else
-      some ⟨marker, width, (String.ofList (rest.drop width)).trimAscii.toString⟩
+    let info := (String.ofList (rest.drop width)).trimAscii.toString
+    if (marker != '`' && marker != '~') || width < 3 ||
+        (marker == '`' && info.contains '`') then none
+    else some ⟨marker, width, info, indent.length⟩
 
 private def heading (line : String) : Option String :=
   let indent := line.toList.takeWhile (· == ' ')
@@ -42,24 +51,43 @@ private def heading (line : String) : Option String :=
 private def read_sections (body : String) : List BodySection × Bool := Id.run do
   let mut finished := []
   let mut current : BodySection := ⟨"", [], []⟩
-  let mut opened : Option Fence := none
-  for line in body.splitOn "\n" do
+  let mut opened : Option (Fence × Nat) := none
+  let lines := body.splitOn "\n"
+  for (line, index) in lines.zipIdx do
     let mark := fence line
     match opened with
-    | some active =>
+    | some (active, first_line) =>
       if mark.any (fun ending =>
           ending.marker == active.marker && ending.width ≥ active.width && ending.info == "") then
         opened := none
+        current := { current with blocks :=
+          ⟨active.info, first_line, index, active.indent⟩ :: current.blocks }
     | none =>
       if let some start := mark then
-        opened := some start
-        current := { current with blocks := start.info :: current.blocks }
+        opened := some (start, index + 1)
       else if let some name := heading line then
         finished := current :: finished
         current := ⟨name, [], []⟩
       else
         current := { current with text := line :: current.text }
+  if let some (active, first_line) := opened then
+    current := { current with blocks :=
+      ⟨active.info, first_line, lines.length, active.indent⟩ :: current.blocks }
   return ((current :: finished).reverse.drop 1, opened.isSome)
+
+def formal_lean_source (body section_heading : String) : Except String String := do
+  let (sections, unterminated) := read_sections body
+  if unterminated then throw "Unterminated code fence"
+  let [observed] := sections.filter (·.heading == section_heading)
+    | throw s!"Expected one {section_heading} section"
+  let [block] := observed.blocks
+    | throw s!"Expected one code block in {section_heading}"
+  unless block.info == "lean" do throw s!"Expected a Lean block in {section_heading}"
+  let lines := ((body.splitOn "\n").drop block.first_line).take (block.end_line - block.first_line)
+  pure (String.join (lines.map fun line =>
+    let chars := line.toList
+    let spaces := (chars.takeWhile (· == ' ')).length
+    String.ofList (chars.drop (min spaces block.indent)) ++ "\n"))
 
 private def usable_summary (observed : BodySection) : Bool :=
   observed.text.any (fun line => line.toList.any Char.isAlphanum)
@@ -81,7 +109,7 @@ def content_diagnostics (template : Template) (is_draft : Bool)
       issues := ⟨name, policy.content, "Repeated section"⟩ :: issues
     if (name.splitOn " ").contains "Formal" then
       for observed in found do
-        unless observed.blocks == ["lean"] do
+        unless observed.blocks.map (·.info) == ["lean"] do
           issues := ⟨name, policy.content, "Expected exactly one fenced Lean block"⟩ :: issues
   for observed in sections do
     unless expected.contains observed.heading do

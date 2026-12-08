@@ -18,6 +18,12 @@ private def import_policy : List (System.FilePath × List Name) := [
   ("stage2_model.lean", [`model_manifests]),
   ("stage2_validation.lean", [`stage2_model]),
   ("stage2_generated_checks.lean", [`stage2_validation]),
+  ("stage2_manifest_admission.lean", [`stage2_validation]),
+  ("stage2_admission_checks.lean", [`stage2_manifest_admission]),
+  ("stage2_model_overlay.lean", [`stage2_manifest_admission]),
+  ("stage2_overlay_checks.lean", [`stage2_model_overlay, `stage2_model_publication]),
+  ("stage2_model_publication.lean", [`stage2_manifest_admission]),
+  ("stage2_publication_checks.lean", [`stage2_model_publication]),
   ("manifest_source_checks.lean", [`stage2_validation]),
   ("model_tree.lean", [`model_manifests, `stage2_validation]),
   ("entity_validation.lean", [`model_manifests]),
@@ -57,11 +63,9 @@ private def formals (file : System.FilePath) (text : String)
   let issues := Anechoic.Model.Stage2.build_diagnostics .spec .model evidence.template true text
   unless issues.isEmpty do
     throw (IO.userError s!"{file}: {repr issues}")
-  let [_, opening] := text.splitOn "```lean\n"
-    | throw (IO.userError s!"{file}: expected one canonical Lean source block")
-  let [code, _] := opening.splitOn "\n```"
-    | throw (IO.userError s!"{file}: missing closing source fence")
-  let mut remaining := (code ++ "\n").toList
+  let code ← IO.ofExcept ((Anechoic.Model.Stage2.formal_lean_source text "Formal Manifest").mapError
+    fun message => s!"{file}: {message}")
+  let mut remaining := code.toList
   let mut blocks := []
   for (length, index) in evidence.blocks.zipIdx do
     let chars := remaining.take length

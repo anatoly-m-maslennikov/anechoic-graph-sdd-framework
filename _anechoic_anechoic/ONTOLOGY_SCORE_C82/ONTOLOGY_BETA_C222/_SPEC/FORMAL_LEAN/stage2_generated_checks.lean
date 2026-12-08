@@ -65,6 +65,29 @@ private def check_roots (seed : Nat) : IO Nat := do
     (!(validate_roots project false [{canonical with name := "Other Model"}, structure_root]).isOk)
   return 8
 
+private def check_fences (seed : Nat) : IO Nat := do
+  let template : Template := ⟨"decision", .project, ["Decision", "Details"]⟩
+  let body := String.join (["Summary", "Decision", "Details"].map (render_section seed))
+  let heading := s!"Other {seed}"
+  let check := content_diagnostics template false canonical_revision_validation
+  let hidden := s!"## {heading}\n"
+  require "valid backtick fence hides its example heading"
+    ((check (body ++ "```text\n" ++ hidden ++ "```\n")).isEmpty)
+  require "tilde fence can contain backticks in its info string"
+    ((check (body ++ "~~~text `annotation`\n" ++ hidden ++ "~~~\n")).isEmpty)
+  require "invalid backtick fence cannot hide an undeclared heading"
+    ((check (body ++ "```text `annotation`\n" ++ hidden ++ "```\n")).contains
+      ⟨heading, .warning, "Undeclared section"⟩)
+  let formal_body := "## Summary\nSample\n\n## Meaning\n\n```lean\ndef example_value := 0\n```\n" ++
+    "## Formal Manifest\n\n  ~~~~lean\n  def value := 1\n  ~~~~~\n"
+  require "body validation admits a Lean example outside the formal section"
+    (build_diagnostics .spec .model "node_manifest" true formal_body).isEmpty
+  require "source extraction uses only the formal section and removes fence indentation"
+    (match formal_lean_source formal_body "Formal Manifest" with
+     | .ok code => code == "def value := 1\n"
+     | .error _ => false)
+  return 5
+
 #eval show IO Unit from do
   let seed := (← IO.getRandomBytes 8).foldl (fun value byte => value * 256 + byte.toNat) 0
   let mut count := 0
@@ -73,6 +96,7 @@ private def check_roots (seed : Nat) : IO Nat := do
     for template in model_templates ++ project_templates ++ ticket_templates do
       count := count + (← check_template value template)
     count := count + (← check_roots value)
+    count := count + (← check_fences value)
     let body := render_section value "Summary" ++ render_section value "Purpose"
     let policy := {canonical_revision_validation with header := .warning}
     require "Project Config cannot select the Project branch"
