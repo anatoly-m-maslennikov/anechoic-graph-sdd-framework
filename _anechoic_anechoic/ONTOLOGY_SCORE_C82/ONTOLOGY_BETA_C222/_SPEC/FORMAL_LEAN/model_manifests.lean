@@ -101,7 +101,7 @@ def node_parent : ModelRelationFact :=
 -- Component Manifest
 def component : Node where
   ref := ⟨"Component"⟩
-  properties := ["Boundaries", "Contract", "Solution", "Endpoints"]
+  properties := ["Name", "ID", "Ordering", "Layer", "Language", "Boundaries", "Contract", "Solution", "Endpoints"]
   authority := "SSOT"
 
 def component_parent : ModelRelationFact :=
@@ -110,6 +110,89 @@ def component_parent : ModelRelationFact :=
 def component_property_relations : List ModelRelationFact :=
   component.properties.map fun name =>
     ⟨name, is_property_of, component.ref.name⟩
+
+-- Component Properties
+namespace Component
+
+def name : PropertyManifest where
+  property := ⟨"Name"⟩
+  subject := .owned (.node component.ref)
+  cardinality := exactly 1
+  value := {
+    format := String
+    cardinality := exactly 1
+    authority := some "SSOT"
+    rule := some (.predicate (fun (text : String) => text.trimAscii.isEmpty = false) (fun _ => inferInstance))
+  }
+
+end Component
+
+namespace Component
+
+def id : PropertyManifest where
+  property := ⟨"ID"⟩
+  subject := .owned (.node component.ref)
+  cardinality := exactly 1
+  value := {
+    format := String
+    cardinality := exactly 1
+    authority := some "SSOT"
+    rule := some (.predicate (fun (text : String) => text.trimAscii.isEmpty = false) (fun _ => inferInstance))
+  }
+
+end Component
+
+namespace Component
+
+def ordering : PropertyManifest where
+  property := ⟨"Ordering"⟩
+  subject := .owned (.node component.ref)
+  cardinality := exactly 1
+  value := {
+    format := String
+    cardinality := exactly 1
+    authority := some "SSOT"
+    rule := some (.closed_list ["Ordered", "Unordered"])
+  }
+
+end Component
+
+namespace Component
+
+def layer : PropertyManifest where
+  property := ⟨"Layer"⟩
+  subject := .owned (.node component.ref)
+  cardinality := ⟨0, some 1⟩
+  value := { format := Int, cardinality := exactly 1, authority := some "SSOT" }
+
+end Component
+
+namespace Component
+
+def language : PropertyManifest where
+  property := ⟨"Language"⟩
+  subject := .owned (.node component.ref)
+  cardinality := ⟨0, some 1⟩
+  value := { format := String, cardinality := ⟨1, none⟩, authority := some "SSOT" }
+
+end Component
+
+theorem component_language_accepts_any_string (language : String) :
+    Component.language.value.allows language := True.intro
+
+def component_layer_admitted (ordering : String) (layer : Option Int) : Bool :=
+  (ordering == "Ordered" && layer.isSome) || (ordering == "Unordered" && layer.isNone)
+
+def component_layer_constraint : InstanceConstraint (String × Option Int) where
+  name := "Component Layer by Ordering"
+  properties := [Component.ordering, Component.layer]
+  holds := fun (ordering, layer) => component_layer_admitted ordering layer = true
+
+#guard (component_layer_admitted "Ordered" (some 1))
+#guard (component_layer_admitted "Unordered" none)
+#guard !(component_layer_admitted "Ordered" none)
+#guard !(component_layer_admitted "Unordered" (some 1))
+#guard !(component_layer_admitted "Other" (some 1))
 
 -- API Endpoint
 def api_endpoint_parent : ModelRelationFact :=
@@ -1109,6 +1192,11 @@ example : Atom.Header.State.version.ref.path = ["Header", "State", "Version"] :=
 
 example : component_property_relations.map
     (fun fact => (fact.source, fact.relation.name, fact.target)) = [
+    ("Name", "IS_PROPERTY_OF", "Component"),
+    ("ID", "IS_PROPERTY_OF", "Component"),
+    ("Ordering", "IS_PROPERTY_OF", "Component"),
+    ("Layer", "IS_PROPERTY_OF", "Component"),
+    ("Language", "IS_PROPERTY_OF", "Component"),
     ("Boundaries", "IS_PROPERTY_OF", "Component"),
     ("Contract", "IS_PROPERTY_OF", "Component"),
     ("Solution", "IS_PROPERTY_OF", "Component"),
@@ -1667,7 +1755,9 @@ def manifest_validation_pattern : PatternManifest ManifestValidationRule where
       "atom-header-concern-relation-manifest.md", "atom-header-concern-subject-manifest.md",
       "atom-header-container-manifest.md", "atom-header-context-manifest.md",
       "atom-header-context-template-manifest.md", "atom-content-manifest.md",
-      "atom-content-summary-manifest.md", "relations-property-manifest.md"]⟩,
+      "atom-content-summary-manifest.md", "relations-property-manifest.md",
+      "component-name-manifest.md", "component-id-manifest.md", "component-ordering-manifest.md",
+      "component-layer-manifest.md", "component-language-manifest.md"]⟩,
     ⟨``AxisManifest, .model, ``axis_manifest_validation, [
       "obligatoriness-axis-manifest.md", "graph-scope-axis-manifest.md", "authority-axis-manifest.md",
       "viewpoint-axis-manifest.md",
@@ -1675,7 +1765,8 @@ def manifest_validation_pattern : PatternManifest ManifestValidationRule where
       "control-flow-axis-manifest.md", "perspective-axis-manifest.md",
       "functional-axis-manifest.md", "transitive-axis-manifest.md"]⟩,
     ⟨``InstanceConstraint, .model, ``instance_constraint_validation, [
-      "atom-status-instance-constraint-manifest.md", "atom-template-instance-constraint-manifest.md"]⟩,
+      "atom-status-instance-constraint-manifest.md", "atom-template-instance-constraint-manifest.md",
+      "component-layer-constraint-manifest.md"]⟩,
     ⟨``PopulationConstraint, .model, ``population_constraint_validation, [
       "atom-revision-identity-population-constraint-manifest.md",
       "current-atom-population-constraint-manifest.md"]⟩,

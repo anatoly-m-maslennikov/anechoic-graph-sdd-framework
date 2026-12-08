@@ -263,6 +263,48 @@
     "proofs": "\n## Formal Validation\n\n```lean\nprivate def sample_component_manifest : ComponentArchitectureAtom String :=\n  ⟨⟨.component, \"C1\"⟩, .component_manifest, \"active\",\n    { boundaries := some \"read\", contract := some \"input and output\" }⟩\n\nprivate def sample_component_solution : ComponentArchitectureAtom String :=\n  ⟨⟨.component, \"C1\"⟩, .component_solution, \"active\", { solution := some \"implementation\" }⟩\n\nprivate def sample_endpoint_manifest : ComponentArchitectureAtom String :=\n  ⟨⟨.api_endpoint, \"EP1\"⟩, .endpoint_manifest, \"active\",\n    { contract := some \"operation input and output\", solution := some \"operation implementation\" }⟩\n\nexample : component_architecture_property ⟨.component, \"C1\"⟩ .boundaries\n    [{ sample_component_manifest with status := \"ready\" }, sample_component_manifest] =\n    .ok (some \"read\") := rfl\n\nexample : component_architecture_property ⟨.component, \"C1\"⟩ .contract\n    [sample_component_manifest] = .ok (some \"input and output\") := rfl\n\nexample : component_architecture_property ⟨.component, \"C1\"⟩ .solution\n    [sample_component_manifest, sample_component_solution, sample_endpoint_manifest] =\n    .ok (some \"implementation\") := rfl\n\nexample : component_architecture_property ⟨.api_endpoint, \"EP1\"⟩ .contract\n    [sample_component_manifest, sample_endpoint_manifest] = .ok (some \"operation input and output\") := rfl\n\nexample : component_architecture_property ⟨.api_endpoint, \"EP1\"⟩ .solution\n    [sample_component_solution, sample_endpoint_manifest] = .ok (some \"operation implementation\") := rfl\n\nexample : component_architecture_property ⟨.api_endpoint, \"EP1\"⟩ .boundaries\n    [sample_endpoint_manifest] = .ok none := rfl\n\nexample : component_architecture_property ⟨.component, \"C2\"⟩ .boundaries\n    [sample_component_manifest] = .ok none := rfl\n\nexample : component_architecture_property ⟨.component, \"C1\"⟩ .boundaries\n    [sample_component_manifest, sample_component_manifest] = .error .ambiguous := rfl\n```\n",
     "template": "manifest"
   },
+  "component-id-manifest.md": {
+    "blocks": [
+      365
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "component-language-manifest.md": {
+    "blocks": [
+      256
+    ],
+    "proofs": "\n## Formal Validation\n\n```lean\ntheorem component_language_accepts_any_string (language : String) :\n    Component.language.value.allows language := True.intro\n```\n",
+    "template": "property_manifest"
+  },
+  "component-layer-constraint-manifest.md": {
+    "blocks": [
+      425
+    ],
+    "proofs": "\n## Formal Validation\n\n```lean\n#guard (component_layer_admitted \"Ordered\" (some 1))\n#guard (component_layer_admitted \"Unordered\" none)\n#guard !(component_layer_admitted \"Ordered\" none)\n#guard !(component_layer_admitted \"Unordered\" (some 1))\n#guard !(component_layer_admitted \"Other\" (some 1))\n```\n",
+    "template": "constraint_manifest"
+  },
+  "component-layer-manifest.md": {
+    "blocks": [
+      247
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "component-name-manifest.md": {
+    "blocks": [
+      369
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "component-ordering-manifest.md": {
+    "blocks": [
+      323
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
   "component-manifest-container-constraint-manifest.md": {
     "blocks": [
       705
@@ -272,9 +314,9 @@
   },
   "component-manifest.md": {
     "blocks": [
-      394
+      441
     ],
-    "proofs": "\n## Formal Validation\n\n```lean\nexample : component_property_relations.map\n    (fun fact => (fact.source, fact.relation.name, fact.target)) = [\n    (\"Boundaries\", \"IS_PROPERTY_OF\", \"Component\"),\n    (\"Contract\", \"IS_PROPERTY_OF\", \"Component\"),\n    (\"Solution\", \"IS_PROPERTY_OF\", \"Component\"),\n    (\"Endpoints\", \"IS_PROPERTY_OF\", \"Component\")\n  ] := rfl\n```\n",
+    "proofs": "\n## Formal Validation\n\n```lean\nexample : component_property_relations.map\n    (fun fact => (fact.source, fact.relation.name, fact.target)) = [\n    (\"Name\", \"IS_PROPERTY_OF\", \"Component\"),\n    (\"ID\", \"IS_PROPERTY_OF\", \"Component\"),\n    (\"Ordering\", \"IS_PROPERTY_OF\", \"Component\"),\n    (\"Layer\", \"IS_PROPERTY_OF\", \"Component\"),\n    (\"Language\", \"IS_PROPERTY_OF\", \"Component\"),\n    (\"Boundaries\", \"IS_PROPERTY_OF\", \"Component\"),\n    (\"Contract\", \"IS_PROPERTY_OF\", \"Component\"),\n    (\"Solution\", \"IS_PROPERTY_OF\", \"Component\"),\n    (\"Endpoints\", \"IS_PROPERTY_OF\", \"Component\")\n  ] := rfl\n```\n",
     "template": "node_manifest"
   },
   "constraint-manifests.md": {
@@ -371,7 +413,7 @@
   },
   "manifest-validation-pattern-manifest.md": {
     "blocks": [
-      2638
+      2855
     ],
     "proofs": "\n## Formal Validation\n\n```lean\ndef manifest_validation_rules_issue (rules : List ManifestValidationRule) : Option String :=\n  Validation.require (decide (rules.map (·.kind)).Nodup)\n    \"Each Manifest template must have exactly one validator\" <|>\n  Validation.require (decide (rules.flatMap (·.manifests)).Nodup)\n    \"A concrete Manifest can name only one template\" <|>\n  Validation.require (rules.all fun rule => !rule.kind.isAnonymous && !rule.validator.isAnonymous)\n    \"Each rule must name a Manifest template and its validator\" <|>\n  Validation.require (rules.all fun rule => rule.scope == (if rule.kind == ``Project then .project else .model))\n    \"A Manifest template must have its declared Model or Project scope\"\n\n#guard (manifest_validation_rules_issue manifest_validation_pattern.rules).isNone\n```\n",
     "template": "manifest"

@@ -4,7 +4,7 @@ Component Manifest
 
 ## Meaning
 
-Boundaries, Contract, Solution, and Endpoints are direct Component Properties.
+A Component has identity, ordering, and architecture Properties.
 The Component ID selects the Active Spec Atom for each architecture section.
 The Component Manifest carries Boundaries and Contract. The Solution Atom carries Solution.
 
@@ -13,7 +13,7 @@ The Component Manifest carries Boundaries and Contract. The Solution Atom carrie
 ```lean
 def component : Node where
   ref := ⟨"Component"⟩
-  properties := ["Boundaries", "Contract", "Solution", "Endpoints"]
+  properties := ["Name", "ID", "Ordering", "Layer", "Language", "Boundaries", "Contract", "Solution", "Endpoints"]
   authority := "SSOT"
 
 def component_parent : ModelRelationFact :=

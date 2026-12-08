@@ -34,7 +34,9 @@ def manifest_validation_pattern : PatternManifest ManifestValidationRule where
       "atom-header-concern-relation-manifest.md", "atom-header-concern-subject-manifest.md",
       "atom-header-container-manifest.md", "atom-header-context-manifest.md",
       "atom-header-context-template-manifest.md", "atom-content-manifest.md",
-      "atom-content-summary-manifest.md", "relations-property-manifest.md"]⟩,
+      "atom-content-summary-manifest.md", "relations-property-manifest.md",
+      "component-name-manifest.md", "component-id-manifest.md", "component-ordering-manifest.md",
+      "component-layer-manifest.md", "component-language-manifest.md"]⟩,
     ⟨``AxisManifest, .model, ``axis_manifest_validation, [
       "obligatoriness-axis-manifest.md", "graph-scope-axis-manifest.md", "authority-axis-manifest.md",
       "viewpoint-axis-manifest.md",
@@ -42,7 +44,8 @@ def manifest_validation_pattern : PatternManifest ManifestValidationRule where
       "control-flow-axis-manifest.md", "perspective-axis-manifest.md",
       "functional-axis-manifest.md", "transitive-axis-manifest.md"]⟩,
     ⟨``InstanceConstraint, .model, ``instance_constraint_validation, [
-      "atom-status-instance-constraint-manifest.md", "atom-template-instance-constraint-manifest.md"]⟩,
+      "atom-status-instance-constraint-manifest.md", "atom-template-instance-constraint-manifest.md",
+      "component-layer-constraint-manifest.md"]⟩,
     ⟨``PopulationConstraint, .model, ``population_constraint_validation, [
       "atom-revision-identity-population-constraint-manifest.md",
       "current-atom-population-constraint-manifest.md"]⟩,
