@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-12-08T14:24:38.643686+00:00'
+  updated_at: '2026-12-08T14:27:46.598435+00:00'
 ---
 
 ## Summary
@@ -39,7 +39,7 @@ Record the exact Spec revision, bound implementation, and evidence for each chec
 
 ## Audited Problem coverage
 
-Use AN-T-4476 as the coverage index for all 89 Problems, including Resolved cases. AN4 owns the SWE and QA Policies. AN0 owns the Model and ONT review and the Contract and Solution review.
+Use AN-T-4476 as the coverage index for all 89 Problems, including Resolved cases. AN4 owns the SWE and QA Policies and runs the Model and ONT checks and the Contract and Solution checks. AN0 receives the two authority reports.
 
 For each Problem, select the exact governing claim and record the checker or case that would detect the defect. Keep unresolved claims unverified. A passing check requires a valid control and a counterexample for the observed fault.
 
@@ -49,3 +49,5 @@ For each Problem, select the exact governing claim and record the checker or cas
 - AN-T-4478 · Draft the QA Policy for verification evidence and generated regression cases
 - AN-T-4479 · Hand off Model and ONT coverage gaps to AN0
 - AN-T-4480 · Hand off Contract and Solution coverage gaps to AN0
+- AN-T-4481 · Run Model Manifest and ONT Policy checks against admitted sources
+- AN-T-4482 · Run Contract and Solution checks against bound behavior
