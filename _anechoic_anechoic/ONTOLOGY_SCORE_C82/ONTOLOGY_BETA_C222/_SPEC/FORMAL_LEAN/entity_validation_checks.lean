@@ -424,6 +424,46 @@ private def expect_result (label : String) (result : Except String α)
   expect_result "Derived Relation is refused in authored data"
     (validate_entity_instance task (fixture { ticket_sample with header_extra := #[derived] }))
     (some "Header.Relations.BLOCKS: Derived Property cannot be authored")
+  let relations_fixture (name : String) (values : Array Json) (nested : Array Json := #[]) :=
+    fixture { ticket_sample with header_extra := #[occurrence "Relations" #[] #[occurrence name values nested]] }
+  expect_result "Unknown Relation name is rejected"
+    (validate_entity_instance task (relations_fixture "UNDECLARED" #[.str "AN-T-2"]))
+    (some "Header.Relations.UNDECLARED: unknown Property")
+  expect_result "Reference rejects a nested Property"
+    (validate_entity_instance task (relations_fixture "IS_BLOCKED_BY" #[.str "AN-T-2"]
+      #[occurrence "Note" #[.str "Text"]]))
+    (some "Header.Relations.IS_BLOCKED_BY.Note: unknown Property")
+  for invalid in [toJson (2 : Nat), Json.mkObj [("id", .str "AN-T-2")],
+      .str "plain text", .str "AN-T-2@1"] do
+    expect_result "Blocking Relation requires a base Atom ID reference"
+      (validate_entity_instance task (relations_fixture "IS_BLOCKED_BY" #[invalid]))
+      (some "Header.Relations.IS_BLOCKED_BY:")
+  expect_result "Blocking Relation permits multiple references"
+    (validate_entity_instance task (relations_fixture "IS_BLOCKED_BY" #[.str "AN-T-2", .str "AN-T-3"]))
+  expect_result "Work Report Relation is unavailable to a Task source"
+    (validate_entity_instance task (relations_fixture "IS_WORK_REPORT_FOR" #[.str "AN-T-2"]))
+    (some "Header.Relations.IS_WORK_REPORT_FOR: unknown Property")
+  let report := entity_model work_report_template.ref
+  let report_fixture (values : Array Json) := fixture {
+    ticket_sample with
+    template := some "work_report"
+    header_extra := #[occurrence "Relations" #[] #[occurrence "IS_WORK_REPORT_FOR" values]]
+  }
+  expect_result "Another Relation gets a reference field from the catalog"
+    (validate_entity_instance report (report_fixture #[.str "AN-T-2"]))
+  expect_result "Work Report target count comes from the catalog"
+    (validate_entity_instance report (report_fixture #[.str "AN-T-2", .str "AN-T-3"]))
+    (some "Header.Relations.IS_WORK_REPORT_FOR: invalid value count")
+  let relation_property : PropertyManifest := {
+    property := ⟨"IS_BLOCKED_BY"⟩
+    subject := .owned (.property Atom.Header.relations.ref)
+    cardinality := ⟨0, some 1⟩
+    value := { format := String, cardinality := exactly 1 }
+  }
+  let duplicate := compile_property_rule relation_property string_value_codec
+  expect_result "A Model cannot redeclare a catalog Relation as a Property"
+    (validate_model_entity { task with properties := duplicate :: task.properties })
+    (some "Header.Relations keys must come from the Relation catalog")
   let component := entity_model component_manifest_template.ref
   let component_sample : AtomFixture := { template := some component_manifest_template.token }
   expect_result "Component Manifest accepts Component container"
@@ -435,7 +475,7 @@ private def expect_result (label : String) (result : Except String α)
   let decision := entity_model decision_template.ref
   expect_result "Component Manifest container rule stays scoped"
     (validate_entity_instance decision (fixture { container := atom_container }))
-  IO.println "PASS 11 Authority, inherited value, Derived input, and Container controls"
+  IO.println "PASS Authority, inherited values, Relation references, and Container controls"
 
 private def fixture_value (input : Json) : List String → Except String Json
   | [] => .error "Fixture requires a Property path"

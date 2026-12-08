@@ -136,19 +136,74 @@ private def atom_kind_lineage (facts : List ModelRelationFact) (kind : NodeRef) 
     | _ => throw s!"Expected exactly one narrowing parent for {current}"
   throw s!"Unresolved Atom ancestry for {kind.name}"
 
-private def relation_property_admitted (lineage : List String) (property : CompiledPropertyRule) : Bool :=
-  if property.ref.path.dropLast == Atom.Header.relations.ref.path then
-    relation_catalog.any fun relation =>
-      relation.name == property.ref.path.getLastD "" && relation.endpoints.any fun pair =>
-        pair.source.level != .model_entities &&
-          (pair.source.allowed_types.isEmpty || pair.source.allowed_types.any lineage.contains ||
-            pair.source.allowed_types.contains atom_relation_source_path)
-  else true
-
 private def intersect_cardinality (left right : Cardinality) : Cardinality :=
   ⟨max left.minimum right.minimum, match left.maximum, right.maximum with
     | none, maximum | maximum, none => maximum
     | some left, some right => some (min left right)⟩
+
+private def atom_endpoint_type (path : String) : Bool :=
+  path == atom_relation_source_path || path.startsWith (atom_relation_source_path ++ "//")
+
+private def base_atom_id (reference : String) : Bool :=
+  match (reference.splitOn "-").reverse with
+  | number :: family :: project_parts =>
+    !project_parts.isEmpty && project_parts.all (fun part => !part.isEmpty) &&
+      !reference.toList.any (fun char => char.isWhitespace || char == '@') &&
+      ["S", "T", "C", "P"].contains family &&
+      !number.isEmpty && number.toList.all Char.isDigit
+  | _ => false
+
+private def exact_atom_revision (reference : String) : Bool :=
+  match reference.splitOn "@" with
+  | [id, revision] =>
+    match revision.splitOn "-" with
+    | [number] | [number, "draft"] =>
+      base_atom_id id && !number.isEmpty && number.toList.head? != some '0' &&
+        number.toList.all Char.isDigit
+    | _ => false
+  | _ => false
+
+private def accepts_target_reference (target : Endpoint) (reference : String) : Bool :=
+  !reference.trimAscii.isEmpty && reference.trimAscii.toString == reference &&
+    match target.reference_form with
+    | some "base_atom_id" => base_atom_id reference
+    | some "exact_atom_revision" => exact_atom_revision reference
+    | _ =>
+      if target.level == .instances && !target.allowed_types.isEmpty &&
+          target.allowed_types.all atom_endpoint_type then
+        base_atom_id reference || exact_atom_revision reference
+      else true
+
+private def compile_relation_reference (lineage : List String) (relation : Relation)
+    (targets : List Endpoint) : CompiledPropertyRule :=
+  let values := relation.endpoint_constraints.foldl (fun bounds rule =>
+    if rule.side == .source && rule.applies_to.all (fun scope =>
+        lineage.contains scope || scope == atom_relation_source_path) then
+      rule.other_count.elim bounds (intersect_cardinality bounds)
+    else bounds) ⟨1, none⟩
+  let property : PropertyManifest := {
+    property := ⟨relation.name⟩
+    subject := .owned (.property atom_relation_pattern.owner)
+    cardinality := ⟨0, some 1⟩
+    value := { format := String, cardinality := values, authority := some relation.authority }
+  }
+  let codec : EntityValueCodec String := { string_value_codec with decode := fun value => do
+    let reference ← value.getStr?
+    unless targets.any (fun target => accepts_target_reference target reference) do
+      throw "Expected a reference admitted by the Relation target"
+    return reference }
+  compile_property_rule property codec
+
+private def relation_reference_rules (lineage : List String) : List CompiledPropertyRule :=
+  relation_catalog.filterMap fun relation =>
+    let targets := relation.endpoints.filterMap fun pair =>
+      if pair.source.level != .model_entities &&
+          (pair.source.allowed_types.isEmpty || pair.source.allowed_types.any lineage.contains ||
+            pair.source.allowed_types.contains atom_relation_source_path) then some pair.target
+      else none
+    if !targets.isEmpty && atom_relation_pattern.names.contains relation.name then
+      some (compile_relation_reference lineage relation targets)
+    else none
 
 private def model_path (path : List String) : String := String.intercalate "." path
 
@@ -274,17 +329,21 @@ private def compile_model_entity (entity : ModelEntity) : Except String Compiled
   unless decide (entity.properties.map (·.ref)).Nodup do
     throw "Duplicate Model Property declaration"
   let inherited := entity.properties.filter fun property =>
-    property.ref.node.any (fun node => lineage.contains node.name) &&
-      relation_property_admitted lineage property
+    property.ref.node.any (fun node => lineage.contains node.name)
   let additions ← match entity.template with
     | none => pure []
     | some template =>
       if lineage.contains template.applies_to.name && decide (template.properties.map (·.ref)).Nodup &&
-          template.properties.all (fun property =>
-          property.ref.node == some template.applies_to && relation_property_admitted lineage property) then
+          template.properties.all (fun property => property.ref.node == some template.applies_to) then
         pure template.properties
       else throw s!"Template {template.name} does not apply to {entity.kind.name}"
-  let properties ← merge_properties lineage (inherited ++ additions)
+  let declarations := inherited ++ additions
+  let relation_path := atom_relation_pattern.owner.path
+  if declarations.any (fun property =>
+      property.ref.path.length > relation_path.length && property.ref.path.take relation_path.length == relation_path) then
+    throw "Header.Relations keys must come from the Relation catalog"
+  let references := if declarations.any (·.ref.path == relation_path) then relation_reference_rules lineage else []
+  let properties ← merge_properties lineage (declarations ++ references)
   for property in properties do
     validate_inherited_values entity family property
   let roots := (properties.filter (fun property => property.path.length == 1)).map fun property =>

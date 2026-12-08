@@ -34,8 +34,7 @@ def manifest_validation_pattern : PatternManifest ManifestValidationRule where
       "atom-header-concern-relation-manifest.md", "atom-header-concern-subject-manifest.md",
       "atom-header-container-manifest.md", "atom-header-context-manifest.md",
       "atom-header-context-template-manifest.md", "atom-content-manifest.md",
-      "atom-content-summary-manifest.md", "relations-property-manifest.md",
-      "relation-property-manifest.md", "blocks-property-manifest.md"]⟩,
+      "atom-content-summary-manifest.md", "relations-property-manifest.md"]⟩,
     ⟨``AxisManifest, .model, ``axis_manifest_validation, [
       "axis-requirement-manifest.md", "graph-scope-axis-manifest.md", "authority-axis-manifest.md",
       "viewpoint-axis-manifest.md",

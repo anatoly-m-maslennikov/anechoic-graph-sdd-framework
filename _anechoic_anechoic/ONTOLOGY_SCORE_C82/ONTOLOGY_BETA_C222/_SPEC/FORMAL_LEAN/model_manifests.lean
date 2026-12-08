@@ -1066,28 +1066,6 @@ def atom_relation_pattern : PropertyPattern where
 
 #guard (decide atom_relation_pattern.names.Nodup)
 
-private def ticket_relation_reference (relation : Relation) : PropertyManifest where
-  property := ⟨relation.name⟩
-  subject := .owned (.property Atom.Header.relations.ref)
-  cardinality := ⟨0, some 1⟩
-  value := { format := String, cardinality := ⟨1, none⟩, authority := some relation.authority }
-
--- relation-property-manifest.md
-namespace Atom.Header.Relations
-
-def is_blocked_by : PropertyManifest :=
-  ticket_relation_reference Anechoic.RelationModel.is_blocked_by
-
-end Atom.Header.Relations
-
--- blocks-property-manifest.md
-namespace Atom.Header.Relations
-
-def blocks : PropertyManifest :=
-  ticket_relation_reference Anechoic.RelationModel.blocks.source
-
-end Atom.Header.Relations
-
 example : Atom.Header.State.version.ref.path = ["Header", "State", "Version"] := by decide
 
 example : component_property_relations.map
@@ -1114,15 +1092,6 @@ example : (component_seed_parent.source, component_seed_parent.relation.name,
 example : Atom.Header.relations.after = some ⟨some atom.ref, ["Header", "Context"]⟩ := rfl
 
 example : Atom.Header.state.after = some Atom.Header.relations.ref := rfl
-
-example : Atom.Header.Relations.is_blocked_by.ref.path =
-    ["Header", "Relations", is_blocked_by.name] := rfl
-
-example : Atom.Header.Relations.blocks.ref.path = ["Header", "Relations", blocks.source.name] := rfl
-
-example : Atom.Header.Relations.is_blocked_by.value.authority = some "SSOT" := rfl
-
-example : Atom.Header.Relations.blocks.value.authority = some "Derived" := rfl
 
 example : Anechoic.RelationModel.is_blocked_by.endpoints.map (·.target.reference_form) =
     [some "base_atom_id"] := rfl
@@ -1526,14 +1495,6 @@ theorem atom_version_refuses_zero :
   change 1 ≤ (0 : Nat) at zero
   omega
 
-theorem is_blocked_by_reference_property_matches_relation :
-    Atom.Header.Relations.is_blocked_by.ref.path = ["Header", "Relations", is_blocked_by.name] ∧
-    Atom.Header.Relations.is_blocked_by.value.authority = some "SSOT" := ⟨rfl, rfl⟩
-
-theorem blocks_reference_property_matches_relation :
-    Atom.Header.Relations.blocks.ref.path = ["Header", "Relations", blocks.source.name] ∧
-    Atom.Header.Relations.blocks.value.authority = some "Derived" := ⟨rfl, rfl⟩
-
 #guard (axis_manifest_validation.check axis_requirement).isNone
 
 theorem axis_requirement_closed_values : axis_requirement.value.rule = some (.closed_list ["Mandatory", "Optional"]) := rfl
@@ -1666,8 +1627,7 @@ def manifest_validation_pattern : PatternManifest ManifestValidationRule where
       "atom-header-concern-relation-manifest.md", "atom-header-concern-subject-manifest.md",
       "atom-header-container-manifest.md", "atom-header-context-manifest.md",
       "atom-header-context-template-manifest.md", "atom-content-manifest.md",
-      "atom-content-summary-manifest.md", "relations-property-manifest.md",
-      "relation-property-manifest.md", "blocks-property-manifest.md"]⟩,
+      "atom-content-summary-manifest.md", "relations-property-manifest.md"]⟩,
     ⟨``AxisManifest, .model, ``axis_manifest_validation, [
       "axis-requirement-manifest.md", "graph-scope-axis-manifest.md", "authority-axis-manifest.md",
       "viewpoint-axis-manifest.md",

@@ -4,8 +4,8 @@ Atom Relation Property Pattern Manifest
 
 ## Meaning
 
-A direct Property of Atom.Header.Relations takes its name from the Relation catalog.
-Its Relation must admit an Atom instance as source.
+A key in Atom.Header.Relations names a Relation in the catalog.
+Its values are references to targets. The catalog supplies the admitted endpoints and Authority.
 
 ## Formal Manifest
 
@@ -20,10 +20,4 @@ def atom_relation_pattern : PropertyPattern where
       pair.source.level != .model_entities &&
         (pair.source.allowed_types.isEmpty || pair.source.allowed_types.any fun path =>
           path == atom_relation_source_path || path.startsWith (atom_relation_source_path ++ "//"))).map (·.name)
-
-private def ticket_relation_reference (relation : Relation) : PropertyManifest where
-  property := ⟨relation.name⟩
-  subject := .owned (.property Atom.Header.relations.ref)
-  cardinality := ⟨0, some 1⟩
-  value := { format := String, cardinality := ⟨1, none⟩, authority := some relation.authority }
 ```

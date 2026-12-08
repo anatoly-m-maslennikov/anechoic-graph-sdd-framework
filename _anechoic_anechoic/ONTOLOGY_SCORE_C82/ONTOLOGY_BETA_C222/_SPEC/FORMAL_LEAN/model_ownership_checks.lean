@@ -160,8 +160,10 @@ private def check_property_catalog (nodes : Array Name) (properties : Array (Blo
       if resolved_subject.isAppOfArity ``PropertySubject.owned 1 then
         let owner ← Meta.whnf resolved_subject.appArg!
         if owner.isAppOfArity ``PropertyOwner.property 1 then
-          unless (← resolve_reference property_refs owner.appArg!).isSome do
-            throwError "{path}: {name}: unknown Property owner"
+          let some parent ← resolve_reference property_refs owner.appArg!
+            | throwError "{path}: {name}: unknown Property owner"
+          if parent == ``Atom.Header.relations then
+            throwError "{path}: {name}: Header.Relations keys must come from the Relation catalog"
         else if owner.isAppOfArity ``PropertyOwner.node 1 then
           check_root_property path name property node_refs owner.appArg!
         else

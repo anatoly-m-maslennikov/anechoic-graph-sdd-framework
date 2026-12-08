@@ -4,8 +4,8 @@ Header.Relations
 
 ## Meaning
 
-Group Relation-named Properties under Header.
-Each named Property declares its own Authority and target rules.
+Group Relation references under Header.
+The Property Pattern takes its keys and rules from the Relation catalog.
 
 ## Formal Manifest
 
