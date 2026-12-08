@@ -13,37 +13,12 @@ NOTATION = {
     "IS_INSTANCE_OF": "$",
 }
 
-AXIS_ABBREVIATIONS = {
-    "Authority": "A",
-    "Control Flow": "CF",
-    "Functional": "F",
-    "Graph Scope": "GS",
-    "Ontology Level": "OL",
-    "Perspective": "P",
-    "Requirement": "R",
-    "Temporality": "T",
-    "Transitive": "Tr",
-    "Value Authority": "VA",
-    "Viewpoint": "V",
-}
-
-VALUE_ABBREVIATIONS = {
-    "Derived": "D",
-    "Mandatory": "M",
-    "Model": "M",
-    "Optional": "O",
-    "Project": "P",
-    "SSOT": "S",
-    "no": "N",
-    "yes": "Y",
-}
-
 
 def _axis_suffix(values):
     if not values:
         return ""
     badges = [
-        f"`{AXIS_ABBREVIATIONS.get(axis, axis)}:{VALUE_ABBREVIATIONS.get(value, value)}`"
+        f"`{axis}: {value}`"
         for axis, value in sorted(values.items(), key=lambda entry: (entry[0].casefold(), entry[0]))
     ]
     return " · " + " ".join(badges)
@@ -99,11 +74,7 @@ def render_model_tree(tree):
         "`/` contains. `//` has a narrower kind. `.` has a Property. "
         "`$` has an instance. `<-->` gives the reverse name of the same Relation.",
         "",
-        "Axes appear in alphabetical order by name. `A:D` means Authority Derived and `A:S` means Authority SSOT.",
-        "`F` is Functional, `OL` is Ontology Level, `R` is Requirement, `Tr` is Transitive, "
-        "and `VA` is Value Authority.",
-        "`M` means Model for Ontology Level and Mandatory for Requirement. "
-        "`O` is Optional, `P` is Project, and `Y` and `N` are Yes and No.",
+        "Axes appear in alphabetical order by name.",
         "",
     ]
     seen = set()
