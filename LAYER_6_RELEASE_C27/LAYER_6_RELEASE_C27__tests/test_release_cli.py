@@ -66,6 +66,30 @@ class ReleaseCliTests(ReleaseCliFixture, unittest.TestCase):
             )
         build.assert_called_once_with(REPOSITORY, run_id="build-1")
 
+    def test_compact_local_preserves_gate_and_candidate_evidence(self):
+        result = {
+            "outcome": "completed",
+            "receipt_path": "receipt.md",
+            "evidence": {
+                "accepted_source_sha": REVISION,
+                "image_build_sha": "2" * 40,
+                "image_id": "sha256:" + "a" * 64,
+                "test_gates": ["static tests"],
+                "verified_phases": {"static tests": {"source_sha": REVISION}},
+            },
+        }
+        with patch(LOCAL_ENTRY, return_value=result):
+            code, summary = self.invoke(
+                ["local", "--run-id", "test", "--status", "--compact"]
+            )
+        self.assertEqual(0, code)
+        self.assertEqual("test", summary["run_id"])
+        self.assertEqual("receipt.md", summary["receipt_path"])
+        self.assertEqual(REVISION, summary["source_revision"])
+        self.assertEqual(result["evidence"]["image_id"], summary["image_id"])
+        self.assertEqual({"static tests": "verified"}, summary["gates"])
+        self.assertNotIn("evidence", summary)
+
     def test_run_image_dispatch(self) -> None:
         image = "sha256:" + "a" * 64
         result = {"ready": True, "image": image}

@@ -16,7 +16,7 @@ from LAYER_1_TEST_GATES_C96.gate_suite import (
 
 
 _TOOLS = Path(__file__).resolve().parents[2]
-_ROOT = _TOOLS.parents[2]
+_ROOT = _TOOLS.parents[1]
 _ENGINE = Path("LAYER_4_ENGINE_STUDIO_C14")
 _SETTINGS = static_checks.static_check_settings._PATH
 
@@ -103,6 +103,41 @@ class TestRunReportTests(unittest.TestCase):
         self.assertIn(
             "test output", (run / "unit/test_example.log").read_text()
         )
+
+    def test_compact_failure_retains_full_evidence(self):
+        self.write(
+            _ENGINE / "example__tests/test_example.py",
+            "import unittest\n"
+            "class Example(unittest.TestCase):\n"
+            "    def test_example(self):\n"
+            "        self.fail('full failure detail')\n",
+        )
+        result = subprocess.run(
+            (
+                sys.executable,
+                "-B",
+                str(_TOOLS / "test_suite__pub.py"),
+                "--project-root",
+                str(self.root),
+                "--phase",
+                "unit",
+                "--compact",
+            ),
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(1, result.returncode, result.stdout + result.stderr)
+        self.assertEqual("", result.stdout)
+        summary = json.loads(result.stderr)
+        self.assertEqual(
+            ("failed", 1), (summary["outcome"], summary["errors"])
+        )
+        self.assertEqual("inspect_evidence", summary["next_action"])
+        self.assertEqual(1, len(summary["findings"]))
+        self.assertNotIn("full failure detail", result.stderr)
+        self.assertIn("full failure detail", Path(summary["log"]).read_text())
+        self.assertTrue(Path(summary["report"]).is_file())
 
     def test_warning_findings_write_yellow_overview(self):
         self.assert_timeout("warning", "yellow", 0, 1, 0)

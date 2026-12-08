@@ -186,6 +186,11 @@ def main(argv: list[str] | None = None) -> int:
             "failed_step": "invocation",
             "error_type": type(error).__name__,
         }
+    if getattr(arguments, "compact", False):
+        from release_result_summary import summarize
+
+        result = summarize(result)
+        result.setdefault("run_id", arguments.run_id)
     print(json.dumps(result, ensure_ascii=False))
     if result.get("error_type") == "KeyboardInterrupt":
         return 130

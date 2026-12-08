@@ -1,7 +1,7 @@
 """Persist one structured report for each Test Suite command."""
 
 from collections import Counter
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from datetime import datetime, timezone
 import json
 import os
@@ -11,6 +11,7 @@ from tempfile import NamedTemporaryFile, mkdtemp
 from time import monotonic
 
 from ._report_paths import owned_temporary_root
+from .compact_report import capture_report
 
 
 @contextmanager
@@ -38,17 +39,19 @@ def suite_report(root, arguments):
         "selected_modules": 0,
         "modules": [],
     }
-    try:
-        yield report
-    except KeyboardInterrupt:
-        report["exit_code"] = 130
-        raise
-    except Exception as error:
-        report["error"] = str(error)
-        raise
-    finally:
-        _write_test_run(runs, started, report)
-        _write_report(directory, started, clock, report)
+    capture = capture_report if getattr(arguments, "compact", False) else None
+    with capture(directory, report) if capture else nullcontext():
+        try:
+            yield report
+        except KeyboardInterrupt:
+            report["exit_code"] = 130
+            raise
+        except Exception as error:
+            report["error"] = str(error)
+            raise
+        finally:
+            _write_test_run(runs, started, report)
+            _write_report(directory, started, clock, report)
 
 
 def record_module(modules, path, result):
@@ -251,4 +254,5 @@ def _write_report(directory, started, clock, report):
         output.write("\n")
     path = Path(output.name).with_suffix(".json")
     Path(output.name).rename(path)
+    report["report_path"] = str(path)
     print(f"Test report: {path}", file=sys.stderr, flush=True)

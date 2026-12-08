@@ -98,6 +98,9 @@ def _engine_argument(command):
 def _local_arguments(command):
     _local_actions(command)
     command.add_argument(
+        "--compact", action="store_true", help="return result and evidence paths"
+    )
+    command.add_argument(
         "--target-project-root",
         type=Path,
         help="Project receiving the verified release",

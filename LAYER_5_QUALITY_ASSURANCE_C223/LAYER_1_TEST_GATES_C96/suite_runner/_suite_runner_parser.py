@@ -46,5 +46,10 @@ def _suite_parser(description):
         "--dev-canary-context",
         help="Resume Dev E2E cases with a pinned release context.",
     )
+    parser.add_argument(
+        "--compact",
+        action="store_true",
+        help="return a brief report and evidence paths",
+    )
     parser.add_argument("--run-id")
     return parser

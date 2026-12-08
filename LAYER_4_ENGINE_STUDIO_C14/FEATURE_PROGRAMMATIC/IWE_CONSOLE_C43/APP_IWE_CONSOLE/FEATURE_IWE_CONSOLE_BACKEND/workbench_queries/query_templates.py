@@ -4,12 +4,16 @@ import re
 
 from mcp import types
 
+from .change_context_query import change_context_sql
+from .ticket_context_query import ticket_context_sql
 from .workbench_tools import _RUN_SCHEMA
 
 
 QUERY_TEMPLATE = "query_template"
 TEMPLATES = {
     "get_atom": ("reference",),
+    "get_ticket_context": ("reference",),
+    "get_change_context": ("paths",),
     "find_atoms": ("text",),
     "list_versions": ("reference",),
     "list_tickets": ("kind", "label", "parent", "statuses"),
@@ -86,6 +90,9 @@ def _input_schema():
                 "pattern": f"^{_ATOM_ID}(?:{_VERSION})?$",
             },
             "text": _TEXT,
+            "paths": {
+                "type": "array", "items": _TEXT, "minItems": 1, "maxItems": 100,
+            },
             "kind": {"type": "string", "pattern": r"^[a-z][a-z0-9_]*$"},
             "label": _TEXT,
             "family": {"type": "string", "enum": list(_FAMILIES)},
@@ -126,6 +133,8 @@ def descriptor():
             "using literal text. list_versions takes a stable reference. list_atoms and count_atoms "
             "filter by family, kind or statuses. count_atoms includes archived Atoms unless filtered "
             "and can group by status, status_group or kind. "
+            "get_ticket_context returns ownership, Spec and Realization evidence for one Ticket. "
+            "get_change_context takes changed paths and returns test candidates, Spec pins, and missing evidence. "
             "list_tickets lists Tasks and Epics with optional "
             "parent, kind, label and statuses. list_relations takes a reference and defaults to outgoing. "
             "count_relations_by_type groups relation counts by type and derived flag. "
@@ -293,6 +302,18 @@ def run_arguments(arguments: dict) -> dict:
             f"Invalid arguments for {template}. Supported fields: {', '.join(TEMPLATES[template])}"
         )
 
+    if template in {"get_ticket_context", "get_change_context"}:
+        sql = (
+            ticket_context_sql(arguments["reference"])
+            if template == "get_ticket_context"
+            else change_context_sql(arguments["paths"])
+        )
+        return {
+            "sql": sql,
+            "page_size": arguments.get("page_size", 20),
+            "result_delivery": arguments.get("result_delivery", "inline"),
+            "result_format": arguments.get("result_format", "csv"),
+        }
     table, columns, where, group, order = _query_parts(template, arguments)
     sql = f"SELECT {columns} FROM {table}"
     if where:
