@@ -22,7 +22,7 @@ from .dev_e2e.dev_e2e__shared import (
     seed_editable_drafts,
 )
 
-_RELEASE_ENTRY = Path("LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/release.py")
+_RELEASE_ENTRY = Path("LAYER_6_RELEASE_C27/release.py")
 
 
 async def _run_scenarios(probe, selection, run_id, drafts, prior, report):

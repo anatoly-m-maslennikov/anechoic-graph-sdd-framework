@@ -34,10 +34,10 @@ ComponentManifest(
 
 ```python
 {'code': {'imports': {'only': ['C27', 'C81', 'C63', 'C64']},
-          'exports': {'LAYER_2_RELEASE_C27__shared': {'private': ['LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_2_RELEASE_C27__tests']}}},
+          'exports': {'LAYER_6_RELEASE_C27__shared': {'private': ['LAYER_6_RELEASE_C27/LAYER_6_RELEASE_C27__tests']}}},
  'io': {'server': {'release': {'transport': 'cli',
                                'runner': 'uv',
-                               'path': 'LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/release.py',
+                               'path': 'LAYER_6_RELEASE_C27/release.py',
                                'subcommands': {'local': 'C63',
                                                'prepare-local': 'C63',
                                                'verify-image': 'C63',

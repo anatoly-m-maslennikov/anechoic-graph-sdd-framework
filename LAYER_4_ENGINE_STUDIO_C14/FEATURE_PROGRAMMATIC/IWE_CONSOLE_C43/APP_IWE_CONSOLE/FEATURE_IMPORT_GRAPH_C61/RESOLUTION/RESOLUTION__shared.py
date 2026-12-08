@@ -31,7 +31,8 @@ from ..dependency_resolution import Dependencies
 
 _ENVIRONMENTS = {
     "LAYER_4_ENGINE_STUDIO_C14": "engine",
-    "LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27": "release",
+    "LAYER_5_QUALITY_ASSURANCE_C223": "engine",
+    "LAYER_6_RELEASE_C27": "release",
     "LAYER_5_USER_SETUP_C65": "setup",
 }
 

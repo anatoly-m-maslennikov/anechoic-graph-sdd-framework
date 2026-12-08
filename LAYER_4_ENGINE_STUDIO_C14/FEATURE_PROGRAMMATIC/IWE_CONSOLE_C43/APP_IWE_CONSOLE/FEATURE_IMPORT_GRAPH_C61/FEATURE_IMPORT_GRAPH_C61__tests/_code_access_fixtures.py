@@ -32,7 +32,7 @@ def _write_separate_locks(root):
     for child, env in (
         ("LAYER_4_ENGINE_STUDIO_C14", "engine"),
         ("LAYER_5_USER_SETUP_C65", "setup"),
-        ("LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27", "release"),
+        ("LAYER_6_RELEASE_C27", "release"),
     ):
         (root / child).mkdir(parents=True, exist_ok=True)
         (root / child / "client.py").write_text("import engine_alias\n")

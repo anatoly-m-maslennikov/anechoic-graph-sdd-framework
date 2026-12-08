@@ -4,7 +4,7 @@ Run from the Project that owns the production port. Put Rustup's Cargo on
 `PATH` for the host Atom and Graph loader builds.
 
 ```sh
-./LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_2_LOCAL_RELEASE_C63/release_local
+./LAYER_6_RELEASE_C27/LAYER_2_LOCAL_RELEASE_C63/release_local
 ```
 
 Pass `--status`, `--continue`, or `--abort` to control a run.
@@ -23,7 +23,7 @@ Pass `--status`, `--continue`, or `--abort` to control a run.
    finish by purging unused Anechoic images. Keep the new production
    image and its predecessor. Record the cleanup outcome in the receipt.
 
-Edit [test_gates.toml](../LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_1_TEST_GATES_C96/test_gates.toml)
+Edit [test_gates.toml](../LAYER_5_QUALITY_ASSURANCE_C223/LAYER_1_TEST_GATES_C96/test_gates.toml)
 to change gates for new runs. Functional, Unit, Console, and the full image
 suite are off by default. Use a host that can launch Chromium.
 

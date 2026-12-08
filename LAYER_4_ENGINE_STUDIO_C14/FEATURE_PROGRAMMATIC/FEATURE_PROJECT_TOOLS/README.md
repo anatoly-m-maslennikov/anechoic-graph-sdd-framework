@@ -67,12 +67,12 @@ operations are not exposed through the retained Workbench MCP surface.
 Run these commands from the repository root in the locked `release` environment.
 
 ```sh
-UV_PROJECT_ENVIRONMENT="$PWD/LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/.venv-release" \
+UV_PROJECT_ENVIRONMENT="$PWD/LAYER_6_RELEASE_C27/.venv-release" \
   uv run --no-compile-bytecode --project "$PWD/LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/release" --locked --no-env-file \
-    python -B LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/release.py local --run-id local-001
-UV_PROJECT_ENVIRONMENT="$PWD/LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/.venv-release" \
+    python -B LAYER_6_RELEASE_C27/release.py local --run-id local-001
+UV_PROJECT_ENVIRONMENT="$PWD/LAYER_6_RELEASE_C27/.venv-release" \
   uv run --no-compile-bytecode --project "$PWD/LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/release" --locked --no-env-file \
-    python -B LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/release.py public --run-id public-001
+    python -B LAYER_6_RELEASE_C27/release.py public --run-id public-001
 ```
 
 Local Release defaults to `--image-mode refresh` and uses the checked-in
@@ -88,9 +88,9 @@ Use `build-image` to get the immutable image ID without deploying it or changing
 the Version.
 
 ```sh
-UV_PROJECT_ENVIRONMENT="$PWD/LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/.venv-release" \
+UV_PROJECT_ENVIRONMENT="$PWD/LAYER_6_RELEASE_C27/.venv-release" \
   uv run --no-compile-bytecode --project "$PWD/LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/release" --locked --no-env-file \
-    python -B LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/release.py build-image --run-id image-001
+    python -B LAYER_6_RELEASE_C27/release.py build-image --run-id image-001
 ```
 
 `--project-root PATH` is optional; the default is this repository's root, derived
@@ -137,7 +137,7 @@ environment. It reports the dependency directory or cache when a check fails.
 ```sh
 UV_PROJECT_ENVIRONMENT="$PWD/LAYER_4_ENGINE_STUDIO_C14/.venv-dev" PYTHONPATH="$PWD/LAYER_4_ENGINE_STUDIO_C14" \
   uv run --no-compile-bytecode --project "$PWD/LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/engine" --locked --no-env-file \
-    python -B -P LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_1_TEST_GATES_C96/test_suite__pub.py \
+    python -B -P LAYER_5_QUALITY_ASSURANCE_C223/LAYER_1_TEST_GATES_C96/test_suite__pub.py \
     --project-root "$PWD" --phase unit --required
 ```
 

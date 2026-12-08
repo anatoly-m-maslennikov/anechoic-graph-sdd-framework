@@ -58,7 +58,7 @@ component_workflow(
                         'kind': 'effect', 'target': 'C27', 'outcome': 'build_image_requested',
                         'detail': {
                             'interface': 'release', 'transport': 'cli', 'runner': 'uv',
-                            'path': 'LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/release.py',
+                            'path': 'LAYER_6_RELEASE_C27/release.py',
                             'command': 'build-image',
                         },
                     },
@@ -76,7 +76,7 @@ component_workflow(
                         'kind': 'effect', 'target': 'C27', 'outcome': 'run_image_requested',
                         'detail': {
                             'interface': 'release', 'transport': 'cli', 'runner': 'uv',
-                            'path': 'LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/release.py',
+                            'path': 'LAYER_6_RELEASE_C27/release.py',
                             'command': 'run-image',
                             'apply': True, 'verify_mcp': True,
                         },

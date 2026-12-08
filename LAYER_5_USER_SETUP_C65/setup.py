@@ -21,7 +21,7 @@ from _container_settings_client import runtime_timeout
 
 
 SOURCE = Path(__file__).resolve().parents[1]
-RELEASE = Path("LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/release.py")
+RELEASE = Path("LAYER_6_RELEASE_C27/release.py")
 IMAGE = re.compile(r"sha256:[0-9a-f]{64}")
 
 

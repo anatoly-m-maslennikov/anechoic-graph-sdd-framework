@@ -83,7 +83,7 @@ class ImageMetadataTests(unittest.TestCase):
         manager = self._manager(DockerProbe())
         identity = manager.identity()
         selector = (
-            self.root / "LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/project.toml"
+            self.root / "LAYER_6_RELEASE_C27/project.toml"
         )
         selector.parent.mkdir(parents=True)
         selector.write_text('stack = "current"\n')

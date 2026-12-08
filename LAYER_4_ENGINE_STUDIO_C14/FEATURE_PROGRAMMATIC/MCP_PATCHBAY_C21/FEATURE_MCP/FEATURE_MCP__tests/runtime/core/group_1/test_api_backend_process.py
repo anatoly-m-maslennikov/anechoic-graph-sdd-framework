@@ -76,7 +76,7 @@ def _release_claim(root):
     if not source.is_file():
         source = ROOT / CONTROL / "002_PROJECT_CONFIG" / name
     shutil.copyfile(source, claim)
-    script = root / "LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/release.py"
+    script = root / "LAYER_6_RELEASE_C27/release.py"
     script.parent.mkdir(parents=True, exist_ok=True)
     script.write_text("# fixture; never executed\n", encoding="utf-8")
     return claim, script

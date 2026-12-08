@@ -84,14 +84,14 @@ class LifecycleImageAssetsTests(unittest.TestCase):
             self.assert_source_layer_identity(root, manager, before)
             self._check_source_changes(root, manager, before)
             selector = (
-                root / "LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/project.toml"
+                root / "LAYER_6_RELEASE_C27/project.toml"
             )
             selector.parent.mkdir(parents=True)
             selector.write_text('stack = "current"\n')
             selected = manager.identity(use_packaged_assets=True)
             self.assertNotEqual(before.fingerprint, selected.fingerprint)
             self.assertIn(
-                "LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/project.toml",
+                "LAYER_6_RELEASE_C27/project.toml",
                 {entry.path for entry in selected.manifest},
             )
             context = root / "context"

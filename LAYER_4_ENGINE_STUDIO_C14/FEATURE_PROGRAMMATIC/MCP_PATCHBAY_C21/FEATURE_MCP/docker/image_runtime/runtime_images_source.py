@@ -41,7 +41,7 @@ except ImportError:
         ready_predecessor,
     )
 
-_RELEASE_SELECTOR = "LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/project.toml"
+_RELEASE_SELECTOR = "LAYER_6_RELEASE_C27/project.toml"
 
 
 class ImageSource(ImageSourceLayers):

@@ -21,7 +21,7 @@ async def _check_command(self, gateway, root, script, fixture):
     args = shlex.split(direct["command"])
     self.assertEqual(
         "UV_PROJECT_ENVIRONMENT="
-        + str(root / "LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/.venv-release"),
+        + str(root / "LAYER_6_RELEASE_C27/.venv-release"),
         args[0],
     )
     self.assertNotIn("--no-sync", args)

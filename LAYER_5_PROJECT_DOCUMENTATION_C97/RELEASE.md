@@ -1,12 +1,12 @@
 # Release commands
 
-- [Local Release script](../LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_2_LOCAL_RELEASE_C63/release_local)
-- [Public Release script](../LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_3_PUBLIC_RELEASE_C64/release_public)
-- [Image build script](../LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_1_BUILD_IMAGE_C81/build_image)
-- [Test Gate settings](../LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_1_TEST_GATES_C96/test_gates.toml)
+- [Local Release script](../LAYER_6_RELEASE_C27/LAYER_2_LOCAL_RELEASE_C63/release_local)
+- [Public Release script](../LAYER_6_RELEASE_C27/LAYER_3_PUBLIC_RELEASE_C64/release_public)
+- [Image build script](../LAYER_6_RELEASE_C27/LAYER_1_BUILD_IMAGE_C81/build_image)
+- [Test Gate settings](../LAYER_5_QUALITY_ASSURANCE_C223/LAYER_1_TEST_GATES_C96/test_gates.toml)
 
 Run the scripts from the Project checkout. For the other commands,
-use `./LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/release <command> [options]`.
+use `./LAYER_6_RELEASE_C27/release <command> [options]`.
 Use `--help` for CLI help.
 
 ## Default flow

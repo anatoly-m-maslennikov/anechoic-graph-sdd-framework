@@ -23,7 +23,7 @@ Prepare public release drafts
 ```python
 release_command(
     operation="public",
-    entrypoint="LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/release.py",
+    entrypoint="LAYER_6_RELEASE_C27/release.py",
 )
 ```
 

@@ -142,7 +142,7 @@ def _release_command(selection, name, arguments):
                 raise ValueError(f"{key}-invalid")
             args.extend((f"--{key.replace('_', '-')}", value))
     env = shlex.quote(
-        str(root / "LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/.venv-release")
+        str(root / "LAYER_6_RELEASE_C27/.venv-release")
     )
     return {
         "working_directory": str(root),

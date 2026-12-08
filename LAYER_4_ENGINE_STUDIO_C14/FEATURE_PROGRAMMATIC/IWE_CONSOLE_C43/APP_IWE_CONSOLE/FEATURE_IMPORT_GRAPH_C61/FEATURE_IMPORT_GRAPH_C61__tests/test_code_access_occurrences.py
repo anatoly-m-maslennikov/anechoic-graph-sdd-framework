@@ -201,7 +201,7 @@ class CodeAccessOccurrenceTests(unittest.TestCase):
                 (
                     "LAYER_4_ENGINE_STUDIO_C14/client.py",
                     "LAYER_5_USER_SETUP_C65/client.py",
-                    "LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/client.py",
+                    "LAYER_6_RELEASE_C27/client.py",
                 ),
             )
             with patch(
