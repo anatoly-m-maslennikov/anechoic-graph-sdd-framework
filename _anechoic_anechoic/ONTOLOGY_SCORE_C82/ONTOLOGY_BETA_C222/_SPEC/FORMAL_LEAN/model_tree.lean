@@ -60,7 +60,8 @@ private def axes_json (axes : List (String × String)) : Json :=
 
 def model_tree (root : Model) (edges : List ModelTreeEdge)
     (axis_values : Std.HashMap String (List (String × String)) := {})
-    (reverses : Std.HashMap String RelationCounterpart := {}) : Except String Json := do
+    (reverses : Std.HashMap String RelationCounterpart := {})
+    (spec_template_ids : Std.HashSet String := {}) : Except String Json := do
   let mut parents : Std.HashMap String ModelTreeEdge := {}
   for edge in edges do
     if edge.child == root.address || parents.contains edge.child then
@@ -80,7 +81,8 @@ def model_tree (root : Model) (edges : List ModelTreeEdge)
     let pairing := (reverses[edge.child]?).toList.flatMap (fun reverse =>
       [("reverse_name", Json.str reverse.name),
        ("reverse_axes", axes_json (relation_axis_values reverse.source))])
-    nodes := nodes.push (Json.mkObj (fields ++ axes ++ pairing))
+    let kind := if spec_template_ids.contains edge.child then [("kind", Json.str "spec_atom_template")] else []
+    nodes := nodes.push (Json.mkObj (fields ++ axes ++ pairing ++ kind))
   if let some issue := model_qualified_name_validation.check names.reverse then throw issue
   return Json.mkObj [("root", .str root.address), ("nodes", .arr nodes)]
 
@@ -154,7 +156,8 @@ private def forest (tree : Json) (project_name : String)
   let project_nodes ← match project_model with
     | none => pure #[]
     | some model => do
-      let local_tree ← model_tree model project_edges
+      let spec_template_ids := Std.HashSet.ofList (spec_templates.map (·.ref.name))
+      let local_tree ← model_tree model project_edges (spec_template_ids := spec_template_ids)
       let local_nodes ← local_tree.getObjValAs? (Array Json) "nodes"
       pure (local_nodes.extract 1 local_nodes.size)
   let descendants := nodes.extract 1 nodes.size ++ project_nodes

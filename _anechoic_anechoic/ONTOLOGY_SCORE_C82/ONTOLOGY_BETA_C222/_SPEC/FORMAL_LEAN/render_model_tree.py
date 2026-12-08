@@ -120,8 +120,9 @@ def render_model_tree(tree):
         seen.add(key)
         prefix = f"`{marker}` " if marker else ""
         node = nodes[key]
+        kind = " (Spec Atom Template)" if node.get("kind") == "spec_atom_template" else ""
         axes = _axis_suffix(node.get("axes"))
-        lines.append(f"{'  ' * depth}- {prefix}{node['label']}{axes}")
+        lines.append(f"{'  ' * depth}- {prefix}{node['label']}{kind}{axes}")
         if reverse_name := node.get("reverse_name"):
             reverse_axes = _axis_suffix(node.get("reverse_axes"))
             lines.append(f"{'  ' * (depth + 1)}- `<-->` {reverse_name}{reverse_axes}")
