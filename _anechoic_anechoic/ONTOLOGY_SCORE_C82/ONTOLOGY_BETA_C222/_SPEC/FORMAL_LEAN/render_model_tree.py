@@ -14,6 +14,45 @@ NOTATION = {
 }
 
 
+def _structure_node(identity, label, kind, parent, row):
+    return {
+        "id": f"component:{identity}",
+        "label": label,
+        "kind": kind,
+        "parent": parent,
+        "parent_relation": "IS_CONTAINED_BY",
+        "source_ref": row["ref"],
+        "source_path": row["source_path"],
+        "source_sha256": row["sha256"],
+    }
+
+
+def _add_structure(tree, structure):
+    [root] = [node["id"] for node in tree["nodes"] if node.get("kind") == "project_structure"]
+    nodes = [
+        _structure_node(identity, row["fields"]["name"], "component_manifest",
+                        root if row["parent"] == "C00" else f"component:{row['parent']}", row)
+        for identity, row in structure["components"].items()
+    ]
+    for identity, row in structure["packages"].items():
+        slug = Path(row["source_path"]).stem.split("--", 1)[-1]
+        label = slug.replace("-", " ").title()
+        nodes.append(_structure_node(identity, label, "component_seed_manifest",
+                                     f"component:{row['component']}", row))
+
+    parent_by_id = {node["id"]: node["parent"] for node in nodes}
+    for node in nodes:
+        parent = node["parent"]
+        lineage = {node["id"]}
+        while parent != root:
+            if parent in lineage or parent not in parent_by_id:
+                raise ValueError(f"Invalid Structure ancestry for {node['id']} at {parent}")
+            lineage.add(parent)
+            parent = parent_by_id[parent]
+        node["tier"] = len(lineage)
+    return {**tree, "nodes": tree["nodes"] + nodes}
+
+
 def render_model_tree(tree):
     nodes = {node["id"]: node for node in tree["nodes"]}
     if len(nodes) != len(tree["nodes"]):
@@ -56,8 +95,16 @@ def render_model_tree(tree):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("tree", type=Path)
+    parser.add_argument("--structure", type=Path, help="compiled Project Structure JSON")
+    parser.add_argument("--json-output", type=Path, help="also write the complete tree as JSON")
     args = parser.parse_args()
-    print(render_model_tree(json.loads(args.tree.read_text())), end="")
+    tree = json.loads(args.tree.read_text(encoding="utf-8"))
+    if args.structure is not None:
+        tree = _add_structure(tree, json.loads(args.structure.read_text(encoding="utf-8")))
+    markdown = render_model_tree(tree)
+    if args.json_output is not None:
+        args.json_output.write_text(json.dumps(tree, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(markdown, end="")
 
 
 if __name__ == "__main__":

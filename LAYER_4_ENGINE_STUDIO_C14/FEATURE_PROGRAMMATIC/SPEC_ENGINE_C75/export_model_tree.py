@@ -1,0 +1,40 @@
+"""Export the checked Anechoic Model and Project Structure from the source checkout."""
+
+import argparse
+import json
+from pathlib import Path
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+
+from .compile_project__pub import compile_static_structure
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("lean", type=Path, help="path to the Lean executable")
+    parser.add_argument("--json-output", type=Path, help="also write the complete tree as JSON")
+    args = parser.parse_args()
+
+    project_root = Path(__file__).resolve().parents[3]
+    compiled = compile_static_structure(str(project_root))
+    model = Path(compiled["control_root"]) / "ONTOLOGY_SCORE_C82/ONTOLOGY_BETA_C222/_SPEC/FORMAL_LEAN"
+
+    with TemporaryDirectory(prefix="anechoic-model-tree-") as directory:
+        output = Path(directory)
+        structure = output / "structure.json"
+        structure.write_text(json.dumps(compiled["structure"]), encoding="utf-8")
+        tree = output / "model-tree.json"
+        subprocess.run(
+            [sys.executable, "-B", model / "verify.py", args.lean.resolve(), tree],
+            stdout=sys.stderr,
+            check=True,
+        )
+        command = [sys.executable, "-B", model / "render_model_tree.py", tree, "--structure", structure]
+        if args.json_output is not None:
+            command.extend(["--json-output", args.json_output])
+        subprocess.run(command, check=True)
+
+
+if __name__ == "__main__":
+    main()

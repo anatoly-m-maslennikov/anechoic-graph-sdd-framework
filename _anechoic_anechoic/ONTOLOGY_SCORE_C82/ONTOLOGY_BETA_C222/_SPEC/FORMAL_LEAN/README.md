@@ -137,6 +137,18 @@ python3 render_model_tree.py /absolute/path/to/tree.json > tree.md
 
 The original Relation Manifest declares the Relation instance. A separate reverse Manifest names the same instance in the opposite direction and derives its endpoints and facts. The direction catalog keeps both names for lookup. The Markdown tree shows the reverse name with `<-->`.
 
+## Export the full tree
+
+From the source checkout, use the Spec Engine's `export_model_tree` command with the Engine Studio Python environment. It runs Lean verification, compiles the current Project Structure, and writes the full tree to stdout as Markdown. The optional JSON file includes the Structure source references and hashes.
+
+```sh
+PYTHONPATH="LAYER_4_ENGINE_STUDIO_C14${PYTHONPATH:+:$PYTHONPATH}" \
+  python3 -m FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.export_model_tree /absolute/path/to/lean \
+  --json-output anechoic-model-tree.json > anechoic-model-tree.md
+```
+
+Project Structure supplies Component identities and parent links. The exporter uses the admitted filenames for Seed labels. The Lean export supplies the Canonical Model and optional Project Model, including the shared identity of each Relation and its reverse.
+
 ## Template scope
 
 Model covers templates for ontology declarations such as Node, Property, Relation, and Axis. Project covers the Project root and the built-in Spec Atom templates. Ticket covers the Task and Issue templates. Project Config inherits templates with Project Config scope from the Model.
