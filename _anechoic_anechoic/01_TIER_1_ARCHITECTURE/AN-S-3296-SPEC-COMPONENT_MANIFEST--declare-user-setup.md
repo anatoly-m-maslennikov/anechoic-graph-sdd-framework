@@ -9,11 +9,11 @@ context:
   viewpoint: SPEC
 relations:
   IS_REPLACEMENT_FOR:
-  - AN-S-3296@11
+  - AN-S-3296@12
 state:
   status: active
-  version: 12
-  updated_at: '2026-12-01T16:19:13.661720+00:00'
+  version: 13
+  updated_at: '2026-12-08T19:22:37.758944+00:00'
 ---
 
 ## Summary
@@ -32,7 +32,7 @@ from anechoic.model import ComponentManifest
 ComponentManifest(
     component_id='C65',
     name='User Setup',
-    layer=5,
+    layer=7,
     viewpoint_whitelist=['DES', 'DevOps', 'QA', 'SWD'],
 )
 ```
@@ -41,25 +41,25 @@ ComponentManifest(
 
 ```python
 {'code': {'imports': {'only': ['CS7', 'C65']},
-          'exports': {'RUNTIME_SETUP__shared.main': {'private': ['LAYER_5_USER_SETUP_C65/RUNTIME_SETUP__tests']},
+          'exports': {'RUNTIME_SETUP__shared.main': {'private': ['LAYER_7_USER_SETUP_C65/RUNTIME_SETUP__tests']},
                       'RUNTIME_SETUP__shared.Settings': 'shared',
-                      'RUNTIME_SETUP__shared.HOOK_SOURCE': {'shared': ['LAYER_5_USER_SETUP_C65/RUNTIME_SETUP__tests']},
-                      'RUNTIME_SETUP__shared.MATCHER': {'shared': ['LAYER_5_USER_SETUP_C65/RUNTIME_SETUP__tests']},
-                      'RUNTIME_SETUP__shared.install_codex': {'shared': ['LAYER_5_USER_SETUP_C65/RUNTIME_SETUP__tests']},
-                      'RUNTIME_SETUP__shared.initialize_project': {'shared': ['LAYER_5_USER_SETUP_C65/RUNTIME_SETUP__tests']},
-                      'RUNTIME_SETUP__shared.LAUNCHER': {'shared': ['LAYER_5_USER_SETUP_C65/RUNTIME_SETUP__tests']},
-                      'RUNTIME_SETUP__shared.RELEASE': {'shared': ['LAYER_5_USER_SETUP_C65/RUNTIME_SETUP__tests']},
-                      'RUNTIME_SETUP__shared.install': {'shared': ['LAYER_5_USER_SETUP_C65/RUNTIME_SETUP__tests']},
-                      'RUNTIME_SETUP__shared.parse_arguments': {'shared': ['LAYER_5_USER_SETUP_C65/RUNTIME_SETUP__tests']},
-                      'RUNTIME_SETUP__shared.select_settings': {'shared': ['LAYER_5_USER_SETUP_C65/RUNTIME_SETUP__tests']},
-                      'RUNTIME_SETUP__shared.write_settings': {'shared': ['LAYER_5_USER_SETUP_C65/RUNTIME_SETUP__tests']}}},
+                      'RUNTIME_SETUP__shared.HOOK_SOURCE': {'shared': ['LAYER_7_USER_SETUP_C65/RUNTIME_SETUP__tests']},
+                      'RUNTIME_SETUP__shared.MATCHER': {'shared': ['LAYER_7_USER_SETUP_C65/RUNTIME_SETUP__tests']},
+                      'RUNTIME_SETUP__shared.install_codex': {'shared': ['LAYER_7_USER_SETUP_C65/RUNTIME_SETUP__tests']},
+                      'RUNTIME_SETUP__shared.initialize_project': {'shared': ['LAYER_7_USER_SETUP_C65/RUNTIME_SETUP__tests']},
+                      'RUNTIME_SETUP__shared.LAUNCHER': {'shared': ['LAYER_7_USER_SETUP_C65/RUNTIME_SETUP__tests']},
+                      'RUNTIME_SETUP__shared.RELEASE': {'shared': ['LAYER_7_USER_SETUP_C65/RUNTIME_SETUP__tests']},
+                      'RUNTIME_SETUP__shared.install': {'shared': ['LAYER_7_USER_SETUP_C65/RUNTIME_SETUP__tests']},
+                      'RUNTIME_SETUP__shared.parse_arguments': {'shared': ['LAYER_7_USER_SETUP_C65/RUNTIME_SETUP__tests']},
+                      'RUNTIME_SETUP__shared.select_settings': {'shared': ['LAYER_7_USER_SETUP_C65/RUNTIME_SETUP__tests']},
+                      'RUNTIME_SETUP__shared.write_settings': {'shared': ['LAYER_7_USER_SETUP_C65/RUNTIME_SETUP__tests']}}},
  'io': {'server': {'runtime_setup': {'transport': 'cli',
                                      'runner': 'uv',
-                                     'path': 'LAYER_5_USER_SETUP_C65/setup.py',
+                                     'path': 'LAYER_7_USER_SETUP_C65/setup.py',
                                      'command': 'install'},
                     'runtime_start': {'transport': 'cli',
                                       'runner': 'uv',
-                                      'path': 'LAYER_5_USER_SETUP_C65/setup.py',
+                                      'path': 'LAYER_7_USER_SETUP_C65/setup.py',
                                       'command': 'start',
                                       'arguments': ['<mounted_folder>']}},
         'client': [{'component': 'C27', 'interface': 'release'}]},
@@ -77,7 +77,7 @@ ComponentManifest(
 Run from the Framework checkout root:
 
 ```sh
-setup="$PWD/LAYER_5_USER_SETUP_C65"
+setup="$PWD/LAYER_7_USER_SETUP_C65"
 UV_PROJECT_ENVIRONMENT="$setup/.venv-setup" \
   uv run --no-compile-bytecode --project "$PWD/LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/setup" \
     --locked --python 3.14 --managed-python --no-env-file \

@@ -83,7 +83,7 @@ class SelectionTests(unittest.TestCase):
             for path, expected in (
                 ("README.md", (False, False)),
                 ("version.toml", (False, False)),
-                ("LAYER_5_PROJECT_DOCUMENTATION_C97/guide.md", (False, False)),
+                ("LAYER_8_PROJECT_DOCUMENTATION_C97/guide.md", (False, False)),
                 (console, (True, False)),
                 (mcp, (False, True)),
                 ("shared.py", (True, True)),

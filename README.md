@@ -33,8 +33,8 @@ Anechoic stores project knowledge as small artifacts connected by typed links. H
 
 ## Why Anechoic works this way (chains-of-thoughts)
 
-See the [Axioms](LAYER_6_OPERATOR_DOCUMENTATION_C25/AXIOMS.md) and
-[Applicable Principles](LAYER_6_OPERATOR_DOCUMENTATION_C25/APPLICABLE_PRINCIPLES.md)
+See the [Axioms](LAYER_9_OPERATOR_DOCUMENTATION_C25/AXIOMS.md) and
+[Applicable Principles](LAYER_9_OPERATOR_DOCUMENTATION_C25/APPLICABLE_PRINCIPLES.md)
 for the premises and decision rules behind the framework.
 
 Prompts/Skills, MCP, Apps and execution Tools form the harness →\
@@ -343,7 +343,7 @@ Project MCP runs in Docker on localhost without a password; the
 [launcher documentation](LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/docker/README.md)
 describes Project selection and endpoint startup.
 
-See [Project Documentation](LAYER_5_PROJECT_DOCUMENTATION_C97/README.md)
+See [Project Documentation](LAYER_8_PROJECT_DOCUMENTATION_C97/README.md)
 for the release flow and command options.
 
 Local numbering adds or increments the fourth component (`0.4.2.1` →

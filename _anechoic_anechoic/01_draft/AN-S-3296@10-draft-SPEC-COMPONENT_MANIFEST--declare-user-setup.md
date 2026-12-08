@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 10
-  updated_at: '2026-11-25T18:22:31+00:00'
+  updated_at: '2026-12-08T19:22:37.758944+00:00'
 ---
 
 ## Summary
@@ -32,21 +32,21 @@ declare_entity(
     instance=ComponentManifest(
         component_id='C65',
         name='User Setup',
-        layer=5,
+        layer=7,
         viewpoint_whitelist=['DES', 'DevOps', 'QA', 'SWD'],
         boundaries={
-            'code': {'exports': {'RUNTIME_SETUP__shared.HOOK_SOURCE': {'shared': ['LAYER_5_USER_SETUP_C65/RUNTIME_SETUP__tests']},
-                         'RUNTIME_SETUP__shared.LAUNCHER': {'shared': ['LAYER_5_USER_SETUP_C65/RUNTIME_SETUP__tests']},
-                         'RUNTIME_SETUP__shared.MATCHER': {'shared': ['LAYER_5_USER_SETUP_C65/RUNTIME_SETUP__tests']},
-                         'RUNTIME_SETUP__shared.RELEASE': {'shared': ['LAYER_5_USER_SETUP_C65/RUNTIME_SETUP__tests']},
+            'code': {'exports': {'RUNTIME_SETUP__shared.HOOK_SOURCE': {'shared': ['LAYER_7_USER_SETUP_C65/RUNTIME_SETUP__tests']},
+                         'RUNTIME_SETUP__shared.LAUNCHER': {'shared': ['LAYER_7_USER_SETUP_C65/RUNTIME_SETUP__tests']},
+                         'RUNTIME_SETUP__shared.MATCHER': {'shared': ['LAYER_7_USER_SETUP_C65/RUNTIME_SETUP__tests']},
+                         'RUNTIME_SETUP__shared.RELEASE': {'shared': ['LAYER_7_USER_SETUP_C65/RUNTIME_SETUP__tests']},
                          'RUNTIME_SETUP__shared.Settings': 'shared',
-                         'RUNTIME_SETUP__shared.initialize_project': {'shared': ['LAYER_5_USER_SETUP_C65/RUNTIME_SETUP__tests']},
-                         'RUNTIME_SETUP__shared.install': {'shared': ['LAYER_5_USER_SETUP_C65/RUNTIME_SETUP__tests']},
-                         'RUNTIME_SETUP__shared.install_codex': {'shared': ['LAYER_5_USER_SETUP_C65/RUNTIME_SETUP__tests']},
-                         'RUNTIME_SETUP__shared.main': {'private': ['LAYER_5_USER_SETUP_C65/RUNTIME_SETUP__tests']},
-                         'RUNTIME_SETUP__shared.parse_arguments': {'shared': ['LAYER_5_USER_SETUP_C65/RUNTIME_SETUP__tests']},
-                         'RUNTIME_SETUP__shared.select_settings': {'shared': ['LAYER_5_USER_SETUP_C65/RUNTIME_SETUP__tests']},
-                         'RUNTIME_SETUP__shared.write_settings': {'shared': ['LAYER_5_USER_SETUP_C65/RUNTIME_SETUP__tests']}},
+                         'RUNTIME_SETUP__shared.initialize_project': {'shared': ['LAYER_7_USER_SETUP_C65/RUNTIME_SETUP__tests']},
+                         'RUNTIME_SETUP__shared.install': {'shared': ['LAYER_7_USER_SETUP_C65/RUNTIME_SETUP__tests']},
+                         'RUNTIME_SETUP__shared.install_codex': {'shared': ['LAYER_7_USER_SETUP_C65/RUNTIME_SETUP__tests']},
+                         'RUNTIME_SETUP__shared.main': {'private': ['LAYER_7_USER_SETUP_C65/RUNTIME_SETUP__tests']},
+                         'RUNTIME_SETUP__shared.parse_arguments': {'shared': ['LAYER_7_USER_SETUP_C65/RUNTIME_SETUP__tests']},
+                         'RUNTIME_SETUP__shared.select_settings': {'shared': ['LAYER_7_USER_SETUP_C65/RUNTIME_SETUP__tests']},
+                         'RUNTIME_SETUP__shared.write_settings': {'shared': ['LAYER_7_USER_SETUP_C65/RUNTIME_SETUP__tests']}},
              'imports': {'only': ['C65']}},
             'io': {
                 'server': {
@@ -68,7 +68,7 @@ declare_entity(
                     'runtime_setup': {
                         'transport': 'cli',
                         'runner': 'uv',
-                        'path': 'LAYER_5_USER_SETUP_C65/setup.py',
+                        'path': 'LAYER_7_USER_SETUP_C65/setup.py',
                         'command': 'install',
                     },
                 },

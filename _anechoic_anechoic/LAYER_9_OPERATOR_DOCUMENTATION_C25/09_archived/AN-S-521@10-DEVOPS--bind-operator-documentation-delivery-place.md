@@ -7,9 +7,9 @@ tier: 2
 context:
   viewpoint: DevOps
 state:
-  status: active
+  status: archived
   version: 10
-  updated_at: '2026-11-24T14:38:16.546723+00:00'
+  updated_at: '2026-12-08T19:22:37.758944+00:00'
 ---
 ## Summary
 

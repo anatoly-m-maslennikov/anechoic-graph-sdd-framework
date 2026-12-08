@@ -17,8 +17,9 @@ class FunctionalSuiteTests(unittest.TestCase):
         self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
         for name in (
             "LAYER_4_ENGINE_STUDIO_C14",
+            "LAYER_5_QUALITY_ASSURANCE_C223",
             "LAYER_6_RELEASE_C27",
-            "LAYER_5_USER_SETUP_C65",
+            "LAYER_7_USER_SETUP_C65",
         ):
             (self.root / name).mkdir(parents=True, exist_ok=True)
         self.module = self.root / MODULE

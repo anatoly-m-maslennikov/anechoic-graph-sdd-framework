@@ -200,7 +200,7 @@ class CodeAccessOccurrenceTests(unittest.TestCase):
                 None,
                 (
                     "LAYER_4_ENGINE_STUDIO_C14/client.py",
-                    "LAYER_5_USER_SETUP_C65/client.py",
+                    "LAYER_7_USER_SETUP_C65/client.py",
                     "LAYER_6_RELEASE_C27/client.py",
                 ),
             )

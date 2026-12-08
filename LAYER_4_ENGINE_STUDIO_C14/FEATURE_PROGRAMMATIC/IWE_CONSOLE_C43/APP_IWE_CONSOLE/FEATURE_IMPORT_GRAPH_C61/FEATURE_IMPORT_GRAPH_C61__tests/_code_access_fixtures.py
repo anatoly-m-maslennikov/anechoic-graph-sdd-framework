@@ -31,7 +31,7 @@ def _write_child_projects(root):
 def _write_separate_locks(root):
     for child, env in (
         ("LAYER_4_ENGINE_STUDIO_C14", "engine"),
-        ("LAYER_5_USER_SETUP_C65", "setup"),
+        ("LAYER_7_USER_SETUP_C65", "setup"),
         ("LAYER_6_RELEASE_C27", "release"),
     ):
         (root / child).mkdir(parents=True, exist_ok=True)

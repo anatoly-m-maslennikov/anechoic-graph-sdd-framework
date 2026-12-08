@@ -31,7 +31,7 @@ from .suite_config import load_suite_config
 CODE_ROOTS = (
     "LAYER_4_ENGINE_STUDIO_C14",
     "LAYER_6_RELEASE_C27",
-    "LAYER_5_USER_SETUP_C65",
+    "LAYER_7_USER_SETUP_C65",
     "LAYER_5_QUALITY_ASSURANCE_C223",
 )
 FRAMEWORK = Path(__file__).resolve().parents[2]

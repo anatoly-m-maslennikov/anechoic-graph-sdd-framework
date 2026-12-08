@@ -7,10 +7,13 @@ tier: 1
 context:
   template: component_manifest
   viewpoint: SPEC
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-5216@1
 state:
   status: active
-  version: 1
-  updated_at: '2026-11-29T20:20:11.275661+00:00'
+  version: 2
+  updated_at: '2026-12-08T19:22:37.758944+00:00'
 ---
 
 ## Summary
@@ -29,7 +32,7 @@ from anechoic.model import ComponentManifest
 ComponentManifest(
     component_id='C97',
     name='Project Documentation',
-    layer=5,
+    layer=8,
     viewpoint_whitelist=['DevOps', 'SWD'],
 )
 ```

@@ -14,7 +14,7 @@ Use the supplied framework checkout as the working directory. Inspect existing c
 
 ## Prerequisites
 
-- A supplied checkout containing `LAYER_5_USER_SETUP_C65/setup.py` and
+- A supplied checkout containing `LAYER_7_USER_SETUP_C65/setup.py` and
   `LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/setup/`.
 - Git and `uv` available on the host.
 - A running container engine: OrbStack or Docker Desktop on macOS, Docker on
@@ -37,7 +37,7 @@ Project in Container Prod and provisions the required dependencies.
 Replace the path with the absolute path to the Project repository:
 
 ```sh
-setup="$PWD/LAYER_5_USER_SETUP_C65"
+setup="$PWD/LAYER_7_USER_SETUP_C65"
 UV_PROJECT_ENVIRONMENT="$setup/.venv-setup" \
   uv run --no-compile-bytecode --project "$PWD/LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/setup" \
     --locked --python 3.14 --managed-python --no-env-file \
@@ -55,7 +55,7 @@ To set up multiple Project repositories under one containing folder, use `--proj
   and WSL 2, Docker is the default. Setup selects the matching Docker context
   for its commands without changing the host's current context.
 - Add `--agent codex` (or `--codex`) to install the user-wide hook and register the loopback MCP endpoint. Ask the user to review and trust the hook in Codex with `/hooks`. See the [Codex hooks documentation](https://learn.chatgpt.com/docs/hooks).
-- Setup saves runtime settings in `.anechoic_global_runtime_settings.toml` at the root of the selected mount. Edit its `[container]` table to set the port, image, Docker context, build budget, storage defaults, or log level. Setup waits for a live container to report Ready. See the [settings example](LAYER_5_USER_SETUP_C65/runtime.example.toml).
+- Setup saves runtime settings in `.anechoic_global_runtime_settings.toml` at the root of the selected mount. Edit its `[container]` table to set the port, image, Docker context, build budget, storage defaults, or log level. Setup waits for a live container to report Ready. See the [settings example](LAYER_7_USER_SETUP_C65/runtime.example.toml).
 - Add `--host-settings PATH` to select an existing settings file. Setup can also read the earlier `anechoic/runtime.toml` under `XDG_CONFIG_HOME` or `~/.config`.
 - For new Projects, select storage with `--workbench-storage disk|memory` and `--journal-storage files|duckdb`. The defaults are `disk` and `files`.
 

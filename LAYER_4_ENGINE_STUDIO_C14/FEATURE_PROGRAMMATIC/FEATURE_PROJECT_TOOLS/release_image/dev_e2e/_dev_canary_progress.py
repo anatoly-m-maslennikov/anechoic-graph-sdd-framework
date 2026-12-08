@@ -67,7 +67,7 @@ def _classify_changes(changes):
         ):
             reasons["mcp"].append(path)
         elif path not in {"README.md", "version.toml"} and not (
-            path.startswith("LAYER_5_PROJECT_DOCUMENTATION_C97/")
+            path.startswith("LAYER_8_PROJECT_DOCUMENTATION_C97/")
             and path.endswith(".md")
         ):
             reasons["console"].append(path)

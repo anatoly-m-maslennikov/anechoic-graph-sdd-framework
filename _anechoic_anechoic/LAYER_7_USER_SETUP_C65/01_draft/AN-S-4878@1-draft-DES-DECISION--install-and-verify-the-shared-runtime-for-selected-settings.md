@@ -13,7 +13,7 @@ relations:
 state:
   status: draft
   version: 1
-  updated_at: '2026-11-25T00:00:00+00:00'
+  updated_at: '2026-12-08T19:22:37.758944+00:00'
 ---
 
 ## Summary
@@ -42,7 +42,7 @@ component_workflow(
                 'install_requested': {'target': 'validating', 'guard': {'type': 'matchesTrace', 'params': {
                     'kind': 'trigger', 'target': 'runtime_setup', 'detail': {
                         'transport': 'cli', 'runner': 'uv', 'command': 'install',
-                        'path': 'LAYER_5_USER_SETUP_C65/setup.py',
+                        'path': 'LAYER_7_USER_SETUP_C65/setup.py',
                     },
                 }}},
             }},

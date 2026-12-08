@@ -11,7 +11,7 @@ import tokenize
 PYTHON_CHILD_ROOTS = (
     "LAYER_4_ENGINE_STUDIO_C14",
     "LAYER_6_RELEASE_C27",
-    "LAYER_5_USER_SETUP_C65",
+    "LAYER_7_USER_SETUP_C65",
 )
 _EXCLUDED = frozenset(
     {

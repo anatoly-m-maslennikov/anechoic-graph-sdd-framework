@@ -20,7 +20,7 @@ from . import encapsulation_ownership as encapsulation_ownership
 CODE_ROOTS = (
     "LAYER_4_ENGINE_STUDIO_C14",
     "LAYER_6_RELEASE_C27",
-    "LAYER_5_USER_SETUP_C65",
+    "LAYER_7_USER_SETUP_C65",
     "LAYER_5_QUALITY_ASSURANCE_C223",
 )
 GENERATED_STATE_DIRECTORIES = (".anechoic_runtime", ".anechoic_tmp")

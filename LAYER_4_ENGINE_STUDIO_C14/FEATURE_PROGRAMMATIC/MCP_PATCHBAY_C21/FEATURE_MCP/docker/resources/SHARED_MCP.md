@@ -21,7 +21,7 @@ log_level = "INFO"
 
 `mode = "project"` serves the mounted repository. The `projects` mode serves
 repositories under the mounted folder. See the
-[Runtime Setup example](../../../../../LAYER_5_USER_SETUP_C65/runtime.example.toml) and
+[Runtime Setup example](../../../../../../LAYER_7_USER_SETUP_C65/runtime.example.toml) and
 [install guide](../../../../../INSTALL.md) for Project creation defaults. The
 `max_loaded_projects` value bounds warm in-memory contexts; it does not limit
 which Projects under the configured root may be addressed.

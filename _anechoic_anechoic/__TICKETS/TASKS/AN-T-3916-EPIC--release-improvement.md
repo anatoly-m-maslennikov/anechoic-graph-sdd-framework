@@ -10,7 +10,7 @@ context:
 state:
   status: active
   version: 1
-  updated_at: '2026-11-24T13:55:11.475257+00:00'
+  updated_at: '2026-12-08T19:22:37.758944+00:00'
 ---
 
 ## Summary
@@ -20,7 +20,7 @@ Release improvement
 ## Objective
 
 Keep Local Release resumable and replace the manual steps found in the
-[release audit](../../../LAYER_6_OPERATOR_DOCUMENTATION_C25/README.md)
+[release audit](../../../LAYER_9_OPERATOR_DOCUMENTATION_C25/README.md)
 with maintained Release commands.
 
 ## Baseline

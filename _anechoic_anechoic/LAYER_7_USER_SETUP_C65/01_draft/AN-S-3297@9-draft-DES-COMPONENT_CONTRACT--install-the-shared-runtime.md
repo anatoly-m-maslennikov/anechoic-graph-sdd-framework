@@ -13,7 +13,7 @@ relations:
 state:
   status: draft
   version: 9
-  updated_at: '2026-11-25T00:00:00+00:00'
+  updated_at: '2026-12-08T19:22:37.758944+00:00'
 ---
 ## Summary
 
@@ -24,7 +24,7 @@ Install the shared runtime
 Run from the Framework checkout root:
 
 ```sh
-setup="$PWD/LAYER_5_USER_SETUP_C65"
+setup="$PWD/LAYER_7_USER_SETUP_C65"
 UV_PROJECT_ENVIRONMENT="$setup/.venv-setup" \
   uv run --no-compile-bytecode --project "$PWD/LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/setup" \
     --locked --python 3.14 --managed-python --no-env-file \
@@ -55,7 +55,7 @@ declare_cli_contract(
     interface='runtime_setup',
     action='install_shared_runtime',
     runner='uv',
-    path='LAYER_5_USER_SETUP_C65/setup.py',
+    path='LAYER_7_USER_SETUP_C65/setup.py',
     command='install',
     output='succeeded',
     must_effect=(('C27', 'build_image_requested'), ('C27', 'image_built'),

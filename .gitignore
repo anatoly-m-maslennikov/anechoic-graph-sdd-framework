@@ -9,7 +9,7 @@ __pycache__/
 /.venv-*/
 /LAYER_4_ENGINE_STUDIO_C14/.venv-*/
 /LAYER_6_RELEASE_C27/.venv-release/
-/LAYER_5_USER_SETUP_C65/.venv-setup/
+/LAYER_7_USER_SETUP_C65/.venv-setup/
 /.uv-cache/
 
 # Setuptools build artifacts
