@@ -12,7 +12,7 @@ A Template is optional unless the chosen subtype requires it.
 
 ```lean
 def project_config_atom_parent : ModelRelationFact :=
-  ⟨"Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//project_config", is_narrower_than, atom.ref.name⟩
+  ⟨"Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Project Config", is_narrower_than, atom.ref.name⟩
 
 def project_config_atom_family : NodeRef × AtomFamily :=
   (⟨project_config_atom_parent.source⟩, .project_config)

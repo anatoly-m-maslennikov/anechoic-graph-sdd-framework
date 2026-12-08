@@ -42,6 +42,8 @@ def endpoint(spec):
         ]
         paths = [path.removesuffix("//Work Report") + "//Asset//Work Report"
                  if path.endswith("//Ticket//Work Report") else path for path in paths]
+        paths = [path.removesuffix("//project_config") + "//Project Config"
+                 if path.endswith("/Atom//project_config") else path for path in paths]
         fields.append(f"allowed_types := {lean_list(paths)}")
     if "reference_form" in spec:
         fields.append(f"reference_form := some {lean_string(spec['reference_form'])}")

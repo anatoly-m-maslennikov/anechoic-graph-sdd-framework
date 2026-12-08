@@ -13,7 +13,7 @@ Use a value declared by the applicable Axis.
 def has_axis_value : Relation where
   name := "HAS_AXIS_VALUE"
   endpoints := [
-    { source := { level := .model_entities, allowed_types := ["Actor", "Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Specification", "Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//project_config", "Graph/Node//Artifact//SSOT//Recorded//Event Record"] }
+    { source := { level := .model_entities, allowed_types := ["Actor", "Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Specification", "Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Project Config", "Graph/Node//Artifact//SSOT//Recorded//Event Record"] }
       target := { level := .model_entities, allowed_types := ["Graph/Axis$Temporality/Continuant"] } },
     { source := { level := .model_entities, allowed_types := ["Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Ticket"] }
       target := { level := .model_entities, allowed_types := ["Graph/Axis$Temporality/Occurrent"] } },
