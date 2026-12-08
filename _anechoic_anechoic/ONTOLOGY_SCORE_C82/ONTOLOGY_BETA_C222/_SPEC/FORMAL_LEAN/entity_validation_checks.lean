@@ -241,8 +241,12 @@ private def expect_result (label : String) (result : Except String α)
       (if selected.default || selected.allows_omission then none else some "Header.Context.Template:")
   expect_result "Declared Template cannot select a sibling" (validate_model_entity {
     entity_model component_manifest_template.ref with
-      template := some ⟨component_seed_manifest_template.token, spec_atom_family.1, []⟩
+      template := some ⟨endpoint_manifest_template.token, spec_atom_family.1, []⟩
   }) (some "Header.Context.Template:")
+  expect_result "The Beta Model refuses the Seed Template selector" (validate_model_entity {
+    entity_model spec_atom_family.1 with
+      template := some ⟨"component_seed_manifest", spec_atom_family.1, []⟩
+  }) (some "Header.Context.Template: unknown SPEC Template")
   expect_result "Two Template occurrences" (validate_entity_instance default_model (fixture {
     header_extra := #[occurrence "Context" #[] #[occurrence "Template" #[.str "DECISION"],
       occurrence "Template" #[.str "policy"]]]
@@ -471,6 +475,13 @@ private def expect_result (label : String) (result : Except String α)
   let atom_container := Json.arr #[.str "atom", .str "AN-S-2"]
   expect_result "Component Manifest rejects Atom container"
     (validate_entity_instance component (fixture { component_sample with container := atom_container }))
+    (some "Header.Container: Template requires a Component container")
+  let endpoint := entity_model endpoint_manifest_template.ref
+  let endpoint_sample : AtomFixture := { template := some endpoint_manifest_template.token }
+  expect_result "Endpoint Manifest accepts its Component container"
+    (validate_entity_instance endpoint (fixture endpoint_sample))
+  expect_result "Endpoint Manifest requires a Component container"
+    (validate_entity_instance endpoint (fixture { endpoint_sample with container := atom_container }))
     (some "Header.Container: Template requires a Component container")
   let decision := entity_model decision_template.ref
   expect_result "Component Manifest container rule stays scoped"

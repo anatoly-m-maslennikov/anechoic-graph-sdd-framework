@@ -49,11 +49,11 @@ def _axis_suffix(values):
     return " · " + " ".join(badges)
 
 
-def _structure_node(identity, label, kind, parent, row):
+def _structure_node(identity, label, parent, row):
     return {
         "id": f"component:{identity}",
         "label": label,
-        "kind": kind,
+        "kind": "component_manifest",
         "parent": parent,
         "parent_relation": "IS_CONTAINED_BY",
         "source_ref": row["ref"],
@@ -65,16 +65,10 @@ def _structure_node(identity, label, kind, parent, row):
 def _add_structure(tree, structure):
     [root] = [node["id"] for node in tree["nodes"] if node.get("kind") == "project_structure"]
     nodes = [
-        _structure_node(identity, row["fields"]["name"], "component_manifest",
+        _structure_node(identity, row["fields"]["name"],
                         root if row["parent"] == "C00" else f"component:{row['parent']}", row)
         for identity, row in structure["components"].items()
     ]
-    for identity, row in structure["packages"].items():
-        slug = Path(row["source_path"]).stem.split("--", 1)[-1]
-        label = slug.replace("-", " ").title()
-        nodes.append(_structure_node(identity, label, "component_seed_manifest",
-                                     f"component:{row['component']}", row))
-
     parent_by_id = {node["id"]: node["parent"] for node in nodes}
     for node in nodes:
         parent = node["parent"]

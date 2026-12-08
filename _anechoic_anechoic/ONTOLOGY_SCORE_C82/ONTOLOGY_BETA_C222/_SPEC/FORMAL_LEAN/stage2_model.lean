@@ -28,7 +28,7 @@ def project_templates : List Template := [
   ⟨"decision", .project, ["Decision", "Details"]⟩,
   ⟨"component_manifest", .project, ["Purpose", "Formal Identity", "Formal Boundaries", "Formal Contract"]⟩,
   ⟨"solution", .project, ["Purpose", "Formal Endpoints", "Formal Solution"]⟩,
-  ⟨"endpoint_manifest", .project, ["Purpose", "Formal Identity", "Formal Contract", "Formal Solution"]⟩,
+  ⟨endpoint_manifest_template.token, .project, ["Purpose", "Formal Identity", "Formal Contract", "Formal Solution"]⟩,
   ⟨"policy", .project, ["Policy", "Details"]⟩,
   ⟨"axiom", .project, ["Axiom", "Example"]⟩]
 

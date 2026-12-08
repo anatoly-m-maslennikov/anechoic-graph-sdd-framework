@@ -9,8 +9,8 @@ def component_manifest_container_admitted (template : Option NodeRef) (container
   match container with
   | .component _ => true
   | .atom _ =>
-    template != some component_manifest_template.ref && template != some entry_manifest_template.ref &&
-      template != some axiom_template.ref
+    template != some component_manifest_template.ref && template != some endpoint_manifest_template.ref &&
+      template != some entry_manifest_template.ref && template != some axiom_template.ref
 
 def component_manifest_container_constraint : InstanceConstraint (Option NodeRef × AtomContainerRef) where
   name := "Template requires a Component container"
@@ -20,5 +20,5 @@ def component_manifest_container_constraint : InstanceConstraint (Option NodeRef
 
 ### Meaning
 
-A Component Manifest and an Entry Manifest belong directly to a Component.
+A Component Manifest, Endpoint Manifest, and Entry Manifest belong directly to a Component.
 An Axiom belongs to the Project Component, whose role is resolved by the Project.

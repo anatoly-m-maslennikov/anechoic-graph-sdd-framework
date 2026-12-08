@@ -3,7 +3,8 @@ import stage2_validation
 open Anechoic.Model.Stage2
 open Anechoic.Model (ticket_atom_parent ticket_asset_parent work_report_template
   analysis_report_template spec_proposal_template ticket_filename_code task_template
-  question_template decision_template project_config_atom_parent axiom_template_ownership)
+  question_template decision_template project_config_atom_parent axiom_template_ownership
+  endpoint_manifest_template)
 
 #guard (ticket_templates.map fun template => (template.id, ticket_template_parent template)) ==
   [("task", ticket_atom_parent.source), ("issue", ticket_atom_parent.source),
@@ -37,6 +38,9 @@ open Anechoic.Model (ticket_atom_parent ticket_asset_parent work_report_template
 #guard templates_for .project_config .model == templates_for .spec .model
 #guard (templates_for .project_config .model).any (·.id == "model_manifest")
 #guard revision_diagnostics .project_config .model "project_model_manifest"
+  canonical_revision_validation true true "" == [⟨"Template", .error, "Template is not admitted in this scope"⟩]
+#guard (templates_for .spec .project).any (·.id == endpoint_manifest_template.token)
+#guard revision_diagnostics .spec .project "component_seed_manifest"
   canonical_revision_validation true true "" == [⟨"Template", .error, "Template is not admitted in this scope"⟩]
 
 private def mix (seed salt : Nat) : Nat :=

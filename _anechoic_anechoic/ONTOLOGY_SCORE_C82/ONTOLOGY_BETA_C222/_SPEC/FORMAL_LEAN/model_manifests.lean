@@ -111,9 +111,9 @@ def component_property_relations : List ModelRelationFact :=
   component.properties.map fun name =>
     ⟨name, is_property_of, component.ref.name⟩
 
--- Component Seed Manifest
-def component_seed_parent : ModelRelationFact :=
-  ⟨"Component Seed", is_narrower_than, component.ref.name⟩
+-- API Endpoint
+def api_endpoint_parent : ModelRelationFact :=
+  ⟨"API Endpoint", is_narrower_than, component.ref.name⟩
 
 -- Property Manifest
 def property_parent : ModelRelationFact :=
@@ -277,15 +277,15 @@ def component_manifest_template : AtomTemplate where
 def component_manifest_template_parent : ModelRelationFact :=
   ⟨component_manifest_template.ref.name, is_narrower_than, component_manifest_template.parent.name⟩
 
--- Component Seed Manifest Template Manifest
-def component_seed_manifest_template : AtomTemplate where
-  name := "Component Seed Manifest"
+-- Endpoint Manifest Template
+def endpoint_manifest_template : AtomTemplate where
+  name := "Endpoint Manifest"
   scope := .project
-  parent := ⟨spec_manifest_parent.source⟩
-  token := "component_seed_manifest"
+  parent := spec_atom_family.1
+  token := "endpoint_manifest"
 
-def component_seed_manifest_template_parent : ModelRelationFact :=
-  ⟨component_seed_manifest_template.ref.name, is_narrower_than, component_seed_manifest_template.parent.name⟩
+def endpoint_manifest_template_parent : ModelRelationFact :=
+  ⟨endpoint_manifest_template.ref.name, is_narrower_than, endpoint_manifest_template.parent.name⟩
 
 -- Solution Template Manifest
 def solution_template : AtomTemplate where
@@ -311,7 +311,7 @@ def policy_template_parent : ModelRelationFact :=
 #guard spec_manifest_parent.target == spec_atom_family.1.name
 #guard decision_template.accepts "DECISION"
 #guard component_manifest_template.accepts "component_manifest"
-#guard component_seed_manifest_template.accepts "component_seed_manifest"
+#guard endpoint_manifest_template.accepts "endpoint_manifest"
 #guard solution_template.accepts "solution"
 #guard policy_template.accepts "policy"
 #guard !policy_template.accepts "POLICY"
@@ -695,7 +695,7 @@ def atom_status_constraint (custom_ticket_statuses : List String := []) :
 
 -- Atom Template Instance Constraint Manifest
 def spec_templates : List AtomTemplate :=
-  [decision_template, component_manifest_template, component_seed_manifest_template,
+  [decision_template, component_manifest_template, endpoint_manifest_template,
     solution_template, policy_template, axiom_template, entry_manifest_template]
 
 def ticket_templates : List AtomTemplate :=
@@ -793,8 +793,8 @@ def component_manifest_container_admitted (template : Option NodeRef) (container
   match container with
   | .component _ => true
   | .atom _ =>
-    template != some component_manifest_template.ref && template != some entry_manifest_template.ref &&
-      template != some axiom_template.ref
+    template != some component_manifest_template.ref && template != some endpoint_manifest_template.ref &&
+      template != some entry_manifest_template.ref && template != some axiom_template.ref
 
 def component_manifest_container_constraint : InstanceConstraint (Option NodeRef × AtomContainerRef) where
   name := "Template requires a Component container"
@@ -854,7 +854,7 @@ def current_atom_uniqueness : PopulationConstraint AtomRevision where
 
 -- Component Architecture Property Binding
 inductive ComponentKind where
-  | component | seed
+  | component | api_endpoint
   deriving DecidableEq
 
 structure ComponentIdentity where
@@ -866,7 +866,7 @@ inductive ComponentArchitectureProperty where
   | boundaries | contract | solution
 
 inductive ComponentArchitectureTemplate where
-  | component_manifest | component_seed_manifest | component_solution
+  | component_manifest | endpoint_manifest | component_solution
   deriving DecidableEq
 
 structure ComponentArchitectureContent (Value : Type) where
@@ -886,12 +886,13 @@ inductive ComponentPropertyLookupError where
 
 def component_architecture_property {Value : Type} (identity : ComponentIdentity)
     (property : ComponentArchitectureProperty) (atoms : List (ComponentArchitectureAtom Value)) :
-    Except ComponentPropertyLookupError (Option Value) :=
-  let template :=
-    match identity.kind, property with
-    | .seed, _ => ComponentArchitectureTemplate.component_seed_manifest
-    | .component, .solution => .component_solution
-    | .component, _ => .component_manifest
+    Except ComponentPropertyLookupError (Option Value) := do
+  let template := match identity.kind, property with
+    | .api_endpoint, .boundaries => none
+    | .api_endpoint, _ => some ComponentArchitectureTemplate.endpoint_manifest
+    | .component, .solution => some .component_solution
+    | .component, _ => some .component_manifest
+  let some template := template | .ok none
   match atoms.filter (fun atom => atom.identity == identity &&
       atom.template == template && atom.status == "active") with
   | [] => .ok none
@@ -1072,8 +1073,8 @@ example : component_property_relations.map
     ("Endpoints", "IS_PROPERTY_OF", "Component")
   ] := rfl
 
-example : (component_seed_parent.source, component_seed_parent.relation.name,
-    component_seed_parent.target) = ("Component Seed", "IS_NARROWER_THAN", "Component") := rfl
+example : (api_endpoint_parent.source, api_endpoint_parent.relation.name,
+    api_endpoint_parent.target) = ("API Endpoint", "IS_NARROWER_THAN", "Component") := rfl
 
 #guard (atom_validation.check (atom.properties, [atom_root_property Atom.header, atom_root_property Atom.content])).isNone
 
@@ -1299,8 +1300,9 @@ private def sample_component_manifest : ComponentArchitectureAtom String :=
 private def sample_component_solution : ComponentArchitectureAtom String :=
   ⟨⟨.component, "C1"⟩, .component_solution, "active", { solution := some "implementation" }⟩
 
-private def sample_seed_manifest : ComponentArchitectureAtom String :=
-  ⟨⟨.seed, "C1"⟩, .component_seed_manifest, "active", { solution := some "seed implementation" }⟩
+private def sample_endpoint_manifest : ComponentArchitectureAtom String :=
+  ⟨⟨.api_endpoint, "EP1"⟩, .endpoint_manifest, "active",
+    { contract := some "operation input and output", solution := some "operation implementation" }⟩
 
 example : component_architecture_property ⟨.component, "C1"⟩ .boundaries
     [{ sample_component_manifest with status := "ready" }, sample_component_manifest] =
@@ -1310,12 +1312,17 @@ example : component_architecture_property ⟨.component, "C1"⟩ .contract
     [sample_component_manifest] = .ok (some "input and output") := rfl
 
 example : component_architecture_property ⟨.component, "C1"⟩ .solution
-    [sample_component_manifest, sample_component_solution, sample_seed_manifest] =
+    [sample_component_manifest, sample_component_solution, sample_endpoint_manifest] =
     .ok (some "implementation") := rfl
 
-example : component_architecture_property ⟨.seed, "C1"⟩ .solution
-    [sample_component_manifest, sample_component_solution, sample_seed_manifest] =
-    .ok (some "seed implementation") := rfl
+example : component_architecture_property ⟨.api_endpoint, "EP1"⟩ .contract
+    [sample_component_manifest, sample_endpoint_manifest] = .ok (some "operation input and output") := rfl
+
+example : component_architecture_property ⟨.api_endpoint, "EP1"⟩ .solution
+    [sample_component_solution, sample_endpoint_manifest] = .ok (some "operation implementation") := rfl
+
+example : component_architecture_property ⟨.api_endpoint, "EP1"⟩ .boundaries
+    [sample_endpoint_manifest] = .ok none := rfl
 
 example : component_architecture_property ⟨.component, "C2"⟩ .boundaries
     [sample_component_manifest] = .ok none := rfl

@@ -66,11 +66,15 @@ def claim_reference(subject):
     return sources[subject + ".Constraints"]
 
 scoped_rules = defaultdict(list)
+scoped_sources = defaultdict(list)
 for subject, binding in model["bindings"]["declarations"]:
     rules = binding["arguments"].get("instance_relation_constraints", {})
     for name, spec in rules.items():
         path = subject.split(" <+ ", 1)[1]
+        if path.endswith("//Component Seed Manifest"):
+            continue
         scoped_rules[name].append(rule("source", spec, path))
+        scoped_sources[name].append(claim_reference(subject))
 
 derived_from_evidence = {
     "IS_DERIVED_FROM", "IMPORTS", "IS_SIBLING_OF", "IS_UPSTREAM_LAYER_FOR",
@@ -379,10 +383,7 @@ for subject, binding in model["bindings"]["declarations"]:
     references = [source]
     if name == "IS_BLOCKED_BY":
         references.append(canonical_decision)
-    if scoped_rules[name]:
-        for target_subject, target_binding in model["bindings"]["declarations"]:
-            if name in target_binding["arguments"].get("instance_relation_constraints", {}):
-                references.append(claim_reference(target_subject))
+    references.extend(scoped_sources[name])
     save(name, authority, None, references, lines, notations)
     if "inverse_alias" in arguments:
         inverse = arguments["inverse_alias"]

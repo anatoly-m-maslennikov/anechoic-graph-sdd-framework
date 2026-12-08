@@ -4,7 +4,7 @@ Specification Manifest Group Manifest
 
 ## Meaning
 
-The Manifest group keeps the common parent of Component Manifest and Component Seed Manifest.
+The Manifest group contains the Component Manifest and the Model declaration templates.
 A Spec Atom selects a concrete Template within the group.
 
 ## Formal Manifest

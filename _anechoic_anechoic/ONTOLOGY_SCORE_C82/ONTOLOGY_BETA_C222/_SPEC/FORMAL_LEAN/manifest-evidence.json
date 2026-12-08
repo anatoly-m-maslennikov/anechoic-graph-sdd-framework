@@ -22,6 +22,13 @@
     "proofs": "\n## Formal Validation\n\n```lean\ntheorem anechoic_lean_edsl_parent_is_direct :\n    (anechoic_lean_edsl_parent.relation.name, anechoic_lean_edsl_parent.target) =\n    (is_contained_by.name, anechoic_model.address) := rfl\n```\n",
     "template": "manifest"
   },
+  "api-endpoint-manifest.md": {
+    "blocks": [
+      104
+    ],
+    "proofs": "\n## Formal Validation\n\n```lean\nexample : (api_endpoint_parent.source, api_endpoint_parent.relation.name,\n    api_endpoint_parent.target) = (\"API Endpoint\", \"IS_NARROWER_THAN\", \"Component\") := rfl\n```\n",
+    "template": "manifest"
+  },
   "atom-container-format-manifest.md": {
     "blocks": [
       128
@@ -199,7 +206,7 @@
   },
   "atom-template-instance-constraint-manifest.md": {
     "blocks": [
-      2570
+      2564
     ],
     "proofs": "\n## Formal Validation\n\n```lean\n#guard atom_template_catalog_valid .spec && atom_template_catalog_valid .ticket\n\nexample : atom_template_constraint.holds (.ticket, some \"task\") := rfl\n\nexample : ¬ atom_template_constraint.holds (.ticket, some \"issue\") := by\n  change ¬ (atom_template_admitted .ticket (some \"issue\") = true)\n  decide\n\nexample : ¬ atom_template_constraint.holds (.ticket, none) := by\n  change ¬ (atom_template_admitted .ticket none = true)\n  decide\n\nexample : atom_template_constraint.holds (.spec, none) := rfl\n\nexample : ¬ atom_template_constraint.holds (.spec, some \"task\") := by\n  change ¬ (atom_template_admitted .spec (some \"task\") = true)\n  decide\n\nexample : atom_template_constraint.holds (.project_config, none) := rfl\n\nexample : ¬ atom_template_constraint.holds (.project_config, some \"task\") := by\n  change ¬ (atom_template_admitted .project_config (some \"task\") = true)\n  decide\n```\n",
     "template": "constraint_manifest"
@@ -251,14 +258,14 @@
   },
   "component-architecture-binding.md": {
     "blocks": [
-      1647
+      1749
     ],
-    "proofs": "\n## Formal Validation\n\n```lean\nprivate def sample_component_manifest : ComponentArchitectureAtom String :=\n  ⟨⟨.component, \"C1\"⟩, .component_manifest, \"active\",\n    { boundaries := some \"read\", contract := some \"input and output\" }⟩\n\nprivate def sample_component_solution : ComponentArchitectureAtom String :=\n  ⟨⟨.component, \"C1\"⟩, .component_solution, \"active\", { solution := some \"implementation\" }⟩\n\nprivate def sample_seed_manifest : ComponentArchitectureAtom String :=\n  ⟨⟨.seed, \"C1\"⟩, .component_seed_manifest, \"active\", { solution := some \"seed implementation\" }⟩\n\nexample : component_architecture_property ⟨.component, \"C1\"⟩ .boundaries\n    [{ sample_component_manifest with status := \"ready\" }, sample_component_manifest] =\n    .ok (some \"read\") := rfl\n\nexample : component_architecture_property ⟨.component, \"C1\"⟩ .contract\n    [sample_component_manifest] = .ok (some \"input and output\") := rfl\n\nexample : component_architecture_property ⟨.component, \"C1\"⟩ .solution\n    [sample_component_manifest, sample_component_solution, sample_seed_manifest] =\n    .ok (some \"implementation\") := rfl\n\nexample : component_architecture_property ⟨.seed, \"C1\"⟩ .solution\n    [sample_component_manifest, sample_component_solution, sample_seed_manifest] =\n    .ok (some \"seed implementation\") := rfl\n\nexample : component_architecture_property ⟨.component, \"C2\"⟩ .boundaries\n    [sample_component_manifest] = .ok none := rfl\n\nexample : component_architecture_property ⟨.component, \"C1\"⟩ .boundaries\n    [sample_component_manifest, sample_component_manifest] = .error .ambiguous := rfl\n```\n",
+    "proofs": "\n## Formal Validation\n\n```lean\nprivate def sample_component_manifest : ComponentArchitectureAtom String :=\n  ⟨⟨.component, \"C1\"⟩, .component_manifest, \"active\",\n    { boundaries := some \"read\", contract := some \"input and output\" }⟩\n\nprivate def sample_component_solution : ComponentArchitectureAtom String :=\n  ⟨⟨.component, \"C1\"⟩, .component_solution, \"active\", { solution := some \"implementation\" }⟩\n\nprivate def sample_endpoint_manifest : ComponentArchitectureAtom String :=\n  ⟨⟨.api_endpoint, \"EP1\"⟩, .endpoint_manifest, \"active\",\n    { contract := some \"operation input and output\", solution := some \"operation implementation\" }⟩\n\nexample : component_architecture_property ⟨.component, \"C1\"⟩ .boundaries\n    [{ sample_component_manifest with status := \"ready\" }, sample_component_manifest] =\n    .ok (some \"read\") := rfl\n\nexample : component_architecture_property ⟨.component, \"C1\"⟩ .contract\n    [sample_component_manifest] = .ok (some \"input and output\") := rfl\n\nexample : component_architecture_property ⟨.component, \"C1\"⟩ .solution\n    [sample_component_manifest, sample_component_solution, sample_endpoint_manifest] =\n    .ok (some \"implementation\") := rfl\n\nexample : component_architecture_property ⟨.api_endpoint, \"EP1\"⟩ .contract\n    [sample_component_manifest, sample_endpoint_manifest] = .ok (some \"operation input and output\") := rfl\n\nexample : component_architecture_property ⟨.api_endpoint, \"EP1\"⟩ .solution\n    [sample_component_solution, sample_endpoint_manifest] = .ok (some \"operation implementation\") := rfl\n\nexample : component_architecture_property ⟨.api_endpoint, \"EP1\"⟩ .boundaries\n    [sample_endpoint_manifest] = .ok none := rfl\n\nexample : component_architecture_property ⟨.component, \"C2\"⟩ .boundaries\n    [sample_component_manifest] = .ok none := rfl\n\nexample : component_architecture_property ⟨.component, \"C1\"⟩ .boundaries\n    [sample_component_manifest, sample_component_manifest] = .error .ambiguous := rfl\n```\n",
     "template": "manifest"
   },
   "component-manifest-container-constraint-manifest.md": {
     "blocks": [
-      654
+      705
     ],
     "proofs": "\n## Formal Validation\n\n```lean\n#guard component_manifest_container_admitted (some component_manifest_template.ref) (.component \"C1\")\n#guard !component_manifest_container_admitted (some component_manifest_template.ref) (.atom \"AN-S-1\")\n#guard component_manifest_container_admitted (some decision_template.ref) (.atom \"AN-S-1\")\n```\n",
     "template": "constraint_manifest"
@@ -269,13 +276,6 @@
     ],
     "proofs": "\n## Formal Validation\n\n```lean\nexample : component_property_relations.map\n    (fun fact => (fact.source, fact.relation.name, fact.target)) = [\n    (\"Boundaries\", \"IS_PROPERTY_OF\", \"Component\"),\n    (\"Contract\", \"IS_PROPERTY_OF\", \"Component\"),\n    (\"Solution\", \"IS_PROPERTY_OF\", \"Component\"),\n    (\"Endpoints\", \"IS_PROPERTY_OF\", \"Component\")\n  ] := rfl\n```\n",
     "template": "node_manifest"
-  },
-  "component-seed-manifest.md": {
-    "blocks": [
-      108
-    ],
-    "proofs": "\n## Formal Validation\n\n```lean\nexample : (component_seed_parent.source, component_seed_parent.relation.name,\n    component_seed_parent.target) = (\"Component Seed\", \"IS_NARROWER_THAN\", \"Component\") := rfl\n```\n",
-    "template": "manifest"
   },
   "constraint-manifests.md": {
     "blocks": [
@@ -535,18 +535,18 @@
     "proofs": "\n## Formal Validation\n\n```lean\n#guard component_manifest_template.accepts \"component_manifest\"\n```\n",
     "template": "manifest"
   },
-  "spec-component-seed-manifest-template-manifest.md": {
-    "blocks": [
-      371
-    ],
-    "proofs": "\n## Formal Validation\n\n```lean\n#guard component_seed_manifest_template.accepts \"component_seed_manifest\"\n```\n",
-    "template": "manifest"
-  },
   "spec-decision-template-manifest.md": {
     "blocks": [
       314
     ],
     "proofs": "\n## Formal Validation\n\n```lean\n#guard decision_template.accepts \"DECISION\"\n```\n",
+    "template": "manifest"
+  },
+  "spec-endpoint-template-manifest.md": {
+    "blocks": [
+      324
+    ],
+    "proofs": "\n## Formal Validation\n\n```lean\n#guard endpoint_manifest_template.accepts \"endpoint_manifest\"\n```\n",
     "template": "manifest"
   },
   "spec-entry-template-manifest.md": {

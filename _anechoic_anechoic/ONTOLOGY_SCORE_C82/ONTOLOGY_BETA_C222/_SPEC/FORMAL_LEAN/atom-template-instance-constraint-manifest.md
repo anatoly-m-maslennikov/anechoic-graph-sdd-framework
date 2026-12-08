@@ -6,7 +6,7 @@ Atom Template Instance Constraint Manifest
 
 ```lean
 def spec_templates : List AtomTemplate :=
-  [decision_template, component_manifest_template, component_seed_manifest_template,
+  [decision_template, component_manifest_template, endpoint_manifest_template,
     solution_template, policy_template, axiom_template, entry_manifest_template]
 
 def ticket_templates : List AtomTemplate :=

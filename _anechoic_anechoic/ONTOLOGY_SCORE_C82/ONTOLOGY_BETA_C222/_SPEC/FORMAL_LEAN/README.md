@@ -40,17 +40,17 @@
     - [Property Pattern](property-pattern-manifest.md)
       - [Atom Relation Property Pattern](atom-relation-pattern-manifest.md)
 - [Component](component-manifest.md)
-- [Component Seed](component-seed-manifest.md)
+- [API Endpoint](api-endpoint-manifest.md)
 - [Component Architecture Property Binding](component-architecture-binding.md)
 - [Atom](atom-manifest.md)
   - [Specification](spec-atom-manifest.md)
     - [Decision](spec-decision-template-manifest.md)
     - [Manifest group](spec-manifest-group-manifest.md)
       - [Component Manifest](spec-component-manifest-template-manifest.md)
-      - [Component Seed Manifest](spec-component-seed-manifest-template-manifest.md)
       - [Entry Manifest](spec-entry-template-manifest.md)
     - [Solution](spec-solution-template-manifest.md)
     - [Policy](spec-policy-template-manifest.md)
+    - [Endpoint Manifest](spec-endpoint-template-manifest.md)
     - [Axiom](spec-axiom-template-manifest.md)
   - [Ticket](ticket-atom-manifest.md)
     - [Task](ticket-task-template-manifest.md)
@@ -149,7 +149,7 @@ PYTHONPATH="LAYER_4_ENGINE_STUDIO_C14${PYTHONPATH:+:$PYTHONPATH}" \
   --json-output anechoic-model-tree.json > anechoic-model-tree.md
 ```
 
-Project Structure supplies Component identities and parent links. The exporter uses the admitted filenames for Seed labels. The Lean export supplies the Canonical Model and optional Project Model, including the shared identity of each Relation and its reverse.
+Project Structure supplies Component identities and parent links. The Lean export supplies the Beta Canonical Model and optional Project Model, including the shared identity of each Relation and its reverse.
 
 The tree displays declared Axis assignments in alphabetical order by Axis name. Each Relation direction shows its own Authority. For example, `A:D` means Authority Derived. JSON retains the full Axis names and values, including each Property's Value Authority.
 
