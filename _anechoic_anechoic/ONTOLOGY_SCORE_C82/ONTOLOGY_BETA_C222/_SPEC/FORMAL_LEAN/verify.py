@@ -33,6 +33,7 @@ SUITES = (
     "stage2_admission_checks.lean",
     "stage2_overlay_checks.lean",
     "stage2_name_selection_checks.lean",
+    "stage2_compiled_overlay_checks.lean",
     "stage2_publication_checks.lean",
 )
 

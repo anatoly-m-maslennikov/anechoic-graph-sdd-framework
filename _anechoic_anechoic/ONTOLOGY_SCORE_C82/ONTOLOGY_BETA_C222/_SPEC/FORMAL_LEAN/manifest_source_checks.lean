@@ -24,6 +24,7 @@ private def import_policy : List (System.FilePath × List Name) := [
   ("stage2_overlay_checks.lean", [`stage2_model_overlay, `stage2_model_publication]),
   ("stage2_model_name_selection.lean", [`stage2_model_overlay]),
   ("stage2_name_selection_checks.lean", [`stage2_model_name_selection]),
+  ("stage2_compiled_overlay_checks.lean", [`stage2_model_name_selection, `stage2_model_publication]),
   ("stage2_model_publication.lean", [`stage2_manifest_admission]),
   ("stage2_publication_checks.lean", [`stage2_model_publication]),
   ("manifest_source_checks.lean", [`stage2_validation]),

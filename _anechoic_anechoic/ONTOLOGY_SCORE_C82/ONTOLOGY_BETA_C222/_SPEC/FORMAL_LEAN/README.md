@@ -150,6 +150,8 @@ AN-T-4320 declares the Stage 2 templates and their body sections in `stage2_mode
 
 `stage2_model_publication.lean` checks the startup Model selection and build outcome against the running canonical Model. It takes the combined Model validation result from the compiler and preserves the Manifest warnings in the build decision.
 
+The compiled overlay suite verifies removed and incompatible declarations with isolated Lean module builds. It also checks that two individually compiled Manifests cannot publish when their combined compilation fails.
+
 The tree has two required roots, **Anechoic Canonical Model** and `<Project name> Structure`. The optional `<Project name> Model` root appears when the Project declares a Model. Root IDs and kinds are stable.
 
 The Markdown Manifests use the Stage 2 body format. The evidence catalogs at `manifest-evidence.json` and `relations/manifest-evidence.json` retain the prior proofs and the compiled source boundaries for each Manifest. The verifier checks the new body format, binds each declaration and proof to its compiled source, and runs the shared validators and retained checks.
