@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-12-07T18:54:57.366117+00:00'
+  updated_at: '2026-12-08T08:00:31.927970+00:00'
 ---
 
 ## Summary
@@ -19,4 +19,4 @@ Check runtime traces against Lean Solutions
 
 ## Work
 
-Check observed calls, receipts, and effects against Lean transitions. Use actual DB or file read-back when a claim depends on an external effect. Demonstrate that an out-of-order or missing effect fails the check.
+Check observed calls, receipts, and effects against Lean transitions. Use actual DB or file read-back when a claim depends on an external effect. Demonstrate that an out-of-order or missing effect fails the check. Check the terminal error and any retry or custom undo against the Epic failure rules.

@@ -10,6 +10,7 @@ import tomllib
 
 from . import boundary_lint, static_check_settings
 from .encapsulation_contracts import encapsulation_contracts__shared
+from .failure_paths import failure_paths__shared, hidden_failures__shared
 from .language_checks import (
     python_boundaries,
     python_bytecode,
@@ -389,6 +390,12 @@ def _source_checks(root, modes):
         "python_module_encapsulation": _module_encapsulation,
         "resource_obligations": partial(
             _contract_check, checker=resource_obligations__shared.check
+        ),
+        "failure_paths": partial(
+            _contract_check, checker=failure_paths__shared.check
+        ),
+        "hidden_failures": partial(
+            _contract_check, checker=hidden_failures__shared.check
         ),
         "encapsulation_contracts": partial(
             _contract_check, checker=encapsulation_contracts__shared.check

@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-12-07T19:02:25.854383+00:00'
+  updated_at: '2026-12-08T08:00:31.927970+00:00'
 ---
 
 ## Summary
@@ -26,6 +26,12 @@ Check Programmatic Beta against its formal Boundaries, Contracts, and Solutions.
 Build the formal libraries top-down. Start with the ANECHOIC Model, then the Project Model and Project Structure. Build the Formal Specs on that foundation in Boundary, Contract, and Solution order. Each library imports the declarations it needs from its predecessors.
 
 Build Realization validation bottom-up. Start with one real entry point and capture its calls, state changes, and effects. Bind that evidence to the exact formal claims and check it against the libraries. Expand coverage from the first slice.
+
+## Failure rules
+
+- **100% error handling.** Every reachable failure path has a declared outcome. Each failed invocation returns one explicit error and reports confirmed partial effects or an unknown outcome where applicable. Unverified failure paths block a pass.
+- **Zero automatic retries.** A failed or unknown attempt ends the invocation. A later attempt requires a new caller request.
+- **Zero custom rollbacks.** Do not add compensating code to reverse application effects. Native database transaction rollback and abort are allowed.
 
 ## Acceptance
 

@@ -7,8 +7,12 @@ import tomllib
 
 from ..source_inventory import source_inventory__shared as sources
 from .obligation_check import Check
+from .obligation_flow import Flow as Flow
+from .obligation_model import CallSite as CallSite, Dispatch as Dispatch
 from .obligation_model import Obligation
+from .obligation_sites import Model as Model
 from .obligation_sites import Units
+from .obligation_state import merge as merge
 
 
 def _verdict(check):
@@ -39,15 +43,12 @@ def _verdict(check):
     return "pass", ()
 
 
-def scan(root, declarations, resolve):
-    obligations = [Obligation.model_validate(item) for item in declarations]
-    if not obligations:
-        return []
+def load_units(root, declarations, resolve):
     allowed = set(sources.python_paths(root))
-    paths = {Path(path) for item in obligations for path in item.sources}
+    paths = {Path(path) for item in declarations for path in item.sources}
     if paths - allowed:
         raise ValueError(
-            f"obligation sources outside the Python inventory: {sorted(paths - allowed)}"
+            f"sources outside the Python inventory: {sorted(paths - allowed)}"
         )
     trees = {
         path.as_posix(): sources.parse_python(root, path)
@@ -56,10 +57,21 @@ def scan(root, declarations, resolve):
     rows, calls = resolve(
         {"operation": "python_unit_sites", "paths": list(trees)}
     )
+    return [
+        Units({path: trees[path] for path in item.sources}, rows, calls)
+        for item in declarations
+    ]
+
+
+def scan(root, declarations, resolve):
+    obligations = [Obligation.model_validate(item) for item in declarations]
+    if not obligations:
+        return []
     results = []
-    for obligation in obligations:
-        scoped = {path: trees[path] for path in obligation.sources}
-        check = Check(obligation, Units(scoped, rows, calls))
+    for obligation, units in zip(
+        obligations, load_units(root, obligations, resolve), strict=True
+    ):
+        check = Check(obligation, units)
         status, trace = _verdict(check)
         unit = check.units.by_key[check.model.entry]
         results.append(

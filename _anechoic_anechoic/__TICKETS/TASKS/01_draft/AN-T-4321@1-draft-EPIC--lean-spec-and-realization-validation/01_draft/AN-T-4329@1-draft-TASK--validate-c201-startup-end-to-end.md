@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-12-07T19:02:25.854383+00:00'
+  updated_at: '2026-12-08T08:00:31.927970+00:00'
 ---
 
 ## Summary
@@ -19,4 +19,4 @@ Validate C201 startup end to end
 
 ## Work
 
-Start at C201's actual startup entry point. Capture calls and outcomes, then bind the evidence to the exact Startup Solution, Contract, and Boundaries. Verify that both enabled Project databases open before bootstrap publication. Fail the second open and confirm bootstrap does not start. Record the Boundary, Contract, and Solution evidence.
+Start at C201's actual startup entry point. Capture calls and outcomes, then bind the evidence to the exact Startup Solution, Contract, and Boundaries. Verify that both enabled Project databases open before bootstrap publication. Fail the second open. Check for one explicit error, zero automatic retries, zero custom undo, and no bootstrap publication. Record the Boundary, Contract, and Solution evidence.

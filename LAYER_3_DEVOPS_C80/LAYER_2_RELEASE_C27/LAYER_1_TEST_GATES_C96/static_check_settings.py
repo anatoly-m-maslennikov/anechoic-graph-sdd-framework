@@ -33,12 +33,14 @@ _GROUPS = {
         "python_write_encapsulation",
         "python_module_encapsulation",
         "resource_obligations",
+        "failure_paths",
+        "hidden_failures",
         "encapsulation_contracts",
     },
     "python_runtime": {"timeouts", "launches", "bytecode"},
 }
 _MODES = ("off", "warning", "error")
-_OPTIONAL = {"python_dead_ends"}
+_OPTIONAL = {"python_dead_ends", "failure_paths", "hidden_failures"}
 _RESULTS = ContextVar("static_check_results", default=None)
 
 

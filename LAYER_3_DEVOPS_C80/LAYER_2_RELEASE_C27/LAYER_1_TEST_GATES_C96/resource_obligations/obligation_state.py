@@ -18,12 +18,14 @@ class State:
         failure = self.failure or (detail if self.pending else "")
         return self.step(detail, exit=kind, failure=failure)
 
+    def merge_key(self):
+        return self.pending, self.exit, self.uncertain, self.failure
+
 
 def merge(states):
     unique = {}
     for state in states:
-        key = state.pending, state.exit, state.uncertain, state.failure
-        unique.setdefault(key, state)
+        unique.setdefault(state.merge_key(), state)
     return list(unique.values())
 
 

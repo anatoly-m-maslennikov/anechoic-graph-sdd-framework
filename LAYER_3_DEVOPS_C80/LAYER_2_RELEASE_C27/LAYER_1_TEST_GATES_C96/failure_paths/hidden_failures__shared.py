@@ -1,0 +1,180 @@
+"""Inventory hidden retries, fallback paths, and unobserved errors."""
+
+import ast
+from functools import partial
+from subprocess import SubprocessError
+import sys
+
+from ..module_encapsulation import module_encapsulation__shared as scopes
+from ..source_inventory import source_inventory__shared as sources
+from . import (
+    failure_cleanup,
+    failure_signals,
+    fallback_consumers,
+    library_failures,
+)
+
+
+python = sources.encapsulation_bindings
+
+
+def _call_issues(node, qualify, parents, discarded, *, awaited=False):
+    if isinstance(node, ast.Call):
+        name = qualify(node.func)
+        if name == "contextlib.suppress" and (node.args or node.keywords):
+            broad = any(
+                qualify(arg) in failure_signals.BROAD_EXCEPTIONS
+                for arg in node.args
+            )
+            yield (
+                node,
+                "exception_suppression",
+                "contextlib.suppress can consume an exception",
+                "warning" if broad else "review",
+            )
+        elif issue := library_failures.classify(
+            node, name, discarded=discarded, awaited=awaited
+        ):
+            rule, detail = issue
+            cleanup = (
+                failure_cleanup.gather_context(node, parents, qualify)
+                if rule == "discarded_task_errors"
+                else ""
+            )
+            yield (
+                node,
+                rule,
+                cleanup or detail,
+                "review" if cleanup else "warning",
+            )
+    elif isinstance(node, ast.Name | ast.Attribute):
+        if qualify(node) == "tenacity.retry":
+            yield (
+                node,
+                "library_retry",
+                "the decorator can retry a failed call",
+                "warning",
+            )
+
+
+def _scope_findings(scope, imports, nested_imports, parents):
+    qualify = partial(
+        library_failures.qualified, aliases=scope.aliases, imports=imports
+    )
+    discarded = {
+        node.value.value if isinstance(node.value, ast.Await) else node.value
+        for node in scope.nodes
+        if isinstance(node, ast.Expr)
+    }
+    awaited = {
+        node.value for node in scope.nodes if isinstance(node, ast.Await)
+    }
+    for node in scope.nodes:
+        if isinstance(node, (ast.Try, ast.TryStar)):
+            yield from failure_signals.try_findings(node, qualify)
+        elif isinstance(node, ast.Call):
+            yield from _call_issues(
+                node,
+                qualify,
+                parents,
+                node in discarded,
+                awaited=node in awaited,
+            )
+        elif isinstance(node, (*python.FUNCTIONS, ast.ClassDef)):
+            for decorator in node.decorator_list:
+                yield from _call_issues(decorator, qualify, parents, False)
+            yield from _nested_findings(node, nested_imports, parents)
+
+
+def _nested_findings(node, inherited, parents):
+    function = isinstance(node, python.FUNCTIONS)
+    scope = scopes.Scope(node.body, node.args if function else None)
+    imports = scopes.visible_imports(
+        scope, library_failures.import_bindings(scope.nodes), inherited
+    )
+    if function:
+        yield from failure_signals.context_exit_findings(node)
+    yield from _scope_findings(
+        scope, imports, imports if function else inherited, parents
+    )
+
+
+def source_findings(tree):
+    parents = {
+        child: node
+        for node in ast.walk(tree)
+        for child in ast.iter_child_nodes(node)
+    }
+    scope = scopes.Scope(tree.body, module=True)
+    imports = scopes.visible_imports(
+        scope,
+        library_failures.import_bindings(scope.nodes),
+        {
+            name: target
+            for name, target in failure_signals.BUILTIN_NAMES.items()
+            if name not in scope.import_conflicts
+        },
+    )
+    return sorted(
+        {
+            (node.lineno, node.col_offset + 1, rule, detail, priority)
+            for node, rule, detail, priority in _scope_findings(
+                scope, imports, imports, parents
+            )
+        }
+    )
+
+
+def scan(root, resolve=None):
+    files, findings = 0, []
+    targets, guards = {}, []
+    for path in sources.python_paths(root):
+        if path.name.startswith("test_") or any(
+            part.endswith("__tests") for part in path.parts
+        ):
+            continue
+        files += 1
+        tree = sources.parse_python(root, path)
+        scoped = [
+            {
+                "path": path.as_posix(),
+                "line": line,
+                "column": column,
+                "rule": rule,
+                "message": detail,
+                "priority": priority,
+            }
+            for line, column, rule, detail, priority in source_findings(tree)
+        ]
+        findings.extend(scoped)
+        if resolve is not None:
+            targets.update(fallback_consumers.owners(tree, scoped))
+            guards.extend(fallback_consumers.sites(path.as_posix(), tree))
+    if resolve is not None:
+        fallback_consumers.attach(targets, guards, resolve)
+    return files, findings
+
+
+def check(root, _config_path, resolve):
+    try:
+        files, findings = scan(root.resolve(), resolve)
+    except (OSError, ValueError, SyntaxError, SubprocessError) as error:
+        print(f"Static hidden failures failed: {error}", file=sys.stderr)
+        return 2
+    for row in findings:
+        stream = sys.stderr if row["priority"] == "warning" else sys.stdout
+        print(
+            f"{row['path']}:{row['line']}:{row['column']}: [{row['priority']} {row['rule']}] {row['message']}",
+            file=stream,
+        )
+        for site in row.get("consumers", ()):
+            print(
+                f"  {site['path']}:{site['line']}: {site['observation']}",
+                file=stream,
+            )
+    warnings = sum(row["priority"] == "warning" for row in findings)
+    print(
+        f"Static hidden failures: {files} Python files, {warnings} warnings, "
+        f"{len(findings) - warnings} review candidates"
+    )
+    return int(bool(findings))

@@ -51,6 +51,8 @@ storage_imports = "default"
 python_write_encapsulation = "off"
 python_module_encapsulation = "off"
 resource_obligations = "default"
+failure_paths = "default"
+hidden_failures = "default"
 encapsulation_contracts = "default"
 
 [static_checks.python_runtime]
@@ -58,6 +60,16 @@ status = "error"
 timeouts = "default"
 launches = "default"
 bytecode = "default"
+
+[[failure_paths]]
+name = "Atom revision source recheck"
+sources = [
+    "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_GROUP_SINGLE_ACTIONS_C31/ATOM_LIFECYCLE_C35/drafts/revision/_revision_commit.py",
+]
+entry = "_recheck_sources"
+operations = [
+    {unit = "_recheck_sources", call = "origin._rollback_promotion", action = "custom_undo", may_raise = true},
+]
 
 [[encapsulation_contracts]]
 name = "C59 Query Store boundary"
