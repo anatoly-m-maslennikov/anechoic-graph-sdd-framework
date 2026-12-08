@@ -221,7 +221,7 @@
   "authority-axis-manifest.md": {
     "blocks": [
       120,
-      273
+      278
     ],
     "proofs": "\n## Formal Validation\n\n```lean\n#guard (axis_manifest_validation.check authority_axis).isNone\n\ntheorem authority_axis_closed_values : authority_axis.value.rule = some (.closed_list [\"SSOT\", \"Derived\"]) := rfl\n```\n\n```lean\ntheorem authority_axis_assignment_presence : ¬ (axis_assignment_validation authority_axis).check none := by\n  change \"Mandatory\" ≠ \"Optional\"\n  decide\n```\n\n```lean\ntheorem authority_axis_refuses_unknown_value :\n    ¬ (axis_assignment_validation authority_axis).check (some \"Local\") := by\n  change \"Local\" ∉ [\"SSOT\", \"Derived\"]\n  decide\n```\n",
     "template": "axis_manifest"
@@ -229,7 +229,7 @@
   "axis-manifest.md": {
     "blocks": [
       554,
-      250
+      329
     ],
     "proofs": "\n## Formal Validation\n\n```lean\ndef axis_assignment_validation (axis : AxisManifest) :\n    Validation .real (Option String) where\n  check := fun assignment =>\n    match assignment with\n    | none => axis.axes.requirement = \"Optional\"\n    | some value => axis.value.allows value\n```\n\n```lean\nexample : viewpoint_axis.name = \"Viewpoint\" := rfl\n\nexample : (match (show Option (ValueRule String) from viewpoint_axis.value.rule) with\n  | some (.closed_list values) =>\n      (values.length == 27) && values.contains \"SPEC//DES//DOM\" &&\n        ontology_viewpoints.all values.contains && !values.contains \"SSOT\"\n  | _ => false) = true := by decide\n\nexample : authority_axis.name = \"Authority\" := rfl\n\nexample : authority_axis.value.format = String := rfl\n\nexample : authority_axis.value.rule = some (.closed_list [\"SSOT\", \"Derived\"]) := rfl\n\nexample : graph_scope.value.rule = some (.closed_list [\"Model\", \"Structure\"]) := rfl\n\nexample : axis_requirement.value.rule = some (.closed_list [\"Mandatory\", \"Optional\"]) := rfl\n\nexample : [axis_requirement, authority_axis, graph_scope, viewpoint_axis].map AxisManifest.cardinality =\n    List.replicate 4 (exactly 1) := rfl\n\nexample : [temporality_axis, control_flow_axis, perspective_axis, functional_axis, transitive_axis].map\n    AxisManifest.cardinality = List.replicate 5 ⟨0, some 1⟩ := rfl\n```\n\n```lean\nexample : ¬ (axis_assignment_validation axis_requirement).check none := by\n  change \"Mandatory\" ≠ \"Optional\"\n  decide\n```\n\n```lean\ndef axis_manifest_validation : Validation .model AxisManifest where\n  check := fun axis =>\n    Validation.require (!axis.name.trimAscii.isEmpty) \"Axis name must not be blank\" <|>\n    Validation.require (axis_requirement_values.contains axis.axes.requirement)\n      \"Axis Requirement must be Mandatory or Optional\" <|>\n    Validation.require (authority_values.contains axis.axes.authority)\n      \"Axis Authority must be SSOT or Derived\" <|>\n    Validation.require\n      (axis.applies_to.all fun paths =>\n        !paths.isEmpty && paths.all (fun path => !path.trimAscii.isEmpty) && decide paths.Nodup)\n      \"Axis applicability must list distinct nonblank paths\"\n```\n",
     "template": "manifest"
@@ -237,7 +237,7 @@
   "axis-requirement-manifest.md": {
     "blocks": [
       71,
-      345
+      350
     ],
     "proofs": "\n## Formal Validation\n\n```lean\n#guard (axis_manifest_validation.check axis_requirement).isNone\n\ntheorem axis_requirement_closed_values : axis_requirement.value.rule = some (.closed_list [\"Mandatory\", \"Optional\"]) := rfl\n```\n\n```lean\ntheorem axis_requirement_assignment_presence : ¬ (axis_assignment_validation axis_requirement).check none := by\n  change \"Mandatory\" ≠ \"Optional\"\n  decide\n```\n",
     "template": "axis_manifest"
@@ -286,7 +286,7 @@
   },
   "control-flow-axis-manifest.md": {
     "blocks": [
-      333
+      338
     ],
     "proofs": "\n## Formal Validation\n\n```lean\n#guard (axis_manifest_validation.check control_flow_axis).isNone\n\ntheorem control_flow_axis_closed_values : control_flow_axis.value.rule = some (.closed_list [\"Declarative\", \"Imperative\"]) := rfl\n```\n\n```lean\ntheorem control_flow_axis_assignment_presence : (axis_assignment_validation control_flow_axis).check none := rfl\n```\n",
     "template": "axis_manifest"
@@ -335,7 +335,7 @@
   },
   "functional-axis-manifest.md": {
     "blocks": [
-      313
+      318
     ],
     "proofs": "\n## Formal Validation\n\n```lean\n#guard (axis_manifest_validation.check functional_axis).isNone\n\ntheorem functional_axis_closed_values : functional_axis.value.rule = some (.closed_list [\"yes\", \"no\"]) := rfl\n```\n\n```lean\ntheorem functional_axis_assignment_presence : (axis_assignment_validation functional_axis).check none := rfl\n```\n",
     "template": "axis_manifest"
@@ -357,7 +357,7 @@
   },
   "graph-scope-axis-manifest.md": {
     "blocks": [
-      277
+      282
     ],
     "proofs": "\n## Formal Validation\n\n```lean\n#guard (axis_manifest_validation.check graph_scope).isNone\n\ntheorem graph_scope_closed_values : graph_scope.value.rule = some (.closed_list [\"Model\", \"Structure\"]) := rfl\n```\n\n```lean\ntheorem graph_scope_assignment_presence : ¬ (axis_assignment_validation graph_scope).check none := by\n  change \"Mandatory\" ≠ \"Optional\"\n  decide\n```\n",
     "template": "axis_manifest"
@@ -378,16 +378,16 @@
   },
   "meta-axis-manifest.md": {
     "blocks": [
-      181
+      186
     ],
-    "proofs": "\n## Formal Validation\n\n```lean\n#guard (manifest_validation.check meta_axis).isNone\n\ntheorem meta_axis_has_model_parent :\n    meta_axis.parent = axis_parent.source ∧\n    meta_axis.parent_relation.name = is_instance_of.name ∧\n    meta_axis.axes.ontology_level = \"Model\" := ⟨rfl, rfl, rfl⟩\n```\n",
+    "proofs": "\n## Formal Validation\n\n```lean\n#guard (manifest_validation.check meta_axis).isNone\n\ntheorem meta_axis_has_model_parent :\n    meta_axis.parent = axis.parent_fact.source ∧\n    meta_axis.parent_relation.name = is_instance_of.name ∧\n    meta_axis.axes.ontology_level = \"Model\" := ⟨rfl, rfl, rfl⟩\n```\n",
     "template": "manifest"
   },
   "model-manifest.md": {
     "blocks": [
       91
     ],
-    "proofs": "\n## Formal Validation\n\n```lean\n#guard (model_manifest_validation.check anechoic_model).isNone\n\ndef model_qualified_name_validation : Validation .model (List Lean.Name) where\n  check := fun names =>\n    let initial : Lean.NameSet × Option Lean.Name := ({}, none)\n    let (_, duplicate) := names.foldl (fun (seen, duplicate) name =>\n      if seen.contains name then (seen, duplicate.or (some name))\n      else (seen.insert name, duplicate)) initial\n    duplicate.map (fun name => s!\"Duplicate qualified Model name {name}\")\n\n#guard (model_qualified_name_validation.check [`Graph.Node, `Carrier.Node]).isNone\n#guard (model_qualified_name_validation.check [`Graph.Node, `Graph.Node]).isSome\n```\n\n```lean\nexample : [graph_parent, actor_parent, carrier_parent, filesystem_parent, file_parent,\n    folder_parent, database_parent, database_record_parent, anechoic_lean_edsl_parent,\n    node_parent, relation_parent, property_parent, axis_parent,\n    meta_axis.parent_fact, axis_requirement_parent, graph_scope_parent, authority_parent,\n    viewpoint_parent, temporality_parent, control_flow_parent,\n    perspective_parent, functional_parent, transitive_parent].map\n    (fun fact => (fact.source, fact.relation.name, fact.target)) = [\n    (\"Graph\", \"IS_CONTAINED_BY\", \"Model\"),\n    (\"Actor\", \"IS_CONTAINED_BY\", \"Model\"),\n    (\"Carrier\", \"IS_CONTAINED_BY\", \"Model\"),\n    (\"Carrier/Filesystem\", \"IS_CONTAINED_BY\", \"Carrier\"),\n    (\"Carrier/Filesystem/File\", \"IS_CONTAINED_BY\", \"Carrier/Filesystem\"),\n    (\"Carrier/Filesystem/Folder\", \"IS_CONTAINED_BY\", \"Carrier/Filesystem\"),\n    (\"Carrier/Database\", \"IS_CONTAINED_BY\", \"Carrier\"),\n    (\"Carrier/Database/Database Record\", \"IS_CONTAINED_BY\", \"Carrier/Database\"),\n    (\"Model/Anechoic Lean eDSL\", \"IS_CONTAINED_BY\", \"Model\"),\n    (\"Graph/Node\", \"IS_CONTAINED_BY\", \"Graph\"),\n    (\"Graph/Relation\", \"IS_CONTAINED_BY\", \"Graph\"),\n    (\"Property\", \"IS_CONTAINED_BY\", \"Graph\"),\n    (\"Graph/Axis\", \"IS_CONTAINED_BY\", \"Graph\"),\n    (\"Graph/Axis$Meta Axis\", \"IS_INSTANCE_OF\", \"Graph/Axis\"),\n    (\"Graph/Axis$Meta Axis$Requirement\", \"IS_INSTANCE_OF\", \"Graph/Axis$Meta Axis\"),\n    (\"Graph/Axis$Graph Scope\", \"IS_INSTANCE_OF\", \"Graph/Axis\"),\n    (\"Graph/Axis$Authority\", \"IS_INSTANCE_OF\", \"Graph/Axis\"),\n    (\"Graph/Axis$Viewpoint\", \"IS_INSTANCE_OF\", \"Graph/Axis\"),\n    (\"Graph/Axis$Temporality\", \"IS_INSTANCE_OF\", \"Graph/Axis\"),\n    (\"Graph/Axis$Control Flow\", \"IS_INSTANCE_OF\", \"Graph/Axis\"),\n    (\"Graph/Axis$Perspective\", \"IS_INSTANCE_OF\", \"Graph/Axis\"),\n    (\"Graph/Axis$Functional\", \"IS_INSTANCE_OF\", \"Graph/Axis\"),\n    (\"Graph/Axis$Transitive\", \"IS_INSTANCE_OF\", \"Graph/Axis\")\n  ] := rfl\n\nexample : [graph_parent, actor_parent, carrier_parent, filesystem_parent, file_parent,\n    folder_parent, database_parent, database_record_parent, anechoic_lean_edsl_parent,\n    node_parent, relation_parent, property_parent, axis_parent].all\n    (fun fact => fact.relation.endpoints.any fun pair =>\n      pair.source.allowed_types.contains fact.source && pair.target.allowed_types.contains fact.target)\n    = true := by decide\n\nexample : anechoic_lean_edsl_parent.relation.endpoints.any (fun pair =>\n    (pair.source.allowed_types ++ pair.target.allowed_types).any\n      [\"Graph/eDSL\", \"Graph/eDSL/Classes\", \"Graph/eDSL/Functions\",\n       \"Graph/eDSL/Classes/Format\", \"Graph/eDSL/Classes/Cardinality\"].contains) = false := by decide\n\nexample : anechoic_lean_edsl_parent.relation.endpoints.any (fun pair =>\n    pair.source.allowed_types.contains anechoic_lean_edsl_parent.source &&\n    pair.target.allowed_types.contains \"Graph\") = false := by decide\n```\n",
+    "proofs": "\n## Formal Validation\n\n```lean\n#guard (model_manifest_validation.check anechoic_model).isNone\n\ndef model_qualified_name_validation : Validation .model (List Lean.Name) where\n  check := fun names =>\n    let initial : Lean.NameSet × Option Lean.Name := ({}, none)\n    let (_, duplicate) := names.foldl (fun (seen, duplicate) name =>\n      if seen.contains name then (seen, duplicate.or (some name))\n      else (seen.insert name, duplicate)) initial\n    duplicate.map (fun name => s!\"Duplicate qualified Model name {name}\")\n\n#guard (model_qualified_name_validation.check [`Graph.Node, `Carrier.Node]).isNone\n#guard (model_qualified_name_validation.check [`Graph.Node, `Graph.Node]).isSome\n```\n\n```lean\nexample : [graph_parent, actor_parent, carrier_parent, filesystem_parent, file_parent,\n    folder_parent, database_parent, database_record_parent, anechoic_lean_edsl_parent,\n    node_parent, relation_parent, property_parent, axis.parent_fact,\n    meta_axis.parent_fact, axis_requirement_parent, graph_scope_parent, authority_parent,\n    viewpoint_parent, temporality_parent, control_flow_parent,\n    perspective_parent, functional_parent, transitive_parent].map\n    (fun fact => (fact.source, fact.relation.name, fact.target)) = [\n    (\"Graph\", \"IS_CONTAINED_BY\", \"Model\"),\n    (\"Actor\", \"IS_CONTAINED_BY\", \"Model\"),\n    (\"Carrier\", \"IS_CONTAINED_BY\", \"Model\"),\n    (\"Carrier/Filesystem\", \"IS_CONTAINED_BY\", \"Carrier\"),\n    (\"Carrier/Filesystem/File\", \"IS_CONTAINED_BY\", \"Carrier/Filesystem\"),\n    (\"Carrier/Filesystem/Folder\", \"IS_CONTAINED_BY\", \"Carrier/Filesystem\"),\n    (\"Carrier/Database\", \"IS_CONTAINED_BY\", \"Carrier\"),\n    (\"Carrier/Database/Database Record\", \"IS_CONTAINED_BY\", \"Carrier/Database\"),\n    (\"Model/Anechoic Lean eDSL\", \"IS_CONTAINED_BY\", \"Model\"),\n    (\"Graph/Node\", \"IS_CONTAINED_BY\", \"Graph\"),\n    (\"Graph/Relation\", \"IS_CONTAINED_BY\", \"Graph\"),\n    (\"Property\", \"IS_CONTAINED_BY\", \"Graph\"),\n    (\"Graph/Axis\", \"IS_CONTAINED_BY\", \"Graph\"),\n    (\"Graph/Axis$Meta Axis\", \"IS_INSTANCE_OF\", \"Graph/Axis\"),\n    (\"Graph/Axis$Meta Axis$Requirement\", \"IS_INSTANCE_OF\", \"Graph/Axis$Meta Axis\"),\n    (\"Graph/Axis$Graph Scope\", \"IS_INSTANCE_OF\", \"Graph/Axis\"),\n    (\"Graph/Axis$Authority\", \"IS_INSTANCE_OF\", \"Graph/Axis\"),\n    (\"Graph/Axis$Viewpoint\", \"IS_INSTANCE_OF\", \"Graph/Axis\"),\n    (\"Graph/Axis$Temporality\", \"IS_INSTANCE_OF\", \"Graph/Axis\"),\n    (\"Graph/Axis$Control Flow\", \"IS_INSTANCE_OF\", \"Graph/Axis\"),\n    (\"Graph/Axis$Perspective\", \"IS_INSTANCE_OF\", \"Graph/Axis\"),\n    (\"Graph/Axis$Functional\", \"IS_INSTANCE_OF\", \"Graph/Axis\"),\n    (\"Graph/Axis$Transitive\", \"IS_INSTANCE_OF\", \"Graph/Axis\")\n  ] := rfl\n\nexample : [graph_parent, actor_parent, carrier_parent, filesystem_parent, file_parent,\n    folder_parent, database_parent, database_record_parent, anechoic_lean_edsl_parent,\n    node_parent, relation_parent, property_parent, axis.parent_fact].all\n    (fun fact => fact.relation.endpoints.any fun pair =>\n      pair.source.allowed_types.contains fact.source && pair.target.allowed_types.contains fact.target)\n    = true := by decide\n\nexample : anechoic_lean_edsl_parent.relation.endpoints.any (fun pair =>\n    (pair.source.allowed_types ++ pair.target.allowed_types).any\n      [\"Graph/eDSL\", \"Graph/eDSL/Classes\", \"Graph/eDSL/Functions\",\n       \"Graph/eDSL/Classes/Format\", \"Graph/eDSL/Classes/Cardinality\"].contains) = false := by decide\n\nexample : anechoic_lean_edsl_parent.relation.endpoints.any (fun pair =>\n    pair.source.allowed_types.contains anechoic_lean_edsl_parent.source &&\n    pair.target.allowed_types.contains \"Graph\") = false := by decide\n```\n",
     "template": "model_manifest"
   },
   "model-template-manifest.md": {
@@ -421,7 +421,7 @@
   },
   "perspective-axis-manifest.md": {
     "blocks": [
-      330
+      335
     ],
     "proofs": "\n## Formal Validation\n\n```lean\n#guard (axis_manifest_validation.check perspective_axis).isNone\n\ntheorem perspective_axis_closed_values : perspective_axis.value.rule = some (.closed_list [\"To Be\", \"As Is\", \"Recorded\"]) := rfl\n```\n\n```lean\ntheorem perspective_axis_assignment_presence : (axis_assignment_validation perspective_axis).check none := rfl\n```\n",
     "template": "axis_manifest"
@@ -607,7 +607,7 @@
   },
   "temporality-axis-manifest.md": {
     "blocks": [
-      336
+      341
     ],
     "proofs": "\n## Formal Validation\n\n```lean\n#guard (axis_manifest_validation.check temporality_axis).isNone\n\ntheorem temporality_axis_closed_values : temporality_axis.value.rule = some (.closed_list [\"Continuant\", \"Occurrent\"]) := rfl\n```\n\n```lean\ntheorem temporality_axis_assignment_presence : (axis_assignment_validation temporality_axis).check none := rfl\n```\n",
     "template": "axis_manifest"
@@ -719,7 +719,7 @@
   },
   "transitive-axis-manifest.md": {
     "blocks": [
-      313
+      318
     ],
     "proofs": "\n## Formal Validation\n\n```lean\n#guard (axis_manifest_validation.check transitive_axis).isNone\n\ntheorem transitive_axis_closed_values : transitive_axis.value.rule = some (.closed_list [\"yes\", \"no\"]) := rfl\n```\n\n```lean\ntheorem transitive_axis_assignment_presence : (axis_assignment_validation transitive_axis).check none := rfl\n```\n",
     "template": "axis_manifest"
@@ -733,7 +733,7 @@
   },
   "viewpoint-axis-manifest.md": {
     "blocks": [
-      1147
+      1152
     ],
     "proofs": "\n## Formal Validation\n\n```lean\n#guard (axis_manifest_validation.check viewpoint_axis).isNone\n\ntheorem viewpoint_axis_assignment_presence : ¬ (axis_assignment_validation viewpoint_axis).check none := by\n  change \"Mandatory\" ≠ \"Optional\"\n  decide\n```\n\n```lean\ntheorem viewpoint_axis_admits_domain_and_refuses_authority :\n    (axis_assignment_validation viewpoint_axis).check (some \"SPEC//DES//DOM\") ∧\n    ¬ (axis_assignment_validation viewpoint_axis).check (some \"SSOT\") := by\n  let values : List String :=\n    match (show Option (ValueRule String) from viewpoint_axis.rule) with\n    | some (.closed_list values) => values\n    | _ => []\n  change \"SPEC//DES//DOM\" ∈ values ∧ \"SSOT\" ∉ values\n  decide\n```\n",
     "template": "axis_manifest"

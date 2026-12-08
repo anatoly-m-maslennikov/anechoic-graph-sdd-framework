@@ -12,7 +12,7 @@ It is an instance of Axis.
 ```lean
 def meta_axis : Manifest where
   name := "Meta Axis"
-  parent := axis_parent.source
+  parent := axis.parent_fact.source
   parent_relation := is_instance_of
   axes := { authority := "SSOT", ontology_level := "Model" }
 ```

@@ -17,5 +17,5 @@ def temporality_axis : AxisManifest where
   applies_to := some ["Graph/Node", "Actor"]
 
 def temporality_parent : ModelRelationFact :=
-  axis_instance_parent temporality_axis axis_parent.source
+  axis_instance_parent temporality_axis axis.parent_fact.source
 ```

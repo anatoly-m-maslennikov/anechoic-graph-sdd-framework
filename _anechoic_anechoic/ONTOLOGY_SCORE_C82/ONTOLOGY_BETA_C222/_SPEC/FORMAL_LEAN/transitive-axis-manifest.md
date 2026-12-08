@@ -17,5 +17,5 @@ def transitive_axis : AxisManifest where
   applies_to := some ["Graph/Relation"]
 
 def transitive_parent : ModelRelationFact :=
-  axis_instance_parent transitive_axis axis_parent.source
+  axis_instance_parent transitive_axis axis.parent_fact.source
 ```

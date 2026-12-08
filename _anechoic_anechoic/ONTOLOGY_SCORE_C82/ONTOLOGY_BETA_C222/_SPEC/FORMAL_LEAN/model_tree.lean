@@ -200,7 +200,7 @@ private def stage2_tree_edges (edges : List ModelTreeEdge) : List ModelTreeEdge 
 private def verify_axis_membership (facts : List ModelRelationFact) (axes : List AxisManifest) :
     Except String Unit := do
   let meta_axis_parent := meta_axis.parent_fact
-  let classifiers := [axis_parent.source, meta_axis_parent.source]
+  let classifiers := [axis.parent_fact.source, meta_axis_parent.source]
   let instances := facts.filter (fun fact => fact.relation.name == is_instance_of.name)
   for fact in instances do
     unless classifiers.contains fact.target &&
@@ -215,10 +215,10 @@ private def verify_axis_membership (facts : List ModelRelationFact) (axes : List
   [authority_axis, axis_requirement]).isOk
 
 #guard !(verify_axis_membership
-  [⟨"Graph/Axis$Foreign", is_instance_of, axis_parent.source⟩] []).isOk
+  [⟨"Graph/Axis$Foreign", is_instance_of, axis.parent_fact.source⟩] []).isOk
 
 #guard !(verify_axis_membership
-  [⟨"Graph/Axis//Authority", is_narrower_than, axis_parent.source⟩] [authority_axis]).isOk
+  [⟨"Graph/Axis//Authority", is_narrower_than, axis.parent_fact.source⟩] [authority_axis]).isOk
 
 private def relation_instance_edge (relation : Relation) (fact : ModelRelationFact) :
     Except String ModelTreeEdge := do

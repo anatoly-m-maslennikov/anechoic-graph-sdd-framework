@@ -903,8 +903,11 @@ def component_architecture_property {Value : Type} (identity : ComponentIdentity
   | _ => .error .ambiguous
 
 -- Axis Manifest
-def axis_parent : ModelRelationFact :=
-  ⟨"Graph/Axis", is_contained_by, graph_parent.source⟩
+def axis : Manifest where
+  name := "Axis"
+  parent := graph_parent.source
+  parent_relation := is_contained_by
+  axes := { authority := "SSOT", ontology_level := "Model" }
 
 def axis_instance_parent (axis : AxisManifest) (classifier : String) : ModelRelationFact :=
   ⟨classifier ++ "$" ++ axis.name, is_instance_of, classifier⟩
@@ -912,7 +915,7 @@ def axis_instance_parent (axis : AxisManifest) (classifier : String) : ModelRela
 -- Meta Axis Manifest
 def meta_axis : Manifest where
   name := "Meta Axis"
-  parent := axis_parent.source
+  parent := axis.parent_fact.source
   parent_relation := is_instance_of
   axes := { authority := "SSOT", ontology_level := "Model" }
 
@@ -921,7 +924,7 @@ def axis_requirement : AxisManifest where
   name := "Requirement"
   axes := { requirement := "Mandatory", authority := "SSOT" }
   rule := some (.closed_list axis_requirement_values)
-  applies_to := some [axis_parent.source]
+  applies_to := some [axis.parent_fact.source]
 
 def axis_requirement_parent : ModelRelationFact :=
   axis_instance_parent axis_requirement meta_axis.parent_fact.source
@@ -933,7 +936,7 @@ def graph_scope : AxisManifest where
   rule := some (.closed_list ["Model", "Structure"])
 
 def graph_scope_parent : ModelRelationFact :=
-  axis_instance_parent graph_scope axis_parent.source
+  axis_instance_parent graph_scope axis.parent_fact.source
 
 -- Authority Axis Manifest
 def authority_axis : AxisManifest where
@@ -942,7 +945,7 @@ def authority_axis : AxisManifest where
   rule := some (.closed_list authority_values)
 
 def authority_parent : ModelRelationFact :=
-  axis_instance_parent authority_axis axis_parent.source
+  axis_instance_parent authority_axis axis.parent_fact.source
 
 -- Viewpoint Axis Manifest
 def ontology_viewpoints : List String := ["ONT/CONT", "ONT/OCCU"]
@@ -980,7 +983,7 @@ def viewpoint_axis : AxisManifest where
   applies_to := some [spec_atom_parent.source]
 
 def viewpoint_parent : ModelRelationFact :=
-  axis_instance_parent viewpoint_axis axis_parent.source
+  axis_instance_parent viewpoint_axis axis.parent_fact.source
 
 -- Temporality Axis Manifest
 def temporality_axis : AxisManifest where
@@ -990,7 +993,7 @@ def temporality_axis : AxisManifest where
   applies_to := some ["Graph/Node", "Actor"]
 
 def temporality_parent : ModelRelationFact :=
-  axis_instance_parent temporality_axis axis_parent.source
+  axis_instance_parent temporality_axis axis.parent_fact.source
 
 -- Control Flow Axis Manifest
 def control_flow_axis : AxisManifest where
@@ -1000,7 +1003,7 @@ def control_flow_axis : AxisManifest where
   applies_to := some ["Graph/Node"]
 
 def control_flow_parent : ModelRelationFact :=
-  axis_instance_parent control_flow_axis axis_parent.source
+  axis_instance_parent control_flow_axis axis.parent_fact.source
 
 -- Perspective Axis Manifest
 def perspective_axis : AxisManifest where
@@ -1010,7 +1013,7 @@ def perspective_axis : AxisManifest where
   applies_to := some ["Graph/Node"]
 
 def perspective_parent : ModelRelationFact :=
-  axis_instance_parent perspective_axis axis_parent.source
+  axis_instance_parent perspective_axis axis.parent_fact.source
 
 -- Functional Axis Manifest
 def functional_axis : AxisManifest where
@@ -1020,7 +1023,7 @@ def functional_axis : AxisManifest where
   applies_to := some ["Graph/Relation"]
 
 def functional_parent : ModelRelationFact :=
-  axis_instance_parent functional_axis axis_parent.source
+  axis_instance_parent functional_axis axis.parent_fact.source
 
 -- Transitive Axis Manifest
 def transitive_axis : AxisManifest where
@@ -1030,7 +1033,7 @@ def transitive_axis : AxisManifest where
   applies_to := some ["Graph/Relation"]
 
 def transitive_parent : ModelRelationFact :=
-  axis_instance_parent transitive_axis axis_parent.source
+  axis_instance_parent transitive_axis axis.parent_fact.source
 
 -- relations-property-manifest.md
 namespace Atom.Header
@@ -1100,7 +1103,7 @@ example : Anechoic.RelationModel.is_blocked_by.endpoints.map
 
 example : [graph_parent, actor_parent, carrier_parent, filesystem_parent, file_parent,
     folder_parent, database_parent, database_record_parent, anechoic_lean_edsl_parent,
-    node_parent, relation_parent, property_parent, axis_parent,
+    node_parent, relation_parent, property_parent, axis.parent_fact,
     meta_axis.parent_fact, axis_requirement_parent, graph_scope_parent, authority_parent,
     viewpoint_parent, temporality_parent, control_flow_parent,
     perspective_parent, functional_parent, transitive_parent].map
@@ -1132,7 +1135,7 @@ example : [graph_parent, actor_parent, carrier_parent, filesystem_parent, file_p
 
 example : [graph_parent, actor_parent, carrier_parent, filesystem_parent, file_parent,
     folder_parent, database_parent, database_record_parent, anechoic_lean_edsl_parent,
-    node_parent, relation_parent, property_parent, axis_parent].all
+    node_parent, relation_parent, property_parent, axis.parent_fact].all
     (fun fact => fact.relation.endpoints.any fun pair =>
       pair.source.allowed_types.contains fact.source && pair.target.allowed_types.contains fact.target)
     = true := by decide
@@ -1384,7 +1387,7 @@ theorem anechoic_lean_edsl_parent_is_direct :
 #guard (manifest_validation.check meta_axis).isNone
 
 theorem meta_axis_has_model_parent :
-    meta_axis.parent = axis_parent.source ∧
+    meta_axis.parent = axis.parent_fact.source ∧
     meta_axis.parent_relation.name = is_instance_of.name ∧
     meta_axis.axes.ontology_level = "Model" := ⟨rfl, rfl, rfl⟩
 

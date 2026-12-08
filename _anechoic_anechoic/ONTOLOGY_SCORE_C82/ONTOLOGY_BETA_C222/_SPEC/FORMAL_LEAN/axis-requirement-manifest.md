@@ -16,7 +16,7 @@ def axis_requirement : AxisManifest where
   name := "Requirement"
   axes := { requirement := "Mandatory", authority := "SSOT" }
   rule := some (.closed_list axis_requirement_values)
-  applies_to := some [axis_parent.source]
+  applies_to := some [axis.parent_fact.source]
 
 def axis_requirement_parent : ModelRelationFact :=
   axis_instance_parent axis_requirement meta_axis.parent_fact.source

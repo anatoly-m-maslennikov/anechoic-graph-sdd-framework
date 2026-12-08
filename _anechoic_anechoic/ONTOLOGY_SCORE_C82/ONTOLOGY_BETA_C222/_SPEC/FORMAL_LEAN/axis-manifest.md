@@ -29,8 +29,11 @@ def AxisManifest.value (axis : AxisManifest) : ValueDeclaration where
   cardinality := exactly 1
   authority := some axis.axes.authority
 
-def axis_parent : ModelRelationFact :=
-  ⟨"Graph/Axis", is_contained_by, graph_parent.source⟩
+def axis : Manifest where
+  name := "Axis"
+  parent := graph_parent.source
+  parent_relation := is_contained_by
+  axes := { authority := "SSOT", ontology_level := "Model" }
 
 def axis_instance_parent (axis : AxisManifest) (classifier : String) : ModelRelationFact :=
   ⟨classifier ++ "$" ++ axis.name, is_instance_of, classifier⟩

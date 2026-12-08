@@ -45,5 +45,5 @@ def viewpoint_axis : AxisManifest where
   applies_to := some [spec_atom_parent.source]
 
 def viewpoint_parent : ModelRelationFact :=
-  axis_instance_parent viewpoint_axis axis_parent.source
+  axis_instance_parent viewpoint_axis axis.parent_fact.source
 ```
