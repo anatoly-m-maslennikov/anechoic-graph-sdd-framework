@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-12-08T14:30:12.462802+00:00'
+  updated_at: '2026-12-08T15:00:21.038995+00:00'
 ---
 
 ## Summary
@@ -45,6 +45,33 @@ Qualification receipts identify the exact image, Project, port,
 and probe where applicable. A wrong target or a skipped required
 check prevents a verified pass.
 
+### Audit coverage rules
+
+Register a case for each confirmed Problem, including a Resolved
+Problem. Link its governing rule, check, and expected observation.
+Keep an explicit dependency when the Model, Contract, or Solution
+lacks authority. Record proposed, executed, and unverified coverage
+separately. A Problem's disposition does not determine its coverage.
+
+- **Exact authority.** Read the selected revision, Project Model,
+  entry point, and expected behavior from their governing sources.
+- **Suite execution.** Verify the effective selector and runner.
+  Check prerequisites before executing the selected suite.
+- **Generated controls.** Use the current rule for the generated
+  input and independent expected result. Preserve historical cases.
+- **Behavior and effects.** Assert outcomes, permitted effects,
+  cardinality, order, and preserved state through a bound interface.
+- **Operational profile.** Exercise the admitted workload,
+  contention, platform, and configured limits. Measure unknown
+  latency and capacity before using them as pass criteria.
+- **Candidate qualification.** Bind the real probe, target Project,
+  image, and release profile. Retain failure evidence after cleanup.
+- **Receipt checks.** Verify each observation and its identity.
+  Compare only equivalent experiments and require recorded execution.
+- **Approved scope.** Compare declared operations and actual changes
+  with the recorded authorization. Ask the Operator to resolve an
+  ambiguous change before claiming compliance.
+
 ### Formal Claim
 
 ```lean
@@ -71,6 +98,21 @@ example : verified { valid with caseExecuted := false } = false := by rfl
 example : verified { valid with expectedOutcomeObserved := false } = false := by rfl
 example : verified { valid with validControlPassed := false } = false := by rfl
 example : verified { valid with defectControlRejected := false } = false := by rfl
+
+inductive Coverage where
+  | authorityPending
+  | checkPending
+  | verified
+
+def coverage (governingClaim boundCase : Bool) (evidence : Evidence) : Coverage :=
+  if !governingClaim then .authorityPending
+  else if boundCase && verified evidence then .verified
+  else .checkPending
+
+example : coverage false true valid = .authorityPending := by rfl
+example : coverage true false valid = .checkPending := by rfl
+example : coverage true true { valid with caseExecuted := false } = .checkPending := by rfl
+example : coverage true true valid = .verified := by rfl
 
 end FormalVerificationPolicy
 ```

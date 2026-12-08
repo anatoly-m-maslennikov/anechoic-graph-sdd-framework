@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-12-08T14:30:12.462802+00:00'
+  updated_at: '2026-12-08T15:00:21.038787+00:00'
 concern:
   subject: Module
   relation: is_contained_by
@@ -49,6 +49,21 @@ module size, AN-S-5212 to configurable Python timeouts, and AN-S-5071
 and AN-S-5072 to shared diagnostic and failure boundaries. For each
 enabled checked rule, exercise a valid case and a violating case.
 
+### Static case rules
+
+- **Effective settings.** Select the active metric, threshold, scope,
+  and severity. Exercise inputs at the declared limit and just above it.
+- **Resolved findings.** A red finding needs a resolved source fact.
+  Preserve a review finding for an unresolved candidate when required.
+- **Configured timeouts.** Compare registered timeout use with the
+  configured policy and scope. Exercise an applicable disabled setting.
+- **Entry-point diagnostics.** Bind each registered operation to its
+  declared shared failure boundary. In QA, count one diagnostic for the
+  failed invocation. Assert the declared response or exit separately.
+- **Registered signatures.** Compare known call arguments with the
+  bound callback's accepted arguments. Use a functional control for
+  unresolved dispatch.
+
 ### Formal Claim
 
 ```lean
@@ -77,6 +92,14 @@ example : verifiedPass (result false true .satisfied) = false := by rfl
 example : failsOnViolation (result true true .violation) = true := by rfl
 example : failsOnViolation (result true true .unverified) = false := by rfl
 example : verifiedPass (result true true .unverified) = false := by rfl
+
+def diagnosticConforms (records : Nat) (declaredOutcomeObserved : Bool) : Bool :=
+  records == 1 && declaredOutcomeObserved
+
+example : diagnosticConforms 1 true = true := by rfl
+example : diagnosticConforms 0 true = false := by rfl
+example : diagnosticConforms 2 true = false := by rfl
+example : diagnosticConforms 1 false = false := by rfl
 
 end ProgrammaticStaticPolicy
 ```

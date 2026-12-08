@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-12-08T14:24:38.643686+00:00'
+  updated_at: '2026-12-08T15:00:21.039596+00:00'
 ---
 
 ## Summary
@@ -20,3 +20,5 @@ Draft the QA Policy for verification evidence and generated regression cases
 ## Acceptance
 
 Keep this work in AN4. Define exact claim and realization binding, derived cases, positive controls, negative controls, and receipts in existing suites.
+
+Apply AN-S-5422 to the AN-T-4476 index. Assign all 89 Problems. Reuse checks and flag the exact missing governing declarations.

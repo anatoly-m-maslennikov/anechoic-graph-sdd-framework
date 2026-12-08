@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-12-08T14:51:02.245125+00:00'
+  updated_at: '2026-12-08T15:00:21.039270+00:00'
 ---
 
 ## Summary
@@ -42,6 +42,14 @@ Record the exact Spec revision, bound implementation, and evidence for each chec
 Use AN-T-4476 as the coverage index for all 89 Problems, including Resolved cases. AN4 owns the SWE and QA Policies and runs the Model and ONT checks and the Contract and Solution checks. AN0 receives the two authority reports.
 
 For each Problem, select the exact governing claim and record the checker or case that would detect the defect. Keep unresolved claims unverified. A passing check requires a valid control and a counterexample for the observed fault.
+
+### Policy coverage acceptance
+
+Assign all 89 audited Problems to AN-S-5422. Apply AN-S-5421
+where an executable source predicate applies. Include Resolved
+Problems and retain their regression case. Keep the exact authority
+dependencies in AN-T-4476 and the two AN0 reports. Implement and run
+the remaining SWE and QA checks in the existing suites.
 
 ### Tasks
 
@@ -99,3 +107,11 @@ controls preserved dispatch and terminal output and failed delivery.
 The C116 HTTP harness independently observed JSON status and body on
 all five paths with a controlled coordinator. The legacy argument
 predicates and unrelated Boundary semantics remain unverified in Lean.
+
+### Policy coverage review
+
+The index covers 41 Active and 48 Resolved Problems. All 89 use QA.
+Thirteen also use SWE Static checks. Both Policy Drafts compiled in
+Lean 4.31.0. The selected AN-S-5050 rule and C96 agreed at 150 and
+151 Statements. The focused Static and Functional runs passed 38
+tests and 10 subtests. These runs verify their selected cases.
