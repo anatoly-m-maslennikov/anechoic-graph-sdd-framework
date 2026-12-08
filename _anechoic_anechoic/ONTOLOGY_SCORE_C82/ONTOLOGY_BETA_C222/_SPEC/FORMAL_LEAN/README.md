@@ -142,7 +142,9 @@ Model covers templates for ontology declarations such as Node, Property, Relatio
 
 AN-T-4320 declares the Stage 2 templates and their body sections in `stage2_model.lean`. The tree export uses that catalog. `stage2_validation.lean` checks headings, formal blocks, revision diagnostic severity, Endpoint signatures, and roots. The same command runs the randomized Stage 2 cases.
 
-`stage2_manifest_admission.lean` takes the checked Active Project Manifest roster and its exact dependency refs. It omits invalid Manifests and their dependents and reports the cause for each omission. Canonical overlay selection and Runtime publication are separate steps.
+`stage2_manifest_admission.lean` takes the checked Active Project Manifest roster and its exact dependency refs. It omits invalid Manifests and their dependents and reports the cause for each omission.
+
+`stage2_model_publication.lean` checks the startup Model selection and build outcome against the running canonical Model. It takes the combined Model validation result from the compiler and preserves the Manifest warnings in the build decision.
 
 The tree has two required roots, **Anechoic Canonical Model** and `<Project name> Structure`. The optional `<Project name> Model` root appears when the Project declares a Model. Root IDs and kinds are stable.
 
