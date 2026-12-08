@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-12-08T16:29:25.729806+00:00'
+  updated_at: '2026-12-08T17:49:45.936027+00:00'
 concern:
   subject: Module
   relation: is_contained_by
@@ -94,6 +94,13 @@ exception that replaces the original failure remains a violation.
 Pattern matches use resolved operations, operands, and outcome evidence.
 A path or line number cannot grant an exception.
 
+### Resolved path evidence
+
+Project resolved AST paths with their ordered attempts, failures, and
+undo operations. Check the returned outcome and effect certainty
+against the Policy in Lean. Keep unresolved paths visible and preserve
+a violation witnessed before the unresolved step.
+
 ### Formal Claim
 
 ```lean
@@ -152,6 +159,68 @@ example : expectedFilesystemOutcome true true false = false := by rfl
 example : shutdownIsReaping true true true = true := by rfl
 example : shutdownIsReaping true true false = false := by rfl
 example : shutdownIsReaping false true true = false := by rfl
+
+structure PathEvidence where
+  resolved : Bool
+  failed : Bool
+  returned : Bool
+  processExit : Bool
+  confirmedEffects : Bool
+  unknownEffects : Bool
+  reply : List String
+  events : List (String × String × Bool)
+
+inductive PathVerdict where
+  | pass
+  | violation
+  | unverified
+  deriving BEq
+
+def pathEffects (events : List (String × String × Bool))
+    (attempted failed : List String := []) : Bool :=
+  match events with
+  | [] => true
+  | (_, _, false) :: rest => pathEffects rest attempted failed
+  | ("attempt", target, true) :: rest =>
+      !failed.contains target && pathEffects rest (target :: attempted) failed
+  | ("failure", _, true) :: rest =>
+      pathEffects rest attempted attempted
+  | ("custom_undo", _, true) :: _ => false
+  | _ :: rest => pathEffects rest attempted failed
+
+def allowedReplies (confirmed unknown : Bool) : List String :=
+  if unknown then
+    if confirmed then ["report_unknown_with_confirmed_effects"]
+    else ["report_unknown", "report_unknown_with_confirmed_effects"]
+  else if confirmed then ["report_partial"]
+  else ["report_error"]
+
+def replyConforms (path : PathEvidence) : Bool :=
+  let permitted := allowedReplies path.confirmedEffects path.unknownEffects
+  path.returned && !path.reply.isEmpty && path.reply.all permitted.contains
+
+def failurePath (path : PathEvidence) : PathVerdict :=
+  if !pathEffects path.events then .violation
+  else if !path.resolved then .unverified
+  else if !path.failed then .pass
+  else if path.processExit then
+    if !path.returned || path.reply != ["nonzero_exit"] then .violation
+    else if path.confirmedEffects || path.unknownEffects then .unverified
+    else .pass
+  else if replyConforms path then .pass
+  else .violation
+
+def failurePaths (bound : Bool) (paths : List PathEvidence) : PathVerdict :=
+  let results := paths.map failurePath
+  if results.contains .violation then .violation
+  else if !bound || results.contains .unverified || paths.isEmpty then .unverified
+  else .pass
+
+example : pathEffects [("attempt", "A", true), ("failure", "", true),
+  ("attempt", "A", true)] = false := by rfl
+example : pathEffects [("attempt", "A", true), ("failure", "", true),
+  ("native_abort", "", true)] = true := by rfl
+example : pathEffects [("custom_undo", "", true)] = false := by rfl
 
 end ProgrammaticStaticPolicy
 ```

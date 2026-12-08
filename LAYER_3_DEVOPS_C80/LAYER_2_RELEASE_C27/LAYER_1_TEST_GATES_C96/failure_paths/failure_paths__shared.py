@@ -9,6 +9,7 @@ from ..failure_delivery import failure_delivery__shared as delivery
 from ..resource_obligations import resource_obligations__shared as graph
 from ..source_inventory import source_inventory__shared as sources
 from .failure_check import Check, verdict
+from .path_evidence import project
 from .failure_model import Entry
 
 
@@ -21,7 +22,7 @@ def _checker(root, entry, units):
     return Check(entry, units, process_wired=wired)
 
 
-def scan(root, declarations, resolve):
+def scan(root, declarations, resolve, *, include_paths=False):
     entries = [Entry.model_validate(item) for item in declarations]
     if not entries:
         return []
@@ -30,7 +31,8 @@ def scan(root, declarations, resolve):
         entries, graph.load_units(root, entries, resolve), strict=True
     ):
         checker = _checker(root, entry, units)
-        violations, unknown = verdict(checker)
+        outcomes = checker.run(include_paths=include_paths)
+        violations, unknown = verdict(checker, outcomes)
         unit = units.by_key[checker.model.entry]
         rows.append(
             {
@@ -49,6 +51,9 @@ def scan(root, declarations, resolve):
                 "unverified": unknown,
             }
         )
+        if include_paths:
+            rows[-1]["paths"] = project(checker, outcomes)
+            rows[-1]["bindings_resolved"] = not checker.model.unmatched
     return rows
 
 

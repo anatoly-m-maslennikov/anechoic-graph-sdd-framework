@@ -18,8 +18,8 @@ class Check:
         self.delivery = entry.delivery
         self.process_wired = process_wired
 
-    def run(self):
-        state = PathState()
+    def run(self, *, include_paths=False):
+        state = PathState(events=() if include_paths else None)
         if self.delivery == "process_exit" and not self.process_wired:
             state = state.step("unresolved SystemExit handoff", uncertain=True)
         return self._unit(self.model.entry, state, ())
@@ -82,6 +82,8 @@ def _call_exits(outcomes, caller, place):
 
 def _effect(operation, state, place):
     action, intent = operation.action, operation.intent
+    if action in {"attempt", "custom_undo", "native_abort"}:
+        state = state.record(action, intent or "")
     if action == "attempt":
         if intent in state.failed_intents:
             state = state.flag("automatic_retry", f"{place} repeats {intent}")
@@ -108,13 +110,13 @@ def _effect(operation, state, place):
     return outcomes
 
 
-def verdict(check):
+def verdict(check, outcomes):
     findings = {}
     possible = set()
     unknown = tuple(
         f"unmatched model {item}" for item in check.model.unmatched
     )
-    for state in check.run():
+    for state in outcomes:
         if state.uncertain and not unknown:
             unknown = state.trace
         if not state.uncertain and (

@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-12-08T16:29:25.729806+00:00'
+  updated_at: '2026-12-08T17:49:45.936027+00:00'
 ---
 
 ## Summary
@@ -87,6 +87,13 @@ separately. A Problem's disposition does not determine its coverage.
 - Inject repeated calls, silent compilation skips, and interruption.
   Assert the attempt count and effect certainty independently of the
   return value. Keep the prior confirmed findings as negative controls.
+
+### Equivalent implementations
+
+Apply the same failure expectations to equivalent source shapes.
+Generate caller-facing reply controls from the Lean Policy and assert
+the diagnostic count and external effects independently. Keep a
+counterexample that reports the wrong effect certainty.
 
 ### Formal Claim
 

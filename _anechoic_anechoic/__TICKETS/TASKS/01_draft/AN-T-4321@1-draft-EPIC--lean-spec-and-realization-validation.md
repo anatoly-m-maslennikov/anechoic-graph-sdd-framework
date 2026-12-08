@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-12-08T17:43:11.052830+00:00'
+  updated_at: '2026-12-08T17:49:45.936027+00:00'
 ---
 
 ## Summary
@@ -155,3 +155,16 @@ The candidate scan read 1,462 Python files. It retained
 64 warnings and removed four review candidates with
 resolved filesystem evidence. Unbound callers, grammars and child state
 remain unverified. The Policy revisions remain Draft.
+
+### Resolved path and generated QA verification
+
+AN-T-4492 exposes ordered AST and Realization Graph facts from C96
+for Lean. The SWE Policy checks delivery, effect certainty, replay,
+and custom undo. Unresolved behavior stays unverified. The existing
+Static gate retains its current entry point.
+
+AN-T-4493 checks nine fault scenarios in direct and wrapped Python
+forms. Lean generates four effect-certainty expectations for QA,
+each with an observed valid and invalid reply. The native abort
+control reads back actual SQLite state. These controls qualify the
+exercised patterns; the audit index tracks the remaining Problems.

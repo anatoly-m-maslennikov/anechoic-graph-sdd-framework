@@ -20,6 +20,7 @@ class PathState:
     violations: frozenset[tuple[str, str]] = frozenset()
     possible: frozenset[tuple[str, str]] = frozenset()
     trace: tuple[str, ...] = ()
+    events: tuple[tuple[str, str, bool], ...] | None = None
 
     def merge_key(self):
         return (
@@ -35,6 +36,7 @@ class PathState:
             self.bindings,
             self.violations,
             self.possible,
+            self.events,
         )
 
     def step(self, detail, **changes):
@@ -48,8 +50,15 @@ class PathState:
         bindings[name] = values
         return replace(self, bindings=tuple(sorted(bindings.items())))
 
+    def record(self, event, intent=""):
+        if self.events is None:
+            return self
+        return replace(
+            self, events=(*self.events, (event, intent, not self.uncertain))
+        )
+
     def fail(self, detail, kind="error"):
-        return self.step(
+        return self.record("failure").step(
             detail,
             exit=kind,
             failure=self.failure or detail,
