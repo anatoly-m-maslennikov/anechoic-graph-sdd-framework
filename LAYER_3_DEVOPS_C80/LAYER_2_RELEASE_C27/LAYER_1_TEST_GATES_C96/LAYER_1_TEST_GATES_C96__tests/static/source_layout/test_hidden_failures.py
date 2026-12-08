@@ -4,8 +4,10 @@ import ast
 from textwrap import dedent
 import unittest
 
+from LAYER_1_TEST_GATES_C96.failure_delivery import (
+    failure_delivery__shared as delivery,
+)
 from LAYER_1_TEST_GATES_C96.failure_paths import (
-    fallback_consumers,
     hidden_failures__shared as gate,
 )
 
@@ -120,9 +122,13 @@ class HiddenFailureTests(unittest.TestCase):
                 [("run", "capture", 4, 11)],
             )
 
-        targets = fallback_consumers.owners(files["capture.py"], findings)
-        guards = fallback_consumers.sites("caller.py", files["caller.py"])
-        fallback_consumers.attach(targets, guards, resolve)
+        targets = delivery.fallback_consumers.owners(
+            files["capture.py"], findings
+        )
+        guards = delivery.fallback_consumers.sites(
+            "caller.py", files["caller.py"]
+        )
+        delivery.fallback_consumers.attach(targets, guards, resolve)
         self.assertEqual("caller.py", findings[0]["consumers"][0]["path"])
         self.assertEqual(5, findings[0]["consumers"][0]["line"])
 

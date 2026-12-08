@@ -59,6 +59,7 @@ class Entry(BaseModel):
     name: str = Field(min_length=1)
     sources: list[str] = Field(min_length=1)
     entry: str = Field(min_length=1)
+    delivery: Literal["reply", "process_exit"] = "reply"
     operations: list[Call] = Field(min_length=1)
     dispatch: list[graph.Dispatch] = Field(default_factory=list)
     contexts: ClassVar[tuple] = ()

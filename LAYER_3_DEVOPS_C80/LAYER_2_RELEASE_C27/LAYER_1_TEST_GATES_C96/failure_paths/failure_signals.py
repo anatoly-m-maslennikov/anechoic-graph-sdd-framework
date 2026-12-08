@@ -4,6 +4,7 @@ import ast
 
 from ..source_inventory import source_inventory__shared as sources
 from .failure_cleanup import only_diagnostics
+from . import failure_control_flow as flow
 
 
 python = sources.encapsulation_bindings
@@ -31,7 +32,9 @@ _DECODERS = {
 }
 BUILTIN_NAMES = {
     name.removeprefix("builtins."): name
-    for name in _DECODERS | _PARSE_ERRORS | {"builtins.OSError"}
+    for name in _DECODERS
+    | _PARSE_ERRORS
+    | {"builtins.OSError", "builtins.compile", "builtins.KeyboardInterrupt"}
     if name.startswith("builtins.")
 }
 
@@ -47,20 +50,6 @@ def _final_exits(body, nested_loop=False):
                 ast.iter_child_nodes(node),
                 nested_loop or isinstance(node, _LOOPS),
             )
-
-
-def _sole_call(body):
-    if len(body) != 1:
-        return None
-    statement = body[0]
-    if isinstance(
-        statement, (ast.Expr, ast.Return, ast.Assign, ast.AnnAssign)
-    ):
-        value = statement.value
-        if isinstance(value, ast.Await):
-            value = value.value
-        return value if isinstance(value, ast.Call) else None
-    return None
 
 
 def _literal_fallback(value):
@@ -105,7 +94,7 @@ def _on_failure(try_body, handler, attempt, *, decodes, qualify):
             else "the caught failure has no handler action",
             "warning" if broad and not diagnostics else "review",
         )
-    repeated = _sole_call([last])
+    repeated = flow.sole_call([last])
     if (
         attempt is not None
         and repeated is not None
@@ -115,6 +104,14 @@ def _on_failure(try_body, handler, attempt, *, decodes, qualify):
             last,
             "retry_after_exception",
             "the handler repeats a protected call expression",
+            "warning",
+        )
+        return
+    if flow.repeated_return(try_body, last):
+        yield (
+            last,
+            "retry_after_exception",
+            "the handler returns another call with the same target expression",
             "warning",
         )
         return
@@ -166,11 +163,12 @@ def try_findings(node, qualify):
         isinstance(item, ast.Call) and qualify(item.func) in _DECODERS
         for item in protected
     )
-    attempt = _sole_call(node.body)
+    attempt = flow.sole_call(node.body)
     for handler in node.handlers:
         yield from _on_failure(
             node.body, handler, attempt, decodes=decodes, qualify=qualify
         )
+        yield from flow.silent_exit(protected, handler, qualify)
 
 
 def context_exit_findings(node):

@@ -15,7 +15,7 @@ def call(unit, name, action, **options):
 
 
 class FailurePathFixture(unittest.TestCase):
-    def scan(self, source, operations):
+    def scan(self, source, operations, **options):
         root = Path(self.enterContext(TemporaryDirectory())).resolve()
         subprocess.run(["git", "init", "--quiet", str(root)], check=True)
         path = Path("LAYER_4_ENGINE_STUDIO_C14/entry.py")
@@ -33,6 +33,7 @@ class FailurePathFixture(unittest.TestCase):
                     "entry": "invoke",
                     "sources": [path.as_posix()],
                     "operations": operations,
+                    **options,
                 }
             ],
             resolve,

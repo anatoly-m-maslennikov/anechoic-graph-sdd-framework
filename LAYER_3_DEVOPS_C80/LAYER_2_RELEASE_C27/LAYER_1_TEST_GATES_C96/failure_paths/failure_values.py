@@ -2,14 +2,17 @@
 
 import ast
 from dataclasses import replace
+from ..failure_delivery import failure_delivery__shared as delivery
 
 
-ANY = frozenset({"none", "false", "other"})
+ANY = frozenset({"none", "false", "nonzero_exit", "other"})
 
 
 def literal(value):
     if value is None:
         return "none"
+    if delivery.process_exit.failure_status(value):
+        return "nonzero_exit"
     return "false" if value is False else "other"
 
 

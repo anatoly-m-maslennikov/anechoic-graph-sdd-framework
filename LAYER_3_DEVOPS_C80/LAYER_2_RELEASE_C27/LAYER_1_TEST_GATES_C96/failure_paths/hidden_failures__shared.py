@@ -5,12 +5,12 @@ from functools import partial
 from subprocess import SubprocessError
 import sys
 
+from ..failure_delivery import failure_delivery__shared as delivery
 from ..module_encapsulation import module_encapsulation__shared as scopes
 from ..source_inventory import source_inventory__shared as sources
 from . import (
     failure_cleanup,
     failure_signals,
-    fallback_consumers,
     library_failures,
 )
 
@@ -148,10 +148,13 @@ def scan(root, resolve=None):
         ]
         findings.extend(scoped)
         if resolve is not None:
-            targets.update(fallback_consumers.owners(tree, scoped))
-            guards.extend(fallback_consumers.sites(path.as_posix(), tree))
+            targets.update(delivery.fallback_consumers.owners(tree, scoped))
+            guards.extend(
+                delivery.fallback_consumers.sites(path.as_posix(), tree)
+            )
+        delivery.process_exit.evidence(tree, scoped)
     if resolve is not None:
-        fallback_consumers.attach(targets, guards, resolve)
+        delivery.fallback_consumers.attach(targets, guards, resolve)
     return files, findings
 
 
@@ -167,11 +170,8 @@ def check(root, _config_path, resolve):
             f"{row['path']}:{row['line']}:{row['column']}: [{row['priority']} {row['rule']}] {row['message']}",
             file=stream,
         )
-        for site in row.get("consumers", ()):
-            print(
-                f"  {site['path']}:{site['line']}: {site['observation']}",
-                file=stream,
-            )
+        for observation in delivery.observations(row):
+            print(f"  {observation}", file=stream)
     warnings = sum(row["priority"] == "warning" for row in findings)
     print(
         f"Static hidden failures: {files} Python files, {warnings} warnings, "

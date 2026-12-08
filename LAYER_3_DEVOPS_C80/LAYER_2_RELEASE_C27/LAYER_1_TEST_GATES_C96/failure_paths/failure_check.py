@@ -4,6 +4,7 @@ import ast
 from dataclasses import replace
 from functools import partial
 
+from ..failure_delivery import failure_delivery__shared as delivery
 from ..resource_obligations import resource_obligations__shared as graph
 from .failure_values import callee_state, returned_outcomes
 from .failure_flow import FailureFlow
@@ -11,24 +12,23 @@ from .failure_state import PathState
 
 
 class Check:
-    def __init__(self, entry, units):
+    def __init__(self, entry, units, *, process_wired):
         self.units = units
         self.model = graph.Model(entry, units)
+        self.delivery = entry.delivery
+        self.process_wired = process_wired
 
     def run(self):
-        return self._unit(self.model.entry, PathState(), ())
+        state = PathState()
+        if self.delivery == "process_exit" and not self.process_wired:
+            state = state.step("unresolved SystemExit handoff", uncertain=True)
+        return self._unit(self.model.entry, state, ())
 
     def _unit(self, key, state, stack):
         unit = self.units.by_key[key].node
         location = partial(self.units.location, key)
-        returned_calls = {
-            item.value
-            for item in ast.walk(unit)
-            if isinstance(item, ast.Return)
-            and isinstance(item.value, ast.Call)
-        }
         flow = FailureFlow(
-            partial(self._call, key, (*stack, key), returned_calls),
+            partial(self._call, key, (*stack, key)),
             lambda node, item: _unknown(item, location(node), "context exit"),
             location,
         )
@@ -38,12 +38,11 @@ class Check:
             )
         return flow.block(unit.body, state)
 
-    def _call(self, key, stack, returned_calls, node, state):
+    def _call(self, key, stack, node, state):
         site = key, node.lineno, node.col_offset
         place = self.units.location(key, node)
-        returned = node in returned_calls
         if operation := self.model.operations.get(site):
-            return _effect(operation, state, place, returned)
+            return _effect(operation, state, place)
         candidates = self.units.calls.get(site, ())
         target = self.model.dispatch.get(site)
         if target is not None and candidates and candidates != {target}:
@@ -55,9 +54,7 @@ class Check:
         if target is None or target in stack:
             return _unknown(state, place, f"call {ast.unparse(node.func)}")
         callee = callee_state(state, self.units.by_key[target], node, place)
-        return _call_exits(
-            self._unit(target, callee, stack), state, place, returned
-        )
+        return _call_exits(self._unit(target, callee, stack), state, place)
 
 
 def _unknown(state, place, detail):
@@ -65,7 +62,7 @@ def _unknown(state, place, detail):
     return item, item.fail(f"{place} possible failure")
 
 
-def _call_exits(outcomes, caller, place, returned):
+def _call_exits(outcomes, caller, place):
     for item in outcomes:
         value = item.returned if item.exit == "return" else frozenset({"none"})
         item = replace(
@@ -75,18 +72,15 @@ def _call_exits(outcomes, caller, place, returned):
             value=value,
         )
         if item.exit == "return":
-            yield replace(item, exit="continue")
-        elif item.exit == "reported" and not returned:
-            yield item.step(
-                f"{place} unresolved handling of a returned error",
-                exit="continue",
-                uncertain=True,
-            )
-        else:
-            yield item
+            item = replace(item, exit="continue")
+            if delivery.is_reply(value) and not item.failure:
+                item = item.fail(
+                    f"{place} helper returns an error reply", kind="continue"
+                )
+        yield item
 
 
-def _effect(operation, state, place, returned):
+def _effect(operation, state, place):
     action, intent = operation.action, operation.intent
     if action == "attempt":
         if intent in state.failed_intents:
@@ -95,7 +89,14 @@ def _effect(operation, state, place, returned):
     if action == "custom_undo":
         state = state.flag("custom_rollback", f"{place} {operation.call}")
     outcomes = (
-        _report(operation, state, place, returned)
+        [
+            replace(
+                state,
+                value=delivery.reply_value(
+                    action, operation.reports_confirmed
+                ),
+            )
+        ]
         if action.startswith("report_")
         else returned_outcomes(operation, place, state)
     )
@@ -107,26 +108,6 @@ def _effect(operation, state, place, returned):
     return outcomes
 
 
-def _report(operation, state, place, returned):
-    if not returned:
-        return list(
-            _unknown(state, place, "error report outside a direct return")
-        )
-    expected = "report_partial" if state.committed else "report_error"
-    if state.unknown_effect:
-        expected = "report_unknown"
-    hides_confirmed = (
-        state.committed
-        and state.unknown_effect
-        and not operation.reports_confirmed
-    )
-    if state.failure and (operation.action != expected or hides_confirmed):
-        state = state.flag(
-            "error_handling", f"{place} incorrect effect certainty"
-        )
-    return [state.step(f"{place} {operation.action}", exit="reported")]
-
-
 def verdict(check):
     findings = {}
     possible = set()
@@ -136,12 +117,19 @@ def verdict(check):
     for state in check.run():
         if state.uncertain and not unknown:
             unknown = state.trace
-        if (
-            not state.uncertain
-            and (state.failure or state.exit in {"error", "cancel"})
-        ) and state.exit != "reported":
-            place = f"{state.failure or state.exit}: exits without an explicit error"
-            state = state.flag("error_handling", place)
+        if not state.uncertain and (
+            state.failure or state.exit in {"error", "cancel"}
+        ):
+            problem = delivery.terminal_problem(state, check.delivery)
+            if problem:
+                status, detail = problem
+                if status == "unverified":
+                    unknown = (*state.trace, detail)
+                else:
+                    state = state.flag(
+                        "error_handling",
+                        f"{state.failure or state.exit}: {detail}",
+                    )
         for rule, place in sorted(state.violations):
             findings.setdefault((rule, place), state.trace)
         possible.update(state.possible)

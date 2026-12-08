@@ -110,15 +110,18 @@ def invoke():
             "incorrect effect certainty", row["violations"][0]["location"]
         )
 
-    def test_unresolved_call_and_discarded_helper_error_stay_unverified(self):
-        for statement in ("callback()", "helper()"):
+    def test_unresolved_call_and_discarded_helper_error_differ(self):
+        for statement, expected in (
+            ("callback()", "unverified"),
+            ("helper()", "violation"),
+        ):
             with self.subTest(statement=statement):
                 row = self.scan(
                     "def helper():\n    return failure()\n\n"
                     f"def invoke():\n    {statement}\n",
                     [call("helper", "failure", "report_error")],
                 )
-                self.assertEqual("unverified", row["status"])
+                self.assertEqual(expected, row["status"])
 
     def test_failure_after_commit_reports_partial_and_rejects_replay(self):
         source = """\

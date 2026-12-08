@@ -3,10 +3,22 @@
 from subprocess import SubprocessError
 import sys
 import tomllib
+from pathlib import Path
 
+from ..failure_delivery import failure_delivery__shared as delivery
 from ..resource_obligations import resource_obligations__shared as graph
+from ..source_inventory import source_inventory__shared as sources
 from .failure_check import Check, verdict
 from .failure_model import Entry
+
+
+def _checker(root, entry, units):
+    wired = True
+    if entry.delivery == "process_exit":
+        unit = units.by_key[units.key(entry.entry)]
+        tree = sources.parse_python(root, Path(unit.path))
+        wired = unit.node.lineno in delivery.process_exit.entries(tree)
+    return Check(entry, units, process_wired=wired)
 
 
 def scan(root, declarations, resolve):
@@ -17,7 +29,7 @@ def scan(root, declarations, resolve):
     for entry, units in zip(
         entries, graph.load_units(root, entries, resolve), strict=True
     ):
-        checker = Check(entry, units)
+        checker = _checker(root, entry, units)
         violations, unknown = verdict(checker)
         unit = units.by_key[checker.model.entry]
         rows.append(
