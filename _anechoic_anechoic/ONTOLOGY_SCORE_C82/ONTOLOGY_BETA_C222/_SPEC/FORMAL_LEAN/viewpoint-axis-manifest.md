@@ -4,13 +4,13 @@ Viewpoint Axis Manifest
 
 ## Meaning
 
-Viewpoint classifies Specs independently of the other Axes.
+Viewpoint classifies Specification and Model Project Config Atoms.
 Ontology/Continuant uses `ONT/CONT`. Ontology/Occurrent uses `ONT/OCCU`.
 
 ## Formal Manifest
 
 ```lean
-def ontology_viewpoints : List String := ["ONT/CONT", "ONT/OCCU"]
+def ontology_viewpoints : List String := ["ONT", "ONT/CONT", "ONT/OCCU"]
 
 def viewpoint_axis : AxisManifest where
   name := "Viewpoint"
@@ -42,7 +42,7 @@ def viewpoint_axis : AxisManifest where
     "SPEC//SWE//SWD//SWCS",
     "SPEC//SYS"
   ] ++ ontology_viewpoints))
-  applies_to := some [spec_atom_parent.source]
+  applies_to := some [spec_atom_parent.source, project_config_atom_parent.source]
 
 def viewpoint_parent : ModelRelationFact :=
   axis_instance_parent viewpoint_axis axis.parent_fact.source
@@ -67,5 +67,5 @@ def ViewpointBranch.admits (branch : ViewpointBranch) (viewpoint : String) : Boo
   roots.any fun root =>
     let suffix := path.drop root.length
     root.isPrefixOf path &&
-      (suffix.isEmpty || roots.any (fun candidate => declared.contains (candidate ++ suffix)))
+      roots.any (fun candidate => declared.contains (candidate ++ suffix))
 ```

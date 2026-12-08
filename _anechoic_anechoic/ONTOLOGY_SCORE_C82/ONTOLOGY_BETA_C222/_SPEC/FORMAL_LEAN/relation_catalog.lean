@@ -301,7 +301,7 @@ def is_contained_by : Relation where
     { side := .source, applies_to := some "Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Specification//Applicable Principle", allowed_other_types := some ["Graph/Node//Artifact//SSOT//Prescribed/Structure/Component//Project Spec"] },
     { side := .source, applies_to := some "Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Specification//Contract//Project Contract", allowed_other_types := some ["Graph/Node//Artifact//SSOT//Prescribed/Structure/Component//Project Spec"] },
     { side := .source, applies_to := some "Graph/Node//Artifact//SSOT//Prescribed/Structure/Component//Project Spec", other_count := some ⟨0, some 0⟩ },
-    { side := .source, applies_to := some "Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Specification//Manifest//Component Manifest", allowed_other_types := some ["Graph/Node//Artifact//SSOT//Prescribed/Structure/Component"], other_count := some ⟨1, some 1⟩ },
+    { side := .source, applies_to := some "Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Specification//Manifest//Structure Manifest//Component Manifest", allowed_other_types := some ["Graph/Node//Artifact//SSOT//Prescribed/Structure/Component"], other_count := some ⟨1, some 1⟩ },
     { side := .source, applies_to := some "Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Specification//Axiom", allowed_other_types := some ["Graph/Node//Artifact//SSOT//Prescribed/Structure/Component//Project Spec"], other_count := some ⟨1, some 1⟩ },
     { side := .source, applies_to := some "Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Specification//Manifest//Entry Manifest", allowed_other_types := some ["Graph/Node//Artifact//SSOT//Prescribed/Structure/Component"], other_count := some ⟨1, some 1⟩ }
   ]
@@ -563,7 +563,7 @@ def answers : Relation where
   name := "ANSWERS"
   endpoints := [
     { source := { level := .instances, allowed_types := ["Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Specification//Solution"] }
-      target := { level := .instances, allowed_types := ["Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Specification//Manifest//Component Manifest"] } }
+      target := { level := .instances, allowed_types := ["Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Specification//Manifest//Structure Manifest//Component Manifest"] } }
   ]
   definition := .ssot
 

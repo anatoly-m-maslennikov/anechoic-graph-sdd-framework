@@ -28,19 +28,19 @@ open Anechoic.Model (ticket_atom_parent ticket_asset_parent work_report_template
     pair.target.allowed_types.contains axiom_template_ownership.target
 
 #guard ["axis_pattern_manifest", "relation_pattern_manifest", "node_pattern_manifest"].all fun template =>
-  revision_diagnostics .spec .model template canonical_revision_validation true true "" ==
+  revision_diagnostics .spec .model template (some "ONT") canonical_revision_validation true true "" ==
     [⟨"Template", .error, "Template is not admitted in this scope"⟩] &&
-  revision_diagnostics .project_config .model template canonical_revision_validation true true "" ==
+  revision_diagnostics .project_config .model template (some "ONT") canonical_revision_validation true true "" ==
     [⟨"Template", .error, "Template is not admitted in this scope"⟩]
 #guard (templates_for .spec .model).any (·.id == "property_pattern_manifest")
 #guard (templates_for .project_config .model).any (·.id == "property_pattern_manifest")
 
 #guard templates_for .project_config .model == templates_for .spec .model
 #guard (templates_for .project_config .model).any (·.id == "model_manifest")
-#guard revision_diagnostics .project_config .model "project_model_manifest"
+#guard revision_diagnostics .project_config .model "project_model_manifest" (some "ONT")
   canonical_revision_validation true true "" == [⟨"Template", .error, "Template is not admitted in this scope"⟩]
 #guard (templates_for .spec .project).any (·.id == endpoint_manifest_template.token)
-#guard revision_diagnostics .spec .project "component_seed_manifest"
+#guard revision_diagnostics .spec .project "component_seed_manifest" (some "SWE")
   canonical_revision_validation true true "" == [⟨"Template", .error, "Template is not admitted in this scope"⟩]
 
 private def mix (seed salt : Nat) : Nat :=
@@ -106,6 +106,25 @@ private def check_roots (seed : Nat) : IO Nat := do
     (!(validate_roots project false [{canonical with name := "Other Model"}, structure_root]).isOk)
   return 8
 
+private def check_viewpoint_branches (seed : Nat) : IO Unit := do
+  let cases := [
+    (.project, "component_manifest", ["SWE", "SPEC//SWE//QA", "SWE/SWD/SWA"], ["ONT/CONT", "SWE/Unknown", "SWEX"]),
+    (.project, "endpoint_manifest", ["SWE/DevOps", "SWE/SWD/Internal API/IPC"], ["DOM/OCCU", "SWE///QA"]),
+    (.model, "manifest", ["ONT", "ONT/CONT", "ONT/OCCU", "DOM", "DOM/CONT", "SPEC//DES//DOM//OCCURRENT"],
+      ["SWE", "ONT/Unknown", "DOMX/CONT"]),
+    (.model, "node_manifest", ["ONT/CONT", "DOM/OCCU"], ["SPEC//DES//IO", "SWE/SWD"])]
+  for (scope, id, accepted, refused) in cases do
+    let some template := lookup_template .spec scope id
+      | throw (IO.userError s!"Missing Template {id}")
+    let body := String.join (("Summary" :: template.sections).map (render_section seed))
+    for viewpoint in accepted do
+      require s!"{id} admits {viewpoint}"
+        ((revision_diagnostics .spec scope id (some viewpoint) canonical_revision_validation true false body).isEmpty)
+    for viewpoint in none :: refused.map some do
+      let issues := revision_diagnostics .spec scope id viewpoint canonical_revision_validation true false body
+      require s!"{id} refuses {viewpoint}"
+        (issues.map (fun issue => (issue.location, issue.severity)) == [("Header.Context.Viewpoint", .error)])
+
 private def check_fences (seed : Nat) : IO Nat := do
   let some template := (templates_for .spec .project).find? (·.id == "decision")
     | throw (IO.userError "Missing Decision Template")
@@ -123,7 +142,7 @@ private def check_fences (seed : Nat) : IO Nat := do
   let formal_body := "## Summary\nSample\n\n## Meaning\n\n```lean\ndef example_value := 0\n```\n" ++
     "## Formal Manifest\n\n  ~~~~lean\n  def value := 1\n  ~~~~~\n"
   require "body validation admits a Lean example outside the formal section"
-    (build_diagnostics .spec .model "node_manifest" true formal_body).isEmpty
+    (build_diagnostics .spec .model "node_manifest" (some "ONT/CONT") true formal_body).isEmpty
   require "source extraction uses only the formal section and removes fence indentation"
     (match formal_lean_source formal_body "Formal Manifest" with
      | .ok code => code == "def value := 1\n"
@@ -132,6 +151,7 @@ private def check_fences (seed : Nat) : IO Nat := do
 
 #eval show IO Unit from do
   let seed := (← IO.getRandomBytes 8).foldl (fun value byte => value * 256 + byte.toNat) 0
+  check_viewpoint_branches seed
   let mut count := 0
   for round in [:8] do
     let value := mix seed round
@@ -142,13 +162,13 @@ private def check_fences (seed : Nat) : IO Nat := do
     let body := render_section value "Summary" ++ render_section value "Purpose"
     let policy := {canonical_revision_validation with header := .warning}
     require "Project Config cannot select the Project branch"
-      ((revision_diagnostics .project_config .project "component_manifest" policy true false body) ==
+      ((revision_diagnostics .project_config .project "component_manifest" (some "SWE") policy true false body) ==
         [⟨"Template", .warning, "Template is not admitted in this scope"⟩])
     require "Project Config inherits Workflow Manifest"
-      (build_diagnostics .project_config .model "workflow_manifest" true
+      (build_diagnostics .project_config .model "workflow_manifest" (some "ONT/OCCU") true
         (render_section value "Summary" ++ render_section value "Meaning" ++ render_section value "Formal Manifest")).isEmpty
     require "invalid Header blocks canonical revision"
-      ((revision_diagnostics .spec .project "component_manifest"
+      ((revision_diagnostics .spec .project "component_manifest" (some "SWE")
         canonical_revision_validation false false body).head?.any (·.severity == .error))
     let endpoint : EndpointSignature := ⟨s!"EP{value}", "check", [], "Report"⟩
     require "Endpoint with no arguments" (validate_endpoint_signatures [endpoint] [endpoint]).isOk

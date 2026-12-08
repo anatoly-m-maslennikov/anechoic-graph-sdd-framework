@@ -58,21 +58,23 @@ private def formal_body (name code : String) : String :=
 
 private def check_project_build : IO Unit := do
   let legacy : ActiveModelManifest :=
-    ⟨⟨"a-legacy.md", some "AN-C-1@1"⟩, .project_config, "node_manifest", true,
+    ⟨⟨"a-legacy.md", some "AN-C-1@1"⟩, .project_config, "node_manifest", some "ONT/CONT", true,
       "## Summary\nLegacy Manifest\n\n## Claim\nOld headings.\n"⟩
   let broken : ActiveModelManifest :=
-    ⟨⟨"b-invalid-lean.md", some "AN-C-2@1"⟩, .project_config, "node_manifest", true,
+    ⟨⟨"b-invalid-lean.md", some "AN-C-2@1"⟩, .project_config, "node_manifest", some "ONT/CONT", true,
       formal_body "Invalid Lean" "def broken : Nat := \"wrong type\"\n"⟩
   let child : ActiveModelManifest :=
-    ⟨⟨"c-child.md", some "AN-C-3@1"⟩, .project_config, "node_manifest", true,
+    ⟨⟨"c-child.md", some "AN-C-3@1"⟩, .project_config, "node_manifest", some "ONT/CONT", true,
       formal_body "Child" "def child : Nat := 1\n"⟩
   let grandchild : ActiveModelManifest :=
-    ⟨⟨"d-grandchild.md", some "AN-C-4@1"⟩, .project_config, "node_manifest", true,
+    ⟨⟨"d-grandchild.md", some "AN-C-4@1"⟩, .project_config, "node_manifest", some "ONT/CONT", true,
       formal_body "Grandchild" "def grandchild : Nat := 2\n"⟩
   let independent : ActiveModelManifest :=
-    ⟨⟨"e-independent.md", some "AN-C-5@1"⟩, .project_config, "node_manifest", true,
+    ⟨⟨"e-independent.md", some "AN-C-5@1"⟩, .project_config, "node_manifest", some "ONT/CONT", true,
       formal_body "Independent" "def independent : Nat := 3\n"⟩
   let bad_header := { independent with source := ⟨"f-invalid-header.md", none⟩, header_valid := false }
+  let wrong_viewpoint := { independent with
+    source := ⟨"g-wrong-viewpoint.md", none⟩, viewpoint := some "SWE/QA" }
   let canonical := contribution "canonical/base.md" `Model.Canonical "def base : Nat := 0\n"
   let compiled ← IO.mkRef ([] : List ManifestSource)
   let validated ← IO.mkRef ([] : List (List ManifestSource))
@@ -88,9 +90,9 @@ private def check_project_build : IO Unit := do
     let result ← compile_source root "Stage2EffectiveModel" (String.join (effective.map (·.value)))
     return if result.exitCode == 0 then .ok (ProjectModelPin.mk "canonical" "combined")
       else .error result.stdout
-  let roster := [legacy, broken, child, grandchild, independent, bad_header]
+  let roster := [legacy, broken, child, grandchild, independent, bad_header, wrong_viewpoint]
   let result ← build_stage2_project_model "canonical" none [canonical] [] roster compile validate
-  require "malformed Active Headers and legacy Content stop before the compiler"
+  require "invalid Active Headers, Viewpoints, and legacy Content stop before the compiler"
     ((← compiled.get) == [broken.source, child.source, grandchild.source, independent.source])
   require "only independent successful contributions enter combined compilation"
     ((← validated.get) == [[canonical.source, independent.source]] &&
@@ -98,6 +100,8 @@ private def check_project_build : IO Unit := do
   require "all omissions remain observable after publication"
     (result.warnings.contains ⟨legacy.source, .diagnostic ⟨"Claim", .warning, "Undeclared section"⟩⟩ &&
       result.warnings.contains ⟨bad_header.source, .diagnostic ⟨"Header", .warning, "Invalid Header"⟩⟩ &&
+      result.warnings.contains ⟨wrong_viewpoint.source,
+        .diagnostic ⟨"Header.Context.Viewpoint", .warning, "Expected a Viewpoint in the ONT branch"⟩⟩ &&
       result.warnings.contains ⟨child.source, .unavailable_dependency broken.source⟩ &&
       result.warnings.contains ⟨grandchild.source, .unavailable_dependency child.source⟩ &&
       result.warnings.any (fun warning => warning.source == broken.source &&

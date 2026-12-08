@@ -206,7 +206,7 @@
   },
   "atom-template-instance-constraint-manifest.md": {
     "blocks": [
-      2728
+      2782
     ],
     "proofs": "\n## Formal Validation\n\n```lean\n#guard atom_template_catalog_valid .spec && atom_template_catalog_valid .ticket\n\nexample : atom_template_constraint.holds (.ticket, some \"task\") := rfl\n\nexample : ¬ atom_template_constraint.holds (.ticket, some \"issue\") := by\n  change ¬ (atom_template_admitted .ticket (some \"issue\") = true)\n  decide\n\nexample : ¬ atom_template_constraint.holds (.ticket, none) := by\n  change ¬ (atom_template_admitted .ticket none = true)\n  decide\n\nexample : atom_template_constraint.holds (.spec, none) := rfl\n\nexample : ¬ atom_template_constraint.holds (.spec, some \"task\") := by\n  change ¬ (atom_template_admitted .spec (some \"task\") = true)\n  decide\n\nexample : atom_template_constraint.holds (.project_config, none) := rfl\n\nexample : ¬ atom_template_constraint.holds (.project_config, some \"task\") := by\n  change ¬ (atom_template_admitted .project_config (some \"task\") = true)\n  decide\n```\n",
     "template": "constraint_manifest"
@@ -231,7 +231,7 @@
       560,
       329
     ],
-    "proofs": "\n## Formal Validation\n\n```lean\ndef axis_assignment_validation (axis : AxisManifest) :\n    Validation .real (Option String) where\n  check := fun assignment =>\n    match assignment with\n    | none => axis.axes.obligatoriness = \"Optional\"\n    | some value => axis.value.allows value\n```\n\n```lean\nexample : viewpoint_axis.name = \"Viewpoint\" := rfl\n\nexample : (match (show Option (ValueRule String) from viewpoint_axis.value.rule) with\n  | some (.closed_list values) =>\n      (values.length == 27) && values.contains \"SPEC//DES//DOM\" &&\n        ontology_viewpoints.all values.contains && !values.contains \"SSOT\"\n  | _ => false) = true := by decide\n\nexample : authority_axis.name = \"Authority\" := rfl\n\nexample : authority_axis.value.format = String := rfl\n\nexample : authority_axis.value.rule = some (.closed_list [\"SSOT\", \"Derived\"]) := rfl\n\nexample : graph_scope.value.rule = some (.closed_list [\"Model\", \"Structure\"]) := rfl\n\nexample : axis_obligatoriness.value.rule = some (.closed_list [\"Mandatory\", \"Optional\"]) := rfl\n\nexample : [axis_obligatoriness, authority_axis, graph_scope, viewpoint_axis].map AxisManifest.cardinality =\n    List.replicate 4 (exactly 1) := rfl\n\nexample : [temporality_axis, control_flow_axis, perspective_axis, functional_axis, transitive_axis].map\n    AxisManifest.cardinality = List.replicate 5 ⟨0, some 1⟩ := rfl\n```\n\n```lean\nexample : ¬ (axis_assignment_validation axis_obligatoriness).check none := by\n  change \"Mandatory\" ≠ \"Optional\"\n  decide\n```\n\n```lean\ndef axis_manifest_validation : Validation .model AxisManifest where\n  check := fun axis =>\n    Validation.require (!axis.name.trimAscii.isEmpty) \"Axis name must not be blank\" <|>\n    Validation.require (axis_obligatoriness_values.contains axis.axes.obligatoriness)\n      \"Axis Obligatoriness must be Mandatory or Optional\" <|>\n    Validation.require (authority_values.contains axis.axes.authority)\n      \"Axis Authority must be SSOT or Derived\" <|>\n    Validation.require\n      (axis.applies_to.all fun paths =>\n        !paths.isEmpty && paths.all (fun path => !path.trimAscii.isEmpty) && decide paths.Nodup)\n      \"Axis applicability must list distinct nonblank paths\"\n```\n",
+    "proofs": "\n## Formal Validation\n\n```lean\ndef axis_assignment_validation (axis : AxisManifest) :\n    Validation .real (Option String) where\n  check := fun assignment =>\n    match assignment with\n    | none => axis.axes.obligatoriness = \"Optional\"\n    | some value => axis.value.allows value\n```\n\n```lean\nexample : viewpoint_axis.name = \"Viewpoint\" := rfl\n\nexample : (match (show Option (ValueRule String) from viewpoint_axis.value.rule) with\n  | some (.closed_list values) =>\n      decide values.Nodup && values.contains \"SPEC//DES//DOM\" &&\n        ontology_viewpoints.all values.contains && !values.contains \"SSOT\"\n  | _ => false) = true := by decide\n\nexample : authority_axis.name = \"Authority\" := rfl\n\nexample : authority_axis.value.format = String := rfl\n\nexample : authority_axis.value.rule = some (.closed_list [\"SSOT\", \"Derived\"]) := rfl\n\nexample : graph_scope.value.rule = some (.closed_list [\"Model\", \"Structure\"]) := rfl\n\nexample : axis_obligatoriness.value.rule = some (.closed_list [\"Mandatory\", \"Optional\"]) := rfl\n\nexample : [axis_obligatoriness, authority_axis, graph_scope, viewpoint_axis].map AxisManifest.cardinality =\n    List.replicate 4 (exactly 1) := rfl\n\nexample : [temporality_axis, control_flow_axis, perspective_axis, functional_axis, transitive_axis].map\n    AxisManifest.cardinality = List.replicate 5 ⟨0, some 1⟩ := rfl\n```\n\n```lean\nexample : ¬ (axis_assignment_validation axis_obligatoriness).check none := by\n  change \"Mandatory\" ≠ \"Optional\"\n  decide\n```\n\n```lean\ndef axis_manifest_validation : Validation .model AxisManifest where\n  check := fun axis =>\n    Validation.require (!axis.name.trimAscii.isEmpty) \"Axis name must not be blank\" <|>\n    Validation.require (axis_obligatoriness_values.contains axis.axes.obligatoriness)\n      \"Axis Obligatoriness must be Mandatory or Optional\" <|>\n    Validation.require (authority_values.contains axis.axes.authority)\n      \"Axis Authority must be SSOT or Derived\" <|>\n    Validation.require\n      (axis.applies_to.all fun paths =>\n        !paths.isEmpty && paths.all (fun path => !path.trimAscii.isEmpty) && decide paths.Nodup)\n      \"Axis applicability must list distinct nonblank paths\"\n```\n",
     "template": "manifest"
   },
   "obligatoriness-axis-manifest.md": {
@@ -530,7 +530,7 @@
   },
   "spec-component-manifest-template-manifest.md": {
     "blocks": [
-      341
+      346
     ],
     "proofs": "\n## Formal Validation\n\n```lean\n#guard component_manifest_template.accepts \"component_manifest\"\n```\n",
     "template": "manifest"
@@ -544,7 +544,7 @@
   },
   "spec-endpoint-template-manifest.md": {
     "blocks": [
-      324
+      340
     ],
     "proofs": "\n## Formal Validation\n\n```lean\n#guard endpoint_manifest_template.accepts \"endpoint_manifest\"\n```\n",
     "template": "manifest"
@@ -558,14 +558,14 @@
   },
   "spec-header-metadata-constraint-manifest.md": {
     "blocks": [
-      1083
+      1422
     ],
     "proofs": "\n## Formal Validation\n\n```lean\n#guard spec_header_metadata_admitted .spec (some axiom_template.ref) (some 0) (some \"SPEC\")\n#guard !spec_header_metadata_admitted .spec (some axiom_template.ref) (some 1) (some \"SPEC\")\n#guard !spec_header_metadata_admitted .spec (some entry_manifest_template.ref) (some 2) (some \"DES\")\n#guard !spec_header_metadata_admitted .ticket none (some 1) none\n```\n",
     "template": "constraint_manifest"
   },
   "spec-manifest-group-manifest.md": {
     "blocks": [
-      288
+      600
     ],
     "proofs": "\n## Formal Validation\n\n```lean\n#guard spec_manifest_parent.target == spec_atom_family.1.name\n```\n",
     "template": "manifest"
@@ -733,7 +733,7 @@
   },
   "viewpoint-axis-manifest.md": {
     "blocks": [
-      1155
+      2091
     ],
     "proofs": "\n## Formal Validation\n\n```lean\n#guard (axis_manifest_validation.check viewpoint_axis).isNone\n\ntheorem viewpoint_axis_assignment_presence : ¬ (axis_assignment_validation viewpoint_axis).check none := by\n  change \"Mandatory\" ≠ \"Optional\"\n  decide\n```\n\n```lean\ntheorem viewpoint_axis_admits_domain_and_refuses_authority :\n    (axis_assignment_validation viewpoint_axis).check (some \"SPEC//DES//DOM\") ∧\n    ¬ (axis_assignment_validation viewpoint_axis).check (some \"SSOT\") := by\n  let values : List String :=\n    match (show Option (ValueRule String) from viewpoint_axis.rule) with\n    | some (.closed_list values) => values\n    | _ => []\n  change \"SPEC//DES//DOM\" ∈ values ∧ \"SSOT\" ∉ values\n  decide\n```\n",
     "template": "axis_manifest"

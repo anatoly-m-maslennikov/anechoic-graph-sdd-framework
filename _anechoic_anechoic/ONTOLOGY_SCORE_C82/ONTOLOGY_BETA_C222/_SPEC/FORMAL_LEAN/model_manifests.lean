@@ -939,7 +939,7 @@ def authority_parent : ModelRelationFact :=
   axis_instance_parent authority_axis axis.parent_fact.source
 
 -- Viewpoint Axis Manifest
-def ontology_viewpoints : List String := ["ONT/CONT", "ONT/OCCU"]
+def ontology_viewpoints : List String := ["ONT", "ONT/CONT", "ONT/OCCU"]
 
 def viewpoint_axis : AxisManifest where
   name := "Viewpoint"
@@ -971,7 +971,7 @@ def viewpoint_axis : AxisManifest where
     "SPEC//SWE//SWD//SWCS",
     "SPEC//SYS"
   ] ++ ontology_viewpoints))
-  applies_to := some [spec_atom_parent.source]
+  applies_to := some [spec_atom_parent.source, project_config_atom_parent.source]
 
 def viewpoint_parent : ModelRelationFact :=
   axis_instance_parent viewpoint_axis axis.parent_fact.source
@@ -996,7 +996,7 @@ def ViewpointBranch.admits (branch : ViewpointBranch) (viewpoint : String) : Boo
   roots.any fun root =>
     let suffix := path.drop root.length
     root.isPrefixOf path &&
-      (suffix.isEmpty || roots.any (fun candidate => declared.contains (candidate ++ suffix)))
+      roots.any (fun candidate => declared.contains (candidate ++ suffix))
 
 def spec_header_metadata_admitted (family : AtomFamily) (template : Option NodeRef)
     (tier : Option Int) (viewpoint : Option String) : Bool :=
@@ -1201,7 +1201,7 @@ example : viewpoint_axis.name = "Viewpoint" := rfl
 
 example : (match (show Option (ValueRule String) from viewpoint_axis.value.rule) with
   | some (.closed_list values) =>
-      (values.length == 27) && values.contains "SPEC//DES//DOM" &&
+      decide values.Nodup && values.contains "SPEC//DES//DOM" &&
         ontology_viewpoints.all values.contains && !values.contains "SSOT"
   | _ => false) = true := by decide
 

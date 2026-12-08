@@ -110,7 +110,7 @@ structure EndpointSignature where
   output_type : String
   deriving DecidableEq, Repr
 
-#guard ontology_viewpoints == ["ONT/CONT", "ONT/OCCU"]
+#guard ontology_viewpoints == ["ONT", "ONT/CONT", "ONT/OCCU"]
 
 inductive RootKind where
   | canonical_model | project_structure | project_model
