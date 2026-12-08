@@ -22,6 +22,8 @@ private def supporting_manifests : List String := [
   "specification-status-values-manifest.md",
   "status-group-manifest.md", "atom-template-model-manifest.md",
   "ticket-atom-manifest.md", "ticket-issue-group-manifest.md", "ticket-status-values-manifest.md",
+  "ticket-asset-group-manifest.md", "ticket-analysis-report-template-manifest.md",
+  "ticket-spec-proposal-template-manifest.md",
   "ticket-task-template-manifest.md", "ticket-epic-template-manifest.md",
   "ticket-question-template-manifest.md", "ticket-bug-template-manifest.md",
   "ticket-problem-template-manifest.md", "ticket-opportunity-template-manifest.md",

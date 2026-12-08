@@ -36,9 +36,13 @@ def project_templates : List Template := [
 def ticket_templates : List Template := [
   ⟨"task", .ticket, ["Task", "Decomposition", "Definition of Done"]⟩,
   ⟨"issue", .ticket, ["Issue", "Details"]⟩,
-  ⟨"work_report", .ticket, ["Work log", "Resolution"]⟩,
-  ⟨"analysis_report", .ticket, ["Topic", "Approach", "Results"]⟩,
-  ⟨"spec_proposal", .ticket, ["Scope", "Proposal", "Details"]⟩]
+  ⟨work_report_template.token, .ticket, ["Work log", "Resolution"]⟩,
+  ⟨analysis_report_template.token, .ticket, ["Topic", "Approach", "Results"]⟩,
+  ⟨spec_proposal_template.token, .ticket, ["Scope", "Proposal", "Details"]⟩]
+
+def ticket_template_parent (template : Template) : String :=
+  let declared := Anechoic.Model.ticket_templates.find? (·.token == template.id)
+  (declared.map (·.parent.name)).getD ticket_atom_parent.source
 
 def templates_for (family : AtomFamily) (scope : TemplateScope) : List Template :=
   match family, scope with

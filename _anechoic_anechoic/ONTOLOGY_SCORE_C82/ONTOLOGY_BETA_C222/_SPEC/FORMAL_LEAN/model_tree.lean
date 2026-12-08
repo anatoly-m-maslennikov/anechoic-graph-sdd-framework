@@ -175,14 +175,15 @@ private def stage2_template_edges : List ModelTreeEdge :=
           if Stage2.entity_manifest_kinds.any (fun kind => template.id.startsWith (kind ++ "_")) then
             entity_group else spec_manifest_parent.source
         | .project => spec_atom_parent.source
-        | .ticket => ticket_atom_parent.source
+        | .ticket => Stage2.ticket_template_parent template
       ⟨parent ++ "//" ++ label, label, parent, is_narrower_than.name⟩)
 
 private def stage2_tree_edges (edges : List ModelTreeEdge) : List ModelTreeEdge :=
   let old_entries := (spec_templates ++ ticket_templates ++ [workflow_template]).map (·.ref.name)
   let base := edges.filter fun edge =>
-    edge.child != ticket_issue_parent.source && !old_entries.contains edge.child
-  base ++ stage2_template_edges
+    edge.child != ticket_issue_parent.source && edge.child != ticket_asset_parent.source &&
+      !old_entries.contains edge.child
+  base ++ stage2_template_edges ++ edges.filter (·.child == ticket_asset_parent.source)
 
 private def verify_axis_membership (facts : List ModelRelationFact) (axes : List AxisManifest) :
     Except String Unit := do

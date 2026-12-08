@@ -13,7 +13,7 @@ Name exactly one Task by its stable Atom ID.
 def is_work_report_for : Relation where
   name := "IS_WORK_REPORT_FOR"
   endpoints := [
-    { source := { level := .instances, allowed_types := ["Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Ticket//Work Report"] }
+    { source := { level := .instances, allowed_types := ["Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Ticket//Asset//Work Report"] }
       target := { level := .instances, allowed_types := ["Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Ticket//Task"], reference_form := some "base_atom_id" } }
   ]
   definition := .ssot

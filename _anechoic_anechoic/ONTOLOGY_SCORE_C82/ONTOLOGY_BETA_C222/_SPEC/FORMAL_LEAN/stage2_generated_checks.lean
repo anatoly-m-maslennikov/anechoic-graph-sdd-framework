@@ -1,6 +1,24 @@
 import stage2_validation
 
 open Anechoic.Model.Stage2
+open Anechoic.Model (ticket_atom_parent ticket_asset_parent work_report_template
+  analysis_report_template spec_proposal_template ticket_filename_code task_template
+  question_template decision_template)
+
+#guard (ticket_templates.map fun template => (template.id, ticket_template_parent template)) ==
+  [("task", ticket_atom_parent.source), ("issue", ticket_atom_parent.source),
+   ("work_report", ticket_asset_parent.source), ("analysis_report", ticket_asset_parent.source),
+   ("spec_proposal", ticket_asset_parent.source)]
+
+#guard ([work_report_template, analysis_report_template, spec_proposal_template].map
+  ticket_filename_code) == [some "A", some "A", some "A"]
+#guard ticket_filename_code { work_report_template with
+  name := "Detailed Work Report", parent := work_report_template.ref } == some "A"
+#guard ticket_filename_code task_template == some "T"
+#guard ticket_filename_code question_template == some "T"
+#guard (ticket_filename_code decision_template).isNone
+#guard Anechoic.RelationModel.is_work_report_for.endpoints.any fun pair =>
+  pair.source.allowed_types.contains work_report_template.ref.name
 
 private def mix (seed salt : Nat) : Nat :=
   ((seed ^^^ salt) * 6364136223846793005 + 1442695040888963407) % 18446744073709551616

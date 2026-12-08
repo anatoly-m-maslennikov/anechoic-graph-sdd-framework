@@ -5,7 +5,7 @@ Work Report Template Manifest
 ## Meaning
 
 A Work Report records the changes, checks, results, and remaining gaps of work.
-It belongs to the Ticket family.
+It belongs to the Ticket Asset group.
 
 ## Formal Manifest
 
@@ -13,7 +13,7 @@ It belongs to the Ticket family.
 def work_report_template : AtomTemplate where
   name := "Work Report"
   scope := .ticket
-  parent := ticket_atom_family.1
+  parent := ⟨ticket_asset_parent.source⟩
   token := "work_report"
 
 def work_report_template_parent : ModelRelationFact :=

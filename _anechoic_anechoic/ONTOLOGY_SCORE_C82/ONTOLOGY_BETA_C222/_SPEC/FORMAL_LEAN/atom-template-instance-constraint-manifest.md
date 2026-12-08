@@ -11,7 +11,8 @@ def spec_templates : List AtomTemplate :=
 
 def ticket_templates : List AtomTemplate :=
   [task_template, epic_template, question_template, bug_template, problem_template,
-    opportunity_template, risk_template, work_report_template]
+    opportunity_template, risk_template, work_report_template, analysis_report_template,
+    spec_proposal_template]
 
 def default_spec_template : AtomTemplate := decision_template
 

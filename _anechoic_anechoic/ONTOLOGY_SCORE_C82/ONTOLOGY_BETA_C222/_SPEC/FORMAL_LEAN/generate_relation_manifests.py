@@ -40,6 +40,8 @@ def endpoint(spec):
             if path.startswith("Graph/Axis//") else path
             for path in spec["entity_paths"]
         ]
+        paths = [path.removesuffix("//Work Report") + "//Asset//Work Report"
+                 if path.endswith("//Ticket//Work Report") else path for path in paths]
         fields.append(f"allowed_types := {lean_list(paths)}")
     if "reference_form" in spec:
         fields.append(f"reference_form := some {lean_string(spec['reference_form'])}")

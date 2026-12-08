@@ -252,9 +252,11 @@ private def expect_result (label : String) (result : Except String α)
 #eval show IO Unit from do
   let ticket := entity_model ticket_atom_family.1
   let issue := entity_model ⟨ticket_issue_parent.source⟩
+  let asset := entity_model ⟨ticket_asset_parent.source⟩
   let sample : AtomFixture := { family := .ticket, status := .str "in_queue" }
   expect_result "Issue is a group" (validate_model_entity issue) (some "Header.Context.Template:")
-  for token in ["issue", "DECISION", "workflow"] do
+  expect_result "Asset is a group" (validate_model_entity asset) (some "Header.Context.Template:")
+  for token in ["issue", "asset", "DECISION", "workflow"] do
     expect_result s!"Unsupported Ticket Template {token}" (validate_model_entity {
       ticket with template := some ⟨token, ticket.kind, []⟩
     }) (some "Header.Context.Template: unknown TKT Template")
@@ -288,7 +290,10 @@ private def expect_result (label : String) (result : Except String α)
   expect_result "Epic cannot select Task" (validate_model_entity {
     entity_model epic_template.ref with template := some ⟨task_template.token, ticket.kind, []⟩
   }) (some "Header.Context.Template:")
-  IO.println s!"PASS eight Ticket Templates and {comparisons} selector comparisons"
+  expect_result "Asset group cannot select Task" (validate_model_entity {
+    asset with template := some ⟨task_template.token, ticket.kind, []⟩
+  }) (some "Header.Context.Template:")
+  IO.println s!"PASS {ticket_templates.length} Ticket Templates and {comparisons} selector comparisons"
 
 #eval show IO Unit from do
   let inherited : AtomTemplate := {
@@ -358,7 +363,7 @@ private def expect_result (label : String) (result : Except String α)
   IO.println "PASS 12 optional Ticket navigation label controls"
 
 #guard (spec_templates.map (·.scope)) == List.replicate 7 .project
-#guard (ticket_templates.map (·.scope)) == List.replicate 8 .ticket
+#guard (ticket_templates.map (·.scope)) == List.replicate 10 .ticket
 #guard !atom_template_catalog_valid .project_config [task_template]
 #guard (manifest_validation_rules_issue
   (manifest_validation_pattern.rules.map fun rule =>

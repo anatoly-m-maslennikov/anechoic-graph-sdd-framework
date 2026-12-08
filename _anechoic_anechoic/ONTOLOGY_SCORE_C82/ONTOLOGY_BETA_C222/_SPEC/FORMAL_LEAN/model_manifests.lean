@@ -327,6 +327,14 @@ def ticket_atom_family : NodeRef × AtomFamily :=
 def ticket_issue_parent : ModelRelationFact :=
   ⟨ticket_atom_parent.source ++ "//Issue", is_narrower_than, ticket_atom_parent.source⟩
 
+-- Ticket Asset Group Manifest
+def ticket_asset_parent : ModelRelationFact :=
+  ⟨ticket_atom_parent.source ++ "//Asset", is_narrower_than, ticket_atom_parent.source⟩
+
+def ticket_filename_code (template : AtomTemplate) : Option String :=
+  if template.scope != .ticket then none
+  else some (if template.ref.name.startsWith (ticket_asset_parent.source ++ "//") then "A" else "T")
+
 -- Task Template Manifest
 def task_template : AtomTemplate where
   name := "Task"
@@ -443,13 +451,33 @@ def entry_manifest_template_parent : ModelRelationFact :=
 def work_report_template : AtomTemplate where
   name := "Work Report"
   scope := .ticket
-  parent := ticket_atom_family.1
+  parent := ⟨ticket_asset_parent.source⟩
   token := "work_report"
 
 def work_report_template_parent : ModelRelationFact :=
   ⟨work_report_template.ref.name, is_narrower_than, work_report_template.parent.name⟩
 
 #guard work_report_template.accepts "work_report"
+
+-- Analysis Report Template Manifest
+def analysis_report_template : AtomTemplate where
+  name := "Analysis Report"
+  scope := .ticket
+  parent := ⟨ticket_asset_parent.source⟩
+  token := "analysis_report"
+
+def analysis_report_template_parent : ModelRelationFact :=
+  ⟨analysis_report_template.ref.name, is_narrower_than, analysis_report_template.parent.name⟩
+
+-- Spec Proposal Template Manifest
+def spec_proposal_template : AtomTemplate where
+  name := "Spec Proposal"
+  scope := .ticket
+  parent := ⟨ticket_asset_parent.source⟩
+  token := "spec_proposal"
+
+def spec_proposal_template_parent : ModelRelationFact :=
+  ⟨spec_proposal_template.ref.name, is_narrower_than, spec_proposal_template.parent.name⟩
 
 def workflow_template : AtomTemplate where
   name := "Workflow"
@@ -669,7 +697,8 @@ def spec_templates : List AtomTemplate :=
 
 def ticket_templates : List AtomTemplate :=
   [task_template, epic_template, question_template, bug_template, problem_template,
-    opportunity_template, risk_template, work_report_template]
+    opportunity_template, risk_template, work_report_template, analysis_report_template,
+    spec_proposal_template]
 
 def default_spec_template : AtomTemplate := decision_template
 

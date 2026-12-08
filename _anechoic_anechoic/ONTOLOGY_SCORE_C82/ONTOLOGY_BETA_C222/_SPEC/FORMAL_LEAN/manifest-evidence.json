@@ -200,7 +200,7 @@
   },
   "atom-template-instance-constraint-manifest.md": {
     "blocks": [
-      2516
+      2570
     ],
     "proofs": "\n## Formal Validation\n\n```lean\n#guard atom_template_catalog_valid .spec && atom_template_catalog_valid .ticket\n\nexample : atom_template_constraint.holds (.ticket, some \"task\") := rfl\n\nexample : ¬ atom_template_constraint.holds (.ticket, some \"issue\") := by\n  change ¬ (atom_template_admitted .ticket (some \"issue\") = true)\n  decide\n\nexample : ¬ atom_template_constraint.holds (.ticket, none) := by\n  change ¬ (atom_template_admitted .ticket none = true)\n  decide\n\nexample : atom_template_constraint.holds (.spec, none) := rfl\n\nexample : ¬ atom_template_constraint.holds (.spec, some \"task\") := by\n  change ¬ (atom_template_admitted .spec (some \"task\") = true)\n  decide\n\nexample : atom_template_constraint.holds (.project_config, none) := rfl\n\nexample : ¬ atom_template_constraint.holds (.project_config, some \"task\") := by\n  change ¬ (atom_template_admitted .project_config (some \"task\") = true)\n  decide\n```\n",
     "template": "constraint_manifest"
@@ -633,6 +633,20 @@
     "proofs": "\n## Formal Validation\n\n```lean\n#guard (axis_manifest_validation.check temporality_axis).isNone\n\ntheorem temporality_axis_closed_values : temporality_axis.value.rule = some (.closed_list [\"Continuant\", \"Occurrent\"]) := rfl\n```\n\n```lean\ntheorem temporality_axis_assignment_presence : (axis_assignment_validation temporality_axis).check none := rfl\n```\n",
     "template": "axis_manifest"
   },
+  "ticket-analysis-report-template-manifest.md": {
+    "template": "manifest",
+    "blocks": [
+      321
+    ],
+    "proofs": ""
+  },
+  "ticket-asset-group-manifest.md": {
+    "template": "manifest",
+    "blocks": [
+      348
+    ],
+    "proofs": ""
+  },
   "ticket-atom-manifest.md": {
     "blocks": [
       246
@@ -696,6 +710,13 @@
     "proofs": "\n## Formal Validation\n\n```lean\n#guard risk_template.accepts \"risk\"\n```\n",
     "template": "manifest"
   },
+  "ticket-spec-proposal-template-manifest.md": {
+    "template": "manifest",
+    "blocks": [
+      309
+    ],
+    "proofs": ""
+  },
   "ticket-status-values-manifest.md": {
     "blocks": [
       235
@@ -712,7 +733,7 @@
   },
   "ticket-work-report-template-manifest.md": {
     "blocks": [
-      289
+      297
     ],
     "proofs": "\n## Formal Validation\n\n```lean\n#guard work_report_template.accepts \"work_report\"\n```\n",
     "template": "manifest"

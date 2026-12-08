@@ -62,7 +62,10 @@
       - [Problem](ticket-problem-template-manifest.md)
       - [Opportunity](ticket-opportunity-template-manifest.md)
       - [Risk](ticket-risk-template-manifest.md)
-    - [Work Report](ticket-work-report-template-manifest.md)
+    - [Asset](ticket-asset-group-manifest.md)
+      - [Work Report](ticket-work-report-template-manifest.md)
+      - [Analysis Report](ticket-analysis-report-template-manifest.md)
+      - [Spec Proposal](ticket-spec-proposal-template-manifest.md)
   - [Project Config](project-config-atom-manifest.md)
     - [Workflow](project-workflow-template-manifest.md)
   - [Header](atom-header-manifest.md)
@@ -158,6 +161,8 @@ Model covers templates for ontology declarations such as Node, Property, Relatio
 ### Model to Lean stage 2
 
 AN-T-4320 declares the Stage 2 templates and their body sections in `stage2_model.lean`. The tree export uses that catalog. `stage2_validation.lean` checks headings, formal blocks, revision diagnostic severity, Endpoint signatures, and roots. The same command runs the randomized Stage 2 cases.
+
+In Beta, Ticket Assets use an `A` filename code, for example `AN-A-123@2-draft-WORK_REPORT--summary.md`. Tasks and Issues use `T`. The code applies to the filename marker. The Current carrier format uses the Atom ID verbatim as the marker and needs a paired migration before it can use this rule.
 
 `stage2_manifest_admission.lean` takes the checked Active Project Manifest roster and its exact dependency refs. It omits invalid Manifests and their dependents and reports the cause for each omission.
 

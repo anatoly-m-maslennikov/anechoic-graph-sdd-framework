@@ -316,7 +316,7 @@
   },
   "is_work_report_for.md": {
     "blocks": [
-      627
+      634
     ],
     "proofs": "\n## Formal Validation\n\n```lean\n#guard (relation_manifest_validation.check is_work_report_for).isNone\n```\n",
     "template": "relation_manifest"
