@@ -152,6 +152,8 @@ AN-T-4320 declares the Stage 2 templates and their body sections in `stage2_mode
 
 The compiled overlay suite verifies removed and incompatible declarations with isolated Lean module builds. It also checks that two individually compiled Manifests cannot publish when their combined compilation fails.
 
+`stage2_project_model_build.lean` checks the complete Active roster, sends each eligible Formal Manifest to the compiler, and validates the combined overlay before deciding whether it can publish. The source reader and compiler supply the input identities and compilation results.
+
 The tree has two required roots, **Anechoic Canonical Model** and `<Project name> Structure`. The optional `<Project name> Model` root appears when the Project declares a Model. Root IDs and kinds are stable.
 
 The Markdown Manifests use the Stage 2 body format. The evidence catalogs at `manifest-evidence.json` and `relations/manifest-evidence.json` retain the prior proofs and the compiled source boundaries for each Manifest. The verifier checks the new body format, binds each declaration and proof to its compiled source, and runs the shared validators and retained checks.

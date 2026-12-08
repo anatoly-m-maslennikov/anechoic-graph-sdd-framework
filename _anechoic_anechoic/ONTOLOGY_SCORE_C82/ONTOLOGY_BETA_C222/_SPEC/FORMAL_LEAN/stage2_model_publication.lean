@@ -40,22 +40,26 @@ structure ProjectModelBuildDecision where
   result : ProjectModelBuildResult
   warnings : List ManifestWarning
 
+def settle_without_project_contributions (canonical_hash : String) (published : Option ProjectModelPin)
+    (warnings : List ManifestWarning) : ProjectModelBuildDecision :=
+  let serving := (select_startup_model canonical_hash published).serving
+  ⟨if warnings.isEmpty then .no_project_input else .failed .all_manifests_skipped serving, warnings⟩
+
 -- The compiler and canonical validator supply the final candidate pin. This
 -- decision grants publication only on the canonical basis still in use.
 def decide_project_model_build (canonical_hash : String) (published : Option ProjectModelPin)
     (admission : ManifestAdmission) (canonical_validation : Except String ProjectModelPin) :
     ProjectModelBuildDecision :=
-  let serving := (select_startup_model canonical_hash published).serving
-  let result :=
-    if admission.retained.isEmpty then
-      if admission.warnings.isEmpty then .no_project_input
-      else .failed .all_manifests_skipped serving
-    else
+  if admission.retained.isEmpty then
+    settle_without_project_contributions canonical_hash published admission.warnings
+  else
+    let serving := (select_startup_model canonical_hash published).serving
+    let result :=
       match canonical_validation with
       | .error diagnostic => .failed (.canonical_validation_failed diagnostic) serving
       | .ok candidate =>
         if candidate.canonical_hash == canonical_hash then .publish candidate
         else .failed .canonical_basis_changed serving
-  ⟨result, admission.warnings⟩
+    ⟨result, admission.warnings⟩
 
 end Anechoic.Model.Stage2

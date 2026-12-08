@@ -1,17 +1,19 @@
-import stage2_model_name_selection
-import stage2_model_publication
+import stage2_project_model_build
 
 open Anechoic.Model.Stage2
 
 private def require (name : String) (condition : Bool) : IO Unit :=
   unless condition do throw (IO.userError s!"Compiled overlay case failed: {name}")
 
-private def compile_module (root : System.FilePath) (name source : String) : IO Unit := do
+private def compile_source (root : System.FilePath) (name source : String) : IO IO.Process.Output := do
   let lean ← IO.appPath
   IO.FS.writeFile (root / s!"{name}.lean") source
-  let result ← IO.Process.output
+  IO.Process.output
     { cmd := lean.toString, cwd := some root, env := #[("LEAN_PATH", some root.toString)],
       args := #["-DwarningAsError=true", "-o", s!"{name}.olean", s!"{name}.lean"] }
+
+private def compile_module (root : System.FilePath) (name source : String) : IO Unit := do
+  let result ← compile_source root name source
   unless result.exitCode == 0 do
     throw (IO.userError s!"Expected {name} to compile: {result.stdout}{result.stderr}")
 
@@ -50,6 +52,73 @@ private def check_combined_failure : IO Unit :=
     let result := decide_project_model_build "canonical" none overlay.admission validation
     require "combined compilation failure prevents publication"
       (result.result == .failed (.canonical_validation_failed combined.stdout) (.canonical "canonical"))
+
+private def formal_body (name code : String) : String :=
+  s!"## Summary\n{name}\n\n## Meaning\nFixture.\n\n## Formal Manifest\n\n```lean\n{code}```\n"
+
+private def check_project_build : IO Unit := do
+  let legacy : ActiveModelManifest :=
+    ⟨⟨"a-legacy.md", some "AN-C-1@1"⟩, .project_config, "node_manifest", true,
+      "## Summary\nLegacy Manifest\n\n## Claim\nOld headings.\n"⟩
+  let broken : ActiveModelManifest :=
+    ⟨⟨"b-invalid-lean.md", some "AN-C-2@1"⟩, .project_config, "node_manifest", true,
+      formal_body "Invalid Lean" "def broken : Nat := \"wrong type\"\n"⟩
+  let child : ActiveModelManifest :=
+    ⟨⟨"c-child.md", some "AN-C-3@1"⟩, .project_config, "node_manifest", true,
+      formal_body "Child" "def child : Nat := 1\n"⟩
+  let grandchild : ActiveModelManifest :=
+    ⟨⟨"d-grandchild.md", some "AN-C-4@1"⟩, .project_config, "node_manifest", true,
+      formal_body "Grandchild" "def grandchild : Nat := 2\n"⟩
+  let independent : ActiveModelManifest :=
+    ⟨⟨"e-independent.md", some "AN-C-5@1"⟩, .project_config, "node_manifest", true,
+      formal_body "Independent" "def independent : Nat := 3\n"⟩
+  let bad_header := { independent with source := ⟨"f-invalid-header.md", none⟩, header_valid := false }
+  let canonical := contribution "canonical/base.md" `Model.Canonical "def base : Nat := 0\n"
+  let compiled ← IO.mkRef ([] : List ManifestSource)
+  let validated ← IO.mkRef ([] : List (List ManifestSource))
+  let compile := fun (source : ManifestSource) code => IO.FS.withTempDir fun root => do
+    compiled.modify (· ++ [source])
+    let result ← compile_source root "Stage2ProjectSource" code
+    if result.exitCode != 0 then return .error ⟨"Formal Manifest", .error, result.stdout⟩
+    let dependencies := if source == child.source then [broken.source]
+      else if source == grandchild.source then [child.source] else []
+    return .ok (ProjectContribution.mk ⟨source, Lean.Name.mkSimple source.path, code⟩ dependencies)
+  let validate := fun (effective : List (ModelContribution String)) => IO.FS.withTempDir fun root => do
+    validated.modify (· ++ [effective.map (·.source)])
+    let result ← compile_source root "Stage2EffectiveModel" (String.join (effective.map (·.value)))
+    return if result.exitCode == 0 then .ok (ProjectModelPin.mk "canonical" "combined")
+      else .error result.stdout
+  let roster := [legacy, broken, child, grandchild, independent, bad_header]
+  let result ← build_stage2_project_model "canonical" none [canonical] [] roster compile validate
+  require "malformed Active Headers and legacy Content stop before the compiler"
+    ((← compiled.get) == [broken.source, child.source, grandchild.source, independent.source])
+  require "only independent successful contributions enter combined compilation"
+    ((← validated.get) == [[canonical.source, independent.source]] &&
+      result.result == .publish ⟨"canonical", "combined"⟩)
+  require "all omissions remain observable after publication"
+    (result.warnings.contains ⟨legacy.source, .diagnostic ⟨"Claim", .warning, "Undeclared section"⟩⟩ &&
+      result.warnings.contains ⟨bad_header.source, .diagnostic ⟨"Header", .warning, "Invalid Header"⟩⟩ &&
+      result.warnings.contains ⟨child.source, .unavailable_dependency broken.source⟩ &&
+      result.warnings.contains ⟨grandchild.source, .unavailable_dependency child.source⟩ &&
+      result.warnings.any (fun warning => warning.source == broken.source &&
+        match warning.reason with
+        | .diagnostic diagnostic => (diagnostic.message.splitOn "Type mismatch").length > 1
+        | _ => false))
+  let failed ← build_stage2_project_model "canonical" none [canonical] []
+    [legacy, broken] compile validate
+  require "an all-skipped build does not invoke combined compilation"
+    ((← validated.get).length == 1 &&
+      failed.result == .failed .all_manifests_skipped (.canonical "canonical"))
+  let foreign_compiler := fun _ _ => pure (.ok (ProjectContribution.mk canonical []))
+  let refused ←
+    try
+      let _ ← build_stage2_project_model "canonical" none [canonical] []
+        [independent] foreign_compiler validate
+      pure false
+    catch error =>
+      pure ((error.toString.splitOn "Compiler returned a different Manifest source").length > 1)
+  require "a foreign compiler result cannot reach combined validation"
+    (refused && (← validated.get).length == 1)
 
 #eval show IO Unit from do
   let canonical := contribution "canonical/provider.md" `Model.Provider
@@ -93,4 +162,5 @@ private def check_combined_failure : IO Unit :=
         result.admission.warnings ==
           [⟨rejected.source, .broken_canonical_dependency consumer.source `required⟩])
   check_combined_failure
-  IO.println "PASS nine Stage 2 compiler-backed overlay and publication controls"
+  check_project_build
+  IO.println "PASS 14 Stage 2 compiler-backed build and publication controls"
