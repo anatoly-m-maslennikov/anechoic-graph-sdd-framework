@@ -8,9 +8,9 @@ context:
   template: task
   label: Epic
 state:
-  status: done
+  status: active
   version: 1
-  updated_at: '2026-12-08T22:51:33.001731+00:00'
+  updated_at: '2026-12-08T23:30:47.245421+00:00'
 ---
 
 ## Summary
@@ -31,6 +31,9 @@ Pilot the operations on paired runs of the same Ticket and baseline. Compare
 input, cached input, output, and tool calls with the same model and acceptance
 checks. Retain failed runs and unresolved references. Release qualification
 still uses all required gates for the exact candidate.
+
+Measure end-to-end token savings from Workbench context and Component
+moves on matched Project tasks. Report each workflow separately.
 
 ## Evidence
 
