@@ -901,10 +901,6 @@ def component_architecture_property {Value : Type} (identity : ComponentIdentity
       | .solution => atom.content.solution)
   | _ => .error .ambiguous
 
--- model-property-manifest.md
-def model_property_parent : ModelRelationFact :=
-  ⟨"Model Property", is_narrower_than, "Property"⟩
-
 -- Axis Manifest
 def axis_parent : ModelRelationFact :=
   ⟨"Graph/Axis", is_contained_by, graph_parent.source⟩
@@ -1103,7 +1099,7 @@ example : Anechoic.RelationModel.is_blocked_by.endpoints.map
 
 example : [graph_parent, actor_parent, carrier_parent, filesystem_parent, file_parent,
     folder_parent, database_parent, database_record_parent, anechoic_lean_edsl_parent,
-    node_parent, relation_parent, property_parent, model_property_parent, axis_parent,
+    node_parent, relation_parent, property_parent, axis_parent,
     meta_axis.parent_fact, axis_requirement_parent, graph_scope_parent, authority_parent,
     viewpoint_parent, temporality_parent, control_flow_parent,
     perspective_parent, functional_parent, transitive_parent].map
@@ -1120,7 +1116,6 @@ example : [graph_parent, actor_parent, carrier_parent, filesystem_parent, file_p
     ("Graph/Node", "IS_CONTAINED_BY", "Graph"),
     ("Graph/Relation", "IS_CONTAINED_BY", "Graph"),
     ("Property", "IS_CONTAINED_BY", "Graph"),
-    ("Model Property", "IS_NARROWER_THAN", "Property"),
     ("Graph/Axis", "IS_CONTAINED_BY", "Graph"),
     ("Graph/Axis$Meta Axis", "IS_INSTANCE_OF", "Graph/Axis"),
     ("Graph/Axis$Meta Axis$Requirement", "IS_INSTANCE_OF", "Graph/Axis$Meta Axis"),
@@ -1378,10 +1373,6 @@ theorem database_record_parent_is_direct :
 theorem anechoic_lean_edsl_parent_is_direct :
     (anechoic_lean_edsl_parent.relation.name, anechoic_lean_edsl_parent.target) =
     (is_contained_by.name, anechoic_model.address) := rfl
-
-theorem model_property_parent_is_direct :
-    (model_property_parent.relation.name, model_property_parent.target) =
-    (is_narrower_than.name, property_parent.source) := rfl
 
 #guard (manifest_validation.check meta_axis).isNone
 

@@ -42,7 +42,6 @@
 - [Component](component-manifest.md)
 - [Component Seed](component-seed-manifest.md)
 - [Component Architecture Property Binding](component-architecture-binding.md)
-- [Model Property](model-property-manifest.md)
 - [Atom](atom-manifest.md)
   - [Specification](spec-atom-manifest.md)
     - [Decision](spec-decision-template-manifest.md)

@@ -13,7 +13,7 @@ private def supporting_manifests : List String := [
   "component-architecture-binding.md", "component-seed-manifest.md", "constraint-manifests.md",
   "database-manifest.md", "database-record-manifest.md", "file-manifest.md",
   "filesystem-manifest.md", "folder-manifest.md", "instance-constraint-manifest.md",
-  "model-property-manifest.md", "node-manifest.md", "operator-manifest.md",
+  "node-manifest.md", "operator-manifest.md",
   "population-constraint-manifest.md", "project-config-atom-manifest.md",
   "project-config-status-values-manifest.md", "property-manifest.md", "relation-manifest.md",
   "spec-atom-manifest.md", "spec-manifest-group-manifest.md", "spec-decision-template-manifest.md",
