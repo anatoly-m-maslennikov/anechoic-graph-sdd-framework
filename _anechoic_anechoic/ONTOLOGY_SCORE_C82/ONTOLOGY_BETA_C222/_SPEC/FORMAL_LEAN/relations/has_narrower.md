@@ -12,4 +12,7 @@ Materialize the inverse facts in the DB.
 ```lean
 def has_narrower := counterpart_relation "HAS_NARROWER" is_narrower_than
   (short_notations := [⟨.canonical, "//", .source_then_target⟩])
+
+def has_narrower_parent : ModelRelationFact :=
+  relation_instance_parent has_narrower.source
 ```

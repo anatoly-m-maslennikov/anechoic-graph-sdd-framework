@@ -11,4 +11,7 @@ Materialize the inverse facts in the DB.
 
 ```lean
 def is_downstream_layer_for := counterpart_relation "IS_DOWNSTREAM_LAYER_FOR" is_upstream_layer_for
+
+def is_downstream_layer_for_parent : ModelRelationFact :=
+  relation_instance_parent is_downstream_layer_for.source
 ```

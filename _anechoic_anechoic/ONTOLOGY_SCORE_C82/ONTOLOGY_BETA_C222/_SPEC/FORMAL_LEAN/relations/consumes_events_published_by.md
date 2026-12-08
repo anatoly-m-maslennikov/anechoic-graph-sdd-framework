@@ -11,4 +11,7 @@ Materialize the inverse facts in the DB.
 
 ```lean
 def consumes_events_published_by := counterpart_relation "CONSUMES_EVENTS_PUBLISHED_BY" publishes_events_consumed_by
+
+def consumes_events_published_by_parent : ModelRelationFact :=
+  relation_instance_parent consumes_events_published_by.source
 ```

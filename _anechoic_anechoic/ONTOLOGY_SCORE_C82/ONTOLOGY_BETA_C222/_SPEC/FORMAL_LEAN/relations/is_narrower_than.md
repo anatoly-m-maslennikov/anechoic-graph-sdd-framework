@@ -19,4 +19,7 @@ def is_narrower_than : Relation where
   definition := .ssot
   acyclic := true
   short_notations := [⟨.canonical, "<//", .source_then_target⟩]
+
+def is_narrower_than_parent : ModelRelationFact :=
+  relation_instance_parent is_narrower_than
 ```

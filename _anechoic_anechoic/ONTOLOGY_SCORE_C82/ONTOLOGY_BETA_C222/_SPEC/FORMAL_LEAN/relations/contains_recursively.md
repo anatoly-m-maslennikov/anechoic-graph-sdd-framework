@@ -17,4 +17,7 @@ def contains_recursively : Relation where
       target := { level := .model_entities_or_instances } }
   ]
   definition := .transitive_closure_of "CONTAINS"
+
+def contains_recursively_parent : ModelRelationFact :=
+  relation_instance_parent contains_recursively
 ```

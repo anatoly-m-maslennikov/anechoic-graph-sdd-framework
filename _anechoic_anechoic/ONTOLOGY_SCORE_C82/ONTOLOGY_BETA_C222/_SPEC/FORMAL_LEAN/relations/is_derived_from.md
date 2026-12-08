@@ -17,4 +17,7 @@ def is_derived_from : Relation where
       target := { level := .instances, allowed_types := ["Carrier"], reference_form := some "exact_source_content_version" } }
   ]
   definition := .from_evidence "AN-S-2680"
+
+def is_derived_from_parent : ModelRelationFact :=
+  relation_instance_parent is_derived_from
 ```

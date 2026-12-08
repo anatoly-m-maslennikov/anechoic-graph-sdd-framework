@@ -17,4 +17,7 @@ def serves : Relation where
       target := { level := .instances, allowed_types := ["Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Specification//Manifest//Project Manifest", "Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Specification//Purpose//Project Goal"] } }
   ]
   definition := .ssot
+
+def serves_parent : ModelRelationFact :=
+  relation_instance_parent serves
 ```

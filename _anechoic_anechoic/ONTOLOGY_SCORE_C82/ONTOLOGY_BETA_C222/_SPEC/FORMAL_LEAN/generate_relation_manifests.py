@@ -90,7 +90,6 @@ path_notations = {
     "IS_NARROWER_THAN": [("canonical", "<//", "source_then_target", canonical_decision)],
     "HAS_INSTANCE": [("canonical", "$", "source_then_target", canonical_decision)],
     "IS_INSTANCE_OF": [("canonical", "<$", "source_then_target", canonical_decision)],
-    "IS_COUNTERPART_OF": [("canonical", "<-->", "target_then_source", canonical_decision)],
     "IS_PROPERTY_OF": [("canonical", ".", "target_then_source", canonical_decision)],
     "HAS_AXIS_VALUE": [("concern_path", ">|", "source_then_target", concern_path_spec)],
     "IS_AXIS_VALUE_FOR": [("concern_path", "|<", "source_then_target", concern_path_spec)],
@@ -200,10 +199,6 @@ meanings = {
         "Relate an Applicable Principle to the Axiom it applies.",
         "Both endpoints are declared Specification types.",
     ),
-    "IS_COUNTERPART_OF": (
-        "Declare a Relation's counterpart once, from the Derived Relation.",
-        "Write `x <--> y` for `y IS_COUNTERPART_OF x`. The original can be SSOT or Derived.",
-    ),
 }
 notation_rows = []
 manifest_evidence = {}
@@ -217,6 +212,19 @@ def lean_notations(entries):
 def save(name, authority, counterpart_name, references, lines, notations=()):
     assert name not in names
     names.add(name)
+    identifier = name_of(name)
+    relation = identifier + ".source" if counterpart_name else identifier
+    if name == "IS_INSTANCE_OF":
+        lines += [
+            "",
+            "def relation_instance_parent (relation : Relation) : ModelRelationFact :=",
+            "  ⟨relation_instance_id relation, is_instance_of, relation_classifier⟩",
+        ]
+    lines += [
+        "",
+        f"def {identifier}_parent : ModelRelationFact :=",
+        f"  relation_instance_parent {relation}",
+    ]
     code = "\n".join(lines)
     if counterpart_name:
         meaning = (
@@ -233,8 +241,6 @@ def save(name, authority, counterpart_name, references, lines, notations=()):
         })
     md = f"## Summary\n\n{name}\n\n## Meaning\n\n" + "\n".join(meaning) + "\n\n"
     md += "## Formal Manifest\n\n```lean\n" + code + "\n```\n"
-    identifier = name_of(name)
-    relation = identifier + ".source" if counterpart_name else identifier
     validation = f"#guard (relation_manifest_validation.check {relation}).isNone"
     if counterpart_name:
         original = name_of(counterpart_name)
@@ -368,8 +374,7 @@ for subject, binding in model["bindings"]["declarations"]:
     if "inverse_alias" in arguments:
         inverse = arguments["inverse_alias"]
         code = f"def {name_of(inverse)} := counterpart_relation {lean_string(inverse)} {name_of(name)}"
-        if "inverse_axes" in arguments:
-            code += f" (axes := {pairs(arguments['inverse_axes'].items())})"
+        assert arguments.get("inverse_axes") == arguments.get("axes") or "inverse_axes" not in arguments
         inverse_notations = path_notations.get(inverse, [])
         if inverse_notations:
             code += f"\n  (short_notations := {lean_notations(inverse_notations)})"
@@ -383,22 +388,12 @@ for item in inventory:
     assert reversed_endpoint == (item["counterpart_of"] is not None)
     assert arguments["relation_name"] == (item["counterpart_of"] or item["name"])
 
-counterpart_notations = path_notations["IS_COUNTERPART_OF"]
-save("IS_COUNTERPART_OF", "SSOT", None, [], [
-    'def is_counterpart_of : Relation where',
-    '  name := "IS_COUNTERPART_OF"',
-    '  endpoints := [',
-    '    { source := { level := .model_entities, allowed_types := ["Derived Relation"] }',
-    '      target := { level := .model_entities, allowed_types := ["Relation"] } }',
-    '  ]',
-    '  definition := .ssot',
-    f"  short_notations := {lean_notations(counterpart_notations)}",
-], notations=counterpart_notations)
-
 end = "\nend Anechoic.RelationModel\n"
-compiled = "import anechoic_model_base\n\nnamespace Anechoic.RelationModel\n\n"
+compiled = "import anechoic_model_base\n\nnamespace Anechoic.RelationModel\n\nopen Anechoic.Model\n\n"
 line = compiled.count("\n") + 1
-for item, (name, code, validation) in zip(inventory, sections, strict=True):
+compile_order = sorted(zip(inventory, sections, strict=True),
+                       key=lambda entry: entry[0]["name"] != "IS_INSTANCE_OF")
+for item, (name, code, validation) in compile_order:
     text = f"-- {name}\n{code}\n\n{validation}\n\n"
     item["from"] = line + 1
     item["to"] = line + code.count("\n") + 1
@@ -417,7 +412,7 @@ checks = (output / "relation_checks.lean").read_text()
 )
 
 keys = {(row["context"], row["symbol"]) for row in notation_rows}
-assert len(keys) == len(notation_rows) == 9
+assert len(keys) == len(notation_rows) == 8
 context_order = {"canonical": 0, "concern_path": 1}
 notation_rows.sort(key=lambda row: (context_order[row["context"]], row["symbol"]))
 (output / "short_notations.json").write_text(json.dumps(notation_rows, ensure_ascii=False, indent=2) + "\n")

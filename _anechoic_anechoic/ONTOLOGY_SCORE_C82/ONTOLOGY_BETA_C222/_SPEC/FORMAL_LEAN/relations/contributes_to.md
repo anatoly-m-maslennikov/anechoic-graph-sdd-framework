@@ -17,4 +17,7 @@ def contributes_to : Relation where
       target := { level := .instances, allowed_types := ["Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Specification"] } }
   ]
   definition := .ssot
+
+def contributes_to_parent : ModelRelationFact :=
+  relation_instance_parent contributes_to
 ```

@@ -92,7 +92,7 @@ def graph_parent : ModelRelationFact :=
 
 -- Relation Manifest
 def relation_parent : ModelRelationFact :=
-  ⟨"Graph/Relation", is_contained_by, "Graph"⟩
+  ⟨relation_classifier, is_contained_by, "Graph"⟩
 
 -- Node Manifest
 def node_parent : ModelRelationFact :=
@@ -1650,7 +1650,7 @@ def manifest_validation_pattern : PatternManifest ManifestValidationRule where
     ⟨``PropertyPattern, .model, ``property_pattern_validation, ["atom-relation-pattern-manifest.md"]⟩,
     ⟨``AllowedValue, .model, ``allowed_value_validation, []⟩,
     ⟨``Relation, .model, ``relation_manifest_validation, []⟩,
-    ⟨``IsCounterpartOf, .model, ``counterpart_manifest_validation, []⟩
+    ⟨``RelationCounterpart, .model, ``counterpart_manifest_validation, []⟩
   ]
 
 def manifest_validation_rules_issue (rules : List ManifestValidationRule) : Option String :=

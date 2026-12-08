@@ -17,4 +17,7 @@ def is_solution_for : Relation where
       target := { level := .instances, allowed_types := ["Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Specification//Contract"] } }
   ]
   definition := .ssot
+
+def is_solution_for_parent : ModelRelationFact :=
+  relation_instance_parent is_solution_for
 ```

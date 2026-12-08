@@ -11,4 +11,7 @@ Materialize the inverse facts in the DB.
 
 ```lean
 def is_answered_by := counterpart_relation "IS_ANSWERED_BY" answers
+
+def is_answered_by_parent : ModelRelationFact :=
+  relation_instance_parent is_answered_by.source
 ```

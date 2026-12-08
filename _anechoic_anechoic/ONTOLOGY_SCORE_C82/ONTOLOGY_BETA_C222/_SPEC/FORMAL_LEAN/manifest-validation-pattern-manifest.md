@@ -50,6 +50,6 @@ def manifest_validation_pattern : PatternManifest ManifestValidationRule where
     ⟨``PropertyPattern, .model, ``property_pattern_validation, ["atom-relation-pattern-manifest.md"]⟩,
     ⟨``AllowedValue, .model, ``allowed_value_validation, []⟩,
     ⟨``Relation, .model, ``relation_manifest_validation, []⟩,
-    ⟨``IsCounterpartOf, .model, ``counterpart_manifest_validation, []⟩
+    ⟨``RelationCounterpart, .model, ``counterpart_manifest_validation, []⟩
   ]
 ```

@@ -66,7 +66,7 @@ def verify(lean: Path, output: Path | None) -> None:
             subprocess.run([*command, suite], check=True, cwd=ROOT, env=env)
         if output is not None:
             shutil.move(tree, output)
-    print("PASS Ontology Beta Lean Model and all 52 Relation Manifests")
+    print("PASS Ontology Beta Lean Model and all 51 Relation Manifests")
 
 
 def main() -> int:

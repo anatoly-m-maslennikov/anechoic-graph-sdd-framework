@@ -17,4 +17,7 @@ def applies : Relation where
       target := { level := .instances, allowed_types := ["Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Specification//Axiom"] } }
   ]
   definition := .ssot
+
+def applies_parent : ModelRelationFact :=
+  relation_instance_parent applies
 ```

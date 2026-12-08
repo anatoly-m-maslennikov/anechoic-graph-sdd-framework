@@ -18,4 +18,7 @@ def is_blocked_by : Relation where
   ]
   definition := .ssot
   acyclic := true
+
+def is_blocked_by_parent : ModelRelationFact :=
+  relation_instance_parent is_blocked_by
 ```

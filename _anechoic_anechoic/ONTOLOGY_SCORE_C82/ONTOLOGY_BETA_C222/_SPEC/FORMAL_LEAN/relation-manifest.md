@@ -85,16 +85,19 @@ def Relation.authority (relation : Relation) : String :=
   | .ssot => "SSOT"
   | _ => "Derived"
 
-structure IsCounterpartOf where
-  source : Relation
-  target : Relation
-  source_is_derived : source.authority = "Derived"
+def relation_classifier : String := "Graph/Relation"
 
-def counterpart_relation (name : String) (original : Relation)
-    (axes : List (String × String) := original.axes)
-    (short_notations : List ShortNotation := []) : IsCounterpartOf where
-  source := {
-    name := name
+def relation_instance_id (relation : Relation) : String :=
+  relation_classifier ++ "$" ++ relation.name
+
+structure RelationCounterpart where
+  name : String
+  original : Relation
+  short_notations : List ShortNotation
+
+def RelationCounterpart.source (counterpart : RelationCounterpart) : Relation :=
+  let original := counterpart.original
+  { name := counterpart.name
     endpoints := original.endpoints.map (fun pair => ⟨pair.target, pair.source⟩)
     definition := .derived (fun facts source target => facts original.name target source)
     acyclic := original.acyclic
@@ -102,14 +105,15 @@ def counterpart_relation (name : String) (original : Relation)
       (fun rule => { rule with side := rule.side.reverse })
     forbidden_status_pairs := original.forbidden_status_pairs.map
       (fun (source, target) => (target, source))
-    short_notations := short_notations
-    axes := axes
-  }
-  target := original
-  source_is_derived := rfl
+    short_notations := counterpart.short_notations
+    axes := original.axes }
+
+def counterpart_relation (name : String) (original : Relation)
+    (short_notations : List ShortNotation := []) : RelationCounterpart :=
+  ⟨name, original, short_notations⟩
 
 end Anechoic.RelationModel
 
 def relation_parent : ModelRelationFact :=
-  ⟨"Graph/Relation", is_contained_by, "Graph"⟩
+  ⟨relation_classifier, is_contained_by, "Graph"⟩
 ```

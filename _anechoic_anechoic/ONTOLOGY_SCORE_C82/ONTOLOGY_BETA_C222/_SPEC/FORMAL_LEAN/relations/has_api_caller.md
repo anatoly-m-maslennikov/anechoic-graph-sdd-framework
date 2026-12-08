@@ -11,4 +11,7 @@ Materialize the inverse facts in the DB.
 
 ```lean
 def has_api_caller := counterpart_relation "HAS_API_CALLER" calls_api_of
+
+def has_api_caller_parent : ModelRelationFact :=
+  relation_instance_parent has_api_caller.source
 ```

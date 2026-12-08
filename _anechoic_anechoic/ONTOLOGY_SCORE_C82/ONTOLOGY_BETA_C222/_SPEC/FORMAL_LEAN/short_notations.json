@@ -35,13 +35,6 @@
     "source": "Operator decision, AN-T-4215"
   },
   {
-    "symbol": "<-->",
-    "context": "canonical",
-    "relation": "IS_COUNTERPART_OF",
-    "operand_order": "target_then_source",
-    "source": "Operator decision, AN-T-4215"
-  },
-  {
     "symbol": "<//",
     "context": "canonical",
     "relation": "IS_NARROWER_THAN",

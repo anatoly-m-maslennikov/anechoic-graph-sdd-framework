@@ -89,16 +89,19 @@ def Relation.authority (relation : Relation) : String :=
   | .ssot => "SSOT"
   | _ => "Derived"
 
-structure IsCounterpartOf where
-  source : Relation
-  target : Relation
-  source_is_derived : source.authority = "Derived"
+def relation_classifier : String := "Graph/Relation"
 
-def counterpart_relation (name : String) (original : Relation)
-    (axes : List (String × String) := original.axes)
-    (short_notations : List ShortNotation := []) : IsCounterpartOf where
-  source := {
-    name := name
+def relation_instance_id (relation : Relation) : String :=
+  relation_classifier ++ "$" ++ relation.name
+
+structure RelationCounterpart where
+  name : String
+  original : Relation
+  short_notations : List ShortNotation
+
+def RelationCounterpart.source (counterpart : RelationCounterpart) : Relation :=
+  let original := counterpart.original
+  { name := counterpart.name
     endpoints := original.endpoints.map (fun pair => ⟨pair.target, pair.source⟩)
     definition := .derived (fun facts source target => facts original.name target source)
     acyclic := original.acyclic
@@ -106,11 +109,12 @@ def counterpart_relation (name : String) (original : Relation)
       (fun rule => { rule with side := rule.side.reverse })
     forbidden_status_pairs := original.forbidden_status_pairs.map
       (fun (source, target) => (target, source))
-    short_notations := short_notations
-    axes := axes
-  }
-  target := original
-  source_is_derived := rfl
+    short_notations := counterpart.short_notations
+    axes := original.axes }
+
+def counterpart_relation (name : String) (original : Relation)
+    (short_notations : List ShortNotation := []) : RelationCounterpart :=
+  ⟨name, original, short_notations⟩
 
 end Anechoic.RelationModel
 
@@ -519,14 +523,11 @@ namespace Anechoic.RelationModel
 
 open Anechoic.Model
 
-def counterpart_manifest_validation : Validation .model IsCounterpartOf where
+def counterpart_manifest_validation : Validation .model RelationCounterpart where
   check := fun counterpart =>
     relation_manifest_validation.check counterpart.source <|>
-    relation_manifest_validation.check counterpart.target <|>
-    Validation.require (counterpart.source.name != counterpart.target.name)
-      "Counterpart must have a distinct Relation name" <|>
-    Validation.require
-      (counterpart.source.endpoints == counterpart.target.endpoints.map (fun pair => ⟨pair.target, pair.source⟩))
-      "Counterpart endpoint pairs must reverse the original"
+    relation_manifest_validation.check counterpart.original <|>
+    Validation.require (counterpart.source.name != counterpart.original.name)
+      "Counterpart must have a distinct Relation name"
 
 end Anechoic.RelationModel

@@ -29,7 +29,6 @@
 - [IS_BLOCKED_BY](relations/is_blocked_by.md)
 - [IS_CHILD_OF](relations/is_child_of.md)
 - [IS_CONTAINED_BY](relations/is_contained_by.md)
-- [IS_COUNTERPART_OF](relations/is_counterpart_of.md)
 - [IS_DERIVED_FROM](relations/is_derived_from.md)
 - [IS_DOWNSTREAM_LAYER_FOR](relations/is_downstream_layer_for.md)
 - [IS_IMPORTED_BY](relations/is_imported_by.md)

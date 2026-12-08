@@ -24,4 +24,7 @@ def is_child_of : Relation where
     { side := .source, applies_to := some "Graph/Node//Artifact//SSOT//Prescribed/Structure/Component", allowed_other_types := some ["Graph/Node//Artifact//SSOT//Prescribed/Structure/Component"], other_count := some ⟨1, some 1⟩ },
     { side := .source, applies_to := some "Graph/Node//Artifact//SSOT//Prescribed/Structure/Component//Project Spec", other_count := some ⟨0, some 0⟩ }
   ]
+
+def is_child_of_parent : ModelRelationFact :=
+  relation_instance_parent is_child_of
 ```

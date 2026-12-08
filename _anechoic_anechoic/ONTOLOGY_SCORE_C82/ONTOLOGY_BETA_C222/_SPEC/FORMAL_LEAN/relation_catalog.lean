@@ -2,6 +2,30 @@ import anechoic_model_base
 
 namespace Anechoic.RelationModel
 
+open Anechoic.Model
+
+-- IS_INSTANCE_OF
+def is_instance_of : Relation where
+  name := "IS_INSTANCE_OF"
+  endpoints := [
+    { source := { level := .instances }
+      target := { level := .model_entities } },
+    { source := { level := .model_entities, allowed_types := ["Graph/Axis"] }
+      target := { level := .model_entities, allowed_types := ["Graph/Axis", "Graph/Axis$Meta Axis"] } },
+    { source := { level := .model_entities, allowed_types := ["Graph/Relation"] }
+      target := { level := .model_entities, allowed_types := ["Graph/Relation"] } }
+  ]
+  definition := .ssot
+  short_notations := [⟨.canonical, "<$", .source_then_target⟩]
+
+def relation_instance_parent (relation : Relation) : ModelRelationFact :=
+  ⟨relation_instance_id relation, is_instance_of, relation_classifier⟩
+
+def is_instance_of_parent : ModelRelationFact :=
+  relation_instance_parent is_instance_of
+
+#guard (relation_manifest_validation.check is_instance_of).isNone
+
 -- CONTAINS_RECURSIVELY
 def contains_recursively : Relation where
   name := "CONTAINS_RECURSIVELY"
@@ -11,10 +35,16 @@ def contains_recursively : Relation where
   ]
   definition := .transitive_closure_of "CONTAINS"
 
+def contains_recursively_parent : ModelRelationFact :=
+  relation_instance_parent contains_recursively
+
 #guard (relation_manifest_validation.check contains_recursively).isNone
 
 -- IS_RECURSIVELY_CONTAINED_BY
 def is_recursively_contained_by := counterpart_relation "IS_RECURSIVELY_CONTAINED_BY" contains_recursively
+
+def is_recursively_contained_by_parent : ModelRelationFact :=
+  relation_instance_parent is_recursively_contained_by.source
 
 #guard (relation_manifest_validation.check is_recursively_contained_by.source).isNone
 
@@ -36,10 +66,16 @@ def is_derived_from : Relation where
   ]
   definition := .from_evidence "AN-S-2680"
 
+def is_derived_from_parent : ModelRelationFact :=
+  relation_instance_parent is_derived_from
+
 #guard (relation_manifest_validation.check is_derived_from).isNone
 
 -- IS_SOURCE_FOR
 def is_source_for := counterpart_relation "IS_SOURCE_FOR" is_derived_from
+
+def is_source_for_parent : ModelRelationFact :=
+  relation_instance_parent is_source_for.source
 
 #guard (relation_manifest_validation.check is_source_for.source).isNone
 
@@ -66,10 +102,16 @@ def carries_ssot_for : Relation where
     { side := .target, other_count := some ⟨1, some 1⟩ }
   ]
 
+def carries_ssot_for_parent : ModelRelationFact :=
+  relation_instance_parent carries_ssot_for
+
 #guard (relation_manifest_validation.check carries_ssot_for).isNone
 
 -- HAS_SSOT_CARRIER
 def has_ssot_carrier := counterpart_relation "HAS_SSOT_CARRIER" carries_ssot_for
+
+def has_ssot_carrier_parent : ModelRelationFact :=
+  relation_instance_parent has_ssot_carrier.source
 
 #guard (relation_manifest_validation.check has_ssot_carrier.source).isNone
 
@@ -96,10 +138,16 @@ def is_property_of : Relation where
   ]
   short_notations := [⟨.canonical, ".", .target_then_source⟩]
 
+def is_property_of_parent : ModelRelationFact :=
+  relation_instance_parent is_property_of
+
 #guard (relation_manifest_validation.check is_property_of).isNone
 
 -- HAS_PROPERTY
 def has_property := counterpart_relation "HAS_PROPERTY" is_property_of
+
+def has_property_parent : ModelRelationFact :=
+  relation_instance_parent has_property.source
 
 #guard (relation_manifest_validation.check has_property.source).isNone
 
@@ -123,11 +171,17 @@ def is_narrower_than : Relation where
   acyclic := true
   short_notations := [⟨.canonical, "<//", .source_then_target⟩]
 
+def is_narrower_than_parent : ModelRelationFact :=
+  relation_instance_parent is_narrower_than
+
 #guard (relation_manifest_validation.check is_narrower_than).isNone
 
 -- HAS_NARROWER
 def has_narrower := counterpart_relation "HAS_NARROWER" is_narrower_than
   (short_notations := [⟨.canonical, "//", .source_then_target⟩])
+
+def has_narrower_parent : ModelRelationFact :=
+  relation_instance_parent has_narrower.source
 
 #guard (relation_manifest_validation.check has_narrower.source).isNone
 
@@ -140,25 +194,12 @@ theorem has_narrower_reverses_is_narrower_than (facts : RelationFacts) (source t
       | .derived holds => holds facts source target
       | _ => False) ↔ facts is_narrower_than.name target source := Iff.rfl
 
--- IS_INSTANCE_OF
-def is_instance_of : Relation where
-  name := "IS_INSTANCE_OF"
-  endpoints := [
-    { source := { level := .instances }
-      target := { level := .model_entities } },
-    { source := { level := .model_entities, allowed_types := ["Graph/Axis"] }
-      target := { level := .model_entities, allowed_types := ["Graph/Axis", "Graph/Axis$Meta Axis"] } },
-    { source := { level := .model_entities, allowed_types := ["Graph/Relation"] }
-      target := { level := .model_entities, allowed_types := ["Graph/Relation"] } }
-  ]
-  definition := .ssot
-  short_notations := [⟨.canonical, "<$", .source_then_target⟩]
-
-#guard (relation_manifest_validation.check is_instance_of).isNone
-
 -- HAS_INSTANCE
 def has_instance := counterpart_relation "HAS_INSTANCE" is_instance_of
   (short_notations := [⟨.canonical, "$", .source_then_target⟩])
+
+def has_instance_parent : ModelRelationFact :=
+  relation_instance_parent has_instance.source
 
 #guard (relation_manifest_validation.check has_instance.source).isNone
 
@@ -186,11 +227,17 @@ def has_axis_value : Relation where
   short_notations := [⟨.concern_path, ">|", .source_then_target⟩]
   axes := [("Functional", "no"), ("Transitive", "no")]
 
+def has_axis_value_parent : ModelRelationFact :=
+  relation_instance_parent has_axis_value
+
 #guard (relation_manifest_validation.check has_axis_value).isNone
 
 -- IS_AXIS_VALUE_FOR
-def is_axis_value_for := counterpart_relation "IS_AXIS_VALUE_FOR" has_axis_value (axes := [("Functional", "no"), ("Transitive", "no")])
+def is_axis_value_for := counterpart_relation "IS_AXIS_VALUE_FOR" has_axis_value
   (short_notations := [⟨.concern_path, "|<", .source_then_target⟩])
+
+def is_axis_value_for_parent : ModelRelationFact :=
+  relation_instance_parent is_axis_value_for.source
 
 #guard (relation_manifest_validation.check is_axis_value_for.source).isNone
 
@@ -258,11 +305,17 @@ def is_contained_by : Relation where
     { side := .source, applies_to := some "Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Specification//Manifest//Entry Manifest", allowed_other_types := some ["Graph/Node//Artifact//SSOT//Prescribed/Structure/Component"], other_count := some ⟨1, some 1⟩ }
   ]
 
+def is_contained_by_parent : ModelRelationFact :=
+  relation_instance_parent is_contained_by
+
 #guard (relation_manifest_validation.check is_contained_by).isNone
 
 -- CONTAINS
 def contains := counterpart_relation "CONTAINS" is_contained_by
   (short_notations := [⟨.canonical, "/", .source_then_target⟩])
+
+def contains_parent : ModelRelationFact :=
+  relation_instance_parent contains.source
 
 #guard (relation_manifest_validation.check contains.source).isNone
 
@@ -285,10 +338,16 @@ def is_blocked_by : Relation where
   definition := .ssot
   acyclic := true
 
+def is_blocked_by_parent : ModelRelationFact :=
+  relation_instance_parent is_blocked_by
+
 #guard (relation_manifest_validation.check is_blocked_by).isNone
 
 -- BLOCKS
 def blocks := counterpart_relation "BLOCKS" is_blocked_by
+
+def blocks_parent : ModelRelationFact :=
+  relation_instance_parent blocks.source
 
 #guard (relation_manifest_validation.check blocks.source).isNone
 
@@ -313,10 +372,16 @@ def is_work_report_for : Relation where
     { side := .source, other_count := some ⟨1, some 1⟩ }
   ]
 
+def is_work_report_for_parent : ModelRelationFact :=
+  relation_instance_parent is_work_report_for
+
 #guard (relation_manifest_validation.check is_work_report_for).isNone
 
 -- HAS_WORK_REPORT
 def has_work_report := counterpart_relation "HAS_WORK_REPORT" is_work_report_for
+
+def has_work_report_parent : ModelRelationFact :=
+  relation_instance_parent has_work_report.source
 
 #guard (relation_manifest_validation.check has_work_report.source).isNone
 
@@ -345,10 +410,16 @@ def is_child_of : Relation where
     { side := .source, applies_to := some "Graph/Node//Artifact//SSOT//Prescribed/Structure/Component//Project Spec", other_count := some ⟨0, some 0⟩ }
   ]
 
+def is_child_of_parent : ModelRelationFact :=
+  relation_instance_parent is_child_of
+
 #guard (relation_manifest_validation.check is_child_of).isNone
 
 -- IS_PARENT_FOR
 def is_parent_for := counterpart_relation "IS_PARENT_FOR" is_child_of
+
+def is_parent_for_parent : ModelRelationFact :=
+  relation_instance_parent is_parent_for.source
 
 #guard (relation_manifest_validation.check is_parent_for.source).isNone
 
@@ -371,10 +442,16 @@ def is_replacement_for : Relation where
   definition := .ssot
   forbidden_status_pairs := [("active", "active")]
 
+def is_replacement_for_parent : ModelRelationFact :=
+  relation_instance_parent is_replacement_for
+
 #guard (relation_manifest_validation.check is_replacement_for).isNone
 
 -- IS_REPLACED_BY
 def is_replaced_by := counterpart_relation "IS_REPLACED_BY" is_replacement_for
+
+def is_replaced_by_parent : ModelRelationFact :=
+  relation_instance_parent is_replaced_by.source
 
 #guard (relation_manifest_validation.check is_replaced_by.source).isNone
 
@@ -396,10 +473,16 @@ def serves : Relation where
   ]
   definition := .ssot
 
+def serves_parent : ModelRelationFact :=
+  relation_instance_parent serves
+
 #guard (relation_manifest_validation.check serves).isNone
 
 -- IS_SERVED_BY
 def is_served_by := counterpart_relation "IS_SERVED_BY" serves
+
+def is_served_by_parent : ModelRelationFact :=
+  relation_instance_parent is_served_by.source
 
 #guard (relation_manifest_validation.check is_served_by.source).isNone
 
@@ -421,10 +504,16 @@ def contributes_to : Relation where
   ]
   definition := .ssot
 
+def contributes_to_parent : ModelRelationFact :=
+  relation_instance_parent contributes_to
+
 #guard (relation_manifest_validation.check contributes_to).isNone
 
 -- HAS_CONTRIBUTION
 def has_contribution := counterpart_relation "HAS_CONTRIBUTION" contributes_to
+
+def has_contribution_parent : ModelRelationFact :=
+  relation_instance_parent has_contribution.source
 
 #guard (relation_manifest_validation.check has_contribution.source).isNone
 
@@ -446,10 +535,16 @@ def is_solution_for : Relation where
   ]
   definition := .ssot
 
+def is_solution_for_parent : ModelRelationFact :=
+  relation_instance_parent is_solution_for
+
 #guard (relation_manifest_validation.check is_solution_for).isNone
 
 -- HAS_SOLUTION
 def has_solution := counterpart_relation "HAS_SOLUTION" is_solution_for
+
+def has_solution_parent : ModelRelationFact :=
+  relation_instance_parent has_solution.source
 
 #guard (relation_manifest_validation.check has_solution.source).isNone
 
@@ -471,10 +566,16 @@ def answers : Relation where
   ]
   definition := .ssot
 
+def answers_parent : ModelRelationFact :=
+  relation_instance_parent answers
+
 #guard (relation_manifest_validation.check answers).isNone
 
 -- IS_ANSWERED_BY
 def is_answered_by := counterpart_relation "IS_ANSWERED_BY" answers
+
+def is_answered_by_parent : ModelRelationFact :=
+  relation_instance_parent is_answered_by.source
 
 #guard (relation_manifest_validation.check is_answered_by.source).isNone
 
@@ -496,10 +597,16 @@ def has_realization : Relation where
   ]
   definition := .ssot
 
+def has_realization_parent : ModelRelationFact :=
+  relation_instance_parent has_realization
+
 #guard (relation_manifest_validation.check has_realization).isNone
 
 -- IS_REALIZATION_OF
 def is_realization_of := counterpart_relation "IS_REALIZATION_OF" has_realization
+
+def is_realization_of_parent : ModelRelationFact :=
+  relation_instance_parent is_realization_of.source
 
 #guard (relation_manifest_validation.check is_realization_of.source).isNone
 
@@ -521,10 +628,16 @@ def imports : Relation where
   ]
   definition := .from_evidence "AN-S-4861"
 
+def imports_parent : ModelRelationFact :=
+  relation_instance_parent imports
+
 #guard (relation_manifest_validation.check imports).isNone
 
 -- IS_IMPORTED_BY
 def is_imported_by := counterpart_relation "IS_IMPORTED_BY" imports
+
+def is_imported_by_parent : ModelRelationFact :=
+  relation_instance_parent is_imported_by.source
 
 #guard (relation_manifest_validation.check is_imported_by.source).isNone
 
@@ -546,6 +659,9 @@ def is_sibling_of : Relation where
   ]
   definition := .from_evidence "AN-S-4865"
 
+def is_sibling_of_parent : ModelRelationFact :=
+  relation_instance_parent is_sibling_of
+
 #guard (relation_manifest_validation.check is_sibling_of).isNone
 
 -- IS_UPSTREAM_LAYER_FOR
@@ -557,10 +673,16 @@ def is_upstream_layer_for : Relation where
   ]
   definition := .from_evidence "AN-S-4866"
 
+def is_upstream_layer_for_parent : ModelRelationFact :=
+  relation_instance_parent is_upstream_layer_for
+
 #guard (relation_manifest_validation.check is_upstream_layer_for).isNone
 
 -- IS_DOWNSTREAM_LAYER_FOR
 def is_downstream_layer_for := counterpart_relation "IS_DOWNSTREAM_LAYER_FOR" is_upstream_layer_for
+
+def is_downstream_layer_for_parent : ModelRelationFact :=
+  relation_instance_parent is_downstream_layer_for.source
 
 #guard (relation_manifest_validation.check is_downstream_layer_for.source).isNone
 
@@ -582,10 +704,16 @@ def calls_api_of : Relation where
   ]
   definition := .from_evidence "AN-S-4868"
 
+def calls_api_of_parent : ModelRelationFact :=
+  relation_instance_parent calls_api_of
+
 #guard (relation_manifest_validation.check calls_api_of).isNone
 
 -- HAS_API_CALLER
 def has_api_caller := counterpart_relation "HAS_API_CALLER" calls_api_of
+
+def has_api_caller_parent : ModelRelationFact :=
+  relation_instance_parent has_api_caller.source
 
 #guard (relation_manifest_validation.check has_api_caller.source).isNone
 
@@ -607,10 +735,16 @@ def starts_process_of : Relation where
   ]
   definition := .from_evidence "AN-S-4870"
 
+def starts_process_of_parent : ModelRelationFact :=
+  relation_instance_parent starts_process_of
+
 #guard (relation_manifest_validation.check starts_process_of).isNone
 
 -- HAS_PROCESS_STARTED_BY
 def has_process_started_by := counterpart_relation "HAS_PROCESS_STARTED_BY" starts_process_of
+
+def has_process_started_by_parent : ModelRelationFact :=
+  relation_instance_parent has_process_started_by.source
 
 #guard (relation_manifest_validation.check has_process_started_by.source).isNone
 
@@ -632,10 +766,16 @@ def reads_state_owned_by : Relation where
   ]
   definition := .from_evidence "AN-S-4872"
 
+def reads_state_owned_by_parent : ModelRelationFact :=
+  relation_instance_parent reads_state_owned_by
+
 #guard (relation_manifest_validation.check reads_state_owned_by).isNone
 
 -- HAS_STATE_READER
 def has_state_reader := counterpart_relation "HAS_STATE_READER" reads_state_owned_by
+
+def has_state_reader_parent : ModelRelationFact :=
+  relation_instance_parent has_state_reader.source
 
 #guard (relation_manifest_validation.check has_state_reader.source).isNone
 
@@ -657,10 +797,16 @@ def writes_state_owned_by : Relation where
   ]
   definition := .from_evidence "AN-S-4874"
 
+def writes_state_owned_by_parent : ModelRelationFact :=
+  relation_instance_parent writes_state_owned_by
+
 #guard (relation_manifest_validation.check writes_state_owned_by).isNone
 
 -- HAS_STATE_WRITER
 def has_state_writer := counterpart_relation "HAS_STATE_WRITER" writes_state_owned_by
+
+def has_state_writer_parent : ModelRelationFact :=
+  relation_instance_parent has_state_writer.source
 
 #guard (relation_manifest_validation.check has_state_writer.source).isNone
 
@@ -682,10 +828,16 @@ def publishes_events_consumed_by : Relation where
   ]
   definition := .from_evidence "AN-S-4876"
 
+def publishes_events_consumed_by_parent : ModelRelationFact :=
+  relation_instance_parent publishes_events_consumed_by
+
 #guard (relation_manifest_validation.check publishes_events_consumed_by).isNone
 
 -- CONSUMES_EVENTS_PUBLISHED_BY
 def consumes_events_published_by := counterpart_relation "CONSUMES_EVENTS_PUBLISHED_BY" publishes_events_consumed_by
+
+def consumes_events_published_by_parent : ModelRelationFact :=
+  relation_instance_parent consumes_events_published_by.source
 
 #guard (relation_manifest_validation.check consumes_events_published_by.source).isNone
 
@@ -707,10 +859,16 @@ def applies : Relation where
   ]
   definition := .ssot
 
+def applies_parent : ModelRelationFact :=
+  relation_instance_parent applies
+
 #guard (relation_manifest_validation.check applies).isNone
 
 -- IS_APPLIED_BY
 def is_applied_by := counterpart_relation "IS_APPLIED_BY" applies
+
+def is_applied_by_parent : ModelRelationFact :=
+  relation_instance_parent is_applied_by.source
 
 #guard (relation_manifest_validation.check is_applied_by.source).isNone
 
@@ -722,18 +880,6 @@ theorem is_applied_by_reverses_applies (facts : RelationFacts) (source target : 
     (match is_applied_by.source.definition with
       | .derived holds => holds facts source target
       | _ => False) ↔ facts applies.name target source := Iff.rfl
-
--- IS_COUNTERPART_OF
-def is_counterpart_of : Relation where
-  name := "IS_COUNTERPART_OF"
-  endpoints := [
-    { source := { level := .model_entities, allowed_types := ["Derived Relation"] }
-      target := { level := .model_entities, allowed_types := ["Relation"] } }
-  ]
-  definition := .ssot
-  short_notations := [⟨.canonical, "<-->", .target_then_source⟩]
-
-#guard (relation_manifest_validation.check is_counterpart_of).isNone
 
 def relation_catalog : List Relation := [
   contains_recursively,
@@ -786,11 +932,10 @@ def relation_catalog : List Relation := [
   publishes_events_consumed_by,
   consumes_events_published_by.source,
   applies,
-  is_applied_by.source,
-  is_counterpart_of
+  is_applied_by.source
 ]
 
-example : blocks.source.name = "BLOCKS" ∧ blocks.target.name = "IS_BLOCKED_BY" := ⟨rfl, rfl⟩
+example : blocks.source.name = "BLOCKS" ∧ blocks.original.name = "IS_BLOCKED_BY" := ⟨rfl, rfl⟩
 
 example : blocks.source.endpoints =
     is_blocked_by.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl
@@ -801,7 +946,7 @@ example (facts : RelationFacts) (source target : String) :
       | _ => False) ↔ facts "IS_BLOCKED_BY" target source := Iff.rfl
 
 example : is_recursively_contained_by.source.authority = "Derived" ∧
-    is_recursively_contained_by.target.authority = "Derived" := ⟨rfl, rfl⟩
+    is_recursively_contained_by.original.authority = "Derived" := ⟨rfl, rfl⟩
 
 example : is_property_of.endpoints = [
     ⟨{level := .model_entities, allowed_types := ["Property"]},
@@ -824,11 +969,8 @@ example : contains.source.endpoint_constraints =
 example : has_ssot_carrier.source.endpoint_constraints =
     [{side := .source, other_count := some ⟨1, some 1⟩}] := rfl
 
-example : is_counterpart_of.authority = "SSOT" := rfl
-
-example : is_counterpart_of.endpoints =
-    [{source := {level := .model_entities, allowed_types := ["Derived Relation"]},
-      target := {level := .model_entities, allowed_types := ["Relation"]}}] := rfl
+example : contains_recursively_parent.relation.name = "IS_INSTANCE_OF" ∧
+    is_recursively_contained_by_parent.relation.name = "IS_INSTANCE_OF" := ⟨rfl, rfl⟩
 
 example : contains.source.short_notations =
     [⟨.canonical, "/", .source_then_target⟩] := rfl
@@ -857,13 +999,6 @@ example : has_axis_value.short_notations =
 
 example : is_axis_value_for.source.short_notations =
     [⟨.concern_path, "|<", .source_then_target⟩] := rfl
-
-example : is_counterpart_of.short_notations =
-    [⟨.canonical, "<-->", .target_then_source⟩] := rfl
-
-example : (ShortNotation.mk .canonical "<-->" .target_then_source).endpoints
-    "CONTAINS_RECURSIVELY" "IS_RECURSIVELY_CONTAINED_BY" =
-    ("IS_RECURSIVELY_CONTAINED_BY", "CONTAINS_RECURSIVELY") := rfl
 
 example : (ShortNotation.mk .canonical "." .target_then_source).endpoints "x" "y" =
     ("y", "x") := rfl

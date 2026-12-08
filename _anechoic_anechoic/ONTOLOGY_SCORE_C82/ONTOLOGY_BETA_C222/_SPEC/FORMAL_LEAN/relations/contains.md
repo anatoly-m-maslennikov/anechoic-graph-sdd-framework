@@ -12,4 +12,7 @@ Materialize the inverse facts in the DB.
 ```lean
 def contains := counterpart_relation "CONTAINS" is_contained_by
   (short_notations := [⟨.canonical, "/", .source_then_target⟩])
+
+def contains_parent : ModelRelationFact :=
+  relation_instance_parent contains.source
 ```

@@ -17,4 +17,7 @@ def answers : Relation where
       target := { level := .instances, allowed_types := ["Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Specification//Manifest//Component Manifest"] } }
   ]
   definition := .ssot
+
+def answers_parent : ModelRelationFact :=
+  relation_instance_parent answers
 ```

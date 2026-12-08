@@ -30,7 +30,7 @@ def render_model_tree(tree):
                 for row in (node, target)
             ):
                 raise ValueError(f"{key} and {original} must share a classifier")
-            children[original].append((key, "<-->"))
+            children[original].append((key, ""))
         else:
             children[parent].append((key, NOTATION[node["parent_relation"]]))
 
@@ -38,7 +38,7 @@ def render_model_tree(tree):
         "# Anechoic Model and Structure",
         "",
         "`/` contains. `//` has a narrower kind. `.` has a Property. "
-        "`$` has an instance. `<-->` groups a declared Relation counterpart.",
+        "`$` has an instance. Reversed Relations are grouped beneath their originals.",
         "",
     ]
     seen = set()
@@ -48,7 +48,9 @@ def render_model_tree(tree):
             raise ValueError(f"Repeated node in Model tree: {key}")
         seen.add(key)
         prefix = f"`{marker}` " if marker else ""
-        lines.append(f"{'  ' * depth}- {prefix}{nodes[key]['label']}")
+        node = nodes[key]
+        suffix = " (reverse)" if "counterpart_of" in node else ""
+        lines.append(f"{'  ' * depth}- {prefix}{node['label']}{suffix}")
         for child, relation in children[key]:
             append(child, relation, depth + 1)
 

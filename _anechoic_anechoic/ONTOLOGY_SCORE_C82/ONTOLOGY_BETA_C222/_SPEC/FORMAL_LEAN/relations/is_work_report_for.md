@@ -20,4 +20,7 @@ def is_work_report_for : Relation where
   endpoint_constraints := [
     { side := .source, other_count := some ⟨1, some 1⟩ }
   ]
+
+def is_work_report_for_parent : ModelRelationFact :=
+  relation_instance_parent is_work_report_for
 ```

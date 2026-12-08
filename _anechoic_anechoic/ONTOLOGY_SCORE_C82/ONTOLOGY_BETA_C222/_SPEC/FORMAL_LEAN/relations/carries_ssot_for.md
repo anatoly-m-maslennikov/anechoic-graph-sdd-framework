@@ -22,4 +22,7 @@ def carries_ssot_for : Relation where
   endpoint_constraints := [
     { side := .target, other_count := some ⟨1, some 1⟩ }
   ]
+
+def carries_ssot_for_parent : ModelRelationFact :=
+  relation_instance_parent carries_ssot_for
 ```

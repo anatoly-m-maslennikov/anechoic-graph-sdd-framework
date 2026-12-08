@@ -11,4 +11,7 @@ Materialize the inverse facts in the DB.
 
 ```lean
 def blocks := counterpart_relation "BLOCKS" is_blocked_by
+
+def blocks_parent : ModelRelationFact :=
+  relation_instance_parent blocks.source
 ```

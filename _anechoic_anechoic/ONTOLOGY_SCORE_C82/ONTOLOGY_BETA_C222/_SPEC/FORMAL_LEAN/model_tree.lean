@@ -198,34 +198,45 @@ private def verify_axis_membership (facts : List ModelRelationFact) (axes : List
 #guard !(verify_axis_membership
   [⟨"Graph/Axis//Authority", is_narrower_than, axis_parent.source⟩] [authority_axis]).isOk
 
-private def relation_instance_id (name : String) : String :=
-  relation_parent.source ++ "$" ++ name
+private def relation_instance_edge (relation : Relation) (fact : ModelRelationFact) :
+    Except String ModelTreeEdge := do
+  unless fact.source == relation_instance_id relation && fact.target == relation_parent.source &&
+      fact.relation.name == is_instance_of.name do
+    throw s!"{relation.name}: expected an IS_INSTANCE_OF link to {relation_parent.source}"
+  return fact_edge fact
 
-private def relation_counterpart_paths (counterparts : List IsCounterpartOf) :
+#guard (relation_instance_edge contains_recursively contains_recursively_parent).isOk
+#guard (relation_instance_edge is_recursively_contained_by.source is_recursively_contained_by_parent).isOk
+#guard !(relation_instance_edge contains_recursively
+  { contains_recursively_parent with relation := is_contained_by }).isOk
+#guard !(relation_instance_edge contains_recursively
+  { contains_recursively_parent with target := graph.name }).isOk
+#guard !(relation_instance_edge contains_recursively is_recursively_contained_by_parent).isOk
+
+private def relation_counterpart_paths (counterparts : List RelationCounterpart) :
     Except String (Std.HashMap String String) := do
   let relations := Std.HashSet.ofList (relation_catalog.map (·.name))
   let mut paths : Std.HashMap String String := {}
   for pair in counterparts do
     let source := pair.source.name
-    let target := pair.target.name
+    let target := pair.original.name
     unless relations.contains source && relations.contains target && source != target do
       throw s!"{source}: expected two distinct declared Relations for the counterpart"
-    let source_path := relation_instance_id source
+    let source_path := relation_instance_id pair.source
     if paths.contains source_path then throw s!"{source}: duplicate counterpart declaration"
-    paths := paths.insert source_path (relation_instance_id target)
+    paths := paths.insert source_path (relation_instance_id pair.original)
   return paths
 
 def verify_model_tree (facts : List ModelRelationFact) (manifests : List Manifest)
     (nodes : List Node) (properties : List PropertyManifest) (axes : List AxisManifest)
-    (counterparts : List IsCounterpartOf) : IO Unit := do
+    (relations : List (Relation × ModelRelationFact)) (counterparts : List RelationCounterpart) : IO Unit := do
   let parent_facts := facts ++ manifests.map Manifest.parent_fact
   for fact in parent_facts do
     unless [is_contained_by.name, is_narrower_than.name, is_instance_of.name].contains fact.relation.name do
       throw (IO.userError s!"{fact.source}: expected a direct Model parent relation")
   IO.ofExcept (verify_axis_membership parent_facts axes)
   let direct_edges := parent_facts.map fact_edge
-  let relation_edges := relation_catalog.map fun relation =>
-    ⟨relation_instance_id relation.name, relation.name, relation_parent.source, is_instance_of.name⟩
+  let relation_edges ← IO.ofExcept (relations.mapM (fun (relation, fact) => relation_instance_edge relation fact))
   let pairing ← IO.ofExcept (relation_counterpart_paths counterparts)
   for manifest in manifests do
     if let some issue := manifest_validation.check manifest then

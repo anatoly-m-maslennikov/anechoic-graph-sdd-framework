@@ -11,4 +11,7 @@ Materialize the inverse facts in the DB.
 
 ```lean
 def is_recursively_contained_by := counterpart_relation "IS_RECURSIVELY_CONTAINED_BY" contains_recursively
+
+def is_recursively_contained_by_parent : ModelRelationFact :=
+  relation_instance_parent is_recursively_contained_by.source
 ```

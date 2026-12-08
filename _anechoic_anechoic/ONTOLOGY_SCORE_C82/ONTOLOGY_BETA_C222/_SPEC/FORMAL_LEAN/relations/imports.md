@@ -17,4 +17,7 @@ def imports : Relation where
       target := { level := .instances, allowed_types := ["Graph/Node//Artifact//SSOT//Realization/Structure/Package"] } }
   ]
   definition := .from_evidence "AN-S-4861"
+
+def imports_parent : ModelRelationFact :=
+  relation_instance_parent imports
 ```

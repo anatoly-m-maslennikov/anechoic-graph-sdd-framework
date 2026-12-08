@@ -17,4 +17,7 @@ def publishes_events_consumed_by : Relation where
       target := { level := .instances, allowed_types := ["Graph/Node//Artifact//SSOT//Realization/Structure/Package"] } }
   ]
   definition := .from_evidence "AN-S-4876"
+
+def publishes_events_consumed_by_parent : ModelRelationFact :=
+  relation_instance_parent publishes_events_consumed_by
 ```

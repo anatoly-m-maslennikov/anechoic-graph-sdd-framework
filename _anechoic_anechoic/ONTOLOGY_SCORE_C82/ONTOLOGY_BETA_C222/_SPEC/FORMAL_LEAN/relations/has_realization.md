@@ -17,4 +17,7 @@ def has_realization : Relation where
       target := { level := .instances, allowed_types := ["Graph/Node//Artifact//SSOT//Realization/Structure/Package", "Graph/Node//Artifact//SSOT//Realization/Content Artifacts/Module"] } }
   ]
   definition := .ssot
+
+def has_realization_parent : ModelRelationFact :=
+  relation_instance_parent has_realization
 ```

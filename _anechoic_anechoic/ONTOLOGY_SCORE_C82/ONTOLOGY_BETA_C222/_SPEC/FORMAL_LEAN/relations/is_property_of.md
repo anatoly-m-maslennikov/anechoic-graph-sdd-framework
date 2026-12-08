@@ -22,4 +22,7 @@ def is_property_of : Relation where
     { side := .source, other_count := some ⟨0, some 1⟩ }
   ]
   short_notations := [⟨.canonical, ".", .target_then_source⟩]
+
+def is_property_of_parent : ModelRelationFact :=
+  relation_instance_parent is_property_of
 ```

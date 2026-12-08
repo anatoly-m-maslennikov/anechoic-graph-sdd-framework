@@ -23,4 +23,7 @@ def has_axis_value : Relation where
   definition := .ssot
   short_notations := [⟨.concern_path, ">|", .source_then_target⟩]
   axes := [("Functional", "no"), ("Transitive", "no")]
+
+def has_axis_value_parent : ModelRelationFact :=
+  relation_instance_parent has_axis_value
 ```

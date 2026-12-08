@@ -135,7 +135,7 @@ python3 verify.py /absolute/path/to/lean /absolute/path/to/tree.json
 python3 render_model_tree.py /absolute/path/to/tree.json > tree.md
 ```
 
-The Markdown tree groups each declared Relation counterpart below its original. Both Relations have their own instance link to Relation in the Model tree.
+Each Relation Manifest declares its instance of Relation. A counterpart derives its behavior from the original by reversing the endpoints and facts. The Markdown tree groups the reverse below the original.
 
 ## Template scope
 

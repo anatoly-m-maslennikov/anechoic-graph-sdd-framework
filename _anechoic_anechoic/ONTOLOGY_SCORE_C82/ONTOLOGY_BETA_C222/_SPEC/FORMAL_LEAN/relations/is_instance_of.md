@@ -22,4 +22,10 @@ def is_instance_of : Relation where
   ]
   definition := .ssot
   short_notations := [⟨.canonical, "<$", .source_then_target⟩]
+
+def relation_instance_parent (relation : Relation) : ModelRelationFact :=
+  ⟨relation_instance_id relation, is_instance_of, relation_classifier⟩
+
+def is_instance_of_parent : ModelRelationFact :=
+  relation_instance_parent is_instance_of
 ```

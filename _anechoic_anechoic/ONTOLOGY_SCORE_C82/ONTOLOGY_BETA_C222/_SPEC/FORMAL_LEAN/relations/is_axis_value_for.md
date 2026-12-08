@@ -10,6 +10,9 @@ Materialize the inverse facts in the DB.
 ## Formal Manifest
 
 ```lean
-def is_axis_value_for := counterpart_relation "IS_AXIS_VALUE_FOR" has_axis_value (axes := [("Functional", "no"), ("Transitive", "no")])
+def is_axis_value_for := counterpart_relation "IS_AXIS_VALUE_FOR" has_axis_value
   (short_notations := [⟨.concern_path, "|<", .source_then_target⟩])
+
+def is_axis_value_for_parent : ModelRelationFact :=
+  relation_instance_parent is_axis_value_for.source
 ```

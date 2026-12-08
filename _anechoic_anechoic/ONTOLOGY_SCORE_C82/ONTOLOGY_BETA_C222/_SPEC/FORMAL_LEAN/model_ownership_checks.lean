@@ -63,7 +63,7 @@ private def check_template (source : BlockOrigin) (kind : Option Name) :
   let file := source.manifest.fileName.getD ""
   let expected := (manifest_validation_pattern.rules.find? (·.manifests.contains file)).map (·.kind)
   if source.module_name == `relation_catalog then
-    unless kind == some ``Relation || kind == some ``IsCounterpartOf do
+    unless kind == some ``Relation || kind == some ``RelationCounterpart do
       throwError "{source.manifest}: expected a canonical Relation or counterpart declaration"
   else if let some expected := expected then
     unless kind == some expected do
@@ -229,6 +229,8 @@ run_cmd do
   let mut atom_template_declarations : Array Name := #[]
   let mut nodes : Array Name := #[]
   let mut parent_facts : Array (System.FilePath × Name) := #[]
+  let mut relation_parents : Array (System.FilePath × Name) := #[]
+  let mut relations : Array (System.FilePath × Name × Bool) := #[]
   let mut general_manifests : Array Name := #[]
   let mut axes : Array (System.FilePath × Name) := #[]
   let mut counterparts : Array Name := #[]
@@ -258,7 +260,10 @@ run_cmd do
         if !source.is_validation && declaration.type.isConstOf ``AtomTemplate then
           atom_template_declarations := atom_template_declarations.push declaration.name
         if !source.is_validation && declaration.type.isConstOf ``ModelRelationFact then
-          parent_facts := parent_facts.push (source.manifest, declaration.name)
+          if module_name == `relation_catalog then
+            relation_parents := relation_parents.push (source.manifest, declaration.name)
+          else
+            parent_facts := parent_facts.push (source.manifest, declaration.name)
         if !source.is_validation && kind.isNone then
           let file := source.manifest.fileName.getD ""
           if (manifest_validation_pattern.rules.find? (·.kind == ``Node)).any (·.manifests.contains file) then
@@ -295,7 +300,9 @@ run_cmd do
             general_manifests := general_manifests.push declaration.name
           if kind == ``AxisManifest then
             axes := axes.push (source.manifest, declaration.name)
-          if kind == ``IsCounterpartOf then
+          if kind == ``Relation || kind == ``RelationCounterpart then
+            relations := relations.push (source.manifest, declaration.name, kind == ``RelationCounterpart)
+          if kind == ``RelationCounterpart then
             counterparts := counterparts.push declaration.name
       else if kind.isSome then
         throwError "{name}: canonical declaration has no source Manifest"
@@ -345,8 +352,15 @@ run_cmd do
   let manifest_terms : Array (TSyntax `term) := general_manifests.map fun name => ⟨(mkIdent name).raw⟩
   let axis_terms : Array (TSyntax `term) := axes.map fun entry => ⟨(mkIdent entry.2).raw⟩
   let counterpart_terms : Array (TSyntax `term) := counterparts.map fun name => ⟨(mkIdent name).raw⟩
+  let relation_terms ← relations.mapM fun (path, declaration, is_reverse) => do
+    let #[(_, parent)] := relation_parents.filter (·.1 == path)
+      | throwError "{path}: expected one declared Model parent for the Relation"
+    let identifier := mkIdent declaration
+    let relation ← if is_reverse then `(RelationCounterpart.source $identifier) else `($identifier)
+    `(($relation, $(mkIdent parent)))
   Elab.Command.elabCommand (← `(#eval verify_model_tree
-    [$parent_terms,*] [$manifest_terms,*] [$node_terms,*] [$property_terms,*] [$axis_terms,*] [$counterpart_terms,*]))
+    [$parent_terms,*] [$manifest_terms,*] [$node_terms,*] [$property_terms,*] [$axis_terms,*]
+    [$relation_terms,*] [$counterpart_terms,*]))
   if (← getThe Elab.Command.State).messages.hasErrors then return
   logInfo m!"PASS {template_checks.size} Manifest declarations checked by {manifest_validation_pattern.rules.length} registered template validators ({properties.size} Properties)"
 
