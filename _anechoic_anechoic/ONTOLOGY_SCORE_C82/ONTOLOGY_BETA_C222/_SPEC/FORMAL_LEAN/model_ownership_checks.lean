@@ -16,8 +16,18 @@ private def supporting_manifests : List String := [
   "model-property-manifest.md", "node-manifest.md", "operator-manifest.md",
   "population-constraint-manifest.md", "project-config-atom-manifest.md",
   "project-config-status-values-manifest.md", "property-manifest.md", "relation-manifest.md",
-  "spec-atom-manifest.md", "specification-status-values-manifest.md",
-  "status-group-manifest.md", "ticket-atom-manifest.md", "ticket-status-values-manifest.md"
+  "spec-atom-manifest.md", "spec-manifest-group-manifest.md", "spec-decision-template-manifest.md",
+  "spec-component-manifest-template-manifest.md", "spec-component-seed-manifest-template-manifest.md",
+  "spec-solution-template-manifest.md", "spec-policy-template-manifest.md",
+  "specification-status-values-manifest.md",
+  "status-group-manifest.md", "atom-template-model-manifest.md",
+  "ticket-atom-manifest.md", "ticket-issue-group-manifest.md", "ticket-status-values-manifest.md",
+  "ticket-task-template-manifest.md", "ticket-epic-template-manifest.md",
+  "ticket-question-template-manifest.md", "ticket-bug-template-manifest.md",
+  "ticket-problem-template-manifest.md", "ticket-opportunity-template-manifest.md",
+  "ticket-risk-template-manifest.md", "spec-axiom-template-manifest.md",
+  "spec-entry-template-manifest.md", "ticket-work-report-template-manifest.md",
+  "project-workflow-template-manifest.md"
 ]
 
 private def declared_template (type : Expr) : Option Name :=
@@ -188,6 +198,7 @@ private def compile_property_term (name : Name) (allowed_values : Array Name) : 
   let codec ← match format with
     | .const ``String _ => pure ``string_value_codec
     | .const ``Nat _ => pure ``nat_value_codec
+    | .const ``Int _ => pure ``int_value_codec
     | .const ``Empty _ => pure ``empty_value_codec
     | .const ``AtomFamily _ => pure ``atom_family_value_codec
     | .const ``AtomContainerRef _ => pure ``atom_container_value_codec
@@ -218,6 +229,7 @@ run_cmd do
   let mut template_checks : Array (BlockOrigin × Name × Name) := #[]
   let mut patterns : Array Name := #[]
   let mut allowed_values : Array Name := #[]
+  let mut atom_template_declarations : Array Name := #[]
   let mut nodes : Array Name := #[]
   let mut parent_facts : Array (System.FilePath × Name) := #[]
   let mut general_manifests : Array Name := #[]
@@ -245,6 +257,8 @@ run_cmd do
           throwError "{source.manifest}: {name} must be in namespace {root}"
         if let .thmInfo _ := declaration then
           theorems := theorems.push (source.manifest, declaration.name, declaration.type)
+        if !source.is_validation && declaration.type.isConstOf ``AtomTemplate then
+          atom_template_declarations := atom_template_declarations.push declaration.name
         if !source.is_validation && declaration.type.isConstOf ``ModelRelationFact then
           parent_facts := parent_facts.push (source.manifest, declaration.name)
         if !source.is_validation && kind.isNone then
@@ -319,7 +333,14 @@ run_cmd do
   let parents_name := mkIdent `compiled_atom_parents
   Elab.Command.elabCommand (← `(def $properties_name : List CompiledPropertyRule := [$compiled_properties,*]))
   Elab.Command.elabCommand (← `(def $parents_name : List ModelRelationFact := [$parent_terms,*]))
-  Elab.Command.elabCommand (← `(#eval verify_compiled_entities $parents_name $properties_name))
+  let template_terms : Array (TSyntax `term) := atom_template_declarations.map fun name => ⟨(mkIdent name).raw⟩
+  let config_templates_name := mkIdent `compiled_project_config_templates
+  Elab.Command.elabCommand (← `(def $config_templates_name : List AtomTemplate :=
+    ([$template_terms,*] : List AtomTemplate).filter fun template =>
+      template.scope == .project_config ||
+        template.ref.name.startsWith (project_config_atom_parent.source ++ "//")))
+  Elab.Command.elabCommand (← `(#eval verify_compiled_entities
+    $parents_name $properties_name $config_templates_name))
   if (← getThe Elab.Command.State).messages.hasErrors then return
   let manifest_terms : Array (TSyntax `term) := general_manifests.map fun name => ⟨(mkIdent name).raw⟩
   Elab.Command.elabCommand (← `(#eval verify_model_tree

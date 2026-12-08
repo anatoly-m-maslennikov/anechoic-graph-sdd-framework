@@ -10,8 +10,7 @@ A Relation endpoint may admit either scope or both.
 ```lean
 def graph_scope : AxisManifest where
   name := "Graph Scope"
-  axes := { requirement := .mandatory, authority := .ssot }
-  format := String
+  axes := { requirement := "Mandatory", authority := "SSOT" }
   rule := some (.closed_list ["Model", "Structure"])
 
 def graph_scope_parent : ModelRelationFact :=
@@ -28,6 +27,6 @@ theorem graph_scope_closed_values : graph_scope.value.rule = some (.closed_list 
 
 ```lean
 theorem graph_scope_assignment_presence : ¬ (axis_assignment_validation graph_scope).check none := by
-  change AxisRequirement.mandatory ≠ AxisRequirement.optional
+  change "Mandatory" ≠ "Optional"
   decide
 ```

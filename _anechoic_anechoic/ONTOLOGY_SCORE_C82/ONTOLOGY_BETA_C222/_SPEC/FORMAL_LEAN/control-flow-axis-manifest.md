@@ -10,8 +10,7 @@ Its assignment is independent of other Axes.
 ```lean
 def control_flow_axis : AxisManifest where
   name := "Control Flow"
-  axes := { requirement := .optional, authority := .ssot }
-  format := String
+  axes := { requirement := "Optional", authority := "SSOT" }
   rule := some (.closed_list ["Declarative", "Imperative"])
   applies_to := some ["Graph/Node"]
 

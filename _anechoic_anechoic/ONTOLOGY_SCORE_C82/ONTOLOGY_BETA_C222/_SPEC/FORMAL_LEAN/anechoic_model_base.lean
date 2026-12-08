@@ -2,9 +2,11 @@ import Lean
 
 namespace Anechoic.RelationModel
 
-inductive Authority where
-  | ssot | derived
-  deriving DecidableEq, Repr
+def authority_values : List String := ["SSOT", "Derived"]
+
+end Anechoic.RelationModel
+
+namespace Anechoic.RelationModel
 
 structure Cardinality where
   minimum : Nat
@@ -82,15 +84,15 @@ structure Relation where
   short_notations : List ShortNotation := []
   axes : List (String × String) := []
 
-def Relation.authority (relation : Relation) : Authority :=
+def Relation.authority (relation : Relation) : String :=
   match relation.definition with
-  | .ssot => .ssot
-  | _ => .derived
+  | .ssot => "SSOT"
+  | _ => "Derived"
 
 structure IsCounterpartOf where
   source : Relation
   target : Relation
-  source_is_derived : source.authority = .derived
+  source_is_derived : source.authority = "Derived"
 
 def counterpart_relation (name : String) (original : Relation)
     (axes : List (String × String) := original.axes)
@@ -115,6 +117,12 @@ end Anechoic.RelationModel
 namespace Anechoic.Model
 
 open Anechoic.RelationModel
+
+inductive TemplateScope where
+  | model | project | ticket | project_config
+  deriving DecidableEq, Repr
+
+example : ([TemplateScope.model, .project, .ticket, .project_config] : List TemplateScope).Nodup := by decide
 
 inductive ValidationScope where
   | model | real
@@ -149,12 +157,13 @@ inductive ValueRule (Format : Type) where
   | open_list
   | closed_list (values : List Format)
   | predicate (accepts : Format → Prop) (decision : DecidablePred accepts)
+      (witness : Option Format := none)
 
 structure ValueDeclaration where
   cardinality : Cardinality
   format : Type := Empty
   rule : Option (ValueRule format) := none
-  authority : Option Authority := none
+  authority : Option String := none
 
 def ValueDeclaration.allows (declaration : ValueDeclaration) (value : declaration.format)
     (open_values : List declaration.format := []) : Prop :=
@@ -162,15 +171,11 @@ def ValueDeclaration.allows (declaration : ValueDeclaration) (value : declaratio
   | none => True
   | some .open_list => value ∈ open_values
   | some (.closed_list values) => value ∈ values
-  | some (.predicate accepts _) => accepts value
-
-inductive OntologyLevel where
-  | model | project
-  deriving DecidableEq
+  | some (.predicate accepts _ _) => accepts value
 
 structure ManifestAxes where
-  authority : Authority
-  ontology_level : OntologyLevel
+  authority : String
+  ontology_level : String
 
 structure Manifest where
   name : String
@@ -187,6 +192,10 @@ def manifest_validation : Validation .model Manifest where
     Validation.require (!manifest.name.trimAscii.isEmpty && !manifest.name.contains '/')
       "Manifest name must be one nonblank label" <|>
     Validation.require (!manifest.parent.trimAscii.isEmpty) "Manifest parent must not be blank" <|>
+    Validation.require (authority_values.contains manifest.axes.authority)
+      "Manifest Authority must be SSOT or Derived" <|>
+    Validation.require (["Model", "Project"].contains manifest.axes.ontology_level)
+      "Manifest Ontology Level must be Model or Project" <|>
     Validation.require (["IS_CONTAINED_BY", "IS_NARROWER_THAN"].contains manifest.parent_relation.name)
       "Manifest parent relation must be containment or narrowing"
 
@@ -246,11 +255,12 @@ structure NodeRef where
 structure Node where
   ref : NodeRef
   properties : List String
-  authority : Authority
+  authority : String
 
 def node_manifest_validation : Validation .model Node where
   check := fun node =>
     Validation.require (!node.ref.name.trimAscii.isEmpty) "Node name must not be blank" <|>
+    Validation.require (authority_values.contains node.authority) "Node Authority must be SSOT or Derived" <|>
     Validation.require (node.properties.all fun name => !name.trimAscii.isEmpty)
       "root Property names must not be blank" <|>
     Validation.require (node.properties.all fun name => !name.contains '.')
@@ -342,7 +352,9 @@ def property_declaration_validation : Validation .model PropertyManifest where
   check := fun property =>
     property_name_validation.check property.property.name <|>
     property_cardinality_validation.check property.cardinality <|>
-    property_cardinality_validation.check property.value.cardinality
+    property_cardinality_validation.check property.value.cardinality <|>
+    Validation.require (property.value.authority.all authority_values.contains)
+      "Property value Authority must be SSOT or Derived"
 
 def allowed_value_validation {property : PropertyManifest} :
     Validation .model (AllowedValue property) where
@@ -400,28 +412,23 @@ def property_pattern_catalog_issue (patterns : List PropertyPattern)
     return s!"Property Pattern refuses {property.ref.path}"
   none
 
-inductive AxisRequirement where
-  | mandatory | optional
-  deriving DecidableEq, Repr
+def axis_requirement_values : List String := ["Mandatory", "Optional"]
 
 structure AxisAssignments where
-  requirement : AxisRequirement
-  authority : Authority
+  requirement : String
+  authority : String
 
 structure AxisManifest where
   name : String
   axes : AxisAssignments
-  format : Type
-  rule : Option (ValueRule format) := none
+  rule : Option (ValueRule String) := none
   applies_to : Option (List String) := none
 
 def AxisManifest.cardinality (axis : AxisManifest) : Cardinality :=
-  match axis.axes.requirement with
-  | .mandatory => exactly 1
-  | .optional => ⟨0, some 1⟩
+  if axis.axes.requirement == "Mandatory" then exactly 1 else ⟨0, some 1⟩
 
 def AxisManifest.value (axis : AxisManifest) : ValueDeclaration where
-  format := axis.format
+  format := String
   rule := axis.rule
   cardinality := exactly 1
   authority := some axis.axes.authority
@@ -429,16 +436,20 @@ def AxisManifest.value (axis : AxisManifest) : ValueDeclaration where
 def axis_manifest_validation : Validation .model AxisManifest where
   check := fun axis =>
     Validation.require (!axis.name.trimAscii.isEmpty) "Axis name must not be blank" <|>
+    Validation.require (axis_requirement_values.contains axis.axes.requirement)
+      "Axis Requirement must be Mandatory or Optional" <|>
+    Validation.require (authority_values.contains axis.axes.authority)
+      "Axis Authority must be SSOT or Derived" <|>
     Validation.require
       (axis.applies_to.all fun paths =>
         !paths.isEmpty && paths.all (fun path => !path.trimAscii.isEmpty) && decide paths.Nodup)
       "Axis applicability must list distinct nonblank paths"
 
 def axis_assignment_validation (axis : AxisManifest) :
-    Validation .real (Option axis.format) where
+    Validation .real (Option String) where
   check := fun assignment =>
     match assignment with
-    | none => axis.axes.requirement = .optional
+    | none => axis.axes.requirement = "Optional"
     | some value => axis.value.allows value
 
 inductive ConstraintScope where

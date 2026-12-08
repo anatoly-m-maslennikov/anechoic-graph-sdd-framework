@@ -11,7 +11,7 @@ The Atom takes its identity from Header.Atom ID.
 def atom : Node where
   ref := ⟨"Atom"⟩
   properties := ["Header", "Content"]
-  authority := .ssot
+  authority := "SSOT"
 
 def atom_parent : ModelRelationFact :=
   ⟨atom.ref.name, is_narrower_than, node_parent.source⟩

@@ -17,9 +17,9 @@ def version : PropertyManifest where
   after := some ⟨some atom.ref, ["Header", "State", "Status"]⟩
   value := {
     format := Nat
-    authority := some .ssot
+    authority := some "SSOT"
     cardinality := exactly 1
-    rule := some (.predicate (fun version => 1 ≤ version) (fun _ => inferInstance))
+    rule := some (.predicate (fun version => 1 ≤ version) (fun _ => inferInstance) (some 1))
   }
 
 end Atom.Header.State

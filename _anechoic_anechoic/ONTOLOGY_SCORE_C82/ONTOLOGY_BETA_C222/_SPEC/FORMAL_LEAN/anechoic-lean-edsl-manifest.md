@@ -15,10 +15,6 @@ def anechoic_lean_edsl_parent : ModelRelationFact :=
 ```lean
 namespace Anechoic.RelationModel
 
-inductive Authority where
-  | ssot | derived
-  deriving DecidableEq, Repr
-
 structure Cardinality where
   minimum : Nat
   maximum : Option Nat
@@ -37,12 +33,13 @@ inductive ValueRule (Format : Type) where
   | open_list
   | closed_list (values : List Format)
   | predicate (accepts : Format → Prop) (decision : DecidablePred accepts)
+      (witness : Option Format := none)
 
 structure ValueDeclaration where
   cardinality : Cardinality
   format : Type := Empty
   rule : Option (ValueRule format) := none
-  authority : Option Authority := none
+  authority : Option String := none
 
 def ValueDeclaration.allows (declaration : ValueDeclaration) (value : declaration.format)
     (open_values : List declaration.format := []) : Prop :=
@@ -50,7 +47,7 @@ def ValueDeclaration.allows (declaration : ValueDeclaration) (value : declaratio
   | none => True
   | some .open_list => value ∈ open_values
   | some (.closed_list values) => value ∈ values
-  | some (.predicate accepts _) => accepts value
+  | some (.predicate accepts _ _) => accepts value
 ```
 
 ## Formal Validation

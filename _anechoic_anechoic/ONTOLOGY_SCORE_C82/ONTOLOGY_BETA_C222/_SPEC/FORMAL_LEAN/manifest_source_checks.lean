@@ -19,6 +19,7 @@ private def import_policy : List (System.FilePath × List Name) := [
   ("model_tree.lean", [`model_manifests]),
   ("entity_validation.lean", [`model_manifests]),
   ("entity_validation_checks.lean", [`model_ownership_checks]),
+  ("generated_validation_checks.lean", [`model_ownership_checks]),
   ("model_ownership_checks.lean", [`model_tree, `entity_validation, `manifest_source_checks])
 ]
 

@@ -8,13 +8,9 @@ The Model tree uses these declarations. Concern provides navigation.
 ## Formal Manifest
 
 ```lean
-inductive OntologyLevel where
-  | model | project
-  deriving DecidableEq
-
 structure ManifestAxes where
-  authority : Authority
-  ontology_level : OntologyLevel
+  authority : String
+  ontology_level : String
 
 structure Manifest where
   name : String
@@ -35,6 +31,10 @@ def manifest_validation : Validation .model Manifest where
     Validation.require (!manifest.name.trimAscii.isEmpty && !manifest.name.contains '/')
       "Manifest name must be one nonblank label" <|>
     Validation.require (!manifest.parent.trimAscii.isEmpty) "Manifest parent must not be blank" <|>
+    Validation.require (authority_values.contains manifest.axes.authority)
+      "Manifest Authority must be SSOT or Derived" <|>
+    Validation.require (["Model", "Project"].contains manifest.axes.ontology_level)
+      "Manifest Ontology Level must be Model or Project" <|>
     Validation.require (["IS_CONTAINED_BY", "IS_NARROWER_THAN"].contains manifest.parent_relation.name)
       "Manifest parent relation must be containment or narrowing"
 ```

@@ -8,11 +8,14 @@ Requirement itself is Mandatory.
 ## Formal Manifest
 
 ```lean
+def axis_requirement_values : List String := ["Mandatory", "Optional"]
+```
+
+```lean
 def axis_requirement : AxisManifest where
   name := "Requirement"
-  axes := { requirement := .mandatory, authority := .ssot }
-  format := AxisRequirement
-  rule := some (.closed_list [.mandatory, .optional])
+  axes := { requirement := "Mandatory", authority := "SSOT" }
+  rule := some (.closed_list axis_requirement_values)
   applies_to := some [axis_parent.source]
 
 def axis_requirement_parent : ModelRelationFact :=
@@ -24,11 +27,11 @@ def axis_requirement_parent : ModelRelationFact :=
 ```lean
 #guard (axis_manifest_validation.check axis_requirement).isNone
 
-theorem axis_requirement_closed_values : axis_requirement.value.rule = some (.closed_list [.mandatory, .optional]) := rfl
+theorem axis_requirement_closed_values : axis_requirement.value.rule = some (.closed_list ["Mandatory", "Optional"]) := rfl
 ```
 
 ```lean
 theorem axis_requirement_assignment_presence : ¬ (axis_assignment_validation axis_requirement).check none := by
-  change AxisRequirement.mandatory ≠ AxisRequirement.optional
+  change "Mandatory" ≠ "Optional"
   decide
 ```

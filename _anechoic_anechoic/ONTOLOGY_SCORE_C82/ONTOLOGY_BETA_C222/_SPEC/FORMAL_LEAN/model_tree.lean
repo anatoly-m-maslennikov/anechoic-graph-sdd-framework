@@ -29,15 +29,19 @@ private def node_property_edges (node : Node) : List ModelTreeEdge :=
   node.properties.map fun label =>
     ⟨property_address ⟨some node.ref, [label]⟩, label, node.ref.name, is_property_of.name⟩
 
-private def model_tree_tier (root : String) (parents : Std.HashMap String ModelTreeEdge)
-    (child : String) : Except String Nat := do
+private def model_tree_identity (root : Model) (parents : Std.HashMap String ModelTreeEdge)
+    (child : String) : Except String (Name × Nat) := do
   let mut seen : Std.HashSet String := {}
   let mut current := child
+  let mut labels := []
   for depth in [:parents.size + 1] do
-    if current == root then return depth
+    if current == root.address then
+      return (labels.foldl Name.str (.str .anonymous root.name), depth)
     if seen.contains current then throw s!"Model parent cycle at {current}"
     seen := seen.insert current
     let some edge := parents[current]? | throw s!"Unknown Model parent {current} for {child}"
+    if edge.label.trimAscii.isEmpty then throw s!"Empty Model name at {current}"
+    labels := edge.label :: labels
     current := edge.parent
   throw s!"Model parent cycle from {child}"
 
@@ -50,12 +54,30 @@ def model_tree (root : Model) (edges : List ModelTreeEdge) : Except String Json 
   let root_node := Json.mkObj [
     ("id", .str root.address), ("label", .str root.name), ("tier", toJson (0 : Nat))]
   let mut nodes := #[root_node]
+  let mut names := [.str .anonymous root.name]
   for edge in edges do
-    let tier ← model_tree_tier root.address parents edge.child
+    let (name, tier) ← model_tree_identity root parents edge.child
+    names := name :: names
     nodes := nodes.push (Json.mkObj [
       ("id", .str edge.child), ("label", .str edge.label), ("tier", toJson tier),
       ("parent", .str edge.parent), ("parent_relation", .str edge.relation)])
+  if let some issue := model_qualified_name_validation.check names.reverse then throw issue
   return Json.mkObj [("root", .str root.address), ("nodes", .arr nodes)]
+
+#guard (model_tree ⟨"Model", "Model"⟩ [
+  ⟨"Graph", "Graph", "Model", "IS_CONTAINED_BY"⟩,
+  ⟨"Carrier", "Carrier", "Model", "IS_CONTAINED_BY"⟩,
+  ⟨"Graph/Node", "Node", "Graph", "IS_CONTAINED_BY"⟩,
+  ⟨"Carrier/Node", "Node", "Carrier", "IS_CONTAINED_BY"⟩
+]).isOk
+
+#guard (match model_tree ⟨"Model", "Model"⟩ [
+  ⟨"Graph", "Graph", "Model", "IS_CONTAINED_BY"⟩,
+  ⟨"Graph/Node", "Node", "Graph", "IS_CONTAINED_BY"⟩,
+  ⟨"Graph//Node", "Node", "Graph", "IS_NARROWER_THAN"⟩
+] with
+  | .error issue => issue.startsWith "Duplicate qualified Model name"
+  | .ok _ => false)
 
 private def verify_atom_schemas (edges : List ModelTreeEdge) (nodes : List Node)
     (properties : List PropertyManifest) : IO Nat := do

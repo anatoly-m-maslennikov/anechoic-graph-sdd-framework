@@ -15,7 +15,7 @@ structure NodeRef where
 structure Node where
   ref : NodeRef
   properties : List String
-  authority : Authority
+  authority : String
 ```
 
 ```lean
@@ -42,6 +42,7 @@ private def check_root_property (path : System.FilePath) (name : Name) (property
 def node_manifest_validation : Validation .model Node where
   check := fun node =>
     Validation.require (!node.ref.name.trimAscii.isEmpty) "Node name must not be blank" <|>
+    Validation.require (authority_values.contains node.authority) "Node Authority must be SSOT or Derived" <|>
     Validation.require (node.properties.all fun name => !name.trimAscii.isEmpty)
       "root Property names must not be blank" <|>
     Validation.require (node.properties.all fun name => !name.contains '.')

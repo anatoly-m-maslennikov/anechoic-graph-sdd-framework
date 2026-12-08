@@ -3,7 +3,8 @@
 ## Meaning
 
 Project Config is the configuration family of Atom.
-Its family value selects Project Config status rules.
+It inherits the Templates declared for it in the compiled Model.
+A Template is optional unless the chosen subtype requires it.
 
 ## Formal Manifest
 

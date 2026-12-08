@@ -8,11 +8,18 @@ Each Authority assignment holds one value.
 ## Formal Manifest
 
 ```lean
+namespace Anechoic.RelationModel
+
+def authority_values : List String := ["SSOT", "Derived"]
+
+end Anechoic.RelationModel
+```
+
+```lean
 def authority_axis : AxisManifest where
   name := "Authority"
-  axes := { requirement := .mandatory, authority := .ssot }
-  format := String
-  rule := some (.closed_list ["SSOT", "Derived"])
+  axes := { requirement := "Mandatory", authority := "SSOT" }
+  rule := some (.closed_list authority_values)
 
 def authority_parent : ModelRelationFact :=
   ⟨"Graph/Axis//" ++ authority_axis.name, is_narrower_than, axis_parent.source⟩
@@ -28,7 +35,7 @@ theorem authority_axis_closed_values : authority_axis.value.rule = some (.closed
 
 ```lean
 theorem authority_axis_assignment_presence : ¬ (axis_assignment_validation authority_axis).check none := by
-  change AxisRequirement.mandatory ≠ AxisRequirement.optional
+  change "Mandatory" ≠ "Optional"
   decide
 ```
 

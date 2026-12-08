@@ -7,15 +7,19 @@ open Lean Anechoic.RelationModel
 structure EntityValueCodec (Format : Type) where
   name : Name
   decode : Json → Except String Format
+  encode : Format → Json
   equality : DecidableEq Format
 
-def string_value_codec : EntityValueCodec String := ⟨``String, Json.getStr?, inferInstance⟩
-def nat_value_codec : EntityValueCodec Nat := ⟨``Nat, Json.getNat?, inferInstance⟩
+def string_value_codec : EntityValueCodec String := ⟨``String, Json.getStr?, Json.str, inferInstance⟩
+def nat_value_codec : EntityValueCodec Nat := ⟨``Nat, Json.getNat?, toJson, inferInstance⟩
+def int_value_codec : EntityValueCodec Int := ⟨``Int, Json.getInt?, toJson, inferInstance⟩
+
 def empty_value_codec : EntityValueCodec Empty :=
-  ⟨``Empty, fun _ => .error "Property holds no direct values", inferInstance⟩
+  ⟨``Empty, fun _ => .error "Property holds no direct values", Empty.elim, inferInstance⟩
 
 def atom_family_value_codec : EntityValueCodec AtomFamily where
   name := ``AtomFamily
+  encode := fun family => .str family.marker
   equality := inferInstance
   decode := fun value => do
     let marker ← value.getStr?
@@ -25,6 +29,9 @@ def atom_family_value_codec : EntityValueCodec AtomFamily where
 
 def atom_container_value_codec : EntityValueCodec AtomContainerRef where
   name := ``AtomContainerRef
+  encode := fun
+    | .component id => .arr #[.str "component", .str id]
+    | .atom id => .arr #[.str "atom", .str id]
   equality := inferInstance
   decode := fun value => do
     match (← value.getArr?).toList with
@@ -38,7 +45,11 @@ structure CompiledPropertyRule where
   occurrences : Cardinality
   values : Cardinality
   format : Name
+  authority : Option String
+  declaration_issue : Option String
+  has_value_rule : Bool
   accepts : AtomFamily → List String → Json → Except String Unit
+  witness_candidates : AtomFamily → List String → List Json
 
 def compile_property_rule (property : PropertyManifest) (codec : EntityValueCodec property.value.format)
     (extensions : AtomFamily → List String → List property.value.format := fun _ _ => []) :
@@ -48,6 +59,15 @@ def compile_property_rule (property : PropertyManifest) (codec : EntityValueCode
   occurrences := property.cardinality
   values := property.value.cardinality
   format := codec.name
+  authority := property.value.authority
+  declaration_issue := property_declaration_validation.check property
+  has_value_rule := property.value.rule.isSome
+  witness_candidates := fun family custom =>
+    match property.value.rule with
+    | some .open_list => (extensions family custom).map codec.encode
+    | some (.closed_list values) => values.map codec.encode
+    | some (.predicate _ _ witness) => witness.toList.map codec.encode
+    | none => []
   accepts := fun family custom value => do
     let decoded ← codec.decode value
     let allowed :=
@@ -55,7 +75,7 @@ def compile_property_rule (property : PropertyManifest) (codec : EntityValueCode
       | none => true
       | some .open_list => (extensions family custom).any (fun entry => @decide _ (codec.equality decoded entry))
       | some (.closed_list values) => values.any (fun entry => @decide _ (codec.equality decoded entry))
-      | some (.predicate _ decision) => @decide _ (decision decoded)
+      | some (.predicate _ decision _) => @decide _ (decision decoded)
     unless allowed do throw "Value violates its Property rule"
 
 structure EntityTemplate where
@@ -63,12 +83,31 @@ structure EntityTemplate where
   applies_to : NodeRef
   properties : List CompiledPropertyRule := []
 
+structure EntityInstanceRule where
+  scope : NodeRef
+  name : String
+  properties : List PropertyRef
+  check : Json → Except String Unit
+
+def compile_instance_rule (scope : NodeRef) (constraint : InstanceConstraint α)
+    (decode : Json → Except String α) (decision : DecidablePred constraint.holds) : EntityInstanceRule where
+  scope := scope
+  name := constraint.name
+  properties := constraint.properties.map PropertyManifest.ref
+  check := fun input => do
+    let instance_value ← decode input
+    unless @decide _ (decision instance_value) do throw constraint.name
+
 structure ModelEntity where
   kind : NodeRef
   parents : List ModelRelationFact
   properties : List CompiledPropertyRule
   template : Option EntityTemplate := none
+  model_config_templates : List AtomTemplate := []
   custom_ticket_statuses : List String := []
+  value_witnesses : List (List String × Json) := []
+  instance_rules : List EntityInstanceRule := []
+  instance_witness : Option Json := none
 
 structure EffectiveProperty where
   path : List String
@@ -77,9 +116,10 @@ structure EffectiveProperty where
 structure CompiledEntity where
   kind : NodeRef
   family : AtomFamily
-  template : Option String
+  template : Option AtomTemplate
   properties : List EffectiveProperty
   custom_ticket_statuses : List String
+  instance_rules : List EntityInstanceRule
 
 private def atom_kind_lineage (facts : List ModelRelationFact) (kind : NodeRef) :
     Except String (List String) := do
@@ -112,19 +152,31 @@ private def intersect_cardinality (left right : Cardinality) : Cardinality :=
 
 private def model_path (path : List String) : String := String.intercalate "." path
 
-private def merge_properties (entries : List CompiledPropertyRule) : Except String (List EffectiveProperty) := do
+private def in_inherited_scope (lineage : List String) (scope : NodeRef) (reference : NodeRef) : Bool :=
+  reference == scope || (lineage.takeWhile (· != scope.name)).contains reference.name
+
+private def merge_properties (lineage : List String) (entries : List CompiledPropertyRule) :
+    Except String (List EffectiveProperty) := do
+  unless decide (entries.map (·.ref)).Nodup do
+    throw "Duplicate Model Property declaration across the Model and Template"
   let mut effective : List EffectiveProperty := []
   for entry in entries do
     let path := entry.ref.path
     let parent := path.dropLast
+    if let some issue := entry.declaration_issue then
+      throw s!"{model_path path}: {issue}"
+    unless entry.authority.all authority_values.contains do
+      throw s!"{model_path path}: Property value Authority must be SSOT or Derived"
     unless !path.isEmpty && (property_cardinality_validation.check entry.occurrences).isNone &&
         (property_cardinality_validation.check entry.values).isNone do
       throw s!"{model_path path}: invalid compiled Property declaration"
     let expected_owner := if parent.isEmpty then
       entry.ref.node.map (fun node => PropertySubject.owned (.node node))
     else some (.owned (.property ⟨entry.ref.node, parent⟩))
-    unless some entry.owner == expected_owner &&
-        (parent.isEmpty || entries.any (·.ref.path == parent)) do
+    let has_parent := entries.any fun candidate =>
+      candidate.ref.path == parent && entry.ref.node.any (fun scope =>
+        candidate.ref.node.any (in_inherited_scope lineage scope))
+    unless some entry.owner == expected_owner && (parent.isEmpty || has_parent) do
       throw s!"{model_path path}: unknown Property owner"
     if let some previous := effective.find? (·.path == path) then
       let bounds := previous.rules.foldl (fun bounds rule =>
@@ -134,18 +186,91 @@ private def merge_properties (entries : List CompiledPropertyRule) : Except Stri
           (property_cardinality_validation.check bounds.1).isNone &&
           (property_cardinality_validation.check bounds.2).isNone do
         throw s!"{model_path path}: conflicting inherited Property rules"
+      let authorities := (entry :: previous.rules).filterMap (·.authority)
+      unless authorities.eraseDups.length ≤ 1 do
+        throw s!"{model_path path}: conflicting inherited Property Authority"
       effective := effective.map fun property =>
         if property.path == path then { property with rules := property.rules ++ [entry] } else property
     else
       effective := effective ++ [⟨path, [entry]⟩]
   return effective
 
+private def validate_inherited_values (entity : ModelEntity) (family : AtomFamily)
+    (property : EffectiveProperty) : Except String Unit := do
+  let restricted := property.rules.filter (·.has_value_rule)
+  let expects_value := property.rules.any (fun rule => rule.values.minimum > 0) &&
+    property.rules.all (fun rule => rule.occurrences.maximum != some 0)
+  let required := property.rules.any (fun rule => rule.occurrences.minimum > 0)
+  if expects_value && !restricted.isEmpty && (required || restricted.length > 1) then
+    let supplied := entity.value_witnesses.filterMap fun (path, value) =>
+      if path == property.path then some value else none
+    let candidates := supplied ++ restricted.flatMap (fun rule => rule.witness_candidates family entity.custom_ticket_statuses)
+    unless candidates.any (fun value =>
+        property.rules.all (fun rule => (rule.accepts family entity.custom_ticket_statuses value).isOk)) do
+      throw s!"{model_path property.path}: inherited value rules have no verified common value"
+
 private def atom_family_bindings := [spec_atom_family, ticket_atom_family, project_config_atom_family]
 
-def validate_model_entity (entity : ModelEntity) : Except String CompiledEntity := do
+private def resolve_atom_template (family : AtomFamily) (entity : ModelEntity) (lineage : List String) :
+    Except String (Option AtomTemplate × NodeRef × List String) := do
+  let templates := atom_templates family entity.model_config_templates
+  let nearest := lineage.reverse.findSome? fun kind =>
+    templates.find? (fun template => template.ref.name == kind)
+  let selected ← match entity.template with
+    | some request =>
+      match templates.find? (·.accepts request.name) with
+      | some template => pure (some template)
+      | none => throw s!"Header.Context.Template: unknown {family.marker} Template {request.name}"
+    | none => pure (nearest.or (default_atom_template family entity.model_config_templates))
+  let some selected := selected
+    | if entity.kind == project_config_atom_family.1 then return (none, entity.kind, lineage)
+      else throw s!"Header.Context.Template: {entity.kind.name} requires a concrete Template"
+  let selected_lineage ← atom_kind_lineage entity.parents selected.ref
+  unless selected_lineage.reverse[1]? == some selected.parent.name do
+    throw s!"Header.Context.Template: {selected.token} does not have its declared Model parent"
+  if nearest.any (fun template => template.ref == selected.ref) then
+    return (some selected, entity.kind, lineage)
+  unless selected_lineage.contains entity.kind.name do
+    throw s!"Header.Context.Template: {selected.token} does not apply to {entity.kind.name}"
+  return (some selected, selected.ref, selected_lineage)
+
+private def validate_config_template_catalog (entity : ModelEntity) : Except String Unit := do
+  unless atom_template_catalog_valid .project_config entity.model_config_templates do
+    throw "Header.Context.Template: invalid Model catalog for Project Config"
+  for template in entity.model_config_templates do
+    let lineage ← (atom_kind_lineage entity.parents template.ref).mapError (fun issue =>
+      s!"Header.Context.Template: {issue}")
+    unless lineage.contains project_config_atom_family.1.name &&
+        lineage.reverse[1]? == some template.parent.name do
+      throw s!"Header.Context.Template: {template.token} is outside its declared Project Config ancestry"
+
+private def compile_inherited_instance_rules (lineage : List String)
+    (properties : List CompiledPropertyRule) (rules : List EntityInstanceRule) :
+    Except String (List EntityInstanceRule) := do
+  let applied := rules.filter (fun rule => lineage.contains rule.scope.name)
+  unless decide (applied.map (fun rule => (rule.scope, rule.name))).Nodup do
+    throw "Duplicate Instance Constraint in the same Model scope"
+  for rule in applied do
+    unless !rule.name.trimAscii.isEmpty && 2 ≤ rule.properties.length && decide rule.properties.Nodup do
+      throw s!"{rule.name}: invalid Instance Constraint declaration"
+    for reference in rule.properties do
+      unless reference.node.any (in_inherited_scope lineage rule.scope) &&
+          properties.any (·.ref == reference) do
+        throw s!"{rule.name}: no Property in its Model scope at {model_path reference.path}"
+  return applied
+
+private def atom_instance_constraint_properties : List PropertyRef :=
+  ((atom_status_constraint []).properties ++ atom_template_constraint.properties ++
+    ticket_navigation_label_constraint.properties ++ component_manifest_container_constraint.properties ++
+    spec_header_metadata_constraint.properties).map
+    PropertyManifest.ref
+
+private def compile_model_entity (entity : ModelEntity) : Except String CompiledEntity := do
   let lineage ← atom_kind_lineage entity.parents entity.kind
-  let some (_, family) := atom_family_bindings.find? (fun (ref, _) => lineage.contains ref.name)
-    | throw s!"{entity.kind.name}: expected a concrete Atom family"
+  let [(_, family)] := atom_family_bindings.filter (fun (ref, _) => lineage.contains ref.name)
+    | throw s!"{entity.kind.name}: expected exactly one Atom family in its Model ancestry"
+  if family == .project_config then validate_config_template_catalog entity
+  let (template, kind, lineage) ← resolve_atom_template family entity lineage
   unless decide (entity.properties.map (·.ref)).Nodup do
     throw "Duplicate Model Property declaration"
   let inherited := entity.properties.filter fun property =>
@@ -159,7 +284,9 @@ def validate_model_entity (entity : ModelEntity) : Except String CompiledEntity 
           property.ref.node == some template.applies_to && relation_property_admitted lineage property) then
         pure template.properties
       else throw s!"Template {template.name} does not apply to {entity.kind.name}"
-  let properties ← merge_properties (inherited ++ additions)
+  let properties ← merge_properties lineage (inherited ++ additions)
+  for property in properties do
+    validate_inherited_values entity family property
   let roots := (properties.filter (fun property => property.path.length == 1)).map fun property =>
     let bounds := property.rules.foldl (fun bounds rule =>
       (intersect_cardinality bounds.1 rule.occurrences, intersect_cardinality bounds.2 rule.values))
@@ -167,12 +294,11 @@ def validate_model_entity (entity : ModelEntity) : Except String CompiledEntity 
     { label := property.path.getLastD "", occurrences := bounds.1, values := bounds.2 : AtomRootProperty }
   if let some issue := atom_validation.check (roots.map (·.label), roots) then
     throw issue
-  let referenced := atom_identity :: ((atom_status_constraint []).properties ++
-    atom_template_constraint.properties).map PropertyManifest.ref
-  for reference in referenced do
+  for reference in atom_identity :: atom_instance_constraint_properties do
     unless properties.any (·.path == reference.path) do
       throw s!"{model_path reference.path}: missing Property required by the Atom Model"
-  return ⟨entity.kind, family, entity.template.map (·.name), properties, entity.custom_ticket_statuses⟩
+  let instance_rules ← compile_inherited_instance_rules lineage (inherited ++ additions) entity.instance_rules
+  return ⟨kind, family, template, properties, entity.custom_ticket_statuses, instance_rules⟩
 
 private structure PropertyOccurrence where
   label : String
@@ -196,6 +322,9 @@ private def validate_occurrences (entity : CompiledEntity) :
     for child in children do
       let child_path := model_path child.path
       let matching := occurrences.filter fun occurrence => occurrence.label == child.path.getLastD ""
+      if child.rules.any (fun rule => rule.authority == some "Derived") then
+        unless matching.isEmpty do throw s!"{child_path}: Derived Property cannot be authored"
+        continue
       for rule in child.rules do
         unless cardinality_allows rule.occurrences matching.size do
           throw s!"{child_path}: invalid Property occurrence count"
@@ -218,7 +347,7 @@ private def instance_values (input : Json) : List String → Except String (Opti
       if rest.isEmpty then return some occurrence.values
       else instance_values occurrence.children rest
 
-def validate_entity_instance (entity : CompiledEntity) (input : Json) : Except String Unit := do
+private def validate_compiled_instance (entity : CompiledEntity) (input : Json) : Except String Unit := do
   validate_occurrences entity (entity.properties.length + 1) [] input
   let family ← instance_values input Atom.Header.family.ref.path
   unless family == some #[.str entity.family.marker] do
@@ -232,22 +361,66 @@ def validate_entity_instance (entity : CompiledEntity) (input : Json) : Except S
       throw s!"Header.State.Status: {(atom_status_constraint entity.custom_ticket_statuses).name}"
   | _ => throw "Header.State.Status: expected one Status"
   let template ← instance_values input Atom.Header.Context.template.ref.path
-  unless template == entity.template.map (fun name => #[.str name]) do
+  let template_matches := match entity.template, template with
+    | none, none => true
+    | some selected, none => selected.default || selected.allows_omission
+    | some selected, some #[.str token] => selected.accepts token
+    | _, _ => false
+  unless template_matches do
     throw "Header.Context.Template: does not match the compiled entity"
-  let admission : Decidable (atom_template_constraint.holds (entity.family, entity.template)) :=
-    inferInstanceAs (Decidable (entity.family = .ticket → entity.template.isSome = true))
-  unless @decide _ admission do
-    throw s!"Header.Context.Template: {atom_template_constraint.name}"
+  let template_ref := entity.template.map (·.ref)
+  let some #[container] ← instance_values input Atom.Header.container.ref.path
+    | throw "Header.Container: expected one container"
+  let decoded ← atom_container_value_codec.decode container
+  unless component_manifest_container_admitted template_ref decoded do
+    throw s!"Header.Container: {component_manifest_container_constraint.name}"
+  let tier ← match ← instance_values input Atom.Header.tier.ref.path with
+    | none => pure none
+    | some #[value] => some <$> value.getInt?
+    | _ => throw "Header.Tier: expected one integer"
+  let lens ← match ← instance_values input Atom.Header.Context.lens.ref.path with
+    | none => pure none
+    | some #[.str value] => pure (some value)
+    | _ => throw "Header.Context.Lens: expected one String"
+  unless spec_header_metadata_admitted entity.family template_ref tier none do
+    throw s!"Header.Tier: {spec_header_metadata_constraint.name}"
+  unless spec_header_metadata_admitted entity.family template_ref tier lens do
+    throw s!"Header.Context.Lens: {spec_header_metadata_constraint.name}"
+  let label ← match ← instance_values input Atom.Header.Context.label.ref.path with
+    | none => pure none
+    | some #[.str label] => pure (some label)
+    | _ => throw "Header.Context.Label: expected one String"
+  unless ticket_navigation_label_admitted entity.family (entity.template.map (·.token)) label do
+    throw s!"Header.Context.Label: {ticket_navigation_label_constraint.name}"
+  for rule in entity.instance_rules do
+    (rule.check input).mapError (fun issue => s!"{rule.scope.name}: {issue}")
+
+def validate_model_entity (entity : ModelEntity) : Except String CompiledEntity := do
+  let compiled ← compile_model_entity entity
+  let refines_constraint_property := compiled.properties.any fun property =>
+    property.rules.length > 1 && atom_instance_constraint_properties.any (·.path == property.path)
+  if !compiled.instance_rules.isEmpty || refines_constraint_property then
+    let some witness := entity.instance_witness
+      | throw s!"{compiled.kind.name}: Instance Constraints require a joint witness"
+    (validate_compiled_instance compiled witness).mapError (fun issue => s!"Invalid Model instance witness: {issue}")
+  return compiled
+
+def validate_entity_instance (entity : ModelEntity) (input : Json) : Except String Unit := do
+  let compiled ← validate_model_entity entity
+  validate_compiled_instance compiled input
 
 def verify_compiled_entities (parents : List ModelRelationFact)
-    (properties : List CompiledPropertyRule) : IO Unit := do
+    (properties : List CompiledPropertyRule) (model_config_templates : List AtomTemplate) : IO Unit := do
+  let abstract_kinds := [spec_manifest_parent.source, ticket_atom_parent.source, ticket_issue_parent.source]
   let candidates := parents.filterMap fun parent =>
-    if parent.relation.name == is_narrower_than.name then some ⟨parent.source⟩ else none
+    if parent.relation.name == is_narrower_than.name && !abstract_kinds.contains parent.source then
+      some ⟨parent.source⟩
+    else none
   let mut count := 0
   for kind in candidates do
     if let .ok lineage := atom_kind_lineage parents kind then
       if atom_family_bindings.any (fun (ref, _) => lineage.contains ref.name) then
-        match validate_model_entity { kind, parents, properties } with
+        match validate_model_entity { kind, parents, properties, model_config_templates } with
         | .ok _ => count := count + 1
         | .error issue => throw (IO.userError s!"{kind.name}: {issue}")
   IO.println s!"PASS {count} compiled Atom entity schemas"

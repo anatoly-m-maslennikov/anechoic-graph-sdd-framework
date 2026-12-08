@@ -1,0 +1,374 @@
+import model_ownership_checks
+
+open Lean Anechoic.Model Anechoic.ManifestChecks Anechoic.RelationModel
+
+namespace Anechoic.GeneratedValidation
+
+private inductive Expectation where
+  | valid
+  | invalid (diagnostic : String)
+  | uncovered (because : String)
+
+private structure Case where
+  name : String
+  model : ModelEntity
+  declaration : Json
+  input : Option Json
+  expected : Expectation
+
+private def Case.describe (sample : Case) : Json :=
+  let (result, detail) := match sample.expected with
+    | .valid => ("valid", "")
+    | .invalid diagnostic => ("invalid", diagnostic)
+    | .uncovered because => ("uncovered", because)
+  Json.mkObj [
+    ("case", toJson sample.name), ("entity", toJson sample.model.kind.name),
+    ("target", toJson (if sample.input.isSome then "instance" else "model")),
+    ("generated_manifest", sample.declaration), ("input", toJson sample.input),
+    ("expected", toJson result), ("expected_detail", toJson detail)]
+
+private structure Selection where
+  family : AtomFamily
+  kind : NodeRef
+  template : Option AtomTemplate
+
+private def selections : List Selection :=
+  [AtomFamily.spec, .ticket, .project_config].flatMap fun family =>
+    let concrete := (atom_templates family compiled_project_config_templates).map fun template =>
+      ⟨family, template.ref, some template⟩
+    match family with
+    | .spec => ⟨family, spec_atom_family.1, none⟩ :: concrete
+    | .ticket => concrete
+    | .project_config => ⟨family, project_config_atom_family.1, none⟩ :: concrete
+
+private def seeded (seed salt : Nat) : Nat :=
+  let mixed := (seed + salt) * 6364136223846793005 + 1442695040888963407
+  (mixed % 18446744073709551616) / 4294967296
+
+private def field (name : String) (values : Array Json := #[]) (children : Array Json := #[]) : Json :=
+  .arr #[.str name, .arr values, .arr children]
+
+private def property (declaration : PropertyManifest) (values : Array Json) : Json :=
+  field declaration.property.name values
+
+private def change_values (rows : Array Json) (name : String) (values : Array Json) : Array Json :=
+  rows.map fun entry =>
+    match entry with
+    | .arr #[.str key, _, children] =>
+      if key == name then .arr #[.str key, .arr values, children] else entry
+    | _ => entry
+
+private def under (input : Json) : List String → (Array Json → Array Json) → Json
+  | [], edit => .arr (edit (input.getArr?.toOption.getD #[]))
+  | owner :: rest, edit =>
+    .arr ((input.getArr?.toOption.getD #[]).map fun entry =>
+      match entry with
+      | .arr #[.str name, values, children] =>
+        if name == owner then .arr #[.str name, values, under children rest edit] else entry
+      | _ => entry)
+
+private def read_value (input : Json) : List String → Except String Json
+  | [] => .error "Expected a Property path"
+  | name :: path => do
+    let entries ← input.getArr?
+    let some row := entries.find? (fun row => (row.getArr?.toOption.getD #[])[0]? == some (.str name))
+      | throw s!"Missing generated Property {name}"
+    match row with
+    | .arr #[_, .arr #[value], _] => if path.isEmpty then return value else throw "Expected a Property owner"
+    | .arr #[_, _, children] => read_value children path
+    | _ => throw "Malformed generated Property occurrence"
+
+private def revision (seed : Nat) : Nat :=
+  let candidate := 1 + seeded seed 17 % 10000
+  match Atom.Header.State.version.value.rule with
+  | some (.predicate _ decision witness) =>
+    if @decide _ (decision candidate) then candidate else witness.getD candidate
+  | _ => candidate
+
+private def selected_status (selected : Selection) (seed : Nat) : String :=
+  let statuses := allowed_atom_statuses selected.family
+  statuses[seeded seed 29 % statuses.length]?.getD "active"
+
+private def revision_rule (scope : NodeRef) (status : String) (version : Nat) : EntityInstanceRule :=
+  let declaration : InstanceConstraint (String × Nat) := {
+    name := "Generated Status and Version constraint"
+    properties := [Atom.Header.State.status, Atom.Header.State.version]
+    holds := fun (actual_status, actual_version) => actual_status = status ∧ actual_version = version
+  }
+  compile_instance_rule scope declaration (fun input => do
+    let actual_status ← (← read_value input Atom.Header.State.status.ref.path).getStr?
+    let actual_version ← (← read_value input Atom.Header.State.version.ref.path).getNat?
+    return (actual_status, actual_version))
+    (fun value => inferInstanceAs (Decidable (value.1 = status ∧ value.2 = version)))
+
+private def sample_input (selected : Selection) (seed : Nat) (generated : Array Json) : Json :=
+  let status := selected_status selected seed
+  let context := selected.template.toArray.map fun template =>
+    property Atom.Header.Context.template #[.str template.token]
+  let optional_label :=
+    if seeded seed 33 % 2 == 0 then #[]
+    else if selected.kind == task_template.ref then #[property Atom.Header.Context.label #[.str "Subtask"]]
+    else if selected.kind == epic_template.ref then #[property Atom.Header.Context.label #[.str "Subepic"]]
+    else #[]
+  let header := #[
+    property Atom.Header.id #[.str s!"AN-{seed % 1000000 + 1}"],
+    property Atom.Header.family #[.str selected.family.marker],
+    property Atom.Header.container #[.arr #[.str "component", .str s!"C{seed % 20 + 1}"]],
+    field Atom.Header.state.property.name #[] #[
+      property Atom.Header.State.status #[.str status],
+      property Atom.Header.State.version #[toJson (revision seed)]]
+    ]
+  let header := if selected.family == .spec then
+      let tier : Int := if selected.kind == solution_template.ref || selected.kind == axiom_template.ref then 0 else 1
+      header.push (property Atom.Header.tier #[toJson tier])
+    else header
+  let header := if (context ++ optional_label).isEmpty then header else
+    header.push (field Atom.Header.context.property.name #[] (context ++ optional_label))
+  .arr #[
+    field Atom.header.property.name #[] header,
+    field Atom.content.property.name #[]
+      (#[property Atom.Content.summary #[.str s!"Generated summary {seed}"]] ++ generated)]
+
+private def basis (selected : Selection) : ModelEntity where
+  kind := selected.kind
+  parents := compiled_atom_parents
+  properties := compiled_atom_properties
+  model_config_templates := compiled_project_config_templates
+
+private def describe_bounds (bounds : Cardinality) : Json :=
+  Json.mkObj [("min", toJson bounds.minimum), ("max", toJson bounds.maximum)]
+
+private def describe_property (declaration : PropertyManifest) (format : Name)
+    (allowed_values : List Json) : Json :=
+  Json.mkObj [
+    ("path", toJson declaration.ref.path), ("scope", toJson (declaration.ref.node.map (·.name))),
+    ("occurrences", describe_bounds declaration.cardinality),
+    ("value_cardinality", describe_bounds declaration.value.cardinality),
+    ("format", toJson format.toString), ("authority", toJson declaration.value.authority),
+    ("allowed_values", toJson allowed_values)]
+
+private def cases (selected : Selection) (seed : Nat) : List Case := Id.run do
+  let name := s!"Generated {seed % 1000000}"
+  let label := s!"{selected.kind.name} / {seed}"
+  let count := 1 + seeded seed 41 % 3
+  let copies := 1 + seeded seed 43 % 2
+  let bounds : Cardinality := ⟨copies, some (copies + seeded seed 47 % 3)⟩
+  let owner : PropertySubject := .owned (.property ⟨some selected.kind, Atom.content.ref.path⟩)
+  let (decl, values, compiled, allowed, wrong_type) :=
+    if seeded seed 59 % 2 == 0 then
+      let number := seeded seed 71 % 10000
+      let decl : PropertyManifest := {
+        property := ⟨name⟩
+        subject := owner
+        cardinality := bounds
+        value := { format := Nat, cardinality := exactly count,
+                   rule := some (.closed_list [number]), authority := some "SSOT" }
+      }
+      let allowed := toJson number
+      (decl, Array.replicate count allowed, compile_property_rule decl nat_value_codec, allowed, Json.str "invalid")
+    else
+      let word := s!"Value {seeded seed 71}"
+      let decl : PropertyManifest := {
+        property := ⟨name⟩
+        subject := owner
+        cardinality := bounds
+        value := { format := String, cardinality := exactly count,
+                   rule := some (.closed_list [word]), authority := some "SSOT" }
+      }
+      let allowed := Json.str word
+      (decl, Array.replicate count allowed, compile_property_rule decl string_value_codec, allowed, toJson (42 : Nat))
+  let source := basis selected
+  let model := { source with properties := source.properties ++ [compiled] }
+  let generated_fields := Array.replicate copies (property decl values)
+  let data := sample_input selected seed generated_fields
+  let description := describe_property decl compiled.format [allowed]
+  let test := fun title input expected =>
+    (⟨label ++ ": " ++ title, model, description, input, expected⟩ : Case)
+  let malformed_cardinality : PropertyManifest := { decl with cardinality := ⟨2, some 1⟩ }
+  -- The dependent codec is selected alongside the Property declaration above.
+  let bad_bounds := { compiled with occurrences := malformed_cardinality.cardinality }
+  let bad_values := { compiled with values := ⟨2, some 1⟩ }
+  let orphan : PropertyManifest := {
+    decl with subject := .owned (.property ⟨some selected.kind, ["Missing Parent"]⟩)
+  }
+  let invalid_authority := { compiled with authority := some "Unknown" }
+  let conflicting_version : PropertyManifest := {
+    Atom.Header.State.version with
+    subject := .owned (.property ⟨some selected.kind, Atom.Header.state.ref.path⟩)
+    value := { format := Nat, cardinality := exactly 1, rule := some (.closed_list [0]) }
+  }
+  let inconsistent := compile_property_rule conflicting_version nat_value_codec
+  let invalid_model := fun title rules manifest error =>
+    (⟨label ++ ": " ++ title, { source with properties := source.properties ++ rules },
+      manifest, none, .invalid error⟩ : Case)
+  let derived := { compiled with authority := some "Derived" }
+  let derived_model := { source with properties := source.properties ++ [derived] }
+  let derived_description := describe_property
+    { decl with value := { decl.value with authority := some "Derived" } } compiled.format [allowed]
+  let rejected_value := match allowed with
+    | .str word => .str (word ++ "-refused")
+    | _ => toJson ((allowed.getNat?.toOption.getD 0) + 1)
+  let removed := under data ["Content"] (fun rows =>
+    rows.filter (fun row => (row.getArr?.toOption.getD #[])[0]? != some (.str name)))
+  let mut generated := [
+    test "valid model" none .valid,
+    test "valid instance" (some data) .valid,
+    test "missing required Property" (some removed) (.invalid s!"Content.{name}: invalid Property occurrence count"),
+    test "too many Property occurrences" (some (under data ["Content"] (fun rows =>
+      rows ++ Array.replicate (bounds.maximum.getD copies + 1) (property decl values))))
+      (.invalid s!"Content.{name}: invalid Property occurrence count"),
+    test "wrong value format" (some (under data ["Content"] (fun rows =>
+      change_values rows name (Array.replicate count wrong_type)))) (.invalid s!"Content.{name}:"),
+    test "wrong value cardinality" (some (under data ["Content"] (fun rows =>
+      change_values rows name (values.push allowed)))) (.invalid s!"Content.{name}: invalid value count"),
+    test "value outside the declared list" (some (under data ["Content"] (fun rows =>
+      change_values rows name (Array.replicate count rejected_value)))) (.invalid s!"Content.{name}: Value violates"),
+    invalid_model "inverted Property cardinality" [bad_bounds] (describe_property malformed_cardinality compiled.format [allowed])
+      s!"Content.{name}: invalid compiled Property declaration",
+    invalid_model "inverted value cardinality" [bad_values] (Json.mkObj [("property", description), ("value_cardinality", describe_bounds bad_values.values)])
+      s!"Content.{name}: invalid compiled Property declaration",
+    invalid_model "duplicate Property" [compiled, compiled] description "Duplicate Model Property",
+    invalid_model "missing Property owner" [{ compiled with ref := orphan.ref, owner := orphan.subject }]
+      (describe_property orphan compiled.format [allowed]) s!"Missing Parent.{name}: unknown Property owner",
+    invalid_model "invalid Authority" [invalid_authority]
+      (Json.mkObj [("property", description), ("authority", .str "Unknown")]) s!"Content.{name}: Property value Authority",
+    invalid_model "disjoint inherited Version rules" [inconsistent]
+      (describe_property conflicting_version inconsistent.format [toJson (0 : Nat)])
+      "Header.State.Version: inherited value rules",
+    ⟨label ++ ": omit Derived Property", derived_model, derived_description, some removed, .valid⟩,
+    ⟨label ++ ": author Derived Property", derived_model, derived_description, some data,
+      .invalid s!"Content.{name}: Derived Property cannot be authored"⟩
+  ]
+  if selected.kind == component_manifest_template.ref then
+    let mutation := under data ["Header"] (fun rows =>
+      change_values rows Atom.Header.container.property.name #[.arr #[.str "atom", .str "AN-S-2"]])
+    generated := generated ++ [test "Component-only constraint" (some mutation)
+      (.invalid "Header.Container: Template requires a Component container")]
+  if selected.family == .spec then
+    let invalid_tier := under data ["Header"] (fun rows =>
+      change_values rows Atom.Header.tier.property.name #[.str "not an integer"])
+    let absent_tier := under data ["Header"] (fun rows =>
+      rows.filter (fun row => (row.getArr?.toOption.getD #[])[0]? != some (.str Atom.Header.tier.property.name)))
+    generated := generated ++ [
+      test "Tier format" (some invalid_tier) (.invalid "Header.Tier:"),
+      test "Tier is required" (some absent_tier) (.invalid "Header.Tier:")
+    ]
+  if selected.kind == axiom_template.ref || selected.kind == entry_manifest_template.ref then
+    let with_lens := fun value : Json => under data ["Header", "Context"] (fun rows =>
+      rows.push (property Atom.Header.Context.lens #[value]))
+    generated := generated ++ [
+      test "declared Lens" (some (with_lens (.str "SPEC"))) .valid,
+      test "wrong Lens" (some (with_lens (.str "DES"))) (.invalid "Header.Context.Lens:")
+    ]
+  if selected.kind == task_template.ref || selected.kind == epic_template.ref then
+    let wrong_label := if selected.kind == task_template.ref then "Subepic" else "Subtask"
+    let mutation := under data ["Header", "Context"] (fun rows =>
+      (rows.filter fun entry => (entry.getArr?.toOption.getD #[])[0]? != some (.str "Label")).push
+        (property Atom.Header.Context.label #[.str wrong_label]))
+    generated := generated ++ [test "navigation label constraint" (some mutation) (.invalid "Header.Context.Label:")]
+  if selected.template.isSome || selected.family == .spec then
+    let parent := if selected.template.isNone then decision_template.ref else selected.kind
+    let child : NodeRef := ⟨parent.name ++ "//" ++ name⟩
+    let narrowing : ModelRelationFact := ⟨child.name, is_narrower_than, parent.name⟩
+    let child_model := { model with kind := child, parents := narrowing :: model.parents }
+    let manifest := Json.mkObj [
+      ("name", .str name), ("parent", .str parent.name), ("relation", .str narrowing.relation.name),
+      ("inherited_generated_property", description)]
+    let ambiguous := { child_model with parents := narrowing :: child_model.parents }
+    generated := generated ++ [
+      ⟨label ++ ": generated subtype", child_model, manifest, none, .valid⟩,
+      ⟨label ++ ": generated subtype instance", child_model, manifest, some data, .valid⟩,
+      ⟨label ++ ": duplicate subtype parent", ambiguous,
+        Json.mkObj [("entity", manifest), ("parent_occurrences", toJson (2 : Nat))], none,
+        .invalid "Expected exactly one narrowing parent"⟩
+    ]
+  if selected.kind == task_template.ref || selected.kind == epic_template.ref then
+    let status := selected_status selected seed
+    let version := revision seed
+    let inherited_rule := revision_rule ticket_atom_family.1 status version
+    let local_rule := revision_rule selected.kind status version
+    let joint := { model with instance_rules := [inherited_rule, local_rule], instance_witness := some data }
+    let constraint_manifest := Json.mkObj [
+      ("scope", .str selected.kind.name), ("upstream", .str ticket_atom_family.1.name),
+      ("status", .str status), ("version", toJson version), ("property", description)]
+    let incompatible := { joint with instance_rules := [inherited_rule, revision_rule selected.kind status (version + 1)] }
+    let mutated := under data ["Header", "State"] (fun rows =>
+      change_values rows Atom.Header.State.version.property.name #[toJson (version + 1)])
+    generated := generated ++ [
+      ⟨label ++ ": compatible upstream and local constraints", joint, constraint_manifest, none, .valid⟩,
+      ⟨label ++ ": disjoint upstream and local constraints", incompatible,
+        Json.mkObj [("constraint", constraint_manifest), ("local_version", toJson (version + 1))], none,
+        .invalid "Invalid Model instance witness"⟩,
+      ⟨label ++ ": inherited Instance Constraint", joint, constraint_manifest, some mutated,
+        .invalid (ticket_atom_family.1.name ++ ": " ++ inherited_rule.name)⟩
+    ]
+  return generated
+
+private def missing_templates : List Case :=
+  [(AtomFamily.spec, spec_atom_family.1, "axiom"), (.spec, spec_atom_family.1, "entry_manifest"),
+    (.ticket, ticket_atom_family.1, "work_report"), (.project_config, project_config_atom_family.1, "workflow")]
+    |>.filterMap fun (family, kind, token) =>
+      if atom_template_admitted family (some token) compiled_project_config_templates then none
+      else some ⟨s!"legacy {token}", basis ⟨family, kind, none⟩, Json.mkObj [("template", .str token)],
+        none, .uncovered "The compiled Model has no declaration for this Template"⟩
+
+private def missing_properties : List Case :=
+  [["Header", "Tier"], ["Header", "Context", "Lens"]].filterMap fun path =>
+    if compiled_atom_properties.any (·.ref.path == path) then none
+    else some ⟨s!"legacy {String.intercalate "." path}", basis ⟨.spec, spec_atom_family.1, none⟩,
+      Json.mkObj [("property", toJson path)], none,
+      .uncovered "The compiled Model has no Property declaration at this path"⟩
+
+private def observed (sample : Case) : Except String Unit :=
+  match sample.input with
+  | none => (validate_model_entity sample.model).map (fun _ => ())
+  | some instance_value => validate_entity_instance sample.model instance_value
+
+private def random_seed : IO Nat := do
+  let bytes ← IO.getRandomBytes 8
+  return bytes.foldl (fun seed byte => seed * 256 + byte.toNat) 0
+
+private def env_nat (name : String) (fallback : IO Nat) : IO Nat := do
+  match ← IO.getEnv name with
+  | none => fallback
+  | some raw =>
+    let some value := raw.toNat?
+      | throw (IO.userError s!"{name} must be a natural number")
+    return value
+
+#eval show IO Unit from do
+  let seed ← env_nat "ANECHOIC_VALIDATION_SEED" random_seed
+  let rounds ← env_nat "ANECHOIC_VALIDATION_ROUNDS" (pure 4)
+  if rounds == 0 then throw (IO.userError "ANECHOIC_VALIDATION_ROUNDS must be positive")
+  let corpus := (List.range rounds).flatMap (fun round =>
+    selections.zipIdx.flatMap (fun (selected, index) => cases selected (seeded seed (round * selections.length + index))))
+    ++ missing_templates ++ missing_properties
+  let expected := Json.mkObj [("seed", toJson seed), ("rounds", toJson rounds),
+    ("cases", .arr (corpus.map Case.describe).toArray)]
+  if let some output ← IO.getEnv "ANECHOIC_VALIDATION_CORPUS" then
+    IO.FS.writeFile output (expected.pretty ++ "\n")
+  let mut valid_count := 0
+  let mut invalid_count := 0
+  let mut uncovered_count := 0
+  let mut failures := #[]
+  for sample in corpus do
+    match sample.expected with
+    | .uncovered _ => uncovered_count := uncovered_count + 1
+    | .valid =>
+      valid_count := valid_count + 1
+      if let .error issue := observed sample then
+        failures := failures.push s!"{sample.name}: expected valid, got {issue}"
+    | .invalid wanted =>
+      invalid_count := invalid_count + 1
+      match observed sample with
+      | .ok _ => failures := failures.push s!"{sample.name}: expected {wanted}, got valid"
+      | .error issue =>
+        unless issue.startsWith wanted do
+          failures := failures.push s!"{sample.name}: expected {wanted}, got {issue}"
+  IO.println s!"Generated cases seed {seed}: {valid_count} valid, {invalid_count} invalid, {uncovered_count} uncovered"
+  unless failures.isEmpty do
+    for failure in failures do IO.println failure
+    throw (IO.userError s!"{failures.size} generated validation cases disagreed with their expectations")
+  IO.println "PASS generated Model and instance validation cases"
+
+end Anechoic.GeneratedValidation

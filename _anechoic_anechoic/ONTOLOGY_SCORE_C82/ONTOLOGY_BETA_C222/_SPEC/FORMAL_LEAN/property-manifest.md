@@ -218,9 +218,9 @@ example : Atom.Header.Relations.is_blocked_by.ref.path =
 
 example : Atom.Header.Relations.blocks.ref.path = ["Header", "Relations", blocks.source.name] := rfl
 
-example : Atom.Header.Relations.is_blocked_by.value.authority = some .ssot := rfl
+example : Atom.Header.Relations.is_blocked_by.value.authority = some "SSOT" := rfl
 
-example : Atom.Header.Relations.blocks.value.authority = some .derived := rfl
+example : Atom.Header.Relations.blocks.value.authority = some "Derived" := rfl
 ```
 
 ```lean
@@ -236,7 +236,9 @@ def property_declaration_validation : Validation .model PropertyManifest where
   check := fun property =>
     property_name_validation.check property.property.name <|>
     property_cardinality_validation.check property.cardinality <|>
-    property_cardinality_validation.check property.value.cardinality
+    property_cardinality_validation.check property.value.cardinality <|>
+    Validation.require (property.value.authority.all authority_values.contains)
+      "Property value Authority must be SSOT or Derived"
 
 def allowed_value_validation {property : PropertyManifest} :
     Validation .model (AllowedValue property) where

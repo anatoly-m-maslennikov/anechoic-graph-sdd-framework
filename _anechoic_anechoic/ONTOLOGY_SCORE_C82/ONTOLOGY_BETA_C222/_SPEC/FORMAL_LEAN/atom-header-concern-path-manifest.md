@@ -15,7 +15,7 @@ def path : PropertyManifest where
   subject := .owned (.property Atom.Header.concern.ref)
   cardinality := ⟨0, some 1⟩
   after := some Atom.Header.Concern.subject.ref
-  value := { format := String, cardinality := exactly 1, authority := some .ssot }
+  value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 
 end Atom.Header.Concern
 ```

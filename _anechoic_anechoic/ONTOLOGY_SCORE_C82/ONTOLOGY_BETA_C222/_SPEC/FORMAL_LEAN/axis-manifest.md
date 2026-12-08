@@ -3,33 +3,26 @@
 ## Meaning
 
 An Axis classifies an entity along one dimension.
-Each Axis declares its Requirement and Authority, its values, and where it applies.
+Every Axis value is a String. The Axis declares its Requirement, Authority, and applicability.
 
 ## Formal Manifest
 
 ```lean
-inductive AxisRequirement where
-  | mandatory | optional
-  deriving DecidableEq, Repr
-
 structure AxisAssignments where
-  requirement : AxisRequirement
-  authority : Authority
+  requirement : String
+  authority : String
 
 structure AxisManifest where
   name : String
   axes : AxisAssignments
-  format : Type
-  rule : Option (ValueRule format) := none
+  rule : Option (ValueRule String) := none
   applies_to : Option (List String) := none
 
 def AxisManifest.cardinality (axis : AxisManifest) : Cardinality :=
-  match axis.axes.requirement with
-  | .mandatory => exactly 1
-  | .optional => ⟨0, some 1⟩
+  if axis.axes.requirement == "Mandatory" then exactly 1 else ⟨0, some 1⟩
 
 def AxisManifest.value (axis : AxisManifest) : ValueDeclaration where
-  format := axis.format
+  format := String
   rule := axis.rule
   cardinality := exactly 1
   authority := some axis.axes.authority
@@ -44,10 +37,10 @@ def axis_parent : ModelRelationFact :=
 
 ```lean
 def axis_assignment_validation (axis : AxisManifest) :
-    Validation .real (Option axis.format) where
+    Validation .real (Option String) where
   check := fun assignment =>
     match assignment with
-    | none => axis.axes.requirement = .optional
+    | none => axis.axes.requirement = "Optional"
     | some value => axis.value.allows value
 ```
 
@@ -67,7 +60,7 @@ example : authority_axis.value.rule = some (.closed_list ["SSOT", "Derived"]) :=
 
 example : graph_scope.value.rule = some (.closed_list ["Model", "Structure"]) := rfl
 
-example : axis_requirement.value.rule = some (.closed_list [.mandatory, .optional]) := rfl
+example : axis_requirement.value.rule = some (.closed_list ["Mandatory", "Optional"]) := rfl
 
 example : [axis_requirement, authority_axis, graph_scope, lens_axis].map AxisManifest.cardinality =
     List.replicate 4 (exactly 1) := rfl
@@ -78,7 +71,7 @@ example : [temporality_axis, control_flow_axis, perspective_axis, functional_axi
 
 ```lean
 example : ¬ (axis_assignment_validation axis_requirement).check none := by
-  change AxisRequirement.mandatory ≠ AxisRequirement.optional
+  change "Mandatory" ≠ "Optional"
   decide
 ```
 
@@ -86,6 +79,10 @@ example : ¬ (axis_assignment_validation axis_requirement).check none := by
 def axis_manifest_validation : Validation .model AxisManifest where
   check := fun axis =>
     Validation.require (!axis.name.trimAscii.isEmpty) "Axis name must not be blank" <|>
+    Validation.require (axis_requirement_values.contains axis.axes.requirement)
+      "Axis Requirement must be Mandatory or Optional" <|>
+    Validation.require (authority_values.contains axis.axes.authority)
+      "Axis Authority must be SSOT or Derived" <|>
     Validation.require
       (axis.applies_to.all fun paths =>
         !paths.isEmpty && paths.all (fun path => !path.trimAscii.isEmpty) && decide paths.Nodup)

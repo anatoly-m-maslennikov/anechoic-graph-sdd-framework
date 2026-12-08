@@ -21,5 +21,5 @@ end Atom.Header.Relations
 ```lean
 theorem blocks_reference_property_matches_relation :
     Atom.Header.Relations.blocks.ref.path = ["Header", "Relations", blocks.source.name] ∧
-    Atom.Header.Relations.blocks.value.authority = some .derived := ⟨rfl, rfl⟩
+    Atom.Header.Relations.blocks.value.authority = some "Derived" := ⟨rfl, rfl⟩
 ```

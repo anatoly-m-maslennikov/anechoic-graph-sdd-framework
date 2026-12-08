@@ -21,5 +21,5 @@ end Atom.Header.Relations
 ```lean
 theorem is_blocked_by_reference_property_matches_relation :
     Atom.Header.Relations.is_blocked_by.ref.path = ["Header", "Relations", is_blocked_by.name] ∧
-    Atom.Header.Relations.is_blocked_by.value.authority = some .ssot := ⟨rfl, rfl⟩
+    Atom.Header.Relations.is_blocked_by.value.authority = some "SSOT" := ⟨rfl, rfl⟩
 ```

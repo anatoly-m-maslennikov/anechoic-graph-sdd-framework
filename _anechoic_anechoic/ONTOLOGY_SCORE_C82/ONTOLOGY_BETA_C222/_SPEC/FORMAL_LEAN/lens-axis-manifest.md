@@ -10,8 +10,7 @@ Each Lens value is assigned independently of the other Axes.
 ```lean
 def lens_axis : AxisManifest where
   name := "Lens"
-  axes := { requirement := .mandatory, authority := .ssot }
-  format := String
+  axes := { requirement := "Mandatory", authority := "SSOT" }
   rule := some (.closed_list [
     "SPEC",
     "SPEC//DES",
@@ -51,7 +50,7 @@ def lens_parent : ModelRelationFact :=
 #guard (axis_manifest_validation.check lens_axis).isNone
 
 theorem lens_axis_assignment_presence : ¬ (axis_assignment_validation lens_axis).check none := by
-  change AxisRequirement.mandatory ≠ AxisRequirement.optional
+  change "Mandatory" ≠ "Optional"
   decide
 ```
 

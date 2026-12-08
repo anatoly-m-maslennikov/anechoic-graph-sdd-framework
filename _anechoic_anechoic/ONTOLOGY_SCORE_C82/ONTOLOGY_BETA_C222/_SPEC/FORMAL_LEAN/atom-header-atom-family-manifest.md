@@ -18,7 +18,7 @@ def family : PropertyManifest where
     format := AtomFamily
     cardinality := exactly 1
     rule := some (.closed_list [.spec, .ticket, .project_config])
-    authority := some .ssot
+    authority := some "SSOT"
   }
 
 end Atom.Header

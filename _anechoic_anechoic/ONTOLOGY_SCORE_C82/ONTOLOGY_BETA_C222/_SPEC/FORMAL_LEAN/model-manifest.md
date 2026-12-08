@@ -3,7 +3,8 @@
 ## Meaning
 
 The Anechoic Model is the root of the ontology.
-Its direct branches are Graph, Actor, Carrier, and Anechoic Lean eDSL.
+Each entity has one local name, unique within its parent namespace.
+Its qualified name identifies it and supplies the source of its direct parent relation.
 
 ## Formal Manifest
 
@@ -17,6 +18,17 @@ def anechoic_model : Model where
 
 ```lean
 #guard (model_manifest_validation.check anechoic_model).isNone
+
+def model_qualified_name_validation : Validation .model (List Lean.Name) where
+  check := fun names =>
+    let initial : Lean.NameSet × Option Lean.Name := ({}, none)
+    let (_, duplicate) := names.foldl (fun (seen, duplicate) name =>
+      if seen.contains name then (seen, duplicate.or (some name))
+      else (seen.insert name, duplicate)) initial
+    duplicate.map (fun name => s!"Duplicate qualified Model name {name}")
+
+#guard (model_qualified_name_validation.check [`Graph.Node, `Carrier.Node]).isNone
+#guard (model_qualified_name_validation.check [`Graph.Node, `Graph.Node]).isSome
 ```
 
 ```lean

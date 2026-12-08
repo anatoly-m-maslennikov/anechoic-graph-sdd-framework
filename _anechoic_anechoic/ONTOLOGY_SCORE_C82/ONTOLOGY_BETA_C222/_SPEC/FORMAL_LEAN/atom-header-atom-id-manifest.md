@@ -15,7 +15,7 @@ def id : PropertyManifest where
   subject := .owned (.property Atom.header.ref)
   cardinality := exactly 1
   after := some ⟨some atom.ref, ["Header", "Atom Family"]⟩
-  value := { format := String, authority := some .ssot, cardinality := exactly 1 }
+  value := { format := String, authority := some "SSOT", cardinality := exactly 1 }
 
 end Atom.Header
 ```

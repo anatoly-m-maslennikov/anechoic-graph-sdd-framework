@@ -78,15 +78,15 @@ structure Relation where
   short_notations : List ShortNotation := []
   axes : List (String × String) := []
 
-def Relation.authority (relation : Relation) : Authority :=
+def Relation.authority (relation : Relation) : String :=
   match relation.definition with
-  | .ssot => .ssot
-  | _ => .derived
+  | .ssot => "SSOT"
+  | _ => "Derived"
 
 structure IsCounterpartOf where
   source : Relation
   target : Relation
-  source_is_derived : source.authority = .derived
+  source_is_derived : source.authority = "Derived"
 
 def counterpart_relation (name : String) (original : Relation)
     (axes : List (String × String) := original.axes)
@@ -127,8 +127,8 @@ example (facts : RelationFacts) (source target : String) :
       | .derived holds => holds facts source target
       | _ => False) ↔ facts "IS_BLOCKED_BY" target source := Iff.rfl
 
-example : is_recursively_contained_by.source.authority = .derived ∧
-    is_recursively_contained_by.target.authority = .derived := ⟨rfl, rfl⟩
+example : is_recursively_contained_by.source.authority = "Derived" ∧
+    is_recursively_contained_by.target.authority = "Derived" := ⟨rfl, rfl⟩
 
 example : is_property_of.endpoints = [
     ⟨{level := .model_entities, allowed_types := ["Property"]},
@@ -151,7 +151,7 @@ example : contains.source.endpoint_constraints =
 example : has_ssot_carrier.source.endpoint_constraints =
     [{side := .source, other_count := some ⟨1, some 1⟩}] := rfl
 
-example : is_counterpart_of.authority = .ssot := rfl
+example : is_counterpart_of.authority = "SSOT" := rfl
 
 example : is_counterpart_of.endpoints =
     [{source := {level := .model_entities, allowed_types := ["Derived Relation"]},
@@ -169,7 +169,7 @@ example : is_narrower_than.short_notations =
 example : is_property_of.short_notations =
     [⟨.canonical, ".", .target_then_source⟩] := rfl
 
-example : is_property_of.authority = .ssot := rfl
+example : is_property_of.authority = "SSOT" := rfl
 
 example : is_contained_by.short_notations = [] := rfl
 example : is_instance_of.short_notations =
