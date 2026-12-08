@@ -1,0 +1,34 @@
+## Summary
+
+Axis Manifest
+
+## Meaning
+
+An Axis classifies an entity along one dimension.
+Every Axis value is a String. The Axis declares its Requirement, Authority, and applicability.
+
+## Formal Manifest
+
+```lean
+structure AxisAssignments where
+  requirement : String
+  authority : String
+
+structure AxisManifest where
+  name : String
+  axes : AxisAssignments
+  rule : Option (ValueRule String) := none
+  applies_to : Option (List String) := none
+
+def AxisManifest.cardinality (axis : AxisManifest) : Cardinality :=
+  if axis.axes.requirement == "Mandatory" then exactly 1 else ⟨0, some 1⟩
+
+def AxisManifest.value (axis : AxisManifest) : ValueDeclaration where
+  format := String
+  rule := axis.rule
+  cardinality := exactly 1
+  authority := some axis.axes.authority
+
+def axis_parent : ModelRelationFact :=
+  ⟨"Graph/Axis", is_contained_by, graph_parent.source⟩
+```

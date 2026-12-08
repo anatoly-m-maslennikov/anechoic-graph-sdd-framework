@@ -1,0 +1,43 @@
+---
+atom_family: SPEC
+atom_id: AN-S-4733
+container:
+  component: C63
+tier: 2
+context:
+  template: POLICY
+  lens: DevOps
+relations:
+  CONTRIBUTES_TO:
+  - AN-S-3380
+  IS_REPLACEMENT_FOR:
+  - AN-S-4733@2
+state:
+  status: archived
+  version: 3
+  updated_at: '2026-12-01T13:42:58.005381+00:00'
+---
+## Summary
+
+Retain resources after Local Release promotion
+
+## Claim
+
+### Prose Claim
+
+Assign every completed runtime build a unique build tag. Replace it with
+its verified candidate tag before removing the build tag. Production
+promotion adds the production tag before removing the candidate tag.
+
+After production is Ready and the candidate is tagged, clean up stopped
+containers, build cache, and temporary paths. Prune Docker build cache
+toward at most 4 GB used and at least 2 GB free. Apply the temporary-state TTL from the target runtime's global settings. The default is 48 hours. Use the mounted root for a mounted runtime and the Project root for a standalone release. Give eligible JSON test reports five extra days. Preserve shared locks, managed tool caches, resumable Atom Review state, and evidence used by open releases.
+
+Archive available build output by release run. Before removing an owned stopped runtime or canary container, archive its available timestamped output with its container ID, image ID, and exit code. Keep the container and report the failure if the archive cannot be saved. Retry a retained canary before starting another one on Continue.
+
+Keep each run's archived logs and metadata under `.anechoic_runtime/logs/local_release/`. The archive TTL defaults to 30 days. For completed releases, measure that TTL from the newest archive file in the run. Preserve open-release archives.
+
+Purge obsolete Anechoic runtime images as the last cleanup action.
+Keep the new production image and its immediate production predecessor.
+Protect images referenced by any container or open release. Report
+unverified image ownership and incomplete cleanup in the receipt.

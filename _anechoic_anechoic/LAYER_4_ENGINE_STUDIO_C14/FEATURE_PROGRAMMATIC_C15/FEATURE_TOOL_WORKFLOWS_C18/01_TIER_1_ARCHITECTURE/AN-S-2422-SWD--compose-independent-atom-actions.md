@@ -6,33 +6,69 @@ container:
 tier: 1
 context:
   lens: SWD
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-2422@12
 state:
   status: active
-  version: 12
-  updated_at: 2026-10-27 19:59:42 +0400
+  version: 13
+  updated_at: '2026-12-03T17:42:14.918975+00:00'
 ---
+
 ## Summary
 
 Compose independent Atom Actions
 
-## Scope
-
-A Workflow composing explicit actions for several Atom targets.
-
 ## Claim
 
-### Prose Claim
+### Formal Claim
 
-**To** compose Atom operations, the Workflow **must** retain Find, Read and Modify as independently invocable logical operations and execute **`=1`** explicit Atom target per Action:
+```lean
+namespace C18Revision
 
-1. Find, when requested, returns matches and matching facts. Read, when requested, returns the complete explicitly selected source with exact identity, Version and source pin. Neither step grants effect permission or silently selects Modify targets.
-2. Bind the explicit target and delta for each requested Action. The storage connector maps logical Atom operations to their current storage; do not make a filename or folder an inferred logical identity.
-3. Before each Action's effect, validate its own exact current source, applicable complete-source rules, admitted change class, preview and permission. Reject every same-ID Summary or Type value change and hand it to the replacement Workflow.
-4. Execute the admitted Action and verify its actual outcome. Every actual changed same-ID Atom update advances Version by **`=1`** and uses actual Updated At, regardless of change class; preserve exact required before-Revision evidence. A validated no-op has no edit, Version, timestamp or history effect and permits progression to the next Action. Preserve any required actual Run recording.
-5. On the first failed or uncertain Action, stop. Retain earlier completed Actions, apply the failed Action's own admitted storage-effect safeguards and leave all remaining targets untouched. Return the actual completed, no-op, failed, uncertain and untouched targets without converting partial work into whole-sequence success.
+inductive Scope where
+  | native | legacySealed
+  deriving DecidableEq
 
-Do not promise a cross-Atom all-or-nothing effect, automatically retarget incoming references after replacement, or infer a resume or retry policy. Incoming references use independent Find and Modify Workflows. Resume and retry policy is deferred.
+structure RevisionEffect where
+  beforeVersion : Nat
+  afterVersion : Nat
+  carrierChanged : Bool
+  metadataChanged : Bool
+  historyChanged : Bool
+  explicitTarget : Bool
+  exactSourceBound : Bool
+  sourceRulesSatisfied : Bool
+  changeClassBound : Bool
+  previewSatisfied : Bool
+  permissionBound : Bool
+  governingRuleSatisfied : Bool
+  deriving DecidableEq
 
-## Details
+def legacyVersion (effect : RevisionEffect) : Bool :=
+  !effect.carrierChanged || effect.afterVersion == effect.beforeVersion + 1
 
-One-Atom source, permission, preview and storage-effect safeguards remain required. This Method does not enable deferred Subject publication or establish runtime acceptance.
+def validRevision (scope : Scope) (effect : RevisionEffect) : Bool :=
+  effect.explicitTarget && effect.exactSourceBound && effect.sourceRulesSatisfied &&
+    effect.changeClassBound && effect.previewSatisfied && effect.permissionBound &&
+    effect.governingRuleSatisfied &&
+    (if effect.carrierChanged then effect.metadataChanged else
+      effect.afterVersion == effect.beforeVersion && !effect.metadataChanged && !effect.historyChanged) &&
+    (match scope with
+      | .native => true
+      | .legacySealed => legacyVersion effect)
+
+end C18Revision
+```
+
+### References
+
+- AN-S-2481@26
+- AN-S-4884@2
+- AN-S-1604
+- AN-S-2517@53
+
+## Semantics
+
+The Workflow composes separate outcomes. The Action applies the
+bound lifecycle rules for the selected carrier.

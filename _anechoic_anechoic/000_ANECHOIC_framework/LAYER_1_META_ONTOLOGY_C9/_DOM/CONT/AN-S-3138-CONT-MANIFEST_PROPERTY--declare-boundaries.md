@@ -13,8 +13,8 @@ context:
   lens: DOM/CONT
 state:
   status: "active"
-  version: 5
-  updated_at: "2026-11-26T15:52:32.729755+00:00"
+  version: 7
+  updated_at: "2026-12-01T00:05:05.156572+00:00"
 ---
 
 ## Summary
@@ -23,7 +23,35 @@ Declare Boundaries
 
 ## Semantics
 
-The `boundaries` value can contain optional top-level `code`, `process`, `state`, and `io` sections. `boundaries.code.imports` defines the caller scope for Code Access. Optional `boundaries.process` records execution owner, launch, and lifetime only when established; no process field is required. `boundaries.state` keeps existing state semantics. `boundaries.io` defines served and used interfaces.
+The `boundaries` value can contain optional `code`, `process`,
+`state` and `io` sections. Keep Code Access import grants and export
+visibility in `code`. Keep served and used interfaces in `io`.
+
+`code.peer_access` defaults to `peer-open`. A peer-open caller at
+rank N can import from sibling ranks at or below N. A peer-closed
+caller can import from lower sibling ranks only. Imports must also
+satisfy the caller's grants and the provider's visibility.
+
+Apply rank at the first pair of divergent siblings in the ownership
+paths. Descendants inherit the boundary of the sibling branch that
+contains them. Imports within a Component follow its Package rules.
+
+`process.runtime: True` declares a Runtime Component independently
+of its code layer. Supply its launch interfaces in `entry_points`.
+A Component can use the nearest containing Runtime or declare a
+Runtime Component ID in `process.host`. This assignment governs
+execution and import isolation. Containment governs ownership.
+
+Implementation imports between distinct Runtime owners are forbidden.
+Each Runtime may use its own client generated from shared interface
+schemas. Call contracts declare which operations a Runtime can use.
+
+`process.layer` is the call rank of a Runtime Component, with default
+L0. `process.peer_access` defaults to `peer-open` and applies the
+same rank inequalities to outgoing calls between sibling Runtime
+Components. Compare call ranks independently of code layers. Every
+call must satisfy its declared interface. Replies follow the
+initiating call's contract. Declare event delivery in its interface.
 
 ## Formal Manifest
 

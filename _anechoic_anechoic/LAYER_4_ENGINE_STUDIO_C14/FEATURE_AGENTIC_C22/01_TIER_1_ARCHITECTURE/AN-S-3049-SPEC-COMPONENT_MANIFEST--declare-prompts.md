@@ -8,9 +8,9 @@ context:
   template: component_manifest
   lens: SPEC
 state:
-  status: "active"
-  version: 16
-  updated_at: "2026-11-26T15:52:29.850220+00:00"
+  status: active
+  version: 17
+  updated_at: '2026-11-29T02:30:53+00:00'
 ---
 
 ## Summary
@@ -32,7 +32,8 @@ ComponentManifest(
 ## Component Boundaries
 
 ```python
-{'code': {'imports': ['ADAPTERS_C30__shared.CarrierError',
+{'code': {'peer_access': 'peer-open',
+'imports': ['ADAPTERS_C30__shared.CarrierError',
                       'ADAPTERS_C30__shared.parse_carrier',
                       'FEATURE_TOOLS__tests__shared.load_candidate_schema',
                       'ADAPTERS_C30__shared.atomic_tempfile',

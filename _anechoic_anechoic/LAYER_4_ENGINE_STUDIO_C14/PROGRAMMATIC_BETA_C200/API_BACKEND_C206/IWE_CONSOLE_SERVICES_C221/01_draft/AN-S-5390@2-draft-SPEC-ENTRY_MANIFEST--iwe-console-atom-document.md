@@ -1,0 +1,45 @@
+---
+atom_family: SPEC
+atom_id: AN-S-5390
+container:
+  component: C221
+tier: 2
+context:
+  template: entry_manifest
+  lens: SPEC
+state:
+  status: draft
+  version: 2
+  updated_at: '2026-12-05T10:44:36.186734+00:00'
+---
+## Summary
+
+iwe_console_atom_document
+
+## Identity
+
+```lean
+import ConsoleEntries
+import ErrorPolicy
+
+open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
+
+def entryIdentity : EntryIdentity := ⟨.workbench, "iwe_console_atom_document", .endpoint⟩
+```
+
+## Purpose
+
+Read the exact admitted Atom document.
+
+## Contract declaration
+
+```lean
+def entryContract : Contract := atomDocument
+```
+
+## Solution declaration
+
+```lean
+def entrySolution : Option (List Step) :=
+  (consoleQueryEntries.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
+```

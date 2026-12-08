@@ -1,0 +1,166 @@
+# Ontology Beta Lean Model
+
+- [Component Manifest AN-S-5420](../../../01_TIER_1_ARCHITECTURE/AN-S-5420-SPEC-COMPONENT_MANIFEST--declare-ontology-beta.md)
+- [General Manifest Template](general-template-manifest.md)
+- [Model Template](model-template-manifest.md)
+- [Project Model Template](project-model-template-manifest.md)
+- [Project Template](project-template-manifest.md)
+- [Anechoic Model](project-model-manifest.md)
+- [Anechoic Project](project-manifest.md)
+- [Anechoic Canonical Model](model-manifest.md)
+  - [Graph](graph-manifest.md)
+    - [Node](node-manifest.md)
+    - [Relation](relation-manifest.md)
+    - [Property](property-manifest.md)
+    - [Axis](axis-manifest.md)
+      - [Meta Axis](meta-axis-manifest.md)
+        - [Requirement](axis-requirement-manifest.md)
+      - [Graph Scope](graph-scope-axis-manifest.md)
+      - [Authority](authority-axis-manifest.md)
+      - [Lens](lens-axis-manifest.md)
+      - [Temporality](temporality-axis-manifest.md)
+      - [Control Flow](control-flow-axis-manifest.md)
+      - [Perspective](perspective-axis-manifest.md)
+      - [Functional](functional-axis-manifest.md)
+      - [Transitive](transitive-axis-manifest.md)
+  - [Actor](actor-manifest.md)
+    - [Operator](operator-manifest.md)
+    - [AI Agent](ai-agent-manifest.md)
+  - [Carrier](carrier-manifest.md)
+    - [Filesystem](filesystem-manifest.md)
+      - [File](file-manifest.md)
+      - [Folder](folder-manifest.md)
+    - [Database](database-manifest.md)
+      - [Database Record](database-record-manifest.md)
+  - [Anechoic Lean eDSL](anechoic-lean-edsl-manifest.md)
+    - [Validation](validation-manifest.md)
+    - [Template Scope](template-scope-manifest.md)
+    - [Pattern Manifest Template](pattern-template-manifest.md)
+      - [Manifest Validation Pattern](manifest-validation-pattern-manifest.md)
+    - [Property Pattern](property-pattern-manifest.md)
+      - [Atom Relation Property Pattern](atom-relation-pattern-manifest.md)
+- [Component](component-manifest.md)
+- [Component Seed](component-seed-manifest.md)
+- [Component Architecture Property Binding](component-architecture-binding.md)
+- [Model Property](model-property-manifest.md)
+- [Atom](atom-manifest.md)
+  - [Specification](spec-atom-manifest.md)
+    - [Decision](spec-decision-template-manifest.md)
+    - [Manifest group](spec-manifest-group-manifest.md)
+      - [Component Manifest](spec-component-manifest-template-manifest.md)
+      - [Component Seed Manifest](spec-component-seed-manifest-template-manifest.md)
+      - [Entry Manifest](spec-entry-template-manifest.md)
+    - [Solution](spec-solution-template-manifest.md)
+    - [Policy](spec-policy-template-manifest.md)
+    - [Axiom](spec-axiom-template-manifest.md)
+  - [Ticket](ticket-atom-manifest.md)
+    - [Task](ticket-task-template-manifest.md)
+      - [Epic](ticket-epic-template-manifest.md)
+    - [Issue](ticket-issue-group-manifest.md)
+      - [Question](ticket-question-template-manifest.md)
+      - [Bug](ticket-bug-template-manifest.md)
+      - [Problem](ticket-problem-template-manifest.md)
+      - [Opportunity](ticket-opportunity-template-manifest.md)
+      - [Risk](ticket-risk-template-manifest.md)
+    - [Work Report](ticket-work-report-template-manifest.md)
+  - [Project Config](project-config-atom-manifest.md)
+    - [Workflow](project-workflow-template-manifest.md)
+  - [Header](atom-header-manifest.md)
+    - [Atom Family](atom-header-atom-family-manifest.md)
+    - [Atom Family Format](atom-family-format-manifest.md)
+    - [Atom ID](atom-header-atom-id-manifest.md)
+    - [Concern](atom-header-concern-manifest.md)
+      - [Subject](atom-header-concern-subject-manifest.md)
+      - [Path](atom-header-concern-path-manifest.md)
+      - [Relation](atom-header-concern-relation-manifest.md)
+    - [Tier](atom-header-tier-manifest.md)
+    - [Container](atom-header-container-manifest.md)
+    - [Atom Container Format](atom-container-format-manifest.md)
+    - [Context](atom-header-context-manifest.md)
+      - [Template](atom-header-context-template-manifest.md)
+      - [Label](atom-header-context-label-manifest.md)
+      - [Lens](atom-header-context-lens-manifest.md)
+    - [State](atom-header-state-manifest.md)
+      - [Status](atom-header-state-status-manifest.md)
+      - [Status Instance](atom-status-instance-manifest.md)
+        - [Status Group](status-group-manifest.md)
+        - [Base Status values](base-status-values-manifest.md)
+        - [Specification Status values](specification-status-values-manifest.md)
+        - [Ticket Status values](ticket-status-values-manifest.md)
+        - [Project Config Status values](project-config-status-values-manifest.md)
+      - [Version](atom-header-state-version-manifest.md)
+  - [Content](atom-content-manifest.md)
+    - [Summary](atom-content-summary-manifest.md)
+- [Constraint scopes](constraint-manifests.md)
+  - [Instance Constraint](instance-constraint-manifest.md)
+    - [Atom Status](atom-status-instance-constraint-manifest.md)
+    - [Atom Template](atom-template-instance-constraint-manifest.md)
+    - [Ticket navigation label](ticket-navigation-label-constraint-manifest.md)
+    - [Spec Template container](component-manifest-container-constraint-manifest.md)
+    - [Spec Tier and Lens](spec-header-metadata-constraint-manifest.md)
+  - [Population Constraint](population-constraint-manifest.md)
+    - [Revision identity](atom-revision-identity-population-constraint-manifest.md)
+    - [Current Atom uniqueness](current-atom-population-constraint-manifest.md)
+- [Relation Manifests](INDEX.md)
+- [Short Relation notations](SHORT-NOTATIONS.md)
+
+## Verify with Lean 4.31.0
+
+The [base module](anechoic_model_base.lean) owns the shared Manifest types, including their fields and value rules. Model definitions import that module. The Relation catalog imports it too.
+
+The verifier checks direct imports and matches each Markdown Lean block to one source location. Sections appear in order as Meaning, Formal Manifest, and Formal Validation. An owned Property uses its parent’s namespace, such as `Atom.Header.id`.
+
+Lean checks required fields and their types. The verifier also refuses additions to a base declaration’s namespace and Model entries that depend on `sorry`.
+
+A concrete Property Manifest contains one canonical Property definition and local constraint proofs. Formats have their own declarations.
+
+Every Manifest template owns its shared Formal Validation. The Manifest Validation Pattern selects the rule for each template, and the verifier applies it automatically. A concrete Manifest can also have validation for its own rules. Shared checks cover Node and Axis declarations, Property paths and cardinality, Relation endpoint declarations, and counterpart direction.
+
+Atom declares one structural validation. The compiler applies it to Atom and every descendant reached by narrowing. Property Manifests declare their own bounds and value rules.
+
+Real Validation states conditions on typed values and instances. The suite checks admitted and refused examples for those conditions.
+
+```sh
+python3 verify.py /absolute/path/to/lean
+```
+
+Node declarations list root labels. A Property Pattern supplies the names a direct child may use.
+Instance Constraints require at least two distinct Properties. Population Constraints apply predicates to lists of instances.
+
+The Model tree is built from compiled Formal Manifests. Parent links and Property ownership determine the tree and its tiers. Concern provides navigation.
+The verifier checks every parent, rejects duplicate direct parents and cycles, and can export the checked tree.
+
+```sh
+python3 verify.py /absolute/path/to/lean /absolute/path/to/tree.json
+```
+
+## Template scope
+
+Model covers templates for ontology declarations such as Node, Property, Relation, and Axis. Project covers the Project root and the built-in Spec Atom templates. Ticket covers the Task and Issue templates. Project Config inherits templates with Project Config scope from the Model.
+
+### Model to Lean stage 2
+
+AN-T-4320 declares the Stage 2 templates and their body sections in `stage2_model.lean`. The tree export uses that catalog. `stage2_validation.lean` checks headings, formal blocks, revision diagnostic severity, Endpoint signatures, and roots. The same command runs the randomized Stage 2 cases.
+
+The tree has two required roots, **Anechoic Canonical Model** and `<Project name> Structure`. The optional `<Project name> Model` root appears when the Project declares a Model. Root IDs and kinds are stable.
+
+The Markdown Manifests use the Stage 2 body format. The evidence catalogs at `manifest-evidence.json` and `relations/manifest-evidence.json` retain the prior proofs and the compiled source boundaries for each Manifest. The verifier checks the new body format, binds each declaration and proof to its compiled source, and runs the shared validators and retained checks.
+
+## Validate an Atom entity and instance
+
+`validate_model_entity` takes a Model entity. It checks the full narrowing chain and selected Template, then compiles the effective schema. A nested Property must have an owner in its own scope or upstream. The compiler checks Property declarations, value formats, occurrence cardinality, value cardinality, and applicable rules.
+
+`validate_entity_instance` takes the Model entity and a normalized instance. It compiles and validates the full Model entity first, then checks the instance against the compiled schema. The JSON input is an array of Property occurrences. Each occurrence has the form `[label, values, children]`, where values and children are arrays. Repeated labels remain separate occurrences. Explicit null stays a value. Container values use a kind and identifier pair.
+
+When inherited value rules constrain the same required value, the compiler checks one value against every rule. It can use a declared list value, a predicate witness, or an explicit Model witness. The instance validator checks authored data and rejects Derived Properties.
+
+The Model entity can supply typed Instance Constraints compiled with `compile_instance_rule`. An applicable rule can reference only Properties declared in its own scope or upstream. The compiler checks a whole-instance witness against the effective schema and all applicable Instance Constraints together.
+
+The Lean verification checks seven Specification Template selectors and the Decision default. Ticket requires one of eight concrete Template selectors. Project Config uses the Template declarations in its compiled Model. Population constraints govern collections separately.
+
+
+## Generated validation checks
+
+`verify.py` runs the seeded generator against the compiled Model. The generator builds Property manifests and Atom occurrences and assigns each case an expected result before calling a validator. It keeps missing Model declarations in an uncovered category. The suite reports a mismatch when a validator accepts an invalid case, rejects a valid case, or rejects for a different reason.
+
+Each run draws a fresh seed from the operating system and reports it. Set `ANECHOIC_VALIDATION_SEED` to replay a run or `ANECHOIC_VALIDATION_ROUNDS` to change the default of four rounds per available Atom kind. Set `ANECHOIC_VALIDATION_CORPUS` to an absolute path to save the seed, declarations, inputs, and expectations before scoring.

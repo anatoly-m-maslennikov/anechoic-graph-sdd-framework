@@ -1,0 +1,1127 @@
+{
+  "spec_seal": "f95c5cc194829fd7909c137d1838ee24b5d2c8e118c0217610f793f6bf9baebd",
+  "components": [
+    {
+      "key": "programmaticBeta",
+      "name": "Programmatic Beta",
+      "component_id": "C200",
+      "parent": "C14",
+      "layer": 1,
+      "folder": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/01_draft/AN-S-5307@2-draft-SPEC-COMPONENT_MANIFEST--declare-programmatic-beta.md",
+      "ref": "AN-S-5307@2-draft"
+    },
+    {
+      "key": "engineRuntime",
+      "name": "Engine Runtime",
+      "component_id": "C201",
+      "parent": "C200",
+      "layer": 1,
+      "folder": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/ENGINE_RUNTIME_C201",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/01_draft/AN-S-5308@2-draft-SPEC-COMPONENT_MANIFEST--declare-engine-runtime.md",
+      "ref": "AN-S-5308@2-draft"
+    },
+    {
+      "key": "dbServer",
+      "name": "DB Server",
+      "component_id": "C202",
+      "parent": "C200",
+      "layer": 2,
+      "folder": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/DB_SERVER_C202",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/01_draft/AN-S-5309@2-draft-SPEC-COMPONENT_MANIFEST--declare-db-server.md",
+      "ref": "AN-S-5309@2-draft"
+    },
+    {
+      "key": "sourceLoaders",
+      "name": "Source Loaders",
+      "component_id": "C203",
+      "parent": "C200",
+      "layer": 2,
+      "folder": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/SOURCE_LOADERS_C203",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/01_draft/AN-S-5310@2-draft-SPEC-COMPONENT_MANIFEST--declare-source-loaders.md",
+      "ref": "AN-S-5310@2-draft"
+    },
+    {
+      "key": "processors",
+      "name": "Processors",
+      "component_id": "C204",
+      "parent": "C200",
+      "layer": 2,
+      "folder": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/01_draft/AN-S-5311@2-draft-SPEC-COMPONENT_MANIFEST--declare-processors.md",
+      "ref": "AN-S-5311@2-draft"
+    },
+    {
+      "key": "tools",
+      "name": "Tools",
+      "component_id": "C205",
+      "parent": "C200",
+      "layer": 2,
+      "folder": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/TOOLS_C205",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/01_draft/AN-S-5312@2-draft-SPEC-COMPONENT_MANIFEST--declare-tools.md",
+      "ref": "AN-S-5312@2-draft"
+    },
+    {
+      "key": "apiBackend",
+      "name": "API Backend",
+      "component_id": "C206",
+      "parent": "C200",
+      "layer": 2,
+      "folder": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/API_BACKEND_C206",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/01_draft/AN-S-5313@2-draft-SPEC-COMPONENT_MANIFEST--declare-api-backend.md",
+      "ref": "AN-S-5313@2-draft"
+    },
+    {
+      "key": "mcp",
+      "name": "MCP",
+      "component_id": "C207",
+      "parent": "C200",
+      "layer": 2,
+      "folder": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/MCP_C207",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/01_draft/AN-S-5314@2-draft-SPEC-COMPONENT_MANIFEST--declare-mcp.md",
+      "ref": "AN-S-5314@2-draft"
+    },
+    {
+      "key": "iweConsole",
+      "name": "IWE Console",
+      "component_id": "C208",
+      "parent": "C200",
+      "layer": 2,
+      "folder": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/IWE_CONSOLE_C208",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/01_draft/AN-S-5315@2-draft-SPEC-COMPONENT_MANIFEST--declare-iwe-console.md",
+      "ref": "AN-S-5315@2-draft"
+    },
+    {
+      "key": "dbAdapter",
+      "name": "DB Adapter",
+      "component_id": "C209",
+      "parent": "C200",
+      "layer": 2,
+      "folder": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/DB_ADAPTER_C209",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/01_draft/AN-S-5316@2-draft-SPEC-COMPONENT_MANIFEST--declare-db-adapter.md",
+      "ref": "AN-S-5316@2-draft"
+    },
+    {
+      "key": "fileAdapter",
+      "name": "File Adapter",
+      "component_id": "C210",
+      "parent": "C200",
+      "layer": 2,
+      "folder": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/FILE_ADAPTER_C210",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/01_draft/AN-S-5317@2-draft-SPEC-COMPONENT_MANIFEST--declare-file-adapter.md",
+      "ref": "AN-S-5317@2-draft"
+    },
+    {
+      "key": "anechoicLoader",
+      "name": "ANECHOIC Loader",
+      "component_id": "C211",
+      "parent": "C203",
+      "layer": 3,
+      "folder": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/SOURCE_LOADERS_C203/ANECHOIC_LOADER_C211",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/SOURCE_LOADERS_C203/01_draft/AN-S-5318@2-draft-SPEC-COMPONENT_MANIFEST--declare-anechoic-loader.md",
+      "ref": "AN-S-5318@2-draft"
+    },
+    {
+      "key": "implementationLoader",
+      "name": "Implementation Loader",
+      "component_id": "C212",
+      "parent": "C203",
+      "layer": 3,
+      "folder": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/SOURCE_LOADERS_C203/IMPLEMENTATION_LOADER_C212",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/SOURCE_LOADERS_C203/01_draft/AN-S-5319@2-draft-SPEC-COMPONENT_MANIFEST--declare-implementation-loader.md",
+      "ref": "AN-S-5319@2-draft"
+    },
+    {
+      "key": "projectModel",
+      "name": "Project Model",
+      "component_id": "C213",
+      "parent": "C204",
+      "layer": 3,
+      "folder": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/PROJECT_MODEL_C213",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/01_draft/AN-S-5320@2-draft-SPEC-COMPONENT_MANIFEST--declare-project-model.md",
+      "ref": "AN-S-5320@2-draft"
+    },
+    {
+      "key": "projectStructure",
+      "name": "Project Structure",
+      "component_id": "C214",
+      "parent": "C204",
+      "layer": 3,
+      "folder": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/PROJECT_STRUCTURE_C214",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/01_draft/AN-S-5321@2-draft-SPEC-COMPONENT_MANIFEST--declare-project-structure.md",
+      "ref": "AN-S-5321@2-draft"
+    },
+    {
+      "key": "architecture",
+      "name": "Architecture",
+      "component_id": "C215",
+      "parent": "C204",
+      "layer": 3,
+      "folder": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/ARCHITECTURE_C215",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/01_draft/AN-S-5322@2-draft-SPEC-COMPONENT_MANIFEST--declare-architecture.md",
+      "ref": "AN-S-5322@2-draft"
+    },
+    {
+      "key": "implementationAnalysis",
+      "name": "Implementation Analysis",
+      "component_id": "C216",
+      "parent": "C204",
+      "layer": 3,
+      "folder": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/IMPLEMENTATION_ANALYSIS_C216",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/01_draft/AN-S-5323@2-draft-SPEC-COMPONENT_MANIFEST--declare-implementation-analysis.md",
+      "ref": "AN-S-5323@2-draft"
+    },
+    {
+      "key": "atomProjection",
+      "name": "Atom and Relation Projection",
+      "component_id": "C217",
+      "parent": "C204",
+      "layer": 3,
+      "folder": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/ATOM_AND_RELATION_PROJECTION_C217",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/01_draft/AN-S-5324@2-draft-SPEC-COMPONENT_MANIFEST--declare-atom-and-relation-projection.md",
+      "ref": "AN-S-5324@2-draft"
+    },
+    {
+      "key": "atomLifecycle",
+      "name": "Atom Lifecycle",
+      "component_id": "C218",
+      "parent": "C205",
+      "layer": 3,
+      "folder": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/TOOLS_C205/ATOM_LIFECYCLE_C218",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/TOOLS_C205/01_draft/AN-S-5325@2-draft-SPEC-COMPONENT_MANIFEST--declare-atom-lifecycle.md",
+      "ref": "AN-S-5325@2-draft"
+    },
+    {
+      "key": "componentLifecycle",
+      "name": "Component Lifecycle",
+      "component_id": "C219",
+      "parent": "C205",
+      "layer": 3,
+      "folder": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/TOOLS_C205/COMPONENT_LIFECYCLE_C219",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/TOOLS_C205/01_draft/AN-S-5326@2-draft-SPEC-COMPONENT_MANIFEST--declare-component-lifecycle.md",
+      "ref": "AN-S-5326@2-draft"
+    },
+    {
+      "key": "specBindLifecycle",
+      "name": "Spec Bind Lifecycle",
+      "component_id": "C220",
+      "parent": "C205",
+      "layer": 3,
+      "folder": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/TOOLS_C205/SPEC_BIND_LIFECYCLE_C220",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/TOOLS_C205/01_draft/AN-S-5327@2-draft-SPEC-COMPONENT_MANIFEST--declare-spec-bind-lifecycle.md",
+      "ref": "AN-S-5327@2-draft"
+    },
+    {
+      "key": "workbench",
+      "name": "IWE Console Services",
+      "component_id": "C221",
+      "parent": "C206",
+      "layer": 3,
+      "folder": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/API_BACKEND_C206/IWE_CONSOLE_SERVICES_C221",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/API_BACKEND_C206/01_draft/AN-S-5328@2-draft-SPEC-COMPONENT_MANIFEST--declare-iwe-console-services.md",
+      "ref": "AN-S-5328@2-draft"
+    }
+  ],
+  "entries": [
+    {
+      "owner": "engineRuntime",
+      "name": "admit_project",
+      "kind": "endpoint",
+      "purpose": "Bind one Project to its admitted Runtime.",
+      "group": null,
+      "ref": "AN-S-5329@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/ENGINE_RUNTIME_C201/01_draft/AN-S-5329@2-draft-SPEC-ENTRY_MANIFEST--admit-project.md",
+      "owner_id": "C201"
+    },
+    {
+      "owner": "engineRuntime",
+      "name": "start_project",
+      "kind": "endpoint",
+      "purpose": "Start the Project and publish bootstrap readiness.",
+      "group": null,
+      "ref": "AN-S-5330@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/ENGINE_RUNTIME_C201/01_draft/AN-S-5330@2-draft-SPEC-ENTRY_MANIFEST--start-project.md",
+      "owner_id": "C201"
+    },
+    {
+      "owner": "engineRuntime",
+      "name": "stop_project",
+      "kind": "endpoint",
+      "purpose": "Settle shutdown of the admitted serving Runtime.",
+      "group": null,
+      "ref": "AN-S-5331@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/ENGINE_RUNTIME_C201/01_draft/AN-S-5331@2-draft-SPEC-ENTRY_MANIFEST--stop-project.md",
+      "owner_id": "C201"
+    },
+    {
+      "owner": "engineRuntime",
+      "name": "attach_shared_watcher",
+      "kind": "endpoint",
+      "purpose": "Give a Loader the Project watcher for its subscription.",
+      "group": null,
+      "ref": "AN-S-5332@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/ENGINE_RUNTIME_C201/01_draft/AN-S-5332@2-draft-SPEC-ENTRY_MANIFEST--attach-shared-watcher.md",
+      "owner_id": "C201"
+    },
+    {
+      "owner": "engineRuntime",
+      "name": "dispatch_processor",
+      "kind": "endpoint",
+      "purpose": "Start one queued Processor invocation on pinned inputs.",
+      "group": null,
+      "ref": "AN-S-5333@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/ENGINE_RUNTIME_C201/01_draft/AN-S-5333@2-draft-SPEC-ENTRY_MANIFEST--dispatch-processor.md",
+      "owner_id": "C201"
+    },
+    {
+      "owner": "engineRuntime",
+      "name": "find_pending_formal_work",
+      "kind": "endpoint",
+      "purpose": "Find work from changes to formal section hashes.",
+      "group": null,
+      "ref": "AN-S-5334@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/ENGINE_RUNTIME_C201/01_draft/AN-S-5334@2-draft-SPEC-ENTRY_MANIFEST--find-pending-formal-work.md",
+      "owner_id": "C201"
+    },
+    {
+      "owner": "engineRuntime",
+      "name": "activate_formal_basis",
+      "kind": "endpoint",
+      "purpose": "Activate the compatible Model, Structure, and Architecture.",
+      "group": null,
+      "ref": "AN-S-5335@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/ENGINE_RUNTIME_C201/01_draft/AN-S-5335@2-draft-SPEC-ENTRY_MANIFEST--activate-formal-basis.md",
+      "owner_id": "C201"
+    },
+    {
+      "owner": "engineRuntime",
+      "name": "reload_project_manifest",
+      "kind": "endpoint",
+      "purpose": "Apply committed Project Manifest settings.",
+      "group": null,
+      "ref": "AN-S-5336@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/ENGINE_RUNTIME_C201/01_draft/AN-S-5336@2-draft-SPEC-ENTRY_MANIFEST--reload-project-manifest.md",
+      "owner_id": "C201"
+    },
+    {
+      "owner": "engineRuntime",
+      "name": "request_data_rebuild",
+      "kind": "endpoint",
+      "purpose": "Dispatch one registered data rebuild target.",
+      "group": null,
+      "ref": "AN-S-5337@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/ENGINE_RUNTIME_C201/01_draft/AN-S-5337@2-draft-SPEC-ENTRY_MANIFEST--request-data-rebuild.md",
+      "owner_id": "C201"
+    },
+    {
+      "owner": "engineRuntime",
+      "name": "project_readiness",
+      "kind": "endpoint",
+      "purpose": "Report whether the serving Project has reached readiness.",
+      "group": null,
+      "ref": "AN-S-5338@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/ENGINE_RUNTIME_C201/01_draft/AN-S-5338@2-draft-SPEC-ENTRY_MANIFEST--project-readiness.md",
+      "owner_id": "C201"
+    },
+    {
+      "owner": "dbServer",
+      "name": "create_database",
+      "kind": "endpoint",
+      "purpose": "Provision a new database at the admitted target.",
+      "group": null,
+      "ref": "AN-S-5339@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/DB_SERVER_C202/01_draft/AN-S-5339@2-draft-SPEC-ENTRY_MANIFEST--create-database.md",
+      "owner_id": "C202"
+    },
+    {
+      "owner": "dbServer",
+      "name": "open_database",
+      "kind": "endpoint",
+      "purpose": "Open the admitted database with the selected access mode.",
+      "group": null,
+      "ref": "AN-S-5340@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/DB_SERVER_C202/01_draft/AN-S-5340@2-draft-SPEC-ENTRY_MANIFEST--open-database.md",
+      "owner_id": "C202"
+    },
+    {
+      "owner": "dbServer",
+      "name": "execute_query",
+      "kind": "endpoint",
+      "purpose": "Execute admitted SQL and return the database outcome.",
+      "group": null,
+      "ref": "AN-S-5341@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/DB_SERVER_C202/01_draft/AN-S-5341@2-draft-SPEC-ENTRY_MANIFEST--execute-query.md",
+      "owner_id": "C202"
+    },
+    {
+      "owner": "dbServer",
+      "name": "health",
+      "kind": "endpoint",
+      "purpose": "Report DB Server readiness to Engine Runtime.",
+      "group": null,
+      "ref": "AN-S-5418@1-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/DB_SERVER_C202/01_draft/AN-S-5418@1-draft-SPEC-ENTRY_MANIFEST--health.md",
+      "owner_id": "C202"
+    },
+    {
+      "owner": "dbAdapter",
+      "name": "open_read",
+      "kind": "endpoint",
+      "purpose": "Give an admitted DB client a read-only handle.",
+      "group": null,
+      "ref": "AN-S-5342@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/DB_ADAPTER_C209/01_draft/AN-S-5342@2-draft-SPEC-ENTRY_MANIFEST--open-read.md",
+      "owner_id": "C209"
+    },
+    {
+      "owner": "dbAdapter",
+      "name": "open_write",
+      "kind": "endpoint",
+      "purpose": "Give an admitted DB client a read/write handle.",
+      "group": null,
+      "ref": "AN-S-5343@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/DB_ADAPTER_C209/01_draft/AN-S-5343@2-draft-SPEC-ENTRY_MANIFEST--open-write.md",
+      "owner_id": "C209"
+    },
+    {
+      "owner": "dbAdapter",
+      "name": "read_sql",
+      "kind": "endpoint",
+      "purpose": "Run one scoped read through the DB Adapter.",
+      "group": null,
+      "ref": "AN-S-5344@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/DB_ADAPTER_C209/01_draft/AN-S-5344@2-draft-SPEC-ENTRY_MANIFEST--read-sql.md",
+      "owner_id": "C209"
+    },
+    {
+      "owner": "dbAdapter",
+      "name": "write_sql",
+      "kind": "endpoint",
+      "purpose": "Run an owned ordered write batch through the DB Adapter.",
+      "group": null,
+      "ref": "AN-S-5345@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/DB_ADAPTER_C209/01_draft/AN-S-5345@2-draft-SPEC-ENTRY_MANIFEST--write-sql.md",
+      "owner_id": "C209"
+    },
+    {
+      "owner": "dbAdapter",
+      "name": "provision_database",
+      "kind": "endpoint",
+      "purpose": "Forward authorized database creation to the DB Server.",
+      "group": null,
+      "ref": "AN-S-5346@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/DB_ADAPTER_C209/01_draft/AN-S-5346@2-draft-SPEC-ENTRY_MANIFEST--provision-database.md",
+      "owner_id": "C209"
+    },
+    {
+      "owner": "fileAdapter",
+      "name": "open_file_read",
+      "kind": "endpoint",
+      "purpose": "Give an admitted client read-only Project file access.",
+      "group": null,
+      "ref": "AN-S-5347@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/FILE_ADAPTER_C210/01_draft/AN-S-5347@2-draft-SPEC-ENTRY_MANIFEST--open-file-read.md",
+      "owner_id": "C210"
+    },
+    {
+      "owner": "fileAdapter",
+      "name": "open_file_write",
+      "kind": "endpoint",
+      "purpose": "Give an admitted Tool read/write Project file access.",
+      "group": null,
+      "ref": "AN-S-5348@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/FILE_ADAPTER_C210/01_draft/AN-S-5348@2-draft-SPEC-ENTRY_MANIFEST--open-file-write.md",
+      "owner_id": "C210"
+    },
+    {
+      "owner": "fileAdapter",
+      "name": "find_files",
+      "kind": "endpoint",
+      "purpose": "Enumerate the files admitted by the handle and selector.",
+      "group": null,
+      "ref": "AN-S-5349@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/FILE_ADAPTER_C210/01_draft/AN-S-5349@2-draft-SPEC-ENTRY_MANIFEST--find-files.md",
+      "owner_id": "C210"
+    },
+    {
+      "owner": "fileAdapter",
+      "name": "read_file",
+      "kind": "endpoint",
+      "purpose": "Read the exact admitted Project file.",
+      "group": null,
+      "ref": "AN-S-5350@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/FILE_ADAPTER_C210/01_draft/AN-S-5350@2-draft-SPEC-ENTRY_MANIFEST--read-file.md",
+      "owner_id": "C210"
+    },
+    {
+      "owner": "fileAdapter",
+      "name": "apply_file_effects",
+      "kind": "endpoint",
+      "purpose": "Apply and confirm the admitted file mutations.",
+      "group": null,
+      "ref": "AN-S-5351@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/FILE_ADAPTER_C210/01_draft/AN-S-5351@2-draft-SPEC-ENTRY_MANIFEST--apply-file-effects.md",
+      "owner_id": "C210"
+    },
+    {
+      "owner": "anechoicLoader",
+      "name": "load_anechoic",
+      "kind": "endpoint",
+      "purpose": "Capture and stage ANECHOIC source and format parse issues.",
+      "group": null,
+      "ref": "AN-S-5352@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/SOURCE_LOADERS_C203/ANECHOIC_LOADER_C211/01_draft/AN-S-5352@2-draft-SPEC-ENTRY_MANIFEST--load-anechoic.md",
+      "owner_id": "C211"
+    },
+    {
+      "owner": "implementationLoader",
+      "name": "load_implementation",
+      "kind": "endpoint",
+      "purpose": "Capture and stage code, imports, calls, and parse issues.",
+      "group": null,
+      "ref": "AN-S-5353@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/SOURCE_LOADERS_C203/IMPLEMENTATION_LOADER_C212/01_draft/AN-S-5353@2-draft-SPEC-ENTRY_MANIFEST--load-implementation.md",
+      "owner_id": "C212"
+    },
+    {
+      "owner": "processors",
+      "name": "prepare_schema",
+      "kind": "endpoint",
+      "purpose": "Install the admitted Project database schema.",
+      "group": null,
+      "ref": "AN-S-5354@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/01_draft/AN-S-5354@2-draft-SPEC-ENTRY_MANIFEST--prepare-schema.md",
+      "owner_id": "C204"
+    },
+    {
+      "owner": "processors",
+      "name": "cleanup_staging",
+      "kind": "endpoint",
+      "purpose": "Remove staging that no retained or in-flight work needs.",
+      "group": null,
+      "ref": "AN-S-5355@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/01_draft/AN-S-5355@2-draft-SPEC-ENTRY_MANIFEST--cleanup-staging.md",
+      "owner_id": "C204"
+    },
+    {
+      "owner": "processors",
+      "name": "apply_retention",
+      "kind": "endpoint",
+      "purpose": "Apply the Project database retention policy.",
+      "group": null,
+      "ref": "AN-S-5356@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/01_draft/AN-S-5356@2-draft-SPEC-ENTRY_MANIFEST--apply-retention.md",
+      "owner_id": "C204"
+    },
+    {
+      "owner": "processors",
+      "name": "publish_project_manifest",
+      "kind": "endpoint",
+      "purpose": "Publish validated Project Manifest tables for hot reload.",
+      "group": null,
+      "ref": "AN-S-5357@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/01_draft/AN-S-5357@2-draft-SPEC-ENTRY_MANIFEST--publish-project-manifest.md",
+      "owner_id": "C204"
+    },
+    {
+      "owner": "processors",
+      "name": "materialize_current_hashes",
+      "kind": "endpoint",
+      "purpose": "Publish Current hashes of the admitted formal sections.",
+      "group": null,
+      "ref": "AN-S-5358@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/01_draft/AN-S-5358@2-draft-SPEC-ENTRY_MANIFEST--materialize-current-hashes.md",
+      "owner_id": "C204"
+    },
+    {
+      "owner": "projectModel",
+      "name": "compileModelAndTemplates",
+      "kind": "endpoint",
+      "purpose": "Publish the validated Project Model and its Templates.",
+      "group": null,
+      "ref": "AN-S-5359@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/PROJECT_MODEL_C213/01_draft/AN-S-5359@2-draft-SPEC-ENTRY_MANIFEST--compilemodelandtemplates.md",
+      "owner_id": "C213"
+    },
+    {
+      "owner": "projectStructure",
+      "name": "compileStructure",
+      "kind": "endpoint",
+      "purpose": "Publish the Component and Seed identities.",
+      "group": null,
+      "ref": "AN-S-5360@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/PROJECT_STRUCTURE_C214/01_draft/AN-S-5360@2-draft-SPEC-ENTRY_MANIFEST--compilestructure.md",
+      "owner_id": "C214"
+    },
+    {
+      "owner": "architecture",
+      "name": "publishToBeGraph",
+      "kind": "endpoint",
+      "purpose": "Publish the architecture and formal to-be graph.",
+      "group": null,
+      "ref": "AN-S-5361@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/ARCHITECTURE_C215/01_draft/AN-S-5361@2-draft-SPEC-ENTRY_MANIFEST--publishtobegraph.md",
+      "owner_id": "C215"
+    },
+    {
+      "owner": "implementationAnalysis",
+      "name": "publish_as_is",
+      "kind": "endpoint",
+      "purpose": "Publish the implementation graph from staged code facts.",
+      "group": null,
+      "ref": "AN-S-5362@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/IMPLEMENTATION_ANALYSIS_C216/01_draft/AN-S-5362@2-draft-SPEC-ENTRY_MANIFEST--publish-as-is.md",
+      "owner_id": "C216"
+    },
+    {
+      "owner": "implementationAnalysis",
+      "name": "check_spec_bind",
+      "kind": "endpoint",
+      "purpose": "Compare bound implementation with the governing formal Spec.",
+      "group": null,
+      "ref": "AN-S-5363@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/IMPLEMENTATION_ANALYSIS_C216/01_draft/AN-S-5363@2-draft-SPEC-ENTRY_MANIFEST--check-spec-bind.md",
+      "owner_id": "C216"
+    },
+    {
+      "owner": "atomProjection",
+      "name": "publish_atoms_and_relations",
+      "kind": "endpoint",
+      "purpose": "Publish queryable Atoms and Relations.",
+      "group": null,
+      "ref": "AN-S-5364@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/ATOM_AND_RELATION_PROJECTION_C217/01_draft/AN-S-5364@2-draft-SPEC-ENTRY_MANIFEST--publish-atoms-and-relations.md",
+      "owner_id": "C217"
+    },
+    {
+      "owner": "atomProjection",
+      "name": "publish_audit",
+      "kind": "endpoint",
+      "purpose": "Publish audited findings for the admitted coverage.",
+      "group": null,
+      "ref": "AN-S-5365@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/ATOM_AND_RELATION_PROJECTION_C217/01_draft/AN-S-5365@2-draft-SPEC-ENTRY_MANIFEST--publish-audit.md",
+      "owner_id": "C217"
+    },
+    {
+      "owner": "atomLifecycle",
+      "name": "atom_lifecycle_create_update_atom",
+      "kind": "endpoint",
+      "purpose": "Create or edit the requested Atom revision.",
+      "group": null,
+      "ref": "AN-S-5366@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/TOOLS_C205/ATOM_LIFECYCLE_C218/01_draft/AN-S-5366@2-draft-SPEC-ENTRY_MANIFEST--atom-lifecycle-create-update-atom.md",
+      "owner_id": "C218"
+    },
+    {
+      "owner": "atomLifecycle",
+      "name": "atom_lifecycle_change_atom_status",
+      "kind": "endpoint",
+      "purpose": "Apply the admitted Atom status transition.",
+      "group": null,
+      "ref": "AN-S-5367@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/TOOLS_C205/ATOM_LIFECYCLE_C218/01_draft/AN-S-5367@2-draft-SPEC-ENTRY_MANIFEST--atom-lifecycle-change-atom-status.md",
+      "owner_id": "C218"
+    },
+    {
+      "owner": "componentLifecycle",
+      "name": "rename_component_directory",
+      "kind": "endpoint",
+      "purpose": "Rename the admitted Component directory and its required references.",
+      "group": null,
+      "ref": "AN-S-5368@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/TOOLS_C205/COMPONENT_LIFECYCLE_C219/01_draft/AN-S-5368@2-draft-SPEC-ENTRY_MANIFEST--rename-component-directory.md",
+      "owner_id": "C219"
+    },
+    {
+      "owner": "specBindLifecycle",
+      "name": "edit_spec_bind",
+      "kind": "endpoint",
+      "purpose": "Edit the Spec Bind at the requested carrier.",
+      "group": null,
+      "ref": "AN-S-5369@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/TOOLS_C205/SPEC_BIND_LIFECYCLE_C220/01_draft/AN-S-5369@2-draft-SPEC-ENTRY_MANIFEST--edit-spec-bind.md",
+      "owner_id": "C220"
+    },
+    {
+      "owner": "apiBackend",
+      "name": "tool_catalog",
+      "kind": "endpoint",
+      "purpose": "Describe the tools exposed for the admitted Project.",
+      "group": null,
+      "ref": "AN-S-5370@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/API_BACKEND_C206/01_draft/AN-S-5370@2-draft-SPEC-ENTRY_MANIFEST--tool-catalog.md",
+      "owner_id": "C206"
+    },
+    {
+      "owner": "apiBackend",
+      "name": "invoke_tool",
+      "kind": "endpoint",
+      "purpose": "Dispatch a registered Tool and return the owner's outcome.",
+      "group": null,
+      "ref": "AN-S-5371@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/API_BACKEND_C206/01_draft/AN-S-5371@2-draft-SPEC-ENTRY_MANIFEST--invoke-tool.md",
+      "owner_id": "C206"
+    },
+    {
+      "owner": "apiBackend",
+      "name": "project_selection",
+      "kind": "endpoint",
+      "purpose": "Resolve the caller's Project binding.",
+      "group": null,
+      "ref": "AN-S-5372@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/API_BACKEND_C206/01_draft/AN-S-5372@2-draft-SPEC-ENTRY_MANIFEST--project-selection.md",
+      "owner_id": "C206"
+    },
+    {
+      "owner": "apiBackend",
+      "name": "health",
+      "kind": "endpoint",
+      "purpose": "Report Backend transport readiness.",
+      "group": null,
+      "ref": "AN-S-5373@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/API_BACKEND_C206/01_draft/AN-S-5373@2-draft-SPEC-ENTRY_MANIFEST--health.md",
+      "owner_id": "C206"
+    },
+    {
+      "owner": "apiBackend",
+      "name": "discover_tool_metadata",
+      "kind": "endpoint",
+      "purpose": "Read Tool descriptors for discovery.",
+      "group": null,
+      "ref": "AN-S-5374@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/API_BACKEND_C206/01_draft/AN-S-5374@2-draft-SPEC-ENTRY_MANIFEST--discover-tool-metadata.md",
+      "owner_id": "C206"
+    },
+    {
+      "owner": "apiBackend",
+      "name": "export_openapi",
+      "kind": "endpoint",
+      "purpose": "Export the admitted Backend API description.",
+      "group": null,
+      "ref": "AN-S-5375@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/API_BACKEND_C206/01_draft/AN-S-5375@2-draft-SPEC-ENTRY_MANIFEST--export-openapi.md",
+      "owner_id": "C206"
+    },
+    {
+      "owner": "apiBackend",
+      "name": "route_workbench",
+      "kind": "endpoint",
+      "purpose": "Forward an IWE Console Services request to its owner.",
+      "group": null,
+      "ref": "AN-S-5376@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/API_BACKEND_C206/01_draft/AN-S-5376@2-draft-SPEC-ENTRY_MANIFEST--route-workbench.md",
+      "owner_id": "C206"
+    },
+    {
+      "owner": "mcp",
+      "name": "mcp_list_tools",
+      "kind": "endpoint",
+      "purpose": "Present the Backend tools that MCP can expose.",
+      "group": null,
+      "ref": "AN-S-5377@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/MCP_C207/01_draft/AN-S-5377@2-draft-SPEC-ENTRY_MANIFEST--mcp-list-tools.md",
+      "owner_id": "C207"
+    },
+    {
+      "owner": "mcp",
+      "name": "mcp_call_tool",
+      "kind": "endpoint",
+      "purpose": "Forward one admitted client Tool invocation.",
+      "group": null,
+      "ref": "AN-S-5378@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/MCP_C207/01_draft/AN-S-5378@2-draft-SPEC-ENTRY_MANIFEST--mcp-call-tool.md",
+      "owner_id": "C207"
+    },
+    {
+      "owner": "mcp",
+      "name": "health",
+      "kind": "endpoint",
+      "purpose": "Report MCP transport readiness to Engine Runtime.",
+      "group": null,
+      "ref": "AN-S-5419@1-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/MCP_C207/01_draft/AN-S-5419@1-draft-SPEC-ENTRY_MANIFEST--health.md",
+      "owner_id": "C207"
+    },
+    {
+      "owner": "iweConsole",
+      "name": "open_console",
+      "kind": "endpoint",
+      "purpose": "Open the browser Console for the selected Project.",
+      "group": null,
+      "ref": "AN-S-5379@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/IWE_CONSOLE_C208/01_draft/AN-S-5379@2-draft-SPEC-ENTRY_MANIFEST--open-console.md",
+      "owner_id": "C208"
+    },
+    {
+      "owner": "iweConsole",
+      "name": "select_workspace",
+      "kind": "endpoint",
+      "purpose": "Select a Workspace in the current Project.",
+      "group": null,
+      "ref": "AN-S-5380@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/IWE_CONSOLE_C208/01_draft/AN-S-5380@2-draft-SPEC-ENTRY_MANIFEST--select-workspace.md",
+      "owner_id": "C208"
+    },
+    {
+      "owner": "iweConsole",
+      "name": "submit_workspace_action",
+      "kind": "endpoint",
+      "purpose": "Submit a Workspace action to the Backend.",
+      "group": null,
+      "ref": "AN-S-5381@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/IWE_CONSOLE_C208/01_draft/AN-S-5381@2-draft-SPEC-ENTRY_MANIFEST--submit-workspace-action.md",
+      "owner_id": "C208"
+    },
+    {
+      "owner": "workbench",
+      "name": "query_run",
+      "kind": "endpoint",
+      "purpose": "Run read-only SQL and retain its Result.",
+      "group": "queries",
+      "ref": "AN-S-5382@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/API_BACKEND_C206/IWE_CONSOLE_SERVICES_C221/01_draft/AN-S-5382@2-draft-SPEC-ENTRY_MANIFEST--query-run.md",
+      "owner_id": "C221"
+    },
+    {
+      "owner": "workbench",
+      "name": "query_run_saved",
+      "kind": "endpoint",
+      "purpose": "Run read-only SQL and save its SQL definition.",
+      "group": "queries",
+      "ref": "AN-S-5383@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/API_BACKEND_C206/IWE_CONSOLE_SERVICES_C221/01_draft/AN-S-5383@2-draft-SPEC-ENTRY_MANIFEST--query-run-saved.md",
+      "owner_id": "C221"
+    },
+    {
+      "owner": "workbench",
+      "name": "query_page",
+      "kind": "endpoint",
+      "purpose": "Read the requested page of a retained Result.",
+      "group": "queries",
+      "ref": "AN-S-5384@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/API_BACKEND_C206/IWE_CONSOLE_SERVICES_C221/01_draft/AN-S-5384@2-draft-SPEC-ENTRY_MANIFEST--query-page.md",
+      "owner_id": "C221"
+    },
+    {
+      "owner": "workbench",
+      "name": "query_check",
+      "kind": "endpoint",
+      "purpose": "Check SQL without retaining a Result.",
+      "group": "queries",
+      "ref": "AN-S-5385@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/API_BACKEND_C206/IWE_CONSOLE_SERVICES_C221/01_draft/AN-S-5385@2-draft-SPEC-ENTRY_MANIFEST--query-check.md",
+      "owner_id": "C221"
+    },
+    {
+      "owner": "workbench",
+      "name": "query_schema",
+      "kind": "endpoint",
+      "purpose": "Read the admitted query schema.",
+      "group": "queries",
+      "ref": "AN-S-5386@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/API_BACKEND_C206/IWE_CONSOLE_SERVICES_C221/01_draft/AN-S-5386@2-draft-SPEC-ENTRY_MANIFEST--query-schema.md",
+      "owner_id": "C221"
+    },
+    {
+      "owner": "workbench",
+      "name": "query_rebuild",
+      "kind": "endpoint",
+      "purpose": "Rebuild admitted data, then refresh affected Results.",
+      "group": "queries",
+      "ref": "AN-S-5387@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/API_BACKEND_C206/IWE_CONSOLE_SERVICES_C221/01_draft/AN-S-5387@2-draft-SPEC-ENTRY_MANIFEST--query-rebuild.md",
+      "owner_id": "C221"
+    },
+    {
+      "owner": "workbench",
+      "name": "workbench_status",
+      "kind": "endpoint",
+      "purpose": "Report Project data and ingestion status.",
+      "group": "queries",
+      "ref": "AN-S-5388@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/API_BACKEND_C206/IWE_CONSOLE_SERVICES_C221/01_draft/AN-S-5388@2-draft-SPEC-ENTRY_MANIFEST--workbench-status.md",
+      "owner_id": "C221"
+    },
+    {
+      "owner": "workbench",
+      "name": "iwe_console_status",
+      "kind": "endpoint",
+      "purpose": "Report status to IWE Console.",
+      "group": "queries",
+      "ref": "AN-S-5389@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/API_BACKEND_C206/IWE_CONSOLE_SERVICES_C221/01_draft/AN-S-5389@2-draft-SPEC-ENTRY_MANIFEST--iwe-console-status.md",
+      "owner_id": "C221"
+    },
+    {
+      "owner": "workbench",
+      "name": "iwe_console_atom_document",
+      "kind": "endpoint",
+      "purpose": "Read the exact admitted Atom document.",
+      "group": "queries",
+      "ref": "AN-S-5390@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/API_BACKEND_C206/IWE_CONSOLE_SERVICES_C221/01_draft/AN-S-5390@2-draft-SPEC-ENTRY_MANIFEST--iwe-console-atom-document.md",
+      "owner_id": "C221"
+    },
+    {
+      "owner": "workbench",
+      "name": "view_check",
+      "kind": "endpoint",
+      "purpose": "Check SQL selected from the View.",
+      "group": "queries",
+      "ref": "AN-S-5391@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/API_BACKEND_C206/IWE_CONSOLE_SERVICES_C221/01_draft/AN-S-5391@2-draft-SPEC-ENTRY_MANIFEST--view-check.md",
+      "owner_id": "C221"
+    },
+    {
+      "owner": "workbench",
+      "name": "view_fetch",
+      "kind": "endpoint",
+      "purpose": "Read the requested page of the View's Result.",
+      "group": "queries",
+      "ref": "AN-S-5392@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/API_BACKEND_C206/IWE_CONSOLE_SERVICES_C221/01_draft/AN-S-5392@2-draft-SPEC-ENTRY_MANIFEST--view-fetch.md",
+      "owner_id": "C221"
+    },
+    {
+      "owner": "workbench",
+      "name": "view_run",
+      "kind": "endpoint",
+      "purpose": "Clear the View and run its SQL.",
+      "group": "queries",
+      "ref": "AN-S-5393@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/API_BACKEND_C206/IWE_CONSOLE_SERVICES_C221/01_draft/AN-S-5393@2-draft-SPEC-ENTRY_MANIFEST--view-run.md",
+      "owner_id": "C221"
+    },
+    {
+      "owner": "workbench",
+      "name": "view_run_saved",
+      "kind": "endpoint",
+      "purpose": "Clear the View, run its SQL, and save the definition.",
+      "group": "queries",
+      "ref": "AN-S-5394@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/API_BACKEND_C206/IWE_CONSOLE_SERVICES_C221/01_draft/AN-S-5394@2-draft-SPEC-ENTRY_MANIFEST--view-run-saved.md",
+      "owner_id": "C221"
+    },
+    {
+      "owner": "workbench",
+      "name": "workspace_open",
+      "kind": "endpoint",
+      "purpose": "Open the session's Project Workspace.",
+      "group": "workspaces",
+      "ref": "AN-S-5395@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/API_BACKEND_C206/IWE_CONSOLE_SERVICES_C221/01_draft/AN-S-5395@2-draft-SPEC-ENTRY_MANIFEST--workspace-open.md",
+      "owner_id": "C221"
+    },
+    {
+      "owner": "workbench",
+      "name": "workspace_list",
+      "kind": "endpoint",
+      "purpose": "List available Workspaces.",
+      "group": "workspaces",
+      "ref": "AN-S-5396@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/API_BACKEND_C206/IWE_CONSOLE_SERVICES_C221/01_draft/AN-S-5396@2-draft-SPEC-ENTRY_MANIFEST--workspace-list.md",
+      "owner_id": "C221"
+    },
+    {
+      "owner": "workbench",
+      "name": "workspace_get",
+      "kind": "endpoint",
+      "purpose": "Read the selected Workspace.",
+      "group": "workspaces",
+      "ref": "AN-S-5397@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/API_BACKEND_C206/IWE_CONSOLE_SERVICES_C221/01_draft/AN-S-5397@2-draft-SPEC-ENTRY_MANIFEST--workspace-get.md",
+      "owner_id": "C221"
+    },
+    {
+      "owner": "workbench",
+      "name": "view_create",
+      "kind": "endpoint",
+      "purpose": "Create an empty View in the Workspace.",
+      "group": "workspaces",
+      "ref": "AN-S-5398@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/API_BACKEND_C206/IWE_CONSOLE_SERVICES_C221/01_draft/AN-S-5398@2-draft-SPEC-ENTRY_MANIFEST--view-create.md",
+      "owner_id": "C221"
+    },
+    {
+      "owner": "workbench",
+      "name": "view_duplicate",
+      "kind": "endpoint",
+      "purpose": "Copy a View into the Workspace.",
+      "group": "workspaces",
+      "ref": "AN-S-5399@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/API_BACKEND_C206/IWE_CONSOLE_SERVICES_C221/01_draft/AN-S-5399@2-draft-SPEC-ENTRY_MANIFEST--view-duplicate.md",
+      "owner_id": "C221"
+    },
+    {
+      "owner": "workbench",
+      "name": "view_list",
+      "kind": "endpoint",
+      "purpose": "List the Workspace Views.",
+      "group": "workspaces",
+      "ref": "AN-S-5400@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/API_BACKEND_C206/IWE_CONSOLE_SERVICES_C221/01_draft/AN-S-5400@2-draft-SPEC-ENTRY_MANIFEST--view-list.md",
+      "owner_id": "C221"
+    },
+    {
+      "owner": "workbench",
+      "name": "view_get",
+      "kind": "endpoint",
+      "purpose": "Read one Workspace View.",
+      "group": "workspaces",
+      "ref": "AN-S-5401@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/API_BACKEND_C206/IWE_CONSOLE_SERVICES_C221/01_draft/AN-S-5401@2-draft-SPEC-ENTRY_MANIFEST--view-get.md",
+      "owner_id": "C221"
+    },
+    {
+      "owner": "workbench",
+      "name": "view_update",
+      "kind": "endpoint",
+      "purpose": "Update the expected View revision.",
+      "group": "workspaces",
+      "ref": "AN-S-5402@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/API_BACKEND_C206/IWE_CONSOLE_SERVICES_C221/01_draft/AN-S-5402@2-draft-SPEC-ENTRY_MANIFEST--view-update.md",
+      "owner_id": "C221"
+    },
+    {
+      "owner": "workbench",
+      "name": "view_focus",
+      "kind": "endpoint",
+      "purpose": "Set the active View.",
+      "group": "workspaces",
+      "ref": "AN-S-5403@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/API_BACKEND_C206/IWE_CONSOLE_SERVICES_C221/01_draft/AN-S-5403@2-draft-SPEC-ENTRY_MANIFEST--view-focus.md",
+      "owner_id": "C221"
+    },
+    {
+      "owner": "workbench",
+      "name": "view_rename",
+      "kind": "endpoint",
+      "purpose": "Change the View name.",
+      "group": "workspaces",
+      "ref": "AN-S-5404@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/API_BACKEND_C206/IWE_CONSOLE_SERVICES_C221/01_draft/AN-S-5404@2-draft-SPEC-ENTRY_MANIFEST--view-rename.md",
+      "owner_id": "C221"
+    },
+    {
+      "owner": "workbench",
+      "name": "view_remove",
+      "kind": "endpoint",
+      "purpose": "Remove the View and settle Result cleanup.",
+      "group": "workspaces",
+      "ref": "AN-S-5405@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/API_BACKEND_C206/IWE_CONSOLE_SERVICES_C221/01_draft/AN-S-5405@2-draft-SPEC-ENTRY_MANIFEST--view-remove.md",
+      "owner_id": "C221"
+    },
+    {
+      "owner": "workbench",
+      "name": "view_save_sql",
+      "kind": "endpoint",
+      "purpose": "Save a supplied SQL definition.",
+      "group": "saved_sql",
+      "ref": "AN-S-5406@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/API_BACKEND_C206/IWE_CONSOLE_SERVICES_C221/01_draft/AN-S-5406@2-draft-SPEC-ENTRY_MANIFEST--view-save-sql.md",
+      "owner_id": "C221"
+    },
+    {
+      "owner": "workbench",
+      "name": "query_load",
+      "kind": "endpoint",
+      "purpose": "Load a named Bookmark or saved View.",
+      "group": "saved_sql",
+      "ref": "AN-S-5407@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/API_BACKEND_C206/IWE_CONSOLE_SERVICES_C221/01_draft/AN-S-5407@2-draft-SPEC-ENTRY_MANIFEST--query-load.md",
+      "owner_id": "C221"
+    },
+    {
+      "owner": "workbench",
+      "name": "query_saved_list",
+      "kind": "endpoint",
+      "purpose": "List saved SQL definitions.",
+      "group": "saved_sql",
+      "ref": "AN-S-5408@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/API_BACKEND_C206/IWE_CONSOLE_SERVICES_C221/01_draft/AN-S-5408@2-draft-SPEC-ENTRY_MANIFEST--query-saved-list.md",
+      "owner_id": "C221"
+    },
+    {
+      "owner": "workbench",
+      "name": "view_save_existing",
+      "kind": "endpoint",
+      "purpose": "Save the SQL from an existing View.",
+      "group": "saved_sql",
+      "ref": "AN-S-5409@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/API_BACKEND_C206/IWE_CONSOLE_SERVICES_C221/01_draft/AN-S-5409@2-draft-SPEC-ENTRY_MANIFEST--view-save-existing.md",
+      "owner_id": "C221"
+    },
+    {
+      "owner": "workbench",
+      "name": "query_log_list",
+      "kind": "endpoint",
+      "purpose": "List retained query attempts.",
+      "group": "query_logs",
+      "ref": "AN-S-5410@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/API_BACKEND_C206/IWE_CONSOLE_SERVICES_C221/01_draft/AN-S-5410@2-draft-SPEC-ENTRY_MANIFEST--query-log-list.md",
+      "owner_id": "C221"
+    },
+    {
+      "owner": "workbench",
+      "name": "query_log_get",
+      "kind": "endpoint",
+      "purpose": "Read the specified query attempt.",
+      "group": "query_logs",
+      "ref": "AN-S-5411@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/API_BACKEND_C206/IWE_CONSOLE_SERVICES_C221/01_draft/AN-S-5411@2-draft-SPEC-ENTRY_MANIFEST--query-log-get.md",
+      "owner_id": "C221"
+    },
+    {
+      "owner": "workbench",
+      "name": "queries",
+      "kind": "apiGroup",
+      "purpose": "Run and inspect SQL and its Results.",
+      "group_index": 0,
+      "ref": "AN-S-5412@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/API_BACKEND_C206/IWE_CONSOLE_SERVICES_C221/01_draft/AN-S-5412@2-draft-SPEC-ENTRY_MANIFEST--queries.md",
+      "owner_id": "C221"
+    },
+    {
+      "owner": "workbench",
+      "name": "workspaces",
+      "kind": "apiGroup",
+      "purpose": "Manage Workspaces and Views.",
+      "group_index": 1,
+      "ref": "AN-S-5413@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/API_BACKEND_C206/IWE_CONSOLE_SERVICES_C221/01_draft/AN-S-5413@2-draft-SPEC-ENTRY_MANIFEST--workspaces.md",
+      "owner_id": "C221"
+    },
+    {
+      "owner": "workbench",
+      "name": "saved_sql",
+      "kind": "apiGroup",
+      "purpose": "Keep and retrieve named SQL definitions.",
+      "group_index": 2,
+      "ref": "AN-S-5414@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/API_BACKEND_C206/IWE_CONSOLE_SERVICES_C221/01_draft/AN-S-5414@2-draft-SPEC-ENTRY_MANIFEST--saved-sql.md",
+      "owner_id": "C221"
+    },
+    {
+      "owner": "workbench",
+      "name": "query_logs",
+      "kind": "apiGroup",
+      "purpose": "Read retained query attempts.",
+      "group_index": 3,
+      "ref": "AN-S-5415@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/API_BACKEND_C206/IWE_CONSOLE_SERVICES_C221/01_draft/AN-S-5415@2-draft-SPEC-ENTRY_MANIFEST--query-logs.md",
+      "owner_id": "C221"
+    },
+    {
+      "owner": "projectModel",
+      "name": "bootstrap_model",
+      "kind": "seed",
+      "purpose": "Supply the default Model for the first usable Project generation.",
+      "ref": "AN-S-5416@2-draft",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/PROJECT_MODEL_C213/01_draft/AN-S-5416@2-draft-SPEC-ENTRY_MANIFEST--bootstrap-model.md",
+      "owner_id": "C213"
+    }
+  ],
+  "status": "draft"
+}

@@ -1,0 +1,45 @@
+---
+atom_family: SPEC
+atom_id: AN-S-5380
+container:
+  component: C208
+tier: 2
+context:
+  template: entry_manifest
+  lens: SPEC
+state:
+  status: draft
+  version: 2
+  updated_at: '2026-12-05T10:44:36.186734+00:00'
+---
+## Summary
+
+select_workspace
+
+## Identity
+
+```lean
+import ServiceEntries
+import ErrorPolicy
+
+open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
+
+def entryIdentity : EntryIdentity := ⟨.iweConsole, "select_workspace", .endpoint⟩
+```
+
+## Purpose
+
+Select a Workspace in the current Project.
+
+## Contract declaration
+
+```lean
+def entryContract : Contract := select_workspace
+```
+
+## Solution declaration
+
+```lean
+def entrySolution : Option (List Step) :=
+  (clientEntries.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
+```

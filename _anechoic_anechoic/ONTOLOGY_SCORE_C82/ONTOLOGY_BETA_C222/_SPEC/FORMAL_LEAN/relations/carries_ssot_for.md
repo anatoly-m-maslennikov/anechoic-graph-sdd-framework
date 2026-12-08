@@ -1,0 +1,25 @@
+## Summary
+
+CARRIES_SSOT_FOR
+
+## Meaning
+
+Relate a Carrier to the Artifact it represents authoritatively.
+An Atom binding identifies the exact revision.
+
+## Formal Manifest
+
+```lean
+def carries_ssot_for : Relation where
+  name := "CARRIES_SSOT_FOR"
+  endpoints := [
+    { source := { level := .instances, allowed_types := ["Carrier"] }
+      target := { level := .instances, allowed_types := ["Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom"], reference_form := some "exact_atom_revision" } },
+    { source := { level := .instances, allowed_types := ["Carrier"] }
+      target := { level := .instances, allowed_types := ["Graph/Node//Artifact//SSOT//Realization/Content Artifacts/Asset", "Graph/Node//Artifact//SSOT//Prescribed/Structure/Atom Family", "Graph/Node//Artifact//SSOT//Prescribed/Structure/Component", "Graph/Node//Artifact//SSOT//Recorded//Event Record", "Graph/Node//Artifact//SSOT//Realization/Content Artifacts/Module", "Graph/Node//Artifact//SSOT//Realization/Structure/Package", "Graph/Node//Artifact//SSOT//Realization/Content Artifacts/Prompt", "Graph/Node//Artifact//SSOT//Realization/Content Artifacts/Module/Unit"] } }
+  ]
+  definition := .ssot
+  endpoint_constraints := [
+    { side := .target, other_count := some ⟨1, some 1⟩ }
+  ]
+```

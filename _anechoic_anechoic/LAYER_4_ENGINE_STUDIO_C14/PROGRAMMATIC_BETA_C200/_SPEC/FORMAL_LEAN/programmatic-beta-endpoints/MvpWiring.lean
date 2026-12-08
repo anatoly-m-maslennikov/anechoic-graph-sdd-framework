@@ -1,0 +1,92 @@
+import MvpProfile
+import LoaderContracts
+import RuntimeSupervision
+
+namespace Anechoic.Programmatic.Endpoint
+
+/-- These are logical call edges. Existing host placement can serve them. -/
+structure RequiredCall where
+  caller : Component
+  provider : Component
+  name : String
+  deriving Repr
+
+def requiredMvpCalls : List RequiredCall := [
+  ⟨.mcp, .apiBackend, "tool_catalog"⟩, ⟨.mcp, .apiBackend, "invoke_tool"⟩,
+  ⟨.iweConsole, .apiBackend, "route_workbench"⟩,
+  ⟨.apiBackend, .atomLifecycle, "atom_lifecycle_create_update_atom"⟩,
+  ⟨.apiBackend, .atomLifecycle, "atom_lifecycle_change_atom_status"⟩,
+  ⟨.atomLifecycle, .dbAdapter, "read_sql"⟩,
+  ⟨.atomLifecycle, .fileAdapter, "read_file"⟩, ⟨.atomLifecycle, .fileAdapter, "apply_file_effects"⟩,
+  ⟨.engineRuntime, .fileAdapter, "open_file_read"⟩, ⟨.engineRuntime, .fileAdapter, "read_file"⟩,
+  ⟨.engineRuntime, .fileAdapter, "find_files"⟩,
+  ⟨.engineRuntime, .dbAdapter, "provision_database"⟩, ⟨.engineRuntime, .dbAdapter, "open_read"⟩,
+  ⟨.dbAdapter, .dbServer, "create_database"⟩, ⟨.dbAdapter, .dbServer, "open_database"⟩,
+  ⟨.dbAdapter, .dbServer, "execute_query"⟩,
+  ⟨.anechoicLoader, .engineRuntime, "attach_shared_watcher"⟩,
+  ⟨.implementationLoader, .engineRuntime, "attach_shared_watcher"⟩,
+  ⟨.engineRuntime, .anechoicLoader, "load_anechoic"⟩,
+  ⟨.engineRuntime, .implementationLoader, "load_implementation"⟩,
+  ⟨.anechoicLoader, .dbAdapter, "write_sql"⟩, ⟨.implementationLoader, .dbAdapter, "write_sql"⟩,
+  ⟨.engineRuntime, .processors, "prepare_schema"⟩,
+  ⟨.engineRuntime, .projectModel, "compileModelAndTemplates"⟩,
+  ⟨.engineRuntime, .projectStructure, "compileStructure"⟩,
+  ⟨.engineRuntime, .architecture, "publishToBeGraph"⟩,
+  ⟨.engineRuntime, .atomProjection, "publish_atoms_and_relations"⟩,
+  ⟨.apiBackend, .workbench, "query_run"⟩, ⟨.apiBackend, .workbench, "query_page"⟩,
+  ⟨.apiBackend, .workbench, "workspace_open"⟩, ⟨.apiBackend, .workbench, "workspace_get"⟩,
+  ⟨.apiBackend, .workbench, "view_update"⟩, ⟨.apiBackend, .workbench, "view_run"⟩,
+  ⟨.apiBackend, .workbench, "view_fetch"⟩,
+  ⟨.apiBackend, .engineRuntime, "project_readiness"⟩,
+  ⟨.engineRuntime, .dbServer, "health"⟩, ⟨.engineRuntime, .apiBackend, "health"⟩,
+  ⟨.engineRuntime, .mcp, "health"⟩,
+  ⟨.engineRuntime, .processors, "publish_project_manifest"⟩,
+  ⟨.engineRuntime, .processors, "materialize_current_hashes"⟩,
+  ⟨.engineRuntime, .implementationAnalysis, "publish_as_is"⟩,
+  ⟨.atomLifecycle, .dbAdapter, "open_read"⟩, ⟨.atomLifecycle, .fileAdapter, "open_file_write"⟩] ++
+  ([Component.engineRuntime, .processors, .anechoicLoader, .implementationLoader, .projectModel,
+    .projectStructure, .architecture, .implementationAnalysis, .atomProjection, .workbench].flatMap fun caller =>
+    [⟨caller, .dbAdapter, "open_write"⟩, ⟨caller, .dbAdapter, "write_sql"⟩]) ++
+  ([Component.engineRuntime, .processors, .projectModel, .projectStructure, .architecture,
+    .implementationAnalysis, .atomProjection, .workbench].flatMap fun caller =>
+    [⟨caller, .dbAdapter, "open_read"⟩, ⟨caller, .dbAdapter, "read_sql"⟩])
+
+def mvpEdgeDeclared (edge : RequiredCall) : Bool :=
+  (findEndpoint edge.provider edge.name).any fun endpoint =>
+    inMvp endpoint && (mvpEndpointContract endpoint).callers.contains (.component edge.caller) &&
+      permitsComponentEdge edge.caller edge.provider edge.name
+
+example : requiredMvpCalls.all mvpEdgeDeclared = true := by decide
+
+example : mvpPublicTools.length = 10 ∧ fitsMvpRegistry mvpPublicTools = true ∧
+    (bindToolFrontier mvpPublicTools).isSome = true := by decide
+
+example : fitsMvpScope (mvpPublicTools.filter (·.publicName != "view_run")) = true := by decide
+
+example : !fitsMvpRegistry (mvpPublicTools.filter (·.publicName != "view_run")) &&
+    !fitsMvpRegistry (mvpPublicTools ++ [⟨"query_run", .workbench, ["query_run_saved"], none⟩]) &&
+    !fitsMvpRegistry (mvpPublicTools ++ [⟨"workspace_list", .workbench, ["workspace_list"], none⟩]) =
+      true := by decide
+
+example : (dbServerEndpoints.filter (·.work != .dbServerHealth)).all
+    (fun endpoint => endpoint.route == .internal && endpoint.callers == [.component .dbAdapter]) = true := by decide
+
+example : runtimeHealthCalls.all (fun probe =>
+    validContract probe && probe.callers.contains (.component .engineRuntime) &&
+      permitsComponentEdge .engineRuntime probe.owner probe.name) &&
+    !permitsComponentEdge .apiBackend .dbServer "health" &&
+    !permitsComponentEdge .apiBackend .mcp "health" &&
+    !permitsPrincipal mcp_health .agent &&
+    !(mvpEndpointContract atom_lifecycle_change_atom_status).callers.contains (.component .engineRuntime) =
+      true := by decide
+
+example : parserScope .anechoic = .sourceFormat ∧ parserScope .implementation = .implementationSchema ∧
+    loaderIssueRole .anechoic ≠ loaderIssueRole .implementation ∧
+    owner .stageAnechoic = .anechoicLoader ∧ owner .stageImplementation = .implementationLoader ∧
+    owner .publishAsIsGraph = .implementationAnalysis := by decide
+
+example : (!permitsComponentEdge .mcp .dbServer "execute_query" &&
+    !permitsComponentEdge .iweConsole .dbAdapter "read_sql" &&
+    !permitsComponentEdge .atomLifecycle .dbAdapter "write_sql") = true := by decide
+
+end Anechoic.Programmatic.Endpoint

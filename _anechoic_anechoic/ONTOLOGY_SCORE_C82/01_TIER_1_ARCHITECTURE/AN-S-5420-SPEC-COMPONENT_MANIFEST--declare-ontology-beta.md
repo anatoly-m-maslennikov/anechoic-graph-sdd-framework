@@ -1,0 +1,38 @@
+---
+atom_family: SPEC
+atom_id: AN-S-5420
+container:
+  component: C82
+tier: 1
+context:
+  template: component_manifest
+  lens: SPEC
+state:
+  status: active
+  version: 1
+  updated_at: '2026-12-06T11:47:06.077587+00:00'
+---
+## Summary
+
+Declare Ontology Beta
+
+## Purpose
+
+Own the Lean Model Manifests for Graphs, Nodes, Properties, Relations, and Constraints.
+
+## Component Identity
+
+```python
+from anechoic.model import ComponentManifest
+
+ComponentManifest(
+    component_id='C222',
+    name='Ontology Beta',
+    layer=1,
+    lens_whitelist=['SPEC'],
+)
+```
+
+## Lean Model Manifests
+
+The [Lean Model package](../ONTOLOGY_BETA_C222/_SPEC/FORMAL_LEAN/README.md) is the source for Ontology Beta. Ontology Score owns the existing ontology and the active Project Model.

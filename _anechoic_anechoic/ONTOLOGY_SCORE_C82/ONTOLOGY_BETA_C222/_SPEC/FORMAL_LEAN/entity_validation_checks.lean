@@ -1,0 +1,543 @@
+import model_ownership_checks
+
+namespace Anechoic.Model
+
+open Lean Anechoic.RelationModel Anechoic.ManifestChecks
+
+private def occurrence (label : String) (values : Array Json := #[]) (children : Array Json := #[]) :
+    Json :=
+  .arr #[.str label, .arr values, .arr children]
+
+private structure AtomFixture where
+  family : AtomFamily := .spec
+  status : Json := .str "ready"
+  version : Json := toJson (1 : Nat)
+  id : Array Json := #[.str "AN-1"]
+  template : Option String := none
+  tier : Option (Option Json) := none
+  lens : Option Json := none
+  container : Json := .arr #[.str "component", .str "C1"]
+  navigation_labels : Array Json := #[]
+  header_values : Array Json := #[]
+  header_extra : Array Json := #[]
+  summary : Option Json := some (.str "Summary")
+  content_extra : Array Json := #[]
+
+private def fixture (sample : AtomFixture := {}) : Json :=
+  let entries := #[
+    occurrence "Atom ID" sample.id,
+    occurrence "Atom Family" #[.str sample.family.marker],
+    occurrence "Container" #[sample.container],
+    occurrence "State" #[] #[
+      occurrence "Status" #[sample.status], occurrence "Version" #[sample.version]]
+  ]
+  let canonical_tier : Int := if sample.template == some "solution" || sample.template == some "axiom" then 0 else 1
+  let default_tier := if sample.family == .spec then some (toJson canonical_tier) else none
+  let tier_entries := (sample.tier.getD default_tier).toArray.map fun value => occurrence "Tier" #[value]
+  let context := (sample.template.toArray.map fun name =>
+    occurrence "Template" #[.str name]) ++ sample.navigation_labels ++
+      sample.lens.toArray.map (fun value => occurrence "Lens" #[value])
+  let entries := entries ++ tier_entries ++ (if context.isEmpty then #[] else #[occurrence "Context" #[] context]) ++
+    sample.header_extra
+  .arr #[occurrence "Header" sample.header_values entries,
+    occurrence "Content" #[] ((sample.summary.toArray.map fun value =>
+      occurrence "Summary" #[value]) ++ sample.content_extra)]
+
+private def entity_model (kind : NodeRef) : ModelEntity := {
+  kind, parents := compiled_atom_parents, properties := compiled_atom_properties,
+  model_config_templates := compiled_project_config_templates
+}
+
+private def review_property : PropertyManifest where
+  property := ⟨"Review"⟩
+  subject := .owned (.property ⟨some spec_atom_family.1, ["Content"]⟩)
+  cardinality := exactly 1
+  value := { format := String, cardinality := exactly 1 }
+
+private def spec_template : EntityTemplate :=
+  ⟨solution_template.token, spec_atom_family.1, [compile_property_rule review_property string_value_codec]⟩
+
+private def expect_result (label : String) (result : Except String α)
+    (error_prefix : Option String := none) : IO Unit := do
+  match result, error_prefix with
+  | .ok _, none => pure ()
+  | .error issue, some expected =>
+    unless issue.startsWith expected do throw (IO.userError s!"{label}: {issue}")
+  | .error issue, none => throw (IO.userError s!"{label}: false rejection: {issue}")
+  | .ok _, some expected => throw (IO.userError s!"{label}: false acceptance, expected {expected}")
+
+#eval show IO Unit from do
+  let specification := entity_model spec_atom_family.1
+  let ticket : ModelEntity := {
+    entity_model ticket_atom_family.1 with template := some ⟨"task", ticket_atom_family.1, []⟩
+  }
+  let config := entity_model project_config_atom_family.1
+  let reviewed : ModelEntity := {
+    entity_model spec_atom_family.1 with template := some spec_template
+  }
+  let ticket_sample : AtomFixture := { family := .ticket, status := .str "in_queue", template := some "task" }
+  let reviewed_sample : AtomFixture := {
+    template := some solution_template.token, content_extra := #[occurrence "Review" #[.str "Accepted"]]
+  }
+  let relation := occurrence "Relations" #[] #[occurrence "IS_BLOCKED_BY" #[.str "AN-T-2"]]
+  let cases := [
+    ("Specification", specification, fixture {}, none),
+    ("Ticket", ticket, fixture ticket_sample, none),
+    ("Project Config", config, fixture { family := .project_config, status := .str "active" }, none),
+    ("Ticket Relation", ticket, fixture { ticket_sample with header_extra := #[relation] }, none),
+    ("Applied Template", reviewed, fixture reviewed_sample, none),
+    ("Integer Status", specification, fixture { status := toJson (3 : Nat) }, some "Header.State.Status:"),
+    ("Status from another family", specification, fixture { status := .str "in_queue" }, some "Header.State.Status:"),
+    ("Project Config Ready", config, fixture { family := .project_config }, some "Header.State.Status:"),
+    ("Zero Version", specification, fixture { version := toJson (0 : Nat) }, some "Header.State.Version:"),
+    ("String Version", specification, fixture { version := .str "1" }, some "Header.State.Version:"),
+    ("Null Summary", specification, fixture { summary := some .null }, some "Content.Summary:"),
+    ("Missing Summary", specification, fixture { summary := none }, some "Content.Summary:"),
+    ("Duplicate Summary", specification,
+      fixture { content_extra := #[occurrence "Summary" #[.str "Again"]] }, some "Content.Summary:"),
+    ("Too many ID values", specification, fixture { id := #[.str "AN-1", .str "AN-2"] }, some "Header.Atom ID:"),
+    ("Missing ID value", specification, fixture { id := #[] }, some "Header.Atom ID:"),
+    ("Wrong Family", specification, fixture { family := .project_config }, some "Header.Atom Family:"),
+    ("Wrong Template", reviewed, fixture { reviewed_sample with template := some "another" },
+      some "Header.Context.Template:"),
+    ("Missing Template Property", reviewed, fixture { reviewed_sample with content_extra := #[] },
+      some "Content.Review:"),
+    ("Unapplied Template Property", specification, fixture { content_extra := reviewed_sample.content_extra },
+      some "Content.Review:"),
+    ("Ticket-only Relation on Specification", specification, fixture { header_extra := #[relation] },
+      some "Header.Relations.IS_BLOCKED_BY:"),
+    ("Malformed occurrence", specification, .arr #[.str "Header"], some "Expected [Property label"),
+    ("Missing roots", specification, .arr #[], some "Content:"),
+    ("Present optional parent with invalid child value count", specification,
+      fixture { header_extra := #[occurrence "Concern" #[] #[occurrence "Subject" #[]]] },
+      some "Header.Concern.Subject:"),
+    ("Root holds no direct values", specification,
+      fixture { header_values := #[.null] }, some "Header: invalid value count")
+  ]
+  for (label, entity, input, expected) in cases do
+    expect_result label (validate_entity_instance entity input) expected
+  expect_result "Ticket Model requires a concrete Template"
+    (validate_model_entity (entity_model ticket_atom_family.1)) (some "Header.Context.Template:")
+  expect_result "Ticket instance requires a Template" (validate_entity_instance ticket
+    (fixture { ticket_sample with template := none })) (some "Header.Context.Template:")
+  let customized : ModelEntity := {
+    entity_model ticket_atom_family.1 with
+      template := some ⟨"task", ticket_atom_family.1, []⟩, custom_ticket_statuses := ["review", "ready"]
+  }
+  let mut differential := 0
+  for (model, sample) in [(specification, ({} : AtomFixture)), (ticket, ticket_sample),
+      (config, { family := .project_config }), (customized, ticket_sample)] do
+    for status in ["active", "draft", "ready", "archived", "in_queue", "done", "review", "unknown"] do
+      let accepted := decide (status ∈ allowed_atom_statuses sample.family model.custom_ticket_statuses)
+      expect_result s!"Status parity for {sample.family.marker}/{status}"
+        (validate_entity_instance model (fixture { sample with status := .str status }))
+        (if accepted then none else some "Header.State.Status:")
+      differential := differential + 1
+  for version in ([0, 1, 2, 3] : List Nat) do
+    let admission : Decidable (Atom.Header.State.version.allows version) :=
+      inferInstanceAs (Decidable (1 ≤ version))
+    expect_result s!"Version parity for {version}"
+      (validate_entity_instance specification (fixture { version := toJson version }))
+      (if @decide _ admission then none else some "Header.State.Version:")
+  expect_result "Template outside its family" (validate_model_entity {
+    entity_model ticket_atom_family.1 with template := some spec_template
+  }) (some "Header.Context.Template: unknown TKT Template")
+  expect_result "Unknown entity" (validate_model_entity (entity_model ⟨"Unknown"⟩))
+    (some "Expected exactly one narrowing parent")
+  let wrong_format : PropertyManifest := {
+    Atom.Content.summary with
+      subject := .owned (.property ⟨some spec_atom_family.1, ["Content"]⟩)
+      value := { format := Nat, cardinality := exactly 1 }
+  }
+  expect_result "Conflicting inherited format" (validate_model_entity {
+    entity_model spec_atom_family.1 with template := some { spec_template with
+      properties := [compile_property_rule wrong_format nat_value_codec] }
+  }) (some "Content.Summary: conflicting")
+  let wrong_bounds : PropertyManifest := {
+    Atom.Content.summary with
+      subject := .owned (.property ⟨some spec_atom_family.1, ["Content"]⟩)
+      cardinality := exactly 0
+  }
+  expect_result "Conflicting inherited cardinalities" (validate_model_entity {
+    entity_model spec_atom_family.1 with template := some { spec_template with
+      properties := [compile_property_rule wrong_bounds string_value_codec] }
+  }) (some "Content.Summary: conflicting")
+  let orphan : PropertyManifest := {
+    review_property with subject := .owned (.property ⟨some spec_atom_family.1, ["Missing"]⟩)
+  }
+  expect_result "Orphaned Template Property" (validate_model_entity {
+    entity_model spec_atom_family.1 with template := some { spec_template with
+      properties := [compile_property_rule orphan string_value_codec] }
+  }) (some "Missing.Review: unknown Property owner")
+  expect_result "Duplicate upstream Property" (validate_model_entity {
+    entity_model spec_atom_family.1 with
+      properties := compiled_atom_properties ++ compiled_atom_properties
+  }) (some "Duplicate Model Property declaration")
+  expect_result "Missing upstream identity" (validate_model_entity {
+    entity_model spec_atom_family.1 with
+      properties := compiled_atom_properties.filter (fun property => property.ref != atom_identity)
+  }) (some "Header.Atom ID: missing Property")
+  let subtype : NodeRef := ⟨"Reviewed Specification"⟩
+  let extra : PropertyManifest := {
+    review_property with subject := .owned (.property ⟨some subtype, ["Content"]⟩)
+  }
+  let narrowing : ModelRelationFact := ⟨subtype.name, is_narrower_than, decision_template.ref.name⟩
+  let descendant : ModelEntity := {
+    entity_model subtype with
+      parents := narrowing :: compiled_atom_parents
+      properties := compile_property_rule extra string_value_codec :: compiled_atom_properties
+  }
+  expect_result "Valid descendant" (validate_entity_instance descendant (fixture {
+    content_extra := reviewed_sample.content_extra
+  }))
+  expect_result "Descendant Property is required" (validate_entity_instance descendant (fixture {}))
+    (some "Content.Review:")
+  let open_review : PropertyManifest := {
+    review_property with value := { format := String, cardinality := exactly 1, rule := some .open_list }
+  }
+  let review_value : AllowedValue open_review := ⟨"Accepted", rfl⟩
+  let restricted : ModelEntity := {
+    entity_model spec_atom_family.1 with template := some { spec_template with
+      properties := [compile_property_rule open_review string_value_codec (fun _ _ => [review_value.value])] }
+  }
+  expect_result "Declared open-list value" (validate_entity_instance restricted (fixture reviewed_sample))
+  expect_result "Undeclared open-list value" (validate_entity_instance restricted (fixture {
+    reviewed_sample with content_extra := #[occurrence "Review" #[.str "Other"]]
+  })) (some "Content.Review:")
+  IO.println s!"PASS {cases.length + 1} Atom fixtures, {differential + 4} Status/Version comparisons, and 11 additional Model/instance probes"
+
+#eval show IO Unit from do
+  let default_model := entity_model spec_atom_family.1
+  let default_entity ← IO.ofExcept (validate_model_entity default_model)
+  unless default_entity.kind == decision_template.ref && default_entity.template.map (·.token) == some "DECISION" do
+    throw (IO.userError "An untemplated Specification must compile to Decision")
+  let abstract_manifest := entity_model ⟨spec_manifest_parent.source⟩
+  expect_result "Manifest group is abstract" (validate_model_entity abstract_manifest)
+    (some "Header.Context.Template:")
+  expect_result "Unregistered Specification Template" (validate_model_entity {
+    entity_model spec_atom_family.1 with template := some ⟨"task", spec_atom_family.1, []⟩
+  }) (some "Header.Context.Template: unknown SPEC Template")
+  expect_result "Decision legacy spelling" (validate_entity_instance default_model
+    (fixture { template := some "decision" }))
+  expect_result "Decision accepts omission" (validate_entity_instance default_model (fixture {}))
+  let mut comparisons := 0
+  for selected in spec_templates do
+    let model := entity_model selected.ref
+    let entity ← IO.ofExcept (validate_model_entity model)
+    let from_token ← IO.ofExcept (validate_model_entity {
+      entity_model spec_atom_family.1 with template := some ⟨selected.token, spec_atom_family.1, []⟩
+    })
+    unless entity.kind == selected.ref && from_token.kind == entity.kind &&
+        from_token.template.map (·.token) == entity.template.map (·.token) do
+      throw (IO.userError s!"{selected.name}: selector and exact entity compiled differently")
+    for provided in spec_templates do
+      let expected := if provided.ref == selected.ref then none else some "Header.Context.Template:"
+      expect_result s!"{selected.name} with {provided.token}"
+        (validate_entity_instance model (fixture { template := some provided.token })) expected
+      comparisons := comparisons + 1
+    let assumed_tier : Int := if selected.ref == axiom_template.ref || selected.ref == solution_template.ref then 0 else 1
+    expect_result s!"{selected.name} with missing Template" (validate_entity_instance model
+      (fixture { tier := some (some (toJson assumed_tier)) }))
+      (if selected.default || selected.allows_omission then none else some "Header.Context.Template:")
+  expect_result "Declared Template cannot select a sibling" (validate_model_entity {
+    entity_model component_manifest_template.ref with
+      template := some ⟨component_seed_manifest_template.token, spec_atom_family.1, []⟩
+  }) (some "Header.Context.Template:")
+  expect_result "Two Template occurrences" (validate_entity_instance default_model (fixture {
+    header_extra := #[occurrence "Context" #[] #[occurrence "Template" #[.str "DECISION"],
+      occurrence "Template" #[.str "policy"]]]
+  })) (some "Header.Context.Template: invalid Property occurrence count")
+  IO.println s!"PASS seven Specification Templates and {comparisons} selector comparisons"
+
+#eval show IO Unit from do
+  let ticket := entity_model ticket_atom_family.1
+  let issue := entity_model ⟨ticket_issue_parent.source⟩
+  let sample : AtomFixture := { family := .ticket, status := .str "in_queue" }
+  expect_result "Issue is a group" (validate_model_entity issue) (some "Header.Context.Template:")
+  for token in ["issue", "DECISION", "workflow"] do
+    expect_result s!"Unsupported Ticket Template {token}" (validate_model_entity {
+      ticket with template := some ⟨token, ticket.kind, []⟩
+    }) (some "Header.Context.Template: unknown TKT Template")
+  let mut comparisons := 0
+  for selected in ticket_templates do
+    let model := entity_model selected.ref
+    let entity ← IO.ofExcept (validate_model_entity model)
+    let from_token ← IO.ofExcept (validate_model_entity {
+      ticket with template := some ⟨selected.token, ticket.kind, []⟩
+    })
+    unless entity.kind == selected.ref && entity.template.map (·.token) == some selected.token &&
+        from_token.kind == entity.kind && from_token.template.map (·.token) == entity.template.map (·.token) do
+      throw (IO.userError s!"{selected.name}: selector and exact entity compiled differently")
+    for provided in ticket_templates do
+      let expected := if provided.ref == selected.ref then none else some "Header.Context.Template:"
+      expect_result s!"{selected.name} with {provided.token}"
+        (validate_entity_instance model (fixture { sample with template := some provided.token })) expected
+      comparisons := comparisons + 1
+    expect_result s!"{selected.name} without a Template"
+      (validate_entity_instance model (fixture sample)) (some "Header.Context.Template:")
+  for (selected, alias) in [(problem_template, "PROBLEM"), (opportunity_template, "Opportunity")] do
+    let model := { issue with template := some ⟨alias, issue.kind, []⟩ }
+    let entity ← IO.ofExcept (validate_model_entity model)
+    unless entity.kind == selected.ref && entity.template.map (·.token) == some selected.token do
+      throw (IO.userError s!"Incorrect Ticket alias {alias}")
+    expect_result s!"Instance accepts {alias}"
+      (validate_entity_instance model (fixture { sample with template := some alias }))
+  expect_result "Issue group cannot select Epic" (validate_model_entity {
+    issue with template := some ⟨epic_template.token, ticket.kind, []⟩
+  }) (some "Header.Context.Template:")
+  expect_result "Epic cannot select Task" (validate_model_entity {
+    entity_model epic_template.ref with template := some ⟨task_template.token, ticket.kind, []⟩
+  }) (some "Header.Context.Template:")
+  IO.println s!"PASS eight Ticket Templates and {comparisons} selector comparisons"
+
+#eval show IO Unit from do
+  let inherited : AtomTemplate := {
+    name := "Example Config", scope := .project_config, parent := project_config_atom_family.1, token := "example_config"
+  }
+  let catalog := [inherited]
+  let parent : ModelRelationFact := ⟨inherited.ref.name, is_narrower_than, inherited.parent.name⟩
+  let model := { entity_model project_config_atom_family.1 with
+    parents := parent :: compiled_atom_parents, model_config_templates := catalog }
+  let sample : AtomFixture := { family := .project_config, status := .str "active" }
+  let request : EntityTemplate := ⟨inherited.token, model.kind, []⟩
+  let selected_model := { model with template := some request }
+  let selected ← IO.ofExcept (validate_model_entity selected_model)
+  unless selected.kind == inherited.ref do
+    throw (IO.userError "Project Config did not resolve its Model's Template")
+  expect_result "Project Config inherits the Model Template"
+    (validate_entity_instance selected_model (fixture { sample with template := some inherited.token }))
+  expect_result "Selected Project Config Template is required on the instance"
+    (validate_entity_instance selected_model (fixture sample)) (some "Header.Context.Template:")
+  expect_result "Omission honors a default declared by the Model" (do
+    let default_model := { model with model_config_templates := [{ inherited with default := true }] }
+    let default_entity ← validate_model_entity default_model
+    if default_entity.kind != inherited.ref then throw "Wrong default Project Config subtype"
+    validate_entity_instance default_model (fixture sample))
+  expect_result "A request cannot supply its own undeclared Project Config Template"
+    (validate_model_entity { model with model_config_templates := [], template := some request })
+    (some "Header.Context.Template: unknown PROJECT_CONFIG Template")
+  expect_result "Project Config does not inherit a Ticket Template"
+    (validate_model_entity { model with model_config_templates := [task_template] })
+    (some "Header.Context.Template:")
+  expect_result "A Project Config Template cannot declare Project scope"
+    (validate_model_entity { model with model_config_templates := [{ inherited with scope := .project }] })
+    (some "Header.Context.Template: invalid Model catalog")
+  expect_result "A duplicate Model Template is invalid"
+    (validate_model_entity { model with model_config_templates := catalog ++ catalog })
+    (some "Header.Context.Template: invalid Model catalog")
+  expect_result "A Project Config Template needs its Model parent fact"
+    (validate_model_entity { model with parents := compiled_atom_parents })
+    (some "Header.Context.Template:")
+  IO.println "PASS Project Config Template inheritance and refusal controls"
+
+#eval show IO Unit from do
+  let task := entity_model task_template.ref
+  let epic := entity_model epic_template.ref
+  let issue := entity_model bug_template.ref
+  let specification := entity_model spec_atom_family.1
+  let subtask := occurrence "Label" #[.str "Subtask"]
+  let subepic := occurrence "Label" #[.str "Subepic"]
+  let sample : AtomFixture := { family := .ticket, status := .str "in_queue", template := some "task" }
+  let epic_sample := { sample with template := some "epic" }
+  let refusal := some "Header.Context.Label:"
+  for (label, entity, input, expected) in [
+    ("Task without Label", task, sample, none),
+    ("Epic without Label", epic, epic_sample, none),
+    ("Task with Subtask", task, { sample with navigation_labels := #[subtask] }, none),
+    ("Epic with Subepic", epic, { epic_sample with navigation_labels := #[subepic] }, none),
+    ("Task with Subepic", task, { sample with navigation_labels := #[subepic] }, refusal),
+    ("Epic with Subtask", epic, { epic_sample with navigation_labels := #[subtask] }, refusal),
+    ("Issue with Label", issue, { sample with template := some "bug", navigation_labels := #[subtask] }, refusal),
+    ("Specification with Label", specification, { navigation_labels := #[subtask] }, refusal),
+    ("Task with arbitrary Label", task, { sample with navigation_labels := #[occurrence "Label" #[.str "Version"]] }, refusal),
+    ("Task with non-String Label", task, { sample with navigation_labels := #[occurrence "Label" #[toJson (4 : Nat)]] }, refusal),
+    ("Task with two Labels", task, { sample with navigation_labels := #[subtask, subtask] }, refusal),
+    ("Task with two values", task, { sample with navigation_labels := #[occurrence "Label" #[.str "Subtask", .str "Subtask"]] }, refusal)
+  ] do
+    expect_result label (validate_entity_instance entity (fixture input)) expected
+  IO.println "PASS 12 optional Ticket navigation label controls"
+
+#guard (spec_templates.map (·.scope)) == List.replicate 7 .project
+#guard (ticket_templates.map (·.scope)) == List.replicate 8 .ticket
+#guard !atom_template_catalog_valid .project_config [task_template]
+#guard (manifest_validation_rules_issue
+  (manifest_validation_pattern.rules.map fun rule =>
+    if rule.kind == ``Project then { rule with scope := .model } else rule)).isSome
+
+#guard atom.authority == "SSOT"
+#guard (node_manifest_validation.check { atom with authority := "local" }).isSome
+#guard (axis_manifest_validation.check {
+  authority_axis with axes := { requirement := "sometimes", authority := "SSOT" }
+}).isSome
+#guard (axis_manifest_validation.check {
+  authority_axis with axes := { requirement := "Mandatory", authority := "local" }
+}).isSome
+#guard (manifest_validation.check { meta_axis with axes := { authority := "SSOT", ontology_level := "local" } }).isSome
+
+#eval show IO Unit from do
+  let basis := entity_model task_template.ref
+  let version := Atom.Header.State.version
+  let invalid_authority : PropertyManifest := {
+    version with value := { version.value with authority := some "Local" }
+  }
+  let changed := basis.properties.map fun rule =>
+    if rule.ref == version.ref then compile_property_rule invalid_authority nat_value_codec else rule
+  expect_result "Model rejects invalid Property Authority after compilation"
+    (validate_model_entity { basis with properties := changed })
+    (some "Header.State.Version: Property value Authority")
+  let override_version (rule : ValueRule Nat) : PropertyManifest := {
+    version with
+    subject := .owned (.property ⟨some task_template.ref, ["Header", "State"]⟩)
+    value := { format := Nat, cardinality := exactly 1, rule := some rule }
+  }
+  let model_with_override (rule : ValueRule Nat) : ModelEntity :=
+    { basis with template := some ⟨task_template.token, task_template.ref,
+        [compile_property_rule (override_version rule) nat_value_codec]⟩ }
+  let impossible := model_with_override (.predicate (fun n => n = 0) (fun _ => inferInstance))
+  expect_result "Model rejects inherited predicates with no common value"
+    (validate_model_entity { impossible with value_witnesses := [(version.ref.path, toJson (1 : Nat))] })
+    (some "Header.State.Version: inherited value rules")
+  let compatible := model_with_override (.predicate (fun n => n ≥ 3) (fun _ => inferInstance))
+  let witnessed : ModelEntity := {
+    compatible with value_witnesses := [(version.ref.path, toJson (3 : Nat))]
+  }
+  let ticket_sample : AtomFixture := { family := .ticket, status := .str "active", template := some "task" }
+  expect_result "Witness satisfies every inherited predicate"
+    (validate_entity_instance witnessed (fixture { ticket_sample with version := toJson (3 : Nat) }))
+  expect_result "Inherited predicate still applies to instances"
+    (validate_entity_instance witnessed (fixture ticket_sample)) (some "Header.State.Version:")
+  expect_result "Finite inherited rule provides its own witness"
+    (validate_model_entity (model_with_override (.closed_list [3])))
+  expect_result "Disjoint finite restriction is refused"
+    (validate_model_entity (model_with_override (.closed_list [0])))
+    (some "Header.State.Version: inherited value rules")
+  let task := basis
+  let authored := occurrence "Relations" #[] #[occurrence "IS_BLOCKED_BY" #[.str "AN-T-2"]]
+  let derived := occurrence "Relations" #[] #[occurrence "BLOCKS" #[.str "AN-T-2"]]
+  expect_result "SSOT Relation remains authorable"
+    (validate_entity_instance task (fixture { ticket_sample with header_extra := #[authored] }))
+  expect_result "Derived Relation is refused in authored data"
+    (validate_entity_instance task (fixture { ticket_sample with header_extra := #[derived] }))
+    (some "Header.Relations.BLOCKS: Derived Property cannot be authored")
+  let component := entity_model component_manifest_template.ref
+  let component_sample : AtomFixture := { template := some component_manifest_template.token }
+  expect_result "Component Manifest accepts Component container"
+    (validate_entity_instance component (fixture component_sample))
+  let atom_container := Json.arr #[.str "atom", .str "AN-S-2"]
+  expect_result "Component Manifest rejects Atom container"
+    (validate_entity_instance component (fixture { component_sample with container := atom_container }))
+    (some "Header.Container: Template requires a Component container")
+  let decision := entity_model decision_template.ref
+  expect_result "Component Manifest container rule stays scoped"
+    (validate_entity_instance decision (fixture { container := atom_container }))
+  IO.println "PASS 11 Authority, inherited value, Derived input, and Container controls"
+
+private def fixture_value (input : Json) : List String → Except String Json
+  | [] => .error "Fixture requires a Property path"
+  | label :: rest => do
+    let rows ← input.getArr?
+    let some row := rows.find? (fun item => (item.getArr?.toOption.getD #[])[0]? == some (.str label))
+      | throw s!"Missing fixture Property {label}"
+    match row with
+    | .arr #[_, .arr #[value], _] => if rest.isEmpty then return value else throw "Expected fixture owner"
+    | .arr #[_, _, nested] => fixture_value nested rest
+    | _ => throw "Malformed fixture occurrence"
+
+private def ticket_revision_input (input : Json) : Except String (String × Nat) := do
+  let status ← (← fixture_value input Atom.Header.State.status.ref.path).getStr?
+  let version ← (← fixture_value input Atom.Header.State.version.ref.path).getNat?
+  return (status, version)
+
+private def ticket_revision_bound (scope : NodeRef) (name : String) (minimum maximum : Nat) :
+    EntityInstanceRule :=
+  let rule : InstanceConstraint (String × Nat) := {
+    name
+    properties := [Atom.Header.State.status, Atom.Header.State.version]
+    holds := fun (status, version) => status = "active" ∧ minimum ≤ version ∧ version ≤ maximum
+  }
+  compile_instance_rule scope rule ticket_revision_input
+    (fun value => inferInstanceAs (Decidable (value.1 = "active" ∧ minimum ≤ value.2 ∧ value.2 ≤ maximum)))
+
+#eval show IO Unit from do
+  let basis := entity_model task_template.ref
+  let sample : AtomFixture := { family := .ticket, status := .str "active", template := some "task" }
+  let witness := fixture { sample with version := toJson (2 : Nat) }
+  let upstream := ticket_revision_bound ticket_atom_family.1 "Upstream Version bound" 2 10
+  let local_rule := ticket_revision_bound task_template.ref "Task Version bound" 1 3
+  let sibling := ticket_revision_bound bug_template.ref "Issue-only bound" 20 20
+  let model := { basis with instance_rules := [upstream, local_rule, sibling], instance_witness := some witness }
+  expect_result "Upstream and local Instance Constraints compile together" (validate_model_entity model)
+  expect_result "All applicable Instance Constraints hold" (validate_entity_instance model witness)
+  expect_result "Upstream Instance Constraint applies to Task"
+    (validate_entity_instance model (fixture sample))
+    (some (ticket_atom_family.1.name ++ ": Upstream Version bound"))
+  expect_result "Local Instance Constraint applies to Task"
+    (validate_entity_instance model (fixture { sample with version := toJson (4 : Nat) }))
+    (some (task_template.ref.name ++ ": Task Version bound"))
+  let disjoint := ticket_revision_bound task_template.ref "Disjoint Task Version bound" 1 1
+  expect_result "Instance validation compiles the Model before reading the instance"
+    (validate_entity_instance { model with instance_rules := [upstream, disjoint] } .null)
+    (some "Invalid Model instance witness")
+  let foreign := {
+    upstream with properties := [Atom.Header.State.status.ref, ⟨some task_template.ref, ["Content", "Only Task"]⟩]
+  }
+  expect_result "An upstream Instance Constraint cannot depend on a downstream Property"
+    (validate_model_entity { model with instance_rules := [foreign] })
+    (some "Upstream Version bound: no Property in its Model scope")
+  let downstream_owner : PropertyManifest := {
+    property := ⟨"Task Section"⟩
+    subject := .owned (.property ⟨some task_template.ref, ["Content"]⟩)
+    cardinality := ⟨0, some 1⟩
+    value := { cardinality := exactly 0 }
+  }
+  let upstream_nested : PropertyManifest := {
+    property := ⟨"Upstream Field"⟩
+    subject := .owned (.property ⟨some ticket_atom_family.1, ["Content", "Task Section"]⟩)
+    cardinality := exactly 1
+    value := { format := String, cardinality := exactly 1 }
+  }
+  expect_result "An upstream Property cannot depend on a downstream owner"
+    (validate_model_entity { basis with properties := basis.properties ++ [
+      compile_property_rule downstream_owner empty_value_codec, compile_property_rule upstream_nested string_value_codec
+    ] }) (some "Content.Task Section.Upstream Field: unknown Property owner")
+  let moved_task := basis.parents.map fun fact =>
+    if fact.source == task_template.ref.name then { fact with target := ticket_issue_parent.source } else fact
+  expect_result "A Template keeps its declared Model parent"
+    (validate_model_entity { basis with parents := moved_task })
+    (some "Header.Context.Template: task does not have its declared Model parent")
+  let nested_family := basis.parents.map fun fact =>
+    if fact.source == ticket_atom_family.1.name then { fact with target := spec_atom_family.1.name } else fact
+  expect_result "An Atom cannot inherit two Atom families"
+    (validate_model_entity { basis with parents := nested_family })
+    (some (task_template.ref.name ++ ": expected exactly one Atom family"))
+  IO.println "PASS nine full Model compilation and upstream Instance Constraint controls"
+
+#eval show IO Unit from do
+  let component := entity_model component_manifest_template.ref
+  expect_result "Component Manifest rejects a Tier other than one"
+    (validate_entity_instance component (fixture { template := some "component_manifest", tier := some (some (toJson (0 : Int))) }))
+    (some "Header.Tier:")
+  let solution := entity_model solution_template.ref
+  expect_result "Solution rejects a Tier other than zero"
+    (validate_entity_instance solution (fixture { template := some "solution", tier := some (some (toJson (1 : Int))) }))
+    (some "Header.Tier:")
+  let decision := entity_model decision_template.ref
+  expect_result "Specification Tier supports signed integer values"
+    (validate_entity_instance decision (fixture { tier := some (some (toJson (-1 : Int))) }))
+  expect_result "Lens has a String format"
+    (validate_entity_instance decision (fixture { lens := some (toJson (2 : Nat)) }))
+    (some "Header.Context.Lens:")
+  let ticket := entity_model task_template.ref
+  expect_result "Tier is scoped to Specification"
+    (validate_entity_instance ticket (fixture {
+      family := .ticket, status := .str "active", template := some "task", tier := some (some (toJson (1 : Int)))
+    })) (some "Header.Tier:")
+  let workflow := entity_model workflow_template.ref
+  let config : AtomFixture := { family := .project_config, status := .str "active", template := some "workflow" }
+  expect_result "Workflow resolves from the compiled Project Model" (validate_entity_instance workflow (fixture config))
+  expect_result "Workflow is unavailable without the Project Model declaration"
+    (validate_entity_instance { workflow with model_config_templates := [] } (fixture config))
+    (some "Header.Context.Template:")
+  IO.println "PASS seven targeted Tier, Lens, and inherited Workflow controls"
+
+end Anechoic.Model

@@ -1,0 +1,400 @@
+import hashlib
+import json
+import re
+import sys
+from collections import defaultdict
+from copy import deepcopy
+from pathlib import Path
+
+descriptor, output = map(Path, sys.argv[1:])
+raw = descriptor.read_bytes()
+expected_descriptor = "f3d2bf3f4dccfbee6ec6e423414189498ee737cfb4d9bc87265988fc8a2484ed"
+assert hashlib.sha256(raw).hexdigest() == expected_descriptor
+model = json.loads(raw)
+output.mkdir(exist_ok=True)
+directory = output / "relations"
+directory.mkdir(exist_ok=True)
+sources = {row[1]: row[0] for row in model["declarations"]}
+
+def lean_string(value):
+    return json.dumps(value, ensure_ascii=False)
+
+def lean_list(values):
+    return "[" + ", ".join(lean_string(value) for value in values) + "]"
+
+def pairs(values):
+    return "[" + ", ".join(f"({lean_string(left)}, {lean_string(right)})" for left, right in values) + "]"
+
+def name_of(name):
+    assert re.fullmatch("[A-Z_]+", name), name
+    return name.lower()
+
+def endpoint(spec):
+    assert set(spec) <= {"level", "entity_paths", "reference_form"}, spec
+    level = spec["level"]
+    assert level in {"model_entities", "instances", "model_entities_or_instances"}, spec
+    fields = [f"level := .{level}"]
+    if "entity_paths" in spec:
+        fields.append(f"allowed_types := {lean_list(spec['entity_paths'])}")
+    if "reference_form" in spec:
+        fields.append(f"reference_form := some {lean_string(spec['reference_form'])}")
+    return "{ " + ", ".join(fields) + " }"
+
+def rule(side, spec, applies_to=None):
+    fields = [f"side := .{side}"]
+    assert set(spec) <= {"target_entity_paths", "targets_per_source"}, spec
+    if applies_to is not None:
+        fields.append(f"applies_to := some {lean_string(applies_to)}")
+    if "target_entity_paths" in spec:
+        fields.append(f"allowed_other_types := some {lean_list(spec['target_entity_paths'])}")
+    if "targets_per_source" in spec:
+        count = spec["targets_per_source"]
+        assert type(count) is int and count >= 0, spec
+        fields.append(f"other_count := some ⟨{count}, some {count}⟩")
+    return "{ " + ", ".join(fields) + " }"
+
+def claim_reference(subject):
+    return sources[subject + ".Constraints"]
+
+scoped_rules = defaultdict(list)
+for subject, binding in model["bindings"]["declarations"]:
+    rules = binding["arguments"].get("instance_relation_constraints", {})
+    for name, spec in rules.items():
+        path = subject.split(" <+ ", 1)[1]
+        scoped_rules[name].append(rule("source", spec, path))
+
+derived_from_evidence = {
+    "IS_DERIVED_FROM", "IMPORTS", "IS_SIBLING_OF", "IS_UPSTREAM_LAYER_FOR",
+    "CALLS_API_OF", "STARTS_PROCESS_OF", "READS_STATE_OWNED_BY",
+    "WRITES_STATE_OWNED_BY", "PUBLISHES_EVENTS_CONSUMED_BY",
+}
+known_fields = {
+    "relation_name", "source_endpoint", "target_endpoint", "endpoint_pairs", "inverse_alias",
+    "acyclic", "sources_per_target", "targets_per_source", "forbidden_status_pairs", "written_alias",
+    "reverse_written_alias", "axes", "inverse_axes", "derived_from",
+}
+sections = []
+inventory = []
+names = set()
+
+concern_path_spec = "AN-S-3165@8"
+canonical_decision = "Operator decision, AN-T-4215"
+path_notations = {
+    "CONTAINS": [("canonical", "/", "source_then_target", concern_path_spec)],
+    "HAS_NARROWER": [("canonical", "//", "source_then_target", concern_path_spec)],
+    "IS_NARROWER_THAN": [("canonical", "<//", "source_then_target", canonical_decision)],
+    "HAS_INSTANCE": [("canonical", "$", "source_then_target", canonical_decision)],
+    "IS_INSTANCE_OF": [("canonical", "<$", "source_then_target", canonical_decision)],
+    "IS_PROPERTY_OF": [("canonical", ".", "target_then_source", canonical_decision)],
+    "HAS_AXIS_VALUE": [("concern_path", ">|", "source_then_target", concern_path_spec)],
+    "IS_AXIS_VALUE_FOR": [("concern_path", "|<", "source_then_target", concern_path_spec)],
+}
+meanings = {
+    "CONTAINS_RECURSIVELY": (
+        "Relate a container to any member reached through one or more CONTAINS edges.",
+        "Materialize recursive containment in the DB.",
+    ),
+    "IS_DERIVED_FROM": (
+        "Relate a derived Artifact to the Carrier content it used.",
+        "The target identifies the exact source content version.",
+    ),
+    "CARRIES_SSOT_FOR": (
+        "Relate a Carrier to the Artifact it represents authoritatively.",
+        "An Atom binding identifies the exact revision.",
+    ),
+    "IS_PROPERTY_OF": (
+        "Bind an owned Property to one Node or Property.",
+        "Declare a global Property at Model scope.",
+    ),
+    "IS_NARROWER_THAN": (
+        "Relate a narrower Model kind to its broader kind.",
+        "The narrower kind inherits applicable Property and Relation constraints.",
+    ),
+    "IS_INSTANCE_OF": (
+        "Relate an instance to the Model entity that defines it.",
+        "The target kind supplies the constraints for that instance.",
+    ),
+    "HAS_AXIS_VALUE": (
+        "Assign an Axis value to an admitted Model entity.",
+        "Use a value declared by the applicable Axis.",
+    ),
+    "IS_CONTAINED_BY": (
+        "Relate a member to its direct logical container.",
+        "Each Atom has one container, either a Component or an Atom.",
+    ),
+    "IS_BLOCKED_BY": (
+        "Relate a Ticket Atom to the Ticket Atom that blocks it.",
+        "Name the blocking Ticket by its stable Atom ID.",
+    ),
+    "IS_WORK_REPORT_FOR": (
+        "Relate a Work Report to the Task whose execution it records.",
+        "Name exactly one Task by its stable Atom ID.",
+    ),
+    "IS_CHILD_OF": (
+        "Relate a Component or Package to its immediate parent.",
+        "Parent and child belong to the same declared type.",
+    ),
+    "IS_REPLACEMENT_FOR": (
+        "Relate a successor Atom to one of the predecessors it supersedes.",
+        "A replacement Draft identifies the exact predecessor revision.",
+    ),
+    "SERVES": (
+        "Relate an Applicable Principle or Project Contract to its governing purpose.",
+        "The target is an admitted Project Manifest or Project Goal.",
+    ),
+    "CONTRIBUTES_TO": (
+        "Relate a Specification to the claim it supports.",
+        "Verification establishes whether that claim is satisfied.",
+    ),
+    "IS_SOLUTION_FOR": (
+        "Relate an Atom to the Contract whose guarantee it implements.",
+        "The target identifies the guarantee the source addresses.",
+    ),
+    "ANSWERS": (
+        "Relate a Component Solution to its Component Manifest.",
+        "The Solution explains how the Component meets the Manifest's Contract.",
+    ),
+    "HAS_REALIZATION": (
+        "Relate an Atom to a Package or Module that realizes it.",
+        "Use the binding declared in the Package's Spec Bind sidecar.",
+    ),
+    "IMPORTS": (
+        "Relate the importing Package to the Package it imports.",
+        "Derive the edge from a resolved import occurrence.",
+    ),
+    "IS_SIBLING_OF": (
+        "Relate two distinct Packages with the same immediate parent.",
+        "Derive both directions from the shared parent.",
+    ),
+    "IS_UPSTREAM_LAYER_FOR": (
+        "Relate a Package to a higher-layer sibling in the same ordered group.",
+        "Derive the edge from the declared layer order.",
+    ),
+    "CALLS_API_OF": (
+        "Relate a calling Package to the Package that owns the called operation.",
+        "Derive the edge from a resolved call.",
+    ),
+    "STARTS_PROCESS_OF": (
+        "Relate a launching Package to the Package that owns the entry point.",
+        "Derive the edge from a resolved launch site.",
+    ),
+    "READS_STATE_OWNED_BY": (
+        "Relate a reading Package to the Package that owns the resource.",
+        "Derive the edge from a resolved read of that resource.",
+    ),
+    "WRITES_STATE_OWNED_BY": (
+        "Relate a writing Package to the Package that owns the resource.",
+        "Derive the edge from a resolved write of that resource.",
+    ),
+    "PUBLISHES_EVENTS_CONSUMED_BY": (
+        "Relate a publishing Package to a consuming Package.",
+        "Their evidence binds the same event type and channel.",
+    ),
+    "APPLIES": (
+        "Relate an Applicable Principle to the Axiom it applies.",
+        "Both endpoints are declared Specification types.",
+    ),
+    "IS_COUNTERPART_OF": (
+        "Declare a Relation's counterpart once, from the Derived Relation.",
+        "The counterpart can be SSOT or Derived.",
+    ),
+}
+notation_rows = []
+manifest_evidence = {}
+
+def lean_notations(entries):
+    return "[" + ", ".join(
+        f"⟨.{context}, {lean_string(symbol)}, .{order}⟩"
+        for context, symbol, order, _ in entries
+    ) + "]"
+
+def save(name, authority, counterpart_name, references, lines, notations=()):
+    assert name not in names
+    names.add(name)
+    code = "\n".join(lines)
+    if counterpart_name:
+        meaning = (
+            f"Reverse the source and target of `{counterpart_name}`.",
+            "Materialize the inverse facts in the DB.",
+        )
+    else:
+        meaning = meanings[name]
+    assert 2 <= len(meaning) <= 3
+    for context, symbol, order, source in notations:
+        notation_rows.append({
+            "symbol": symbol, "context": context, "relation": name,
+            "operand_order": order, "source": source,
+        })
+    md = f"## Summary\n\n{name}\n\n## Meaning\n\n" + "\n".join(meaning) + "\n\n"
+    md += "## Formal Manifest\n\n```lean\n" + code + "\n```\n"
+    identifier = name_of(name)
+    relation = identifier + ".source" if counterpart_name else identifier
+    validation = f"#guard (relation_manifest_validation.check {relation}).isNone"
+    if counterpart_name:
+        original = name_of(counterpart_name)
+        validation += (
+            f"\n\ntheorem {identifier}_reverses_endpoint_pairs :\n"
+            f"    {relation}.endpoints =\n"
+            f"      {original}.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl"
+            f"\n\ntheorem {identifier}_reverses_{original} (facts : RelationFacts) (source target : String) :\n"
+            f"    (match {relation}.definition with\n"
+            "      | .derived holds => holds facts source target\n"
+            f"      | _ => False) ↔ facts {original}.name target source := Iff.rfl"
+        )
+    path = directory / f"{name.lower()}.md"
+    path.write_text(md)
+    manifest_evidence[path.name] = {
+        "template": "relation_manifest",
+        "blocks": [len(code) + 1],
+        "proofs": "\n## Formal Validation\n\n```lean\n" + validation + "\n```\n",
+    }
+    sections.append((name, code, validation))
+    inventory.append({
+        "name": name, "authority": authority, "counterpart_of": counterpart_name,
+        "sources": references, "path": str(path.relative_to(output)),
+    })
+
+for subject, binding in model["bindings"]["declarations"]:
+    if binding["kind"] != "relation":
+        continue
+    arguments = binding["arguments"]
+    assert set(arguments) <= known_fields, (subject, arguments)
+    name = arguments["relation_name"]
+    source = sources[subject]
+    source_atom = re.search(r"AN-[SC]-[0-9]+", source).group()
+    cases = arguments.get("endpoint_pairs")
+    if cases is None:
+        cases = [{key: arguments[key] for key in ("source_endpoint", "target_endpoint")}]
+    if name in {"IS_CONTAINED_BY", "HAS_AXIS_VALUE", "IS_BLOCKED_BY"}:
+        cases = deepcopy(cases)
+    if name == "IS_BLOCKED_BY":
+        ticket_atom = "Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Ticket"
+        for case in cases:
+            for side in ("source_endpoint", "target_endpoint"):
+                assert case[side]["entity_paths"] == [ticket_atom + "//Task"]
+                case[side]["entity_paths"] = [ticket_atom]
+    if name == "IS_CONTAINED_BY":
+        edsl_path = "Model/Anechoic Lean eDSL"
+        for case in cases:
+            source_paths = case["source_endpoint"]["entity_paths"]
+            target_paths = case["target_endpoint"]["entity_paths"]
+            if target_paths == ["Graph"]:
+                source_paths.remove("Graph/eDSL")
+                source_paths.remove("Graph/Lens")
+            if target_paths == ["Model"]:
+                source_paths.extend(["Actor", edsl_path])
+            for paths in (source_paths, target_paths):
+                for index, path in enumerate(paths):
+                    if path == "Graph/eDSL" or path.startswith("Graph/eDSL/"):
+                        paths[index] = path.replace("Graph/eDSL", edsl_path, 1)
+        cases = [*cases, {
+            "source_endpoint": {"level": "model_entities", "entity_paths": ["Property"]},
+            "target_endpoint": {"level": "model_entities", "entity_paths": ["Graph"]},
+        }]
+    if name == "HAS_AXIS_VALUE":
+        for case in cases:
+            paths = case["source_endpoint"].get("entity_paths", [])
+            if "Graph/Node//Actor" in paths:
+                paths[paths.index("Graph/Node//Actor")] = "Actor"
+    rules = list(scoped_rules[name])
+    for field, side in (("sources_per_target", "target"), ("targets_per_source", "source")):
+        if field in arguments:
+            rules.append(rule(side, {"targets_per_source": arguments[field]}))
+    if name == "IS_PROPERTY_OF":
+        cases = [{
+            "source_endpoint": {"level": "model_entities", "entity_paths": ["Property"]},
+            "target_endpoint": {"level": "model_entities", "entity_paths": ["Node", "Property"]},
+        }]
+        rules.append("{ side := .source, other_count := some ⟨0, some 1⟩ }")
+    if name in derived_from_evidence:
+        definition = f".from_evidence {lean_string(source_atom)}"
+    elif "derived_from" in arguments:
+        definition = f".transitive_closure_of {lean_string(arguments['derived_from'])}"
+    else:
+        definition = ".ssot"
+    authority = "SSOT" if definition == ".ssot" else "Derived"
+    lines = [f"def {name_of(name)} : Relation where", f"  name := {lean_string(name)}", "  endpoints := ["]
+    for case in cases:
+        assert set(case) == {"source_endpoint", "target_endpoint"}, case
+        lines += [
+            f"    {{ source := {endpoint(case['source_endpoint'])}",
+            f"      target := {endpoint(case['target_endpoint'])} }},",
+        ]
+    lines[-1] = lines[-1].removesuffix(",")
+    lines += ["  ]", f"  definition := {definition}"]
+    if arguments.get("acyclic"):
+        lines.append("  acyclic := true")
+    if rules:
+        lines += ["  endpoint_constraints := ["]
+        lines += [f"    {entry}," for entry in rules]
+        lines[-1] = lines[-1].removesuffix(",")
+        lines.append("  ]")
+    notations = path_notations.get(name, [])
+    if notations:
+        lines.append(f"  short_notations := {lean_notations(notations)}")
+    if "axes" in arguments:
+        lines.append(f"  axes := {pairs(arguments['axes'].items())}")
+    if "forbidden_status_pairs" in arguments:
+        lines.append(f"  forbidden_status_pairs := {pairs(arguments['forbidden_status_pairs'])}")
+    references = [source]
+    if name == "IS_BLOCKED_BY":
+        references.append(canonical_decision)
+    if scoped_rules[name]:
+        for target_subject, target_binding in model["bindings"]["declarations"]:
+            if name in target_binding["arguments"].get("instance_relation_constraints", {}):
+                references.append(claim_reference(target_subject))
+    save(name, authority, None, references, lines, notations)
+    if "inverse_alias" in arguments:
+        inverse = arguments["inverse_alias"]
+        code = f"def {name_of(inverse)} := counterpart_relation {lean_string(inverse)} {name_of(name)}"
+        if "inverse_axes" in arguments:
+            code += f" (axes := {pairs(arguments['inverse_axes'].items())})"
+        inverse_notations = path_notations.get(inverse, [])
+        if inverse_notations:
+            code += f"\n  (short_notations := {lean_notations(inverse_notations)})"
+        save(inverse, "Derived", name, [source], [code], notations=inverse_notations)
+
+assert len(inventory) == 51
+assert len(names) == len(inventory)
+assert names == set(model["bindings"]["endpoints"])
+for item in inventory:
+    arguments, reversed_endpoint = model["bindings"]["endpoints"][item["name"]]
+    assert reversed_endpoint == (item["counterpart_of"] is not None)
+    assert arguments["relation_name"] == (item["counterpart_of"] or item["name"])
+
+save("IS_COUNTERPART_OF", "SSOT", None, [], [
+    'def is_counterpart_of : Relation where',
+    '  name := "IS_COUNTERPART_OF"',
+    '  endpoints := [',
+    '    { source := { level := .model_entities, allowed_types := ["Derived Relation"] }',
+    '      target := { level := .model_entities, allowed_types := ["Relation"] } }',
+    '  ]',
+    '  definition := .ssot',
+])
+
+end = "\nend Anechoic.RelationModel\n"
+compiled = "import anechoic_model_base\n\nnamespace Anechoic.RelationModel\n\n"
+line = compiled.count("\n") + 1
+for item, (name, code, validation) in zip(inventory, sections, strict=True):
+    text = f"-- {name}\n{code}\n\n{validation}\n\n"
+    item["from"] = line + 1
+    item["to"] = line + code.count("\n") + 1
+    compiled += text
+    line += text.count("\n")
+relation_entries = [
+    name_of(item["name"]) + (".source" if item["counterpart_of"] else "")
+    for item in inventory
+]
+catalog = "def relation_catalog : List Relation := [\n  " + ",\n  ".join(relation_entries) + "\n]\n\n"
+checks = (output / "relation_checks.lean").read_text()
+(output / "relation_catalog.lean").write_text(compiled + catalog + checks + end)
+(output / "inventory.json").write_text(json.dumps(inventory, ensure_ascii=False, indent=2) + "\n")
+(directory / "manifest-evidence.json").write_text(
+    json.dumps(manifest_evidence, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
+)
+
+keys = {(row["context"], row["symbol"]) for row in notation_rows}
+assert len(keys) == len(notation_rows) == 8
+context_order = {"canonical": 0, "concern_path": 1}
+notation_rows.sort(key=lambda row: (context_order[row["context"]], row["symbol"]))
+(output / "short_notations.json").write_text(json.dumps(notation_rows, ensure_ascii=False, indent=2) + "\n")

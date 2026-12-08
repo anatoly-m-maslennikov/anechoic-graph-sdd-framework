@@ -13,8 +13,8 @@ context:
   lens: DOM/CONT
 state:
   status: active
-  version: 5
-  updated_at: "2026-11-28T11:00:50.522707+00:00"
+  version: 6
+  updated_at: '2026-12-01T00:34:12.517512+00:00'
 ---
 
 ## Summary
@@ -23,7 +23,7 @@ Declare Ticket Status values
 
 ## Semantics
 
-Ticket adds its work and outcome statuses to Current. Standalone
+In Queue is the queued Current stage. Active is the working Current stage. Ticket outcomes also belong to Current. Standalone
 Ticket Assets can use `complete`. A Project can add Current statuses.
 
 ## Formal Manifest
@@ -38,8 +38,8 @@ class TicketAtomStatus(Property):
     bearer = Atom.Header.State
     property.applies_to = (TicketAtom,)
     property.value.groups = {
-        'backlog': 'Current',
         'in_queue': 'Current',
+        'active': 'Current',
         'done': 'Current',
         'canceled': 'Current',
         'resolved': 'Current',
