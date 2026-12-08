@@ -20,7 +20,6 @@ def model_templates : List Template :=
   entity_manifest_templates ++ [
     ⟨"manifest", .model, ["Meaning", "Formal Manifest"]⟩,
     ⟨"model_manifest", .model, ["Meaning", "Formal Manifest"]⟩,
-    ⟨"project_model_manifest", .model, ["Meaning", "Formal Manifest"]⟩,
     ⟨"workflow_manifest", .model, ["Meaning", "Formal Manifest"]⟩,
     ⟨"constraint_manifest", .model, ["Formal Manifest"]⟩,
     ⟨"validation_manifest", .model, ["Formal Manifest"]⟩]

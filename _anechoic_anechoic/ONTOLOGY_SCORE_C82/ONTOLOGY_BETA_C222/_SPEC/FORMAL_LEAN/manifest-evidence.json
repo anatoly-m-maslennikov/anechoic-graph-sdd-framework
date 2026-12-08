@@ -473,10 +473,11 @@
     "blocks": [
       103
     ],
+    "family": "project_config",
     "proofs": "\n## Formal Validation\n\n```lean\n#guard (project_model_manifest_validation.check anechoic_project_model).isNone\n\ntheorem anechoic_project_model_name :\n    anechoic_project_model.name = \"Anechoic Model\" := rfl\n```\n",
-    "template": "project_model_manifest"
+    "template": "model_manifest"
   },
-  "project-model-template-manifest.md": {
+  "project-model-type-manifest.md": {
     "blocks": [
       326
     ],

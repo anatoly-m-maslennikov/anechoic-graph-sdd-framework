@@ -30,6 +30,11 @@ open Anechoic.Model (ticket_atom_parent ticket_asset_parent work_report_template
 #guard (templates_for .spec .model).any (·.id == "property_pattern_manifest")
 #guard (templates_for .project_config .model).any (·.id == "property_pattern_manifest")
 
+#guard templates_for .project_config .model == templates_for .spec .model
+#guard (templates_for .project_config .model).any (·.id == "model_manifest")
+#guard revision_diagnostics .project_config .model "project_model_manifest"
+  canonical_revision_validation true true "" == [⟨"Template", .error, "Template is not admitted in this scope"⟩]
+
 private def mix (seed salt : Nat) : Nat :=
   ((seed ^^^ salt) * 6364136223846793005 + 1442695040888963407) % 18446744073709551616
 

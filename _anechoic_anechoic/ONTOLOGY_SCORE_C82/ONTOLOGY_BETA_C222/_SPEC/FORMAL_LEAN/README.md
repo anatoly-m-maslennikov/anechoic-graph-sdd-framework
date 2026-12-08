@@ -3,7 +3,7 @@
 - [Component Manifest AN-S-5420](../../../01_TIER_1_ARCHITECTURE/AN-S-5420-SPEC-COMPONENT_MANIFEST--declare-ontology-beta.md)
 - [General Manifest Template](general-template-manifest.md)
 - [Model Template](model-template-manifest.md)
-- [Project Model Template](project-model-template-manifest.md)
+- [Project Model Type](project-model-type-manifest.md)
 - [Project Template](project-template-manifest.md)
 - [Anechoic Model](project-model-manifest.md)
 - [Anechoic Project](project-manifest.md)
@@ -156,7 +156,7 @@ The tree displays declared Axis assignments in alphabetical order by Axis name. 
 
 ## Template scope
 
-Model covers templates for ontology declarations such as Node, Property, Relation, and Axis. Project covers the Project root and the built-in Spec Atom templates. Ticket covers the Task and Issue templates. Project Config inherits templates with Project Config scope from the Model.
+Model covers templates for ontology declarations such as Node, Property, Relation, and Axis. Project covers the Project root and the built-in Spec Atom templates. Ticket covers the Task and Issue templates. Project Config uses the same Model-scope templates as Specification. A Project Model uses `model_manifest` with family `project_config`.
 
 ### Model to Lean stage 2
 

@@ -52,6 +52,7 @@ structure ManifestEvidence where
   template : String
   blocks : List Nat
   proofs : String
+  family : Option String := none
   deriving FromJson
 
 private def evidence_catalog (directory : System.FilePath) : IO Json := do
@@ -64,7 +65,11 @@ def manifest_evidence (file : System.FilePath) : IO ManifestEvidence := do
 
 private def formals (file : System.FilePath) (text : String)
     (evidence : ManifestEvidence) : IO (List String) := do
-  let issues := Anechoic.Model.Stage2.build_diagnostics .spec .model evidence.template true text
+  let family : Anechoic.Model.AtomFamily ← match evidence.family with
+    | none | some "spec" => pure .spec
+    | some "project_config" => pure .project_config
+    | some family => throw (IO.userError s!"{file}: unknown Model Manifest family {family}")
+  let issues := Anechoic.Model.Stage2.build_diagnostics family .model evidence.template true text
   unless issues.isEmpty do
     throw (IO.userError s!"{file}: {repr issues}")
   let code ← IO.ofExcept ((Anechoic.Model.Stage2.formal_lean_source text "Formal Manifest").mapError

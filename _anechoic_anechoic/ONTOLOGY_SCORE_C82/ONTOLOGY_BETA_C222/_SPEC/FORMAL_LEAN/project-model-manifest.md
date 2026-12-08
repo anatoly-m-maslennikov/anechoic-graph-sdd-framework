@@ -6,6 +6,7 @@ Anechoic Model Manifest
 
 The Anechoic Model inherits the Anechoic Canonical Model.
 It owns the Model declarations specific to the Anechoic Project.
+It uses the Model Manifest template in the Project Config family.
 
 ## Formal Manifest
 

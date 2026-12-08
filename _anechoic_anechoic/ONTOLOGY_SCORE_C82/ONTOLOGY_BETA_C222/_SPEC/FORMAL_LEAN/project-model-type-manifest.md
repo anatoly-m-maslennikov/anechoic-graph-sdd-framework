@@ -1,6 +1,6 @@
 ## Summary
 
-Project Model Template Manifest
+Project Model Type Manifest
 
 ## Meaning
 
