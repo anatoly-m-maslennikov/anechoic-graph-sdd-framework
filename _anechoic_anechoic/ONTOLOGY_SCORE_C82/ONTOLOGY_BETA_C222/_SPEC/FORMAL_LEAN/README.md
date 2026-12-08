@@ -149,6 +149,8 @@ PYTHONPATH="LAYER_4_ENGINE_STUDIO_C14${PYTHONPATH:+:$PYTHONPATH}" \
 
 Project Structure supplies Component identities and parent links. The exporter uses the admitted filenames for Seed labels. The Lean export supplies the Canonical Model and optional Project Model, including the shared identity of each Relation and its reverse.
 
+The tree displays declared Axis assignments in alphabetical order by Axis name. Each Relation direction shows its own Authority. For example, `A:D` means Authority Derived. JSON retains the full Axis names and values, including each Property's Value Authority.
+
 ## Template scope
 
 Model covers templates for ontology declarations such as Node, Property, Relation, and Axis. Project covers the Project root and the built-in Spec Atom templates. Ticket covers the Task and Issue templates. Project Config inherits templates with Project Config scope from the Model.

@@ -52,8 +52,15 @@ private def model_tree_identity (root : Model) (parents : Std.HashMap String Mod
     current := edge.parent
   throw s!"Model parent cycle from {child}"
 
+private def relation_axis_values (relation : Relation) : List (String × String) :=
+  ("Authority", relation.authority) :: relation.axes.filter (·.1 != "Authority")
+
+private def axes_json (axes : List (String × String)) : Json :=
+  Json.mkObj (axes.map (fun (name, value) => (name, Json.str value)))
+
 def model_tree (root : Model) (edges : List ModelTreeEdge)
-    (reverse_names : Std.HashMap String String := {}) : Except String Json := do
+    (axis_values : Std.HashMap String (List (String × String)) := {})
+    (reverses : Std.HashMap String RelationCounterpart := {}) : Except String Json := do
   let mut parents : Std.HashMap String ModelTreeEdge := {}
   for edge in edges do
     if edge.child == root.address || parents.contains edge.child then
@@ -69,9 +76,11 @@ def model_tree (root : Model) (edges : List ModelTreeEdge)
     let fields : List (String × Json) := [
       ("id", .str edge.child), ("label", .str edge.label), ("tier", toJson tier),
       ("parent", .str edge.parent), ("parent_relation", .str edge.relation)]
-    let pairing := (reverse_names[edge.child]?).toList.map (fun reverse_name =>
-      ("reverse_name", Json.str reverse_name))
-    nodes := nodes.push (Json.mkObj (fields ++ pairing))
+    let axes := (axis_values[edge.child]?).toList.map (fun values => ("axes", axes_json values))
+    let pairing := (reverses[edge.child]?).toList.flatMap (fun reverse =>
+      [("reverse_name", Json.str reverse.name),
+       ("reverse_axes", axes_json (relation_axis_values reverse.source))])
+    nodes := nodes.push (Json.mkObj (fields ++ axes ++ pairing))
   if let some issue := model_qualified_name_validation.check names.reverse then throw issue
   return Json.mkObj [("root", .str root.address), ("nodes", .arr nodes)]
 
@@ -212,24 +221,42 @@ private def relation_instance_edge (relation : Relation) (fact : ModelRelationFa
   { contains_recursively_parent with target := graph.name }).isOk
 #guard !(relation_instance_edge is_recursively_contained_by.source contains_recursively_parent).isOk
 
-private def relation_reverse_names (originals : List Relation) (counterparts : List RelationCounterpart) :
-    Except String (Std.HashMap String String) := do
+private def relation_reverses (originals : List Relation) (counterparts : List RelationCounterpart) :
+    Except String (Std.HashMap String RelationCounterpart) := do
   let original_ids := Std.HashSet.ofList (originals.map relation_instance_id)
   let mut names := Std.HashSet.ofList (originals.map (·.name))
-  let mut reverse_names : Std.HashMap String String := {}
+  let mut reverses : Std.HashMap String RelationCounterpart := {}
   for counterpart in counterparts do
     unless original_ids.contains counterpart.model_id do
       throw s!"{counterpart.name}: expected a declared original Relation"
-    if names.contains counterpart.name || reverse_names.contains counterpart.model_id then
+    if names.contains counterpart.name || reverses.contains counterpart.model_id then
       throw s!"{counterpart.name}: expected one distinct reverse name per Relation"
     names := names.insert counterpart.name
-    reverse_names := reverse_names.insert counterpart.model_id counterpart.name
-  return reverse_names
+    reverses := reverses.insert counterpart.model_id counterpart
+  return reverses
 
-#guard (relation_reverse_names [contains_recursively] [is_recursively_contained_by]).isOk
-#guard !(relation_reverse_names [is_contained_by] [is_recursively_contained_by]).isOk
-#guard !(relation_reverse_names [contains_recursively, is_recursively_contained_by.source]
+#guard (relation_reverses [contains_recursively] [is_recursively_contained_by]).isOk
+#guard !(relation_reverses [is_contained_by] [is_recursively_contained_by]).isOk
+#guard !(relation_reverses [contains_recursively, is_recursively_contained_by.source]
   [is_recursively_contained_by]).isOk
+
+private def model_axis_values (facts : List ModelRelationFact) (manifests : List Manifest)
+    (nodes : List Node) (properties : List PropertyManifest) (axes : List AxisManifest)
+    (relations : List Relation) : Std.HashMap String (List (String × String)) :=
+  Std.HashMap.ofList (
+    (manifests.map fun manifest =>
+      (manifest.parent_fact.source, [("Authority", manifest.axes.authority),
+        ("Ontology Level", manifest.axes.ontology_level)])) ++
+    (nodes.map fun node => (node.ref.name, [("Authority", node.authority)])) ++
+    (properties.filterMap fun property => property.value.authority.map fun authority =>
+      (property_address property.ref, [("Value Authority", authority)])) ++
+    (axes.filterMap fun axis =>
+      let parent := facts.find? fun fact =>
+        fact.relation.name == is_instance_of.name &&
+        (axis_instance_parent axis fact.target).source == fact.source
+      parent.map fun fact =>
+        (fact.source, [("Authority", axis.axes.authority), ("Requirement", axis.axes.requirement)])) ++
+    (relations.map fun relation => (relation_instance_id relation, relation_axis_values relation)))
 
 def verify_model_tree (facts : List ModelRelationFact) (manifests : List Manifest)
     (nodes : List Node) (properties : List PropertyManifest) (axes : List AxisManifest)
@@ -241,7 +268,8 @@ def verify_model_tree (facts : List ModelRelationFact) (manifests : List Manifes
   IO.ofExcept (verify_axis_membership parent_facts axes)
   let direct_edges := parent_facts.map fact_edge
   let relation_edges ← IO.ofExcept (relations.mapM (fun (relation, fact) => relation_instance_edge relation fact))
-  let pairing ← IO.ofExcept (relation_reverse_names (relations.map Prod.fst) counterparts)
+  let originals := relations.map Prod.fst
+  let pairing ← IO.ofExcept (relation_reverses originals counterparts)
   for manifest in manifests do
     if let some issue := manifest_validation.check manifest then
       throw (IO.userError s!"{manifest.name}: {issue}")
@@ -250,7 +278,8 @@ def verify_model_tree (facts : List ModelRelationFact) (manifests : List Manifes
       throw (IO.userError s!"Node has no declared Model parent: {node.ref.name}")
   let edges := direct_edges ++ nodes.flatMap node_property_edges ++
     properties.flatMap property_edge ++ relation_edges
-  match model_tree anechoic_model (stage2_tree_edges edges) pairing with
+  let axis_values := model_axis_values parent_facts manifests nodes properties axes originals
+  match model_tree anechoic_model (stage2_tree_edges edges) axis_values pairing with
   | .error issue => throw (IO.userError issue)
   | .ok tree =>
     let atom_schemas ← verify_atom_schemas direct_edges nodes properties
