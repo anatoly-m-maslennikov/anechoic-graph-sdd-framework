@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-12-08T21:38:20.984745+00:00'
+  updated_at: '2026-12-08T22:22:06.321655+00:00'
 ---
 
 ## Summary
@@ -23,4 +23,4 @@ Return the outcome, grouped failures, next action, and full evidence links. Use 
 
 ## Evidence
 
-Use `--compact` on the QA suite or Local Release CLI. The selected suite and exit semantics stay the same. QA links the complete run evidence. Local Release returns the candidate, verified gates, and receipt or failure paths.
+The QA suite and Local Release CLI default to compact output with a full log path. Use `--verbose` for full terminal output. The selected suite and exit semantics stay the same. QA links the complete run evidence. Local Release returns the candidate, verified gates, and receipt or failure paths.

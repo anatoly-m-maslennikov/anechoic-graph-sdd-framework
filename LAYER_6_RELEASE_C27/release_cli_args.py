@@ -97,8 +97,14 @@ def _engine_argument(command):
 
 def _local_arguments(command):
     _local_actions(command)
-    command.add_argument(
-        "--compact", action="store_true", help="return result and evidence paths"
+    output = command.add_mutually_exclusive_group()
+    output.add_argument(
+        "--compact", action="store_true", default=True,
+        help="return the brief result and full log path (default)",
+    )
+    output.add_argument(
+        "--verbose", action="store_false", dest="compact",
+        help="print the full release result and progress",
     )
     command.add_argument(
         "--target-project-root",

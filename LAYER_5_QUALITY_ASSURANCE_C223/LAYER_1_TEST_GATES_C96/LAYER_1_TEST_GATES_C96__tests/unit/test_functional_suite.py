@@ -63,6 +63,7 @@ class FunctionalSuiteTests(unittest.TestCase):
                 str(ENTRY),
                 "--project-root",
                 str(self.root),
+                "--verbose",
                 "--phase",
                 "unit",
                 "--required",

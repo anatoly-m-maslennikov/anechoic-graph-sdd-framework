@@ -118,7 +118,7 @@ class ReleaseCliTests(ReleaseCliFixture, unittest.TestCase):
                     output = io.StringIO()
                     with redirect_stdout(output):
                         status = release.main(
-                            ["local", "--run-id", "interrupted"]
+                            ["local", "--verbose", "--run-id", "interrupted"]
                         )
                 self.assertEqual(status, 130)
                 self.assertEqual(output.getvalue().count("\n"), 1)
@@ -140,7 +140,7 @@ class ReleaseCliTests(ReleaseCliFixture, unittest.TestCase):
         output = io.StringIO()
         with patch.object(release, "_invoke", side_effect=KeyboardInterrupt):
             with redirect_stdout(output):
-                status = release.main(["local", "--run-id", "interrupted"])
+                status = release.main(["local", "--verbose", "--run-id", "interrupted"])
         self.assertEqual(status, 130)
         self.assertEqual(output.getvalue().count("\n"), 1)
         self.assertEqual(

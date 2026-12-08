@@ -3,6 +3,7 @@
 from contextlib import redirect_stdout
 import io
 import json
+from pathlib import Path
 
 import LAYER_6_RELEASE_C27__shared as release
 
@@ -25,4 +26,7 @@ class ReleaseCliFixture:
         output = io.StringIO()
         with redirect_stdout(output):
             status = release.main(arguments)
-        return status, json.loads(output.getvalue())
+        payload = json.loads(output.getvalue())
+        if log := payload.get("log"):
+            self.addCleanup(Path(log).unlink, missing_ok=True)
+        return status, payload

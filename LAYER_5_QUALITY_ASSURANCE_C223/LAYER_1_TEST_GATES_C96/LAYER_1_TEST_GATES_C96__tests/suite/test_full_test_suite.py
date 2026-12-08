@@ -150,6 +150,7 @@ class FullTestSuiteTests(FullSuiteCases, unittest.TestCase):
             str(TOOLS / "test_suite__pub.py"),
             "--project-root",
             str(self.root),
+            "--verbose",
             "--phase",
         )
         for phase in ("static",):

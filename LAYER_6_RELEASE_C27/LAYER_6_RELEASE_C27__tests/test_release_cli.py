@@ -66,7 +66,7 @@ class ReleaseCliTests(ReleaseCliFixture, unittest.TestCase):
             )
         build.assert_called_once_with(REPOSITORY, run_id="build-1")
 
-    def test_compact_local_preserves_gate_and_candidate_evidence(self):
+    def test_default_local_result_links_full_log(self):
         result = {
             "outcome": "completed",
             "receipt_path": "receipt.md",
@@ -78,10 +78,15 @@ class ReleaseCliTests(ReleaseCliFixture, unittest.TestCase):
                 "verified_phases": {"static tests": {"source_sha": REVISION}},
             },
         }
-        with patch(LOCAL_ENTRY, return_value=result):
-            code, summary = self.invoke(
-                ["local", "--run-id", "test", "--status", "--compact"]
-            )
+
+        def run(*args, **kwargs):
+            print("completed the gate")
+            return result
+
+        args = ["local", "--run-id", "test", "--status"]
+        with patch(LOCAL_ENTRY, side_effect=run):
+            code, summary = self.invoke(args)
+        log = Path(summary["log"])
         self.assertEqual(0, code)
         self.assertEqual("test", summary["run_id"])
         self.assertEqual("receipt.md", summary["receipt_path"])
@@ -89,6 +94,9 @@ class ReleaseCliTests(ReleaseCliFixture, unittest.TestCase):
         self.assertEqual(result["evidence"]["image_id"], summary["image_id"])
         self.assertEqual({"static tests": "verified"}, summary["gates"])
         self.assertNotIn("evidence", summary)
+        progress, receipt = log.read_text().splitlines()
+        self.assertEqual("completed the gate", progress)
+        self.assertEqual(result, json.loads(receipt))
 
     def test_run_image_dispatch(self) -> None:
         image = "sha256:" + "a" * 64
@@ -157,7 +165,7 @@ class ReleaseCliTests(ReleaseCliFixture, unittest.TestCase):
         }
         with patch(LOCAL_ENTRY, side_effect=[state, result]) as run:
             self.assertEqual(
-                self.invoke(["local", "--resume", "--run-id", "local-1"]),
+                self.invoke(["local", "--verbose", "--resume", "--run-id", "local-1"]),
                 (
                     0,
                     result
@@ -187,7 +195,7 @@ class ReleaseCliTests(ReleaseCliFixture, unittest.TestCase):
                     REPOSITORY / "LAYER_6_RELEASE_C27/release.py"
                 )
             )
-            self.assertEqual(0, command["main"](["local"]))
+            self.assertEqual(0, command["main"](["local", "--verbose"]))
         payload = json.loads(output.getvalue())
         self.assertEqual(payload["outcome"], "completed")
         self.assertEqual(payload["target_root"], str(REPOSITORY))
@@ -209,6 +217,7 @@ class ReleaseCliTests(ReleaseCliFixture, unittest.TestCase):
                 self.invoke(
                     [
                         "local",
+                        "--verbose",
                         "--run-id",
                         "local-focused",
                         "--image-mode",

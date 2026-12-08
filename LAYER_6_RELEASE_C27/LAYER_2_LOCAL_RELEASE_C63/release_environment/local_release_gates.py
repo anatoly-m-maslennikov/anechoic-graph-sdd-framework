@@ -228,6 +228,7 @@ def _logged_gate(
     try:
         env = _test_environment(engine)
         env["ANECHOIC_TEST_RUN_ROOT"] = str(root)
+        env["ANECHOIC_TEST_OUTPUT"] = "verbose"
         if suite_phase == "functional":
             env.update(
                 ANECHOIC_FUNCTIONAL_HISTORY_ROOT=str(root),

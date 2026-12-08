@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 from contextlib import redirect_stdout
+from functools import partial
 import json
 import os
 from pathlib import Path
@@ -159,8 +160,7 @@ def _invoke_public(
         }
 
 
-def main(argv: list[str] | None = None) -> int:
-    arguments = _arguments(argv)
+def _dispatch(arguments):
     maintenance = any(
         getattr(arguments, key, False)
         for key in ("status", "prepare_environment", "continue_run", "abort")
@@ -168,9 +168,9 @@ def main(argv: list[str] | None = None) -> int:
     engine = None if maintenance else getattr(arguments, "engine", None)
     try:
         with _engine_environment(engine), redirect_stdout(sys.stderr):
-            result = _invoke(arguments)
+            return _invoke(arguments)
     except KeyboardInterrupt:
-        result = {
+        return {
             "outcome": "failed",
             "failed_step": "invocation",
             "error_type": "KeyboardInterrupt",
@@ -181,16 +181,21 @@ def main(argv: list[str] | None = None) -> int:
         RuntimeError,
         subprocess.SubprocessError,
     ) as error:
-        result = {
+        return {
             "outcome": "failed",
             "failed_step": "invocation",
             "error_type": type(error).__name__,
         }
-    if getattr(arguments, "compact", False):
-        from release_result_summary import summarize
 
-        result = summarize(result)
-        result.setdefault("run_id", arguments.run_id)
+
+def main(argv: list[str] | None = None) -> int:
+    arguments = _arguments(argv)
+    if getattr(arguments, "compact", False):
+        from release_result_summary import run_compact
+
+        result = run_compact(arguments, partial(_dispatch, arguments))
+    else:
+        result = _dispatch(arguments)
     print(json.dumps(result, ensure_ascii=False))
     if result.get("error_type") == "KeyboardInterrupt":
         return 130

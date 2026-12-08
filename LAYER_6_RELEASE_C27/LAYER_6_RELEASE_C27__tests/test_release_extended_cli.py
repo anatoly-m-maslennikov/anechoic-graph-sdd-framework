@@ -108,6 +108,7 @@ class ExtendedReleaseCliTests(
             root = Path(directory).resolve()
             args = [
                 "local",
+                "--verbose",
                 "--prepare-environment",
                 "--project-root",
                 str(root),

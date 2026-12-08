@@ -54,6 +54,7 @@ class TestRunReportTests(unittest.TestCase):
                 str(self.root),
                 "--phase",
                 phase,
+                "--verbose",
             ),
             env=env,
             capture_output=True,
@@ -104,7 +105,7 @@ class TestRunReportTests(unittest.TestCase):
             "test output", (run / "unit/test_example.log").read_text()
         )
 
-    def test_compact_failure_retains_full_evidence(self):
+    def test_default_failure_retains_full_evidence(self):
         self.write(
             _ENGINE / "example__tests/test_example.py",
             "import unittest\n"
@@ -121,8 +122,12 @@ class TestRunReportTests(unittest.TestCase):
                 str(self.root),
                 "--phase",
                 "unit",
-                "--compact",
             ),
+            env={
+                key: value
+                for key, value in os.environ.items()
+                if key != "ANECHOIC_TEST_OUTPUT"
+            },
             capture_output=True,
             text=True,
             check=False,

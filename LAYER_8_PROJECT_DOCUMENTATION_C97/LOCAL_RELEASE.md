@@ -54,7 +54,8 @@ Archived revision. Use `verify-image` to check the full Project Archive.
 | `--run-id <id>` | Set a run ID at start or select a recorded run. Start generates one when omitted. |
 | `--engine orbstack\|docker` | Select the container engine. Defaults to OrbStack on macOS and Docker elsewhere. |
 | `--status` | Show progress, phase timings, logs, and outcome. |
-| `--compact` | Print the result, recorded candidate and gates, and links to retained evidence. |
+| `--compact` | Print the result, recorded candidate and gates, and the full launcher log path. Default. |
+| `--verbose` | Print the full release result and progress. |
 | `--continue` | Continue with recorded options. Matching passing checks are reused. |
 | `--resume` | Resume with an explicit run ID. Use `--continue` for normal operation. |
 | `--abort` | Request a stop before delivery starts. |

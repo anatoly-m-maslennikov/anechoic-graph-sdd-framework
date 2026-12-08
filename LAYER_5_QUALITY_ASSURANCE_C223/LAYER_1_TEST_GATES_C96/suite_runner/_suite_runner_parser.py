@@ -1,6 +1,7 @@
 """Command-line arguments for the test suite."""
 
 import argparse
+import os
 from pathlib import Path
 
 SUITE_PHASES = (
@@ -46,10 +47,18 @@ def _suite_parser(description):
         "--dev-canary-context",
         help="Resume Dev E2E cases with a pinned release context.",
     )
-    parser.add_argument(
+    output = parser.add_mutually_exclusive_group()
+    output.add_argument(
         "--compact",
         action="store_true",
-        help="return a brief report and evidence paths",
+        default=os.environ.get("ANECHOIC_TEST_OUTPUT") != "verbose",
+        help="return a brief report and full log path (default)",
+    )
+    output.add_argument(
+        "--verbose",
+        action="store_false",
+        dest="compact",
+        help="print the full suite output",
     )
     parser.add_argument("--run-id")
     return parser

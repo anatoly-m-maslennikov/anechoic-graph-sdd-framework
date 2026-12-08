@@ -144,6 +144,7 @@ class SimpleReleaseTwoCases3:
             )
             self.assertEqual(str(engine), env["PYTHONPATH"])
             self.assertEqual(str(self.root), env["ANECHOIC_TEST_RUN_ROOT"])
+            self.assertEqual("verbose", env["ANECHOIC_TEST_OUTPUT"])
             self.assertEqual(
                 str(engine / ".venv-dev/bin"), env["PATH"].split(os.pathsep)[0]
             )
