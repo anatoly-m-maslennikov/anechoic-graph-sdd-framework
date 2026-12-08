@@ -62,5 +62,23 @@ Model. The registered C116 test checks the exact Contract and Solution
 and rejects a success path without its required coordinator effect.
 Both controls passed in f40c2ef523.
 
+### Authority handoff
+
+- **Model and ONT · AN-T-4483@1-draft.** AN-S-3175@8 supplies the allowed
+  Relation names from the admitted Model. AN-S-3047@51-draft supplies the
+  Kernel outcome. Keep the valid Atom queryable, omit the invalid edge,
+  and retain an ingestion issue with the Atom reference and source path.
+  AN4 owns the routed control for this outcome.
+- **Contract and Solution · AN-T-4484@1-draft.** The earlier control checks
+  delivery to the coordinator. AN-S-5301@3-draft and AN-S-5186@9-draft
+  require C116 to deliver the reply to the caller on each covered success
+  path. Check that removing only this delivery fails verification even
+  when dispatch and the terminal value still match. The Solution answers
+  the exact Draft Contract at commit `03de3676949d333e53282a9aa1c60a02a784c1e8`.
+
+AN4 owns checker implementation, verification, and the SWE and QA
+Policies. Record each result against the exact claim in AN-T-4476.
+Keep both new cases unverified until their independent evidence is recorded.
+
 AN-T-4476 remains the coverage index. The remaining Problems need
 their bound checks and evidence. These runs qualify the exercised cases.
