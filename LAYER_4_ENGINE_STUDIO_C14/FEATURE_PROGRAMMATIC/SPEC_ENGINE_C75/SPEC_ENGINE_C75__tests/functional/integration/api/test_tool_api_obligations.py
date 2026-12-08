@@ -69,7 +69,7 @@ class ToolApiObligationTests(unittest.TestCase):
 
         check_explicit_facts(self)
 
-    def test_active_backend_detects_missing_required_delivery(self):
+    def test_active_backend_detects_missing_required_dispatch(self):
         claims = pinned_patchbay_rest_claims(ROOT)
         contract = claims["contract"]["operations"]["forward_tool_rest"]
         workflow = claims["solution"]
@@ -86,8 +86,8 @@ class ToolApiObligationTests(unittest.TestCase):
             for state in workflow["states"]
             if state["name"] == "shared_invocation"
         )
-        (delivery,) = branch["transitions"]
-        delivery["expect"]["target"] = "unrelated_delivery"
+        (dispatch,) = branch["transitions"]
+        dispatch["expect"]["target"] = "unrelated_dispatch"
         result = compare_trace_workflow(case, workflow)
         self.assertEqual("conflicting", result["status"], result)
         facts = {fact["key"]: fact["status"] for fact in result["facts"]}

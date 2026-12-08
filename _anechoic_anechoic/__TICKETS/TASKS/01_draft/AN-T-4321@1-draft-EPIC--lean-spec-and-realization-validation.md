@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-12-08T14:37:20.725229+00:00'
+  updated_at: '2026-12-08T14:51:02.245125+00:00'
 ---
 
 ## Summary
@@ -58,8 +58,8 @@ AN-S-5421 and AN-S-5422 are Policy Drafts. Both Formal Claims compile
 with Lean 4.31.0. AN0 received AN-T-4483 and AN-T-4484 for authority review.
 
 The registered Model test checks authored Relations against the admitted
-Model. The registered C116 test checks the exact Contract and Solution
-and rejects a success path without its required coordinator effect.
+Model. The registered Active C116 test rejects a success path without its
+required upstream dispatch effect.
 Both controls passed in f40c2ef523.
 
 ### Authority handoff
@@ -82,3 +82,20 @@ Keep both new cases unverified until their independent evidence is recorded.
 
 AN-T-4476 remains the coverage index. The remaining Problems need
 their bound checks and evidence. These runs qualify the exercised cases.
+
+### Reviewed authority checks
+
+**AN-T-4411.** An isolated Current Studio at `19b69f49ff`
+reached ready state. MCP and Workbench queried the same Model. Both
+retained AN-S-900000, omitted its IS_REFERENCE edge, and returned the
+undeclared_relation issue with its carrier path and AN-S-900000@1.
+
+Model SHA-256 `25f9c2f0e019241c44ec2222e38ff9285996ec42a360b1e313cb983898ddeaec`.
+
+**AN-T-4460.** The C75 reader accepted AN-S-5301@3-draft and
+AN-S-5186@9-draft from `03de367694`. Lean matched dispatch, reply delivery,
+and the terminal outcome on all five declared paths. Both omitted-reply
+controls preserved dispatch and terminal output and failed delivery.
+The C116 HTTP harness independently observed JSON status and body on
+all five paths with a controlled coordinator. The legacy argument
+predicates and unrelated Boundary semantics remain unverified in Lean.
