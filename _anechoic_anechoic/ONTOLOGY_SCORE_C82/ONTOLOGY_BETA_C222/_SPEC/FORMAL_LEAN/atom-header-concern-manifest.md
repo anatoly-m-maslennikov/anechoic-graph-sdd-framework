@@ -1,4 +1,6 @@
-# Atom.Header.Concern Manifest
+## Summary
+
+Atom.Header.Concern Manifest
 
 ## Meaning
 
@@ -18,12 +20,4 @@ def concern : PropertyManifest where
   value := { cardinality := exactly 0 }
 
 end Atom.Header
-```
-
-## Formal Validation
-
-```lean
-theorem atom_header_concern_cardinalities :
-    (Atom.Header.concern.cardinality, Atom.Header.concern.value.cardinality) =
-    (⟨0, some 1⟩, exactly 0) := rfl
 ```

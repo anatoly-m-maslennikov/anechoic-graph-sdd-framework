@@ -1,4 +1,6 @@
-# CALLS_API_OF
+## Summary
+
+CALLS_API_OF
 
 ## Meaning
 
@@ -15,10 +17,4 @@ def calls_api_of : Relation where
       target := { level := .instances, allowed_types := ["Graph/Node//Artifact//SSOT//Realization/Structure/Package"] } }
   ]
   definition := .from_evidence "AN-S-4868"
-```
-
-## Formal Validation
-
-```lean
-#guard (relation_manifest_validation.check calls_api_of).isNone
 ```

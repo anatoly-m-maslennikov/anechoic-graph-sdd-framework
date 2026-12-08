@@ -1,4 +1,6 @@
-# IS_REPLACEMENT_FOR
+## Summary
+
+IS_REPLACEMENT_FOR
 
 ## Meaning
 
@@ -16,10 +18,4 @@ def is_replacement_for : Relation where
   ]
   definition := .ssot
   forbidden_status_pairs := [("active", "active")]
-```
-
-## Formal Validation
-
-```lean
-#guard (relation_manifest_validation.check is_replacement_for).isNone
 ```

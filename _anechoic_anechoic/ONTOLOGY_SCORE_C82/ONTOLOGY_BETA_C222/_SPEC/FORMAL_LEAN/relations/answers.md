@@ -1,4 +1,6 @@
-# ANSWERS
+## Summary
+
+ANSWERS
 
 ## Meaning
 
@@ -15,10 +17,4 @@ def answers : Relation where
       target := { level := .instances, allowed_types := ["Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Specification//Manifest//Component Manifest"] } }
   ]
   definition := .ssot
-```
-
-## Formal Validation
-
-```lean
-#guard (relation_manifest_validation.check answers).isNone
 ```

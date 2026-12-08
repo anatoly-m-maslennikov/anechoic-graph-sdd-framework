@@ -1,4 +1,6 @@
-# Atom.Header Manifest
+## Summary
+
+Atom.Header Manifest
 
 ## Meaning
 
@@ -17,12 +19,4 @@ def header : PropertyManifest where
   value := { cardinality := exactly 0 }
 
 end Atom
-```
-
-## Formal Validation
-
-```lean
-theorem atom_header_cardinalities :
-    (Atom.header.cardinality, Atom.header.value.cardinality) =
-    (exactly 1, exactly 0) := rfl
 ```

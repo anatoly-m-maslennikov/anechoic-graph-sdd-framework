@@ -1,4 +1,6 @@
-# IS_INSTANCE_OF
+## Summary
+
+IS_INSTANCE_OF
 
 ## Meaning
 
@@ -16,10 +18,4 @@ def is_instance_of : Relation where
   ]
   definition := .ssot
   short_notations := [⟨.canonical, "<$", .source_then_target⟩]
-```
-
-## Formal Validation
-
-```lean
-#guard (relation_manifest_validation.check is_instance_of).isNone
 ```

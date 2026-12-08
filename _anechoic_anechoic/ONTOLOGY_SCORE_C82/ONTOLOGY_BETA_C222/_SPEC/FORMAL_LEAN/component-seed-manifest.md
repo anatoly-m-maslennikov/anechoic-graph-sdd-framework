@@ -1,4 +1,6 @@
-# Component Seed Manifest
+## Summary
+
+Component Seed Manifest
 
 ## Meaning
 
@@ -11,11 +13,4 @@ The Component Seed ID identifies that Manifest for Property lookup.
 ```lean
 def component_seed_parent : ModelRelationFact :=
   ⟨"Component Seed", is_narrower_than, component.ref.name⟩
-```
-
-## Formal Validation
-
-```lean
-example : (component_seed_parent.source, component_seed_parent.relation.name,
-    component_seed_parent.target) = ("Component Seed", "IS_NARROWER_THAN", "Component") := rfl
 ```

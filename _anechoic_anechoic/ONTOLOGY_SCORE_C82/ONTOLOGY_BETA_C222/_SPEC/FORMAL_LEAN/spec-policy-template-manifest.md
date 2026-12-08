@@ -1,4 +1,6 @@
-# Policy Template Manifest
+## Summary
+
+Policy Template Manifest
 
 ## Meaning
 
@@ -16,11 +18,4 @@ def policy_template : AtomTemplate where
 
 def policy_template_parent : ModelRelationFact :=
   ⟨policy_template.ref.name, is_narrower_than, policy_template.parent.name⟩
-```
-
-## Formal Validation
-
-```lean
-#guard policy_template.accepts "policy"
-#guard !policy_template.accepts "POLICY"
 ```

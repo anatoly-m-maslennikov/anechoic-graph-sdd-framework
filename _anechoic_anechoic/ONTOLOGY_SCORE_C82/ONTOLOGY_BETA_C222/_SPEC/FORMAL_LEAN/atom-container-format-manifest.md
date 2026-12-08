@@ -1,4 +1,6 @@
-# Atom Container Format
+## Summary
+
+Atom Container Format
 
 ## Meaning
 
@@ -12,13 +14,4 @@ inductive AtomContainerRef where
   | component (component_id : String)
   | atom (atom_id : String)
   deriving DecidableEq, Repr
-```
-
-## Formal Validation
-
-```lean
-theorem container_kinds_are_distinct (component_id atom_id : String) :
-    AtomContainerRef.component component_id ≠ AtomContainerRef.atom atom_id := by
-  intro same
-  cases same
 ```

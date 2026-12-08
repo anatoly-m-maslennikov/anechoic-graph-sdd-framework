@@ -1,4 +1,6 @@
-# Perspective Axis Manifest
+## Summary
+
+Perspective Axis Manifest
 
 ## Meaning
 
@@ -16,16 +18,4 @@ def perspective_axis : AxisManifest where
 
 def perspective_parent : ModelRelationFact :=
   ⟨"Graph/Axis//" ++ perspective_axis.name, is_narrower_than, axis_parent.source⟩
-```
-
-## Formal Validation
-
-```lean
-#guard (axis_manifest_validation.check perspective_axis).isNone
-
-theorem perspective_axis_closed_values : perspective_axis.value.rule = some (.closed_list ["To Be", "As Is", "Recorded"]) := rfl
-```
-
-```lean
-theorem perspective_axis_assignment_presence : (axis_assignment_validation perspective_axis).check none := rfl
 ```

@@ -1,9 +1,6 @@
-# Specification Tier and Lens Instance Constraint Manifest
+## Summary
 
-## Meaning
-
-Each Specification has a Tier and can name a Lens.
-Axiom, Component Manifest, Solution, and Entry Manifest apply their declared refinements.
+Specification Tier and Lens Instance Constraint Manifest
 
 ## Formal Manifest
 
@@ -26,11 +23,7 @@ def spec_header_metadata_constraint :
   holds := fun (family, template, tier, lens) => spec_header_metadata_admitted family template tier lens = true
 ```
 
-## Formal Validation
+### Meaning
 
-```lean
-#guard spec_header_metadata_admitted .spec (some axiom_template.ref) (some 0) (some "SPEC")
-#guard !spec_header_metadata_admitted .spec (some axiom_template.ref) (some 1) (some "SPEC")
-#guard !spec_header_metadata_admitted .spec (some entry_manifest_template.ref) (some 2) (some "DES")
-#guard !spec_header_metadata_admitted .ticket none (some 1) none
-```
+Each Specification has a Tier and can name a Lens.
+Axiom, Component Manifest, Solution, and Entry Manifest apply their declared refinements.

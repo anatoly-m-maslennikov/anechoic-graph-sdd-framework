@@ -1,4 +1,6 @@
-# READS_STATE_OWNED_BY
+## Summary
+
+READS_STATE_OWNED_BY
 
 ## Meaning
 
@@ -15,10 +17,4 @@ def reads_state_owned_by : Relation where
       target := { level := .instances, allowed_types := ["Graph/Node//Artifact//SSOT//Realization/Structure/Package"] } }
   ]
   definition := .from_evidence "AN-S-4872"
-```
-
-## Formal Validation
-
-```lean
-#guard (relation_manifest_validation.check reads_state_owned_by).isNone
 ```

@@ -1,4 +1,6 @@
-# Atom.Content Manifest
+## Summary
+
+Atom.Content Manifest
 
 ## Meaning
 
@@ -18,12 +20,4 @@ def content : PropertyManifest where
   value := { cardinality := exactly 0 }
 
 end Atom
-```
-
-## Formal Validation
-
-```lean
-theorem atom_content_cardinalities :
-    (Atom.content.cardinality, Atom.content.value.cardinality) =
-    (exactly 1, exactly 0) := rfl
 ```

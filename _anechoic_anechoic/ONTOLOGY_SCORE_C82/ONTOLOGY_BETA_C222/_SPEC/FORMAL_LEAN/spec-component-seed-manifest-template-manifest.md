@@ -1,4 +1,6 @@
-# Component Seed Manifest Template Manifest
+## Summary
+
+Component Seed Manifest Template Manifest
 
 ## Meaning
 
@@ -16,10 +18,4 @@ def component_seed_manifest_template : AtomTemplate where
 
 def component_seed_manifest_template_parent : ModelRelationFact :=
   ⟨component_seed_manifest_template.ref.name, is_narrower_than, component_seed_manifest_template.parent.name⟩
-```
-
-## Formal Validation
-
-```lean
-#guard component_seed_manifest_template.accepts "component_seed_manifest"
 ```

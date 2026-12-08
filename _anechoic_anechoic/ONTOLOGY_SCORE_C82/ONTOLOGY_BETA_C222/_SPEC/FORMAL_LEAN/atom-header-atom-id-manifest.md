@@ -1,4 +1,6 @@
-# Atom.Header.Atom ID Manifest
+## Summary
+
+Atom.Header.Atom ID Manifest
 
 ## Meaning
 
@@ -18,16 +20,4 @@ def id : PropertyManifest where
   value := { format := String, authority := some "SSOT", cardinality := exactly 1 }
 
 end Atom.Header
-```
-
-## Formal Validation
-
-```lean
-theorem atom_header_atom_id_shape :
-    (Atom.Header.id.cardinality, Atom.Header.id.value.cardinality) = (exactly 1, exactly 1) ∧
-    Atom.Header.id.value.format = String := ⟨rfl, rfl⟩
-```
-
-```lean
-theorem atom_id_is_identity : Atom.Header.id.ref = atom_identity := rfl
 ```

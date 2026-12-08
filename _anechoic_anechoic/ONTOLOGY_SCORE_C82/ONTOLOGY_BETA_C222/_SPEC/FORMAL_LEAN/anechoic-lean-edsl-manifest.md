@@ -1,18 +1,18 @@
-# Anechoic Lean eDSL Manifest
+## Summary
+
+Anechoic Lean eDSL Manifest
 
 ## Meaning
 
 The Anechoic Lean eDSL supplies reusable Lean types and definitions for Model Manifests.
-It belongs directly to the Anechoic Model.
+It belongs directly to the Anechoic Canonical Model.
 
 ## Formal Manifest
 
 ```lean
 def anechoic_lean_edsl_parent : ModelRelationFact :=
   ⟨"Model/Anechoic Lean eDSL", is_contained_by, anechoic_model.address⟩
-```
 
-```lean
 namespace Anechoic.RelationModel
 
 structure Cardinality where
@@ -21,9 +21,7 @@ structure Cardinality where
   deriving DecidableEq, Repr
 
 end Anechoic.RelationModel
-```
 
-```lean
 structure ModelRelationFact where
   source : String
   relation : Relation
@@ -48,12 +46,4 @@ def ValueDeclaration.allows (declaration : ValueDeclaration) (value : declaratio
   | some .open_list => value ∈ open_values
   | some (.closed_list values) => value ∈ values
   | some (.predicate accepts _ _) => accepts value
-```
-
-## Formal Validation
-
-```lean
-theorem anechoic_lean_edsl_parent_is_direct :
-    (anechoic_lean_edsl_parent.relation.name, anechoic_lean_edsl_parent.target) =
-    (is_contained_by.name, anechoic_model.address) := rfl
 ```

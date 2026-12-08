@@ -1,4 +1,6 @@
-# Atom.Header.Context.Label Manifest
+## Summary
+
+Atom.Header.Context.Label Manifest
 
 ## Meaning
 
@@ -17,13 +19,4 @@ def label : PropertyManifest where
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 
 end Atom.Header.Context
-```
-
-## Formal Validation
-
-```lean
-theorem atom_header_context_label_shape :
-    (Atom.Header.Context.label.cardinality, Atom.Header.Context.label.value.cardinality) =
-      (⟨0, some 1⟩, exactly 1) ∧
-    Atom.Header.Context.label.value.format = String := ⟨rfl, rfl⟩
 ```

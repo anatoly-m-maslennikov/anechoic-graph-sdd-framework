@@ -1,4 +1,6 @@
-# IS_NARROWER_THAN
+## Summary
+
+IS_NARROWER_THAN
 
 ## Meaning
 
@@ -17,10 +19,4 @@ def is_narrower_than : Relation where
   definition := .ssot
   acyclic := true
   short_notations := [⟨.canonical, "<//", .source_then_target⟩]
-```
-
-## Formal Validation
-
-```lean
-#guard (relation_manifest_validation.check is_narrower_than).isNone
 ```

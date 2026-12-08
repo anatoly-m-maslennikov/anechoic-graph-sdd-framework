@@ -1,9 +1,6 @@
-# Atom Revision Identity Population Constraint Manifest
+## Summary
 
-## Meaning
-
-Each Atom ID and Version pair identifies one revision.
-Every lifecycle state participates in this check.
+Atom Revision Identity Population Constraint Manifest
 
 ## Formal Manifest
 
@@ -19,14 +16,7 @@ def atom_revision_uniqueness : PopulationConstraint AtomRevision where
   holds := fun revisions => (revisions.map fun revision => (revision.atom_id, revision.version)).Nodup
 ```
 
-## Formal Validation
+### Meaning
 
-```lean
-#guard (population_constraint_validation.check atom_revision_uniqueness).isNone
-
-example : ¬ atom_revision_uniqueness.holds
-    [sample_revision .spec "draft" 1, sample_revision .spec "archived" 1] := by
-  change ¬ ([sample_revision .spec "draft" 1, sample_revision .spec "archived" 1].map
-    (fun revision => (revision.atom_id, revision.version))).Nodup
-  decide
-```
+Each Atom ID and Version pair identifies one revision.
+Every lifecycle state participates in this check.

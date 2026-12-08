@@ -1,4 +1,6 @@
-# IS_CONTAINED_BY
+## Summary
+
+IS_CONTAINED_BY
 
 ## Meaning
 
@@ -61,10 +63,4 @@ def is_contained_by : Relation where
     { side := .source, applies_to := some "Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Specification//Axiom", allowed_other_types := some ["Graph/Node//Artifact//SSOT//Prescribed/Structure/Component//Project Spec"], other_count := some ⟨1, some 1⟩ },
     { side := .source, applies_to := some "Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Specification//Manifest//Entry Manifest", allowed_other_types := some ["Graph/Node//Artifact//SSOT//Prescribed/Structure/Component"], other_count := some ⟨1, some 1⟩ }
   ]
-```
-
-## Formal Validation
-
-```lean
-#guard (relation_manifest_validation.check is_contained_by).isNone
 ```

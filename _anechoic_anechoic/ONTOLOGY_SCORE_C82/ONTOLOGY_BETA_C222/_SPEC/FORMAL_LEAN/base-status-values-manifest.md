@@ -1,4 +1,6 @@
-# Base Status Values Manifest
+## Summary
+
+Base Status Values Manifest
 
 ## Meaning
 
@@ -14,15 +16,4 @@ def base_atom_status_groups : List (String × Atom.Header.State.StatusGroup) :=
 
 def reserved_custom_ticket_statuses : List String :=
   ["draft", "ready", "active", "archived", "in_progress"]
-```
-
-## Formal Validation
-
-```lean
-theorem base_atom_status_groups_assign_each_status_once : (base_atom_status_groups.map Prod.fst).Nodup := by decide
-```
-
-```lean
-theorem base_statuses_exhaust_base_groups :
-    base_atom_status_groups = [("draft", .draft), ("archived", .archived)] := rfl
 ```

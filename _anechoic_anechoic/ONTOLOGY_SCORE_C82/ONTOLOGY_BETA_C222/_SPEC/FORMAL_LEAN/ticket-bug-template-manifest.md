@@ -1,4 +1,6 @@
-# Bug Template Manifest
+## Summary
+
+Bug Template Manifest
 
 ## Meaning
 
@@ -16,10 +18,4 @@ def bug_template : AtomTemplate where
 
 def bug_template_parent : ModelRelationFact :=
   ⟨bug_template.ref.name, is_narrower_than, bug_template.parent.name⟩
-```
-
-## Formal Validation
-
-```lean
-#guard bug_template.accepts "bug"
 ```

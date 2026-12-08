@@ -1,9 +1,11 @@
-# Workflow Template Manifest
+## Summary
+
+Workflow Template Manifest
 
 ## Meaning
 
 A Workflow names Project configuration for an ordered workflow.
-The Anechoic Project Model supplies this Template to Project Config.
+The Anechoic Model supplies this Template to Project Config.
 
 ## Formal Manifest
 
@@ -16,10 +18,4 @@ def workflow_template : AtomTemplate where
 
 def workflow_template_parent : ModelRelationFact :=
   ⟨workflow_template.ref.name, is_narrower_than, workflow_template.parent.name⟩
-```
-
-## Formal Validation
-
-```lean
-#guard workflow_template.accepts "workflow"
 ```

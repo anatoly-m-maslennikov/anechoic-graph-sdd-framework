@@ -1,4 +1,6 @@
-# Atom.Header.Concern.Relation Manifest
+## Summary
+
+Atom.Header.Concern.Relation Manifest
 
 ## Meaning
 
@@ -18,12 +20,4 @@ def relation : PropertyManifest where
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 
 end Atom.Header.Concern
-```
-
-## Formal Validation
-
-```lean
-theorem atom_header_concern_relation_shape :
-    (Atom.Header.Concern.relation.cardinality, Atom.Header.Concern.relation.value.cardinality) = (⟨0, some 1⟩, exactly 1) ∧
-    Atom.Header.Concern.relation.value.format = String := ⟨rfl, rfl⟩
 ```

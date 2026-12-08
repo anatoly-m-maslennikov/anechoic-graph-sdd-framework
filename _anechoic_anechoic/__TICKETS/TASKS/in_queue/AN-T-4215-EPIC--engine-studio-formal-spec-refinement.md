@@ -54,8 +54,20 @@ to its code and caller interfaces.
 
 Review top down from root Components through subcomponents and Seeds. Check the root Components against each other. On each pass, review the Specs, check them with Lean, compare them with the approved proposal, Operator decisions, and relevant existing Specs and code, then fix confirmed findings. Stop at zero findings or after 10 passes. Record unresolved findings with exact Spec references and ask one focused question at a time when Operator input is needed.
 
+
+## Model to Lean stage 2
+
+Use AN-T-4320 to update the Lean Model in this order.
+
+1. Update the Model, Template declarations, and canonical and Project Model rules.
+2. Implement the shared validators. Check accepted and refused Model declarations and Atoms with randomly generated cases. Compare existing per-Manifest checks before retiring them.
+3. Migrate the Manifests after validation passes. Preserve authored content and exact references. Inventory each Seed operation and update its live references to its Endpoint before retiring the Seed ID.
+4. Rebuild the Model tree. Fix invalid roots, missing parents, duplicates, and other confirmed findings. Require exactly two roots, `Anechoic Canonical Model` and `<Project name> Structure`. Permit one additional root, `<Project name> Model`, when the Project declares a Model.
+
+Record the validation results, migration coverage, and rebuilt tree in the Epic worklog.
+
 ## Done when
 
 The complete set is authored, its expected Components and Entries each have an owner and exact references, and the linked Lean Specs compile. Record the inventory, MVP wiring, reuse and removals, review results, and open findings in the worklog.
 
-Implementation, adoption, compiler and template integration, runtime qualification, promotion, and release are outside this Epic's scope.
+The Model to Lean stage 2 work includes local Model validation, Manifest migration, and rebuilding the Model tree. Runtime adoption, runtime qualification, promotion, and release remain separate.

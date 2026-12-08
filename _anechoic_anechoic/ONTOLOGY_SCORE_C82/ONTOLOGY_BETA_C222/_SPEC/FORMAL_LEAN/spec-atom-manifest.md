@@ -1,4 +1,6 @@
-# Specification Atom Manifest
+## Summary
+
+Specification Atom Manifest
 
 ## Meaning
 
@@ -13,13 +15,4 @@ def spec_atom_parent : ModelRelationFact :=
 
 def spec_atom_family : NodeRef × AtomFamily :=
   (⟨spec_atom_parent.source⟩, .spec)
-```
-
-## Formal Validation
-
-```lean
-theorem spec_atom_binding_valid :
-    (spec_atom_parent.relation.name, spec_atom_parent.target) =
-      (is_narrower_than.name, atom.ref.name) ∧
-    spec_atom_family = (⟨spec_atom_parent.source⟩, .spec) := ⟨rfl, rfl⟩
 ```

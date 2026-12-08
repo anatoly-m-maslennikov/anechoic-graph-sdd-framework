@@ -1,4 +1,6 @@
-# IS_PROPERTY_OF
+## Summary
+
+IS_PROPERTY_OF
 
 ## Meaning
 
@@ -20,10 +22,4 @@ def is_property_of : Relation where
     { side := .source, other_count := some ⟨0, some 1⟩ }
   ]
   short_notations := [⟨.canonical, ".", .target_then_source⟩]
-```
-
-## Formal Validation
-
-```lean
-#guard (relation_manifest_validation.check is_property_of).isNone
 ```

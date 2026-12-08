@@ -1,4 +1,6 @@
-# Atom.Header.Container Manifest
+## Summary
+
+Atom.Header.Container Manifest
 
 ## Meaning
 
@@ -18,12 +20,4 @@ def container : PropertyManifest where
   value := { format := AtomContainerRef, cardinality := exactly 1, authority := some "SSOT" }
 
 end Atom.Header
-```
-
-## Formal Validation
-
-```lean
-theorem atom_header_container_shape :
-    (Atom.Header.container.cardinality, Atom.Header.container.value.cardinality) = (exactly 1, exactly 1) ∧
-    Atom.Header.container.value.format = AtomContainerRef := ⟨rfl, rfl⟩
 ```

@@ -1,4 +1,5 @@
 import model_manifests
+import stage2_validation
 
 namespace Anechoic.Model
 
@@ -99,6 +100,50 @@ private def verify_atom_schemas (edges : List ModelTreeEdge) (nodes : List Node)
     pending := remaining ++ children
   return checked
 
+private def forest (tree : Json) (project_name : String)
+    (project_model : Option String) : Except String Json := do
+  let label ← tree.getObjValAs? String "root"
+  let nodes ← tree.getObjValAs? (Array Json) "nodes"
+  let some canonical := nodes[0]? | throw "Missing canonical root node"
+  let name ← canonical.getObjValAs? String "label"
+  let structure_name := project_name ++ " Structure"
+  let roots : List (Stage2.RootDeclaration × String) :=
+    [(⟨.canonical_model, name⟩, label), (⟨.project_structure, structure_name⟩, "ProjectStructure")] ++
+      project_model.toList.map (fun model_name => (⟨.project_model, model_name⟩, "ProjectModel"))
+  Stage2.validate_roots project_name project_model.isSome (roots.map Prod.fst)
+  let root_ids := roots.map Prod.snd
+  for node in nodes.extract 1 nodes.size do
+    let id ← node.getObjValAs? String "id"
+    if root_ids.contains id then throw s!"A descendant uses root identity {id}"
+  let root_nodes := roots.map fun (root, id) =>
+    let kind := match root.kind with
+      | .canonical_model => "canonical_model"
+      | .project_structure => "project_structure"
+      | .project_model => "project_model"
+    Json.mkObj [("id", .str id), ("label", .str root.name), ("kind", .str kind), ("tier", toJson (0 : Nat))]
+  return Json.mkObj [("roots", toJson root_ids),
+    ("nodes", .arr (root_nodes.toArray ++ nodes.extract 1 nodes.size))]
+
+private def stage2_template_edges : List ModelTreeEdge :=
+  let entity_group := spec_manifest_parent.source ++ "//Entity Manifest"
+  let grouping := ⟨entity_group, "Entity Manifest", spec_manifest_parent.source, is_narrower_than.name⟩
+  grouping :: (Stage2.model_templates ++ Stage2.project_templates ++ Stage2.ticket_templates).map
+    (fun template =>
+      let label := String.intercalate " " ((template.id.splitOn "_").map String.capitalize)
+      let parent := match template.scope with
+        | .model =>
+          if Stage2.entity_manifest_kinds.any (fun kind => template.id.startsWith (kind ++ "_")) then
+            entity_group else spec_manifest_parent.source
+        | .project => spec_atom_parent.source
+        | .ticket => ticket_atom_parent.source
+      ⟨parent ++ "//" ++ label, label, parent, is_narrower_than.name⟩)
+
+private def stage2_tree_edges (edges : List ModelTreeEdge) : List ModelTreeEdge :=
+  let old_entries := (spec_templates ++ ticket_templates ++ [workflow_template]).map (·.ref.name)
+  let base := edges.filter fun edge =>
+    edge.child != ticket_issue_parent.source && !old_entries.contains edge.child
+  base ++ stage2_template_edges
+
 def verify_model_tree (facts : List ModelRelationFact) (manifests : List Manifest)
     (nodes : List Node) (properties : List PropertyManifest) : IO Unit := do
   for fact in facts do
@@ -116,12 +161,15 @@ def verify_model_tree (facts : List ModelRelationFact) (manifests : List Manifes
       throw (IO.userError s!"Node has no declared Model parent: {node.ref.name}")
   let edges := direct_edges ++ nodes.flatMap node_property_edges ++
     properties.flatMap property_edge ++ relation_edges
-  match model_tree anechoic_model edges with
+  match model_tree anechoic_model (stage2_tree_edges edges) with
   | .error issue => throw (IO.userError issue)
   | .ok tree =>
     let atom_schemas ← verify_atom_schemas direct_edges nodes properties
+    let project_name := anechoic_project.project_name
+    let project_model := anechoic_project.project_model.map ProjectModel.name
+    let tree ← IO.ofExcept (forest tree project_name project_model)
     if let some path ← IO.getEnv "ANECHOIC_MODEL_TREE_OUTPUT" then
       IO.FS.writeFile path (tree.pretty ++ "\n")
-    IO.println s!"PASS Model tree with {edges.length + 1} entries and {atom_schemas} inherited Atom schema checks"
+    IO.println s!"PASS Stage 2 Model tree and {atom_schemas} inherited Atom schema checks"
 
 end Anechoic.Model

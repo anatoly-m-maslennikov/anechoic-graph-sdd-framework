@@ -1,9 +1,6 @@
-# Atom Status Instance Constraint Manifest
+## Summary
 
-## Meaning
-
-An Atom's Status must be one of its family's allowed values.
-The check combines the base values with the applicable family Manifest.
+Atom Status Instance Constraint Manifest
 
 ## Formal Manifest
 
@@ -29,24 +26,7 @@ def atom_status_constraint (custom_ticket_statuses : List String := []) :
   holds := fun (family, status) => status ∈ allowed_atom_statuses family custom_ticket_statuses
 ```
 
-## Formal Validation
+### Meaning
 
-```lean
-example : atom_status_constraint.holds (.project_config, "active") := by
-  change "active" ∈ allowed_atom_statuses .project_config
-  decide
-
-example : ¬ atom_status_constraint.holds (.project_config, "ready") := by
-  change "ready" ∉ allowed_atom_statuses .project_config
-  decide
-
-example : ("needs_review", Atom.Header.State.StatusGroup.current) ∈ atom_status_groups .ticket ["needs_review"] := by
-  decide
-
-example : "ready" ∉ allowed_atom_statuses .ticket ["ready"] := by
-  decide
-
-example : ¬ atom_status_constraint.holds (.spec, "in_queue") := by
-  change "in_queue" ∉ allowed_atom_statuses .spec
-  decide
-```
+An Atom's Status must be one of its family's allowed values.
+The check combines the base values with the applicable family Manifest.

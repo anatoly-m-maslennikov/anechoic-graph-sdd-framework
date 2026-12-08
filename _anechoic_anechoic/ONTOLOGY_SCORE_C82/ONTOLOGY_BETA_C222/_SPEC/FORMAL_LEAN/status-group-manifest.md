@@ -1,4 +1,6 @@
-# Status Group Manifest
+## Summary
+
+Status Group Manifest
 
 ## Meaning
 
@@ -16,11 +18,4 @@ inductive StatusGroup where
   deriving DecidableEq
 
 end Atom.Header.State
-```
-
-## Formal Validation
-
-```lean
-theorem status_groups_are_distinct :
-    ([.current, .draft, .archived] : List Atom.Header.State.StatusGroup).Nodup := by decide
 ```

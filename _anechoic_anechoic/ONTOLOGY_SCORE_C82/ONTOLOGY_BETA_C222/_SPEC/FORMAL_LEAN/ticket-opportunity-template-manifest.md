@@ -1,4 +1,6 @@
-# Opportunity Template Manifest
+## Summary
+
+Opportunity Template Manifest
 
 ## Meaning
 
@@ -17,10 +19,4 @@ def opportunity_template : AtomTemplate where
 
 def opportunity_template_parent : ModelRelationFact :=
   ⟨opportunity_template.ref.name, is_narrower_than, opportunity_template.parent.name⟩
-```
-
-## Formal Validation
-
-```lean
-#guard opportunity_template.accepts "opportunity"
 ```

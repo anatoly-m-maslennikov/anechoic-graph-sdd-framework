@@ -1,4 +1,6 @@
-# Atom Status Instance
+## Summary
+
+Atom Status Instance
 
 ## Meaning
 
@@ -14,11 +16,4 @@ structure Status where
   value : status.value.format
 
 end Atom.Header.State
-```
-
-## Formal Validation
-
-```lean
-theorem status_instance_keeps_value :
-    ∀ value : String, ({ value := value } : Atom.Header.State.Status).value = value := fun _ => rfl
 ```

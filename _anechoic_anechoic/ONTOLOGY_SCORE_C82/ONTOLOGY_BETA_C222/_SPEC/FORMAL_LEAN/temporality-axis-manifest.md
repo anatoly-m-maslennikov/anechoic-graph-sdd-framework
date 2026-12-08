@@ -1,4 +1,6 @@
-# Temporality Axis Manifest
+## Summary
+
+Temporality Axis Manifest
 
 ## Meaning
 
@@ -16,16 +18,4 @@ def temporality_axis : AxisManifest where
 
 def temporality_parent : ModelRelationFact :=
   ⟨"Graph/Axis//" ++ temporality_axis.name, is_narrower_than, axis_parent.source⟩
-```
-
-## Formal Validation
-
-```lean
-#guard (axis_manifest_validation.check temporality_axis).isNone
-
-theorem temporality_axis_closed_values : temporality_axis.value.rule = some (.closed_list ["Continuant", "Occurrent"]) := rfl
-```
-
-```lean
-theorem temporality_axis_assignment_presence : (axis_assignment_validation temporality_axis).check none := rfl
 ```

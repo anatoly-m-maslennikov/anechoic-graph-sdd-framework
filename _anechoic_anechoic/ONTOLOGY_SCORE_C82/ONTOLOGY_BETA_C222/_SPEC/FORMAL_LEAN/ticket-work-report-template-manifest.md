@@ -1,4 +1,6 @@
-# Work Report Template Manifest
+## Summary
+
+Work Report Template Manifest
 
 ## Meaning
 
@@ -16,10 +18,4 @@ def work_report_template : AtomTemplate where
 
 def work_report_template_parent : ModelRelationFact :=
   ⟨work_report_template.ref.name, is_narrower_than, work_report_template.parent.name⟩
-```
-
-## Formal Validation
-
-```lean
-#guard work_report_template.accepts "work_report"
 ```

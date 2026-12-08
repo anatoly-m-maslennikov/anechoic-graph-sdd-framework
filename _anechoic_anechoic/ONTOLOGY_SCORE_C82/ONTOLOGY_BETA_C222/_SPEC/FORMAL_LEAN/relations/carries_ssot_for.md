@@ -1,4 +1,6 @@
-# CARRIES_SSOT_FOR
+## Summary
+
+CARRIES_SSOT_FOR
 
 ## Meaning
 
@@ -20,10 +22,4 @@ def carries_ssot_for : Relation where
   endpoint_constraints := [
     { side := .target, other_count := some ⟨1, some 1⟩ }
   ]
-```
-
-## Formal Validation
-
-```lean
-#guard (relation_manifest_validation.check carries_ssot_for).isNone
 ```

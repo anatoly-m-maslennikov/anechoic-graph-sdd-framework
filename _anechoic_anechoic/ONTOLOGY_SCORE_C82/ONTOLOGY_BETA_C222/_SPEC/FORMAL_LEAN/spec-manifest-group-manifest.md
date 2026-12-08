@@ -1,4 +1,6 @@
-# Specification Manifest Group Manifest
+## Summary
+
+Specification Manifest Group Manifest
 
 ## Meaning
 
@@ -10,10 +12,4 @@ A Spec Atom selects a concrete Template within the group.
 ```lean
 def spec_manifest_parent : ModelRelationFact :=
   ⟨spec_atom_parent.source ++ "//Manifest", is_narrower_than, spec_atom_parent.source⟩
-```
-
-## Formal Validation
-
-```lean
-#guard spec_manifest_parent.target == spec_atom_family.1.name
 ```

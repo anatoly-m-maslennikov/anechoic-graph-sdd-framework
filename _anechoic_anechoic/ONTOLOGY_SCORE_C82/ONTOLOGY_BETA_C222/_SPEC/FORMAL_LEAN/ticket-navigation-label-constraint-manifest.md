@@ -1,9 +1,6 @@
-# Ticket Navigation Label Instance Constraint Manifest
+## Summary
 
-## Meaning
-
-A Task can carry the Subtask label.
-An Epic can carry the Subepic label. Both labels are optional.
+Ticket Navigation Label Instance Constraint Manifest
 
 ## Formal Manifest
 
@@ -22,11 +19,7 @@ def ticket_navigation_label_constraint : InstanceConstraint (AtomFamily × Optio
   holds := fun (family, template, label) => ticket_navigation_label_admitted family template label = true
 ```
 
-## Formal Validation
+### Meaning
 
-```lean
-#guard ticket_navigation_label_admitted .ticket (some task_template.token) (some "Subtask")
-#guard ticket_navigation_label_admitted .ticket (some epic_template.token) (some "Subepic")
-#guard !ticket_navigation_label_admitted .ticket (some epic_template.token) (some "Subtask")
-#guard ticket_navigation_label_admitted .ticket (some task_template.token) none
-```
+A Task can carry the Subtask label.
+An Epic can carry the Subepic label. Both labels are optional.

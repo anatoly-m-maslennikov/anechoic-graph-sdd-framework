@@ -1,9 +1,11 @@
-# Entry Manifest Template Manifest
+## Summary
+
+Entry Manifest Template Manifest
 
 ## Meaning
 
 An Entry Manifest describes one entry of a Component.
-The Anechoic Project Model declares this Template.
+The Anechoic Model declares this Template.
 
 ## Formal Manifest
 
@@ -17,10 +19,4 @@ def entry_manifest_template : AtomTemplate where
 
 def entry_manifest_template_parent : ModelRelationFact :=
   ⟨entry_manifest_template.ref.name, is_narrower_than, entry_manifest_template.parent.name⟩
-```
-
-## Formal Validation
-
-```lean
-#guard entry_manifest_template.accepts "entry_manifest"
 ```

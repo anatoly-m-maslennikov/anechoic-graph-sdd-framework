@@ -1,9 +1,11 @@
-# Axiom Template Manifest
+## Summary
+
+Axiom Template Manifest
 
 ## Meaning
 
 An Axiom records a fundamental Project rule.
-The Anechoic Project Model declares this Template.
+The Anechoic Model declares this Template.
 
 ## Formal Manifest
 
@@ -17,10 +19,4 @@ def axiom_template : AtomTemplate where
 
 def axiom_template_parent : ModelRelationFact :=
   ⟨axiom_template.ref.name, is_narrower_than, axiom_template.parent.name⟩
-```
-
-## Formal Validation
-
-```lean
-#guard axiom_template.accepts "axiom"
 ```

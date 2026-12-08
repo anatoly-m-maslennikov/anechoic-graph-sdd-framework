@@ -7,7 +7,7 @@ open Anechoic.RelationModel
 
 -- Model Manifest
 def anechoic_model : Model where
-  name := "Anechoic Model"
+  name := "Anechoic Canonical Model"
   address := "Model"
 
 #guard (model_manifest_validation.check anechoic_model).isNone
@@ -29,7 +29,7 @@ def anechoic_project_model : ProjectModel "Anechoic" anechoic_model where
 #guard (project_model_manifest_validation.check anechoic_project_model).isNone
 
 theorem anechoic_project_model_name :
-    anechoic_project_model.name = "Anechoic Project Model" := rfl
+    anechoic_project_model.name = "Anechoic Model" := rfl
 
 def anechoic_project : Project anechoic_model where
   project_name := "Anechoic"

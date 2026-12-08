@@ -5,9 +5,9 @@
 - [Model Template](model-template-manifest.md)
 - [Project Model Template](project-model-template-manifest.md)
 - [Project Template](project-template-manifest.md)
-- [Anechoic Project Model](project-model-manifest.md)
+- [Anechoic Model](project-model-manifest.md)
 - [Anechoic Project](project-manifest.md)
-- [Anechoic Model](model-manifest.md)
+- [Anechoic Canonical Model](model-manifest.md)
   - [Graph](graph-manifest.md)
     - [Node](node-manifest.md)
     - [Relation](relation-manifest.md)
@@ -137,6 +137,14 @@ python3 verify.py /absolute/path/to/lean /absolute/path/to/tree.json
 ## Template scope
 
 Model covers templates for ontology declarations such as Node, Property, Relation, and Axis. Project covers the Project root and the built-in Spec Atom templates. Ticket covers the Task and Issue templates. Project Config inherits templates with Project Config scope from the Model.
+
+### Model to Lean stage 2
+
+AN-T-4320 declares the Stage 2 templates and their body sections in `stage2_model.lean`. The tree export uses that catalog. `stage2_validation.lean` checks headings, formal blocks, revision diagnostic severity, Endpoint signatures, and roots. The same command runs the randomized Stage 2 cases.
+
+The tree has two required roots, **Anechoic Canonical Model** and `<Project name> Structure`. The optional `<Project name> Model` root appears when the Project declares a Model. Root IDs and kinds are stable.
+
+The Markdown Manifests use the Stage 2 body format. The evidence catalogs at `manifest-evidence.json` and `relations/manifest-evidence.json` retain the prior proofs and the compiled source boundaries for each Manifest. The verifier checks the new body format, binds each declaration and proof to its compiled source, and runs the shared validators and retained checks.
 
 ## Validate an Atom entity and instance
 

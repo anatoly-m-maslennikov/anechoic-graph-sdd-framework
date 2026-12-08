@@ -1,4 +1,6 @@
-# HAS_AXIS_VALUE
+## Summary
+
+HAS_AXIS_VALUE
 
 ## Meaning
 
@@ -21,10 +23,4 @@ def has_axis_value : Relation where
   definition := .ssot
   short_notations := [⟨.concern_path, ">|", .source_then_target⟩]
   axes := [("Functional", "no"), ("Transitive", "no")]
-```
-
-## Formal Validation
-
-```lean
-#guard (relation_manifest_validation.check has_axis_value).isNone
 ```

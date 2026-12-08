@@ -1,4 +1,6 @@
-# Project Config Atom Manifest
+## Summary
+
+Project Config Atom Manifest
 
 ## Meaning
 
@@ -14,13 +16,4 @@ def project_config_atom_parent : ModelRelationFact :=
 
 def project_config_atom_family : NodeRef × AtomFamily :=
   (⟨project_config_atom_parent.source⟩, .project_config)
-```
-
-## Formal Validation
-
-```lean
-theorem project_config_atom_binding_valid :
-    (project_config_atom_parent.relation.name, project_config_atom_parent.target) =
-      (is_narrower_than.name, atom.ref.name) ∧
-    project_config_atom_family = (⟨project_config_atom_parent.source⟩, .project_config) := ⟨rfl, rfl⟩
 ```

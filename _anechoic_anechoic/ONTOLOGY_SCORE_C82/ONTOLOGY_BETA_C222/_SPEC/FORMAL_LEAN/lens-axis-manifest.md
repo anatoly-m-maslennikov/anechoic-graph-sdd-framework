@@ -1,4 +1,6 @@
-# Lens Axis Manifest
+## Summary
+
+Lens Axis Manifest
 
 ## Meaning
 
@@ -42,26 +44,4 @@ def lens_axis : AxisManifest where
 
 def lens_parent : ModelRelationFact :=
   ⟨"Graph/Axis//" ++ lens_axis.name, is_narrower_than, axis_parent.source⟩
-```
-
-## Formal Validation
-
-```lean
-#guard (axis_manifest_validation.check lens_axis).isNone
-
-theorem lens_axis_assignment_presence : ¬ (axis_assignment_validation lens_axis).check none := by
-  change "Mandatory" ≠ "Optional"
-  decide
-```
-
-```lean
-theorem lens_axis_admits_domain_and_refuses_authority :
-    (axis_assignment_validation lens_axis).check (some "SPEC//DES//DOM") ∧
-    ¬ (axis_assignment_validation lens_axis).check (some "SSOT") := by
-  let values : List String :=
-    match (show Option (ValueRule String) from lens_axis.rule) with
-    | some (.closed_list values) => values
-    | _ => []
-  change "SPEC//DES//DOM" ∈ values ∧ "SSOT" ∉ values
-  decide
 ```

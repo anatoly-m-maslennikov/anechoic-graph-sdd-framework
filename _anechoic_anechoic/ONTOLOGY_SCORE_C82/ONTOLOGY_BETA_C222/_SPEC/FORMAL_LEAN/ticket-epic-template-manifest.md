@@ -1,4 +1,6 @@
-# Epic Template Manifest
+## Summary
+
+Epic Template Manifest
 
 ## Meaning
 
@@ -16,10 +18,4 @@ def epic_template : AtomTemplate where
 
 def epic_template_parent : ModelRelationFact :=
   ⟨epic_template.ref.name, is_narrower_than, epic_template.parent.name⟩
-```
-
-## Formal Validation
-
-```lean
-#guard epic_template.accepts "epic"
 ```

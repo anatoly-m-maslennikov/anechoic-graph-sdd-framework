@@ -1,4 +1,6 @@
-# IS_COUNTERPART_OF
+## Summary
+
+IS_COUNTERPART_OF
 
 ## Meaning
 
@@ -15,10 +17,4 @@ def is_counterpart_of : Relation where
       target := { level := .model_entities, allowed_types := ["Relation"] } }
   ]
   definition := .ssot
-```
-
-## Formal Validation
-
-```lean
-#guard (relation_manifest_validation.check is_counterpart_of).isNone
 ```

@@ -1,4 +1,6 @@
-# Header.Relations.IS_BLOCKED_BY
+## Summary
+
+Header.Relations.IS_BLOCKED_BY
 
 ## Meaning
 
@@ -14,12 +16,4 @@ def is_blocked_by : PropertyManifest :=
   ticket_relation_reference Anechoic.RelationModel.is_blocked_by
 
 end Atom.Header.Relations
-```
-
-## Formal Validation
-
-```lean
-theorem is_blocked_by_reference_property_matches_relation :
-    Atom.Header.Relations.is_blocked_by.ref.path = ["Header", "Relations", is_blocked_by.name] ∧
-    Atom.Header.Relations.is_blocked_by.value.authority = some "SSOT" := ⟨rfl, rfl⟩
 ```

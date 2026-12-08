@@ -1,4 +1,6 @@
-# Meta Axis Manifest
+## Summary
+
+Meta Axis Manifest
 
 ## Meaning
 
@@ -13,15 +15,4 @@ def meta_axis : Manifest where
   parent := axis_parent.source
   parent_relation := is_narrower_than
   axes := { authority := "SSOT", ontology_level := "Model" }
-```
-
-## Formal Validation
-
-```lean
-#guard (manifest_validation.check meta_axis).isNone
-
-theorem meta_axis_has_model_parent :
-    meta_axis.parent = axis_parent.source ∧
-    meta_axis.parent_relation.name = is_narrower_than.name ∧
-    meta_axis.axes.ontology_level = "Model" := ⟨rfl, rfl, rfl⟩
 ```

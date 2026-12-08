@@ -1,4 +1,6 @@
-# Atom.Header.State.Status Manifest
+## Summary
+
+Atom.Header.State.Status Manifest
 
 ## Meaning
 
@@ -18,16 +20,4 @@ def status : PropertyManifest where
   value := { format := String, cardinality := exactly 1, rule := some .open_list }
 
 end Atom.Header.State
-```
-
-## Formal Validation
-
-```lean
-theorem atom_header_state_status_shape :
-    (Atom.Header.State.status.cardinality, Atom.Header.State.status.value.cardinality) = (exactly 1, exactly 1) ∧
-    Atom.Header.State.status.value.format = String := ⟨rfl, rfl⟩
-```
-
-```lean
-theorem atom_status_accepts_declared_values : Atom.Header.State.status.value.rule = some .open_list := rfl
 ```

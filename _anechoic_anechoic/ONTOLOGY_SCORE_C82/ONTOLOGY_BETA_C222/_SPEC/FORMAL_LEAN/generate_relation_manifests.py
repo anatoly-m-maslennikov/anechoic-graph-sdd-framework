@@ -200,6 +200,7 @@ meanings = {
     ),
 }
 notation_rows = []
+manifest_evidence = {}
 
 def lean_notations(entries):
     return "[" + ", ".join(
@@ -224,7 +225,7 @@ def save(name, authority, counterpart_name, references, lines, notations=()):
             "symbol": symbol, "context": context, "relation": name,
             "operand_order": order, "source": source,
         })
-    md = f"# {name}\n\n## Meaning\n\n" + "\n".join(meaning) + "\n\n"
+    md = f"## Summary\n\n{name}\n\n## Meaning\n\n" + "\n".join(meaning) + "\n\n"
     md += "## Formal Manifest\n\n```lean\n" + code + "\n```\n"
     identifier = name_of(name)
     relation = identifier + ".source" if counterpart_name else identifier
@@ -240,9 +241,13 @@ def save(name, authority, counterpart_name, references, lines, notations=()):
             "      | .derived holds => holds facts source target\n"
             f"      | _ => False) ↔ facts {original}.name target source := Iff.rfl"
         )
-    md += "\n## Formal Validation\n\n```lean\n" + validation + "\n```\n"
     path = directory / f"{name.lower()}.md"
     path.write_text(md)
+    manifest_evidence[path.name] = {
+        "template": "relation_manifest",
+        "blocks": [len(code) + 1],
+        "proofs": "\n## Formal Validation\n\n```lean\n" + validation + "\n```\n",
+    }
     sections.append((name, code, validation))
     inventory.append({
         "name": name, "authority": authority, "counterpart_of": counterpart_name,
@@ -384,6 +389,9 @@ catalog = "def relation_catalog : List Relation := [\n  " + ",\n  ".join(relatio
 checks = (output / "relation_checks.lean").read_text()
 (output / "relation_catalog.lean").write_text(compiled + catalog + checks + end)
 (output / "inventory.json").write_text(json.dumps(inventory, ensure_ascii=False, indent=2) + "\n")
+(directory / "manifest-evidence.json").write_text(
+    json.dumps(manifest_evidence, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
+)
 
 keys = {(row["context"], row["symbol"]) for row in notation_rows}
 assert len(keys) == len(notation_rows) == 8

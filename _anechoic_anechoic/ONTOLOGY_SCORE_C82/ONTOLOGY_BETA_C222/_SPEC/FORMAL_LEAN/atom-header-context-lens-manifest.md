@@ -1,4 +1,6 @@
-# Atom.Header.Context.Lens Property Manifest
+## Summary
+
+Atom.Header.Context.Lens Property Manifest
 
 ## Meaning
 
@@ -17,12 +19,4 @@ def lens : PropertyManifest where
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 
 end Atom.Header.Context
-```
-
-## Formal Validation
-
-```lean
-theorem lens_property_shape :
-    Atom.Header.Context.lens.value.format = String ∧
-    Atom.Header.Context.lens.value.cardinality = exactly 1 := ⟨rfl, rfl⟩
 ```

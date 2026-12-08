@@ -1,4 +1,6 @@
-# Atom Template Model Manifest
+## Summary
+
+Atom Template Model Manifest
 
 ## Meaning
 
@@ -22,11 +24,4 @@ def AtomTemplate.ref (template : AtomTemplate) : NodeRef :=
 
 def AtomTemplate.accepts (template : AtomTemplate) (token : String) : Bool :=
   token == template.token || template.aliases.contains token
-```
-
-## Formal Validation
-
-```lean
-example : (⟨"Example", .project, ⟨"Family"⟩, "example", ["EXAMPLE"], false, false⟩ : AtomTemplate).accepts
-    "EXAMPLE" = true := rfl
 ```

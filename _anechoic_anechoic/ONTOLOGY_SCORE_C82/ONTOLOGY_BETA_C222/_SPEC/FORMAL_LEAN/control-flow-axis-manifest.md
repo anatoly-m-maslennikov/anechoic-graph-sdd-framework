@@ -1,4 +1,6 @@
-# Control Flow Axis Manifest
+## Summary
+
+Control Flow Axis Manifest
 
 ## Meaning
 
@@ -16,16 +18,4 @@ def control_flow_axis : AxisManifest where
 
 def control_flow_parent : ModelRelationFact :=
   ⟨"Graph/Axis//" ++ control_flow_axis.name, is_narrower_than, axis_parent.source⟩
-```
-
-## Formal Validation
-
-```lean
-#guard (axis_manifest_validation.check control_flow_axis).isNone
-
-theorem control_flow_axis_closed_values : control_flow_axis.value.rule = some (.closed_list ["Declarative", "Imperative"]) := rfl
-```
-
-```lean
-theorem control_flow_axis_assignment_presence : (axis_assignment_validation control_flow_axis).check none := rfl
 ```

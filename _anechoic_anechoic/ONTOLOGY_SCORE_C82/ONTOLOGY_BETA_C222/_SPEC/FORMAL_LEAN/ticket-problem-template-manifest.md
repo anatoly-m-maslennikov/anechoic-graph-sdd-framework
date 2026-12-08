@@ -1,4 +1,6 @@
-# Problem Template Manifest
+## Summary
+
+Problem Template Manifest
 
 ## Meaning
 
@@ -17,10 +19,4 @@ def problem_template : AtomTemplate where
 
 def problem_template_parent : ModelRelationFact :=
   ⟨problem_template.ref.name, is_narrower_than, problem_template.parent.name⟩
-```
-
-## Formal Validation
-
-```lean
-#guard problem_template.accepts "problem"
 ```

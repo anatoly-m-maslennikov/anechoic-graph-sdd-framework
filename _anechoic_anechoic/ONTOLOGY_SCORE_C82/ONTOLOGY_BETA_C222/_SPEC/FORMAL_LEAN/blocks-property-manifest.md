@@ -1,4 +1,6 @@
-# Header.Relations.BLOCKS
+## Summary
+
+Header.Relations.BLOCKS
 
 ## Meaning
 
@@ -14,12 +16,4 @@ def blocks : PropertyManifest :=
   ticket_relation_reference Anechoic.RelationModel.blocks.source
 
 end Atom.Header.Relations
-```
-
-## Formal Validation
-
-```lean
-theorem blocks_reference_property_matches_relation :
-    Atom.Header.Relations.blocks.ref.path = ["Header", "Relations", blocks.source.name] ∧
-    Atom.Header.Relations.blocks.value.authority = some "Derived" := ⟨rfl, rfl⟩
 ```

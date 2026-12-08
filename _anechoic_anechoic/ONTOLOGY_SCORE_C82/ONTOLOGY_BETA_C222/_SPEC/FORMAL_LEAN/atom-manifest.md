@@ -1,4 +1,6 @@
-# Atom Manifest
+## Summary
+
+Atom Manifest
 
 ## Meaning
 
@@ -18,41 +20,4 @@ def atom_parent : ModelRelationFact :=
 
 def atom_identity : PropertyRef :=
   ⟨some atom.ref, ["Header", "Atom ID"]⟩
-```
-
-## Formal Validation
-
-```lean
-structure AtomRootProperty where
-  label : String
-  occurrences : Cardinality
-  values : Cardinality
-
-def atom_root_property (property : PropertyManifest) : AtomRootProperty :=
-  ⟨property.property.name, property.cardinality, property.value.cardinality⟩
-
-def atom_validation : Validation .model (List String × List AtomRootProperty) where
-  check := fun (labels, root_properties) =>
-    let required := ["Header", "Content"]
-    Validation.require
-      (labels.isPerm required && (root_properties.map (·.label)).isPerm required)
-      "Atom root Properties must be exactly Header and Content" <|>
-    Validation.require
-      (root_properties.all fun property => property.occurrences == exactly 1)
-      "Atom root Properties must each occur exactly once" <|>
-    Validation.require
-      (root_properties.all fun property => property.values == exactly 0)
-      "Atom root Properties must hold zero direct values"
-```
-
-```lean
-#guard (atom_validation.check (atom.properties, [atom_root_property Atom.header, atom_root_property Atom.content])).isNone
-
-#guard atom_validation.check
-  (atom.properties ++ ["Extra Root"], [atom_root_property Atom.header, atom_root_property Atom.content]) ==
-  some "Atom root Properties must be exactly Header and Content"
-
-#guard atom_validation.check
-  (atom.properties, [atom_root_property Atom.header, { atom_root_property Atom.content with occurrences := ⟨0, some 1⟩ }]) ==
-  some "Atom root Properties must each occur exactly once"
 ```

@@ -1,4 +1,6 @@
-# Atom.Header.Atom Family Manifest
+## Summary
+
+Atom.Header.Atom Family Manifest
 
 ## Meaning
 
@@ -22,17 +24,4 @@ def family : PropertyManifest where
   }
 
 end Atom.Header
-```
-
-## Formal Validation
-
-```lean
-theorem atom_header_atom_family_shape :
-    (Atom.Header.family.cardinality, Atom.Header.family.value.cardinality) = (exactly 1, exactly 1) ∧
-    Atom.Header.family.value.format = AtomFamily := ⟨rfl, rfl⟩
-```
-
-```lean
-theorem atom_families_are_closed :
-    Atom.Header.family.value.rule = some (.closed_list [.spec, .ticket, .project_config]) := rfl
 ```

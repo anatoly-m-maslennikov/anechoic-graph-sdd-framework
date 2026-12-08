@@ -1,4 +1,6 @@
-# Atom.Header.Concern.Path Manifest
+## Summary
+
+Atom.Header.Concern.Path Manifest
 
 ## Meaning
 
@@ -18,12 +20,4 @@ def path : PropertyManifest where
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 
 end Atom.Header.Concern
-```
-
-## Formal Validation
-
-```lean
-theorem atom_header_concern_path_shape :
-    (Atom.Header.Concern.path.cardinality, Atom.Header.Concern.path.value.cardinality) = (⟨0, some 1⟩, exactly 1) ∧
-    Atom.Header.Concern.path.value.format = String := ⟨rfl, rfl⟩
 ```

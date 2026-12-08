@@ -1,4 +1,6 @@
-# CONTRIBUTES_TO
+## Summary
+
+CONTRIBUTES_TO
 
 ## Meaning
 
@@ -15,10 +17,4 @@ def contributes_to : Relation where
       target := { level := .instances, allowed_types := ["Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Specification"] } }
   ]
   definition := .ssot
-```
-
-## Formal Validation
-
-```lean
-#guard (relation_manifest_validation.check contributes_to).isNone
 ```

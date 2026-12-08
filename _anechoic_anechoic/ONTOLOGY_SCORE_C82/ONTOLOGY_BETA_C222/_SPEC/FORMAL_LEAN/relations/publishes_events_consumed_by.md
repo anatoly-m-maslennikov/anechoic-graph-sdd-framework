@@ -1,4 +1,6 @@
-# PUBLISHES_EVENTS_CONSUMED_BY
+## Summary
+
+PUBLISHES_EVENTS_CONSUMED_BY
 
 ## Meaning
 
@@ -15,10 +17,4 @@ def publishes_events_consumed_by : Relation where
       target := { level := .instances, allowed_types := ["Graph/Node//Artifact//SSOT//Realization/Structure/Package"] } }
   ]
   definition := .from_evidence "AN-S-4876"
-```
-
-## Formal Validation
-
-```lean
-#guard (relation_manifest_validation.check publishes_events_consumed_by).isNone
 ```

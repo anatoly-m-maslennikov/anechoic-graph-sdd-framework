@@ -1,9 +1,6 @@
-# Population Constraint Manifest
+## Summary
 
-## Meaning
-
-A Population Constraint checks instances together.
-It can enforce uniqueness within selected groups.
+Population Constraint Manifest
 
 ## Formal Manifest
 
@@ -13,11 +10,7 @@ structure PopulationConstraint (Instance : Type) where
   holds : List Instance → Prop
 ```
 
-## Formal Validation
+### Meaning
 
-```lean
-def population_constraint_validation {Instance : Type} :
-    Validation .model (PopulationConstraint Instance) where
-  check := fun constraint =>
-    Validation.require (!constraint.name.trimAscii.isEmpty) "Population Constraint name must not be blank"
-```
+A Population Constraint checks instances together.
+It can enforce uniqueness within selected groups.

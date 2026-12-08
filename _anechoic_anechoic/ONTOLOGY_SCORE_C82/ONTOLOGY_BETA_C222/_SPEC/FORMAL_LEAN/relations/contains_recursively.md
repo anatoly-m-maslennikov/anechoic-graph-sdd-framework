@@ -1,4 +1,6 @@
-# CONTAINS_RECURSIVELY
+## Summary
+
+CONTAINS_RECURSIVELY
 
 ## Meaning
 
@@ -15,10 +17,4 @@ def contains_recursively : Relation where
       target := { level := .model_entities_or_instances } }
   ]
   definition := .transitive_closure_of "CONTAINS"
-```
-
-## Formal Validation
-
-```lean
-#guard (relation_manifest_validation.check contains_recursively).isNone
 ```

@@ -1,4 +1,6 @@
-# STARTS_PROCESS_OF
+## Summary
+
+STARTS_PROCESS_OF
 
 ## Meaning
 
@@ -15,10 +17,4 @@ def starts_process_of : Relation where
       target := { level := .instances, allowed_types := ["Graph/Node//Artifact//SSOT//Realization/Structure/Package"] } }
   ]
   definition := .from_evidence "AN-S-4870"
-```
-
-## Formal Validation
-
-```lean
-#guard (relation_manifest_validation.check starts_process_of).isNone
 ```

@@ -12,15 +12,17 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parent
 MODULES = (
-    "manifest_source_checks",
     "anechoic_model_base",
     "relation_catalog",
     "model_manifests",
+    "stage2_model",
+    "stage2_validation",
+    "manifest_source_checks",
     "model_tree",
     "entity_validation",
     "model_ownership_checks",
 )
-SUITES = ("entity_validation_checks.lean", "generated_validation_checks.lean")
+SUITES = ("entity_validation_checks.lean", "generated_validation_checks.lean", "stage2_generated_checks.lean")
 
 
 def verify(lean: Path, output: Path | None) -> None:

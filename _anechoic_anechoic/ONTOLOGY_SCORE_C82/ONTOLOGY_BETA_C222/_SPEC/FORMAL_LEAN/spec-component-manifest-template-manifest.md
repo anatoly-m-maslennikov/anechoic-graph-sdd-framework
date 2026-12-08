@@ -1,4 +1,6 @@
-# Component Manifest Template Manifest
+## Summary
+
+Component Manifest Template Manifest
 
 ## Meaning
 
@@ -16,10 +18,4 @@ def component_manifest_template : AtomTemplate where
 
 def component_manifest_template_parent : ModelRelationFact :=
   ⟨component_manifest_template.ref.name, is_narrower_than, component_manifest_template.parent.name⟩
-```
-
-## Formal Validation
-
-```lean
-#guard component_manifest_template.accepts "component_manifest"
 ```

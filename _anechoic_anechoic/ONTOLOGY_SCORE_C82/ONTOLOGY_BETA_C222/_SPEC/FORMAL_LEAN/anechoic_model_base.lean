@@ -214,7 +214,7 @@ structure ProjectModel (project_name : String) (shared_model : Model) where
 
 def ProjectModel.name {project_name : String} {shared_model : Model}
     (_project_model : ProjectModel project_name shared_model) : String :=
-  project_name ++ " Project Model"
+  project_name ++ " Model"
 
 def project_model_manifest_validation {project_name : String} {shared_model : Model} :
     Validation .model (ProjectModel project_name shared_model) where

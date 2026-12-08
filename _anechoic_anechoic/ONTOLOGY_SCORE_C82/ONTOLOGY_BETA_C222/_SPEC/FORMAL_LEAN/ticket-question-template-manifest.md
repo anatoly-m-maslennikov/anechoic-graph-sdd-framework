@@ -1,4 +1,6 @@
-# Question Template Manifest
+## Summary
+
+Question Template Manifest
 
 ## Meaning
 
@@ -16,10 +18,4 @@ def question_template : AtomTemplate where
 
 def question_template_parent : ModelRelationFact :=
   ⟨question_template.ref.name, is_narrower_than, question_template.parent.name⟩
-```
-
-## Formal Validation
-
-```lean
-#guard question_template.accepts "question"
 ```

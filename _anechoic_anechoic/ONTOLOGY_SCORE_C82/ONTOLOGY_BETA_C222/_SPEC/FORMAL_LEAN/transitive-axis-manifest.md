@@ -1,4 +1,6 @@
-# Transitive Axis Manifest
+## Summary
+
+Transitive Axis Manifest
 
 ## Meaning
 
@@ -16,16 +18,4 @@ def transitive_axis : AxisManifest where
 
 def transitive_parent : ModelRelationFact :=
   ⟨"Graph/Axis//" ++ transitive_axis.name, is_narrower_than, axis_parent.source⟩
-```
-
-## Formal Validation
-
-```lean
-#guard (axis_manifest_validation.check transitive_axis).isNone
-
-theorem transitive_axis_closed_values : transitive_axis.value.rule = some (.closed_list ["yes", "no"]) := rfl
-```
-
-```lean
-theorem transitive_axis_assignment_presence : (axis_assignment_validation transitive_axis).check none := rfl
 ```

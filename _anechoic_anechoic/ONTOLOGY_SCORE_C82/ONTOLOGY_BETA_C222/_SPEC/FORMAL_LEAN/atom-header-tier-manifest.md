@@ -1,4 +1,6 @@
-# Atom.Header.Tier Property Manifest
+## Summary
+
+Atom.Header.Tier Property Manifest
 
 ## Meaning
 
@@ -17,12 +19,4 @@ def tier : PropertyManifest where
   value := { format := Int, cardinality := exactly 1, authority := some "SSOT" }
 
 end Atom.Header
-```
-
-## Formal Validation
-
-```lean
-theorem tier_property_shape :
-    Atom.Header.tier.value.format = Int ∧
-    Atom.Header.tier.value.cardinality = exactly 1 := ⟨rfl, rfl⟩
 ```

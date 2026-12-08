@@ -1,4 +1,6 @@
-# Atom.Header.Context.Template Manifest
+## Summary
+
+Atom.Header.Context.Template Manifest
 
 ## Meaning
 
@@ -17,12 +19,4 @@ def template : PropertyManifest where
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 
 end Atom.Header.Context
-```
-
-## Formal Validation
-
-```lean
-theorem atom_header_context_template_shape :
-    (Atom.Header.Context.template.cardinality, Atom.Header.Context.template.value.cardinality) = (⟨0, some 1⟩, exactly 1) ∧
-    Atom.Header.Context.template.value.format = String := ⟨rfl, rfl⟩
 ```

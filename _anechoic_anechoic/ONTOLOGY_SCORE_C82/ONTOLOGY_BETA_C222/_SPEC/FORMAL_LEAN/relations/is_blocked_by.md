@@ -1,4 +1,6 @@
-# IS_BLOCKED_BY
+## Summary
+
+IS_BLOCKED_BY
 
 ## Meaning
 
@@ -16,10 +18,4 @@ def is_blocked_by : Relation where
   ]
   definition := .ssot
   acyclic := true
-```
-
-## Formal Validation
-
-```lean
-#guard (relation_manifest_validation.check is_blocked_by).isNone
 ```

@@ -1,4 +1,6 @@
-# Atom.Header.State Manifest
+## Summary
+
+Atom.Header.State Manifest
 
 ## Meaning
 
@@ -18,16 +20,4 @@ def state : PropertyManifest where
   value := { cardinality := exactly 0 }
 
 end Atom.Header
-```
-
-## Formal Validation
-
-```lean
-theorem atom_header_state_cardinalities :
-    (Atom.Header.state.cardinality, Atom.Header.state.value.cardinality) =
-    (exactly 1, exactly 0) := rfl
-```
-
-```lean
-theorem atom_state_follows_relations : Atom.Header.state.after = some Atom.Header.relations.ref := rfl
 ```

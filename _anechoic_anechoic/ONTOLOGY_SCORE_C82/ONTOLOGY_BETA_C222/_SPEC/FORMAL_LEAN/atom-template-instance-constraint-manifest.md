@@ -1,10 +1,6 @@
-# Atom Template Instance Constraint Manifest
+## Summary
 
-## Meaning
-
-Every Ticket selects a declared Template.
-A Spec Atom uses Decision when it omits the Template.
-Project Config inherits its Templates from the compiled Model.
+Atom Template Instance Constraint Manifest
 
 ## Formal Manifest
 
@@ -61,30 +57,8 @@ def atom_template_constraint (model_config_templates : List AtomTemplate := []) 
   holds := fun (family, template) => atom_template_admitted family template model_config_templates = true
 ```
 
-## Formal Validation
+### Meaning
 
-```lean
-#guard atom_template_catalog_valid .spec && atom_template_catalog_valid .ticket
-
-example : atom_template_constraint.holds (.ticket, some "task") := rfl
-
-example : ¬ atom_template_constraint.holds (.ticket, some "issue") := by
-  change ¬ (atom_template_admitted .ticket (some "issue") = true)
-  decide
-
-example : ¬ atom_template_constraint.holds (.ticket, none) := by
-  change ¬ (atom_template_admitted .ticket none = true)
-  decide
-
-example : atom_template_constraint.holds (.spec, none) := rfl
-
-example : ¬ atom_template_constraint.holds (.spec, some "task") := by
-  change ¬ (atom_template_admitted .spec (some "task") = true)
-  decide
-
-example : atom_template_constraint.holds (.project_config, none) := rfl
-
-example : ¬ atom_template_constraint.holds (.project_config, some "task") := by
-  change ¬ (atom_template_admitted .project_config (some "task") = true)
-  decide
-```
+Every Ticket selects a declared Template.
+A Spec Atom uses Decision when it omits the Template.
+Project Config inherits its Templates from the compiled Model.

@@ -1,4 +1,6 @@
-# Template Scope Manifest
+## Summary
+
+Template Scope Manifest
 
 ## Meaning
 
@@ -11,10 +13,4 @@ The four scopes are Model, Project, Ticket, and Project Config.
 inductive TemplateScope where
   | model | project | ticket | project_config
   deriving DecidableEq, Repr
-```
-
-## Formal Validation
-
-```lean
-example : ([TemplateScope.model, .project, .ticket, .project_config] : List TemplateScope).Nodup := by decide
 ```

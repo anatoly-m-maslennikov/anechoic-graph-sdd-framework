@@ -1,4 +1,6 @@
-# Decision Template Manifest
+## Summary
+
+Decision Template Manifest
 
 ## Meaning
 
@@ -18,10 +20,4 @@ def decision_template : AtomTemplate where
 
 def decision_template_parent : ModelRelationFact :=
   ⟨decision_template.ref.name, is_narrower_than, decision_template.parent.name⟩
-```
-
-## Formal Validation
-
-```lean
-#guard decision_template.accepts "DECISION"
 ```

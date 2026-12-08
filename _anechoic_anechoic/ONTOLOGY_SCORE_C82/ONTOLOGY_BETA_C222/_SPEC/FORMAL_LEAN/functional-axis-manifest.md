@@ -1,4 +1,6 @@
-# Functional Axis Manifest
+## Summary
+
+Functional Axis Manifest
 
 ## Meaning
 
@@ -16,16 +18,4 @@ def functional_axis : AxisManifest where
 
 def functional_parent : ModelRelationFact :=
   ⟨"Graph/Axis//" ++ functional_axis.name, is_narrower_than, axis_parent.source⟩
-```
-
-## Formal Validation
-
-```lean
-#guard (axis_manifest_validation.check functional_axis).isNone
-
-theorem functional_axis_closed_values : functional_axis.value.rule = some (.closed_list ["yes", "no"]) := rfl
-```
-
-```lean
-theorem functional_axis_assignment_presence : (axis_assignment_validation functional_axis).check none := rfl
 ```

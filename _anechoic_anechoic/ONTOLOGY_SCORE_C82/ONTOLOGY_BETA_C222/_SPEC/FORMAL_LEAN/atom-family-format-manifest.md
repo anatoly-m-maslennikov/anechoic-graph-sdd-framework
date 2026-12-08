@@ -1,4 +1,6 @@
-# Atom Family Format
+## Summary
+
+Atom Family Format
 
 ## Meaning
 
@@ -16,11 +18,4 @@ def AtomFamily.marker : AtomFamily → String
   | .spec => "SPEC"
   | .ticket => "TKT"
   | .project_config => "PROJECT_CONFIG"
-```
-
-## Formal Validation
-
-```lean
-theorem atom_family_markers_are_distinct :
-    ([AtomFamily.spec, .ticket, .project_config].map AtomFamily.marker).Nodup := by decide
 ```

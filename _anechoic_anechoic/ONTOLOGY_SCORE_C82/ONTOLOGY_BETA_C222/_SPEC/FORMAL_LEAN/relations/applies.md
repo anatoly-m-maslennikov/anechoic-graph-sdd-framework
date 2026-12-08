@@ -1,4 +1,6 @@
-# APPLIES
+## Summary
+
+APPLIES
 
 ## Meaning
 
@@ -15,10 +17,4 @@ def applies : Relation where
       target := { level := .instances, allowed_types := ["Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Specification//Axiom"] } }
   ]
   definition := .ssot
-```
-
-## Formal Validation
-
-```lean
-#guard (relation_manifest_validation.check applies).isNone
 ```

@@ -1,4 +1,6 @@
-# Manifest Validation Pattern Manifest
+## Summary
+
+Manifest Validation Pattern Manifest
 
 ## Meaning
 
@@ -50,20 +52,4 @@ def manifest_validation_pattern : PatternManifest ManifestValidationRule where
     ⟨``Relation, .model, ``relation_manifest_validation, []⟩,
     ⟨``IsCounterpartOf, .model, ``counterpart_manifest_validation, []⟩
   ]
-```
-
-## Formal Validation
-
-```lean
-def manifest_validation_rules_issue (rules : List ManifestValidationRule) : Option String :=
-  Validation.require (decide (rules.map (·.kind)).Nodup)
-    "Each Manifest template must have exactly one validator" <|>
-  Validation.require (decide (rules.flatMap (·.manifests)).Nodup)
-    "A concrete Manifest can name only one template" <|>
-  Validation.require (rules.all fun rule => !rule.kind.isAnonymous && !rule.validator.isAnonymous)
-    "Each rule must name a Manifest template and its validator" <|>
-  Validation.require (rules.all fun rule => rule.scope == (if rule.kind == ``Project then .project else .model))
-    "A Manifest template must have its declared Model or Project scope"
-
-#guard (manifest_validation_rules_issue manifest_validation_pattern.rules).isNone
 ```

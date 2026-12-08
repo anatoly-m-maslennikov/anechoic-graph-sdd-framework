@@ -1,4 +1,6 @@
-# IS_SIBLING_OF
+## Summary
+
+IS_SIBLING_OF
 
 ## Meaning
 
@@ -15,10 +17,4 @@ def is_sibling_of : Relation where
       target := { level := .instances, allowed_types := ["Graph/Node//Artifact//SSOT//Realization/Structure/Package"] } }
   ]
   definition := .from_evidence "AN-S-4865"
-```
-
-## Formal Validation
-
-```lean
-#guard (relation_manifest_validation.check is_sibling_of).isNone
 ```

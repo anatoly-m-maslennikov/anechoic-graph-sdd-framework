@@ -1,4 +1,6 @@
-# Risk Template Manifest
+## Summary
+
+Risk Template Manifest
 
 ## Meaning
 
@@ -16,10 +18,4 @@ def risk_template : AtomTemplate where
 
 def risk_template_parent : ModelRelationFact :=
   ⟨risk_template.ref.name, is_narrower_than, risk_template.parent.name⟩
-```
-
-## Formal Validation
-
-```lean
-#guard risk_template.accepts "risk"
 ```

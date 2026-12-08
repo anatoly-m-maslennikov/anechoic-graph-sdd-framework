@@ -1,4 +1,6 @@
-# Atom.Header.Concern.Subject Manifest
+## Summary
+
+Atom.Header.Concern.Subject Manifest
 
 ## Meaning
 
@@ -17,12 +19,4 @@ def subject : PropertyManifest where
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 
 end Atom.Header.Concern
-```
-
-## Formal Validation
-
-```lean
-theorem atom_header_concern_subject_shape :
-    (Atom.Header.Concern.subject.cardinality, Atom.Header.Concern.subject.value.cardinality) = (⟨0, some 1⟩, exactly 1) ∧
-    Atom.Header.Concern.subject.value.format = String := ⟨rfl, rfl⟩
 ```

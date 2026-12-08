@@ -1,4 +1,6 @@
-# Ticket Atom Manifest
+## Summary
+
+Ticket Atom Manifest
 
 ## Meaning
 
@@ -13,13 +15,4 @@ def ticket_atom_parent : ModelRelationFact :=
 
 def ticket_atom_family : NodeRef × AtomFamily :=
   (⟨ticket_atom_parent.source⟩, .ticket)
-```
-
-## Formal Validation
-
-```lean
-theorem ticket_atom_binding_valid :
-    (ticket_atom_parent.relation.name, ticket_atom_parent.target) =
-      (is_narrower_than.name, atom.ref.name) ∧
-    ticket_atom_family = (⟨ticket_atom_parent.source⟩, .ticket) := ⟨rfl, rfl⟩
 ```

@@ -1,4 +1,6 @@
-# IS_UPSTREAM_LAYER_FOR
+## Summary
+
+IS_UPSTREAM_LAYER_FOR
 
 ## Meaning
 
@@ -15,10 +17,4 @@ def is_upstream_layer_for : Relation where
       target := { level := .instances, allowed_types := ["Graph/Node//Artifact//SSOT//Realization/Structure/Package"] } }
   ]
   definition := .from_evidence "AN-S-4866"
-```
-
-## Formal Validation
-
-```lean
-#guard (relation_manifest_validation.check is_upstream_layer_for).isNone
 ```

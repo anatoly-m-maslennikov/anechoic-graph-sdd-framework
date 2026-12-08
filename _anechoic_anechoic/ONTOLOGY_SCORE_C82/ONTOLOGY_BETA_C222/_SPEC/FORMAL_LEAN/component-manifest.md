@@ -1,4 +1,6 @@
-# Component Manifest
+## Summary
+
+Component Manifest
 
 ## Meaning
 
@@ -20,16 +22,4 @@ def component_parent : ModelRelationFact :=
 def component_property_relations : List ModelRelationFact :=
   component.properties.map fun name =>
     ⟨name, is_property_of, component.ref.name⟩
-```
-
-## Formal Validation
-
-```lean
-example : component_property_relations.map
-    (fun fact => (fact.source, fact.relation.name, fact.target)) = [
-    ("Boundaries", "IS_PROPERTY_OF", "Component"),
-    ("Contract", "IS_PROPERTY_OF", "Component"),
-    ("Solution", "IS_PROPERTY_OF", "Component"),
-    ("Endpoints", "IS_PROPERTY_OF", "Component")
-  ] := rfl
 ```

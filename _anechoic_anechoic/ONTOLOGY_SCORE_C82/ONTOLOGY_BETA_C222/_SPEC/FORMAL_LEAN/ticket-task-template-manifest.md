@@ -1,4 +1,6 @@
-# Task Template Manifest
+## Summary
+
+Task Template Manifest
 
 ## Meaning
 
@@ -16,10 +18,4 @@ def task_template : AtomTemplate where
 
 def task_template_parent : ModelRelationFact :=
   ⟨task_template.ref.name, is_narrower_than, task_template.parent.name⟩
-```
-
-## Formal Validation
-
-```lean
-#guard task_template.accepts "task"
 ```

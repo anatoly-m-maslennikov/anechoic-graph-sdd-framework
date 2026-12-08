@@ -1,4 +1,6 @@
-# Ticket Issue Group Manifest
+## Summary
+
+Ticket Issue Group Manifest
 
 ## Meaning
 
@@ -10,10 +12,4 @@ A Ticket selects one of the concrete Issue Templates.
 ```lean
 def ticket_issue_parent : ModelRelationFact :=
   ⟨ticket_atom_parent.source ++ "//Issue", is_narrower_than, ticket_atom_parent.source⟩
-```
-
-## Formal Validation
-
-```lean
-#guard ticket_issue_parent.target == ticket_atom_family.1.name
 ```

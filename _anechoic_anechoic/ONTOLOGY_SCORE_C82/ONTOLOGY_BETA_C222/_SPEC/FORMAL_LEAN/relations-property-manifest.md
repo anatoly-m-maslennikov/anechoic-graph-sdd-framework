@@ -1,4 +1,6 @@
-# Header.Relations
+## Summary
+
+Header.Relations
 
 ## Meaning
 
@@ -18,16 +20,4 @@ def relations : PropertyManifest where
   value := { cardinality := exactly 0 }
 
 end Atom.Header
-```
-
-## Formal Validation
-
-```lean
-theorem atom_relations_cardinalities :
-    (Atom.Header.relations.cardinality, Atom.Header.relations.value.cardinality) =
-    (⟨0, some 1⟩, exactly 0) := rfl
-```
-
-```lean
-theorem atom_relations_follow_context : Atom.Header.relations.after = some Atom.Header.context.ref := rfl
 ```

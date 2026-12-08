@@ -97,12 +97,9 @@ private def command_kinds (path : System.FilePath) (content : String) :
 private def check_property_commands (path : System.FilePath) :
     Elab.Command.CommandElabM Unit := do
   let text ← IO.FS.readFile path
-  let sections := text.splitOn "\n## Formal Validation\n"
-  let (manifest, validation) ← match sections with
-    | [manifest, validation] => pure (manifest, validation)
-    | _ => throwError "{path}: expected one Formal Validation section"
-  if let some issue := property_manifest_validation.check (← command_kinds path manifest,
-      ← command_kinds path validation) then
+  let evidence ← manifest_evidence path
+  if let some issue := property_manifest_validation.check (← command_kinds path text,
+      ← command_kinds path evidence.proofs) then
     throwError "{path}: {issue}"
 
 private def check_property_namespace (origin : BlockOrigin) (decl_name : Name) :

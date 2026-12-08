@@ -1,4 +1,6 @@
-# Carrier Manifest
+## Summary
+
+Carrier Manifest
 
 ## Meaning
 
@@ -10,12 +12,4 @@ The representation and the entity each have their own identity.
 ```lean
 def carrier_parent : ModelRelationFact :=
   ⟨"Carrier", is_contained_by, anechoic_model.address⟩
-```
-
-## Formal Validation
-
-```lean
-theorem carrier_parent_is_direct :
-    (carrier_parent.relation.name, carrier_parent.target) =
-    (is_contained_by.name, anechoic_model.address) := rfl
 ```

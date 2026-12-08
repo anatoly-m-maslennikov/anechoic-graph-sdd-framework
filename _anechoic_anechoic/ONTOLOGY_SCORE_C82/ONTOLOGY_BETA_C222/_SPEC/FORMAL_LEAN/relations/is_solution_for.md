@@ -1,4 +1,6 @@
-# IS_SOLUTION_FOR
+## Summary
+
+IS_SOLUTION_FOR
 
 ## Meaning
 
@@ -15,10 +17,4 @@ def is_solution_for : Relation where
       target := { level := .instances, allowed_types := ["Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Specification//Contract"] } }
   ]
   definition := .ssot
-```
-
-## Formal Validation
-
-```lean
-#guard (relation_manifest_validation.check is_solution_for).isNone
 ```

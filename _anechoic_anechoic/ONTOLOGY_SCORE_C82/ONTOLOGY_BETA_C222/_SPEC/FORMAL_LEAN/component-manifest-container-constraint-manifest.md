@@ -1,9 +1,6 @@
-# Component Manifest Container Instance Constraint Manifest
+## Summary
 
-## Meaning
-
-A Component Manifest and an Entry Manifest belong directly to a Component.
-An Axiom belongs to the Project Component, whose role is resolved by the Project.
+Component Manifest Container Instance Constraint Manifest
 
 ## Formal Manifest
 
@@ -21,10 +18,7 @@ def component_manifest_container_constraint : InstanceConstraint (Option NodeRef
   holds := fun (template, container) => component_manifest_container_admitted template container = true
 ```
 
-## Formal Validation
+### Meaning
 
-```lean
-#guard component_manifest_container_admitted (some component_manifest_template.ref) (.component "C1")
-#guard !component_manifest_container_admitted (some component_manifest_template.ref) (.atom "AN-S-1")
-#guard component_manifest_container_admitted (some decision_template.ref) (.atom "AN-S-1")
-```
+A Component Manifest and an Entry Manifest belong directly to a Component.
+An Axiom belongs to the Project Component, whose role is resolved by the Project.

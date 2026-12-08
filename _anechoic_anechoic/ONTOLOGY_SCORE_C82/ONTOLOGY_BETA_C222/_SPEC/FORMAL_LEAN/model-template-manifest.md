@@ -1,4 +1,6 @@
-# Model Template Manifest
+## Summary
+
+Model Template Manifest
 
 ## Meaning
 
@@ -11,13 +13,4 @@ Its branches refer to that address.
 structure Model where
   name : String
   address : String
-```
-
-## Formal Validation
-
-```lean
-def model_manifest_validation : Validation .model Model where
-  check := fun model =>
-    Validation.require (!model.name.trimAscii.isEmpty && !model.address.trimAscii.isEmpty)
-      "Model name and address must not be blank"
 ```

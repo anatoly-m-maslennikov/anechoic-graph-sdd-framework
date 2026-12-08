@@ -1,4 +1,4 @@
-import Lean
+import stage2_validation
 
 namespace Anechoic.ManifestChecks
 
@@ -15,8 +15,11 @@ private def import_policy : List (System.FilePath × List Name) := [
   ("anechoic_model_base.lean", [`Lean]),
   ("relation_catalog.lean", [`anechoic_model_base]),
   ("model_manifests.lean", [`anechoic_model_base, `relation_catalog]),
-  ("manifest_source_checks.lean", [`Lean]),
-  ("model_tree.lean", [`model_manifests]),
+  ("stage2_model.lean", [`model_manifests]),
+  ("stage2_validation.lean", [`stage2_model]),
+  ("stage2_generated_checks.lean", [`stage2_validation]),
+  ("manifest_source_checks.lean", [`stage2_validation]),
+  ("model_tree.lean", [`model_manifests, `stage2_validation]),
   ("entity_validation.lean", [`model_manifests]),
   ("entity_validation_checks.lean", [`model_ownership_checks]),
   ("generated_validation_checks.lean", [`model_ownership_checks]),
@@ -35,13 +38,44 @@ private def check_imports : IO Unit := do
       let actual := String.intercalate ", " (imports.toList.drop 2 |>.map toString)
       throw (IO.userError s!"{file}: import policy requires {allowed}, found {actual}")
 
-private def check_meaning (file : System.FilePath) (text : String) : IO Unit := do
-  let [_, remainder] := text.splitOn "\n## Meaning\n\n"
-    | throw (IO.userError s!"{file}: expected one Meaning section")
-  let meaning := (remainder.splitOn "\n\n").headD ""
-  let lines := meaning.splitOn "\n"
-  unless lines.length == 2 || lines.length == 3 do
-    throw (IO.userError s!"{file}: Meaning must be two or three lines")
+structure ManifestEvidence where
+  template : String
+  blocks : List Nat
+  proofs : String
+  deriving FromJson
+
+private def evidence_catalog (directory : System.FilePath) : IO Json := do
+  let raw ← IO.FS.readFile (directory / "manifest-evidence.json")
+  IO.ofExcept (Json.parse raw)
+
+def manifest_evidence (file : System.FilePath) : IO ManifestEvidence := do
+  let catalog ← evidence_catalog (file.parent.getD ".")
+  IO.ofExcept (catalog.getObjValAs? ManifestEvidence (file.fileName.getD ""))
+
+private def formals (file : System.FilePath) (text : String)
+    (evidence : ManifestEvidence) : IO (List String) := do
+  let issues := Anechoic.Model.Stage2.build_diagnostics .spec .model evidence.template true text
+  unless issues.isEmpty do
+    throw (IO.userError s!"{file}: {repr issues}")
+  let [_, opening] := text.splitOn "```lean\n"
+    | throw (IO.userError s!"{file}: expected one canonical Lean source block")
+  let [code, _] := opening.splitOn "\n```"
+    | throw (IO.userError s!"{file}: missing closing source fence")
+  let mut remaining := (code ++ "\n").toList
+  let mut blocks := []
+  for (length, index) in evidence.blocks.zipIdx do
+    let chars := remaining.take length
+    unless chars.length == length && chars.getLast? == some '\n' do
+      throw (IO.userError s!"{file}: invalid formal source block boundary")
+    blocks := String.ofList (chars.take (length - 1)) :: blocks
+    remaining := remaining.drop length
+    if index + 1 < evidence.blocks.length then
+      unless remaining.head? == some '\n' do
+        throw (IO.userError s!"{file}: missing formal source separator")
+      remaining := remaining.drop 1
+  unless remaining.isEmpty && !blocks.isEmpty do
+    throw (IO.userError s!"{file}: formal source outside its bound blocks")
+  return blocks.reverse
 
 private def locate_block (file : System.FilePath) (block : String) (is_validation : Bool)
     (modules : List (Name × String)) : IO BlockOrigin := do
@@ -65,42 +99,32 @@ def manifest_origins : IO (Array BlockOrigin) := do
     return (name, source)
   let mut origins := #[]
   for directory in [("." : System.FilePath), "relations"] do
+    let catalog ← evidence_catalog directory
     let files ← directory.readDir
+    let mut observed : List String := []
     for file in files.qsort (fun a b => a.path.toString < b.path.toString) do
       if file.path.extension == some "md" then
-        let text ← IO.FS.readFile file.path
-        let sections := (text.splitOn "```lean\n").drop 1
         let name := file.fileName
         let is_manifest := directory == "relations" || name.endsWith "-manifest.md" ||
           name.endsWith "-manifests.md" || name == "component-architecture-binding.md"
         if is_manifest then
-          let headings := (text.splitOn "\n").filter (·.startsWith "## ")
-          let required := ["## Meaning", "## Formal Manifest", "## Formal Validation"]
-          unless headings == required do
-            throw (IO.userError s!"{file.path}: expected Meaning, Formal Manifest, then Formal Validation")
-          let before_manifest := (text.splitOn "\n## Formal Manifest\n").headD ""
-          unless (before_manifest.splitOn "```lean\n").length == 1 do
-            throw (IO.userError s!"{file.path}: Lean blocks must follow the Formal Manifest heading")
-          if sections.isEmpty then
-            throw (IO.userError s!"{file.path}: expected a Lean block")
-          let fence_endings := (text.splitOn "\n").filter (· == "```")
-          unless sections.length == fence_endings.length do
-            throw (IO.userError s!"{file.path}: unmatched Lean block fence")
-        unless sections.isEmpty do
-          check_meaning file.path text
-        for (content, section_index) in (text.splitOn "\n## Formal Validation\n").zipIdx do
-          let blocks := (content.splitOn "```lean\n").drop 1
-          if is_manifest && blocks.isEmpty then
-            throw (IO.userError s!"{file.path}: empty formal section")
-          for section_text in blocks do
-            let block :: _ :: _ := section_text.splitOn "\n```"
-              | throw (IO.userError s!"{file.path}: unterminated Lean block")
-            let origin ← locate_block file.path block (section_index != 0) modules
+          let text ← IO.FS.readFile file.path
+          let evidence ← IO.ofExcept (catalog.getObjValAs? ManifestEvidence name)
+          observed := name :: observed
+          let declaration_blocks ← formals file.path text evidence
+          let proof_blocks := (evidence.proofs.splitOn "```lean\n").drop 1
+            |>.map (fun block => (block.splitOn "\n```").headD "")
+          let blocks := declaration_blocks.map (·, false) ++ proof_blocks.map (·, true)
+          for (block, is_validation) in blocks do
+            let origin ← locate_block file.path block is_validation modules
             if let some prior := origins.find? (fun current =>
                 current.module_name == origin.module_name &&
                 decide (current.first_line ≤ origin.last_line && origin.first_line ≤ current.last_line)) then
               throw (IO.userError s!"{file.path}: its Lean block shares compiled source with {prior.manifest}")
             origins := origins.push origin
+    let entries ← IO.ofExcept catalog.getObj?
+    unless observed.isPerm (entries.toList.map Prod.fst) do
+      throw (IO.userError s!"{directory}: Manifest evidence has missing or stale entries")
   return origins
 
 run_cmd do

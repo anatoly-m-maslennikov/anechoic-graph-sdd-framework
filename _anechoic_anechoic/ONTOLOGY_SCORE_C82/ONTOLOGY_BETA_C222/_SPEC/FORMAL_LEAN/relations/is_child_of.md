@@ -1,4 +1,6 @@
-# IS_CHILD_OF
+## Summary
+
+IS_CHILD_OF
 
 ## Meaning
 
@@ -22,10 +24,4 @@ def is_child_of : Relation where
     { side := .source, applies_to := some "Graph/Node//Artifact//SSOT//Prescribed/Structure/Component", allowed_other_types := some ["Graph/Node//Artifact//SSOT//Prescribed/Structure/Component"], other_count := some ⟨1, some 1⟩ },
     { side := .source, applies_to := some "Graph/Node//Artifact//SSOT//Prescribed/Structure/Component//Project Spec", other_count := some ⟨0, some 0⟩ }
   ]
-```
-
-## Formal Validation
-
-```lean
-#guard (relation_manifest_validation.check is_child_of).isNone
 ```

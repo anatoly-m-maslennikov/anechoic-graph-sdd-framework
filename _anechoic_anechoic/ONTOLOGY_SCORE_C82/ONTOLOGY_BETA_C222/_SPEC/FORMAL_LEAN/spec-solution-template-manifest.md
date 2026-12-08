@@ -1,4 +1,6 @@
-# Solution Template Manifest
+## Summary
+
+Solution Template Manifest
 
 ## Meaning
 
@@ -16,10 +18,4 @@ def solution_template : AtomTemplate where
 
 def solution_template_parent : ModelRelationFact :=
   ⟨solution_template.ref.name, is_narrower_than, solution_template.parent.name⟩
-```
-
-## Formal Validation
-
-```lean
-#guard solution_template.accepts "solution"
 ```

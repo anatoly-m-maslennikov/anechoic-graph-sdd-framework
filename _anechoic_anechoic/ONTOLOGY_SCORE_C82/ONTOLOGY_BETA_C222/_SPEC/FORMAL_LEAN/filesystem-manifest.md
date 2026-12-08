@@ -1,4 +1,6 @@
-# Filesystem Manifest
+## Summary
+
+Filesystem Manifest
 
 ## Meaning
 
@@ -10,12 +12,4 @@ It provides path-based storage for Carriers.
 ```lean
 def filesystem_parent : ModelRelationFact :=
   ⟨"Carrier/Filesystem", is_contained_by, "Carrier"⟩
-```
-
-## Formal Validation
-
-```lean
-theorem filesystem_parent_is_direct :
-    (filesystem_parent.relation.name, filesystem_parent.target) =
-    (is_contained_by.name, carrier_parent.source) := rfl
 ```

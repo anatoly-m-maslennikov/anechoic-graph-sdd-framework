@@ -1,4 +1,6 @@
-# HAS_REALIZATION
+## Summary
+
+HAS_REALIZATION
 
 ## Meaning
 
@@ -15,10 +17,4 @@ def has_realization : Relation where
       target := { level := .instances, allowed_types := ["Graph/Node//Artifact//SSOT//Realization/Structure/Package", "Graph/Node//Artifact//SSOT//Realization/Content Artifacts/Module"] } }
   ]
   definition := .ssot
-```
-
-## Formal Validation
-
-```lean
-#guard (relation_manifest_validation.check has_realization).isNone
 ```

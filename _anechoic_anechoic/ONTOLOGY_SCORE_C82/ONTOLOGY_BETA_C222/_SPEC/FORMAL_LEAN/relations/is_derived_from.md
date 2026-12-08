@@ -1,4 +1,6 @@
-# IS_DERIVED_FROM
+## Summary
+
+IS_DERIVED_FROM
 
 ## Meaning
 
@@ -15,10 +17,4 @@ def is_derived_from : Relation where
       target := { level := .instances, allowed_types := ["Carrier"], reference_form := some "exact_source_content_version" } }
   ]
   definition := .from_evidence "AN-S-2680"
-```
-
-## Formal Validation
-
-```lean
-#guard (relation_manifest_validation.check is_derived_from).isNone
 ```

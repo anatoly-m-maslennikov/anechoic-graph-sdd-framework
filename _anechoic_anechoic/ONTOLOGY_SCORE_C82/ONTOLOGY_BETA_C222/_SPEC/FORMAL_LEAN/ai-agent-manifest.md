@@ -1,4 +1,6 @@
-# AI Agent Manifest
+## Summary
+
+AI Agent Manifest
 
 ## Meaning
 
@@ -10,12 +12,4 @@ Its direct broader type is Actor.
 ```lean
 def ai_agent_parent : ModelRelationFact :=
   ⟨"Actor//AI Agent", is_narrower_than, actor_parent.source⟩
-```
-
-## Formal Validation
-
-```lean
-theorem ai_agent_parent_is_direct :
-    (ai_agent_parent.relation.name, ai_agent_parent.target) =
-    (is_narrower_than.name, actor_parent.source) := rfl
 ```

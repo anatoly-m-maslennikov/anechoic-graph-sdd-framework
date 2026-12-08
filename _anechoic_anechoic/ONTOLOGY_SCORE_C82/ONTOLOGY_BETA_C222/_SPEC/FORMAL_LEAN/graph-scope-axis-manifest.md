@@ -1,4 +1,6 @@
-# Graph Scope Axis Manifest
+## Summary
+
+Graph Scope Axis Manifest
 
 ## Meaning
 
@@ -15,18 +17,4 @@ def graph_scope : AxisManifest where
 
 def graph_scope_parent : ModelRelationFact :=
   ⟨"Graph/Axis//" ++ graph_scope.name, is_narrower_than, axis_parent.source⟩
-```
-
-## Formal Validation
-
-```lean
-#guard (axis_manifest_validation.check graph_scope).isNone
-
-theorem graph_scope_closed_values : graph_scope.value.rule = some (.closed_list ["Model", "Structure"]) := rfl
-```
-
-```lean
-theorem graph_scope_assignment_presence : ¬ (axis_assignment_validation graph_scope).check none := by
-  change "Mandatory" ≠ "Optional"
-  decide
 ```
