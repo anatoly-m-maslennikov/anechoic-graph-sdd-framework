@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-12-08T16:09:09.945781+00:00'
+  updated_at: '2026-12-08T16:20:35.219661+00:00'
 ---
 
 ## Summary
@@ -61,6 +61,13 @@ the remaining SWE and QA checks in the existing suites.
 - AN-T-4482 · Run Contract and Solution checks against bound behavior
 
 - AN-T-4485 · Distinguish optional diagnostics from hidden primary failures
+
+- AN-T-4486 · Check explicit failure delivery at operation boundaries
+- AN-T-4487 · Check expected filesystem outcomes without hiding I/O errors
+- AN-T-4488 · Distinguish subprocess shutdown from operation replay
+- AN-T-4489 · Check diagnostic preservation and parse-only alternatives
+- AN-T-4490 · Detect missed retries and unreported failure effects
+- AN-T-4491 · Bind SWE and QA failure patterns to executable controls
 
 ## Audit verification checkpoint
 
