@@ -1,0 +1,240 @@
+---
+atom_family: TKT
+atom_id: AN-T-4476
+container:
+  component: C00
+priority: 2
+context:
+  template: spec_proposal
+state:
+  status: draft
+  version: 1
+  updated_at: '2026-12-08T14:12:12.396124+00:00'
+---
+
+## Summary
+
+Prevent audited Problems with formal Spec and generated checks
+
+## Proposed Spec
+
+Apply this proposal to the 89 Problems filed by AN-T-4475, AN-T-4386 through
+AN-T-4474. Their Active or Resolved status records incident disposition.
+Coverage requires a separate check with evidence. Extend the existing
+verification Epic AN-T-4321 and the C75 Spec Engine as work is approved.
+
+### Where each claim belongs
+
+- **Model Manifest or ONT Policy.** Declare valid identities, relationships,
+  values, cardinalities, and instance rules. Carry existing Model terms into
+  the Project Model. Keep parsing, issue reporting, and startup behavior in
+  the owning Component.
+- **Component Manifest and Contract.** Declare Boundary grants, endpoint
+  inputs and outputs, transport, supported modes, observable effects,
+  error outcomes, and fields that an operation must preserve.
+- **Solution.** Declare transitions, dependencies, ordering, effect counts,
+  and publication conditions that implement the Contract. Reuse its
+  types and postconditions. Give each declared success or failure path a
+  terminal outcome.
+- **SWE Policy.** Require implementation-wide rules such as shared diagnostics,
+  configured timeouts, and proven static violations. Attach their checker
+  packages through Spec Bind. Extend a current Policy where it already
+  owns the rule.
+- **QA Policy.** Require the case dimensions, negative controls, execution
+  entry points, and evidence for each claim. Use the existing Static,
+  Functional, and packaged E2E or canary entry points.
+- **MTD Policy and QA checks.** Record Operator-approved scope, worktree,
+  and requested reporting mode before assignment or effects. Check only
+  the approved structured scope. Interpret ambiguous chat with the Operator.
+
+### What to make executable
+
+Reuse normalized declarations and the C92 bounded framing pattern. Add
+machine-readable facts only where the coverage below needs them. Each fact
+lives in the governing Manifest, Contract, Solution, or Policy. QA uses
+those facts to derive the expected results.
+
+| Fact | Minimum needed | Checks it enables |
+| --- | --- | --- |
+| Identity and authority | Exact Spec revision, operation, selected Project, active mode, and source binding | Resolve stale pins and compare routed identity with requested identity. |
+| Inputs and outcomes | Schema, admitted partitions, failure code, declared output fields | Generate valid, malformed, retired, and boundary values. Check each route against a declared result. |
+| Effects and transitions | Permitted target, precondition, terminal result, effect count, preserved fields, and prerequisite order | Check AST or graph facts, prove bounded traces, and assert observed effects. |
+| Operational envelope | Selected image and host profile, fixture scale, contention or fault, declared capacity, and any qualified performance target | Run the same controls through the real interface. Measure separately from runtime cancellation. |
+| Check evidence | Exact claim pin, bound subject, case, expected predicate, actual observation, and classification | Detect stale tests, skipped phases, wrong receipts, and false passes. |
+
+The simple checker consumes canonical Model data, Spec Bind, the
+Realization Graph, AST facts, build inputs, and receipts where relevant.
+Use it for exact membership, file size, policy settings, target identity,
+and known call or effect violations. It must distinguish confirmed
+violations from incomplete analysis.
+
+Use Lean for inheritance and relation invariants, transition reachability,
+branch completeness, and effect ordering when those facts are modeled.
+Retain a counterexample for each omitted branch or forbidden effect.
+An unresolved call, alias, or translation leaves the affected claim
+unverified. A proof over the declared machine establishes that machine's
+property. A proof about code also requires a checked translation from the
+bound implementation and its modeled dependencies.
+
+Generate test cases as data and run them with existing harnesses. Generate
+inputs, traces, and assertions from declared fields and outcomes. Keep
+fixtures for locks, restart, filesystem events, large data, and production
+packaging in the owning test package. A case can combine generated
+assertions with a fixture that supplies an observed failure condition.
+Record the seed of any generated random case to replay a failure.
+
+For each Problem, record the exact adopted claim and a named check/case.
+Require a faulty negative control and a valid positive control. Prefer the
+original failure input, old source, or a minimal mutation of the fixed
+behavior. Preserve an unverified result when a fixture, executable claim,
+or replay is missing. A passing parity comparison also needs an
+independent expected output. An Active Problem stays Active until its
+closure evidence is met.
+
+### Policy and claim changes
+
+The table names claim packages for the matrix. Each row identifies the
+primary change. A package may reuse a Policy and add a Component-specific
+Contract or Solution condition.
+
+| Claim | Owning Spec and proposed change |
+| --- | --- |
+| **Authority** | ONT Manifest or Policy for valid declarations, typed Relations, inheritance, and Status authority. Add a C75 QA Policy for exact pins, admitted carrier sections, and equivalent validators. Preserve C14's Project-specific authority. |
+| **Entry points** | C15 SWE Policies AN-S-5071 and AN-S-5072. Bind each registered entry point to the shared diagnostic boundary. On failure, require one named diagnostic on the shared sink and the declared response or exit outcome. |
+| **Routes** | C43, C116, and C117 Contracts. Declare the offered operation matrix, request preservation, response framing, error shape, and Project identity per route and mode. |
+| **DB effects** | C14 and DB Server Boundaries, and C43 and query-history Solutions. Separate query completion from auxiliary history writes. Declare lock ownership, one history record per Run, admitted cross-database access, and restart guarantees. |
+| **Lifecycle** | C35 Contract and Solution. Declare valid transitions, copy identity, fields preserved on a no-op, and the exact source read scope of a single-Atom action. |
+| **Publication** | C30, C50, C59, and C62 Solutions. Declare accepted Model inputs, cache compatibility, a coherent visible generation, and the diagnostics and prior state after failed publication. |
+| **Source capture** | C30 Contract and Solution. Declare parser equivalence, symlink policy, path ownership, issue lifetime, and the terminal behavior of watcher loss already admitted by the route. |
+| **Flow** | Owning Component Solution. Give events prerequisites, effects, and explicit terminal outcomes. Declare cancellation after actual dispatch and verify each reachable path. |
+| **Static gate** | C96 QA Policy and existing SWE Policies, including AN-S-5050 and AN-S-5212. Bind active limits to checker configuration. Admit only sound findings. Execute declared test selectors in their supported runners. |
+| **Release** | C63, C81, and C96 QA and operating claims. Extend AN-S-4735, AN-S-4737, and AN-S-4738 for exact target identity, preflight, actual health probes, diagnostic retention, and workload qualification. |
+| **Evidence** | QA Policy for comparisons and regression reports. Check exact source, build, endpoint, independent expected output, chronological prerequisites, and recorded execution. |
+| **Approved scope** | MTD task and assignment scope plus QA preflight and receipt verification. Check writable paths, declared effects, and Spec intent against the selected task and the Operator-approved scope. |
+
+### Start with the existing gates
+
+1. Extend C92's current framing generator in AN-S-5017 with the next
+   supported case type. Use the existing C74 generated framing test as the
+   positive and negative control pattern.
+2. Exercise three cases end to end. Check an undeclared Atom Relation
+   (AN-T-4411), a missing delivery effect on a success branch (AN-T-4460),
+   and mismatched packaged and intended release targets (AN-T-4469).
+3. Bind the remaining cases to their owning Specs and runners. Keep one
+   case where several Problems share a check, with each Problem explicitly
+   traced to the condition it covers.
+
+### Adoption decisions
+
+Apply a streaming parity test only when streaming is offered for that
+mode. The Current streaming work was deferred. Keep the old selector and
+the old startup deadline as historical fixtures where relevant. Establish
+the current Config or release budget before making a performance failure
+block a gate. The release-version discrepancy can be detected by comparing
+the selected deployed and allocation-basis versions. The audit established
+no rule that a lower version must block release.
+
+An approved task can allow a scope change. The check verifies that the
+record exists before writes or delegation. For a vague request or a newly
+proposed restriction, the Operator still decides the accepted intent.
+
+## Problem coverage
+
+Each row specifies a proposed check. **Static** uses structural or source
+facts. **Lean** checks modeled invariants or traces. **Generated** derives
+inputs or assertions and runs a bound route. **Fixture** exercises a real
+environment or an injected condition. **Receipt** verifies scope or test
+evidence. These are proposed checks and claims, including for Resolved
+Problems.
+
+| Problem | Claim | Check | Regression case and expected outcome |
+| --- | --- | --- | --- |
+| [AN-T-4386](../../ISSUES/AN-T-4386-PROBLEM--c115-darwin-startup-failed-before-dispatch-on-a-querylog-lock-conflict.md) | DB effects | Fixture | Hold the separate history lock on Darwin. Assert the declared startup outcome, no dispatch before admission, and one explicit lock diagnostic on refusal. Use the lease-file case as a control. |
+| [AN-T-4387](../../ISSUES/AN-T-4387-PROBLEM--c115-isolation-test-expects-obsolete-draft-wording.md) | Authority | Static + Generated | Resolve the exact C115 Contract and compare allowed operations as structured grants. Generate one allow and deny case per admitted operation. Reject a stale prose expectation. |
+| [AN-T-4388](../../ISSUES/AN-T-4388-PROBLEM--one-public-run-produced-three-querylog-records.md) | DB effects | Generated | Run one public query and look up its request ID. Assert one history record when logging is enabled. Count dispatch separately. |
+| [AN-T-4389](../../ISSUES/AN-T-4389-PROBLEM--empty-deferred-array-metadata-differs-across-current-and-c115.md) | Routes | Generated | Page an empty deferred array through both admitted modes. Assert has_values is false from the result schema. Include a nonempty control. |
+| [AN-T-4390](../../ISSUES/AN-T-4390-PROBLEM--query-history-lock-delayed-c115-completion-after-the-row-was-delivered.md) | DB effects | Fixture | Hold the history write lock after a row arrives. Assert the query completion frame does not depend on releasing that lock. |
+| [AN-T-4391](../../ISSUES/AN-T-4391-PROBLEM--backend-api-tests-failed-during-kernel-startup.md) | Authority | Fixture | Boot the Backend API using the RMED-retirement fixture. Validate the governing references and run the two public Tool API cases after admission. A boot failure counts as failed verification. |
+| [AN-T-4392](../../ISSUES/AN-T-4392-PROBLEM--selected-host-test-fails-under-the-recorded-import-mode.md) | Static gate | Fixture | Collect and run the Selected-host fixture under the declared pytest import mode from a clean package. Assert the case executes and its support imports resolve. |
+| [AN-T-4393](../../ISSUES/AN-T-4393-PROBLEM--docker-startup-uses-a-local-error-handler-instead-of-the-shared-decorator.md) | Entry points | Static + Generated | Check the Docker entry point binding. Inject a startup exception and assert one shared diagnostic and the declared unsuccessful exit. |
+| [AN-T-4394](../../ISSUES/AN-T-4394-PROBLEM--mcp-startup-entry-points-use-a-local-error-wrapper.md) | Entry points | Static + Generated | Resolve the MCP startup registrations. Inject a startup failure in each and assert the shared diagnostic and the declared response or exit. |
+| [AN-T-4395](../../ISSUES/AN-T-4395-PROBLEM--manifest-reader-rejected-documented-sections.md) | Authority | Generated | Select each active Seed and Process section schema. Validate the documented carrier shape and fail on an undeclared section. Test the live reader and the formal validator. |
+| [AN-T-4396](../../ISSUES/AN-T-4396-PROBLEM--spec-copy-can-archive-the-source-revision.md) | Lifecycle | Generated | Publish a copy of an Active Spec. Assert the original ID, revision, and status are preserved and the copy receives a distinct ID. |
+| [AN-T-4397](../../ISSUES/AN-T-4397-PROBLEM--route-matrix-fails-under-pytest.md) | Static gate | Fixture | Run the route matrix in the supported pytest mode. Assert the matrix reaches dispatch cases and records their outcomes through the runner's supported result interface. |
+| [AN-T-4398](../../ISSUES/AN-T-4398-PROBLEM--production-single-atom-actions-took-minutes.md) | Lifecycle | Fixture | Time the observed single-Atom operation at its public entry point on the retained corpus. Record phase durations and read counts. Enforce a limit only after the owning Spec defines one. |
+| [AN-T-4399](../../ISSUES/AN-T-4399-PROBLEM--broader-lifecycle-test-failed-on-ticket-promotion.md) | Lifecycle | Generated | Promote a valid Ticket from a migrated native Project and assert its declared Container is retained. Pair it with an invalid Container that fails before effects. |
+| [AN-T-4400](../../ISSUES/AN-T-4400-PROBLEM--unchanged-draft-submission-refreshed-updated-at.md) | Lifecycle | Generated | Submit an identical body and remove zero Relations. Assert the revision and Updated At are unchanged. A content change is the positive mutation control. |
+| [AN-T-4401](../../ISSUES/AN-T-4401-PROBLEM--entity-graph-renderer-reports-one-failure-twice.md) | Entry points | Static + Generated | Inject an Entity Graph render error. Observe one diagnostic on the shared sink and one unsuccessful exit, with no second diagnostic for that invocation. |
+| [AN-T-4402](../../ISSUES/AN-T-4402-PROBLEM--workbench-cancellation-test-never-reaches-child-dispatch.md) | Flow | Fixture | Require a child-dispatch observation before cancellation. Then assert the admitted terminal outcome, lease release order, and absence of a replay. |
+| [AN-T-4403](../../ISSUES/AN-T-4403-PROBLEM--current-streaming-route-returns-workbench-unavailable.md) | Routes | Generated | For each mode that declares streaming, run the bounded stream fixture and assert dispatch, response framing, and full row count. Verify deferred modes against their declared response. |
+| [AN-T-4404](../../ISSUES/AN-T-4404-PROBLEM--workbench-event-relay-emits-failures-outside-the-shared-decorator.md) | Entry points | Static + Generated | Check the registered Workbench event relay. Inject a callback failure and assert one shared diagnostic with the operation identity. |
+| [AN-T-4405](../../ISSUES/AN-T-4405-PROBLEM--two-worker-workbench-run-times-out.md) | Flow | Fixture | Run the exact two-worker Workbench case. Assert the declared terminal outcomes and record ownership and lease state when a case misses its qualified budget. |
+| [AN-T-4406](../../ISSUES/AN-T-4406-PROBLEM--save-view-times-out-after-pending-view-update.md) | Flow | Fixture | Delay View Update, observe the Save event, and assert the declared order or explicit refusal. Require a terminal response for the requested Save. |
+| [AN-T-4407](../../ISSUES/AN-T-4407-PROBLEM--grid-request-exceeds-five-second-deadline.md) | Release | Fixture | Replay the rebuilt-view grid workload and retain completion and lease evidence. Compare to the admitted performance target under the selected candidate profile. |
+| [AN-T-4408](../../ISSUES/AN-T-4408-PROBLEM--formal-model-generator-still-pins-a-stale-structure-effect.md) | Authority | Static + Lean | Resolve the admitted C93 effect and exact pin against C50. Reject the stale effect name and check every admitted caller branch. |
+| [AN-T-4409](../../ISSUES/AN-T-4409-PROBLEM--lifecycle-still-read-the-prior-model-after-rebuild-publication.md) | Publication | Lean + Fixture | Publish a successful rebuild with a new Model and edge. Assert subsequent lifecycle context and graph reads use the same admitted generation. |
+| [AN-T-4410](../../ISSUES/AN-T-4410-PROBLEM--kernel-sql-read-handler-emits-failures-outside-the-shared-decorator.md) | Entry points | Static + Generated | Check the registered Kernel SQL read handler. Inject failure and assert a structured HTTP error and one shared diagnostic. |
+| [AN-T-4411](../../ISSUES/AN-T-4411-PROBLEM--an-undeclared-relation-stopped-kernel-startup.md) | Authority | Generated + Fixture | Use the declared Relation set to form unknown Relation inputs. Refuse the invalid Atom, retain the source issue, and verify a valid Project query still works. |
+| [AN-T-4412](../../ISSUES/AN-T-4412-PROBLEM--kernel-sql-write-handler-emits-failures-outside-the-shared-decorator.md) | Entry points | Static + Generated | Check the registered Kernel SQL write handler. Inject failure and assert a structured HTTP error and one shared diagnostic. |
+| [AN-T-4413](../../ISSUES/AN-T-4413-PROBLEM--manifest-watcher-emits-failures-outside-the-shared-decorator.md) | Entry points | Static + Generated | Check the Manifest watcher registration. Inject a failure in the normal background invocation and assert one shared diagnostic for it. |
+| [AN-T-4414](../../ISSUES/AN-T-4414-PROBLEM--failed-local-release-startup-probes-were-unavailable-after-cleanup.md) | Release | Fixture + Receipt | Fail the packaged start_mcp probe. Assert the exact probe, exit outcome, and available diagnostic survive cleanup. |
+| [AN-T-4415](../../ISSUES/AN-T-4415-PROBLEM--release-allocated-a-version-below-the-deployed-version.md) | Release | Receipt | Replay a candidate below the image serving the selected Project. Assert the receipt uses the observed deployed version and reports the mismatch. Enforce only the approved version rule. |
+| [AN-T-4416](../../ISSUES/AN-T-4416-PROBLEM--lean-verifier-rejects-computed-property-names.md) | Authority | Generated | Validate the original computed Property name and its normalized literal as equivalent. Reject a computed name with an invalid evaluated value. |
+| [AN-T-4417](../../ISSUES/AN-T-4417-PROBLEM--shared-lean-validators-rejected-required-sections-on-six-real-carriers.md) | Authority | Generated + Fixture | Validate the six real carrier shapes through the shared validator. Require the declared Identity and Details sections. Include missing and undeclared section controls. |
+| [AN-T-4418](../../ISSUES/AN-T-4418-PROBLEM--frozen-c115-publication-exceeds-the-release-temporary-filesystem.md) | Release | Fixture | Use the frozen payload or a scale-equivalent fixture against the packaged staging path. Check terminal outcome, required capacity, and peak temporary storage against the allowed profile. |
+| [AN-T-4419](../../ISSUES/AN-T-4419-PROBLEM--static-gate-failed-on-unclassified-dictionary-candidates.md) | Static gate | Static + Generated | Run the checker on an unclassified dictionary candidate and a proven violation. Assert only the proven violation fails the gate. |
+| [AN-T-4420](../../ISSUES/AN-T-4420-PROBLEM--event-scanner-reports-a-false-cutoff-after-method-rebinding.md) | Static gate | Static + Generated | Compare a resolved method with a rebound same-class method before Event.wait. Require the latter to stay unresolved absent stronger evidence. |
+| [AN-T-4421](../../ISSUES/AN-T-4421-PROBLEM--enabled-source-size-policy-skipped-the-module-size-limit.md) | Static gate | Static + Generated | Bind the active module-size threshold to its configured checker. Test a 6144-byte executable module and a 6145-byte module when the 6 KiB rule applies. |
+| [AN-T-4422](../../ISSUES/AN-T-4422-PROBLEM--team-lead-continued-routine-status-relays-after-a-stop-instruction.md) | Approved scope | Receipt + Generated | Replay a reporting-mode change that stops routine relays. Permit requested or blocking reports and reject a routine relay on that delegation lane. |
+| [AN-T-4423](../../ISSUES/AN-T-4423-PROBLEM--qualification-stopped-on-a-0-4-second-telemetry-deadline.md) | Static gate | Static + Fixture | Check telemetry timeouts against the global configuration. Delay an otherwise successful telemetry probe with deadlines disabled. Assert it does not stop qualification through an ad hoc cap. |
+| [AN-T-4424](../../ISSUES/AN-T-4424-PROBLEM--local-release-required-repeated-ad-hoc-scripts.md) | Release | Fixture | Run supported Local Release start and every admitted continuation from a disposable Project. Require a terminal result using only declared entry points. |
+| [AN-T-4425](../../ISSUES/AN-T-4425-PROBLEM--static-reported-missing-ec-only-after-running-the-suite.md) | Release | Fixture | Launch a suite that declares the missing tool as required. Assert preflight fails before running tests. If the checker is retired, assert it is absent from the selected suite. |
+| [AN-T-4426](../../ISSUES/AN-T-4426-PROBLEM--spec-work-changed-source-in-the-wrong-worktree.md) | Approved scope | Static + Fixture | Bind the assignment to one canonical checkout and path grant. Attempt a write and workspace setup in a sibling checkout. Refuse before effects in the wrong target. |
+| [AN-T-4427](../../ISSUES/resolved/AN-T-4427-PROBLEM--public-run-returns-ndjson-to-a-json-caller.md) | Routes | Generated | Call public Run from a JSON client, validate one JSON object and Result ID, then call Page. Exercise NDJSON only on its admitted streaming route. |
+| [AN-T-4428](../../ISSUES/resolved/AN-T-4428-PROBLEM--full-project-archive-projection-refresh-exceeds-result-cap.md) | Publication | Fixture | Archive on a full Project with more rows than the transport page cap. Assert all pages are consumed and the complete generation is published once. |
+| [AN-T-4429](../../ISSUES/resolved/AN-T-4429-PROBLEM--foreign-project-status-transitions-fail-authority-admission.md) | Authority | Generated + Fixture | Generate valid Status transitions for AN and a foreign Project. Resolve Framework fallback authority for both and refuse an unbound Status before effects. |
+| [AN-T-4430](../../ISSUES/resolved/AN-T-4430-PROBLEM--a-64-mib-transport-ceiling-stopped-full-model-generation.md) | Publication | Fixture | Run full generation with data exceeding the historical 64 MiB ceiling. Assert completeness within the current transport envelope without a partial publication. |
+| [AN-T-4431](../../ISSUES/resolved/AN-T-4431-PROBLEM--c21-qualification-cited-an-obsolete-admission-pin.md) | Authority | Static + Receipt | Resolve the C21 admission claim against the selected Project Model. Reject the archived pin as Current authority and run the originally cited cases against the intended revision. |
+| [AN-T-4432](../../ISSUES/resolved/AN-T-4432-PROBLEM--rust-loader-admitted-conflicting-control-root-evidence.md) | Source capture | Generated | Supply conflicting canonical control-root evidence. Require explicit refusal before reading from or writing to the wrong Project. |
+| [AN-T-4433](../../ISSUES/resolved/AN-T-4433-PROBLEM--rust-watcher-could-lose-linux-coverage.md) | Source capture | Fixture | Inject Linux root replacement and watcher queue overflow. Check the admitted reconciliation or failure outcome. Where reconciliation is declared, compare its result with a fresh capture. |
+| [AN-T-4434](../../ISSUES/resolved/AN-T-4434-PROBLEM--rust-staging-retained-a-stale-directory-inventory.md) | Source capture | Fixture | Replace or remove a directory used by staged inventory. Assert the published inventory loses stale rows and agrees with fresh capture. |
+| [AN-T-4435](../../ISSUES/resolved/AN-T-4435-PROBLEM--rust-staging-treated-symlinks-inconsistently.md) | Source capture | Generated + Fixture | Build symlink fixtures for capture and watch. Apply the same declared symlink policy to both and verify the resulting paths and diagnostics. |
+| [AN-T-4436](../../ISSUES/resolved/AN-T-4436-PROBLEM--rust-accepted-malformed-headers-or-changed-yaml-interpretation.md) | Source capture | Generated | Generate malformed and typed YAML Header cases. Check Rust and Python against the declared admit/reject and normalized values, then compare both results. |
+| [AN-T-4437](../../ISSUES/resolved/AN-T-4437-PROBLEM--draft-tool-admitted-a-retired-component-contract-template.md) | Lifecycle | Generated | Attempt to create and promote a retired standalone Contract template. Refuse those writes and verify historical revisions remain readable. |
+| [AN-T-4438](../../ISSUES/resolved/AN-T-4438-PROBLEM--draft-creation-failed-after-a-full-project-scan.md) | Lifecycle | Fixture | Create a Draft in a full Project containing an unrelated ingestion error. Assert the expected outcome, bounded read scope, and no fallback full scan attributed to that error. |
+| [AN-T-4439](../../ISSUES/resolved/AN-T-4439-PROBLEM--c117-query-history-did-not-survive-the-selected-restart-path.md) | DB effects | Fixture | Run, restart the selected route, and check the declared history guarantees through List, Fetch, and SQL. Exercise controlled expiry separately. |
+| [AN-T-4440](../../ISSUES/resolved/AN-T-4440-PROBLEM--rest-tool-catalog-admitted-malformed-entries.md) | Routes | Generated | Submit malformed Tool catalog entries derived from the schema. Reject them before exposure and admit a valid catalog. |
+| [AN-T-4441](../../ISSUES/resolved/AN-T-4441-PROBLEM--rest-routing-expanded-a-tool-request-beyond-its-contract.md) | Routes | Generated | Send a valid Tool request and capture dispatch arguments. Assert the downstream request preserves authorized fields and adds only declared routing context. |
+| [AN-T-4442](../../ISSUES/resolved/AN-T-4442-PROBLEM--rest-response-accepted-a-mismatched-project-receipt.md) | Routes | Generated | Return a receipt for another Project. Assert the route refuses success and does not attribute effects to the caller's Project. |
+| [AN-T-4443](../../ISSUES/resolved/AN-T-4443-PROBLEM--rest-catalog-and-governing-spec-drifted.md) | Routes | Static + Generated | Derive the admitted Tool catalog from the governing Spec. Compare both REST and MCP catalogs, including missing and extra entry controls. |
+| [AN-T-4444](../../ISSUES/resolved/AN-T-4444-PROBLEM--c59-status-authority-invalidates-a-valid-publication-receipt.md) | Publication | Lean + Fixture | Pin the compiler candidate to the durable publication receipt. Change ambient Framework Status metadata and assert the unchanged exact receipt still binds. Reject an actual generation mismatch. |
+| [AN-T-4445](../../ISSUES/resolved/AN-T-4445-PROBLEM--relay-test-callback-signature-fixed.md) | Flow | Static + Fixture | Check the registered relay callback's required arguments against the bound caller. Exercise both the default call and the explicitly supplied full flag. |
+| [AN-T-4446](../../ISSUES/resolved/AN-T-4446-PROBLEM--compiled-model-reuse-ignored-compiler-changes.md) | Publication | Static + Generated | Change the compiler while holding Model inputs fixed. Require a cache miss. Repeat unchanged inputs to verify accepted reuse. |
+| [AN-T-4447](../../ISSUES/resolved/AN-T-4447-PROBLEM--a-child-default-could-override-an-inherited-fixed-model-value.md) | Authority | Lean + Generated | Prove inheritance preserves a fixed parent value and refuses a conflicting child default. Accept an override only where the parent declaration permits it. |
+| [AN-T-4448](../../ISSUES/resolved/AN-T-4448-PROBLEM--incompatible-prebuilt-model-could-block-startup.md) | Publication | Generated + Fixture | Start with an incompatible prebuilt Model. Treat it as a cache miss and compile from admitted inputs. Require an explicit failure if compilation itself fails. |
+| [AN-T-4449](../../ISSUES/resolved/AN-T-4449-PROBLEM--startup-timing-hid-structured-model-diagnostics.md) | Entry points | Generated | Enable startup timing output and inject a Model build error. Assert the same structured compiler diagnostic reaches the caller with and without timings. |
+| [AN-T-4450](../../ISSUES/resolved/AN-T-4450-PROBLEM--atom-read-failure-can-clear-an-older-parse-issue.md) | Source capture | Generated | Record a parse issue, then inject a read error on the same path. Keep the parse issue until successful recheck or confirmed removal. |
+| [AN-T-4451](../../ISSUES/resolved/AN-T-4451-PROBLEM--late-model-rebuild-failure-left-no-runtime-diagnostic.md) | Publication | Lean + Fixture | Fail a late rebuild step. Assert the previous generation stays visible through native transaction abort and the failed invocation emits a readable diagnostic. |
+| [AN-T-4452](../../ISSUES/resolved/AN-T-4452-PROBLEM--console-browser-gate-waited-for-obsolete-behavior.md) | Lifecycle | Generated + Fixture | Derive the browser outcome from the admitted Summary-edit transition. Run the packaged Draft-edit case and an actual forbidden edit rather than wait for a retired refusal. |
+| [AN-T-4453](../../ISSUES/resolved/AN-T-4453-PROBLEM--a-ds-store-change-stopped-an-image-rebuild.md) | Release | Static + Fixture | Add .DS_Store to the build context. Assert it is excluded or removed according to the existing build policy, and the relevant context and image build still qualify. |
+| [AN-T-4454](../../ISSUES/resolved/AN-T-4454-PROBLEM--packaged-canary-missed-the-production-docker-health-failure.md) | Release | Fixture | Pass the MCP canary but fail the actual Docker health probe. Assert packaged qualification refuses cutover and retains the failed probe result. |
+| [AN-T-4455](../../ISSUES/resolved/AN-T-4455-PROBLEM--stopped-container-made-local-release-port-ownership-ambiguous.md) | Release | Generated + Fixture | Supply a running owner and a stopped stale container. Assert only the running owner for the selected Project and port is eligible for cutover. |
+| [AN-T-4456](../../ISSUES/resolved/AN-T-4456-PROBLEM--candidate-used-a-shorter-startup-deadline-than-production.md) | Release | Static + Fixture | Compare selected startup settings against the release profile. Exercise a slow but successful startup without the retired fixed overall cap when deadlines are disabled. |
+| [AN-T-4457](../../ISSUES/resolved/AN-T-4457-PROBLEM--strict-settings-migration-changed-invalid-logging-input-behavior.md) | Source capture | Generated | Replay malformed logging settings through the selected settings loader. Assert the governing validation error remains observable through the migration. |
+| [AN-T-4458](../../ISSUES/resolved/AN-T-4458-PROBLEM--boundary-reader-used-the-obsolete-nested-tool-api-path.md) | Authority | Static + Generated | Resolve the admitted flat Tool API Boundary path. Compare the reader's normalized result and reject the obsolete nested path as the current declaration. |
+| [AN-T-4459](../../ISSUES/resolved/AN-T-4459-PROBLEM--live-model-fixtures-broke-two-schema-tests.md) | Authority | Generated + Fixture | Pin the live Model fixture and require both schema tests to execute through the current and comparison compilers. Fail for a malformed schema fixture. |
+| [AN-T-4460](../../ISSUES/resolved/AN-T-4460-PROBLEM--tool-api-verifier-missed-delivery-on-an-unlabeled-success-branch.md) | Flow | Lean + Generated | Quantify over all reachable success exits, independent of labels. Require delivery evidence and use an unlabeled success without delivery as the counterexample. |
+| [AN-T-4461](../../ISSUES/resolved/AN-T-4461-PROBLEM--active-model-lean-check-exceeded-120-seconds.md) | Release | Generated + Fixture | Verify the same Model propositions and negative control after proof optimization. Record Lean performance on the representative corpus under the admitted runner settings. |
+| [AN-T-4462](../../ISSUES/resolved/AN-T-4462-PROBLEM--offline-receipt-checker-accepted-matching-but-incorrect-result-values.md) | Evidence | Generated | Feed two identical but incorrect Result snapshots to the checker. Assert both must satisfy the independent expected predicate before parity can pass. |
+| [AN-T-4463](../../ISSUES/resolved/AN-T-4463-PROBLEM--offline-rebuild-checker-accepted-a-baseline-read-after-dispatch.md) | Evidence | Generated | Create a rebuild receipt where the first baseline Page read occurs after dispatch. Require the comparator to reject that ordering. |
+| [AN-T-4464](../../ISSUES/resolved/AN-T-4464-PROBLEM--offline-receipt-checker-accepted-an-unrelated-http-error.md) | Evidence | Generated | Send an unrelated HTTP 400 alongside the expected service error case. Require exact endpoint, error identity, and required outcome fields. |
+| [AN-T-4465](../../ISSUES/resolved/AN-T-4465-PROBLEM--offline-receipt-checker-accepted-the-wrong-project-route.md) | Evidence | Generated | Use a matching payload from the wrong Project route. Require exact Project and endpoint identity before comparing payload. |
+| [AN-T-4466](../../ISSUES/resolved/AN-T-4466-PROBLEM--token-savings-were-attributed-to-import-cleanup-without-a-matched-task.md) | Evidence | Receipt | Allow a token-savings claim only for paired runs with the same task, acceptance criteria, selected model, and recorded usage. Reject the unmatched comparison. |
+| [AN-T-4467](../../ISSUES/resolved/AN-T-4467-PROBLEM--a-qualification-receipt-cited-the-wrong-concurrent-workbench-test.md) | Evidence | Receipt | Compare the cited Workbench test selector and build with the recorded execution. A successful but different selector fails receipt validation. |
+| [AN-T-4468](../../ISSUES/resolved/AN-T-4468-PROBLEM--ignored-build-output-blocks-c63-input-gate.md) | Release | Static + Fixture | Include an ignored build output directory in a clean Git checkout. Enumerate effective build and gate inputs and refuse or exclude it according to the declared inputs. |
+| [AN-T-4469](../../ISSUES/resolved/AN-T-4469-PROBLEM--local-release-qualified-an-isolated-port-instead-of-the-requested-project.md) | Release | Receipt + Fixture | Qualify an isolated port while the requested Project still serves the old image. Reject success until the requested Project, port, and image match the actual deployment. |
+| [AN-T-4470](../../ISSUES/resolved/AN-T-4470-PROBLEM--db-server-work-expanded-into-result-lifecycle-after-a-query-only-direction.md) | Approved scope | Static + Receipt | Compare delegated operations and actual effects with the query-only DB Server grant. Require approval before Result lifecycle work enters the assignment. |
+| [AN-T-4471](../../ISSUES/resolved/AN-T-4471-PROBLEM--engine-runtime-draft-contained-rejected-reference-footer.md) | Approved scope | Static + Receipt | Compare the Draft diff with accepted section and reference edits. The reproduced footer addition must fail when it falls outside the approved change set. |
+| [AN-T-4472](../../ISSUES/resolved/AN-T-4472-PROBLEM--mvp-spec-added-an-unrequested-single-database-restriction.md) | DB effects | Generated + Receipt | Use an allowed two-database case to reject a single-database restriction. Require an approved Spec delta before introducing any such restriction. |
+| [AN-T-4473](../../ISSUES/resolved/AN-T-4473-PROBLEM--allocation-guarantee-was-written-to-prose-instead-of-the-formal-solution.md) | Approved scope | Static + Generated | Require the allocation claim in the owning formal Solution and validate its bound operation. A prose-only statement fails verification coverage. |
+| [AN-T-4474](../../ISSUES/resolved/AN-T-4474-PROBLEM--fixed-seed-contradicted-fresh-random-request.md) | Evidence | Generated | Run the default generator with distinct supplied entropy and verify it consumes that entropy. Check deterministic replay with a recorded seed and require each replay to score the declared cases. |
