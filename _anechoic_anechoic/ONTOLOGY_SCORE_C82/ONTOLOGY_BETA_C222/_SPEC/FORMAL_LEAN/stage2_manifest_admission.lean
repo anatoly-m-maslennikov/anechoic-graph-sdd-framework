@@ -15,6 +15,7 @@ structure CheckedManifest where
 inductive ManifestSkipReason where
   | diagnostic (issue : Diagnostic)
   | unavailable_dependency (dependency : ManifestSource)
+  | broken_canonical_dependency (dependent : ManifestSource) (declaration : Lean.Name)
   deriving BEq, Repr
 
 structure ManifestWarning where

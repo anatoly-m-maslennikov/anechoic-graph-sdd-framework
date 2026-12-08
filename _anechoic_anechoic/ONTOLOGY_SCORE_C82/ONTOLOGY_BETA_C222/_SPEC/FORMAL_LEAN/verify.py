@@ -18,6 +18,7 @@ MODULES = (
     "stage2_model",
     "stage2_validation",
     "stage2_manifest_admission",
+    "stage2_model_overlay",
     "stage2_model_publication",
     "manifest_source_checks",
     "model_tree",
@@ -29,6 +30,7 @@ SUITES = (
     "generated_validation_checks.lean",
     "stage2_generated_checks.lean",
     "stage2_admission_checks.lean",
+    "stage2_overlay_checks.lean",
     "stage2_publication_checks.lean",
 )
 

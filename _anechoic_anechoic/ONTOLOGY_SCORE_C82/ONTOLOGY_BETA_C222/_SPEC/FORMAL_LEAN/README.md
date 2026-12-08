@@ -144,6 +144,8 @@ AN-T-4320 declares the Stage 2 templates and their body sections in `stage2_mode
 
 `stage2_manifest_admission.lean` takes the checked Active Project Manifest roster and its exact dependency refs. It omits invalid Manifests and their dependents and reports the cause for each omission.
 
+`stage2_model_overlay.lean` replaces whole canonical contributions by qualified name. It checks the dependencies of remaining canonical Manifests, omits overrides that break them, and rechecks the affected Project and canonical dependencies.
+
 `stage2_model_publication.lean` checks the startup Model selection and build outcome against the running canonical Model. It takes the combined Model validation result from the compiler and preserves the Manifest warnings in the build decision.
 
 The tree has two required roots, **Anechoic Canonical Model** and `<Project name> Structure`. The optional `<Project name> Model` root appears when the Project declares a Model. Root IDs and kinds are stable.
