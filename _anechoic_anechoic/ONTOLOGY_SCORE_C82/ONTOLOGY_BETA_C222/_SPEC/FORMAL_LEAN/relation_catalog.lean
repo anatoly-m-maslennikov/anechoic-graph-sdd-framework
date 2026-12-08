@@ -287,7 +287,9 @@ def is_contained_by : Relation where
     { source := { level := .instances, allowed_types := ["Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom"] }
       target := { level := .instances, allowed_types := ["Graph/Node//Artifact//SSOT//Prescribed/Structure/Component", "Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom"] } },
     { source := { level := .model_entities, allowed_types := ["Property"] }
-      target := { level := .model_entities, allowed_types := ["Graph"] } }
+      target := { level := .model_entities, allowed_types := ["Graph"] } },
+    { source := { level := .model_entities, allowed_types := ["Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Specification//Axiom"] }
+      target := { level := .model_entities, allowed_types := ["ProjectModel"] } }
   ]
   definition := .ssot
   acyclic := true

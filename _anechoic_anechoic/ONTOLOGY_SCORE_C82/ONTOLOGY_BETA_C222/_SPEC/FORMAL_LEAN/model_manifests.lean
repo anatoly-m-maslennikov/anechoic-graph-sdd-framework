@@ -434,6 +434,9 @@ def axiom_template : AtomTemplate where
 def axiom_template_parent : ModelRelationFact :=
   ⟨axiom_template.ref.name, is_narrower_than, axiom_template.parent.name⟩
 
+def axiom_template_ownership : ModelRelationFact :=
+  ⟨axiom_template.ref.name, is_contained_by, anechoic_project_model.address⟩
+
 #guard axiom_template.accepts "axiom"
 
 def entry_manifest_template : AtomTemplate where

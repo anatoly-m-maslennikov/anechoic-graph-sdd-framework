@@ -3,7 +3,7 @@ import stage2_validation
 open Anechoic.Model.Stage2
 open Anechoic.Model (ticket_atom_parent ticket_asset_parent work_report_template
   analysis_report_template spec_proposal_template ticket_filename_code task_template
-  question_template decision_template project_config_atom_parent)
+  question_template decision_template project_config_atom_parent axiom_template_ownership)
 
 #guard (ticket_templates.map fun template => (template.id, ticket_template_parent template)) ==
   [("task", ticket_atom_parent.source), ("issue", ticket_atom_parent.source),
@@ -21,6 +21,10 @@ open Anechoic.Model (ticket_atom_parent ticket_asset_parent work_report_template
   pair.source.allowed_types.contains work_report_template.ref.name
 #guard Anechoic.RelationModel.has_axis_value.endpoints.any fun pair =>
   pair.source.allowed_types.contains project_config_atom_parent.source
+#guard axiom_template_ownership.relation.endpoints.any fun pair =>
+  pair.source.level == .model_entities && pair.target.level == .model_entities &&
+    pair.source.allowed_types.contains axiom_template_ownership.source &&
+    pair.target.allowed_types.contains axiom_template_ownership.target
 
 #guard ["axis_pattern_manifest", "relation_pattern_manifest", "node_pattern_manifest"].all fun template =>
   revision_diagnostics .spec .model template canonical_revision_validation true true "" ==

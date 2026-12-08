@@ -309,6 +309,12 @@ for subject, binding in model["bindings"]["declarations"]:
         cases = [*cases, {
             "source_endpoint": {"level": "model_entities", "entity_paths": ["Property"]},
             "target_endpoint": {"level": "model_entities", "entity_paths": ["Graph"]},
+        }, {
+            "source_endpoint": {
+                "level": "model_entities",
+                "entity_paths": ["Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Specification//Axiom"],
+            },
+            "target_endpoint": {"level": "model_entities", "entity_paths": ["ProjectModel"]},
         }]
     if name == "HAS_AXIS_VALUE":
         for case in cases:

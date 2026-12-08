@@ -140,7 +140,7 @@ private def verify_atom_schemas (edges : List ModelTreeEdge) (nodes : List Node)
   return checked
 
 private def forest (tree : Json) (project_name : String)
-    (project_model : Option String) : Except String Json := do
+    (project_model : Option Model) (project_edges : List ModelTreeEdge) : Except String Json := do
   let label ← tree.getObjValAs? String "root"
   let nodes ← tree.getObjValAs? (Array Json) "nodes"
   let some canonical := nodes[0]? | throw "Missing canonical root node"
@@ -148,12 +148,21 @@ private def forest (tree : Json) (project_name : String)
   let structure_name := project_name ++ " Structure"
   let roots : List (Stage2.RootDeclaration × String) :=
     [(⟨.canonical_model, name⟩, label), (⟨.project_structure, structure_name⟩, "ProjectStructure")] ++
-      project_model.toList.map (fun model_name => (⟨.project_model, model_name⟩, "ProjectModel"))
+      project_model.toList.map (fun model => (⟨.project_model, model.name⟩, model.address))
   Stage2.validate_roots project_name project_model.isSome (roots.map Prod.fst)
   let root_ids := roots.map Prod.snd
-  for node in nodes.extract 1 nodes.size do
+  let project_nodes ← match project_model with
+    | none => pure #[]
+    | some model => do
+      let local_tree ← model_tree model project_edges
+      let local_nodes ← local_tree.getObjValAs? (Array Json) "nodes"
+      pure (local_nodes.extract 1 local_nodes.size)
+  let descendants := nodes.extract 1 nodes.size ++ project_nodes
+  let mut ids := Std.HashSet.ofList root_ids
+  for node in descendants do
     let id ← node.getObjValAs? String "id"
-    if root_ids.contains id then throw s!"A descendant uses root identity {id}"
+    if ids.contains id then throw s!"Duplicate Model forest identity {id}"
+    ids := ids.insert id
   let root_nodes := roots.map fun (root, id) =>
     let kind := match root.kind with
       | .canonical_model => "canonical_model"
@@ -161,7 +170,7 @@ private def forest (tree : Json) (project_name : String)
       | .project_model => "project_model"
     Json.mkObj [("id", .str id), ("label", .str root.name), ("kind", .str kind), ("tier", toJson (0 : Nat))]
   return Json.mkObj [("roots", toJson root_ids),
-    ("nodes", .arr (root_nodes.toArray ++ nodes.extract 1 nodes.size))]
+    ("nodes", .arr (root_nodes.toArray ++ descendants))]
 
 private def stage2_template_edges : List ModelTreeEdge :=
   let entity_group := spec_manifest_parent.source ++ "//Entity Manifest"
@@ -262,7 +271,11 @@ private def model_axis_values (facts : List ModelRelationFact) (manifests : List
 def verify_model_tree (facts : List ModelRelationFact) (manifests : List Manifest)
     (nodes : List Node) (properties : List PropertyManifest) (axes : List AxisManifest)
     (relations : List (Relation × ModelRelationFact)) (counterparts : List RelationCounterpart) : IO Unit := do
-  let parent_facts := facts ++ manifests.map Manifest.parent_fact
+  let project_model := anechoic_project.project_model.map
+    (fun model => (⟨model.name, model.address⟩ : Model))
+  let (project_facts, parent_facts) := (facts ++ manifests.map Manifest.parent_fact).partition
+    (fun fact => fact.relation.name == is_contained_by.name &&
+      project_model.any (·.address == fact.target))
   for fact in parent_facts do
     unless [is_contained_by.name, is_narrower_than.name, is_instance_of.name].contains fact.relation.name do
       throw (IO.userError s!"{fact.source}: expected a direct Model parent relation")
@@ -279,14 +292,15 @@ def verify_model_tree (facts : List ModelRelationFact) (manifests : List Manifes
       throw (IO.userError s!"Node has no declared Model parent: {node.ref.name}")
   let edges := direct_edges ++ nodes.flatMap node_property_edges ++
     properties.flatMap property_edge ++ relation_edges
+  let project_members := Std.HashSet.ofList (project_facts.map (·.source))
+  let canonical_edges := (stage2_tree_edges edges).filter (fun edge => !project_members.contains edge.child)
   let axis_values := model_axis_values parent_facts manifests nodes properties axes originals
-  match model_tree anechoic_model (stage2_tree_edges edges) axis_values pairing with
+  match model_tree anechoic_model canonical_edges axis_values pairing with
   | .error issue => throw (IO.userError issue)
   | .ok tree =>
     let atom_schemas ← verify_atom_schemas direct_edges nodes properties
     let project_name := anechoic_project.project_name
-    let project_model := anechoic_project.project_model.map ProjectModel.name
-    let tree ← IO.ofExcept (forest tree project_name project_model)
+    let tree ← IO.ofExcept (forest tree project_name project_model (project_facts.map fact_edge))
     if let some path ← IO.getEnv "ANECHOIC_MODEL_TREE_OUTPUT" then
       IO.FS.writeFile path (tree.pretty ++ "\n")
     IO.println s!"PASS Stage 2 Model tree and {atom_schemas} inherited Atom schema checks"
