@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-12-08T16:29:25.729806+00:00'
+  updated_at: '2026-12-08T17:43:11.052830+00:00'
 ---
 
 ## Summary
@@ -68,6 +68,9 @@ the remaining SWE and QA checks in the existing suites.
 - AN-T-4489 · Check diagnostic preservation and parse-only alternatives
 - AN-T-4490 · Detect missed retries and unreported failure effects
 - AN-T-4491 · Bind SWE and QA failure patterns to executable controls
+
+- AN-T-4492 · Compare resolved failure paths with Lean Policy
+- AN-T-4493 · Run behavior controls for the formal failure patterns
 
 ## Audit verification checkpoint
 
