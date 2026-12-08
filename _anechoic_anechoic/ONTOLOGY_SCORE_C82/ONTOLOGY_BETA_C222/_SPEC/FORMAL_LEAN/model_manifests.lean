@@ -359,7 +359,7 @@ def execution : PropertyManifest where
     format := String
     cardinality := exactly 1
     authority := some "SSOT"
-    rule := some (.closed_list ["Component", "Independent Runtime", "Root Runtime"])
+    rule := some (.closed_list ["In-Process", "Independent Runtime", "Root Runtime"])
   }
 
 end Component
