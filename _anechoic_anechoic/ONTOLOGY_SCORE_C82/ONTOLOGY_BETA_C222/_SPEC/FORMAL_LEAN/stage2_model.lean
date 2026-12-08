@@ -12,12 +12,12 @@ structure Template where
   sections : List String
   deriving DecidableEq, Repr
 
-def entity_manifest_kinds : List String := ["node", "relation", "property", "axis"]
+def entity_manifest_templates : List Template :=
+  ["node_manifest", "relation_manifest", "property_manifest", "property_pattern_manifest", "axis_manifest"].map
+    (fun id => ⟨id, .model, ["Meaning", "Formal Manifest"]⟩)
 
 def model_templates : List Template :=
-  entity_manifest_kinds.flatMap (fun kind => [
-    ⟨kind ++ "_manifest", .model, ["Meaning", "Formal Manifest"]⟩,
-    ⟨kind ++ "_pattern_manifest", .model, ["Meaning", "Formal Manifest"]⟩]) ++ [
+  entity_manifest_templates ++ [
     ⟨"manifest", .model, ["Meaning", "Formal Manifest"]⟩,
     ⟨"model_manifest", .model, ["Meaning", "Formal Manifest"]⟩,
     ⟨"project_model_manifest", .model, ["Meaning", "Formal Manifest"]⟩,

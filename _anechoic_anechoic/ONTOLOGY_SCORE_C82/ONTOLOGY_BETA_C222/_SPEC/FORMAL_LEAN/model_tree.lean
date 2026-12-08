@@ -172,7 +172,7 @@ private def stage2_template_edges : List ModelTreeEdge :=
         else String.intercalate " " ((template.id.splitOn "_").map String.capitalize)
       let parent := match template.scope with
         | .model =>
-          if Stage2.entity_manifest_kinds.any (fun kind => template.id.startsWith (kind ++ "_")) then
+          if Stage2.entity_manifest_templates.contains template then
             entity_group else spec_manifest_parent.source
         | .project => spec_atom_parent.source
         | .ticket => Stage2.ticket_template_parent template

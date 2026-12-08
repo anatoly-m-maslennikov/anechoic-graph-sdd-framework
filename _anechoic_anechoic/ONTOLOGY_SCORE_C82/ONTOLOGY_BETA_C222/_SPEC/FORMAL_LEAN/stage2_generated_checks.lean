@@ -22,6 +22,14 @@ open Anechoic.Model (ticket_atom_parent ticket_asset_parent work_report_template
 #guard Anechoic.RelationModel.has_axis_value.endpoints.any fun pair =>
   pair.source.allowed_types.contains project_config_atom_parent.source
 
+#guard ["axis_pattern_manifest", "relation_pattern_manifest", "node_pattern_manifest"].all fun template =>
+  revision_diagnostics .spec .model template canonical_revision_validation true true "" ==
+    [⟨"Template", .error, "Template is not admitted in this scope"⟩] &&
+  revision_diagnostics .project_config .model template canonical_revision_validation true true "" ==
+    [⟨"Template", .error, "Template is not admitted in this scope"⟩]
+#guard (templates_for .spec .model).any (·.id == "property_pattern_manifest")
+#guard (templates_for .project_config .model).any (·.id == "property_pattern_manifest")
+
 private def mix (seed salt : Nat) : Nat :=
   ((seed ^^^ salt) * 6364136223846793005 + 1442695040888963407) % 18446744073709551616
 
