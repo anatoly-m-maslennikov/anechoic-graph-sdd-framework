@@ -16,6 +16,7 @@ inductive ManifestSkipReason where
   | diagnostic (issue : Diagnostic)
   | unavailable_dependency (dependency : ManifestSource)
   | broken_canonical_dependency (dependent : ManifestSource) (declaration : Lean.Name)
+  | duplicate_qualified_name (name : Lean.Name) (retained : ManifestSource)
   deriving BEq, Repr
 
 structure ManifestWarning where
