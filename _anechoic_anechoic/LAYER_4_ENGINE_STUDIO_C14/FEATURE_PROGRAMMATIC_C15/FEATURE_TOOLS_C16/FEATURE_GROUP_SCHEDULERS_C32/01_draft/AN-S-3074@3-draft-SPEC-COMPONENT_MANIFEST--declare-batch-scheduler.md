@@ -6,7 +6,7 @@ container:
 tier: 4
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: draft
   version: 3
@@ -32,7 +32,7 @@ from anechoic.model import ComponentManifest
 declare_entity(
     entity_name='Component Manifest',
     instance=ComponentManifest(
-        component_id='C41', name='BATCH_SCHEDULER', lens_whitelist=['DES'],
+        component_id='C41', name='BATCH_SCHEDULER', viewpoint_whitelist=['DES'],
         boundaries={'io': {'server': {'submit_and_aggregate_batch': {'outcomes': {
             'batch_aggregated': {'must_effect': [('batch_jobs', 'submitted'), ('batch_results', 'aggregated')]},
         }}}}},

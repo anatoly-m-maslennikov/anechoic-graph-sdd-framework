@@ -38,7 +38,7 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.structure.components.compon
     parse_typed_manifest_node,
 )
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.carriers.concern.continuant_concern__pub import (
-    CONTINUANT_LENS,
+    CONTINUANT_VIEWPOINT,
     continuant_model_subject,
     implicit_continuant_node,
     validate_continuant_variant,
@@ -105,9 +105,9 @@ def is_c9_typed_manifest(header):
         and template
         in {"manifest_node", "manifest_property", "manifest_relation"}
         and (
-            context.get("lens") in {"SPEC", CONTINUANT_LENS}
+            context.get("viewpoint") in {"SPEC", CONTINUANT_VIEWPOINT}
             or (
-                context.get("lens") == "DES"
+                context.get("viewpoint") == "DES"
                 and template == "manifest_property"
             )
         )
@@ -151,7 +151,7 @@ def _validate_c9_content(header, body):
     ]
     template = native_header_view(header)["context"]["template"]
     continuant = (
-        native_header_view(header)["context"].get("lens") == CONTINUANT_LENS
+        native_header_view(header)["context"].get("viewpoint") == CONTINUANT_VIEWPOINT
     )
     if continuant:
         continuant_model_subject(header.get("concern"))

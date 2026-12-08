@@ -22,7 +22,7 @@ from .native_carrier_placement__pub import (
     component_manifest_parent as component_manifest_parent,
     native_carrier_path as native_carrier_path,
     spec_folder_layout as spec_folder_layout,
-    spec_lens_directories as spec_lens_directories,
+    spec_viewpoint_directories as spec_viewpoint_directories,
 )
 from .native_carrier_row import (
     _container as _container,

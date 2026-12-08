@@ -6,7 +6,7 @@ container:
 tier: 3
 context:
   template: action
-  lens: DOM/MTD
+  viewpoint: DOM/MTD
 relations:
   IS_REPLACEMENT_FOR:
   - AN-S-1846@7

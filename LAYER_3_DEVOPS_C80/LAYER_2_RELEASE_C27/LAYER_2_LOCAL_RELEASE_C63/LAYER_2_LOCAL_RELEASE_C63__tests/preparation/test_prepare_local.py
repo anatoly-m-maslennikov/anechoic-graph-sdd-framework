@@ -127,7 +127,7 @@ class PrepareLocalTests(PrepareLocalFixture, unittest.TestCase):
                     f"```{fence}\n"
                     "from anechoic.model import ComponentManifest\n"
                     "ComponentManifest(name='Anechoic', prefix='AN', "
-                    "lens_whitelist=['SPEC'], parameters={'note': 'préfixé', "
+                    "viewpoint_whitelist=['SPEC'], parameters={'note': 'préfixé', "
                     "'project_mcp': {'http_port': 35001}, "
                     "'shared_mcp': {'http_port': 35001}})\n```\n"
                     "\n## Example\n\n```python\n"

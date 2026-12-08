@@ -6,7 +6,7 @@ container:
 tier: 1
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: archived
   version: 7
@@ -32,7 +32,7 @@ ComponentManifest(
     component_id='C14',
     name='Engine Studio',
     layer=4,
-    lens_whitelist=['DES', 'DevOps', 'QA', 'SPEC', 'SWD'],
+    viewpoint_whitelist=['DES', 'DevOps', 'QA', 'SPEC', 'SWD'],
 )
 ```
 

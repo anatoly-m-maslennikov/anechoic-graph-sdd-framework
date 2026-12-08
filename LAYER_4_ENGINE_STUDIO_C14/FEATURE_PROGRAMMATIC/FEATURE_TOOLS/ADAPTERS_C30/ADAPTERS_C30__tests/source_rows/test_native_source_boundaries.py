@@ -258,7 +258,7 @@ class NativeSourceBoundaryTests(NativeCaptureFixture, unittest.TestCase):
                 self.selection,
                 [descriptor],
                 {"S": "0", "T": "9"},
-                lenses=["SPEC"],
+                viewpoints=["SPEC"],
             )
             self.assertEqual({"S": 0, "T": 9}, capture.max_numbers)
             self.assertEqual(

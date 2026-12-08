@@ -5,7 +5,7 @@ container:
   component: C9
 tier: 2
 context:
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: archived
   version: 1
@@ -32,7 +32,7 @@ from dataclasses import field
 
 class Manifest(SpecAtom):
     control_flow: ClassVar[str] = "Declarative"
-    lens_whitelist: list[str] | None = field(default=None, kw_only=True)
+    viewpoint_whitelist: list[str] | None = field(default=None, kw_only=True)
 
 declare_entity(
     entity_name="Manifest",

@@ -57,7 +57,7 @@ axes, Atom Templates, families, and lifecycle rules.
 Project Config supplies Project-specific Model declarations. Admit
 them with the base Continuant Model and read the effective rules from
 the admitted Model. For example, AN-C-3194 declares the Project's
-Axiom Template and its Tier, Lens, and container type. The Axiom
+Axiom Template and its Tier, Viewpoint, and container type. The Axiom
 Atoms themselves live under the Project.
 
 The Project Manifest is the source of truth for Project settings.

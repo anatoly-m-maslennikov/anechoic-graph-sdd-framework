@@ -6,7 +6,7 @@ container:
 tier: 1
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 relations:
   IS_REPLACEMENT_FOR:
   - AN-S-4933@4
@@ -33,7 +33,7 @@ from anechoic.model import ComponentManifest
 
 declare_entity(
     entity_name='Component Manifest',
-    instance=ComponentManifest(component_id='C86', layer=4, name='Translation Validator', lens_whitelist=['DES', 'SPEC']),
+    instance=ComponentManifest(component_id='C86', layer=4, name='Translation Validator', viewpoint_whitelist=['DES', 'SPEC']),
 )
 ```
 

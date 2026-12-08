@@ -132,7 +132,7 @@ class ReleaseInputsTests(unittest.TestCase):
         declaration = (
             "from anechoic.model import ComponentManifest\n"
             "ComponentManifest(name='Anechoic', prefix='AN', "
-            "lens_whitelist=['architecture'], "
+            "viewpoint_whitelist=['architecture'], "
             "parameters={'project_mcp': {'http_port': 56317}})\n"
         )
         for info in ("python", "python anechoic-edsl"):

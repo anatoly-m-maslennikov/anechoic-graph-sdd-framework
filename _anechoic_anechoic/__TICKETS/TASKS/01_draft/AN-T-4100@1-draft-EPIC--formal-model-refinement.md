@@ -38,9 +38,9 @@ The compiler admits the refined syntax, the Active sources migrate with traceabl
 ## Scoped Model Invariants
 
 Declare project revision uniqueness, Current Atom ID uniqueness, and Component
-Manifest Lens whitelist rules in the Model eDSL. Use the same admitted Model and
+Manifest Viewpoint whitelist rules in the Model eDSL. Use the same admitted Model and
 candidate Project inventory to evaluate them. Report the conflicting carriers or
-Lens selections with the rule that failed.
+Viewpoint selections with the rule that failed.
 
 Prepare the Spec Proposal and Draft Manifests for review. After approval, compile
 the declarations and verify the three rules through the existing validation path.

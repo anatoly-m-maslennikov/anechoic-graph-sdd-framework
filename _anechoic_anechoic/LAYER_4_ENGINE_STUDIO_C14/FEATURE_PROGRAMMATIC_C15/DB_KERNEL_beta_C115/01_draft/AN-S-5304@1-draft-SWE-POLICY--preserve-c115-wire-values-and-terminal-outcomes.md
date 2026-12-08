@@ -6,7 +6,7 @@ container:
 tier: 0
 context:
   template: POLICY
-  lens: SWE
+  viewpoint: SWE
 state:
   status: draft
   version: 1

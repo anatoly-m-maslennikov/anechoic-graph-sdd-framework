@@ -6,7 +6,7 @@ container:
 tier: 1
 context:
   template: DECISION
-  lens: QA
+  viewpoint: QA
 relations:
   IS_REPLACEMENT_FOR:
   - AN-S-3365@6

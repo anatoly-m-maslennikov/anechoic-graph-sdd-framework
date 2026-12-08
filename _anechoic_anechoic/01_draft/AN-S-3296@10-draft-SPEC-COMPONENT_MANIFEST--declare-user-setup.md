@@ -6,7 +6,7 @@ container:
 tier: 4
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: draft
   version: 10
@@ -33,7 +33,7 @@ declare_entity(
         component_id='C65',
         name='User Setup',
         layer=5,
-        lens_whitelist=['DES', 'DevOps', 'QA', 'SWD'],
+        viewpoint_whitelist=['DES', 'DevOps', 'QA', 'SWD'],
         boundaries={
             'code': {'exports': {'RUNTIME_SETUP__shared.HOOK_SOURCE': {'shared': ['LAYER_5_USER_SETUP_C65/RUNTIME_SETUP__tests']},
                          'RUNTIME_SETUP__shared.LAUNCHER': {'shared': ['LAYER_5_USER_SETUP_C65/RUNTIME_SETUP__tests']},

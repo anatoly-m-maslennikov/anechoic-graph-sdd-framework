@@ -5,7 +5,7 @@ container:
   component: C14
 tier: 1
 context:
-  lens: IO/INBOUND/PUBLIC_API
+  viewpoint: IO/INBOUND/PUBLIC_API
 state:
   status: active
   version: 21

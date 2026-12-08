@@ -185,7 +185,7 @@ def _structure_fixture_header(metadata, structure_tier):
     )
 
     metadata["context"]["tier"] = structure_tier
-    metadata["context"].setdefault("lens", "DES")
+    metadata["context"].setdefault("viewpoint", "DES")
     return canonical_native_header(metadata)
 
 
@@ -225,7 +225,7 @@ class NativeQueryStdioTests(
         body="## Summary\n\nFixture.\n",
         container=None,
         tier=None,
-        lens=None,
+        viewpoint=None,
         structure_tier=None,
         label=None,
     ):
@@ -250,8 +250,8 @@ class NativeQueryStdioTests(
         }
         if label is not None:
             metadata["context"]["label"] = label
-        if lens:
-            metadata["context"]["lens"] = lens
+        if viewpoint:
+            metadata["context"]["viewpoint"] = viewpoint
         if structure_tier is not None:
             metadata = _structure_fixture_header(metadata, structure_tier)
         path.write_text(

@@ -5,7 +5,7 @@ _REVIEWED_CHECKS = {
         "21e3fcf50054aba8e582ae4c8f81bdcdd05ba6794ca16537c6bb00dfe7deeff1"
     ),
     "check_project_manifest": (
-        "771c1c72eeae6ea67e1658e647fc3062dc07f725506372ff284d181b3cfe9b39"
+        "a63dd5126c93c1affb59dc9e476f97bb0551424f1f51f3af434f3427fc80bdc7"
     ),
     "check_component_manifest": (
         "d753ce2156bf3fc66e5fab2f685a9828fcd3cb05819a4f01c1098020e7ad69f1"

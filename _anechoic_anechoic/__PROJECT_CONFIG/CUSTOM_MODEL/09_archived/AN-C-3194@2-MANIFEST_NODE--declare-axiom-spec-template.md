@@ -29,10 +29,10 @@ An Axiom states an accepted premise for the Project within the context of the Pr
 # Anechoic Python eDSL
 
 from anechoic.formal_claims import value
-from anechoic.model import Lens, Project, SpecAtom
+from anechoic.model import Viewpoint, Project, SpecAtom
 
 class Axiom(SpecAtom):
     node.tier = value(fixed=0)
-    node.lens = value(fixed=Lens.SPEC)
+    node.viewpoint = value(fixed=Viewpoint.SPEC)
     node.container_type = value(fixed=Project)
 ```

@@ -6,7 +6,7 @@ container:
 tier: 1
 context:
   template: STANDARD
-  lens: SWD
+  viewpoint: SWD
 state:
   status: archived
   version: 1

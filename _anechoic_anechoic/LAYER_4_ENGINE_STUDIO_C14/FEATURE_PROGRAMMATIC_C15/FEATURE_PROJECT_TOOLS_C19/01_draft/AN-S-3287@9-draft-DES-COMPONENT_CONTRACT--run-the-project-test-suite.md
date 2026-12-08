@@ -6,7 +6,7 @@ container:
 tier: 0
 context:
   template: component_contract
-  lens: DES
+  viewpoint: DES
 relations:
   ANSWERS:
   - AN-S-3055

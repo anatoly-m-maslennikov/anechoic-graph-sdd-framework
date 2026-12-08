@@ -6,7 +6,7 @@ container:
 tier: 6
 context:
   template: action
-  lens: DevOps
+  viewpoint: DevOps
 state:
   status: archived
   version: 6

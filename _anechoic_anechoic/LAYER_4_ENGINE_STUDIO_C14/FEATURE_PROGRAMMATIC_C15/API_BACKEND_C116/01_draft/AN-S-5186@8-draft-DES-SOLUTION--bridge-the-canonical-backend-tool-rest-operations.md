@@ -6,7 +6,7 @@ container:
 tier: 0
 context:
   template: solution
-  lens: DES
+  viewpoint: DES
 relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5186@7

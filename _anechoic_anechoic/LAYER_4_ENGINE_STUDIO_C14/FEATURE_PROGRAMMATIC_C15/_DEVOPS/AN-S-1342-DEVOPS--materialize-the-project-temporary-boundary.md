@@ -9,7 +9,7 @@ container:
   component: C15
 tier: 4
 context:
-  lens: DevOps
+  viewpoint: DevOps
 state:
   status: active
   version: 28

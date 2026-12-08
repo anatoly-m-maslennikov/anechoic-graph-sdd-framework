@@ -6,7 +6,7 @@ container:
 tier: 1
 context:
   template: decision
-  lens: DevOps
+  viewpoint: DevOps
 relations:
   IS_SOLUTION_FOR:
   - AN-S-4970@1-draft

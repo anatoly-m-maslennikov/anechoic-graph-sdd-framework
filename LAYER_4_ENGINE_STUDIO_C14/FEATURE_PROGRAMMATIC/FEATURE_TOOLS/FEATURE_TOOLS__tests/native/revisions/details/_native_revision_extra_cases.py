@@ -95,8 +95,8 @@ class NativeRevisionExtraCases:
         self.assertEqual("completed", result["outcome"])
         self.assertEqual(before, child.read_bytes())
 
-    def test_existing_component_lens_can_override_project_whitelist(self):
-        path, previous_header = self._component_lens_fixture()
+    def test_existing_component_viewpoint_can_override_project_whitelist(self):
+        path, previous_header = self._component_viewpoint_fixture()
         output = create_draft(
             self.selection,
             {
@@ -126,7 +126,7 @@ class NativeRevisionExtraCases:
         )
         self.assertIn(b"New", current["_content_bytes"])
 
-    def _component_lens_fixture(self):
+    def _component_viewpoint_fixture(self):
         manifest = self.selection.manifest_path
         manifest.write_text(
             manifest.read_text().replace("['DES', 'SPEC']", "['SPEC']")
@@ -147,7 +147,7 @@ class NativeRevisionExtraCases:
             + "---\n"
             + body
             + (
-                '\n### Component ID\n\nC9\n\n### Lens Whitelist\n\n["DevOps/'
+                '\n### Component ID\n\nC9\n\n### Viewpoint Whitelist\n\n["DevOps/'
                 'RunTime"]\n'
             )
         )

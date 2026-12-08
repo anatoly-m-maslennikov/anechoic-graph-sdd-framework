@@ -22,7 +22,7 @@ SPEC = {
     "atom_family": "SPEC",
     "container": {"component": "C1"},
     "tier": 2,
-    "context": {"template": "solution", "lens": "SPEC"},
+    "context": {"template": "solution", "viewpoint": "SPEC"},
 }
 TICKET = {
     "atom_family": "TKT",

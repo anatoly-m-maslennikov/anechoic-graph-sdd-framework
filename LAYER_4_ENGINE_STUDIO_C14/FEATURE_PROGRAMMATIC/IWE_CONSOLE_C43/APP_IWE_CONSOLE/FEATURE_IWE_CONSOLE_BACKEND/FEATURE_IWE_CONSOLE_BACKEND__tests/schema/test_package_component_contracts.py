@@ -31,7 +31,7 @@ def _manifest_atom(ref, status="Current"):
             "atom_family": "SPEC",
             "atom_id": identity,
             "structure": {"container": {"component": "C1"}, "tier": 1},
-            "context": {"template": "component_manifest", "lens": "SPEC"},
+            "context": {"template": "component_manifest", "viewpoint": "SPEC"},
             "state": {
                 "status": "active" if status == "Current" else "archived",
                 "version": int(version),

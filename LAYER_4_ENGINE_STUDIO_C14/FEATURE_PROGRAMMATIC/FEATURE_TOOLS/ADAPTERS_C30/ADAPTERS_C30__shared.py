@@ -160,7 +160,7 @@ from .carriers.header.native_carrier_placement__pub import (
     native_ticket_label as native_ticket_label,
     project_goal_filename as project_goal_filename,
     spec_folder_layout as spec_folder_layout,
-    spec_lens_directories as spec_lens_directories,
+    spec_viewpoint_directories as spec_viewpoint_directories,
 )
 from .carriers.content.carrier_compat__pub import (
     GROUP_FIELDS as GROUP_FIELDS,

@@ -6,7 +6,7 @@ container:
 tier: 4
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: "archived"
   version: 38
@@ -33,7 +33,7 @@ declare_entity(
     instance=ComponentManifest(
         component_id='C30',
         name='ADAPTERS',
-        lens_whitelist=['SWD'],
+        viewpoint_whitelist=['SWD'],
         boundaries={
             'state': 'local',
             'code': {
@@ -194,7 +194,7 @@ declare_entity(
                     'ADAPTERS_C30__shared.project_goal_filename': 'public',
                     'ADAPTERS_C30__shared.native_ticket_asset': 'public',
                     'ADAPTERS_C30__shared.native_ticket_label': 'public',
-                    'ADAPTERS_C30__shared.spec_lens_directories': 'public',
+                    'ADAPTERS_C30__shared.spec_viewpoint_directories': 'public',
                     'atom_reference__pub.atom_identifier': 'public',
                     'atom_reference__pub.derive_atom_ref': 'public',
                     'ADAPTERS_C30__shared.GROUP_FIELDS': 'public',

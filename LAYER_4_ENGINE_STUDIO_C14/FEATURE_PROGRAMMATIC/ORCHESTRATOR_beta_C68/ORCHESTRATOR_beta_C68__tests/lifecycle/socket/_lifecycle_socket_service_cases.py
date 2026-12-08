@@ -24,7 +24,7 @@ class LifecycleSocketServiceCases:
         control, manifest = project(root)
         manifest.write_text(
             manifest.read_text().replace(
-                "prefix='AN'", "prefix='AN', lens_whitelist=['SPEC']"
+                "prefix='AN'", "prefix='AN', viewpoint_whitelist=['SPEC']"
             )
         )
         self.write_archived_tickets(control)
@@ -35,7 +35,7 @@ class LifecycleSocketServiceCases:
             / "AN-S-2@1-draft-SPEC-COMPONENT_CONTRACT--admitted-contract.md"
         ).write_text(
             "---\natom_family: SPEC\natom_id: AN-S-2\ncontainer: {component: C00}\ntier: 0\n"
-            "context: {template: component_contract, lens: SPEC}\n"
+            "context: {template: component_contract, viewpoint: SPEC}\n"
             "state: {status: draft, version: 1, updated_at: '2026-11-23T00:00:00Z'}\n"
             "---\n\n## Summary\n\nAdmitted Contract.\n\n## Guarantee\n\nReturn results.\n",
             encoding="utf-8",

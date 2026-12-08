@@ -5,7 +5,7 @@ container:
   component: C24
 tier: 4
 context:
-  lens: DES
+  viewpoint: DES
 state:
   status: archived
   version: 2

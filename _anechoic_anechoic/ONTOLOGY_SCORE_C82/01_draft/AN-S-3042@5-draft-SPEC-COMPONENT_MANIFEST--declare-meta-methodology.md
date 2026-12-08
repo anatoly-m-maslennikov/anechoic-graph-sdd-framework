@@ -6,7 +6,7 @@ container:
 tier: 4
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: draft
   version: 5
@@ -33,7 +33,7 @@ declare_entity(
         component_id='C58',
         name='Occurrent Metronome',
         layer=2,
-        lens_whitelist=['DOM/MTD'],
+        viewpoint_whitelist=['DOM/MTD'],
         boundaries={'state': {'reads': [], 'writes': []},
          'io': {'server': {'provide_meta_methodology_sources': {'outcomes': {'declarations_available': {'must_effect': [('C58.meta_methodology',
                                                                                                                          'available')]}}}}}},

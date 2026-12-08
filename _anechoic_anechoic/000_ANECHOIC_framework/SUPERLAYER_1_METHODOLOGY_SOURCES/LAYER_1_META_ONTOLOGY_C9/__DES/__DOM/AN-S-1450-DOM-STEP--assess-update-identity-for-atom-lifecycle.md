@@ -6,7 +6,7 @@ container:
 tier: 3
 context:
   template: step
-  lens: DES/DOM
+  viewpoint: DES/DOM
 state:
   status: active
   version: 14

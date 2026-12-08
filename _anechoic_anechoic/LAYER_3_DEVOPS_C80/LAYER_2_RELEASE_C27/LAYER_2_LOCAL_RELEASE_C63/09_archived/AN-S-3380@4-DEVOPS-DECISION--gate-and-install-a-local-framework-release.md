@@ -11,7 +11,7 @@ container:
 tier: 1
 context:
   template: DECISION
-  lens: DevOps
+  viewpoint: DevOps
 relations:
   IS_REFERENCE:
   - AN-S-3361@2

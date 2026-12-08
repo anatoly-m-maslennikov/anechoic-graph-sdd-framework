@@ -64,7 +64,7 @@ class ProjectInitTests(unittest.TestCase):
             {
                 "0": ".",
                 "1": "01_TIER_1_ARCHITECTURE",
-                "2+": "_{lens}/{sublenses}",
+                "2+": "_{viewpoint}/{subviewpoints}",
             },
             fields["parameters"]["folder_layout"]["active_spec_by_tier"],
         )

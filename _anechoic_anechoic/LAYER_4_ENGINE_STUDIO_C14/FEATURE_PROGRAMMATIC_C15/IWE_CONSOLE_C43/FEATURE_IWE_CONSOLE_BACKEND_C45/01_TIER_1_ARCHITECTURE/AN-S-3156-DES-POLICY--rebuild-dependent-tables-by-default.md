@@ -10,7 +10,7 @@ container:
 tier: 1
 context:
   template: POLICY
-  lens: DES
+  viewpoint: DES
 state:
   status: active
   version: 2

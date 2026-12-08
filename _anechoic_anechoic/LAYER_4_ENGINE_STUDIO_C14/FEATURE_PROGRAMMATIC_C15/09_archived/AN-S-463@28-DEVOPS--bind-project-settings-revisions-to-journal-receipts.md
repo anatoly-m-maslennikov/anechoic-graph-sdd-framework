@@ -5,7 +5,7 @@ container:
   component: C15
 tier: 6
 context:
-  lens: DEVOPS
+  viewpoint: DEVOPS
 state:
   status: "archived"
   version: 28

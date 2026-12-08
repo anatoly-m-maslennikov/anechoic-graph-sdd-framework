@@ -219,7 +219,7 @@ def _admitted_lifecycle_context(stack, context, binding):
         selection,
         context["carriers"],
         context["max_numbers"],
-        lenses=context["lenses"],
+        viewpoints=context["viewpoints"],
         max_archived_version=context.get("max_archived_version", 0),
         domains=domains,
     )

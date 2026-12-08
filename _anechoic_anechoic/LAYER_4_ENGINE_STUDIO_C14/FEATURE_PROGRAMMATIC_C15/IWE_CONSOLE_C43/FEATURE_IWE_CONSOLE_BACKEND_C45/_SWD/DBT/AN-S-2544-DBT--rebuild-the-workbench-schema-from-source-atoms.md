@@ -9,7 +9,7 @@ container:
   component: C45
 tier: 4
 context:
-  lens: SWD/DBT
+  viewpoint: SWD/DBT
 state:
   status: active
   version: 19

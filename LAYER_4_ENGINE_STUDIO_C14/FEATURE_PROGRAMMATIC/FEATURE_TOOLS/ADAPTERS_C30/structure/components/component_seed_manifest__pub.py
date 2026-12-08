@@ -108,7 +108,7 @@ def read_component_seed_manifest(path, carrier, parent, prefix):
     if (
         parent is None
         or context.get("template") != "component_seed_manifest"
-        or context.get("lens") != "SPEC"
+        or context.get("viewpoint") != "SPEC"
         or context.get("container") != {"component": parent}
         or not isinstance(atom, str)
         or not re.fullmatch(rf"{re.escape(prefix)}-S-[0-9]+", atom)

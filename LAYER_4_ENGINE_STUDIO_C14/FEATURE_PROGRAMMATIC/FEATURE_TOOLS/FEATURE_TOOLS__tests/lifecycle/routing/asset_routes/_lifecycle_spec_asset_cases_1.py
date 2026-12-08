@@ -40,7 +40,7 @@ class Model:
             template != "probe"
             or owner != "C00"
             or header.get("tier") != 0
-            or context.get("lens") != "SPEC"
+            or context.get("viewpoint") != "SPEC"
             or "## Guarantee" not in body
         ):
             raise ValueError("Invalid Project SPEC")
@@ -60,9 +60,9 @@ class ProjectSpecFixtureModel:
 
     def validate(self, template, header, owner, body):
         if template == "axiom" and (
-            header["tier"] != 0 or header["context"]["lens"] != "SPEC"
+            header["tier"] != 0 or header["context"]["viewpoint"] != "SPEC"
         ):
-            raise ValueError("Invalid Axiom Tier or Lens")
+            raise ValueError("Invalid Axiom Tier or Viewpoint")
         self.check(template, header, owner, body)
 
 
@@ -84,7 +84,7 @@ class LifecycleSpecAssetCases1:
         values = {
             "template": "probe",
             "container": {"component": "C00"},
-            "lens": "SPEC",
+            "viewpoint": "SPEC",
             "body": "\n## Summary\n\nProbe\n\n## Guarantee\n\nThe Project records the decision.\n",
         }
 
@@ -99,7 +99,7 @@ class LifecycleSpecAssetCases1:
         self.assertEqual("completed", created["outcome"], created)
         for invalid in (
             {"tier": 2},
-            {"lens": "DES"},
+            {"viewpoint": "DES"},
             {"template": "unknown"},
             {"body": "\n## Summary\n\nMissing Guarantee\n"},
         ):

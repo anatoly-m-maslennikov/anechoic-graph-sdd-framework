@@ -6,7 +6,7 @@ container:
 tier: 2
 context:
   template: subject_manifest
-  lens: QA
+  viewpoint: QA
 state:
   status: archived
   version: 2

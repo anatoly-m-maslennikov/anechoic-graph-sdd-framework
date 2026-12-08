@@ -6,7 +6,7 @@ container:
 tier: 4
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: "archived"
   version: 20
@@ -27,7 +27,7 @@ declare_entity(
     instance=ComponentManifest(
         component_id='C68',
         name='Orchestrator Beta',
-        lens_whitelist=['DES', 'SPEC'],
+        viewpoint_whitelist=['DES', 'SPEC'],
         boundaries={'code': {'imports': {'only': ['metrics__shared.is_measurement_input',
                                                     'ORCHESTRATOR_beta_C68__shared',
                                                     'ORCHESTRATOR_beta_C68__shared.Flow',

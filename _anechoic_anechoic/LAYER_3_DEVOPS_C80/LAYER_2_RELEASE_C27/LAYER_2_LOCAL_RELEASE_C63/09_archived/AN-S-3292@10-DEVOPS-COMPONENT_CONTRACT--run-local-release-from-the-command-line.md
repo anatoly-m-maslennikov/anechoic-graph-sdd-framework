@@ -6,7 +6,7 @@ container:
 tier: 0
 context:
   template: component_contract
-  lens: DevOps
+  viewpoint: DevOps
 state:
   status: archived
   version: 10

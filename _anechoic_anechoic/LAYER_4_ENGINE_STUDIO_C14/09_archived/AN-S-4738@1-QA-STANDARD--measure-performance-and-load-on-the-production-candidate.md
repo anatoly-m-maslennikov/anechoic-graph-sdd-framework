@@ -6,7 +6,7 @@ container:
 tier: 1
 context:
   template: STANDARD
-  lens: QA
+  viewpoint: QA
 state:
   status: "archived"
   version: 1

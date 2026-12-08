@@ -6,7 +6,7 @@ container:
 tier: 4
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: draft
   version: 36
@@ -28,7 +28,7 @@ declare_entity(
     instance=ComponentManifest(
         component_id='C50',
         name='FORMAL_MODEL_GENERATOR',
-        lens_whitelist=['DES', 'QA', 'SPEC', 'SWD'],
+        viewpoint_whitelist=['DES', 'QA', 'SPEC', 'SWD'],
         boundaries={
             'code': {'exports': {'FEATURE_FORMAL_MODEL_GENERATOR__shared._add_unambiguous_addresses': {'private': ['CS1']},
                          'FEATURE_FORMAL_MODEL_GENERATOR__shared._check_manifest_property_bearers': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_FORMAL_MODEL_C51/FEATURE_FORMAL_MODEL_GENERATOR/FEATURE_FORMAL_MODEL_GENERATOR__tests']},

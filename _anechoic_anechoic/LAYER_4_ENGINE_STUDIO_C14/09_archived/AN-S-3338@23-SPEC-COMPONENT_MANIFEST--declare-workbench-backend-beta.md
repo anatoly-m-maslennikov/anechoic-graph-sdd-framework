@@ -6,7 +6,7 @@ container:
 tier: 4
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: archived
   version: 23
@@ -27,7 +27,7 @@ declare_entity(
     instance=ComponentManifest(
         component_id='C70',
         name='Workbench Backend Beta',
-        lens_whitelist=['DES', 'SPEC'],
+        viewpoint_whitelist=['DES', 'SPEC'],
         boundaries={'code': {'imports': {'only': ['WORKBENCH_BACKEND_beta_C70__shared.open_warm_worker']}},
          'io': {'server': {'shared_workbench_api': {'transport': 'http',
                                                     'socket': 'private Unix socket',

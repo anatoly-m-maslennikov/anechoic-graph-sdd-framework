@@ -5,7 +5,7 @@ container:
   component: C00
 tier: 0
 context:
-  lens: SWD
+  viewpoint: SWD
 state:
   status: archived
   version: 5

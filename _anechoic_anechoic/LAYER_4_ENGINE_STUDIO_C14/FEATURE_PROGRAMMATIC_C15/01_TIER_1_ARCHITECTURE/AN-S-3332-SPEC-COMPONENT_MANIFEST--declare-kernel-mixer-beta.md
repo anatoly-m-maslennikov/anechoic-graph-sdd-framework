@@ -6,7 +6,7 @@ container:
 tier: 1
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 relations:
   IS_REPLACEMENT_FOR:
   - AN-S-3332@10
@@ -36,7 +36,7 @@ ComponentManifest(
     component_id='C67',
     layer=4,
     name='Kernel Mixer Beta',
-    lens_whitelist=['DES', 'SPEC', 'SWD/INTERNAL_API/IPC'],
+    viewpoint_whitelist=['DES', 'SPEC', 'SWD/INTERNAL_API/IPC'],
 )
 ```
 

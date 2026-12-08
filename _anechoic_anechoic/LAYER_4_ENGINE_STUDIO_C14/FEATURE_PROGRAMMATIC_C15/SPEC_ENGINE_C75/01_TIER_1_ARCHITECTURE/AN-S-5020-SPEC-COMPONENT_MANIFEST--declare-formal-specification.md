@@ -6,7 +6,7 @@ container:
 tier: 1
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5020@7
@@ -32,7 +32,7 @@ ComponentManifest(
     component_id='C94',
     name='FORMAL_SPECIFICATION',
     layer=2,
-    lens_whitelist=['DES', 'SPEC'],
+    viewpoint_whitelist=['DES', 'SPEC'],
 )
 ```
 

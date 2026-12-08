@@ -6,7 +6,7 @@ container:
 tier: 1
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: draft
   version: 9
@@ -26,7 +26,7 @@ Supply the bundled Model classes to admitted consumers.
 ```python
 from anechoic.model import ComponentManifest
 
-ComponentManifest(component_id='C52', name='GENERATED_MODEL', lens_whitelist=['DES'])
+ComponentManifest(component_id='C52', name='GENERATED_MODEL', viewpoint_whitelist=['DES'])
 ```
 
 ## Component Boundaries

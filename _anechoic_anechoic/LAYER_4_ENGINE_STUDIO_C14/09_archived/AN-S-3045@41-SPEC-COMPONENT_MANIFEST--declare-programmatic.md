@@ -6,7 +6,7 @@ container:
 tier: 1
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: archived
   version: 41
@@ -25,7 +25,7 @@ ComponentManifest(
     component_id='C15',
     layer=1,
     name='PROGRAMMATIC',
-    lens_whitelist=['DES', 'DevOps', 'QA', 'SPEC', 'SWD'],
+    viewpoint_whitelist=['DES', 'DevOps', 'QA', 'SPEC', 'SWD'],
 )
 ```
 

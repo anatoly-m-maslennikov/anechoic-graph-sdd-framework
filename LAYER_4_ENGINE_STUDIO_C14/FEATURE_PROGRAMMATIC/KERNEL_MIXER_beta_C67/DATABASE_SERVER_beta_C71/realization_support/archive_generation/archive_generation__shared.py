@@ -117,7 +117,7 @@ def _prepare_archive(data, manifest_sha256, model):
         ) from error
     if any(row.status_group != "Archived" for row in atoms):
         raise ValueError("Archive admission accepts only Archived Atoms")
-    if snapshot.get("spec_sizes") or snapshot.get("lifecycle_lenses"):
+    if snapshot.get("spec_sizes") or snapshot.get("lifecycle_viewpoints"):
         raise ValueError("Archive admission cannot replace live projections")
     inverse = _inverse(bindings, snapshot["relation_types"])
     keys = (

@@ -5,7 +5,7 @@ container:
   component: C9
 tier: 4
 context:
-  lens: QA
+  viewpoint: QA
 state:
   status: archived
   version: 42

@@ -6,7 +6,7 @@ container:
 tier: 0
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: archived
   version: 3
@@ -29,7 +29,7 @@ declare_entity(
         component_id='C27',
         name='Framework Delivery',
         layer=5,
-        lens_whitelist=['DES', 'DevOps', 'QA', 'SWD'],
+        viewpoint_whitelist=['DES', 'DevOps', 'QA', 'SWD'],
         boundaries={
             'code_access': {'imports': ['C63', 'C64']},
             'runtime_io': {

@@ -6,7 +6,7 @@ container:
 tier: 1
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: active
   version: 6
@@ -25,7 +25,7 @@ from anechoic.model import ComponentManifest
 ComponentManifest(
     component_id='C56',
     name='SUBJECT_TREE_ATOM_REWRITE_PROMPT',
-    lens_whitelist=['DES'],
+    viewpoint_whitelist=['DES'],
 )
 ```
 

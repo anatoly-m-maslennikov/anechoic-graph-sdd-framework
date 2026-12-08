@@ -12,7 +12,7 @@ from ...structure.components.typed_manifest_node import (
     parse_typed_manifest_node,
 )
 
-CONTINUANT_LENS = "DOM/CONT"
+CONTINUANT_VIEWPOINT = "DOM/CONT"
 _TEMPLATE_PATH = "//.header.context"
 
 

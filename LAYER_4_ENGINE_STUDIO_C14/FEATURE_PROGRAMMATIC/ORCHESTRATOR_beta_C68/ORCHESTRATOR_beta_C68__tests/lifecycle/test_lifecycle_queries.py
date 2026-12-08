@@ -42,7 +42,7 @@ def _create_schema(db):
         "derived BOOLEAN)"
     )
     db.execute(
-        "CREATE TABLE lifecycle_lenses(reference VARCHAR, lens VARCHAR)"
+        "CREATE TABLE lifecycle_viewpoints(reference VARCHAR, viewpoint VARCHAR)"
     )
 
 
@@ -84,7 +84,7 @@ def database():
             ],
         )
     db.execute(
-        "INSERT INTO lifecycle_lenses VALUES ('AN-T-1', 'DES'), "
+        "INSERT INTO lifecycle_viewpoints VALUES ('AN-T-1', 'DES'), "
         "('AN-T-2', 'DES')"
     )
     return db

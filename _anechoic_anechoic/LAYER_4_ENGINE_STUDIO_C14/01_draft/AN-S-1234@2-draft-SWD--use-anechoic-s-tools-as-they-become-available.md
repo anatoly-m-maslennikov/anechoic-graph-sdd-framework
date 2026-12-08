@@ -5,7 +5,7 @@ container:
   component: C14
 tier: 2
 context:
-  lens: SWD
+  viewpoint: SWD
 state:
   status: draft
   version: 2

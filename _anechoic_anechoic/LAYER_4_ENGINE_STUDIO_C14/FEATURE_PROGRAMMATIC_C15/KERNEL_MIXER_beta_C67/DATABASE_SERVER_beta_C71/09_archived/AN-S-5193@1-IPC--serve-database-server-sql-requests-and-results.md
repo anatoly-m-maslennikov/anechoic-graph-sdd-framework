@@ -5,7 +5,7 @@ container:
   component: C71
 tier: 1
 context:
-  lens: IO/API/IPC
+  viewpoint: IO/API/IPC
 state:
   status: archived
   version: 1

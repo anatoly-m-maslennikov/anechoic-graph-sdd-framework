@@ -22,7 +22,7 @@ Challenge the current ANECHOIC Intent, version 5, before further mutation. The r
 
 The proposal inspected is [CA-INTENT.md](/Users/am/Documents/My_Repos/anechoic-graph-driven-framework/.anechoic/CA-INTENT.md), especially its Scope, Goal, and Stated capability. Project evidence also includes active Principles [CA-R-815](/Users/am/Documents/My_Repos/anechoic-graph-driven-framework/.anechoic/04_requirement/CA-R-815-PRINCIPLE-REQUIREMENT--provide-operator-priority-governed-project-trade-offs.md) and [CA-R-819](/Users/am/Documents/My_Repos/anechoic-graph-driven-framework/.anechoic/04_requirement/CA-R-819-PRINCIPLE-REQUIREMENT--provide-project-operation-without-specialist-craft-work.md), archived [CA-R-814](/Users/am/Documents/My_Repos/anechoic-graph-driven-framework/.anechoic/04_requirement/archive/CA-R-814-PRINCIPLE-REQUIREMENT--keep-project-evolution-under-operator-control.md), and the Bootstrap Seed definition of Intent in [META-780](/Users/am/Documents/My_Repos/anechoic-graph-driven-framework/.anechoic/_02_BSEED_LAYER_2_SEMANTICS/04_requirement/ANECHOIC-META-REQU-780--define-intent-content-and-atomicity.md).
 
-The operator has fixed the meaning of the entire Intent. This review does not ask why Intent exists, what any Intent term means, whether the project is feasible, or how the operator determines feasibility. It challenges only structural separation, semantic ownership, duplication, and downstream alignment. FPF is used as a review lens; ANECHOIC and the operator remain project authority.
+The operator has fixed the meaning of the entire Intent. This review does not ask why Intent exists, what any Intent term means, whether the project is feasible, or how the operator determines feasibility. It challenges only structural separation, semantic ownership, duplication, and downstream alignment. FPF is used as a review viewpoint; ANECHOIC and the operator remain project authority.
 
 The resolved FPF source is the generated `FPF-Knowledge-Graph` at source revision `9a9a42e4d154021ca3f7415e0009a4214832f65f`. The practical-use card routed the review to claim/boundary discipline and value alignment. The report is saved at `fpf-reports/20260820T181148Z-fpf-design-challenge-anechoic-intent-v5.md`. No project authority was changed.
 
@@ -34,7 +34,7 @@ Problem: the Intent says ANECHOIC will “optimize resource use according to” 
 
 Forces: Intent should expose the stable outcome; the Principle and Methods should govern how trade-offs are selected. Keeping the optimization clause in both places makes future priority-model changes require synchronized edits and creates ambiguity about the canonical owner.
 
-FPF lens: A.6 separates stable public intent from more volatile operational detail and identifies paraphrase drift as a failure mode. E.13 requires the intended value to remain distinct from the measures or optimization instruments used to pursue it.
+FPF viewpoint: A.6 separates stable public intent from more volatile operational detail and identifies paraphrase drift as a failure mode. E.13 requires the intended value to remain distinct from the measures or optimization instruments used to pursue it.
 
 Recommended repair: remove only `and optimize resource use according to their priorities` from the Stated capability. Keep CA-R-815 and its Method children as the sole owners of priority-governed optimization.
 
@@ -46,7 +46,7 @@ Problem: Scope says “Create and evolve the ANECHOIC framework,” while Goal s
 
 Forces: META-780 deliberately admits Scope and Goals as distinct Intent components. They should remain readable without collapsing boundary and desired outcome into one repeated action statement.
 
-FPF lens: A.6 requires statements with different jobs to remain distinguishable; its problem and consequences sections connect that separation to evolvability and controlled substitution.
+FPF viewpoint: A.6 requires statements with different jobs to remain distinguishable; its problem and consequences sections connect that separation to evolvability and controlled substitution.
 
 Recommended repair: use `The ANECHOIC framework and its evolution.` for Scope, and retain `Create a working ANECHOIC framework.` for Goal.
 
@@ -58,7 +58,7 @@ Problem: the Intent is now the unique active owner of the high-level control cap
 
 Forces: repeating the Intent sentence in a Principle would violate DRY, but leaving control only as an unrefined Stated capability gives downstream work no active, checkable boundary for implementing it.
 
-FPF lens: A.6 permits a stable higher-level intent and a distinct lower-level operational refinement; the lower statement must not merely paraphrase the higher one. A.19.ECS reinforces that a value used to judge or improve an object needs explicit characteristics and protected boundaries rather than an undifferentiated label.
+FPF viewpoint: A.6 permits a stable higher-level intent and a distinct lower-level operational refinement; the lower statement must not merely paraphrase the higher one. A.19.ECS reinforces that a value used to judge or improve an object needs explicit characteristics and protected boundaries rather than an undifferentiated label.
 
 Recommended repair: keep the high-level control clause in Intent and admit one downstream Principle that states the non-repeating operational boundary: `Every material project change must be observable, steerable, interruptible, and recoverable by the declared project operators.` The Principle should be a child of Intent; detailed mechanisms remain lower authority.
 
@@ -119,7 +119,7 @@ None within the fixed decision boundary. The remaining carrier-identity choice i
 
 #### FPF sources consulted (5 read; 3 used)
 
-- Used — `FPF-Knowledge-Graph/00-readme/02_Practical-Use Cards.md`: selected the working-document claim/boundary and value-alignment lenses.
+- Used — `FPF-Knowledge-Graph/00-readme/02_Practical-Use Cards.md`: selected the working-document claim/boundary and value-alignment viewpoints.
 - Used — `FPF-Knowledge-Graph/A_Kernel Architecture Cluster/06_Signature Stack & Boundary Discipline/00_A.06 - Signature Stack & Boundary Discipline.md`: Problem frame, Problem, Forces, Solution, Anti-patterns, Consequences.
 - Screened — `FPF-Knowledge-Graph/A_Kernel Architecture Cluster/19_CharacteristicSpace & Dynamics Hook (A.CHR-SPACE)/01_A.19.ECS - Evaluation CharacteristicSpace Construction.md`: Problem frame, Problem, Forces, Solution, Consequences; used only to bound when an Intent term would need evaluation machinery, not as a requirement to define Intent terms.
 - Used — `FPF-Knowledge-Graph/E_The FPF Constitution and Authoring Guides/12_13_Pragmatic Utility and Value Alignment/00_E.13 - Pragmatic Utility and Value Alignment.md`: Use This When, Problem, Forces, Solution, Anti-patterns, Consequences.

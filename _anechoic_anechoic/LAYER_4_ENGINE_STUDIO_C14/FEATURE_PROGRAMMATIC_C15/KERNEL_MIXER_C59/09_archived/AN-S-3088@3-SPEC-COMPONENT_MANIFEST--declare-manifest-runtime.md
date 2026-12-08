@@ -6,7 +6,7 @@ container:
 tier: 0
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: "archived"
   version: 3
@@ -28,7 +28,7 @@ declare_entity(
     instance=ComponentManifest(
         component_id='C62',
         name='Manifest Runtime',
-        lens_whitelist=['SPEC'],
+        viewpoint_whitelist=['SPEC'],
         boundaries={
             'code': {
                 'exports': {

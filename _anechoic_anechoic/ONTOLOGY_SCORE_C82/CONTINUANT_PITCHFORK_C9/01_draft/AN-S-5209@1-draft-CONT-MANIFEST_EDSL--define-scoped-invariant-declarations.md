@@ -10,7 +10,7 @@ container:
 tier: 2
 context:
   template: manifest_edsl
-  lens: DOM/CONT
+  viewpoint: DOM/CONT
 state:
   status: draft
   version: 1
@@ -33,9 +33,9 @@ class ScopedInvariants:
     set_constraint_required = ("object", "subject", "require")
     predicate = pairwise_nested_or_disjoint
     predicate_keywords = ("sets",)
-    lens_expansion = expand_lenses
-    lens_expansion_keywords = ("entries", "catalog", "groups", "mode")
-    lens_expansion_modes = ("atomic",)
+    viewpoint_expansion = expand_viewpoints
+    viewpoint_expansion_keywords = ("entries", "catalog", "groups", "mode")
+    viewpoint_expansion_modes = ("atomic",)
 ```
 
 ## Formal Claim Explanation

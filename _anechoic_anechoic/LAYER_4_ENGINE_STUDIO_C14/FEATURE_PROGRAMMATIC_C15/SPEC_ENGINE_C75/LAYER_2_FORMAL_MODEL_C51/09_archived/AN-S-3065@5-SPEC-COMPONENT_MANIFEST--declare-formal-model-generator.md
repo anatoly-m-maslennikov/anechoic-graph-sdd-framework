@@ -6,7 +6,7 @@ container:
 tier: 0
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: "archived"
   version: 5
@@ -28,7 +28,7 @@ declare_entity(
     instance=ComponentManifest(
         component_id='C50',
         name='FORMAL_MODEL_GENERATOR',
-        lens_whitelist=['DES', 'QA', 'SWD'],
+        viewpoint_whitelist=['DES', 'QA', 'SWD'],
         boundaries={'code': {'imports': [
             'native_model_claim__pub.NativeModelClaimError',
             'native_model_claim__pub.parse_native_model_claim',

@@ -10,7 +10,7 @@ container:
 tier: 2
 context:
   template: manifest_relation
-  lens: DOM/CONT
+  viewpoint: DOM/CONT
 state:
   status: "archived"
   version: 17
@@ -43,14 +43,14 @@ from anechoic.model import (
     File, Folder, Format, Graph, Module, Node, Occurrent, Package, Prescribed,
     PrescribedContent, PrescribedStructure, Prompt, Realization, RealizationContent,
     RealizationStructure, Relation, TemporalKind, Unit,
-    Lens, Model,
+    Viewpoint, Model,
 )
 
 class Relation2715(Relation):
     name = 'IS_CONTAINED_BY'
     relation.endpoint_pairs = (
         {'source_endpoint': {'level': 'model_entities', 'entity_paths': (Graph, Carrier)}, 'target_endpoint': {'level': 'model_entities', 'entity_paths': (Model,)}},
-        {'source_endpoint': {'level': 'model_entities', 'entity_paths': (Node, Relation, EDSL, Classification, Lens)}, 'target_endpoint': {'level': 'model_entities', 'entity_paths': (Graph,)}},
+        {'source_endpoint': {'level': 'model_entities', 'entity_paths': (Node, Relation, EDSL, Classification, Viewpoint)}, 'target_endpoint': {'level': 'model_entities', 'entity_paths': (Graph,)}},
         {'source_endpoint': {'level': 'model_entities', 'entity_paths': (Folder, File)}, 'target_endpoint': {'level': 'model_entities', 'entity_paths': (Carrier,)}},
         {'source_endpoint': {'level': 'model_entities', 'entity_paths': (Continuant, Occurrent)}, 'target_endpoint': {'level': 'model_entities', 'entity_paths': (TemporalKind,)}},
         {'source_endpoint': {'level': 'model_entities', 'entity_paths': (PrescribedContent, PrescribedStructure)}, 'target_endpoint': {'level': 'model_entities', 'entity_paths': (Prescribed,)}},

@@ -6,7 +6,7 @@ container:
 tier: 4
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: draft
   version: 4
@@ -28,7 +28,7 @@ declare_entity(
     instance=ComponentManifest(
         component_id='C23',
         name='SKILLS',
-        lens_whitelist=['DES', 'DevOps', 'QA', 'SWD'],
+        viewpoint_whitelist=['DES', 'DevOps', 'QA', 'SWD'],
         boundaries={'code': {'exports': {}, 'imports': {'only': []}},
                     'state': {'reads': [], 'writes': []},
                     'io': {'server': {'guided_anechoic_mcp_use': {'outcomes': {

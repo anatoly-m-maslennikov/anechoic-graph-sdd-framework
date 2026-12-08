@@ -70,9 +70,9 @@ Historical import, not a new FPF execution. Question and TLDR identify and summa
 > 
 > The whole-frontier alignment claim is **unsupported** by the concrete counterexamples. Corrected Project ordering, the one-Journal source model and selected authority boundaries are **boundedly supported**. Exhaustive semantics, expansion-permission closure and runtime readiness have **insufficient basis**.
 > 
-> The following matrix states each expected claim/Entity of Concern and governing lens. Its corresponding issue record supplies current carrier evidence, observation, consequence, confidence and limit. Mechanical failures (identities, declarations, placement, rendering) do not by themselves refute a Claim’s meaning; semantic blockers (ownership, primitive predicates, domains and independent Claims) need source decisions, not merely formatting. AL-008 remains an uncertain policy weakness.
+> The following matrix states each expected claim/Entity of Concern and governing viewpoint. Its corresponding issue record supplies current carrier evidence, observation, consequence, confidence and limit. Mechanical failures (identities, declarations, placement, rendering) do not by themselves refute a Claim’s meaning; semantic blockers (ownership, primitive predicates, domains and independent Claims) need source decisions, not merely formatting. AL-008 remains an uncertain policy weakness.
 > 
-> | Finding | Expected claim / receiving use | Direct FPF Solution lens | Controlling Project Principles |
+> | Finding | Expected claim / receiving use | Direct FPF Solution viewpoint | Controlling Project Principles |
 > |---|---|---|---|
 > | AL-001 | Every requested active Atom ID resolves to one authority | A.10 §4.1–4.2,4.6; A.6.5 §4.1–4.3 | DRY; coherence; graph traceability |
 > | AL-002 | Every Atom exposes exactly one GOVERNS Subject | A.6.5 §4.1–4.3 | MECE; coherence; DRY |
@@ -88,7 +88,7 @@ Historical import, not a new FPF execution. Question and TLDR identify and summa
 > | FPF-CAMPAIGN-a6b80bac/DC-005 | Core contains only approved generic or necessary policy | E.4 §4.1; E.11.PUA §4.4 | Necessary complexity; configurability |
 > | FPF-CAMPAIGN-a6b80bac/DC-006 | Core observes independently replaceable Claim boundaries | A.7 §5.9; E.4 §4.1 | DRY; coherence; checkability |
 > 
-> All lenses use FPF edition `563f4c8e06a319cbd375b66cdbb2df27a5f8b9ef`; exact pages/inspected sections appear below. The audit’s receiving use is disposition of these bounded source/application defects. Tool interpretations, complete dependency closures and runtime consequences are uninspected. Reviewer inferences and remaining source requests are explicit in the registries/gaps; return only when the relevant claim, evidence, frontier or receiving use changes.
+> All viewpoints use FPF edition `563f4c8e06a319cbd375b66cdbb2df27a5f8b9ef`; exact pages/inspected sections appear below. The audit’s receiving use is disposition of these bounded source/application defects. Tool interpretations, complete dependency closures and runtime consequences are uninspected. Reviewer inferences and remaining source requests are explicit in the registries/gaps; return only when the relevant claim, evidence, frontier or receiving use changes.
 > 
 > Principle coverage was not merely lexical:
 > 

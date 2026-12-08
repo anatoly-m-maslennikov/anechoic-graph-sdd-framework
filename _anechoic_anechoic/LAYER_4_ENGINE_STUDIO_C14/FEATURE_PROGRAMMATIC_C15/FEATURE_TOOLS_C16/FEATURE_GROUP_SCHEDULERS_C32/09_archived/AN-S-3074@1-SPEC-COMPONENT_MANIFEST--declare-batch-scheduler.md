@@ -6,7 +6,7 @@ container:
 tier: 0
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: archived
   version: 1
@@ -28,7 +28,7 @@ declare_entity(
     instance=ComponentManifest(
         component_id='C41',
         name='BATCH_SCHEDULER',
-        lens_whitelist=[],
+        viewpoint_whitelist=[],
     ),
 )
 ```

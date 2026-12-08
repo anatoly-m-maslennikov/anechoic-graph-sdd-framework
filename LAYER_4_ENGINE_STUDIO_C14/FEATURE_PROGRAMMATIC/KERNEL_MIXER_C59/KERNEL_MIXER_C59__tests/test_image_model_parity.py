@@ -85,11 +85,11 @@ class Store:
         self.rows = []
 
 
-def source(identifier, lens, template, concern="", body=""):
+def source(identifier, viewpoint, template, concern="", body=""):
     return (
         f"---\natom_family: SPEC\natom_id: {identifier}\n{concern}"
         f"structure:\n  container:\n    component: C9\n  tier: 2\n"
-        f"context:\n  lens: {lens}\n  template: {template}\n"
+        f"context:\n  viewpoint: {viewpoint}\n  template: {template}\n"
         f"state:\n  status: active\n  version: 1\n"
         f"  updated_at: 2026-11-20T00:00:00Z\n---\n{body}"
     )

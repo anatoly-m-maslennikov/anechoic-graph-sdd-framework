@@ -6,7 +6,7 @@ container:
 tier: 4
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: draft
   version: 6
@@ -36,7 +36,7 @@ declare_entity(
         component_id='C9',
         name='Continuant Pitchfork',
         layer=1,
-        lens_whitelist=['DES', 'DES/DOM', 'DOM/ONT', 'DevOps', 'QA', 'SWD'],
+        viewpoint_whitelist=['DES', 'DES/DOM', 'DOM/ONT', 'DevOps', 'QA', 'SWD'],
         boundaries={'state': {'reads': [], 'writes': []},
          'io': {'server': {'provide_meta_ontology_sources': {'outcomes': {'declarations_available': {'must_effect': [('C9.meta_ontology',
                                                                                                                       'available')]}}}}}},

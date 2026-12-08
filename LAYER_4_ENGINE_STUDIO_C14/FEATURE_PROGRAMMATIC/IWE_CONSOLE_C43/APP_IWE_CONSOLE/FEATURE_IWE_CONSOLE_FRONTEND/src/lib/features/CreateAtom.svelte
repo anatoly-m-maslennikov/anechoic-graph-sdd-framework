@@ -3,7 +3,7 @@
   let { call, onCreated }: { call: (name: string, args: Record<string,
     unknown>) => Promise<unknown>; onCreated:
       (result: LifecycleResult) => Promise<void> } = $props();
-  let template = $state('task'); let lens =
+  let template = $state('task'); let viewpoint =
     $state('SPEC'); let tier = $state('2');
   let open = $state(false);
   let component = $state(''); let body = $state('## Summary\n\n');
@@ -16,7 +16,7 @@
         newAtom: template === 'task' || template === 'epic'
           ? { template, container: { component: component.trim() }, body }
           : { template, container: { component: 'C00' },
-            lens: template === 'axiom' ? 'SPEC' : lens.trim(),
+            viewpoint: template === 'axiom' ? 'SPEC' : viewpoint.trim(),
               ...(template === 'applicable_principle' ?
                 { tier: Number(tier) } : {}), body },
       }));
@@ -40,8 +40,8 @@
       placeholder="C00" required disabled={busy} /></label>
   {:else}
     <span>Container: C00</span>
-    {#if template !== 'axiom'}<label>Lens <input
-      bind:value={lens} required disabled={busy} /></label>{/if}
+    {#if template !== 'axiom'}<label>Viewpoint <input
+      bind:value={viewpoint} required disabled={busy} /></label>{/if}
     {#if template === 'applicable_principle'}<label>Tier <select
       bind:value={tier}
       disabled={busy}><option value="1">1</option><option

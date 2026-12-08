@@ -39,7 +39,7 @@ _SNAPSHOT_LISTS = {
     "relations",
     "relation_types",
     "spec_sizes",
-    "lifecycle_lenses",
+    "lifecycle_viewpoints",
     "ingestion_issues",
 }
 _FRAME_LIMIT = 64 * 1024 * 1024

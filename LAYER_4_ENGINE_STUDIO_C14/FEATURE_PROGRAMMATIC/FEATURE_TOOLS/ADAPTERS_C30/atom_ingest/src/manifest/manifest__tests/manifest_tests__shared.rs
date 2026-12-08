@@ -132,7 +132,7 @@ fn reads_literal_manifest_settings() -> crate::Result<()> {
         .is_err()
     );
 
-    let layout = "'folder_layout': {'active_spec_by_tier': {'0': '.', '1': '01_ARCHITECTURE', '2+': '_{lens}/{sublenses}'}}";
+    let layout = "'folder_layout': {'active_spec_by_tier': {'0': '.', '1': '01_ARCHITECTURE', '2+': '_{viewpoint}/{subviewpoints}'}}";
     let configured =
         markdown.replace("parameters={", &format!("parameters={{{layout},"));
     assert!(parse(configured.as_bytes()).is_ok());

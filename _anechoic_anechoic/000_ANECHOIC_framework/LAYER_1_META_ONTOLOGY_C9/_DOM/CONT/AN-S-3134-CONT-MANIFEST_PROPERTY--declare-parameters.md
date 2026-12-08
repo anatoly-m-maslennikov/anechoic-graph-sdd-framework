@@ -10,7 +10,7 @@ container:
 tier: 2
 context:
   template: manifest_property
-  lens: DOM/CONT
+  viewpoint: DOM/CONT
 state:
   status: "active"
   version: 14
@@ -34,7 +34,7 @@ Component and Component Seed Manifests own Structure. The Meta-Ontology owns the
 | Parameter | Meaning |
 | --- | --- |
 | `root.prefix` | `dot` selects `.anechoic_<project_name>`; `underscore` selects `_anechoic_<project_name>`. Both use the case-folded Manifest name. |
-| `folder_layout.active_spec_by_tier` | Active SPEC placement relative to the owner. Tier 0 uses `.`, Tier 1 uses the declared `01_` folder, and Tier 2 and above use `_{lens}/{sublenses}`. The default Tier 1 folder is `01_TIER_1_ARCHITECTURE`. |
+| `folder_layout.active_spec_by_tier` | Active SPEC placement relative to the owner. Tier 0 uses `.`, Tier 1 uses the declared `01_` folder, and Tier 2 and above use `_{viewpoint}/{subviewpoints}`. The default Tier 1 folder is `01_TIER_1_ARCHITECTURE`. |
 | `project_mcp.tool_blacklist` | Exact Tool names to hide and reject for this Project. |
 | `project_mcp.release_workflows_enabled` | Boolean exposure gate for the Local and Public Release MCP Tools. Default `False`; direct calls are rejected when disabled. |
 | `runtime.journal.storage` | `files` (default) uses append-only NDJSON; `duckdb` uses a durable Journal table in the Project DuckDB file. |

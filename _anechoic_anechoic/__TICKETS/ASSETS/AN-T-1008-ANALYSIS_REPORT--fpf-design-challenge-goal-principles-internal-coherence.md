@@ -39,7 +39,7 @@ Entity of Concern: the selected Goal–Principles semantic structure, not the Ma
 
 Bounded context: ANECHOIC's Project-wide constitutional authority before a Definition is admitted. For the MECE test, the reviewer uses this explicit provisional universe: **the project-wide responsibilities needed for ANECHOIC to help an operator turn intent into a working system while governing meaning, authority, realization, evidence, variation, scaling, and improvement**. This universe is a reviewer frame, not accepted project authority.
 
-Resolved FPF source: the split `FPF-Knowledge-Graph` edition generated on 2026-08-02 from `FPF-Spec.md` revision `9a9a42e4d154021ca3f7415e0009a4214832f65f`. FPF is used only as a source of review lenses for distinctions, structure, parsimony, reuse, framework-set architecture, and conflict ordering. This report does not judge ANECHOIC–FPF compatibility.
+Resolved FPF source: the split `FPF-Knowledge-Graph` edition generated on 2026-08-02 from `FPF-Spec.md` revision `9a9a42e4d154021ca3f7415e0009a4214832f65f`. FPF is used only as a source of review viewpoints for distinctions, structure, parsimony, reuse, framework-set architecture, and conflict ordering. This report does not judge ANECHOIC–FPF compatibility.
 
 Project evidence: exact bodies and frontmatter of the Goal and fourteen active Principles, their direct relations and ordering metadata, the absence of a Definition carrier, Git source status, and snapshot hashes. Direct FPF evidence: the six pattern pages listed under `FPF sources consulted`.
 

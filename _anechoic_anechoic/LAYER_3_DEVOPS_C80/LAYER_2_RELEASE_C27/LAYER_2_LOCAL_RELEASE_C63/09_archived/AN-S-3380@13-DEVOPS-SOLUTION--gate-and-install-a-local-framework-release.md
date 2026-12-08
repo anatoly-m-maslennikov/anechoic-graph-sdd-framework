@@ -6,7 +6,7 @@ container:
 tier: 0
 context:
   template: solution
-  lens: DevOps
+  viewpoint: DevOps
 relations:
   ANSWERS:
   - AN-S-3290@25

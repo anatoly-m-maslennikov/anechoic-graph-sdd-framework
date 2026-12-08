@@ -6,7 +6,7 @@ container:
 tier: 0
 context:
   template: solution
-  lens: SWD
+  viewpoint: SWD
 relations:
   ANSWERS:
   - AN-S-5016@3

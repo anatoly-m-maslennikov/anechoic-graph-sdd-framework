@@ -6,7 +6,7 @@ container:
 tier: 0
 context:
   template: component_contract
-  lens: DES
+  viewpoint: DES
 relations:
   ANSWERS:
   - AN-S-3333
@@ -127,7 +127,7 @@ Refuse a stale generation and retain the prior state on failure.
 
 A native carrier delta names the current generation and up to 1,024 affected paths.
 Publish the changed Atom rows and Model-defined relations together in one
-transaction, including their graph rows and Current Lens membership.
+transaction, including their graph rows and Current Viewpoint membership.
 Retain the accepted Model, Structure, and Realization Graph. Request
 reconciliation when the delta cannot preserve relation ownership.
 

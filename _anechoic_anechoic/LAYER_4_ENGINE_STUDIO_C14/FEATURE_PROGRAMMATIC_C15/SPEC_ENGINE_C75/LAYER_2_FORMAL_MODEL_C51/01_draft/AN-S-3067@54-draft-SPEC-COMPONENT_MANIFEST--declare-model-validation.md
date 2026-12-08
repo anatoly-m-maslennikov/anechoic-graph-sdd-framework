@@ -6,7 +6,7 @@ container:
 tier: 1
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 relations:
   IS_REPLACEMENT_FOR:
   - AN-S-3067@53
@@ -28,7 +28,7 @@ Validate proposed Model instances and open admitted Models for callers.
 ```python
 from anechoic.model import ComponentManifest
 
-ComponentManifest(component_id='C53', name='MODEL_VALIDATION', lens_whitelist=['DES'])
+ComponentManifest(component_id='C53', name='MODEL_VALIDATION', viewpoint_whitelist=['DES'])
 ```
 
 ## Component Boundaries
@@ -92,7 +92,7 @@ ComponentManifest(component_id='C53', name='MODEL_VALIDATION', lens_whitelist=['
                       'model_rules.model_population_validation.validate_population_uniqueness': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_FORMAL_MODEL_C51/FEATURE_MODEL_VALIDATION__tests/model_rules']},
                       'model_rules.model_relation_endpoints.validate_relation_endpoint_levels': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_FORMAL_MODEL_C51/FEATURE_MODEL_VALIDATION__tests/model_rules']},
                       'validate_model_instance.validate_model_instance': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_FORMAL_MODEL_C51/FEATURE_MODEL_VALIDATION/admission']},
-                      'admission.reviewed_instance_check.LensValidationContext': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_FORMAL_MODEL_C51/FEATURE_MODEL_VALIDATION__tests']}},
+                      'admission.reviewed_instance_check.ViewpointValidationContext': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_FORMAL_MODEL_C51/FEATURE_MODEL_VALIDATION__tests']}},
           'imports': ['access.code_access.allows_import', 'PROJECT_SUPPORT.PROJECT_SELECTION.PROJECT_SELECTION__shared.discover_native_project', 'PROJECT_SUPPORT.PROJECT_SELECTION.PROJECT_SELECTION__shared.rebind_native_selection', 'carriers.content.atom_reference__pub.derive_atom_ref', 'carriers.content.atom_reference__pub.is_native_atom_reference', 'carriers.header.header__shared.status_domains', 'model.cardinality__pub.cardinality_bounds', 'structure.code_access_rules__pub.module_visibility', 'structure.code_access_rules__pub.parse_code_access', 'structure.structure__shared.CodeAccessOwnership', 'admission._package__shared.BoundNativeModel', 'admission._package__shared.is_reviewed_claim', 'admission._package__shared.normalize_reviewed_claim', 'admission._package__shared.bind_reviewed_instance_check', 'access._package__shared.check_code_access', 'model_rules._package__shared.derive_declared_sibling_links', 'model_rules._package__shared.validate_declared_sibling_order', 'model_rules._package__shared.validate_population_uniqueness', 'model_rules._package__shared.validate_relation_endpoint_levels',
                       'FEATURE_MODEL_VALIDATION__tests.FEATURE_MODEL_VALIDATION__tests__shared.CodeAccessOccurrence',
                       'model_declaration_bindings.bind_model_declarations',
@@ -129,7 +129,7 @@ ComponentManifest(component_id='C53', name='MODEL_VALIDATION', lens_whitelist=['
                       'FEATURE_MODEL_VALIDATION__shared.validate_model_fields',
                       'FEATURE_MODEL_VALIDATION__shared.validate_population_uniqueness',
                       'FEATURE_MODEL_VALIDATION__shared.validate_relation_endpoint_levels',
-                      'admission.reviewed_instance_check.LensValidationContext',
+                      'admission.reviewed_instance_check.ViewpointValidationContext',
                       'structure.realization_ownership__pub.CodeAccessOwnership',
                       'model_binding.model_binding__shared.validate_binding_descriptor',
                       'settings.selection.selection__shared.discover_native_project',

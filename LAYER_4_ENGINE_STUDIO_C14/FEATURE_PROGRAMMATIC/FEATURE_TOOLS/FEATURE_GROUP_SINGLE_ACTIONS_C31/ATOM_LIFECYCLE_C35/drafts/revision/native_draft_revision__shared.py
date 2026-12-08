@@ -28,7 +28,7 @@ from .....ADAPTERS_C30.ADAPTERS_C30__shared import (
 )
 
 from .....ADAPTERS_C30.carriers.concern.continuant_concern__pub import (
-    CONTINUANT_LENS as CONTINUANT_LENS,
+    CONTINUANT_VIEWPOINT as CONTINUANT_VIEWPOINT,
 )
 
 from ._revision_placement import _revision_placement

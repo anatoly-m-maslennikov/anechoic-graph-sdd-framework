@@ -5,7 +5,7 @@ container:
   component: C9
 tier: 2
 context:
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: archived
   version: 2
@@ -24,7 +24,7 @@ MODEL//ANECHOIC <+ Node//Artifact//Atom//Spec Atom//Axiom
 
 ### Prose Claim
 
-The Model defines Axiom as an Atom Template for the SPEC Lens. An Axiom
+The Model defines Axiom as an Atom Template for the SPEC Viewpoint. An Axiom
 states an accepted premise for the level 0 Project and uses Tier -1.
 Its Carrier uses the Project root and its lifecycle status directories.
 

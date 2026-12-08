@@ -26,11 +26,11 @@ TICKET_DIRECTORY = "__TICKETS"
 PROJECT_CONFIG_DIRECTORY = "__PROJECT_CONFIG"
 CUSTOM_MODEL_DIRECTORY = "CUSTOM_MODEL"
 
-_LENS_LAYOUT = "_{lens}/{sublenses}"
+_VIEWPOINT_LAYOUT = "_{viewpoint}/{subviewpoints}"
 _DEFAULT_SPEC_LAYOUT = {
     "0": ".",
     "1": "01_TIER_1_ARCHITECTURE",
-    "2+": _LENS_LAYOUT,
+    "2+": _VIEWPOINT_LAYOUT,
 }
 _TKT_BRANCH = {
     "task": "TASKS",
@@ -42,12 +42,12 @@ _TKT_BRANCH = {
 }
 
 
-def spec_lens_directories(lens):
-    if not isinstance(lens, str):
-        raise ValueError("Authored SPEC Lens is required")
-    parts = lens.split("/")
+def spec_viewpoint_directories(viewpoint):
+    if not isinstance(viewpoint, str):
+        raise ValueError("Authored SPEC Viewpoint is required")
+    parts = viewpoint.split("/")
     if any(not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", part) for part in parts):
-        raise ValueError("Invalid SPEC Lens")
+        raise ValueError("Invalid SPEC Viewpoint")
     return (f"_{parts[0].upper()}", *(part.upper() for part in parts[1:]))
 
 
@@ -91,18 +91,18 @@ def component_manifest_parent(source_path, parameters=None):
 
 
 def active_spec_directories(
-    tier, lens_directories, *, parameters=None, atom_owned=False
+    tier, viewpoint_directories, *, parameters=None, atom_owned=False
 ):
     if atom_owned:
-        return lens_directories
+        return viewpoint_directories
     if tier == -1:
         return ()
     layout = spec_folder_layout(parameters)
     folder = layout.get(str(tier), layout["2+"])
     if folder == ".":
         return ()
-    if folder == _LENS_LAYOUT:
-        return lens_directories
+    if folder == _VIEWPOINT_LAYOUT:
+        return viewpoint_directories
     return (folder,)
 
 
@@ -219,9 +219,9 @@ def _spec_placement(
         and context.get("template") in {"project_manifest", "project_goal"}
     ):
         root = root.parent
-    lens = context.get("lens")
-    lens_directories = spec_lens_directories(lens)
-    stem = marker + "-" + lens.rsplit("/", 1)[-1].upper()
+    viewpoint = context.get("viewpoint")
+    viewpoint_directories = spec_viewpoint_directories(viewpoint)
+    stem = marker + "-" + viewpoint.rsplit("/", 1)[-1].upper()
     if context.get("template"):
         stem += "-" + _token(context["template"])
     if revision:
@@ -232,7 +232,7 @@ def _spec_placement(
         root = root.joinpath(
             *active_spec_directories(
                 tier,
-                lens_directories,
+                viewpoint_directories,
                 parameters=parameters,
                 atom_owned=atom_owned,
             )

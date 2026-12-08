@@ -31,7 +31,7 @@ class NativeRevisionCasesC:
             "atom_id": "AN-S-3147",
             "container": {"component": "C9"},
             "tier": 2,
-            "context": {"lens": "SPEC", "template": "manifest_node"},
+            "context": {"viewpoint": "SPEC", "template": "manifest_node"},
             "state": {
                 "status": "draft",
                 "version": 2,
@@ -77,7 +77,7 @@ class NativeRevisionCasesC:
                 "path": "Model/Graph/Node",
                 "relation": "is_narrower_than",
             },
-            "context": {"lens": "DOM/CONT", "template": "manifest_node"},
+            "context": {"viewpoint": "DOM/CONT", "template": "manifest_node"},
         }
         body = (
             "## Formal Manifest\n\n```python anechoic-edsl\n"
@@ -118,7 +118,7 @@ class NativeRevisionCasesC:
             "atom_family": "SPEC",
             "container": {"component": "C9"},
             "tier": 2,
-            "context": {"lens": "SPEC", "template": "manifest_node"},
+            "context": {"viewpoint": "SPEC", "template": "manifest_node"},
         }
         draft = {
             **previous,
@@ -127,7 +127,7 @@ class NativeRevisionCasesC:
                 "path": "Model/Graph/Node",
                 "relation": "is_narrower_than",
             },
-            "context": {"lens": "DOM/CONT", "template": "manifest_node"},
+            "context": {"viewpoint": "DOM/CONT", "template": "manifest_node"},
         }
         body = "## Summary\n\nExample\n"
         _check_revision_headers(draft, previous, body, body, True)
@@ -139,7 +139,7 @@ class NativeRevisionCasesC:
     def test_first_continuant_manifest_promotes_to_ready(self):
         header_text, body = DRAFT_4856.split("---\n", 2)[1:]
         header = yaml.safe_load(header_text)
-        header["context"]["lens"] = "DOM/CONT"
+        header["context"]["viewpoint"] = "DOM/CONT"
         header["concern"] = {
             "subject": "Artifact Kind",
             "path": "Model/Graph/Classification",
@@ -185,7 +185,7 @@ class NativeRevisionCasesC:
         draft = self.root / saved["path"]
         _, text, body = draft.read_text().split("---\n", 2)
         header = yaml.safe_load(text)
-        header["context"]["lens"] = "DOM/CONT"
+        header["context"]["viewpoint"] = "DOM/CONT"
         header["concern"] = {
             "subject": "Artifact Kind",
             "path": "Model/Graph/Classification",

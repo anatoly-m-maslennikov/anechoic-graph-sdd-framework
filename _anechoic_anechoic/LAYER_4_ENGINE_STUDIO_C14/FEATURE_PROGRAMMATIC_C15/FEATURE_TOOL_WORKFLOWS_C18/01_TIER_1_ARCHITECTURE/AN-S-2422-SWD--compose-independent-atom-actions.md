@@ -5,7 +5,7 @@ container:
   component: C18
 tier: 1
 context:
-  lens: SWD
+  viewpoint: SWD
 relations:
   IS_REPLACEMENT_FOR:
   - AN-S-2422@12

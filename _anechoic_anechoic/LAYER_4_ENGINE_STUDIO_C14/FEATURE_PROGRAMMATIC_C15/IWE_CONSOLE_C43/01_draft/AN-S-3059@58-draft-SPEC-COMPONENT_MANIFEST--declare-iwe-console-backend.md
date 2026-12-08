@@ -6,7 +6,7 @@ container:
 tier: 4
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: draft
   version: 58
@@ -28,7 +28,7 @@ declare_entity(
     instance=ComponentManifest(
         component_id='C45',
         name='IWE_CONSOLE_BACKEND',
-        lens_whitelist=['DES', 'DES/DOM', 'DevOps', 'QA', 'SPEC', 'SWD'],
+        viewpoint_whitelist=['DES', 'DES/DOM', 'DevOps', 'QA', 'SPEC', 'SWD'],
         boundaries={
             'code': {'exports': {'FEATURE_IWE_CONSOLE_BACKEND__shared': None,
                          'FEATURE_IWE_CONSOLE_BACKEND__shared.AuditSnapshot': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/FEATURE_IWE_CONSOLE_BACKEND__tests']},

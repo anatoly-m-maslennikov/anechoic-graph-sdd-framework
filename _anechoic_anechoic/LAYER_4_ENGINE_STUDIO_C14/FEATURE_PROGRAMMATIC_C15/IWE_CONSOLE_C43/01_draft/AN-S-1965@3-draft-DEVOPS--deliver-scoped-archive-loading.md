@@ -5,7 +5,7 @@ container:
   component: C43
 tier: 5
 context:
-  lens: DevOps
+  viewpoint: DevOps
 state:
   status: draft
   version: 3

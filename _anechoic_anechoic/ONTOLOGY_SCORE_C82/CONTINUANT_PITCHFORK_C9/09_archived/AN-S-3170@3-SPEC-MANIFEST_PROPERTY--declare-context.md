@@ -5,7 +5,7 @@ container:
   component: C9
 tier: 2
 context:
-  lens: SPEC
+  viewpoint: SPEC
   template: manifest_property
 state:
   status: "archived"
@@ -32,8 +32,8 @@ from anechoic.formal_claims import Cardinality
 class Property3170(Property):
     name = 'Context'
     bearer = Atom.Header
-    allowed_dependent_property_names = ('Template', 'Label', 'Lens')
-    ordered_dependent_property_pairs = (('Template', 'Label'), ('Label', 'Lens'))
+    allowed_dependent_property_names = ('Template', 'Label', 'Viewpoint')
+    ordered_dependent_property_pairs = (('Template', 'Label'), ('Label', 'Viewpoint'))
     property_occurrence_cardinality = Cardinality(minimum=0, maximum=1)
     value_cardinality = 0
     value_format = object

@@ -6,7 +6,7 @@ container:
 tier: 4
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: "archived"
   version: 1
@@ -31,7 +31,7 @@ declare_entity(
     instance=ComponentManifest(
         component_id='C74',
         name='Implementation Verification',
-        lens_whitelist=['DES', 'SPEC'],
+        viewpoint_whitelist=['DES', 'SPEC'],
         boundaries={'code': {'imports': {'only': [
             'WORKERS_beta_C69__shared.python_code_units',
             'ADAPTERS_C30__shared.frontmatter_bounds',

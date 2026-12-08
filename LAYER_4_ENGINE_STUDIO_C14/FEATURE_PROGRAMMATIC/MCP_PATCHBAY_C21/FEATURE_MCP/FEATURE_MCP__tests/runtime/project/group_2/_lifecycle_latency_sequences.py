@@ -87,7 +87,7 @@ async def _contract_initial(self, client, samples, target, CONTRACT):
                 "template": "project_contract",
                 "container": {"component": "C00"},
                 "tier": 0,
-                "lens": "SPEC",
+                "viewpoint": "SPEC",
                 "body": CONTRACT,
             }
         },

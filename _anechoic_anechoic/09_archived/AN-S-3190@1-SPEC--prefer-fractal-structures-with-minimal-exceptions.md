@@ -5,7 +5,7 @@ container:
   component: C00
 tier: 1
 context:
-  lens: SPEC
+  viewpoint: SPEC
 relations:
   IS_REFERENCE:
   - AN-S-1432

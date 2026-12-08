@@ -141,7 +141,7 @@ class DefaultMCPRuntimeTests(unittest.IsolatedAsyncioTestCase):
                         "header": {
                             "atom_family": "SPEC",
                             "container": {"component": "C00"},
-                            "context": {"lens": "DES"},
+                            "context": {"viewpoint": "DES"},
                             "tier": 2,
                         },
                         "summary": "Verify the native lifecycle contract",

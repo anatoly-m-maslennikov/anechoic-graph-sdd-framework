@@ -60,7 +60,7 @@ Historical import, not a new FPF execution. Question and TLDR identify and summa
 >     └── SKILLS/
 > ```
 > 
-> The direct FPF lens is E.23, Quality Improvement Loop Method. It requires an exact target version, a bounded change hypothesis, implementation evidence, re-evaluation with the same coordinates, protection of trade-offs, and an explicit stop, continue, rollback, or switch decision. FPF is a review lens; current ANECHOIC authority remains decisive.
+> The direct FPF viewpoint is E.23, Quality Improvement Loop Method. It requires an exact target version, a bounded change hypothesis, implementation evidence, re-evaluation with the same coordinates, protection of trade-offs, and an explicit stop, continue, rollback, or switch decision. FPF is a review viewpoint; current ANECHOIC authority remains decisive.
 > 
 > Saved report: `fpf-reports/20260822T001133Z-fpf-quality-improve-active-method-repair-plan.md`.
 > 

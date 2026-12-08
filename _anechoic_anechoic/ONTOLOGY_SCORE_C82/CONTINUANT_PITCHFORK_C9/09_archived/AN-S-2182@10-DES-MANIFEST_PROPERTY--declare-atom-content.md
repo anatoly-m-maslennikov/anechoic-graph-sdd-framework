@@ -5,7 +5,7 @@ container:
   component: C9
 tier: 3
 context:
-  lens: DES
+  viewpoint: DES
   template: manifest_property
 state:
   status: "archived"

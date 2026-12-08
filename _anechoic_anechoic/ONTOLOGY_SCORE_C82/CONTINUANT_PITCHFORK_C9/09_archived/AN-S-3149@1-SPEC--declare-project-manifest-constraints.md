@@ -5,7 +5,7 @@ container:
   component: C9
 tier: 2
 context:
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: archived
   version: 1
@@ -29,7 +29,7 @@ from anechoic.formal_claims import declare_entity
 from anechoic.model import ProjectManifest
 
 def check_project_manifest(manifest: ProjectManifest) -> bool:
-    return bool(manifest.name.strip() and manifest.prefix.strip() and len(manifest.parameters) + 2 + (manifest.lens_whitelist is not None) <= 20)
+    return bool(manifest.name.strip() and manifest.prefix.strip() and len(manifest.parameters) + 2 + (manifest.viewpoint_whitelist is not None) <= 20)
 
 declare_entity(
     entity_name='Project Manifest Constraints',

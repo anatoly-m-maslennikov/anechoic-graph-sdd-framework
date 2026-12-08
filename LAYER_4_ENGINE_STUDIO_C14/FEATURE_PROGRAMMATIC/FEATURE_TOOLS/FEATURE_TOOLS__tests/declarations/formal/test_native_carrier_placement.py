@@ -9,13 +9,13 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.carriers.header.native_carr
 
 
 def header(
-    family="SPEC", template=None, lens="SPEC", status="active", container=None
+    family="SPEC", template=None, viewpoint="SPEC", status="active", container=None
 ):
     context = {}
     if template:
         context["template"] = template
-    if lens and family == "SPEC":
-        context["lens"] = lens
+    if viewpoint and family == "SPEC":
+        context["viewpoint"] = viewpoint
     structure = {"container": container or {"component": "C1"}}
     if family == "TKT":
         structure["priority"] = 2
@@ -47,17 +47,17 @@ def path(
 
 
 class NativeCarrierPlacementTests(unittest.TestCase):
-    def test_spec_lens_template_and_revisions(self):
+    def test_spec_viewpoint_template_and_revisions(self):
         self.assertEqual(
             path(header(template="component manifest")),
             "/project/unit/_SPEC/AN-S-1-SPEC-COMPONENT_MANIFEST--a-useful-summary.md",
         )
         self.assertEqual(
-            path(header(lens="DES/DOM")),
+            path(header(viewpoint="DES/DOM")),
             "/project/unit/_DES/DOM/AN-S-1-DOM--a-useful-summary.md",
         )
         self.assertEqual(
-            path(header(lens="DES/DOM", status="draft")),
+            path(header(viewpoint="DES/DOM", status="draft")),
             "/project/unit/01_draft/AN-S-1@2-draft-DOM--a-useful-summary.md",
         )
         self.assertEqual(
@@ -65,14 +65,14 @@ class NativeCarrierPlacementTests(unittest.TestCase):
             "/project/unit/09_archived/AN-S-1@2-SPEC--a-useful-summary.md",
         )
 
-    def test_current_spec_tiers_use_owner_root_and_keep_lens_token(self):
+    def test_current_spec_tiers_use_owner_root_and_keep_viewpoint_token(self):
         for tier, directory in (
             (0, ""),
             (1, "01_TIER_1_ARCHITECTURE/"),
             (2, "_DES/DOM/"),
         ):
             with self.subTest(tier=tier):
-                h = header(lens="DES/DOM")
+                h = header(viewpoint="DES/DOM")
                 h["structure"]["tier"] = tier
                 self.assertEqual(
                     path(h),
@@ -88,7 +88,7 @@ class NativeCarrierPlacementTests(unittest.TestCase):
                     path(h),
                     "/project/unit/01_draft/AN-S-1@2-draft-DOM--a-useful-summary.md",
                 )
-        h = header(lens="DES/DOM")
+        h = header(viewpoint="DES/DOM")
         h["structure"]["tier"] = -1
         self.assertEqual(path(h), "/project/AN-S-1-DOM--a-useful-summary.md")
         h["structure"]["tier"] = 3
@@ -286,7 +286,7 @@ class NativeCarrierPlacementTests(unittest.TestCase):
                     f"{owner}/{folder}/{marker}-TASK--a-useful-summary.md",
                 )
         self.assertEqual(
-            path(header(lens="DES/DOM", container=container), owner=owner),
+            path(header(viewpoint="DES/DOM", container=container), owner=owner),
             f"{owner}/_DES/DOM/AN-S-1-DOM--a-useful-summary.md",
         )
         self.assertEqual(

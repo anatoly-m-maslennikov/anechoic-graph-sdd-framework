@@ -41,11 +41,11 @@ controls in the separate Diagnostics tab.
    delegation through the declared interfaces.
 4. Review each affected Component's other Specs. Fix inconsistencies,
    retire obsolete Specs, and add missing behavior and QA Specs.
-   Check Lens whitelists and compile the formal Specs.
+   Check Viewpoint whitelists and compile the formal Specs.
 5. Implement the six Tasks below and verify them against the reviewed
    Specs.
 
-## Frontend Lenses
+## Frontend Viewpoints
 
 Use SWD for development rules and QA for verification. Use DES for
 design and DES/IO for human-facing interface behavior. Check these

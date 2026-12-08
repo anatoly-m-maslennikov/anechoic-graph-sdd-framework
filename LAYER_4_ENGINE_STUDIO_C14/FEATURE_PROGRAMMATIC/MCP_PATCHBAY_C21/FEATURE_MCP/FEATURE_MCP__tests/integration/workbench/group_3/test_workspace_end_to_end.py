@@ -71,7 +71,7 @@ class WorkspaceEndToEndTests(
         spec = control / "AN-S-684-DES--fixture.md"
         spec.write_text(
             "---\natom_family: SPEC\natom_id: AN-S-684\n"
-            "structure: {container: {component: C00}}\ncontext: {lens: DES}\n"
+            "structure: {container: {component: C00}}\ncontext: {viewpoint: DES}\n"
             "state: {status: active, version: 1, updated_at: '2026-11-21T00:00:00Z'}\n"
             "---\n## Summary\n\nFixture\n"
         )

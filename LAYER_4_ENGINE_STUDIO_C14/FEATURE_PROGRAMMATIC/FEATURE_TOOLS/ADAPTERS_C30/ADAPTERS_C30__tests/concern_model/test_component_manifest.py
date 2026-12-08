@@ -20,7 +20,7 @@ CANONICAL = (
     "```python\n"
     "from anechoic.model import ComponentManifest\n"
     "ComponentManifest(component_id='C14', "
-    "name='Example', layer=4, lens_whitelist=['SPEC'])\n"
+    "name='Example', layer=4, viewpoint_whitelist=['SPEC'])\n"
     "```\n"
     "\n"
     "## Component Boundaries\n"
@@ -53,7 +53,7 @@ class ComponentManifestTests(unittest.TestCase):
                 "component_id": "C14",
                 "name": "Example",
                 "layer": 4,
-                "lens_whitelist": ["SPEC"],
+                "viewpoint_whitelist": ["SPEC"],
                 "boundaries": {
                     "io": {"server": {"test": (1, None)}},
                     "code": {"imports": ["C30"]},
@@ -102,7 +102,7 @@ class ComponentManifestTests(unittest.TestCase):
                 "component_id": "C14",
                 "name": "Example",
                 "layer": 4,
-                "lens_whitelist": ["SPEC"],
+                "viewpoint_whitelist": ["SPEC"],
             },
         )
         self.assertIsNone(purpose)

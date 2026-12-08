@@ -5,7 +5,7 @@ container:
   component: C9
 tier: 1
 context:
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: "archived"
   version: 5

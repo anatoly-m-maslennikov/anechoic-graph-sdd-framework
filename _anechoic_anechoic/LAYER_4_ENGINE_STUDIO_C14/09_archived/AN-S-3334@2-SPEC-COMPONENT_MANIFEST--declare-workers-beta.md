@@ -6,7 +6,7 @@ container:
 tier: 4
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: "archived"
   version: 2
@@ -31,7 +31,7 @@ declare_entity(
     instance=ComponentManifest(
         component_id='C69',
         name='Workers Beta',
-        lens_whitelist=['DES', 'SPEC'],
+        viewpoint_whitelist=['DES', 'SPEC'],
         boundaries={'code': {'imports': ['native_source_rows__pub.capture_native', 'markdown_content__pub.content_lines']}, 'io': {'server': {'atom_snapshot': {'transport': 'cli', 'runner': 'managed_python', 'path': 'LAYER_3_ENGINE_STUDIO_C14/WORKERS_beta_C69/WORKERS_beta_C69__pub.py', 'input': 'JSON Project binding on stdin', 'output': 'JSON Atom snapshot on stdout'}}}, 'state': {'reads': ['pinned Project Manifest and native Atom carriers'], 'writes': []}},
     ),
 )

@@ -27,14 +27,14 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_TOOLS__tests.native.revisions._n
 
 class FirstSpecRevisionCases(NativeRevisionCasesB, NativeRevisionCasesC):
     def test_first_unpinned_spec_publishes_its_version_and_cleans_up(self):
-        for atom_id, lens, version in [
+        for atom_id, viewpoint, version in [
             ("AN-S-8", "SWD", 1),
             ("AN-S-9", "SPEC", 3),
         ]:
-            self._check_unpinned_revision(atom_id, lens, version)
+            self._check_unpinned_revision(atom_id, viewpoint, version)
 
-    def _check_unpinned_revision(self, atom_id, lens, version):
-        draft, ref, suffix = self._write_unpinned_draft(atom_id, lens, version)
+    def _check_unpinned_revision(self, atom_id, viewpoint, version):
+        draft, ref, suffix = self._write_unpinned_draft(atom_id, viewpoint, version)
         params = {
             "target": {"ref_id": ref, "version": version},
             "targetStatus": "ready",
@@ -64,10 +64,10 @@ class FirstSpecRevisionCases(NativeRevisionCasesB, NativeRevisionCasesC):
         )
         self.assertFalse(capture_native(self.selection).errors)
 
-    def _write_unpinned_draft(self, atom_id, lens, version):
-        suffix = lens + "--example.md"
+    def _write_unpinned_draft(self, atom_id, viewpoint, version):
+        suffix = viewpoint + "--example.md"
         ref = f"{atom_id}@{version}-draft"
-        draft = self.spec(f"UNIT_C9/01_draft/{ref}-{suffix}", atom_id, lens)
+        draft = self.spec(f"UNIT_C9/01_draft/{ref}-{suffix}", atom_id, viewpoint)
         header, body = draft.read_text().split("---\n", 2)[1:]
         data = yaml.safe_load(header)
         data["state"].update(status="draft", version=version)

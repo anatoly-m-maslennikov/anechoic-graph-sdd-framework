@@ -6,7 +6,7 @@ container:
 tier: 4
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: "archived"
   version: 3
@@ -34,7 +34,7 @@ declare_entity(
     instance=ComponentManifest(
         component_id='C82',
         name='API Mixer Beta',
-        lens_whitelist=['DES', 'SPEC'],
+        viewpoint_whitelist=['DES', 'SPEC'],
         boundaries={
             'code': {'imports': {'only': []}, 'exports': {}},
             'io': {

@@ -5,7 +5,7 @@ container:
   component: C00
 tier: 4
 context:
-  lens: QA
+  viewpoint: QA
 state:
   status: active
   version: 27

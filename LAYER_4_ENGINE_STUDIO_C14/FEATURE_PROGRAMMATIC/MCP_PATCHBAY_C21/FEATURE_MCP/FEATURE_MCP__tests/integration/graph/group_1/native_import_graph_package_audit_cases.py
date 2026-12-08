@@ -12,7 +12,7 @@ from ...query.group_1 import test_native_query_stdio as fixture
 
 PACKAGE_SPEC_SOURCE = (
     "---\natom_family: SPEC\natom_id: AN-S-007\ncontainer: {component: C1}\ntier: 2\n"
-    "context: {lens: SPEC, template: component_seed_manifest}\n"
+    "context: {viewpoint: SPEC, template: component_seed_manifest}\n"
     "state: {status: active, version: 2, updated_at: '2026-11-22T09:00:00+00:00'}\n---\n"
     "## Formal Manifest\n\n```python\n"
     "from anechoic.formal_claims import declare_entity\n"

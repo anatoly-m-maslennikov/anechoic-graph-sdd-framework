@@ -6,7 +6,7 @@ container:
 tier: 1
 context:
   template: STANDARD
-  lens: IO/API
+  viewpoint: IO/API
 state:
   status: archived
   version: 3

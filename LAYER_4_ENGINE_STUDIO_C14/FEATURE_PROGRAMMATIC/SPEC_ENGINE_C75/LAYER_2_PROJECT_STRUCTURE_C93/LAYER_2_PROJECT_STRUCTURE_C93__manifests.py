@@ -44,7 +44,7 @@ _COMPONENT_FIELDS = {
     "component_id",
     "name",
     "layer",
-    "lens_whitelist",
+    "viewpoint_whitelist",
     "boundaries",
 }
 
@@ -63,7 +63,7 @@ def _component_inputs(path, carrier, parent, prefix):
     atom, version = identity.get("atom_id"), state.get("version")
     if (
         parent is None
-        or context.get("lens") != "SPEC"
+        or context.get("viewpoint") != "SPEC"
         or type(context.get("tier")) is not int
         or context["tier"] not in {1, 4}
         or context.get("container") != {"component": parent}

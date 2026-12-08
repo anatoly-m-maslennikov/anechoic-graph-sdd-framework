@@ -6,7 +6,7 @@ container:
 tier: 1
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: draft
   version: 35
@@ -24,7 +24,7 @@ from anechoic.model import ComponentManifest
 ComponentManifest(
     component_id='C68',
     name='Orchestrator Beta',
-    lens_whitelist=['DES', 'SPEC', 'IO/API/IPC'],
+    viewpoint_whitelist=['DES', 'SPEC', 'IO/API/IPC'],
 )
 ```
 

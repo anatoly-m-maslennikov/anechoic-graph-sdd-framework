@@ -26,9 +26,9 @@ A Subject Manifest declares one subject. Its Summary names the subject.
 Scope describes the obligations the subject covers. Parent Subject,
 when present, names another Subject Manifest by stable Atom ID.
 A top-level subject omits Parent Subject. The Container identifies the
-owning Component. The authored Lens owns the Subject subtree. Each Parent
-Subject must use the same Lens as its children. A broad Lens can cover
-Specs in its declared narrower Lens scopes.
+owning Component. The authored Viewpoint owns the Subject subtree. Each Parent
+Subject must use the same Viewpoint as its children. A broad Viewpoint can cover
+Specs in its declared narrower Viewpoint scopes.
 
 Specs, when present, lists the stable IDs directly assigned to this
 Subject. Assign each Spec once. Subject parentage and membership grant

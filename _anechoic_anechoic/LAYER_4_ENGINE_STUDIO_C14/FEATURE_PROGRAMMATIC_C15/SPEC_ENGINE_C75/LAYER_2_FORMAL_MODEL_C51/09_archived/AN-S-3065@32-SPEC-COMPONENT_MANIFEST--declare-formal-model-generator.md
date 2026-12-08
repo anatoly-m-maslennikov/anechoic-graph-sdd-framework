@@ -6,7 +6,7 @@ container:
 tier: 4
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: "archived"
   version: 32
@@ -28,7 +28,7 @@ declare_entity(
     instance=ComponentManifest(
         component_id='C50',
         name='FORMAL_MODEL_GENERATOR',
-        lens_whitelist=['DES', 'QA', 'SPEC', 'SWD'],
+        viewpoint_whitelist=['DES', 'QA', 'SPEC', 'SWD'],
         boundaries={
             'code': {
                 'imports': [

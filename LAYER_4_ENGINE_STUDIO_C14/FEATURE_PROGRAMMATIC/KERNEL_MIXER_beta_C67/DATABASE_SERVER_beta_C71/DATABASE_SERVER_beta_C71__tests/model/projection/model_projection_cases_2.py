@@ -4,7 +4,7 @@ from . import test_model_projection as source
 
 
 class ModelProjectionCases2:
-    def test_axis_catalog_groups_lenses_and_omits_repeated_leaf_values(self):
+    def test_axis_catalog_groups_viewpoints_and_omits_repeated_leaf_values(self):
         declarations = [
             source.entity(path, name)
             for path, name in (
@@ -14,8 +14,8 @@ class ModelProjectionCases2:
                 ("Graph/Axis//Review/Pending", "Pending"),
                 ("Graph/Axis//Review/Done", "Done"),
                 ("Graph/Axis//Review/Done/Receipt", "Receipt"),
-                ("Graph/Lens", "Lens"),
-                ("Graph/Lens//SPEC", "SPEC"),
+                ("Graph/Viewpoint", "Viewpoint"),
+                ("Graph/Viewpoint//SPEC", "SPEC"),
                 ("Graph/Node", "Node"),
             )
         ]
@@ -35,11 +35,11 @@ class ModelProjectionCases2:
             )
         projected = {path: [concern, parent] for path, concern, parent in rows}
         self.assertEqual(
-            ["Graph/Axis//Lens//SPEC", "Graph/Lens"],
-            projected["Graph/Lens//SPEC"],
+            ["Graph/Axis//Viewpoint//SPEC", "Graph/Viewpoint"],
+            projected["Graph/Viewpoint//SPEC"],
         )
         self.assertEqual(
-            ["Graph/Axis//Lens", "Graph/Axis"], projected["Graph/Lens"]
+            ["Graph/Axis//Viewpoint", "Graph/Axis"], projected["Graph/Viewpoint"]
         )
         self.assertNotIn("Graph/Axis//Review/Pending", projected)
         self.assertIn("Graph/Axis//Review/Done/Receipt", projected)

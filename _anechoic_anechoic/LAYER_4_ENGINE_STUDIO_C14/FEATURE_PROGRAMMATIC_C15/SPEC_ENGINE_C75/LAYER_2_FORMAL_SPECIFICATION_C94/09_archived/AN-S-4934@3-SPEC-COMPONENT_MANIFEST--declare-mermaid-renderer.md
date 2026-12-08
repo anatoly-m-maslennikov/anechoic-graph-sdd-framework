@@ -6,7 +6,7 @@ container:
 tier: 1
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: archived
   version: 3
@@ -28,7 +28,7 @@ from anechoic.model import ComponentManifest
 
 declare_entity(
     entity_name='Component Manifest',
-    instance=ComponentManifest(component_id='C87', layer=3, name='Mermaid Renderer', lens_whitelist=['DES', 'SPEC']),
+    instance=ComponentManifest(component_id='C87', layer=3, name='Mermaid Renderer', viewpoint_whitelist=['DES', 'SPEC']),
 )
 ```
 

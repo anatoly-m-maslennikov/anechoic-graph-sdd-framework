@@ -126,7 +126,7 @@ class NativeProjectSelectionTests(
             header + "## Formal Manifest\n\n```python anechoic-edsl\n"
             "from anechoic.model import ComponentManifest\n"
             "ComponentManifest(name='Anechoic', prefix='AN', "
-            "lens_whitelist=['SPEC'], parameters={"
+            "viewpoint_whitelist=['SPEC'], parameters={"
             "'root': {'prefix': 'dot'}, "
             "'project_mcp': {'inline_result_limit_kib': 8}, "
             "'runtime': {'journal.storage': 'duckdb', "
@@ -284,14 +284,14 @@ class NativeProjectSelectionTests(
         ):
             self.select()
 
-    def test_passes_the_authored_lens_whitelist_to_typed_validation(self):
-        for lenses in ([], ["SPEC"]):
-            with self.subTest(lenses=lenses):
-                self.carrier(lens_whitelist=lenses)
+    def test_passes_the_authored_viewpoint_whitelist_to_typed_validation(self):
+        for viewpoints in ([], ["SPEC"]):
+            with self.subTest(viewpoints=viewpoints):
+                self.carrier(viewpoint_whitelist=viewpoints)
 
                 def check(fields, component_id):
                     manifest = validate_manifest(fields, component_id)
-                    self.assertEqual(lenses, manifest.lens_whitelist)
+                    self.assertEqual(viewpoints, manifest.viewpoint_whitelist)
                     return manifest
 
                 resolve_native_project(

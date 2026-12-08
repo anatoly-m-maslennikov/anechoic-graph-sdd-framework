@@ -5,7 +5,7 @@ container:
   component: C9
 tier: 2
 context:
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: archived
   version: 3
@@ -30,7 +30,7 @@ Atom's Properties. The Markdown Content follows the Header.
    path, and relation, in that order.
 4. `structure` contains the required Container, then Tier when a SPEC Atom
    declares it. A Container references one Component or Atom.
-5. `context` carries Template, optional TKT Label, then SPEC Lens.
+5. `context` carries Template, optional TKT Label, then SPEC Viewpoint.
    TKT and Current PMETA require Template. A PMETA Draft can omit it.
    SPEC can declare Template according to its Template rule.
 6. `relations` is optional on Atom. Each entry follows the target reference

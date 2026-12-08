@@ -26,7 +26,7 @@ def _capture():
             "tier": tier,
             "source_path": ref + ".md",
             "_content_bytes": body.encode(),
-            "header_json": {"context": {"template": template, "lens": "SPEC"}},
+            "header_json": {"context": {"template": template, "viewpoint": "SPEC"}},
         }
 
     legacy = row("AN-S-4", "component_contract", "", 0)

@@ -104,15 +104,15 @@ def _normalize_typed_headers(
             },
         }
         if draft_revision["context"].get(
-            "lens"
-        ) == origin.CONTINUANT_LENS and previous_revision["context"].get(
-            "lens"
+            "viewpoint"
+        ) == origin.CONTINUANT_VIEWPOINT and previous_revision["context"].get(
+            "viewpoint"
         ) in {
             "SPEC",
             "DES",
         }:
-            draft_revision["context"].pop("lens")
-            previous_revision["context"].pop("lens")
+            draft_revision["context"].pop("viewpoint")
+            previous_revision["context"].pop("viewpoint")
             draft_revision.pop("concern", None)
             previous_revision.pop("concern", None)
     return draft_revision, previous_revision

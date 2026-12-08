@@ -6,7 +6,7 @@ container:
 tier: 0
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: "archived"
   version: 12
@@ -28,7 +28,7 @@ declare_entity(
     instance=ComponentManifest(
         component_id='C16',
         name='TOOLS',
-        lens_whitelist=['DES', 'DevOps', 'QA', 'SPEC', 'SWD'],
+        viewpoint_whitelist=['DES', 'DevOps', 'QA', 'SPEC', 'SWD'],
         boundaries={
             'code': {
                 'imports': [
@@ -80,7 +80,7 @@ declare_entity(
                     'native_carrier_placement__pub.native_carrier_path',
                     'native_carrier_placement__pub.native_ticket_asset',
                     'native_carrier_placement__pub.native_ticket_label',
-                    'native_carrier_placement__pub.spec_lens_directories',
+                    'native_carrier_placement__pub.spec_viewpoint_directories',
                     'atom_reference__pub.atom_identifier',
                     'atom_reference__pub.derive_atom_ref',
                     'carrier_compat__pub.GROUP_FIELDS',

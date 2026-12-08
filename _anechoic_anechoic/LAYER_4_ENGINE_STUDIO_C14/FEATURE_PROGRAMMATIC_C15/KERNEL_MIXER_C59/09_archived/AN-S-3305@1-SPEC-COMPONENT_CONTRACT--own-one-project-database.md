@@ -6,7 +6,7 @@ container:
 tier: 1
 context:
   template: component_contract
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: archived
   version: 1

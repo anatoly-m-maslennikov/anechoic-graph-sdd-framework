@@ -5,7 +5,7 @@ container:
   component: C00
 tier: 1
 context:
-  lens: SPEC
+  viewpoint: SPEC
   template: applicable_principle
 relations:
   IS_REFERENCE:

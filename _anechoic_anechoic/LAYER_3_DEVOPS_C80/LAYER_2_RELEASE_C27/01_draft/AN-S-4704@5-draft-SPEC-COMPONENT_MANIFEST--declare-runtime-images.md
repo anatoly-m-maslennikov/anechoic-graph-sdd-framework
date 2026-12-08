@@ -6,7 +6,7 @@ container:
 tier: 4
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: draft
   version: 5
@@ -33,7 +33,7 @@ declare_entity(
         component_id='C81',
         name='Runtime Images',
         layer=1,
-        lens_whitelist=['DevOps'],
+        viewpoint_whitelist=['DevOps'],
         boundaries={
             'code': {'exports': {'LAYER_1_RUNTIME_IMAGES_C81__shared.Cleanup': {'private': ['parent',
                                                                                     'C63',

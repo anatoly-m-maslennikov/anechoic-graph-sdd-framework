@@ -2,7 +2,7 @@ import { expect, type Page } from '@playwright/test';
 import { lifecycleFixture } from './console-lifecycle-fixture';
 
 export type Detail = { operation?: string; family?: string;
-  template?: string; tier?: number; lens?: string;
+  template?: string; tier?: number; viewpoint?: string;
   target_status?: string; autosave_seconds?: number; removed_type?
     : string; removed_ref?: string; authored_only?: boolean;
   publish_status?: string; current_status?: string;
@@ -63,7 +63,7 @@ export async function principleCreate(page: Page, input: Detail, expected: Detai
   await page.locator('form').getByLabel(
     'Template').selectOption(input.template!);
   await page.locator('form').getByLabel('Tier').selectOption(String(input.tier));
-  await page.locator('form').getByLabel('Lens').fill(input.lens!);
+  await page.locator('form').getByLabel('Viewpoint').fill(input.viewpoint!);
   await page.getByLabel('Body', { exact:
     true }).fill('## Summary\n\nPrinciple\n');
   await page.getByRole('button', { name: 'Create Draft' }).click();
@@ -71,7 +71,7 @@ export async function principleCreate(page: Page, input: Detail, expected: Detai
   expect(calls.find(call =>
     call.operation === 'atom_lifecycle_create_draft')?.arguments).toEqual({
     newAtom: { template: expected.template, container: { component: expected.component },
-      lens: expected.lens, tier: expected.tier, body: '## Summary\n\nPrinciple\n' } });
+      viewpoint: expected.viewpoint, tier: expected.tier, body: '## Summary\n\nPrinciple\n' } });
 }
 
 export async function specActivate(page: Page, input: Detail, expected: Detail) {

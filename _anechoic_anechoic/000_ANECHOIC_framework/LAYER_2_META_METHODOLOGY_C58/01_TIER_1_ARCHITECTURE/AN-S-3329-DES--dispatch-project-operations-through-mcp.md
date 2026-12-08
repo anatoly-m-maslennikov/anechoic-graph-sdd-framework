@@ -5,7 +5,7 @@ container:
   component: C00
 tier: 1
 context:
-  lens: DES
+  viewpoint: DES
 relations:
   IS_SOLUTION_FOR:
   - AN-S-3326

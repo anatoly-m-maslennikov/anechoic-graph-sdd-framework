@@ -9,7 +9,7 @@ container:
   component: C24
 tier: 1
 context:
-  lens: DES
+  viewpoint: DES
 state:
   status: active
   version: 17

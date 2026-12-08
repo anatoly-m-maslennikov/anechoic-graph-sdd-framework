@@ -14,7 +14,7 @@ from ..native.native_manifest_model import compile_native_bindings
 _MODEL = "MODEL//ANECHOIC <+ "
 _PROPERTY_RELATION = (
     "---\nidentity:\n  atom_id: AN-S-100\n"
-    "context:\n  container:\n    component: C9\n  lens: SPEC\n"
+    "context:\n  container:\n    component: C9\n  viewpoint: SPEC\n"
     "state:\n  status: active\n  version: 1\n---\n"
     f"## Claim scope\n\n{_MODEL}Graph/Relation//IS_PROPERTY_OF\n\n"
     "## Claim\n\n### Formal Claim\n\n```python\n"
@@ -74,7 +74,7 @@ class KeywordModelDeclarationsTests(unittest.TestCase):
                 (component / f"{atom_id}-SPEC--{name}.md").write_text(
                     f"---\nidentity:\n  atom_id: {atom_id}\n"
                     "context:\n  container:\n    component: C9\n"
-                    f"  lens: SPEC\n  template: {template}\n"
+                    f"  viewpoint: SPEC\n  template: {template}\n"
                     "state:\n  status: active\n  version: 1\n---\n"
                     f"## Claim scope\n\n{subject}\n\n"
                     f"## Formal Manifest\n\n```python anechoic-edsl\n"

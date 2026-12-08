@@ -31,7 +31,7 @@ def _implicit_header():
             "relation": "is_contained_by",
         },
         "structure": {"container": {"component": "C9"}},
-        "context": {"lens": "DOM/CONT", "template": "manifest_node"},
+        "context": {"viewpoint": "DOM/CONT", "template": "manifest_node"},
     }
 
 
@@ -185,7 +185,7 @@ class ContinuantModelSourceTests(unittest.TestCase):
             "atom_id": "AN-S-2",
             "tier": 2,
             "container": {"component": "C9"},
-            "context": {**metadata["context"], "lens": "DOM/CONT"},
+            "context": {**metadata["context"], "viewpoint": "DOM/CONT"},
         }
         draft.pop("structure")
         _validate_c9_typed_manifest(draft, body)

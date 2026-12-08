@@ -10,7 +10,7 @@ container:
 tier: 2
 context:
   template: manifest_property
-  lens: DOM/CONT
+  viewpoint: DOM/CONT
 state:
   status: active
   version: 3
@@ -23,8 +23,8 @@ Declare the Control Flow Axis
 
 ## Semantics
 
-Declarative entities state what holds. Imperative entities state what to do. A Lens uses its effective Control
-Flow axis assignment as the preset for SPEC Atoms that use the Lens.
+Declarative entities state what holds. Imperative entities state what to do. A Viewpoint uses its effective Control
+Flow axis assignment as the preset for SPEC Atoms that use the Viewpoint.
 
 ## Formal Manifest
 

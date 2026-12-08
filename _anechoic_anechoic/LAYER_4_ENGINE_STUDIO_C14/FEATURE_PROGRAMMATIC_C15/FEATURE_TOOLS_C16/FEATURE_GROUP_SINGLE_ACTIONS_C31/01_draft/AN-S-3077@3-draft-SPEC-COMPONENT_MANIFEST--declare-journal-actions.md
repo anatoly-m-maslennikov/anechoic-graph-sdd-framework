@@ -6,7 +6,7 @@ container:
 tier: 4
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: draft
   version: 3
@@ -32,7 +32,7 @@ from anechoic.model import ComponentManifest
 declare_entity(
     entity_name='Component Manifest',
     instance=ComponentManifest(
-        component_id='C38', name='JOURNAL_ACTIONS', lens_whitelist=['DES'],
+        component_id='C38', name='JOURNAL_ACTIONS', viewpoint_whitelist=['DES'],
         boundaries={'io': {'server': {'append_journal_entry': {'outcomes': {
             'entry_appended': {'must_effect': [('journal_entry', 'appended')]},
         }}}}},

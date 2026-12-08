@@ -6,7 +6,7 @@ container:
 tier: 0
 context:
   template: solution
-  lens: DES
+  viewpoint: DES
 relations:
   ANSWERS:
   - AN-S-3060@19
@@ -881,7 +881,7 @@ component_workflow(component='C46', action='observe_atom_lifecycle', machine={'i
                                                             'detail': {'operation': 'principle_create',
                                                                        'template': 'applicable_principle',
                                                                        'tier': 1,
-                                                                       'lens': 'SPEC'}}},
+                                                                       'viewpoint': 'SPEC'}}},
                             'spec_activate': {'to': 'spec_activate_effect',
                                               'expect': {'kind': 'trigger',
                                                          'detail': {'operation': 'spec_activate',
@@ -938,7 +938,7 @@ component_workflow(component='C46', action='observe_atom_lifecycle', machine={'i
                                                                        'outcome': 'observed',
                                                                        'detail': {'template': 'applicable_principle',
                                                                                   'tier': 1,
-                                                                                  'lens': 'SPEC',
+                                                                                  'viewpoint': 'SPEC',
                                                                                   'component': 'C00',
                                                                                   'error': 'fixture '
                                                                                            'stop'}}}}},

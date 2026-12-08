@@ -6,7 +6,7 @@ container:
 tier: 1
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5213@3
@@ -35,7 +35,7 @@ ComponentManifest(
     component_id='C96',
     name='Test Gates',
     layer=1,
-    lens_whitelist=['DevOps'],
+    viewpoint_whitelist=['DevOps'],
 )
 ```
 

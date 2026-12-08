@@ -30,7 +30,7 @@ _CONCERN_LOCATOR = ("subject", "path", "relation")
 
 _CONCERN = (*_CONCERN_LOCATOR, "components")
 
-_CONTEXT = ("template", "label", "lens")
+_CONTEXT = ("template", "label", "viewpoint")
 
 
 def _family(atom_id):
@@ -108,7 +108,7 @@ def _validate_context_state(family, context, state):
         not isinstance(context, dict)
         or set(context) - set(_CONTEXT)
         or any(not _text(value) for value in context.values())
-        or (family != "SPEC" and "lens" in context)
+        or (family != "SPEC" and "viewpoint" in context)
         or (family != "TKT" and "label" in context)
         or (
             family != "SPEC"
@@ -117,7 +117,7 @@ def _validate_context_state(family, context, state):
         )
     ):
         raise ValueError(
-            "Native Context has an invalid Template, Label, or Lens"
+            "Native Context has an invalid Template, Label, or Viewpoint"
         )
     if (
         not isinstance(state, dict)

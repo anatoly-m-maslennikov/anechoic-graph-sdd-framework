@@ -134,7 +134,7 @@ def _field_issues(fields, source):
         "component_id",
         "name",
         "layer",
-        "lens_whitelist",
+        "viewpoint_whitelist",
         "boundaries",
     }
     issues.extend(
@@ -145,16 +145,16 @@ def _field_issues(fields, source):
         issues.append(
             finding(source, "layer", "Layer must be an integer or null")
         )
-    lenses = fields.get("lens_whitelist")
-    if lenses is not None and (
-        not isinstance(lenses, list)
-        or any(not isinstance(x, str) for x in lenses)
+    viewpoints = fields.get("viewpoint_whitelist")
+    if viewpoints is not None and (
+        not isinstance(viewpoints, list)
+        or any(not isinstance(x, str) for x in viewpoints)
     ):
         issues.append(
             finding(
                 source,
-                "lens_whitelist",
-                "Lens whitelist must be a list of strings or null",
+                "viewpoint_whitelist",
+                "Viewpoint whitelist must be a list of strings or null",
             )
         )
     return issues

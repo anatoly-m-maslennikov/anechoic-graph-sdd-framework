@@ -6,7 +6,7 @@ container:
 tier: 1
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: "archived"
   version: 7
@@ -34,7 +34,7 @@ from anechoic.model import ComponentManifest
 ComponentManifest(
     component_id='C17',
     name='CONNECTOR_TOOLS',
-    lens_whitelist=['DES', 'DevOps', 'QA', 'SWD'],
+    viewpoint_whitelist=['DES', 'DevOps', 'QA', 'SWD'],
 )
 ```
 

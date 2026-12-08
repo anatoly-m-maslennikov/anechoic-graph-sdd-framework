@@ -6,7 +6,7 @@ container:
 tier: 1
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: draft
   version: 2
@@ -29,7 +29,7 @@ ComponentManifest(
     component_id='C219',
     layer=3,
     name='Component Lifecycle',
-    lens_whitelist=['SPEC'],
+    viewpoint_whitelist=['SPEC'],
 )
 ```
 

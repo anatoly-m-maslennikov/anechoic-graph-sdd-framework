@@ -6,7 +6,7 @@ container:
 tier: 1
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: "draft"
   version: 66
@@ -24,7 +24,7 @@ from anechoic.model import ComponentManifest
 ComponentManifest(
     component_id='C16',
     name='TOOLS',
-    lens_whitelist=['DES', 'DevOps', 'QA', 'SPEC', 'SWD'],
+    viewpoint_whitelist=['DES', 'DevOps', 'QA', 'SPEC', 'SWD'],
 )
 ```
 
@@ -231,7 +231,7 @@ ComponentManifest(
                       'ADAPTERS_C30__shared.project_goal_filename',
                       'ADAPTERS_C30__shared.native_ticket_asset',
                       'ADAPTERS_C30__shared.native_ticket_label',
-                      'ADAPTERS_C30__shared.spec_lens_directories',
+                      'ADAPTERS_C30__shared.spec_viewpoint_directories',
                       'atom_reference__pub.atom_identifier',
                       'atom_reference__pub.derive_atom_ref',
                       'ADAPTERS_C30__shared.GROUP_FIELDS',

@@ -8,7 +8,7 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.carriers.header.header__sha
     canonical_native_header,
     native_carrier_path,
     native_header_view,
-    spec_lens_directories,
+    spec_viewpoint_directories,
 )
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.inventory.inventory__shared import (
     revalidate_native,
@@ -59,15 +59,15 @@ def validate_project_spec(header, validate, body=None):
 def _project_spec_preflight(values, validate):
     if (
         not isinstance(values, dict)
-        or set(values) - {"tier"} != {"template", "container", "lens", "body"}
+        or set(values) - {"tier"} != {"template", "container", "viewpoint", "body"}
         or not isinstance(values.get("template"), str)
         or values.get("container") != {"component": "C00"}
         or not isinstance(values.get("body"), str)
-        or not isinstance(values.get("lens"), str)
+        or not isinstance(values.get("viewpoint"), str)
     ):
         raise common.InputError(
             "newAtom",
-            "Supply a Project SPEC template, Project C00, Lens, and Markdown body.",
+            "Supply a Project SPEC template, Project C00, Viewpoint, and Markdown body.",
         )
     try:
         declaration = project_spec_template(values["template"], validate)
@@ -86,9 +86,9 @@ def _project_spec_preflight(values, validate):
             "tier", "Tier must match the selected Project SPEC template."
         )
     try:
-        spec_lens_directories(values["lens"])
+        spec_viewpoint_directories(values["viewpoint"])
     except ValueError as error:
-        raise common.InputError("lens", "Supply a valid Lens.") from error
+        raise common.InputError("viewpoint", "Supply a valid Viewpoint.") from error
     return tier
 
 
@@ -103,7 +103,7 @@ def _draft_header(selection, capture, values, tier):
                 "container": {"component": "C00"},
                 "tier": tier,
                 "template": values["template"],
-                "lens": values["lens"],
+                "viewpoint": values["viewpoint"],
             },
             "state": {
                 "status": "draft",

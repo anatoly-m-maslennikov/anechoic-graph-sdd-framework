@@ -6,7 +6,7 @@ container:
 tier: 3
 context:
   template: workflow
-  lens: DOM/MTD
+  viewpoint: DOM/MTD
 state:
   status: archived
   version: 3

@@ -111,25 +111,25 @@ class DeltaCases2:
             "filename": "AN-S-2-DES.md",
         }
         data["snapshot"]["atoms"].append(spec)
-        data["snapshot"]["lifecycle_lenses"] = [["AN-S-2", "SPEC/TEST"]]
+        data["snapshot"]["lifecycle_viewpoints"] = [["AN-S-2", "SPEC/TEST"]]
         data["receipt"]["snapshot_sha256"] = _digest(data["snapshot"])
         base = client.put("/generation", json=data).json()["result"][
             "generation"
         ]
         key = [spec["relative_path"], spec["filename"]]
         payload = delta(base, [key], [spec], [])
-        payload["snapshot"]["lifecycle_lenses"] = [["AN-S-2", "SPEC/NEW"]]
+        payload["snapshot"]["lifecycle_viewpoints"] = [["AN-S-2", "SPEC/NEW"]]
         payload["snapshot_sha256"] = _digest(
             {"paths": payload["paths"], "snapshot": payload["snapshot"]}
         )
         bad = deepcopy(payload)
-        bad["snapshot"]["lifecycle_lenses"] = [["AN-T-1", "SPEC"]]
+        bad["snapshot"]["lifecycle_viewpoints"] = [["AN-T-1", "SPEC"]]
         bad["snapshot_sha256"] = _digest(
             {"paths": bad["paths"], "snapshot": bad["snapshot"]}
         )
         return base, key, payload, bad
 
-    def test_lifecycle_lenses_follow_delta_and_legacy_availability(self):
+    def test_lifecycle_viewpoints_follow_delta_and_legacy_availability(self):
         with _server() as client:
             base, key, payload, bad = self._lifecycle_payload(client)
             self.assertEqual(
@@ -138,14 +138,14 @@ class DeltaCases2:
             )
             self.assertEqual(
                 [["AN-S-2", "SPEC/TEST"]],
-                _query(client, "SELECT * FROM lifecycle_lenses").json()[
+                _query(client, "SELECT * FROM lifecycle_viewpoints").json()[
                     "result"
                 ]["rows"],
             )
             base = self.send(client, payload)
             self.assertEqual(
                 [["AN-S-2", "SPEC/NEW"]],
-                _query(client, "SELECT * FROM lifecycle_lenses").json()[
+                _query(client, "SELECT * FROM lifecycle_viewpoints").json()[
                     "result"
                 ]["rows"],
             )
@@ -154,7 +154,7 @@ class DeltaCases2:
                 client,
                 (
                     "SELECT count(*) FROM information_schema.ta"
-                    "bles WHERE table_name='lifecycle_lenses'"
+                    "bles WHERE table_name='lifecycle_viewpoints'"
                 ),
             )
             self.assertEqual([[0]], tables.json()["result"]["rows"])

@@ -9,7 +9,7 @@ container:
   component: C14
 tier: 1
 context:
-  lens: SWD
+  viewpoint: SWD
 state:
   status: "active"
   version: 4
@@ -26,7 +26,7 @@ Merge Atoms with equivalent obligations
 
 Use similar Summaries to find Atoms for review. Compare the actual Claims and their scope. Merge Atoms only when they state equivalent obligations and have compatible applicability. Preserve relevant Claim and Details content in the merged Atom.
 
-Review Subjects and Lenses independently. Keep separate Atoms for distinct named entities or instances. Preserve each distinct Lens responsibility when Atoms share a Subject.
+Review Subjects and Viewpoints independently. Keep separate Atoms for distinct named entities or instances. Preserve each distinct Viewpoint responsibility when Atoms share a Subject.
 
 R owns required outcomes, behavior and domain or business logic, including internal outcomes. MED can support R with methods, Evaluation cases or delivery details. Keep the outcome contract in R.
 

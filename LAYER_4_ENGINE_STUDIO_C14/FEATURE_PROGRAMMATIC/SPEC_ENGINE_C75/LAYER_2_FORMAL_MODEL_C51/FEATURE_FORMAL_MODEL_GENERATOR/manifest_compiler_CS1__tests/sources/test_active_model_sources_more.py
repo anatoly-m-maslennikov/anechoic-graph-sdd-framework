@@ -32,7 +32,7 @@ def carrier(
     return (
         f"---\nidentity:\n  atom_id: {identifier}\ncontext:\n"
         "  container:\n    component: C9\n"
-        f"  lens: SPEC\nstate:\n  status: {status}\n"
+        f"  viewpoint: SPEC\nstate:\n  status: {status}\n"
         f"  version: {version}\n---\n"
         f"## Claim scope\n\n{subject}\n\n## Claim\n\n"
         f"### Formal Claim\n\n```python\n{CLAIM}```\n"
@@ -126,7 +126,7 @@ class ActiveModelSourcesMoreTests(unittest.TestCase):
             ("manifest_relation", "NodeConstraints"),
         ):
             text = carrier().replace(
-                "  lens: SPEC", f"  lens: SPEC\n  template: {template}"
+                "  viewpoint: SPEC", f"  viewpoint: SPEC\n  template: {template}"
             )
             text = text[: text.index("## Claim\n")] + (
                 "## Formal Manifest\n\n```python anechoic-edsl\n"
@@ -144,7 +144,7 @@ class ActiveModelSourcesMoreTests(unittest.TestCase):
 
     def test_typed_c9_without_scope_is_rejected(self):
         text = carrier().replace(
-            "  lens: SPEC", "  lens: SPEC\n  template: manifest_node"
+            "  viewpoint: SPEC", "  viewpoint: SPEC\n  template: manifest_node"
         )
         text = text.replace("MODEL//ANECHOIC <+ Atom", "Other")
         self.put("AN-S-1-SPEC--atom.md", text)
@@ -180,7 +180,7 @@ class ActiveModelSourcesMoreTests(unittest.TestCase):
         relations = (
             carrier("AN-S-2", subject=scope)
             .replace(
-                "  lens: SPEC", "  lens: SPEC\n  template: manifest_property"
+                "  viewpoint: SPEC", "  viewpoint: SPEC\n  template: manifest_property"
             )
             .replace(
                 "## Claim\n\n### Formal Claim\n\n```python\n" + CLAIM,

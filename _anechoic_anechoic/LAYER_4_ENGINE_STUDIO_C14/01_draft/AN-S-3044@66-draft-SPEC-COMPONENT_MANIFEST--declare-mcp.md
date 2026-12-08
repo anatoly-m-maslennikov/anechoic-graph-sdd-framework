@@ -6,7 +6,7 @@ container:
 tier: 4
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: draft
   version: 66
@@ -36,7 +36,7 @@ declare_entity(
     instance=ComponentManifest(
         component_id='C21',
         name='MCP',
-        lens_whitelist=['DES', 'DevOps', 'QA', 'SWD'],
+        viewpoint_whitelist=['DES', 'DevOps', 'QA', 'SWD'],
         boundaries={
             'code': {'exports': {'FEATURE_MCP.FEATURE_MCP__shared.BackendClient': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests']},
                          'FEATURE_MCP.FEATURE_MCP__shared.DirectGateway': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests']},

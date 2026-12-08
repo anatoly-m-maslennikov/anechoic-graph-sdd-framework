@@ -25,7 +25,7 @@ def _new_project_spec(name, arguments):
     return (
         name == "atom_lifecycle_create_draft"
         and isinstance(values, dict)
-        and "lens" in values
+        and "viewpoint" in values
         and values.get("template") not in ("task", "epic")
     )
 

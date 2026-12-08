@@ -6,7 +6,7 @@ container:
 tier: 1
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: "archived"
   version: 6
@@ -25,6 +25,6 @@ from anechoic.model import ComponentManifest
 ComponentManifest(
     component_id='C60',
     name='Backend Deck',
-    lens_whitelist=['SPEC'],
+    viewpoint_whitelist=['SPEC'],
 )
 ```

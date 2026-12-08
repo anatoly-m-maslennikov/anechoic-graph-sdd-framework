@@ -6,7 +6,7 @@ container:
 tier: 1
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 relations:
   IS_REPLACEMENT_FOR:
   - AN-S-3054@10
@@ -32,7 +32,7 @@ ComponentManifest(
     component_id='C51',
     name='FORMAL_MODEL',
     layer=2,
-    lens_whitelist=['DES', 'SPEC'],
+    viewpoint_whitelist=['DES', 'SPEC'],
 )
 ```
 
@@ -64,7 +64,7 @@ ComponentManifest(
                                                                              'model_declaration_bindings._MIGRATED_RUNTIME_NAMES',
                                                                              'model_rules.model_ordering_bindings.derive_declared_sibling_links',
                                                                              'model_rules.model_ordering_bindings.validate_declared_sibling_order',
-                                                                             'admission.reviewed_instance_check.LensValidationContext',
+                                                                             'admission.reviewed_instance_check.ViewpointValidationContext',
                                                                              'admission.reviewed_instance_check.bind_reviewed_instance_check',
                                                                          ], 'exports': {}}}
 ```

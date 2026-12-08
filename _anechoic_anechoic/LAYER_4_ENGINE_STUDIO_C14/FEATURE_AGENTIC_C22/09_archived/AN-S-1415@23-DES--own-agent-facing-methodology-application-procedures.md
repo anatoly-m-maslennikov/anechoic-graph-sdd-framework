@@ -9,7 +9,7 @@ container:
   component: C22
 tier: 0
 context:
-  lens: DES
+  viewpoint: DES
 state:
   status: archived
   version: 23

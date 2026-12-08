@@ -6,7 +6,7 @@ container:
 tier: 0
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: "archived"
   version: 2
@@ -32,7 +32,7 @@ declare_entity(
     instance=ComponentManifest(
         component_id='C30',
         name='ADAPTERS',
-        lens_whitelist=['SWD'],
+        viewpoint_whitelist=['SWD'],
         boundaries={
             'code': {
                 'imports': {'only': []},

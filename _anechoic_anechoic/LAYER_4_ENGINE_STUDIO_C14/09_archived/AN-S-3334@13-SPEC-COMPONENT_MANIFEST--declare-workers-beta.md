@@ -6,7 +6,7 @@ container:
 tier: 4
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: "archived"
   version: 13
@@ -32,7 +32,7 @@ declare_entity(
     instance=ComponentManifest(
         component_id='C69',
         name='Workers Beta',
-        lens_whitelist=['DES', 'SPEC'],
+        viewpoint_whitelist=['DES', 'SPEC'],
         boundaries={'code': {'imports': {'only': ['import_graph__shared.run_graph_build',
                                            'import_graph__shared.graph_input_signature',
                                            'manifest_build_CS4__shared.manifest_input_signature',

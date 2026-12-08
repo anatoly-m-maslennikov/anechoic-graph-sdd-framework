@@ -33,13 +33,13 @@ Remove obvious narration and statements already governed higher on
 the same Concern path. Merge or retire superseded Atoms and split
 mixed responsibilities when the remaining authority is unambiguous.
 Preserve unique scope, behavior, and semantics. Correct Concern
-paths and Lenses against the actual Model and Component Manifests.
+paths and Viewpoints against the actual Model and Component Manifests.
 
 ## Tasks
 
 - AN-T-4070 · Remove prose that repeats formal Studio Specs.
 - AN-T-4071 · Consolidate or split Studio Spec Atoms by obligation.
-- AN-T-4072 · Correct Studio Spec Lenses and verify the changes.
+- AN-T-4072 · Correct Studio Spec Viewpoints and verify the changes.
 - AN-T-4073 · Inventory Studio Spec and validate Concern paths.
 - AN-T-4074 · Strip redundant Studio Specs across Components.
 - AN-T-4075 · Verify the reduced Studio Spec and report the result.
@@ -77,7 +77,7 @@ Statement may cover a narrower scope only where its declared
 applicability does. The other Current Specs may omit Concern.
 
 Model and Structure compiled with the same Model fingerprint,
-Component hierarchy, Lens scopes, and formal boundaries. Archived
+Component hierarchy, Viewpoint scopes, and formal boundaries. Archived
 bodies match their predecessors. Retained formal blocks match, with
 duplicated Delivery content retained in AN-S-1916.
 

@@ -135,7 +135,7 @@ def spec_destination(rel, new, view, family, tier):
         carriers.header.header__shared import (
         READY_DIRECTORY,
         active_spec_directories,
-        spec_lens_directories,
+        spec_viewpoint_directories,
     )  # fmt: skip
 
     status = view["state"]["status"].lower()
@@ -149,20 +149,20 @@ def spec_destination(rel, new, view, family, tier):
     ready = status == "ready"
     if not ready and tier < -1:
         return new
-    lens = spec_lens_directories(view["context"]["lens"])
+    viewpoint = spec_viewpoint_directories(view["context"]["viewpoint"])
     if not ready and tier == -1:
         if container["component"] != "C00":
             raise ValueError(f"Non-project Tier -1 requires review: {rel}")
         return Path(new.name)
-    legacy_lens = (f"_{lens[0]}", *lens[1:])
+    legacy_viewpoint = (f"_{viewpoint[0]}", *viewpoint[1:])
     owner = new.parent
     if ready and owner.name == READY_DIRECTORY:
         owner = owner.parent
-    for folder in (lens, legacy_lens, active_spec_directories(1, lens)):
+    for folder in (viewpoint, legacy_viewpoint, active_spec_directories(1, viewpoint)):
         if owner.parts[-len(folder) :] == folder:
             owner = owner.parents[len(folder) - 1]
             break
     folders = (
-        (READY_DIRECTORY,) if ready else active_spec_directories(tier, lens)
+        (READY_DIRECTORY,) if ready else active_spec_directories(tier, viewpoint)
     )
     return owner.joinpath(*folders, new.name)

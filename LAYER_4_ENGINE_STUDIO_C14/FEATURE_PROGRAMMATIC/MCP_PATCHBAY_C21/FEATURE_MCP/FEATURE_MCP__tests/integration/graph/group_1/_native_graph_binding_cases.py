@@ -263,7 +263,7 @@ class NativeGraphBindingCases:
         spec = self._source(
             f"{fixture.CONTROL}/UNIT_C1/AN-S-007-SPEC--description.md",
             (
-                "---\nidentity: {atom_id: AN-S-007}\ncontext: {container: {component: C1}, lens: SPEC}\n"
+                "---\nidentity: {atom_id: AN-S-007}\ncontext: {container: {component: C1}, viewpoint: SPEC}\n"
                 "state: {status: active, version: 1}\n---\n" + body
             ),
         )

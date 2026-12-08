@@ -10,7 +10,7 @@ container:
 tier: 0
 context:
   template: STANDARD
-  lens: SWD/SWCS
+  viewpoint: SWD/SWCS
 state:
   status: "archived"
   version: 2

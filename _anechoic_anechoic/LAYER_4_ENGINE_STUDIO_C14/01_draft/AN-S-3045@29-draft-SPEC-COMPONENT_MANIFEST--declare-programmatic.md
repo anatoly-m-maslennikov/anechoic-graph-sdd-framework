@@ -6,7 +6,7 @@ container:
 tier: 1
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: draft
   version: 29
@@ -29,7 +29,7 @@ from anechoic.model import ComponentManifest
 ComponentManifest(
     component_id='C15',
     name='PROGRAMMATIC',
-    lens_whitelist=['DES', 'DevOps', 'QA', 'SPEC', 'SWD'],
+    viewpoint_whitelist=['DES', 'DevOps', 'QA', 'SPEC', 'SWD'],
 )
 ```
 

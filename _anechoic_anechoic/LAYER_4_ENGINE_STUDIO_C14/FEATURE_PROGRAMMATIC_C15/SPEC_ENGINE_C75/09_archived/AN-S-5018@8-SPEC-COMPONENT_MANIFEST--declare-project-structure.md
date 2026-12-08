@@ -6,7 +6,7 @@ container:
 tier: 1
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: archived
   version: 8
@@ -30,7 +30,7 @@ ComponentManifest(
     component_id='C93',
     name='PROJECT_STRUCTURE',
     layer=2,
-    lens_whitelist=['DES', 'SPEC'],
+    viewpoint_whitelist=['DES', 'SPEC'],
 )
 ```
 
@@ -51,7 +51,7 @@ ComponentManifest(
         'ADAPTERS_C30__shared.manifest_inputs', 'ADAPTERS_C30__shared.manifest_state_fields',
         'ADAPTERS_C30__shared.manifest_purpose',
         'component_manifest__pub.parse_component_manifest', 'code_access_rules__pub.parse_code_access',
-        'lens_scopes__pub.compile_lens_groups', 'lens_scopes__pub.validate_lens_whitelist',
+        'viewpoint_scopes__pub.compile_viewpoint_groups', 'viewpoint_scopes__pub.validate_viewpoint_whitelist',
         'atom_reference__pub.derive_atom_ref', 'atom_reference__pub.COMPONENT_MANIFEST_FILENAME',
         'carrier_read__pub.parse_carrier',
         'project_manifest__pub.manifest_summary_fields',

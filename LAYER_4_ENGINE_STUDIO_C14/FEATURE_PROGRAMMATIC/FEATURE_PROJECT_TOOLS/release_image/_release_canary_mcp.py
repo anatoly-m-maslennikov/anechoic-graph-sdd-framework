@@ -224,7 +224,7 @@ def _seed_canary(control: Path, prefix: str) -> str:
             "atom_id": identity,
             "tier": 0,
             "container": {"component": "C00"},
-            "context": {"template": "axiom", "lens": "SPEC"},
+            "context": {"template": "axiom", "viewpoint": "SPEC"},
             "state": {
                 "status": status,
                 "version": version,

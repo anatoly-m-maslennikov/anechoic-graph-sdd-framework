@@ -214,11 +214,11 @@ def _project_carrier(row, containment, names, inverse):
         type(tier) is not int or not -(2**63) <= tier < 2**63
     ):
         raise ValueError("Invalid native Tier for the indexed range")
-    lens = context.get("lens")
-    if lens is not None and (
-        not isinstance(lens, str) or not lens.strip() or lens != lens.strip()
+    viewpoint = context.get("viewpoint")
+    if viewpoint is not None and (
+        not isinstance(viewpoint, str) or not viewpoint.strip() or viewpoint != viewpoint.strip()
     ):
-        raise ValueError("Invalid native lifecycle Lens")
+        raise ValueError("Invalid native lifecycle Viewpoint")
     path = PurePosixPath(row["source_path"])
     directory = path.parent.as_posix()
     if (
@@ -229,17 +229,17 @@ def _project_carrier(row, containment, names, inverse):
         raise ValueError("Invalid native Atom path")
     if row["version"] >= 2**63:
         raise ValueError("Native Atom version exceeds the indexed range")
-    return edges, lens, unknown
+    return edges, viewpoint, unknown
 
 
 def _project_rows(capture, names, inverse, manifest_path):
-    rows, edges, lenses = [], [], []
+    rows, edges, viewpoints = [], [], []
     issues = list(capture.ingestion_issues)
     for row, containment in zip(
         capture.atoms, capture.containment, strict=True
     ):
         try:
-            projected, lens, unknown = _project_carrier(
+            projected, viewpoint, unknown = _project_carrier(
                 row, containment, names, inverse
             )
         except ValueError as error:
@@ -266,12 +266,12 @@ def _project_rows(capture, names, inverse, manifest_path):
         )
         edges.extend(projected)
         if (
-            lens is not None
+            viewpoint is not None
             and row["status_group"] == "Current"
             and "-S-" in row["ref"]
         ):
-            lenses.append([row["ref"], lens])
-    return rows, edges, lenses, issues
+            viewpoints.append([row["ref"], viewpoint])
+    return rows, edges, viewpoints, issues
 
 
 def _spec_sizes(atoms):
@@ -295,7 +295,7 @@ def _spec_sizes(atoms):
 
 def snapshot(binding, capture, endpoints, *, manifest_path):
     names, inverse = _bindings(endpoints)
-    rows, edges, lenses, issues = _project_rows(
+    rows, edges, viewpoints, issues = _project_rows(
         capture, names, inverse, manifest_path
     )
     edges.sort(
@@ -316,7 +316,7 @@ def snapshot(binding, capture, endpoints, *, manifest_path):
         "relations": edges,
         "relation_types": sorted(names),
         "spec_sizes": _spec_sizes(rows),
-        "lifecycle_lenses": sorted(lenses),
+        "lifecycle_viewpoints": sorted(viewpoints),
     }
     if issues:
         result["ingestion_issues"] = sorted(

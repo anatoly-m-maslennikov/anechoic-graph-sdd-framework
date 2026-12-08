@@ -6,7 +6,7 @@ container:
 tier: 1
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: archived
   version: 43
@@ -26,7 +26,7 @@ Validate proposed Model instances and open admitted Models for callers.
 ```python
 from anechoic.model import ComponentManifest
 
-ComponentManifest(component_id='C53', name='MODEL_VALIDATION', lens_whitelist=['DES'])
+ComponentManifest(component_id='C53', name='MODEL_VALIDATION', viewpoint_whitelist=['DES'])
 ```
 
 ## Component Boundaries

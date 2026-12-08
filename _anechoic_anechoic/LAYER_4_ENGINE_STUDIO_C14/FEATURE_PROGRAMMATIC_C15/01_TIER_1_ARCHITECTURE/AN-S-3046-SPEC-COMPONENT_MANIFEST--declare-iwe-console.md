@@ -6,7 +6,7 @@ container:
 tier: 1
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: "active"
   version: 13
@@ -34,7 +34,7 @@ ComponentManifest(
     component_id='C43',
     layer=5,
     name='IWE_CONSOLE',
-    lens_whitelist=['DES', 'DevOps', 'QA', 'SPEC', 'SWD'],
+    viewpoint_whitelist=['DES', 'DevOps', 'QA', 'SPEC', 'SWD'],
 )
 ```
 

@@ -6,7 +6,7 @@ container:
 tier: 1
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: "archived"
   version: 2
@@ -33,7 +33,7 @@ ComponentManifest(
     component_id='C96',
     name='Test Gates',
     layer=1,
-    lens_whitelist=['DevOps'],
+    viewpoint_whitelist=['DevOps'],
 )
 ```
 

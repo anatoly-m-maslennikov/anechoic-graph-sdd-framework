@@ -17,7 +17,7 @@ Challenge the Intent and Principles proposal
 
 ## Question
 
-Challenge the current ANECHOIC Intent and active Project Principles for individual, pairwise, and set-level coherence using Method, Evaluation, Delivery, and Ops lenses.
+Challenge the current ANECHOIC Intent and active Project Principles for individual, pairwise, and set-level coherence using Method, Evaluation, Delivery, and Ops viewpoints.
 
 ## Scope
 
@@ -55,7 +55,7 @@ Historical import, not a new FPF execution. Question and TLDR identify and summa
 > 
 > Proposal boundary: these carriers describe a proposed framework. Their existence demonstrates neither acceptance nor realization. The project is understood to be more than 95% unimplemented and to lack more than 70% of its intended Atoms. Those facts therefore cannot be used as conformance failures in this challenge.
 > 
-> Resolved source boundary: the live Intent and 19 active Principle carriers are the sole project-side semantic source for this review. FPF supplies challenge lenses, not ANECHOIC authority.
+> Resolved source boundary: the live Intent and 19 active Principle carriers are the sole project-side semantic source for this review. FPF supplies challenge viewpoints, not ANECHOIC authority.
 > 
 > Decision boundary: the findings identify proposal concerns and repair options. They do not adopt, reject, approve, or implement a design.
 > 

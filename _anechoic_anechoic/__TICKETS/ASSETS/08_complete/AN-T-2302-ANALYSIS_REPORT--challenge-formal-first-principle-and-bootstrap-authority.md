@@ -56,13 +56,13 @@ Historical import, not a new FPF execution. Question and TLDR identify and summa
 > 
 > Project evidence includes `CA-R-839`, `CA-R-840`, `CA-R-810`, `ANECHOIC-M-087`, `ANECHOIC-M-088`, `ANECHOIC-METHODOLOGY-REQU-630`, `ANECHOIC-META-REQU-126`, `ANECHOIC-META-REQU-131`, `ANECHOIC-META-REQU-134`, `ANECHOIC-META-REQU-135`, `ANECHOIC-META-REQU-151`, `CA-E-210`, the 20 active Principle carriers, and the current Bootstrap Seed carrier set.
 > 
-> The resolved FPF edition is the local `FPF-Knowledge-Graph` in `FPF-obsidianized`. The review routed through the DESCRIPTION-USE and WORDING practical-use branches, then inspected representation change, structure-to-narrative rendering, mathematical-lens discipline, plain technical rewriting, and declarative-representation overread.
+> The resolved FPF edition is the local `FPF-Knowledge-Graph` in `FPF-obsidianized`. The review routed through the DESCRIPTION-USE and WORDING practical-use branches, then inspected representation change, structure-to-narrative rendering, mathematical-viewpoint discipline, plain technical rewriting, and declarative-representation overread.
 > 
 > External LLM evidence is limited to primary sources: OpenAI's constrained-decoding account, the Logic-LM paper, the Faithful Chain-of-Thought paper, and the ICML 2025 grammar-constrained decoding paper.
 > 
 > ### Authority, dependencies, and stop condition
 > 
-> FPF supplies review lenses, not ANECHOIC authority. The Operator owns the project decision. This finding stops before language design or migration. Return when the Operator selects the authority direction, when a candidate grammar and semantic kernel exist, or when a pilot changes the evidence.
+> FPF supplies review viewpoints, not ANECHOIC authority. The Operator owns the project decision. This finding stops before language design or migration. Return when the Operator selects the authority direction, when a candidate grammar and semantic kernel exist, or when a pilot changes the evidence.
 > 
 > Saved report: `fpf-reports/20260821T215838Z-fpf-design-challenge-formal-first-principles-and-bootstrap-seed.md`
 > 
@@ -124,7 +124,7 @@ Historical import, not a new FPF execution. Question and TLDR identify and summa
 > 
 > - **Proposal claim and affected Entity of Concern:** a purely formal source will reduce LLM errors.
 > - **Bounded context and receiving use:** LLM authoring, retrieval, validation, reasoning, and explanation over ANECHOIC authority.
-> - **Direct FPF basis:** `C.29:4.1-4.3` requires a mathematical or formal lens to change a declared use and expose preserved structure and limits; elegance alone is insufficient. `A.6.3.RT:4.5` says a more formal target does not widen reliability.
+> - **Direct FPF basis:** `C.29:4.1-4.3` requires a mathematical or formal viewpoint to change a declared use and expose preserved structure and limits; elegance alone is insufficient. `A.6.3.RT:4.5` says a more formal target does not widen reliability.
 > - **External evidence:** grammar-constrained decoding can guarantee membership in a context-free grammar, and OpenAI reports exact schema matching through constrained decoding. Logic-LM and Faithful Chain-of-Thought report gains from translating natural language into symbolic forms and executing them with deterministic solvers. Logic-LM also explicitly reports that executable symbolic form does not imply a correct formulation and that semantic translation remains difficult. [OpenAI Structured Outputs](https://openai.com/index/introducing-structured-outputs-in-the-api/), [Logic-LM](https://aclanthology.org/2023.findings-emnlp.248/), [Faithful Chain-of-Thought](https://arxiv.org/abs/2301.13379), [ICML 2025 grammar-constrained decoding](https://proceedings.mlr.press/v267/park25l.html).
 > - **Reviewer inference:** a typed DSL is better for deterministic parsing, reference checks, constrained generation, impact analysis, and solver-backed checks. Raw LaTeX with locally invented predicates is not necessarily easier for an LLM to understand correctly than controlled technical English. The best LLM interface is hybrid: ordinary-language request -> LLM semantic translation -> constrained AST/DSL -> parser/type checker/solver -> generated human explanation.
 > - **Consequence if unresolved:** the project may optimize syntactic validity while semantic mistranslation remains undetected.
@@ -135,7 +135,7 @@ Historical import, not a new FPF execution. Question and TLDR identify and summa
 > 
 > - **Proposal claim and affected Entity of Concern:** the Bootstrap Seed can define itself purely in its own formal language.
 > - **Bounded context and receiving use:** bootstrapping and version evolution.
-> - **Direct FPF basis:** `A.6.3.RT:4.5-4.6` requires endpoint schemes, preservation, loss, and source return to remain recoverable across representation changes. `C.29:4.3` keeps the formal lens bounded by its actual interpreter and use.
+> - **Direct FPF basis:** `A.6.3.RT:4.5-4.6` requires endpoint schemes, preservation, loss, and source return to remain recoverable across representation changes. `C.29:4.3` keeps the formal viewpoint bounded by its actual interpreter and use.
 > - **Project evidence:** the Bootstrap Seed owns metamodel, semantics, and governance—the very rules needed to interpret its carriers.
 > - **Reviewer inference:** every formal source depends on a parser, semantic kernel, resolver, and version-selection rule that cannot be justified only by the text they interpret. ANECHOIC needs a small explicit trusted base and a governed migration relation between language editions.
 > - **Consequence if unresolved:** a language update can silently change the meaning of the authority used to validate that same update.
@@ -226,7 +226,7 @@ Historical import, not a new FPF execution. Question and TLDR identify and summa
 > - `FPF-Knowledge-Graph/00-readme/02_Practical-Use Cards.md` — **used**: routed the question through description-use and wording branches.
 > - `FPF-Knowledge-Graph/A_Kernel Architecture Cluster/06_Signature Stack & Boundary Discipline/08_03_Episteme viewing - EntityOfConcern-preserving episteme construction/03_A.06.03.RT - Representation-Scheme Transition- EntityOfConcern-Preserving Representation-Scheme Transition.md` — **used**: governed source-to-representation preservation, loss, use, and return.
 > - `FPF-Knowledge-Graph/A_Kernel Architecture Cluster/06_Signature Stack & Boundary Discipline/08_03_Episteme viewing - EntityOfConcern-preserving episteme construction/04_A.06.03.NAR - Structure-to-Narrative Rendering.md` — **used**: supported readable derived narratives without authority transfer.
-> - `FPF-Knowledge-Graph/C_Kernel Extension Specifications/17_29_Mathematical Lens Use/00_C.29 - Mathematical Lens Use.md` — **used**: bounded the claim that stricter mathematical notation increases correctness.
+> - `FPF-Knowledge-Graph/C_Kernel Extension Specifications/17_29_Mathematical Viewpoint Use/00_C.29 - Mathematical Viewpoint Use.md` — **used**: bounded the claim that stricter mathematical notation increases correctness.
 > - `FPF-Knowledge-Graph/C_Kernel Extension Specifications/00_02_Epistemic holon composition (KD-CAL)/02_P_Epistemic Precision Restoration/01_C.02.P.DR - Declarative Representation Precision Restoration.md` — **used**: prevented formal appearance from acquiring operational or authority force by shape alone.
 > - `FPF-Knowledge-Graph/F_The Unification Suite (U-Suite)- Concept Sets, SenseCells, and System-Role Kinds and Assignments/19_Ontology-First Plain Technical Rewriting/00_F.19 - Ontology-First Plain Technical Rewriting.md` — **used**: preserved claim kinds while separating semantic content from representation apparatus.
 <!-- FPF_ORIGINAL_RESULTS_END d75a028590c140c4aa6537be -->

@@ -6,7 +6,7 @@ container:
 tier: 1
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: "active"
   version: 8
@@ -29,6 +29,6 @@ ComponentManifest(
     component_id='C9',
     name='Continuant Pitchfork',
     layer=1,
-    lens_whitelist=['DES', 'DES/DOM', 'DOM/CONT', 'DOM/ONT', 'DevOps', 'QA', 'SWD'],
+    viewpoint_whitelist=['DES', 'DES/DOM', 'DOM/CONT', 'DOM/ONT', 'DevOps', 'QA', 'SWD'],
 )
 ```

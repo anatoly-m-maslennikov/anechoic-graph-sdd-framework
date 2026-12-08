@@ -10,7 +10,7 @@ container:
 tier: 3
 context:
   template: manifest_property
-  lens: DOM/CONT
+  viewpoint: DOM/CONT
 state:
   status: "active"
   version: 5

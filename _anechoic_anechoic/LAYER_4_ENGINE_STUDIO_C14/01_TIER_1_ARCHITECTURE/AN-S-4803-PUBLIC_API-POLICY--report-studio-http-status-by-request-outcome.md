@@ -6,7 +6,7 @@ container:
 tier: 1
 context:
   template: POLICY
-  lens: IO/INBOUND/PUBLIC_API
+  viewpoint: IO/INBOUND/PUBLIC_API
 state:
   status: active
   version: 4

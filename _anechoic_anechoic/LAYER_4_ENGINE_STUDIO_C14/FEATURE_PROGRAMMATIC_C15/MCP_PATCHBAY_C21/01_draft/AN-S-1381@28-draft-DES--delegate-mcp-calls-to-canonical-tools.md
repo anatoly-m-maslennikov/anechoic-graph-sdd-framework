@@ -5,7 +5,7 @@ container:
   component: C21
 tier: 1
 context:
-  lens: DES
+  viewpoint: DES
 relations:
   IS_REPLACEMENT_FOR:
   - AN-S-1381@27

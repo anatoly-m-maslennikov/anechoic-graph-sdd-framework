@@ -40,10 +40,10 @@ state:
 
 ```python anechoic-edsl
 from anechoic.formal_claims import value
-from anechoic.model import Lens, Project, SpecAtom
+from anechoic.model import Viewpoint, Project, SpecAtom
 class Axiom(SpecAtom):
     tier = value(fixed=0)
-    lens = value(fixed=Lens.SPEC)
+    viewpoint = value(fixed=Viewpoint.SPEC)
     container_type = value(fixed=Project)
 ```
 """
@@ -79,16 +79,16 @@ class TypedNodePilotTests(unittest.TestCase):
             "status": "active",
             "updated_at": datetime.now(timezone.utc),
             "tier": 0,
-            "lens": "SPEC",
+            "viewpoint": "SPEC",
             "summary": "Example Axiom",
         }
         model._validate("Axiom", fields, {"IS_CONTAINED_BY": [project]})
         model._validate(
             "Axiom",
-            {k: v for k, v in fields.items() if k != "lens"},
+            {k: v for k, v in fields.items() if k != "viewpoint"},
             {"IS_CONTAINED_BY": [project]},
         )
-        for changed in ({**fields, "tier": 1}, {**fields, "lens": "QA"}):
+        for changed in ({**fields, "tier": 1}, {**fields, "viewpoint": "QA"}):
             with self.assertRaises(ValueError):
                 model._validate(
                     "Axiom", changed, {"IS_CONTAINED_BY": [project]}
@@ -96,7 +96,7 @@ class TypedNodePilotTests(unittest.TestCase):
         for targets in ([], [project, project]):
             with self.assertRaises(ValueError):
                 model._validate("Axiom", fields, {"IS_CONTAINED_BY": targets})
-        self.source.write_text(AXIOM.replace("Lens.SPEC", "Lens.UNKNOWN"))
+        self.source.write_text(AXIOM.replace("Viewpoint.SPEC", "Viewpoint.UNKNOWN"))
         with self.assertRaises(ValueError):
             self.model()
 
@@ -113,7 +113,7 @@ class TypedNodePilotTests(unittest.TestCase):
             "version": 1,
             "status": "active",
             "updated_at": datetime.now(timezone.utc),
-            "lens": "SPEC",
+            "viewpoint": "SPEC",
             "summary": "Example Axiom",
         }
         self.assertEqual(

@@ -6,7 +6,7 @@ container:
 tier: 1
 context:
   template: DECISION
-  lens: DES
+  viewpoint: DES
 relations:
   IS_SOLUTION_FOR:
   - AN-S-3335@32-draft
@@ -52,7 +52,7 @@ receipt, retains the previous file, and reports failure.
 
 The carrier delta profile checks the Project binding and named base
 before admission. One commit publishes the changed Atom and Model-defined
-relation rows with their graph rows and Current Lens membership. The
+relation rows with their graph rows and Current Viewpoint membership. The
 accepted Model, Structure, and Realization Graph stay in place. A stale
 base or a delta that cannot preserve relation ownership leaves the
 previous projection in place.

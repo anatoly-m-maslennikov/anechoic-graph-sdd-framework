@@ -29,7 +29,7 @@ container:
 tier: 4
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: active
   version: 4
@@ -58,7 +58,7 @@ declare_entity(
         component_id='C14',
         name='Engine Studio',
         layer=4,
-        lens_whitelist=['DES', 'DevOps', 'QA', 'SPEC', 'SWD'],
+        viewpoint_whitelist=['DES', 'DevOps', 'QA', 'SPEC', 'SWD'],
         boundaries={'code': {'imports': [], 'exports': {}}},
     ),
 )
@@ -115,7 +115,7 @@ Provide the engine.
 from anechoic.model import ComponentManifest
 """
     + "ComponentManifest(component_id='C14', name='Engine Studio', "
-    + "lens_whitelist=['SPEC'])"
+    + "viewpoint_whitelist=['SPEC'])"
     + """
 ```
 

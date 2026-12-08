@@ -8,7 +8,7 @@ async def _assert_lifecycle_projection(test, client, root):
             "newAtom": {
                 "template": "axiom",
                 "container": {"component": "C00"},
-                "lens": "SPEC",
+                "viewpoint": "SPEC",
                 "body": "## Summary\n\nVerify Backend lifecycle.\n",
             }
         },

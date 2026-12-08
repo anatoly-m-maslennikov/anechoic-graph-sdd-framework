@@ -65,7 +65,7 @@ pub(super) fn parse(
         let key = arg.arg.as_ref().ok_or("manifest keyword unpacking")?;
         if !matches!(
             key.as_str(),
-            "name" | "prefix" | "parameters" | "lens_whitelist"
+            "name" | "prefix" | "parameters" | "viewpoint_whitelist"
         ) {
             return Err(
                 format!("unknown Project Manifest field: {key}").into()
@@ -129,13 +129,13 @@ pub(super) fn parse(
     } else {
         None
     };
-    if let Some(lenses) = fields.get("lens_whitelist") {
-        match lenses {
+    if let Some(viewpoints) = fields.get("viewpoint_whitelist") {
+        match viewpoints {
             ast::Expr::Constant(value) if value.value == ast::Constant::None => {}
             ast::Expr::List(list) if list.elts.iter().all(|value| {
                 string(value).is_some_and(|name| !name.is_empty() && name.trim() == name)
             }) => {}
-            _ => return Err("Project Manifest lens_whitelist must be a literal list of Lens names".into()),
+            _ => return Err("Project Manifest viewpoint_whitelist must be a literal list of Viewpoint names".into()),
         }
     }
     Ok(Project {

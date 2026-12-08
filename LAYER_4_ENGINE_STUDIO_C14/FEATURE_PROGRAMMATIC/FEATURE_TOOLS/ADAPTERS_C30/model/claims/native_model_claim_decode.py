@@ -83,20 +83,20 @@ def _literal_instance_field(value, field, field_value):
         _fail(field_value, "instance fields must be literals")
     if (
         value.func.id in {"ProjectManifest", "ComponentManifest"}
-        and field == "lens_whitelist"
+        and field == "viewpoint_whitelist"
     ):
         if literal is not None and (
             not isinstance(literal, list)
             or any(
-                not isinstance(lens, str) or not lens or lens != lens.strip()
-                for lens in literal
+                not isinstance(viewpoint, str) or not viewpoint or viewpoint != viewpoint.strip()
+                for viewpoint in literal
             )
         ):
             _fail(
                 field_value,
                 (
-                    "Manifest lens_whitelist must be a list of "
-                    "lens names or None"
+                    "Manifest viewpoint_whitelist must be a list of "
+                    "viewpoint names or None"
                 ),
             )
     elif literal is not None and type(literal) not in {str, int, bool}:

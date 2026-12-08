@@ -264,7 +264,7 @@ atom_family: SPEC
 atom_id: AN-S-4000
 container: {component: C00}
 tier: 2
-context: {template: component_seed_manifest, lens: SPEC}
+context: {template: component_seed_manifest, viewpoint: SPEC}
 state: {status: active, version: 1, updated_at: '2026-11-20T00:00:00Z'}
 ---
 # Seed

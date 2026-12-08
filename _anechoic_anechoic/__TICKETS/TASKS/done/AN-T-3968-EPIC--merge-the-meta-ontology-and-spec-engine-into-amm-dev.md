@@ -29,7 +29,7 @@ Integrate the completed work from AN 1 and AN 2 into `amm/dev`. Preserve MCP por
 
 ## Work
 
-1. **Integrate the prepared changes.** Rehearse the commits and patches on the current `amm/dev` tip. Complete typed Model compilation and startup, lifecycle, Lens groups, and Structure updates. Keep the Lean checks, diagnostics, and last accepted Model behavior.
+1. **Integrate the prepared changes.** Rehearse the commits and patches on the current `amm/dev` tip. Complete typed Model compilation and startup, lifecycle, Viewpoint groups, and Structure updates. Keep the Lean checks, diagnostics, and last accepted Model behavior.
 2. **Reconcile the canonical carriers and records.** Keep the incoming Ontology Score at C82 and assign API Mixer a free ID. Preserve C9 and C58 identities and exact archives. Rebase conflicting Spec Drafts, resolve exact pins and Ticket ID collisions, and preserve pending operator decisions and Draft statuses.
 3. **Verify and release.** Compile the bundled and Project Custom Model, check Structure and the Realization Graph, and run the affected lifecycle, Spec Engine, and Workbench tests. Run Local Release and verify MCP on `7777`.
 

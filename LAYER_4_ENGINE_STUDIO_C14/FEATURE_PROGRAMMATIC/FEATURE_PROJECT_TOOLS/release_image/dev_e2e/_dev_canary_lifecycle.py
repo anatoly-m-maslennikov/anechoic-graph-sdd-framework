@@ -207,7 +207,7 @@ async def _spec(call, prefix):
         newAtom={
             "template": "axiom",
             "container": _CONTAINER,
-            "lens": "SPEC",
+            "viewpoint": "SPEC",
             "body": _AXIOM,
         },
     )
@@ -232,7 +232,7 @@ async def _archive_spec_draft(call):
         newAtom={
             "template": "axiom",
             "container": _CONTAINER,
-            "lens": "SPEC",
+            "viewpoint": "SPEC",
             "body": _AXIOM.replace("Canary Axiom", "Canary Discarded Axiom"),
         },
     )

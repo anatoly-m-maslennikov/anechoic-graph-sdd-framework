@@ -12,18 +12,18 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.model.claims.claims__shared
 
 
 @dataclass(frozen=True, slots=True)
-class LensValidationContext:
-    """Admitted Lens paths and expanded Project Lens groups."""
+class ViewpointValidationContext:
+    """Admitted Viewpoint paths and expanded Project Viewpoint groups."""
 
-    lens_paths: frozenset[str]
-    lens_groups: Mapping[str, frozenset[str]]
+    viewpoint_paths: frozenset[str]
+    viewpoint_groups: Mapping[str, frozenset[str]]
 
     def __post_init__(self):
-        object.__setattr__(self, "lens_paths", frozenset(self.lens_paths))
+        object.__setattr__(self, "viewpoint_paths", frozenset(self.viewpoint_paths))
         groups = {
-            name: frozenset(paths) for name, paths in self.lens_groups.items()
+            name: frozenset(paths) for name, paths in self.viewpoint_groups.items()
         }
-        object.__setattr__(self, "lens_groups", MappingProxyType(groups))
+        object.__setattr__(self, "viewpoint_groups", MappingProxyType(groups))
 
 
 def bind_reviewed_instance_check(
@@ -50,20 +50,20 @@ def bind_reviewed_instance_check(
     contextual = "context_type" in check
     namespace = {model_name: model_type}
     if contextual:
-        namespace["LensValidationContext"] = LensValidationContext
+        namespace["ViewpointValidationContext"] = ViewpointValidationContext
     exec(compile(check["source"], reference, "exec"), namespace)
     callback = namespace[check["name"]]
 
     def validate(
-        instance: object, context: LensValidationContext | None = None
+        instance: object, context: ViewpointValidationContext | None = None
     ) -> bool:
         if not isinstance(instance, model_type):
             raise TypeError(
                 f"{reference}: instance check requires {model_name}"
             )
-        if contextual and not isinstance(context, LensValidationContext):
+        if contextual and not isinstance(context, ViewpointValidationContext):
             raise TypeError(
-                f"{reference}: check requires LensValidationContext"
+                f"{reference}: check requires ViewpointValidationContext"
             )
         result = (
             callback(instance, context) if contextual else callback(instance)

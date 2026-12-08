@@ -6,7 +6,7 @@ container:
 tier: 4
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: draft
   version: 2
@@ -32,7 +32,7 @@ declare_entity(
     instance=ComponentManifest(
         component_id='C82',
         name='Ontology Score',
-        lens_whitelist=['SPEC'],
+        viewpoint_whitelist=['SPEC'],
         boundaries={'io': {'server': {}}},
     ),
 )

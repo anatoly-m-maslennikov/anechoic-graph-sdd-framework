@@ -6,7 +6,7 @@ container:
 tier: 2
 context:
   template: component_seed_manifest
-  lens: SPEC
+  viewpoint: SPEC
 relations:
   IS_REPLACEMENT_FOR:
   - AN-S-3091@9

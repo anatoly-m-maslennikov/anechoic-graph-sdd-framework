@@ -9,7 +9,7 @@ container:
   component: C16
 tier: 4
 context:
-  lens: DES
+  viewpoint: DES
 state:
   status: active
   version: 11

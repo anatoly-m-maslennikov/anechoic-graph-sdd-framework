@@ -124,13 +124,13 @@ def snapshot(binding, capture, endpoints):
             _add_edge(edges, edge, names, inverse, references)
     edges.sort(key=lambda e: (e["source_kind"], e["source_ref"], e["target_kind"], e["target_ref"],
                               e["relation_type"], e["derived"]))
-    lenses = []
+    viewpoints = []
     for row in capture.atoms:
         if row["status_group"] == "Current":
-            lens = native_header_view(row["header_json"]).get("context", {}).get("lens")
-            if lens is not None:
-                lenses.append([row["ref"], lens])
+            viewpoint = native_header_view(row["header_json"]).get("context", {}).get("viewpoint")
+            if viewpoint is not None:
+                viewpoints.append([row["ref"], viewpoint])
     return {"schema_version": 2, "manifest_sha256": binding["manifest_sha256"],
             "atoms": sorted(atoms, key=lambda a: a["reference"]), "relations": edges,
             "relation_types": sorted(names), "spec_sizes": spec_rows(capture.atoms),
-            "lifecycle_lenses": sorted(lenses)}
+            "lifecycle_viewpoints": sorted(viewpoints)}

@@ -189,7 +189,7 @@ def _check_node_marker_rejections(
             _validate_c9_typed_manifest(
                 {
                     **header,
-                    "context": {"lens": "DOM/CONT", "template": template},
+                    "context": {"viewpoint": "DOM/CONT", "template": template},
                 },
                 body.format("node(Example, Node)"),
             )
@@ -253,7 +253,7 @@ def _node_header():
             "version": 1,
             "updated_at": "2026-11-24T00:00:00Z",
         },
-        "context": {"lens": "DOM/CONT", "template": "manifest_node"},
+        "context": {"viewpoint": "DOM/CONT", "template": "manifest_node"},
         "concern": {
             "subject": "Example",
             "path": "Model/Graph/Node",

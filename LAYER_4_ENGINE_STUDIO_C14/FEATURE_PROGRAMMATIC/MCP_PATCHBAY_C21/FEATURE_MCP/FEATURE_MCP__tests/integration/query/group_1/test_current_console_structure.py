@@ -71,7 +71,7 @@ class CurrentConsoleStructureTest(TestCase):
             2,
             template="component_manifest",
             tier=1,
-            lens="SPEC",
+            viewpoint="SPEC",
             container={"component": "C00"},
             body="""
 ## Purpose
@@ -101,7 +101,7 @@ declare_entity(entity_name='Component Manifest', instance=ComponentManifest(
             3,
             template="solution",
             tier=tier,
-            lens="DES",
+            viewpoint="DES",
             container={"component": owner},
         )
         path = self.control / path
@@ -124,7 +124,7 @@ declare_entity(entity_name='Component Manifest', instance=ComponentManifest(
             4,
             template="component_seed_manifest",
             tier=2,
-            lens="SPEC",
+            viewpoint="SPEC",
             container={"component": "C2"},
             body=f"## Purpose\n\n{purpose}\n\n## Solution\n\n{solution}\n",
         )

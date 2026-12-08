@@ -6,7 +6,7 @@ container:
 tier: 1
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: archived
   version: 39
@@ -32,7 +32,7 @@ from anechoic.model import ComponentManifest
 ComponentManifest(
     component_id='C71',
     name='Database Server Beta',
-    lens_whitelist=['DES', 'SPEC', 'SWD/DBT', 'IO/API/IPC'],
+    viewpoint_whitelist=['DES', 'SPEC', 'SWD/DBT', 'IO/API/IPC'],
 )
 ```
 
@@ -751,7 +751,7 @@ generation. Preserve Model, Structure, and Graph, except that a supplied
 Graph and digest can replace Graph rows after Structure validation.
 Refuse stale bases and preserve prior state on failure. A native delta
 names up to 1,024 paths and the current generation. Admit affected Atom
-rows, relations, Graph rows, and Current Lens membership together.
+rows, relations, Graph rows, and Current Viewpoint membership together.
 Preserve accepted Model, Structure, and Graph authority. Request
 reconciliation when relation ownership cannot be preserved.
 

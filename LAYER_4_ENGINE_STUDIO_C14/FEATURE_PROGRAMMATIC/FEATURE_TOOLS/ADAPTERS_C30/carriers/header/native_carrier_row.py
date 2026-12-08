@@ -214,7 +214,7 @@ def _parse_captured_carrier(
             or context.get("template") != "project_goal"
             or context.get("container") != {"component": "C00"}
             or context.get("tier") != -1
-            or context.get("lens") != "SPEC"
+            or context.get("viewpoint") != "SPEC"
             or not path.name.startswith(row["id"] + "-")
         ):
             raise ValueError("Invalid repository-root Project Goal")

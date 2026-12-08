@@ -55,15 +55,15 @@ class NativeSelectionFixture:
         status="active",
         tier=-1,
         component="C0",
-        lens_whitelist=None,
+        viewpoint_whitelist=None,
         parameters=None,
     ):
         path = self.native / relative
         path.parent.mkdir(parents=True, exist_ok=True)
         header = carrier_header(atom_id, component, tier, status)
-        claim_lenses = (
-            f", lens_whitelist={lens_whitelist!r}"
-            if lens_whitelist is not None
+        claim_viewpoints = (
+            f", viewpoint_whitelist={viewpoint_whitelist!r}"
+            if viewpoint_whitelist is not None
             else ""
         )
         claim_parameters = (
@@ -77,7 +77,7 @@ class NativeSelectionFixture:
             "from anechoic.model import ProjectManifest\n"
             "declare_entity(entity_name='Project Manifest', "
             f"instance=ProjectManifest(name={name!r}, "
-            f"prefix={prefix!r}{claim_lenses}{claim_parameters}))\n```\n",
+            f"prefix={prefix!r}{claim_viewpoints}{claim_parameters}))\n```\n",
             encoding="utf-8",
         )
         return path
@@ -263,7 +263,7 @@ class NativeSelectionParameterCases:
             "01_ARCHITECTURE_C9",
         ):
             with self.subTest(path=path):
-                layout = {"0": ".", "1": path, "2+": "_{lens}/{sublenses}"}
+                layout = {"0": ".", "1": path, "2+": "_{viewpoint}/{subviewpoints}"}
                 self.carrier(
                     parameters={
                         "project": {

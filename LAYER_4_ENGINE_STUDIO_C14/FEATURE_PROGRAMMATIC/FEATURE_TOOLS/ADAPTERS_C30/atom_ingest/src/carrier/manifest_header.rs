@@ -74,7 +74,7 @@ fn native_structure<'a>(
         })
         || !context.mapping().is_some_and(|fields| {
             fields.iter().all(|(key, value)| {
-                matches!(key.as_str(), "template" | "lens")
+                matches!(key.as_str(), "template" | "viewpoint")
                     && nonempty_text(Some(value))
             })
         })

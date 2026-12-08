@@ -16,7 +16,7 @@ pub(super) fn validate(parameters: &ast::Expr) -> Result<()> {
         };
         if mapping.keys.len() != 3
             || value("0")? != Some(".")
-            || value("2+")? != Some("_{lens}/{sublenses}")
+            || value("2+")? != Some("_{viewpoint}/{subviewpoints}")
             || !value("1")?.is_some_and(tier_one)
         {
             return Err("invalid Project Manifest active_spec_by_tier".into());

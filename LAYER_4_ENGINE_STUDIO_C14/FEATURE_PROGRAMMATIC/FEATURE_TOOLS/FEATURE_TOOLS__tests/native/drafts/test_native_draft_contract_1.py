@@ -68,7 +68,7 @@ class ComponentContractLifecycleTests(
             "atom_id": "AN-S-5",
             "container": {"component": "C9"},
             "tier": 0,
-            "context": {"template": "component_contract", "lens": "DES"},
+            "context": {"template": "component_contract", "viewpoint": "DES"},
             "state": {
                 "status": status,
                 "version": 1,
@@ -128,7 +128,7 @@ class ComponentContractLifecycleTests(
         data["components"]["C9"]["source_path"] = "OTHER_C8/component.md"
         snapshot_path.write_text(json.dumps(data), encoding="utf-8")
         with self.assertRaisesRegex(
-            InputError, "SPEC carrier must be in its lens and component root"
+            InputError, "SPEC carrier must be in its viewpoint and component root"
         ):
             _revision_root(self.selection, row)
         snapshot_path.write_text("{invalid", encoding="utf-8")

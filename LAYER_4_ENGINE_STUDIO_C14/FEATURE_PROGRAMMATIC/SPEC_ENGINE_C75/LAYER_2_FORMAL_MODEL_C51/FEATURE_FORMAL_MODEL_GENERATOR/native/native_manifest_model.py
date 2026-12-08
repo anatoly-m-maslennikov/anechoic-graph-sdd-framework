@@ -46,7 +46,7 @@ _CLAIM_FILES = {
         "69700992be5b44bf0280676e9def93edb1fd2181cb25777d0e7dd7a8816b3ba5"
     ),
     "native-spec-template-claims.json": (
-        "3df9517ecfe3e0c901aa031570c80dd2ccd9be3de2615aedf2bc41131b90b712"
+        "750d05d1daa579da5b1bf8d3e2caccef70c99b77c3d15be7156dbb05f791f0b9"
     ),
 }
 

@@ -29,7 +29,7 @@ requires legacy TOML and Scope Unit declarations.
 
 Use a distinct native selection from one Active Project Manifest. Keep the
 legacy selector available for Local Release. Confirm the Manifest carrier
-lookup, the source of the Project name and prefix, and the lens of that
+lookup, the source of the Project name and prefix, and the viewpoint of that
 root structural Atom before building the migrated runtime adapter.
 
 CA-P-3075 owns the migration and runtime check.

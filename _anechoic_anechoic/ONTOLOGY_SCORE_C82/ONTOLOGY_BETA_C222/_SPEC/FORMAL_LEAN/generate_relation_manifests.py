@@ -8,7 +8,7 @@ from pathlib import Path
 
 descriptor, output = map(Path, sys.argv[1:])
 raw = descriptor.read_bytes()
-expected_descriptor = "f3d2bf3f4dccfbee6ec6e423414189498ee737cfb4d9bc87265988fc8a2484ed"
+expected_descriptor = "59518d6d4fc7a6877e02e0757a0ccfd80fcedab48a1bd65279858fcb7feccd50"
 assert hashlib.sha256(raw).hexdigest() == expected_descriptor
 model = json.loads(raw)
 output.mkdir(exist_ok=True)
@@ -280,7 +280,7 @@ for subject, binding in model["bindings"]["declarations"]:
             target_paths = case["target_endpoint"]["entity_paths"]
             if target_paths == ["Graph"]:
                 source_paths.remove("Graph/eDSL")
-                source_paths.remove("Graph/Lens")
+                source_paths.remove("Graph/Viewpoint")
             if target_paths == ["Model"]:
                 source_paths.extend(["Actor", edsl_path])
             for paths in (source_paths, target_paths):

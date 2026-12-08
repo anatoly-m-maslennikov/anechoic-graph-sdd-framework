@@ -33,7 +33,7 @@ class LifecycleCases0:
             "ticket_labels": [],
             "max_numbers": {},
             "carriers": [],
-            "lenses": [],
+            "viewpoints": [],
             "model": None,
             "has_descendants": False,
             "endpoints": {},

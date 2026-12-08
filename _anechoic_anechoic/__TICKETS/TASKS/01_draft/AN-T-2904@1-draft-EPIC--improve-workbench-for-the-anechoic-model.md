@@ -23,7 +23,7 @@ Make the new Anechoic model practical to inspect and operate through Workbench.
 ## Work
 
 1. Review the new model and compare it with what Workbench and its MCP interface currently expose.
-2. Define and review the needed Workbench changes, including model-aware querying and Operator controls for lens changes.
+2. Define and review the needed Workbench changes, including model-aware querying and Operator controls for viewpoint changes.
 3. Implement the approved changes and verify Workbench and MCP behavior end to end with representative project data.
 
 ## References

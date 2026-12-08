@@ -6,7 +6,7 @@ container:
 tier: 1
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: active
   version: 1
@@ -29,7 +29,7 @@ ComponentManifest(
     component_id='C222',
     name='Ontology Beta',
     layer=1,
-    lens_whitelist=['SPEC'],
+    viewpoint_whitelist=['SPEC'],
 )
 ```
 

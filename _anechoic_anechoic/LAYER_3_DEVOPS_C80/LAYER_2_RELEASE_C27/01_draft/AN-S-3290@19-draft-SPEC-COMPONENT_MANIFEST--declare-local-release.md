@@ -6,7 +6,7 @@ container:
 tier: 1
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: draft
   version: 19
@@ -33,7 +33,7 @@ declare_entity(
         component_id='C63',
         name='Local Release',
         layer=2,
-        lens_whitelist=['DevOps'],
+        viewpoint_whitelist=['DevOps'],
     ),
 )
 ```

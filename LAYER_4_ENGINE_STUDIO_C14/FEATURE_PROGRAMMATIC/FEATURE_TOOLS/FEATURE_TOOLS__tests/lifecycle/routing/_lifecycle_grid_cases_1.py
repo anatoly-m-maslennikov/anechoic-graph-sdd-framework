@@ -29,7 +29,7 @@ class LifecycleGridCases1:
         manifest = control / "AN-S-1-PROJECT_MANIFEST--manifest.md"
         manifest.write_text("""---
 identity: {atom_id: AN-S-1}
-context: {container: {component: C00}, tier: -1, lens: SPEC, template: project_manifest}
+context: {container: {component: C00}, tier: -1, viewpoint: SPEC, template: project_manifest}
 state: {status: active, version: 1, updated_at: '2026-01-01'}
 ---
 ## Summary
@@ -43,7 +43,7 @@ Manifest
 ```python
 from anechoic.formal_claims import declare_entity
 from anechoic.model import ProjectManifest
-declare_entity(entity_name='Project Manifest', instance=ProjectManifest(name='Test', prefix='AN', lens_whitelist=['DES', 'SPEC']))
+declare_entity(entity_name='Project Manifest', instance=ProjectManifest(name='Test', prefix='AN', viewpoint_whitelist=['DES', 'SPEC']))
 ```
 """)
         project = NativeProjectSelection(
@@ -73,7 +73,7 @@ declare_entity(entity_name='Project Manifest', instance=ProjectManifest(name='Te
                     "identity": {"atom_id": "AN-S-2"},
                     "context": {
                         "container": {"component": "C00"},
-                        "lens": "SPEC",
+                        "viewpoint": "SPEC",
                     },
                     "state": {
                         "status": "active",
@@ -103,7 +103,7 @@ declare_entity(entity_name='Project Manifest', instance=ProjectManifest(name='Te
                             "sha256": sha256(
                                 declaration.read_bytes()
                             ).hexdigest(),
-                            "fields": {"name": "Unit", "lens_whitelist": None},
+                            "fields": {"name": "Unit", "viewpoint_whitelist": None},
                             "source_path": declaration.relative_to(
                                 control
                             ).as_posix(),
@@ -291,7 +291,7 @@ declare_entity(entity_name='Project Manifest', instance=ProjectManifest(name='Te
                 "project_contract": 0,
                 "applicable_principle": 2,
             }
-            context.update(lens="SPEC", tier=tiers.get(template, 1))
+            context.update(viewpoint="SPEC", tier=tiers.get(template, 1))
         status = {
             "current": ("active" if route == "archive" else "ready")
             if family == "SPEC"

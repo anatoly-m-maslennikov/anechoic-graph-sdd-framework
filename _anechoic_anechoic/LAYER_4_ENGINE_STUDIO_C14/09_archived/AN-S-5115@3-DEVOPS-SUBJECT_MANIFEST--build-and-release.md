@@ -6,7 +6,7 @@ container:
 tier: 2
 context:
   template: subject_manifest
-  lens: DevOps
+  viewpoint: DevOps
 state:
   status: archived
   version: 3

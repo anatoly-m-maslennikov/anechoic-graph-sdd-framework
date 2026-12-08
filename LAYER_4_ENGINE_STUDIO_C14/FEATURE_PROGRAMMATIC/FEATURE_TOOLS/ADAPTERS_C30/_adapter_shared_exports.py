@@ -172,7 +172,7 @@ SHARED_EXPORTS = [
     "simple_model_address",
     "source_body",
     "spec_folder_layout",
-    "spec_lens_directories",
+    "spec_viewpoint_directories",
     "status_domains",
     "validate_aspect_hierarchy",
     "validate_aspect_instance",

@@ -100,7 +100,7 @@ _NEW_DRAFT = {
         "atom_family": "SPEC",
         "container": {"component": "C00"},
         "tier": 2,
-        "context": {"lens": "DES"},
+        "context": {"viewpoint": "DES"},
     },
     "summary": "Native draft",
 }
@@ -171,7 +171,7 @@ def test_change_denial_does_not_create_staging_on_a_fresh_project(
     source.parent.mkdir()
     before = (
         "---\natom_family: SPEC\natom_id: AN-S-9\n"
-        "container: {component: C00}\ncontext: {lens: DES}\n"
+        "container: {component: C00}\ncontext: {viewpoint: DES}\n"
         "tier: 2\nstate: {status: draft, version: 1, "
         "updated_at: '2026-12-01T00:00:00+00:00'}\n"
         "---\n\n## Summary\n\nExisting draft\n"

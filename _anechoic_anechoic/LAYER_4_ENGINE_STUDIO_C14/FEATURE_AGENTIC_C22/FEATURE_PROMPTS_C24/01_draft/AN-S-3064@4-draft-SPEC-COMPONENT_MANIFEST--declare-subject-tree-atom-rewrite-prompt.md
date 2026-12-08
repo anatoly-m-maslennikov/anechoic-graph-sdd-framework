@@ -6,7 +6,7 @@ container:
 tier: 4
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: draft
   version: 4
@@ -28,7 +28,7 @@ declare_entity(
     instance=ComponentManifest(
         component_id='C56',
         name='SUBJECT_TREE_ATOM_REWRITE_PROMPT',
-        lens_whitelist=['DES'],
+        viewpoint_whitelist=['DES'],
         boundaries={'code': {'exports': {}, 'imports': {'only': []}},
                     'state': {'reads': [], 'writes': []},
                     'io': {'server': {'subject_tree_atom_rewrite': {'outcomes': {

@@ -18,7 +18,7 @@ container:
 tier: -1
 context:
   template: project_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: active
   version: 1
@@ -35,7 +35,7 @@ from anechoic.model import ProjectManifest
 """
     "declare_entity(entity_name='Project Manifest', "
     "instance=ProjectManifest(name='Anechoic', prefix='AN', "
-    "lens_whitelist=['SPEC']))\n"
+    "viewpoint_whitelist=['SPEC']))\n"
     "```\n"
 )
 

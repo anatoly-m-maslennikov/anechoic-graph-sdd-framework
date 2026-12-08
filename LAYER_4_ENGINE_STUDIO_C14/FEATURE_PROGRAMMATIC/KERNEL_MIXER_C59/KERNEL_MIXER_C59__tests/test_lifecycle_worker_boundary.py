@@ -46,7 +46,7 @@ class LifecycleWorkerBoundaryTest(TestCase):
             native_service_owner.NativeQueryOwner.prepare_lifecycle(
                 owner,
                 "atom_lifecycle_create_draft",
-                {"newAtom": {"template": "axiom", "lens": "SPEC"}},
+                {"newAtom": {"template": "axiom", "viewpoint": "SPEC"}},
             )
         )
         self.assertIsNone(records)

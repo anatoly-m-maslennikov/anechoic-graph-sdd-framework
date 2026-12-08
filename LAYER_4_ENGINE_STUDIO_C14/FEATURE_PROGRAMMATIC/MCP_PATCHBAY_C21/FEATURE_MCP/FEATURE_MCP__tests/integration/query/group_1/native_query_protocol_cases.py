@@ -101,7 +101,7 @@ class NativeQueryProtocolCases:
                 "draft",
                 1,
                 template="component_contract",
-                lens="SPEC",
+                viewpoint="SPEC",
                 container={"component": "C0"},
                 structure_tier=1,
             )

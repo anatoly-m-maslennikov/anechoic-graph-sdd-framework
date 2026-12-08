@@ -6,7 +6,7 @@ container:
 tier: 0
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: "archived"
   version: 2
@@ -28,7 +28,7 @@ declare_entity(
     instance=ComponentManifest(
         component_id='C52',
         name='GENERATED_MODEL',
-        lens_whitelist=[],
+        viewpoint_whitelist=[],
         boundaries={
             'code': {
                 'exports': {

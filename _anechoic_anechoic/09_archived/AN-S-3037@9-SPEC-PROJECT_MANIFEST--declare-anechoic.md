@@ -6,7 +6,7 @@ container:
 tier: -1
 context:
   template: project_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: "archived"
   version: 9
@@ -29,7 +29,7 @@ declare_entity(
     entity_name='Project Manifest',
     instance=ProjectManifest(
         name='Anechoic',
-        lens_whitelist=['DES', 'DevOps', 'QA', 'SPEC', 'SWD'],
+        viewpoint_whitelist=['DES', 'DevOps', 'QA', 'SPEC', 'SWD'],
         prefix='AN',
         parameters={
             'project': {

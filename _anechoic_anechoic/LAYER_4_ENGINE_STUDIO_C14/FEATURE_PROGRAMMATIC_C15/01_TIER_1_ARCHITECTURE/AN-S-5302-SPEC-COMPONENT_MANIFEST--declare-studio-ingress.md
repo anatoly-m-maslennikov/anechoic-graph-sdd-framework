@@ -6,7 +6,7 @@ container:
 tier: 1
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: active
   version: 1
@@ -30,7 +30,7 @@ ComponentManifest(
     component_id='C117',
     layer=6,
     name='Studio Ingress',
-    lens_whitelist=['DES', 'SPEC'],
+    viewpoint_whitelist=['DES', 'SPEC'],
 )
 ```
 

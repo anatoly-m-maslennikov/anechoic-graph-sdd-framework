@@ -28356,7 +28356,7 @@
   ],
   [
     "CA-P-3081@1",
-    ".anechoic_anechoic/CA-SU-9_LAYER_1_FRAMEWORK_METHODOLOGY/CA-SU-10_SUPERLAYER_1_METHODOLOGY_SOURCES/CA-SU-11_LAYER_1_CORE_META_MODEL/03_plan/020_done/CA-P-3074-EPIC--create-the-anechoic-model/020_done/CA-P-3081-TASK--define-concern-paths-and-lens-validation.md",
+    ".anechoic_anechoic/CA-SU-9_LAYER_1_FRAMEWORK_METHODOLOGY/CA-SU-10_SUPERLAYER_1_METHODOLOGY_SOURCES/CA-SU-11_LAYER_1_CORE_META_MODEL/03_plan/020_done/CA-P-3074-EPIC--create-the-anechoic-model/020_done/CA-P-3081-TASK--define-concern-paths-and-viewpoint-validation.md",
     "AN-T-2760@1"
   ],
   [
@@ -31621,12 +31621,12 @@
   ],
   [
     "CA-R-3180@1-draft",
-    ".anechoic_anechoic/CA-SU-9_LAYER_1_FRAMEWORK_METHODOLOGY/CA-SU-10_SUPERLAYER_1_METHODOLOGY_SOURCES/CA-SU-11_LAYER_1_CORE_META_MODEL/04_requirement/000_draft/CA-R-3180@1-draft-CORE_META_MODEL-REQUIREMENT--define-component-lens-whitelists.md",
+    ".anechoic_anechoic/CA-SU-9_LAYER_1_FRAMEWORK_METHODOLOGY/CA-SU-10_SUPERLAYER_1_METHODOLOGY_SOURCES/CA-SU-11_LAYER_1_CORE_META_MODEL/04_requirement/000_draft/CA-R-3180@1-draft-CORE_META_MODEL-REQUIREMENT--define-component-viewpoint-whitelists.md",
     "AN-S-3035@1-draft"
   ],
   [
     "CA-R-3181@1-draft",
-    ".anechoic_anechoic/CA-SU-9_LAYER_1_FRAMEWORK_METHODOLOGY/CA-SU-10_SUPERLAYER_1_METHODOLOGY_SOURCES/CA-SU-11_LAYER_1_CORE_META_MODEL/04_requirement/000_draft/CA-R-3181@1-draft-CORE_META_MODEL-REQUIREMENT--validate-lens-narrowing-and-sibling-overlap.md",
+    ".anechoic_anechoic/CA-SU-9_LAYER_1_FRAMEWORK_METHODOLOGY/CA-SU-10_SUPERLAYER_1_METHODOLOGY_SOURCES/CA-SU-11_LAYER_1_CORE_META_MODEL/04_requirement/000_draft/CA-R-3181@1-draft-CORE_META_MODEL-REQUIREMENT--validate-viewpoint-narrowing-and-sibling-overlap.md",
     "AN-S-3008@1-draft"
   ],
   [

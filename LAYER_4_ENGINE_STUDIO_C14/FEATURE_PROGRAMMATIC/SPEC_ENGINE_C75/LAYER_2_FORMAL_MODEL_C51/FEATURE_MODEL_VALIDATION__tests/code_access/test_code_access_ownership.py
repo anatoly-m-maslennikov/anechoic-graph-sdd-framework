@@ -90,7 +90,7 @@ class OwnershipTests(unittest.TestCase):
         )
         self.assertEqual(result.entries["C3"]["parent"], "C1")
 
-    def test_spec_lens_finds_native_alias_and_rejects_ambiguity(self):
+    def test_spec_viewpoint_finds_native_alias_and_rejects_ambiguity(self):
         self.snapshot.components["C2"].source_path = "ENGINE_C1/_SPEC/two.md"
         (self.control / "ENGINE_C1" / "_SPEC").mkdir()
         result = self.build()
@@ -113,7 +113,7 @@ class OwnershipTests(unittest.TestCase):
             {
                 "0": ".",
                 "1": "01_CUSTOM_ARCHITECTURE",
-                "2+": "_{lens}/{sublenses}",
+                "2+": "_{viewpoint}/{subviewpoints}",
             }
         )
         self.snapshot.project["parameters"] = {

@@ -6,7 +6,7 @@ container:
 tier: 4
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: draft
   version: 23
@@ -28,7 +28,7 @@ declare_entity(
     instance=ComponentManifest(
         component_id='C62',
         name='Manifest Runtime',
-        lens_whitelist=['SPEC'],
+        viewpoint_whitelist=['SPEC'],
         boundaries={
             'code': {'exports': {'MANIFEST_RUNTIME_C62__shared.compile_reviewed_model': {'private': ['CS2']},
                          'MANIFEST_RUNTIME_C62__shared.run_manifest_runtime': {'private': ['C59',

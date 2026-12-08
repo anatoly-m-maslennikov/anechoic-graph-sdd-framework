@@ -209,14 +209,14 @@ def validate_typed_lifecycle_candidate(declarations, header, body):
     identifier = header["atom_id"]
     context = header["context"]
     template = context["template"]
-    lens = context["lens"].split("/")[-1]
+    viewpoint = context["viewpoint"].split("/")[-1]
     control = Path("/snapshot")
     path = (
         control
         / "ONTOLOGY_SCORE_C82"
         / "CONTINUANT_PITCHFORK_C9"
-        / ("_" + context["lens"])
-        / f"{identifier}-{lens}-{template.upper()}--candidate.md"
+        / ("_" + context["viewpoint"])
+        / f"{identifier}-{viewpoint}-{template.upper()}--candidate.md"
     )
     records = [
         tuple(row)

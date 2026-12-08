@@ -355,7 +355,7 @@ def _project_with_relation(stack, root, name, *, allows_relation):
     selection.manifest_path.write_text(
         "---\natom_family: SPEC\natom_id: AN-S-1\n"
         "container: {component: C00}\ntier: -1\n"
-        "context: {template: project_manifest, lens: SPEC}\n"
+        "context: {template: project_manifest, viewpoint: SPEC}\n"
         "state: {status: active, version: 1, updated_at: '2026-11-19T00:00:00Z'}\n"
         "---\n\n## Summary\n\nCurrent Project\n\n"
         "## Claim\n\n### Formal Claim\n\n```python\n"

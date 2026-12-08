@@ -13,7 +13,7 @@ import yaml
 
 from native_carrier_header import canonical_native_header, native_header_view
 from native_component_contract import read_component_contract
-from native_carrier_placement import native_carrier_path, native_ticket_label, spec_lens_directories
+from native_carrier_placement import native_carrier_path, native_ticket_label, spec_viewpoint_directories
 
 from APP_WORKBENCH.FEATURE_WORKBENCH_BACKEND.native_source_rows import capture_native
 from APP_WORKBENCH.FEATURE_WORKBENCH_BACKEND.source_rows import frontmatter_bounds
@@ -80,9 +80,9 @@ def _revision_root(selection, row, structure_snapshot=None, current_rows=None):
         if path.parent != root:
             raise common.InputError("sourceCurrent", "Select a direct PMETA carrier.")
         return root
-    lens = context.get("lens")
+    viewpoint = context.get("viewpoint")
     container = context.get("container")
-    if not isinstance(lens, str) or not isinstance(container, dict) or set(container) != {"component"}:
+    if not isinstance(viewpoint, str) or not isinstance(container, dict) or set(container) != {"component"}:
         raise common.InputError("sourceCurrent", "Select a component-owned SPEC carrier.")
     from native_project_selection import _manifest_inputs
     try:
@@ -92,9 +92,9 @@ def _revision_root(selection, row, structure_snapshot=None, current_rows=None):
             raise ValueError("Manifest changed")
         _, project_component = _manifest_inputs(selection.manifest_path, parse_carrier(raw, selection.manifest_path))
         root = path.parent
-        for directory in reversed(spec_lens_directories(lens)):
+        for directory in reversed(spec_viewpoint_directories(viewpoint)):
             if root.name.upper() != directory:
-                raise ValueError("Lens path disagrees")
+                raise ValueError("Viewpoint path disagrees")
             root = root.parent
         component = container["component"]
         if (not root.is_relative_to(selection.control_root) or
@@ -115,7 +115,7 @@ def _revision_root(selection, row, structure_snapshot=None, current_rows=None):
             if declaration.parent != root.parent:
                 raise ValueError("Component parent contradicts the current Structure")
     except (OSError, RuntimeError, TypeError, ValueError, AttributeError, KeyError) as error:
-        raise common.InputError("sourceCurrent", "SPEC carrier must be in its lens and component root.") from error
+        raise common.InputError("sourceCurrent", "SPEC carrier must be in its viewpoint and component root.") from error
     return root
 
 
@@ -306,14 +306,14 @@ def _check_owner(selection, container, rows, capture, seen=None, *, allow_draft=
     return path.with_suffix(''), template
 
 
-def _contract_owner(selection, component, lens, snapshot, capture):
+def _contract_owner(selection, component, viewpoint, snapshot, capture):
     from native_project_selection import _manifest_inputs
 
     if (snapshot is None or not isinstance(component, str) or not re.fullmatch(r'C[0-9]+', component)
             or (component != 'C00' and component not in snapshot.components)):
         raise common.InputError('container', 'Supply a Component in the current Project Structure.')
     try:
-        spec_lens_directories(lens)
+        spec_viewpoint_directories(viewpoint)
         reader = ReadContext(roots=[str(selection.control_root)], limits=dict(CEILINGS))
         raw = reader.read(selection.manifest_path)
         if sha256(raw).hexdigest() != selection.manifest_sha256:
@@ -342,24 +342,24 @@ def _contract_owner(selection, component, lens, snapshot, capture):
                 if len(matches) != 1:
                     raise ValueError('Component directory is missing or ambiguous')
                 owner = matches[0]
-            if item.lens_whitelist is not None:
-                allowed = item.lens_whitelist
+            if item.viewpoint_whitelist is not None:
+                allowed = item.viewpoint_whitelist
                 break
             current = item.parent
             if current is None:
                 raise ValueError('Component has no Project root')
         if current == 'C00':
-            allowed = fields.get('lens_whitelist')
+            allowed = fields.get('viewpoint_whitelist')
         if any(part.startswith('_') or not re.search(r'_C[0-9]+$', part)
                for part in owner.relative_to(selection.control_root).parts):
             raise ValueError('Invalid Component directory')
-        if allowed is None or lens not in allowed:
-            raise common.InputError('lens', 'Lens is disabled for this Component.')
+        if allowed is None or viewpoint not in allowed:
+            raise common.InputError('viewpoint', 'Viewpoint is disabled for this Component.')
         known = any(row.get('status_group') == 'Current' and
-                    native_header_view(row['header_json']).get('context', {}).get('lens') == lens
+                    native_header_view(row['header_json']).get('context', {}).get('viewpoint') == viewpoint
                     for row in capture.atoms)
         if not known:
-            raise common.InputError('lens', 'Supply an existing enabled Lens.')
+            raise common.InputError('viewpoint', 'Supply an existing enabled Viewpoint.')
         if reader.currentness()['state'] != 'unchanged':
             raise ValueError('Manifest changed')
         return owner
@@ -378,7 +378,7 @@ def _validate_contract(selection, header, body, path, snapshot, capture):
     if not isinstance(container, dict) or set(container) != {'component'}:
         raise common.InputError('container', 'Component Contract requires one Component owner.')
     component = container['component']
-    owner = _contract_owner(selection, component, context.get('lens'), snapshot, capture)
+    owner = _contract_owner(selection, component, context.get('viewpoint'), snapshot, capture)
     candidate = {**header, 'state': {**header['state'], 'status': 'active'}}
     try:
         read_component_contract(path, SimpleNamespace(metadata=candidate, body=body), component, selection.project_prefix)
@@ -389,16 +389,16 @@ def _validate_contract(selection, header, body, path, snapshot, capture):
 
 
 def _create_component_contract(selection, values, structure_snapshot):
-    if (set(values) != {'template', 'container', 'lens', 'body'} or not isinstance(values['body'], str)
-            or not isinstance(values['lens'], str) or not values['lens'].strip()
+    if (set(values) != {'template', 'container', 'viewpoint', 'body'} or not isinstance(values['body'], str)
+            or not isinstance(values['viewpoint'], str) or not values['viewpoint'].strip()
             or not isinstance(values['container'], dict) or set(values['container']) != {'component'}
             or not isinstance(values['container']['component'], str)
             or not re.fullmatch(r'C[0-9]+', values['container']['component'])):
-        raise common.InputError('newAtom', 'Supply a Component Contract template, Component, Lens, and Markdown body.')
+        raise common.InputError('newAtom', 'Supply a Component Contract template, Component, Viewpoint, and Markdown body.')
     try:
-        spec_lens_directories(values['lens'])
+        spec_viewpoint_directories(values['viewpoint'])
     except ValueError as error:
-        raise common.InputError('lens', 'Supply a valid Lens.') from error
+        raise common.InputError('viewpoint', 'Supply a valid Viewpoint.') from error
     if (not selection.root.is_absolute() or not selection.control_root.is_relative_to(selection.root)
             or not selection.manifest_path.is_relative_to(selection.control_root)):
         raise common.SourceChanged('Selected Project path is invalid.')
@@ -413,7 +413,7 @@ def _create_component_contract(selection, values, structure_snapshot):
                    and (match := re.fullmatch(re.escape(selection.project_prefix) + r'-S-([0-9]+)', row['id']))]
         atom_id = f"{selection.project_prefix}-S-{max(numbers, default=0) + 1}"
         header = canonical_native_header({'identity': {'atom_id': atom_id},
-            'context': {'container': values['container'], 'tier': 1, 'template': 'component_contract', 'lens': values['lens']},
+            'context': {'container': values['container'], 'tier': 1, 'template': 'component_contract', 'viewpoint': values['viewpoint']},
             'state': {'status': 'draft', 'version': 1, 'updated_at': datetime.now(timezone.utc).isoformat()}})
         body = values['body']
         owner = _validate_contract(selection, header, body, selection.control_root, structure_snapshot, capture)
@@ -583,15 +583,15 @@ def _publish_first_spec(selection, draft, structure_snapshot):
                 raise common.SourceChanged('Spec Draft changed or the identity has published revisions.')
             header = draft['header_json']
             context = native_header_view(header)['context']
-            lens = context.get('lens')
+            viewpoint = context.get('viewpoint')
             if (context.get('template') not in (None, 'component_contract')
                     or re.search(r'-(?:PROJECT|COMPONENT)_MANIFEST(?:--|\.md$)', path.name, re.I)):
-                raise common.InputError('target', 'Select a Spec Draft with a lens and without a structural template.')
+                raise common.InputError('target', 'Select a Spec Draft with a viewpoint and without a structural template.')
             owner = path.parent.parent
             try:
-                directory = owner.joinpath(*spec_lens_directories(lens))
+                directory = owner.joinpath(*spec_viewpoint_directories(viewpoint))
             except ValueError as error:
-                raise common.InputError('target', 'Select a Spec Draft with a valid Lens.') from error
+                raise common.InputError('target', 'Select a Spec Draft with a valid Viewpoint.') from error
             destination = directory / (atom_id + path.name[len(ref_id):])
             proposed = {**draft, 'source_path': destination.relative_to(selection.root).as_posix(), 'status': 'active'}
             if _revision_root(selection, proposed, structure_snapshot) != owner:

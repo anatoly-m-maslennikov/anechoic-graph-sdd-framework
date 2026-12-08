@@ -1147,7 +1147,7 @@ example : anechoic_lean_edsl_parent.relation.endpoints.any (fun pair =>
     pair.target.allowed_types.contains "Graph") = false := by decide
 
 example : is_contained_by.endpoints.any (fun pair =>
-    pair.source.allowed_types.contains "Graph/Lens") = false := by decide
+    pair.source.allowed_types.contains "Graph/Viewpoint") = false := by decide
 
 example : has_axis_value.endpoints.any (fun pair =>
     pair.source.allowed_types.contains actor_parent.source) = true := by decide

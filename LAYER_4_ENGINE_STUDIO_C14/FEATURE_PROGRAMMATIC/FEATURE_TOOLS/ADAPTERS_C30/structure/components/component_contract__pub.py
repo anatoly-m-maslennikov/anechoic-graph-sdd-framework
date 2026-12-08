@@ -7,7 +7,7 @@ from markdown_it import MarkdownIt
 from ...carriers.content.atom_reference__pub import derive_atom_ref
 from ...carriers.header.native_carrier_header__pub import native_header_view
 from ...carriers.header.native_carrier_placement__pub import (
-    spec_lens_directories,
+    spec_viewpoint_directories,
 )
 
 
@@ -33,8 +33,8 @@ or non-Contract carrier."""
         or type(context.get("tier")) is not int
         or parent is None
         or context.get("container") != {"component": parent}
-        or not isinstance(context.get("lens"), str)
-        or not context["lens"].strip()
+        or not isinstance(context.get("viewpoint"), str)
+        or not context["viewpoint"].strip()
         or not isinstance(atom, str)
         or not re.fullmatch(rf"{re.escape(prefix)}-S-[0-9]+", atom)
         or type(version) is not int
@@ -43,7 +43,7 @@ or non-Contract carrier."""
         raise ValueError(
             f"Invalid Component Contract identity or parent: {path}"
         )
-    spec_lens_directories(context["lens"])
+    spec_viewpoint_directories(context["viewpoint"])
     guarantee = _guarantee(carrier.body, path)
     return {
         "atom_id": atom,

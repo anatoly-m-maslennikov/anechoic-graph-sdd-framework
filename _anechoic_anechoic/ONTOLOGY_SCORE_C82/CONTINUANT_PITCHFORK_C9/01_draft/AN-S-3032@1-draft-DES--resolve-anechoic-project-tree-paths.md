@@ -5,7 +5,7 @@ container:
   component: C9
 tier: 3
 context:
-  lens: DES
+  viewpoint: DES
 state:
   status: draft
   version: 1
@@ -28,8 +28,8 @@ roots.
 
 - Anechoic uses `.anechoic_anechoic/` as its records directory.
 - Each selected Project in a monorepo uses paths relative to its own root.
-- A Component Spec Section shares `draft/` and `archived/` across lenses.
-  Active SPEC carriers live in their lens directories.
+- A Component Spec Section shares `draft/` and `archived/` across viewpoints.
+  Active SPEC carriers live in their viewpoint directories.
 - Active TKT carriers live directly under `__TKT/TASKS/` or `__TKT/ISSUES/`.
   Each branch has its own `draft/`, `archived/`, `done/`, `canceled/`, and
   `resolved/` status directories. Backlog uses the branch’s `backlog/`.

@@ -5,7 +5,7 @@ container:
   component: C9
 tier: 2
 context:
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: archived
   version: 8
@@ -35,7 +35,7 @@ SPEC and TKT use this order:
    `component` or `atom` key and its owner's ID.
 5. SPEC requires top-level integer `tier`. TKT requires top-level integer
    `priority`. Use Priority 2 for migrated and new Tickets.
-6. `context` contains `template` first when present, then SPEC `lens`.
+6. `context` contains `template` first when present, then SPEC `viewpoint`.
    TKT requires `template` and can add a navigation `label`.
 7. `relations` is optional. Each authored Relation contains a list of
    stable Atom IDs or exact revision references.
@@ -113,19 +113,19 @@ selects an exact Current or Archived revision; `ID@Version-draft` selects
 an exact Draft. Resolve a collision before archiving a Draft.
 
 Use the corresponding Ref ID as the filename marker, followed by the
-family-specific Lens and Template or navigation Label tokens and
+family-specific Viewpoint and Template or navigation Label tokens and
 `--<summary-slug>.md`. Form the slug from lowercase ASCII alphanumeric
 runs joined by hyphens. Preserve the authored Summary.
 
 Active SPEC Atoms at Tiers 0, 1, and 2 use the Component owning root,
-regardless of Lens. The Project Tier -1 Manifest, Goal, and Axioms use
+regardless of Viewpoint. The Project Tier -1 Manifest, Goal, and Axioms use
 the Project root. SPEC Drafts, Ready Atoms, and Archives use `01_draft/`,
 `02_ready/`, and `09_archived/`, respectively.
 The Project control root uses `001_TICKETS/` and `002_PROJECT_CONFIG/`.
 
-The SPEC Lens uses the owning root. Prefix each named Lens directory
-with two underscores. For example, Lens `DES/DOM` uses `__DES/__DOM/`.
-The YAML Lens value and the filename Lens token use the Lens name.
+The SPEC Viewpoint uses the owning root. Prefix each named Viewpoint directory
+with two underscores. For example, Viewpoint `DES/DOM` uses `__DES/__DOM/`.
+The YAML Viewpoint value and the filename Viewpoint token use the Viewpoint name.
 
 ### Migration
 

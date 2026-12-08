@@ -72,7 +72,7 @@ def _contract_context(row, edge):
         return None
     if (
         context.get("template") != "component_contract"
-        and context.get("lens") != "SPEC"
+        and context.get("viewpoint") != "SPEC"
     ):
         return None
     return context

@@ -6,7 +6,7 @@ container:
 tier: 1
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: "active"
   version: 7
@@ -25,6 +25,6 @@ ComponentManifest(
     component_id='C60',
     layer=2,
     name='Backend Deck',
-    lens_whitelist=['SPEC'],
+    viewpoint_whitelist=['SPEC'],
 )
 ```

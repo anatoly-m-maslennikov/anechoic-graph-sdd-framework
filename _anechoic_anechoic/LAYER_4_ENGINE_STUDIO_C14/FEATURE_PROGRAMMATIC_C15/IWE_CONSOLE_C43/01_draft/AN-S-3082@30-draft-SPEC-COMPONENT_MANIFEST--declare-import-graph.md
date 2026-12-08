@@ -6,7 +6,7 @@ container:
 tier: 4
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: draft
   version: 30
@@ -27,7 +27,7 @@ declare_entity(
     instance=ComponentManifest(
         component_id='C61',
         name='IMPORT_GRAPH',
-        lens_whitelist=['DES', 'QA', 'SWD'],
+        viewpoint_whitelist=['DES', 'QA', 'SWD'],
         boundaries={
             'code': {'exports': {'import_graph__shared': None,
                          'import_graph__shared.ImportSite': {'shared': ['C59',

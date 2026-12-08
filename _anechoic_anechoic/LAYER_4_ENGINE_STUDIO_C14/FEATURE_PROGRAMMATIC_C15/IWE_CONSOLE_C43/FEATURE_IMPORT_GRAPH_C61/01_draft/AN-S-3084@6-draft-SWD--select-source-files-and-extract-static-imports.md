@@ -9,7 +9,7 @@ container:
   component: C61
 tier: 2
 context:
-  lens: SWD
+  viewpoint: SWD
 relations:
   IS_REPLACEMENT_FOR:
   - AN-S-3084@5

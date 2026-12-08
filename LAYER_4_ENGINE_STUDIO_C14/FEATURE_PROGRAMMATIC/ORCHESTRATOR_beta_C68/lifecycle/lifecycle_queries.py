@@ -121,19 +121,19 @@ def _decode_lifecycle_context(row):
         spec,
         carriers,
         descendants,
-        lenses,
+        viewpoints,
         archived_version,
     ) = row
     model = json.loads(model) if model is not None else None
-    structure, labels, carriers, lenses = map(
-        json.loads, (structure, labels, carriers, lenses)
+    structure, labels, carriers, viewpoints = map(
+        json.loads, (structure, labels, carriers, viewpoints)
     )
     if not _valid_context(
         structure,
         model,
         labels,
         carriers,
-        lenses,
+        viewpoints,
         descendants,
         (ticket, spec, archived_version),
     ):
@@ -145,13 +145,13 @@ def _decode_lifecycle_context(row):
         "max_numbers": {"T": ticket, "S": spec},
         "carriers": carriers,
         "has_descendants": descendants,
-        "lenses": lenses,
+        "viewpoints": viewpoints,
         "max_archived_version": int(archived_version),
     }
 
 
 def _valid_context(
-    structure, model, labels, carriers, lenses, descendants, versions
+    structure, model, labels, carriers, viewpoints, descendants, versions
 ):
     return not (
         not isinstance(structure, dict)
@@ -160,8 +160,8 @@ def _valid_context(
         or not isinstance(labels, list)
         or not all(isinstance(x, str) for x in labels)
         or not isinstance(carriers, list)
-        or not isinstance(lenses, list)
-        or not all(isinstance(x, str) for x in lenses)
+        or not isinstance(viewpoints, list)
+        or not all(isinstance(x, str) for x in viewpoints)
         or type(descendants) is not bool
         or any(
             not isinstance(x, str) or not re.fullmatch(r"0|[1-9][0-9]*", x)

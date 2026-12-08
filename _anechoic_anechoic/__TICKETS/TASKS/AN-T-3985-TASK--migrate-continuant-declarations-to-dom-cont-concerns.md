@@ -28,7 +28,7 @@ The candidate Model preserves the approved tree and declaration semantics. Every
 
 ## Verification
 
-Prepared 190 typed Declarations with mandatory Concerns. The candidate preserved all 204 existing compiled declarations and added the Continuant Lens. Production cutover remains pending the compatible compiler release.
+Prepared 190 typed Declarations with mandatory Concerns. The candidate preserved all 204 existing compiled declarations and added the Continuant Viewpoint. Production cutover remains pending the compatible compiler release.
 
 Rehearsed the coordinated promotion in an isolated Project. Published 197 exact Drafts there, archived 194 predecessors, and compiled and loaded 213 Model declarations. The isolated HTTP API verified all 197 Active revisions, 194 Archived predecessors, and zero Model diagnostics. Production cutover remains open.
 

@@ -6,7 +6,7 @@ container:
 tier: 4
 context:
   template: project_goal
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: archived
   version: 13

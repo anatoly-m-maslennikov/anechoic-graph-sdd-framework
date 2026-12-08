@@ -24,16 +24,16 @@ needs them. The Operator decides when to split or tighten the Specification.
 ### Configure rules in Manifests
 
 The Tier −1 Project Manifest sets defaults and stays within 20 parameters.
-A Component Manifest can override governance settings, declare a lens under an
-unused Project-wide name, and choose eligible lenses for the Component it
-describes. Refer to existing lenses by name. The effective lens whitelist comes from the
+A Component Manifest can override governance settings, declare a viewpoint under an
+unused Project-wide name, and choose eligible viewpoints for the Component it
+describes. Refer to existing viewpoints by name. The effective viewpoint whitelist comes from the
 closest Manifest that defines one, starting with the Manifest for the Component
 itself. That list replaces all higher lists.
-An explicit empty list clears inherited lenses. With no declared list in
-the ancestry, the Component has no enabled lenses. The effective whitelist
-must list `SPEC` for it to be available. A Component can enable a lens and
-any selection of its narrower lenses. Enabled sibling lenses must have
-disjoint sets of detailed lenses. Keep Manifests and Purposes in SPEC. Keep internal
+An explicit empty list clears inherited viewpoints. With no declared list in
+the ancestry, the Component has no enabled viewpoints. The effective whitelist
+must list `SPEC` for it to be available. A Component can enable a viewpoint and
+any selection of its narrower viewpoints. Enabled sibling viewpoints must have
+disjoint sets of detailed viewpoints. Keep Manifests and Purposes in SPEC. Keep internal
 Project procedures and local meta-model extensions in PMETA. Use Markdown with Python eDSL blocks
 built on predefined dataclasses and functions for machine-readable settings.
 Validation reports invalid declarations with the reason and preserves the
@@ -76,7 +76,7 @@ including moves to Meta-methodology, in a separate pass.
 
 ### Make Summary rigor configurable
 
-In casual use, a Summary can name the topic within the current Lens. In strict
+In casual use, a Summary can name the topic within the current Viewpoint. In strict
 use, the Summary includes the Claim and the Atom contains the Claim and its
 supporting details. Use a separate Concern where it improves navigation.
 

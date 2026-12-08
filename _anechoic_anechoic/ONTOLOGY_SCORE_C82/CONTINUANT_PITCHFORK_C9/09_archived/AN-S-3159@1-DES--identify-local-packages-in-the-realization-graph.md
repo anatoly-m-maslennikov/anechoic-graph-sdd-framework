@@ -5,7 +5,7 @@ container:
   component: C9
 tier: 3
 context:
-  lens: DES
+  viewpoint: DES
 relations:
   IS_REFERENCE:
   - AN-S-2596

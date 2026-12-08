@@ -248,14 +248,14 @@ class CarrierDeltaTests(TestCase):
             _SPEC.replace("atom_family: SPEC", "atom_family: PROJECT_CONFIG")
             .replace("AN-S-2", "AN-P-3")
             .replace(
-                "tier: 0\ncontext: {lens: SPEC}",
+                "tier: 0\ncontext: {viewpoint: SPEC}",
                 "context: {template: settings}",
             )
         )
         self.write(config_path, config)
         goal = _SPEC.replace("AN-S-2", "AN-S-4").replace(
-            "tier: 0\ncontext: {lens: SPEC}",
-            "tier: -1\ncontext: {lens: SPEC, template: project_goal}",
+            "tier: 0\ncontext: {viewpoint: SPEC}",
+            "tier: -1\ncontext: {viewpoint: SPEC, template: project_goal}",
         )
         self.write(goal_path, goal)
         self.write(_PATH, _TICKET)

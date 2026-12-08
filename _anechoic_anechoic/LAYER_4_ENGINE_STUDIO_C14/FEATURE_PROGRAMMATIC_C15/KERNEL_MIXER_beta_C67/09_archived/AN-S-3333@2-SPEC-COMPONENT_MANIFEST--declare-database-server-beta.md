@@ -6,7 +6,7 @@ container:
 tier: 4
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: "archived"
   version: 2
@@ -31,7 +31,7 @@ declare_entity(
     instance=ComponentManifest(
         component_id='C71',
         name='Database Server Beta',
-        lens_whitelist=['DES', 'SPEC'],
+        viewpoint_whitelist=['DES', 'SPEC'],
         boundaries={'code': {'imports': {'only': []}}, 'io': {'server': {'database_api': {'transport': 'http', 'socket': 'private Unix socket', 'path': 'LAYER_3_ENGINE_STUDIO_C14/KERNEL_MIXER_beta_C67/DATABASE_SERVER_beta_C71/DATABASE_SERVER_beta_C71__pub.py', 'arguments': ['--socket', '<socket>', '--snapshot', '<snapshot>', '--instance-id', '<instance-id>', '--manifest-sha256', '<manifest-sha256>'], 'routes': {'health': 'GET /health', 'query': 'POST /database'}, 'query_fields': ['instance_id', 'sql']}}}, 'state': {'reads': ['pinned Atom snapshot'], 'writes': ['per-Project in-memory database']}},
     ),
 )

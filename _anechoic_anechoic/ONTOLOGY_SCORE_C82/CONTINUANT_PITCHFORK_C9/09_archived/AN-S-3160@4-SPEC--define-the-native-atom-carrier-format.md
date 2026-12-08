@@ -5,7 +5,7 @@ container:
   component: C9
 tier: 2
 context:
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: archived
   version: 4
@@ -30,7 +30,7 @@ Atom's Properties. The Markdown Content follows the Header.
    path, and relation, in that order.
 4. `structure` contains the required Container, then Tier when a SPEC Atom
    declares it. A Container references one Component or Atom.
-5. `context` carries Template, optional TKT Label, then SPEC Lens.
+5. `context` carries Template, optional TKT Label, then SPEC Viewpoint.
    TKT and Current PMETA require Template. A PMETA Draft can omit it.
    SPEC can declare Template according to its Template rule.
 6. `relations` is optional on Atom. Each entry follows the target reference
@@ -70,9 +70,9 @@ Container determines the owner. Destination and Ref ID are computed
 values. Ref ID derives from Atom ID, Version, and Status. A Draft suffix
 identifies a Draft revision.
 
-The SPEC Lens uses the owning root. Prefix each named Lens directory
-with two underscores. For example, Lens `DES/DOM` uses `__DES/__DOM/`.
-The YAML Lens value and the filename Lens token use the Lens name.
+The SPEC Viewpoint uses the owning root. Prefix each named Viewpoint directory
+with two underscores. For example, Viewpoint `DES/DOM` uses `__DES/__DOM/`.
+The YAML Viewpoint value and the filename Viewpoint token use the Viewpoint name.
 
 ### Migration
 

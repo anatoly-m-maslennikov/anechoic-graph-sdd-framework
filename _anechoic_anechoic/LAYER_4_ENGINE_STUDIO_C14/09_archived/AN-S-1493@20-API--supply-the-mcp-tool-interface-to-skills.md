@@ -5,7 +5,7 @@ container:
   component: C14
 tier: 1
 context:
-  lens: IO/API
+  viewpoint: IO/API
 state:
   status: archived
   version: 20

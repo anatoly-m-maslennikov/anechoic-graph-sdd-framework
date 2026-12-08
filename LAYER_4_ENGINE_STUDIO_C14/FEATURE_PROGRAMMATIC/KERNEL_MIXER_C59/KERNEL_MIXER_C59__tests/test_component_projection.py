@@ -28,7 +28,7 @@ def _component_row(tier, body):
         "header_json": {
             "context": {
                 "template": "component_manifest",
-                "lens": "SPEC",
+                "viewpoint": "SPEC",
                 "container": {"component": "C1"},
             }
         },
@@ -136,7 +136,7 @@ class ComponentProjectionTests(TestCase):
 
 ```python
 from anechoic.model import ComponentManifest
-ComponentManifest(name='Project', prefix='AN', lens_whitelist=['SPEC'])
+ComponentManifest(name='Project', prefix='AN', viewpoint_whitelist=['SPEC'])
 ```
 """
         row = _root_row(body)
@@ -152,7 +152,7 @@ ComponentManifest(name='Project', prefix='AN', lens_whitelist=['SPEC'])
             _write_components(connection, [row], selection)
             result = connection.execute(
                 "SELECT component_id, name, parent_component_id, layer, "
-                "lens_whitelist, boundaries, manifest_ref, purpose_refs "
+                "viewpoint_whitelist, boundaries, manifest_ref, purpose_refs "
                 "FROM components"
             ).fetchall()
             self.assertEqual(

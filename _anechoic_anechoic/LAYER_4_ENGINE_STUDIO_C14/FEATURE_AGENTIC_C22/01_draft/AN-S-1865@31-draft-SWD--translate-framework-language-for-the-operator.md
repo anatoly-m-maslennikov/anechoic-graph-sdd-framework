@@ -5,7 +5,7 @@ container:
   component: C22
 tier: 3
 context:
-  lens: SWD
+  viewpoint: SWD
 state:
   status: draft
   version: 31

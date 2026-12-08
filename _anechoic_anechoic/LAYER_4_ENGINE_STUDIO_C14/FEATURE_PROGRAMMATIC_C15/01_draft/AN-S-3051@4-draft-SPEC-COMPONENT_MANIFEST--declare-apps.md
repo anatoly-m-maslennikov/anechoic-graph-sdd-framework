@@ -6,7 +6,7 @@ container:
 tier: 4
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: draft
   version: 4
@@ -28,7 +28,7 @@ declare_entity(
     instance=ComponentManifest(
         component_id='C20',
         name='APPS',
-        lens_whitelist=['DES', 'DevOps', 'QA', 'SPEC', 'SWD'],
+        viewpoint_whitelist=['DES', 'DevOps', 'QA', 'SPEC', 'SWD'],
         boundaries={'code': {'exports': {}, 'imports': []}, 'io': {'server': {}}},
     ),
 )

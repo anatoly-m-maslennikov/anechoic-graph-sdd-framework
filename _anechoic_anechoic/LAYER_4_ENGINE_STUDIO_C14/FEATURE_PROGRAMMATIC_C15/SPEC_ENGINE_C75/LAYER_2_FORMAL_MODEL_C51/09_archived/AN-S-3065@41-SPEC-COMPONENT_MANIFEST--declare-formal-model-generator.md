@@ -6,7 +6,7 @@ container:
 tier: 1
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: archived
   version: 41
@@ -29,7 +29,7 @@ from anechoic.model import ComponentManifest
 ComponentManifest(
     component_id='C50',
     name='FORMAL_MODEL_GENERATOR',
-    lens_whitelist=['DES', 'QA', 'SPEC', 'SWD'],
+    viewpoint_whitelist=['DES', 'QA', 'SPEC', 'SWD'],
 )
 ```
 
@@ -97,7 +97,7 @@ ComponentManifest(
                       'component_seed_manifest__pub.read_component_seed_manifest',
                       'FEATURE_MODEL_VALIDATION__shared.validate_relation_endpoint_levels',
                       'model_relation_validation.validate_model_relations',
-                      'continuant_concern__pub.CONTINUANT_LENS',
+                      'continuant_concern__pub.CONTINUANT_VIEWPOINT',
                       'continuant_concern__pub.continuant_model_subject',
                       'continuant_concern__pub.implicit_continuant_node',
                       'continuant_concern__pub.model_node_location',

@@ -118,7 +118,7 @@ atom_family: SPEC
 atom_id: AN-S-{number}
 container: {{component: C00}}
 tier: 2
-context: {{template: solution, lens: DES}}
+context: {{template: solution, viewpoint: DES}}
 state: {{status: active, version: 1, updated_at: {stamp}}}
 relations: {{REFERENCES: [AN-S-1]}}
 ---

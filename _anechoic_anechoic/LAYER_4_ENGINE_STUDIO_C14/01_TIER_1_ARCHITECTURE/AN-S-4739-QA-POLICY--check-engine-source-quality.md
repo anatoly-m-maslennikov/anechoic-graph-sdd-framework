@@ -6,7 +6,7 @@ container:
 tier: 1
 context:
   template: POLICY
-  lens: QA
+  viewpoint: QA
 state:
   status: "active"
   version: 11

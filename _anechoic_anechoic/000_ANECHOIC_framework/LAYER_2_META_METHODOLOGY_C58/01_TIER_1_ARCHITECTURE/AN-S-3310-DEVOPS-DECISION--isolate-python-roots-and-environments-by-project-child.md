@@ -6,7 +6,7 @@ container:
 tier: 1
 context:
   template: DECISION
-  lens: DevOps
+  viewpoint: DevOps
 state:
   status: active
   version: 10

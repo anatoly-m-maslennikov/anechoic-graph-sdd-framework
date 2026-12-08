@@ -5,7 +5,7 @@ container:
   component: C45
 tier: 5
 context:
-  lens: QA
+  viewpoint: QA
 relations:
   IS_REFERENCE:
   - AN-S-3116@1

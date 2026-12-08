@@ -5,7 +5,7 @@ container:
   component: C00
 tier: 1
 context:
-  lens: SWD
+  viewpoint: SWD
   template: applicable_principle
 state:
   status: archived

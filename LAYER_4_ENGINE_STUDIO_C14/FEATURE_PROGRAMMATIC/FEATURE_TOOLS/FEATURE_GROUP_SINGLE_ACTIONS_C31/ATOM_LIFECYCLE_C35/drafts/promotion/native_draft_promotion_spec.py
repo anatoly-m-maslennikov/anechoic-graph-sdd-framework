@@ -83,7 +83,7 @@ def _check_template(context, header, path, validate_project_spec_model):
         raise p.common.InputError(
             "target",
             (
-                "Select a Spec Draft with a lens and without a structural "
+                "Select a Spec Draft with a viewpoint and without a structural "
                 "template."
             ),
         )
@@ -102,15 +102,15 @@ def _spec_destination(
     from . import native_draft_promotion__shared as p
 
     context = p.native_header_view(header)["context"]
-    lens = context.get("lens")
+    viewpoint = context.get("viewpoint")
     _check_template(context, header, path, validate_project_spec_model)
     owner = path.parent.parent
     try:
-        p.spec_lens_directories(lens)
+        p.spec_viewpoint_directories(viewpoint)
         directory = owner / p.READY_DIRECTORY
     except ValueError as error:
         raise p.common.InputError(
-            "target", "Select a Spec Draft with a valid Lens."
+            "target", "Select a Spec Draft with a valid Viewpoint."
         ) from error
     stem = path.name[len(ref_id) :].partition("--")[0]
     slug = p._native_slug(draft["_content_bytes"].decode("utf-8"))

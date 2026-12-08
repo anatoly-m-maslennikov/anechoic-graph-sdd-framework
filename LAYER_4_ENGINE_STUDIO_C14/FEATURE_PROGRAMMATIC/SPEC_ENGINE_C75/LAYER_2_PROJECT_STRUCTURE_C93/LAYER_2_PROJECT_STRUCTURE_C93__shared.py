@@ -12,9 +12,9 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.project.project__s
     manifest_purpose,
     select_manifest_carriers,
 )
-from ...FEATURE_TOOLS.ADAPTERS_C30.structure.lens_scopes__pub import (
-    compile_lens_groups,
-    validate_lens_whitelist,
+from ...FEATURE_TOOLS.ADAPTERS_C30.structure.viewpoint_scopes__pub import (
+    compile_viewpoint_groups,
+    validate_viewpoint_whitelist,
 )
 from ...FEATURE_TOOLS.ADAPTERS_C30.sources.inventory.source_row__pub import (
     json_value,
@@ -99,12 +99,12 @@ def compile_structure(selection, model) -> dict:
     )
 
 
-def _validate_lenses(project_fields, components):
-    groups = compile_lens_groups(project_fields.get("parameters"))
+def _validate_viewpoints(project_fields, components):
+    groups = compile_viewpoint_groups(project_fields.get("parameters"))
     for component in components.values():
         try:
-            validate_lens_whitelist(
-                component["fields"].get("lens_whitelist"), groups
+            validate_viewpoint_whitelist(
+                component["fields"].get("viewpoint_whitelist"), groups
             )
         except ValueError as error:
             raise ValueError(f"{component['source_path']}: {error}") from error
@@ -122,7 +122,7 @@ def _finish_structure(
     *,
     project_purpose=None,
 ):
-    _validate_lenses(project_fields, components)
+    _validate_viewpoints(project_fields, components)
     validate_runtime_layout(components)
     if reader is not None and (
         reader.currentness()["state"] != "unchanged"

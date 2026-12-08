@@ -86,7 +86,7 @@ def _claim_subject(header, body):
         carriers.content.markdown_content__pub import (parse_content)  # fmt: skip
 
     context = header.get("context", {})
-    lens, template = context.get("lens"), context.get("template")
+    viewpoint, template = context.get("viewpoint"), context.get("template")
     scopes = [
         section["direct_markdown"]
         for section in parse_content(body, tolerate_duplicate_siblings=True)
@@ -100,7 +100,7 @@ def _claim_subject(header, body):
         ),
         None,
     )
-    if lens == "DOM/CONT" and template in {
+    if viewpoint == "DOM/CONT" and template in {
         "manifest_node",
         "manifest_property",
         "manifest_relation",
@@ -116,9 +116,9 @@ def _claim_subject(header, body):
         ):
             return "Continuant Concern"
         return None
-    if template == "manifest_property" and lens in {"SPEC", "DES"}:
+    if template == "manifest_property" and viewpoint in {"SPEC", "DES"}:
         return subject or "typed Property"
-    return subject if lens == "SPEC" else None
+    return subject if viewpoint == "SPEC" else None
 
 
 def _collect_rows(component: Path):
@@ -150,7 +150,7 @@ def _collect_rows(component: Path):
         if context.get("container") != {"component": "C9"}:
             continue
         metadata = {
-            "lens": context.get("lens"),
+            "viewpoint": context.get("viewpoint"),
             "status": state.get("status"),
             "subject": _claim_subject(header, carrier.body),
         }
@@ -182,7 +182,7 @@ def select_claims(component: Path) -> list[list[str]]:
     schema = HeaderSchema(
         tuple(
             HeaderColumn((key,), "header." + key, "VARCHAR", True)
-            for key in ("lens", "status", "subject")
+            for key in ("viewpoint", "status", "subject")
         )
     )
     store = QueryStore()

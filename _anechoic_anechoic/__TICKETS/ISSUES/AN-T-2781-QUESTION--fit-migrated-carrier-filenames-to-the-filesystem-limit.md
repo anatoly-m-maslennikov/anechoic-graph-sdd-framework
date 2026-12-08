@@ -27,7 +27,7 @@ held filenames are 275 to 1,815 bytes against a 255-byte limit.
 They cover 176 Archived revisions and four Drafts.
 
 The proposed cutoff preserves the Atom ID, Version and Draft marker
-where present, lens, and extension. The full Summary stays in Markdown.
+where present, viewpoint, and extension. The full Summary stays in Markdown.
 The path receipt keeps the original filename and exact revision alias.
 
 A per-carrier cutoff produced zero case-insensitive path collisions among

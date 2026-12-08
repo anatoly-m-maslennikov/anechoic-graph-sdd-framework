@@ -111,7 +111,7 @@ def _create_new_draft(
     if (
         isinstance(template, str)
         and template not in ("task", "epic")
-        and (template in PROJECT_SPEC_TEMPLATES or "lens" in values)
+        and (template in PROJECT_SPEC_TEMPLATES or "viewpoint" in values)
     ):
         if validate_project_spec_model is None:
             raise common.InputError(

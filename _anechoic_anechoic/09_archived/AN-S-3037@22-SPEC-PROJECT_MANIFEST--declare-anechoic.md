@@ -6,7 +6,7 @@ container:
 tier: -1
 context:
   template: project_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: archived
   version: 22
@@ -28,7 +28,7 @@ from anechoic.model import ComponentManifest
 
 ComponentManifest(
     name='Anechoic',
-    lens_whitelist=['DES', 'DOM/CONT', 'DOM/ONT', 'DOM/MTD', 'DevOps', 'QA', 'SPEC', 'SWD'],
+    viewpoint_whitelist=['DES', 'DOM/CONT', 'DOM/ONT', 'DOM/MTD', 'DevOps', 'QA', 'SPEC', 'SWD'],
     prefix='AN',
     parameters={
         'project': {
@@ -37,7 +37,7 @@ ComponentManifest(
                 'active_spec_by_tier': {
                     '0': '.',
                     '1': '01_TIER_1_ARCHITECTURE',
-                    '2+': '_{lens}/{sublenses}',
+                    '2+': '_{viewpoint}/{subviewpoints}',
                 },
             },
         },
@@ -73,7 +73,7 @@ ComponentManifest(
 
 At IWE Console startup, `parameters.runtime.iwe_console.inline_result_limit_kib` is a whole positive KiB value. Workbench automatically sends complete query results up to this limit inline and larger results to files.
 
-## Domain Lenses
+## Domain Viewpoints
 
 `DOM/ONT` (Ontology) is declarative. It defines the kinds of entities in a
 Domain and the rules that apply to them.
@@ -91,8 +91,8 @@ for the control directory.
 The Tier rules for Active SPEC Atoms are relative to the owning Project
 control or Component directory. Tier 0 uses the owning directory.
 Tier 1 uses `01_TIER_1_ARCHITECTURE/`. Tier 2 and above use the
-authored Lens. A single underscore marks the first Lens folder.
-Sublenses use plain folder names, as in `_DES/DOM/` and `_DES/IO/`.
+authored Viewpoint. A single underscore marks the first Viewpoint folder.
+Subviewpoints use plain folder names, as in `_DES/DOM/` and `_DES/IO/`.
 
 Two underscores mark the reserved branches `__TICKETS/` and
 `__PROJECT_CONFIG/` under the Project control directory.

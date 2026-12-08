@@ -13,7 +13,7 @@ class TypedDraftGuardTests(unittest.TestCase):
             "identity": {"atom_id": "AN-S-2"},
             "context": {
                 "container": {"component": "C9"},
-                "lens": "SPEC",
+                "viewpoint": "SPEC",
                 "template": "manifest_property",
             },
         }

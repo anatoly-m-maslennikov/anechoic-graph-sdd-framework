@@ -30,14 +30,14 @@ class NativeLifecycleStructurePinningTests(unittest.TestCase):
         manifest.write_text(
             (
                 "---\nidentity: {atom_id: AN-S-1}\ncontext: {contai"
-                "ner: {component: C0}, tier: -1, lens: SPEC, temp"
+                "ner: {component: C0}, tier: -1, viewpoint: SPEC, temp"
                 "late: project_manifest}\nstate: {status: active, "
                 "version: 1}\n---\n## Summary\n\nManifest\n\n## Claim\n\n"
                 "### Formal Claim\n\n```python\nfrom anechoic.formal"
                 "_claims import declare_entity\nfrom anechoic.mode"
                 "l import ProjectManifest\ndeclare_entity(entity_n"
                 "ame='Project Manifest', instance=ProjectManifest"
-                "(name='Test', prefix='AN', lens_whitelist=['DES'"
+                "(name='Test', prefix='AN', viewpoint_whitelist=['DES'"
                 ", 'SPEC']))\n```\n"
             )
         )
@@ -107,11 +107,11 @@ class NativeLifecycleStructurePinningTests(unittest.TestCase):
         )
         return path
 
-    def spec(self, name, atom_id, lens="DES", component="C9"):
+    def spec(self, name, atom_id, viewpoint="DES", component="C9"):
         path = self.write(name, atom_id)
         header, body = path.read_text().split("---\n", 2)[1:]
         data = yaml.safe_load(header)
-        data["context"] = {"container": {"component": component}, "lens": lens}
+        data["context"] = {"container": {"component": component}, "viewpoint": viewpoint}
         path.write_text("---\n" + yaml.safe_dump(data) + "---\n" + body)
         return path
 

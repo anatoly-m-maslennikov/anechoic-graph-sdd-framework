@@ -82,7 +82,7 @@ class VerifiedModelTests(unittest.TestCase):
                 write_model(rejected, snapshot)
             current.write_text(extension, encoding="utf-8")
             node.write_text(
-                variant.replace("Lens.SPEC", "Lens.UNKNOWN"), encoding="utf-8"
+                variant.replace("Viewpoint.SPEC", "Viewpoint.UNKNOWN"), encoding="utf-8"
             )
             with self.assertRaises(ValueError):
                 write_model(rejected, snapshot)

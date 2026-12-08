@@ -69,7 +69,7 @@ class NativeRevisionCarrierTests(
         goal = self.root / "AN-S-1233-SPEC-PROJECT_GOAL--goal.md"
         goal.write_text(
             "---\natom_family: SPEC\natom_id: AN-S-1233\ncontainer: {component: C00}\ntier: -1\n"
-            "context: {template: project_goal, lens: SPEC}\n"
+            "context: {template: project_goal, viewpoint: SPEC}\n"
             "state: {status: active, version: 1, updated_at: '2026-11-19T00:00:00Z'}\n"
             "---\n## Summary\n\nGoal\n\nOriginal.\n",
         )
@@ -254,15 +254,15 @@ class NativeRevisionCarrierTests(
             layout = {
                 "0": ".",
                 "1": folder,
-                "2+": "_{lens}/{sublenses}",
+                "2+": "_{viewpoint}/{subviewpoints}",
             }
             parameters = {
                 "project": {"folder_layout": {"active_spec_by_tier": layout}}
             }
             manifest.write_text(
                 manifest.read_text().replace(
-                    "lens_whitelist=['DES', 'SPEC']",
-                    f"lens_whitelist=['DES', 'SPEC'], parameters={parameters!r}",
+                    "viewpoint_whitelist=['DES', 'SPEC']",
+                    f"viewpoint_whitelist=['DES', 'SPEC'], parameters={parameters!r}",
                 )
             )
             self.selection = resolve_native_project(

@@ -8,7 +8,7 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.carriers.content.content__s
     parse_content,
 )
 from ......FEATURE_TOOLS.ADAPTERS_C30.carriers.concern.continuant_concern__pub import (
-    CONTINUANT_LENS,
+    CONTINUANT_VIEWPOINT,
     continuant_model_subject,
     implicit_continuant_node,
     model_node_location,
@@ -51,12 +51,12 @@ def _eligible_source(header, context, is_custom):
         ):
             return False
     elif context.get("container") != {"component": "C9"} or not (
-        context.get("lens") == "SPEC"
+        context.get("viewpoint") == "SPEC"
         or (
-            context.get("lens") == "DES"
+            context.get("viewpoint") == "DES"
             and context.get("template") == "manifest_property"
         )
-        or context.get("lens") == CONTINUANT_LENS
+        or context.get("viewpoint") == CONTINUANT_VIEWPOINT
     ):
         return False
     return True
@@ -82,7 +82,7 @@ def _admit_subject(subject, is_custom, template, body, source):
 
 def _source_subject(header, context, body, source, is_custom, node_locations):
     template = context.get("template")
-    if (not is_custom and context.get("lens") == CONTINUANT_LENS) or (
+    if (not is_custom and context.get("viewpoint") == CONTINUANT_VIEWPOINT) or (
         is_custom
         and template
         in {"manifest_node", "manifest_property", "manifest_relation"}
@@ -240,7 +240,7 @@ def _implicit_manifest(
     if (
         not typed_section
         and not is_custom
-        and context.get("lens") == CONTINUANT_LENS
+        and context.get("viewpoint") == CONTINUANT_VIEWPOINT
         and context.get("template") == "manifest_node"
     ):
         typed.append(

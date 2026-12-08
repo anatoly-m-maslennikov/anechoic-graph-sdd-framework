@@ -9,7 +9,7 @@ container:
   component: C53
 tier: 3
 context:
-  lens: DES
+  viewpoint: DES
 state:
   status: active
   version: 2

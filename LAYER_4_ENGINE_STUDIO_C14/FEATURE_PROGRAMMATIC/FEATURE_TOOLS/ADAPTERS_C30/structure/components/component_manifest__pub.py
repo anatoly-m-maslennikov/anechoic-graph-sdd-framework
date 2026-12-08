@@ -66,12 +66,12 @@ def _legacy_manifest_fields(tokens, body):
             "Component ID": "component_id",
             "Name": "name",
             "Layer": "layer",
-            "Lens Whitelist": "lens_whitelist",
+            "Viewpoint Whitelist": "viewpoint_whitelist",
         }.get(title)
         if key is None or key in sections:
             raise ValueError("Unknown or duplicate Component Manifest field")
         sections[key] = (
-            json.loads(value) if key in {"layer", "lens_whitelist"} else value
+            json.loads(value) if key in {"layer", "viewpoint_whitelist"} else value
         )
     if not {"component_id", "name"} <= sections.keys():
         raise ValueError("Missing Component Manifest fields")
@@ -247,7 +247,7 @@ def parse_component_manifest(body, *, tier=None):
         tokens, body, _python_section(sections, "component identity")
     )
     if (
-        fields.keys() - {"component_id", "name", "layer", "lens_whitelist"}
+        fields.keys() - {"component_id", "name", "layer", "viewpoint_whitelist"}
         or any(
             not isinstance(fields.get(key), str) or not fields[key].strip()
             for key in ("component_id", "name")

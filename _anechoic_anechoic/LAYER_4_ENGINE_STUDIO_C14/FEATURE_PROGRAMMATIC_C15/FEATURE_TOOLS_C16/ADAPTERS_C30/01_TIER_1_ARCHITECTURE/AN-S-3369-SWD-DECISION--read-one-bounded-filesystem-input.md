@@ -10,7 +10,7 @@ container:
 tier: 1
 context:
   template: DECISION
-  lens: SWD
+  viewpoint: SWD
 relations:
   IS_SOLUTION_FOR:
   - AN-S-3303@15

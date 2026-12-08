@@ -18,7 +18,7 @@ class NativeManifestClaimCases:
             "from anechoic.formal_claims import declare_entity\n"
             "from anechoic.model import ComponentManifest\n"
             'declare_entity(entity_name="Component Manifest", instance=ComponentManifest('
-            'tier=0, component_id="AN-C-14", name="Example", layer=3, lens_whitelist=None))\n```\n'
+            'tier=0, component_id="AN-C-14", name="Example", layer=3, viewpoint_whitelist=None))\n```\n'
         )
         body = "## Purpose\n\nText\n\n### Details\n\n- Item\n\n" + formal
         fields, purpose = parse_component_manifest(body)
@@ -165,14 +165,14 @@ class NativeManifestClaimCases:
             ):
                 parse_native_model_claim(imports + invalid)
 
-    def test_project_manifest_lens_whitelist_accepts_literal_lists(self):
+    def test_project_manifest_viewpoint_whitelist_accepts_literal_lists(self):
         imports = (
             "from anechoic.formal_claims import declare_entity\n"
             "from anechoic.model import ProjectManifest, Project\n"
         )
         claim = (
             'declare_entity(entity_name="Project Manifest", instance=ProjectManifest('
-            'name="Anechoic", prefix="AN", lens_whitelist={value}))'
+            'name="Anechoic", prefix="AN", viewpoint_whitelist={value}))'
         )
         for value in (None, [], ["SPEC", "DES"]):
             with self.subTest(value=value):
@@ -182,11 +182,11 @@ class NativeManifestClaimCases:
                 self.assertEqual(
                     value,
                     result["arguments"]["instance"]["fields"][
-                        "lens_whitelist"
+                        "viewpoint_whitelist"
                     ],
                 )
         for value in (
-            "load_lenses()",
+            "load_viewpoints()",
             '["SPEC", str]',
             '[""]',
             '[" SPEC"]',
@@ -214,7 +214,7 @@ class NativeManifestClaimCases:
         )
         claim = (
             'declare_entity(entity_name="Component Manifest", instance=ComponentManifest('
-            'tier=0, component_id="AN-C-14", name="Example", layer=3, lens_whitelist={value}))'
+            'tier=0, component_id="AN-C-14", name="Example", layer=3, viewpoint_whitelist={value}))'
         )
         for value in (None, [], ["SPEC", "DES"]):
             with self.subTest(value=value):
@@ -229,7 +229,7 @@ class NativeManifestClaimCases:
                             "component_id": "AN-C-14",
                             "name": "Example",
                             "layer": 3,
-                            "lens_whitelist": value,
+                            "viewpoint_whitelist": value,
                         },
                     },
                     instance,
@@ -238,7 +238,7 @@ class NativeManifestClaimCases:
 
     def _reject_nonliteral_component_fields(self, imports, claim):
         for value in (
-            "load_lenses()",
+            "load_viewpoints()",
             '["SPEC", str]',
             '[""]',
             '[" SPEC"]',

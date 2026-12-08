@@ -6,7 +6,7 @@ container:
 tier: 1
 context:
   template: POLICY
-  lens: DES
+  viewpoint: DES
 state:
   status: draft
   version: 1

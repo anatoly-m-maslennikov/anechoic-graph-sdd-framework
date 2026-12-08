@@ -9,7 +9,7 @@ container:
   component: C00
 tier: 2
 context:
-  lens: SWD
+  viewpoint: SWD
   template: applicable_principle
 state:
   status: "active"

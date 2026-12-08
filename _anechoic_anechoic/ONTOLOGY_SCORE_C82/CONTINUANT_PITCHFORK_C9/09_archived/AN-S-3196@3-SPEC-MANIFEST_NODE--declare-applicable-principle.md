@@ -5,7 +5,7 @@ container:
   component: C9
 tier: 2
 context:
-  lens: SPEC
+  viewpoint: SPEC
   template: manifest_node
 relations:
   IS_REPLACEMENT_FOR:

@@ -6,7 +6,7 @@ container:
 tier: 4
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: "archived"
   version: 2
@@ -35,7 +35,7 @@ declare_entity(
         component_id='C72',
         name='Environments',
         layer=3,
-        lens_whitelist=['DevOps'],
+        viewpoint_whitelist=['DevOps'],
     ),
 )
 ```

@@ -5,7 +5,7 @@ container:
   component: C58
 tier: 2
 context:
-  lens: DOM/MTD
+  viewpoint: DOM/MTD
 state:
   status: active
   version: 25

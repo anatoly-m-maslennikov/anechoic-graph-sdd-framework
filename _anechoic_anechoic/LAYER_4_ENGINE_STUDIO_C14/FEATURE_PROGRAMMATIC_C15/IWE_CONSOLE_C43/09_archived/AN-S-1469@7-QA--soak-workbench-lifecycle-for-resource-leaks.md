@@ -5,7 +5,7 @@ container:
   component: C43
 tier: 6
 context:
-  lens: QA
+  viewpoint: QA
 state:
   status: archived
   version: 7

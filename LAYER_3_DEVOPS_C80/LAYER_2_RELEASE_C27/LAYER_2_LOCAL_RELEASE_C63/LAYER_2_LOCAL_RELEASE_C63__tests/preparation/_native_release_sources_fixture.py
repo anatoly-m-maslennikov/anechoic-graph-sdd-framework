@@ -53,7 +53,7 @@ container:
   component: {component}
 tier: 1
 context:
-  lens: DES/DOM
+  viewpoint: DES/DOM
   template: {template}
 state:
   status: {status}

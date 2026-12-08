@@ -153,7 +153,7 @@ class NativeRevisionCarrierTests:
         manifest = self.selection.manifest_path
         manifest.write_text("""---
 identity: {atom_id: AN-S-1}
-context: {container: {component: C0}, tier: -1, lens: SPEC, template: project_manifest}
+context: {container: {component: C0}, tier: -1, viewpoint: SPEC, template: project_manifest}
 state: {status: active, version: 1}
 ---
 ## Summary
@@ -167,7 +167,7 @@ Manifest
 ```python
 from anechoic.formal_claims import declare_entity
 from anechoic.model import ProjectManifest
-declare_entity(entity_name='Project Manifest', instance=ProjectManifest(name='Test', prefix='AN', lens_whitelist=['DES', 'SPEC']))
+declare_entity(entity_name='Project Manifest', instance=ProjectManifest(name='Test', prefix='AN', viewpoint_whitelist=['DES', 'SPEC']))
 ```
 """)
         self.selection = replace(
@@ -175,11 +175,11 @@ declare_entity(entity_name='Project Manifest', instance=ProjectManifest(name='Te
             manifest_sha256=sha256(manifest.read_bytes()).hexdigest(),
         )
 
-    def spec(self, name, atom_id, lens="DES", component="C9"):
+    def spec(self, name, atom_id, viewpoint="DES", component="C9"):
         path = self.write(name, atom_id)
         header, body = path.read_text().split("---\n", 2)[1:]
         data = yaml.safe_load(header)
-        data["context"] = {"container": {"component": component}, "lens": lens}
+        data["context"] = {"container": {"component": component}, "viewpoint": viewpoint}
         path.write_text("---\n" + yaml.safe_dump(data) + "---\n" + body)
         return path
 
@@ -230,7 +230,7 @@ class ComponentContractLifecycleTests:
             manifest_sha256=sha256(manifest.read_bytes()).hexdigest(),
         )
         declaration = self.spec(
-            "AN-S-2-SPEC--component.md", "AN-S-2", lens="SPEC", component="C0"
+            "AN-S-2-SPEC--component.md", "AN-S-2", viewpoint="SPEC", component="C0"
         )
         self.spec("UNIT_C9/__DES/AN-S-4-DES--example.md", "AN-S-4")
         self.snapshot = self._component_snapshot(manifest, declaration)
@@ -243,7 +243,7 @@ class ComponentContractLifecycleTests:
             "newAtom": {
                 "template": "component_contract",
                 "container": {"component": "C9"},
-                "lens": "DES",
+                "viewpoint": "DES",
                 "body": self.body,
             }
         }
@@ -264,7 +264,7 @@ class ComponentContractLifecycleTests:
                             "sha256": sha256(
                                 declaration.read_bytes()
                             ).hexdigest(),
-                            "fields": {"name": "Unit", "lens_whitelist": None},
+                            "fields": {"name": "Unit", "viewpoint_whitelist": None},
                             "source_path": declaration.relative_to(
                                 self.control
                             ).as_posix(),

@@ -66,7 +66,7 @@ Stop condition: the six-direct-page budget is exhausted and the exact current ca
 
 The audit contract above is sufficient to judge the current Goal wording, Principle-level relation shape, and the claims directly governed by E.3, E.14, A.10, A.11, and A.22. A.5 was also read, but it declares itself a transitional informative stub and redirects enforceable extension boundaries elsewhere. Claims whose direct governor was not inspected are marked `insufficient basis`.
 
-The project files are direct project evidence. FPF pages are an external review lens, not ANECHOIC authority. Every interpretation below is labeled as a reviewer finding; no finding changes either source.
+The project files are direct project evidence. FPF pages are an external review viewpoint, not ANECHOIC authority. Every interpretation below is labeled as a reviewer finding; no finding changes either source.
 
 ### Per-claim alignment matrix
 

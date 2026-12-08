@@ -6,7 +6,7 @@ container:
 tier: 1
 context:
   template: DECISION
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: draft
   version: 1

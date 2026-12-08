@@ -5,7 +5,7 @@ container:
   component: C00
 tier: 2
 context:
-  lens: QA
+  viewpoint: QA
   template: applicable_principle
 state:
   status: archived

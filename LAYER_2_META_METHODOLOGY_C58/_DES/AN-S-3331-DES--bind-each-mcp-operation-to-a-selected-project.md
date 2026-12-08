@@ -5,7 +5,7 @@ container:
   component: C00
 tier: 4
 context:
-  lens: DES
+  viewpoint: DES
 relations:
   CONTRIBUTES_TO:
   - AN-S-3329

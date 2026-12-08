@@ -58,7 +58,7 @@ Historical import, not a new FPF execution. Question and TLDR identify and summa
 >   evidence, and non-M/E repair work.
 > - Authority order: active Principles override lower authority; the Applicable
 >   Methodology governs Atom, subject, and typed-relation structure; FPF is an
->   analysis lens rather than project authority.
+>   analysis viewpoint rather than project authority.
 > - Verdict vocabulary: `boundedly supported`, `unsupported`, and
 >   `insufficient basis` only. This report does not claim that PROGRAMMATIC has
 >   passed implementation or runtime validation.

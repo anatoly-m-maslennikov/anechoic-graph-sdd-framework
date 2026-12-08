@@ -31,7 +31,7 @@ def project(directory):
     manifest.write_text(
         "---\natom_family: SPEC\natom_id: AN-S-1\n"
         "container:\n  component: C00\ntier: -1\n"
-        "context:\n  template: project_manifest\n  lens: SPEC\n"
+        "context:\n  template: project_manifest\n  viewpoint: SPEC\n"
         "state:\n  status: active\n  version: 1\n"
         "  updated_at: '2026-11-19T00:00:00Z'\n---\n"
         "\n## Summary\n\nAnechoic\n\n"

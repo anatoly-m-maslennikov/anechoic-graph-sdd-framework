@@ -24,7 +24,7 @@ class NativeRevisionCasesB:
     def test_first_spec_rejects_unsafe_or_stale_inputs(self):
         for case in (
             "owner",
-            "lens",
+            "viewpoint",
             "template",
             "manifest_name",
             "filename",
@@ -72,7 +72,7 @@ class NativeRevisionCasesB:
         draft = self.spec(
             f"UNIT_C9/01_draft/AN-S-8@1-draft-{name}",
             "AN-S-8",
-            "invalid/lens!" if case == "lens" else "DES",
+            "invalid/viewpoint!" if case == "viewpoint" else "DES",
             "C8" if case == "owner" else "C9",
         )
         header, body = draft.read_text().split("---\n", 2)[1:]

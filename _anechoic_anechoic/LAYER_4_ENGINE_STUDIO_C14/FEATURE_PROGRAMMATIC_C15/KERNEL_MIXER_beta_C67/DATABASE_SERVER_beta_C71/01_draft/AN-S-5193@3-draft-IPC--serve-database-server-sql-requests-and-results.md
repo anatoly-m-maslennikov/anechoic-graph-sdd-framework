@@ -5,7 +5,7 @@ container:
   component: C71
 tier: 1
 context:
-  lens: SWD/INTERNAL_API/IPC
+  viewpoint: SWD/INTERNAL_API/IPC
 relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5193@2

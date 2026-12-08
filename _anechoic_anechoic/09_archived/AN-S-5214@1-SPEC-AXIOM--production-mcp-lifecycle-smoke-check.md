@@ -6,7 +6,7 @@ container:
 tier: 0
 context:
   template: axiom
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: "archived"
   version: 1

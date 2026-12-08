@@ -6,7 +6,7 @@ container:
 tier: 4
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: draft
   version: 2
@@ -33,7 +33,7 @@ declare_entity(
         component_id='C80',
         name='DevOps',
         layer=3,
-        lens_whitelist=['DevOps'],
+        viewpoint_whitelist=['DevOps'],
         boundaries={'io': {'server': {'provide_devops_artifacts': {'outcomes': {'devops_artifacts_available': {'must_effect': [('C72', 'available'), ('C27', 'available')]}}}}}},
     ),
 )

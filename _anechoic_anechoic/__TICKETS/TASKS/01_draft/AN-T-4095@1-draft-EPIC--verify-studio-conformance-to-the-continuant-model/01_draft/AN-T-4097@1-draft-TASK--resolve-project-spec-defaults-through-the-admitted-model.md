@@ -33,7 +33,7 @@ lifecycle entry point. Account for any legacy bootstrap case.
 ## Implementation
 
 Project SPEC lifecycle now requires a bound Model validator. The
-lifecycle code no longer supplies Tier or Lens rules for known
+lifecycle code no longer supplies Tier or Viewpoint rules for known
 Templates. The replay created Axiom Drafts at Tiers 0 and 1 from
 their respective admitted Models. An unbound validator failed before
 any carrier write.

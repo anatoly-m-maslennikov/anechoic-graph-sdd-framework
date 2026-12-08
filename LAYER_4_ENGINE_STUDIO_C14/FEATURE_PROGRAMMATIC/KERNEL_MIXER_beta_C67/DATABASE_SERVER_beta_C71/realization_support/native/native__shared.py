@@ -69,29 +69,29 @@ class _NativeSnapshot(BaseModel):
     relations: object
     relation_types: object
     spec_sizes: object = Field(default_factory=list)
-    lifecycle_lenses: object = Field(default_factory=list)
+    lifecycle_viewpoints: object = Field(default_factory=list)
     ingestion_issues: object = Field(default_factory=list)
 
 
-def _validate_lenses(atoms, lenses):
+def _validate_viewpoints(atoms, viewpoints):
     current_specs = {
         atom.reference
         for atom in atoms
         if atom.status_group == "Current" and "-S-" in atom.reference
     }
     if (
-        not isinstance(lenses, list)
+        not isinstance(viewpoints, list)
         or any(
             not isinstance(row, list)
             or len(row) != 2
             or not _string(row[0])
             or row[0] not in current_specs
             or not _string(row[1])
-            for row in lenses
+            for row in viewpoints
         )
-        or len({row[0] for row in lenses}) != len(lenses)
+        or len({row[0] for row in viewpoints}) != len(viewpoints)
     ):
-        raise ValueError("Invalid native lifecycle Lens rows")
+        raise ValueError("Invalid native lifecycle Viewpoint rows")
 
 
 def _snapshot_record(snapshot, manifest_sha256):
@@ -136,7 +136,7 @@ def validate_native_snapshot(snapshot, manifest_sha256, bindings=None):
         },
     )
     _validate_spec_sizes(record, atoms)
-    _validate_lenses(atoms, record.lifecycle_lenses)
+    _validate_viewpoints(atoms, record.lifecycle_viewpoints)
     return atoms, _validate_relation_records(relations, types, references)
 
 
@@ -225,16 +225,16 @@ def replace_native_atoms(connection, snapshot):
         [snapshot["relations"]],
     )
 
-    connection.execute("DROP TABLE IF EXISTS main.int_lifecycle_lenses")
-    if "lifecycle_lenses" in snapshot:
+    connection.execute("DROP TABLE IF EXISTS main.int_lifecycle_viewpoints")
+    if "lifecycle_viewpoints" in snapshot:
         connection.execute(
             (
-                "CREATE TABLE main.int_lifecycle_lenses (reference VARCHAR "
-                "PRIMARY KEY, lens VARCHAR NOT NULL)"
+                "CREATE TABLE main.int_lifecycle_viewpoints (reference VARCHAR "
+                "PRIMARY KEY, viewpoint VARCHAR NOT NULL)"
             )
         )
-        if snapshot["lifecycle_lenses"]:
+        if snapshot["lifecycle_viewpoints"]:
             connection.executemany(
-                "INSERT INTO main.int_lifecycle_lenses VALUES (?, ?)",
-                snapshot["lifecycle_lenses"],
+                "INSERT INTO main.int_lifecycle_viewpoints VALUES (?, ?)",
+                snapshot["lifecycle_viewpoints"],
             )

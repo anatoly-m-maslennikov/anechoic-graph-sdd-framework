@@ -6,7 +6,7 @@ container:
 tier: 6
 context:
   template: DECISION
-  lens: DES/DOM
+  viewpoint: DES/DOM
 state:
   status: archived
   version: 8

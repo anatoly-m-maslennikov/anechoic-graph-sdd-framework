@@ -35,11 +35,11 @@ from ...sources.inventory.native_source_rows__pub import (
 class IndexedLifecycleCapture(NativeCapture):
     carriers: tuple[dict[str, Any], ...] = ()
     max_numbers: dict[str, int] = field(default_factory=dict)
-    lenses: tuple[str, ...] = ()
+    viewpoints: tuple[str, ...] = ()
     max_archived_version: int = 0
 
     _validate_index_facts = field_validator(
-        "carriers", "max_numbers", "lenses", mode="wrap"
+        "carriers", "max_numbers", "viewpoints", mode="wrap"
     )(_preserve_capture_data)
 
 
@@ -48,7 +48,7 @@ def capture_indexed_lifecycle(
     carriers,
     max_numbers,
     *,
-    lenses=(),
+    viewpoints=(),
     max_archived_version=0,
     domains=None,
 ) -> IndexedLifecycleCapture:
@@ -64,8 +64,8 @@ def capture_indexed_lifecycle(
             or not re.fullmatch(r"0|[1-9][0-9]*", value)
             for value in max_numbers.values()
         )
-        or not isinstance(lenses, (list, tuple))
-        or any(not isinstance(lens, str) or not lens for lens in lenses)
+        or not isinstance(viewpoints, (list, tuple))
+        or any(not isinstance(viewpoint, str) or not viewpoint for viewpoint in viewpoints)
     ):
         raise ValueError("Invalid indexed lifecycle facts")
     descriptors = _validate_descriptors(selection, carriers, domains)
@@ -73,7 +73,7 @@ def capture_indexed_lifecycle(
         selection,
         descriptors,
         max_numbers,
-        lenses,
+        viewpoints,
         max_archived_version,
         domains,
     )
@@ -177,7 +177,7 @@ def _validate_descriptor_path(selection, path, paths):
 
 
 def _capture(
-    selection, descriptors, max_numbers, lenses, max_archived_version, domains
+    selection, descriptors, max_numbers, viewpoints, max_archived_version, domains
 ):
     wanted = {
         PurePosixPath(row["source_path"]) for row in descriptors if row["read"]
@@ -214,7 +214,7 @@ def _capture(
         captured.versions,
         tuple(descriptors),
         {key: int(value) for key, value in max_numbers.items()},
-        tuple(lenses),
+        tuple(viewpoints),
         max_archived_version,
         status_domains=domains,
     )

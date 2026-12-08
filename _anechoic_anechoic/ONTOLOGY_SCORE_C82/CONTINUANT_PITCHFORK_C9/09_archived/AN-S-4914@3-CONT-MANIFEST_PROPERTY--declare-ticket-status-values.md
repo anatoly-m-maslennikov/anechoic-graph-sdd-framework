@@ -10,7 +10,7 @@ container:
 tier: 2
 context:
   template: manifest_property
-  lens: DOM/CONT
+  viewpoint: DOM/CONT
 state:
   status: archived
   version: 3

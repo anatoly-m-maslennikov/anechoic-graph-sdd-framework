@@ -94,7 +94,7 @@ def contract_fixture(custom):
         "//Specification//Contract//Project Contract//.Header.Context",
     )
     variant = variant.replace(
-        "Lens, Project, SpecAtom", "Lens, ProjectContract"
+        "Viewpoint, Project, SpecAtom", "Viewpoint, ProjectContract"
     )
     variant = variant.replace(
         "class Probe(SpecAtom):", "class Probe(ProjectContract):"
@@ -117,7 +117,7 @@ def contract_header():
                 "container": {"component": "C00"},
                 "tier": 0,
                 "template": "probe",
-                "lens": "SPEC",
+                "viewpoint": "SPEC",
             },
             "state": {
                 "status": "draft",

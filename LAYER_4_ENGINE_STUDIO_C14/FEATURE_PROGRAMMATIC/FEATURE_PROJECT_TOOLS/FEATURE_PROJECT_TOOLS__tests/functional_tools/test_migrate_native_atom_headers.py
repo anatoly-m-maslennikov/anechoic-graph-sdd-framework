@@ -36,7 +36,7 @@ class MigrationTest(unittest.TestCase):
     ):
         structure = {"container": {"component": "C1"}}
         context = (
-            {"lens": "DES"}
+            {"viewpoint": "DES"}
             if family == "SPEC"
             else {"template": template or "task"}
         )

@@ -199,7 +199,7 @@ class StructureTests(StructureFixture, unittest.TestCase):
             ),
         )
 
-    def _lens_groups(self, project):
+    def _viewpoint_groups(self, project):
         groups = {
             "SWE": ["SWD", "QA", "DevOps"],
             "SYS": ["SWE", "DOM"],
@@ -210,27 +210,27 @@ class StructureTests(StructureFixture, unittest.TestCase):
             PROJECT.read_text().replace(
                 "parameters={",
                 "parameters={\n        "
-                f"'project': {{'lens_groups': {groups!r}}},",
+                f"'project': {{'viewpoint_groups': {groups!r}}},",
                 1,
             )
         )
         return groups
 
-    def test_component_lens_groups(self):
+    def test_component_viewpoint_groups(self):
         with tempfile.TemporaryDirectory() as tmp:
             control = Path(tmp).resolve()
             project = control / PROJECT.name
             child = control / COMPONENT.name
             second = control / "AN-S-4000-SPEC-COMPONENT_MANIFEST--second.md"
-            groups = self._lens_groups(project)
+            groups = self._viewpoint_groups(project)
             original = LEGACY_COMPONENT
-            old_lenses = (
-                "lens_whitelist=['DES', 'DevOps', 'QA', 'SPEC', 'SWD']"
+            old_viewpoints = (
+                "viewpoint_whitelist=['DES', 'DevOps', 'QA', 'SPEC', 'SWD']"
             )
 
-            def write_component(path, lenses, content=original):
+            def write_component(path, viewpoints, content=original):
                 path.write_text(
-                    content.replace(old_lenses, f"lens_whitelist={lenses!r}")
+                    content.replace(old_viewpoints, f"viewpoint_whitelist={viewpoints!r}")
                 )
 
             write_component(child, ["SWE", "SWD", "SWD/DBT"])
@@ -271,7 +271,7 @@ class StructureTests(StructureFixture, unittest.TestCase):
             'declare_entity(entity_name="Component '
             'Manifest", '
             'instance=ComponentManifest(component_id="C1",'
-            ' name="One", lens_whitelist=["SPEC"]))\n```\n'
+            ' name="One", viewpoint_whitelist=["SPEC"]))\n```\n'
         )
         control, selected = self._standalone_project()
         _, frontmatter, _ = COMPONENT.read_text().split("---", 2)
@@ -285,7 +285,7 @@ class StructureTests(StructureFixture, unittest.TestCase):
         self.assertEqual(
             {
                 key: fields[key]
-                for key in ("component_id", "name", "lens_whitelist")
+                for key in ("component_id", "name", "viewpoint_whitelist")
             },
-            {"component_id": "C1", "name": "One", "lens_whitelist": ["SPEC"]},
+            {"component_id": "C1", "name": "One", "viewpoint_whitelist": ["SPEC"]},
         )

@@ -6,7 +6,7 @@ container:
 tier: 4
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: draft
   version: 7
@@ -28,7 +28,7 @@ declare_entity(
     instance=ComponentManifest(
         component_id='C48',
         name='CODEX_EXTENSION',
-        lens_whitelist=['DES', 'DevOps', 'QA', 'SWD'],
+        viewpoint_whitelist=['DES', 'DevOps', 'QA', 'SWD'],
         boundaries={
             'code': {'exports': {'FEATURE_CODEX_EXTENSION__shared': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_CODEX_EXTENSION/FEATURE_CODEX_EXTENSION__tests']},
                          'FEATURE_CODEX_EXTENSION__shared.call': None,

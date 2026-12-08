@@ -6,7 +6,7 @@ container:
 tier: 4
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: draft
   version: 3
@@ -32,7 +32,7 @@ from anechoic.model import ComponentManifest
 declare_entity(
     entity_name='Component Manifest',
     instance=ComponentManifest(
-        component_id='C40', name='QUEUE_ACTIONS', lens_whitelist=['DES'],
+        component_id='C40', name='QUEUE_ACTIONS', viewpoint_whitelist=['DES'],
         boundaries={'io': {'server': {'pause_queue_dispatch': {'outcomes': {
             'dispatch_paused': {'must_effect': [('dispatch', 'paused')], 'forbid_effect': ['running_work_cancellation']},
         }}}}},

@@ -56,7 +56,7 @@ class _StatusBindingCases:
                 relative,
                 {
                     "identity": {"atom_id": atom_id},
-                    "context": {"template": kind, "lens": "DOM/MTD"},
+                    "context": {"template": kind, "viewpoint": "DOM/MTD"},
                     "state": {"status": "active", "version": 1},
                 },
                 "## Summary\n\nFixture.\n",
@@ -76,7 +76,7 @@ class _StatusBindingCases:
             )
         return rows, pins
 
-    def test_relocated_status_binding_checks_component_and_lens(self):
+    def test_relocated_status_binding_checks_component_and_viewpoint(self):
         rows, pins = self._relocated_status_binding()
         with patch(
             (

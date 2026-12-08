@@ -59,18 +59,18 @@ continues to build from the protected legacy inputs.
    cannot be mapped. Apply only the approved structural and status maps.
    Check duplicate identities, exact revision pins, and destination
    collisions, including case-only conflicts. Report ambiguous carriers,
-   unassigned Ticket branches, or Active SPEC without an admitted lens.
+   unassigned Ticket branches, or Active SPEC without an admitted viewpoint.
    Verify Active PMETA at its root with shared Draft and Archived paths,
    and keep Backlog in its Ticket branch. Reserve IDs for any held carriers
    whose identities and families are known. Continue rehearsing placeable batches.
 
 5. **Apply verified batches.** Depends on 4 for each batch. CA-P-3075
    applies the Project batches outside Methodology. CA-P-3078 applies its
-   frozen slice once to Meta-ontology with the migration lens whitelist
+   frozen slice once to Meta-ontology with the migration viewpoint whitelist
    and supplies its batch verification. Remap stable and exact references,
    preserve every pinned version and Draft qualifier, and regenerate Views
    and direct inverse relations. Keep archived Implementation records in
-   `__TKT/ISSUES/archived/`. Verify Active SPEC lens paths and the separate
+   `__TKT/ISSUES/archived/`. Verify Active SPEC viewpoint paths and the separate
    TASKS and ISSUES status directories. Preserve body text and revision
    history through the mechanical pass.
 

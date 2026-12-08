@@ -5,7 +5,7 @@ container:
   component: C9
 tier: 3
 context:
-  lens: SPEC
+  viewpoint: SPEC
   template: manifest_property
 state:
   status: "archived"

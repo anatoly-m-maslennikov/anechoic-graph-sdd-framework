@@ -5,7 +5,7 @@ container:
   component: C9
 tier: 2
 context:
-  lens: SPEC
+  viewpoint: SPEC
 relations:
   IS_REPLACEMENT_FOR:
   - AN-S-3126
@@ -36,12 +36,12 @@ A Component Manifest describes a Component.
 from __future__ import annotations
 
 from anechoic.formal_claims import declare_template
-from anechoic.model import Component, Lens, Manifest
+from anechoic.model import Component, Viewpoint, Manifest
 
 def check_component_manifest(manifest: ComponentManifest) -> bool:
     return bool(manifest.component_id.strip() and manifest.name.strip())
 
-@declare_template(tier=4, container=Component, lens=Lens.SPEC, instance_check=check_component_manifest)
+@declare_template(tier=4, container=Component, viewpoint=Viewpoint.SPEC, instance_check=check_component_manifest)
 class ComponentManifest(Manifest):
     component_id: str
     name: str

@@ -6,7 +6,7 @@ container:
 tier: 2
 context:
   template: subject_manifest
-  lens: SWD
+  viewpoint: SWD
 state:
   status: archived
   version: 2

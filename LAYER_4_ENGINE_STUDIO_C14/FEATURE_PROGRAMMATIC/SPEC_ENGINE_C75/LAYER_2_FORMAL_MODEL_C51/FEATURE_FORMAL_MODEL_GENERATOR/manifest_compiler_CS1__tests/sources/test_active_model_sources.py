@@ -28,7 +28,7 @@ def carrier(
     return (
         f"---\nidentity:\n  atom_id: {identifier}\ncontext:\n"
         "  container:\n    component: C9\n"
-        f"  lens: SPEC\nstate:\n  status: {status}\n"
+        f"  viewpoint: SPEC\nstate:\n  status: {status}\n"
         f"  version: {version}\n---\n"
         f"## Claim scope\n\n{subject}\n\n## Claim\n\n"
         f"### Formal Claim\n\n```python\n{CLAIM}```\n"
@@ -86,7 +86,7 @@ class ActiveModelSourcesTests(unittest.TestCase):
         typed = (
             carrier("AN-S-2", subject="MODEL//ANECHOIC <+ Atom.Content")
             .replace(
-                "  lens: SPEC", "  lens: DES\n  template: manifest_property"
+                "  viewpoint: SPEC", "  viewpoint: DES\n  template: manifest_property"
             )
             .replace(
                 "## Claim\n\n### Formal Claim\n\n```python\n" + CLAIM,
@@ -98,7 +98,7 @@ class ActiveModelSourcesTests(unittest.TestCase):
         )
         (folder / "AN-S-2-SPEC--content.md").write_text(typed)
         (folder / "AN-S-3-SPEC--legacy.md").write_text(
-            carrier("AN-S-3").replace("lens: SPEC", "lens: DES")
+            carrier("AN-S-3").replace("viewpoint: SPEC", "viewpoint: DES")
         )
         with patch.object(
             sources,
@@ -187,7 +187,7 @@ class ActiveModelSourcesTests(unittest.TestCase):
         text = text.replace(
             "context:\n  container:", "structure:\n  tier: 1\n  container:"
         )
-        text = text.replace("  lens: SPEC", "context:\n  lens: SPEC")
+        text = text.replace("  viewpoint: SPEC", "context:\n  viewpoint: SPEC")
         text = text.replace(
             "  version: 1", "  version: 1\n  updated_at: 2026-11-20T00:00:00Z"
         )

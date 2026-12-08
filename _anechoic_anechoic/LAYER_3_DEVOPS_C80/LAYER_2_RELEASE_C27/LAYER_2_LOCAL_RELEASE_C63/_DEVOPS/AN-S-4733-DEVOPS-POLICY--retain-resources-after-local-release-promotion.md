@@ -6,7 +6,7 @@ container:
 tier: 2
 context:
   template: POLICY
-  lens: DevOps
+  viewpoint: DevOps
 relations:
   CONTRIBUTES_TO:
   - AN-S-3380

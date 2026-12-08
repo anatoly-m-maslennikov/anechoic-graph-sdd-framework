@@ -6,7 +6,7 @@ container:
 tier: 1
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 relations:
   IS_REPLACEMENT_FOR:
   - AN-S-3059@79
@@ -27,7 +27,7 @@ from anechoic.model import ComponentManifest
 ComponentManifest(
     component_id='C45',
     name='IWE_CONSOLE_BACKEND',
-    lens_whitelist=['DES', 'DES/DOM', 'DevOps', 'QA', 'SPEC', 'SWD'],
+    viewpoint_whitelist=['DES', 'DES/DOM', 'DevOps', 'QA', 'SPEC', 'SWD'],
 )
 ```
 

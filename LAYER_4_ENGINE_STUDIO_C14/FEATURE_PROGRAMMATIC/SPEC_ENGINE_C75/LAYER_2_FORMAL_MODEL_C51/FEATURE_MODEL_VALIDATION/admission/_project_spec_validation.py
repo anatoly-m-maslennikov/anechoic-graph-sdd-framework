@@ -133,7 +133,7 @@ def _project_spec_fields(self, header):
         "version": state["version"],
         "ref_id": derive_atom_ref(atom_id, state["version"], state["status"]),
         "tier": view["context"].get("tier"),
-        "lens": view["context"].get("lens"),
+        "viewpoint": view["context"].get("viewpoint"),
     }
     if self.requires_atom_state:
         fields.update(

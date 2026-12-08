@@ -5,7 +5,7 @@ container:
   component: C43
 tier: 5
 context:
-  lens: SWD
+  viewpoint: SWD
 state:
   status: archived
   version: 4

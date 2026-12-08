@@ -38,7 +38,7 @@ def _component_manifest(row):
     context = native_header_view(row["header_json"])["context"]
     if (
         context.get("template") != "component_manifest"
-        or context.get("lens") != "SPEC"
+        or context.get("viewpoint") != "SPEC"
     ):
         return None
     owner = context["container"].get("component")
@@ -57,7 +57,7 @@ def _component_manifest(row):
     values = _component_values(fields)
     if values is None:
         return None
-    cid, name, layer, lenses = values
+    cid, name, layer, viewpoints = values
     boundaries = fields.get("boundaries")
     ref = row["_exact_ref"]
     return (
@@ -65,7 +65,7 @@ def _component_manifest(row):
         name,
         owner,
         layer,
-        lenses,
+        viewpoints,
         None if boundaries is None else json.dumps(boundaries),
         ref,
         row["source_path"],
@@ -77,10 +77,10 @@ def _component_manifest(row):
 
 def _component_values(fields):
     cid = fields.get("component_id")
-    name, layer, lenses = (
+    name, layer, viewpoints = (
         fields.get("name"),
         fields.get("layer"),
-        fields.get("lens_whitelist"),
+        fields.get("viewpoint_whitelist"),
     )
     if not (
         isinstance(cid, str)
@@ -89,13 +89,13 @@ def _component_values(fields):
         and name.strip()
         and (layer is None or type(layer) is int)
         and (
-            lenses is None
-            or isinstance(lenses, list)
-            and all(isinstance(lens, str) for lens in lenses)
+            viewpoints is None
+            or isinstance(viewpoints, list)
+            and all(isinstance(viewpoint, str) for viewpoint in viewpoints)
         )
     ):
         return None
-    return cid, name, layer, lenses
+    return cid, name, layer, viewpoints
 
 
 def _root_manifest(rows, selection):
@@ -121,7 +121,7 @@ def _root_manifest(rows, selection):
         selection.project_name,
         None,
         None,
-        fields.get("lens_whitelist"),
+        fields.get("viewpoint_whitelist"),
         None,
         ref,
         path,
@@ -144,7 +144,7 @@ def _write_components(connection, rows, selection=None) -> None:
     connection.execute(
         """CREATE OR REPLACE TABLE mrt.components (
             component_id VARCHAR, name VARCHAR, parent_component_id VARCHAR,
-            layer BIGINT, lens_whitelist VARCHAR[], boundaries JSON,
+            layer BIGINT, viewpoint_whitelist VARCHAR[], boundaries JSON,
             manifest_ref VARCHAR, manifest_path VARCHAR,
             purpose_refs VARCHAR[], has_contract BOOLEAN, purpose VARCHAR
         )"""

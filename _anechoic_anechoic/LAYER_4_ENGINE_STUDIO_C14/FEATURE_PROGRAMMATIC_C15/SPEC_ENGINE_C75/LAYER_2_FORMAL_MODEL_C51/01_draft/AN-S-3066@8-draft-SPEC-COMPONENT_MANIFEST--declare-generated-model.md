@@ -6,7 +6,7 @@ container:
 tier: 4
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: draft
   version: 8
@@ -28,7 +28,7 @@ declare_entity(
     instance=ComponentManifest(
         component_id='C52',
         name='GENERATED_MODEL',
-        lens_whitelist=['DES'],
+        viewpoint_whitelist=['DES'],
         boundaries={
             'io': {'server': {'bundled_model_classes': {'classes': {
                 'Atom': {'fields': {'header': 'Header', 'content': 'Content'}},

@@ -6,7 +6,7 @@ container:
 tier: 0
 context:
   template: component_contract
-  lens: DOM/MTD
+  viewpoint: DOM/MTD
 state:
   status: draft
   version: 1

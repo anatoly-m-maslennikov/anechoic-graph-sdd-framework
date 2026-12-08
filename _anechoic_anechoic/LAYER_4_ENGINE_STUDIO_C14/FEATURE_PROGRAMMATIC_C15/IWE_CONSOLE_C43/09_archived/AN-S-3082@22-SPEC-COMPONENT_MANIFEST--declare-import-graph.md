@@ -6,7 +6,7 @@ container:
 tier: 4
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: archived
   version: 22
@@ -28,7 +28,7 @@ declare_entity(
     instance=ComponentManifest(
         component_id='C61',
         name='IMPORT_GRAPH',
-        lens_whitelist=['DES', 'QA', 'SWD'],
+        viewpoint_whitelist=['DES', 'QA', 'SWD'],
         boundaries={
             'code': {
                 'imports': {'only': ['ADAPTERS_C30__shared.parse_structure', 'ADAPTERS_C30__shared.realization_component_paths',

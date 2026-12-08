@@ -6,7 +6,7 @@ container:
 tier: 4
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: draft
   version: 3
@@ -33,7 +33,7 @@ declare_entity(
     instance=ComponentManifest(
         component_id='C18',
         name='TOOL_WORKFLOWS',
-        lens_whitelist=['DES', 'DES/DOM', 'DevOps', 'QA', 'SWD'],
+        viewpoint_whitelist=['DES', 'DES/DOM', 'DevOps', 'QA', 'SWD'],
         boundaries={
             'io': {
                 'server': {

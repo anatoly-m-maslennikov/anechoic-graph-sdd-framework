@@ -180,7 +180,7 @@ class NativeSourceRowCases:
             "atom_id": "AN-S-2",
             "container": {"component": "C00"},
             "tier": 1,
-            "context": {"template": "component_manifest", "lens": "SPEC"},
+            "context": {"template": "component_manifest", "viewpoint": "SPEC"},
             "state": {
                 "status": "active",
                 "version": 0,
@@ -213,7 +213,7 @@ class NativeSourceRowCases:
             "atom_id": "AN-S-02",
             "container": {"component": "C00"},
             "tier": -1,
-            "context": {"template": "project_goal", "lens": "SPEC"},
+            "context": {"template": "project_goal", "viewpoint": "SPEC"},
             "state": {
                 "status": "active",
                 "version": 1,

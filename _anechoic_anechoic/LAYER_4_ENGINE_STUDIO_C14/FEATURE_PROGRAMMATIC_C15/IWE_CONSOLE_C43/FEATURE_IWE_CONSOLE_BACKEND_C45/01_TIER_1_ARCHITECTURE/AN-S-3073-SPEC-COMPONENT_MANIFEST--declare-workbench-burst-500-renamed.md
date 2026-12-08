@@ -6,7 +6,7 @@ container:
 tier: 1
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: "active"
   version: 3
@@ -25,6 +25,6 @@ from anechoic.model import ComponentManifest
 ComponentManifest(
     component_id='C910647071',
     name='WORKBENCH_BURST_500_RENAMED',
-    lens_whitelist=['DES'],
+    viewpoint_whitelist=['DES'],
 )
 ```

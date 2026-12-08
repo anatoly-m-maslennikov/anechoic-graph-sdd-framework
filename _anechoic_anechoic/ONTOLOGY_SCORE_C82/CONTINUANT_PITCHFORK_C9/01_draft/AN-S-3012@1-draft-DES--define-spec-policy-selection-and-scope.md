@@ -5,7 +5,7 @@ container:
   component: C9
 tier: 3
 context:
-  lens: DES
+  viewpoint: DES
 state:
   status: draft
   version: 1
@@ -19,7 +19,7 @@ Define Spec Policy selection and scope
 
 ### Prose Claim
 
-A Policy that governs Specification applies to matching Spec Atoms selected by its explicit `affects` property in its own Component and the full descendant Component tree. A filter may use criteria including Lens, Tier, Template, a Concern Path subtree, or logical Component name. `component.name` identifies the Component containing the selected Atom. For a child's Purpose and Manifest that is the parent Component. A parent Policy may constrain `io_allowance` on child Component Manifests it contains. An Atom may be affected by several Policies and Solutions; actors resolve conflicting claims as other Specification conflicts.
+A Policy that governs Specification applies to matching Spec Atoms selected by its explicit `affects` property in its own Component and the full descendant Component tree. A filter may use criteria including Viewpoint, Tier, Template, a Concern Path subtree, or logical Component name. `component.name` identifies the Component containing the selected Atom. For a child's Purpose and Manifest that is the parent Component. A parent Policy may constrain `io_allowance` on child Component Manifests it contains. An Atom may be affected by several Policies and Solutions; actors resolve conflicting claims as other Specification conflicts.
 
 ## Details
 

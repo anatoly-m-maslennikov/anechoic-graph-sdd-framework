@@ -30,7 +30,7 @@ class LifecycleGridCases2:
         target = {"ref_id": ref, "version": version}
         values = {"template": template, "container": container, "body": body}
         if family == "SPEC":
-            values["lens"] = "SPEC"
+            values["viewpoint"] = "SPEC"
         return self._grid_route_arguments(
             case, family, template, situation, route, values, target, changed
         )

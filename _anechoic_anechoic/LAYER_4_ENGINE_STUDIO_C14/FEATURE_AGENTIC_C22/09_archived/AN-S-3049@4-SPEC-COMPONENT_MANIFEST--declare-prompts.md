@@ -6,7 +6,7 @@ container:
 tier: 0
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: archived
   version: 4
@@ -28,7 +28,7 @@ declare_entity(
     instance=ComponentManifest(
         component_id='C24',
         name='PROMPTS',
-        lens_whitelist=['DES', 'DevOps', 'QA', 'SPEC', 'SWD'],
+        viewpoint_whitelist=['DES', 'DevOps', 'QA', 'SPEC', 'SWD'],
         boundaries={
             'code': {'imports': [
                 'project_temporary__pub.atomic_tempfile',

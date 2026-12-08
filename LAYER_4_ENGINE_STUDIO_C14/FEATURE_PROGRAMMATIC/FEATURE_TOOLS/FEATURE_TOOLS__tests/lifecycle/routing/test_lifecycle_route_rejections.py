@@ -245,7 +245,7 @@ class LifecycleRouteMatrix(
             "template": template,
         }
         if family == "SPEC":
-            context.update(lens="SPEC", tier=1)
+            context.update(viewpoint="SPEC", tier=1)
         if template is None:
             context.pop("template")
         header = canonical_native_header(

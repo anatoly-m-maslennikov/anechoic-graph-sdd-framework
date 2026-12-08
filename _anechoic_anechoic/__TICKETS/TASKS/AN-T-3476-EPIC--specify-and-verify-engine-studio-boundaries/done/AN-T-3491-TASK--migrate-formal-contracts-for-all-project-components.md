@@ -47,7 +47,7 @@ Each Project Component has a formal Contract linked to its current Manifest, or 
   accepted definition. C18 owns Workflow sequencing for explicit
   Atom Actions. The Active Specs leave scheduling ownership open.
 - C60 needs an explicit purpose and boundary. Its Manifest permits
-  the SPEC Lens.
+  the SPEC Viewpoint.
 - C910647071 has a Draft Contract and Decision for its retained
   Workbench fixture population. All 500 Current sources match the
   recorded Git baseline. Any behavior beyond fixture retention

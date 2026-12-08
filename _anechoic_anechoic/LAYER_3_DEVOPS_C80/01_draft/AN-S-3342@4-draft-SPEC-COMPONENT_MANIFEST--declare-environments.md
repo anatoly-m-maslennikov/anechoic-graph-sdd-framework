@@ -6,7 +6,7 @@ container:
 tier: 4
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: draft
   version: 4
@@ -35,7 +35,7 @@ declare_entity(
         component_id='C72',
         name='Environments',
         layer=1,
-        lens_whitelist=['DevOps'],
+        viewpoint_whitelist=['DevOps'],
         boundaries={'io': {'server': {'provide_project_environments': {'outcomes': {'environments_available': {'must_effect': [('engine_environment', 'available'), ('release_environment', 'available'), ('setup_environment', 'available')]}}}}}},
     ),
 )

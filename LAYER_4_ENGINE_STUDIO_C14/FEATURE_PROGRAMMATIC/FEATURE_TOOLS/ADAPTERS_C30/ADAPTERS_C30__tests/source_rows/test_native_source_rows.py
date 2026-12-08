@@ -42,7 +42,7 @@ class NativeCaptureTests(
             "atom_family": "SPEC",
             "atom_id": "AN-S-20",
             "structure": {"container": {"component": "C0"}, "tier": 3},
-            "context": {"lens": "example"},
+            "context": {"viewpoint": "example"},
             "state": {
                 "status": "active",
                 "version": 1,

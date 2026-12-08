@@ -44,7 +44,7 @@ Historical import, not a new FPF execution. Question and TLDR identify and summa
 > 
 > ### Audit contract
 > 
-> This audit challenges the claim that the complete current active ANECHOIC Method set is internally coherent, aligned with the active Project Principles, and sufficiently specified for governed use. `fpf-alignment-audit` is used as a review lens, not as ANECHOIC authority. :codex-annotation{index="1"}
+> This audit challenges the claim that the complete current active ANECHOIC Method set is internally coherent, aligned with the active Project Principles, and sufficiently specified for governed use. `fpf-alignment-audit` is used as a review viewpoint, not as ANECHOIC authority. :codex-annotation{index="1"}
 > 
 > The target is the 53 active Method carriers returned from the working tree by:
 > 
@@ -59,7 +59,7 @@ Historical import, not a new FPF execution. Question and TLDR identify and summa
 > 
 > The accessible source was `/Users/am/Documents/My_Repos/levenchuk-fpf-knowledge-graph-toolkit/FPF-Knowledge-Graph`, generated on 2026-08-22 from source revision `f0b498ddfdf562242984ff7ab7a2557b55af6690`.
 > 
-> The direct lenses used were:
+> The direct viewpoints used were:
 > 
 > - A.3.1: identify a reusable way of doing through its applicability, participants, preconditions, intended effect or preserved condition, bounds, and nearest stop.
 > - A.3.2: distinguish a Method from the MethodDescription carrier and judge description adequacy only for a named receiving use.
@@ -160,7 +160,7 @@ Historical import, not a new FPF execution. Question and TLDR identify and summa
 > 
 > ## Skills used
 > 
-> - `fpf-alignment-audit` — resolved the live target and FPF source, separated project evidence from FPF review lenses, assigned per-claim dispositions, and stopped at a bounded verdict.
+> - `fpf-alignment-audit` — resolved the live target and FPF source, separated project evidence from FPF review viewpoints, assigned per-claim dispositions, and stopped at a bounded verdict.
 > 
 > #### FPF sources consulted (8 read; 5 used)
 > 

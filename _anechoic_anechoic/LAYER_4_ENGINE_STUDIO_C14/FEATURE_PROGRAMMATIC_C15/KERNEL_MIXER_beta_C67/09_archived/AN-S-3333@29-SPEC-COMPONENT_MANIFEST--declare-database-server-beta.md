@@ -6,7 +6,7 @@ container:
 tier: 4
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: "archived"
   version: 29
@@ -35,7 +35,7 @@ declare_entity(
     instance=ComponentManifest(
         component_id='C71',
         name='Database Server Beta',
-        lens_whitelist=['DES', 'SPEC', 'SWD/DBT'],
+        viewpoint_whitelist=['DES', 'SPEC', 'SWD/DBT'],
         boundaries={'code': {'imports': {'only': ['CS5', 'CS6', 'ADAPTERS_C30__shared.attach_framework', 'ADAPTERS_C30__shared.migrate_project_database', 'ADAPTERS_C30__shared.append_sealed_events',
                                                    'ADAPTERS_C30__shared.canonical_model_address',
                                                    'ADAPTERS_C30__shared.model_class_target',

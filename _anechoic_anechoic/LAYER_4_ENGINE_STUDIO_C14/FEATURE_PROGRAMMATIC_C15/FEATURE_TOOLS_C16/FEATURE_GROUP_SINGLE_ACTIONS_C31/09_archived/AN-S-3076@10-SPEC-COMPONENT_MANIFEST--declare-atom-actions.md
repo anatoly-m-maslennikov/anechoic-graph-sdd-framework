@@ -6,7 +6,7 @@ container:
 tier: 1
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 relations:
   IS_REPLACEMENT_FOR:
   - AN-S-3076@9
@@ -27,7 +27,7 @@ from anechoic.model import ComponentManifest
 ComponentManifest(
     component_id='C35',
     name='ATOM_ACTIONS',
-    lens_whitelist=['DES', 'QA'],
+    viewpoint_whitelist=['DES', 'QA'],
 )
 ```
 

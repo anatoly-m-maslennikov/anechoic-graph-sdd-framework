@@ -5,7 +5,7 @@ container:
   component: C16
 tier: 2
 context:
-  lens: SWD/DBT
+  viewpoint: SWD/DBT
 state:
   status: active
   version: 19

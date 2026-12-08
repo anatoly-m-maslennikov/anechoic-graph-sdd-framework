@@ -19,7 +19,7 @@ Rename the project and framework components to Anechoic
 ## Objective
 
 Rename the Components and move their code folders. Prepare the cutover,
-lens folders, and technical cleanup.
+viewpoint folders, and technical cleanup.
 
 ## Work
 
@@ -186,7 +186,7 @@ references. The archive may remain partial.
 - [ ] Fix the confirmed nested trial paths before applying the SPEC carrier
   directory rules in CA-A-1466. Check the final staged output before
   changing any carrier paths.
-- [ ] Verify that Active SPEC carriers use enabled lens directories in the owning
+- [ ] Verify that Active SPEC carriers use enabled viewpoint directories in the owning
   Component Spec Section and that Draft and Archived carriers use the section’s
   `draft/` and `archived/` directories. Coordinate any carrier moves with
   CA-P-3075 after the affected Component paths are set.

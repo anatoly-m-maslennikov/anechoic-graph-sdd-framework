@@ -10,7 +10,7 @@ container:
 tier: 0
 context:
   template: POLICY
-  lens: SWD/SWCS
+  viewpoint: SWD/SWCS
 relations:
   CONTRIBUTES_TO:
   - AN-S-4741

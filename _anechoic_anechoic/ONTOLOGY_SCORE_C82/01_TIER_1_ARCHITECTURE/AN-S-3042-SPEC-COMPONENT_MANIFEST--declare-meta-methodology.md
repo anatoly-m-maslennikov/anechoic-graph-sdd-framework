@@ -6,7 +6,7 @@ container:
 tier: 1
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: "active"
   version: 6
@@ -26,6 +26,6 @@ ComponentManifest(
     component_id='C58',
     name='Occurrent Metronome',
     layer=2,
-    lens_whitelist=['DOM/MTD'],
+    viewpoint_whitelist=['DOM/MTD'],
 )
 ```

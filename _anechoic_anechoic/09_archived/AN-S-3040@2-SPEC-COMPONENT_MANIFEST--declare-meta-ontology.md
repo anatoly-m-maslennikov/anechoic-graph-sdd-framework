@@ -6,7 +6,7 @@ container:
 tier: 0
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: archived
   version: 2
@@ -32,7 +32,7 @@ declare_entity(
         component_id='C9',
         name='Meta-ontology',
         layer=1,
-        lens_whitelist=['DES', 'DES/DOM', 'DevOps', 'QA', 'SWD'],
+        viewpoint_whitelist=['DES', 'DES/DOM', 'DevOps', 'QA', 'SWD'],
     ),
 )
 ```

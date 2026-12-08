@@ -6,7 +6,7 @@ container:
 tier: 1
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 relations:
   IS_REPLACEMENT_FOR:
   - AN-S-3296@11
@@ -33,7 +33,7 @@ ComponentManifest(
     component_id='C65',
     name='User Setup',
     layer=5,
-    lens_whitelist=['DES', 'DevOps', 'QA', 'SWD'],
+    viewpoint_whitelist=['DES', 'DevOps', 'QA', 'SWD'],
 )
 ```
 

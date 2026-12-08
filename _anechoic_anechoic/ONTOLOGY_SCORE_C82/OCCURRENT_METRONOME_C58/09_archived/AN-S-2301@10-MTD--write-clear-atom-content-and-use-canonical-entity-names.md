@@ -5,7 +5,7 @@ container:
   component: C58
 tier: 4
 context:
-  lens: DOM/MTD
+  viewpoint: DOM/MTD
 state:
   status: "archived"
   version: 10

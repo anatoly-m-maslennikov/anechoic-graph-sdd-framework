@@ -43,16 +43,16 @@ def carrier_destination(
     context = header.get("context", {})
     template = context.get("template")
     if header["atom_family"] == "SPEC":
-        lens = context.get("lens")
-        if not isinstance(lens, str) or not re.fullmatch(
-            r"[A-Za-z][\w]*(?:/[A-Za-z][\w]*)*", lens, re.ASCII
+        viewpoint = context.get("viewpoint")
+        if not isinstance(viewpoint, str) or not re.fullmatch(
+            r"[A-Za-z][\w]*(?:/[A-Za-z][\w]*)*", viewpoint, re.ASCII
         ):
-            raise ValueError("SPEC requires a valid Lens")
-        parts = [_token(lens.rsplit("/", 1)[-1])]
+            raise ValueError("SPEC requires a valid Viewpoint")
+        parts = [_token(viewpoint.rsplit("/", 1)[-1])]
         if template is not None:
             parts.append(_token(template))
         directory = _spec_directory(
-            root, tier_one, header, owner_directory, owner, lens
+            root, tier_one, header, owner_directory, owner, viewpoint
         )
     else:
         template = _token(template).lower()
@@ -74,7 +74,7 @@ def carrier_destination(
     return directory / f"{ref}-{'-'.join(parts)}--{slug}.md"
 
 
-def _spec_directory(root, tier_one, header, owner_directory, owner, lens):
+def _spec_directory(root, tier_one, header, owner_directory, owner, viewpoint):
     if header["state"]["status"] != "active":
         return owner_directory
     tier = header.get("tier")
@@ -84,8 +84,8 @@ def _spec_directory(root, tier_one, header, owner_directory, owner, lens):
         return owner_directory
     if owner is None and tier == 1:
         return owner_directory / tier_one
-    first, *sub_lenses = lens.upper().split("/")
-    return owner_directory.joinpath("_" + first, *sub_lenses)
+    first, *sub_viewpoints = viewpoint.upper().split("/")
+    return owner_directory.joinpath("_" + first, *sub_viewpoints)
 
 
 def _token(value):

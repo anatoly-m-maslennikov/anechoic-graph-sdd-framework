@@ -130,7 +130,7 @@ The complete Core read comprised P-034; R-004, -815, -818, -827, -831, -832, -83
 
 All checks concern these current carriers and their use as authority for subsequent repairs. Project authority listed below was inspected selectively; FPF source edition and exact locators appear in the source trace.
 
-| Claim checked | Governing basis / FPF lens | Expected versus observed; bounded result |
+| Claim checked | Governing basis / FPF viewpoint | Expected versus observed; bounded result |
 |---|---|---|
 | Subjects support faithful retrieval | R-1201, -1280; D-269 / A.7 §5.1, §5.8 | Current typed Subjects versus legacy or incomplete lists: **unsupported**, I-01. No global graph regeneration. |
 | Content and navigation follow current rules | M-229, -231, -235, -236; D-267, -277, -283–285 / E.8 §4.1.2 | Canonical CCE/Core visibility versus plain legacy prose and stale filenames: **unsupported**, I-02–03. Not evidence that Claims need new meanings. |

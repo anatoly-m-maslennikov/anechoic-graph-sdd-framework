@@ -6,7 +6,7 @@ container:
 tier: 2
 context:
   template: component_seed_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: archived
   version: 3

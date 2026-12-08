@@ -6,7 +6,7 @@ container:
 tier: 1
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: "archived"
   version: 2
@@ -25,7 +25,7 @@ Check parent, child, and sibling delegation relationships against the formal mod
 ```python
 from anechoic.formal_claims import declare_entity
 from anechoic.model import ComponentManifest
-declare_entity(entity_name='Component Manifest', instance=ComponentManifest(component_id='C89', layer=4, name='Delegation Verification', lens_whitelist=['DES', 'SPEC']))
+declare_entity(entity_name='Component Manifest', instance=ComponentManifest(component_id='C89', layer=4, name='Delegation Verification', viewpoint_whitelist=['DES', 'SPEC']))
 ```
 
 ## Component Boundaries

@@ -6,10 +6,10 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.structure.components.compon
 
 
 AXIOM = """from anechoic.formal_claims import value
-from anechoic.model import Lens, Project, SpecAtom
+from anechoic.model import Viewpoint, Project, SpecAtom
 class Axiom(SpecAtom):
     tier = value(fixed=0)
-    lens = value(fixed=Lens.SPEC)
+    viewpoint = value(fixed=Viewpoint.SPEC)
     container_type = value(fixed=Project)
 """
 
@@ -25,7 +25,7 @@ class TypedManifestNodeTests(unittest.TestCase):
                 "axes": None,
                 "values": {
                     "tier": ("fixed", 0),
-                    "lens": ("fixed", "SPEC"),
+                    "viewpoint": ("fixed", "SPEC"),
                     "container_type": ("fixed", ("type", "Project")),
                 },
             },
@@ -61,7 +61,7 @@ class TypedManifestNodeTests(unittest.TestCase):
         flat = AXIOM + (
             "    identity = header.atom_id\n"
             "    axes = {'Temporal Kind': 'Continuant'}\n"
-            "    lens_path = value(fixed='SPEC')\n"
+            "    viewpoint_path = value(fixed='SPEC')\n"
             "    control_flow = value(default='Declarative')\n"
         )
         dotted = flat.replace("\n    ", "\n    node.")
@@ -80,13 +80,13 @@ class TypedManifestNodeTests(unittest.TestCase):
 
     def test_rejects_unadmitted_syntax(self):
         for source in (
-            AXIOM.replace("Lens.SPEC", "Lens.UNKNOWN"),
+            AXIOM.replace("Viewpoint.SPEC", "Viewpoint.UNKNOWN"),
             AXIOM.replace("fixed=0", 'fixed=print("unsafe")'),
             AXIOM + '\nprint("unsafe")\n',
             AXIOM.replace("fixed=0", "fixed=0, default=1"),
             AXIOM.replace(
-                "from anechoic.model import Lens, Project, SpecAtom",
-                "from anechoic.model import Lens, Project",
+                "from anechoic.model import Viewpoint, Project, SpecAtom",
+                "from anechoic.model import Viewpoint, Project",
             ),
         ):
             with self.subTest(source=source), self.assertRaises(ValueError):

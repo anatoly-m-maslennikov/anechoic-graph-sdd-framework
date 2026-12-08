@@ -15,7 +15,7 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.carriers.header.header__sha
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.carriers.header.header__shared import (
     active_spec_directories,
     native_carrier_path,
-    spec_lens_directories,
+    spec_viewpoint_directories,
     project_goal_filename,
     DRAFT_DIRECTORY,
     ARCHIVE_DIRECTORY,
@@ -96,7 +96,7 @@ def _revision_root(selection, row, structure_snapshot=None, current_rows=None):
         if (
             status != "active"
             or context.get("template") != "project_goal"
-            or context.get("lens") != "SPEC"
+            or context.get("viewpoint") != "SPEC"
             or context.get("tier") != -1
             or context.get("container") != {"component": "C00"}
         ):
@@ -132,20 +132,20 @@ def _project_config_root(selection, path):
     return root
 
 
-def _spec_lens_owner(root, tier, lens, status, parameters):
+def _spec_viewpoint_owner(root, tier, viewpoint, status, parameters):
     directories = (
         ()
         if status == "ready"
         else active_spec_directories(
-            tier, spec_lens_directories(lens), parameters=parameters
+            tier, spec_viewpoint_directories(viewpoint), parameters=parameters
         )
     )
     candidates = [directories]
     if status != "ready":
         candidates.append(
             ()
-            if lens.upper() == "SPEC"
-            else tuple("__" + part.upper() for part in lens.split("/"))
+            if viewpoint.upper() == "SPEC"
+            else tuple("__" + part.upper() for part in viewpoint.split("/"))
         )
         if tier in {-1, 0, 1, 2}:
             candidates.append(())
@@ -158,7 +158,7 @@ def _spec_lens_owner(root, tier, lens, status, parameters):
             == candidate
         ):
             return root.parents[len(candidate) - 1]
-    raise ValueError("Lens path disagrees")
+    raise ValueError("Viewpoint path disagrees")
 
 
 def _revision_header(header):

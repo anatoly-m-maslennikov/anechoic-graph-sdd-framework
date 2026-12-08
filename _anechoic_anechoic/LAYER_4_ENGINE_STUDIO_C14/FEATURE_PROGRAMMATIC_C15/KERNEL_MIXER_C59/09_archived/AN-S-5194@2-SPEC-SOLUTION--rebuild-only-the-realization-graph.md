@@ -6,7 +6,7 @@ container:
 tier: 0
 context:
   template: solution
-  lens: SPEC
+  viewpoint: SPEC
 relations:
   ANSWERS:
   - AN-S-3047@35

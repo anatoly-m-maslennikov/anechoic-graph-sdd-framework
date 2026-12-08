@@ -18,7 +18,7 @@ Migrate ontology and methodology under Ontology Score
 
 ## Work
 
-Create Ontology Score as a root Component. Move C9 under it as Continuant Pitchfork. Move C58 under it as Occurrent Metronome. Preserve both Component IDs, Atom identities, and Lens paths. Update Model discovery and packaging for the new Component structure.
+Create Ontology Score as a root Component. Move C9 under it as Continuant Pitchfork. Move C58 under it as Occurrent Metronome. Preserve both Component IDs, Atom identities, and Viewpoint paths. Update Model discovery and packaging for the new Component structure.
 
 ## Acceptance
 
@@ -26,6 +26,6 @@ The Component tree shows Ontology Score with C9 and C58 as children. The same au
 
 ## Verification
 
-Local MCP shows Ontology Score as the parent of Continuant Pitchfork and Occurrent Metronome. The Component IDs and Lens paths are preserved.
+Local MCP shows Ontology Score as the parent of Continuant Pitchfork and Occurrent Metronome. The Component IDs and Viewpoint paths are preserved.
 
 All 190 admitted Model claims and generated modules matched the pre-move snapshot. The release staging check matched all 1369 delivered source paths and file hashes.

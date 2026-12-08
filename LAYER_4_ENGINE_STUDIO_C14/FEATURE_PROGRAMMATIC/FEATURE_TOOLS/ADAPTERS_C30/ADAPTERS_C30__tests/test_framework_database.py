@@ -39,7 +39,7 @@ class FrameworkDatabaseTests(unittest.TestCase):
         )
         path.write_text(
             f"---\natom_family: SPEC\natom_id: AN-S-{number}\n"
-            "container: {component: C00}\ntier: 2\ncontext: {lens: SPEC}\n"
+            "container: {component: C00}\ntier: 2\ncontext: {viewpoint: SPEC}\n"
             f"state: {{status: {status}, version: {version}}}\n---\n"
             f"\n## Summary\n\nAtom {number}\n",
             encoding="utf-8",

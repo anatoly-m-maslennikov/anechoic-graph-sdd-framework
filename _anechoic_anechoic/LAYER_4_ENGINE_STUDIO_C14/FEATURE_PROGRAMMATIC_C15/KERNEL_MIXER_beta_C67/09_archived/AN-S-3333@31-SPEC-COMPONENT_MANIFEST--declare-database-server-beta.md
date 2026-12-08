@@ -6,7 +6,7 @@ container:
 tier: 1
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: archived
   version: 31
@@ -32,7 +32,7 @@ from anechoic.model import ComponentManifest
 ComponentManifest(
     component_id='C71',
     name='Database Server Beta',
-    lens_whitelist=['DES', 'SPEC', 'SWD/DBT'],
+    viewpoint_whitelist=['DES', 'SPEC', 'SWD/DBT'],
 )
 ```
 
@@ -294,7 +294,7 @@ Refuse a stale generation and retain the prior state on failure.
 
 A native carrier delta names the current generation and up to 1,024 affected paths.
 Publish the changed Atom rows and Model-defined relations together in one
-transaction, including their graph rows and Current Lens membership.
+transaction, including their graph rows and Current Viewpoint membership.
 Retain the accepted Model, Structure, and Realization Graph. Request
 reconciliation when the delta cannot preserve relation ownership.
 

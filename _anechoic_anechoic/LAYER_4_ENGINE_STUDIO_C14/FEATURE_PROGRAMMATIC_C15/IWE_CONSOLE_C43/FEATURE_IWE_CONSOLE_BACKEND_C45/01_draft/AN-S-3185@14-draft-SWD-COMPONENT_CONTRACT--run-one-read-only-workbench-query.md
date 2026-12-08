@@ -6,7 +6,7 @@ container:
 tier: 0
 context:
   template: component_contract
-  lens: SWD
+  viewpoint: SWD
 relations:
   ANSWERS:
   - AN-S-3059

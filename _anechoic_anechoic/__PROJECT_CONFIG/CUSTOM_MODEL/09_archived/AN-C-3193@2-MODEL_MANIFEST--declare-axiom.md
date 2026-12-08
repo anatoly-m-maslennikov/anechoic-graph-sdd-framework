@@ -24,7 +24,7 @@ Declare Axiom
 ## Semantics
 
 An Axiom states an accepted premise for the Project within the context of
-the Project Goal. It uses the SPEC Lens and Tier 0. The level 0 Project is its only Container. An Active
+the Project Goal. It uses the SPEC Viewpoint and Tier 0. The level 0 Project is its only Container. An Active
 Axiom lives at the Project root. Its other revisions use the Project's
 lifecycle status directories.
 

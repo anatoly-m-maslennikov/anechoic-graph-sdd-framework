@@ -6,7 +6,7 @@ container:
 tier: 4
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: "archived"
   version: 3
@@ -31,7 +31,7 @@ declare_entity(
     instance=ComponentManifest(
         component_id='C43',
         name='WORKBENCH',
-        lens_whitelist=['DES', 'DevOps', 'QA', 'SPEC', 'SWD'],
+        viewpoint_whitelist=['DES', 'DevOps', 'QA', 'SPEC', 'SWD'],
         boundaries={
             'code': {'imports': [], 'exports': {}},
             'io': {'client': {'workbench': {'component': 'C21', 'interface': 'workbench_http'}}},

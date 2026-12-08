@@ -10,7 +10,7 @@ container:
 tier: 0
 context:
   template: POLICY
-  lens: SWD/SWCS
+  viewpoint: SWD/SWCS
 state:
   status: active
   version: 2

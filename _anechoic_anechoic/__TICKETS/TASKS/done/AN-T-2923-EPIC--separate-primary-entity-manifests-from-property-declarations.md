@@ -36,7 +36,7 @@ and the full Atom ID second. It then carries optional Concern, Structure,
 Context, optional Relations, and State.
 
 Concern has subject, path, and relation. Structure carries Container and
-SPEC Tier. Context carries Template and SPEC Lens. TKT can author Priority.
+SPEC Tier. Context carries Template and SPEC Viewpoint. TKT can author Priority.
 A Package Spec identifies its Package in its Formal Claim.
 
 Proceed in this order:

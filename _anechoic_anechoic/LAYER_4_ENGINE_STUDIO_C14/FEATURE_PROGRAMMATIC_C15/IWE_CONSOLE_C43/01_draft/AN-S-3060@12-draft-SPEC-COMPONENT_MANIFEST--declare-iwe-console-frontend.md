@@ -6,7 +6,7 @@ container:
 tier: 1
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: draft
   version: 12
@@ -30,7 +30,7 @@ from anechoic.model import ComponentManifest
 ComponentManifest(
     component_id='C46',
     name='IWE_CONSOLE_FRONTEND',
-    lens_whitelist=['DES', 'DevOps', 'QA', 'SWD'],
+    viewpoint_whitelist=['DES', 'DevOps', 'QA', 'SWD'],
 )
 ```
 
@@ -418,7 +418,7 @@ declare_trace_contract(action='observe_atom_lifecycle', cases={'task_edit': {'mu
                                        'observed',
                                        {'template': 'applicable_principle',
                                         'tier': 1,
-                                        'lens': 'SPEC',
+                                        'viewpoint': 'SPEC',
                                         'component': 'C00',
                                         'error': 'fixture stop'}),)},
  'spec_activate': {'must_effect': (('C46.lifecycle_observation',

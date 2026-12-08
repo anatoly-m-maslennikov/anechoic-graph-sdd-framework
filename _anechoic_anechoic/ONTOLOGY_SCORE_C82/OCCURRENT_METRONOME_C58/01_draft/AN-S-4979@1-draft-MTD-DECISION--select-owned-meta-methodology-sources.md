@@ -6,7 +6,7 @@ container:
 tier: 1
 context:
   template: DECISION
-  lens: DOM/MTD
+  viewpoint: DOM/MTD
 state:
   status: draft
   version: 1

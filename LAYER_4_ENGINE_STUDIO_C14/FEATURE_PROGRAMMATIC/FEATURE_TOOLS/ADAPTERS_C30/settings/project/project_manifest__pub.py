@@ -156,7 +156,7 @@ def _manifest_fields(carrier):
         "name",
         "prefix",
         "parameters",
-        "lens_whitelist",
+        "viewpoint_whitelist",
     }:
         raise ProjectSelectionError("Invalid Project Manifest fields")
     if isinstance(parameters := fields.get("parameters"), dict):

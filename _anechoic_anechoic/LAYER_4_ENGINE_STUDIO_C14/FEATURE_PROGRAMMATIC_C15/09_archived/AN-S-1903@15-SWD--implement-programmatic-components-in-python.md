@@ -9,7 +9,7 @@ container:
   component: C15
 tier: 3
 context:
-  lens: SWD
+  viewpoint: SWD
 state:
   status: archived
   version: 15

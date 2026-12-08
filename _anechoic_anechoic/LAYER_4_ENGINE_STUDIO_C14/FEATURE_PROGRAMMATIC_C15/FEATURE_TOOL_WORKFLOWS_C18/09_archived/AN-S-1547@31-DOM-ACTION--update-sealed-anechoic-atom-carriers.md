@@ -6,7 +6,7 @@ container:
 tier: 3
 context:
   template: action
-  lens: DES/DOM
+  viewpoint: DES/DOM
 state:
   status: archived
   version: 31

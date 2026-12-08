@@ -6,7 +6,7 @@ container:
 tier: 1
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: active
   version: 7
@@ -31,7 +31,7 @@ ComponentManifest(
     component_id='C33',
     layer=2,
     name='WORKFLOWS',
-    lens_whitelist=[],
+    viewpoint_whitelist=[],
 )
 ```
 

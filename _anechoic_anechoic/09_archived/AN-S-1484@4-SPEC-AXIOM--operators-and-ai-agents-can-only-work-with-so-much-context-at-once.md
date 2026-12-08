@@ -5,7 +5,7 @@ container:
   component: C00
 tier: 0
 context:
-  lens: SPEC
+  viewpoint: SPEC
   template: axiom
 state:
   status: "archived"

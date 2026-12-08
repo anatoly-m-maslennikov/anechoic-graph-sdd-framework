@@ -25,7 +25,7 @@ _MANIFEST = (
     "tier: -1\n"
     "context:\n"
     "  template: project_manifest\n"
-    "  lens: SPEC\n"
+    "  viewpoint: SPEC\n"
     "state:\n"
     "  status: active\n"
     "  version: 3\n"

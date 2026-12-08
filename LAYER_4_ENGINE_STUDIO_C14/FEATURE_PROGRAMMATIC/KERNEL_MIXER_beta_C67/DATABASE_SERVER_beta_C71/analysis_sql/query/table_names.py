@@ -89,14 +89,14 @@ _MAIN_NAMES = {
     "project_binding": "ops_project_binding",
     "generation": "ops_generation",
     "generation_reuse": "ops_generation_reuse",
-    "lifecycle_lenses": "int_lifecycle_lenses",
+    "lifecycle_viewpoints": "int_lifecycle_viewpoints",
 }
 _ALIASES = {
     **{old: new for old, new in _MAIN_NAMES.items() if old in PUBLIC_NAMES},
     **DOMAIN_COMPATIBILITY,
     "generation": "ops_generation",
     "int_lifecycle_generation": "ops_generation",
-    "lifecycle_lenses": "int_lifecycle_lenses",
+    "lifecycle_viewpoints": "int_lifecycle_viewpoints",
 }
 _REALIZATION_WORK = {
     "component_reference",

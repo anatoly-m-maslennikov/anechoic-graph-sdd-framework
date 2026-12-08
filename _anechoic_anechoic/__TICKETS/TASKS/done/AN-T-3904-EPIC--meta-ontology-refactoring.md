@@ -48,7 +48,7 @@ Complete the remaining review and adoption before release.
 
 The selected carriers were published together in one coordinated source change.
 
-Define named Lens groups in Project Manifest data. Expand each Component Manifest’s allowed scopes. Reject partial overlap during Structure validation.
+Define named Viewpoint groups in Project Manifest data. Expand each Component Manifest’s allowed scopes. Reject partial overlap during Structure validation.
 
 ## Acceptance
 

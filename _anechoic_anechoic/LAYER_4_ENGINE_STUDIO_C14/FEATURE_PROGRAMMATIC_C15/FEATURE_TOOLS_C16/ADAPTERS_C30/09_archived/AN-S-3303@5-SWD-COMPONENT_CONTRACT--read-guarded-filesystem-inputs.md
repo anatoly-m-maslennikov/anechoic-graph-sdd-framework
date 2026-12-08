@@ -6,7 +6,7 @@ container:
 tier: 1
 context:
   template: component_contract
-  lens: SWD
+  viewpoint: SWD
 state:
   status: "archived"
   version: 5

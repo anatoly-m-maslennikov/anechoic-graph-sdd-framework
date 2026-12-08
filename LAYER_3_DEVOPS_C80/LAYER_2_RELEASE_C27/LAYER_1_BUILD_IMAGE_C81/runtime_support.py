@@ -45,7 +45,7 @@ def _tier_one_directory(parameters):
         not isinstance(tiers, dict)
         or tiers.keys() != {"0", "1", "2+"}
         or tiers["0"] != "."
-        or tiers["2+"] != "_{lens}/{sublenses}"
+        or tiers["2+"] != "_{viewpoint}/{subviewpoints}"
     ):
         raise ValueError("Invalid Active SPEC folders in Project Manifest")
     name = tiers["1"]

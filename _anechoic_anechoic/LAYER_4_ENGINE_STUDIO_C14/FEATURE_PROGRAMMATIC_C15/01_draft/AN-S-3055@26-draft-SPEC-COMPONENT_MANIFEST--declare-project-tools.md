@@ -6,7 +6,7 @@ container:
 tier: 4
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: draft
   version: 26
@@ -28,7 +28,7 @@ declare_entity(
     instance=ComponentManifest(
         component_id='C19',
         name='PROJECT_TOOLS',
-        lens_whitelist=['DES', 'DevOps', 'QA', 'SWD'],
+        viewpoint_whitelist=['DES', 'DevOps', 'QA', 'SWD'],
         boundaries={
             'code': {'exports': {'FEATURE_PROJECT_TOOLS__tests.FEATURE_PROJECT_TOOLS__tests__shared.ANALYSIS': {'shared': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_FORMAL_MODEL_ENGINE/FEATURE_FORMAL_MODEL_ENGINE__tests',
                                                                                                                    'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_TOOLS__tests',
@@ -163,7 +163,7 @@ declare_entity(
                          'ADAPTERS_C30__shared.READY_DIRECTORY',
                          'ADAPTERS_C30__shared.TICKET_DIRECTORY',
                          'ADAPTERS_C30__shared.native_ticket_asset',
-                         'ADAPTERS_C30__shared.spec_lens_directories']},
+                         'ADAPTERS_C30__shared.spec_viewpoint_directories']},
             'state': {
                 'writes': ['per-run JSON reports in .anechoic_tmp/test_reports'],
             },

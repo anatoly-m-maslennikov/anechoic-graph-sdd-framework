@@ -92,7 +92,7 @@ def _manifest_inputs(path: Path, carrier: ParsedCarrier) -> tuple[dict[str, obje
     fields = instance.get("fields", {})
     if (set(arguments) != {"entity_name", "instance"} or arguments["entity_name"] != "Project Manifest"
             or instance.get("type") != "ProjectManifest" or not {"name", "prefix"} <= fields.keys()
-            or fields.keys() - {"name", "prefix", "parameters", "lens_whitelist"}):
+            or fields.keys() - {"name", "prefix", "parameters", "viewpoint_whitelist"}):
         raise ProjectSelectionError("Expected one formal ProjectManifest instance")
     return {"atom_id": atom_id, "ref_id": f"{atom_id}@{version}", "version": version,
             "tier": tier, **fields}, container["component"]

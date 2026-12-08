@@ -5,7 +5,7 @@ container:
   component: C14
 tier: 5
 context:
-  lens: DES
+  viewpoint: DES
 state:
   status: "archived"
   version: 38

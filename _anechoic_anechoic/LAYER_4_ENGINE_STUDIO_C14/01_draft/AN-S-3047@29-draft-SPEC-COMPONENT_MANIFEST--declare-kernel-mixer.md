@@ -6,7 +6,7 @@ container:
 tier: 4
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: draft
   version: 29
@@ -27,7 +27,7 @@ declare_entity(
     instance=ComponentManifest(
         component_id='C59',
         name='Kernel Mixer',
-        lens_whitelist=['SPEC'],
+        viewpoint_whitelist=['SPEC'],
         boundaries={
             'code': {'exports': {'KERNEL_MIXER_C59__shared.ATOM': {'private': ['C45']},
                          'KERNEL_MIXER_C59__shared.CANONICAL_ROLE_MARKERS': {'private': ['C45']},

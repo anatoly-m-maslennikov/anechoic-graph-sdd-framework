@@ -5,7 +5,7 @@ container:
   component: C9
 tier: 3
 context:
-  lens: DES
+  viewpoint: DES
 state:
   status: active
   version: 2
@@ -21,7 +21,7 @@ Define an ordinary Package Spec
 
 A **Specified Package**, also called a **Specified PKG**, is an ordinary Package in Realization whose boundary is defined by exactly one Package Spec (PKG Spec Atom).
 
-The Package Spec records the Package’s stable ID, a short Purpose, and a Contract. It belongs in the owning Component’s Spec Section. Use a lens allowed by that Component’s effective whitelist. The Spec Atom retains its own stable Atom ID when its lens or name changes. The package ID is separate from its descriptive name.
+The Package Spec records the Package’s stable ID, a short Purpose, and a Contract. It belongs in the owning Component’s Spec Section. Use a viewpoint allowed by that Component’s effective whitelist. The Spec Atom retains its own stable Atom ID when its viewpoint or name changes. The package ID is separate from its descriptive name.
 
 Place the Specified Package immediately under its Component Package in Realization and include the package ID in the directory name, for example `create_order_pkg3344`. An ordinary Package may later become a Component.
 
@@ -41,7 +41,7 @@ code and test assets.
 
 ## Details
 
-Acceptance: a PKG Spec in an owning Component’s Spec Section records package ID `pkg3344`, a short Purpose, and a Contract under an enabled lens; `create_order_pkg3344` is directly under the Component Package. Moving it beneath another ordinary Package fails the stated placement.
+Acceptance: a PKG Spec in an owning Component’s Spec Section records package ID `pkg3344`, a short Purpose, and a Contract under an enabled viewpoint; `create_order_pkg3344` is directly under the Component Package. Moving it beneath another ordinary Package fails the stated placement.
 
 `create_order_pkg3344/` contains `create_order_pkg3344__tests/` and
 `create_order_pkg3344__spec_bind.yaml`. In the test directory, classify

@@ -57,7 +57,7 @@ Index the Atom under its declared Container. Record any placement discrepancy in
 
 ### Methodology
 
-Declare Atom Status transitions in the `DOM/MTD` Lens in Occurrent Metronome.
+Declare Atom Status transitions in the `DOM/MTD` Viewpoint in Occurrent Metronome.
 
 Author replacement on a Draft. Each new predecessor must be Ready or Active. Archive the predecessor before publishing the replacement.
 

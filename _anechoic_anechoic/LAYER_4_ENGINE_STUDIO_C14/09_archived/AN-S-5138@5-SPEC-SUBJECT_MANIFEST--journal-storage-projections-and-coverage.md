@@ -6,7 +6,7 @@ container:
 tier: 2
 context:
   template: subject_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: archived
   version: 5

@@ -6,7 +6,7 @@ container:
 tier: 1
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: archived
   version: 42
@@ -25,7 +25,7 @@ from anechoic.model import ComponentManifest
 ComponentManifest(
     component_id='C53',
     name='MODEL_VALIDATION',
-    lens_whitelist=['DES'],
+    viewpoint_whitelist=['DES'],
 )
 ```
 

@@ -5,7 +5,7 @@ container:
   component: C23
 tier: 1
 context:
-  lens: SWD
+  viewpoint: SWD
 state:
   status: archived
   version: 1

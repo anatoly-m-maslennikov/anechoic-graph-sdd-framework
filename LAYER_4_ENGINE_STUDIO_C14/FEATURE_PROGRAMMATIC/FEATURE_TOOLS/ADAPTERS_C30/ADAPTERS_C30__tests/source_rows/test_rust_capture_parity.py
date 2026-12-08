@@ -22,7 +22,7 @@ _CARRIER = """---
 atom_family: SPEC
 atom_id: AN-S-20
 container: {component: C0}
-context: {template: statement, lens: SPEC}
+context: {template: statement, viewpoint: SPEC}
 state: {status: active, version: 1, updated_at: 2026-12-01T00:00:00Z}
 ---
 ## Summary

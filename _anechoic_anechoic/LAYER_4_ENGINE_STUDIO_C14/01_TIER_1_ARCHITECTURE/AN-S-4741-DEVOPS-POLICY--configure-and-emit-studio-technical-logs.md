@@ -6,7 +6,7 @@ container:
 tier: 1
 context:
   template: POLICY
-  lens: DevOps
+  viewpoint: DevOps
 state:
   status: "active"
   version: 7

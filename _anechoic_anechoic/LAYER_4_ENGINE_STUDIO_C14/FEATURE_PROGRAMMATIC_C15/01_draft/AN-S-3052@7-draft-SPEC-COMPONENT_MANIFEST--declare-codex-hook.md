@@ -6,7 +6,7 @@ container:
 tier: 4
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: draft
   version: 7
@@ -28,7 +28,7 @@ declare_entity(
     instance=ComponentManifest(
         component_id='C49',
         name='CODEX_HOOK',
-        lens_whitelist=['DES'],
+        viewpoint_whitelist=['DES'],
         boundaries={
             'code': {'exports': {'FEATURE_CODEX_HOOK__shared': None, 'FEATURE_CODEX_HOOK__shared.main': None},
              'imports': {'only': []}},

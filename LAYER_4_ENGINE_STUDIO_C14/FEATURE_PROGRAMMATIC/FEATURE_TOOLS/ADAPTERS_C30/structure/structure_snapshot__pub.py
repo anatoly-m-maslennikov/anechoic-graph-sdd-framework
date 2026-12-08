@@ -73,8 +73,8 @@ class Component:
         return self.fields.get("layer")
 
     @property
-    def lens_whitelist(self):
-        return self.fields.get("lens_whitelist")
+    def viewpoint_whitelist(self):
+        return self.fields.get("viewpoint_whitelist")
 
 
 @dataclass(frozen=True, config=_STRICT)

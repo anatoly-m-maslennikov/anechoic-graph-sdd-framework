@@ -6,7 +6,7 @@ container:
 tier: 1
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: "active"
   version: 7
@@ -29,7 +29,7 @@ ComponentManifest(
     component_id='C31',
     layer=2,
     name='SINGLE_ACTIONS',
-    lens_whitelist=['DES', 'SPEC', 'SWD'],
+    viewpoint_whitelist=['DES', 'SPEC', 'SWD'],
 )
 ```
 

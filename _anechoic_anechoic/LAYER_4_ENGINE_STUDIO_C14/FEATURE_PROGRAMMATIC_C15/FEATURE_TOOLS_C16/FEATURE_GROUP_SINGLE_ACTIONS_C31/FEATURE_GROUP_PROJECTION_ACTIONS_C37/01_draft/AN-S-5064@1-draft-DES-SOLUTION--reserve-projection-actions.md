@@ -6,7 +6,7 @@ container:
 tier: 0
 context:
   template: solution
-  lens: DES
+  viewpoint: DES
 relations:
   ANSWERS:
   - AN-S-3078@5-draft

@@ -32,7 +32,7 @@ The Header is the frontmatter. Use this order for SPEC and TKT:
    one `component` or `atom` key and the owner's ID.
 5. SPEC requires top-level integer `tier`. TKT requires top-level integer
    `priority`. Use Priority 2 for migrated and new Tickets.
-6. `context` contains `template` first when present. SPEC stores `lens`
+6. `context` contains `template` first when present. SPEC stores `viewpoint`
    next. TKT requires `template` and can add a navigation `label`.
    Planning Tickets use the Task Template, including Epic and Subtask.
 7. `relations` is optional. Each authored Relation has a list of stable
@@ -54,7 +54,7 @@ Ticket Asset. A PKG Spec declares its Package ID in its Formal Claim.
   - **Custom Nodes**
     - **Atom.** Shared properties, constraints, and lifecycle.
       - **SPEC Atom.** Templates such as Axiom and axes such as Tier and
-        Lens.
+        Viewpoint.
       - **Ticket Atom.** Templates and Ticket-specific properties.
     - **Component**, including Project.
     - **Package**.
@@ -69,10 +69,10 @@ type they apply to. Add other Node types, such as Event Record or
 Ephemeral, when the Project extends them.
 
 Component and Package Manifests stay with their owners. The Project
-Manifest at the Project root holds identity, paths, enabled Lenses, and
+Manifest at the Project root holds identity, paths, enabled Viewpoints, and
 runtime parameters.
 
-Axiom Atoms use the SPEC Lens and Tier -1. Their only Container is the
+Axiom Atoms use the SPEC Viewpoint and Tier -1. Their only Container is the
 level 0 Project. Their files live at the Project root and in its
 lifecycle status directories.
 
@@ -86,7 +86,7 @@ container:
 tier: 2
 context:
   template: applicable_principle
-  lens: SPEC
+  viewpoint: SPEC
 relations:
   IS_REFERENCE:
     - AN-S-1432
@@ -122,7 +122,7 @@ state:
 1. A SPEC Atom starts in Draft (`draft`, `01_draft/`).
 2. Finalization moves it to Ready (`ready`, `02_ready/`).
 3. Implementation start moves it to Active (`active`), using Active
-   placement for its Lens and Tier.
+   placement for its Viewpoint and Tier.
 4. Retirement moves it to Archived (`archived`, `09_archived/`).
 
 Ready is a Current revision. Use the stable ID in its filename and the
@@ -154,16 +154,16 @@ same version. Resolve a collision before archiving a Draft.
 
 Derive Ref ID, filename, and location. Use `ID`, `ID@Version-draft`,
 or `ID@Version` as the filename marker for Current, Draft, or Archive.
-Then apply the family-specific Lens and Template or navigation Label
+Then apply the family-specific Viewpoint and Template or navigation Label
 tokens. End with `--<summary-slug>.md`. Form the slug from lowercase ASCII
 alphanumeric runs joined by hyphens. Preserve the authored Summary.
 
 ### Carrier directories
 
 - At a Component's owning root, place Current SPEC Atoms at Tiers 0, 1,
-  and 2 directly at the root when Active. Keep the authored Lens and its filename
+  and 2 directly at the root when Active. Keep the authored Viewpoint and its filename
   token. Other Atoms use the existing subfolder rules, including named
-  Lens directories such as `__DES/`, `__DEVOPS/`, `__QA/`, and `__SWD/`.
+  Viewpoint directories such as `__DES/`, `__DEVOPS/`, `__QA/`, and `__SWD/`.
   Drafts and Archives use `01_draft/` and `09_archived/`. Keep the
   Project's Tier -1 Manifest, Goal, and Active Axioms at the Project root.
 - At the Project control root, use `001_TICKETS/` for Tickets and

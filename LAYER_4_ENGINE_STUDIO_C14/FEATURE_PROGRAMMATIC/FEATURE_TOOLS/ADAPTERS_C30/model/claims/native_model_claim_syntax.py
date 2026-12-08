@@ -135,10 +135,10 @@ def _check_context_type(parameter: ast.arg) -> str:
     annotation = parameter.annotation
     if (
         not isinstance(annotation, ast.Name)
-        or annotation.id != "LensValidationContext"
+        or annotation.id != "ViewpointValidationContext"
     ):
-        _fail(parameter, "second argument must be LensValidationContext")
-    return "LensValidationContext"
+        _fail(parameter, "second argument must be ViewpointValidationContext")
+    return "ViewpointValidationContext"
 
 
 def _instance_check(
@@ -160,7 +160,7 @@ def _instance_check(
             node,
             (
                 "instance check requires a typed Model argument and optional "
-                "LensValidationContext without defaults or decorators"
+                "ViewpointValidationContext without defaults or decorators"
             ),
         )
     parameter = args.args[0]

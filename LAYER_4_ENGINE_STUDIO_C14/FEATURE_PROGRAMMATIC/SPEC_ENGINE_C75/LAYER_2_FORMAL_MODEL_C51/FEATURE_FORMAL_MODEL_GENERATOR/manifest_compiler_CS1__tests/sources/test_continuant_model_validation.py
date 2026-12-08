@@ -23,7 +23,7 @@ container:
   component: C9
 tier: 2
 context:
-  lens: DOM/CONT
+  viewpoint: DOM/CONT
   template: manifest_node
 state:
   status: active

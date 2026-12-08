@@ -6,7 +6,7 @@ container:
 tier: 1
 context:
   template: DECISION
-  lens: SWD
+  viewpoint: SWD
 relations:
   IS_REFERENCE:
   - AN-S-3361@2

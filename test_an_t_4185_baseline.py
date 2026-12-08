@@ -224,7 +224,7 @@ def test_model_typed_and_project_config_inputs(project, formal_hash):
         model_sources.carrier(
             "AN-S-2", subject="MODEL//ANECHOIC <+ Atom.Content"
         )
-        .replace("  lens: SPEC", "  lens: DES\n  template: manifest_property")
+        .replace("  viewpoint: SPEC", "  viewpoint: DES\n  template: manifest_property")
         .replace(
             "## Claim\n\n### Formal Claim\n\n```python\n"
             + model_sources.CLAIM,

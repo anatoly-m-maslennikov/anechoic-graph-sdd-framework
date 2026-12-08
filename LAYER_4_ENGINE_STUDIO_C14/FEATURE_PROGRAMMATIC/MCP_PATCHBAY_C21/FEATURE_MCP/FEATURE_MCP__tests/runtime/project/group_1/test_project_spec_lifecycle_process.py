@@ -57,7 +57,7 @@ class ProjectSpecLifecycleProcessTests(unittest.IsolatedAsyncioTestCase):
         values = {
             "template": template,
             "container": {"component": "C00"},
-            "lens": "SPEC",
+            "viewpoint": "SPEC",
             "body": "\n## Summary\n\nExample\n",
             **extra,
         }
@@ -67,7 +67,7 @@ class ProjectSpecLifecycleProcessTests(unittest.IsolatedAsyncioTestCase):
         values = {
             "template": template,
             "container": {"component": "C00"},
-            "lens": "SPEC",
+            "viewpoint": "SPEC",
             "body": "\n## Summary\n\nExample\n",
             **extra,
         }
@@ -107,7 +107,7 @@ class ProjectSpecLifecycleProcessTests(unittest.IsolatedAsyncioTestCase):
                     "newAtom": {
                         "template": "axiom",
                         "container": {"component": "C00"},
-                        "lens": "SPEC",
+                        "viewpoint": "SPEC",
                         "body": "\n## Summary\n\nWorker pin probe\n",
                     }
                 },

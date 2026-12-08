@@ -11,7 +11,7 @@ from pathlib import Path
 # Each Lean implementation is paired with the source of its C75 check.
 CHECKS = {
     ("Atom", "check_atom_identity"): "ef9bdad6088ec9dfc0fa994f88d86bad9eed02e5eafed6af4a65dc232867c0cb",
-    ("ProjectManifest", "check_project_manifest"): "968a32fd7f093c3b6a5d80705137b74ee0734df597d8f9cf2fa87745cbfaa974",
+    ("ProjectManifest", "check_project_manifest"): "0758b3a329575235a081709eba281599085edd97c7f7931d9f73dc9ea648954d",
     ("Purpose", "check_purpose"): "95131f235543159de2c967fc9ffd5ea53136bada60ca04a309d00d52e1970167",
     ("Contract", "check_contract"): "799c61d11b471b0fdb38d1c86056cf6fb06bacfa5f13ce23f642b9d87721a7b7",
     ("ComponentSeedManifest", "check_component_seed_manifest"): "d3412d209a9015e63d94738d98a54498e1ff9f728e4819930c14820dc123e41a",

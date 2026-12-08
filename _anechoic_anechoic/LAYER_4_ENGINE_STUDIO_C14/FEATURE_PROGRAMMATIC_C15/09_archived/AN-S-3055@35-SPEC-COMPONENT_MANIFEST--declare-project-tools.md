@@ -6,7 +6,7 @@ container:
 tier: 1
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: archived
   version: 35
@@ -25,7 +25,7 @@ from anechoic.model import ComponentManifest
 ComponentManifest(
     component_id='C19',
     name='PROJECT_TOOLS',
-    lens_whitelist=['DES', 'DevOps', 'QA', 'SWD'],
+    viewpoint_whitelist=['DES', 'DevOps', 'QA', 'SWD'],
 )
 ```
 
@@ -81,7 +81,7 @@ ComponentManifest(
                       'ADAPTERS_C30__shared.READY_DIRECTORY',
                       'ADAPTERS_C30__shared.TICKET_DIRECTORY',
                       'ADAPTERS_C30__shared.native_ticket_asset',
-                      'ADAPTERS_C30__shared.spec_lens_directories'],
+                      'ADAPTERS_C30__shared.spec_viewpoint_directories'],
           'exports': {'FEATURE_PROJECT_TOOLS__tests.full_suite_test_support.assert_build_call': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_PROJECT_TOOLS/FEATURE_PROJECT_TOOLS__tests/suite']},
                       'FEATURE_PROJECT_TOOLS__tests.full_suite_test_support.interrupt_when_queued': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_PROJECT_TOOLS/FEATURE_PROJECT_TOOLS__tests/suite']},
                       'FEATURE_PROJECT_TOOLS__tests.full_suite_cases': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_PROJECT_TOOLS/FEATURE_PROJECT_TOOLS__tests/suite']},

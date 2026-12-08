@@ -5,7 +5,7 @@ container:
   component: C9
 tier: 2
 context:
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: "archived"
   version: 37
@@ -37,7 +37,7 @@ SPEC and TKT use this order:
    `component` or `atom` key and its owner's ID.
 5. SPEC requires top-level integer `tier`. TKT requires top-level integer
    `priority`. Use Priority 2 for migrated and new Tickets.
-6. `context` contains `template` first when present, then SPEC `lens`.
+6. `context` contains `template` first when present, then SPEC `viewpoint`.
    TKT requires `template` and can add a navigation `label`.
 7. `relations` is optional. Each authored Relation contains a list of
    stable Atom IDs or exact revision references.
@@ -50,7 +50,7 @@ store their Container in `structure.container`. Their published
 revisions require `context.template`.
 
 The Project is the only Container for Axiom and Applicable Principle.
-For Project-local SPEC, the Axiom Template uses the SPEC Lens and Tier 0.
+For Project-local SPEC, the Axiom Template uses the SPEC Viewpoint and Tier 0.
 The Contract Template uses Tier 0, and the Applicable Principle Template
 uses Tier 1 or Tier 2.
 
@@ -97,7 +97,7 @@ an exact Draft. Resolve a collision before archiving a Draft.
 
 Use `ID` for a Current filename marker, `ID@Version` for an Archive,
 and `ID@Version-draft` for a Draft. Follow it with the
-family-specific Lens and Template or navigation Label tokens in uppercase, followed by
+family-specific Viewpoint and Template or navigation Label tokens in uppercase, followed by
 `--<summary-slug>.md`. Form the slug from lowercase ASCII alphanumeric
 runs joined by hyphens. Preserve the authored Summary.
 
@@ -115,12 +115,12 @@ The Manifest Header identifies the declaring parent. Component Identity is
 the only required Component Manifest section. Purpose, Component Boundaries,
 and Component Contract are optional.
 
-Active SPEC Atoms at Tier 2 and above use Lens directories in their owning
-root. Prefix the first Lens segment with one underscore. Use plain names
-for sublenses. For example, Lens `DES/DOM` uses `_DES/DOM/` and
-Lens `DES/IO` uses `_DES/IO/`. General SPEC uses `_SPEC/`.
-Use the authored Lens in the Header and its final segment as the filename
-Lens token.
+Active SPEC Atoms at Tier 2 and above use Viewpoint directories in their owning
+root. Prefix the first Viewpoint segment with one underscore. Use plain names
+for subviewpoints. For example, Viewpoint `DES/DOM` uses `_DES/DOM/` and
+Viewpoint `DES/IO` uses `_DES/IO/`. General SPEC uses `_SPEC/`.
+Use the authored Viewpoint in the Header and its final segment as the filename
+Viewpoint token.
 
 SPEC Drafts, Ready Atoms, and Archives use `01_draft/`,
 `02_ready/`, and `09_archived/`, respectively.
@@ -133,7 +133,7 @@ The Project Config directory holds configuration files. Keep the repository's `L
   - **Custom Nodes**
     - **Atom.** Shared properties, constraints, and lifecycle.
       - **SPEC Atom.** Templates such as Axiom and axes such as Tier and
-        Lens.
+        Viewpoint.
       - **Ticket Atom.** Templates and Ticket-specific properties.
     - **Component**, including Project.
     - **Package**.

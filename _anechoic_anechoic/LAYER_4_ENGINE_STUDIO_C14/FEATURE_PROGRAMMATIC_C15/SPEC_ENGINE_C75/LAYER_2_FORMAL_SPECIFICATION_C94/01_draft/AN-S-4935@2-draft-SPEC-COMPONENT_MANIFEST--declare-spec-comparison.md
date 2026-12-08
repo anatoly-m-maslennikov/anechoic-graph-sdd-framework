@@ -6,7 +6,7 @@ container:
 tier: 1
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: draft
   version: 2
@@ -25,7 +25,7 @@ Compare Manifest to Contract, Manifest to Solution, and Contract to Solution usi
 ```python
 from anechoic.formal_claims import declare_entity
 from anechoic.model import ComponentManifest
-declare_entity(entity_name='Component Manifest', instance=ComponentManifest(component_id='C88', layer=4, name='Spec Comparison', lens_whitelist=['DES', 'SPEC']))
+declare_entity(entity_name='Component Manifest', instance=ComponentManifest(component_id='C88', layer=4, name='Spec Comparison', viewpoint_whitelist=['DES', 'SPEC']))
 ```
 
 ## Component Boundaries

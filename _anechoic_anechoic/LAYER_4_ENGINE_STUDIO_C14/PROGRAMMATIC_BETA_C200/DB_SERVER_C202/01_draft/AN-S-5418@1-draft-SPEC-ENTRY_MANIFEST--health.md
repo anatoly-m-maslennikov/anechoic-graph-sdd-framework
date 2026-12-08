@@ -6,7 +6,7 @@ container:
 tier: 2
 context:
   template: entry_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: draft
   version: 1

@@ -6,7 +6,7 @@ container:
 tier: 4
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: draft
   version: 3
@@ -28,7 +28,7 @@ declare_entity(
     instance=ComponentManifest(
         component_id='C37',
         name='PROJECTION_ACTIONS',
-        lens_whitelist=['DES', 'DevOps', 'QA', 'SWD'],
+        viewpoint_whitelist=['DES', 'DevOps', 'QA', 'SWD'],
         boundaries={'io': {'server': {'derive_entity_projection': {'outcomes': {
             'projection_returned': {
                 'must_effect': [('projection_result', 'returned'), ('source_lineage', 'returned')],

@@ -215,9 +215,9 @@ def _pin_status_specification(
         )
     path, digest = _status_spec_path(selection, selected[0], ref)
     raw = _pinned_bytes(reader, path, ref, digest, metadata_guard=True)
-    if _check_header(path, raw, kind, ref).get("lens") != "DOM/MTD":
+    if _check_header(path, raw, kind, ref).get("viewpoint") != "DOM/MTD":
         raise NativeWorkflowDefinitionError(
-            f"Expected DOM/MTD Lens for native status specification {ref}"
+            f"Expected DOM/MTD Viewpoint for native status specification {ref}"
         )
     _, delimiter, body = raw.partition(b"\n---\n")
     if not delimiter or sha256(body).hexdigest() != expected_body:

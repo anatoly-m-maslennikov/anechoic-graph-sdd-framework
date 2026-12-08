@@ -40,7 +40,7 @@ class _LifecycleContext(BaseModel):
     ticket_labels: list
     max_numbers: dict
     carriers: list
-    lenses: list
+    viewpoints: list
     model: dict | None
     has_descendants: bool
     endpoints: dict

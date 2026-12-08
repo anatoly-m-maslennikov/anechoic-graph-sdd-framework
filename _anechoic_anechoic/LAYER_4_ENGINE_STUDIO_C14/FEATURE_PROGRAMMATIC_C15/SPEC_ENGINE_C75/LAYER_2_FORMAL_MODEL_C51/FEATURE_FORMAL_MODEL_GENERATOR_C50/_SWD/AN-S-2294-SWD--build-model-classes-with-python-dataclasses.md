@@ -5,7 +5,7 @@ container:
   component: C50
 tier: 3
 context:
-  lens: SWD
+  viewpoint: SWD
 state:
   status: "active"
   version: 2

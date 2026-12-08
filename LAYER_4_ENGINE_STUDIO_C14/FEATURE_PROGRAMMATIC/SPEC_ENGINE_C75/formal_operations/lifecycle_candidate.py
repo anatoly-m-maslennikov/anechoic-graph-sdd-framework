@@ -167,21 +167,21 @@ def _validate_context(declarations, scope, family, header, status):
     required = "tier" if family == "SPEC" else "priority"
     if type(header.get(required)) is not int:
         raise ValueError(f"{family} requires an integer {required}")
-    if family == "SPEC" and not isinstance(context.get("lens"), str):
-        raise ValueError("SPEC requires a Lens")
+    if family == "SPEC" and not isinstance(context.get("viewpoint"), str):
+        raise ValueError("SPEC requires a Viewpoint")
     if status == "draft" or scope is None:
         return
     for subject, entry in declarations:
         if subject not in (
             scope + ".Header.Tier",
-            scope + ".Header.Context.Lens",
+            scope + ".Header.Context.Viewpoint",
         ):
             continue
         allowed = entry["arguments"].get("allowed_values")
         field = (
             header["tier"]
             if subject.endswith(".Tier")
-            else context.get("lens")
+            else context.get("viewpoint")
         )
         if allowed and field not in allowed:
             raise ValueError(

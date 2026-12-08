@@ -6,7 +6,7 @@ container:
 tier: 1
 context:
   template: applicable_principle
-  lens: SWD
+  viewpoint: SWD
 state:
   status: draft
   version: 1

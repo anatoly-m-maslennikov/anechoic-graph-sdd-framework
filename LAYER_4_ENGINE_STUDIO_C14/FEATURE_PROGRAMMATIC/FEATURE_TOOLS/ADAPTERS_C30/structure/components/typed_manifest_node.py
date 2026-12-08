@@ -14,9 +14,9 @@ _DOTTED_FIELDS = {
     "creation_enabled",
     "template",
     "tier",
-    "lens",
+    "viewpoint",
     "container_type",
-    "lens_path",
+    "viewpoint_path",
     "control_flow",
     "parts",
     "alternatives",
@@ -163,8 +163,8 @@ def _decode_value(call, imports):
     elif (
         isinstance(expression, ast.Attribute)
         and isinstance(expression.value, ast.Name)
-        and expression.value.id == "Lens"
-        and imports.get("Lens") == "anechoic.model"
+        and expression.value.id == "Viewpoint"
+        and imports.get("Viewpoint") == "anechoic.model"
         and expression.attr == "SPEC"
     ):
         decoded = "SPEC"

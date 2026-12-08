@@ -5,7 +5,7 @@ container:
   component: C9
 tier: 9
 context:
-  lens: DES
+  viewpoint: DES
 state:
   status: "draft"
   version: 1

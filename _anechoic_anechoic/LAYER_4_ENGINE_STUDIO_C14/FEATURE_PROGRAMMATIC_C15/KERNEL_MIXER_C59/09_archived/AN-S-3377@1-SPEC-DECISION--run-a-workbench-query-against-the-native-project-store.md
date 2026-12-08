@@ -6,7 +6,7 @@ container:
 tier: 1
 context:
   template: DECISION
-  lens: SPEC
+  viewpoint: SPEC
 relations:
   IS_REFERENCE:
   - AN-S-3361@2

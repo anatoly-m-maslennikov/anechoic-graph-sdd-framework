@@ -78,7 +78,7 @@ class NativeCarrierHeaderTests(_HeaderConcernCases, unittest.TestCase):
         for invalid in (
             header | {"atom_family": "SPEC"},
             header | {"tier": 1},
-            header | {"context": {"template": "task", "lens": "QA"}},
+            header | {"context": {"template": "task", "viewpoint": "QA"}},
             header | {"concern": {"subject": "Atom"}},
         ):
             with self.assertRaises(ValueError):
@@ -88,7 +88,7 @@ class NativeCarrierHeaderTests(_HeaderConcernCases, unittest.TestCase):
             "context": {
                 "container": {"component": "C9"},
                 "template": "PKG",
-                "lens": "SPEC",
+                "viewpoint": "SPEC",
                 "package_id": "pkg1",
             },
             "state": self.old["state"],
@@ -110,7 +110,7 @@ class NativeCarrierHeaderTests(_HeaderConcernCases, unittest.TestCase):
             "atom_family": "SPEC",
             "atom_id": "AN-S-1",
             "structure": {"container": {"component": "C9"}},
-            "context": {"lens": "SPEC"},
+            "context": {"viewpoint": "SPEC"},
             "state": self.old["state"],
         }
         self.assertEqual(

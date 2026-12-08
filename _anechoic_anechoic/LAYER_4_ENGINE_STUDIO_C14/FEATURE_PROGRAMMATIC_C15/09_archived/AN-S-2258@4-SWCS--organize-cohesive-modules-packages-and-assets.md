@@ -5,7 +5,7 @@ container:
   component: C15
 tier: 1
 context:
-  lens: SWD/SWCS
+  viewpoint: SWD/SWCS
 state:
   status: "archived"
   version: 4

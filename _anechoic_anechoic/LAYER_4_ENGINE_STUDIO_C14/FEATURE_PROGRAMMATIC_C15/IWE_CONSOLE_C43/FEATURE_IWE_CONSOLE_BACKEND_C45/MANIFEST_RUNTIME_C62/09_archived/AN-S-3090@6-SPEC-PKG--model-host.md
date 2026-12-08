@@ -6,7 +6,7 @@ container:
 tier: 2
 context:
   template: PKG
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: "archived"
   version: 6

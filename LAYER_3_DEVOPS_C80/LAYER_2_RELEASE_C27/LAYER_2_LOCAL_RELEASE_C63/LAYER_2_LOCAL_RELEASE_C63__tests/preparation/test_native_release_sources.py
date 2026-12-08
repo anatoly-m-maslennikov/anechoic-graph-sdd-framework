@@ -172,7 +172,7 @@ class NativeReleaseSourcesTests(
                     "active_spec_by_tier": {
                         "0": ".",
                         "1": "01_PROJECT_DESIGN",
-                        "2+": "_{lens}/{sublenses}",
+                        "2+": "_{viewpoint}/{subviewpoints}",
                     }
                 }
             }
@@ -197,7 +197,7 @@ class NativeReleaseSourcesTests(
                             "active_spec_by_tier": {
                                 "0": ".",
                                 "1": name,
-                                "2+": "_{lens}/{sublenses}",
+                                "2+": "_{viewpoint}/{subviewpoints}",
                             }
                         }
                     }

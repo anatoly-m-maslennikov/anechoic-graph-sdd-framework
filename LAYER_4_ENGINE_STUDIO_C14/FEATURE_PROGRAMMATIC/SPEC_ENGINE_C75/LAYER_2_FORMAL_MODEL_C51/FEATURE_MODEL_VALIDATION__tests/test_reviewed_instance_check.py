@@ -7,7 +7,7 @@ import unittest
 
 
 from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_MODEL_C51.FEATURE_MODEL_VALIDATION.admission.reviewed_instance_check import (
-    LensValidationContext,
+    ViewpointValidationContext,
     bind_reviewed_instance_check,
 )
 
@@ -71,31 +71,31 @@ class ReviewedInstanceCheckTests(unittest.TestCase):
         with self.assertRaisesRegex(TypeError, "must return bool"):
             validate(ScopeUnit(0))
 
-    def test_contextual_check_uses_a_read_only_lens_catalog(self):
+    def test_contextual_check_uses_a_read_only_viewpoint_catalog(self):
         claim = (
             CLAIM.replace(
                 "import declare_entity",
-                "import declare_entity, LensValidationContext",
+                "import declare_entity, ViewpointValidationContext",
             )
             .replace(
                 "unit: ScopeUnit",
-                "unit: ScopeUnit, context: LensValidationContext",
+                "unit: ScopeUnit, context: ViewpointValidationContext",
             )
             .replace(
                 "unit.structural_level == expected",
-                "unit.structural_level == expected and 'SWD' in context.lens_paths",
+                "unit.structural_level == expected and 'SWD' in context.viewpoint_paths",
             )
         )
         validate = self.bind(claim, reviewed_claim=claim)
         paths, groups = {"SWD"}, {"SWE": {"SWD"}}
-        context = LensValidationContext(paths, groups)
+        context = ViewpointValidationContext(paths, groups)
         paths.clear()
         groups["SWE"].clear()
         self.assertTrue(validate(ScopeUnit(0), context))
-        self.assertEqual(context.lens_groups["SWE"], {"SWD"})
-        self.assertFalse(validate(ScopeUnit(0), LensValidationContext((), {})))
+        self.assertEqual(context.viewpoint_groups["SWE"], {"SWD"})
+        self.assertFalse(validate(ScopeUnit(0), ViewpointValidationContext((), {})))
         with self.assertRaisesRegex(
-            TypeError, "requires LensValidationContext"
+            TypeError, "requires ViewpointValidationContext"
         ):
             validate(ScopeUnit(0))
 
@@ -104,9 +104,9 @@ class ReviewedInstanceCheckTests(unittest.TestCase):
             "unit: ScopeUnit", "unit: ScopeUnit, context: int"
         )
         with self.assertRaisesRegex(
-            ValueError, "must be LensValidationContext"
+            ValueError, "must be ViewpointValidationContext"
         ):
             self.bind(claim, reviewed_claim=claim)
-        claim = claim.replace("context: int", "context: LensValidationContext")
+        claim = claim.replace("context: int", "context: ViewpointValidationContext")
         with self.assertRaisesRegex(ValueError, "must be imported"):
             self.bind(claim, reviewed_claim=claim)

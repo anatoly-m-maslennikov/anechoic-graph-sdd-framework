@@ -19,7 +19,7 @@ atom_family: SPEC
 atom_id: AN-S-2
 container: {component: C00}
 tier: 0
-context: {lens: SPEC}
+context: {viewpoint: SPEC}
 state: {status: active, version: 1, updated_at: '2026-11-22T00:00:00Z'}
 ---
 

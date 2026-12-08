@@ -6,7 +6,7 @@ container:
 tier: 1
 context:
   template: decision
-  lens: DES
+  viewpoint: DES
 relations:
   IS_SOLUTION_FOR:
   - AN-S-4751@1

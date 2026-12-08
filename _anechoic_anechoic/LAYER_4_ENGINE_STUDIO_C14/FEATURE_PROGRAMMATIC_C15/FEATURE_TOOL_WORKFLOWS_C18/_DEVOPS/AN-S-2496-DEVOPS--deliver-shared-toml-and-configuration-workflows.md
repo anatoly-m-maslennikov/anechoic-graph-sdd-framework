@@ -5,7 +5,7 @@ container:
   component: C18
 tier: 2
 context:
-  lens: DevOps
+  viewpoint: DevOps
 state:
   status: active
   version: 15

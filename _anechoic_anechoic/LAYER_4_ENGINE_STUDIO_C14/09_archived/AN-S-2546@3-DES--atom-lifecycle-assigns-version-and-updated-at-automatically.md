@@ -9,7 +9,7 @@ container:
   component: C14
 tier: 3
 context:
-  lens: DES
+  viewpoint: DES
 state:
   status: archived
   version: 3

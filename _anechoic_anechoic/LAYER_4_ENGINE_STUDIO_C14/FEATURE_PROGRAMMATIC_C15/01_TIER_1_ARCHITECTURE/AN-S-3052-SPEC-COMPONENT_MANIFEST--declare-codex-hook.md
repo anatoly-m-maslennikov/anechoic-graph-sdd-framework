@@ -6,7 +6,7 @@ container:
 tier: 1
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: "active"
   version: 12
@@ -33,7 +33,7 @@ ComponentManifest(
     component_id='C49',
     layer=2,
     name='CODEX_HOOK',
-    lens_whitelist=['DES'],
+    viewpoint_whitelist=['DES'],
 )
 ```
 

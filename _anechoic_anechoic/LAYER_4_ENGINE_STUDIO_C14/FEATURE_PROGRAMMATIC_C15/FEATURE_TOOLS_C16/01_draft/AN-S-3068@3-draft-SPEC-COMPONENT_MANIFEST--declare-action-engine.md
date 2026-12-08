@@ -6,7 +6,7 @@ container:
 tier: 4
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: draft
   version: 3
@@ -28,7 +28,7 @@ declare_entity(
     instance=ComponentManifest(
         component_id='C34',
         name='ACTION_ENGINE',
-        lens_whitelist=['DES', 'DevOps', 'QA', 'SWD'],
+        viewpoint_whitelist=['DES', 'DevOps', 'QA', 'SWD'],
         boundaries={'io': {'server': {'control_background_services': {'outcomes': {
             'dry_run_reported': {'forbid_effect': ['mutation', 'service_state']},
             'registry_rejected': {'forbid_effect': ['mutation', 'service_state']},

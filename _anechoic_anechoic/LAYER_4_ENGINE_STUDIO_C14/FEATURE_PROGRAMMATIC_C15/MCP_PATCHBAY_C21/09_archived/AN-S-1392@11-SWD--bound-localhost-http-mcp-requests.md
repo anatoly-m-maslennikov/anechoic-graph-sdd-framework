@@ -5,7 +5,7 @@ container:
   component: C21
 tier: 4
 context:
-  lens: SWD
+  viewpoint: SWD
 state:
   status: archived
   version: 11

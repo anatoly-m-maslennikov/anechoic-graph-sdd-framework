@@ -10,7 +10,7 @@ container:
 tier: 2
 context:
   template: manifest_edsl
-  lens: DOM/CONT
+  viewpoint: DOM/CONT
 state:
   status: draft
   version: 1

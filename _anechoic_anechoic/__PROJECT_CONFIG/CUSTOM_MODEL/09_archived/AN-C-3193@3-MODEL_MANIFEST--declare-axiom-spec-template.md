@@ -31,9 +31,9 @@ An Axiom states an accepted premise for the Project within the context of the Pr
 # Anechoic Python eDSL
 
 from anechoic.formal_claims import declare_template
-from anechoic.model import Lens, Project, SpecAtom
+from anechoic.model import Viewpoint, Project, SpecAtom
 
-@declare_template(tier=0, container=Project, lens=Lens.SPEC)
+@declare_template(tier=0, container=Project, viewpoint=Viewpoint.SPEC)
 class Axiom(SpecAtom):
     pass
 ```

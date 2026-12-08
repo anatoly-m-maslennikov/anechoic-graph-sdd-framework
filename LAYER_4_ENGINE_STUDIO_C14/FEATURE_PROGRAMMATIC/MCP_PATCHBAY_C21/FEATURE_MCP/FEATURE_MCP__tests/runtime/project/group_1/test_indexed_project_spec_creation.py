@@ -22,7 +22,7 @@ def _archive_carrier(archive, number, status):
         "atom_id": atom_id,
         "container": {"component": "C00"},
         "tier": 0,
-        "context": {"lens": "SPEC", "template": "axiom"},
+        "context": {"viewpoint": "SPEC", "template": "axiom"},
         "state": {
             "status": status,
             "version": 1,
@@ -76,7 +76,7 @@ class IndexedProjectSpecCreationTests(unittest.IsolatedAsyncioTestCase):
                 "newAtom": {
                     "template": "axiom",
                     "container": {"component": "C00"},
-                    "lens": "SPEC",
+                    "viewpoint": "SPEC",
                     "body": "\n## Summary\n\nExample\n",
                 }
             },

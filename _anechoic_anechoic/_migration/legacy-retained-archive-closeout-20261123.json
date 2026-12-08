@@ -2863,7 +2863,7 @@
       "original_subjects": {
         "main_subject": "ANECHOIC_MODEL <+ CFEL <+ Relation//REPLACEMENT_FOR"
       },
-      "form_basis": "Historical Requirement to DES Lens rule",
+      "form_basis": "Historical Requirement to DES Viewpoint rule",
       "anchor": "_anechoic_anechoic/__TICKETS/TASKS/done/AN-T-2791-EPIC--apply-the-anechoic-model-to-the-project.md",
       "anchor_sha256": "cbe7ce4e4aa84991fd252c1594124849ccf0b5a916664113eca8ebe0e340ca50",
       "fresh_legacy_id": "CA-R-3011"

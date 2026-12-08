@@ -33,10 +33,10 @@ Draft Atoms and its acceptance examples. Use the reviewed proposals as inputs.
    primary entities, S/T/P IDs, revision references, Component parentage,
    Atom containers, and named classifications. Verify direct inverses
    and put transitive results in Views.
-3. **Define Concern paths and lens validation**. Blocked by task 2. Verify
+3. **Define Concern paths and viewpoint validation**. Blocked by task 2. Verify
    the three Concern fields, full paths, and both hops in
    `Model/Graph/Node//Artifact`. Cover absent, inherited, and explicit
-   empty lens whitelists. Accept SPEC with DES and SWE. Accept SWE with
+   empty viewpoint whitelists. Accept SPEC with DES and SWE. Accept SWE with
    SWD and QA when DevOps is omitted. Reject sibling DES and SYS because
    both cover DOM.
 4. **Define Spec templates and their effects**. Blocked by tasks 1–3.

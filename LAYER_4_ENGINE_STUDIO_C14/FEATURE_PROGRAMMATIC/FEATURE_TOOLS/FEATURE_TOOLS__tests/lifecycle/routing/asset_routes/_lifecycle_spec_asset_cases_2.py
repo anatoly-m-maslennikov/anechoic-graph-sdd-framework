@@ -45,7 +45,7 @@ class LifecycleSpecAssetCases2:
         values = {
             "template": "axiom",
             "container": {"component": "C00"},
-            "lens": "SPEC",
+            "viewpoint": "SPEC",
             "body": "\n## Summary\n\nExample\n",
         }
 
@@ -127,7 +127,7 @@ class LifecycleSpecAssetCases2:
                 "context": {
                     "container": {"component": "C9"},
                     "tier": 4,
-                    "lens": "DES",
+                    "viewpoint": "DES",
                     "template": "manifest_property",
                 },
                 "state": {
@@ -179,7 +179,7 @@ class LifecycleSpecAssetCases2:
             "container": {"atom": "AN-T-1"}
             if contained
             else {"component": "C00"},
-            "lens": "SPEC",
+            "viewpoint": "SPEC",
             "body": "\n## Summary\n\nExample\n",
         }
         before = self.files(project)
@@ -256,7 +256,7 @@ class LifecycleSpecAssetCases2:
         if template == "axiom":
             for invalid in (
                 {"tier": -1},
-                {"lens": "DES"},
+                {"viewpoint": "DES"},
                 {"container": {"component": "C9"}},
             ):
                 with (

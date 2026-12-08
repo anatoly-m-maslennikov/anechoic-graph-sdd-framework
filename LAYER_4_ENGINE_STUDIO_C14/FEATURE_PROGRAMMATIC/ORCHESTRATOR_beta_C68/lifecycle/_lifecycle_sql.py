@@ -69,7 +69,7 @@ _SQL = """WITH RECURSIVE
         AND target_kind='Atom' AND target_ref={target_lit}) OR EXISTS(SELECT 1 FROM native parent JOIN native child
         ON starts_with(child.path, regexp_replace(parent.path, '[.]md$', '') || '/')
         WHERE parent.id={target_lit} AND (parent.ref={exact_lit} OR parent.status_group='Current')), 
-      coalesce((SELECT to_json(list(DISTINCT lens))::VARCHAR FROM main.lifecycle_lenses WHERE lens IS NOT NULL), '[]'),
+      coalesce((SELECT to_json(list(DISTINCT viewpoint))::VARCHAR FROM main.lifecycle_viewpoints WHERE viewpoint IS NOT NULL), '[]'),
       {archive_version} AS max_archived_version
     FROM main.int_lifecycle_generation g"""
 

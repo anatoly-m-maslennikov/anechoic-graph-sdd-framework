@@ -6,7 +6,7 @@ container:
 tier: 1
 context:
   template: DECISION
-  lens: SPEC
+  viewpoint: SPEC
 relations:
   IS_SOLUTION_FOR:
   - AN-S-3186@5-draft

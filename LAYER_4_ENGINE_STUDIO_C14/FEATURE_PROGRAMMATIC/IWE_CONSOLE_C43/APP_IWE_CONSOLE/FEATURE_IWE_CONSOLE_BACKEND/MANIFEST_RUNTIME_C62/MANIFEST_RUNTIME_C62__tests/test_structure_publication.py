@@ -23,7 +23,7 @@ class StructurePublicationTest(unittest.TestCase):
                     "parent": "C00",
                     "ref": "AN-S-1",
                     "sha256": "hash",
-                    "fields": {"name": "Studio", "lens_whitelist": ["SPEC"]},
+                    "fields": {"name": "Studio", "viewpoint_whitelist": ["SPEC"]},
                     "source_path": "components/studio.md",
                 }
             },
@@ -37,7 +37,7 @@ class StructurePublicationTest(unittest.TestCase):
                 (component.name, component.parent, component.source_path),
                 ("Studio", "C00", "components/studio.md"),
             )
-            self.assertEqual(component.lens_whitelist, ("SPEC",))
+            self.assertEqual(component.viewpoint_whitelist, ("SPEC",))
             with self.assertRaises(TypeError):
                 component.fields["name"] = "changed"
             with self.assertRaises(FrozenInstanceError):

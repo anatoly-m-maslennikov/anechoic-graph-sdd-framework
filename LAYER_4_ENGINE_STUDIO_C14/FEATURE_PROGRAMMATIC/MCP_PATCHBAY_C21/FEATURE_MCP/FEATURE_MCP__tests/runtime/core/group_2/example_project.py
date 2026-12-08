@@ -7,7 +7,7 @@ def project(root):
     (control / "EX-S-1-PROJECT_MANIFEST--declare-example.md").write_text(
         "---\natom_family: SPEC\natom_id: EX-S-1\ncontainer:\n  component: "
         "C00\ntier: -1\n"
-        "context:\n  template: project_manifest\n  lens: SPEC\nstate:\n  "
+        "context:\n  template: project_manifest\n  viewpoint: SPEC\nstate:\n  "
         "status: active\n  version: 1\n"
         "  updated_at: '2026-11-19T00:00:00Z'\n---\n\n## Summary\n\nDeclare "
         "Example\n\n"

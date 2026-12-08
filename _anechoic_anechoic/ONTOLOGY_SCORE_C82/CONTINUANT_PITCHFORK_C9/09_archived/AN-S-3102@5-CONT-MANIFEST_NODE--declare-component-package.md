@@ -11,7 +11,7 @@ container:
 tier: 2
 context:
   template: manifest_node
-  lens: DOM/CONT
+  viewpoint: DOM/CONT
 state:
   status: "archived"
   version: 5

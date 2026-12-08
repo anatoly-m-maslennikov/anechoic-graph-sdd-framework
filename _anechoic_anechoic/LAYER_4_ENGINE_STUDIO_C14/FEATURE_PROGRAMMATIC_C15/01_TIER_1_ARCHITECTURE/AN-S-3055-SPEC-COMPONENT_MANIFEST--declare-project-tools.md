@@ -6,7 +6,7 @@ container:
 tier: 1
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 relations:
   IS_REPLACEMENT_FOR:
   - AN-S-3055@47
@@ -33,7 +33,7 @@ ComponentManifest(
     component_id='C19',
     name='PROJECT_TOOLS',
     layer=6,
-    lens_whitelist=['DES', 'DevOps', 'QA', 'SWD'],
+    viewpoint_whitelist=['DES', 'DevOps', 'QA', 'SWD'],
 )
 ```
 
@@ -116,7 +116,7 @@ ComponentManifest(
                       'ADAPTERS_C30__shared.READY_DIRECTORY',
                       'ADAPTERS_C30__shared.TICKET_DIRECTORY',
                       'ADAPTERS_C30__shared.native_ticket_asset',
-                      'ADAPTERS_C30__shared.spec_lens_directories',
+                      'ADAPTERS_C30__shared.spec_viewpoint_directories',
                       'test_package_access.test_package_access__shared',
                       'header_migration.header_migration__shared.adjust_status',
                       'header_migration.header_migration__shared.carrier_destination',
@@ -139,7 +139,7 @@ ComponentManifest(
                       'carriers.header.header__shared.native_ticket_asset',
                       'carriers.header.header__shared.READY_DIRECTORY',
                       'carriers.header.header__shared.active_spec_directories',
-                      'carriers.header.header__shared.spec_lens_directories',
+                      'carriers.header.header__shared.spec_viewpoint_directories',
                       'sources.inventory.inventory__shared.capture_native',
                       'carriers.header.header__shared.project_goal_filename',
                       'structure.scope.units.units__shared.read_scope_unit_declarations',

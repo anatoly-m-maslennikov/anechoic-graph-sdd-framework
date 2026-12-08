@@ -17,7 +17,7 @@ from FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.compatibility import (
 
 
 TIME = "2026-11-30T23:00:00+00:00"
-SPEC = {"atom_family": "SPEC", "tier": 2, "context": {"lens": "DES/DOM"}}
+SPEC = {"atom_family": "SPEC", "tier": 2, "context": {"viewpoint": "DES/DOM"}}
 EPIC = {"atom_family": "TKT", "priority": 2, "context": {"template": "epic"}}
 TASK = {"atom_family": "TKT", "priority": 2, "context": {"template": "task"}}
 COMPONENT = Path(".anechoic_test", "APP_C1")

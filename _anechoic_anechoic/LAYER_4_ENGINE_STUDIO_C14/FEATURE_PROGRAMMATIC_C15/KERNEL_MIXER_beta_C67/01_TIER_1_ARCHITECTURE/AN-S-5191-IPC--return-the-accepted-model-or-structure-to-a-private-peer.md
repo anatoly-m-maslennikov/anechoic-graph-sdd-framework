@@ -5,7 +5,7 @@ container:
   component: C67
 tier: 1
 context:
-  lens: SWD/INTERNAL_API/IPC
+  viewpoint: SWD/INTERNAL_API/IPC
 state:
   status: active
   version: 2

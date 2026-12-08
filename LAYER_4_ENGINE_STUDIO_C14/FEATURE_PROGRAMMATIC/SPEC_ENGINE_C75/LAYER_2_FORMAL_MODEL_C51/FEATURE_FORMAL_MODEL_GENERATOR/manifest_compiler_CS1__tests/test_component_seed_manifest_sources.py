@@ -17,7 +17,7 @@ HEADER = {
     "atom_family": "SPEC",
     "atom_id": "AN-S-123",
     "structure": {"container": {"component": "C62"}, "tier": 1},
-    "context": {"lens": "SPEC", "template": "component_seed_manifest"},
+    "context": {"viewpoint": "SPEC", "template": "component_seed_manifest"},
     "state": {
         "status": "active",
         "version": 1,

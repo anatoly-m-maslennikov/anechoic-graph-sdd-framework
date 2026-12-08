@@ -5,7 +5,7 @@ container:
   component: C9
 tier: 2
 context:
-  lens: SPEC
+  viewpoint: SPEC
   template: manifest_node
 state:
   status: "archived"
@@ -33,7 +33,7 @@ def check_project_manifest(manifest: ProjectManifest) -> bool:
     return bool(
         manifest.name.strip()
         and manifest.prefix.strip()
-        and len(manifest.parameters) + 2 + (manifest.lens_whitelist is not None) <= 20
+        and len(manifest.parameters) + 2 + (manifest.viewpoint_whitelist is not None) <= 20
         and type(mcp) is dict
         and type(mcp.get("release_workflows_enabled", False)) is bool
     )

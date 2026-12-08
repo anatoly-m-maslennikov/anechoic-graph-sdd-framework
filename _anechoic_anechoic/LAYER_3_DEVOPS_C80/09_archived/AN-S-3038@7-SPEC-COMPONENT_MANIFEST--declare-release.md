@@ -6,7 +6,7 @@ container:
 tier: 4
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: archived
   version: 7
@@ -29,7 +29,7 @@ declare_entity(
         component_id='C27',
         name='Release',
         layer=2,
-        lens_whitelist=['DES', 'DevOps', 'QA', 'SWD'],
+        viewpoint_whitelist=['DES', 'DevOps', 'QA', 'SWD'],
         boundaries={
             'code': {
                 'imports': {'only': ['C27', 'C81', 'C63', 'C64']},

@@ -17,7 +17,7 @@ class ProjectManifest:
     name: str
     prefix: str
     parameters: dict[str, object] = field(default_factory=dict)
-    lens_whitelist: list[str] | None = None
+    viewpoint_whitelist: list[str] | None = None
 
 
 def validate_manifest(fields, component_id):

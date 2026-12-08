@@ -6,7 +6,7 @@ container:
 tier: 4
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: "archived"
   version: 22
@@ -33,7 +33,7 @@ declare_entity(
     instance=ComponentManifest(
         component_id='C30',
         name='ADAPTERS',
-        lens_whitelist=['SWD'],
+        viewpoint_whitelist=['SWD'],
         boundaries={
             'state': 'local',
             'code': {
@@ -169,7 +169,7 @@ declare_entity(
                     'native_carrier_placement__pub.project_goal_filename': 'public',
                     'native_carrier_placement__pub.native_ticket_asset': 'public',
                     'native_carrier_placement__pub.native_ticket_label': 'public',
-                    'native_carrier_placement__pub.spec_lens_directories': 'public',
+                    'native_carrier_placement__pub.spec_viewpoint_directories': 'public',
                     'atom_reference__pub.atom_identifier': 'public',
                     'atom_reference__pub.derive_atom_ref': 'public',
                     'carrier_compat__pub.GROUP_FIELDS': 'public',

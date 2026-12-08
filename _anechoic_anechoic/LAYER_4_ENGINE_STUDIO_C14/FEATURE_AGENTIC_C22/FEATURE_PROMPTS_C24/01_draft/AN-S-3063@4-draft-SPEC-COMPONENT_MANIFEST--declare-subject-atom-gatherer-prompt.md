@@ -6,7 +6,7 @@ container:
 tier: 4
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: draft
   version: 4
@@ -28,7 +28,7 @@ declare_entity(
     instance=ComponentManifest(
         component_id='C57',
         name='SUBJECT_ATOM_GATHERER_PROMPT',
-        lens_whitelist=['DES'],
+        viewpoint_whitelist=['DES'],
         boundaries={'code': {'exports': {}, 'imports': {'only': []}},
                     'state': {'reads': [], 'writes': []},
                     'io': {'server': {'guide_subject_atom_gathering': {'outcomes': {

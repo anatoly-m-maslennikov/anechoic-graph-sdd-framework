@@ -61,7 +61,7 @@ Historical import, not a new FPF execution. Question and TLDR identify and summa
 > 
 > The repository revision observed for this review is `999b7712362b338a69aeda6536c43938837219ec`. The worktree contains substantial unrelated concurrent changes; this challenge adds only this report. The live FPF toolkit revision is `18d0c5bc8ace1cf5d99e4af2796694dd1de16ece`; all six direct FPF patterns used here are Stable generated carriers from upstream source revision `563f4c8e06a319cbd375b66cdbb2df27a5f8b9ef`, generated 2026-08-26.
 > 
-> **Resolved FPF source and review profile.** The supporting architecture-use entry routes this review to six direct lenses: `A.1.1` for bounded model use and semantic locality; `A.10` for claim-bound evidence and provenance; `A.15` for System, assignment, Method, WorkPlan, Work, and result separation; `A.20` for exact internal-constraint results; `A.21` for gate decisions from complete independent check sets; and `C.32.P2S` for keeping pressure, candidate structure, decision, realization Work, actual structure, evaluation, and feedback distinct. The frozen review profile is `desk-evidence-design-challenge-v1`; it permits architectural inference but no claim of runtime adequacy.
+> **Resolved FPF source and review profile.** The supporting architecture-use entry routes this review to six direct viewpoints: `A.1.1` for bounded model use and semantic locality; `A.10` for claim-bound evidence and provenance; `A.15` for System, assignment, Method, WorkPlan, Work, and result separation; `A.20` for exact internal-constraint results; `A.21` for gate decisions from complete independent check sets; and `C.32.P2S` for keeping pressure, candidate structure, decision, realization Work, actual structure, evaluation, and feedback distinct. The frozen review profile is `desk-evidence-design-challenge-v1`; it permits architectural inference but no claim of runtime adequacy.
 > 
 > **Campaign handoff.** Campaign `ANECHOIC-WEA-2026-08-27` remains at semantic frontier `SF-02: route by (content role, operation)`. The predecessor phase was candidate exploration; the current phase is design challenge. Existing evidence-gap fingerprints `WEA-GAP-01` through `WEA-GAP-08` remain open. This report adds challenge fingerprints `WEA-CH-01` through `WEA-CH-11`. The only allowed next transition is operator disposition of findings, followed by explicitly authorized repair/evidence work or later decision synthesis. No finding is automatically an Atom or implementation commitment.
 > 
@@ -240,7 +240,7 @@ Historical import, not a new FPF execution. Question and TLDR identify and summa
 > 
 > ## Skills used
 > 
-> - `$fpf design challenge` — used to freeze the proposal and semantic frontier, inspect it through six direct FPF lenses, preserve stable finding fingerprints and consequence order, distinguish common-kernel from candidate-specific concerns, identify strengths and insufficient basis, and return minimal repairs or experiments without choosing or implementing an architecture.
+> - `$fpf design challenge` — used to freeze the proposal and semantic frontier, inspect it through six direct FPF viewpoints, preserve stable finding fingerprints and consequence order, distinguish common-kernel from candidate-specific concerns, identify strengths and insufficient basis, and return minimal repairs or experiments without choosing or implementing an architecture.
 > 
 > #### FPF sources consulted (7 read; 7 used)
 > 

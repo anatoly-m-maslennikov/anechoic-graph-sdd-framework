@@ -6,7 +6,7 @@ container:
 tier: 4
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: "archived"
   version: 2
@@ -28,7 +28,7 @@ declare_entity(
     instance=ComponentManifest(
         component_id='C40',
         name='QUEUE_ACTIONS',
-        lens_whitelist=[],
+        viewpoint_whitelist=[],
     ),
 )
 ```

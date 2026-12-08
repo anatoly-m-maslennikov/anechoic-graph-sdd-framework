@@ -20,7 +20,7 @@ atom_family: SPEC
 atom_id: AN-S-1
 container: {component: C00}
 tier: -1
-context: {template: project_manifest, lens: SPEC}
+context: {template: project_manifest, viewpoint: SPEC}
 state: {status: active, version: 1}
 ---
 

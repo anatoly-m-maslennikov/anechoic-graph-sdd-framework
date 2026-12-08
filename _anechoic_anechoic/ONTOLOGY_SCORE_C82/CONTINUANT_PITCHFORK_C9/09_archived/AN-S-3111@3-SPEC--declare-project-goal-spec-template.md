@@ -5,7 +5,7 @@ container:
   component: C9
 tier: 2
 context:
-  lens: SPEC
+  viewpoint: SPEC
 relations:
   IS_REPLACEMENT_FOR:
   - AN-S-3127
@@ -31,9 +31,9 @@ A Project Goal states the intended outcome of the Project.
 # Anechoic Python eDSL
 
 from anechoic.formal_claims import declare_template
-from anechoic.model import Lens, Project, Purpose
+from anechoic.model import Viewpoint, Project, Purpose
 
-@declare_template(tier=-1, container=Project, encapsulation="black_box", lens=Lens.SPEC)
+@declare_template(tier=-1, container=Project, encapsulation="black_box", viewpoint=Viewpoint.SPEC)
 class ProjectGoal(Purpose):
     pass
 ```

@@ -31,10 +31,10 @@ declaration define it. The Component references the exact Entry revision.
 
 ```python anechoic-edsl
 from anechoic.formal_claims import value
-from anechoic.model import Component, Lens, Manifest
+from anechoic.model import Component, Viewpoint, Manifest
 
 class EntryManifest(Manifest):
     node.template = value(fixed='entry_manifest')
-    node.lens = value(fixed=Lens.SPEC)
+    node.viewpoint = value(fixed=Viewpoint.SPEC)
     node.container_type = value(fixed=Component)
 ```

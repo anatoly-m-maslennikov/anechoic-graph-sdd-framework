@@ -6,7 +6,7 @@ container:
 tier: 4
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: "archived"
   version: 23
@@ -28,7 +28,7 @@ declare_entity(
     instance=ComponentManifest(
         component_id='C53',
         name='MODEL_VALIDATION',
-        lens_whitelist=['DES'],
+        viewpoint_whitelist=['DES'],
         boundaries={
             'code': {
                 'imports': [

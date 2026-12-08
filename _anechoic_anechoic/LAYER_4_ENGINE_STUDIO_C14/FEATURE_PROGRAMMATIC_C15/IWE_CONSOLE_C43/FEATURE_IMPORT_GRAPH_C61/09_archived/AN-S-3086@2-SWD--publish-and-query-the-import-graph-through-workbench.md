@@ -5,7 +5,7 @@ container:
   component: C61
 tier: 2
 context:
-  lens: SWD
+  viewpoint: SWD
 relations:
   IS_REFERENCE:
   - AN-S-3116@1

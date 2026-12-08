@@ -10,7 +10,7 @@ container:
 tier: 2
 context:
   template: manifest_property
-  lens: DOM/CONT
+  viewpoint: DOM/CONT
 state:
   status: "active"
   version: 5
@@ -32,8 +32,8 @@ from anechoic.formal_claims import Cardinality
 class Property3170(Property):
     name = 'Context'
     bearer = Atom.Header
-    property.dependent_property.name.allowed = ('Template', 'Label', 'Lens')
-    property.dependent_property.ordered_pairs = (('Template', 'Label'), ('Label', 'Lens'))
+    property.dependent_property.name.allowed = ('Template', 'Label', 'Viewpoint')
+    property.dependent_property.ordered_pairs = (('Template', 'Label'), ('Label', 'Viewpoint'))
     property.cardinality = Cardinality(minimum=0, maximum=1)
     property.value.cardinality = 0
     property.value.format = object

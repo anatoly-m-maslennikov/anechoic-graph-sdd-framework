@@ -6,7 +6,7 @@ container:
 tier: 1
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 relations:
   IS_REPLACEMENT_FOR:
   - AN-S-3066@12
@@ -28,7 +28,7 @@ Supply the bundled Model classes to admitted consumers.
 ```python
 from anechoic.model import ComponentManifest
 
-ComponentManifest(component_id='C52', name='GENERATED_MODEL', lens_whitelist=['DES'])
+ComponentManifest(component_id='C52', name='GENERATED_MODEL', viewpoint_whitelist=['DES'])
 ```
 
 ## Component Boundaries

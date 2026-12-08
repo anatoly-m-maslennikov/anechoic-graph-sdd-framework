@@ -20,7 +20,7 @@ Draft declarative scoped Model invariants
 ## Acceptance
 
 Prepare the Spec Proposal, a Draft eDSL Manifest, and Draft constraints
-for Project revision identity and Component Lens scope. State the scopes,
+for Project revision identity and Component Viewpoint scope. State the scopes,
 source data, and diagnostics for each rule. Keep the declarations in Draft
 for review.
 

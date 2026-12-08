@@ -5,7 +5,7 @@ container:
   component: C21
 tier: 3
 context:
-  lens: DevOps
+  viewpoint: DevOps
 state:
   status: active
   version: 19

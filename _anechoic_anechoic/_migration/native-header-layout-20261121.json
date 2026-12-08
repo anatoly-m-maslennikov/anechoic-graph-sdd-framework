@@ -4063,8 +4063,8 @@
       "fallback_updated_at": null
     },
     {
-      "old_path": "LAYER_1_META_ONTOLOGY_C9/AN-S-3131-SPEC--declare-lens-whitelist.md",
-      "new_path": "LAYER_1_META_ONTOLOGY_C9/AN-S-3131-SPEC--declare-lens-whitelist.md",
+      "old_path": "LAYER_1_META_ONTOLOGY_C9/AN-S-3131-SPEC--declare-viewpoint-whitelist.md",
+      "new_path": "LAYER_1_META_ONTOLOGY_C9/AN-S-3131-SPEC--declare-viewpoint-whitelist.md",
       "old_ref": "AN-S-3131@1",
       "new_ref": "AN-S-3131@1",
       "old_sha256": "c28faa5574049212660903d63f8a9a92751f0efe20b028d5559608d76d30963c",
@@ -4581,8 +4581,8 @@
       "fallback_updated_at": null
     },
     {
-      "old_path": "LAYER_1_META_ONTOLOGY_C9/AN-S-3174-SPEC--declare-lens.md",
-      "new_path": "LAYER_1_META_ONTOLOGY_C9/AN-S-3174-SPEC--declare-lens.md",
+      "old_path": "LAYER_1_META_ONTOLOGY_C9/AN-S-3174-SPEC--declare-viewpoint.md",
+      "new_path": "LAYER_1_META_ONTOLOGY_C9/AN-S-3174-SPEC--declare-viewpoint.md",
       "old_ref": "AN-S-3174@1",
       "new_ref": "AN-S-3174@1",
       "old_sha256": "861859991f7f03cbf48d4680390435f58860a31b6a71cec870feef90e9afc1a0",
@@ -10811,8 +10811,8 @@
       "fallback_updated_at": null
     },
     {
-      "old_path": "LAYER_1_META_ONTOLOGY_C9/000_draft/AN-S-3008@1-draft-DES--validate-lens-narrowing-and-sibling-overlap.md",
-      "new_path": "LAYER_1_META_ONTOLOGY_C9/01_draft/AN-S-3008@1-draft-DES--validate-lens-narrowing-and-sibling-overlap.md",
+      "old_path": "LAYER_1_META_ONTOLOGY_C9/000_draft/AN-S-3008@1-draft-DES--validate-viewpoint-narrowing-and-sibling-overlap.md",
+      "new_path": "LAYER_1_META_ONTOLOGY_C9/01_draft/AN-S-3008@1-draft-DES--validate-viewpoint-narrowing-and-sibling-overlap.md",
       "old_ref": "AN-S-3008@1-draft",
       "new_ref": "AN-S-3008@1-draft",
       "old_sha256": "daf9c392296c3ede7266b3a289f07e49e5151bfde73cd512c5309d5e6a5d84ae",
@@ -11189,8 +11189,8 @@
       "fallback_updated_at": null
     },
     {
-      "old_path": "LAYER_1_META_ONTOLOGY_C9/000_draft/AN-S-3035@1-draft-DES--define-component-lens-whitelists.md",
-      "new_path": "LAYER_1_META_ONTOLOGY_C9/01_draft/AN-S-3035@1-draft-DES--define-component-lens-whitelists.md",
+      "old_path": "LAYER_1_META_ONTOLOGY_C9/000_draft/AN-S-3035@1-draft-DES--define-component-viewpoint-whitelists.md",
+      "new_path": "LAYER_1_META_ONTOLOGY_C9/01_draft/AN-S-3035@1-draft-DES--define-component-viewpoint-whitelists.md",
       "old_ref": "AN-S-3035@1-draft",
       "new_ref": "AN-S-3035@1-draft",
       "old_sha256": "124a3d991b78f98c315317ff7423d3705e622ffec92c1bcf2cc0dcd5b6876cde",
@@ -79845,8 +79845,8 @@
       "fallback_updated_at": null
     },
     {
-      "old_path": "__TKT/TASKS/done/AN-T-2757-EPIC--create-the-anechoic-model/done/AN-T-2760-TASK--define-concern-paths-and-lens-validation.md",
-      "new_path": "001_TICKETS/TASKS/done/AN-T-2757-EPIC--create-the-anechoic-model/done/AN-T-2760-TASK--define-concern-paths-and-lens-validation.md",
+      "old_path": "__TKT/TASKS/done/AN-T-2757-EPIC--create-the-anechoic-model/done/AN-T-2760-TASK--define-concern-paths-and-viewpoint-validation.md",
+      "new_path": "001_TICKETS/TASKS/done/AN-T-2757-EPIC--create-the-anechoic-model/done/AN-T-2760-TASK--define-concern-paths-and-viewpoint-validation.md",
       "old_ref": "AN-T-2760@1",
       "new_ref": "AN-T-2760@1",
       "old_sha256": "a1f58258a7a5723d076282067ab8f1d8a604f7da666a175e9425a1427320b617",
@@ -80307,8 +80307,8 @@
       "fallback_updated_at": null
     },
     {
-      "old_path": "__TKT/TASKS/done/AN-T-2935-EPIC--make-local-release-and-production-rollout-repeatable/done/AN-T-2938-TASK--distinguish-lens-folders-from-component-folders.md",
-      "new_path": "001_TICKETS/TASKS/done/AN-T-2935-EPIC--make-local-release-and-production-rollout-repeatable/done/AN-T-2938-TASK--distinguish-lens-folders-from-component-folders.md",
+      "old_path": "__TKT/TASKS/done/AN-T-2935-EPIC--make-local-release-and-production-rollout-repeatable/done/AN-T-2938-TASK--distinguish-viewpoint-folders-from-component-folders.md",
+      "new_path": "001_TICKETS/TASKS/done/AN-T-2935-EPIC--make-local-release-and-production-rollout-repeatable/done/AN-T-2938-TASK--distinguish-viewpoint-folders-from-component-folders.md",
       "old_ref": "AN-T-2938@1",
       "new_ref": "AN-T-2938@1",
       "old_sha256": "80d9974a019f4593548be14270cb00e6b04b3342091eabe3797f45bf3e5ef324",

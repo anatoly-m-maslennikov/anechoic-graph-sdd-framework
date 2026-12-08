@@ -27,7 +27,7 @@ Claim input orders and checks it byte for byte. SHA-256 is
 `58a807fa0566d510494bdcec0b34443b5c68c91150daddeaa4dadfd710e58284`.
 
 All 75 shared generator and validator tests passed. Nine isolated scripts
-passed graph, template, structure, Concern, lens, import, I/O, lifecycle,
+passed graph, template, structure, Concern, viewpoint, import, I/O, lifecycle,
 and carrier cases. They include 15 graph, template, and carrier integration
 tests and 12 carrier filename examples plus rejection cases. The import
 probe loads a conventionally named Python module from a temporary package.

@@ -6,7 +6,7 @@ class ComponentCases:
             "active",
             1,
             template="component_manifest",
-            lens="SPEC",
+            viewpoint="SPEC",
             tier=1,
             body="""## Summary
 
@@ -28,7 +28,7 @@ from anechoic.model import ComponentManifest
 declare_entity(
     entity_name="Component Manifest",
     instance=ComponentManifest(
-        component_id="C1", name="Tools", layer=3, lens_whitelist=["SPEC"]
+        component_id="C1", name="Tools", layer=3, viewpoint_whitelist=["SPEC"]
     ),
 )
 ```
@@ -40,7 +40,7 @@ declare_entity(
             "active",
             1,
             template="component_manifest",
-            lens="SPEC",
+            viewpoint="SPEC",
             container={"component": "C1"},
             body="## Claim\n\n### Component ID\n\nC2\n\n### Name\n\nChild\n",
         )
@@ -148,7 +148,7 @@ declare_entity(
             "query_run",
             {
                 "sql": "SELECT component_id, name, parent_component_id, "
-                "layer, lens_whitelist, manifest_ref, purpose_refs "
+                "layer, viewpoint_whitelist, manifest_ref, purpose_refs "
                 "FROM components "
                 "WHERE component_id = 'C1'",
                 "result_delivery": "inline",

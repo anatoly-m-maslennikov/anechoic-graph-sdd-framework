@@ -82,15 +82,15 @@ def project_tree_rows(tree, links, arguments, axis_values, json_value):
     domains = {}
     axis = catalogs.get("Axis")
     _add_axis_rows(tree, axis, axis_values, rows, domains)
-    rows = _nest_lens_catalog(rows, axis, catalogs.get("Lens"))
+    rows = _nest_viewpoint_catalog(rows, axis, catalogs.get("Viewpoint"))
     rows = _omit_duplicate_axis_values(rows, arguments, domains)
     return render_tree_rows(rows, arguments, domains, json_value)
 
 
-def _nest_lens_catalog(rows, axis, lens):
-    if axis is None or lens is None or axis[3] != lens[3]:
+def _nest_viewpoint_catalog(rows, axis, viewpoint):
+    if axis is None or viewpoint is None or axis[3] != viewpoint[3]:
         return rows
-    path, concern, name, _, _ = lens
+    path, concern, name, _, _ = viewpoint
     nested_concern = axis[1] + "//" + name
     nested = []
     for row in rows:

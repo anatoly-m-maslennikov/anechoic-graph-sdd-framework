@@ -6,7 +6,7 @@ container:
 tier: 1
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: archived
   version: 43
@@ -30,7 +30,7 @@ ComponentManifest(
     component_id='C68',
     layer=5,
     name='Orchestrator Beta',
-    lens_whitelist=['DES', 'SPEC', 'SWD/INTERNAL_API/IPC'],
+    viewpoint_whitelist=['DES', 'SPEC', 'SWD/INTERNAL_API/IPC'],
 )
 ```
 

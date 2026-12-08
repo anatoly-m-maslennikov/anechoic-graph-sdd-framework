@@ -6,7 +6,7 @@ container:
 tier: 4
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: "archived"
   version: 9
@@ -28,7 +28,7 @@ declare_entity(
     instance=ComponentManifest(
         component_id='C24',
         name='PROMPTS',
-        lens_whitelist=['DES', 'DevOps', 'QA', 'SPEC', 'SWD'],
+        viewpoint_whitelist=['DES', 'DevOps', 'QA', 'SPEC', 'SWD'],
         boundaries={
             'code': {'imports': [
                     'RMED_ATOM_REVIEW__shared.GROUPS',

@@ -5,7 +5,7 @@ container:
   component: C18
 tier: 4
 context:
-  lens: SWD
+  viewpoint: SWD
 state:
   status: archived
   version: 26

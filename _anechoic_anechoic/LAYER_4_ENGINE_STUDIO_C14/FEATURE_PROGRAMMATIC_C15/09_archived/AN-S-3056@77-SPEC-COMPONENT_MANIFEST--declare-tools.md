@@ -6,7 +6,7 @@ container:
 tier: 1
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 relations:
   IS_REPLACEMENT_FOR:
   - AN-S-3056@76
@@ -28,7 +28,7 @@ ComponentManifest(
     component_id='C16',
     layer=3,
     name='TOOLS',
-    lens_whitelist=['DES', 'DevOps', 'QA', 'SPEC', 'SWD'],
+    viewpoint_whitelist=['DES', 'DevOps', 'QA', 'SPEC', 'SWD'],
 )
 ```
 
@@ -190,7 +190,7 @@ ComponentManifest(
                       'FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.drafts.sources.native_draft_source__shared._revision_header',
                       'FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.sources.source__shared.select_sources',
                       'FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.updates.tickets.native_ticket_actions__shared',
-                      'carriers.concern.continuant_concern__pub.CONTINUANT_LENS',
+                      'carriers.concern.continuant_concern__pub.CONTINUANT_VIEWPOINT',
                       'carriers.concern.continuant_concern__pub.continuant_model_subject',
                       'carriers.concern.continuant_concern__pub.implicit_continuant_node',
                       'carriers.concern.continuant_concern__pub.validate_continuant_variant',
@@ -556,7 +556,7 @@ ComponentManifest(
                       'FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.updates.replacement.native_replacement_promotion',
                       'project_manifest__pub.manifest_summary_fields',
                       'model_ontology_path__pub.component_path',
-                      'continuant_concern__pub.CONTINUANT_LENS',
+                      'continuant_concern__pub.CONTINUANT_VIEWPOINT',
                       'continuant_concern__pub.continuant_model_subject',
                       'continuant_concern__pub.implicit_continuant_node',
                       'continuant_concern__pub.validate_continuant_variant',
@@ -766,7 +766,7 @@ ComponentManifest(
                       'ADAPTERS_C30__shared.project_goal_filename',
                       'ADAPTERS_C30__shared.native_ticket_asset',
                       'ADAPTERS_C30__shared.native_ticket_label',
-                      'ADAPTERS_C30__shared.spec_lens_directories',
+                      'ADAPTERS_C30__shared.spec_viewpoint_directories',
                       'atom_reference__pub.atom_identifier',
                       'atom_reference__pub.derive_atom_ref',
                       'ADAPTERS_C30__shared.GROUP_FIELDS',

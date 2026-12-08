@@ -118,24 +118,24 @@ def _write_graph(connection, components):
     _prune_vertices(connection, components)
 
 
-def _write_lenses(connection, snapshot):
-    if has_table(connection, "main", "int_lifecycle_lenses"):
-        if "lifecycle_lenses" in snapshot:
+def _write_viewpoints(connection, snapshot):
+    if has_table(connection, "main", "int_lifecycle_viewpoints"):
+        if "lifecycle_viewpoints" in snapshot:
             connection.execute(
                 (
-                    "DELETE FROM main.int_lifecycle_lenses WHERE reference IN"
+                    "DELETE FROM main.int_lifecycle_viewpoints WHERE reference IN"
                     " (SELECT reference FROM int_delta_old)"
                 )
             )
             _stage(
                 connection,
-                "main.int_lifecycle_lenses",
-                snapshot["lifecycle_lenses"],
+                "main.int_lifecycle_viewpoints",
+                snapshot["lifecycle_viewpoints"],
                 2,
             )
         else:
-            connection.execute("DROP TABLE main.int_lifecycle_lenses")
-            connection.execute("DROP VIEW IF EXISTS main.lifecycle_lenses")
+            connection.execute("DROP TABLE main.int_lifecycle_viewpoints")
+            connection.execute("DROP VIEW IF EXISTS main.lifecycle_viewpoints")
 
 
 def _drop_delta_tables(connection):
@@ -181,7 +181,7 @@ def apply_native_delta_in_transaction(
     _stage_owned_edges(connection, old, inverse)
     components = {"C00", *json.loads(structure)["components"]}
     if not archive:
-        _write_lenses(connection, snapshot)
+        _write_viewpoints(connection, snapshot)
     _write_atoms(connection)
     _finish_delta(connection, data, archive, old)
     _write_relations(connection, new_edges)

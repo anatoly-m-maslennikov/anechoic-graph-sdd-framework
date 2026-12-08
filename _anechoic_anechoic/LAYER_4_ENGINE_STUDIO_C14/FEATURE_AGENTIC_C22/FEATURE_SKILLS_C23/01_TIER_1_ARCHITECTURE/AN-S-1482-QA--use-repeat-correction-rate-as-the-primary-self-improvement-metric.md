@@ -5,7 +5,7 @@ container:
   component: C23
 tier: 1
 context:
-  lens: QA
+  viewpoint: QA
 state:
   status: active
   version: 23

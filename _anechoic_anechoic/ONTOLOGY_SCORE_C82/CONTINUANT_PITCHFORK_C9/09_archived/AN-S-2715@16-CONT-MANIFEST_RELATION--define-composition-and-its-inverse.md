@@ -10,7 +10,7 @@ container:
 tier: 2
 context:
   template: manifest_relation
-  lens: DOM/CONT
+  viewpoint: DOM/CONT
 state:
   status: "archived"
   version: 16
@@ -43,20 +43,20 @@ from anechoic.model import (
     File, Folder, Format, Graph, Module, Node, Occurrent, Package, Prescribed,
     PrescribedContent, PrescribedStructure, Prompt, Realization, RealizationContent,
     RealizationStructure, Relation, TemporalKind, Unit,
-    ContinuantLens, DataBuildToolLens, DesignDomainLens, DesignLens, DevOpsLens,
-    DomainLens, Lens, MethodologyLens, Model, OntologyLens, QualityAssuranceLens,
-    SoftwareDevelopmentLens, SpecificationLens,
+    ContinuantViewpoint, DataBuildToolViewpoint, DesignDomainViewpoint, DesignViewpoint, DevOpsViewpoint,
+    DomainViewpoint, Viewpoint, MethodologyViewpoint, Model, OntologyViewpoint, QualityAssuranceViewpoint,
+    SoftwareDevelopmentViewpoint, SpecificationViewpoint,
 )
 
 class Relation2715(Relation):
     name = 'IS_CONTAINED_BY'
     relation.endpoint_pairs = (
         {'source_endpoint': {'level': 'model_entities', 'entity_paths': (Graph, Carrier)}, 'target_endpoint': {'level': 'model_entities', 'entity_paths': (Model,)}},
-        {'source_endpoint': {'level': 'model_entities', 'entity_paths': (DesignLens, DomainLens, DevOpsLens, QualityAssuranceLens, SoftwareDevelopmentLens, SpecificationLens)}, 'target_endpoint': {'level': 'model_entities', 'entity_paths': (Lens,)}},
-        {'source_endpoint': {'level': 'model_entities', 'entity_paths': (DesignDomainLens,)}, 'target_endpoint': {'level': 'model_entities', 'entity_paths': (DesignLens,)}},
-        {'source_endpoint': {'level': 'model_entities', 'entity_paths': (OntologyLens, MethodologyLens, ContinuantLens)}, 'target_endpoint': {'level': 'model_entities', 'entity_paths': (DomainLens,)}},
-        {'source_endpoint': {'level': 'model_entities', 'entity_paths': (DataBuildToolLens,)}, 'target_endpoint': {'level': 'model_entities', 'entity_paths': (SoftwareDevelopmentLens,)}},
-        {'source_endpoint': {'level': 'model_entities', 'entity_paths': (Node, Relation, EDSL, Classification, Lens)}, 'target_endpoint': {'level': 'model_entities', 'entity_paths': (Graph,)}},
+        {'source_endpoint': {'level': 'model_entities', 'entity_paths': (DesignViewpoint, DomainViewpoint, DevOpsViewpoint, QualityAssuranceViewpoint, SoftwareDevelopmentViewpoint, SpecificationViewpoint)}, 'target_endpoint': {'level': 'model_entities', 'entity_paths': (Viewpoint,)}},
+        {'source_endpoint': {'level': 'model_entities', 'entity_paths': (DesignDomainViewpoint,)}, 'target_endpoint': {'level': 'model_entities', 'entity_paths': (DesignViewpoint,)}},
+        {'source_endpoint': {'level': 'model_entities', 'entity_paths': (OntologyViewpoint, MethodologyViewpoint, ContinuantViewpoint)}, 'target_endpoint': {'level': 'model_entities', 'entity_paths': (DomainViewpoint,)}},
+        {'source_endpoint': {'level': 'model_entities', 'entity_paths': (DataBuildToolViewpoint,)}, 'target_endpoint': {'level': 'model_entities', 'entity_paths': (SoftwareDevelopmentViewpoint,)}},
+        {'source_endpoint': {'level': 'model_entities', 'entity_paths': (Node, Relation, EDSL, Classification, Viewpoint)}, 'target_endpoint': {'level': 'model_entities', 'entity_paths': (Graph,)}},
         {'source_endpoint': {'level': 'model_entities', 'entity_paths': (Folder, File)}, 'target_endpoint': {'level': 'model_entities', 'entity_paths': (Carrier,)}},
         {'source_endpoint': {'level': 'model_entities', 'entity_paths': (Continuant, Occurrent)}, 'target_endpoint': {'level': 'model_entities', 'entity_paths': (TemporalKind,)}},
         {'source_endpoint': {'level': 'model_entities', 'entity_paths': (PrescribedContent, PrescribedStructure)}, 'target_endpoint': {'level': 'model_entities', 'entity_paths': (Prescribed,)}},

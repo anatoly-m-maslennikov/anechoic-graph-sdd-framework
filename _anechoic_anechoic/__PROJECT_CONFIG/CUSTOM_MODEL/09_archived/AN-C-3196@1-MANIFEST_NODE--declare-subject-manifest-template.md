@@ -34,11 +34,11 @@ owning Component. Subject parentage grants no applicability.
 # Anechoic Python eDSL
 
 from anechoic.formal_claims import value
-from anechoic.model import Component, Lens, Manifest
+from anechoic.model import Component, Viewpoint, Manifest
 
 class SubjectManifest(Manifest):
     node.template = value(fixed='subject_manifest')
     node.tier = value(fixed=2)
-    node.lens = value(fixed=Lens.SPEC)
+    node.viewpoint = value(fixed=Viewpoint.SPEC)
     node.container_type = value(fixed=Component)
 ```

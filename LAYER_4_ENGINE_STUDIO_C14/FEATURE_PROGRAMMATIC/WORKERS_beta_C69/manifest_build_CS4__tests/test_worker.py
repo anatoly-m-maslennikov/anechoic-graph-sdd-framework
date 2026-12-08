@@ -87,12 +87,12 @@ class InputSignatureTests(unittest.TestCase):
             with self.subTest(folder=folder):
                 if folder != "01_TIER_1_ARCHITECTURE":
                     text = self.manifest.read_text().replace(
-                        "lens_whitelist=['SPEC']",
-                        "lens_whitelist=['SPEC'], "
+                        "viewpoint_whitelist=['SPEC']",
+                        "viewpoint_whitelist=['SPEC'], "
                         "parameters={'project': {'folder_layout': "
                         "{'active_spec_by_tier': {'0': '.', "
                         "'1': '01_CUSTOM_ARCHITECTURE', "
-                        "'2+': '_{lens}/{sublenses}'}}}}",
+                        "'2+': '_{viewpoint}/{subviewpoints}'}}}}",
                     )
                     self.manifest.write_text(text)
                     self.binding["manifest_sha256"] = sha256(

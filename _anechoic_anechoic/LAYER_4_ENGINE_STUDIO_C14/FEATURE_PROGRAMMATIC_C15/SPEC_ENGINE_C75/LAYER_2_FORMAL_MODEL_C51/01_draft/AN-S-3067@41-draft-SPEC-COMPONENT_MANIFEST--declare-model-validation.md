@@ -6,7 +6,7 @@ container:
 tier: 4
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: draft
   version: 41
@@ -28,7 +28,7 @@ declare_entity(
     instance=ComponentManifest(
         component_id='C53',
         name='MODEL_VALIDATION',
-        lens_whitelist=['DES'],
+        viewpoint_whitelist=['DES'],
         boundaries={
             'code': {'exports': {'FEATURE_MODEL_VALIDATION__pub': 'public',
                          'FEATURE_MODEL_VALIDATION__pub.BoundNativeModel': 'public',

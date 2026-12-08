@@ -138,7 +138,7 @@ class ModelStartupTests(unittest.TestCase):
     ):
         component.write_text(
             COMPONENT_MANIFEST.replace(
-                "context:\n  template: component_manifest\n  lens: SPEC",
+                "context:\n  template: component_manifest\n  viewpoint: SPEC",
                 "context: malformed",
             )
         )

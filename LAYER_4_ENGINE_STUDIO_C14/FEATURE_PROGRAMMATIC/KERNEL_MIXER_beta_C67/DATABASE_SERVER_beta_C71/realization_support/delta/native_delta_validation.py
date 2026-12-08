@@ -224,7 +224,7 @@ def _validate_delta(
         )
         or any(atom.status_group != "Archived" for atom in atoms)
         or snapshot.get("spec_sizes")
-        or snapshot.get("lifecycle_lenses")
+        or snapshot.get("lifecycle_viewpoints")
     ):
         raise ValueError("Archive delta requires canonical Archived carriers")
     inverse = _inverse(bindings, snapshot["relation_types"])

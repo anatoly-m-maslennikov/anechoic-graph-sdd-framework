@@ -345,7 +345,7 @@ Historical import, not a new FPF execution. Question and TLDR identify and summa
 > - No claim was made about whether any Principle is implemented.
 > - No downstream Evaluation was inspected, so this review does not establish that every Principle is executable or currently checkable.
 > - No Core or Standard was inspected to resolve abstract predicates such as CanControl, CanObtain, EvaluatedUsing, AdmissibleReplacement, or CanSupport.
-> - Six direct FPF pattern pages were inspected, which exhausted the default retrieval budget. Broader actor ontology, mathematical-lens semantics, measurement aggregation, and selection mechanics were not opened.
+> - Six direct FPF pattern pages were inspected, which exhausted the default retrieval budget. Broader actor ontology, mathematical-viewpoint semantics, measurement aggregation, and selection mechanics were not opened.
 > 
 > ### Return to project authority
 > 

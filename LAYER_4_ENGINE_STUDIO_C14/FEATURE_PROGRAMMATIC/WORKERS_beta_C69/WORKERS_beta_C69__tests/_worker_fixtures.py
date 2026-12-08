@@ -20,7 +20,7 @@ def generation_fixture(directory):
         (
             "---\natom_family: SPEC\natom_id: AN-S-1\ncontainer:\n"
             "  component: C00\ntier: -1\ncontext:\n"
-            "  template: project_manifest\n  lens: SPEC\nstate:\n"
+            "  template: project_manifest\n  viewpoint: SPEC\nstate:\n"
             "  status: active\n  version: 1\n"
             "  updated_at: '2026-11-19T00:00:00Z'\n---\n\n## Summary\n\n"
             "Anechoic\n\n## Claim\n\n### Formal Claim\n\n```python\n"

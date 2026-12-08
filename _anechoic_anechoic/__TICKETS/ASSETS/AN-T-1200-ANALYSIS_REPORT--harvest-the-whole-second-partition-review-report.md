@@ -73,7 +73,7 @@ All11nativeheadingsectionspans form a contiguous partition[0,78201). Containerhe
 | H01 | [0,2667) | Task, scope, and boundaries | Historical read-only review scope/status/negative execution claims and working-tree/HEAD evidence;125 role counts/no Project General correction. Comparison Goal/1177/1425 and SOURCE-v-projection distinctions preserved;no current inventory,commit,implementation ornewapproval inferred. |
 | H02 | [2667,2709) | Issues, weak points, and improvements | Container heading only; its complete substantive descendants are disposed separately below,not a new claim ormessage. |
 | H03 | [2709,2728) | Native result | Container heading only; narrative,priority contract,matrix andverdict retained below,not another result/message. |
-| H04 | [2728,8706) | Audit contract and priority proposals | Historical alignment contract and priorities:OActor/flows,independentClaim boundaries,conditionalstructuraldedup,verifiedstaleclause repairs,preserveconstitutionalroot/Goals/specializations. Exactrole/Claim/sourcepacket/lenses are reviewer basis,notcurrent governing revisions orappliedchanges. |
+| H04 | [2728,8706) | Audit contract and priority proposals | Historical alignment contract and priorities:OActor/flows,independentClaim boundaries,conditionalstructuraldedup,verifiedstaleclause repairs,preserveconstitutionalroot/Goals/specializations. Exactrole/Claim/sourcepacket/viewpoints are reviewer basis,notcurrent governing revisions orappliedchanges. |
 | H05 | [8706,49268) | Per-Claim alignment matrix | All125unique per-Claim rows retained verbatim forproposedconcern/verdict and sourcecharacterlocator below. B79/U38/I8arehistoricalboundedclassification results,notimplementationpasses. Incomingclosure/consumers/runtimeuninspected;new evidence/authorizationrequiredtomove/retire. |
 | H06 | [49268,50766) | Semantic blockers, mechanical failures, exclusions and bounded verdict | Historicalsemanticrole/bundle/source-direction blockers andboundedD013path/EVAL001identitysearch failures;I6optionalnotblocker. Unsupported organizationverdict andinsufficientrelocationbasis are reportinferences;noexcludedClaimpassed/nowholegraph/runtimeassurance. |
 | H07 | [50766,61986) | Issue registry | All8historicalissue records withobserved-v-inference/confidence/target/limits/state retained verbatim below. Their open labels are not currenttypedConcerns;each maps its proposedFi. |
@@ -90,7 +90,7 @@ Reportedinspectiondate2026-09-15andHEAD`8ff347ed2b34d5085a04204d636a648d96d92ebc
 
 The125Qrowsare internalreportitems,notnewsessionmessages. Concern/verdictcells retain thecompletehistoricalrowstatement verbatim;nativepart0range locates exact linkedcarrier/wholeoriginalrow. AllB/U/Istatesbelongtoreviewer,boundedtoownership/role/Claimboundary;theyarenotexecutionpass/currentsourceverification. Eachrow receives theexplicitnonadoptiondispositioninlastcolumn. Uninspectedincomingclosure/consumers/runtime remaingaps.
 
-| Row | Historical Atom | Native part0 characters | Complete historical proposed disposition and Claim concern | Report verdict/lens/fix | Harvest disposition |
+| Row | Historical Atom | Native part0 characters | Complete historical proposed disposition and Claim concern | Report verdict/viewpoint/fix | Harvest disposition |
 |---|---|---|---|---|---|
 | Q001 | CA-R-004 | [10766,11054) | Keep root R: instance-wide Operator control; distinct from R827’s outside-instance boundary. | B · A | Historical retain/support inference only; current carrier and implementation not audited. |
 | Q002 | CA-R-1056 | [11055,11332) | Keep root R: minimum sufficient guidance is a product constraint, not an execution procedure. | B · A | Historical retain/support inference only; current carrier and implementation not audited. |
@@ -389,7 +389,7 @@ Harvest disposition: Reporteduninspectedvalidator/template/projectionbehavior;fu
 - D03:125actualinternalrows/70R29M22E1D3P/B79U38I8 andCOMPLETEreviewstatusobservedinthemessage. Theydo notcertifycarriercurrency/runtime/commit/wholegraph. BoundedunsupportedorganizationverdictandconditionalIplacementsnotapplicationauthority.
 - D04:F1–8allproposals,separatefuturechangeauthorization/G1–4required. Structuralimmediate retirementrejectedG2,blanketE→OrejectedF8,semanticdedupoptionalF6,rootPrinciples/Goals/uniqueconditionsprotected. No generic wording/textoverlap impliesmove/merge.
 - D05:M269/F2preservethreeadditionalretriesafterinitialfailure,fourtotalattempts,noresetonchangedfailures/automaticloops,overrides/earlierconfidenceapprovalescalation/successstop. Thiscorrectedhistoricalpolicyclaimisnot anewliveRMED/Oedit.
-- D06:FPFedition/replaylenses/5opened4used/partialsections/memorycitationare historicaldeclaredmethodwithlimits;notcurrentFPFexecutionorindependentpatterns/sourcecurrentness. Reportreturngate requiresnewapprovedchange/authority/exactmissingevidence,nounboundrepeatreview.
+- D06:FPFedition/replayviewpoints/5opened4used/partialsections/memorycitationare historicaldeclaredmethodwithlimits;notcurrentFPFexecutionorindependentpatterns/sourcecurrentness. Reportreturngate requiresnewapprovedchange/authority/exactmissingevidence,nounboundrepeatreview.
 
 ### Provisional reusable candidate groups
 
@@ -452,11 +452,11 @@ Nativepart0chars[2728,10766);allstatementsreceive H01/H04/H05/H06/H10/H11report-
 >
 > Results: **B** = `boundedly supported` for retaining the inspected ownership/role/Claim boundary; **U** = `unsupported` current boundary, role or reference identified; **I** = `insufficient basis` for an unconditional move/merge, with a bounded candidate retained. These do not certify implementation behavior.
 >
-> Replay lenses, using the FPF edition identified below: **A** = A.7 distinctions + C.2.1 §§4.1, 4.5–4.8; **C** = independent/composite Claim analysis under the same patterns and SOURCE R771/R1270; **O** = A.3.2 §4 plus A.7, SOURCE R1340/R1344/R1452/R1453, and E.18 §§5.6/5.10 for bounded flow; **E** = A.7/A.3.2 separating criterion, method and performed check; **S** = C.2.1 §§4.5–4.8 and A.7 distinguishing authority from its representation. Exact source locations and inspection limits are recorded under Skills used.
+> Replay viewpoints, using the FPF edition identified below: **A** = A.7 distinctions + C.2.1 §§4.1, 4.5–4.8; **C** = independent/composite Claim analysis under the same patterns and SOURCE R771/R1270; **O** = A.3.2 §4 plus A.7, SOURCE R1340/R1344/R1452/R1453, and E.18 §§5.6/5.10 for bounded flow; **E** = A.7/A.3.2 separating criterion, method and performed check; **S** = C.2.1 §§4.5–4.8 and A.7 distinguishing authority from its representation. Exact source locations and inspection limits are recorded under Skills used.
 >
 > Inspected dependencies are the row’s named counterpart and the governing source packet above/below, plus its frontmatter. Uninspected dependencies common to proposed changes: complete incoming-reference closure, all consumers and runtime behavior. Mechanical evidence is limited to current carriers, inventory and the stated path/reference mismatches; no parser, graph validator or runtime test is claimed. Every row stops at this disposition; return only after an approved edit or new authority/evidence. For a move, the next evidence is the exact incoming-reference set and destination’s governing contract (G1); for structural retirement, the accepted declaration and consumer cutover evidence (G2).
 >
-> | Atom / live Claim carrier | Proposed disposition and Claim concern | Result · lens · fixes |
+> | Atom / live Claim carrier | Proposed disposition and Claim concern | Result · viewpoint · fixes |
 > |---|---|---|
 
 #### X03 — Complete historical prose

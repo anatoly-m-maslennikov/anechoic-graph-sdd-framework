@@ -168,7 +168,7 @@ def update_request(binding, draft, changes, expected):
             "model": None,
             "carriers": [carrier],
             "max_numbers": {"T": "1", "S": "1"},
-            "lenses": [],
+            "viewpoints": [],
             "ticket_labels": [],
         },
     }

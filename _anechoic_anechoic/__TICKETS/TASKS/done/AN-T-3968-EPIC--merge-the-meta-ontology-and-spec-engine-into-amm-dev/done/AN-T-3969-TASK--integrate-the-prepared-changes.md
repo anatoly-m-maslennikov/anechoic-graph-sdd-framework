@@ -19,7 +19,7 @@ Integrate the prepared changes
 
 ## Work
 
-Integrate the nine AN 1 commits and the AN 2 compiler, lifecycle, Lens, and startup ports. Verify the combined code and the current Project layout. Commit and push the verified changes.
+Integrate the nine AN 1 commits and the AN 2 compiler, lifecycle, Viewpoint, and startup ports. Verify the combined code and the current Project layout. Commit and push the verified changes.
 
 ## Verification
 

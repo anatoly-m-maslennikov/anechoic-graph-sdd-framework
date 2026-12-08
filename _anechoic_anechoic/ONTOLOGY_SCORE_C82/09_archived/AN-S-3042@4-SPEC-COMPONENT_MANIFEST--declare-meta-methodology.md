@@ -6,7 +6,7 @@ container:
 tier: 4
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: "archived"
   version: 4
@@ -29,7 +29,7 @@ declare_entity(
         component_id='C58',
         name='Occurrent Metronome',
         layer=2,
-        lens_whitelist=['DOM/MTD'],
+        viewpoint_whitelist=['DOM/MTD'],
     ),
 )
 ```

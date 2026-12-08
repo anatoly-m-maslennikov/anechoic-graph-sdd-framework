@@ -8,7 +8,7 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.carriers.header.header__sha
     native_header_view as native_header_view,
 )
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.carriers.header.header__shared import (
-    spec_lens_directories as spec_lens_directories,
+    spec_viewpoint_directories as spec_viewpoint_directories,
     DRAFT_DIRECTORY as DRAFT_DIRECTORY,
     READY_DIRECTORY as READY_DIRECTORY,
     TICKET_DIRECTORY as TICKET_DIRECTORY,

@@ -6,7 +6,7 @@ container:
 tier: 1
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 relations:
   IS_REPLACEMENT_FOR:
   - AN-S-4930@5
@@ -36,7 +36,7 @@ declare_entity(
         component_id='C83',
         layer=2,
         name='Spec Reading',
-        lens_whitelist=['DES', 'SPEC'],
+        viewpoint_whitelist=['DES', 'SPEC'],
     ),
 )
 ```

@@ -6,7 +6,7 @@ container:
 tier: 1
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: "archived"
   version: 69
@@ -29,7 +29,7 @@ from anechoic.model import ComponentManifest
 ComponentManifest(
     component_id='C30',
     name='ADAPTERS',
-    lens_whitelist=['SWD'],
+    viewpoint_whitelist=['SWD'],
 )
 ```
 
@@ -313,8 +313,8 @@ ComponentManifest(
                       'ADAPTERS_C30__shared.active_spec_directories': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ATOM_LIFECYCLE',
                                                                                    'C19']},
                       'ADAPTERS_C30__shared.spec_folder_layout': {'private': ['C16', 'C93']},
-                      'lens_scopes__pub.compile_lens_groups': {'shared': ['C93']},
-                      'lens_scopes__pub.validate_lens_whitelist': {'shared': ['C93']},
+                      'viewpoint_scopes__pub.compile_viewpoint_groups': {'shared': ['C93']},
+                      'viewpoint_scopes__pub.validate_viewpoint_whitelist': {'shared': ['C93']},
                       'project_manifest__pub.manifest_summary_fields': {'shared': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_PROJECT_STRUCTURE_C93/LAYER_2_PROJECT_STRUCTURE_C93__tests',
                                                                                    'C93']},
                       'ADAPTERS_C30__shared.READY_DIRECTORY': 'public',
@@ -323,7 +323,7 @@ ComponentManifest(
                       'ADAPTERS_C30__shared.project_goal_filename': 'public',
                       'ADAPTERS_C30__shared.native_ticket_asset': 'public',
                       'ADAPTERS_C30__shared.native_ticket_label': 'public',
-                      'ADAPTERS_C30__shared.spec_lens_directories': 'public',
+                      'ADAPTERS_C30__shared.spec_viewpoint_directories': 'public',
                       'atom_reference__pub.atom_identifier': 'public',
                       'atom_reference__pub.derive_atom_ref': 'public',
                       'atom_reference__pub.COMPONENT_MANIFEST_FILENAME': {'shared': ['C93']},
@@ -337,7 +337,7 @@ ComponentManifest(
                       'model_ontology_path__pub.ontology_component_path': {'private': ['CS1']},
                       'model_ontology_path__pub.find_ontology_component': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/ADAPTERS_C30__tests',
                                                                                        'CS1', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_FORMAL_MODEL_C51/FEATURE_FORMAL_MODEL_GENERATOR/manifest_compiler_CS1/manifest_compiler_CS1__tests', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_FORMAL_MODEL_C51/FEATURE_FORMAL_MODEL_GENERATOR/manifest_compiler_CS1/manifest_compiler_CS1__tests/functional']},
-                      'continuant_concern__pub.CONTINUANT_LENS': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ATOM_LIFECYCLE',
+                      'continuant_concern__pub.CONTINUANT_VIEWPOINT': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ATOM_LIFECYCLE',
                                                                               'CS1']},
                       'continuant_concern__pub.continuant_model_subject': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/ADAPTERS_C30__tests',
                                                                                        'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ATOM_LIFECYCLE',

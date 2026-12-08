@@ -153,7 +153,7 @@ def _claim(body: str) -> dict:
     if (
         len(fields) != len(instance.keywords)
         or not {"name", "prefix"} <= fields.keys()
-        or fields.keys() - {"name", "prefix", "parameters", "lens_whitelist"}
+        or fields.keys() - {"name", "prefix", "parameters", "viewpoint_whitelist"}
     ):
         raise ValueError("Unsupported Manifest fields")
     return fields

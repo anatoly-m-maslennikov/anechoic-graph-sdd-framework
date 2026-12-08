@@ -113,7 +113,7 @@ container:
 tier: 4
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: active
   version: 4
@@ -142,7 +142,7 @@ declare_entity(
         component_id='C14',
         name='Engine Studio',
         layer=4,
-        lens_whitelist=['DES', 'DevOps', 'QA', 'SPEC', 'SWD'],
+        viewpoint_whitelist=['DES', 'DevOps', 'QA', 'SPEC', 'SWD'],
         boundaries={'code': {'imports': [], 'exports': {}}},
     ),
 )
@@ -199,7 +199,7 @@ atom_family: SPEC
 atom_id: AN-S-4000
 container: {component: C00}
 tier: 2
-context: {template: component_seed_manifest, lens: SPEC}
+context: {template: component_seed_manifest, viewpoint: SPEC}
 state: {status: active, version: 1, updated_at: '2026-11-20T00:00:00Z'}
 ---
 # Seed

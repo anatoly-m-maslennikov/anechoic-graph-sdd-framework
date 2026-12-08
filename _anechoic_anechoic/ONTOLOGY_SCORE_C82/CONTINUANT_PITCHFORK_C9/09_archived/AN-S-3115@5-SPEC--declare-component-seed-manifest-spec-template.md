@@ -5,7 +5,7 @@ container:
   component: C9
 tier: 2
 context:
-  lens: SPEC
+  viewpoint: SPEC
 relations:
   IS_REPLACEMENT_FOR:
   - AN-S-3142
@@ -35,13 +35,13 @@ A Component Seed Manifest records a Component Seed's identity, purpose, solution
 from __future__ import annotations
 
 from anechoic.formal_claims import declare_template
-from anechoic.model import Component, Lens, SpecAtom
+from anechoic.model import Component, Viewpoint, SpecAtom
 
 def check_component_seed_manifest(spec: ComponentSeedManifest) -> bool:
     return bool(spec.component_seed_id.startswith("CS") and spec.component_seed_id[2:].isascii()
                 and spec.component_seed_id[2:].isdigit() and spec.purpose.strip() and spec.solution.strip())
 
-@declare_template(container=Component, lens=Lens.SPEC, instance_check=check_component_seed_manifest)
+@declare_template(container=Component, viewpoint=Viewpoint.SPEC, instance_check=check_component_seed_manifest)
 class ComponentSeedManifest(SpecAtom):
     component_seed_id: str
     purpose: str

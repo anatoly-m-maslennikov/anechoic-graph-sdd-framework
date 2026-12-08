@@ -5,7 +5,7 @@ container:
   component: C9
 tier: 3
 context:
-  lens: DES
+  viewpoint: DES
 state:
   status: "archived"
   version: 3
@@ -23,7 +23,7 @@ Define Component Seed and its Manifest
 An ordinary Package becomes a **Component Seed** when it gains its first
 Manifest. A Component Seed can become a Component with a Component Manifest.
 
-A Component Seed has one Manifest Atom in the SPEC Lens of its owning
+A Component Seed has one Manifest Atom in the SPEC Viewpoint of its owning
 Component. Use three Markdown sections in this order.
 
 1. `## Formal Manifest` declares its ID and any boundaries. The ID uses

@@ -6,7 +6,7 @@ container:
 tier: 1
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 relations:
   CONTRIBUTES_TO:
   - AN-S-3329
@@ -38,7 +38,7 @@ ComponentManifest(
     component_id='C21',
     layer=6,
     name='MCP',
-    lens_whitelist=['DES', 'DevOps', 'QA', 'SWD'],
+    viewpoint_whitelist=['DES', 'DevOps', 'QA', 'SWD'],
 )
 ```
 

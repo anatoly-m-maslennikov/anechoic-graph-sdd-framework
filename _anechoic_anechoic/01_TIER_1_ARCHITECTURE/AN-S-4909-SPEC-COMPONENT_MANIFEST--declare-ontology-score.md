@@ -6,7 +6,7 @@ container:
 tier: 1
 context:
   template: component_manifest
-  lens: SPEC
+  viewpoint: SPEC
 state:
   status: "active"
   version: 3
@@ -25,6 +25,6 @@ from anechoic.model import ComponentManifest
 ComponentManifest(
     component_id='C82',
     name='Ontology Score',
-    lens_whitelist=['SPEC'],
+    viewpoint_whitelist=['SPEC'],
 )
 ```

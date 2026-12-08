@@ -123,7 +123,7 @@ def _resolve_spec_root(
     header,
     context,
     status,
-    lens,
+    viewpoint,
     container,
     manifest_inputs,
     component_manifest_parent,
@@ -146,8 +146,8 @@ def _resolve_spec_root(
         else path.parent
     )
     tier = header.get("tier", context.get("tier"))
-    root = src._spec_lens_owner(
-        root, tier, lens, status, getattr(selection, "parameters", None)
+    root = src._spec_viewpoint_owner(
+        root, tier, viewpoint, status, getattr(selection, "parameters", None)
     )
     component = container["component"]
     _check_spec_location(selection, root, component, project_component)
@@ -167,10 +167,10 @@ def _spec_revision_root(
 ):
     from . import native_draft_source__shared as src
 
-    lens = context.get("lens")
+    viewpoint = context.get("viewpoint")
     container = context.get("container")
     if (
-        not isinstance(lens, str)
+        not isinstance(viewpoint, str)
         or not isinstance(container, dict)
         or set(container) != {"component"}
     ):
@@ -192,7 +192,7 @@ def _spec_revision_root(
             header,
             context,
             status,
-            lens,
+            viewpoint,
             container,
             manifest_inputs,
             component_manifest_parent,
@@ -207,7 +207,7 @@ def _spec_revision_root(
     ) as error:
         raise src.common.InputError(
             "sourceCurrent",
-            "SPEC carrier must be in its lens and component root.",
+            "SPEC carrier must be in its viewpoint and component root.",
         ) from error
 
 

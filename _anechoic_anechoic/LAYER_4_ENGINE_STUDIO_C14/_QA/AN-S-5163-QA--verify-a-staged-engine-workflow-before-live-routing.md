@@ -5,7 +5,7 @@ container:
   component: C14
 tier: 3
 context:
-  lens: QA
+  viewpoint: QA
 state:
   status: active
   version: 2

@@ -38,7 +38,7 @@ def seed_editable_drafts(project, selection):
         }
         if family == "SPEC":
             header["tier"] = 0
-            header["context"]["lens"] = "SPEC"
+            header["context"]["viewpoint"] = "SPEC"
         else:
             header["priority"] = 2
             header["context"]["label"] = "Task"
