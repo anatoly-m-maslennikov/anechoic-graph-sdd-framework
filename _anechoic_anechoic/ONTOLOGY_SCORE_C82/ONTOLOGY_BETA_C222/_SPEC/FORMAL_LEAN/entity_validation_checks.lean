@@ -621,4 +621,21 @@ private def ticket_revision_bound (scope : NodeRef) (name : String) (minimum max
     (some "Derived: Derived Property cannot be authored")
   IO.println "PASS Component and Endpoint Ticket Scope and Derived property refusal controls"
 
+#guard decide (classify_package ["src"] 1 = programmatic_package.ref)
+#guard decide (classify_package ["docs"] 0 = asset_package.ref)
+#guard decide (classify_package ["core__tests", "fixtures"] 0 = tests_package.ref)
+#guard decide (classify_package ["tools__agentic", "prompts"] 0 = agentic_package.ref)
+#guard decide (classify_package ["tools__agentic", "scripts"] 2 = agentic_package.ref)
+#guard decide (classify_package ["core__tests", "tools__agentic"] 2 = tests_package.ref)
+#guard decide (classify_package ["core__tests_old"] 1 = programmatic_package.ref)
+
+#guard decide (source_code_file.ref ≠ compiled_binary_file.ref)
+#guard decide (classify_module programmatic_package.ref source_code_file.ref = programmatic_module.ref)
+#guard decide (classify_module programmatic_package.ref compiled_binary_file.ref = programmatic_module.ref)
+#guard decide (classify_module tests_package.ref compiled_binary_file.ref = tests_module.ref)
+#guard decide (classify_module tests_package.ref source_code_file.ref = tests_module.ref)
+#guard decide (classify_module tests_package.ref ⟨file_parent.source⟩ = asset.ref)
+#guard decide (classify_module agentic_package.ref source_code_file.ref = agentic_module.ref)
+#guard decide (classify_module agentic_package.ref ⟨file_parent.source⟩ = asset.ref)
+
 end Anechoic.Model

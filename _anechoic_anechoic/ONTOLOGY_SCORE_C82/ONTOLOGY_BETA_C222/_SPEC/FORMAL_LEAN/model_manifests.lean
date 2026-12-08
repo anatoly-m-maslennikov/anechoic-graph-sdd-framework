@@ -122,6 +122,22 @@ def executable_file : Node where
 def executable_file_parent : ModelRelationFact :=
   ⟨executable_file.ref.name, is_narrower_than, file_parent.source⟩
 
+def source_code_file : Node where
+  ref := ⟨executable_file.ref.name ++ "//Source Code File"⟩
+  properties := []
+  authority := "SSOT"
+
+def source_code_file_parent : ModelRelationFact :=
+  ⟨source_code_file.ref.name, is_narrower_than, executable_file.ref.name⟩
+
+def compiled_binary_file : Node where
+  ref := ⟨executable_file.ref.name ++ "//Compiled Binary File"⟩
+  properties := []
+  authority := "SSOT"
+
+def compiled_binary_file_parent : ModelRelationFact :=
+  ⟨compiled_binary_file.ref.name, is_narrower_than, executable_file.ref.name⟩
+
 def realization : Node where
   ref := ⟨ssot_artifact.ref.name ++ "//Realization"⟩
   properties := []
@@ -146,14 +162,6 @@ def realization_structure : Node where
 def realization_structure_parent : ModelRelationFact :=
   ⟨realization_structure.ref.name, is_contained_by, realization.ref.name⟩
 
-def asset : Node where
-  ref := ⟨content_artifacts.ref.name ++ "/Asset"⟩
-  properties := []
-  authority := "SSOT"
-
-def asset_parent : ModelRelationFact :=
-  ⟨asset.ref.name, is_contained_by, content_artifacts.ref.name⟩
-
 def module_node : Node where
   ref := ⟨content_artifacts.ref.name ++ "/Module"⟩
   properties := ["Language"]
@@ -161,6 +169,38 @@ def module_node : Node where
 
 def module_parent : ModelRelationFact :=
   ⟨module_node.ref.name, is_contained_by, content_artifacts.ref.name⟩
+
+def programmatic_module : Node where
+  ref := ⟨module_node.ref.name ++ "//Programmatic Module"⟩
+  properties := []
+  authority := "SSOT"
+
+def programmatic_module_parent : ModelRelationFact :=
+  ⟨programmatic_module.ref.name, is_narrower_than, module_node.ref.name⟩
+
+def tests_module : Node where
+  ref := ⟨module_node.ref.name ++ "//Tests Module"⟩
+  properties := []
+  authority := "SSOT"
+
+def tests_module_parent : ModelRelationFact :=
+  ⟨tests_module.ref.name, is_narrower_than, module_node.ref.name⟩
+
+def agentic_module : Node where
+  ref := ⟨module_node.ref.name ++ "//Agentic Module"⟩
+  properties := []
+  authority := "SSOT"
+
+def agentic_module_parent : ModelRelationFact :=
+  ⟨agentic_module.ref.name, is_narrower_than, module_node.ref.name⟩
+
+def asset : Node where
+  ref := ⟨module_node.ref.name ++ "//Asset"⟩
+  properties := []
+  authority := "SSOT"
+
+def asset_parent : ModelRelationFact :=
+  ⟨asset.ref.name, is_narrower_than, module_node.ref.name⟩
 
 def prompt : Node where
   ref := ⟨content_artifacts.ref.name ++ "/Prompt"⟩
@@ -194,14 +234,6 @@ def asset_package : Node where
 def asset_package_parent : ModelRelationFact :=
   ⟨asset_package.ref.name, is_narrower_than, package.ref.name⟩
 
-def executable_package : Node where
-  ref := ⟨package.ref.name ++ "//Executable Package"⟩
-  properties := []
-  authority := "SSOT"
-
-def executable_package_parent : ModelRelationFact :=
-  ⟨executable_package.ref.name, is_narrower_than, package.ref.name⟩
-
 def project_realization : Node where
   ref := ⟨package.ref.name ++ "//Project Realization"⟩
   properties := []
@@ -211,36 +243,57 @@ def project_realization_parent : ModelRelationFact :=
   ⟨project_realization.ref.name, is_narrower_than, package.ref.name⟩
 
 def agentic_package : Node where
-  ref := ⟨asset_package.ref.name ++ "//Agentic Package"⟩
+  ref := ⟨package.ref.name ++ "//Agentic Package"⟩
   properties := []
   authority := "SSOT"
 
 def agentic_package_parent : ModelRelationFact :=
-  ⟨agentic_package.ref.name, is_narrower_than, asset_package.ref.name⟩
+  ⟨agentic_package.ref.name, is_narrower_than, package.ref.name⟩
 
-def implementation_package : Node where
-  ref := ⟨executable_package.ref.name ++ "//Implementation Package"⟩
+def programmatic_package : Node where
+  ref := ⟨package.ref.name ++ "//Programmatic Package"⟩
   properties := []
   authority := "SSOT"
 
-def implementation_package_parent : ModelRelationFact :=
-  ⟨implementation_package.ref.name, is_narrower_than, executable_package.ref.name⟩
+def programmatic_package_parent : ModelRelationFact :=
+  ⟨programmatic_package.ref.name, is_narrower_than, package.ref.name⟩
 
-def test_package : Node where
-  ref := ⟨executable_package.ref.name ++ "//Test Package"⟩
+def tests_package : Node where
+  ref := ⟨package.ref.name ++ "//Tests Package"⟩
   properties := []
   authority := "SSOT"
 
-def test_package_parent : ModelRelationFact :=
-  ⟨test_package.ref.name, is_narrower_than, executable_package.ref.name⟩
+def tests_package_parent : ModelRelationFact :=
+  ⟨tests_package.ref.name, is_narrower_than, package.ref.name⟩
 
 def component_package : Node where
-  ref := ⟨implementation_package.ref.name ++ "//Component Package"⟩
+  ref := ⟨programmatic_package.ref.name ++ "//Component Package"⟩
   properties := []
   authority := "SSOT"
 
 def component_package_parent : ModelRelationFact :=
-  ⟨component_package.ref.name, is_narrower_than, implementation_package.ref.name⟩
+  ⟨component_package.ref.name, is_narrower_than, programmatic_package.ref.name⟩
+
+def realization_classification : PatternManifest (String × NodeRef × NodeRef) where
+  name := "Realization Classification"
+  rules := [
+    ("__tests", tests_package.ref, tests_module.ref),
+    ("__agentic", agentic_package.ref, agentic_module.ref)
+  ]
+
+def classify_package (folder_names : List String) (executable_file_count : Nat) : NodeRef :=
+  match realization_classification.rules.find? (fun (suffix, _, _) =>
+    folder_names.any (·.endsWith suffix)) with
+  | some (_, package_type, _) => package_type
+  | none => if executable_file_count > 0 then programmatic_package.ref else asset_package.ref
+
+def classify_module (package_type file_type : NodeRef) : NodeRef :=
+  if decide (file_type ∈ [executable_file.ref, source_code_file.ref, compiled_binary_file.ref]) then
+    match realization_classification.rules.find? (fun (_, marked_package, _) =>
+      decide (package_type = marked_package)) with
+    | some (_, _, module_type) => module_type
+    | none => programmatic_module.ref
+  else asset.ref
 
 namespace «Graph/Node//Artifact//SSOT//Realization/Content Artifacts/Module»
 
@@ -2043,18 +2096,21 @@ def manifest_validation_pattern : PatternManifest ManifestValidationRule where
   name := "Manifest Validation"
   rules := [
     ⟨``Manifest, .model, ``manifest_validation, ["meta-axis-manifest.md"]⟩,
-    ⟨``PatternManifest, .model, ``pattern_manifest_validation, ["manifest-validation-pattern-manifest.md"]⟩,
+    ⟨``PatternManifest, .model, ``pattern_manifest_validation, ["manifest-validation-pattern-manifest.md",
+      "realization-classification-manifest.md"]⟩,
     ⟨``Model, .model, ``model_manifest_validation, ["model-manifest.md"]⟩,
     ⟨``ProjectModel, .model, ``project_model_manifest_validation, ["project-model-manifest.md"]⟩,
     ⟨``Project, .project, ``project_manifest_validation, ["project-manifest.md"]⟩,
     ⟨``Graph, .model, ``graph_manifest_validation, ["graph-manifest.md"]⟩,
     ⟨``Node, .model, ``node_manifest_validation, ["atom-manifest.md", "component-manifest.md",
       "artifact-model-manifest.md", "ssot-artifact-model-manifest.md", "executable-file-model-manifest.md",
+      "source-code-file-model-manifest.md", "compiled-binary-file-model-manifest.md",
       "realization-model-manifest.md", "content-artifacts-model-manifest.md", "realization-structure-model-manifest.md",
       "asset-model-manifest.md", "module-model-manifest.md", "prompt-model-manifest.md",
+      "programmatic-module-model-manifest.md", "tests-module-model-manifest.md", "agentic-module-model-manifest.md",
       "package-model-manifest.md", "unit-model-manifest.md", "asset-package-model-manifest.md",
-      "executable-package-model-manifest.md", "project-realization-model-manifest.md", "agentic-package-model-manifest.md",
-      "implementation-package-model-manifest.md", "test-package-model-manifest.md", "component-package-model-manifest.md"]⟩,
+      "project-realization-model-manifest.md", "agentic-package-model-manifest.md",
+      "programmatic-package-model-manifest.md", "tests-package-model-manifest.md", "component-package-model-manifest.md"]⟩,
     ⟨``PropertyManifest, .model, ``property_declaration_validation, [
       "atom-header-manifest.md", "atom-header-state-manifest.md",
       "atom-header-state-status-manifest.md", "atom-header-state-version-manifest.md",

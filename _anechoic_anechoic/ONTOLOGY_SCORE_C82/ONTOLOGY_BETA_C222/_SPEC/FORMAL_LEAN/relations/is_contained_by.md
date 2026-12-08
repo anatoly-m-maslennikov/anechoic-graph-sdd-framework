@@ -33,7 +33,7 @@ def is_contained_by : Relation where
       target := { level := .model_entities, allowed_types := ["Graph/Node//Artifact//SSOT//Prescribed/Structure"] } },
     { source := { level := .model_entities, allowed_types := ["Graph/Node//Artifact//SSOT//Realization/Content Artifacts", "Graph/Node//Artifact//SSOT//Realization/Structure"] }
       target := { level := .model_entities, allowed_types := ["Graph/Node//Artifact//SSOT//Realization"] } },
-    { source := { level := .model_entities, allowed_types := ["Graph/Node//Artifact//SSOT//Realization/Content Artifacts/Module", "Graph/Node//Artifact//SSOT//Realization/Content Artifacts/Asset", "Graph/Node//Artifact//SSOT//Realization/Content Artifacts/Prompt"] }
+    { source := { level := .model_entities, allowed_types := ["Graph/Node//Artifact//SSOT//Realization/Content Artifacts/Module", "Graph/Node//Artifact//SSOT//Realization/Content Artifacts/Prompt"] }
       target := { level := .model_entities, allowed_types := ["Graph/Node//Artifact//SSOT//Realization/Content Artifacts"] } },
     { source := { level := .model_entities, allowed_types := ["Graph/Node//Artifact//SSOT//Realization/Structure/Package"] }
       target := { level := .model_entities, allowed_types := ["Graph/Node//Artifact//SSOT//Realization/Structure"] } },

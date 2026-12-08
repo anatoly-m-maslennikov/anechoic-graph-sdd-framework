@@ -29,10 +29,13 @@ def name_of(name):
     assert re.fullmatch("[A-Z_]+", name), name
     return name.lower()
 
-def structure_manifest_path(path):
+def beta_entity_path(path):
     former = "//Manifest//Component Manifest"
     if path.endswith(former):
         return path.removesuffix(former) + "//Manifest//Structure Manifest//Component Manifest"
+    former_asset = "/Realization/Content Artifacts/Asset"
+    if path.endswith(former_asset):
+        return path.removesuffix(former_asset) + "/Realization/Content Artifacts/Module//Asset"
     return path
 
 def endpoint(spec):
@@ -50,7 +53,7 @@ def endpoint(spec):
                  if path.endswith("//Ticket//Work Report") else path for path in paths]
         paths = [path.removesuffix("//project_config") + "//Project Config"
                  if path.endswith("/Atom//project_config") else path for path in paths]
-        fields.append(f"allowed_types := {lean_list(map(structure_manifest_path, paths))}")
+        fields.append(f"allowed_types := {lean_list(map(beta_entity_path, paths))}")
     if "reference_form" in spec:
         fields.append(f"reference_form := some {lean_string(spec['reference_form'])}")
     return "{ " + ", ".join(fields) + " }"
@@ -59,9 +62,9 @@ def rule(side, spec, applies_to=None):
     fields = [f"side := .{side}"]
     assert set(spec) <= {"target_entity_paths", "targets_per_source"}, spec
     if applies_to is not None:
-        fields.append(f"applies_to := some {lean_string(structure_manifest_path(applies_to))}")
+        fields.append(f"applies_to := some {lean_string(beta_entity_path(applies_to))}")
     if "target_entity_paths" in spec:
-        paths = map(structure_manifest_path, spec["target_entity_paths"])
+        paths = map(beta_entity_path, spec["target_entity_paths"])
         fields.append(f"allowed_other_types := some {lean_list(paths)}")
     if "targets_per_source" in spec:
         count = spec["targets_per_source"]
@@ -313,6 +316,8 @@ for subject, binding in model["bindings"]["declarations"]:
                 source_paths.remove("Graph/Viewpoint")
             if target_paths == ["Model"]:
                 source_paths.extend(["Actor", edsl_path])
+            if target_paths == ["Graph/Node//Artifact//SSOT//Realization/Content Artifacts"]:
+                source_paths.remove(target_paths[0] + "/Asset")
             for paths in (source_paths, target_paths):
                 for index, path in enumerate(paths):
                     if path == "Graph/eDSL" or path.startswith("Graph/eDSL/"):

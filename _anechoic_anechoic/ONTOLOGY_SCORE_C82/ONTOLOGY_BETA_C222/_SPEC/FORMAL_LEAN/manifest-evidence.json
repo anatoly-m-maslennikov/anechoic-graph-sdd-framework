@@ -413,7 +413,7 @@
   },
   "manifest-validation-pattern-manifest.md": {
     "blocks": [
-      4000
+      4210
     ],
     "proofs": "\n## Formal Validation\n\n```lean\ndef manifest_validation_rules_issue (rules : List ManifestValidationRule) : Option String :=\n  Validation.require (decide (rules.map (·.kind)).Nodup)\n    \"Each Manifest template must have exactly one validator\" <|>\n  Validation.require (decide (rules.flatMap (·.manifests)).Nodup)\n    \"A concrete Manifest can name only one template\" <|>\n  Validation.require (rules.all fun rule => !rule.kind.isAnonymous && !rule.validator.isAnonymous)\n    \"Each rule must name a Manifest template and its validator\" <|>\n  Validation.require (rules.all fun rule => rule.scope == (if rule.kind == ``Project then .project else .model))\n    \"A Manifest template must have its declared Model or Project scope\"\n\n#guard (manifest_validation_rules_issue manifest_validation_pattern.rules).isNone\n```\n",
     "template": "manifest"
@@ -824,7 +824,7 @@
   },
   "asset-model-manifest.md": {
     "blocks": [
-      219
+      209
     ],
     "proofs": "",
     "template": "node_manifest"
@@ -864,13 +864,6 @@
     "proofs": "",
     "template": "node_manifest"
   },
-  "executable-package-model-manifest.md": {
-    "blocks": [
-      253
-    ],
-    "proofs": "",
-    "template": "node_manifest"
-  },
   "project-realization-model-manifest.md": {
     "blocks": [
       257
@@ -880,28 +873,14 @@
   },
   "agentic-package-model-manifest.md": {
     "blocks": [
-      253
-    ],
-    "proofs": "",
-    "template": "node_manifest"
-  },
-  "implementation-package-model-manifest.md": {
-    "blocks": [
-      291
-    ],
-    "proofs": "",
-    "template": "node_manifest"
-  },
-  "test-package-model-manifest.md": {
-    "blocks": [
-      251
+      241
     ],
     "proofs": "",
     "template": "node_manifest"
   },
   "component-package-model-manifest.md": {
     "blocks": [
-      279
+      275
     ],
     "proofs": "",
     "template": "node_manifest"
@@ -993,6 +972,62 @@
   "spec-project-manifest-template-manifest.md": {
     "blocks": [
       331
+    ],
+    "proofs": "",
+    "template": "manifest"
+  },
+  "programmatic-module-model-manifest.md": {
+    "blocks": [
+      265
+    ],
+    "proofs": "",
+    "template": "node_manifest"
+  },
+  "tests-module-model-manifest.md": {
+    "blocks": [
+      237
+    ],
+    "proofs": "",
+    "template": "node_manifest"
+  },
+  "agentic-module-model-manifest.md": {
+    "blocks": [
+      245
+    ],
+    "proofs": "",
+    "template": "node_manifest"
+  },
+  "source-code-file-model-manifest.md": {
+    "blocks": [
+      261
+    ],
+    "proofs": "",
+    "template": "node_manifest"
+  },
+  "compiled-binary-file-model-manifest.md": {
+    "blocks": [
+      277
+    ],
+    "proofs": "",
+    "template": "node_manifest"
+  },
+  "programmatic-package-model-manifest.md": {
+    "blocks": [
+      261
+    ],
+    "proofs": "",
+    "template": "node_manifest"
+  },
+  "tests-package-model-manifest.md": {
+    "blocks": [
+      233
+    ],
+    "proofs": "",
+    "template": "node_manifest"
+  },
+  "realization-classification-manifest.md": {
+    "blocks": [
+      1006
     ],
     "proofs": "",
     "template": "manifest"

@@ -29,7 +29,7 @@
   },
   "carries_ssot_for.md": {
     "blocks": [
-      1186
+      1194
     ],
     "proofs": "\n## Formal Validation\n\n```lean\n#guard (relation_manifest_validation.check carries_ssot_for).isNone\n```\n",
     "template": "relation_manifest"
@@ -197,7 +197,7 @@
   },
   "is_contained_by.md": {
     "blocks": [
-      7303
+      7236
     ],
     "proofs": "\n## Formal Validation\n\n```lean\n#guard (relation_manifest_validation.check is_contained_by).isNone\n```\n",
     "template": "relation_manifest"
