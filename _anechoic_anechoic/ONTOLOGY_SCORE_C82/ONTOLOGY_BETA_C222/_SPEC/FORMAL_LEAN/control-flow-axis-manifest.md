@@ -17,5 +17,5 @@ def control_flow_axis : AxisManifest where
   applies_to := some ["Graph/Node"]
 
 def control_flow_parent : ModelRelationFact :=
-  ⟨"Graph/Axis//" ++ control_flow_axis.name, is_narrower_than, axis_parent.source⟩
+  axis_instance_parent control_flow_axis axis_parent.source
 ```

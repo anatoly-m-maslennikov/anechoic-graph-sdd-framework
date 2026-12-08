@@ -12,7 +12,8 @@ structure ModelTreeEdge where
   relation : String
 
 private def fact_edge (fact : ModelRelationFact) : ModelTreeEdge :=
-  ⟨fact.source, (fact.source.splitOn "/").getLastD fact.source, fact.target, fact.relation.name⟩
+  let separator := if fact.relation.name == is_instance_of.name then "$" else "/"
+  ⟨fact.source, (fact.source.splitOn separator).getLastD fact.source, fact.target, fact.relation.name⟩
 
 private def property_address (ref : PropertyRef) : String :=
   String.intercalate "." (ref.node.toList.map NodeRef.name ++ ref.path)
@@ -170,12 +171,37 @@ private def stage2_tree_edges (edges : List ModelTreeEdge) : List ModelTreeEdge 
     edge.child != ticket_issue_parent.source && !old_entries.contains edge.child
   base ++ stage2_template_edges
 
+private def verify_axis_membership (facts : List ModelRelationFact) (axes : List AxisManifest) :
+    Except String Unit := do
+  let meta_axis_parent := meta_axis.parent_fact
+  let classifiers := [axis_parent.source, meta_axis_parent.source]
+  let instances := facts.filter (fun fact => fact.relation.name == is_instance_of.name)
+  for fact in instances do
+    unless classifiers.contains fact.target &&
+        ((fact.source == meta_axis_parent.source && fact.target == meta_axis_parent.target) ||
+          axes.any (fun axis => (axis_instance_parent axis fact.target).source == fact.source)) do
+      throw s!"{fact.source}: expected an Axis instance of its declared classifier"
+  for axis in axes do
+    unless instances.any (fun fact => (axis_instance_parent axis fact.target).source == fact.source) do
+      throw s!"{axis.name}: expected an IS_INSTANCE_OF parent for the Axis"
+
+#guard (verify_axis_membership [authority_parent, meta_axis.parent_fact, axis_requirement_parent]
+  [authority_axis, axis_requirement]).isOk
+
+#guard !(verify_axis_membership
+  [⟨"Graph/Axis$Foreign", is_instance_of, axis_parent.source⟩] []).isOk
+
+#guard !(verify_axis_membership
+  [⟨"Graph/Axis//Authority", is_narrower_than, axis_parent.source⟩] [authority_axis]).isOk
+
 def verify_model_tree (facts : List ModelRelationFact) (manifests : List Manifest)
-    (nodes : List Node) (properties : List PropertyManifest) : IO Unit := do
-  for fact in facts do
-    unless [is_contained_by.name, is_narrower_than.name].contains fact.relation.name do
+    (nodes : List Node) (properties : List PropertyManifest) (axes : List AxisManifest) : IO Unit := do
+  let parent_facts := facts ++ manifests.map Manifest.parent_fact
+  for fact in parent_facts do
+    unless [is_contained_by.name, is_narrower_than.name, is_instance_of.name].contains fact.relation.name do
       throw (IO.userError s!"{fact.source}: expected a direct Model parent relation")
-  let direct_edges := (facts ++ manifests.map Manifest.parent_fact).map fact_edge
+  IO.ofExcept (verify_axis_membership parent_facts axes)
+  let direct_edges := parent_facts.map fact_edge
   let relation_edges := relation_catalog.map fun relation =>
     ⟨relation_parent.source ++ "/" ++ relation.name, relation.name,
       relation_parent.source, is_contained_by.name⟩

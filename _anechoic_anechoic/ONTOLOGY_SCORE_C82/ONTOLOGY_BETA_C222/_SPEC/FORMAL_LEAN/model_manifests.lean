@@ -877,11 +877,14 @@ def model_property_parent : ModelRelationFact :=
 def axis_parent : ModelRelationFact :=
   ⟨"Graph/Axis", is_contained_by, graph_parent.source⟩
 
+def axis_instance_parent (axis : AxisManifest) (classifier : String) : ModelRelationFact :=
+  ⟨classifier ++ "$" ++ axis.name, is_instance_of, classifier⟩
+
 -- Meta Axis Manifest
 def meta_axis : Manifest where
   name := "Meta Axis"
   parent := axis_parent.source
-  parent_relation := is_narrower_than
+  parent_relation := is_instance_of
   axes := { authority := "SSOT", ontology_level := "Model" }
 
 -- Axis Requirement Manifest
@@ -892,7 +895,7 @@ def axis_requirement : AxisManifest where
   applies_to := some [axis_parent.source]
 
 def axis_requirement_parent : ModelRelationFact :=
-  ⟨meta_axis.parent_fact.source ++ "//" ++ axis_requirement.name, is_narrower_than, meta_axis.parent_fact.source⟩
+  axis_instance_parent axis_requirement meta_axis.parent_fact.source
 
 -- Graph Scope Axis Manifest
 def graph_scope : AxisManifest where
@@ -901,7 +904,7 @@ def graph_scope : AxisManifest where
   rule := some (.closed_list ["Model", "Structure"])
 
 def graph_scope_parent : ModelRelationFact :=
-  ⟨"Graph/Axis//" ++ graph_scope.name, is_narrower_than, axis_parent.source⟩
+  axis_instance_parent graph_scope axis_parent.source
 
 -- Authority Axis Manifest
 def authority_axis : AxisManifest where
@@ -910,7 +913,7 @@ def authority_axis : AxisManifest where
   rule := some (.closed_list authority_values)
 
 def authority_parent : ModelRelationFact :=
-  ⟨"Graph/Axis//" ++ authority_axis.name, is_narrower_than, axis_parent.source⟩
+  axis_instance_parent authority_axis axis_parent.source
 
 -- Viewpoint Axis Manifest
 def ontology_viewpoints : List String := ["ONT/CONT", "ONT/OCCU"]
@@ -948,7 +951,7 @@ def viewpoint_axis : AxisManifest where
   applies_to := some [spec_atom_parent.source]
 
 def viewpoint_parent : ModelRelationFact :=
-  ⟨"Graph/Axis//" ++ viewpoint_axis.name, is_narrower_than, axis_parent.source⟩
+  axis_instance_parent viewpoint_axis axis_parent.source
 
 -- Temporality Axis Manifest
 def temporality_axis : AxisManifest where
@@ -958,7 +961,7 @@ def temporality_axis : AxisManifest where
   applies_to := some ["Graph/Node", "Actor"]
 
 def temporality_parent : ModelRelationFact :=
-  ⟨"Graph/Axis//" ++ temporality_axis.name, is_narrower_than, axis_parent.source⟩
+  axis_instance_parent temporality_axis axis_parent.source
 
 -- Control Flow Axis Manifest
 def control_flow_axis : AxisManifest where
@@ -968,7 +971,7 @@ def control_flow_axis : AxisManifest where
   applies_to := some ["Graph/Node"]
 
 def control_flow_parent : ModelRelationFact :=
-  ⟨"Graph/Axis//" ++ control_flow_axis.name, is_narrower_than, axis_parent.source⟩
+  axis_instance_parent control_flow_axis axis_parent.source
 
 -- Perspective Axis Manifest
 def perspective_axis : AxisManifest where
@@ -978,7 +981,7 @@ def perspective_axis : AxisManifest where
   applies_to := some ["Graph/Node"]
 
 def perspective_parent : ModelRelationFact :=
-  ⟨"Graph/Axis//" ++ perspective_axis.name, is_narrower_than, axis_parent.source⟩
+  axis_instance_parent perspective_axis axis_parent.source
 
 -- Functional Axis Manifest
 def functional_axis : AxisManifest where
@@ -988,7 +991,7 @@ def functional_axis : AxisManifest where
   applies_to := some ["Graph/Relation"]
 
 def functional_parent : ModelRelationFact :=
-  ⟨"Graph/Axis//" ++ functional_axis.name, is_narrower_than, axis_parent.source⟩
+  axis_instance_parent functional_axis axis_parent.source
 
 -- Transitive Axis Manifest
 def transitive_axis : AxisManifest where
@@ -998,7 +1001,7 @@ def transitive_axis : AxisManifest where
   applies_to := some ["Graph/Relation"]
 
 def transitive_parent : ModelRelationFact :=
-  ⟨"Graph/Axis//" ++ transitive_axis.name, is_narrower_than, axis_parent.source⟩
+  axis_instance_parent transitive_axis axis_parent.source
 
 -- relations-property-manifest.md
 namespace Atom.Header
@@ -1118,16 +1121,16 @@ example : [graph_parent, actor_parent, carrier_parent, filesystem_parent, file_p
     ("Property", "IS_CONTAINED_BY", "Graph"),
     ("Model Property", "IS_NARROWER_THAN", "Property"),
     ("Graph/Axis", "IS_CONTAINED_BY", "Graph"),
-    ("Graph/Axis//Meta Axis", "IS_NARROWER_THAN", "Graph/Axis"),
-    ("Graph/Axis//Meta Axis//Requirement", "IS_NARROWER_THAN", "Graph/Axis//Meta Axis"),
-    ("Graph/Axis//Graph Scope", "IS_NARROWER_THAN", "Graph/Axis"),
-    ("Graph/Axis//Authority", "IS_NARROWER_THAN", "Graph/Axis"),
-    ("Graph/Axis//Viewpoint", "IS_NARROWER_THAN", "Graph/Axis"),
-    ("Graph/Axis//Temporality", "IS_NARROWER_THAN", "Graph/Axis"),
-    ("Graph/Axis//Control Flow", "IS_NARROWER_THAN", "Graph/Axis"),
-    ("Graph/Axis//Perspective", "IS_NARROWER_THAN", "Graph/Axis"),
-    ("Graph/Axis//Functional", "IS_NARROWER_THAN", "Graph/Axis"),
-    ("Graph/Axis//Transitive", "IS_NARROWER_THAN", "Graph/Axis")
+    ("Graph/Axis$Meta Axis", "IS_INSTANCE_OF", "Graph/Axis"),
+    ("Graph/Axis$Meta Axis$Requirement", "IS_INSTANCE_OF", "Graph/Axis$Meta Axis"),
+    ("Graph/Axis$Graph Scope", "IS_INSTANCE_OF", "Graph/Axis"),
+    ("Graph/Axis$Authority", "IS_INSTANCE_OF", "Graph/Axis"),
+    ("Graph/Axis$Viewpoint", "IS_INSTANCE_OF", "Graph/Axis"),
+    ("Graph/Axis$Temporality", "IS_INSTANCE_OF", "Graph/Axis"),
+    ("Graph/Axis$Control Flow", "IS_INSTANCE_OF", "Graph/Axis"),
+    ("Graph/Axis$Perspective", "IS_INSTANCE_OF", "Graph/Axis"),
+    ("Graph/Axis$Functional", "IS_INSTANCE_OF", "Graph/Axis"),
+    ("Graph/Axis$Transitive", "IS_INSTANCE_OF", "Graph/Axis")
   ] := rfl
 
 example : [graph_parent, actor_parent, carrier_parent, filesystem_parent, file_parent,
@@ -1383,7 +1386,7 @@ theorem model_property_parent_is_direct :
 
 theorem meta_axis_has_model_parent :
     meta_axis.parent = axis_parent.source ∧
-    meta_axis.parent_relation.name = is_narrower_than.name ∧
+    meta_axis.parent_relation.name = is_instance_of.name ∧
     meta_axis.axes.ontology_level = "Model" := ⟨rfl, rfl, rfl⟩
 
 theorem spec_atom_binding_valid :

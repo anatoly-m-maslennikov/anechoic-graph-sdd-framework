@@ -230,7 +230,7 @@ run_cmd do
   let mut nodes : Array Name := #[]
   let mut parent_facts : Array (System.FilePath × Name) := #[]
   let mut general_manifests : Array Name := #[]
-  let mut axes : Array System.FilePath := #[]
+  let mut axes : Array (System.FilePath × Name) := #[]
   let mut properties : Array (BlockOrigin × Name) := #[]
   let mut theorems : Array (System.FilePath × Name × Expr) := #[]
   for (module_name, root) in [(`model_manifests, `Anechoic.Model), (`relation_catalog, `Anechoic.RelationModel)] do
@@ -293,7 +293,7 @@ run_cmd do
           if kind == ``Manifest then
             general_manifests := general_manifests.push declaration.name
           if kind == ``AxisManifest then
-            axes := axes.push source.manifest
+            axes := axes.push (source.manifest, declaration.name)
       else if kind.isSome then
         throwError "{name}: canonical declaration has no source Manifest"
   for origin in origins do
@@ -321,7 +321,7 @@ run_cmd do
         let axioms ← collectAxioms theorem_name
         if axioms.contains ``sorryAx then
           throwError "{path}: {theorem_name} depends on an unproved declaration"
-  for axis in axes do
+  for (axis, _) in axes do
     unless parent_facts.any (·.1 == axis) do
       throwError "{axis}: Axis has no declared Model parent"
   let parent_terms : Array (TSyntax `term) := parent_facts.map fun entry => ⟨(mkIdent entry.2).raw⟩
@@ -340,8 +340,9 @@ run_cmd do
     $parents_name $properties_name $config_templates_name))
   if (← getThe Elab.Command.State).messages.hasErrors then return
   let manifest_terms : Array (TSyntax `term) := general_manifests.map fun name => ⟨(mkIdent name).raw⟩
+  let axis_terms : Array (TSyntax `term) := axes.map fun entry => ⟨(mkIdent entry.2).raw⟩
   Elab.Command.elabCommand (← `(#eval verify_model_tree
-    [$parent_terms,*] [$manifest_terms,*] [$node_terms,*] [$property_terms,*]))
+    [$parent_terms,*] [$manifest_terms,*] [$node_terms,*] [$property_terms,*] [$axis_terms,*]))
   if (← getThe Elab.Command.State).messages.hasErrors then return
   logInfo m!"PASS {template_checks.size} Manifest declarations checked by {manifest_validation_pattern.rules.length} registered template validators ({properties.size} Properties)"
 

@@ -23,8 +23,8 @@ def is_contained_by : Relation where
       target := { level := .model_entities, allowed_types := ["Carrier/Filesystem"] } },
     { source := { level := .model_entities, allowed_types := ["Carrier/Database/Database Record"] }
       target := { level := .model_entities, allowed_types := ["Carrier/Database"] } },
-    { source := { level := .model_entities, allowed_types := ["Graph/Axis//Temporality/Continuant", "Graph/Axis//Temporality/Occurrent"] }
-      target := { level := .model_entities, allowed_types := ["Graph/Axis//Temporality"] } },
+    { source := { level := .model_entities, allowed_types := ["Graph/Axis$Temporality/Continuant", "Graph/Axis$Temporality/Occurrent"] }
+      target := { level := .model_entities, allowed_types := ["Graph/Axis$Temporality"] } },
     { source := { level := .model_entities, allowed_types := ["Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts", "Graph/Node//Artifact//SSOT//Prescribed/Structure"] }
       target := { level := .model_entities, allowed_types := ["Graph/Node//Artifact//SSOT//Prescribed"] } },
     { source := { level := .model_entities, allowed_types := ["Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom"] }

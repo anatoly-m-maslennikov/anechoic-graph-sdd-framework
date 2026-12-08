@@ -184,7 +184,10 @@ structure Manifest where
   axes : ManifestAxes
 
 def Manifest.parent_fact (manifest : Manifest) : ModelRelationFact :=
-  let separator := if manifest.parent_relation.name == "IS_CONTAINED_BY" then "/" else "//"
+  let separator := match manifest.parent_relation.name with
+    | "IS_CONTAINED_BY" => "/"
+    | "IS_INSTANCE_OF" => "$"
+    | _ => "//"
   ⟨manifest.parent ++ separator ++ manifest.name, manifest.parent_relation, manifest.parent⟩
 
 def manifest_validation : Validation .model Manifest where
@@ -196,8 +199,8 @@ def manifest_validation : Validation .model Manifest where
       "Manifest Authority must be SSOT or Derived" <|>
     Validation.require (["Model", "Project"].contains manifest.axes.ontology_level)
       "Manifest Ontology Level must be Model or Project" <|>
-    Validation.require (["IS_CONTAINED_BY", "IS_NARROWER_THAN"].contains manifest.parent_relation.name)
-      "Manifest parent relation must be containment or narrowing"
+    Validation.require (["IS_CONTAINED_BY", "IS_NARROWER_THAN", "IS_INSTANCE_OF"].contains manifest.parent_relation.name)
+      "Manifest parent relation must be containment, narrowing, or instance membership"
 
 structure Model where
   name : String

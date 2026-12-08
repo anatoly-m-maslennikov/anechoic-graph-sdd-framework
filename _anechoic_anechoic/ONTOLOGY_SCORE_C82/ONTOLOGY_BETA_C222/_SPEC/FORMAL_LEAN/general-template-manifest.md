@@ -21,6 +21,9 @@ structure Manifest where
   axes : ManifestAxes
 
 def Manifest.parent_fact (manifest : Manifest) : ModelRelationFact :=
-  let separator := if manifest.parent_relation.name == "IS_CONTAINED_BY" then "/" else "//"
+  let separator := match manifest.parent_relation.name with
+    | "IS_CONTAINED_BY" => "/"
+    | "IS_INSTANCE_OF" => "$"
+    | _ => "//"
   ⟨manifest.parent ++ separator ++ manifest.name, manifest.parent_relation, manifest.parent⟩
 ```

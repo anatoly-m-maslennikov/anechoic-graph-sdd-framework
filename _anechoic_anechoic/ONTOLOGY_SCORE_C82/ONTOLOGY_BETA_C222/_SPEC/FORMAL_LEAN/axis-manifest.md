@@ -31,4 +31,7 @@ def AxisManifest.value (axis : AxisManifest) : ValueDeclaration where
 
 def axis_parent : ModelRelationFact :=
   ⟨"Graph/Axis", is_contained_by, graph_parent.source⟩
+
+def axis_instance_parent (axis : AxisManifest) (classifier : String) : ModelRelationFact :=
+  ⟨classifier ++ "$" ++ axis.name, is_instance_of, classifier⟩
 ```

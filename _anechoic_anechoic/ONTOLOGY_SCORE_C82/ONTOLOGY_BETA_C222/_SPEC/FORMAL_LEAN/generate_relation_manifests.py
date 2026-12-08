@@ -35,7 +35,12 @@ def endpoint(spec):
     assert level in {"model_entities", "instances", "model_entities_or_instances"}, spec
     fields = [f"level := .{level}"]
     if "entity_paths" in spec:
-        fields.append(f"allowed_types := {lean_list(spec['entity_paths'])}")
+        paths = [
+            path.replace("Graph/Axis//", "Graph/Axis$", 1)
+            if path.startswith("Graph/Axis//") else path
+            for path in spec["entity_paths"]
+        ]
+        fields.append(f"allowed_types := {lean_list(paths)}")
     if "reference_form" in spec:
         fields.append(f"reference_form := some {lean_string(spec['reference_form'])}")
     return "{ " + ", ".join(fields) + " }"
@@ -111,8 +116,8 @@ meanings = {
         "The narrower kind inherits applicable Property and Relation constraints.",
     ),
     "IS_INSTANCE_OF": (
-        "Relate an instance to the Model entity that defines it.",
-        "The target kind supplies the constraints for that instance.",
+        "Relate an instance to the Model entity that classifies it.",
+        "An Axis declaration is a Model instance of Axis or Meta Axis.",
     ),
     "HAS_AXIS_VALUE": (
         "Assign an Axis value to an admitted Model entity.",
@@ -296,6 +301,14 @@ for subject, binding in model["bindings"]["declarations"]:
             paths = case["source_endpoint"].get("entity_paths", [])
             if "Graph/Node//Actor" in paths:
                 paths[paths.index("Graph/Node//Actor")] = "Actor"
+    if name == "IS_INSTANCE_OF":
+        cases = [*cases, {
+            "source_endpoint": {"level": "model_entities", "entity_paths": ["Graph/Axis"]},
+            "target_endpoint": {
+                "level": "model_entities",
+                "entity_paths": ["Graph/Axis", "Graph/Axis$Meta Axis"],
+            },
+        }]
     rules = list(scoped_rules[name])
     for field, side in (("sources_per_target", "target"), ("targets_per_source", "source")):
         if field in arguments:

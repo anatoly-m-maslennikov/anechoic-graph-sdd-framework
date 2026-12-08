@@ -71,7 +71,7 @@
   },
   "has_axis_value.md": {
     "blocks": [
-      1155
+      1153
     ],
     "proofs": "\n## Formal Validation\n\n```lean\n#guard (relation_manifest_validation.check has_axis_value).isNone\n```\n",
     "template": "relation_manifest"
@@ -197,7 +197,7 @@
   },
   "is_contained_by.md": {
     "blocks": [
-      7209
+      7206
     ],
     "proofs": "\n## Formal Validation\n\n```lean\n#guard (relation_manifest_validation.check is_contained_by).isNone\n```\n",
     "template": "relation_manifest"
@@ -232,7 +232,7 @@
   },
   "is_instance_of.md": {
     "blocks": [
-      256
+      439
     ],
     "proofs": "\n## Formal Validation\n\n```lean\n#guard (relation_manifest_validation.check is_instance_of).isNone\n```\n",
     "template": "relation_manifest"

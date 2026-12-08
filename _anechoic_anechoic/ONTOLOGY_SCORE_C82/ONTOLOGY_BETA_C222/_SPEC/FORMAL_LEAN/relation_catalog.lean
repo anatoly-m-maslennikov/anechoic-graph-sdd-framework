@@ -145,7 +145,9 @@ def is_instance_of : Relation where
   name := "IS_INSTANCE_OF"
   endpoints := [
     { source := { level := .instances }
-      target := { level := .model_entities } }
+      target := { level := .model_entities } },
+    { source := { level := .model_entities, allowed_types := ["Graph/Axis"] }
+      target := { level := .model_entities, allowed_types := ["Graph/Axis", "Graph/Axis$Meta Axis"] } }
   ]
   definition := .ssot
   short_notations := [⟨.canonical, "<$", .source_then_target⟩]
@@ -172,9 +174,9 @@ def has_axis_value : Relation where
   name := "HAS_AXIS_VALUE"
   endpoints := [
     { source := { level := .model_entities, allowed_types := ["Actor", "Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Specification", "Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//project_config", "Graph/Node//Artifact//SSOT//Recorded//Event Record"] }
-      target := { level := .model_entities, allowed_types := ["Graph/Axis//Temporality/Continuant"] } },
+      target := { level := .model_entities, allowed_types := ["Graph/Axis$Temporality/Continuant"] } },
     { source := { level := .model_entities, allowed_types := ["Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Ticket"] }
-      target := { level := .model_entities, allowed_types := ["Graph/Axis//Temporality/Occurrent"] } },
+      target := { level := .model_entities, allowed_types := ["Graph/Axis$Temporality/Occurrent"] } },
     { source := { level := .model_entities, allowed_types := ["Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Specification", "Graph/Node//Artifact//SSOT//Recorded//Event Record"] }
       target := { level := .model_entities, allowed_types := ["Graph/Node//Artifact//SSOT"] } }
   ]
@@ -213,8 +215,8 @@ def is_contained_by : Relation where
       target := { level := .model_entities, allowed_types := ["Carrier/Filesystem"] } },
     { source := { level := .model_entities, allowed_types := ["Carrier/Database/Database Record"] }
       target := { level := .model_entities, allowed_types := ["Carrier/Database"] } },
-    { source := { level := .model_entities, allowed_types := ["Graph/Axis//Temporality/Continuant", "Graph/Axis//Temporality/Occurrent"] }
-      target := { level := .model_entities, allowed_types := ["Graph/Axis//Temporality"] } },
+    { source := { level := .model_entities, allowed_types := ["Graph/Axis$Temporality/Continuant", "Graph/Axis$Temporality/Occurrent"] }
+      target := { level := .model_entities, allowed_types := ["Graph/Axis$Temporality"] } },
     { source := { level := .model_entities, allowed_types := ["Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts", "Graph/Node//Artifact//SSOT//Prescribed/Structure"] }
       target := { level := .model_entities, allowed_types := ["Graph/Node//Artifact//SSOT//Prescribed"] } },
     { source := { level := .model_entities, allowed_types := ["Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom"] }

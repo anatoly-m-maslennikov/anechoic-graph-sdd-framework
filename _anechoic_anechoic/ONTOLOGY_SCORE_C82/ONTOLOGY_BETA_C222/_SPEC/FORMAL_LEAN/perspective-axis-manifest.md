@@ -17,5 +17,5 @@ def perspective_axis : AxisManifest where
   applies_to := some ["Graph/Node"]
 
 def perspective_parent : ModelRelationFact :=
-  ⟨"Graph/Axis//" ++ perspective_axis.name, is_narrower_than, axis_parent.source⟩
+  axis_instance_parent perspective_axis axis_parent.source
 ```
