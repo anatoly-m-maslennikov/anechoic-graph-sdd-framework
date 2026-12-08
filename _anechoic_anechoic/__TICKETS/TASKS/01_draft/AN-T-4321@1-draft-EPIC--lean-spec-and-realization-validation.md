@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-12-08T15:58:48.618726+00:00'
+  updated_at: '2026-12-08T16:09:09.945781+00:00'
 ---
 
 ## Summary
@@ -117,3 +117,18 @@ Thirteen also use SWE Static checks. Both Policy Drafts compiled in
 Lean 4.31.0. The selected AN-S-5050 rule and C96 agreed at 150 and
 151 Statements. The focused Static and Functional runs passed 38
 tests and 10 subtests. These runs verify their selected cases.
+
+### Optional diagnostic verification
+
+AN-T-4485 adds the first pattern. The checker recognizes dropped JSON
+entries used only in an exception note. It clears the finding only
+when a guarded local note preserves the same primary exception.
+C81's helper now reports review because caller delivery is unresolved
+in the scan. Its focused runtime test preserves the startup failure.
+
+The matched 1,461-file scan retained all 25 findings with unchanged
+confirmed source anchors. Four more were matched after source movement.
+The other three historical retry paths now surface the errors instead
+of immediately replaying the operation. The current scan identifies
+C81's cleanup exception at the point where it can replace the build
+failure.

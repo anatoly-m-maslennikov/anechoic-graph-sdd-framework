@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-12-08T15:00:21.038787+00:00'
+  updated_at: '2026-12-08T16:09:09.945781+00:00'
 concern:
   subject: Module
   relation: is_contained_by
@@ -64,6 +64,14 @@ enabled checked rule, exercise a valid case and a violating case.
   bound callback's accepted arguments. Use a functional control for
   unresolved dispatch.
 
+### Optional diagnostics
+
+An optional diagnostic may discard a malformed input when its result
+only enriches the original failure. The original failure must still
+reach the caller. Match the data use and error delivery. Keep the
+finding in review when the caller's outcome is unverified. A cleanup
+exception that replaces the original failure remains a violation.
+
 ### Formal Claim
 
 ```lean
@@ -100,6 +108,13 @@ example : diagnosticConforms 1 true = true := by rfl
 example : diagnosticConforms 0 true = false := by rfl
 example : diagnosticConforms 2 true = false := by rfl
 example : diagnosticConforms 1 false = false := by rfl
+
+def optionalNoteAllowed (onlyEnrichesFailure originalFailureDelivered : Bool) :=
+  onlyEnrichesFailure && originalFailureDelivered
+
+example : optionalNoteAllowed true true = true := by rfl
+example : optionalNoteAllowed true false = false := by rfl
+example : optionalNoteAllowed false true = false := by rfl
 
 end ProgrammaticStaticPolicy
 ```

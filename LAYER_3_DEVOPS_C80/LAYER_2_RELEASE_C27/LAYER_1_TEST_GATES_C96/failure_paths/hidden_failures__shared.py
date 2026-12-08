@@ -115,7 +115,7 @@ def source_findings(tree):
             if name not in scope.import_conflicts
         },
     )
-    return sorted(
+    findings = sorted(
         {
             (node.lineno, node.col_offset + 1, rule, detail, priority)
             for node, rule, detail, priority in _scope_findings(
@@ -123,6 +123,7 @@ def source_findings(tree):
             )
         }
     )
+    return delivery.exception_notes.refine(tree, findings, parents)
 
 
 def scan(root, resolve=None):

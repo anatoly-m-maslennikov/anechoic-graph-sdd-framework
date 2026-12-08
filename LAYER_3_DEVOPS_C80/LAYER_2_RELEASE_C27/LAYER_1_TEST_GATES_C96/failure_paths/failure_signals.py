@@ -52,6 +52,15 @@ def _final_exits(body, nested_loop=False):
             )
 
 
+def _final_replacements(body):
+    for node in body:
+        if isinstance(node, ast.Raise) and isinstance(node.exc, ast.Call):
+            yield node
+        elif isinstance(node, ast.If):
+            yield from _final_replacements(node.body)
+            yield from _final_replacements(node.orelse)
+
+
 def _literal_fallback(value):
     return (
         isinstance(value, ast.Constant)
@@ -154,6 +163,13 @@ def try_findings(node, qualify):
                 exit_node,
                 "finally_masks_exception",
                 "this exit can replace a pending exception",
+                "warning",
+            )
+        for replacement in _final_replacements(node.finalbody):
+            yield (
+                replacement,
+                "finally_masks_exception",
+                "this new exception can replace a pending exception",
                 "warning",
             )
     protected = tuple(python.scope_nodes(node.body))

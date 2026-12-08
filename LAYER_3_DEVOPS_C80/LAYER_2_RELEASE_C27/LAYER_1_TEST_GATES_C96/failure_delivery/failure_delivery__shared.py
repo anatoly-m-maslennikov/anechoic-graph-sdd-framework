@@ -1,6 +1,7 @@
 """Check that a failure outcome reaches its declared boundary."""
 
 from . import fallback_consumers as fallback_consumers
+from . import exception_notes as exception_notes
 from . import process_exit as process_exit
 
 
