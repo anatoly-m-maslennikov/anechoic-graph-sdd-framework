@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-12-08T14:27:46.598435+00:00'
+  updated_at: '2026-12-08T14:37:20.725229+00:00'
 ---
 
 ## Summary
@@ -51,3 +51,16 @@ For each Problem, select the exact governing claim and record the checker or cas
 - AN-T-4480 · Hand off Contract and Solution coverage gaps to AN0
 - AN-T-4481 · Run Model Manifest and ONT Policy checks against admitted sources
 - AN-T-4482 · Run Contract and Solution checks against bound behavior
+
+## Audit verification checkpoint
+
+AN-S-5421 and AN-S-5422 are Policy Drafts. Both Formal Claims compile
+with Lean 4.31.0. AN0 received AN-T-4483 and AN-T-4484 for authority review.
+
+The registered Model test checks authored Relations against the admitted
+Model. The registered C116 test checks the exact Contract and Solution
+and rejects a success path without its required coordinator effect.
+Both controls passed in f40c2ef523.
+
+AN-T-4476 remains the coverage index. The remaining Problems need
+their bound checks and evidence. These runs qualify the exercised cases.
