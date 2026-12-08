@@ -8,16 +8,23 @@ import subprocess
 import sys
 import tomllib
 
-from . import static_check_settings
+from . import boundary_lint, static_check_settings
+from .encapsulation_contracts import encapsulation_contracts__shared
+from .failure_paths import failure_paths__shared, hidden_failures__shared
 from .language_checks import (
     python_boundaries,
     python_bytecode,
     python_launch_policy,
     language_checks__shared as source_languages,
 )
+from .module_encapsulation import module_encapsulation__shared
+from .resource_obligations import resource_obligations__shared
 from .source_inventory import source_inventory__shared as source_comments
-from .source_inventory import prose_lint, source_sizes
+from .source_inventory import prose_lint, source_dead_ends, source_sizes
 from .source_inventory.source_timeouts import check as check_source_timeouts
+from .source_inventory.source_write_encapsulation import (
+    check as check_write_encapsulation,
+)
 from .suite_config import load_suite_config
 
 
@@ -350,6 +357,22 @@ def _suite_checks(root, modes):
     )
 
 
+def _module_encapsulation(root):
+    resolve = partial(
+        boundary_lint._request,
+        (boundary_lint._REALIZATION, str(root.resolve())),
+    )
+    return module_encapsulation__shared.check(root, resolve)
+
+
+def _contract_check(root, checker):
+    resolve = partial(
+        boundary_lint._request,
+        (boundary_lint._REALIZATION, str(root.resolve())),
+    )
+    return checker(root, static_check_settings._PATH, resolve)
+
+
 def _source_checks(root, modes):
     checks = {
         "timeouts": check_source_timeouts,
@@ -360,10 +383,28 @@ def _source_checks(root, modes):
             source_languages.check, force="source_languages" in modes
         ),
     }
-    if "prose_writing" in modes:
-        checks["prose_writing"] = prose_lint.check
-    if "prose_comments" in modes:
-        checks["prose_comments"] = _prose_checks
+    optional = {
+        "prose_writing": prose_lint.check,
+        "prose_comments": _prose_checks,
+        "python_dead_ends": source_dead_ends.check,
+        "python_write_encapsulation": check_write_encapsulation,
+        "python_module_encapsulation": _module_encapsulation,
+        "resource_obligations": partial(
+            _contract_check, checker=resource_obligations__shared.check
+        ),
+        "failure_paths": partial(
+            _contract_check, checker=failure_paths__shared.check
+        ),
+        "hidden_failures": partial(
+            _contract_check, checker=hidden_failures__shared.check
+        ),
+        "encapsulation_contracts": partial(
+            _contract_check, checker=encapsulation_contracts__shared.check
+        ),
+    }
+    checks.update(
+        {name: scan for name, scan in optional.items() if name in modes}
+    )
     for name, scan in checks.items():
         yield static_check_settings.run(
             name, modes.get(name, "error"), scan, root

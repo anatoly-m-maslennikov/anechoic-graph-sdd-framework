@@ -23,6 +23,7 @@ from .SOURCE_CAPTURE.SOURCE_CAPTURE__shared import (
 )
 from .stg_boundaries import prepare_boundaries
 from .stg_lint import lint_realization
+from .python_module_bindings import python_module_bindings, python_unit_sites
 from .stg_measurements import measure_realization
 from .storage_imports import StorageImportOwners
 from .trace_bindings import native_trace_snapshot
@@ -258,6 +259,10 @@ def _trace_capture(root, nodes):
 
 def _dispatch(root, request):
     operation = request["operation"]
+    if operation == "python_module_bindings":
+        return python_module_bindings(root, request["paths"])
+    if operation == "python_unit_sites":
+        return python_unit_sites(root, request["paths"])
     if operation == "prepare":
         return _prepare(root, request)
     if operation == "traces":

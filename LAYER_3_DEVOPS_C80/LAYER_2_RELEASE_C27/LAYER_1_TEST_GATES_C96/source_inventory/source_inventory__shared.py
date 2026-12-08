@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import ast
 from io import BytesIO, StringIO
 import json
 from pathlib import Path
@@ -12,6 +13,9 @@ import subprocess
 import sys
 from tempfile import NamedTemporaryFile
 import tokenize
+
+from . import encapsulation_bindings as encapsulation_bindings
+from . import encapsulation_ownership as encapsulation_ownership
 
 CODE_ROOTS = (
     "LAYER_4_ENGINE_STUDIO_C14",
@@ -153,6 +157,22 @@ def source_paths(
         for path in paths
         if path.suffix in WEB_SUFFIXES | {".py"} or path.name in DOCKER_FILES
     )
+
+
+def python_paths(root):
+    for relative in source_paths(root, {".py"}):
+        path = root / relative
+        if path.resolve() != path:
+            raise ValueError(
+                f"{relative}: source path traverses a symbolic link"
+            )
+        if path.is_file():
+            yield relative
+
+
+def parse_python(root, relative):
+    with tokenize.open(root / relative) as file:
+        return ast.parse(file.read(), filename=str(relative))
 
 
 def web_edits(

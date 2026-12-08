@@ -15,7 +15,7 @@ _GROUPS = {
     "tests": {"suite_coverage", "static_tests"},
     "format": {"ruff_format", "prose_comments"},
     "types_and_data_models": {"mypy", "web_types", "source_languages"},
-    "lint": {"ruff_lint", "web_lint", "prose_writing"},
+    "lint": {"ruff_lint", "web_lint", "prose_writing", "python_dead_ends"},
     "size_and_complexity": {
         "module_statements",
         "function_statements",
@@ -30,10 +30,22 @@ _GROUPS = {
         "call_boundaries",
         "state_boundaries",
         "storage_imports",
+        "python_write_encapsulation",
+        "python_module_encapsulation",
+        "resource_obligations",
+        "failure_paths",
+        "hidden_failures",
+        "encapsulation_contracts",
     },
     "python_runtime": {"timeouts", "launches", "bytecode"},
 }
 _MODES = ("off", "warning", "error")
+_OPTIONAL = {
+    "prose_writing",
+    "python_dead_ends",
+    "failure_paths",
+    "hidden_failures",
+}
 _RESULTS = ContextVar("static_check_results", default=None)
 
 
@@ -51,11 +63,9 @@ def load(root):
     modes = {}
     for group, names in _GROUPS.items():
         checks = groups[group]
-        optional = {"prose_writing"} if group == "lint" else set()
-        expected = names | {"status"}
-        if (
-            not isinstance(checks, dict)
-            or not (expected - optional) <= checks.keys() <= expected
+        if not isinstance(checks, dict) or (
+            not (names - _OPTIONAL) | {"status"} <= checks.keys()
+            or not checks.keys() <= names | {"status"}
         ):
             raise ValueError(
                 f"static_checks.{group} must define status and {sorted(names)}"

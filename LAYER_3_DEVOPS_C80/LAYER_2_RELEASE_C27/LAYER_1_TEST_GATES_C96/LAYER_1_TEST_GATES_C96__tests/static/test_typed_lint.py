@@ -27,6 +27,7 @@ class TypedLintTests(unittest.TestCase):
             .replace('status = "warning"', 'status = "off"')
             .replace('prose_writing = "warning"', 'prose_writing = "off"')
             .replace('state_boundaries = "error"', 'state_boundaries = "off"')
+            .replace('python_dead_ends = "warning"', 'python_dead_ends = "off"')
         )
         plan = root / settings._PATH
         plan.parent.mkdir(parents=True)
@@ -75,11 +76,16 @@ class TypedLintTests(unittest.TestCase):
         self.assertEqual("warning", modes["nesting"])
         self.assertEqual("off", modes["parameters"])
         self.assertEqual("error", modes["mypy"])
+        self.assertEqual("warning", modes["python_dead_ends"])
         self.assertEqual("warning", modes["code_access"])
         self.assertEqual("warning", modes["call_boundaries"])
         self.assertEqual("warning", modes["storage_imports"])
         self.assertEqual("warning", modes["test_package_access"])
         self.assertEqual("error", modes["state_boundaries"])
+        self.assertEqual("off", modes["python_write_encapsulation"])
+        self.assertEqual("off", modes["python_module_encapsulation"])
+        self.assertEqual("warning", modes["encapsulation_contracts"])
+        self.assertEqual("warning", modes["resource_obligations"])
 
     def test_call_boundaries_can_run_without_import_or_state_checks(self):
         settings = static_checks.static_check_settings
