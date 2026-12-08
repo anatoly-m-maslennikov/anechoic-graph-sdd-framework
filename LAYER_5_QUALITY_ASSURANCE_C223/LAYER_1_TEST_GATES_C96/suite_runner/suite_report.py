@@ -11,7 +11,7 @@ from tempfile import NamedTemporaryFile, mkdtemp
 from time import monotonic
 
 from ._report_paths import owned_temporary_root
-from .compact_report import capture_report
+from .compact_report import capture_report, failure_excerpt
 
 
 @contextmanager
@@ -90,6 +90,8 @@ def record_module(modules, path, result):
     entry.update(stdout=stdout, stderr=stderr)
     if not successful:
         entry["error"] = diagnostic
+        if excerpt := failure_excerpt(stderr + "\n" + stdout):
+            entry["failure_excerpt"] = excerpt
     modules.append(entry)
 
 

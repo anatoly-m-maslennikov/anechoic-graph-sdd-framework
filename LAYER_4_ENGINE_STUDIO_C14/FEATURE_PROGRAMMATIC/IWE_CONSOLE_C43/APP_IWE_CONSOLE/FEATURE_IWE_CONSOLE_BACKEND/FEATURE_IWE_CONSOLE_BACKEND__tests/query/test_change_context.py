@@ -18,6 +18,8 @@ class ChangeContextTests(TestCase):
                 ('c', 'module', 'cp', 'client/main.py'), ('t', 'package', NULL, 'client/__tests');
             CREATE TABLE import_edges(source_key VARCHAR, target_key VARCHAR, derived BOOLEAN);
             INSERT INTO import_edges VALUES ('c', 'm', false);
+            CREATE TABLE module_imports(source_key VARCHAR, target_key VARCHAR, line BIGINT, resolution_status VARCHAR);
+            INSERT INTO module_imports VALUES ('c', 'm', 7, 'internal'), ('c', 'm', 9, 'unresolved');
             CREATE TABLE tested_by_edges(source_key VARCHAR, target_key VARCHAR);
             INSERT INTO tested_by_edges VALUES ('cp', 't');
             CREATE TABLE implementation_rmedo(owner_path VARCHAR, atom_id VARCHAR, version INTEGER);
@@ -30,17 +32,39 @@ class ChangeContextTests(TestCase):
         request = run_arguments(
             {
                 "template": "get_change_context",
-                "paths": ["src/main.py", "removed.py"],
+                "paths": ["src/main.py", "removed.py", "spec/manifest.md"],
             }
         )
         found = db.execute(request["sql"]).fetchall()
         self.assertEqual(
             [
-                ("no_active_binding", "removed.py", None, None),
-                ("no_test_edge", "removed.py", None, None),
-                ("path_not_indexed", "removed.py", None, None),
-                ("spec_pin", "src/main.py", "spec/manifest.md", "AN-S-2@3"),
-                ("test_candidate", "src/main.py", "client/__tests", None),
+                ("no_active_binding", "removed.py", None, None, None),
+                ("no_test_edge", "removed.py", None, None, None),
+                ("path_not_indexed", "removed.py", None, None, None),
+                (
+                    "changed_spec",
+                    "spec/manifest.md",
+                    "spec/manifest.md",
+                    "AN-S-2@3",
+                    None,
+                ),
+                ("no_active_binding", "spec/manifest.md", None, None, None),
+                ("no_test_edge", "spec/manifest.md", None, None, None),
+                ("direct_import", "src/main.py", "client/main.py", None, 7),
+                (
+                    "spec_pin",
+                    "src/main.py",
+                    "spec/manifest.md",
+                    "AN-S-2@3",
+                    None,
+                ),
+                (
+                    "test_candidate",
+                    "src/main.py",
+                    "client/__tests",
+                    None,
+                    None,
+                ),
             ],
             found,
         )

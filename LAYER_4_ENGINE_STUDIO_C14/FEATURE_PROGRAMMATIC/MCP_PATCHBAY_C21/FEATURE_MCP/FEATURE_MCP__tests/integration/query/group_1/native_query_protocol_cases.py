@@ -31,6 +31,8 @@ class NativeQueryProtocolCases:
     async def test_discovered_query_templates_and_statuses_are_callable(self):
         samples = {
             "get_atom": {"reference": "AN-T-009"},
+            "get_ticket_context": {"reference": "AN-T-009"},
+            "get_change_context": {"paths": ["src/example.py"]},
             "get_atom_state": {"reference": "AN-T-009"},
             "find_atoms": {"text": "fixture"},
             "list_versions": {"reference": "AN-T-009"},
@@ -73,6 +75,14 @@ class NativeQueryProtocolCases:
                 self.assertFalse(
                     response.is_error, response.structured_content
                 )
+                if template == "get_ticket_context":
+                    rows = response.structured_content["rows"]
+                    self.assertEqual(("ticket", "AN-T-009@2"), (rows[0][0], rows[0][2]))
+                if template == "get_change_context":
+                    rows = response.structured_content["rows"]
+                    self.assertIn(
+                        ["path_not_indexed", "src/example.py", None, None, None], rows,
+                    )
 
     async def _check_lifecycle_statuses(self, client, statuses):
         for status in statuses:

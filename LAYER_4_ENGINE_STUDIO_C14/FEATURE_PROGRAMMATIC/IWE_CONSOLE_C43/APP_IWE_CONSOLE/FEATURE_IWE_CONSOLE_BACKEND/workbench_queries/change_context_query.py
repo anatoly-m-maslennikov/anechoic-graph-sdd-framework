@@ -39,6 +39,20 @@ tests AS (
     JOIN main.import_nodes t ON t.node_key = e.target_key
     WHERE t.relative_path IS NOT NULL
 ),
+locations AS (
+    SELECT DISTINCT s.path, caller.relative_path, occurrence.line
+    FROM sources s JOIN main.module_imports occurrence
+      ON occurrence.target_key = s.node_key AND occurrence.line IS NOT NULL
+      AND occurrence.resolution_status = 'internal'
+    JOIN main.import_nodes caller ON caller.node_key = occurrence.source_key
+),
+changed_spec AS (
+    SELECT DISTINCT c.path, r.exact_ref AS ref
+    FROM changed c JOIN main.atoms a
+      ON c.path = concat_ws('/', nullif(a.relative_path, ''), a.filename)
+    JOIN main.native_references r ON r.reference = a.reference
+    WHERE split_part(r.exact_ref, '-', 2) = 'S'
+),
 pins AS (
     SELECT DISTINCT s.path, r.exact_ref AS ref,
            concat_ws('/', nullif(a.relative_path, ''), a.filename) AS evidence_path
@@ -47,16 +61,21 @@ pins AS (
     JOIN main.native_references r ON r.exact_ref = concat(b.atom_id, '@', b.version)
     JOIN main.atoms a ON a.reference = r.reference AND a."header.state.status" = 'active'
 )
-SELECT 'test_candidate' AS kind, path, relative_path AS evidence_path, NULL AS ref FROM tests
+SELECT 'test_candidate' AS kind, path, relative_path AS evidence_path, NULL AS ref, NULL::BIGINT AS line FROM tests
 UNION ALL
-SELECT 'spec_pin', path, evidence_path, ref FROM pins
+SELECT 'spec_pin', path, evidence_path, ref, NULL FROM pins
 UNION ALL
-SELECT 'no_active_binding', c.path, NULL, NULL
+SELECT 'changed_spec', path, path, ref, NULL FROM changed_spec
+UNION ALL
+SELECT 'direct_import', path, relative_path, NULL, line FROM locations
+UNION ALL
+SELECT 'no_active_binding', c.path, NULL, NULL, NULL
 FROM changed c WHERE NOT EXISTS (SELECT 1 FROM pins p WHERE p.path = c.path)
 UNION ALL
-SELECT 'no_test_edge', c.path, NULL, NULL
+SELECT 'no_test_edge', c.path, NULL, NULL, NULL
 FROM changed c WHERE NOT EXISTS (SELECT 1 FROM tests t WHERE t.path = c.path)
 UNION ALL
-SELECT 'path_not_indexed', path, NULL, NULL FROM sources WHERE node_key IS NULL
-ORDER BY path, kind, evidence_path, ref
+SELECT 'path_not_indexed', path, NULL, NULL, NULL FROM sources s
+WHERE node_key IS NULL AND NOT EXISTS (SELECT 1 FROM changed_spec c WHERE c.path = s.path)
+ORDER BY path, kind, evidence_path, ref, line
 """

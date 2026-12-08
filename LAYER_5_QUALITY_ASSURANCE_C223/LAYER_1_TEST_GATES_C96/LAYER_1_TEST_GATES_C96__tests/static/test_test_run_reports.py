@@ -111,6 +111,7 @@ class TestRunReportTests(unittest.TestCase):
             "import unittest\n"
             "class Example(unittest.TestCase):\n"
             "    def test_example(self):\n"
+            "        print('verbose fixture output')\n"
             "        self.fail('full failure detail')\n",
         )
         result = subprocess.run(
@@ -140,7 +141,11 @@ class TestRunReportTests(unittest.TestCase):
         )
         self.assertEqual("inspect_evidence", summary["next_action"])
         self.assertEqual(1, len(summary["findings"]))
-        self.assertNotIn("full failure detail", result.stderr)
+        failure = summary["findings"][0]["failure"]
+        self.assertIn("test_example", failure["test"])
+        self.assertEqual("AssertionError", failure["type"])
+        self.assertEqual("full failure detail", failure["reason"])
+        self.assertNotIn("verbose fixture output", result.stderr)
         self.assertIn("full failure detail", Path(summary["log"]).read_text())
         self.assertTrue(Path(summary["report"]).is_file())
 

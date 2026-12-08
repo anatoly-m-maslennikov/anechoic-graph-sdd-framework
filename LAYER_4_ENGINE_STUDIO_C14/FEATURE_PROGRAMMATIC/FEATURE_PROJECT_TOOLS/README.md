@@ -177,6 +177,19 @@ UV_PROJECT_ENVIRONMENT="$PWD/LAYER_4_ENGINE_STUDIO_C14/.venv-dev" PYTHONPATH="$P
     --project-root "$PWD"
 ```
 
+## Component folder move preview
+
+Run `python -m FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.component_folder_moves.component_folder_moves__pub`
+with `--revision <commit>`, one or more `--move <old>=<new>` pairs,
+`--patch <path>`, and optionally `--report <path>`. Include both the Spec
+and implementation folders when both move.
+
+The patch covers tracked files, exact code and path references, live Markdown
+links, and Spec Bind sidecar names. The report flags Active Spec references
+for native lifecycle updates. Review it before applying the patch to a
+checkout at the reported commit. Run Structure and Code Access checks on
+the resulting candidate.
+
 ## macOS temporary files
 
 Use `.anechoic_tmp` for Project scratch. If an external tool leaves a completed
