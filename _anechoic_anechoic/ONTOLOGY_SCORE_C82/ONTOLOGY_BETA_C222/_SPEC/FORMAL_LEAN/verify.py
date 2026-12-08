@@ -17,12 +17,18 @@ MODULES = (
     "model_manifests",
     "stage2_model",
     "stage2_validation",
+    "stage2_manifest_admission",
     "manifest_source_checks",
     "model_tree",
     "entity_validation",
     "model_ownership_checks",
 )
-SUITES = ("entity_validation_checks.lean", "generated_validation_checks.lean", "stage2_generated_checks.lean")
+SUITES = (
+    "entity_validation_checks.lean",
+    "generated_validation_checks.lean",
+    "stage2_generated_checks.lean",
+    "stage2_admission_checks.lean",
+)
 
 
 def verify(lean: Path, output: Path | None) -> None:
