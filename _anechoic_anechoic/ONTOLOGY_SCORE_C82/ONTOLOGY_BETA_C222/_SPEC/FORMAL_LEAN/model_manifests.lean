@@ -255,8 +255,14 @@ def spec_atom_family : NodeRef × AtomFamily :=
 def spec_manifest_parent : ModelRelationFact :=
   ⟨spec_atom_parent.source ++ "//Manifest", is_narrower_than, spec_atom_parent.source⟩
 
+def structure_manifest_parent : ModelRelationFact :=
+  ⟨spec_manifest_parent.source ++ "//Structure Manifest", is_narrower_than, spec_manifest_parent.source⟩
+
+def model_manifest_parent : ModelRelationFact :=
+  ⟨spec_manifest_parent.source ++ "//Model Manifest", is_narrower_than, spec_manifest_parent.source⟩
+
 def entity_manifest_parent : ModelRelationFact :=
-  ⟨spec_manifest_parent.source ++ "//Entity Manifest", is_narrower_than, spec_manifest_parent.source⟩
+  ⟨model_manifest_parent.source ++ "//Entity Manifest", is_narrower_than, model_manifest_parent.source⟩
 
 -- Decision Template Manifest
 def decision_template : AtomTemplate where
@@ -274,7 +280,7 @@ def decision_template_parent : ModelRelationFact :=
 def component_manifest_template : AtomTemplate where
   name := "Component Manifest"
   scope := .project
-  parent := ⟨spec_manifest_parent.source⟩
+  parent := ⟨structure_manifest_parent.source⟩
   token := "component_manifest"
 
 def component_manifest_template_parent : ModelRelationFact :=
@@ -284,7 +290,7 @@ def component_manifest_template_parent : ModelRelationFact :=
 def endpoint_manifest_template : AtomTemplate where
   name := "Endpoint Manifest"
   scope := .project
-  parent := spec_atom_family.1
+  parent := ⟨structure_manifest_parent.source⟩
   token := "endpoint_manifest"
 
 def endpoint_manifest_template_parent : ModelRelationFact :=
@@ -698,7 +704,8 @@ def atom_status_constraint (custom_ticket_statuses : List String := []) :
 
 -- Atom Template Instance Constraint Manifest
 def abstract_atom_kinds : List ModelRelationFact :=
-  [spec_manifest_parent, entity_manifest_parent, ticket_atom_parent, ticket_issue_parent, ticket_asset_parent]
+  [spec_manifest_parent, structure_manifest_parent, model_manifest_parent, entity_manifest_parent,
+    ticket_atom_parent, ticket_issue_parent, ticket_asset_parent]
 
 def spec_templates : List AtomTemplate :=
   [decision_template, component_manifest_template, endpoint_manifest_template,

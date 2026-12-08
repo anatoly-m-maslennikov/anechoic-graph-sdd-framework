@@ -8,6 +8,28 @@ inductive TemplateScope where
   | model | project | ticket
   deriving DecidableEq, Repr
 
+structure ViewpointBranch where
+  root : String
+  aliases : List String
+  deriving DecidableEq, Repr
+
+def ontology_viewpoint_branch : ViewpointBranch := ⟨"ONT", ["DOM", "SPEC//DES//DOM"]⟩
+def structure_viewpoint_branch : ViewpointBranch := ⟨"SWE", ["SPEC//SWE"]⟩
+
+private def viewpoint_parts (path : String) : List String :=
+  (path.replace "//" "/").splitOn "/"
+
+def ViewpointBranch.admits (branch : ViewpointBranch) (viewpoint : String) : Bool :=
+  let roots := (branch.root :: branch.aliases).map viewpoint_parts
+  let path := viewpoint_parts viewpoint
+  let declared := match (show Option (ValueRule String) from viewpoint_axis.value.rule) with
+    | some (.closed_list values) => values.map viewpoint_parts
+    | _ => []
+  roots.any fun root =>
+    let suffix := path.drop root.length
+    root.isPrefixOf path &&
+      (suffix.isEmpty || roots.any (fun alias => declared.contains (alias ++ suffix)))
+
 structure Template where
   id : String
   scope : TemplateScope
@@ -16,15 +38,19 @@ structure Template where
   address : String
   parent : String
   parent_relation : String
+  aliases : List String := []
+  viewpoint_branch : Option ViewpointBranch := none
   deriving DecidableEq, Repr
 
 private def template_at (id : String) (scope : TemplateScope) (sections : List String)
     (name : String) (placement : ModelRelationFact) : Template :=
-  ⟨id, scope, sections, name, placement.source, placement.target, placement.relation.name⟩
+  { id, scope, sections, name, address := placement.source, parent := placement.target,
+    parent_relation := placement.relation.name }
 
 private def model_manifest_template (id name : String) (parent : String)
     (sections : List String := ["Meaning", "Formal Manifest"]) : Template :=
-  template_at id .model sections name ⟨parent ++ "//" ++ name, is_narrower_than, parent⟩
+  { template_at id .model sections name ⟨parent ++ "//" ++ name, is_narrower_than, parent⟩ with
+    viewpoint_branch := some ontology_viewpoint_branch }
 
 def entity_manifest_templates : List Template :=
   [("node_manifest", "Node Manifest"), ("relation_manifest", "Relation Manifest"),
@@ -33,24 +59,27 @@ def entity_manifest_templates : List Template :=
       model_manifest_template id name entity_manifest_parent.source
 
 def model_templates : List Template :=
+  [{ template_at "model_manifest" .model ["Meaning", "Formal Manifest"] "Model Manifest" model_manifest_parent with
+    aliases := ["manifest"], viewpoint_branch := some ontology_viewpoint_branch }] ++
   entity_manifest_templates ++ [
-    template_at "manifest" .model ["Meaning", "Formal Manifest"] "Manifest" spec_manifest_parent,
-    model_manifest_template "model_manifest" "Model Manifest" spec_manifest_parent.source,
-    model_manifest_template "workflow_manifest" "Workflow Manifest" spec_manifest_parent.source,
-    model_manifest_template "constraint_manifest" "Constraint Manifest" spec_manifest_parent.source ["Formal Manifest"],
-    model_manifest_template "validation_manifest" "Validation Manifest" spec_manifest_parent.source ["Formal Manifest"]]
+    model_manifest_template "workflow_manifest" "Workflow Manifest" model_manifest_parent.source,
+    model_manifest_template "constraint_manifest" "Constraint Manifest" model_manifest_parent.source ["Formal Manifest"],
+    model_manifest_template "validation_manifest" "Validation Manifest" model_manifest_parent.source ["Formal Manifest"]]
 
 private def atom_template_at (scope : TemplateScope) (template : AtomTemplate) (sections : List String)
     (placement : ModelRelationFact) : Template :=
   template_at template.token.toLower scope sections template.name placement
 
-def project_templates : List Template := [
-  atom_template_at .project decision_template ["Decision", "Details"] decision_template_parent,
-  atom_template_at .project component_manifest_template
+def structure_templates : List Template :=
+  [atom_template_at .project component_manifest_template
     ["Purpose", "Formal Identity", "Formal Boundaries", "Formal Contract"] component_manifest_template_parent,
+   atom_template_at .project endpoint_manifest_template
+    ["Purpose", "Formal Identity", "Formal Contract", "Formal Solution"] endpoint_manifest_template_parent].map
+      fun template => { template with viewpoint_branch := some structure_viewpoint_branch }
+
+def project_templates : List Template := structure_templates ++ [
+  atom_template_at .project decision_template ["Decision", "Details"] decision_template_parent,
   atom_template_at .project solution_template ["Purpose", "Formal Endpoints", "Formal Solution"] solution_template_parent,
-  atom_template_at .project endpoint_manifest_template
-    ["Purpose", "Formal Identity", "Formal Contract", "Formal Solution"] endpoint_manifest_template_parent,
   atom_template_at .project policy_template ["Policy", "Details"] policy_template_parent,
   atom_template_at .project axiom_template ["Axiom", "Example"] axiom_template_ownership]
 
@@ -69,6 +98,9 @@ def templates_for (family : AtomFamily) (scope : TemplateScope) : List Template 
   | .spec, .project => project_templates
   | .ticket, .ticket => ticket_templates
   | _, _ => []
+
+def lookup_template (family : AtomFamily) (scope : TemplateScope) (id : String) : Option Template :=
+  (templates_for family scope).find? (fun template => template.id == id || template.aliases.contains id)
 
 abbrev ModelConstraint (Subject : Type) := Validation .model Subject
 

@@ -4,8 +4,8 @@ Specification Manifest Group Manifest
 
 ## Meaning
 
-The Manifest group contains the Component Manifest and the Model declaration templates.
-A Spec Atom selects a concrete Template within the group.
+Structure Manifests define Components and API Endpoints.
+Model Manifests define ontology entities and their rules.
 
 ## Formal Manifest
 
@@ -13,6 +13,12 @@ A Spec Atom selects a concrete Template within the group.
 def spec_manifest_parent : ModelRelationFact :=
   ⟨spec_atom_parent.source ++ "//Manifest", is_narrower_than, spec_atom_parent.source⟩
 
+def structure_manifest_parent : ModelRelationFact :=
+  ⟨spec_manifest_parent.source ++ "//Structure Manifest", is_narrower_than, spec_manifest_parent.source⟩
+
+def model_manifest_parent : ModelRelationFact :=
+  ⟨spec_manifest_parent.source ++ "//Model Manifest", is_narrower_than, spec_manifest_parent.source⟩
+
 def entity_manifest_parent : ModelRelationFact :=
-  ⟨spec_manifest_parent.source ++ "//Entity Manifest", is_narrower_than, spec_manifest_parent.source⟩
+  ⟨model_manifest_parent.source ++ "//Entity Manifest", is_narrower_than, model_manifest_parent.source⟩
 ```

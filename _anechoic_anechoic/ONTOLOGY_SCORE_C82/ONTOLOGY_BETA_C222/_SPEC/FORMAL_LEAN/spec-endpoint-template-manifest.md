@@ -13,7 +13,7 @@ Its Spec Atom belongs to the owning Component.
 def endpoint_manifest_template : AtomTemplate where
   name := "Endpoint Manifest"
   scope := .project
-  parent := spec_atom_family.1
+  parent := ⟨structure_manifest_parent.source⟩
   token := "endpoint_manifest"
 
 def endpoint_manifest_template_parent : ModelRelationFact :=

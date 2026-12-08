@@ -13,7 +13,7 @@ It carries its Boundaries and API Contract.
 def component_manifest_template : AtomTemplate where
   name := "Component Manifest"
   scope := .project
-  parent := ⟨spec_manifest_parent.source⟩
+  parent := ⟨structure_manifest_parent.source⟩
   token := "component_manifest"
 
 def component_manifest_template_parent : ModelRelationFact :=
