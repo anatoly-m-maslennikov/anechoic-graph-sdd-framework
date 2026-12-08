@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-12-08T15:00:21.039270+00:00'
+  updated_at: '2026-12-08T15:58:48.618726+00:00'
 ---
 
 ## Summary
@@ -59,6 +59,8 @@ the remaining SWE and QA checks in the existing suites.
 - AN-T-4480 · Hand off Contract and Solution coverage gaps to AN0
 - AN-T-4481 · Run Model Manifest and ONT Policy checks against admitted sources
 - AN-T-4482 · Run Contract and Solution checks against bound behavior
+
+- AN-T-4485 · Distinguish optional diagnostics from hidden primary failures
 
 ## Audit verification checkpoint
 
