@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-12-08T16:20:35.219661+00:00'
+  updated_at: '2026-12-08T16:29:25.729806+00:00'
 ---
 
 ## Summary
@@ -139,3 +139,16 @@ The other three historical retry paths now surface the errors instead
 of immediately replaying the operation. The current scan identifies
 C81's cleanup exception at the point where it can replace the build
 failure.
+
+### Reviewed failure-pattern verification
+
+AN-T-4486 through AN-T-4491 implement resolved response, filesystem,
+subprocess, parser, and replay checks with the C96 failure-pattern
+controls. AN-S-5421@1 and AN-S-5422@1 record the SWE and QA obligations.
+C63 tests nonempty-directory retention and explicit removal denial.
+C116 and C43 controls cover caller reply and child settlement.
+
+The candidate scan read 1,462 Python files. It retained
+64 warnings and removed four review candidates with
+resolved filesystem evidence. Unbound callers, grammars and child state
+remain unverified. The Policy revisions remain Draft.

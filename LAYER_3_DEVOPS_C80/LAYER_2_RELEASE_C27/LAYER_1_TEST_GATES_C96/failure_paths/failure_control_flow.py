@@ -41,9 +41,21 @@ def _target(call):
     return None
 
 
-def repeated_return(body, exit_node):
-    repeated = _returned_call(exit_node)
+def _assigned_return(body):
+    match body[-2:]:
+        case [
+            ast.Assign(targets=[ast.Name(id=assigned)], value=value),
+            ast.Return(value=ast.Name(id=returned)),
+        ] if assigned == returned:
+            return _call(value)
+    return None
+
+
+def repeated_return(body, handler):
+    repeated = _returned_call(handler[-1]) or _assigned_return(handler)
     if target := _target(repeated):
+        if _target(_assigned_return(body)) == target:
+            return True
         for node in sources.encapsulation_bindings.scope_nodes(body):
             if _target(_returned_call(node)) == target:
                 return True

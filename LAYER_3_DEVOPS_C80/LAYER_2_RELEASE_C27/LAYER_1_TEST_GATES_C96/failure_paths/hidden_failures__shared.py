@@ -11,6 +11,8 @@ from ..source_inventory import source_inventory__shared as sources
 from . import (
     failure_cleanup,
     failure_signals,
+    filesystem_outcomes,
+    process_cleanup,
     library_failures,
 )
 
@@ -57,6 +59,60 @@ def _call_issues(node, qualify, parents, discarded, *, awaited=False):
             )
 
 
+def _try_findings(node, qualify, parents, aliases):
+    if node.finalbody:
+        yield from failure_signals.try_findings(node, qualify)
+        return
+    from_scope = parents.get(node)
+    following, prior = _neighbors(node, from_scope)
+    attempt = failure_signals.flow.sole_call(node.body)
+    ancestors = prior[:]
+    while from_scope is not None and not isinstance(
+        from_scope, (*python.FUNCTIONS, ast.Module)
+    ):
+        parent = parents.get(from_scope)
+        _, earlier = _neighbors(from_scope, parent)
+        ancestors.extend(earlier)
+        from_scope = parent
+    for finding in failure_signals.try_findings(node, qualify):
+        if not _explained(
+            node,
+            finding,
+            attempt,
+            (following, ancestors, prior),
+            qualify,
+            aliases,
+        ):
+            yield finding
+
+
+def _neighbors(node, parent):
+    for _, field in ast.iter_fields(parent) if parent is not None else ():
+        if isinstance(field, list) and node in field:
+            index = field.index(node)
+            return next(iter(field[index + 1 : index + 2]), None), field[
+                :index
+            ]
+    return None, []
+
+
+def _explained(node, finding, attempt, context, qualify, aliases):
+    location, rule, _, _ = finding
+    following, ancestors, prior = context
+    for handler in node.handlers:
+        if location is not handler and location is not handler.body[-1]:
+            continue
+        if rule in {"empty_handler", "fallback_after_exception"}:
+            return filesystem_outcomes.expected(
+                handler, attempt, (following, ancestors), qualify, aliases
+            )
+        if rule == "retry_after_exception":
+            return process_cleanup.escalates(
+                handler, attempt, prior, qualify, aliases
+            )
+    return False
+
+
 def _scope_findings(scope, imports, nested_imports, parents):
     qualify = partial(
         library_failures.qualified, aliases=scope.aliases, imports=imports
@@ -71,7 +127,7 @@ def _scope_findings(scope, imports, nested_imports, parents):
     }
     for node in scope.nodes:
         if isinstance(node, (ast.Try, ast.TryStar)):
-            yield from failure_signals.try_findings(node, qualify)
+            yield from _try_findings(node, qualify, parents, scope.aliases)
         elif isinstance(node, ast.Call):
             yield from _call_issues(
                 node,

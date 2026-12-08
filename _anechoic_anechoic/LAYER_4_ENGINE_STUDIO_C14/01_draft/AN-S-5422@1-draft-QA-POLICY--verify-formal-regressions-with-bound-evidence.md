@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-12-08T15:00:21.038995+00:00'
+  updated_at: '2026-12-08T16:29:25.729806+00:00'
 ---
 
 ## Summary
@@ -72,6 +72,22 @@ separately. A Problem's disposition does not determine its coverage.
   with the recorded authorization. Ask the Operator to resolve an
   ambiguous change before claiming compliance.
 
+### Failure-pattern controls
+
+- Observe the caller's error body or exit and count its diagnostic
+  independently. A successful response or an unread error object must
+  fail the delivery control.
+- Exercise genuine occupied and nonempty directories, then inject a
+  different I/O failure. Check the declared state and removal count.
+- Exercise shutdown of the same child, a replay, and unconfirmed
+  termination. Observe requested attempts and child settlement separately.
+- Reject malformed input, preserve required diagnostics, and exercise
+  each admitted parser and a rejected grammar. Keep unknown delivery
+  and unknown grammars unverified.
+- Inject repeated calls, silent compilation skips, and interruption.
+  Assert the attempt count and effect certainty independently of the
+  return value. Keep the prior confirmed findings as negative controls.
+
 ### Formal Claim
 
 ```lean
@@ -113,6 +129,17 @@ example : coverage false true valid = .authorityPending := by rfl
 example : coverage true false valid = .checkPending := by rfl
 example : coverage true true { valid with caseExecuted := false } = .checkPending := by rfl
 example : coverage true true valid = .verified := by rfl
+
+def failureObservation
+    (e : Evidence) (diagnosticCount : Nat)
+    (attemptsMatch effectsMatch : Bool) : Bool :=
+  verified e && diagnosticCount == 1 && attemptsMatch && effectsMatch
+
+example : failureObservation valid 1 true true = true := by rfl
+example : failureObservation valid 0 true true = false := by rfl
+example : failureObservation valid 2 true true = false := by rfl
+example : failureObservation valid 1 false true = false := by rfl
+example : failureObservation valid 1 true false = false := by rfl
 
 end FormalVerificationPolicy
 ```

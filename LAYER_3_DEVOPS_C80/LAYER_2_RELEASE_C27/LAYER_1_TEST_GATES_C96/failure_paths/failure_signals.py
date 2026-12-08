@@ -4,6 +4,7 @@ import ast
 
 from ..source_inventory import source_inventory__shared as sources
 from .failure_cleanup import only_diagnostics
+from . import explicit_outcomes
 from . import failure_control_flow as flow
 
 
@@ -34,7 +35,12 @@ BUILTIN_NAMES = {
     name.removeprefix("builtins."): name
     for name in _DECODERS
     | _PARSE_ERRORS
-    | {"builtins.OSError", "builtins.compile", "builtins.KeyboardInterrupt"}
+    | {
+        "builtins.OSError",
+        "builtins.compile",
+        "builtins.KeyboardInterrupt",
+        "builtins.FileExistsError",
+    }
     if name.startswith("builtins.")
 }
 
@@ -103,6 +109,16 @@ def _on_failure(try_body, handler, attempt, *, decodes, qualify):
             else "the caught failure has no handler action",
             "warning" if broad and not diagnostics else "review",
         )
+    if explicit_outcomes.http_refusal(last, qualify):
+        return
+    if explicit_outcomes.pure_alternative(attempt, handler, qualify):
+        yield (
+            last,
+            "parser_alternative",
+            "a distinct parser examines the same input; verify the admitted grammar",
+            "review",
+        )
+        return
     repeated = flow.sole_call([last])
     if (
         attempt is not None
@@ -116,7 +132,7 @@ def _on_failure(try_body, handler, attempt, *, decodes, qualify):
             "warning",
         )
         return
-    if flow.repeated_return(try_body, last):
+    if flow.repeated_return(try_body, handler.body):
         yield (
             last,
             "retry_after_exception",

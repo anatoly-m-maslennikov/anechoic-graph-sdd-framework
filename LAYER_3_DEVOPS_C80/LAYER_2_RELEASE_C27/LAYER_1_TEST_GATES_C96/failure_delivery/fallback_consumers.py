@@ -85,14 +85,55 @@ def _observation(branch):
     return "the resolved caller tests this result for None"
 
 
-def sites(path, tree):
+def _retained_input(branch):
+    match branch.test:
+        case ast.Compare(
+            left=ast.Call(
+                func=func, args=[ast.Name(id=input_name)], keywords=[]
+            ) as call,
+            ops=[ast.IsNot()],
+            comparators=[ast.Constant(value=None)],
+        ):
+            pass
+        case _:
+            return None
+    match branch.orelse:
+        case [
+            ast.Expr(
+                value=ast.Call(
+                    func=ast.Attribute(value=ast.Name(), attr="append"),
+                    args=[ast.Name(id=retained)],
+                    keywords=[],
+                )
+            )
+        ] if retained == input_name:
+            function = sources.encapsulation_bindings.dotted_name(func)
+            if function:
+                return function.rsplit(".", 1)[-1], call
+    return None
+
+
+def _import_aliases(tree):
     aliases = defaultdict(set)
     for node in ast.walk(tree):
         if isinstance(node, ast.ImportFrom):
             for item in node.names:
                 if item.asname:
                     aliases[item.asname].add(item.name)
+    return aliases
+
+
+def sites(path, tree):
+    aliases = _import_aliases(tree)
     for node in ast.walk(tree):
+        if isinstance(node, ast.If) and (site := _retained_input(node)):
+            leaf, call = site
+            yield (
+                (path, call.lineno, call.col_offset),
+                node.lineno,
+                "the resolved caller appends the original input on the None branch; verify delivery",
+                {leaf} | aliases[leaf],
+            )
         for _, field in ast.iter_fields(node):
             if isinstance(field, list):
                 for statement, branch in zip(field, field[1:], strict=False):

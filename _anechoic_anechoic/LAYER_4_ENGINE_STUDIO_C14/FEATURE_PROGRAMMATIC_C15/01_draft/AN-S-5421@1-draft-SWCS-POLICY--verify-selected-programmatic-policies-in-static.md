@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-12-08T16:09:09.945781+00:00'
+  updated_at: '2026-12-08T16:29:25.729806+00:00'
 concern:
   subject: Module
   relation: is_contained_by
@@ -72,6 +72,28 @@ reach the caller. Match the data use and error delivery. Keep the
 finding in review when the caller's outcome is unverified. A cleanup
 exception that replaces the original failure remains a violation.
 
+### Reviewed failure patterns
+
+- A returned error envelope, explicit refusal, or nonzero CLI exit
+  establishes local failure evidence. Check the selected caller or
+  interface before asserting delivery. A guard for absence alone is
+  evidence for review.
+- Empty-directory removal may return zero for exact ENOTEMPTY.
+  Exclusive directory creation may accept FileExistsError when the
+  next step safely opens the same directory. Other errors still surface.
+- A timeout may trigger terminate or kill and another wait on the same
+  proven subprocess. Report a relaunch as replay. Leave termination
+  unverified when the child may still be running.
+- Preserve rejected diagnostic input or the independent primary error.
+  A resolved parse-only alternative remains in review until the owning
+  claim admits its grammar and caller behavior.
+- Detect repeated operation calls even when a result is assigned before
+  return. Report silently skipped compilation and interrupted operations
+  whose effect state is missing.
+
+Pattern matches use resolved operations, operands, and outcome evidence.
+A path or line number cannot grant an exception.
+
 ### Formal Claim
 
 ```lean
@@ -115,6 +137,21 @@ def optionalNoteAllowed (onlyEnrichesFailure originalFailureDelivered : Bool) :=
 example : optionalNoteAllowed true true = true := by rfl
 example : optionalNoteAllowed true false = false := by rfl
 example : optionalNoteAllowed false true = false := by rfl
+
+def expectedFilesystemOutcome
+    (exactCondition sameOperation outcomeVerified : Bool) : Bool :=
+  exactCondition && sameOperation && outcomeVerified
+
+def shutdownIsReaping (sameChild signalThenWait noLaunch : Bool) : Bool :=
+  sameChild && signalThenWait && noLaunch
+
+example : expectedFilesystemOutcome true true true = true := by rfl
+example : expectedFilesystemOutcome false true true = false := by rfl
+example : expectedFilesystemOutcome true false true = false := by rfl
+example : expectedFilesystemOutcome true true false = false := by rfl
+example : shutdownIsReaping true true true = true := by rfl
+example : shutdownIsReaping true true false = false := by rfl
+example : shutdownIsReaping false true true = false := by rfl
 
 end ProgrammaticStaticPolicy
 ```

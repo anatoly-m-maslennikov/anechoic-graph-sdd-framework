@@ -62,6 +62,25 @@ class TemporaryCleanupTests(unittest.TestCase):
             for path in keep:
                 self.assertTrue(path.is_file(), path)
 
+    def test_nonempty_directory_is_retained_but_removal_denial_is_reported(
+        self,
+    ):
+        with TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            candidate = root / ".anechoic_tmp" / "logs"
+            candidate.mkdir(parents=True)
+            kept = candidate / "current.log"
+            kept.touch()
+            os.utime(candidate, (10, 10))
+            self.assertEqual((0, []), prune_temporary_files(root))
+            with patch(
+                "os.rmdir",
+                side_effect=PermissionError(errno.EACCES, "Permission denied"),
+            ):
+                result = prune_temporary_files(root)
+            self.assertEqual((0, ["logs: Permission denied"]), result)
+            self.assertTrue(kept.is_file())
+
     def test_permission_error_keeps_other_entries_eligible(self):
         with TemporaryDirectory() as directory:
             root = Path(directory).resolve()
