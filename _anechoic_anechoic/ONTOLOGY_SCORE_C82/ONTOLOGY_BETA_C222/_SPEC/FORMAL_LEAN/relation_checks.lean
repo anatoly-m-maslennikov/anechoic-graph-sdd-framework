@@ -32,8 +32,9 @@ example : contains.source.endpoint_constraints =
 example : has_ssot_carrier.source.endpoint_constraints =
     [{side := .source, other_count := some ⟨1, some 1⟩}] := rfl
 
-example : contains_recursively_parent.relation.name = "IS_INSTANCE_OF" ∧
-    is_recursively_contained_by_parent.relation.name = "IS_INSTANCE_OF" := ⟨rfl, rfl⟩
+example : is_recursively_contained_by.model_id = contains_recursively_parent.source ∧
+    contains_recursively_parent.relation.name = "IS_INSTANCE_OF" ∧
+    contains_recursively_parent.target = relation_classifier := ⟨rfl, rfl, rfl⟩
 
 example : contains.source.short_notations =
     [⟨.canonical, "/", .source_then_target⟩] := rfl

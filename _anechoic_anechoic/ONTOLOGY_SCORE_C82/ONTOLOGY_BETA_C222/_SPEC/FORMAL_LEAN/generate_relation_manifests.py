@@ -220,15 +220,16 @@ def save(name, authority, counterpart_name, references, lines, notations=()):
             "def relation_instance_parent (relation : Relation) : ModelRelationFact :=",
             "  ⟨relation_instance_id relation, is_instance_of, relation_classifier⟩",
         ]
-    lines += [
-        "",
-        f"def {identifier}_parent : ModelRelationFact :=",
-        f"  relation_instance_parent {relation}",
-    ]
+    if counterpart_name is None:
+        lines += [
+            "",
+            f"def {identifier}_parent : ModelRelationFact :=",
+            f"  relation_instance_parent {relation}",
+        ]
     code = "\n".join(lines)
     if counterpart_name:
         meaning = (
-            f"Reverse the source and target of `{counterpart_name}`.",
+            f"`{counterpart_name} <--> {name}` names the same Relation in opposite directions.",
             "Materialize the inverse facts in the DB.",
         )
     else:
@@ -245,6 +246,8 @@ def save(name, authority, counterpart_name, references, lines, notations=()):
     if counterpart_name:
         original = name_of(counterpart_name)
         validation += (
+            f"\n\ntheorem {identifier}_shares_model_identity :\n"
+            f"    {identifier}.model_id = {original}_parent.source := rfl"
             f"\n\ntheorem {identifier}_reverses_endpoint_pairs :\n"
             f"    {relation}.endpoints =\n"
             f"      {original}.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl"

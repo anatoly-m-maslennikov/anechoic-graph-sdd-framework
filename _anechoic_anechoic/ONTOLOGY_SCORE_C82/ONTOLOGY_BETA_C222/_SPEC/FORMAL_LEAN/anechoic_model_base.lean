@@ -99,6 +99,9 @@ structure RelationCounterpart where
   original : Relation
   short_notations : List ShortNotation
 
+def RelationCounterpart.model_id (counterpart : RelationCounterpart) : String :=
+  relation_instance_id counterpart.original
+
 def RelationCounterpart.source (counterpart : RelationCounterpart) : Relation :=
   let original := counterpart.original
   { name := counterpart.name

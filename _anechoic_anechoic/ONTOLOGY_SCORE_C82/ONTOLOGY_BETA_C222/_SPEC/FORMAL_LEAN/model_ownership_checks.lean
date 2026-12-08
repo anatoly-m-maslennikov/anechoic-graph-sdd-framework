@@ -230,7 +230,7 @@ run_cmd do
   let mut nodes : Array Name := #[]
   let mut parent_facts : Array (System.FilePath × Name) := #[]
   let mut relation_parents : Array (System.FilePath × Name) := #[]
-  let mut relations : Array (System.FilePath × Name × Bool) := #[]
+  let mut relations : Array (System.FilePath × Name) := #[]
   let mut general_manifests : Array Name := #[]
   let mut axes : Array (System.FilePath × Name) := #[]
   let mut counterparts : Array Name := #[]
@@ -300,8 +300,8 @@ run_cmd do
             general_manifests := general_manifests.push declaration.name
           if kind == ``AxisManifest then
             axes := axes.push (source.manifest, declaration.name)
-          if kind == ``Relation || kind == ``RelationCounterpart then
-            relations := relations.push (source.manifest, declaration.name, kind == ``RelationCounterpart)
+          if kind == ``Relation then
+            relations := relations.push (source.manifest, declaration.name)
           if kind == ``RelationCounterpart then
             counterparts := counterparts.push declaration.name
       else if kind.isSome then
@@ -352,12 +352,18 @@ run_cmd do
   let manifest_terms : Array (TSyntax `term) := general_manifests.map fun name => ⟨(mkIdent name).raw⟩
   let axis_terms : Array (TSyntax `term) := axes.map fun entry => ⟨(mkIdent entry.2).raw⟩
   let counterpart_terms : Array (TSyntax `term) := counterparts.map fun name => ⟨(mkIdent name).raw⟩
-  let relation_terms ← relations.mapM fun (path, declaration, is_reverse) => do
+  for (path, _) in relation_parents do
+    unless relations.any (·.1 == path) do
+      throwError "{path}: a reverse uses its original Relation's parent"
+  Elab.Command.liftTermElabM do
+    for counterpart in counterparts do
+      let original := mkApp (mkConst ``RelationCounterpart.original) (mkConst counterpart)
+      unless ← relations.anyM (fun (_, declaration) => Meta.isDefEq original (mkConst declaration)) do
+        throwError "{counterpart}: the reverse must refer to a declared original Relation"
+  let relation_terms ← relations.mapM fun (path, declaration) => do
     let #[(_, parent)] := relation_parents.filter (·.1 == path)
       | throwError "{path}: expected one declared Model parent for the Relation"
-    let identifier := mkIdent declaration
-    let relation ← if is_reverse then `(RelationCounterpart.source $identifier) else `($identifier)
-    `(($relation, $(mkIdent parent)))
+    `(($(mkIdent declaration), $(mkIdent parent)))
   Elab.Command.elabCommand (← `(#eval verify_model_tree
     [$parent_terms,*] [$manifest_terms,*] [$node_terms,*] [$property_terms,*] [$axis_terms,*]
     [$relation_terms,*] [$counterpart_terms,*]))

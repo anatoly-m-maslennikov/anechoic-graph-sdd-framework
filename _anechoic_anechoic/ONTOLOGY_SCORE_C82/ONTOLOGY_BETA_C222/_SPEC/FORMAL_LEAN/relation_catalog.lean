@@ -43,10 +43,10 @@ def contains_recursively_parent : ModelRelationFact :=
 -- IS_RECURSIVELY_CONTAINED_BY
 def is_recursively_contained_by := counterpart_relation "IS_RECURSIVELY_CONTAINED_BY" contains_recursively
 
-def is_recursively_contained_by_parent : ModelRelationFact :=
-  relation_instance_parent is_recursively_contained_by.source
-
 #guard (relation_manifest_validation.check is_recursively_contained_by.source).isNone
+
+theorem is_recursively_contained_by_shares_model_identity :
+    is_recursively_contained_by.model_id = contains_recursively_parent.source := rfl
 
 theorem is_recursively_contained_by_reverses_endpoint_pairs :
     is_recursively_contained_by.source.endpoints =
@@ -74,10 +74,10 @@ def is_derived_from_parent : ModelRelationFact :=
 -- IS_SOURCE_FOR
 def is_source_for := counterpart_relation "IS_SOURCE_FOR" is_derived_from
 
-def is_source_for_parent : ModelRelationFact :=
-  relation_instance_parent is_source_for.source
-
 #guard (relation_manifest_validation.check is_source_for.source).isNone
+
+theorem is_source_for_shares_model_identity :
+    is_source_for.model_id = is_derived_from_parent.source := rfl
 
 theorem is_source_for_reverses_endpoint_pairs :
     is_source_for.source.endpoints =
@@ -110,10 +110,10 @@ def carries_ssot_for_parent : ModelRelationFact :=
 -- HAS_SSOT_CARRIER
 def has_ssot_carrier := counterpart_relation "HAS_SSOT_CARRIER" carries_ssot_for
 
-def has_ssot_carrier_parent : ModelRelationFact :=
-  relation_instance_parent has_ssot_carrier.source
-
 #guard (relation_manifest_validation.check has_ssot_carrier.source).isNone
+
+theorem has_ssot_carrier_shares_model_identity :
+    has_ssot_carrier.model_id = carries_ssot_for_parent.source := rfl
 
 theorem has_ssot_carrier_reverses_endpoint_pairs :
     has_ssot_carrier.source.endpoints =
@@ -146,10 +146,10 @@ def is_property_of_parent : ModelRelationFact :=
 -- HAS_PROPERTY
 def has_property := counterpart_relation "HAS_PROPERTY" is_property_of
 
-def has_property_parent : ModelRelationFact :=
-  relation_instance_parent has_property.source
-
 #guard (relation_manifest_validation.check has_property.source).isNone
+
+theorem has_property_shares_model_identity :
+    has_property.model_id = is_property_of_parent.source := rfl
 
 theorem has_property_reverses_endpoint_pairs :
     has_property.source.endpoints =
@@ -180,10 +180,10 @@ def is_narrower_than_parent : ModelRelationFact :=
 def has_narrower := counterpart_relation "HAS_NARROWER" is_narrower_than
   (short_notations := [⟨.canonical, "//", .source_then_target⟩])
 
-def has_narrower_parent : ModelRelationFact :=
-  relation_instance_parent has_narrower.source
-
 #guard (relation_manifest_validation.check has_narrower.source).isNone
+
+theorem has_narrower_shares_model_identity :
+    has_narrower.model_id = is_narrower_than_parent.source := rfl
 
 theorem has_narrower_reverses_endpoint_pairs :
     has_narrower.source.endpoints =
@@ -198,10 +198,10 @@ theorem has_narrower_reverses_is_narrower_than (facts : RelationFacts) (source t
 def has_instance := counterpart_relation "HAS_INSTANCE" is_instance_of
   (short_notations := [⟨.canonical, "$", .source_then_target⟩])
 
-def has_instance_parent : ModelRelationFact :=
-  relation_instance_parent has_instance.source
-
 #guard (relation_manifest_validation.check has_instance.source).isNone
+
+theorem has_instance_shares_model_identity :
+    has_instance.model_id = is_instance_of_parent.source := rfl
 
 theorem has_instance_reverses_endpoint_pairs :
     has_instance.source.endpoints =
@@ -236,10 +236,10 @@ def has_axis_value_parent : ModelRelationFact :=
 def is_axis_value_for := counterpart_relation "IS_AXIS_VALUE_FOR" has_axis_value
   (short_notations := [⟨.concern_path, "|<", .source_then_target⟩])
 
-def is_axis_value_for_parent : ModelRelationFact :=
-  relation_instance_parent is_axis_value_for.source
-
 #guard (relation_manifest_validation.check is_axis_value_for.source).isNone
+
+theorem is_axis_value_for_shares_model_identity :
+    is_axis_value_for.model_id = has_axis_value_parent.source := rfl
 
 theorem is_axis_value_for_reverses_endpoint_pairs :
     is_axis_value_for.source.endpoints =
@@ -314,10 +314,10 @@ def is_contained_by_parent : ModelRelationFact :=
 def contains := counterpart_relation "CONTAINS" is_contained_by
   (short_notations := [⟨.canonical, "/", .source_then_target⟩])
 
-def contains_parent : ModelRelationFact :=
-  relation_instance_parent contains.source
-
 #guard (relation_manifest_validation.check contains.source).isNone
+
+theorem contains_shares_model_identity :
+    contains.model_id = is_contained_by_parent.source := rfl
 
 theorem contains_reverses_endpoint_pairs :
     contains.source.endpoints =
@@ -346,10 +346,10 @@ def is_blocked_by_parent : ModelRelationFact :=
 -- BLOCKS
 def blocks := counterpart_relation "BLOCKS" is_blocked_by
 
-def blocks_parent : ModelRelationFact :=
-  relation_instance_parent blocks.source
-
 #guard (relation_manifest_validation.check blocks.source).isNone
+
+theorem blocks_shares_model_identity :
+    blocks.model_id = is_blocked_by_parent.source := rfl
 
 theorem blocks_reverses_endpoint_pairs :
     blocks.source.endpoints =
@@ -380,10 +380,10 @@ def is_work_report_for_parent : ModelRelationFact :=
 -- HAS_WORK_REPORT
 def has_work_report := counterpart_relation "HAS_WORK_REPORT" is_work_report_for
 
-def has_work_report_parent : ModelRelationFact :=
-  relation_instance_parent has_work_report.source
-
 #guard (relation_manifest_validation.check has_work_report.source).isNone
+
+theorem has_work_report_shares_model_identity :
+    has_work_report.model_id = is_work_report_for_parent.source := rfl
 
 theorem has_work_report_reverses_endpoint_pairs :
     has_work_report.source.endpoints =
@@ -418,10 +418,10 @@ def is_child_of_parent : ModelRelationFact :=
 -- IS_PARENT_FOR
 def is_parent_for := counterpart_relation "IS_PARENT_FOR" is_child_of
 
-def is_parent_for_parent : ModelRelationFact :=
-  relation_instance_parent is_parent_for.source
-
 #guard (relation_manifest_validation.check is_parent_for.source).isNone
+
+theorem is_parent_for_shares_model_identity :
+    is_parent_for.model_id = is_child_of_parent.source := rfl
 
 theorem is_parent_for_reverses_endpoint_pairs :
     is_parent_for.source.endpoints =
@@ -450,10 +450,10 @@ def is_replacement_for_parent : ModelRelationFact :=
 -- IS_REPLACED_BY
 def is_replaced_by := counterpart_relation "IS_REPLACED_BY" is_replacement_for
 
-def is_replaced_by_parent : ModelRelationFact :=
-  relation_instance_parent is_replaced_by.source
-
 #guard (relation_manifest_validation.check is_replaced_by.source).isNone
+
+theorem is_replaced_by_shares_model_identity :
+    is_replaced_by.model_id = is_replacement_for_parent.source := rfl
 
 theorem is_replaced_by_reverses_endpoint_pairs :
     is_replaced_by.source.endpoints =
@@ -481,10 +481,10 @@ def serves_parent : ModelRelationFact :=
 -- IS_SERVED_BY
 def is_served_by := counterpart_relation "IS_SERVED_BY" serves
 
-def is_served_by_parent : ModelRelationFact :=
-  relation_instance_parent is_served_by.source
-
 #guard (relation_manifest_validation.check is_served_by.source).isNone
+
+theorem is_served_by_shares_model_identity :
+    is_served_by.model_id = serves_parent.source := rfl
 
 theorem is_served_by_reverses_endpoint_pairs :
     is_served_by.source.endpoints =
@@ -512,10 +512,10 @@ def contributes_to_parent : ModelRelationFact :=
 -- HAS_CONTRIBUTION
 def has_contribution := counterpart_relation "HAS_CONTRIBUTION" contributes_to
 
-def has_contribution_parent : ModelRelationFact :=
-  relation_instance_parent has_contribution.source
-
 #guard (relation_manifest_validation.check has_contribution.source).isNone
+
+theorem has_contribution_shares_model_identity :
+    has_contribution.model_id = contributes_to_parent.source := rfl
 
 theorem has_contribution_reverses_endpoint_pairs :
     has_contribution.source.endpoints =
@@ -543,10 +543,10 @@ def is_solution_for_parent : ModelRelationFact :=
 -- HAS_SOLUTION
 def has_solution := counterpart_relation "HAS_SOLUTION" is_solution_for
 
-def has_solution_parent : ModelRelationFact :=
-  relation_instance_parent has_solution.source
-
 #guard (relation_manifest_validation.check has_solution.source).isNone
+
+theorem has_solution_shares_model_identity :
+    has_solution.model_id = is_solution_for_parent.source := rfl
 
 theorem has_solution_reverses_endpoint_pairs :
     has_solution.source.endpoints =
@@ -574,10 +574,10 @@ def answers_parent : ModelRelationFact :=
 -- IS_ANSWERED_BY
 def is_answered_by := counterpart_relation "IS_ANSWERED_BY" answers
 
-def is_answered_by_parent : ModelRelationFact :=
-  relation_instance_parent is_answered_by.source
-
 #guard (relation_manifest_validation.check is_answered_by.source).isNone
+
+theorem is_answered_by_shares_model_identity :
+    is_answered_by.model_id = answers_parent.source := rfl
 
 theorem is_answered_by_reverses_endpoint_pairs :
     is_answered_by.source.endpoints =
@@ -605,10 +605,10 @@ def has_realization_parent : ModelRelationFact :=
 -- IS_REALIZATION_OF
 def is_realization_of := counterpart_relation "IS_REALIZATION_OF" has_realization
 
-def is_realization_of_parent : ModelRelationFact :=
-  relation_instance_parent is_realization_of.source
-
 #guard (relation_manifest_validation.check is_realization_of.source).isNone
+
+theorem is_realization_of_shares_model_identity :
+    is_realization_of.model_id = has_realization_parent.source := rfl
 
 theorem is_realization_of_reverses_endpoint_pairs :
     is_realization_of.source.endpoints =
@@ -636,10 +636,10 @@ def imports_parent : ModelRelationFact :=
 -- IS_IMPORTED_BY
 def is_imported_by := counterpart_relation "IS_IMPORTED_BY" imports
 
-def is_imported_by_parent : ModelRelationFact :=
-  relation_instance_parent is_imported_by.source
-
 #guard (relation_manifest_validation.check is_imported_by.source).isNone
+
+theorem is_imported_by_shares_model_identity :
+    is_imported_by.model_id = imports_parent.source := rfl
 
 theorem is_imported_by_reverses_endpoint_pairs :
     is_imported_by.source.endpoints =
@@ -681,10 +681,10 @@ def is_upstream_layer_for_parent : ModelRelationFact :=
 -- IS_DOWNSTREAM_LAYER_FOR
 def is_downstream_layer_for := counterpart_relation "IS_DOWNSTREAM_LAYER_FOR" is_upstream_layer_for
 
-def is_downstream_layer_for_parent : ModelRelationFact :=
-  relation_instance_parent is_downstream_layer_for.source
-
 #guard (relation_manifest_validation.check is_downstream_layer_for.source).isNone
+
+theorem is_downstream_layer_for_shares_model_identity :
+    is_downstream_layer_for.model_id = is_upstream_layer_for_parent.source := rfl
 
 theorem is_downstream_layer_for_reverses_endpoint_pairs :
     is_downstream_layer_for.source.endpoints =
@@ -712,10 +712,10 @@ def calls_api_of_parent : ModelRelationFact :=
 -- HAS_API_CALLER
 def has_api_caller := counterpart_relation "HAS_API_CALLER" calls_api_of
 
-def has_api_caller_parent : ModelRelationFact :=
-  relation_instance_parent has_api_caller.source
-
 #guard (relation_manifest_validation.check has_api_caller.source).isNone
+
+theorem has_api_caller_shares_model_identity :
+    has_api_caller.model_id = calls_api_of_parent.source := rfl
 
 theorem has_api_caller_reverses_endpoint_pairs :
     has_api_caller.source.endpoints =
@@ -743,10 +743,10 @@ def starts_process_of_parent : ModelRelationFact :=
 -- HAS_PROCESS_STARTED_BY
 def has_process_started_by := counterpart_relation "HAS_PROCESS_STARTED_BY" starts_process_of
 
-def has_process_started_by_parent : ModelRelationFact :=
-  relation_instance_parent has_process_started_by.source
-
 #guard (relation_manifest_validation.check has_process_started_by.source).isNone
+
+theorem has_process_started_by_shares_model_identity :
+    has_process_started_by.model_id = starts_process_of_parent.source := rfl
 
 theorem has_process_started_by_reverses_endpoint_pairs :
     has_process_started_by.source.endpoints =
@@ -774,10 +774,10 @@ def reads_state_owned_by_parent : ModelRelationFact :=
 -- HAS_STATE_READER
 def has_state_reader := counterpart_relation "HAS_STATE_READER" reads_state_owned_by
 
-def has_state_reader_parent : ModelRelationFact :=
-  relation_instance_parent has_state_reader.source
-
 #guard (relation_manifest_validation.check has_state_reader.source).isNone
+
+theorem has_state_reader_shares_model_identity :
+    has_state_reader.model_id = reads_state_owned_by_parent.source := rfl
 
 theorem has_state_reader_reverses_endpoint_pairs :
     has_state_reader.source.endpoints =
@@ -805,10 +805,10 @@ def writes_state_owned_by_parent : ModelRelationFact :=
 -- HAS_STATE_WRITER
 def has_state_writer := counterpart_relation "HAS_STATE_WRITER" writes_state_owned_by
 
-def has_state_writer_parent : ModelRelationFact :=
-  relation_instance_parent has_state_writer.source
-
 #guard (relation_manifest_validation.check has_state_writer.source).isNone
+
+theorem has_state_writer_shares_model_identity :
+    has_state_writer.model_id = writes_state_owned_by_parent.source := rfl
 
 theorem has_state_writer_reverses_endpoint_pairs :
     has_state_writer.source.endpoints =
@@ -836,10 +836,10 @@ def publishes_events_consumed_by_parent : ModelRelationFact :=
 -- CONSUMES_EVENTS_PUBLISHED_BY
 def consumes_events_published_by := counterpart_relation "CONSUMES_EVENTS_PUBLISHED_BY" publishes_events_consumed_by
 
-def consumes_events_published_by_parent : ModelRelationFact :=
-  relation_instance_parent consumes_events_published_by.source
-
 #guard (relation_manifest_validation.check consumes_events_published_by.source).isNone
+
+theorem consumes_events_published_by_shares_model_identity :
+    consumes_events_published_by.model_id = publishes_events_consumed_by_parent.source := rfl
 
 theorem consumes_events_published_by_reverses_endpoint_pairs :
     consumes_events_published_by.source.endpoints =
@@ -867,10 +867,10 @@ def applies_parent : ModelRelationFact :=
 -- IS_APPLIED_BY
 def is_applied_by := counterpart_relation "IS_APPLIED_BY" applies
 
-def is_applied_by_parent : ModelRelationFact :=
-  relation_instance_parent is_applied_by.source
-
 #guard (relation_manifest_validation.check is_applied_by.source).isNone
+
+theorem is_applied_by_shares_model_identity :
+    is_applied_by.model_id = applies_parent.source := rfl
 
 theorem is_applied_by_reverses_endpoint_pairs :
     is_applied_by.source.endpoints =
@@ -969,8 +969,9 @@ example : contains.source.endpoint_constraints =
 example : has_ssot_carrier.source.endpoint_constraints =
     [{side := .source, other_count := some ⟨1, some 1⟩}] := rfl
 
-example : contains_recursively_parent.relation.name = "IS_INSTANCE_OF" ∧
-    is_recursively_contained_by_parent.relation.name = "IS_INSTANCE_OF" := ⟨rfl, rfl⟩
+example : is_recursively_contained_by.model_id = contains_recursively_parent.source ∧
+    contains_recursively_parent.relation.name = "IS_INSTANCE_OF" ∧
+    contains_recursively_parent.target = relation_classifier := ⟨rfl, rfl, rfl⟩
 
 example : contains.source.short_notations =
     [⟨.canonical, "/", .source_then_target⟩] := rfl

@@ -19,7 +19,7 @@
     ],
     "path": "relations/is_recursively_contained_by.md",
     "from": 44,
-    "to": 47
+    "to": 44
   },
   {
     "name": "IS_DERIVED_FROM",
@@ -41,7 +41,7 @@
     ],
     "path": "relations/is_source_for.md",
     "from": 75,
-    "to": 78
+    "to": 75
   },
   {
     "name": "CARRIES_SSOT_FOR",
@@ -63,7 +63,7 @@
     ],
     "path": "relations/has_ssot_carrier.md",
     "from": 111,
-    "to": 114
+    "to": 111
   },
   {
     "name": "IS_PROPERTY_OF",
@@ -85,7 +85,7 @@
     ],
     "path": "relations/has_property.md",
     "from": 147,
-    "to": 150
+    "to": 147
   },
   {
     "name": "IS_NARROWER_THAN",
@@ -107,7 +107,7 @@
     ],
     "path": "relations/has_narrower.md",
     "from": 180,
-    "to": 184
+    "to": 181
   },
   {
     "name": "IS_INSTANCE_OF",
@@ -129,7 +129,7 @@
     ],
     "path": "relations/has_instance.md",
     "from": 198,
-    "to": 202
+    "to": 199
   },
   {
     "name": "HAS_AXIS_VALUE",
@@ -151,7 +151,7 @@
     ],
     "path": "relations/is_axis_value_for.md",
     "from": 236,
-    "to": 240
+    "to": 237
   },
   {
     "name": "IS_CONTAINED_BY",
@@ -184,7 +184,7 @@
     ],
     "path": "relations/contains.md",
     "from": 314,
-    "to": 318
+    "to": 315
   },
   {
     "name": "IS_BLOCKED_BY",
@@ -207,7 +207,7 @@
     ],
     "path": "relations/blocks.md",
     "from": 347,
-    "to": 350
+    "to": 347
   },
   {
     "name": "IS_WORK_REPORT_FOR",
@@ -229,7 +229,7 @@
     ],
     "path": "relations/has_work_report.md",
     "from": 381,
-    "to": 384
+    "to": 381
   },
   {
     "name": "IS_CHILD_OF",
@@ -253,7 +253,7 @@
     ],
     "path": "relations/is_parent_for.md",
     "from": 419,
-    "to": 422
+    "to": 419
   },
   {
     "name": "IS_REPLACEMENT_FOR",
@@ -275,7 +275,7 @@
     ],
     "path": "relations/is_replaced_by.md",
     "from": 451,
-    "to": 454
+    "to": 451
   },
   {
     "name": "SERVES",
@@ -297,7 +297,7 @@
     ],
     "path": "relations/is_served_by.md",
     "from": 482,
-    "to": 485
+    "to": 482
   },
   {
     "name": "CONTRIBUTES_TO",
@@ -319,7 +319,7 @@
     ],
     "path": "relations/has_contribution.md",
     "from": 513,
-    "to": 516
+    "to": 513
   },
   {
     "name": "IS_SOLUTION_FOR",
@@ -341,7 +341,7 @@
     ],
     "path": "relations/has_solution.md",
     "from": 544,
-    "to": 547
+    "to": 544
   },
   {
     "name": "ANSWERS",
@@ -363,7 +363,7 @@
     ],
     "path": "relations/is_answered_by.md",
     "from": 575,
-    "to": 578
+    "to": 575
   },
   {
     "name": "HAS_REALIZATION",
@@ -385,7 +385,7 @@
     ],
     "path": "relations/is_realization_of.md",
     "from": 606,
-    "to": 609
+    "to": 606
   },
   {
     "name": "IMPORTS",
@@ -407,7 +407,7 @@
     ],
     "path": "relations/is_imported_by.md",
     "from": 637,
-    "to": 640
+    "to": 637
   },
   {
     "name": "IS_SIBLING_OF",
@@ -440,7 +440,7 @@
     ],
     "path": "relations/is_downstream_layer_for.md",
     "from": 682,
-    "to": 685
+    "to": 682
   },
   {
     "name": "CALLS_API_OF",
@@ -462,7 +462,7 @@
     ],
     "path": "relations/has_api_caller.md",
     "from": 713,
-    "to": 716
+    "to": 713
   },
   {
     "name": "STARTS_PROCESS_OF",
@@ -484,7 +484,7 @@
     ],
     "path": "relations/has_process_started_by.md",
     "from": 744,
-    "to": 747
+    "to": 744
   },
   {
     "name": "READS_STATE_OWNED_BY",
@@ -506,7 +506,7 @@
     ],
     "path": "relations/has_state_reader.md",
     "from": 775,
-    "to": 778
+    "to": 775
   },
   {
     "name": "WRITES_STATE_OWNED_BY",
@@ -528,7 +528,7 @@
     ],
     "path": "relations/has_state_writer.md",
     "from": 806,
-    "to": 809
+    "to": 806
   },
   {
     "name": "PUBLISHES_EVENTS_CONSUMED_BY",
@@ -550,7 +550,7 @@
     ],
     "path": "relations/consumes_events_published_by.md",
     "from": 837,
-    "to": 840
+    "to": 837
   },
   {
     "name": "APPLIES",
@@ -572,6 +572,6 @@
     ],
     "path": "relations/is_applied_by.md",
     "from": 868,
-    "to": 871
+    "to": 868
   }
 ]

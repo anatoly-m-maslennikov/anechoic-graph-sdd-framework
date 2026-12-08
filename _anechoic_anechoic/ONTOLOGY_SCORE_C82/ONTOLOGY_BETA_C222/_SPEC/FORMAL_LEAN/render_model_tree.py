@@ -23,22 +23,13 @@ def render_model_tree(tree):
         parent = node.get("parent")
         if parent is None:
             continue
-        if original := node.get("counterpart_of"):
-            target = nodes[original]
-            if parent != target.get("parent") or any(
-                row.get("parent_relation") != "IS_INSTANCE_OF"
-                for row in (node, target)
-            ):
-                raise ValueError(f"{key} and {original} must share a classifier")
-            children[original].append((key, ""))
-        else:
-            children[parent].append((key, NOTATION[node["parent_relation"]]))
+        children[parent].append((key, NOTATION[node["parent_relation"]]))
 
     lines = [
         "# Anechoic Model and Structure",
         "",
         "`/` contains. `//` has a narrower kind. `.` has a Property. "
-        "`$` has an instance. Reversed Relations are grouped beneath their originals.",
+        "`$` has an instance. `<-->` gives the reverse name of the same Relation.",
         "",
     ]
     seen = set()
@@ -49,15 +40,16 @@ def render_model_tree(tree):
         seen.add(key)
         prefix = f"`{marker}` " if marker else ""
         node = nodes[key]
-        suffix = " (reverse)" if "counterpart_of" in node else ""
-        lines.append(f"{'  ' * depth}- {prefix}{node['label']}{suffix}")
+        lines.append(f"{'  ' * depth}- {prefix}{node['label']}")
+        if reverse_name := node.get("reverse_name"):
+            lines.append(f"{'  ' * (depth + 1)}- `<-->` {reverse_name}")
         for child, relation in children[key]:
             append(child, relation, depth + 1)
 
     for key in tree["roots"]:
         append(key, "", 0)
     if seen != nodes.keys():
-        raise ValueError("The Model tree has unresolved nodes or counterpart cycles")
+        raise ValueError("The Model tree has unresolved nodes or cycles")
     return "\n".join(lines) + "\n"
 
 

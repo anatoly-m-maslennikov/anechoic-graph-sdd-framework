@@ -53,7 +53,7 @@ private def model_tree_identity (root : Model) (parents : Std.HashMap String Mod
   throw s!"Model parent cycle from {child}"
 
 def model_tree (root : Model) (edges : List ModelTreeEdge)
-    (counterparts : Std.HashMap String String := {}) : Except String Json := do
+    (reverse_names : Std.HashMap String String := {}) : Except String Json := do
   let mut parents : Std.HashMap String ModelTreeEdge := {}
   for edge in edges do
     if edge.child == root.address || parents.contains edge.child then
@@ -69,8 +69,8 @@ def model_tree (root : Model) (edges : List ModelTreeEdge)
     let fields : List (String × Json) := [
       ("id", .str edge.child), ("label", .str edge.label), ("tier", toJson tier),
       ("parent", .str edge.parent), ("parent_relation", .str edge.relation)]
-    let pairing := (counterparts[edge.child]?).toList.map (fun original =>
-      ("counterpart_of", Json.str original))
+    let pairing := (reverse_names[edge.child]?).toList.map (fun reverse_name =>
+      ("reverse_name", Json.str reverse_name))
     nodes := nodes.push (Json.mkObj (fields ++ pairing))
   if let some issue := model_qualified_name_validation.check names.reverse then throw issue
   return Json.mkObj [("root", .str root.address), ("nodes", .arr nodes)]
@@ -206,26 +206,30 @@ private def relation_instance_edge (relation : Relation) (fact : ModelRelationFa
   return fact_edge fact
 
 #guard (relation_instance_edge contains_recursively contains_recursively_parent).isOk
-#guard (relation_instance_edge is_recursively_contained_by.source is_recursively_contained_by_parent).isOk
 #guard !(relation_instance_edge contains_recursively
   { contains_recursively_parent with relation := is_contained_by }).isOk
 #guard !(relation_instance_edge contains_recursively
   { contains_recursively_parent with target := graph.name }).isOk
-#guard !(relation_instance_edge contains_recursively is_recursively_contained_by_parent).isOk
+#guard !(relation_instance_edge is_recursively_contained_by.source contains_recursively_parent).isOk
 
-private def relation_counterpart_paths (counterparts : List RelationCounterpart) :
+private def relation_reverse_names (originals : List Relation) (counterparts : List RelationCounterpart) :
     Except String (Std.HashMap String String) := do
-  let relations := Std.HashSet.ofList (relation_catalog.map (·.name))
-  let mut paths : Std.HashMap String String := {}
-  for pair in counterparts do
-    let source := pair.source.name
-    let target := pair.original.name
-    unless relations.contains source && relations.contains target && source != target do
-      throw s!"{source}: expected two distinct declared Relations for the counterpart"
-    let source_path := relation_instance_id pair.source
-    if paths.contains source_path then throw s!"{source}: duplicate counterpart declaration"
-    paths := paths.insert source_path (relation_instance_id pair.original)
-  return paths
+  let original_ids := Std.HashSet.ofList (originals.map relation_instance_id)
+  let mut names := Std.HashSet.ofList (originals.map (·.name))
+  let mut reverse_names : Std.HashMap String String := {}
+  for counterpart in counterparts do
+    unless original_ids.contains counterpart.model_id do
+      throw s!"{counterpart.name}: expected a declared original Relation"
+    if names.contains counterpart.name || reverse_names.contains counterpart.model_id then
+      throw s!"{counterpart.name}: expected one distinct reverse name per Relation"
+    names := names.insert counterpart.name
+    reverse_names := reverse_names.insert counterpart.model_id counterpart.name
+  return reverse_names
+
+#guard (relation_reverse_names [contains_recursively] [is_recursively_contained_by]).isOk
+#guard !(relation_reverse_names [is_contained_by] [is_recursively_contained_by]).isOk
+#guard !(relation_reverse_names [contains_recursively, is_recursively_contained_by.source]
+  [is_recursively_contained_by]).isOk
 
 def verify_model_tree (facts : List ModelRelationFact) (manifests : List Manifest)
     (nodes : List Node) (properties : List PropertyManifest) (axes : List AxisManifest)
@@ -237,7 +241,7 @@ def verify_model_tree (facts : List ModelRelationFact) (manifests : List Manifes
   IO.ofExcept (verify_axis_membership parent_facts axes)
   let direct_edges := parent_facts.map fact_edge
   let relation_edges ← IO.ofExcept (relations.mapM (fun (relation, fact) => relation_instance_edge relation fact))
-  let pairing ← IO.ofExcept (relation_counterpart_paths counterparts)
+  let pairing ← IO.ofExcept (relation_reverse_names (relations.map Prod.fst) counterparts)
   for manifest in manifests do
     if let some issue := manifest_validation.check manifest then
       throw (IO.userError s!"{manifest.name}: {issue}")

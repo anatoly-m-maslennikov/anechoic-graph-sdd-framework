@@ -135,7 +135,7 @@ python3 verify.py /absolute/path/to/lean /absolute/path/to/tree.json
 python3 render_model_tree.py /absolute/path/to/tree.json > tree.md
 ```
 
-Each Relation Manifest declares its instance of Relation. A counterpart derives its behavior from the original by reversing the endpoints and facts. The Markdown tree groups the reverse below the original.
+The original Relation Manifest declares the Relation instance. A separate reverse Manifest names the same instance in the opposite direction and derives its endpoints and facts. The direction catalog keeps both names for lookup. The Markdown tree shows the reverse name with `<-->`.
 
 ## Template scope
 
