@@ -376,10 +376,10 @@ private def expect_result (label : String) (result : Except String α)
 #guard atom.authority == "SSOT"
 #guard (node_manifest_validation.check { atom with authority := "local" }).isSome
 #guard (axis_manifest_validation.check {
-  authority_axis with axes := { requirement := "sometimes", authority := "SSOT" }
+  authority_axis with axes := { obligatoriness := "sometimes", authority := "SSOT" }
 }).isSome
 #guard (axis_manifest_validation.check {
-  authority_axis with axes := { requirement := "Mandatory", authority := "local" }
+  authority_axis with axes := { obligatoriness := "Mandatory", authority := "local" }
 }).isSome
 #guard (manifest_validation.check { meta_axis with axes := { authority := "SSOT", ontology_level := "local" } }).isSome
 

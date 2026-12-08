@@ -14,7 +14,7 @@
     - [Property](property-manifest.md)
     - [Axis](axis-manifest.md)
       - [Meta Axis](meta-axis-manifest.md)
-        - [Requirement](axis-requirement-manifest.md)
+        - [Obligatoriness](obligatoriness-axis-manifest.md)
       - [Graph Scope](graph-scope-axis-manifest.md)
       - [Authority](authority-axis-manifest.md)
       - [Viewpoint](viewpoint-axis-manifest.md)

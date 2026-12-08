@@ -18,7 +18,7 @@ end Anechoic.RelationModel
 
 def authority_axis : AxisManifest where
   name := "Authority"
-  axes := { requirement := "Mandatory", authority := "SSOT" }
+  axes := { obligatoriness := "Mandatory", authority := "SSOT" }
   rule := some (.closed_list authority_values)
 
 def authority_parent : ModelRelationFact :=

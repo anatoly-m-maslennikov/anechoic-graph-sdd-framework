@@ -5,13 +5,13 @@ Axis Manifest
 ## Meaning
 
 An Axis classifies an entity along one dimension.
-Every Axis value is a String. The Axis declares its Requirement, Authority, and applicability.
+Every Axis value is a String. The Axis declares its Obligatoriness, Authority, and applicability.
 
 ## Formal Manifest
 
 ```lean
 structure AxisAssignments where
-  requirement : String
+  obligatoriness : String
   authority : String
 
 structure AxisManifest where
@@ -21,7 +21,7 @@ structure AxisManifest where
   applies_to : Option (List String) := none
 
 def AxisManifest.cardinality (axis : AxisManifest) : Cardinality :=
-  if axis.axes.requirement == "Mandatory" then exactly 1 else ⟨0, some 1⟩
+  if axis.axes.obligatoriness == "Mandatory" then exactly 1 else ⟨0, some 1⟩
 
 def AxisManifest.value (axis : AxisManifest) : ValueDeclaration where
   format := String

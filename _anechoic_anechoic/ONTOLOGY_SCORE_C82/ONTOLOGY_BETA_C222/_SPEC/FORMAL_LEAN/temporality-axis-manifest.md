@@ -12,7 +12,7 @@ Its assignment is independent of other Axes.
 ```lean
 def temporality_axis : AxisManifest where
   name := "Temporality"
-  axes := { requirement := "Optional", authority := "SSOT" }
+  axes := { obligatoriness := "Optional", authority := "SSOT" }
   rule := some (.closed_list ["Continuant", "Occurrent"])
   applies_to := some ["Graph/Node", "Actor"]
 

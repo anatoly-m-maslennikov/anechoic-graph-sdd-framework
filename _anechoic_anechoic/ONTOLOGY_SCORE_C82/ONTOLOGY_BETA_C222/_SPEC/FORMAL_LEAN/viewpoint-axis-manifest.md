@@ -14,7 +14,7 @@ def ontology_viewpoints : List String := ["ONT/CONT", "ONT/OCCU"]
 
 def viewpoint_axis : AxisManifest where
   name := "Viewpoint"
-  axes := { requirement := "Mandatory", authority := "SSOT" }
+  axes := { obligatoriness := "Mandatory", authority := "SSOT" }
   rule := some (.closed_list ([
     "SPEC",
     "SPEC//DES",

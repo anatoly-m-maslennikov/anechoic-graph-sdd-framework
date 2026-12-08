@@ -225,7 +225,7 @@
   },
   "is_instance_of.md": {
     "blocks": [
-      844
+      845
     ],
     "proofs": "\n## Formal Validation\n\n```lean\n#guard (relation_manifest_validation.check is_instance_of).isNone\n```\n",
     "template": "relation_manifest"

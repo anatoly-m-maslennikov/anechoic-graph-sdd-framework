@@ -12,7 +12,7 @@ Its assignment is independent of other Axes.
 ```lean
 def perspective_axis : AxisManifest where
   name := "Perspective"
-  axes := { requirement := "Optional", authority := "SSOT" }
+  axes := { obligatoriness := "Optional", authority := "SSOT" }
   rule := some (.closed_list ["To Be", "As Is", "Recorded"])
   applies_to := some ["Graph/Node"]
 

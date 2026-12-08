@@ -37,7 +37,7 @@ def endpoint(spec):
     if "entity_paths" in spec:
         paths = [
             path.replace("Graph/Axis//", "Graph/Axis$", 1)
-            if path.startswith("Graph/Axis//") else path
+            if path.startswith("Graph/Axis//") and path != "Graph/Axis//Meta Axis" else path
             for path in spec["entity_paths"]
         ]
         paths = [path.removesuffix("//Work Report") + "//Asset//Work Report"
@@ -125,7 +125,7 @@ meanings = {
     ),
     "IS_INSTANCE_OF": (
         "Relate an instance to the Model entity that classifies it.",
-        "Axis and Relation declarations are instances of their Model classifiers.",
+        "Use this link for membership in an Axis or Relation classifier.",
     ),
     "HAS_AXIS_VALUE": (
         "Assign an Axis value to an admitted Model entity.",
@@ -332,7 +332,7 @@ for subject, binding in model["bindings"]["declarations"]:
                 "source_endpoint": {"level": "model_entities", "entity_paths": ["Graph/Axis"]},
                 "target_endpoint": {
                     "level": "model_entities",
-                    "entity_paths": ["Graph/Axis", "Graph/Axis$Meta Axis"],
+                    "entity_paths": ["Graph/Axis", "Graph/Axis//Meta Axis"],
                 },
             },
             {

@@ -199,20 +199,25 @@ private def stage2_tree_edges (edges : List ModelTreeEdge) : List ModelTreeEdge 
 
 private def verify_axis_membership (facts : List ModelRelationFact) (axes : List AxisManifest) :
     Except String Unit := do
-  let meta_axis_parent := meta_axis.parent_fact
-  let classifiers := [axis.parent_fact.source, meta_axis_parent.source]
+  let axis_classifier := axis.parent_fact.source
+  let classifiers := [axis_classifier, meta_axis.parent_fact.source]
   let instances := facts.filter (fun fact => fact.relation.name == is_instance_of.name)
   for fact in instances do
     unless classifiers.contains fact.target &&
-        ((fact.source == meta_axis_parent.source && fact.target == meta_axis_parent.target) ||
-          axes.any (fun axis => (axis_instance_parent axis fact.target).source == fact.source)) do
+        is_instance_of.endpoints.any (fun pair =>
+          pair.source.allowed_types.contains axis_classifier &&
+          pair.target.allowed_types.contains fact.target) &&
+        axes.any (fun axis => (axis_instance_parent axis fact.target).source == fact.source) do
       throw s!"{fact.source}: expected an Axis instance of its declared classifier"
   for axis in axes do
     unless instances.any (fun fact => (axis_instance_parent axis fact.target).source == fact.source) do
       throw s!"{axis.name}: expected an IS_INSTANCE_OF parent for the Axis"
 
-#guard (verify_axis_membership [authority_parent, meta_axis.parent_fact, axis_requirement_parent]
-  [authority_axis, axis_requirement]).isOk
+#guard (verify_axis_membership [authority_parent, meta_axis.parent_fact, axis_obligatoriness_parent]
+  [authority_axis, axis_obligatoriness]).isOk
+
+#guard !(verify_axis_membership
+  [({ meta_axis with parent_relation := is_instance_of }).parent_fact] []).isOk
 
 #guard !(verify_axis_membership
   [⟨"Graph/Axis$Foreign", is_instance_of, axis.parent_fact.source⟩] []).isOk
@@ -268,7 +273,7 @@ private def model_axis_values (facts : List ModelRelationFact) (manifests : List
         fact.relation.name == is_instance_of.name &&
         (axis_instance_parent axis fact.target).source == fact.source
       parent.map fun fact =>
-        (fact.source, [("Authority", axis.axes.authority), ("Requirement", axis.axes.requirement)])) ++
+        (fact.source, [("Authority", axis.axes.authority), ("Obligatoriness", axis.axes.obligatoriness)])) ++
     (relations.map fun relation => (relation_instance_id relation, relation_axis_values relation)))
 
 def verify_model_tree (facts : List ModelRelationFact) (manifests : List Manifest)

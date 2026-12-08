@@ -12,7 +12,7 @@ Its assignment is independent of other Axes.
 ```lean
 def functional_axis : AxisManifest where
   name := "Functional"
-  axes := { requirement := "Optional", authority := "SSOT" }
+  axes := { obligatoriness := "Optional", authority := "SSOT" }
   rule := some (.closed_list ["yes", "no"])
   applies_to := some ["Graph/Relation"]
 

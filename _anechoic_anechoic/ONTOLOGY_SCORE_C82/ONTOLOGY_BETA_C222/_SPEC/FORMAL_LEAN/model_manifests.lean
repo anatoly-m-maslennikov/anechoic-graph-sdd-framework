@@ -916,23 +916,23 @@ def axis_instance_parent (axis : AxisManifest) (classifier : String) : ModelRela
 def meta_axis : Manifest where
   name := "Meta Axis"
   parent := axis.parent_fact.source
-  parent_relation := is_instance_of
+  parent_relation := is_narrower_than
   axes := { authority := "SSOT", ontology_level := "Model" }
 
--- Axis Requirement Manifest
-def axis_requirement : AxisManifest where
-  name := "Requirement"
-  axes := { requirement := "Mandatory", authority := "SSOT" }
-  rule := some (.closed_list axis_requirement_values)
+-- Obligatoriness Axis Manifest
+def axis_obligatoriness : AxisManifest where
+  name := "Obligatoriness"
+  axes := { obligatoriness := "Mandatory", authority := "SSOT" }
+  rule := some (.closed_list axis_obligatoriness_values)
   applies_to := some [axis.parent_fact.source]
 
-def axis_requirement_parent : ModelRelationFact :=
-  axis_instance_parent axis_requirement meta_axis.parent_fact.source
+def axis_obligatoriness_parent : ModelRelationFact :=
+  axis_instance_parent axis_obligatoriness meta_axis.parent_fact.source
 
 -- Graph Scope Axis Manifest
 def graph_scope : AxisManifest where
   name := "Graph Scope"
-  axes := { requirement := "Mandatory", authority := "SSOT" }
+  axes := { obligatoriness := "Mandatory", authority := "SSOT" }
   rule := some (.closed_list ["Model", "Structure"])
 
 def graph_scope_parent : ModelRelationFact :=
@@ -941,7 +941,7 @@ def graph_scope_parent : ModelRelationFact :=
 -- Authority Axis Manifest
 def authority_axis : AxisManifest where
   name := "Authority"
-  axes := { requirement := "Mandatory", authority := "SSOT" }
+  axes := { obligatoriness := "Mandatory", authority := "SSOT" }
   rule := some (.closed_list authority_values)
 
 def authority_parent : ModelRelationFact :=
@@ -952,7 +952,7 @@ def ontology_viewpoints : List String := ["ONT/CONT", "ONT/OCCU"]
 
 def viewpoint_axis : AxisManifest where
   name := "Viewpoint"
-  axes := { requirement := "Mandatory", authority := "SSOT" }
+  axes := { obligatoriness := "Mandatory", authority := "SSOT" }
   rule := some (.closed_list ([
     "SPEC",
     "SPEC//DES",
@@ -988,7 +988,7 @@ def viewpoint_parent : ModelRelationFact :=
 -- Temporality Axis Manifest
 def temporality_axis : AxisManifest where
   name := "Temporality"
-  axes := { requirement := "Optional", authority := "SSOT" }
+  axes := { obligatoriness := "Optional", authority := "SSOT" }
   rule := some (.closed_list ["Continuant", "Occurrent"])
   applies_to := some ["Graph/Node", "Actor"]
 
@@ -998,7 +998,7 @@ def temporality_parent : ModelRelationFact :=
 -- Control Flow Axis Manifest
 def control_flow_axis : AxisManifest where
   name := "Control Flow"
-  axes := { requirement := "Optional", authority := "SSOT" }
+  axes := { obligatoriness := "Optional", authority := "SSOT" }
   rule := some (.closed_list ["Declarative", "Imperative"])
   applies_to := some ["Graph/Node"]
 
@@ -1008,7 +1008,7 @@ def control_flow_parent : ModelRelationFact :=
 -- Perspective Axis Manifest
 def perspective_axis : AxisManifest where
   name := "Perspective"
-  axes := { requirement := "Optional", authority := "SSOT" }
+  axes := { obligatoriness := "Optional", authority := "SSOT" }
   rule := some (.closed_list ["To Be", "As Is", "Recorded"])
   applies_to := some ["Graph/Node"]
 
@@ -1018,7 +1018,7 @@ def perspective_parent : ModelRelationFact :=
 -- Functional Axis Manifest
 def functional_axis : AxisManifest where
   name := "Functional"
-  axes := { requirement := "Optional", authority := "SSOT" }
+  axes := { obligatoriness := "Optional", authority := "SSOT" }
   rule := some (.closed_list ["yes", "no"])
   applies_to := some ["Graph/Relation"]
 
@@ -1028,7 +1028,7 @@ def functional_parent : ModelRelationFact :=
 -- Transitive Axis Manifest
 def transitive_axis : AxisManifest where
   name := "Transitive"
-  axes := { requirement := "Optional", authority := "SSOT" }
+  axes := { obligatoriness := "Optional", authority := "SSOT" }
   rule := some (.closed_list ["yes", "no"])
   applies_to := some ["Graph/Relation"]
 
@@ -1104,7 +1104,7 @@ example : Anechoic.RelationModel.is_blocked_by.endpoints.map
 example : [graph_parent, actor_parent, carrier_parent, filesystem_parent, file_parent,
     folder_parent, database_parent, database_record_parent, anechoic_lean_edsl_parent,
     node_parent, relation_parent, property_parent, axis.parent_fact,
-    meta_axis.parent_fact, axis_requirement_parent, graph_scope_parent, authority_parent,
+    meta_axis.parent_fact, axis_obligatoriness_parent, graph_scope_parent, authority_parent,
     viewpoint_parent, temporality_parent, control_flow_parent,
     perspective_parent, functional_parent, transitive_parent].map
     (fun fact => (fact.source, fact.relation.name, fact.target)) = [
@@ -1121,8 +1121,8 @@ example : [graph_parent, actor_parent, carrier_parent, filesystem_parent, file_p
     ("Graph/Relation", "IS_CONTAINED_BY", "Graph"),
     ("Property", "IS_CONTAINED_BY", "Graph"),
     ("Graph/Axis", "IS_CONTAINED_BY", "Graph"),
-    ("Graph/Axis$Meta Axis", "IS_INSTANCE_OF", "Graph/Axis"),
-    ("Graph/Axis$Meta Axis$Requirement", "IS_INSTANCE_OF", "Graph/Axis$Meta Axis"),
+    ("Graph/Axis//Meta Axis", "IS_NARROWER_THAN", "Graph/Axis"),
+    ("Graph/Axis//Meta Axis$Obligatoriness", "IS_INSTANCE_OF", "Graph/Axis//Meta Axis"),
     ("Graph/Axis$Graph Scope", "IS_INSTANCE_OF", "Graph/Axis"),
     ("Graph/Axis$Authority", "IS_INSTANCE_OF", "Graph/Axis"),
     ("Graph/Axis$Viewpoint", "IS_INSTANCE_OF", "Graph/Axis"),
@@ -1174,9 +1174,9 @@ example : authority_axis.value.rule = some (.closed_list ["SSOT", "Derived"]) :=
 
 example : graph_scope.value.rule = some (.closed_list ["Model", "Structure"]) := rfl
 
-example : axis_requirement.value.rule = some (.closed_list ["Mandatory", "Optional"]) := rfl
+example : axis_obligatoriness.value.rule = some (.closed_list ["Mandatory", "Optional"]) := rfl
 
-example : [axis_requirement, authority_axis, graph_scope, viewpoint_axis].map AxisManifest.cardinality =
+example : [axis_obligatoriness, authority_axis, graph_scope, viewpoint_axis].map AxisManifest.cardinality =
     List.replicate 4 (exactly 1) := rfl
 
 example : [temporality_axis, control_flow_axis, perspective_axis, functional_axis, transitive_axis].map
@@ -1333,7 +1333,7 @@ example : component_architecture_property ⟨.component, "C2"⟩ .boundaries
 example : component_architecture_property ⟨.component, "C1"⟩ .boundaries
     [sample_component_manifest, sample_component_manifest] = .error .ambiguous := rfl
 
-example : ¬ (axis_assignment_validation axis_requirement).check none := by
+example : ¬ (axis_assignment_validation axis_obligatoriness).check none := by
   change "Mandatory" ≠ "Optional"
   decide
 
@@ -1388,7 +1388,7 @@ theorem anechoic_lean_edsl_parent_is_direct :
 
 theorem meta_axis_has_model_parent :
     meta_axis.parent = axis.parent_fact.source ∧
-    meta_axis.parent_relation.name = is_instance_of.name ∧
+    meta_axis.parent_relation.name = is_narrower_than.name ∧
     meta_axis.axes.ontology_level = "Model" := ⟨rfl, rfl, rfl⟩
 
 theorem spec_atom_binding_valid :
@@ -1496,11 +1496,11 @@ theorem atom_version_refuses_zero :
   change 1 ≤ (0 : Nat) at zero
   omega
 
-#guard (axis_manifest_validation.check axis_requirement).isNone
+#guard (axis_manifest_validation.check axis_obligatoriness).isNone
 
-theorem axis_requirement_closed_values : axis_requirement.value.rule = some (.closed_list ["Mandatory", "Optional"]) := rfl
+theorem axis_obligatoriness_closed_values : axis_obligatoriness.value.rule = some (.closed_list ["Mandatory", "Optional"]) := rfl
 
-theorem axis_requirement_assignment_presence : ¬ (axis_assignment_validation axis_requirement).check none := by
+theorem axis_obligatoriness_assignment_presence : ¬ (axis_assignment_validation axis_obligatoriness).check none := by
   change "Mandatory" ≠ "Optional"
   decide
 
@@ -1630,7 +1630,7 @@ def manifest_validation_pattern : PatternManifest ManifestValidationRule where
       "atom-header-context-template-manifest.md", "atom-content-manifest.md",
       "atom-content-summary-manifest.md", "relations-property-manifest.md"]⟩,
     ⟨``AxisManifest, .model, ``axis_manifest_validation, [
-      "axis-requirement-manifest.md", "graph-scope-axis-manifest.md", "authority-axis-manifest.md",
+      "obligatoriness-axis-manifest.md", "graph-scope-axis-manifest.md", "authority-axis-manifest.md",
       "viewpoint-axis-manifest.md",
       "temporality-axis-manifest.md",
       "control-flow-axis-manifest.md", "perspective-axis-manifest.md",

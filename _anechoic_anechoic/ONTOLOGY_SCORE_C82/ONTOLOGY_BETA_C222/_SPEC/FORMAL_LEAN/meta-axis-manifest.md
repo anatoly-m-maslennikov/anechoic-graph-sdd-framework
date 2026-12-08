@@ -5,7 +5,7 @@ Meta Axis Manifest
 ## Meaning
 
 A Meta Axis classifies other Axes.
-It is an instance of Axis.
+It is a narrower kind of Axis.
 
 ## Formal Manifest
 
@@ -13,6 +13,6 @@ It is an instance of Axis.
 def meta_axis : Manifest where
   name := "Meta Axis"
   parent := axis.parent_fact.source
-  parent_relation := is_instance_of
+  parent_relation := is_narrower_than
   axes := { authority := "SSOT", ontology_level := "Model" }
 ```

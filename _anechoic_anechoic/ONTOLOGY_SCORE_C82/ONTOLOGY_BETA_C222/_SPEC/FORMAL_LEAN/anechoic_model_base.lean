@@ -426,10 +426,10 @@ def property_pattern_catalog_issue (patterns : List PropertyPattern)
     return s!"Property Pattern refuses {property.ref.path}"
   none
 
-def axis_requirement_values : List String := ["Mandatory", "Optional"]
+def axis_obligatoriness_values : List String := ["Mandatory", "Optional"]
 
 structure AxisAssignments where
-  requirement : String
+  obligatoriness : String
   authority : String
 
 structure AxisManifest where
@@ -439,7 +439,7 @@ structure AxisManifest where
   applies_to : Option (List String) := none
 
 def AxisManifest.cardinality (axis : AxisManifest) : Cardinality :=
-  if axis.axes.requirement == "Mandatory" then exactly 1 else ⟨0, some 1⟩
+  if axis.axes.obligatoriness == "Mandatory" then exactly 1 else ⟨0, some 1⟩
 
 def AxisManifest.value (axis : AxisManifest) : ValueDeclaration where
   format := String
@@ -450,8 +450,8 @@ def AxisManifest.value (axis : AxisManifest) : ValueDeclaration where
 def axis_manifest_validation : Validation .model AxisManifest where
   check := fun axis =>
     Validation.require (!axis.name.trimAscii.isEmpty) "Axis name must not be blank" <|>
-    Validation.require (axis_requirement_values.contains axis.axes.requirement)
-      "Axis Requirement must be Mandatory or Optional" <|>
+    Validation.require (axis_obligatoriness_values.contains axis.axes.obligatoriness)
+      "Axis Obligatoriness must be Mandatory or Optional" <|>
     Validation.require (authority_values.contains axis.axes.authority)
       "Axis Authority must be SSOT or Derived" <|>
     Validation.require
@@ -463,7 +463,7 @@ def axis_assignment_validation (axis : AxisManifest) :
     Validation .real (Option String) where
   check := fun assignment =>
     match assignment with
-    | none => axis.axes.requirement = "Optional"
+    | none => axis.axes.obligatoriness = "Optional"
     | some value => axis.value.allows value
 
 inductive ConstraintScope where
