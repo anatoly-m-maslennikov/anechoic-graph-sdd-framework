@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-12-08T08:00:31.927970+00:00'
+  updated_at: '2026-12-08T14:24:38.643686+00:00'
 ---
 
 ## Summary
@@ -36,3 +36,16 @@ Build Realization validation bottom-up. Start with one real entry point and capt
 ## Acceptance
 
 Record the exact Spec revision, bound implementation, and evidence for each check. Report unresolved behavior as unverified. Check that every enabled database opens before bootstrap publication and that a failed open prevents publication.
+
+## Audited Problem coverage
+
+Use AN-T-4476 as the coverage index for all 89 Problems, including Resolved cases. AN4 owns the SWE and QA Policies. AN0 owns the Model and ONT review and the Contract and Solution review.
+
+For each Problem, select the exact governing claim and record the checker or case that would detect the defect. Keep unresolved claims unverified. A passing check requires a valid control and a counterexample for the observed fault.
+
+### Tasks
+
+- AN-T-4477 · Draft the SWE Policy for static enforcement of programmatic claims
+- AN-T-4478 · Draft the QA Policy for verification evidence and generated regression cases
+- AN-T-4479 · Hand off Model and ONT coverage gaps to AN0
+- AN-T-4480 · Hand off Contract and Solution coverage gaps to AN0
