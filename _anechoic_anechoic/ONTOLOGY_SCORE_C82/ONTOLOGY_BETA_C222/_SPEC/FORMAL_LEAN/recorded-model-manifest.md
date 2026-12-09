@@ -1,0 +1,19 @@
+## Summary
+
+Recorded Model Manifest
+
+## Meaning
+
+A Recorded Artifact represents an observed occurrence.
+
+## Formal Manifest
+
+```lean
+def recorded : Node where
+  ref := ⟨ssot_artifact.ref.name ++ "//Recorded"⟩
+  properties := []
+  authority := "SSOT"
+
+def recorded_parent : ModelRelationFact :=
+  ⟨recorded.ref.name, is_narrower_than, ssot_artifact.ref.name⟩
+```

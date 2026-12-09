@@ -124,9 +124,10 @@ def revision_diagnostics (family : AtomFamily) (scope : TemplateScope) (template
   match lookup_template family scope template_id with
   | none => header_issues ++ [⟨"Template", policy.header, "Template is not admitted in this scope"⟩]
   | some template =>
+    let viewpoint_path := String.intercalate "." (atom_context_viewpoint family).ref.path
     let viewpoint_issues := template.viewpoint_branch.toList.filterMap fun branch =>
       if viewpoint.any branch.admits then none
-      else some ⟨"Header.Context.Viewpoint", policy.header, s!"Expected a Viewpoint in the {branch.root} branch"⟩
+      else some ⟨viewpoint_path, policy.header, s!"Expected a Viewpoint in the {branch.root} branch"⟩
     header_issues ++ viewpoint_issues ++ content_diagnostics template is_draft policy body
 
 def build_diagnostics (family : AtomFamily) (scope : TemplateScope) (template_id : String)

@@ -107,8 +107,8 @@ private def sample_input (selected : Selection) (seed : Nat) (generated : Array 
     property Atom.Header.Context.template #[.str template.token]
   let optional_label :=
     if seeded seed 33 % 2 == 0 then #[]
-    else if selected.kind == task_template.ref then #[property Atom.Header.Context.label #[.str "Subtask"]]
-    else if selected.kind == epic_template.ref then #[property Atom.Header.Context.label #[.str "Subepic"]]
+    else if selected.kind == task_template.ref then #[property Atom.Header.Context.Ticket.label #[.str "Subtask"]]
+    else if selected.kind == epic_template.ref then #[property Atom.Header.Context.Ticket.label #[.str "Subepic"]]
     else #[]
   let header := #[
     property Atom.Header.id #[.str s!"AN-{seed % 1000000 + 1}"],
@@ -118,12 +118,13 @@ private def sample_input (selected : Selection) (seed : Nat) (generated : Array 
       property Atom.Header.State.status #[.str status],
       property Atom.Header.State.version #[toJson (revision seed)]]
     ]
-  let header := if selected.family == .spec then
+  let context := if selected.family == .spec then
       let tier : Int := if selected.kind == solution_template.ref || selected.kind == axiom_template.ref then 0 else 1
-      header.push (property Atom.Header.tier #[toJson tier])
-    else header
-  let header := if (context ++ optional_label).isEmpty then header else
-    header.push (field Atom.Header.context.property.name #[] (context ++ optional_label))
+      context.push (field "Specification" #[] #[property Atom.Header.Context.Specification.tier #[toJson tier]])
+    else if selected.kind == task_template.ref || selected.kind == epic_template.ref then
+      context.push (field "Ticket" #[] optional_label)
+    else context
+  let header := if context.isEmpty then header else header.push (field Atom.Header.context.property.name #[] context)
   .arr #[
     field Atom.header.property.name #[] header,
     field Atom.content.property.name #[]
@@ -245,27 +246,28 @@ private def cases (selected : Selection) (seed : Nat) : List Case := Id.run do
     generated := generated ++ [test "Component-only constraint" (some mutation)
       (.invalid "Header.Container: Template requires a Component container")]
   if selected.family == .spec then
-    let invalid_tier := under data ["Header"] (fun rows =>
-      change_values rows Atom.Header.tier.property.name #[.str "not an integer"])
-    let absent_tier := under data ["Header"] (fun rows =>
-      rows.filter (fun row => (row.getArr?.toOption.getD #[])[0]? != some (.str Atom.Header.tier.property.name)))
+    let invalid_tier := under data ["Header", "Context", "Specification"] (fun rows =>
+      change_values rows Atom.Header.Context.Specification.tier.property.name #[.str "not an integer"])
+    let absent_tier := under data ["Header", "Context", "Specification"] (fun rows =>
+      rows.filter (fun row =>
+        (row.getArr?.toOption.getD #[])[0]? != some (.str Atom.Header.Context.Specification.tier.property.name)))
     generated := generated ++ [
-      test "Tier format" (some invalid_tier) (.invalid "Header.Tier:"),
-      test "Tier is required" (some absent_tier) (.invalid "Header.Tier:")
+      test "Tier format" (some invalid_tier) (.invalid "Header.Context.Specification.Tier:"),
+      test "Tier is required" (some absent_tier) (.invalid "Header.Context.Specification.Tier:")
     ]
   if selected.kind == axiom_template.ref || selected.kind == entry_manifest_template.ref then
-    let with_viewpoint := fun value : Json => under data ["Header", "Context"] (fun rows =>
-      rows.push (property Atom.Header.Context.viewpoint #[value]))
+    let with_viewpoint := fun value : Json => under data ["Header", "Context", "Specification"] (fun rows =>
+      rows.push (property Atom.Header.Context.Specification.viewpoint #[value]))
     generated := generated ++ [
       test "declared Viewpoint" (some (with_viewpoint (.str "SPEC"))) .valid,
-      test "wrong Viewpoint" (some (with_viewpoint (.str "DES"))) (.invalid "Header.Context.Viewpoint:")
+      test "wrong Viewpoint" (some (with_viewpoint (.str "DES"))) (.invalid "Header.Context.Specification.Viewpoint:")
     ]
   if selected.kind == task_template.ref || selected.kind == epic_template.ref then
     let wrong_label := if selected.kind == task_template.ref then "Subepic" else "Subtask"
-    let mutation := under data ["Header", "Context"] (fun rows =>
+    let mutation := under data ["Header", "Context", "Ticket"] (fun rows =>
       (rows.filter fun entry => (entry.getArr?.toOption.getD #[])[0]? != some (.str "Label")).push
-        (property Atom.Header.Context.label #[.str wrong_label]))
-    generated := generated ++ [test "navigation label constraint" (some mutation) (.invalid "Header.Context.Label:")]
+        (property Atom.Header.Context.Ticket.label #[.str wrong_label]))
+    generated := generated ++ [test "navigation label constraint" (some mutation) (.invalid "Header.Context.Ticket.Label:")]
   if selected.template.isSome || selected.family == .spec then
     let parent := if selected.template.isNone then decision_template.ref else selected.kind
     let child : NodeRef := ⟨parent.name ++ "//" ++ name⟩
@@ -313,9 +315,12 @@ private def missing_templates : List Case :=
         none, .uncovered "The compiled Model has no declaration for this Template"⟩
 
 private def missing_properties : List Case :=
-  [["Header", "Tier"], ["Header", "Context", "Viewpoint"]].filterMap fun path =>
+  [["Header", "Context", "Specification", "Tier"], ["Header", "Context", "Specification", "Viewpoint"],
+   ["Header", "Context", "Project Config", "Viewpoint"], ["Header", "Context", "Ticket", "Priority"],
+   ["Header", "Context", "Ticket", "Target", "Component"],
+   ["Header", "Context", "Ticket", "Target", "Endpoint"]].filterMap fun path =>
     if compiled_atom_properties.any (·.ref.path == path) then none
-    else some ⟨s!"legacy {String.intercalate "." path}", basis ⟨.spec, spec_atom_family.1, none⟩,
+    else some ⟨s!"missing {String.intercalate "." path}", basis ⟨.spec, spec_atom_family.1, none⟩,
       Json.mkObj [("property", toJson path)], none,
       .uncovered "The compiled Model has no Property declaration at this path"⟩
 

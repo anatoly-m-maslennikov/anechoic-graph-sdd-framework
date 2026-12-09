@@ -124,7 +124,7 @@ private def check_viewpoint_branches (seed : Nat) : IO Unit := do
     for viewpoint in none :: refused.map some do
       let issues := revision_diagnostics .spec scope id viewpoint canonical_revision_validation true false body
       require s!"{id} refuses {viewpoint}"
-        (issues.map (fun issue => (issue.location, issue.severity)) == [("Header.Context.Viewpoint", .error)])
+        (issues.map (fun issue => (issue.location, issue.severity)) == [("Header.Context.Specification.Viewpoint", .error)])
 
 private def check_fences (seed : Nat) : IO Nat := do
   let some template := (templates_for .spec .project).find? (·.id == "decision")

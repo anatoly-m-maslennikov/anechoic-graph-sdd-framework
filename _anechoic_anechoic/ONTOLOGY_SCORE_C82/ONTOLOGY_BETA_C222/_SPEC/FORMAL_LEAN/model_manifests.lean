@@ -1,5 +1,6 @@
 import anechoic_model_base
 import relation_catalog
+import Std.Time.Format
 
 namespace Anechoic.Model
 
@@ -137,6 +138,204 @@ def compiled_binary_file : Node where
 
 def compiled_binary_file_parent : ModelRelationFact :=
   ⟨compiled_binary_file.ref.name, is_narrower_than, executable_file.ref.name⟩
+
+def ephemeral : Node where
+  ref := ⟨node_parent.source ++ "//Ephemeral"⟩
+  properties := []
+  authority := "SSOT"
+
+def ephemeral_parent : ModelRelationFact :=
+  ⟨ephemeral.ref.name, is_narrower_than, node_parent.source⟩
+
+def session_context : Node where
+  ref := ⟨ephemeral.ref.name ++ "//Session Context"⟩
+  properties := ["Session ID", "Project Folder", "LLM Provider", "Harness", "Created At", "Last Updated"]
+  authority := "SSOT"
+
+def session_context_parent : ModelRelationFact :=
+  ⟨session_context.ref.name, is_narrower_than, ephemeral.ref.name⟩
+
+def recorded : Node where
+  ref := ⟨ssot_artifact.ref.name ++ "//Recorded"⟩
+  properties := []
+  authority := "SSOT"
+
+def recorded_parent : ModelRelationFact :=
+  ⟨recorded.ref.name, is_narrower_than, ssot_artifact.ref.name⟩
+
+def event_record : Node where
+  ref := ⟨recorded.ref.name ++ "//Event Record"⟩
+  properties := ["ID", "Happened At", "Inserted At"]
+  authority := "SSOT"
+
+def event_record_parent : ModelRelationFact :=
+  ⟨event_record.ref.name, is_narrower_than, recorded.ref.name⟩
+
+def non_executable_file : Node where
+  ref := ⟨file_parent.source ++ "//Non-executable File"⟩
+  properties := []
+  authority := "SSOT"
+
+def non_executable_file_parent : ModelRelationFact :=
+  ⟨non_executable_file.ref.name, is_narrower_than, file_parent.source⟩
+
+def markdown : Node where
+  ref := ⟨non_executable_file.ref.name ++ "//Markdown"⟩
+  properties := []
+  authority := "SSOT"
+
+def markdown_parent : ModelRelationFact :=
+  ⟨markdown.ref.name, is_narrower_than, non_executable_file.ref.name⟩
+
+def markdown_yaml_front_matter : Node where
+  ref := ⟨markdown.ref.name ++ "//Markdown with YAML Front Matter"⟩
+  properties := []
+  authority := "SSOT"
+
+def markdown_yaml_front_matter_parent : ModelRelationFact :=
+  ⟨markdown_yaml_front_matter.ref.name, is_narrower_than, markdown.ref.name⟩
+
+def plain_markdown : Node where
+  ref := ⟨markdown.ref.name ++ "//Plain Markdown"⟩
+  properties := []
+  authority := "SSOT"
+
+def plain_markdown_parent : ModelRelationFact :=
+  ⟨plain_markdown.ref.name, is_narrower_than, markdown.ref.name⟩
+
+def yaml_file : Node where
+  ref := ⟨non_executable_file.ref.name ++ "//YAML"⟩
+  properties := []
+  authority := "SSOT"
+
+def yaml_file_parent : ModelRelationFact :=
+  ⟨yaml_file.ref.name, is_narrower_than, non_executable_file.ref.name⟩
+
+def toml_file : Node where
+  ref := ⟨non_executable_file.ref.name ++ "//TOML"⟩
+  properties := []
+  authority := "SSOT"
+
+def toml_file_parent : ModelRelationFact :=
+  ⟨toml_file.ref.name, is_narrower_than, non_executable_file.ref.name⟩
+
+def event_record_storage : PatternManifest (NodeRef × String × String) where
+  name := "Event Record storage"
+  rules := [(event_record.ref, database_record_parent.source, "events_records")]
+
+namespace «Graph/Node//Ephemeral//Session Context»
+
+def session_id : PropertyManifest where
+  property := ⟨"Session ID"⟩
+  subject := .owned (.node session_context.ref)
+  cardinality := ⟨0, some 1⟩
+  value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
+
+end «Graph/Node//Ephemeral//Session Context»
+
+namespace «Graph/Node//Ephemeral//Session Context»
+
+def project_folder : PropertyManifest where
+  property := ⟨"Project Folder"⟩
+  subject := .owned (.node session_context.ref)
+  cardinality := ⟨0, some 1⟩
+  value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
+
+end «Graph/Node//Ephemeral//Session Context»
+
+namespace «Graph/Node//Ephemeral//Session Context»
+
+def llm_provider : PropertyManifest where
+  property := ⟨"LLM Provider"⟩
+  subject := .owned (.node session_context.ref)
+  cardinality := ⟨0, some 1⟩
+  value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
+
+end «Graph/Node//Ephemeral//Session Context»
+
+namespace «Graph/Node//Ephemeral//Session Context»
+
+def harness : PropertyManifest where
+  property := ⟨"Harness"⟩
+  subject := .owned (.node session_context.ref)
+  cardinality := ⟨0, some 1⟩
+  value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
+
+end «Graph/Node//Ephemeral//Session Context»
+
+namespace «Graph/Node//Ephemeral//Session Context»
+
+def created_at : PropertyManifest where
+  property := ⟨"Created At"⟩
+  subject := .owned (.node session_context.ref)
+  cardinality := ⟨0, some 1⟩
+  value := {
+    format := String
+    cardinality := exactly 1
+    authority := some "SSOT"
+    rule := some (.predicate (fun value =>
+      (Std.Time.ZonedDateTime.fromISO8601String value).isOk = true) (fun _ => inferInstance))
+  }
+
+end «Graph/Node//Ephemeral//Session Context»
+
+namespace «Graph/Node//Ephemeral//Session Context»
+
+def last_updated : PropertyManifest where
+  property := ⟨"Last Updated"⟩
+  subject := .owned (.node session_context.ref)
+  cardinality := ⟨0, some 1⟩
+  value := {
+    format := String
+    cardinality := exactly 1
+    authority := some "SSOT"
+    rule := some (.predicate (fun value =>
+      (Std.Time.ZonedDateTime.fromISO8601String value).isOk = true) (fun _ => inferInstance))
+  }
+
+end «Graph/Node//Ephemeral//Session Context»
+
+namespace «Graph/Node//Artifact//SSOT//Recorded//Event Record»
+
+def id : PropertyManifest where
+  property := ⟨"ID"⟩
+  subject := .owned (.node event_record.ref)
+  cardinality := exactly 1
+  value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
+
+end «Graph/Node//Artifact//SSOT//Recorded//Event Record»
+
+namespace «Graph/Node//Artifact//SSOT//Recorded//Event Record»
+
+def happened_at : PropertyManifest where
+  property := ⟨"Happened At"⟩
+  subject := .owned (.node event_record.ref)
+  cardinality := exactly 1
+  value := {
+    format := String
+    cardinality := exactly 1
+    authority := some "SSOT"
+    rule := some (.predicate (fun value =>
+      (Std.Time.ZonedDateTime.fromISO8601String value).isOk = true) (fun _ => inferInstance))
+  }
+
+end «Graph/Node//Artifact//SSOT//Recorded//Event Record»
+
+namespace «Graph/Node//Artifact//SSOT//Recorded//Event Record»
+
+def inserted_at : PropertyManifest where
+  property := ⟨"Inserted At"⟩
+  subject := .owned (.node event_record.ref)
+  cardinality := exactly 1
+  value := {
+    format := String
+    cardinality := exactly 1
+    authority := some "SSOT"
+    rule := some (.predicate (fun value =>
+      (Std.Time.ZonedDateTime.fromISO8601String value).isOk = true) (fun _ => inferInstance))
+  }
+
+end «Graph/Node//Artifact//SSOT//Recorded//Event Record»
 
 def realization : Node where
   ref := ⟨ssot_artifact.ref.name ++ "//Realization"⟩
@@ -999,16 +1198,169 @@ def template : PropertyManifest where
 
 end Atom.Header.Context
 
--- Atom.Header.Context.Label Manifest
 namespace Atom.Header.Context
 
-def label : PropertyManifest where
-  property := ⟨"Label"⟩
+def specification : PropertyManifest where
+  property := ⟨"Specification"⟩
   subject := .owned (.property Atom.Header.context.ref)
+  cardinality := ⟨0, some 1⟩
+  value := { cardinality := exactly 0 }
+
+end Atom.Header.Context
+
+namespace Atom.Header.Context
+
+def ticket : PropertyManifest where
+  property := ⟨"Ticket"⟩
+  subject := .owned (.property Atom.Header.context.ref)
+  cardinality := ⟨0, some 1⟩
+  value := { cardinality := exactly 0 }
+
+end Atom.Header.Context
+
+namespace Atom.Header.Context
+
+def asset : PropertyManifest where
+  property := ⟨"Asset"⟩
+  subject := .owned (.property Atom.Header.context.ref)
+  cardinality := ⟨0, some 1⟩
+  value := { cardinality := exactly 0 }
+
+end Atom.Header.Context
+
+namespace Atom.Header.Context
+
+def project_config : PropertyManifest where
+  property := ⟨"Project Config"⟩
+  subject := .owned (.property Atom.Header.context.ref)
+  cardinality := ⟨0, some 1⟩
+  value := { cardinality := exactly 0 }
+
+end Atom.Header.Context
+
+namespace Atom.Header.Context.Specification
+
+def tier : PropertyManifest where
+  property := ⟨"Tier"⟩
+  subject := .owned (.property Atom.Header.Context.specification.ref)
+  cardinality := ⟨0, some 1⟩
+  value := { format := Int, cardinality := exactly 1, authority := some "SSOT" }
+
+end Atom.Header.Context.Specification
+
+namespace Atom.Header.Context.Specification
+
+def viewpoint : PropertyManifest where
+  property := ⟨"Viewpoint"⟩
+  subject := .owned (.property Atom.Header.Context.specification.ref)
   cardinality := ⟨0, some 1⟩
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 
-end Atom.Header.Context
+end Atom.Header.Context.Specification
+
+namespace Atom.Header.Context.«Project Config»
+
+def viewpoint : PropertyManifest where
+  property := ⟨"Viewpoint"⟩
+  subject := .owned (.property Atom.Header.Context.project_config.ref)
+  cardinality := ⟨0, some 1⟩
+  value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
+
+end Atom.Header.Context.«Project Config»
+
+namespace Atom.Header.Context.Ticket
+
+def label : PropertyManifest where
+  property := ⟨"Label"⟩
+  subject := .owned (.property Atom.Header.Context.ticket.ref)
+  cardinality := ⟨0, some 1⟩
+  value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
+
+end Atom.Header.Context.Ticket
+
+namespace Atom.Header.Context.Ticket
+
+def priority : PropertyManifest where
+  property := ⟨"Priority"⟩
+  subject := .owned (.property Atom.Header.Context.ticket.ref)
+  cardinality := ⟨0, some 1⟩
+  value := { format := Int, cardinality := exactly 1, authority := some "SSOT" }
+
+end Atom.Header.Context.Ticket
+
+namespace Atom.Header.Context.Ticket
+
+def target : PropertyManifest where
+  property := ⟨"Target"⟩
+  subject := .owned (.property Atom.Header.Context.ticket.ref)
+  cardinality := ⟨0, some 1⟩
+  value := { cardinality := exactly 0 }
+
+end Atom.Header.Context.Ticket
+
+namespace Atom.Header.Context.Ticket.Target
+
+def component : PropertyManifest where
+  property := ⟨"Component"⟩
+  subject := .owned (.property Atom.Header.Context.Ticket.target.ref)
+  cardinality := ⟨0, some 1⟩
+  value := {
+    format := String
+    cardinality := exactly 1
+    authority := some "SSOT"
+    rule := some (.predicate (fun value =>
+      (value.startsWith "C" && value.length > 1 &&
+        (value.drop 1).toString.toList.all Char.isDigit) = true) (fun _ => inferInstance))
+  }
+
+end Atom.Header.Context.Ticket.Target
+
+namespace Atom.Header.Context.Ticket.Target
+
+def endpoint : PropertyManifest where
+  property := ⟨"Endpoint"⟩
+  subject := .owned (.property Atom.Header.Context.Ticket.target.ref)
+  cardinality := ⟨0, some 1⟩
+  value := {
+    format := String
+    cardinality := exactly 1
+    authority := some "SSOT"
+    rule := some (.predicate (fun value =>
+      (value.startsWith "EP" && value.length > 2 &&
+        (value.drop 2).toString.toList.all Char.isDigit) = true) (fun _ => inferInstance))
+  }
+
+end Atom.Header.Context.Ticket.Target
+
+def atom_context_roles : List PropertyManifest :=
+  [Atom.Header.Context.specification, Atom.Header.Context.ticket, Atom.Header.Context.asset,
+   Atom.Header.Context.project_config]
+
+def atom_context_role (family : AtomFamily) (is_asset : Bool) : PropertyManifest :=
+  match family with
+  | .spec => Atom.Header.Context.specification
+  | .ticket => if is_asset then Atom.Header.Context.asset else Atom.Header.Context.ticket
+  | .project_config => Atom.Header.Context.project_config
+
+def atom_context_roles_admitted (family : AtomFamily) (is_asset : Bool) (groups : List PropertyRef) : Bool :=
+  groups.all (fun group => group == (atom_context_role family is_asset).ref)
+
+def atom_context_role_constraint : InstanceConstraint (AtomFamily × Bool × List PropertyRef) where
+  name := "Use only the Atom role's Context"
+  properties := [Atom.Header.family, Atom.Header.Context.template,
+    Atom.Header.Context.specification, Atom.Header.Context.ticket, Atom.Header.Context.asset,
+    Atom.Header.Context.project_config]
+  holds := fun (family, is_asset, groups) => atom_context_roles_admitted family is_asset groups = true
+
+def ticket_target_admitted (present component_present endpoint_present : Bool) : Bool :=
+  !present || component_present || endpoint_present
+
+def ticket_target_constraint : InstanceConstraint (Bool × Bool × Bool) where
+  name := "Target requires a Component ID or Endpoint ID"
+  properties := [Atom.Header.Context.Ticket.target, Atom.Header.Context.Ticket.Target.component,
+    Atom.Header.Context.Ticket.Target.endpoint]
+  holds := fun (present, component_present, endpoint_present) =>
+    ticket_target_admitted present component_present endpoint_present = true
 
 -- Atom.Content.Summary Manifest
 namespace Atom.Content
@@ -1091,35 +1443,7 @@ def version : PropertyManifest where
 
 end Atom.Header.State
 
-namespace Atom.Header.Context
 
-def scope : PropertyManifest where
-  property := ⟨"Scope"⟩
-  subject := .owned (.property Atom.Header.context.ref)
-  cardinality := ⟨0, some 1⟩
-  value := {
-    format := String
-    cardinality := exactly 1
-    authority := some "SSOT"
-    rule := some (.predicate (fun (value : String) =>
-      let digits := if value.startsWith "EP" then (value.drop 2).toString
-        else if value.startsWith "C" then (value.drop 1).toString else ""
-      (!digits.isEmpty && digits.toList.all Char.isDigit) = true) (fun _ => inferInstance))
-  }
-
-end Atom.Header.Context
-
-def ticket_scope_admitted (family : AtomFamily) (scope : Option String) : Bool :=
-  scope.isNone || family == .ticket
-
-def ticket_scope_constraint : InstanceConstraint (AtomFamily × Option String) where
-  name := "Scope belongs to Ticket Atoms"
-  properties := [Atom.Header.family, Atom.Header.Context.scope]
-  holds := fun (family, scope) => ticket_scope_admitted family scope = true
-
-#guard ticket_scope_admitted .ticket (some "C21")
-#guard ticket_scope_admitted .ticket (some "EP123")
-#guard !ticket_scope_admitted .spec (some "C21")
 
 -- Atom Status Instance Constraint Manifest
 def atom_status_groups (family : AtomFamily) (custom_ticket_statuses : List String := []) :
@@ -1210,37 +1534,19 @@ def ticket_navigation_label_admitted (family : AtomFamily) (template label : Opt
 
 def ticket_navigation_label_constraint : InstanceConstraint (AtomFamily × Option String × Option String) where
   name := "Navigation Label by Ticket Template"
-  properties := [Atom.Header.family, Atom.Header.Context.template, Atom.Header.Context.label]
+  properties := [Atom.Header.family, Atom.Header.Context.template, Atom.Header.Context.Ticket.label]
   holds := fun (family, template, label) => ticket_navigation_label_admitted family template label = true
 
 -- Atom Revision Identity Population Constraint Manifest
-namespace Atom.Header
-
-def tier : PropertyManifest where
-  property := ⟨"Tier"⟩
-  subject := .owned (.property Atom.header.ref)
-  cardinality := ⟨0, some 1⟩
-  value := { format := Int, cardinality := exactly 1, authority := some "SSOT" }
-
-end Atom.Header
 
 theorem tier_property_shape :
-    Atom.Header.tier.value.format = Int ∧
-    Atom.Header.tier.value.cardinality = exactly 1 := ⟨rfl, rfl⟩
+    Atom.Header.Context.Specification.tier.value.format = Int ∧
+    Atom.Header.Context.Specification.tier.value.cardinality = exactly 1 := ⟨rfl, rfl⟩
 
-namespace Atom.Header.Context
-
-def viewpoint : PropertyManifest where
-  property := ⟨"Viewpoint"⟩
-  subject := .owned (.property Atom.Header.context.ref)
-  cardinality := ⟨0, some 1⟩
-  value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
-
-end Atom.Header.Context
 
 theorem viewpoint_property_shape :
-    Atom.Header.Context.viewpoint.value.format = String ∧
-    Atom.Header.Context.viewpoint.value.cardinality = exactly 1 := ⟨rfl, rfl⟩
+    Atom.Header.Context.Specification.viewpoint.value.format = String ∧
+    Atom.Header.Context.Specification.viewpoint.value.cardinality = exactly 1 := ⟨rfl, rfl⟩
 
 def component_manifest_container_admitted (template : Option NodeRef) (container : AtomContainerRef) : Bool :=
   match container with
@@ -1438,6 +1744,10 @@ def ViewpointBranch.admits (branch : ViewpointBranch) (viewpoint : String) : Boo
     root.isPrefixOf path &&
       roots.any (fun candidate => declared.contains (candidate ++ suffix))
 
+def atom_context_viewpoint (family : AtomFamily) : PropertyManifest :=
+  if family == .project_config then Atom.Header.Context.«Project Config».viewpoint
+  else Atom.Header.Context.Specification.viewpoint
+
 def spec_header_metadata_admitted (family : AtomFamily) (template : Option NodeRef)
     (tier : Option Int) (viewpoint : Option String) : Bool :=
   if family == .project_config then tier.isNone && viewpoint.all ontology_viewpoint_branch.admits
@@ -1456,7 +1766,8 @@ def spec_header_metadata_admitted (family : AtomFamily) (template : Option NodeR
 def spec_header_metadata_constraint :
     InstanceConstraint (AtomFamily × Option NodeRef × Option Int × Option String) where
   name := "Specification Tier and Viewpoint"
-  properties := [Atom.Header.family, Atom.Header.Context.template, Atom.Header.tier, Atom.Header.Context.viewpoint]
+  properties := [Atom.Header.family, Atom.Header.Context.template, Atom.Header.Context.Specification.tier,
+    Atom.Header.Context.Specification.viewpoint, Atom.Header.Context.«Project Config».viewpoint]
   holds := fun (family, template, tier, viewpoint) => spec_header_metadata_admitted family template tier viewpoint = true
 
 #guard spec_header_metadata_admitted .spec (some axiom_template.ref) (some 0) (some "SPEC")
@@ -1714,9 +2025,9 @@ example : ¬ atom_status_constraint.holds (.spec, "in_queue") := by
   decide
 
 theorem atom_header_context_label_shape :
-    (Atom.Header.Context.label.cardinality, Atom.Header.Context.label.value.cardinality) =
+    (Atom.Header.Context.Ticket.label.cardinality, Atom.Header.Context.Ticket.label.value.cardinality) =
       (⟨0, some 1⟩, exactly 1) ∧
-    Atom.Header.Context.label.value.format = String := ⟨rfl, rfl⟩
+    Atom.Header.Context.Ticket.label.value.format = String := ⟨rfl, rfl⟩
 
 #guard ticket_navigation_label_admitted .ticket (some task_template.token) (some "Subtask")
 #guard ticket_navigation_label_admitted .ticket (some epic_template.token) (some "Subepic")
@@ -2103,7 +2414,8 @@ def manifest_validation_pattern : PatternManifest ManifestValidationRule where
   rules := [
     ⟨``Manifest, .model, ``manifest_validation, ["meta-axis-manifest.md"]⟩,
     ⟨``PatternManifest, .model, ``pattern_manifest_validation, ["manifest-validation-pattern-manifest.md",
-      "realization-classification-manifest.md"]⟩,
+      "realization-classification-manifest.md",
+      "event-record-storage-manifest.md"]⟩,
     ⟨``Model, .model, ``model_manifest_validation, ["model-manifest.md"]⟩,
     ⟨``ProjectModel, .model, ``project_model_manifest_validation, ["project-model-manifest.md"]⟩,
     ⟨``Project, .project, ``project_manifest_validation, ["project-manifest.md"]⟩,
@@ -2116,7 +2428,12 @@ def manifest_validation_pattern : PatternManifest ManifestValidationRule where
       "programmatic-module-model-manifest.md", "tests-module-model-manifest.md", "agentic-module-model-manifest.md",
       "package-model-manifest.md", "unit-model-manifest.md", "asset-package-model-manifest.md",
       "project-realization-model-manifest.md", "agentic-package-model-manifest.md",
-      "programmatic-package-model-manifest.md", "tests-package-model-manifest.md", "component-package-model-manifest.md"]⟩,
+      "programmatic-package-model-manifest.md", "tests-package-model-manifest.md", "component-package-model-manifest.md",
+      "ephemeral-model-manifest.md", "session-context-model-manifest.md",
+      "recorded-model-manifest.md", "event-record-model-manifest.md",
+      "non-executable-file-model-manifest.md", "markdown-file-model-manifest.md",
+      "markdown-yaml-front-matter-model-manifest.md", "plain-markdown-model-manifest.md",
+      "yaml-file-model-manifest.md", "toml-file-model-manifest.md"]⟩,
     ⟨``PropertyManifest, .model, ``property_declaration_validation, [
       "atom-header-manifest.md", "atom-header-state-manifest.md",
       "atom-header-state-status-manifest.md", "atom-header-state-version-manifest.md",
@@ -2131,7 +2448,18 @@ def manifest_validation_pattern : PatternManifest ManifestValidationRule where
       "module-language-manifest.md", "unit-form-manifest.md", "component-execution-manifest.md",
       "atom-derived-manifest.md", "atom-header-derived-manifest.md", "atom-header-derived-ref-id-manifest.md",
       "atom-derived-carrier-manifest.md", "atom-derived-carrier-file-manifest.md", "atom-derived-carrier-file-path-manifest.md",
-      "atom-derived-carrier-file-name-manifest.md", "atom-header-context-scope-manifest.md"]⟩,
+      "atom-derived-carrier-file-name-manifest.md",
+      "session-context-session-id-manifest.md", "session-context-project-folder-manifest.md",
+      "session-context-llm-provider-manifest.md", "session-context-harness-manifest.md",
+      "session-context-created-at-manifest.md", "session-context-last-updated-manifest.md",
+      "event-record-id-manifest.md", "event-record-happened-at-manifest.md",
+      "event-record-inserted-at-manifest.md", "atom-context-specification-manifest.md",
+      "atom-context-ticket-manifest.md", "atom-context-asset-manifest.md",
+      "atom-context-project-config-manifest.md", "atom-context-specification-tier-manifest.md",
+      "atom-context-specification-viewpoint-manifest.md", "atom-context-project-config-viewpoint-manifest.md",
+      "atom-context-ticket-label-manifest.md", "atom-context-ticket-priority-manifest.md",
+      "atom-context-ticket-target-manifest.md", "atom-context-ticket-target-component-manifest.md",
+      "atom-context-ticket-target-endpoint-manifest.md"]⟩,
     ⟨``AxisManifest, .model, ``axis_manifest_validation, [
       "obligatoriness-axis-manifest.md", "graph-scope-axis-manifest.md", "authority-axis-manifest.md",
       "viewpoint-axis-manifest.md",
@@ -2141,7 +2469,7 @@ def manifest_validation_pattern : PatternManifest ManifestValidationRule where
     ⟨``InstanceConstraint, .model, ``instance_constraint_validation, [
       "atom-status-instance-constraint-manifest.md", "atom-template-instance-constraint-manifest.md",
       "component-layer-constraint-manifest.md",
-      "ticket-scope-instance-constraint-manifest.md"]⟩,
+      "atom-context-role-constraint-manifest.md", "ticket-target-instance-constraint-manifest.md"]⟩,
     ⟨``PopulationConstraint, .model, ``population_constraint_validation, [
       "atom-revision-identity-population-constraint-manifest.md",
       "current-atom-population-constraint-manifest.md"]⟩,

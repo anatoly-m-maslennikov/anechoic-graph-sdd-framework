@@ -15,7 +15,7 @@ def ticket_navigation_label_admitted (family : AtomFamily) (template label : Opt
 
 def ticket_navigation_label_constraint : InstanceConstraint (AtomFamily × Option String × Option String) where
   name := "Navigation Label by Ticket Template"
-  properties := [Atom.Header.family, Atom.Header.Context.template, Atom.Header.Context.label]
+  properties := [Atom.Header.family, Atom.Header.Context.template, Atom.Header.Context.Ticket.label]
   holds := fun (family, template, label) => ticket_navigation_label_admitted family template label = true
 ```
 

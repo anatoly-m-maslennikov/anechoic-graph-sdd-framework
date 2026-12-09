@@ -5,6 +5,10 @@ Specification Tier and Viewpoint Instance Constraint Manifest
 ## Formal Manifest
 
 ```lean
+def atom_context_viewpoint (family : AtomFamily) : PropertyManifest :=
+  if family == .project_config then Atom.Header.Context.«Project Config».viewpoint
+  else Atom.Header.Context.Specification.viewpoint
+
 def spec_header_metadata_admitted (family : AtomFamily) (template : Option NodeRef)
     (tier : Option Int) (viewpoint : Option String) : Bool :=
   if family == .project_config then tier.isNone && viewpoint.all ontology_viewpoint_branch.admits
@@ -23,7 +27,8 @@ def spec_header_metadata_admitted (family : AtomFamily) (template : Option NodeR
 def spec_header_metadata_constraint :
     InstanceConstraint (AtomFamily × Option NodeRef × Option Int × Option String) where
   name := "Specification Tier and Viewpoint"
-  properties := [Atom.Header.family, Atom.Header.Context.template, Atom.Header.tier, Atom.Header.Context.viewpoint]
+  properties := [Atom.Header.family, Atom.Header.Context.template, Atom.Header.Context.Specification.tier,
+    Atom.Header.Context.Specification.viewpoint, Atom.Header.Context.«Project Config».viewpoint]
   holds := fun (family, template, tier, viewpoint) => spec_header_metadata_admitted family template tier viewpoint = true
 ```
 

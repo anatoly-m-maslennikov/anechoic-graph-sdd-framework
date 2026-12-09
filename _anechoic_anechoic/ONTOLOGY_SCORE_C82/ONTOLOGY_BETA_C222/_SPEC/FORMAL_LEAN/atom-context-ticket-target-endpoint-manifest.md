@@ -1,0 +1,28 @@
+## Summary
+
+Atom.Header.Context.Ticket.Target.Endpoint Manifest
+
+## Meaning
+
+Endpoint is the ID of the Target API Endpoint.
+
+## Formal Manifest
+
+```lean
+namespace Atom.Header.Context.Ticket.Target
+
+def endpoint : PropertyManifest where
+  property := ⟨"Endpoint"⟩
+  subject := .owned (.property Atom.Header.Context.Ticket.target.ref)
+  cardinality := ⟨0, some 1⟩
+  value := {
+    format := String
+    cardinality := exactly 1
+    authority := some "SSOT"
+    rule := some (.predicate (fun value =>
+      (value.startsWith "EP" && value.length > 2 &&
+        (value.drop 2).toString.toList.all Char.isDigit) = true) (fun _ => inferInstance))
+  }
+
+end Atom.Header.Context.Ticket.Target
+```

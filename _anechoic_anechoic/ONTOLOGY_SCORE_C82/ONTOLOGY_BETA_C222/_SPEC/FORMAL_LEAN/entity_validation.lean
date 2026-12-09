@@ -116,6 +116,7 @@ structure EffectiveProperty where
 structure CompiledEntity where
   kind : NodeRef
   family : AtomFamily
+  is_asset : Bool
   template : Option AtomTemplate
   properties : List EffectiveProperty
   custom_ticket_statuses : List String
@@ -317,7 +318,8 @@ private def compile_inherited_instance_rules (lineage : List String)
 private def atom_instance_constraint_properties : List PropertyRef :=
   ((atom_status_constraint []).properties ++ atom_template_constraint.properties ++
     ticket_navigation_label_constraint.properties ++ component_manifest_container_constraint.properties ++
-    spec_header_metadata_constraint.properties).map
+    spec_header_metadata_constraint.properties ++ atom_context_role_constraint.properties ++
+    ticket_target_constraint.properties).map
     PropertyManifest.ref
 
 private def compile_model_entity (entity : ModelEntity) : Except String CompiledEntity := do
@@ -358,7 +360,8 @@ private def compile_model_entity (entity : ModelEntity) : Except String Compiled
     unless properties.any (·.path == reference.path) do
       throw s!"{model_path reference.path}: missing Property required by the Atom Model"
   let instance_rules ← compile_inherited_instance_rules lineage (inherited ++ additions) entity.instance_rules
-  return ⟨kind, family, template, properties, entity.custom_ticket_statuses, instance_rules⟩
+  return ⟨kind, family, lineage.contains ticket_asset_parent.source, template, properties,
+    entity.custom_ticket_statuses, instance_rules⟩
 
 private structure PropertyOccurrence where
   label : String
@@ -434,30 +437,37 @@ private def validate_compiled_instance (entity : CompiledEntity) (input : Json) 
   let decoded ← atom_container_value_codec.decode container
   unless component_manifest_container_admitted template_ref decoded do
     throw s!"Header.Container: {component_manifest_container_constraint.name}"
-  let tier ← match ← instance_values input Atom.Header.tier.ref.path with
+  let mut present_roles := []
+  for role in atom_context_roles do
+    if (← instance_values input role.ref.path).isSome then
+      present_roles := role.ref :: present_roles
+  unless atom_context_roles_admitted entity.family entity.is_asset present_roles do
+    throw s!"Header.Context: {atom_context_role_constraint.name}"
+  let tier_ref := Atom.Header.Context.Specification.tier.ref
+  let viewpoint_ref := (atom_context_viewpoint entity.family).ref
+  let tier ← match ← instance_values input tier_ref.path with
     | none => pure none
     | some #[value] => some <$> value.getInt?
-    | _ => throw "Header.Tier: expected one integer"
-  let viewpoint ← match ← instance_values input Atom.Header.Context.viewpoint.ref.path with
+    | _ => throw s!"{model_path tier_ref.path}: expected one integer"
+  let viewpoint ← match ← instance_values input viewpoint_ref.path with
     | none => pure none
     | some #[.str value] => pure (some value)
-    | _ => throw "Header.Context.Viewpoint: expected one String"
+    | _ => throw s!"{model_path viewpoint_ref.path}: expected one String"
   unless spec_header_metadata_admitted entity.family template_ref tier none do
-    throw s!"Header.Tier: {spec_header_metadata_constraint.name}"
+    throw s!"{model_path tier_ref.path}: {spec_header_metadata_constraint.name}"
   unless spec_header_metadata_admitted entity.family template_ref tier viewpoint do
-    throw s!"Header.Context.Viewpoint: {spec_header_metadata_constraint.name}"
-  let label ← match ← instance_values input Atom.Header.Context.label.ref.path with
+    throw s!"{model_path viewpoint_ref.path}: {spec_header_metadata_constraint.name}"
+  let label ← match ← instance_values input Atom.Header.Context.Ticket.label.ref.path with
     | none => pure none
     | some #[.str label] => pure (some label)
-    | _ => throw "Header.Context.Label: expected one String"
+    | _ => throw "Header.Context.Ticket.Label: expected one String"
   unless ticket_navigation_label_admitted entity.family (entity.template.map (·.token)) label do
-    throw s!"Header.Context.Label: {ticket_navigation_label_constraint.name}"
-  let scope ← match ← instance_values input Atom.Header.Context.scope.ref.path with
-    | none => pure none
-    | some #[.str value] => pure (some value)
-    | _ => throw "Header.Context.Scope: expected one Component or Endpoint ID"
-  unless ticket_scope_admitted entity.family scope do
-    throw s!"Header.Context.Scope: {ticket_scope_constraint.name}"
+    throw s!"Header.Context.Ticket.Label: {ticket_navigation_label_constraint.name}"
+  let target ← instance_values input Atom.Header.Context.Ticket.target.ref.path
+  let component ← instance_values input Atom.Header.Context.Ticket.Target.component.ref.path
+  let endpoint ← instance_values input Atom.Header.Context.Ticket.Target.endpoint.ref.path
+  unless ticket_target_admitted target.isSome component.isSome endpoint.isSome do
+    throw s!"Header.Context.Ticket.Target: {ticket_target_constraint.name}"
   for rule in entity.instance_rules do
     (rule.check input).mapError (fun issue => s!"{rule.scope.name}: {issue}")
 

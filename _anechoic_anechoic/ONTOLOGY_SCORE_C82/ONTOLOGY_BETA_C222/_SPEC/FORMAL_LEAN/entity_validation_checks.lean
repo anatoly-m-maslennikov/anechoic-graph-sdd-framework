@@ -18,7 +18,8 @@ private structure AtomFixture where
   viewpoint : Option Json := none
   container : Json := .arr #[.str "component", .str "C1"]
   navigation_labels : Array Json := #[]
-  scope : Option Json := none
+  ticket_fields : Array Json := #[]
+  context_extra : Array Json := #[]
   header_values : Array Json := #[]
   header_extra : Array Json := #[]
   summary : Option Json := some (.str "Summary")
@@ -35,12 +36,16 @@ private def fixture (sample : AtomFixture := {}) : Json :=
   let canonical_tier : Int := if sample.template == some "solution" || sample.template == some "axiom" then 0 else 1
   let default_tier := if sample.family == .spec then some (toJson canonical_tier) else none
   let tier_entries := (sample.tier.getD default_tier).toArray.map fun value => occurrence "Tier" #[value]
+  let viewpoint_entries := sample.viewpoint.toArray.map (fun value => occurrence "Viewpoint" #[value])
+  let specification := tier_entries ++ (if sample.family == .project_config then #[] else viewpoint_entries)
+  let ticket := sample.navigation_labels ++ sample.ticket_fields
   let context := (sample.template.toArray.map fun name =>
-    occurrence "Template" #[.str name]) ++ sample.navigation_labels ++
-      sample.viewpoint.toArray.map (fun value => occurrence "Viewpoint" #[value]) ++
-      sample.scope.toArray.map (fun value => occurrence "Scope" #[value])
-  let entries := entries ++ tier_entries ++ (if context.isEmpty then #[] else #[occurrence "Context" #[] context]) ++
-    sample.header_extra
+    occurrence "Template" #[.str name]) ++
+    (if specification.isEmpty then #[] else #[occurrence "Specification" #[] specification]) ++
+    (if sample.family == .project_config && !viewpoint_entries.isEmpty then
+      #[occurrence "Project Config" #[] viewpoint_entries] else #[]) ++
+    (if ticket.isEmpty then #[] else #[occurrence "Ticket" #[] ticket]) ++ sample.context_extra
+  let entries := entries ++ (if context.isEmpty then #[] else #[occurrence "Context" #[] context]) ++ sample.header_extra
   .arr #[occurrence "Header" sample.header_values entries,
     occurrence "Content" #[] ((sample.summary.toArray.map fun value =>
       occurrence "Summary" #[value]) ++ sample.content_extra)]
@@ -250,8 +255,7 @@ private def expect_result (label : String) (result : Except String α)
       template := some ⟨"component_seed_manifest", spec_atom_family.1, []⟩
   }) (some "Header.Context.Template: unknown SPEC Template")
   expect_result "Two Template occurrences" (validate_entity_instance default_model (fixture {
-    header_extra := #[occurrence "Context" #[] #[occurrence "Template" #[.str "DECISION"],
-      occurrence "Template" #[.str "policy"]]]
+    context_extra := #[occurrence "Template" #[.str "DECISION"], occurrence "Template" #[.str "policy"]]
   })) (some "Header.Context.Template: invalid Property occurrence count")
   IO.println s!"PASS {spec_templates.length} Specification Templates and {comparisons} selector comparisons"
 
@@ -350,7 +354,7 @@ private def expect_result (label : String) (result : Except String α)
   let subepic := occurrence "Label" #[.str "Subepic"]
   let sample : AtomFixture := { family := .ticket, status := .str "in_queue", template := some "task" }
   let epic_sample := { sample with template := some "epic" }
-  let refusal := some "Header.Context.Label:"
+  let refusal := some "Header.Context.Ticket.Label:"
   for (label, entity, input, expected) in [
     ("Task without Label", task, sample, none),
     ("Epic without Label", epic, epic_sample, none),
@@ -359,7 +363,7 @@ private def expect_result (label : String) (result : Except String α)
     ("Task with Subepic", task, { sample with navigation_labels := #[subepic] }, refusal),
     ("Epic with Subtask", epic, { epic_sample with navigation_labels := #[subtask] }, refusal),
     ("Issue with Label", issue, { sample with template := some "bug", navigation_labels := #[subtask] }, refusal),
-    ("Specification with Label", specification, { navigation_labels := #[subtask] }, refusal),
+    ("Specification with Label", specification, { navigation_labels := #[subtask] }, some "Header.Context:"),
     ("Task with arbitrary Label", task, { sample with navigation_labels := #[occurrence "Label" #[.str "Version"]] }, refusal),
     ("Task with non-String Label", task, { sample with navigation_labels := #[occurrence "Label" #[toJson (4 : Nat)]] }, refusal),
     ("Task with two Labels", task, { sample with navigation_labels := #[subtask, subtask] }, refusal),
@@ -574,22 +578,22 @@ private def ticket_revision_bound (scope : NodeRef) (name : String) (minimum max
   let component := entity_model component_manifest_template.ref
   expect_result "Component Manifest rejects a Tier other than one"
     (validate_entity_instance component (fixture { template := some "component_manifest", tier := some (some (toJson (0 : Int))) }))
-    (some "Header.Tier:")
+    (some "Header.Context.Specification.Tier:")
   let solution := entity_model solution_template.ref
   expect_result "Solution rejects a Tier other than zero"
     (validate_entity_instance solution (fixture { template := some "solution", tier := some (some (toJson (1 : Int))) }))
-    (some "Header.Tier:")
+    (some "Header.Context.Specification.Tier:")
   let decision := entity_model decision_template.ref
   expect_result "Specification Tier supports signed integer values"
     (validate_entity_instance decision (fixture { tier := some (some (toJson (-1 : Int))) }))
   expect_result "Viewpoint has a String format"
     (validate_entity_instance decision (fixture { viewpoint := some (toJson (2 : Nat)) }))
-    (some "Header.Context.Viewpoint:")
+    (some "Header.Context.Specification.Viewpoint:")
   let ticket := entity_model task_template.ref
   expect_result "Tier is scoped to Specification"
     (validate_entity_instance ticket (fixture {
       family := .ticket, status := .str "active", template := some "task", tier := some (some (toJson (1 : Int)))
-    })) (some "Header.Tier:")
+    })) (some "Header.Context:")
   let workflow := entity_model workflow_template.ref
   let config : AtomFixture := { family := .project_config, status := .str "active", template := some "workflow" }
   expect_result "Workflow resolves from the compiled Project Model" (validate_entity_instance workflow (fixture config))
@@ -601,16 +605,47 @@ private def ticket_revision_bound (scope : NodeRef) (name : String) (minimum max
 #eval show IO Unit from do
   let ticket := entity_model task_template.ref
   let sample : AtomFixture := { family := .ticket, status := .str "active", template := some "task" }
-  for id in ["C21", "EP123"] do
-    expect_result s!"Ticket Scope admits {id}"
-      (validate_entity_instance ticket (fixture { sample with scope := some (.str id) }))
-  expect_result "Ticket Scope refuses a non-Component reference"
-    (validate_entity_instance ticket (fixture { sample with scope := some (.str "AN-S-12") }))
+  let component := occurrence "Component" #[.str "C21"]
+  let endpoint := occurrence "Endpoint" #[.str "EP123"]
+  for fields in [#[component], #[endpoint], #[component, endpoint]] do
+    expect_result "Ticket Target admits a Component, Endpoint, or both"
+      (validate_entity_instance ticket (fixture { sample with ticket_fields := #[occurrence "Target" #[] fields] }))
+  expect_result "Ticket Target admits an integer Priority"
+    (validate_entity_instance ticket (fixture { sample with ticket_fields := #[occurrence "Priority" #[toJson (2 : Int)]] }))
+  expect_result "Ticket Priority refuses a String"
+    (validate_entity_instance ticket (fixture { sample with ticket_fields := #[occurrence "Priority" #[.str "high"]] }))
+    (some "Header.Context.Ticket.Priority:")
+  expect_result "Ticket Target requires at least one ID"
+    (validate_entity_instance ticket (fixture { sample with ticket_fields := #[occurrence "Target"] }))
+    (some "Header.Context.Ticket.Target:")
+  expect_result "Ticket Target refuses an Endpoint ID in Component"
+    (validate_entity_instance ticket (fixture { sample with
+      ticket_fields := #[occurrence "Target" #[] #[occurrence "Component" #[.str "EP123"]]]
+    })) (some "Header.Context.Ticket.Target.Component:")
+  expect_result "Ticket Target refuses a Component ID in Endpoint"
+    (validate_entity_instance ticket (fixture { sample with
+      ticket_fields := #[occurrence "Target" #[] #[occurrence "Endpoint" #[.str "C21"]]]
+    })) (some "Header.Context.Ticket.Target.Endpoint:")
+  expect_result "Ticket refuses the obsolete Scope Property"
+    (validate_entity_instance ticket (fixture { sample with context_extra := #[occurrence "Scope" #[.str "C21"]] }))
     (some "Header.Context.Scope:")
   let spec := entity_model decision_template.ref
-  expect_result "Specification has no Ticket Scope"
-    (validate_entity_instance spec (fixture { scope := some (.str "C21") }))
-    (some "Header.Context.Scope: Scope belongs to Ticket Atoms")
+  expect_result "Specification refuses Ticket context"
+    (validate_entity_instance spec (fixture { ticket_fields := #[occurrence "Target" #[] #[component]] }))
+    (some "Header.Context:")
+  let asset := entity_model work_report_template.ref
+  let report := { sample with template := some "work_report", context_extra := #[occurrence "Asset"] }
+  expect_result "Work Report admits Asset context" (validate_entity_instance asset (fixture report))
+  expect_result "Work Report refuses Ticket context"
+    (validate_entity_instance asset (fixture { report with ticket_fields := #[occurrence "Priority" #[toJson (2 : Int)]] }))
+    (some "Header.Context:")
+  expect_result "Task refuses Asset context"
+    (validate_entity_instance ticket (fixture { sample with context_extra := #[occurrence "Asset"] }))
+    (some "Header.Context:")
+  expect_result "Project Config admits its own Viewpoint"
+    (validate_entity_instance (entity_model workflow_template.ref)
+      (fixture { family := .project_config, status := .str "active", template := some "workflow",
+                 viewpoint := some (.str "ONT/OCCU") }))
   expect_result "Header Ref ID cannot be authored"
     (validate_entity_instance spec (fixture {
       header_extra := #[occurrence "Derived" #[] #[occurrence "Ref ID" #[.str "AN-S-1@1"]]]
@@ -619,7 +654,24 @@ private def ticket_revision_bound (scope : NodeRef) (name : String) (minimum max
   expect_result "Derived Carrier cannot be authored"
     (validate_entity_instance spec (.arr (fields.push (occurrence "Derived"))))
     (some "Derived: Derived Property cannot be authored")
-  IO.println "PASS Component and Endpoint Ticket Scope and Derived property refusal controls"
+  IO.println "PASS Atom role contexts, Ticket Target and Priority, and Derived property refusal controls"
+
+#eval show IO Unit from do
+  let session_fields := compiled_atom_properties.filter (·.ref.node == some session_context.ref)
+  unless session_fields.length == 6 &&
+      session_fields.all (fun field => field.occurrences == ⟨0, some 1⟩ && field.values == exactly 1) do
+    throw (IO.userError "Session Context must have six optional single-value Properties")
+  let event_fields := compiled_atom_properties.filter (·.ref.node == some event_record.ref)
+  unless event_fields.length == 3 &&
+      event_fields.all (fun field => field.occurrences == exactly 1 && field.values == exactly 1) do
+    throw (IO.userError "Event Record must have three required single-value Properties")
+  for (fields, name) in [(session_fields, "Created At"), (session_fields, "Last Updated"),
+      (event_fields, "Happened At"), (event_fields, "Inserted At")] do
+    let some field := fields.find? (·.ref.path == [name])
+      | throw (IO.userError s!"Missing {name} timestamp")
+    expect_result name (field.accepts .spec [] (.str "2026-12-09T12:00:00Z"))
+    expect_result name (field.accepts .spec [] (.str "yesterday")) (some "Value violates")
+  IO.println "PASS optional Session Context and Event Record timestamp controls"
 
 #guard decide (classify_package ["src"] 1 = programmatic_package.ref)
 #guard decide (classify_package ["docs"] 0 = asset_package.ref)

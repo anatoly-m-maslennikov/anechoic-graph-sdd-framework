@@ -106,13 +106,6 @@
     "proofs": "\n## Formal Validation\n\n```lean\ntheorem atom_header_container_shape :\n    (Atom.Header.container.cardinality, Atom.Header.container.value.cardinality) = (exactly 1, exactly 1) ∧\n    Atom.Header.container.value.format = AtomContainerRef := ⟨rfl, rfl⟩\n```\n",
     "template": "property_manifest"
   },
-  "atom-header-context-label-manifest.md": {
-    "blocks": [
-      284
-    ],
-    "proofs": "\n## Formal Validation\n\n```lean\ntheorem atom_header_context_label_shape :\n    (Atom.Header.Context.label.cardinality, Atom.Header.Context.label.value.cardinality) =\n      (⟨0, some 1⟩, exactly 1) ∧\n    Atom.Header.Context.label.value.format = String := ⟨rfl, rfl⟩\n```\n",
-    "template": "property_manifest"
-  },
   "atom-header-context-manifest.md": {
     "blocks": [
       220
@@ -125,13 +118,6 @@
       290
     ],
     "proofs": "\n## Formal Validation\n\n```lean\ntheorem atom_header_context_template_shape :\n    (Atom.Header.Context.template.cardinality, Atom.Header.Context.template.value.cardinality) = (⟨0, some 1⟩, exactly 1) ∧\n    Atom.Header.Context.template.value.format = String := ⟨rfl, rfl⟩\n```\n",
-    "template": "property_manifest"
-  },
-  "atom-header-context-viewpoint-manifest.md": {
-    "blocks": [
-      292
-    ],
-    "proofs": "\n## Formal Validation\n\n```lean\ntheorem viewpoint_property_shape :\n    Atom.Header.Context.viewpoint.value.format = String ∧\n    Atom.Header.Context.viewpoint.value.cardinality = exactly 1 := ⟨rfl, rfl⟩\n```\n",
     "template": "property_manifest"
   },
   "atom-header-manifest.md": {
@@ -160,13 +146,6 @@
       445
     ],
     "proofs": "\n## Formal Validation\n\n```lean\ntheorem atom_header_state_version_shape :\n    (Atom.Header.State.version.cardinality, Atom.Header.State.version.value.cardinality) = (exactly 1, exactly 1) ∧\n    Atom.Header.State.version.value.format = Nat := ⟨rfl, rfl⟩\n```\n\n```lean\ntheorem atom_version_admits_one : (property_values_validation Atom.Header.State.version).check [(1 : Nat)] := by\n  constructor\n  · rfl\n  · intro value member\n    have same : value = (1 : Nat) := List.mem_singleton.mp member\n    subst value\n    exact Nat.le_refl 1\n\ntheorem atom_version_refuses_zero :\n    ¬ (property_values_validation Atom.Header.State.version).check [(0 : Nat)] := by\n  intro accepted\n  have zero := accepted.2 (0 : Nat) (by simp)\n  change 1 ≤ (0 : Nat) at zero\n  omega\n```\n",
-    "template": "property_manifest"
-  },
-  "atom-header-tier-manifest.md": {
-    "blocks": [
-      255
-    ],
-    "proofs": "\n## Formal Validation\n\n```lean\ntheorem tier_property_shape :\n    Atom.Header.tier.value.format = Int ∧\n    Atom.Header.tier.value.cardinality = exactly 1 := ⟨rfl, rfl⟩\n```\n",
     "template": "property_manifest"
   },
   "atom-manifest.md": {
@@ -413,7 +392,7 @@
   },
   "manifest-validation-pattern-manifest.md": {
     "blocks": [
-      4210
+      5610
     ],
     "proofs": "\n## Formal Validation\n\n```lean\ndef manifest_validation_rules_issue (rules : List ManifestValidationRule) : Option String :=\n  Validation.require (decide (rules.map (·.kind)).Nodup)\n    \"Each Manifest template must have exactly one validator\" <|>\n  Validation.require (decide (rules.flatMap (·.manifests)).Nodup)\n    \"A concrete Manifest can name only one template\" <|>\n  Validation.require (rules.all fun rule => !rule.kind.isAnonymous && !rule.validator.isAnonymous)\n    \"Each rule must name a Manifest template and its validator\" <|>\n  Validation.require (rules.all fun rule => rule.scope == (if rule.kind == ``Project then .project else .model))\n    \"A Manifest template must have its declared Model or Project scope\"\n\n#guard (manifest_validation_rules_issue manifest_validation_pattern.rules).isNone\n```\n",
     "template": "manifest"
@@ -600,7 +579,7 @@
   },
   "spec-header-metadata-constraint-manifest.md": {
     "blocks": [
-      1437
+      1731
     ],
     "proofs": "\n## Formal Validation\n\n```lean\n#guard spec_header_metadata_admitted .spec (some axiom_template.ref) (some 0) (some \"SPEC\")\n#guard !spec_header_metadata_admitted .spec (some axiom_template.ref) (some 1) (some \"SPEC\")\n#guard !spec_header_metadata_admitted .spec (some entry_manifest_template.ref) (some 2) (some \"DES\")\n#guard !spec_header_metadata_admitted .ticket none (some 1) none\n```\n",
     "template": "constraint_manifest"
@@ -698,7 +677,7 @@
   },
   "ticket-navigation-label-constraint-manifest.md": {
     "blocks": [
-      682
+      689
     ],
     "proofs": "\n## Formal Validation\n\n```lean\n#guard ticket_navigation_label_admitted .ticket (some task_template.token) (some \"Subtask\")\n#guard ticket_navigation_label_admitted .ticket (some epic_template.token) (some \"Subepic\")\n#guard !ticket_navigation_label_admitted .ticket (some epic_template.token) (some \"Subtask\")\n#guard ticket_navigation_label_admitted .ticket (some task_template.token) none\n```\n",
     "template": "constraint_manifest"
@@ -955,20 +934,6 @@
     "proofs": "",
     "template": "property_manifest"
   },
-  "atom-header-context-scope-manifest.md": {
-    "blocks": [
-      590
-    ],
-    "proofs": "",
-    "template": "property_manifest"
-  },
-  "ticket-scope-instance-constraint-manifest.md": {
-    "blocks": [
-      385
-    ],
-    "proofs": "\n## Formal Validation\n\n```lean\n#guard ticket_scope_admitted .ticket (some \"C21\")\n#guard ticket_scope_admitted .ticket (some \"EP123\")\n#guard !ticket_scope_admitted .spec (some \"C21\")\n```\n",
-    "template": "constraint_manifest"
-  },
   "spec-project-manifest-template-manifest.md": {
     "blocks": [
       331
@@ -1031,5 +996,243 @@
     ],
     "proofs": "",
     "template": "manifest"
+  },
+  "ephemeral-model-manifest.md": {
+    "blocks": [
+      221
+    ],
+    "proofs": "",
+    "template": "node_manifest"
+  },
+  "session-context-model-manifest.md": {
+    "blocks": [
+      332
+    ],
+    "proofs": "",
+    "template": "node_manifest"
+  },
+  "recorded-model-manifest.md": {
+    "blocks": [
+      225
+    ],
+    "proofs": "",
+    "template": "node_manifest"
+  },
+  "event-record-model-manifest.md": {
+    "blocks": [
+      265
+    ],
+    "proofs": "",
+    "template": "node_manifest"
+  },
+  "non-executable-file-model-manifest.md": {
+    "blocks": [
+      261
+    ],
+    "proofs": "",
+    "template": "node_manifest"
+  },
+  "markdown-file-model-manifest.md": {
+    "blocks": [
+      237
+    ],
+    "proofs": "",
+    "template": "node_manifest"
+  },
+  "markdown-yaml-front-matter-model-manifest.md": {
+    "blocks": [
+      292
+    ],
+    "proofs": "",
+    "template": "node_manifest"
+  },
+  "plain-markdown-model-manifest.md": {
+    "blocks": [
+      239
+    ],
+    "proofs": "",
+    "template": "node_manifest"
+  },
+  "yaml-file-model-manifest.md": {
+    "blocks": [
+      236
+    ],
+    "proofs": "",
+    "template": "node_manifest"
+  },
+  "toml-file-model-manifest.md": {
+    "blocks": [
+      236
+    ],
+    "proofs": "",
+    "template": "node_manifest"
+  },
+  "event-record-storage-manifest.md": {
+    "blocks": [
+      191
+    ],
+    "proofs": "",
+    "template": "manifest"
+  },
+  "session-context-session-id-manifest.md": {
+    "blocks": [
+      328
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "session-context-project-folder-manifest.md": {
+    "blocks": [
+      336
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "session-context-llm-provider-manifest.md": {
+    "blocks": [
+      332
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "session-context-harness-manifest.md": {
+    "blocks": [
+      322
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "session-context-created-at-manifest.md": {
+    "blocks": [
+      477
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "session-context-last-updated-manifest.md": {
+    "blocks": [
+      481
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "event-record-id-manifest.md": {
+    "blocks": [
+      331
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "event-record-happened-at-manifest.md": {
+    "blocks": [
+      498
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "event-record-inserted-at-manifest.md": {
+    "blocks": [
+      498
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "atom-context-specification-manifest.md": {
+    "blocks": [
+      256
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "atom-context-ticket-manifest.md": {
+    "blocks": [
+      242
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "atom-context-asset-manifest.md": {
+    "blocks": [
+      240
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "atom-context-project-config-manifest.md": {
+    "blocks": [
+      258
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "atom-context-specification-tier-manifest.md": {
+    "blocks": [
+      321
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "atom-context-specification-viewpoint-manifest.md": {
+    "blocks": [
+      334
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "atom-context-project-config-viewpoint-manifest.md": {
+    "blocks": [
+      341
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "atom-context-ticket-label-manifest.md": {
+    "blocks": [
+      305
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "atom-context-ticket-priority-manifest.md": {
+    "blocks": [
+      308
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "atom-context-ticket-target-manifest.md": {
+    "blocks": [
+      263
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "atom-context-ticket-target-component-manifest.md": {
+    "blocks": [
+      531
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "atom-context-ticket-target-endpoint-manifest.md": {
+    "blocks": [
+      530
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "atom-context-role-constraint-manifest.md": {
+    "blocks": [
+      1119
+    ],
+    "proofs": "",
+    "template": "constraint_manifest"
+  },
+  "ticket-target-instance-constraint-manifest.md": {
+    "blocks": [
+      564
+    ],
+    "proofs": "",
+    "template": "constraint_manifest"
   }
 }

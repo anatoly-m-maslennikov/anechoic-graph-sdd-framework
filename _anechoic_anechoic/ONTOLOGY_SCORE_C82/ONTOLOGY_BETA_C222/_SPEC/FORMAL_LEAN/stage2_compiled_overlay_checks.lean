@@ -101,7 +101,7 @@ private def check_project_build : IO Unit := do
     (result.warnings.contains ⟨legacy.source, .diagnostic ⟨"Claim", .warning, "Undeclared section"⟩⟩ &&
       result.warnings.contains ⟨bad_header.source, .diagnostic ⟨"Header", .warning, "Invalid Header"⟩⟩ &&
       result.warnings.contains ⟨wrong_viewpoint.source,
-        .diagnostic ⟨"Header.Context.Viewpoint", .warning, "Expected a Viewpoint in the ONT branch"⟩⟩ &&
+        .diagnostic ⟨"Header.Context.Project Config.Viewpoint", .warning, "Expected a Viewpoint in the ONT branch"⟩⟩ &&
       result.warnings.contains ⟨child.source, .unavailable_dependency broken.source⟩ &&
       result.warnings.contains ⟨grandchild.source, .unavailable_dependency child.source⟩ &&
       result.warnings.any (fun warning => warning.source == broken.source &&

@@ -14,7 +14,7 @@ structure BlockOrigin where
 private def import_policy : List (System.FilePath × List Name) := [
   ("anechoic_model_base.lean", [`Lean]),
   ("relation_catalog.lean", [`anechoic_model_base]),
-  ("model_manifests.lean", [`anechoic_model_base, `relation_catalog]),
+  ("model_manifests.lean", [`anechoic_model_base, `relation_catalog, `Std.Time.Format]),
   ("stage2_model.lean", [`model_manifests]),
   ("stage2_validation.lean", [`stage2_model]),
   ("stage2_generated_checks.lean", [`stage2_validation]),
