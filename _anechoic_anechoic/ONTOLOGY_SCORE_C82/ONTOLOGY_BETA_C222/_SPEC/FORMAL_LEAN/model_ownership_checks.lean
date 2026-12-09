@@ -235,22 +235,30 @@ private def manifest_import_path (path : System.FilePath) : String :=
   let key := path.toString
   if key.startsWith "./" then (key.drop 2).toString else key
 
-private def dependency_owner (owners : Std.HashMap Name String) : Name → Option String
+private def dependency_owner (owners : Std.HashMap Name String) (authored_unowned : Std.HashSet Name) :
+    Name → Option String
   | .anonymous => none
   | name@(.str parent _) | name@(.num parent _) =>
-    owners[name]?.orElse fun _ => dependency_owner owners parent
+    if authored_unowned.contains name then none
+    else owners[name]?.orElse fun _ => dependency_owner owners authored_unowned parent
+
+#guard dependency_owner (({} : Std.HashMap Name String).insert `node "node.md") {} `node.match_1 ==
+  some "node.md"
+#guard (dependency_owner (({} : Std.HashMap Name String).insert `node "node.md")
+  (({} : Std.HashSet Name).insert `node.unowned) `node.unowned.match_1).isNone
 
 private def manifest_dependencies (env : Environment)
-    (owners : Std.HashMap Name String) : Std.HashMap String (Array String) := Id.run do
+    (owners : Std.HashMap Name String) (authored_unowned : Std.HashSet Name) :
+    Std.HashMap String (Array String) := Id.run do
   let mut graph := {}
   for module_name in [`model_manifests, `relation_catalog] do
     let some index := env.getModuleIdx? module_name | continue
     for declaration in env.header.moduleData[index]!.constants do
-      let some owner := dependency_owner owners declaration.name | continue
+      let some owner := dependency_owner owners authored_unowned declaration.name | continue
       let references := declaration.type.getUsedConstants ++
         (declaration.value?.map Expr.getUsedConstants).getD #[]
       for reference in references do
-        let provider := (dependency_owner owners reference).orElse fun _ => do
+        let provider := (dependency_owner owners authored_unowned reference).orElse fun _ => do
           let index ← env.getModuleIdxFor? reference
           let module_name := env.header.moduleNames[index]!
           if module_name.getRoot == `Init || module_name.getRoot == `Lean then none
@@ -280,11 +288,12 @@ private def dependency_text (field : Name) (declaration : Expr) : MetaM String :
     | throwError "Model dependency requires a concrete {field}"
   return value
 
-private def check_node_dependencies (owners : Std.HashMap Name String) (nodes : Array Name)
+private def check_node_dependencies (owners : Std.HashMap Name String) (authored_unowned : Std.HashSet Name)
+    (nodes : Array Name)
     (parent_facts relations : Array (System.FilePath × Name)) (counterparts : Array Name) :
     Elab.Command.CommandElabM Unit := Elab.Command.liftTermElabM do
   let env ← getEnv
-  let graph := manifest_dependencies env owners
+  let graph := manifest_dependencies env owners authored_unowned
   let base := "anechoic_model_base.lean"
   let root := "model-manifest.md"
   let root_ref ← dependency_text ``Model.address (mkConst ``anechoic_model)
@@ -362,6 +371,7 @@ run_cmd do
   let mut properties : Array (BlockOrigin × Name) := #[]
   let mut theorems : Array (System.FilePath × Name × Expr) := #[]
   let mut dependency_owners : Std.HashMap Name String := {}
+  let mut authored_unowned : Std.HashSet Name := {}
   for (module_name, root) in [(`model_manifests, `Anechoic.Model), (`relation_catalog, `Anechoic.RelationModel)] do
     let some index := env.getModuleIdx? module_name
       | throwError "Missing compiled module {module_name}"
@@ -378,6 +388,8 @@ run_cmd do
           origin.module_name == module_name && decide (origin.first_line ≤ line && line ≤ origin.last_line))
       let kind := if (env.getProjectionFnInfo? declaration.name).isSome then none
         else declared_template declaration.type
+      if position.isSome && (origin.isNone || origin.any (·.is_validation)) then
+        authored_unowned := authored_unowned.insert declaration.name
       if let some source := origin then
         unless source.is_validation do
           dependency_owners := dependency_owners.insert declaration.name (manifest_import_path source.manifest)
@@ -442,7 +454,7 @@ run_cmd do
     `(check_manifest_value $(mkIdent validator) $(mkIdent declaration) $origin)
   Elab.Command.elabCommand (← `(#eval ([$checks,*] : List (IO Unit)).forM id))
   if (← getThe Elab.Command.State).messages.hasErrors then return
-  check_node_dependencies dependency_owners nodes parent_facts relations counterparts
+  check_node_dependencies dependency_owners authored_unowned nodes parent_facts relations counterparts
   check_property_catalog nodes properties
   let node_terms : Array (TSyntax `term) := nodes.map fun name => ⟨(mkIdent name).raw⟩
   let property_terms : Array (TSyntax `term) := properties.map fun entry => ⟨(mkIdent entry.2).raw⟩
