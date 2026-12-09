@@ -8,7 +8,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-12-09T23:20:08Z'
+  updated_at: '2026-12-09T23:37:48Z'
 ---
 
 ## Summary
@@ -29,7 +29,7 @@ Use `Meaning` and one `Formal Manifest` section. Give the shared Lean declaratio
 
 All Atom revisions can be edited in Draft. Assets can also be edited in Current. An Archived revision cannot be edited, including an Archived Asset.
 
-A permitted Status change and the filename change it causes are lifecycle effects. Promotion also records its required replacement links. Preserve other revision data during a Status change.
+A permitted Status change and the filename change it causes are lifecycle effects. Promotion also records its required replacement links. Preserve `updated_at` on a Status-only change.
 
 ### Replacement on promotion
 
@@ -47,11 +47,12 @@ Spec and Ticket promotions archive every other non-Archived revision of the same
 
 Within the Ticket family, the filename code is `T` for Task, `A` for Asset, and `I` for Issue. The Template branch determines the code. An Epic is a Task label. The code is separate from the Atom ID and Version.
 
-- Create every new Task and Issue revision in `draft`.
-- When a Task or Issue is promoted from Draft to Current, use `in_queue` if the caller omits the destination. The caller can explicitly choose any Current Status applicable to the revision.
+- Create every new Ticket revision in `draft`.
+- When a Ticket is promoted from Draft to Current, use `in_queue` if the caller omits the destination. The caller can explicitly choose any Current Status applicable to the revision.
 - Apply the replacement rule when a Ticket enters Current by promotion. Moving between Current statuses changes the existing revision's Status.
 - Use `in_queue` and `in_work` as the working statuses. `in_work` is the new name for the former Ticket `active` status.
-- Current includes `in_queue`, `in_work`, `done` for Tasks, `resolved` for Issues, and `canceled`. A revision can move between the Current statuses that apply to it.
+- Current includes `in_queue`, `in_work`, `done`, `resolved`, and `canceled`. A Task can use Done and an Issue can use Resolved. An Asset can use any of the five Current statuses. A revision can move between the Current statuses that apply to it.
+- A Ticket can be archived directly from Draft or any applicable Current Status. Direct Epic Archive requires every live descendant Task to be Done or Canceled.
 - Across the whole Ticket Current group, allow at most one revision per Atom ID, including revisions in `done`, `resolved`, or `canceled`.
 
 ### Global identity
@@ -62,15 +63,14 @@ Keep the existing separate global `Atom ID + Version` uniqueness rule across all
 
 ### Review
 
-- The current Spec Status Values Manifest places `ready` in Draft. Move it to Future. The current population constraint already checks Ready and Active Spec IDs independently. Retain that behavior and update its description.
-- The current Ticket Status Values Manifest uses `active` and also includes `complete`. The current uniqueness check covers `in_queue` and `active` only. The new rule must cover the full Current group. Before adoption, inventory Ticket `active`, `complete`, custom statuses, and Asset carriers against the new Status declarations.
-- Review direct Ticket archival and the adoption of Asset transitions separately from Current-to-Current transitions and promotion effects.
-- Define the comparison of revision data at the lifecycle boundary, including whether tool-maintained State timestamps can change during a status-only operation. The Derived filename must not count as a content change.
+- Beta now places Spec Ready in Future. The population constraint still checks Ready and Active Spec IDs independently.
+- Before adoption, inventory older Ticket `active`, `complete`, custom statuses, and Asset carriers against the new Status declarations.
+- Direct Ticket Archive and preservation of `updated_at` carry forward from AN-T-4172. Keep the Epic descendant check on direct Archive.
 
 ### Verification
 
 Check every declared Spec edge and refusal of reverse edges and exits from Archived. Refuse promotion of a Draft missing a mandatory Property. For each promotion, check archival and exact replacement links for both same-ID and explicitly linked revisions, including an incomplete Draft. Include an unlinked revision of a different ID and an already Archived revision. Check the Derived filename change, rejection of authored edits outside Draft, and duplicate population keys. Check Ticket moves across applicable Current statuses and reject duplicate IDs across them. Reject duplicate Atom ID and Version pairs even across families or statuses.
 
-Check that each new Task or Issue revision starts in Draft. Refuse direct creation in a Current Status. Check that Draft promotion defaults to In Queue and accepts each explicit applicable Current Status. Refuse `resolved` for a Task and `done` for an Issue. Verify exact replacement on promotion over Done, Resolved, or Canceled revisions.
+Check that each new Ticket revision starts in Draft. Refuse direct creation in a Current Status. Check that Draft promotion defaults to In Queue and accepts each explicit applicable Current Status. Accept all five Current Statuses for Assets. Refuse `resolved` for a Task and `done` for an Issue. Verify exact replacement on promotion over Done, Resolved, or Canceled revisions.
 
-Check that Draft revisions can be edited, that Current Assets can be edited, and that other Current revisions and all Archived revisions refuse edits. Check that a permitted Status change can rename the file while preserving authored content.
+Check that Draft revisions can be edited, that Current Assets can be edited, and that other Current revisions and all Archived revisions refuse edits. Check that a permitted Status change can rename the file while preserving authored content and `updated_at`. Check direct Ticket Archive without a successor and refusal of direct Epic Archive when a live descendant Task is unfinished.

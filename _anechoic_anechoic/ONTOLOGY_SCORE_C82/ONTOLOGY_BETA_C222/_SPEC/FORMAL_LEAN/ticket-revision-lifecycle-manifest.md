@@ -4,8 +4,8 @@ Ticket Revision Lifecycle Manifest
 
 ## Meaning
 
-Task and Issue revisions enter Current from Draft.
-They can move between applicable Current Statuses.
+Ticket revisions enter Current from Draft and can move between applicable Current Statuses.
+Direct Archive ends the lifecycle even when there is no successor.
 
 ## Formal Manifest
 
@@ -19,5 +19,6 @@ def ticket_revision_lifecycle : LifecycleManifest where
     let current := (ticket_status_groups.filter (fun entry => entry.2 == .current)).map Prod.fst
     (current.map fun target => ⟨"draft", target, .promote, false⟩) ++
       (current.flatMap fun source =>
-        (current.filter (· != source)).map fun target => ⟨source, target, .change_status, false⟩)
+        (current.filter (· != source)).map fun target => ⟨source, target, .change_status, false⟩) ++
+      (("draft" :: current).map fun source => ⟨source, "archived", .change_status, false⟩)
 ```

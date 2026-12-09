@@ -802,6 +802,19 @@ private def existing_revisions (family : AtomFamily) : List AtomRevision :=
 #guard (find_ticket_lifecycle_transition .task "done" (some "in_work")).any (·.effect == .change_status)
 #guard (find_ticket_lifecycle_transition .issue "canceled" (some "resolved")).isSome
 #guard (find_ticket_lifecycle_transition .task "in_work" none).isNone
+#guard ["in_queue", "in_work", "done", "resolved", "canceled"].all fun target =>
+  (find_ticket_lifecycle_transition .asset "draft" (some target)).any (·.effect == .promote) &&
+  ["in_queue", "in_work", "done", "resolved", "canceled"].all (fun source =>
+    source == target ||
+      (find_ticket_lifecycle_transition .asset source (some target)).any (·.effect == .change_status))
+#guard [TicketRevisionKind.task, .issue, .asset].all fun kind =>
+  ["draft", "in_queue", "in_work", "done", "resolved", "canceled"].all (fun source =>
+    !ticket_revision_status_applicable kind source ||
+      (find_ticket_lifecycle_transition kind source (some "archived")).any (·.effect == .change_status))
+#guard (find_ticket_lifecycle_transition .asset "archived" (some "in_work")).isNone
+#guard epic_direct_archive_admitted ["done", "canceled"]
+#guard !epic_direct_archive_admitted ["done", "draft", "canceled"]
+#guard !epic_direct_archive_admitted ["done", "in_work"]
 #guard atom_revision_editable .draft false && atom_revision_editable .current true &&
   !atom_revision_editable .current false && !atom_revision_editable .future true &&
   !atom_revision_editable .archived true
@@ -829,15 +842,20 @@ private def existing_revisions (family : AtomFamily) : List AtomRevision :=
         links ++ targets.filter (fun ref => !links.contains ref) do
       throw (IO.userError s!"Wrong replacement links for {repr edge}")
   let task_sample : AtomFixture := { family := .ticket, status := .str "done", template := some "task" }
-  expect_result "Done belongs to Tasks" (validate_entity_instance (entity_model task_template.ref)
+  expect_result "Tasks admit Done" (validate_entity_instance (entity_model task_template.ref)
     (fixture task_sample))
   expect_result "Resolved does not belong to Tasks" (validate_entity_instance (entity_model task_template.ref)
     (fixture { task_sample with status := .str "resolved" })) (some "Header.State.Status:")
-  expect_result "Resolved belongs to Issues" (validate_entity_instance (entity_model bug_template.ref)
+  expect_result "Issues admit Resolved" (validate_entity_instance (entity_model bug_template.ref)
     (fixture { task_sample with status := .str "resolved", template := some "bug" }))
   expect_result "The former Ticket Active token is no longer canonical"
     (validate_entity_instance (entity_model task_template.ref) (fixture { task_sample with status := .str "active" }))
     (some "Header.State.Status:")
+  for template in [work_report_template, analysis_report_template, spec_proposal_template] do
+    for status in ["in_queue", "in_work", "done", "resolved", "canceled"] do
+      expect_result s!"{template.name} admits {status}"
+        (validate_entity_instance (entity_model template.ref) (fixture { task_sample with
+          template := some template.token, status := .str status, context_extra := #[occurrence "Asset"] }))
   IO.println "PASS Lifecycle Manifest declarations, transitions, validation, and replacement"
 
 end Anechoic.Model
