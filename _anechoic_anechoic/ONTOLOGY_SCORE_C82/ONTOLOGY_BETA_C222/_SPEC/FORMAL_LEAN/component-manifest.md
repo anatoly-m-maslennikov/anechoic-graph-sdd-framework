@@ -4,16 +4,15 @@ Component Manifest
 
 ## Meaning
 
-A Component has identity, ordering, and architecture Properties.
-The Component ID selects the Active Spec Atom for each architecture section.
-The Component Manifest carries Boundaries and Contract. The Solution Atom carries Solution.
+A Component has identity, ordering, and Relations.
+Its derived HAS_FORMAL_SPEC edges point to sections of Active Spec Atoms.
 
 ## Formal Manifest
 
 ```lean
 def component : Node where
   ref := ⟨"Component"⟩
-  properties := ["Name", "ID", "Ordering", "Layer", "Execution", "Language", "Boundaries", "Contract", "Solution", "Endpoints"]
+  properties := ["Name", "ID", "Ordering", "Layer", "Execution", "Language", "Relations", "Endpoints"]
   authority := "SSOT"
 
 def component_parent : ModelRelationFact :=

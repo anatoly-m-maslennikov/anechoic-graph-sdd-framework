@@ -50,16 +50,19 @@ private def atom_template_at (scope : TemplateScope) (template : AtomTemplate) (
 
 def structure_templates : List Template :=
   let component := atom_template_at .project component_manifest_template
-    ["Purpose", "Formal Identity", "Formal Boundaries", "Formal Contract"] component_manifest_template_parent
+    ["Purpose", "Formal Identity", FormalSpecSection.boundaries.heading,
+      FormalSpecSection.contract.heading] component_manifest_template_parent
   [component,
    atom_template_at .project project_manifest_template component.sections project_manifest_template_parent,
    atom_template_at .project endpoint_manifest_template
-    ["Purpose", "Formal Identity", "Formal Contract", "Formal Solution"] endpoint_manifest_template_parent].map
+    ["Purpose", "Formal Identity", FormalSpecSection.contract.heading,
+      FormalSpecSection.solution.heading] endpoint_manifest_template_parent].map
       fun template => { template with viewpoint_branch := some structure_viewpoint_branch }
 
 def project_templates : List Template := structure_templates ++ [
   atom_template_at .project decision_template ["Decision", "Details"] decision_template_parent,
-  atom_template_at .project solution_template ["Purpose", "Formal Endpoints", "Formal Solution"] solution_template_parent,
+  atom_template_at .project solution_template
+    ["Purpose", "Formal Endpoints", FormalSpecSection.solution.heading] solution_template_parent,
   atom_template_at .project policy_template ["Policy", "Details"] policy_template_parent,
   atom_template_at .project axiom_template ["Axiom", "Example"] axiom_template_ownership]
 

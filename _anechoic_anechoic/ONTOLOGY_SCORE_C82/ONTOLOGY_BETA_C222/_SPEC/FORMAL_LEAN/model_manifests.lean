@@ -2055,7 +2055,7 @@ end «Graph/Node//Artifact//SSOT//Realization/Content Artifacts/Module/Unit»
 -- Component Manifest
 def component : Node where
   ref := ⟨"Component"⟩
-  properties := ["Name", "ID", "Ordering", "Layer", "Execution", "Language", "Boundaries", "Contract", "Solution", "Endpoints"]
+  properties := ["Name", "ID", "Ordering", "Layer", "Execution", "Language", "Relations", "Endpoints"]
   authority := "SSOT"
 
 def component_parent : ModelRelationFact :=
@@ -3116,7 +3116,7 @@ def current_atom_uniqueness : PopulationConstraint AtomRevision where
   name := "Unique Current Atom ID by Family and Group"
   holds := fun revisions => (revisions.filterMap current_atom_identity_key).Nodup
 
--- Component Architecture Property Binding
+-- Component Formal Spec References
 inductive ComponentKind where
   | component | api_endpoint
   deriving DecidableEq
@@ -3126,45 +3126,65 @@ structure ComponentIdentity where
   id : String
   deriving DecidableEq
 
-inductive ComponentArchitectureProperty where
+inductive FormalSpecSection where
   | boundaries | contract | solution
+  deriving DecidableEq
 
-inductive ComponentArchitectureTemplate where
+def FormalSpecSection.heading : FormalSpecSection → String
+  | .boundaries => "Formal Boundaries"
+  | .contract => "Formal Contract"
+  | .solution => "Formal Solution"
+
+inductive ComponentSpecTemplate where
   | component_manifest | endpoint_manifest | component_solution
   deriving DecidableEq
 
-structure ComponentArchitectureContent (Value : Type) where
-  boundaries : Option Value := none
-  contract : Option Value := none
-  solution : Option Value := none
-
-structure ComponentArchitectureAtom (Value : Type) where
-  identity : ComponentIdentity
-  template : ComponentArchitectureTemplate
-  status : String
-  content : ComponentArchitectureContent Value
-
-inductive ComponentPropertyLookupError where
-  | ambiguous
+structure FormalSpecSectionRef where
+  atom_id : String
+  version : Nat
+  «section» : FormalSpecSection
   deriving DecidableEq
 
-def component_architecture_property {Value : Type} (identity : ComponentIdentity)
-    (property : ComponentArchitectureProperty) (atoms : List (ComponentArchitectureAtom Value)) :
-    Except ComponentPropertyLookupError (Option Value) := do
-  let template := match identity.kind, property with
+structure ComponentSpecAtom where
+  identity : ComponentIdentity
+  template : ComponentSpecTemplate
+  revision : AtomRevision
+  sections : List FormalSpecSection
+
+structure ComponentFormalSpecRefs where
+  boundaries : Option FormalSpecSectionRef := none
+  contract : Option FormalSpecSectionRef := none
+  solution : Option FormalSpecSectionRef := none
+  deriving DecidableEq
+
+inductive FormalSpecLookupError where
+  | ambiguous | missing_section
+  deriving DecidableEq
+
+private def component_spec_section_ref (identity : ComponentIdentity) (requested_section : FormalSpecSection)
+    (atoms : List ComponentSpecAtom) : Except FormalSpecLookupError (Option FormalSpecSectionRef) := do
+  let template := match identity.kind, requested_section with
     | .api_endpoint, .boundaries => none
-    | .api_endpoint, _ => some ComponentArchitectureTemplate.endpoint_manifest
+    | .api_endpoint, _ => some ComponentSpecTemplate.endpoint_manifest
     | .component, .solution => some .component_solution
     | .component, _ => some .component_manifest
   let some template := template | .ok none
-  match atoms.filter (fun atom => atom.identity == identity &&
-      atom.template == template && atom.status == "active") with
+  match atoms.filter (fun atom => atom.identity == identity && atom.template == template &&
+      atom.revision.family == .spec && atom.revision.status == "active") with
   | [] => .ok none
-  | [atom] => .ok (match property with
-      | .boundaries => atom.content.boundaries
-      | .contract => atom.content.contract
-      | .solution => atom.content.solution)
+  | [atom] =>
+    if atom.sections.contains requested_section then
+      .ok (some ⟨atom.revision.atom_id, atom.revision.version, requested_section⟩)
+    else
+      .error .missing_section
   | _ => .error .ambiguous
+
+def derive_formal_spec_refs (identity : ComponentIdentity) (atoms : List ComponentSpecAtom) :
+    Except FormalSpecLookupError ComponentFormalSpecRefs := do
+  let boundaries ← component_spec_section_ref identity .boundaries atoms
+  let contract ← component_spec_section_ref identity .contract atoms
+  let solution ← component_spec_section_ref identity .solution atoms
+  return { boundaries, contract, solution }
 
 -- Axis Manifest
 def axis : Manifest where
@@ -3393,9 +3413,7 @@ example : component_property_relations.map
     ("Layer", "IS_PROPERTY_OF", "Component"),
     ("Execution", "IS_PROPERTY_OF", "Component"),
     ("Language", "IS_PROPERTY_OF", "Component"),
-    ("Boundaries", "IS_PROPERTY_OF", "Component"),
-    ("Contract", "IS_PROPERTY_OF", "Component"),
-    ("Solution", "IS_PROPERTY_OF", "Component"),
+    ("Relations", "IS_PROPERTY_OF", "Component"),
     ("Endpoints", "IS_PROPERTY_OF", "Component")
   ] := rfl
 
@@ -3622,42 +3640,42 @@ example : ¬ atom_revision_uniqueness.holds
     (fun revision => (revision.atom_id, revision.version))).Nodup
   decide
 
-private def sample_component_manifest : ComponentArchitectureAtom String :=
-  ⟨⟨.component, "C1"⟩, .component_manifest, "active",
-    { boundaries := some "read", contract := some "input and output" }⟩
+private def sample_component_manifest : ComponentSpecAtom :=
+  ⟨⟨.component, "C1"⟩, .component_manifest, ⟨"AN-S-100", 3, .spec, "active"⟩,
+    [.boundaries, .contract]⟩
 
-private def sample_component_solution : ComponentArchitectureAtom String :=
-  ⟨⟨.component, "C1"⟩, .component_solution, "active", { solution := some "implementation" }⟩
+private def sample_component_solution : ComponentSpecAtom :=
+  ⟨⟨.component, "C1"⟩, .component_solution, ⟨"AN-S-101", 2, .spec, "active"⟩, [.solution]⟩
 
-private def sample_endpoint_manifest : ComponentArchitectureAtom String :=
-  ⟨⟨.api_endpoint, "EP1"⟩, .endpoint_manifest, "active",
-    { contract := some "operation input and output", solution := some "operation implementation" }⟩
+private def sample_endpoint_manifest : ComponentSpecAtom :=
+  ⟨⟨.api_endpoint, "EP1"⟩, .endpoint_manifest, ⟨"AN-S-102", 4, .spec, "active"⟩,
+    [.contract, .solution]⟩
 
-example : component_architecture_property ⟨.component, "C1"⟩ .boundaries
-    [{ sample_component_manifest with status := "ready" }, sample_component_manifest] =
-    .ok (some "read") := rfl
+example : derive_formal_spec_refs ⟨.component, "C1"⟩
+    [{ sample_component_manifest with revision := ⟨"AN-S-100", 4, .spec, "ready"⟩ },
+      sample_component_manifest, sample_component_solution, sample_endpoint_manifest] =
+    .ok { boundaries := some ⟨"AN-S-100", 3, .boundaries⟩
+          contract := some ⟨"AN-S-100", 3, .contract⟩
+          solution := some ⟨"AN-S-101", 2, .solution⟩ } := rfl
 
-example : component_architecture_property ⟨.component, "C1"⟩ .contract
-    [sample_component_manifest] = .ok (some "input and output") := rfl
-
-example : component_architecture_property ⟨.component, "C1"⟩ .solution
+example : derive_formal_spec_refs ⟨.api_endpoint, "EP1"⟩
     [sample_component_manifest, sample_component_solution, sample_endpoint_manifest] =
-    .ok (some "implementation") := rfl
+    .ok { contract := some ⟨"AN-S-102", 4, .contract⟩
+          solution := some ⟨"AN-S-102", 4, .solution⟩ } := rfl
 
-example : component_architecture_property ⟨.api_endpoint, "EP1"⟩ .contract
-    [sample_component_manifest, sample_endpoint_manifest] = .ok (some "operation input and output") := rfl
+example : derive_formal_spec_refs ⟨.component, "C2"⟩
+    [sample_component_manifest] = .ok {} := rfl
 
-example : component_architecture_property ⟨.api_endpoint, "EP1"⟩ .solution
-    [sample_component_solution, sample_endpoint_manifest] = .ok (some "operation implementation") := rfl
-
-example : component_architecture_property ⟨.api_endpoint, "EP1"⟩ .boundaries
-    [sample_endpoint_manifest] = .ok none := rfl
-
-example : component_architecture_property ⟨.component, "C2"⟩ .boundaries
-    [sample_component_manifest] = .ok none := rfl
-
-example : component_architecture_property ⟨.component, "C1"⟩ .boundaries
+example : derive_formal_spec_refs ⟨.component, "C1"⟩
     [sample_component_manifest, sample_component_manifest] = .error .ambiguous := rfl
+
+example : derive_formal_spec_refs ⟨.component, "C1"⟩
+    [{ sample_component_manifest with sections := [.boundaries] }] =
+    .error .missing_section := rfl
+
+example : derive_formal_spec_refs ⟨.component, "C1"⟩
+    [{ sample_component_manifest with revision := ⟨"AN-T-100", 3, .ticket, "active"⟩ }] =
+    .ok {} := rfl
 
 example : ¬ (axis_assignment_validation axis_obligatoriness).check none := by
   change "Mandatory" ≠ "Optional"

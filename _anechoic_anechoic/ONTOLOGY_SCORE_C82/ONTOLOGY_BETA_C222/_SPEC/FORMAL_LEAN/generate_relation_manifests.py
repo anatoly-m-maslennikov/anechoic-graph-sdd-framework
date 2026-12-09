@@ -227,7 +227,7 @@ def lean_notations(entries):
         for context, symbol, order, _ in entries
     ) + "]"
 
-def save(name, authority, counterpart_name, references, lines, notations=()):
+def save(name, authority, counterpart_name, references, lines, notations=(), *, authored_meaning=None):
     assert name not in names
     names.add(name)
     identifier = name_of(name)
@@ -238,7 +238,7 @@ def save(name, authority, counterpart_name, references, lines, notations=()):
             "def relation_instance_parent (relation : Relation) : ModelRelationFact :=",
             "  ⟨relation_instance_id relation, is_instance_of, relation_classifier⟩",
         ]
-    if counterpart_name is None:
+    if counterpart_name is None and authored_meaning is None:
         lines += [
             "",
             f"def {identifier}_parent : ModelRelationFact :=",
@@ -250,8 +250,10 @@ def save(name, authority, counterpart_name, references, lines, notations=()):
             f"`{counterpart_name} <--> {name}` names the same Relation in opposite directions.",
             "Materialize the inverse facts in the DB.",
         )
-    else:
+    elif authored_meaning is None:
         meaning = meanings[name]
+    else:
+        meaning = authored_meaning
     assert 2 <= len(meaning) <= 3
     for context, symbol, order, source in notations:
         notation_rows.append({
@@ -413,6 +415,13 @@ for item in inventory:
     arguments, reversed_endpoint = model["bindings"]["endpoints"][item["name"]]
     assert reversed_endpoint == (item["counterpart_of"] is not None)
     assert arguments["relation_name"] == (item["counterpart_of"] or item["name"])
+
+beta_manifest = Path(__file__).resolve().parent / "relations" / "has_formal_spec.md"
+beta_text = beta_manifest.read_text()
+_, meaning = beta_text.split("\n## Meaning\n\n", 1)
+meaning, code = meaning.split("\n\n## Formal Manifest\n\n```lean\n", 1)
+save("HAS_FORMAL_SPEC", "Derived", None, ["component-architecture-binding.md"],
+     code.removesuffix("\n```\n").splitlines(), authored_meaning=meaning.splitlines())
 
 end = "\nend Anechoic.RelationModel\n"
 compiled = "import anechoic_model_base\n\nnamespace Anechoic.RelationModel\n\nopen Anechoic.Model\n\n"

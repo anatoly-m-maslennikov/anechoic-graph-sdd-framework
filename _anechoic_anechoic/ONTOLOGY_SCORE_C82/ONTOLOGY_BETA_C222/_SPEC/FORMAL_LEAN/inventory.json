@@ -572,5 +572,16 @@
     "path": "relations/is_applied_by.md",
     "from": 869,
     "to": 869
+  },
+  {
+    "name": "HAS_FORMAL_SPEC",
+    "authority": "Derived",
+    "counterpart_of": null,
+    "sources": [
+      "component-architecture-binding.md"
+    ],
+    "path": "relations/has_formal_spec.md",
+    "from": 886,
+    "to": 899
   }
 ]

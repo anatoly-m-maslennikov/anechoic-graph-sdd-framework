@@ -882,6 +882,24 @@ theorem is_applied_by_reverses_applies (facts : RelationFacts) (source target : 
       | .derived holds => holds facts source target
       | _ => False) ↔ facts applies.name target source := Iff.rfl
 
+-- HAS_FORMAL_SPEC
+def has_formal_spec : Relation where
+  name := "HAS_FORMAL_SPEC"
+  endpoints := [
+    { source := { level := .instances, allowed_types := ["Component"] }
+      target := {
+        level := .instances
+        allowed_types := ["Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Specification"]
+        reference_form := some "atom_id_version_section"
+      } }
+  ]
+  definition := .from_evidence "Component Formal Spec References"
+
+def has_formal_spec_parent : ModelRelationFact :=
+  relation_instance_parent has_formal_spec
+
+#guard (relation_manifest_validation.check has_formal_spec).isNone
+
 def relation_catalog : List Relation := [
   contains_recursively,
   is_recursively_contained_by.source,
@@ -933,7 +951,8 @@ def relation_catalog : List Relation := [
   publishes_events_consumed_by,
   consumes_events_published_by.source,
   applies,
-  is_applied_by.source
+  is_applied_by.source,
+  has_formal_spec
 ]
 
 example : blocks.source.name = "BLOCKS" ∧ blocks.original.name = "IS_BLOCKED_BY" := ⟨rfl, rfl⟩

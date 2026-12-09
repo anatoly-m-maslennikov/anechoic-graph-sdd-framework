@@ -83,6 +83,13 @@
     "proofs": "\n## Formal Validation\n\n```lean\n#guard (relation_manifest_validation.check has_contribution.source).isNone\n\ntheorem has_contribution_shares_model_identity :\n    has_contribution.model_id = contributes_to_parent.source := rfl\n\ntheorem has_contribution_reverses_endpoint_pairs :\n    has_contribution.source.endpoints =\n      contributes_to.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl\n\ntheorem has_contribution_reverses_contributes_to (facts : RelationFacts) (source target : String) :\n    (match has_contribution.source.definition with\n      | .derived holds => holds facts source target\n      | _ => False) ↔ facts contributes_to.name target source := Iff.rfl\n```\n",
     "template": "relation_manifest"
   },
+  "has_formal_spec.md": {
+    "blocks": [
+      537
+    ],
+    "proofs": "\n## Formal Validation\n\n```lean\n#guard (relation_manifest_validation.check has_formal_spec).isNone\n```\n",
+    "template": "relation_manifest"
+  },
   "has_instance.md": {
     "blocks": [
       135

@@ -1,11 +1,11 @@
 ## Summary
 
-Component Architecture Property Binding
+Component Formal Spec References
 
 ## Meaning
 
-The Component ID selects the Active Spec Atom for Component Boundaries, Contract, or Solution.
-The Endpoint ID selects the Active Endpoint Manifest for its Contract and Solution.
+HAS_FORMAL_SPEC links a Component to the exact Active Spec revision and section for each role.
+The Spec Atom keeps the section contents.
 
 ## Formal Manifest
 
@@ -19,43 +19,63 @@ structure ComponentIdentity where
   id : String
   deriving DecidableEq
 
-inductive ComponentArchitectureProperty where
+inductive FormalSpecSection where
   | boundaries | contract | solution
+  deriving DecidableEq
 
-inductive ComponentArchitectureTemplate where
+def FormalSpecSection.heading : FormalSpecSection → String
+  | .boundaries => "Formal Boundaries"
+  | .contract => "Formal Contract"
+  | .solution => "Formal Solution"
+
+inductive ComponentSpecTemplate where
   | component_manifest | endpoint_manifest | component_solution
   deriving DecidableEq
 
-structure ComponentArchitectureContent (Value : Type) where
-  boundaries : Option Value := none
-  contract : Option Value := none
-  solution : Option Value := none
-
-structure ComponentArchitectureAtom (Value : Type) where
-  identity : ComponentIdentity
-  template : ComponentArchitectureTemplate
-  status : String
-  content : ComponentArchitectureContent Value
-
-inductive ComponentPropertyLookupError where
-  | ambiguous
+structure FormalSpecSectionRef where
+  atom_id : String
+  version : Nat
+  «section» : FormalSpecSection
   deriving DecidableEq
 
-def component_architecture_property {Value : Type} (identity : ComponentIdentity)
-    (property : ComponentArchitectureProperty) (atoms : List (ComponentArchitectureAtom Value)) :
-    Except ComponentPropertyLookupError (Option Value) := do
-  let template := match identity.kind, property with
+structure ComponentSpecAtom where
+  identity : ComponentIdentity
+  template : ComponentSpecTemplate
+  revision : AtomRevision
+  sections : List FormalSpecSection
+
+structure ComponentFormalSpecRefs where
+  boundaries : Option FormalSpecSectionRef := none
+  contract : Option FormalSpecSectionRef := none
+  solution : Option FormalSpecSectionRef := none
+  deriving DecidableEq
+
+inductive FormalSpecLookupError where
+  | ambiguous | missing_section
+  deriving DecidableEq
+
+private def component_spec_section_ref (identity : ComponentIdentity) (requested_section : FormalSpecSection)
+    (atoms : List ComponentSpecAtom) : Except FormalSpecLookupError (Option FormalSpecSectionRef) := do
+  let template := match identity.kind, requested_section with
     | .api_endpoint, .boundaries => none
-    | .api_endpoint, _ => some ComponentArchitectureTemplate.endpoint_manifest
+    | .api_endpoint, _ => some ComponentSpecTemplate.endpoint_manifest
     | .component, .solution => some .component_solution
     | .component, _ => some .component_manifest
   let some template := template | .ok none
-  match atoms.filter (fun atom => atom.identity == identity &&
-      atom.template == template && atom.status == "active") with
+  match atoms.filter (fun atom => atom.identity == identity && atom.template == template &&
+      atom.revision.family == .spec && atom.revision.status == "active") with
   | [] => .ok none
-  | [atom] => .ok (match property with
-      | .boundaries => atom.content.boundaries
-      | .contract => atom.content.contract
-      | .solution => atom.content.solution)
+  | [atom] =>
+    if atom.sections.contains requested_section then
+      .ok (some ⟨atom.revision.atom_id, atom.revision.version, requested_section⟩)
+    else
+      .error .missing_section
   | _ => .error .ambiguous
+
+def derive_formal_spec_refs (identity : ComponentIdentity) (atoms : List ComponentSpecAtom) :
+    Except FormalSpecLookupError ComponentFormalSpecRefs := do
+  let boundaries ← component_spec_section_ref identity .boundaries atoms
+  let contract ← component_spec_section_ref identity .contract atoms
+  let solution ← component_spec_section_ref identity .solution atoms
+  return { boundaries, contract, solution }
 ```
