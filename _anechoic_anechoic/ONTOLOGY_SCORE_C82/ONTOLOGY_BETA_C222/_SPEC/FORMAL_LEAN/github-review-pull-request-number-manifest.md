@@ -1,0 +1,26 @@
+## Summary
+
+GitHub Review.Pull Request Number Manifest
+
+## Meaning
+
+Pull Request Number identifies the reviewed pull request in the repository.
+
+## Formal Manifest
+
+```lean
+namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Review»
+
+def pull_request_number : PropertyManifest where
+  property := ⟨"Pull Request Number"⟩
+  subject := .owned (.node github_review.ref)
+  cardinality := exactly 1
+  value := {
+    format := Nat
+    cardinality := exactly 1
+    authority := some "SSOT"
+    rule := some (.predicate (fun value => 0 < value) (fun _ => inferInstance))
+  }
+
+end «Graph/Node//Artifact//GitHub Artifact//GitHub Review»
+```

@@ -1,0 +1,26 @@
+## Summary
+
+GitHub Workflow Run.Attempt Manifest
+
+## Meaning
+
+Attempt is the one-based run attempt number.
+
+## Formal Manifest
+
+```lean
+namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Workflow Run»
+
+def attempt : PropertyManifest where
+  property := ⟨"Attempt"⟩
+  subject := .owned (.node github_workflow_run.ref)
+  cardinality := exactly 1
+  value := {
+    format := Nat
+    cardinality := exactly 1
+    authority := some "SSOT"
+    rule := some (.predicate (fun value => 0 < value) (fun _ => inferInstance))
+  }
+
+end «Graph/Node//Artifact//GitHub Artifact//GitHub Workflow Run»
+```

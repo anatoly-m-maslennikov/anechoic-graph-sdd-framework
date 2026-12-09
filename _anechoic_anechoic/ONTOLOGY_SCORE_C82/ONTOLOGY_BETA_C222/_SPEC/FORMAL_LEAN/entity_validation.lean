@@ -13,6 +13,7 @@ structure EntityValueCodec (Format : Type) where
 def string_value_codec : EntityValueCodec String := ⟨``String, Json.getStr?, Json.str, inferInstance⟩
 def nat_value_codec : EntityValueCodec Nat := ⟨``Nat, Json.getNat?, toJson, inferInstance⟩
 def int_value_codec : EntityValueCodec Int := ⟨``Int, Json.getInt?, toJson, inferInstance⟩
+def bool_value_codec : EntityValueCodec Bool := ⟨``Bool, Json.getBool?, Json.bool, inferInstance⟩
 
 def empty_value_codec : EntityValueCodec Empty :=
   ⟨``Empty, fun _ => .error "Property holds no direct values", Empty.elim, inferInstance⟩

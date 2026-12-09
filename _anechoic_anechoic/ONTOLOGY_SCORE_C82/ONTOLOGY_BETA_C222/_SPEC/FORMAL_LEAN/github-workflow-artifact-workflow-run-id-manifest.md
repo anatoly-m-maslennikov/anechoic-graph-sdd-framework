@@ -1,0 +1,26 @@
+## Summary
+
+GitHub Workflow Artifact.Workflow Run ID Manifest
+
+## Meaning
+
+Workflow Run ID identifies the run that produced the artifact.
+
+## Formal Manifest
+
+```lean
+namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Workflow Artifact»
+
+def workflow_run_id : PropertyManifest where
+  property := ⟨"Workflow Run ID"⟩
+  subject := .owned (.node github_workflow_artifact.ref)
+  cardinality := exactly 1
+  value := {
+    format := Nat
+    cardinality := exactly 1
+    authority := some "SSOT"
+    rule := some (.predicate (fun value => 0 < value) (fun _ => inferInstance))
+  }
+
+end «Graph/Node//Artifact//GitHub Artifact//GitHub Workflow Artifact»
+```

@@ -1,0 +1,21 @@
+## Summary
+
+GitHub Release Asset.Name Manifest
+
+## Meaning
+
+Name is the asset filename.
+
+## Formal Manifest
+
+```lean
+namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Release Asset»
+
+def name : PropertyManifest where
+  property := ⟨"Name"⟩
+  subject := .owned (.node github_release_asset.ref)
+  cardinality := exactly 1
+  value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
+
+end «Graph/Node//Artifact//GitHub Artifact//GitHub Release Asset»
+```

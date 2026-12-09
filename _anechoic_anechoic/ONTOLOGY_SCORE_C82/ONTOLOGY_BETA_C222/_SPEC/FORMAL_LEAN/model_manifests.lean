@@ -107,6 +107,1353 @@ def artifact : Node where
 def artifact_parent : ModelRelationFact :=
   ⟨artifact.ref.name, is_narrower_than, node_parent.source⟩
 
+def git_object_id_format : PatternManifest Nat where
+  name := "Git object ID length"
+  rules := [40, 64]
+
+def is_git_object_id (value : String) : Bool :=
+  git_object_id_format.rules.contains value.length &&
+    value.toList.all (fun character => "0123456789abcdef".toList.contains character)
+
+def git_artifact : Node where
+  ref := ⟨artifact.ref.name ++ "//Git Artifact"⟩
+  properties := []
+  authority := "SSOT"
+
+def git_artifact_parent : ModelRelationFact :=
+  ⟨git_artifact.ref.name, is_narrower_than, artifact.ref.name⟩
+
+def git_repository : Node where
+  ref := ⟨git_artifact.ref.name ++ "//Git Repository"⟩
+  properties := ["Location"]
+  authority := "SSOT"
+
+def git_repository_parent : ModelRelationFact :=
+  ⟨git_repository.ref.name, is_narrower_than, git_artifact.ref.name⟩
+
+namespace «Graph/Node//Artifact//Git Artifact//Git Repository»
+
+def location : PropertyManifest where
+  property := ⟨"Location"⟩
+  subject := .owned (.node git_repository.ref)
+  cardinality := exactly 1
+  value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
+
+end «Graph/Node//Artifact//Git Artifact//Git Repository»
+
+def git_commit : Node where
+  ref := ⟨git_artifact.ref.name ++ "//Git Commit"⟩
+  properties := ["Object ID", "Tree ID", "Parent IDs", "Author", "Committer", "Authored At", "Committed At", "Message"]
+  authority := "SSOT"
+
+def git_commit_parent : ModelRelationFact :=
+  ⟨git_commit.ref.name, is_narrower_than, git_artifact.ref.name⟩
+
+namespace «Graph/Node//Artifact//Git Artifact//Git Commit»
+
+def object_id : PropertyManifest where
+  property := ⟨"Object ID"⟩
+  subject := .owned (.node git_commit.ref)
+  cardinality := exactly 1
+  value := {
+    format := String
+    cardinality := exactly 1
+    authority := some "SSOT"
+    rule := some (.predicate (fun value => is_git_object_id value = true) (fun _ => inferInstance))
+  }
+
+end «Graph/Node//Artifact//Git Artifact//Git Commit»
+
+namespace «Graph/Node//Artifact//Git Artifact//Git Commit»
+
+def tree_id : PropertyManifest where
+  property := ⟨"Tree ID"⟩
+  subject := .owned (.node git_commit.ref)
+  cardinality := exactly 1
+  value := {
+    format := String
+    cardinality := exactly 1
+    authority := some "SSOT"
+    rule := some (.predicate (fun value => is_git_object_id value = true) (fun _ => inferInstance))
+  }
+
+end «Graph/Node//Artifact//Git Artifact//Git Commit»
+
+namespace «Graph/Node//Artifact//Git Artifact//Git Commit»
+
+def parent_ids : PropertyManifest where
+  property := ⟨"Parent IDs"⟩
+  subject := .owned (.node git_commit.ref)
+  cardinality := exactly 1
+  value := {
+    format := String
+    cardinality := ⟨0, none⟩
+    authority := some "SSOT"
+    rule := some (.predicate (fun value => is_git_object_id value = true) (fun _ => inferInstance))
+  }
+
+end «Graph/Node//Artifact//Git Artifact//Git Commit»
+
+namespace «Graph/Node//Artifact//Git Artifact//Git Commit»
+
+def author : PropertyManifest where
+  property := ⟨"Author"⟩
+  subject := .owned (.node git_commit.ref)
+  cardinality := exactly 1
+  value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
+
+end «Graph/Node//Artifact//Git Artifact//Git Commit»
+
+namespace «Graph/Node//Artifact//Git Artifact//Git Commit»
+
+def committer : PropertyManifest where
+  property := ⟨"Committer"⟩
+  subject := .owned (.node git_commit.ref)
+  cardinality := exactly 1
+  value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
+
+end «Graph/Node//Artifact//Git Artifact//Git Commit»
+
+namespace «Graph/Node//Artifact//Git Artifact//Git Commit»
+
+def authored_at : PropertyManifest where
+  property := ⟨"Authored At"⟩
+  subject := .owned (.node git_commit.ref)
+  cardinality := exactly 1
+  value := {
+    format := String
+    cardinality := exactly 1
+    authority := some "SSOT"
+    rule := some (.predicate (fun value =>
+      (Std.Time.ZonedDateTime.fromISO8601String value).isOk = true) (fun _ => inferInstance))
+  }
+
+end «Graph/Node//Artifact//Git Artifact//Git Commit»
+
+namespace «Graph/Node//Artifact//Git Artifact//Git Commit»
+
+def committed_at : PropertyManifest where
+  property := ⟨"Committed At"⟩
+  subject := .owned (.node git_commit.ref)
+  cardinality := exactly 1
+  value := {
+    format := String
+    cardinality := exactly 1
+    authority := some "SSOT"
+    rule := some (.predicate (fun value =>
+      (Std.Time.ZonedDateTime.fromISO8601String value).isOk = true) (fun _ => inferInstance))
+  }
+
+end «Graph/Node//Artifact//Git Artifact//Git Commit»
+
+namespace «Graph/Node//Artifact//Git Artifact//Git Commit»
+
+def message : PropertyManifest where
+  property := ⟨"Message"⟩
+  subject := .owned (.node git_commit.ref)
+  cardinality := exactly 1
+  value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
+
+end «Graph/Node//Artifact//Git Artifact//Git Commit»
+
+def git_branch : Node where
+  ref := ⟨git_artifact.ref.name ++ "//Git Branch"⟩
+  properties := ["Repository Location", "Ref Name", "Commit ID"]
+  authority := "SSOT"
+
+def git_branch_parent : ModelRelationFact :=
+  ⟨git_branch.ref.name, is_narrower_than, git_artifact.ref.name⟩
+
+namespace «Graph/Node//Artifact//Git Artifact//Git Branch»
+
+def repository_location : PropertyManifest where
+  property := ⟨"Repository Location"⟩
+  subject := .owned (.node git_branch.ref)
+  cardinality := exactly 1
+  value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
+
+end «Graph/Node//Artifact//Git Artifact//Git Branch»
+
+namespace «Graph/Node//Artifact//Git Artifact//Git Branch»
+
+def ref_name : PropertyManifest where
+  property := ⟨"Ref Name"⟩
+  subject := .owned (.node git_branch.ref)
+  cardinality := exactly 1
+  value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
+
+end «Graph/Node//Artifact//Git Artifact//Git Branch»
+
+namespace «Graph/Node//Artifact//Git Artifact//Git Branch»
+
+def commit_id : PropertyManifest where
+  property := ⟨"Commit ID"⟩
+  subject := .owned (.node git_branch.ref)
+  cardinality := exactly 1
+  value := {
+    format := String
+    cardinality := exactly 1
+    authority := some "SSOT"
+    rule := some (.predicate (fun value => is_git_object_id value = true) (fun _ => inferInstance))
+  }
+
+end «Graph/Node//Artifact//Git Artifact//Git Branch»
+
+def git_tag : Node where
+  ref := ⟨git_artifact.ref.name ++ "//Git Tag"⟩
+  properties := ["Repository Location", "Ref Name", "Target Object ID", "Tag Object ID"]
+  authority := "SSOT"
+
+def git_tag_parent : ModelRelationFact :=
+  ⟨git_tag.ref.name, is_narrower_than, git_artifact.ref.name⟩
+
+namespace «Graph/Node//Artifact//Git Artifact//Git Tag»
+
+def repository_location : PropertyManifest where
+  property := ⟨"Repository Location"⟩
+  subject := .owned (.node git_tag.ref)
+  cardinality := exactly 1
+  value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
+
+end «Graph/Node//Artifact//Git Artifact//Git Tag»
+
+namespace «Graph/Node//Artifact//Git Artifact//Git Tag»
+
+def ref_name : PropertyManifest where
+  property := ⟨"Ref Name"⟩
+  subject := .owned (.node git_tag.ref)
+  cardinality := exactly 1
+  value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
+
+end «Graph/Node//Artifact//Git Artifact//Git Tag»
+
+namespace «Graph/Node//Artifact//Git Artifact//Git Tag»
+
+def target_object_id : PropertyManifest where
+  property := ⟨"Target Object ID"⟩
+  subject := .owned (.node git_tag.ref)
+  cardinality := exactly 1
+  value := {
+    format := String
+    cardinality := exactly 1
+    authority := some "SSOT"
+    rule := some (.predicate (fun value => is_git_object_id value = true) (fun _ => inferInstance))
+  }
+
+end «Graph/Node//Artifact//Git Artifact//Git Tag»
+
+namespace «Graph/Node//Artifact//Git Artifact//Git Tag»
+
+def tag_object_id : PropertyManifest where
+  property := ⟨"Tag Object ID"⟩
+  subject := .owned (.node git_tag.ref)
+  cardinality := ⟨0, some 1⟩
+  value := {
+    format := String
+    cardinality := exactly 1
+    authority := some "SSOT"
+    rule := some (.predicate (fun value => is_git_object_id value = true) (fun _ => inferInstance))
+  }
+
+end «Graph/Node//Artifact//Git Artifact//Git Tag»
+
+def git_worktree : Node where
+  ref := ⟨git_artifact.ref.name ++ "//Git Worktree"⟩
+  properties := ["Repository Location", "Path", "Head Ref", "Head Commit ID"]
+  authority := "SSOT"
+
+def git_worktree_parent : ModelRelationFact :=
+  ⟨git_worktree.ref.name, is_narrower_than, git_artifact.ref.name⟩
+
+namespace «Graph/Node//Artifact//Git Artifact//Git Worktree»
+
+def repository_location : PropertyManifest where
+  property := ⟨"Repository Location"⟩
+  subject := .owned (.node git_worktree.ref)
+  cardinality := exactly 1
+  value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
+
+end «Graph/Node//Artifact//Git Artifact//Git Worktree»
+
+namespace «Graph/Node//Artifact//Git Artifact//Git Worktree»
+
+def path : PropertyManifest where
+  property := ⟨"Path"⟩
+  subject := .owned (.node git_worktree.ref)
+  cardinality := exactly 1
+  value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
+
+end «Graph/Node//Artifact//Git Artifact//Git Worktree»
+
+namespace «Graph/Node//Artifact//Git Artifact//Git Worktree»
+
+def head_ref : PropertyManifest where
+  property := ⟨"Head Ref"⟩
+  subject := .owned (.node git_worktree.ref)
+  cardinality := ⟨0, some 1⟩
+  value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
+
+end «Graph/Node//Artifact//Git Artifact//Git Worktree»
+
+namespace «Graph/Node//Artifact//Git Artifact//Git Worktree»
+
+def head_commit_id : PropertyManifest where
+  property := ⟨"Head Commit ID"⟩
+  subject := .owned (.node git_worktree.ref)
+  cardinality := ⟨0, some 1⟩
+  value := {
+    format := String
+    cardinality := exactly 1
+    authority := some "SSOT"
+    rule := some (.predicate (fun value => is_git_object_id value = true) (fun _ => inferInstance))
+  }
+
+end «Graph/Node//Artifact//Git Artifact//Git Worktree»
+
+def git_index : Node where
+  ref := ⟨git_artifact.ref.name ++ "//Git Index"⟩
+  properties := ["Repository Location", "Worktree Path", "Entry Paths"]
+  authority := "SSOT"
+
+def git_index_parent : ModelRelationFact :=
+  ⟨git_index.ref.name, is_narrower_than, git_artifact.ref.name⟩
+
+namespace «Graph/Node//Artifact//Git Artifact//Git Index»
+
+def repository_location : PropertyManifest where
+  property := ⟨"Repository Location"⟩
+  subject := .owned (.node git_index.ref)
+  cardinality := exactly 1
+  value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
+
+end «Graph/Node//Artifact//Git Artifact//Git Index»
+
+namespace «Graph/Node//Artifact//Git Artifact//Git Index»
+
+def worktree_path : PropertyManifest where
+  property := ⟨"Worktree Path"⟩
+  subject := .owned (.node git_index.ref)
+  cardinality := exactly 1
+  value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
+
+end «Graph/Node//Artifact//Git Artifact//Git Index»
+
+namespace «Graph/Node//Artifact//Git Artifact//Git Index»
+
+def entry_paths : PropertyManifest where
+  property := ⟨"Entry Paths"⟩
+  subject := .owned (.node git_index.ref)
+  cardinality := exactly 1
+  value := { format := String, cardinality := ⟨0, none⟩, authority := some "SSOT" }
+
+end «Graph/Node//Artifact//Git Artifact//Git Index»
+
+def git_stash : Node where
+  ref := ⟨git_artifact.ref.name ++ "//Git Stash"⟩
+  properties := ["Repository Location", "Selector", "Commit ID", "Message"]
+  authority := "SSOT"
+
+def git_stash_parent : ModelRelationFact :=
+  ⟨git_stash.ref.name, is_narrower_than, git_artifact.ref.name⟩
+
+namespace «Graph/Node//Artifact//Git Artifact//Git Stash»
+
+def repository_location : PropertyManifest where
+  property := ⟨"Repository Location"⟩
+  subject := .owned (.node git_stash.ref)
+  cardinality := exactly 1
+  value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
+
+end «Graph/Node//Artifact//Git Artifact//Git Stash»
+
+namespace «Graph/Node//Artifact//Git Artifact//Git Stash»
+
+def selector : PropertyManifest where
+  property := ⟨"Selector"⟩
+  subject := .owned (.node git_stash.ref)
+  cardinality := exactly 1
+  value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
+
+end «Graph/Node//Artifact//Git Artifact//Git Stash»
+
+namespace «Graph/Node//Artifact//Git Artifact//Git Stash»
+
+def commit_id : PropertyManifest where
+  property := ⟨"Commit ID"⟩
+  subject := .owned (.node git_stash.ref)
+  cardinality := exactly 1
+  value := {
+    format := String
+    cardinality := exactly 1
+    authority := some "SSOT"
+    rule := some (.predicate (fun value => is_git_object_id value = true) (fun _ => inferInstance))
+  }
+
+end «Graph/Node//Artifact//Git Artifact//Git Stash»
+
+namespace «Graph/Node//Artifact//Git Artifact//Git Stash»
+
+def message : PropertyManifest where
+  property := ⟨"Message"⟩
+  subject := .owned (.node git_stash.ref)
+  cardinality := ⟨0, some 1⟩
+  value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
+
+end «Graph/Node//Artifact//Git Artifact//Git Stash»
+
+def git_reflog : Node where
+  ref := ⟨git_artifact.ref.name ++ "//Git Reflog"⟩
+  properties := ["Repository Location", "Ref Name", "Worktree Path"]
+  authority := "SSOT"
+
+def git_reflog_parent : ModelRelationFact :=
+  ⟨git_reflog.ref.name, is_narrower_than, git_artifact.ref.name⟩
+
+namespace «Graph/Node//Artifact//Git Artifact//Git Reflog»
+
+def repository_location : PropertyManifest where
+  property := ⟨"Repository Location"⟩
+  subject := .owned (.node git_reflog.ref)
+  cardinality := exactly 1
+  value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
+
+end «Graph/Node//Artifact//Git Artifact//Git Reflog»
+
+namespace «Graph/Node//Artifact//Git Artifact//Git Reflog»
+
+def ref_name : PropertyManifest where
+  property := ⟨"Ref Name"⟩
+  subject := .owned (.node git_reflog.ref)
+  cardinality := exactly 1
+  value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
+
+end «Graph/Node//Artifact//Git Artifact//Git Reflog»
+
+namespace «Graph/Node//Artifact//Git Artifact//Git Reflog»
+
+def worktree_path : PropertyManifest where
+  property := ⟨"Worktree Path"⟩
+  subject := .owned (.node git_reflog.ref)
+  cardinality := ⟨0, some 1⟩
+  value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
+
+end «Graph/Node//Artifact//Git Artifact//Git Reflog»
+
+def git_remote_tracking_ref : Node where
+  ref := ⟨git_artifact.ref.name ++ "//Git Remote-tracking Ref"⟩
+  properties := ["Repository Location", "Remote Name", "Ref Name", "Commit ID"]
+  authority := "SSOT"
+
+def git_remote_tracking_ref_parent : ModelRelationFact :=
+  ⟨git_remote_tracking_ref.ref.name, is_narrower_than, git_artifact.ref.name⟩
+
+namespace «Graph/Node//Artifact//Git Artifact//Git Remote-tracking Ref»
+
+def repository_location : PropertyManifest where
+  property := ⟨"Repository Location"⟩
+  subject := .owned (.node git_remote_tracking_ref.ref)
+  cardinality := exactly 1
+  value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
+
+end «Graph/Node//Artifact//Git Artifact//Git Remote-tracking Ref»
+
+namespace «Graph/Node//Artifact//Git Artifact//Git Remote-tracking Ref»
+
+def remote_name : PropertyManifest where
+  property := ⟨"Remote Name"⟩
+  subject := .owned (.node git_remote_tracking_ref.ref)
+  cardinality := exactly 1
+  value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
+
+end «Graph/Node//Artifact//Git Artifact//Git Remote-tracking Ref»
+
+namespace «Graph/Node//Artifact//Git Artifact//Git Remote-tracking Ref»
+
+def ref_name : PropertyManifest where
+  property := ⟨"Ref Name"⟩
+  subject := .owned (.node git_remote_tracking_ref.ref)
+  cardinality := exactly 1
+  value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
+
+end «Graph/Node//Artifact//Git Artifact//Git Remote-tracking Ref»
+
+namespace «Graph/Node//Artifact//Git Artifact//Git Remote-tracking Ref»
+
+def commit_id : PropertyManifest where
+  property := ⟨"Commit ID"⟩
+  subject := .owned (.node git_remote_tracking_ref.ref)
+  cardinality := exactly 1
+  value := {
+    format := String
+    cardinality := exactly 1
+    authority := some "SSOT"
+    rule := some (.predicate (fun value => is_git_object_id value = true) (fun _ => inferInstance))
+  }
+
+end «Graph/Node//Artifact//Git Artifact//Git Remote-tracking Ref»
+
+def github_artifact : Node where
+  ref := ⟨artifact.ref.name ++ "//GitHub Artifact"⟩
+  properties := []
+  authority := "SSOT"
+
+def github_artifact_parent : ModelRelationFact :=
+  ⟨github_artifact.ref.name, is_narrower_than, artifact.ref.name⟩
+
+def github_pull_request : Node where
+  ref := ⟨github_artifact.ref.name ++ "//GitHub Pull Request"⟩
+  properties := ["ID", "Repository ID", "Number", "Title", "State", "Draft", "Base Branch", "Head Branch", "Head Repository ID", "Head Commit ID", "Merged At"]
+  authority := "SSOT"
+
+def github_pull_request_parent : ModelRelationFact :=
+  ⟨github_pull_request.ref.name, is_narrower_than, github_artifact.ref.name⟩
+
+namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Pull Request»
+
+def id : PropertyManifest where
+  property := ⟨"ID"⟩
+  subject := .owned (.node github_pull_request.ref)
+  cardinality := exactly 1
+  value := {
+    format := Nat
+    cardinality := exactly 1
+    authority := some "SSOT"
+    rule := some (.predicate (fun value => 0 < value) (fun _ => inferInstance))
+  }
+
+end «Graph/Node//Artifact//GitHub Artifact//GitHub Pull Request»
+
+namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Pull Request»
+
+def repository_id : PropertyManifest where
+  property := ⟨"Repository ID"⟩
+  subject := .owned (.node github_pull_request.ref)
+  cardinality := exactly 1
+  value := {
+    format := Nat
+    cardinality := exactly 1
+    authority := some "SSOT"
+    rule := some (.predicate (fun value => 0 < value) (fun _ => inferInstance))
+  }
+
+end «Graph/Node//Artifact//GitHub Artifact//GitHub Pull Request»
+
+namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Pull Request»
+
+def number : PropertyManifest where
+  property := ⟨"Number"⟩
+  subject := .owned (.node github_pull_request.ref)
+  cardinality := exactly 1
+  value := {
+    format := Nat
+    cardinality := exactly 1
+    authority := some "SSOT"
+    rule := some (.predicate (fun value => 0 < value) (fun _ => inferInstance))
+  }
+
+end «Graph/Node//Artifact//GitHub Artifact//GitHub Pull Request»
+
+namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Pull Request»
+
+def title : PropertyManifest where
+  property := ⟨"Title"⟩
+  subject := .owned (.node github_pull_request.ref)
+  cardinality := exactly 1
+  value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
+
+end «Graph/Node//Artifact//GitHub Artifact//GitHub Pull Request»
+
+namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Pull Request»
+
+def state : PropertyManifest where
+  property := ⟨"State"⟩
+  subject := .owned (.node github_pull_request.ref)
+  cardinality := exactly 1
+  value := {
+    format := String
+    cardinality := exactly 1
+    authority := some "SSOT"
+    rule := some (.closed_list ["open", "closed"])
+  }
+
+end «Graph/Node//Artifact//GitHub Artifact//GitHub Pull Request»
+
+namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Pull Request»
+
+def draft : PropertyManifest where
+  property := ⟨"Draft"⟩
+  subject := .owned (.node github_pull_request.ref)
+  cardinality := exactly 1
+  value := { format := Bool, cardinality := exactly 1, authority := some "SSOT" }
+
+end «Graph/Node//Artifact//GitHub Artifact//GitHub Pull Request»
+
+namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Pull Request»
+
+def base_branch : PropertyManifest where
+  property := ⟨"Base Branch"⟩
+  subject := .owned (.node github_pull_request.ref)
+  cardinality := exactly 1
+  value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
+
+end «Graph/Node//Artifact//GitHub Artifact//GitHub Pull Request»
+
+namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Pull Request»
+
+def head_branch : PropertyManifest where
+  property := ⟨"Head Branch"⟩
+  subject := .owned (.node github_pull_request.ref)
+  cardinality := exactly 1
+  value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
+
+end «Graph/Node//Artifact//GitHub Artifact//GitHub Pull Request»
+
+namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Pull Request»
+
+def head_repository_id : PropertyManifest where
+  property := ⟨"Head Repository ID"⟩
+  subject := .owned (.node github_pull_request.ref)
+  cardinality := ⟨0, some 1⟩
+  value := {
+    format := Nat
+    cardinality := exactly 1
+    authority := some "SSOT"
+    rule := some (.predicate (fun value => 0 < value) (fun _ => inferInstance))
+  }
+
+end «Graph/Node//Artifact//GitHub Artifact//GitHub Pull Request»
+
+namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Pull Request»
+
+def head_commit_id : PropertyManifest where
+  property := ⟨"Head Commit ID"⟩
+  subject := .owned (.node github_pull_request.ref)
+  cardinality := exactly 1
+  value := {
+    format := String
+    cardinality := exactly 1
+    authority := some "SSOT"
+    rule := some (.predicate (fun value => is_git_object_id value = true) (fun _ => inferInstance))
+  }
+
+end «Graph/Node//Artifact//GitHub Artifact//GitHub Pull Request»
+
+namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Pull Request»
+
+def merged_at : PropertyManifest where
+  property := ⟨"Merged At"⟩
+  subject := .owned (.node github_pull_request.ref)
+  cardinality := ⟨0, some 1⟩
+  value := {
+    format := String
+    cardinality := exactly 1
+    authority := some "SSOT"
+    rule := some (.predicate (fun value =>
+      (Std.Time.ZonedDateTime.fromISO8601String value).isOk = true) (fun _ => inferInstance))
+  }
+
+end «Graph/Node//Artifact//GitHub Artifact//GitHub Pull Request»
+
+def github_review : Node where
+  ref := ⟨github_artifact.ref.name ++ "//GitHub Review"⟩
+  properties := ["ID", "Repository ID", "Pull Request Number", "State", "Commit ID", "Body"]
+  authority := "SSOT"
+
+def github_review_parent : ModelRelationFact :=
+  ⟨github_review.ref.name, is_narrower_than, github_artifact.ref.name⟩
+
+namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Review»
+
+def id : PropertyManifest where
+  property := ⟨"ID"⟩
+  subject := .owned (.node github_review.ref)
+  cardinality := exactly 1
+  value := {
+    format := Nat
+    cardinality := exactly 1
+    authority := some "SSOT"
+    rule := some (.predicate (fun value => 0 < value) (fun _ => inferInstance))
+  }
+
+end «Graph/Node//Artifact//GitHub Artifact//GitHub Review»
+
+namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Review»
+
+def repository_id : PropertyManifest where
+  property := ⟨"Repository ID"⟩
+  subject := .owned (.node github_review.ref)
+  cardinality := exactly 1
+  value := {
+    format := Nat
+    cardinality := exactly 1
+    authority := some "SSOT"
+    rule := some (.predicate (fun value => 0 < value) (fun _ => inferInstance))
+  }
+
+end «Graph/Node//Artifact//GitHub Artifact//GitHub Review»
+
+namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Review»
+
+def pull_request_number : PropertyManifest where
+  property := ⟨"Pull Request Number"⟩
+  subject := .owned (.node github_review.ref)
+  cardinality := exactly 1
+  value := {
+    format := Nat
+    cardinality := exactly 1
+    authority := some "SSOT"
+    rule := some (.predicate (fun value => 0 < value) (fun _ => inferInstance))
+  }
+
+end «Graph/Node//Artifact//GitHub Artifact//GitHub Review»
+
+namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Review»
+
+def state : PropertyManifest where
+  property := ⟨"State"⟩
+  subject := .owned (.node github_review.ref)
+  cardinality := exactly 1
+  value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
+
+end «Graph/Node//Artifact//GitHub Artifact//GitHub Review»
+
+namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Review»
+
+def commit_id : PropertyManifest where
+  property := ⟨"Commit ID"⟩
+  subject := .owned (.node github_review.ref)
+  cardinality := ⟨0, some 1⟩
+  value := {
+    format := String
+    cardinality := exactly 1
+    authority := some "SSOT"
+    rule := some (.predicate (fun value => is_git_object_id value = true) (fun _ => inferInstance))
+  }
+
+end «Graph/Node//Artifact//GitHub Artifact//GitHub Review»
+
+namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Review»
+
+def body : PropertyManifest where
+  property := ⟨"Body"⟩
+  subject := .owned (.node github_review.ref)
+  cardinality := ⟨0, some 1⟩
+  value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
+
+end «Graph/Node//Artifact//GitHub Artifact//GitHub Review»
+
+def github_comment : Node where
+  ref := ⟨github_artifact.ref.name ++ "//GitHub Comment"⟩
+  properties := ["ID", "Repository ID", "Kind", "Subject Number", "Body"]
+  authority := "SSOT"
+
+def github_comment_parent : ModelRelationFact :=
+  ⟨github_comment.ref.name, is_narrower_than, github_artifact.ref.name⟩
+
+namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Comment»
+
+def id : PropertyManifest where
+  property := ⟨"ID"⟩
+  subject := .owned (.node github_comment.ref)
+  cardinality := exactly 1
+  value := {
+    format := Nat
+    cardinality := exactly 1
+    authority := some "SSOT"
+    rule := some (.predicate (fun value => 0 < value) (fun _ => inferInstance))
+  }
+
+end «Graph/Node//Artifact//GitHub Artifact//GitHub Comment»
+
+namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Comment»
+
+def repository_id : PropertyManifest where
+  property := ⟨"Repository ID"⟩
+  subject := .owned (.node github_comment.ref)
+  cardinality := exactly 1
+  value := {
+    format := Nat
+    cardinality := exactly 1
+    authority := some "SSOT"
+    rule := some (.predicate (fun value => 0 < value) (fun _ => inferInstance))
+  }
+
+end «Graph/Node//Artifact//GitHub Artifact//GitHub Comment»
+
+namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Comment»
+
+def kind : PropertyManifest where
+  property := ⟨"Kind"⟩
+  subject := .owned (.node github_comment.ref)
+  cardinality := exactly 1
+  value := {
+    format := String
+    cardinality := exactly 1
+    authority := some "SSOT"
+    rule := some (.closed_list ["Conversation", "Review"])
+  }
+
+end «Graph/Node//Artifact//GitHub Artifact//GitHub Comment»
+
+namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Comment»
+
+def subject_number : PropertyManifest where
+  property := ⟨"Subject Number"⟩
+  subject := .owned (.node github_comment.ref)
+  cardinality := exactly 1
+  value := {
+    format := Nat
+    cardinality := exactly 1
+    authority := some "SSOT"
+    rule := some (.predicate (fun value => 0 < value) (fun _ => inferInstance))
+  }
+
+end «Graph/Node//Artifact//GitHub Artifact//GitHub Comment»
+
+namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Comment»
+
+def body : PropertyManifest where
+  property := ⟨"Body"⟩
+  subject := .owned (.node github_comment.ref)
+  cardinality := exactly 1
+  value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
+
+end «Graph/Node//Artifact//GitHub Artifact//GitHub Comment»
+
+def github_check_run : Node where
+  ref := ⟨github_artifact.ref.name ++ "//GitHub Check Run"⟩
+  properties := ["ID", "Repository ID", "Commit ID", "Name", "Status", "Conclusion"]
+  authority := "SSOT"
+
+def github_check_run_parent : ModelRelationFact :=
+  ⟨github_check_run.ref.name, is_narrower_than, github_artifact.ref.name⟩
+
+namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Check Run»
+
+def id : PropertyManifest where
+  property := ⟨"ID"⟩
+  subject := .owned (.node github_check_run.ref)
+  cardinality := exactly 1
+  value := {
+    format := Nat
+    cardinality := exactly 1
+    authority := some "SSOT"
+    rule := some (.predicate (fun value => 0 < value) (fun _ => inferInstance))
+  }
+
+end «Graph/Node//Artifact//GitHub Artifact//GitHub Check Run»
+
+namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Check Run»
+
+def repository_id : PropertyManifest where
+  property := ⟨"Repository ID"⟩
+  subject := .owned (.node github_check_run.ref)
+  cardinality := exactly 1
+  value := {
+    format := Nat
+    cardinality := exactly 1
+    authority := some "SSOT"
+    rule := some (.predicate (fun value => 0 < value) (fun _ => inferInstance))
+  }
+
+end «Graph/Node//Artifact//GitHub Artifact//GitHub Check Run»
+
+namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Check Run»
+
+def commit_id : PropertyManifest where
+  property := ⟨"Commit ID"⟩
+  subject := .owned (.node github_check_run.ref)
+  cardinality := exactly 1
+  value := {
+    format := String
+    cardinality := exactly 1
+    authority := some "SSOT"
+    rule := some (.predicate (fun value => is_git_object_id value = true) (fun _ => inferInstance))
+  }
+
+end «Graph/Node//Artifact//GitHub Artifact//GitHub Check Run»
+
+namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Check Run»
+
+def name : PropertyManifest where
+  property := ⟨"Name"⟩
+  subject := .owned (.node github_check_run.ref)
+  cardinality := exactly 1
+  value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
+
+end «Graph/Node//Artifact//GitHub Artifact//GitHub Check Run»
+
+namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Check Run»
+
+def status : PropertyManifest where
+  property := ⟨"Status"⟩
+  subject := .owned (.node github_check_run.ref)
+  cardinality := exactly 1
+  value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
+
+end «Graph/Node//Artifact//GitHub Artifact//GitHub Check Run»
+
+namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Check Run»
+
+def conclusion : PropertyManifest where
+  property := ⟨"Conclusion"⟩
+  subject := .owned (.node github_check_run.ref)
+  cardinality := ⟨0, some 1⟩
+  value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
+
+end «Graph/Node//Artifact//GitHub Artifact//GitHub Check Run»
+
+def github_issue : Node where
+  ref := ⟨github_artifact.ref.name ++ "//GitHub Issue"⟩
+  properties := ["ID", "Repository ID", "Number", "Title", "State", "Body"]
+  authority := "SSOT"
+
+def github_issue_parent : ModelRelationFact :=
+  ⟨github_issue.ref.name, is_narrower_than, github_artifact.ref.name⟩
+
+namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Issue»
+
+def id : PropertyManifest where
+  property := ⟨"ID"⟩
+  subject := .owned (.node github_issue.ref)
+  cardinality := exactly 1
+  value := {
+    format := Nat
+    cardinality := exactly 1
+    authority := some "SSOT"
+    rule := some (.predicate (fun value => 0 < value) (fun _ => inferInstance))
+  }
+
+end «Graph/Node//Artifact//GitHub Artifact//GitHub Issue»
+
+namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Issue»
+
+def repository_id : PropertyManifest where
+  property := ⟨"Repository ID"⟩
+  subject := .owned (.node github_issue.ref)
+  cardinality := exactly 1
+  value := {
+    format := Nat
+    cardinality := exactly 1
+    authority := some "SSOT"
+    rule := some (.predicate (fun value => 0 < value) (fun _ => inferInstance))
+  }
+
+end «Graph/Node//Artifact//GitHub Artifact//GitHub Issue»
+
+namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Issue»
+
+def number : PropertyManifest where
+  property := ⟨"Number"⟩
+  subject := .owned (.node github_issue.ref)
+  cardinality := exactly 1
+  value := {
+    format := Nat
+    cardinality := exactly 1
+    authority := some "SSOT"
+    rule := some (.predicate (fun value => 0 < value) (fun _ => inferInstance))
+  }
+
+end «Graph/Node//Artifact//GitHub Artifact//GitHub Issue»
+
+namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Issue»
+
+def title : PropertyManifest where
+  property := ⟨"Title"⟩
+  subject := .owned (.node github_issue.ref)
+  cardinality := exactly 1
+  value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
+
+end «Graph/Node//Artifact//GitHub Artifact//GitHub Issue»
+
+namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Issue»
+
+def state : PropertyManifest where
+  property := ⟨"State"⟩
+  subject := .owned (.node github_issue.ref)
+  cardinality := exactly 1
+  value := {
+    format := String
+    cardinality := exactly 1
+    authority := some "SSOT"
+    rule := some (.closed_list ["open", "closed"])
+  }
+
+end «Graph/Node//Artifact//GitHub Artifact//GitHub Issue»
+
+namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Issue»
+
+def body : PropertyManifest where
+  property := ⟨"Body"⟩
+  subject := .owned (.node github_issue.ref)
+  cardinality := ⟨0, some 1⟩
+  value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
+
+end «Graph/Node//Artifact//GitHub Artifact//GitHub Issue»
+
+def github_release : Node where
+  ref := ⟨github_artifact.ref.name ++ "//GitHub Release"⟩
+  properties := ["ID", "Repository ID", "Tag Name", "Title", "Draft", "Prerelease", "Published At"]
+  authority := "SSOT"
+
+def github_release_parent : ModelRelationFact :=
+  ⟨github_release.ref.name, is_narrower_than, github_artifact.ref.name⟩
+
+namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Release»
+
+def id : PropertyManifest where
+  property := ⟨"ID"⟩
+  subject := .owned (.node github_release.ref)
+  cardinality := exactly 1
+  value := {
+    format := Nat
+    cardinality := exactly 1
+    authority := some "SSOT"
+    rule := some (.predicate (fun value => 0 < value) (fun _ => inferInstance))
+  }
+
+end «Graph/Node//Artifact//GitHub Artifact//GitHub Release»
+
+namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Release»
+
+def repository_id : PropertyManifest where
+  property := ⟨"Repository ID"⟩
+  subject := .owned (.node github_release.ref)
+  cardinality := exactly 1
+  value := {
+    format := Nat
+    cardinality := exactly 1
+    authority := some "SSOT"
+    rule := some (.predicate (fun value => 0 < value) (fun _ => inferInstance))
+  }
+
+end «Graph/Node//Artifact//GitHub Artifact//GitHub Release»
+
+namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Release»
+
+def tag_name : PropertyManifest where
+  property := ⟨"Tag Name"⟩
+  subject := .owned (.node github_release.ref)
+  cardinality := exactly 1
+  value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
+
+end «Graph/Node//Artifact//GitHub Artifact//GitHub Release»
+
+namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Release»
+
+def title : PropertyManifest where
+  property := ⟨"Title"⟩
+  subject := .owned (.node github_release.ref)
+  cardinality := ⟨0, some 1⟩
+  value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
+
+end «Graph/Node//Artifact//GitHub Artifact//GitHub Release»
+
+namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Release»
+
+def draft : PropertyManifest where
+  property := ⟨"Draft"⟩
+  subject := .owned (.node github_release.ref)
+  cardinality := exactly 1
+  value := { format := Bool, cardinality := exactly 1, authority := some "SSOT" }
+
+end «Graph/Node//Artifact//GitHub Artifact//GitHub Release»
+
+namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Release»
+
+def prerelease : PropertyManifest where
+  property := ⟨"Prerelease"⟩
+  subject := .owned (.node github_release.ref)
+  cardinality := exactly 1
+  value := { format := Bool, cardinality := exactly 1, authority := some "SSOT" }
+
+end «Graph/Node//Artifact//GitHub Artifact//GitHub Release»
+
+namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Release»
+
+def published_at : PropertyManifest where
+  property := ⟨"Published At"⟩
+  subject := .owned (.node github_release.ref)
+  cardinality := ⟨0, some 1⟩
+  value := {
+    format := String
+    cardinality := exactly 1
+    authority := some "SSOT"
+    rule := some (.predicate (fun value =>
+      (Std.Time.ZonedDateTime.fromISO8601String value).isOk = true) (fun _ => inferInstance))
+  }
+
+end «Graph/Node//Artifact//GitHub Artifact//GitHub Release»
+
+def github_release_asset : Node where
+  ref := ⟨github_artifact.ref.name ++ "//GitHub Release Asset"⟩
+  properties := ["ID", "Repository ID", "Release ID", "Name", "Size Bytes", "Download URL"]
+  authority := "SSOT"
+
+def github_release_asset_parent : ModelRelationFact :=
+  ⟨github_release_asset.ref.name, is_narrower_than, github_artifact.ref.name⟩
+
+namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Release Asset»
+
+def id : PropertyManifest where
+  property := ⟨"ID"⟩
+  subject := .owned (.node github_release_asset.ref)
+  cardinality := exactly 1
+  value := {
+    format := Nat
+    cardinality := exactly 1
+    authority := some "SSOT"
+    rule := some (.predicate (fun value => 0 < value) (fun _ => inferInstance))
+  }
+
+end «Graph/Node//Artifact//GitHub Artifact//GitHub Release Asset»
+
+namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Release Asset»
+
+def repository_id : PropertyManifest where
+  property := ⟨"Repository ID"⟩
+  subject := .owned (.node github_release_asset.ref)
+  cardinality := exactly 1
+  value := {
+    format := Nat
+    cardinality := exactly 1
+    authority := some "SSOT"
+    rule := some (.predicate (fun value => 0 < value) (fun _ => inferInstance))
+  }
+
+end «Graph/Node//Artifact//GitHub Artifact//GitHub Release Asset»
+
+namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Release Asset»
+
+def release_id : PropertyManifest where
+  property := ⟨"Release ID"⟩
+  subject := .owned (.node github_release_asset.ref)
+  cardinality := exactly 1
+  value := {
+    format := Nat
+    cardinality := exactly 1
+    authority := some "SSOT"
+    rule := some (.predicate (fun value => 0 < value) (fun _ => inferInstance))
+  }
+
+end «Graph/Node//Artifact//GitHub Artifact//GitHub Release Asset»
+
+namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Release Asset»
+
+def name : PropertyManifest where
+  property := ⟨"Name"⟩
+  subject := .owned (.node github_release_asset.ref)
+  cardinality := exactly 1
+  value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
+
+end «Graph/Node//Artifact//GitHub Artifact//GitHub Release Asset»
+
+namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Release Asset»
+
+def size_bytes : PropertyManifest where
+  property := ⟨"Size Bytes"⟩
+  subject := .owned (.node github_release_asset.ref)
+  cardinality := exactly 1
+  value := { format := Nat, cardinality := exactly 1, authority := some "SSOT" }
+
+end «Graph/Node//Artifact//GitHub Artifact//GitHub Release Asset»
+
+namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Release Asset»
+
+def download_url : PropertyManifest where
+  property := ⟨"Download URL"⟩
+  subject := .owned (.node github_release_asset.ref)
+  cardinality := exactly 1
+  value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
+
+end «Graph/Node//Artifact//GitHub Artifact//GitHub Release Asset»
+
+def github_workflow_run : Node where
+  ref := ⟨github_artifact.ref.name ++ "//GitHub Workflow Run"⟩
+  properties := ["ID", "Repository ID", "Commit ID", "Workflow ID", "Attempt", "Status", "Conclusion"]
+  authority := "SSOT"
+
+def github_workflow_run_parent : ModelRelationFact :=
+  ⟨github_workflow_run.ref.name, is_narrower_than, github_artifact.ref.name⟩
+
+namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Workflow Run»
+
+def id : PropertyManifest where
+  property := ⟨"ID"⟩
+  subject := .owned (.node github_workflow_run.ref)
+  cardinality := exactly 1
+  value := {
+    format := Nat
+    cardinality := exactly 1
+    authority := some "SSOT"
+    rule := some (.predicate (fun value => 0 < value) (fun _ => inferInstance))
+  }
+
+end «Graph/Node//Artifact//GitHub Artifact//GitHub Workflow Run»
+
+namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Workflow Run»
+
+def repository_id : PropertyManifest where
+  property := ⟨"Repository ID"⟩
+  subject := .owned (.node github_workflow_run.ref)
+  cardinality := exactly 1
+  value := {
+    format := Nat
+    cardinality := exactly 1
+    authority := some "SSOT"
+    rule := some (.predicate (fun value => 0 < value) (fun _ => inferInstance))
+  }
+
+end «Graph/Node//Artifact//GitHub Artifact//GitHub Workflow Run»
+
+namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Workflow Run»
+
+def commit_id : PropertyManifest where
+  property := ⟨"Commit ID"⟩
+  subject := .owned (.node github_workflow_run.ref)
+  cardinality := exactly 1
+  value := {
+    format := String
+    cardinality := exactly 1
+    authority := some "SSOT"
+    rule := some (.predicate (fun value => is_git_object_id value = true) (fun _ => inferInstance))
+  }
+
+end «Graph/Node//Artifact//GitHub Artifact//GitHub Workflow Run»
+
+namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Workflow Run»
+
+def workflow_id : PropertyManifest where
+  property := ⟨"Workflow ID"⟩
+  subject := .owned (.node github_workflow_run.ref)
+  cardinality := exactly 1
+  value := {
+    format := Nat
+    cardinality := exactly 1
+    authority := some "SSOT"
+    rule := some (.predicate (fun value => 0 < value) (fun _ => inferInstance))
+  }
+
+end «Graph/Node//Artifact//GitHub Artifact//GitHub Workflow Run»
+
+namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Workflow Run»
+
+def attempt : PropertyManifest where
+  property := ⟨"Attempt"⟩
+  subject := .owned (.node github_workflow_run.ref)
+  cardinality := exactly 1
+  value := {
+    format := Nat
+    cardinality := exactly 1
+    authority := some "SSOT"
+    rule := some (.predicate (fun value => 0 < value) (fun _ => inferInstance))
+  }
+
+end «Graph/Node//Artifact//GitHub Artifact//GitHub Workflow Run»
+
+namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Workflow Run»
+
+def status : PropertyManifest where
+  property := ⟨"Status"⟩
+  subject := .owned (.node github_workflow_run.ref)
+  cardinality := exactly 1
+  value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
+
+end «Graph/Node//Artifact//GitHub Artifact//GitHub Workflow Run»
+
+namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Workflow Run»
+
+def conclusion : PropertyManifest where
+  property := ⟨"Conclusion"⟩
+  subject := .owned (.node github_workflow_run.ref)
+  cardinality := ⟨0, some 1⟩
+  value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
+
+end «Graph/Node//Artifact//GitHub Artifact//GitHub Workflow Run»
+
+def github_workflow_artifact : Node where
+  ref := ⟨github_artifact.ref.name ++ "//GitHub Workflow Artifact"⟩
+  properties := ["ID", "Repository ID", "Workflow Run ID", "Name", "Size Bytes", "Expired"]
+  authority := "SSOT"
+
+def github_workflow_artifact_parent : ModelRelationFact :=
+  ⟨github_workflow_artifact.ref.name, is_narrower_than, github_artifact.ref.name⟩
+
+namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Workflow Artifact»
+
+def id : PropertyManifest where
+  property := ⟨"ID"⟩
+  subject := .owned (.node github_workflow_artifact.ref)
+  cardinality := exactly 1
+  value := {
+    format := Nat
+    cardinality := exactly 1
+    authority := some "SSOT"
+    rule := some (.predicate (fun value => 0 < value) (fun _ => inferInstance))
+  }
+
+end «Graph/Node//Artifact//GitHub Artifact//GitHub Workflow Artifact»
+
+namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Workflow Artifact»
+
+def repository_id : PropertyManifest where
+  property := ⟨"Repository ID"⟩
+  subject := .owned (.node github_workflow_artifact.ref)
+  cardinality := exactly 1
+  value := {
+    format := Nat
+    cardinality := exactly 1
+    authority := some "SSOT"
+    rule := some (.predicate (fun value => 0 < value) (fun _ => inferInstance))
+  }
+
+end «Graph/Node//Artifact//GitHub Artifact//GitHub Workflow Artifact»
+
+namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Workflow Artifact»
+
+def workflow_run_id : PropertyManifest where
+  property := ⟨"Workflow Run ID"⟩
+  subject := .owned (.node github_workflow_artifact.ref)
+  cardinality := exactly 1
+  value := {
+    format := Nat
+    cardinality := exactly 1
+    authority := some "SSOT"
+    rule := some (.predicate (fun value => 0 < value) (fun _ => inferInstance))
+  }
+
+end «Graph/Node//Artifact//GitHub Artifact//GitHub Workflow Artifact»
+
+namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Workflow Artifact»
+
+def name : PropertyManifest where
+  property := ⟨"Name"⟩
+  subject := .owned (.node github_workflow_artifact.ref)
+  cardinality := exactly 1
+  value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
+
+end «Graph/Node//Artifact//GitHub Artifact//GitHub Workflow Artifact»
+
+namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Workflow Artifact»
+
+def size_bytes : PropertyManifest where
+  property := ⟨"Size Bytes"⟩
+  subject := .owned (.node github_workflow_artifact.ref)
+  cardinality := exactly 1
+  value := { format := Nat, cardinality := exactly 1, authority := some "SSOT" }
+
+end «Graph/Node//Artifact//GitHub Artifact//GitHub Workflow Artifact»
+
+namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Workflow Artifact»
+
+def expired : PropertyManifest where
+  property := ⟨"Expired"⟩
+  subject := .owned (.node github_workflow_artifact.ref)
+  cardinality := exactly 1
+  value := { format := Bool, cardinality := exactly 1, authority := some "SSOT" }
+
+end «Graph/Node//Artifact//GitHub Artifact//GitHub Workflow Artifact»
+
 def ssot_artifact : Node where
   ref := ⟨artifact.ref.name ++ "//SSOT"⟩
   properties := []
@@ -2597,7 +3944,8 @@ def manifest_validation_pattern : PatternManifest ManifestValidationRule where
       "realization-classification-manifest.md",
       "event-record-storage-manifest.md",
       "source-code-file-suffixes-manifest.md", "compiled-binary-file-suffixes-manifest.md",
-      "asset-file-suffixes-manifest.md"]⟩,
+      "asset-file-suffixes-manifest.md",
+      "git-object-id-format-manifest.md"]⟩,
     ⟨``Model, .model, ``model_manifest_validation, ["model-manifest.md"]⟩,
     ⟨``ProjectModel, .model, ``project_model_manifest_validation, ["project-model-manifest.md"]⟩,
     ⟨``Project, .project, ``project_manifest_validation, ["project-manifest.md"]⟩,
@@ -2623,7 +3971,17 @@ def manifest_validation_pattern : PatternManifest ManifestValidationRule where
       "tsv-file-model-manifest.md", "xml-file-model-manifest.md",
       "png-file-model-manifest.md", "jpeg-file-model-manifest.md",
       "gif-file-model-manifest.md", "svg-file-model-manifest.md",
-      "pdf-file-model-manifest.md", "zip-file-model-manifest.md"]⟩,
+      "pdf-file-model-manifest.md", "zip-file-model-manifest.md",
+      "git-artifact-model-manifest.md", "git-repository-model-manifest.md",
+      "git-commit-model-manifest.md", "git-branch-model-manifest.md",
+      "git-tag-model-manifest.md", "git-worktree-model-manifest.md",
+      "git-index-model-manifest.md", "git-stash-model-manifest.md",
+      "git-reflog-model-manifest.md", "git-remote-tracking-ref-model-manifest.md",
+      "github-artifact-model-manifest.md", "github-pull-request-model-manifest.md",
+      "github-review-model-manifest.md", "github-comment-model-manifest.md",
+      "github-check-run-model-manifest.md", "github-issue-model-manifest.md",
+      "github-release-model-manifest.md", "github-release-asset-model-manifest.md",
+      "github-workflow-run-model-manifest.md", "github-workflow-artifact-model-manifest.md"]⟩,
     ⟨``PropertyManifest, .model, ``property_declaration_validation, [
       "atom-header-manifest.md", "atom-header-state-manifest.md",
       "atom-header-state-status-manifest.md", "atom-header-state-version-manifest.md",
@@ -2649,7 +4007,54 @@ def manifest_validation_pattern : PatternManifest ManifestValidationRule where
       "atom-context-specification-viewpoint-manifest.md", "atom-context-project-config-viewpoint-manifest.md",
       "atom-context-ticket-label-manifest.md", "atom-context-ticket-priority-manifest.md",
       "atom-context-ticket-target-manifest.md", "atom-context-ticket-target-component-manifest.md",
-      "atom-context-ticket-target-endpoint-manifest.md"]⟩,
+      "atom-context-ticket-target-endpoint-manifest.md",
+      "git-repository-location-manifest.md", "git-commit-object-id-manifest.md",
+      "git-commit-tree-id-manifest.md", "git-commit-parent-ids-manifest.md",
+      "git-commit-author-manifest.md", "git-commit-committer-manifest.md",
+      "git-commit-authored-at-manifest.md", "git-commit-committed-at-manifest.md",
+      "git-commit-message-manifest.md", "git-branch-repository-location-manifest.md",
+      "git-branch-ref-name-manifest.md", "git-branch-commit-id-manifest.md",
+      "git-tag-repository-location-manifest.md", "git-tag-ref-name-manifest.md",
+      "git-tag-target-object-id-manifest.md", "git-tag-tag-object-id-manifest.md",
+      "git-worktree-repository-location-manifest.md", "git-worktree-path-manifest.md",
+      "git-worktree-head-ref-manifest.md", "git-worktree-head-commit-id-manifest.md",
+      "git-index-repository-location-manifest.md", "git-index-worktree-path-manifest.md",
+      "git-index-entry-paths-manifest.md", "git-stash-repository-location-manifest.md",
+      "git-stash-selector-manifest.md", "git-stash-commit-id-manifest.md",
+      "git-stash-message-manifest.md", "git-reflog-repository-location-manifest.md",
+      "git-reflog-ref-name-manifest.md", "git-reflog-worktree-path-manifest.md",
+      "git-remote-tracking-ref-repository-location-manifest.md", "git-remote-tracking-ref-remote-name-manifest.md",
+      "git-remote-tracking-ref-ref-name-manifest.md", "git-remote-tracking-ref-commit-id-manifest.md",
+      "github-pull-request-id-manifest.md", "github-pull-request-repository-id-manifest.md",
+      "github-pull-request-number-manifest.md", "github-pull-request-title-manifest.md",
+      "github-pull-request-state-manifest.md", "github-pull-request-draft-manifest.md",
+      "github-pull-request-base-branch-manifest.md", "github-pull-request-head-branch-manifest.md",
+      "github-pull-request-head-repository-id-manifest.md", "github-pull-request-head-commit-id-manifest.md",
+      "github-pull-request-merged-at-manifest.md", "github-review-id-manifest.md",
+      "github-review-repository-id-manifest.md", "github-review-pull-request-number-manifest.md",
+      "github-review-state-manifest.md", "github-review-commit-id-manifest.md",
+      "github-review-body-manifest.md", "github-comment-id-manifest.md",
+      "github-comment-repository-id-manifest.md", "github-comment-kind-manifest.md",
+      "github-comment-subject-number-manifest.md", "github-comment-body-manifest.md",
+      "github-check-run-id-manifest.md", "github-check-run-repository-id-manifest.md",
+      "github-check-run-commit-id-manifest.md", "github-check-run-name-manifest.md",
+      "github-check-run-status-manifest.md", "github-check-run-conclusion-manifest.md",
+      "github-issue-id-manifest.md", "github-issue-repository-id-manifest.md",
+      "github-issue-number-manifest.md", "github-issue-title-manifest.md",
+      "github-issue-state-manifest.md", "github-issue-body-manifest.md",
+      "github-release-id-manifest.md", "github-release-repository-id-manifest.md",
+      "github-release-tag-name-manifest.md", "github-release-title-manifest.md",
+      "github-release-draft-manifest.md", "github-release-prerelease-manifest.md",
+      "github-release-published-at-manifest.md", "github-release-asset-id-manifest.md",
+      "github-release-asset-repository-id-manifest.md", "github-release-asset-release-id-manifest.md",
+      "github-release-asset-name-manifest.md", "github-release-asset-size-bytes-manifest.md",
+      "github-release-asset-download-url-manifest.md", "github-workflow-run-id-manifest.md",
+      "github-workflow-run-repository-id-manifest.md", "github-workflow-run-commit-id-manifest.md",
+      "github-workflow-run-workflow-id-manifest.md", "github-workflow-run-attempt-manifest.md",
+      "github-workflow-run-status-manifest.md", "github-workflow-run-conclusion-manifest.md",
+      "github-workflow-artifact-id-manifest.md", "github-workflow-artifact-repository-id-manifest.md",
+      "github-workflow-artifact-workflow-run-id-manifest.md", "github-workflow-artifact-name-manifest.md",
+      "github-workflow-artifact-size-bytes-manifest.md", "github-workflow-artifact-expired-manifest.md"]⟩,
     ⟨``AxisManifest, .model, ``axis_manifest_validation, [
       "obligatoriness-axis-manifest.md", "graph-scope-axis-manifest.md", "authority-axis-manifest.md",
       "viewpoint-axis-manifest.md",

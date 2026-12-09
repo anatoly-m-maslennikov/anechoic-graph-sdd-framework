@@ -715,4 +715,33 @@ private def ticket_revision_bound (scope : NodeRef) (name : String) (minimum max
 #guard decide (asset_file_type_hint ".json" = some json_file.ref)
 #guard decide (asset_file_type_hint ".unrecognized" = none)
 
+#eval show IO Unit from do
+  let commit_fields := compiled_atom_properties.filter (·.ref.node == some git_commit.ref)
+  let some object_id := commit_fields.find? (·.ref.path == ["Object ID"])
+    | throw (IO.userError "Git Commit has no Object ID")
+  expect_result "Git accepts a full SHA-1 ID"
+    (object_id.accepts .spec [] (.str (String.ofList (List.replicate 40 'a'))))
+  expect_result "Git accepts a full SHA-256 ID"
+    (object_id.accepts .spec [] (.str (String.ofList (List.replicate 64 'a'))))
+  expect_result "Git rejects an abbreviated object ID"
+    (object_id.accepts .spec [] (.str "caf81ebab0")) (some "Value violates")
+  expect_result "Git rejects a non-hexadecimal object ID"
+    (object_id.accepts .spec [] (.str (String.ofList (List.replicate 40 'g')))) (some "Value violates")
+  let some parents := commit_fields.find? (·.ref.path == ["Parent IDs"])
+    | throw (IO.userError "Git Commit has no Parent IDs")
+  unless cardinality_allows parents.values 0 && cardinality_allows parents.values 2 do
+    throw (IO.userError "Parent IDs must support root and merge commits")
+  let pulls := compiled_atom_properties.filter (·.ref.node == some github_pull_request.ref)
+  let some draft := pulls.find? (·.ref.path == ["Draft"])
+    | throw (IO.userError "GitHub Pull Request has no Draft flag")
+  expect_result "GitHub Draft accepts a Boolean" (draft.accepts .spec [] (.bool true))
+  unless (draft.accepts .spec [] (.str "true")).isOk == false do
+    throw (IO.userError "GitHub Draft must reject strings")
+  let some number := pulls.find? (·.ref.path == ["Number"])
+    | throw (IO.userError "GitHub Pull Request has no Number")
+  expect_result "GitHub accepts a positive pull request number" (number.accepts .spec [] (toJson (1 : Nat)))
+  expect_result "GitHub rejects a zero pull request number"
+    (number.accepts .spec [] (toJson (0 : Nat))) (some "Value violates")
+  IO.println "PASS Git object IDs, root and merge parents, and GitHub number and Boolean controls"
+
 end Anechoic.Model

@@ -1,0 +1,26 @@
+## Summary
+
+Git Commit.Parent IDs Manifest
+
+## Meaning
+
+Parent IDs identify the parent commits in order. A root commit has zero parents.
+
+## Formal Manifest
+
+```lean
+namespace «Graph/Node//Artifact//Git Artifact//Git Commit»
+
+def parent_ids : PropertyManifest where
+  property := ⟨"Parent IDs"⟩
+  subject := .owned (.node git_commit.ref)
+  cardinality := exactly 1
+  value := {
+    format := String
+    cardinality := ⟨0, none⟩
+    authority := some "SSOT"
+    rule := some (.predicate (fun value => is_git_object_id value = true) (fun _ => inferInstance))
+  }
+
+end «Graph/Node//Artifact//Git Artifact//Git Commit»
+```

@@ -200,6 +200,7 @@ private def compile_property_term (name : Name) (allowed_values : Array Name) : 
     | .const ``String _ => pure ``string_value_codec
     | .const ``Nat _ => pure ``nat_value_codec
     | .const ``Int _ => pure ``int_value_codec
+    | .const ``Bool _ => pure ``bool_value_codec
     | .const ``Empty _ => pure ``empty_value_codec
     | .const ``AtomFamily _ => pure ``atom_family_value_codec
     | .const ``AtomContainerRef _ => pure ``atom_container_value_codec

@@ -54,6 +54,7 @@
 - [Component](component-manifest.md)
 - [API Endpoint](api-endpoint-manifest.md)
 - [Component Architecture Property Binding](component-architecture-binding.md)
+- [Git Artifact](git-artifact-model-manifest.md) and [GitHub Artifact](github-artifact-model-manifest.md)
 - [Session Context](session-context-model-manifest.md)
 - [Event Record](event-record-model-manifest.md) and its [storage declaration](event-record-storage-manifest.md)
 - [Atom](atom-manifest.md)

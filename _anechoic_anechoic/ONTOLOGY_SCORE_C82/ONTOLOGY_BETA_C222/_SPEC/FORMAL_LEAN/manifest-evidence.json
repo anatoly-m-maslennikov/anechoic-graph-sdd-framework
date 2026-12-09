@@ -392,7 +392,7 @@
   },
   "manifest-validation-pattern-manifest.md": {
     "blocks": [
-      6320
+      11300
     ],
     "proofs": "\n## Formal Validation\n\n```lean\ndef manifest_validation_rules_issue (rules : List ManifestValidationRule) : Option String :=\n  Validation.require (decide (rules.map (·.kind)).Nodup)\n    \"Each Manifest template must have exactly one validator\" <|>\n  Validation.require (decide (rules.flatMap (·.manifests)).Nodup)\n    \"A concrete Manifest can name only one template\" <|>\n  Validation.require (rules.all fun rule => !rule.kind.isAnonymous && !rule.validator.isAnonymous)\n    \"Each rule must name a Manifest template and its validator\" <|>\n  Validation.require (rules.all fun rule => rule.scope == (if rule.kind == ``Project then .project else .model))\n    \"A Manifest template must have its declared Model or Project scope\"\n\n#guard (manifest_validation_rules_issue manifest_validation_pattern.rules).isNone\n```\n",
     "template": "manifest"
@@ -1367,5 +1367,810 @@
     ],
     "proofs": "",
     "template": "manifest"
+  },
+  "git-object-id-format-manifest.md": {
+    "blocks": [
+      294
+    ],
+    "proofs": "",
+    "template": "manifest"
+  },
+  "git-artifact-model-manifest.md": {
+    "blocks": [
+      231
+    ],
+    "proofs": "",
+    "template": "node_manifest"
+  },
+  "git-repository-model-manifest.md": {
+    "blocks": [
+      257
+    ],
+    "proofs": "",
+    "template": "node_manifest"
+  },
+  "git-repository-location-manifest.md": {
+    "blocks": [
+      345
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "git-commit-model-manifest.md": {
+    "blocks": [
+      332
+    ],
+    "proofs": "",
+    "template": "node_manifest"
+  },
+  "git-commit-object-id-manifest.md": {
+    "blocks": [
+      447
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "git-commit-tree-id-manifest.md": {
+    "blocks": [
+      443
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "git-commit-parent-ids-manifest.md": {
+    "blocks": [
+      449
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "git-commit-author-manifest.md": {
+    "blocks": [
+      329
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "git-commit-committer-manifest.md": {
+    "blocks": [
+      335
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "git-commit-authored-at-manifest.md": {
+    "blocks": [
+      488
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "git-commit-committed-at-manifest.md": {
+    "blocks": [
+      490
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "git-commit-message-manifest.md": {
+    "blocks": [
+      331
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "git-branch-model-manifest.md": {
+    "blocks": [
+      277
+    ],
+    "proofs": "",
+    "template": "node_manifest"
+  },
+  "git-branch-repository-location-manifest.md": {
+    "blocks": [
+      355
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "git-branch-ref-name-manifest.md": {
+    "blocks": [
+      333
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "git-branch-commit-id-manifest.md": {
+    "blocks": [
+      447
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "git-tag-model-manifest.md": {
+    "blocks": [
+      289
+    ],
+    "proofs": "",
+    "template": "node_manifest"
+  },
+  "git-tag-repository-location-manifest.md": {
+    "blocks": [
+      346
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "git-tag-ref-name-manifest.md": {
+    "blocks": [
+      324
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "git-tag-target-object-id-manifest.md": {
+    "blocks": [
+      452
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "git-tag-tag-object-id-manifest.md": {
+    "blocks": [
+      448
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "git-worktree-model-manifest.md": {
+    "blocks": [
+      298
+    ],
+    "proofs": "",
+    "template": "node_manifest"
+  },
+  "git-worktree-repository-location-manifest.md": {
+    "blocks": [
+      361
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "git-worktree-path-manifest.md": {
+    "blocks": [
+      331
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "git-worktree-head-ref-manifest.md": {
+    "blocks": [
+      341
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "git-worktree-head-commit-id-manifest.md": {
+    "blocks": [
+      465
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "git-index-model-manifest.md": {
+    "blocks": [
+      280
+    ],
+    "proofs": "",
+    "template": "node_manifest"
+  },
+  "git-index-repository-location-manifest.md": {
+    "blocks": [
+      352
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "git-index-worktree-path-manifest.md": {
+    "blocks": [
+      340
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "git-index-entry-paths-manifest.md": {
+    "blocks": [
+      336
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "git-stash-model-manifest.md": {
+    "blocks": [
+      284
+    ],
+    "proofs": "",
+    "template": "node_manifest"
+  },
+  "git-stash-repository-location-manifest.md": {
+    "blocks": [
+      352
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "git-stash-selector-manifest.md": {
+    "blocks": [
+      330
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "git-stash-commit-id-manifest.md": {
+    "blocks": [
+      444
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "git-stash-message-manifest.md": {
+    "blocks": [
+      330
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "git-reflog-model-manifest.md": {
+    "blocks": [
+      281
+    ],
+    "proofs": "",
+    "template": "node_manifest"
+  },
+  "git-reflog-repository-location-manifest.md": {
+    "blocks": [
+      355
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "git-reflog-ref-name-manifest.md": {
+    "blocks": [
+      333
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "git-reflog-worktree-path-manifest.md": {
+    "blocks": [
+      345
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "git-remote-tracking-ref-model-manifest.md": {
+    "blocks": [
+      344
+    ],
+    "proofs": "",
+    "template": "node_manifest"
+  },
+  "git-remote-tracking-ref-repository-location-manifest.md": {
+    "blocks": [
+      394
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "git-remote-tracking-ref-remote-name-manifest.md": {
+    "blocks": [
+      378
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "git-remote-tracking-ref-ref-name-manifest.md": {
+    "blocks": [
+      372
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "git-remote-tracking-ref-commit-id-manifest.md": {
+    "blocks": [
+      486
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "github-artifact-model-manifest.md": {
+    "blocks": [
+      243
+    ],
+    "proofs": "",
+    "template": "node_manifest"
+  },
+  "github-pull-request-model-manifest.md": {
+    "blocks": [
+      414
+    ],
+    "proofs": "",
+    "template": "node_manifest"
+  },
+  "github-pull-request-id-manifest.md": {
+    "blocks": [
+      443
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "github-pull-request-repository-id-manifest.md": {
+    "blocks": [
+      465
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "github-pull-request-number-manifest.md": {
+    "blocks": [
+      451
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "github-pull-request-title-manifest.md": {
+    "blocks": [
+      360
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "github-pull-request-state-manifest.md": {
+    "blocks": [
+      423
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "github-pull-request-draft-manifest.md": {
+    "blocks": [
+      358
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "github-pull-request-base-branch-manifest.md": {
+    "blocks": [
+      372
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "github-pull-request-head-branch-manifest.md": {
+    "blocks": [
+      372
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "github-pull-request-head-repository-id-manifest.md": {
+    "blocks": [
+      477
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "github-pull-request-head-commit-id-manifest.md": {
+    "blocks": [
+      490
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "github-pull-request-merged-at-manifest.md": {
+    "blocks": [
+      519
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "github-review-model-manifest.md": {
+    "blocks": [
+      323
+    ],
+    "proofs": "",
+    "template": "node_manifest"
+  },
+  "github-review-id-manifest.md": {
+    "blocks": [
+      425
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "github-review-repository-id-manifest.md": {
+    "blocks": [
+      447
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "github-review-pull-request-number-manifest.md": {
+    "blocks": [
+      459
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "github-review-state-manifest.md": {
+    "blocks": [
+      342
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "github-review-commit-id-manifest.md": {
+    "blocks": [
+      464
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "github-review-body-manifest.md": {
+    "blocks": [
+      342
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "github-comment-model-manifest.md": {
+    "blocks": [
+      308
+    ],
+    "proofs": "",
+    "template": "node_manifest"
+  },
+  "github-comment-id-manifest.md": {
+    "blocks": [
+      428
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "github-comment-repository-id-manifest.md": {
+    "blocks": [
+      450
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "github-comment-kind-manifest.md": {
+    "blocks": [
+      414
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "github-comment-subject-number-manifest.md": {
+    "blocks": [
+      452
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "github-comment-body-manifest.md": {
+    "blocks": [
+      343
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "github-check-run-model-manifest.md": {
+    "blocks": [
+      327
+    ],
+    "proofs": "",
+    "template": "node_manifest"
+  },
+  "github-check-run-id-manifest.md": {
+    "blocks": [
+      434
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "github-check-run-repository-id-manifest.md": {
+    "blocks": [
+      456
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "github-check-run-commit-id-manifest.md": {
+    "blocks": [
+      471
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "github-check-run-name-manifest.md": {
+    "blocks": [
+      349
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "github-check-run-status-manifest.md": {
+    "blocks": [
+      353
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "github-check-run-conclusion-manifest.md": {
+    "blocks": [
+      363
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "github-issue-model-manifest.md": {
+    "blocks": [
+      302
+    ],
+    "proofs": "",
+    "template": "node_manifest"
+  },
+  "github-issue-id-manifest.md": {
+    "blocks": [
+      422
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "github-issue-repository-id-manifest.md": {
+    "blocks": [
+      444
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "github-issue-number-manifest.md": {
+    "blocks": [
+      430
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "github-issue-title-manifest.md": {
+    "blocks": [
+      339
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "github-issue-state-manifest.md": {
+    "blocks": [
+      402
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "github-issue-body-manifest.md": {
+    "blocks": [
+      339
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "github-release-model-manifest.md": {
+    "blocks": [
+      334
+    ],
+    "proofs": "",
+    "template": "node_manifest"
+  },
+  "github-release-id-manifest.md": {
+    "blocks": [
+      428
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "github-release-repository-id-manifest.md": {
+    "blocks": [
+      450
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "github-release-tag-name-manifest.md": {
+    "blocks": [
+      351
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "github-release-title-manifest.md": {
+    "blocks": [
+      347
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "github-release-draft-manifest.md": {
+    "blocks": [
+      343
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "github-release-prerelease-manifest.md": {
+    "blocks": [
+      353
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "github-release-published-at-manifest.md": {
+    "blocks": [
+      510
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "github-release-asset-model-manifest.md": {
+    "blocks": [
+      350
+    ],
+    "proofs": "",
+    "template": "node_manifest"
+  },
+  "github-release-asset-id-manifest.md": {
+    "blocks": [
+      446
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "github-release-asset-repository-id-manifest.md": {
+    "blocks": [
+      468
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "github-release-asset-release-id-manifest.md": {
+    "blocks": [
+      462
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "github-release-asset-name-manifest.md": {
+    "blocks": [
+      361
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "github-release-asset-size-bytes-manifest.md": {
+    "blocks": [
+      370
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "github-release-asset-download-url-manifest.md": {
+    "blocks": [
+      377
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "github-workflow-run-model-manifest.md": {
+    "blocks": [
+      357
+    ],
+    "proofs": "",
+    "template": "node_manifest"
+  },
+  "github-workflow-run-id-manifest.md": {
+    "blocks": [
+      443
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "github-workflow-run-repository-id-manifest.md": {
+    "blocks": [
+      465
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "github-workflow-run-commit-id-manifest.md": {
+    "blocks": [
+      480
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "github-workflow-run-workflow-id-manifest.md": {
+    "blocks": [
+      461
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "github-workflow-run-attempt-manifest.md": {
+    "blocks": [
+      453
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "github-workflow-run-status-manifest.md": {
+    "blocks": [
+      362
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "github-workflow-run-conclusion-manifest.md": {
+    "blocks": [
+      372
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "github-workflow-artifact-model-manifest.md": {
+    "blocks": [
+      366
+    ],
+    "proofs": "",
+    "template": "node_manifest"
+  },
+  "github-workflow-artifact-id-manifest.md": {
+    "blocks": [
+      458
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "github-workflow-artifact-repository-id-manifest.md": {
+    "blocks": [
+      480
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "github-workflow-artifact-workflow-run-id-manifest.md": {
+    "blocks": [
+      484
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "github-workflow-artifact-name-manifest.md": {
+    "blocks": [
+      373
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "github-workflow-artifact-size-bytes-manifest.md": {
+    "blocks": [
+      382
+    ],
+    "proofs": "",
+    "template": "property_manifest"
+  },
+  "github-workflow-artifact-expired-manifest.md": {
+    "blocks": [
+      377
+    ],
+    "proofs": "",
+    "template": "property_manifest"
   }
 }
