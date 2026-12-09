@@ -8,7 +8,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-12-09T22:05:44Z'
+  updated_at: '2026-12-09T22:17:36Z'
 ---
 
 ## Summary
@@ -35,6 +35,7 @@ Use `Meaning` and one `Formal Manifest` section. Give the shared Lean declaratio
 
 ### Ticket Atom Revision
 
+- Create every new Task and Issue revision in `draft`.
 - Use `in_queue` and `in_work` as the working statuses. `in_work` is the new name for the former Ticket `active` status.
 - Current includes `in_queue`, `in_work`, `done` for Tasks, `resolved` for Issues, and `canceled`. A revision can move between the Current statuses that apply to it.
 - Across the whole Ticket Current group, allow at most one revision per Atom ID, including revisions in `done`, `resolved`, or `canceled`.
@@ -49,9 +50,11 @@ Keep the existing separate global `Atom ID + Version` uniqueness rule across all
 
 - The current Spec Status Values Manifest places `ready` in Draft. Move it to Future. The current population constraint already checks Ready and Active Spec IDs independently. Retain that behavior and update its description.
 - The current Ticket Status Values Manifest uses `active` and also includes `complete`. The current uniqueness check covers `in_queue` and `active` only. The new rule must cover the full Current group. Before adoption, inventory Ticket `active`, `complete`, custom statuses, and Asset carriers against the new Status declarations.
-- Specify the Ticket predecessor rule and its creation, edit, Draft entry or exit, and archival rules separately from its Current-to-Current transitions.
+- Specify the Ticket predecessor rule and its edit, Draft exit, and archival rules separately from its Current-to-Current transitions.
 - Define the comparison of revision data at the lifecycle boundary, including whether tool-maintained State timestamps can change during a status-only operation. The Derived filename must not count as a content change.
 
 ### Verification
 
 Check every declared Spec edge and refusal of reverse edges and exits from Archived. Refuse promotion of a Draft missing a mandatory Property. For each promotion, check archival and exact replacement links for both same-ID and explicitly linked revisions, including an incomplete Draft. Include an unlinked revision of a different ID and an already Archived revision. Check the Derived filename change, rejection of authored edits outside Draft, and duplicate population keys. Check Ticket moves across applicable Current statuses and reject duplicate IDs across them. Reject duplicate Atom ID and Version pairs even across families or statuses.
+
+Check that each new Task or Issue revision starts in Draft. Refuse direct creation in a Current Status.
