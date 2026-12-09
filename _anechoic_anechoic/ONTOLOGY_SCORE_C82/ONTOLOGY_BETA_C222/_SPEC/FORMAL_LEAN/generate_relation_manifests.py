@@ -279,7 +279,7 @@ def save(name, authority, counterpart_name, references, lines, notations=(), *, 
     path = directory / f"{name.lower()}.md"
     path.write_text(md)
     manifest_evidence[path.name] = {
-        "template": "relation_manifest",
+        "template": "derived_relation_manifest" if authority == "Derived" else "relation_manifest",
         "blocks": [len(code) + 1],
         "proofs": "\n## Formal Validation\n\n```lean\n" + validation + "\n```\n",
     }

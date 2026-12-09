@@ -34,6 +34,11 @@ open Anechoic.Model (ticket_atom_parent ticket_asset_parent work_report_template
     [⟨"Template", .error, "Template is not admitted in this scope"⟩]
 #guard (templates_for .spec .model).any (·.id == "property_pattern_manifest")
 #guard (templates_for .project_config .model).any (·.id == "property_pattern_manifest")
+#guard (lookup_template .spec .model "derived_property_manifest").any fun template =>
+  template.parent.endsWith "//Property Manifest" && template.sections == ["Meaning", "Formal Manifest"]
+#guard (lookup_template .project_config .model "derived_relation_manifest").any fun template =>
+  template.parent.endsWith "//Relation Manifest" && template.sections == ["Meaning", "Formal Manifest"]
+#guard (lookup_template .spec .project "derived_relation_manifest").isNone
 
 #guard templates_for .project_config .model == templates_for .spec .model
 #guard (templates_for .project_config .model).any (·.id == "model_manifest")

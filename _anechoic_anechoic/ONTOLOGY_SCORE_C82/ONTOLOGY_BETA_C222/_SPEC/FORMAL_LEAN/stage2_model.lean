@@ -40,6 +40,12 @@ def model_templates : List Template :=
   [{ template_at "model_manifest" .model ["Meaning", "Formal Manifest"] "Model Manifest" model_manifest_parent with
     aliases := ["manifest"], viewpoint_branch := some ontology_viewpoint_branch }] ++
   entity_manifest_templates ++ [
+    { template_at "derived_property_manifest" .model ["Meaning", "Formal Manifest"]
+        "Derived Property Manifest" derived_property_manifest_parent with
+      viewpoint_branch := some ontology_viewpoint_branch },
+    { template_at "derived_relation_manifest" .model ["Meaning", "Formal Manifest"]
+        "Derived Relation Manifest" derived_relation_manifest_parent with
+      viewpoint_branch := some ontology_viewpoint_branch },
     model_manifest_template "workflow_manifest" "Workflow Manifest" model_manifest_parent.source,
     model_manifest_template "constraint_manifest" "Constraint Manifest" model_manifest_parent.source ["Formal Manifest"],
     model_manifest_template "validation_manifest" "Validation Manifest" model_manifest_parent.source ["Formal Manifest"]]

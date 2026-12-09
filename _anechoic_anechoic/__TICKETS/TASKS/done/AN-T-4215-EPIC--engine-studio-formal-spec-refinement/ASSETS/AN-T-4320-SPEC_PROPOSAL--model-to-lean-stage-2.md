@@ -37,19 +37,21 @@ The Occurrent Validation Manifest for Atom Revision declares the checks and thei
 
 The Atom Header uses `context.viewpoint` for Model Specs. Ontology/Continuant uses `ONT/CONT`. Ontology/Occurrent uses `ONT/OCCU`.
 
-Entity Manifest groups four templates: Node Manifest, Relation Manifest, Property Manifest, and Axis Manifest. Each also has a corresponding Pattern Manifest. Keep Workflow Manifest, Validation Manifest, and one detached Constraint Manifest.
+Entity Manifest groups the Node, Relation, Property, and Axis templates. Derived Property Manifest and Derived Relation Manifest specialize their corresponding templates. Property Pattern Manifest declares admissible Property names. Keep Workflow Manifest, Validation Manifest, and one detached Constraint Manifest.
 
 | Template | Additional sections |
 | --- | --- |
-| Node Manifest and Node Pattern Manifest | Meaning, Formal Manifest |
-| Relation Manifest and Relation Pattern Manifest | Meaning, Formal Manifest |
-| Property Manifest and Property Pattern Manifest | Meaning, Formal Manifest |
-| Axis Manifest and Axis Pattern Manifest | Meaning, Formal Manifest |
+| Node Manifest | Meaning, Formal Manifest |
+| Relation Manifest and Derived Relation Manifest | Meaning, Formal Manifest |
+| Property Manifest, Derived Property Manifest, and Property Pattern Manifest | Meaning, Formal Manifest |
+| Axis Manifest | Meaning, Formal Manifest |
 | Workflow Manifest | Meaning, Formal Manifest |
 | Validation Manifest | Formal Manifest |
 | Constraint Manifest | Formal Manifest |
 
 A detached Constraint uses the same template whether its Lean declaration checks the Model, one instance, or a population. The declaration uses the corresponding base type. Summary names the rule. Keep rules owned by one Entity in its Entity Manifest.
+
+Derived Property Manifests declare Properties with Derived value Authority. File Name and Path each have a separate Derived Property Manifest under File. Derived Relation Manifests declare computed Relations or counterparts. Lean checks that the template matches the formal declaration's Authority.
 
 A Validation Manifest uses the Ontology/Occurrent Viewpoint. It references the shared Lean checks, declares when they run, and declares the severity and effect of a failed check for that operation. `Error` and `Warning` are validation result severities.
 

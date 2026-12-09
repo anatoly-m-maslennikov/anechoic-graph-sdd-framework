@@ -2339,6 +2339,22 @@ def model_manifest_parent : ModelRelationFact :=
 def entity_manifest_parent : ModelRelationFact :=
   ⟨model_manifest_parent.source ++ "//Entity Manifest", is_narrower_than, model_manifest_parent.source⟩
 
+def derived_property_manifest_parent : ModelRelationFact :=
+  let parent := entity_manifest_parent.source ++ "//Property Manifest"
+  ⟨parent ++ "//Derived Property Manifest", is_narrower_than, parent⟩
+
+def property_manifest_template_id (property : PropertyManifest) : String :=
+  if property.value.authority == some "Derived" then "derived_property_manifest"
+  else "property_manifest"
+
+def derived_relation_manifest_parent : ModelRelationFact :=
+  let parent := entity_manifest_parent.source ++ "//Relation Manifest"
+  ⟨parent ++ "//Derived Relation Manifest", is_narrower_than, parent⟩
+
+def relation_manifest_template_id (relation : Relation) : String :=
+  if relation.authority == "Derived" then "derived_relation_manifest"
+  else "relation_manifest"
+
 -- Decision Template Manifest
 def decision_template : AtomTemplate where
   name := "Decision"

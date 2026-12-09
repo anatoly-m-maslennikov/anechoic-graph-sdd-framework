@@ -893,49 +893,49 @@
       222
     ],
     "proofs": "",
-    "template": "property_manifest"
+    "template": "derived_property_manifest"
   },
   "atom-header-derived-manifest.md": {
     "blocks": [
       247
     ],
     "proofs": "",
-    "template": "property_manifest"
+    "template": "derived_property_manifest"
   },
   "atom-header-derived-ref-id-manifest.md": {
     "blocks": [
       287
     ],
     "proofs": "",
-    "template": "property_manifest"
+    "template": "derived_property_manifest"
   },
   "atom-derived-carrier-manifest.md": {
     "blocks": [
       250
     ],
     "proofs": "",
-    "template": "property_manifest"
+    "template": "derived_property_manifest"
   },
   "atom-derived-carrier-file-manifest.md": {
     "blocks": [
       268
     ],
     "proofs": "",
-    "template": "property_manifest"
+    "template": "derived_property_manifest"
   },
   "atom-derived-carrier-file-path-manifest.md": {
     "blocks": [
       301
     ],
     "proofs": "",
-    "template": "property_manifest"
+    "template": "derived_property_manifest"
   },
   "atom-derived-carrier-file-name-manifest.md": {
     "blocks": [
       301
     ],
     "proofs": "",
-    "template": "property_manifest"
+    "template": "derived_property_manifest"
   },
   "spec-project-manifest-template-manifest.md": {
     "blocks": [
@@ -2175,5 +2175,19 @@
     ],
     "proofs": "",
     "template": "property_manifest"
+  },
+  "derived-property-template-manifest.md": {
+    "blocks": [
+      386
+    ],
+    "proofs": "",
+    "template": "manifest"
+  },
+  "derived-relation-template-manifest.md": {
+    "blocks": [
+      367
+    ],
+    "proofs": "",
+    "template": "manifest"
   }
 }

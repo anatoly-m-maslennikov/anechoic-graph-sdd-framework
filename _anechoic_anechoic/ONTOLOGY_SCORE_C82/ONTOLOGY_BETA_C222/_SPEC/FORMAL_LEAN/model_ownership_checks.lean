@@ -11,7 +11,8 @@ private def supporting_manifests : List String := [
   "atom-family-format-manifest.md", "atom-container-format-manifest.md", "atom-status-instance-manifest.md",
   "axis-manifest.md", "base-status-values-manifest.md", "carrier-manifest.md",
   "component-architecture-binding.md", "api-endpoint-manifest.md", "constraint-manifests.md",
-  "database-manifest.md", "database-record-manifest.md", "file-manifest.md",
+  "database-manifest.md", "database-record-manifest.md", "derived-property-template-manifest.md",
+  "derived-relation-template-manifest.md", "file-manifest.md",
   "filesystem-manifest.md", "folder-manifest.md", "instance-constraint-manifest.md",
   "node-manifest.md", "operator-manifest.md",
   "population-constraint-manifest.md", "project-config-atom-manifest.md",
@@ -64,7 +65,10 @@ private def check_template (source : BlockOrigin) (kind : Option Name) :
     Elab.Command.CommandElabM Unit := do
   let file := source.manifest.fileName.getD ""
   let expected := (manifest_validation_pattern.rules.find? (·.manifests.contains file)).map (·.kind)
-  if source.module_name == `relation_catalog then
+  if source.template == "derived_property_manifest" then
+    unless kind == some ``PropertyManifest do
+      throwError "{source.manifest}: expected a canonical Property declaration"
+  else if source.module_name == `relation_catalog || source.template == "derived_relation_manifest" then
     unless kind == some ``Relation || kind == some ``RelationCounterpart do
       throwError "{source.manifest}: expected a canonical Relation or counterpart declaration"
   else if let some expected := expected then
@@ -125,6 +129,26 @@ private def resolve_reference (references : Array (Name × Expr)) (wanted : Expr
       return some name
   return none
 
+
+private def check_authority_template (source : BlockOrigin) (kind decl_name : Name) :
+    Elab.Command.CommandElabM Unit := Elab.Command.liftTermElabM do
+  let declaration := mkConst decl_name
+  let expected :=
+    if kind == ``PropertyManifest then
+      some (mkApp (mkConst ``property_manifest_template_id) declaration)
+    else if kind == ``Relation then
+      some (mkApp (mkConst ``relation_manifest_template_id) declaration)
+    else if kind == ``RelationCounterpart then
+      let reverse := mkApp (mkConst ``RelationCounterpart.source) declaration
+      some (mkApp (mkConst ``relation_manifest_template_id) reverse)
+    else none
+  match expected with
+  | some expected =>
+    let .lit (.strVal expected) ← normalize_value expected
+      | throwError "{source.manifest}: could not resolve its Authority template"
+    unless source.template == expected do
+      throwError "{source.manifest}: Authority requires template {expected}, found {source.template}"
+  | none => pure ()
 
 private def node_declares_root (node : Node) (property : PropertyManifest) : Bool :=
   node.properties.contains property.property.name
@@ -425,6 +449,7 @@ run_cmd do
             throwError "{source.manifest}: {name} depends on an unproved declaration"
           let some template := manifest_validation_pattern.rules.find? (·.kind == kind)
             | throwError "{source.manifest}: Manifest template {kind} has no validation"
+          check_authority_template source kind declaration.name
           template_checks := template_checks.push (source, declaration.name, template.validator)
           entries := entries.push (source.manifest, kind)
           if kind == ``PropertyPattern then
@@ -447,7 +472,8 @@ run_cmd do
       else if kind.isSome then
         throwError "{name}: canonical declaration has no source Manifest"
   for origin in origins do
-    unless origin.module_name == `anechoic_model_base || origin.is_validation do
+    if !origin.is_validation && (origin.module_name != `anechoic_model_base ||
+        ["derived_property_manifest", "derived_relation_manifest"].contains origin.template) then
       check_template origin ((entries.find? (·.1 == origin.manifest)).map Prod.snd)
   let checks ← template_checks.mapM fun (source, declaration, validator) => do
     let origin := Syntax.mkStrLit s!"{source.manifest}: {declaration}"

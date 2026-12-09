@@ -66,6 +66,12 @@ Use AN-T-4320 to update the Lean Model in this order.
 
 Record the validation results, migration coverage, and rebuilt tree in the Epic worklog.
 
+### Ontology Beta Manifest refinements
+
+- Use a Derived Property Manifest for a computed Property and a Derived Relation Manifest for a computed Relation, including a counterpart. Reuse the Property and Relation declarations. Check that each template matches its declaration's Authority.
+- Keep rules that concern the Model itself or one entity in its owning Manifest. Declare File Name and Path under their direct owner. Keep Atom revision uniqueness in a Population Constraint Manifest.
+- Give every Ontology Manifest a formal direct parent. Import the parent module and open the parent namespace. The Canonical Model root imports only the Lean eDSL. Validate the resolved parent and any additional imports across the ontology.
+
 ## Done when
 
 The complete set is authored, its expected Components and Entries each have an owner and exact references, and the linked Lean Specs compile. Record the inventory, MVP wiring, reuse and removals, review results, and open findings in the worklog.
