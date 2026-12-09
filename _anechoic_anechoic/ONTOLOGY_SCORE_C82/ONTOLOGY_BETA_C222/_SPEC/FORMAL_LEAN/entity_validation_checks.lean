@@ -630,6 +630,11 @@ private def ticket_revision_bound (scope : NodeRef) (name : String) (minimum max
 #guard decide (classify_package ["core__tests_old"] 1 = programmatic_package.ref)
 
 #guard decide (source_code_file.ref ≠ compiled_binary_file.ref)
+#guard is_binary_package "app__tests" [("app__tests", compiled_binary_file.ref)]
+#guard !(is_binary_package "app" [("app", source_code_file.ref), ("app", executable_file.ref)])
+#guard !(is_binary_package "app" [("app/bin", compiled_binary_file.ref)])
+#guard is_binary_package "app" [("app/bin", compiled_binary_file.ref), ("app", compiled_binary_file.ref)]
+#guard !(is_binary_package "app" [])
 #guard decide (classify_module ["src"] 1 source_code_file.ref = programmatic_module.ref)
 #guard decide (classify_module ["bin"] 1 compiled_binary_file.ref = programmatic_module.ref)
 #guard decide (classify_module ["docs"] 0 ⟨file_parent.source⟩ = asset.ref)

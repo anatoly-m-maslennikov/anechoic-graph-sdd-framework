@@ -4,10 +4,11 @@ Realization Classification Pattern Manifest
 
 ## Meaning
 
-The classifier takes Project-relative folder names and the count of admitted executable files in the subtree.
+The Package and Module classifiers use Project-relative folder names and the executable file count in the subtree.
 A `__tests` suffix takes precedence over `__agentic` when both occur on one path.
 Files in a zero-executable Agentic Package are Agentic Modules.
 In other Packages, non-executable files are Assets. The Module type leaves the File type intact.
+A Package is binary if it directly owns at least one Compiled Binary File. This status is independent of its Package type.
 
 ## Formal Manifest
 
@@ -24,6 +25,10 @@ def classify_package (folder_names : List String) (executable_file_count : Nat) 
     folder_names.any (·.endsWith suffix)) with
   | some (_, package_type, _) => package_type
   | none => if executable_file_count > 0 then programmatic_package.ref else asset_package.ref
+
+def is_binary_package (package_id : String) (file_owners_and_types : List (String × NodeRef)) : Bool :=
+  file_owners_and_types.any fun (direct_owner_id, file_type) =>
+    direct_owner_id == package_id && decide (file_type = compiled_binary_file.ref)
 
 def classify_module (folder_names : List String) (executable_file_count : Nat) (file_type : NodeRef) : NodeRef :=
   let package_type := classify_package folder_names executable_file_count

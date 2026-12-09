@@ -287,6 +287,10 @@ def classify_package (folder_names : List String) (executable_file_count : Nat) 
   | some (_, package_type, _) => package_type
   | none => if executable_file_count > 0 then programmatic_package.ref else asset_package.ref
 
+def is_binary_package (package_id : String) (file_owners_and_types : List (String × NodeRef)) : Bool :=
+  file_owners_and_types.any fun (direct_owner_id, file_type) =>
+    direct_owner_id == package_id && decide (file_type = compiled_binary_file.ref)
+
 def classify_module (folder_names : List String) (executable_file_count : Nat) (file_type : NodeRef) : NodeRef :=
   let package_type := classify_package folder_names executable_file_count
   if executable_file_count = 0 ∧ package_type = agentic_package.ref then agentic_module.ref
