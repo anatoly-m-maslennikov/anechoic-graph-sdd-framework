@@ -20,6 +20,9 @@ structure Template where
   viewpoint_branch : Option ViewpointBranch := none
   deriving DecidableEq, Repr
 
+def Template.filename_code (template : Template) : Option String :=
+  if template.scope == .ticket then ticket_filename_code_at template.address else none
+
 private def template_at (id : String) (scope : TemplateScope) (sections : List String)
     (name : String) (placement : ModelRelationFact) : Template :=
   { id, scope, sections, name, address := placement.source, parent := placement.target,

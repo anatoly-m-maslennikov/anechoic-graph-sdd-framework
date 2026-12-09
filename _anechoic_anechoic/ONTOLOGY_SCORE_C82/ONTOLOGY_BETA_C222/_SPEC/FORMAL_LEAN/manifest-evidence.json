@@ -698,7 +698,7 @@
   "ticket-asset-group-manifest.md": {
     "template": "manifest",
     "blocks": [
-      348
+      135
     ],
     "proofs": "",
     "declaration_kind": "supporting"
@@ -2378,5 +2378,13 @@
     ],
     "proofs": "",
     "template": "lifecycle_manifest"
+  },
+  "ticket-filename-code-manifest.md": {
+    "blocks": [
+      456
+    ],
+    "proofs": "",
+    "template": "manifest",
+    "declaration_kind": "supporting"
   }
 }

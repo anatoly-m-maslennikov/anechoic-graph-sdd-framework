@@ -8,7 +8,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-12-09T23:12:35Z'
+  updated_at: '2026-12-09T23:20:08Z'
 ---
 
 ## Summary
@@ -44,6 +44,8 @@ Spec and Ticket promotions archive every other non-Archived revision of the same
 - Across the population, require unique Atom IDs among Active Specs and independently among Ready Specs.
 
 ### Ticket Atom Revision
+
+Within the Ticket family, the filename code is `T` for Task, `A` for Asset, and `I` for Issue. The Template branch determines the code. An Epic is a Task label. The code is separate from the Atom ID and Version.
 
 - Create every new Task and Issue revision in `draft`.
 - When a Task or Issue is promoted from Draft to Current, use `in_queue` if the caller omits the destination. The caller can explicitly choose any Current Status applicable to the revision.

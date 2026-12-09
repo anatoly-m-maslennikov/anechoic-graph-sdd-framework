@@ -3,8 +3,9 @@ import stage2_validation
 open Anechoic.Model.Stage2
 open Anechoic.Model (ticket_atom_parent ticket_asset_parent work_report_template
   analysis_report_template spec_proposal_template ticket_filename_code task_template
-  question_template decision_template project_config_atom_parent axiom_template_ownership
-  endpoint_manifest_template)
+  epic_template ticket_issue_parent ticket_filename_code_at question_template bug_template
+  problem_template risk_template opportunity_template decision_template project_config_atom_parent
+  axiom_template_ownership endpoint_manifest_template)
 
 #guard (ticket_templates.map fun template => (template.id, template.parent)) ==
   [("task", ticket_atom_parent.source), ("issue", ticket_atom_parent.source),
@@ -16,8 +17,13 @@ open Anechoic.Model (ticket_atom_parent ticket_asset_parent work_report_template
 #guard ticket_filename_code { work_report_template with
   name := "Detailed Work Report", parent := work_report_template.ref } == some "A"
 #guard ticket_filename_code task_template == some "T"
-#guard ticket_filename_code question_template == some "T"
+#guard ticket_filename_code epic_template == some "T"
+#guard [question_template, bug_template, problem_template, opportunity_template, risk_template].all
+  (fun template => ticket_filename_code template == some "I")
+#guard (ticket_filename_code_at (ticket_issue_parent.source ++ "Other")).isNone
 #guard (ticket_filename_code decision_template).isNone
+#guard (ticket_templates.map (·.filename_code)) == [some "T", some "I", some "A", some "A", some "A"]
+#guard (project_templates ++ model_templates).all (·.filename_code.isNone)
 #guard Anechoic.RelationModel.is_work_report_for.endpoints.any fun pair =>
   pair.source.allowed_types.contains work_report_template.ref.name
 #guard Anechoic.RelationModel.has_axis_value.endpoints.any fun pair =>

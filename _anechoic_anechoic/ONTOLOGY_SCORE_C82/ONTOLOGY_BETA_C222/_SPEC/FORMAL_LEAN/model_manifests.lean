@@ -2587,10 +2587,6 @@ def ticket_issue_parent : ModelRelationFact :=
 def ticket_asset_parent : ModelRelationFact :=
   ⟨ticket_atom_parent.source ++ "//Asset", is_narrower_than, ticket_atom_parent.source⟩
 
-def ticket_filename_code (template : AtomTemplate) : Option String :=
-  if template.scope != .ticket then none
-  else some (if template.ref.name.startsWith (ticket_asset_parent.source ++ "//") then "A" else "T")
-
 -- Task Template Manifest
 def task_template : AtomTemplate where
   name := "Task"
@@ -2600,6 +2596,15 @@ def task_template : AtomTemplate where
 
 def task_template_parent : ModelRelationFact :=
   ⟨task_template.ref.name, is_narrower_than, task_template.parent.name⟩
+
+-- Ticket Filename Code Manifest
+def ticket_filename_code_at (address : String) : Option String :=
+  [(task_template.ref.name, "T"), (ticket_asset_parent.source, "A"), (ticket_issue_parent.source, "I")].findSome?
+    fun (branch, code) =>
+      if address == branch || address.startsWith (branch ++ "//") then some code else none
+
+def ticket_filename_code (template : AtomTemplate) : Option String :=
+  if template.scope == .ticket then ticket_filename_code_at template.ref.name else none
 
 -- Epic Template Manifest
 def epic_template : AtomTemplate where
