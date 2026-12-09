@@ -4,7 +4,7 @@ Agentic Module Model Manifest
 
 ## Meaning
 
-An Agentic Module carries executable code inside an Agentic Package.
+An Agentic Module belongs to an Agentic Package. Its file carries executable code, or the Package has zero executable files.
 
 ## Formal Manifest
 

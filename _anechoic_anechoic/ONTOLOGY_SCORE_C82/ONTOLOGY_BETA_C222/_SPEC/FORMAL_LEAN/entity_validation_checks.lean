@@ -630,12 +630,15 @@ private def ticket_revision_bound (scope : NodeRef) (name : String) (minimum max
 #guard decide (classify_package ["core__tests_old"] 1 = programmatic_package.ref)
 
 #guard decide (source_code_file.ref ≠ compiled_binary_file.ref)
-#guard decide (classify_module programmatic_package.ref source_code_file.ref = programmatic_module.ref)
-#guard decide (classify_module programmatic_package.ref compiled_binary_file.ref = programmatic_module.ref)
-#guard decide (classify_module tests_package.ref compiled_binary_file.ref = tests_module.ref)
-#guard decide (classify_module tests_package.ref source_code_file.ref = tests_module.ref)
-#guard decide (classify_module tests_package.ref ⟨file_parent.source⟩ = asset.ref)
-#guard decide (classify_module agentic_package.ref source_code_file.ref = agentic_module.ref)
-#guard decide (classify_module agentic_package.ref ⟨file_parent.source⟩ = asset.ref)
+#guard decide (classify_module ["src"] 1 source_code_file.ref = programmatic_module.ref)
+#guard decide (classify_module ["bin"] 1 compiled_binary_file.ref = programmatic_module.ref)
+#guard decide (classify_module ["docs"] 0 ⟨file_parent.source⟩ = asset.ref)
+#guard decide (classify_module ["core__tests"] 1 compiled_binary_file.ref = tests_module.ref)
+#guard decide (classify_module ["core__tests"] 1 source_code_file.ref = tests_module.ref)
+#guard decide (classify_module ["core__tests"] 0 ⟨file_parent.source⟩ = asset.ref)
+#guard decide (classify_module ["tools__agentic"] 1 source_code_file.ref = agentic_module.ref)
+#guard decide (classify_module ["tools__agentic"] 1 ⟨file_parent.source⟩ = asset.ref)
+#guard decide (classify_module ["tools__agentic", "prompts"] 0 ⟨file_parent.source⟩ = agentic_module.ref)
+#guard decide (classify_module ["core__tests", "tools__agentic"] 0 ⟨file_parent.source⟩ = asset.ref)
 
 end Anechoic.Model

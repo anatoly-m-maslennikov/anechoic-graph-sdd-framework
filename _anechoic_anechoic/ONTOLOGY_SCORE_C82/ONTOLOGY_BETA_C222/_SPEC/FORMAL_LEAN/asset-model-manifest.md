@@ -4,7 +4,7 @@ Asset Model Manifest
 
 ## Meaning
 
-An Asset is a Module carried by a non-executable file. Location in a marked Package preserves this type.
+Asset is the default Module type for a non-executable file.
 
 ## Formal Manifest
 
