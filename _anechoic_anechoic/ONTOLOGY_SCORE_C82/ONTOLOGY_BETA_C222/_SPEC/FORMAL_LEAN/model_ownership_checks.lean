@@ -369,7 +369,7 @@ run_cmd do
       | throwError "{path}: expected one declared Model parent for the Relation"
     `(($(mkIdent declaration), $(mkIdent parent)))
   Elab.Command.elabCommand (← `(#eval verify_model_tree
-    [$parent_terms,*] [$manifest_terms,*] [$node_terms,*] [$property_terms,*] [$axis_terms,*]
+    [$parent_terms,*] [$manifest_terms,*] [$node_terms,*] [$property_terms,*] $properties_name [$axis_terms,*]
     [$relation_terms,*] [$counterpart_terms,*] [$template_terms,*]))
   if (← getThe Elab.Command.State).messages.hasErrors then return
   logInfo m!"PASS {template_checks.size} Manifest declarations checked by {manifest_validation_pattern.rules.length} registered template validators ({properties.size} Properties)"

@@ -1,4 +1,4 @@
-import model_manifests
+import entity_validation
 import stage2_validation
 
 namespace Anechoic.Model
@@ -63,11 +63,20 @@ private def relation_axis_values (relation : Relation) : List (String × String)
 private def axes_json (axes : List (String × String)) : Json :=
   Json.mkObj (axes.map (fun (name, value) => (name, Json.str value)))
 
+private def cardinality_json (bounds : Cardinality) : Json :=
+  Json.mkObj [("minimum", toJson bounds.minimum), ("maximum", toJson bounds.maximum)]
+
+private def value_constraints_json (occurrences : Cardinality) (format : Name)
+    (values : Cardinality) : Json :=
+  Json.mkObj [("cardinality", cardinality_json occurrences), ("value_format", toJson format.toString),
+    ("value_cardinality", cardinality_json values)]
+
 def model_tree (roots : List ModelTreeRoot) (edges : List ModelTreeEdge)
     (axis_values : Std.HashMap String (List (String × String)) := {})
     (reverses : Std.HashMap String RelationCounterpart := {})
     (templates : Std.HashMap String Stage2.Template := {})
-    (notations : Json := Json.mkObj []) : Except String Json := do
+    (notations : Json := Json.mkObj [])
+    (value_constraints : Std.HashMap String Json := {}) : Except String Json := do
   let models := Std.HashMap.ofList (roots.map fun root => (root.model.address, root.model))
   unless models.size == roots.length do throw "Duplicate Model root identity"
   let mut parents : Std.HashMap String ModelTreeEdge := {}
@@ -90,6 +99,7 @@ def model_tree (roots : List ModelTreeRoot) (edges : List ModelTreeEdge)
       ("id", .str edge.child), ("label", .str edge.label), ("tier", toJson tier),
       ("parent", .str edge.parent), ("parent_relation", .str edge.relation)]
     let axes := (axis_values[edge.child]?).toList.map (fun values => ("axes", axes_json values))
+    let constraints := (value_constraints[edge.child]?).toList.map (fun value => ("value_constraints", value))
     let pairing := (reverses[edge.child]?).toList.flatMap (fun reverse =>
       [("reverse_name", Json.str reverse.name),
        ("reverse_axes", axes_json (relation_axis_values reverse.source))])
@@ -101,7 +111,7 @@ def model_tree (roots : List ModelTreeRoot) (edges : List ModelTreeEdge)
       [("kind", Json.str kind), ("kind_label", Json.str label), ("template_id", Json.str template.id)] ++
         template.viewpoint_branch.toList.map (fun branch =>
           ("viewpoint_branch", Json.mkObj [("root", .str branch.root), ("aliases", toJson branch.aliases)]))
-    nodes := nodes.push (Json.mkObj (fields ++ axes ++ pairing ++ template_fields))
+    nodes := nodes.push (Json.mkObj (fields ++ axes ++ constraints ++ pairing ++ template_fields))
   if let some issue := model_qualified_name_validation.check names.reverse then throw issue
   return Json.mkObj [("roots", toJson (roots.map (·.model.address))), ("nodes", .arr nodes),
     ("parent_notations", notations)]
@@ -220,6 +230,11 @@ private def verify_axis_membership (facts : List ModelRelationFact) (axes : List
     unless instances.any (fun fact => (axis_instance_parent axis fact.target).source == fact.source) do
       throw s!"{axis.name}: expected an IS_INSTANCE_OF parent for the Axis"
 
+private def axis_at_parent (axes : List AxisManifest) (fact : ModelRelationFact) : Option AxisManifest :=
+  if fact.relation.name == is_instance_of.name then
+    axes.find? (fun axis => (axis_instance_parent axis fact.target).source == fact.source)
+  else none
+
 #guard (verify_axis_membership [authority_parent, meta_axis.parent_fact, axis_obligatoriness_parent]
   [authority_axis, axis_obligatoriness]).isOk
 
@@ -265,8 +280,8 @@ private def relation_reverses (originals : List Relation) (counterparts : List R
 #guard !(relation_reverses [contains_recursively, is_recursively_contained_by.source]
   [is_recursively_contained_by]).isOk
 
-private def model_axis_values (facts : List ModelRelationFact) (manifests : List Manifest)
-    (nodes : List Node) (properties : List PropertyManifest) (axes : List AxisManifest)
+private def model_axis_values (axis_parents : List (String × AxisManifest)) (manifests : List Manifest)
+    (nodes : List Node) (properties : List PropertyManifest)
     (relations : List Relation) : Std.HashMap String (List (String × String)) :=
   Std.HashMap.ofList (
     (manifests.map fun manifest =>
@@ -275,16 +290,22 @@ private def model_axis_values (facts : List ModelRelationFact) (manifests : List
     (nodes.map fun node => (node.ref.name, [("Authority", node.authority)])) ++
     (properties.filterMap fun property => property.value.authority.map fun authority =>
       (property_address property.ref, [("Value Authority", authority)])) ++
-    (axes.filterMap fun axis =>
-      let parent := facts.find? fun fact =>
-        fact.relation.name == is_instance_of.name &&
-        (axis_instance_parent axis fact.target).source == fact.source
-      parent.map fun fact =>
-        (fact.source, [("Authority", axis.axes.authority), ("Obligatoriness", axis.axes.obligatoriness)])) ++
+    (axis_parents.map fun (id, axis) =>
+      (id, [("Authority", axis.axes.authority), ("Obligatoriness", axis.axes.obligatoriness)])) ++
     (relations.map fun relation => (relation_instance_id relation, relation_axis_values relation)))
 
+private def model_value_constraints (properties : List CompiledPropertyRule)
+    (axis_parents : List (String × AxisManifest)) : Std.HashMap String Json :=
+  Std.HashMap.ofList (
+    (properties.map fun property => (property_address property.ref,
+      value_constraints_json property.occurrences property.format property.values)) ++
+    (axis_parents.map fun (id, axis) =>
+      let codec : EntityValueCodec axis.value.format := string_value_codec
+      (id, value_constraints_json axis.cardinality codec.name axis.value.cardinality)))
+
 def verify_model_tree (facts : List ModelRelationFact) (manifests : List Manifest)
-    (nodes : List Node) (properties : List PropertyManifest) (axes : List AxisManifest)
+    (nodes : List Node) (properties : List PropertyManifest) (compiled_properties : List CompiledPropertyRule)
+    (axes : List AxisManifest)
     (relations : List (Relation × ModelRelationFact)) (counterparts : List RelationCounterpart)
     (compatibility_templates : List AtomTemplate) : IO Unit := do
   let parent_facts := facts ++ manifests.map Manifest.parent_fact
@@ -304,11 +325,15 @@ def verify_model_tree (facts : List ModelRelationFact) (manifests : List Manifes
       throw (IO.userError s!"Node has no declared Model parent: {node.ref.name}")
   let edges := direct_edges ++ nodes.flatMap node_property_edges ++
     properties.flatMap property_edge ++ relation_edges
-  let axis_values := model_axis_values parent_facts manifests nodes properties axes originals
+  let axis_parents := parent_facts.filterMap fun fact =>
+    (axis_at_parent axes fact).map (fun axis => (fact.source, axis))
+  let axis_values := model_axis_values axis_parents manifests nodes properties originals
+  let value_constraints := model_value_constraints compiled_properties axis_parents
   let templates := Std.HashMap.ofList (Stage2.template_catalog.map (fun template => (template.address, template)))
   let roots := model_roots.map fun root => (⟨root.kind, root.model.name⟩ : Stage2.RootDeclaration)
   IO.ofExcept (Stage2.validate_roots anechoic_project.project_name anechoic_project.project_model.isSome roots)
-  let tree ← IO.ofExcept (model_tree model_roots edges axis_values pairing templates (parent_notations originals pairing))
+  let tree ← IO.ofExcept (model_tree model_roots edges axis_values pairing templates
+    (parent_notations originals pairing) value_constraints)
   let atom_schemas ← verify_atom_schemas direct_edges nodes properties
   if let some path ← IO.getEnv "ANECHOIC_MODEL_TREE_OUTPUT" then
     IO.FS.writeFile path (tree.pretty ++ "\n")

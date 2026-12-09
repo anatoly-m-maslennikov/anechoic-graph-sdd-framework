@@ -29,7 +29,7 @@ private def import_policy : List (System.FilePath × List Name) := [
   ("stage2_project_model_build.lean", [`stage2_model_name_selection, `stage2_model_publication]),
   ("stage2_publication_checks.lean", [`stage2_model_publication]),
   ("manifest_source_checks.lean", [`stage2_validation]),
-  ("model_tree.lean", [`model_manifests, `stage2_validation]),
+  ("model_tree.lean", [`entity_validation, `stage2_validation]),
   ("entity_validation.lean", [`model_manifests]),
   ("entity_validation_checks.lean", [`model_ownership_checks]),
   ("generated_validation_checks.lean", [`model_ownership_checks]),

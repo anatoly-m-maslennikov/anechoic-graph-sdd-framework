@@ -146,12 +146,15 @@ From the source checkout, use the Spec Engine's `export_model_tree` command with
 ```sh
 PYTHONPATH="LAYER_4_ENGINE_STUDIO_C14${PYTHONPATH:+:$PYTHONPATH}" \
   python3 -m FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.export_model_tree /absolute/path/to/lean \
-  --json-output anechoic-model-tree.json > anechoic-model-tree.md
+  --json-output anechoic-model-tree.json \
+  --constraints-output anechoic-model-tree-with-constraints.md > anechoic-model-tree.md
 ```
 
 Project Structure supplies Component identities and parent links. The Lean export supplies the Beta Canonical Model and optional Project Model, including the shared identity of each Relation and its reverse.
 
 The tree displays declared Axis assignments in alphabetical order by Axis name. Each Relation direction shows its own Authority. The JSON supplies the Markdown renderer with the declared Relation notation, template labels, and full Axis names and values.
+
+The optional constraints tree shows each declared Property and Axis cardinality, Lean value format, and value cardinality. Lean supplies these fields in the same JSON for both outputs. A Property shown from a Node's label alone is marked `Constraints undeclared`.
 
 ## Template scope
 

@@ -14,6 +14,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("lean", type=Path, help="path to the Lean executable")
     parser.add_argument("--json-output", type=Path, help="also write the complete tree as JSON")
+    parser.add_argument("--constraints-output", type=Path, help="write a second Markdown tree with value constraints")
     args = parser.parse_args()
 
     project_root = Path(__file__).resolve().parents[3]
@@ -33,6 +34,8 @@ def main():
         command = [sys.executable, "-B", model / "render_model_tree.py", tree, "--structure", structure]
         if args.json_output is not None:
             command.extend(["--json-output", args.json_output])
+        if args.constraints_output is not None:
+            command.extend(["--constraints-output", args.constraints_output])
         subprocess.run(command, check=True)
 
 

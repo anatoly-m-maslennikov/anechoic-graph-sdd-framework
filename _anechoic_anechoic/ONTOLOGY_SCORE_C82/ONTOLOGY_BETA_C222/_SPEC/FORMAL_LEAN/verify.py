@@ -23,8 +23,8 @@ MODULES = (
     "stage2_model_publication",
     "stage2_project_model_build",
     "manifest_source_checks",
-    "model_tree",
     "entity_validation",
+    "model_tree",
     "model_ownership_checks",
 )
 SUITES = (
