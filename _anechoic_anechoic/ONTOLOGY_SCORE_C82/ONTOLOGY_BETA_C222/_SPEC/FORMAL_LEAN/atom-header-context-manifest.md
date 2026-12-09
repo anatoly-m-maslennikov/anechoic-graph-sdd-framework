@@ -15,7 +15,6 @@ namespace Atom.Header
 def context : PropertyManifest where
   property := ⟨"Context"⟩
   subject := .owned (.property Atom.header.ref)
-  cardinality := ⟨0, some 1⟩
   value := { cardinality := exactly 0 }
 
 end Atom.Header

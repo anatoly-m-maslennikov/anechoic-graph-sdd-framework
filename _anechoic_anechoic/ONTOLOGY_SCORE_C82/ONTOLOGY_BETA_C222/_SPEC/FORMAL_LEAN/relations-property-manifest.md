@@ -15,7 +15,6 @@ namespace Atom.Header
 def relations : PropertyManifest where
   property := ⟨"Relations"⟩
   subject := .owned (.property Atom.header.ref)
-  cardinality := ⟨0, some 1⟩
   after := some ⟨some atom.ref, ["Header", "Context"]⟩
   value := { cardinality := exactly 0 }
 

@@ -14,6 +14,9 @@ structure AtomRevision where
 def atom_revision_uniqueness : PopulationConstraint AtomRevision where
   name := "Unique Atom ID and Version"
   holds := fun revisions => (revisions.map fun revision => (revision.atom_id, revision.version)).Nodup
+
+def atom_revision_identity_constraint_subject : ModelRelationFact :=
+  ⟨atom_revision_uniqueness.name, is_constraint_for, atom_revision.ref.name⟩
 ```
 
 ### Meaning

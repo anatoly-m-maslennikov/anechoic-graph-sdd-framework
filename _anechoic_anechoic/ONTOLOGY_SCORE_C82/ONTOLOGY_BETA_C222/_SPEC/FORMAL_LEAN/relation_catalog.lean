@@ -900,6 +900,20 @@ def has_formal_spec_parent : ModelRelationFact :=
 
 #guard (relation_manifest_validation.check has_formal_spec).isNone
 
+-- IS_CONSTRAINT_FOR
+def is_constraint_for : Relation where
+  name := "IS_CONSTRAINT_FOR"
+  endpoints := [
+    { source := { level := .model_entities, allowed_types := ["PopulationConstraint"] }
+      target := { level := .model_entities, allowed_types := ["Node"] } }
+  ]
+  definition := .ssot
+
+def is_constraint_for_parent : ModelRelationFact :=
+  relation_instance_parent is_constraint_for
+
+#guard (relation_manifest_validation.check is_constraint_for).isNone
+
 def relation_catalog : List Relation := [
   contains_recursively,
   is_recursively_contained_by.source,
@@ -952,7 +966,8 @@ def relation_catalog : List Relation := [
   consumes_events_published_by.source,
   applies,
   is_applied_by.source,
-  has_formal_spec
+  has_formal_spec,
+  is_constraint_for
 ]
 
 example : blocks.source.name = "BLOCKS" ∧ blocks.original.name = "IS_BLOCKED_BY" := ⟨rfl, rfl⟩

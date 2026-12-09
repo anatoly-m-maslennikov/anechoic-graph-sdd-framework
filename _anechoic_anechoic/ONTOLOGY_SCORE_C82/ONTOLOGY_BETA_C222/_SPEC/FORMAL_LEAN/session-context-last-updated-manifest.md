@@ -14,7 +14,6 @@ namespace «Graph/Node//Ephemeral//Session Context»
 def last_updated : PropertyManifest where
   property := ⟨"Last Updated"⟩
   subject := .owned (.node session_context.ref)
-  cardinality := ⟨0, some 1⟩
   value := {
     format := String
     cardinality := exactly 1

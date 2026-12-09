@@ -365,7 +365,6 @@ namespace «Graph/Node//Artifact//Git Artifact//Git Tag»
 def tag_object_id : PropertyManifest where
   property := ⟨"Tag Object ID"⟩
   subject := .owned (.node git_tag.ref)
-  cardinality := ⟨0, some 1⟩
   value := {
     format := String
     cardinality := exactly 1
@@ -408,7 +407,6 @@ namespace «Graph/Node//Artifact//Git Artifact//Git Worktree»
 def head_ref : PropertyManifest where
   property := ⟨"Head Ref"⟩
   subject := .owned (.node git_worktree.ref)
-  cardinality := ⟨0, some 1⟩
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 
 end «Graph/Node//Artifact//Git Artifact//Git Worktree»
@@ -418,7 +416,6 @@ namespace «Graph/Node//Artifact//Git Artifact//Git Worktree»
 def head_commit_id : PropertyManifest where
   property := ⟨"Head Commit ID"⟩
   subject := .owned (.node git_worktree.ref)
-  cardinality := ⟨0, some 1⟩
   value := {
     format := String
     cardinality := exactly 1
@@ -514,7 +511,6 @@ namespace «Graph/Node//Artifact//Git Artifact//Git Stash»
 def message : PropertyManifest where
   property := ⟨"Message"⟩
   subject := .owned (.node git_stash.ref)
-  cardinality := ⟨0, some 1⟩
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 
 end «Graph/Node//Artifact//Git Artifact//Git Stash»
@@ -552,7 +548,6 @@ namespace «Graph/Node//Artifact//Git Artifact//Git Reflog»
 def worktree_path : PropertyManifest where
   property := ⟨"Worktree Path"⟩
   subject := .owned (.node git_reflog.ref)
-  cardinality := ⟨0, some 1⟩
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 
 end «Graph/Node//Artifact//Git Artifact//Git Reflog»
@@ -731,7 +726,6 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Pull Request»
 def head_repository_id : PropertyManifest where
   property := ⟨"Head Repository ID"⟩
   subject := .owned (.node github_pull_request.ref)
-  cardinality := ⟨0, some 1⟩
   value := {
     format := Nat
     cardinality := exactly 1
@@ -761,7 +755,6 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Pull Request»
 def merged_at : PropertyManifest where
   property := ⟨"Merged At"⟩
   subject := .owned (.node github_pull_request.ref)
-  cardinality := ⟨0, some 1⟩
   value := {
     format := String
     cardinality := exactly 1
@@ -840,7 +833,6 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Review»
 def commit_id : PropertyManifest where
   property := ⟨"Commit ID"⟩
   subject := .owned (.node github_review.ref)
-  cardinality := ⟨0, some 1⟩
   value := {
     format := String
     cardinality := exactly 1
@@ -855,7 +847,6 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Review»
 def body : PropertyManifest where
   property := ⟨"Body"⟩
   subject := .owned (.node github_review.ref)
-  cardinality := ⟨0, some 1⟩
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 
 end «Graph/Node//Artifact//GitHub Artifact//GitHub Review»
@@ -1016,7 +1007,6 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Check Run»
 def conclusion : PropertyManifest where
   property := ⟨"Conclusion"⟩
   subject := .owned (.node github_check_run.ref)
-  cardinality := ⟨0, some 1⟩
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 
 end «Graph/Node//Artifact//GitHub Artifact//GitHub Check Run»
@@ -1104,7 +1094,6 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Issue»
 def body : PropertyManifest where
   property := ⟨"Body"⟩
   subject := .owned (.node github_issue.ref)
-  cardinality := ⟨0, some 1⟩
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 
 end «Graph/Node//Artifact//GitHub Artifact//GitHub Issue»
@@ -1162,7 +1151,6 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Release»
 def title : PropertyManifest where
   property := ⟨"Title"⟩
   subject := .owned (.node github_release.ref)
-  cardinality := ⟨0, some 1⟩
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 
 end «Graph/Node//Artifact//GitHub Artifact//GitHub Release»
@@ -1192,7 +1180,6 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Release»
 def published_at : PropertyManifest where
   property := ⟨"Published At"⟩
   subject := .owned (.node github_release.ref)
-  cardinality := ⟨0, some 1⟩
   value := {
     format := String
     cardinality := exactly 1
@@ -1384,7 +1371,6 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Workflow Run»
 def conclusion : PropertyManifest where
   property := ⟨"Conclusion"⟩
   subject := .owned (.node github_workflow_run.ref)
-  cardinality := ⟨0, some 1⟩
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 
 end «Graph/Node//Artifact//GitHub Artifact//GitHub Workflow Run»
@@ -1773,7 +1759,6 @@ namespace «Graph/Node//Ephemeral//Session Context»
 def session_id : PropertyManifest where
   property := ⟨"Session ID"⟩
   subject := .owned (.node session_context.ref)
-  cardinality := ⟨0, some 1⟩
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 
 end «Graph/Node//Ephemeral//Session Context»
@@ -1783,7 +1768,6 @@ namespace «Graph/Node//Ephemeral//Session Context»
 def project_folder : PropertyManifest where
   property := ⟨"Project Folder"⟩
   subject := .owned (.node session_context.ref)
-  cardinality := ⟨0, some 1⟩
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 
 end «Graph/Node//Ephemeral//Session Context»
@@ -1793,7 +1777,6 @@ namespace «Graph/Node//Ephemeral//Session Context»
 def llm_provider : PropertyManifest where
   property := ⟨"LLM Provider"⟩
   subject := .owned (.node session_context.ref)
-  cardinality := ⟨0, some 1⟩
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 
 end «Graph/Node//Ephemeral//Session Context»
@@ -1803,7 +1786,6 @@ namespace «Graph/Node//Ephemeral//Session Context»
 def harness : PropertyManifest where
   property := ⟨"Harness"⟩
   subject := .owned (.node session_context.ref)
-  cardinality := ⟨0, some 1⟩
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 
 end «Graph/Node//Ephemeral//Session Context»
@@ -1813,7 +1795,6 @@ namespace «Graph/Node//Ephemeral//Session Context»
 def created_at : PropertyManifest where
   property := ⟨"Created At"⟩
   subject := .owned (.node session_context.ref)
-  cardinality := ⟨0, some 1⟩
   value := {
     format := String
     cardinality := exactly 1
@@ -1829,7 +1810,6 @@ namespace «Graph/Node//Ephemeral//Session Context»
 def last_updated : PropertyManifest where
   property := ⟨"Last Updated"⟩
   subject := .owned (.node session_context.ref)
-  cardinality := ⟨0, some 1⟩
   value := {
     format := String
     cardinality := exactly 1
@@ -2050,7 +2030,6 @@ namespace «Graph/Node//Artifact//SSOT//Realization/Content Artifacts/Module»
 def language : PropertyManifest where
   property := ⟨"Language"⟩
   subject := .owned (.node module_node.ref)
-  cardinality := ⟨0, some 1⟩
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 
 end «Graph/Node//Artifact//SSOT//Realization/Content Artifacts/Module»
@@ -2134,7 +2113,6 @@ namespace Component
 def layer : PropertyManifest where
   property := ⟨"Layer"⟩
   subject := .owned (.node component.ref)
-  cardinality := ⟨0, some 1⟩
   value := { format := Int, cardinality := exactly 1, authority := some "SSOT" }
 
 end Component
@@ -2144,7 +2122,6 @@ namespace Component
 def language : PropertyManifest where
   property := ⟨"Language"⟩
   subject := .owned (.node component.ref)
-  cardinality := ⟨0, some 1⟩
   value := { format := String, cardinality := ⟨1, none⟩, authority := some "SSOT" }
 
 end Component
@@ -2200,6 +2177,14 @@ def atom_parent : ModelRelationFact :=
 
 def atom_identity : PropertyRef :=
   ⟨some atom.ref, ["Header", "Atom ID"]⟩
+
+def atom_revision : Node where
+  ref := ⟨atom.ref.name ++ "//Atom Revision"⟩
+  properties := []
+  authority := "SSOT"
+
+def atom_revision_parent : ModelRelationFact :=
+  ⟨atom_revision.ref.name, is_narrower_than, atom.ref.name⟩
 
 structure AtomRootProperty where
   label : String
@@ -2678,7 +2663,6 @@ namespace Atom.Header
 def concern : PropertyManifest where
   property := ⟨"Concern"⟩
   subject := .owned (.property Atom.header.ref)
-  cardinality := ⟨0, some 1⟩
   after := some Atom.Header.id.ref
   value := { cardinality := exactly 0 }
 
@@ -2690,7 +2674,6 @@ namespace Atom.Header.Concern
 def subject : PropertyManifest where
   property := ⟨"Subject"⟩
   subject := .owned (.property Atom.Header.concern.ref)
-  cardinality := ⟨0, some 1⟩
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 
 end Atom.Header.Concern
@@ -2701,7 +2684,6 @@ namespace Atom.Header.Concern
 def path : PropertyManifest where
   property := ⟨"Path"⟩
   subject := .owned (.property Atom.Header.concern.ref)
-  cardinality := ⟨0, some 1⟩
   after := some Atom.Header.Concern.subject.ref
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 
@@ -2713,7 +2695,6 @@ namespace Atom.Header.Concern
 def relation : PropertyManifest where
   property := ⟨"Relation"⟩
   subject := .owned (.property Atom.Header.concern.ref)
-  cardinality := ⟨0, some 1⟩
   after := some Atom.Header.Concern.path.ref
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 
@@ -2743,7 +2724,6 @@ namespace Atom.Header
 def context : PropertyManifest where
   property := ⟨"Context"⟩
   subject := .owned (.property Atom.header.ref)
-  cardinality := ⟨0, some 1⟩
   value := { cardinality := exactly 0 }
 
 end Atom.Header
@@ -2754,7 +2734,6 @@ namespace Atom.Header.Context
 def template : PropertyManifest where
   property := ⟨"Template"⟩
   subject := .owned (.property Atom.Header.context.ref)
-  cardinality := ⟨0, some 1⟩
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 
 end Atom.Header.Context
@@ -2764,7 +2743,6 @@ namespace Atom.Header.Context
 def specification : PropertyManifest where
   property := ⟨"Specification"⟩
   subject := .owned (.property Atom.Header.context.ref)
-  cardinality := ⟨0, some 1⟩
   value := { cardinality := exactly 0 }
 
 end Atom.Header.Context
@@ -2774,7 +2752,6 @@ namespace Atom.Header.Context
 def ticket : PropertyManifest where
   property := ⟨"Ticket"⟩
   subject := .owned (.property Atom.Header.context.ref)
-  cardinality := ⟨0, some 1⟩
   value := { cardinality := exactly 0 }
 
 end Atom.Header.Context
@@ -2784,7 +2761,6 @@ namespace Atom.Header.Context
 def asset : PropertyManifest where
   property := ⟨"Asset"⟩
   subject := .owned (.property Atom.Header.context.ref)
-  cardinality := ⟨0, some 1⟩
   value := { cardinality := exactly 0 }
 
 end Atom.Header.Context
@@ -2794,7 +2770,6 @@ namespace Atom.Header.Context
 def project_config : PropertyManifest where
   property := ⟨"Project Config"⟩
   subject := .owned (.property Atom.Header.context.ref)
-  cardinality := ⟨0, some 1⟩
   value := { cardinality := exactly 0 }
 
 end Atom.Header.Context
@@ -2804,7 +2779,6 @@ namespace Atom.Header.Context.Specification
 def tier : PropertyManifest where
   property := ⟨"Tier"⟩
   subject := .owned (.property Atom.Header.Context.specification.ref)
-  cardinality := ⟨0, some 1⟩
   value := { format := Int, cardinality := exactly 1, authority := some "SSOT" }
 
 end Atom.Header.Context.Specification
@@ -2814,7 +2788,6 @@ namespace Atom.Header.Context.Specification
 def viewpoint : PropertyManifest where
   property := ⟨"Viewpoint"⟩
   subject := .owned (.property Atom.Header.Context.specification.ref)
-  cardinality := ⟨0, some 1⟩
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 
 end Atom.Header.Context.Specification
@@ -2824,7 +2797,6 @@ namespace Atom.Header.Context.«Project Config»
 def viewpoint : PropertyManifest where
   property := ⟨"Viewpoint"⟩
   subject := .owned (.property Atom.Header.Context.project_config.ref)
-  cardinality := ⟨0, some 1⟩
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 
 end Atom.Header.Context.«Project Config»
@@ -2834,7 +2806,6 @@ namespace Atom.Header.Context.Ticket
 def label : PropertyManifest where
   property := ⟨"Label"⟩
   subject := .owned (.property Atom.Header.Context.ticket.ref)
-  cardinality := ⟨0, some 1⟩
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 
 end Atom.Header.Context.Ticket
@@ -2844,7 +2815,6 @@ namespace Atom.Header.Context.Ticket
 def priority : PropertyManifest where
   property := ⟨"Priority"⟩
   subject := .owned (.property Atom.Header.Context.ticket.ref)
-  cardinality := ⟨0, some 1⟩
   value := { format := Int, cardinality := exactly 1, authority := some "SSOT" }
 
 end Atom.Header.Context.Ticket
@@ -2854,7 +2824,6 @@ namespace Atom.Header.Context.Ticket
 def target : PropertyManifest where
   property := ⟨"Target"⟩
   subject := .owned (.property Atom.Header.Context.ticket.ref)
-  cardinality := ⟨0, some 1⟩
   value := { cardinality := exactly 0 }
 
 end Atom.Header.Context.Ticket
@@ -2864,7 +2833,6 @@ namespace Atom.Header.Context.Ticket.Target
 def component : PropertyManifest where
   property := ⟨"Component"⟩
   subject := .owned (.property Atom.Header.Context.Ticket.target.ref)
-  cardinality := ⟨0, some 1⟩
   value := {
     format := String
     cardinality := exactly 1
@@ -2881,7 +2849,6 @@ namespace Atom.Header.Context.Ticket.Target
 def endpoint : PropertyManifest where
   property := ⟨"Endpoint"⟩
   subject := .owned (.property Atom.Header.Context.Ticket.target.ref)
-  cardinality := ⟨0, some 1⟩
   value := {
     format := String
     cardinality := exactly 1
@@ -3134,6 +3101,36 @@ structure AtomRevision where
 def atom_revision_uniqueness : PopulationConstraint AtomRevision where
   name := "Unique Atom ID and Version"
   holds := fun revisions => (revisions.map fun revision => (revision.atom_id, revision.version)).Nodup
+
+def atom_revision_identity_constraint_subject : ModelRelationFact :=
+  ⟨atom_revision_uniqueness.name, is_constraint_for, atom_revision.ref.name⟩
+
+def atom_summary_consistency : PopulationConstraint (AtomRevision × Option String) where
+  name := "One Summary per Atom ID"
+  holds := List.Pairwise fun (left, left_summary) (right, right_summary) =>
+    left.atom_id = right.atom_id →
+      match left_summary, right_summary with
+      | some first, some second => first = second
+      | _, _ => True
+
+def atom_summary_constraint_subject : ModelRelationFact :=
+  ⟨atom_summary_consistency.name, is_constraint_for, atom_revision.ref.name⟩
+
+example : atom_summary_consistency.holds
+    [(⟨"AN-S-1", 1, .spec, "archived"⟩, some "Same"),
+     (⟨"AN-S-1", 2, .spec, "active"⟩, some "Same")] := by
+  simp [atom_summary_consistency, List.pairwise_cons]
+
+example : ¬ atom_summary_consistency.holds
+    [(⟨"AN-S-1", 1, .spec, "archived"⟩, some "First"),
+     (⟨"AN-S-1", 2, .spec, "active"⟩, some "Second")] := by
+  simp [atom_summary_consistency, List.pairwise_cons]
+
+example : atom_summary_consistency.holds
+    [(⟨"AN-S-1", 1, .spec, "draft"⟩, none),
+     (⟨"AN-S-1", 2, .spec, "active"⟩, some "First"),
+     (⟨"AN-S-2", 1, .spec, "active"⟩, some "Second")] := by
+  simp [atom_summary_consistency, List.pairwise_cons]
 
 -- Current Atom Population Constraint Manifest
 def atom_statuses_in_uniqueness_scope : AtomFamily → List String
@@ -3412,7 +3409,6 @@ namespace Atom.Header
 def relations : PropertyManifest where
   property := ⟨"Relations"⟩
   subject := .owned (.property Atom.header.ref)
-  cardinality := ⟨0, some 1⟩
   after := some ⟨some atom.ref, ["Header", "Context"]⟩
   value := { cardinality := exactly 0 }
 
@@ -4002,7 +3998,7 @@ def manifest_validation_pattern : PatternManifest ManifestValidationRule where
     ⟨``ProjectModel, .model, ``project_model_manifest_validation, ["project-model-manifest.md"]⟩,
     ⟨``Project, .project, ``project_manifest_validation, ["project-manifest.md"]⟩,
     ⟨``Graph, .model, ``graph_manifest_validation, ["graph-manifest.md"]⟩,
-    ⟨``Node, .model, ``node_manifest_validation, ["atom-manifest.md", "component-manifest.md",
+    ⟨``Node, .model, ``node_manifest_validation, ["atom-manifest.md", "atom-revision-model-manifest.md", "component-manifest.md",
       "artifact-model-manifest.md", "ssot-artifact-model-manifest.md", "executable-file-model-manifest.md",
       "source-code-file-model-manifest.md", "compiled-binary-file-model-manifest.md",
       "python-source-file-model-manifest.md", "typescript-source-file-model-manifest.md",
@@ -4119,6 +4115,7 @@ def manifest_validation_pattern : PatternManifest ManifestValidationRule where
       "atom-context-role-constraint-manifest.md", "ticket-target-instance-constraint-manifest.md"]⟩,
     ⟨``PopulationConstraint, .model, ``population_constraint_validation, [
       "atom-revision-identity-population-constraint-manifest.md",
+      "atom-summary-population-constraint-manifest.md",
       "current-atom-population-constraint-manifest.md"]⟩,
     ⟨``PropertyPattern, .model, ``property_pattern_validation, ["atom-relation-pattern-manifest.md"]⟩,
     ⟨``AllowedValue, .model, ``allowed_value_validation, []⟩,

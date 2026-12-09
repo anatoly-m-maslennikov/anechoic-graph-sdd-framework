@@ -304,7 +304,7 @@ inductive PropertySubject where
 structure PropertyManifest where
   property : Property
   subject : PropertySubject
-  cardinality : Cardinality
+  cardinality : Cardinality := ⟨0, some 1⟩
   value : ValueDeclaration
   after : Option PropertyRef := none
 
@@ -401,6 +401,7 @@ def pattern_manifest_validation {Rule : Type} : Validation .model (PatternManife
 structure PropertyPattern where
   owner : PropertyRef
   names : List String
+  cardinality : Cardinality := ⟨0, none⟩
 
 def PropertyPattern.accepts (pattern : PropertyPattern) (property : PropertyManifest) : Bool :=
   decide (property.subject = .owned (.property pattern.owner)) &&
@@ -409,6 +410,7 @@ def PropertyPattern.accepts (pattern : PropertyPattern) (property : PropertyMani
 def property_pattern_validation : Validation .model PropertyPattern where
   check := fun pattern =>
     Validation.require (!pattern.owner.path.isEmpty) "Property Pattern must name its owner" <|>
+    property_cardinality_validation.check pattern.cardinality <|>
     Validation.require
       (pattern.names.all (fun name => !name.trimAscii.isEmpty) && decide pattern.names.Nodup)
       "Property Pattern names must be distinct and nonblank"

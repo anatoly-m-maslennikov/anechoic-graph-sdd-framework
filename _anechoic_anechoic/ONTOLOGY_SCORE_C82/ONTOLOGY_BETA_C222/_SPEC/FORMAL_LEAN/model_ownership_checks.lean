@@ -387,6 +387,8 @@ run_cmd do
   let mut atom_template_declarations : Array Name := #[]
   let mut nodes : Array Name := #[]
   let mut parent_facts : Array (System.FilePath × Name) := #[]
+  let mut constraint_facts : Array (System.FilePath × Name) := #[]
+  let mut population_constraints : Array (System.FilePath × Name) := #[]
   let mut relation_parents : Array (System.FilePath × Name) := #[]
   let mut relations : Array (System.FilePath × Name) := #[]
   let mut general_manifests : Array Name := #[]
@@ -427,7 +429,12 @@ run_cmd do
           if module_name == `relation_catalog then
             relation_parents := relation_parents.push (source.manifest, declaration.name)
           else
-            parent_facts := parent_facts.push (source.manifest, declaration.name)
+            let relation := mkApp (mkConst ``ModelRelationFact.relation) (mkConst declaration.name)
+            let relation_name ← Elab.Command.liftTermElabM (dependency_text ``Relation.name relation)
+            if relation_name == is_constraint_for.name then
+              constraint_facts := constraint_facts.push (source.manifest, declaration.name)
+            else
+              parent_facts := parent_facts.push (source.manifest, declaration.name)
         if !source.is_validation && kind.isNone then
           let file := source.manifest.fileName.getD ""
           if (manifest_validation_pattern.rules.find? (·.kind == ``Node)).any (·.manifests.contains file) then
@@ -461,6 +468,8 @@ run_cmd do
             properties := properties.push (source, declaration.name)
           if kind == ``Node then
             nodes := nodes.push declaration.name
+          if kind == ``PopulationConstraint && declaration.type.isAppOfArity ``PopulationConstraint 1 then
+            population_constraints := population_constraints.push (source.manifest, declaration.name)
           if kind == ``Manifest then
             general_manifests := general_manifests.push declaration.name
           if kind == ``AxisManifest then
@@ -482,6 +491,19 @@ run_cmd do
   if (← getThe Elab.Command.State).messages.hasErrors then return
   check_node_dependencies dependency_owners authored_unowned nodes parent_facts relations counterparts
   check_property_catalog nodes properties
+  Elab.Command.liftTermElabM do
+    for (path, binding) in constraint_facts do
+      let #[(_, constraint)] := population_constraints.filter (·.1 == path)
+        | throwError "{path}: constraint binding requires one local Population Constraint"
+      let some declaration := env.find? constraint
+        | throwError "{path}: missing Population Constraint declaration"
+      let expected := mkApp2 (mkConst ``PopulationConstraint.name) declaration.type.appArg! (mkConst constraint)
+      let source := mkApp (mkConst ``ModelRelationFact.source) (mkConst binding)
+      unless ← Meta.isDefEq source expected do
+        throwError "{path}: constraint binding must name its own Population Constraint"
+      let relation := mkApp (mkConst ``ModelRelationFact.relation) (mkConst binding)
+      unless ← Meta.isDefEq relation (mkConst ``is_constraint_for) do
+        throwError "{path}: constraint binding must use IS_CONSTRAINT_FOR"
   let node_terms : Array (TSyntax `term) := nodes.map fun name => ⟨(mkIdent name).raw⟩
   let property_terms : Array (TSyntax `term) := properties.map fun entry => ⟨(mkIdent entry.2).raw⟩
   let pattern_terms : Array (TSyntax `term) := patterns.map fun name => ⟨(mkIdent name).raw⟩
@@ -519,6 +541,7 @@ run_cmd do
   let manifest_terms : Array (TSyntax `term) := general_manifests.map fun name => ⟨(mkIdent name).raw⟩
   let axis_terms : Array (TSyntax `term) := axes.map fun entry => ⟨(mkIdent entry.2).raw⟩
   let counterpart_terms : Array (TSyntax `term) := counterparts.map fun name => ⟨(mkIdent name).raw⟩
+  let constraint_terms : Array (TSyntax `term) := constraint_facts.map fun entry => ⟨(mkIdent entry.2).raw⟩
   for (path, _) in relation_parents do
     unless relations.any (·.1 == path) do
       throwError "{path}: a reverse uses its original Relation's parent"
@@ -533,7 +556,7 @@ run_cmd do
     `(($(mkIdent declaration), $(mkIdent parent)))
   Elab.Command.elabCommand (← `(#eval verify_model_tree
     [$parent_terms,*] [$manifest_terms,*] [$node_terms,*] [$property_terms,*] $properties_name [$axis_terms,*]
-    [$relation_terms,*] [$counterpart_terms,*] [$template_terms,*]))
+    [$relation_terms,*] [$counterpart_terms,*] [$template_terms,*] [$constraint_terms,*]))
   if (← getThe Elab.Command.State).messages.hasErrors then return
   logInfo m!"PASS {template_checks.size} Manifest declarations checked by {manifest_validation_pattern.rules.length} registered template validators ({properties.size} Properties)"
 

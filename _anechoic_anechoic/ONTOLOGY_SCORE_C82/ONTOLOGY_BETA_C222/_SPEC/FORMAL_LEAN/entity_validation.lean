@@ -186,7 +186,6 @@ private def compile_relation_reference (lineage : List String) (relation : Relat
   let property : PropertyManifest := {
     property := ⟨relation.name⟩
     subject := .owned (.property atom_relation_pattern.owner)
-    cardinality := ⟨0, some 1⟩
     value := { format := String, cardinality := values, authority := some relation.authority }
   }
   let codec : EntityValueCodec String := { string_value_codec with decode := fun value => do
@@ -383,6 +382,9 @@ private def validate_occurrences (entity : CompiledEntity) :
     for occurrence in occurrences do
       unless children.any (fun property => property.path.getLastD "" == occurrence.label) do
         throw s!"{model_path (path ++ [occurrence.label])}: unknown Property"
+    if path == atom_relation_pattern.owner.path &&
+        !cardinality_allows atom_relation_pattern.cardinality occurrences.size then
+      throw s!"{model_path path}: invalid Property Pattern occurrence count"
     for child in children do
       let child_path := model_path child.path
       let matching := occurrences.filter fun occurrence => occurrence.label == child.path.getLastD ""

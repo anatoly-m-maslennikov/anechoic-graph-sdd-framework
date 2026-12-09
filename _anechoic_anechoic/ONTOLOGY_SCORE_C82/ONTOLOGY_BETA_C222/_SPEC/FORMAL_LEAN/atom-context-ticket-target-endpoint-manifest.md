@@ -14,7 +14,6 @@ namespace Atom.Header.Context.Ticket.Target
 def endpoint : PropertyManifest where
   property := ⟨"Endpoint"⟩
   subject := .owned (.property Atom.Header.Context.Ticket.target.ref)
-  cardinality := ⟨0, some 1⟩
   value := {
     format := String
     cardinality := exactly 1

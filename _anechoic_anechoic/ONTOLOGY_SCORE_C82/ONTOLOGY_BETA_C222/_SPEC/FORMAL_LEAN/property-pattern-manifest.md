@@ -5,7 +5,7 @@ Property Pattern Manifest
 ## Meaning
 
 A Property Pattern declares an owner and the names permitted for its direct Properties.
-Each concrete Property has its own Manifest.
+The default is zero or more matched Properties across the Pattern. Each named Property has its own occurrence bound.
 
 ## Formal Manifest
 
@@ -13,6 +13,7 @@ Each concrete Property has its own Manifest.
 structure PropertyPattern where
   owner : PropertyRef
   names : List String
+  cardinality : Cardinality := ⟨0, none⟩
 
 def PropertyPattern.accepts (pattern : PropertyPattern) (property : PropertyManifest) : Bool :=
   decide (property.subject = .owned (.property pattern.owner)) &&

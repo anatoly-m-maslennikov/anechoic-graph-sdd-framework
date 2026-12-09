@@ -30,7 +30,7 @@ def manifest_validation_pattern : PatternManifest ManifestValidationRule where
     ⟨``ProjectModel, .model, ``project_model_manifest_validation, ["project-model-manifest.md"]⟩,
     ⟨``Project, .project, ``project_manifest_validation, ["project-manifest.md"]⟩,
     ⟨``Graph, .model, ``graph_manifest_validation, ["graph-manifest.md"]⟩,
-    ⟨``Node, .model, ``node_manifest_validation, ["atom-manifest.md", "component-manifest.md",
+    ⟨``Node, .model, ``node_manifest_validation, ["atom-manifest.md", "atom-revision-model-manifest.md", "component-manifest.md",
       "artifact-model-manifest.md", "ssot-artifact-model-manifest.md", "executable-file-model-manifest.md",
       "source-code-file-model-manifest.md", "compiled-binary-file-model-manifest.md",
       "python-source-file-model-manifest.md", "typescript-source-file-model-manifest.md",
@@ -147,6 +147,7 @@ def manifest_validation_pattern : PatternManifest ManifestValidationRule where
       "atom-context-role-constraint-manifest.md", "ticket-target-instance-constraint-manifest.md"]⟩,
     ⟨``PopulationConstraint, .model, ``population_constraint_validation, [
       "atom-revision-identity-population-constraint-manifest.md",
+      "atom-summary-population-constraint-manifest.md",
       "current-atom-population-constraint-manifest.md"]⟩,
     ⟨``PropertyPattern, .model, ``property_pattern_validation, ["atom-relation-pattern-manifest.md"]⟩,
     ⟨``AllowedValue, .model, ``allowed_value_validation, []⟩,

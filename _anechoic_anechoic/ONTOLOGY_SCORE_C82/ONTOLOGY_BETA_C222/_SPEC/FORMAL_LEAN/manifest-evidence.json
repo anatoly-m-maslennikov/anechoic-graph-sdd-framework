@@ -73,28 +73,28 @@
   },
   "atom-header-concern-manifest.md": {
     "blocks": [
-      255
+      226
     ],
     "proofs": "\n## Formal Validation\n\n```lean\ntheorem atom_header_concern_cardinalities :\n    (Atom.Header.concern.cardinality, Atom.Header.concern.value.cardinality) =\n    (⟨0, some 1⟩, exactly 0) := rfl\n```\n",
     "template": "property_manifest"
   },
   "atom-header-concern-path-manifest.md": {
     "blocks": [
-      330
+      301
     ],
     "proofs": "\n## Formal Validation\n\n```lean\ntheorem atom_header_concern_path_shape :\n    (Atom.Header.Concern.path.cardinality, Atom.Header.Concern.path.value.cardinality) = (⟨0, some 1⟩, exactly 1) ∧\n    Atom.Header.Concern.path.value.format = String := ⟨rfl, rfl⟩\n```\n",
     "template": "property_manifest"
   },
   "atom-header-concern-relation-manifest.md": {
     "blocks": [
-      335
+      306
     ],
     "proofs": "\n## Formal Validation\n\n```lean\ntheorem atom_header_concern_relation_shape :\n    (Atom.Header.Concern.relation.cardinality, Atom.Header.Concern.relation.value.cardinality) = (⟨0, some 1⟩, exactly 1) ∧\n    Atom.Header.Concern.relation.value.format = String := ⟨rfl, rfl⟩\n```\n",
     "template": "property_manifest"
   },
   "atom-header-concern-subject-manifest.md": {
     "blocks": [
-      288
+      259
     ],
     "proofs": "\n## Formal Validation\n\n```lean\ntheorem atom_header_concern_subject_shape :\n    (Atom.Header.Concern.subject.cardinality, Atom.Header.Concern.subject.value.cardinality) = (⟨0, some 1⟩, exactly 1) ∧\n    Atom.Header.Concern.subject.value.format = String := ⟨rfl, rfl⟩\n```\n",
     "template": "property_manifest"
@@ -108,14 +108,14 @@
   },
   "atom-header-context-manifest.md": {
     "blocks": [
-      220
+      191
     ],
     "proofs": "\n## Formal Validation\n\n```lean\ntheorem atom_header_context_cardinalities :\n    (Atom.Header.context.cardinality, Atom.Header.context.value.cardinality) =\n    (⟨0, some 1⟩, exactly 0) := rfl\n```\n",
     "template": "property_manifest"
   },
   "atom-header-context-template-manifest.md": {
     "blocks": [
-      290
+      261
     ],
     "proofs": "\n## Formal Validation\n\n```lean\ntheorem atom_header_context_template_shape :\n    (Atom.Header.Context.template.cardinality, Atom.Header.Context.template.value.cardinality) = (⟨0, some 1⟩, exactly 1) ∧\n    Atom.Header.Context.template.value.format = String := ⟨rfl, rfl⟩\n```\n",
     "template": "property_manifest"
@@ -164,7 +164,7 @@
   },
   "atom-revision-identity-population-constraint-manifest.md": {
     "blocks": [
-      318
+      465
     ],
     "proofs": "\n## Formal Validation\n\n```lean\n#guard (population_constraint_validation.check atom_revision_uniqueness).isNone\n\nexample : ¬ atom_revision_uniqueness.holds\n    [sample_revision .spec \"draft\" 1, sample_revision .spec \"archived\" 1] := by\n  change ¬ ([sample_revision .spec \"draft\" 1, sample_revision .spec \"archived\" 1].map\n    (fun revision => (revision.atom_id, revision.version))).Nodup\n  decide\n```\n",
     "template": "constraint_manifest"
@@ -251,7 +251,7 @@
   },
   "component-language-manifest.md": {
     "blocks": [
-      256
+      227
     ],
     "proofs": "\n## Formal Validation\n\n```lean\ntheorem component_language_accepts_any_string (language : String) :\n    Component.language.value.allows language := True.intro\n```\n",
     "template": "property_manifest"
@@ -265,7 +265,7 @@
   },
   "component-layer-manifest.md": {
     "blocks": [
-      247
+      218
     ],
     "proofs": "",
     "template": "property_manifest"
@@ -395,7 +395,7 @@
   },
   "manifest-validation-pattern-manifest.md": {
     "blocks": [
-      11300
+      11391
     ],
     "proofs": "\n## Formal Validation\n\n```lean\ndef manifest_validation_rules_issue (rules : List ManifestValidationRule) : Option String :=\n  Validation.require (decide (rules.map (·.kind)).Nodup)\n    \"Each Manifest template must have exactly one validator\" <|>\n  Validation.require (decide (rules.flatMap (·.manifests)).Nodup)\n    \"A concrete Manifest can name only one template\" <|>\n  Validation.require (rules.all fun rule => !rule.kind.isAnonymous && !rule.validator.isAnonymous)\n    \"Each rule must name a Manifest template and its validator\" <|>\n  Validation.require (rules.all fun rule => rule.scope == (if rule.kind == ``Project then .project else .model))\n    \"A Manifest template must have its declared Model or Project scope\"\n\n#guard (manifest_validation_rules_issue manifest_validation_pattern.rules).isNone\n```\n",
     "template": "manifest"
@@ -509,7 +509,7 @@
   },
   "property-manifest.md": {
     "blocks": [
-      735,
+      750,
       300,
       84
     ],
@@ -518,9 +518,9 @@
   },
   "property-pattern-manifest.md": {
     "blocks": [
-      289
+      330
     ],
-    "proofs": "\n## Formal Validation\n\n```lean\ntheorem property_pattern_accepts_only_declared_names (pattern : PropertyPattern)\n    (property : PropertyManifest) (accepted : pattern.accepts property = true) :\n    property.subject = .owned (.property pattern.owner) ∧ property.property.name ∈ pattern.names := by\n  simpa [PropertyPattern.accepts] using accepted\n```\n\n```lean\ndef property_pattern_validation : Validation .model PropertyPattern where\n  check := fun pattern =>\n    Validation.require (!pattern.owner.path.isEmpty) \"Property Pattern must name its owner\" <|>\n    Validation.require\n      (pattern.names.all (fun name => !name.trimAscii.isEmpty) && decide pattern.names.Nodup)\n      \"Property Pattern names must be distinct and nonblank\"\n\ndef property_pattern_catalog_issue (patterns : List PropertyPattern)\n    (properties : List PropertyManifest) : Option String := do\n  if let some pattern := patterns.find? (fun pattern =>\n      !(properties.any fun property => decide (property.ref = pattern.owner))) then\n    return s!\"Unknown Property Pattern owner {pattern.owner.path}\"\n  if !(decide (patterns.map PropertyPattern.owner).Nodup) then\n    return \"Multiple Property Patterns for one owner\"\n  if let some property := properties.find? (fun property =>\n      patterns.any fun pattern =>\n        decide (property.subject = .owned (.property pattern.owner)) && !pattern.accepts property) then\n    return s!\"Property Pattern refuses {property.ref.path}\"\n  none\n```\n",
+    "proofs": "\n## Formal Validation\n\n```lean\ntheorem property_pattern_accepts_only_declared_names (pattern : PropertyPattern)\n    (property : PropertyManifest) (accepted : pattern.accepts property = true) :\n    property.subject = .owned (.property pattern.owner) ∧ property.property.name ∈ pattern.names := by\n  simpa [PropertyPattern.accepts] using accepted\n```\n\n```lean\ndef property_pattern_validation : Validation .model PropertyPattern where\n  check := fun pattern =>\n    Validation.require (!pattern.owner.path.isEmpty) \"Property Pattern must name its owner\" <|>\n    property_cardinality_validation.check pattern.cardinality <|>\n    Validation.require\n      (pattern.names.all (fun name => !name.trimAscii.isEmpty) && decide pattern.names.Nodup)\n      \"Property Pattern names must be distinct and nonblank\"\n\ndef property_pattern_catalog_issue (patterns : List PropertyPattern)\n    (properties : List PropertyManifest) : Option String := do\n  if let some pattern := patterns.find? (fun pattern =>\n      !(properties.any fun property => decide (property.ref = pattern.owner))) then\n    return s!\"Unknown Property Pattern owner {pattern.owner.path}\"\n  if !(decide (patterns.map PropertyPattern.owner).Nodup) then\n    return \"Multiple Property Patterns for one owner\"\n  if let some property := properties.find? (fun property =>\n      patterns.any fun pattern =>\n        decide (property.subject = .owned (.property pattern.owner)) && !pattern.accepts property) then\n    return s!\"Property Pattern refuses {property.ref.path}\"\n  none\n```\n",
     "template": "manifest"
   },
   "relation-manifest.md": {
@@ -533,7 +533,7 @@
   },
   "relations-property-manifest.md": {
     "blocks": [
-      279
+      250
     ],
     "proofs": "\n## Formal Validation\n\n```lean\ntheorem atom_relations_cardinalities :\n    (Atom.Header.relations.cardinality, Atom.Header.relations.value.cardinality) =\n    (⟨0, some 1⟩, exactly 0) := rfl\n```\n\n```lean\ntheorem atom_relations_follow_context : Atom.Header.relations.after = some Atom.Header.context.ref := rfl\n```\n",
     "template": "property_manifest"
@@ -869,7 +869,7 @@
   },
   "module-language-manifest.md": {
     "blocks": [
-      372
+      343
     ],
     "proofs": "",
     "template": "property_manifest"
@@ -1072,42 +1072,42 @@
   },
   "session-context-session-id-manifest.md": {
     "blocks": [
-      328
+      299
     ],
     "proofs": "",
     "template": "property_manifest"
   },
   "session-context-project-folder-manifest.md": {
     "blocks": [
-      336
+      307
     ],
     "proofs": "",
     "template": "property_manifest"
   },
   "session-context-llm-provider-manifest.md": {
     "blocks": [
-      332
+      303
     ],
     "proofs": "",
     "template": "property_manifest"
   },
   "session-context-harness-manifest.md": {
     "blocks": [
-      322
+      293
     ],
     "proofs": "",
     "template": "property_manifest"
   },
   "session-context-created-at-manifest.md": {
     "blocks": [
-      477
+      448
     ],
     "proofs": "",
     "template": "property_manifest"
   },
   "session-context-last-updated-manifest.md": {
     "blocks": [
-      481
+      452
     ],
     "proofs": "",
     "template": "property_manifest"
@@ -1135,84 +1135,84 @@
   },
   "atom-context-specification-manifest.md": {
     "blocks": [
-      256
+      227
     ],
     "proofs": "",
     "template": "property_manifest"
   },
   "atom-context-ticket-manifest.md": {
     "blocks": [
-      242
+      213
     ],
     "proofs": "",
     "template": "property_manifest"
   },
   "atom-context-asset-manifest.md": {
     "blocks": [
-      240
+      211
     ],
     "proofs": "",
     "template": "property_manifest"
   },
   "atom-context-project-config-manifest.md": {
     "blocks": [
-      258
+      229
     ],
     "proofs": "",
     "template": "property_manifest"
   },
   "atom-context-specification-tier-manifest.md": {
     "blocks": [
-      321
+      292
     ],
     "proofs": "",
     "template": "property_manifest"
   },
   "atom-context-specification-viewpoint-manifest.md": {
     "blocks": [
-      334
+      305
     ],
     "proofs": "",
     "template": "property_manifest"
   },
   "atom-context-project-config-viewpoint-manifest.md": {
     "blocks": [
-      341
+      312
     ],
     "proofs": "",
     "template": "property_manifest"
   },
   "atom-context-ticket-label-manifest.md": {
     "blocks": [
-      305
+      276
     ],
     "proofs": "",
     "template": "property_manifest"
   },
   "atom-context-ticket-priority-manifest.md": {
     "blocks": [
-      308
+      279
     ],
     "proofs": "",
     "template": "property_manifest"
   },
   "atom-context-ticket-target-manifest.md": {
     "blocks": [
-      263
+      234
     ],
     "proofs": "",
     "template": "property_manifest"
   },
   "atom-context-ticket-target-component-manifest.md": {
     "blocks": [
-      531
+      502
     ],
     "proofs": "",
     "template": "property_manifest"
   },
   "atom-context-ticket-target-endpoint-manifest.md": {
     "blocks": [
-      530
+      501
     ],
     "proofs": "",
     "template": "property_manifest"
@@ -1520,7 +1520,7 @@
   },
   "git-tag-tag-object-id-manifest.md": {
     "blocks": [
-      448
+      419
     ],
     "proofs": "",
     "template": "property_manifest"
@@ -1548,14 +1548,14 @@
   },
   "git-worktree-head-ref-manifest.md": {
     "blocks": [
-      341
+      312
     ],
     "proofs": "",
     "template": "property_manifest"
   },
   "git-worktree-head-commit-id-manifest.md": {
     "blocks": [
-      465
+      436
     ],
     "proofs": "",
     "template": "property_manifest"
@@ -1618,7 +1618,7 @@
   },
   "git-stash-message-manifest.md": {
     "blocks": [
-      330
+      301
     ],
     "proofs": "",
     "template": "property_manifest"
@@ -1646,7 +1646,7 @@
   },
   "git-reflog-worktree-path-manifest.md": {
     "blocks": [
-      345
+      316
     ],
     "proofs": "",
     "template": "property_manifest"
@@ -1758,7 +1758,7 @@
   },
   "github-pull-request-head-repository-id-manifest.md": {
     "blocks": [
-      477
+      448
     ],
     "proofs": "",
     "template": "property_manifest"
@@ -1772,7 +1772,7 @@
   },
   "github-pull-request-merged-at-manifest.md": {
     "blocks": [
-      519
+      490
     ],
     "proofs": "",
     "template": "property_manifest"
@@ -1814,14 +1814,14 @@
   },
   "github-review-commit-id-manifest.md": {
     "blocks": [
-      464
+      435
     ],
     "proofs": "",
     "template": "property_manifest"
   },
   "github-review-body-manifest.md": {
     "blocks": [
-      342
+      313
     ],
     "proofs": "",
     "template": "property_manifest"
@@ -1912,7 +1912,7 @@
   },
   "github-check-run-conclusion-manifest.md": {
     "blocks": [
-      363
+      334
     ],
     "proofs": "",
     "template": "property_manifest"
@@ -1961,7 +1961,7 @@
   },
   "github-issue-body-manifest.md": {
     "blocks": [
-      339
+      310
     ],
     "proofs": "",
     "template": "property_manifest"
@@ -1996,7 +1996,7 @@
   },
   "github-release-title-manifest.md": {
     "blocks": [
-      347
+      318
     ],
     "proofs": "",
     "template": "property_manifest"
@@ -2017,7 +2017,7 @@
   },
   "github-release-published-at-manifest.md": {
     "blocks": [
-      510
+      481
     ],
     "proofs": "",
     "template": "property_manifest"
@@ -2122,7 +2122,7 @@
   },
   "github-workflow-run-conclusion-manifest.md": {
     "blocks": [
-      372
+      343
     ],
     "proofs": "",
     "template": "property_manifest"
@@ -2189,5 +2189,19 @@
     ],
     "proofs": "",
     "template": "manifest"
+  },
+  "atom-revision-model-manifest.md": {
+    "blocks": [
+      227
+    ],
+    "proofs": "",
+    "template": "node_manifest"
+  },
+  "atom-summary-population-constraint-manifest.md": {
+    "blocks": [
+      489
+    ],
+    "proofs": "\n## Formal Validation\n\n```lean\nexample : atom_summary_consistency.holds\n    [(⟨\"AN-S-1\", 1, .spec, \"archived\"⟩, some \"Same\"),\n     (⟨\"AN-S-1\", 2, .spec, \"active\"⟩, some \"Same\")] := by\n  simp [atom_summary_consistency, List.pairwise_cons]\n\nexample : ¬ atom_summary_consistency.holds\n    [(⟨\"AN-S-1\", 1, .spec, \"archived\"⟩, some \"First\"),\n     (⟨\"AN-S-1\", 2, .spec, \"active\"⟩, some \"Second\")] := by\n  simp [atom_summary_consistency, List.pairwise_cons]\n\nexample : atom_summary_consistency.holds\n    [(⟨\"AN-S-1\", 1, .spec, \"draft\"⟩, none),\n     (⟨\"AN-S-1\", 2, .spec, \"active\"⟩, some \"First\"),\n     (⟨\"AN-S-2\", 1, .spec, \"active\"⟩, some \"Second\")] := by\n  simp [atom_summary_consistency, List.pairwise_cons]\n```\n",
+    "template": "constraint_manifest"
   }
 }

@@ -14,7 +14,6 @@ namespace Atom.Header.Context.Ticket
 def target : PropertyManifest where
   property := ⟨"Target"⟩
   subject := .owned (.property Atom.Header.Context.ticket.ref)
-  cardinality := ⟨0, some 1⟩
   value := { cardinality := exactly 0 }
 
 end Atom.Header.Context.Ticket

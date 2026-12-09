@@ -15,7 +15,6 @@ namespace Component
 def language : PropertyManifest where
   property := ⟨"Language"⟩
   subject := .owned (.node component.ref)
-  cardinality := ⟨0, some 1⟩
   value := { format := String, cardinality := ⟨1, none⟩, authority := some "SSOT" }
 
 end Component

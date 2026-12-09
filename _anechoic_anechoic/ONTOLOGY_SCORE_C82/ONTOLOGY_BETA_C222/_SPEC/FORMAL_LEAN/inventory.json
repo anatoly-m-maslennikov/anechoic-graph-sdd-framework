@@ -583,5 +583,17 @@
     "path": "relations/has_formal_spec.md",
     "from": 886,
     "to": 899
+  },
+  {
+    "name": "IS_CONSTRAINT_FOR",
+    "authority": "SSOT",
+    "counterpart_of": null,
+    "sources": [
+      "atom-revision-identity-population-constraint-manifest.md",
+      "atom-summary-population-constraint-manifest.md"
+    ],
+    "path": "relations/is_constraint_for.md",
+    "from": 904,
+    "to": 913
   }
 ]

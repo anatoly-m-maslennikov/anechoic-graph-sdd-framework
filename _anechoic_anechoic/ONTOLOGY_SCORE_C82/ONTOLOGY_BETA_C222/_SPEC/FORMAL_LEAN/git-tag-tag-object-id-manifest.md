@@ -14,7 +14,6 @@ namespace «Graph/Node//Artifact//Git Artifact//Git Tag»
 def tag_object_id : PropertyManifest where
   property := ⟨"Tag Object ID"⟩
   subject := .owned (.node git_tag.ref)
-  cardinality := ⟨0, some 1⟩
   value := {
     format := String
     cardinality := exactly 1

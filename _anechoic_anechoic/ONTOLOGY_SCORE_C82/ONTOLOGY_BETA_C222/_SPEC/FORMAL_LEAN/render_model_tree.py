@@ -4,6 +4,7 @@ import argparse
 from collections import defaultdict
 import json
 from pathlib import Path
+import re
 
 
 def _axis_suffix(values):
@@ -121,7 +122,108 @@ def render_model_tree(tree, *, with_constraints=False):
         append(key, "", 0)
     if seen != nodes.keys():
         raise ValueError("The Model tree has unresolved nodes or cycles")
+    if bindings := tree.get("constraint_bindings"):
+        lines += ["", "## Constraint relations", ""]
+        for binding in sorted(bindings, key=lambda item: (item["target"], item["source"])):
+            lines.append(
+                f"- {binding['source']} `{binding['relation']}` {nodes[binding['target']]['label']}"
+            )
     return "\n".join(lines) + "\n"
+
+
+def _properties_by_node(tree):
+    nodes = {node["id"]: node for node in tree["nodes"]}
+    owned = defaultdict(list)
+    model_nodes = []
+    for node in nodes.values():
+        if node.get("parent_relation") == "IS_PROPERTY_OF":
+            owned[node["parent"]].append(node)
+        else:
+            model_nodes.append(node)
+
+    def descend(owner, path=()):
+        for prop in owned[owner]:
+            parts = (*path, prop["label"])
+            yield parts, prop
+            yield from descend(prop["id"], parts)
+
+    for node in sorted(model_nodes, key=lambda item: (item["label"].casefold(), item["id"])):
+        ancestry = [node]
+        while ancestry[-1].get("parent_relation") == "IS_NARROWER_THAN":
+            ancestry.append(nodes[ancestry[-1]["parent"]])
+        properties = {}
+        for ancestor in reversed(ancestry):
+            for path, prop in descend(ancestor["id"]):
+                properties[path] = (prop, ancestor["id"])
+        yield node, sorted(properties.items())
+
+
+def _property_reports(tree, output):
+    reports = {
+        "node-ssot-properties.md": ("SSOT Properties by Model node", True, False),
+        "node-all-properties.md": ("All Properties by Model node", False, False),
+        "node-ssot-property-constraints.md": ("SSOT Properties and constraints by Model node", True, True),
+    }
+    properties = list(_properties_by_node(tree))
+    for filename, (title, ssot_only, constraints) in reports.items():
+        lines = [
+            f"# {title}", "",
+            "Includes direct Properties, nested Properties, and Properties inherited through narrowing.",
+            "Instance rules can restrict inherited Properties to specific Atom families or roles.",
+            "",
+            "Only an explicit Value Authority places a Property in the SSOT or Derived list.",
+            "",
+        ]
+        for node, declarations in properties:
+            lines += [f"## {node['label']}", "", f"`{node['id']}`", ""]
+            found = False
+            for path, (prop, owner) in declarations:
+                authority = prop.get("axes", {}).get("Value Authority")
+                if ssot_only and authority != "SSOT":
+                    continue
+                found = True
+                line = f"- `{'.'.join(path)}`"
+                if not ssot_only:
+                    line += f" · `Authority: {authority or 'Undeclared'}`"
+                if constraints:
+                    line += _constraint_suffix(prop)
+                if owner != node["id"]:
+                    line += f" · inherited from `{owner}`"
+                lines.append(line)
+            if not found:
+                lines.append("- No Properties in this report.")
+            lines.append("")
+        (output / filename).write_text("\n".join(lines), encoding="utf-8")
+
+
+def _manifest_report(model_root, output):
+    lines = [
+        "# Ontology Beta Manifest inventory",
+        "",
+        "The source path identifies a Manifest when its carrier has no Atom ID.",
+        "Lean lines count the authored Formal Manifest block, including blank lines.",
+        "",
+        "| Source ID | Atom ID | Summary | Lean lines |",
+        "| --- | --- | --- | ---: |",
+    ]
+    for directory in (model_root, model_root / "relations"):
+        entries = json.loads((directory / "manifest-evidence.json").read_text(encoding="utf-8"))
+        for name in sorted(entries):
+            source = directory / name
+            text = source.read_text(encoding="utf-8")
+            header = text.split("\n---\n", 1)[0] if text.startswith("---\n") else ""
+            atom_id = re.search(r"(?m)^atom_id: ['\"]?([^'\"\s]+)", header)
+            _, summary = text.split("## Summary\n", 1)
+            summary, formal = summary.split("## Formal Manifest\n", 1)
+            summary = " ".join(summary.split("\n## ", 1)[0].split()).replace("|", r"\|")
+            _, formal = formal.split("```lean\n", 1)
+            lean, _ = formal.split("\n```", 1)
+            source_id = source.relative_to(model_root)
+            lines.append(
+                f"| [{source_id}]({source}) | {atom_id[1] if atom_id else '—'} "
+                f"| {summary} | {len(lean.splitlines())} |"
+            )
+    (output / "manifest-inventory.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 def main():
@@ -130,6 +232,7 @@ def main():
     parser.add_argument("--structure", type=Path, help="compiled Project Structure JSON")
     parser.add_argument("--json-output", type=Path, help="also write the complete tree as JSON")
     parser.add_argument("--constraints-output", type=Path, help="write a second Markdown tree with value constraints")
+    parser.add_argument("--reports-dir", type=Path, help="write Model tree, Property, and Manifest reports")
     args = parser.parse_args()
     tree = json.loads(args.tree.read_text(encoding="utf-8"))
     if args.structure is not None:
@@ -139,6 +242,11 @@ def main():
         args.json_output.write_text(json.dumps(tree, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     if args.constraints_output is not None:
         args.constraints_output.write_text(render_model_tree(tree, with_constraints=True), encoding="utf-8")
+    if args.reports_dir is not None:
+        args.reports_dir.mkdir(parents=True, exist_ok=True)
+        (args.reports_dir / "model-tree.md").write_text(markdown, encoding="utf-8")
+        _property_reports(tree, args.reports_dir)
+        _manifest_report(Path(__file__).resolve().parent, args.reports_dir)
     print(markdown, end="")
 
 

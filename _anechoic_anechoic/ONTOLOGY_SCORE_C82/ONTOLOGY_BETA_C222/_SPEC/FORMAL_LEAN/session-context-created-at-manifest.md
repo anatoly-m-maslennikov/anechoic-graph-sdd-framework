@@ -14,7 +14,6 @@ namespace «Graph/Node//Ephemeral//Session Context»
 def created_at : PropertyManifest where
   property := ⟨"Created At"⟩
   subject := .owned (.node session_context.ref)
-  cardinality := ⟨0, some 1⟩
   value := {
     format := String
     cardinality := exactly 1

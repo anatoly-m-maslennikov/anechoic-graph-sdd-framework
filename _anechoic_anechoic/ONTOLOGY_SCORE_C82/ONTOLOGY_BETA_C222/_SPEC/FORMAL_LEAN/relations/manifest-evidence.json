@@ -202,6 +202,13 @@
     "proofs": "\n## Formal Validation\n\n```lean\n#guard (relation_manifest_validation.check is_child_of).isNone\n```\n",
     "template": "relation_manifest"
   },
+  "is_constraint_for.md": {
+    "blocks": [
+      372
+    ],
+    "proofs": "\n## Formal Validation\n\n```lean\n#guard (relation_manifest_validation.check is_constraint_for).isNone\n```\n",
+    "template": "relation_manifest"
+  },
   "is_contained_by.md": {
     "blocks": [
       7236

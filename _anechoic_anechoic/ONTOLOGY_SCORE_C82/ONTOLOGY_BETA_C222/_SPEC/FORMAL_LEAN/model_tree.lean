@@ -307,7 +307,7 @@ def verify_model_tree (facts : List ModelRelationFact) (manifests : List Manifes
     (nodes : List Node) (properties : List PropertyManifest) (compiled_properties : List CompiledPropertyRule)
     (axes : List AxisManifest)
     (relations : List (Relation × ModelRelationFact)) (counterparts : List RelationCounterpart)
-    (compatibility_templates : List AtomTemplate) : IO Unit := do
+    (compatibility_templates : List AtomTemplate) (constraint_bindings : List ModelRelationFact) : IO Unit := do
   let parent_facts := facts ++ manifests.map Manifest.parent_fact
   for fact in parent_facts do
     unless [is_contained_by.name, is_narrower_than.name, is_instance_of.name].contains fact.relation.name do
@@ -335,8 +335,18 @@ def verify_model_tree (facts : List ModelRelationFact) (manifests : List Manifes
   let tree ← IO.ofExcept (model_tree model_roots edges axis_values pairing templates
     (parent_notations originals pairing) value_constraints)
   let atom_schemas ← verify_atom_schemas direct_edges nodes properties
+  let constraint_keys := constraint_bindings.map fun binding => (binding.source, binding.target)
+  unless constraint_keys.Nodup do
+    throw (IO.userError "Repeated Population Constraint binding")
+  for binding in constraint_bindings do
+    unless nodes.any (fun node => node.ref.name == binding.target) do
+      throw (IO.userError s!"{binding.source}: unknown Constraint subject {binding.target}")
   if let some path ← IO.getEnv "ANECHOIC_MODEL_TREE_OUTPUT" then
-    IO.FS.writeFile path (tree.pretty ++ "\n")
+    let bindings := constraint_bindings.map fun binding =>
+      Json.mkObj [("source", .str binding.source), ("relation", .str binding.relation.name),
+        ("target", .str binding.target)]
+    let annotated := tree.setObjVal! "constraint_bindings" (toJson bindings)
+    IO.FS.writeFile path (annotated.pretty ++ "\n")
   IO.println s!"PASS Stage 2 Model tree and {atom_schemas} inherited Atom schema checks"
 
 end Anechoic.Model

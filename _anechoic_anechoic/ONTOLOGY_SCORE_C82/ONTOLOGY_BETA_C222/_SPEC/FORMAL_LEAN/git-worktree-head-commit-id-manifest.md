@@ -14,7 +14,6 @@ namespace «Graph/Node//Artifact//Git Artifact//Git Worktree»
 def head_commit_id : PropertyManifest where
   property := ⟨"Head Commit ID"⟩
   subject := .owned (.node git_worktree.ref)
-  cardinality := ⟨0, some 1⟩
   value := {
     format := String
     cardinality := exactly 1

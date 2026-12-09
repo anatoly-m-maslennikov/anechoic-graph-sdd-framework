@@ -416,12 +416,19 @@ for item in inventory:
     assert reversed_endpoint == (item["counterpart_of"] is not None)
     assert arguments["relation_name"] == (item["counterpart_of"] or item["name"])
 
-beta_manifest = Path(__file__).resolve().parent / "relations" / "has_formal_spec.md"
-beta_text = beta_manifest.read_text()
-_, meaning = beta_text.split("\n## Meaning\n\n", 1)
-meaning, code = meaning.split("\n\n## Formal Manifest\n\n```lean\n", 1)
-save("HAS_FORMAL_SPEC", "Derived", None, ["component-architecture-binding.md"],
-     code.removesuffix("\n```\n").splitlines(), authored_meaning=meaning.splitlines())
+beta_relations = [
+    ("HAS_FORMAL_SPEC", "Derived", ["component-architecture-binding.md"]),
+    ("IS_CONSTRAINT_FOR", "SSOT", [
+        "atom-revision-identity-population-constraint-manifest.md",
+        "atom-summary-population-constraint-manifest.md",
+    ]),
+]
+for name, authority, references in beta_relations:
+    beta_manifest = Path(__file__).resolve().parent / "relations" / f"{name_of(name)}.md"
+    _, meaning = beta_manifest.read_text().split("\n## Meaning\n\n", 1)
+    meaning, code = meaning.split("\n\n## Formal Manifest\n\n```lean\n", 1)
+    save(name, authority, None, references, code.removesuffix("\n```\n").splitlines(),
+         authored_meaning=meaning.splitlines())
 
 end = "\nend Anechoic.RelationModel\n"
 compiled = "import anechoic_model_base\n\nnamespace Anechoic.RelationModel\n\nopen Anechoic.Model\n\n"

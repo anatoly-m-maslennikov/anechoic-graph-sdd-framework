@@ -7,6 +7,7 @@ Property Manifest
 Graph contains Property.
 An owned Property has one owner. A global Property has Model scope.
 Use `after` to order a Property relative to a sibling.
+An occurrence is optional by default. Set `cardinality := exactly 1` for mandatory presence.
 
 ## Formal Manifest
 
@@ -34,7 +35,7 @@ inductive PropertySubject where
 structure PropertyManifest where
   property : Property
   subject : PropertySubject
-  cardinality : Cardinality
+  cardinality : Cardinality := ⟨0, some 1⟩
   value : ValueDeclaration
   after : Option PropertyRef := none
 

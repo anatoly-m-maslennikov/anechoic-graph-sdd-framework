@@ -14,7 +14,6 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Pull Request»
 def merged_at : PropertyManifest where
   property := ⟨"Merged At"⟩
   subject := .owned (.node github_pull_request.ref)
-  cardinality := ⟨0, some 1⟩
   value := {
     format := String
     cardinality := exactly 1

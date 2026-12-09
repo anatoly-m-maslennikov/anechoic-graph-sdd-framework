@@ -380,6 +380,11 @@ private def expect_result (label : String) (result : Except String α)
     if rule.kind == ``Project then { rule with scope := .model } else rule)).isSome
 
 #guard atom.authority == "SSOT"
+#guard Atom.Header.Context.Ticket.priority.cardinality == ⟨0, some 1⟩
+#guard Atom.Header.State.status.cardinality == exactly 1
+#guard atom_relation_pattern.cardinality == ⟨0, none⟩
+#guard (property_pattern_validation.check { atom_relation_pattern with
+  cardinality := ⟨2, some 1⟩ }).isSome
 #guard (node_manifest_validation.check { atom with authority := "local" }).isSome
 #guard (axis_manifest_validation.check {
   authority_axis with axes := { obligatoriness := "sometimes", authority := "SSOT" }
@@ -427,13 +432,24 @@ private def expect_result (label : String) (result : Except String α)
     (validate_model_entity (model_with_override (.closed_list [0])))
     (some "Header.State.Version: inherited value rules")
   let task := basis
-  let authored := occurrence "Relations" #[] #[occurrence "IS_BLOCKED_BY" #[.str "AN-T-2"]]
+  let blocking := occurrence "IS_BLOCKED_BY" #[.str "AN-T-2"]
+  let replacement := occurrence "IS_REPLACEMENT_FOR" #[.str "AN-T-3@1"]
+  let authored := occurrence "Relations" #[] #[blocking]
   let derived := occurrence "Relations" #[] #[occurrence "BLOCKS" #[.str "AN-T-2"]]
   expect_result "SSOT Relation remains authorable"
     (validate_entity_instance task (fixture { ticket_sample with header_extra := #[authored] }))
   expect_result "Derived Relation is refused in authored data"
     (validate_entity_instance task (fixture { ticket_sample with header_extra := #[derived] }))
     (some "Header.Relations.BLOCKS: Derived Property cannot be authored")
+  let relations_with (entries : Array Json) :=
+    fixture { ticket_sample with header_extra := #[occurrence "Relations" #[] entries] }
+  expect_result "Relation Property Pattern admits an empty set"
+    (validate_entity_instance task (relations_with #[]))
+  expect_result "Relation Property Pattern admits multiple distinct Properties"
+    (validate_entity_instance task (relations_with #[blocking, replacement]))
+  expect_result "One Property name cannot occur twice in the same Pattern"
+    (validate_entity_instance task (relations_with #[blocking, blocking]))
+    (some "Header.Relations.IS_BLOCKED_BY: invalid Property occurrence count")
   let relations_fixture (name : String) (values : Array Json) (nested : Array Json := #[]) :=
     fixture { ticket_sample with header_extra := #[occurrence "Relations" #[] #[occurrence name values nested]] }
   expect_result "Unknown Relation name is rejected"
