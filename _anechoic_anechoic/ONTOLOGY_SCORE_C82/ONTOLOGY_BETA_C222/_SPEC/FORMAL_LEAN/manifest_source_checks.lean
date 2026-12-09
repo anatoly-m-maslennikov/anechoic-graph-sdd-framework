@@ -7,6 +7,7 @@ open Lean
 structure BlockOrigin where
   manifest : System.FilePath
   template : String
+  declaration_kind : Option String
   module_name : Name
   first_line : Nat
   last_line : Nat
@@ -54,6 +55,7 @@ structure ManifestEvidence where
   blocks : List Nat
   proofs : String
   family : Option String := none
+  declaration_kind : Option String := none
   extra_imports : Option (List String) := none
   deriving FromJson
 
@@ -95,7 +97,8 @@ private def formals (file : System.FilePath) (text : String)
     throw (IO.userError s!"{file}: formal source outside its bound blocks")
   return blocks.reverse
 
-private def locate_block (file : System.FilePath) (template block : String) (is_validation : Bool)
+private def locate_block (file : System.FilePath) (evidence : ManifestEvidence) (block : String)
+    (is_validation : Bool)
     (modules : List (Name × String)) : IO BlockOrigin := do
   let mut locations := []
   for (module_name, source) in modules do
@@ -105,7 +108,13 @@ private def locate_block (file : System.FilePath) (template block : String) (is_
       if (before.isEmpty || before.endsWith "\n") && (after.isEmpty || after.startsWith "\n") then
         let first_line := (before.splitOn "\n").length
         let last_line := first_line + (block.splitOn "\n").length - 1
-        locations := { manifest := file, template, module_name, first_line, last_line, is_validation } :: locations
+        let origin : BlockOrigin := {
+          manifest := file
+          template := evidence.template
+          declaration_kind := evidence.declaration_kind
+          module_name, first_line, last_line, is_validation
+        }
+        locations := origin :: locations
     | _ => throw (IO.userError s!"{file}: its Lean block appears more than once in {module_name}.lean")
   let [origin] := locations
     | throw (IO.userError s!"{file}: expected its Lean block in exactly one compiled module")
@@ -134,7 +143,7 @@ def manifest_origins : IO (Array BlockOrigin) := do
             |>.map (fun block => (block.splitOn "\n```").headD "")
           let blocks := declaration_blocks.map (·, false) ++ proof_blocks.map (·, true)
           for (block, is_validation) in blocks do
-            let origin ← locate_block file.path evidence.template block is_validation modules
+            let origin ← locate_block file.path evidence block is_validation modules
             if let some prior := origins.find? (fun current =>
                 current.module_name == origin.module_name &&
                 decide (current.first_line ≤ origin.last_line && origin.first_line ≤ current.last_line)) then

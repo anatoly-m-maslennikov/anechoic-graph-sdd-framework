@@ -4,14 +4,16 @@
       93
     ],
     "proofs": "\n## Formal Validation\n\n```lean\nexample : (operator_parent.relation.name, operator_parent.target) = (\"IS_NARROWER_THAN\", \"Actor\") := rfl\nexample : (ai_agent_parent.relation.name, ai_agent_parent.target) = (\"IS_NARROWER_THAN\", \"Actor\") := rfl\n```\n",
-    "template": "manifest"
+    "template": "manifest",
+    "declaration_kind": "supporting"
   },
   "ai-agent-manifest.md": {
     "blocks": [
       104
     ],
     "proofs": "\n## Formal Validation\n\n```lean\ntheorem ai_agent_parent_is_direct :\n    (ai_agent_parent.relation.name, ai_agent_parent.target) =\n    (is_narrower_than.name, actor_parent.source) := rfl\n```\n",
-    "template": "manifest"
+    "template": "manifest",
+    "declaration_kind": "supporting"
   },
   "anechoic-lean-edsl-manifest.md": {
     "blocks": [
@@ -20,21 +22,24 @@
       810
     ],
     "proofs": "\n## Formal Validation\n\n```lean\ntheorem anechoic_lean_edsl_parent_is_direct :\n    (anechoic_lean_edsl_parent.relation.name, anechoic_lean_edsl_parent.target) =\n    (is_contained_by.name, anechoic_model.address) := rfl\n```\n",
-    "template": "manifest"
+    "template": "manifest",
+    "declaration_kind": "supporting"
   },
   "api-endpoint-manifest.md": {
     "blocks": [
       104
     ],
     "proofs": "\n## Formal Validation\n\n```lean\nexample : (api_endpoint_parent.source, api_endpoint_parent.relation.name,\n    api_endpoint_parent.target) = (\"API Endpoint\", \"IS_NARROWER_THAN\", \"Component\") := rfl\n```\n",
-    "template": "manifest"
+    "template": "manifest",
+    "declaration_kind": "supporting"
   },
   "atom-container-format-manifest.md": {
     "blocks": [
       128
     ],
     "proofs": "\n## Formal Validation\n\n```lean\ntheorem container_kinds_are_distinct (component_id atom_id : String) :\n    AtomContainerRef.component component_id ≠ AtomContainerRef.atom atom_id := by\n  intro same\n  cases same\n```\n",
-    "template": "manifest"
+    "template": "manifest",
+    "declaration_kind": "supporting"
   },
   "atom-content-manifest.md": {
     "blocks": [
@@ -55,7 +60,8 @@
       217
     ],
     "proofs": "\n## Formal Validation\n\n```lean\ntheorem atom_family_markers_are_distinct :\n    ([AtomFamily.spec, .ticket, .project_config].map AtomFamily.marker).Nodup := by decide\n```\n",
-    "template": "manifest"
+    "template": "manifest",
+    "declaration_kind": "supporting"
   },
   "atom-header-atom-family-manifest.md": {
     "blocks": [
@@ -167,35 +173,40 @@
       465
     ],
     "proofs": "\n## Formal Validation\n\n```lean\n#guard (population_constraint_validation.check atom_revision_uniqueness).isNone\n\nexample : ¬ atom_revision_uniqueness.holds\n    [sample_revision .spec \"draft\" 1, sample_revision .spec \"archived\" 1] := by\n  change ¬ ([sample_revision .spec \"draft\" 1, sample_revision .spec \"archived\" 1].map\n    (fun revision => (revision.atom_id, revision.version))).Nodup\n  decide\n```\n",
-    "template": "constraint_manifest"
+    "template": "constraint_manifest",
+    "declaration_kind": "PopulationConstraint"
   },
   "atom-status-instance-constraint-manifest.md": {
     "blocks": [
       998
     ],
     "proofs": "\n## Formal Validation\n\n```lean\nexample : atom_status_constraint.holds (.project_config, \"active\") := by\n  change \"active\" ∈ allowed_atom_statuses .project_config\n  decide\n\nexample : ¬ atom_status_constraint.holds (.project_config, \"ready\") := by\n  change \"ready\" ∉ allowed_atom_statuses .project_config\n  decide\n\nexample : (\"needs_review\", Atom.Header.State.StatusGroup.current) ∈ atom_status_groups .ticket [\"needs_review\"] := by\n  decide\n\nexample : \"ready\" ∉ allowed_atom_statuses .ticket [\"ready\"] := by\n  decide\n\nexample : ¬ atom_status_constraint.holds (.spec, \"in_queue\") := by\n  change \"in_queue\" ∉ allowed_atom_statuses .spec\n  decide\n```\n",
-    "template": "constraint_manifest"
+    "template": "constraint_manifest",
+    "declaration_kind": "InstanceConstraint"
   },
   "atom-status-instance-manifest.md": {
     "blocks": [
       105
     ],
     "proofs": "\n## Formal Validation\n\n```lean\ntheorem status_instance_keeps_value :\n    ∀ value : String, ({ value := value } : Atom.Header.State.Status).value = value := fun _ => rfl\n```\n",
-    "template": "manifest"
+    "template": "manifest",
+    "declaration_kind": "supporting"
   },
   "atom-template-instance-constraint-manifest.md": {
     "blocks": [
       2809
     ],
     "proofs": "\n## Formal Validation\n\n```lean\n#guard atom_template_catalog_valid .spec && atom_template_catalog_valid .ticket\n\nexample : atom_template_constraint.holds (.ticket, some \"task\") := rfl\n\nexample : ¬ atom_template_constraint.holds (.ticket, some \"issue\") := by\n  change ¬ (atom_template_admitted .ticket (some \"issue\") = true)\n  decide\n\nexample : ¬ atom_template_constraint.holds (.ticket, none) := by\n  change ¬ (atom_template_admitted .ticket none = true)\n  decide\n\nexample : atom_template_constraint.holds (.spec, none) := rfl\n\nexample : ¬ atom_template_constraint.holds (.spec, some \"task\") := by\n  change ¬ (atom_template_admitted .spec (some \"task\") = true)\n  decide\n\nexample : atom_template_constraint.holds (.project_config, none) := rfl\n\nexample : ¬ atom_template_constraint.holds (.project_config, some \"task\") := by\n  change ¬ (atom_template_admitted .project_config (some \"task\") = true)\n  decide\n```\n",
-    "template": "constraint_manifest"
+    "template": "constraint_manifest",
+    "declaration_kind": "InstanceConstraint"
   },
   "atom-template-model-manifest.md": {
     "blocks": [
       446
     ],
     "proofs": "\n## Formal Validation\n\n```lean\nexample : (⟨\"Example\", .project, ⟨\"Family\"⟩, \"example\", [\"EXAMPLE\"], false, false⟩ : AtomTemplate).accepts\n    \"EXAMPLE\" = true := rfl\n```\n",
-    "template": "manifest"
+    "template": "manifest",
+    "declaration_kind": "supporting"
   },
   "authority-axis-manifest.md": {
     "blocks": [
@@ -211,7 +222,8 @@
       329
     ],
     "proofs": "\n## Formal Validation\n\n```lean\ndef axis_assignment_validation (axis : AxisManifest) :\n    Validation .real (Option String) where\n  check := fun assignment =>\n    match assignment with\n    | none => axis.axes.obligatoriness = \"Optional\"\n    | some value => axis.value.allows value\n```\n\n```lean\nexample : viewpoint_axis.name = \"Viewpoint\" := rfl\n\nexample : (match (show Option (ValueRule String) from viewpoint_axis.value.rule) with\n  | some (.closed_list values) =>\n      decide values.Nodup && values.contains \"SPEC//DES//DOM\" &&\n        ontology_viewpoints.all values.contains && !values.contains \"SSOT\"\n  | _ => false) = true := by decide\n\nexample : authority_axis.name = \"Authority\" := rfl\n\nexample : authority_axis.value.format = String := rfl\n\nexample : authority_axis.value.rule = some (.closed_list [\"SSOT\", \"Derived\"]) := rfl\n\nexample : graph_scope.value.rule = some (.closed_list [\"Model\", \"Structure\"]) := rfl\n\nexample : axis_obligatoriness.value.rule = some (.closed_list [\"Mandatory\", \"Optional\"]) := rfl\n\nexample : [axis_obligatoriness, authority_axis, graph_scope, viewpoint_axis].map AxisManifest.cardinality =\n    List.replicate 4 (exactly 1) := rfl\n\nexample : [temporality_axis, control_flow_axis, perspective_axis, functional_axis, transitive_axis].map\n    AxisManifest.cardinality = List.replicate 5 ⟨0, some 1⟩ := rfl\n```\n\n```lean\nexample : ¬ (axis_assignment_validation axis_obligatoriness).check none := by\n  change \"Mandatory\" ≠ \"Optional\"\n  decide\n```\n\n```lean\ndef axis_manifest_validation : Validation .model AxisManifest where\n  check := fun axis =>\n    Validation.require (!axis.name.trimAscii.isEmpty) \"Axis name must not be blank\" <|>\n    Validation.require (axis_obligatoriness_values.contains axis.axes.obligatoriness)\n      \"Axis Obligatoriness must be Mandatory or Optional\" <|>\n    Validation.require (authority_values.contains axis.axes.authority)\n      \"Axis Authority must be SSOT or Derived\" <|>\n    Validation.require\n      (axis.applies_to.all fun paths =>\n        !paths.isEmpty && paths.all (fun path => !path.trimAscii.isEmpty) && decide paths.Nodup)\n      \"Axis applicability must list distinct nonblank paths\"\n```\n",
-    "template": "manifest"
+    "template": "manifest",
+    "declaration_kind": "Manifest"
   },
   "obligatoriness-axis-manifest.md": {
     "blocks": [
@@ -226,21 +238,24 @@
       254
     ],
     "proofs": "\n## Formal Validation\n\n```lean\ntheorem base_atom_status_groups_assign_each_status_once : (base_atom_status_groups.map Prod.fst).Nodup := by decide\n```\n\n```lean\ntheorem base_statuses_exhaust_base_groups :\n    base_atom_status_groups = [(\"draft\", .draft), (\"archived\", .archived)] := rfl\n```\n",
-    "template": "manifest"
+    "template": "manifest",
+    "declaration_kind": "supporting"
   },
   "carrier-manifest.md": {
     "blocks": [
       97
     ],
     "proofs": "\n## Formal Validation\n\n```lean\ntheorem carrier_parent_is_direct :\n    (carrier_parent.relation.name, carrier_parent.target) =\n    (is_contained_by.name, anechoic_model.address) := rfl\n```\n",
-    "template": "manifest"
+    "template": "manifest",
+    "declaration_kind": "supporting"
   },
   "component-architecture-binding.md": {
     "blocks": [
       2519
     ],
     "proofs": "\n## Formal Validation\n\n```lean\nprivate def sample_component_manifest : ComponentSpecAtom :=\n  ⟨⟨.component, \"C1\"⟩, .component_manifest, ⟨\"AN-S-100\", 3, .spec, \"active\"⟩,\n    [.boundaries, .contract]⟩\n\nprivate def sample_component_solution : ComponentSpecAtom :=\n  ⟨⟨.component, \"C1\"⟩, .component_solution, ⟨\"AN-S-101\", 2, .spec, \"active\"⟩, [.solution]⟩\n\nprivate def sample_endpoint_manifest : ComponentSpecAtom :=\n  ⟨⟨.api_endpoint, \"EP1\"⟩, .endpoint_manifest, ⟨\"AN-S-102\", 4, .spec, \"active\"⟩,\n    [.contract, .solution]⟩\n\nexample : derive_formal_spec_refs ⟨.component, \"C1\"⟩\n    [{ sample_component_manifest with revision := ⟨\"AN-S-100\", 4, .spec, \"ready\"⟩ },\n      sample_component_manifest, sample_component_solution, sample_endpoint_manifest] =\n    .ok { boundaries := some ⟨\"AN-S-100\", 3, .boundaries⟩\n          contract := some ⟨\"AN-S-100\", 3, .contract⟩\n          solution := some ⟨\"AN-S-101\", 2, .solution⟩ } := rfl\n\nexample : derive_formal_spec_refs ⟨.api_endpoint, \"EP1\"⟩\n    [sample_component_manifest, sample_component_solution, sample_endpoint_manifest] =\n    .ok { contract := some ⟨\"AN-S-102\", 4, .contract⟩\n          solution := some ⟨\"AN-S-102\", 4, .solution⟩ } := rfl\n\nexample : derive_formal_spec_refs ⟨.component, \"C2\"⟩\n    [sample_component_manifest] = .ok {} := rfl\n\nexample : derive_formal_spec_refs ⟨.component, \"C1\"⟩\n    [sample_component_manifest, sample_component_manifest] = .error .ambiguous := rfl\n\nexample : derive_formal_spec_refs ⟨.component, \"C1\"⟩\n    [{ sample_component_manifest with sections := [.boundaries] }] =\n    .error .missing_section := rfl\n\nexample : derive_formal_spec_refs ⟨.component, \"C1\"⟩\n    [{ sample_component_manifest with revision := ⟨\"AN-T-100\", 3, .ticket, \"active\"⟩ }] =\n    .ok {} := rfl\n```\n",
-    "template": "manifest"
+    "template": "manifest",
+    "declaration_kind": "supporting"
   },
   "component-id-manifest.md": {
     "blocks": [
@@ -261,7 +276,8 @@
       425
     ],
     "proofs": "\n## Formal Validation\n\n```lean\n#guard (component_layer_admitted \"Ordered\" (some 1))\n#guard (component_layer_admitted \"Unordered\" none)\n#guard !(component_layer_admitted \"Ordered\" none)\n#guard !(component_layer_admitted \"Unordered\" (some 1))\n#guard !(component_layer_admitted \"Other\" (some 1))\n```\n",
-    "template": "constraint_manifest"
+    "template": "constraint_manifest",
+    "declaration_kind": "InstanceConstraint"
   },
   "component-layer-manifest.md": {
     "blocks": [
@@ -289,7 +305,8 @@
       705
     ],
     "proofs": "\n## Formal Validation\n\n```lean\n#guard component_manifest_container_admitted (some component_manifest_template.ref) (.component \"C1\")\n#guard !component_manifest_container_admitted (some component_manifest_template.ref) (.atom \"AN-S-1\")\n#guard component_manifest_container_admitted (some decision_template.ref) (.atom \"AN-S-1\")\n```\n",
-    "template": "constraint_manifest"
+    "template": "constraint_manifest",
+    "declaration_kind": "InstanceConstraint"
   },
   "component-manifest.md": {
     "blocks": [
@@ -306,7 +323,8 @@
       66
     ],
     "proofs": "\n## Formal Validation\n\n```lean\ntheorem constraint_scopes_are_distinct (same : ConstraintScope.model = .instance ∨\n    ConstraintScope.model = .population ∨ ConstraintScope.instance = .population) : False := by\n  rcases same with same | same | same <;> cases same\n```\n",
-    "template": "manifest"
+    "template": "manifest",
+    "declaration_kind": "supporting"
   },
   "control-flow-axis-manifest.md": {
     "blocks": [
@@ -320,42 +338,48 @@
       673
     ],
     "proofs": "\n## Formal Validation\n\n```lean\n#guard (population_constraint_validation.check current_atom_uniqueness).isNone\n\nprivate def sample_revision (family : AtomFamily) (status : String) (version : Nat) :\n    AtomRevision := ⟨\"AN-EXAMPLE-7\", version, family, status⟩\n\nexample : current_atom_uniqueness.holds\n    [sample_revision .spec \"active\" 1, sample_revision .spec \"ready\" 2] := by\n  change ([sample_revision .spec \"active\" 1, sample_revision .spec \"ready\" 2].filterMap\n    current_atom_identity_key).Nodup\n  decide\n\nexample : ¬ current_atom_uniqueness.holds\n    [sample_revision .spec \"ready\" 1, sample_revision .spec \"ready\" 2] := by\n  change ¬ ([sample_revision .spec \"ready\" 1, sample_revision .spec \"ready\" 2].filterMap\n    current_atom_identity_key).Nodup\n  decide\n\nexample : ¬ current_atom_uniqueness.holds\n    [sample_revision .ticket \"in_queue\" 1, sample_revision .ticket \"active\" 2] := by\n  change ¬ ([sample_revision .ticket \"in_queue\" 1, sample_revision .ticket \"active\" 2].filterMap\n    current_atom_identity_key).Nodup\n  decide\n\nexample : ¬ current_atom_uniqueness.holds\n    [sample_revision .project_config \"ready\" 1, sample_revision .project_config \"active\" 2] := by\n  change ¬ ([sample_revision .project_config \"ready\" 1, sample_revision .project_config \"active\" 2].filterMap\n    current_atom_identity_key).Nodup\n  decide\n```\n",
-    "template": "constraint_manifest"
+    "template": "constraint_manifest",
+    "declaration_kind": "PopulationConstraint"
   },
   "database-manifest.md": {
     "blocks": [
       94
     ],
     "proofs": "\n## Formal Validation\n\n```lean\ntheorem database_parent_is_direct :\n    (database_parent.relation.name, database_parent.target) =\n    (is_contained_by.name, carrier_parent.source) := rfl\n```\n",
-    "template": "manifest"
+    "template": "manifest",
+    "declaration_kind": "supporting"
   },
   "database-record-manifest.md": {
     "blocks": [
       126
     ],
     "proofs": "\n## Formal Validation\n\n```lean\ntheorem database_record_parent_is_direct :\n    (database_record_parent.relation.name, database_record_parent.target) =\n    (is_contained_by.name, database_parent.source) := rfl\n```\n",
-    "template": "manifest"
+    "template": "manifest",
+    "declaration_kind": "supporting"
   },
   "file-manifest.md": {
     "blocks": [
       108
     ],
     "proofs": "\n## Formal Validation\n\n```lean\ntheorem file_parent_is_direct :\n    (file_parent.relation.name, file_parent.target) =\n    (is_contained_by.name, filesystem_parent.source) := rfl\n```\n",
-    "template": "manifest"
+    "template": "manifest",
+    "declaration_kind": "supporting"
   },
   "filesystem-manifest.md": {
     "blocks": [
       98
     ],
     "proofs": "\n## Formal Validation\n\n```lean\ntheorem filesystem_parent_is_direct :\n    (filesystem_parent.relation.name, filesystem_parent.target) =\n    (is_contained_by.name, carrier_parent.source) := rfl\n```\n",
-    "template": "manifest"
+    "template": "manifest",
+    "declaration_kind": "supporting"
   },
   "folder-manifest.md": {
     "blocks": [
       112
     ],
     "proofs": "\n## Formal Validation\n\n```lean\ntheorem folder_parent_is_direct :\n    (folder_parent.relation.name, folder_parent.target) =\n    (is_contained_by.name, filesystem_parent.source) := rfl\n```\n",
-    "template": "manifest"
+    "template": "manifest",
+    "declaration_kind": "supporting"
   },
   "functional-axis-manifest.md": {
     "blocks": [
@@ -377,7 +401,8 @@
       139
     ],
     "proofs": "\n## Formal Validation\n\n```lean\ntheorem graph_parent_is_direct :\n    (graph_parent.relation.name, graph_parent.target) =\n    (is_contained_by.name, anechoic_model.address) := rfl\n```\n\n```lean\ndef graph_manifest_validation : Validation .model Graph where\n  check := fun graph =>\n    Validation.require (!graph.name.trimAscii.isEmpty) \"Graph name must not be blank\"\n```\n",
-    "template": "manifest"
+    "template": "manifest",
+    "declaration_kind": "Graph"
   },
   "graph-scope-axis-manifest.md": {
     "blocks": [
@@ -391,28 +416,32 @@
       246
     ],
     "proofs": "\n## Formal Validation\n\n```lean\ntheorem instance_constraint_has_multiple_properties {Instance : Type}\n    (constraint : InstanceConstraint Instance) :\n    2 ≤ (constraint.properties.map PropertyManifest.ref).length := by\n  simpa using constraint.uses_distinct_properties.1\n```\n\n```lean\ndef instance_constraint_validation {Instance : Type} :\n    Validation .model (InstanceConstraint Instance) where\n  check := fun constraint =>\n    Validation.require (!constraint.name.trimAscii.isEmpty) \"Instance Constraint name must not be blank\"\n```\n",
-    "template": "constraint_manifest"
+    "template": "constraint_manifest",
+    "declaration_kind": "supporting"
   },
   "manifest-validation-pattern-manifest.md": {
     "blocks": [
-      11391
+      1149
     ],
-    "proofs": "\n## Formal Validation\n\n```lean\ndef manifest_validation_rules_issue (rules : List ManifestValidationRule) : Option String :=\n  Validation.require (decide (rules.map (·.kind)).Nodup)\n    \"Each Manifest template must have exactly one validator\" <|>\n  Validation.require (decide (rules.flatMap (·.manifests)).Nodup)\n    \"A concrete Manifest can name only one template\" <|>\n  Validation.require (rules.all fun rule => !rule.kind.isAnonymous && !rule.validator.isAnonymous)\n    \"Each rule must name a Manifest template and its validator\" <|>\n  Validation.require (rules.all fun rule => rule.scope == (if rule.kind == ``Project then .project else .model))\n    \"A Manifest template must have its declared Model or Project scope\"\n\n#guard (manifest_validation_rules_issue manifest_validation_pattern.rules).isNone\n```\n",
-    "template": "manifest"
+    "proofs": "\n## Formal Validation\n\n```lean\ndef manifest_validation_rules_issue (rules : List ManifestValidationRule) : Option String :=\n  Validation.require (decide (rules.map (·.kind)).Nodup)\n    \"Each Manifest template must have exactly one validator\" <|>\n  Validation.require (rules.all fun rule => !rule.kind.isAnonymous && !rule.validator.isAnonymous)\n    \"Each rule must name a Manifest template and its validator\" <|>\n  Validation.require (rules.all fun rule => rule.scope == (if rule.kind == ``Project then .project else .model))\n    \"A Manifest template must have its declared Model or Project scope\"\n\n#guard (manifest_validation_rules_issue manifest_validation_pattern.rules).isNone\n```\n",
+    "template": "manifest",
+    "declaration_kind": "PatternManifest"
   },
   "meta-axis-manifest.md": {
     "blocks": [
       188
     ],
     "proofs": "\n## Formal Validation\n\n```lean\n#guard (manifest_validation.check meta_axis).isNone\n\ntheorem meta_axis_has_model_parent :\n    meta_axis.parent = axis.parent_fact.source ∧\n    meta_axis.parent_relation.name = is_narrower_than.name ∧\n    meta_axis.axes.ontology_level = \"Model\" := ⟨rfl, rfl, rfl⟩\n```\n",
-    "template": "manifest"
+    "template": "manifest",
+    "declaration_kind": "Manifest"
   },
   "model-manifest.md": {
     "blocks": [
       91
     ],
     "proofs": "\n## Formal Validation\n\n```lean\n#guard (model_manifest_validation.check anechoic_model).isNone\n\ndef model_qualified_name_validation : Validation .model (List Lean.Name) where\n  check := fun names =>\n    let initial : Lean.NameSet × Option Lean.Name := ({}, none)\n    let (_, duplicate) := names.foldl (fun (seen, duplicate) name =>\n      if seen.contains name then (seen, duplicate.or (some name))\n      else (seen.insert name, duplicate)) initial\n    duplicate.map (fun name => s!\"Duplicate qualified Model name {name}\")\n\n#guard (model_qualified_name_validation.check [`Graph.Node, `Carrier.Node]).isNone\n#guard (model_qualified_name_validation.check [`Graph.Node, `Graph.Node]).isSome\n```\n\n```lean\nexample : [graph_parent, actor_parent, carrier_parent, filesystem_parent, file_parent,\n    folder_parent, database_parent, database_record_parent, anechoic_lean_edsl_parent,\n    node_parent, relation_parent, property_parent, axis.parent_fact,\n    meta_axis.parent_fact, axis_obligatoriness_parent, graph_scope_parent, authority_parent,\n    viewpoint_parent, temporality_parent, control_flow_parent,\n    perspective_parent, functional_parent, transitive_parent].map\n    (fun fact => (fact.source, fact.relation.name, fact.target)) = [\n    (\"Graph\", \"IS_CONTAINED_BY\", \"Model\"),\n    (\"Actor\", \"IS_CONTAINED_BY\", \"Model\"),\n    (\"Carrier\", \"IS_CONTAINED_BY\", \"Model\"),\n    (\"Carrier/Filesystem\", \"IS_CONTAINED_BY\", \"Carrier\"),\n    (\"Carrier/Filesystem/File\", \"IS_CONTAINED_BY\", \"Carrier/Filesystem\"),\n    (\"Carrier/Filesystem/Folder\", \"IS_CONTAINED_BY\", \"Carrier/Filesystem\"),\n    (\"Carrier/Database\", \"IS_CONTAINED_BY\", \"Carrier\"),\n    (\"Carrier/Database/Database Record\", \"IS_CONTAINED_BY\", \"Carrier/Database\"),\n    (\"Model/Anechoic Lean eDSL\", \"IS_CONTAINED_BY\", \"Model\"),\n    (\"Graph/Node\", \"IS_CONTAINED_BY\", \"Graph\"),\n    (\"Graph/Relation\", \"IS_CONTAINED_BY\", \"Graph\"),\n    (\"Property\", \"IS_CONTAINED_BY\", \"Graph\"),\n    (\"Graph/Axis\", \"IS_CONTAINED_BY\", \"Graph\"),\n    (\"Graph/Axis//Meta Axis\", \"IS_NARROWER_THAN\", \"Graph/Axis\"),\n    (\"Graph/Axis//Meta Axis$Obligatoriness\", \"IS_INSTANCE_OF\", \"Graph/Axis//Meta Axis\"),\n    (\"Graph/Axis$Graph Scope\", \"IS_INSTANCE_OF\", \"Graph/Axis\"),\n    (\"Graph/Axis$Authority\", \"IS_INSTANCE_OF\", \"Graph/Axis\"),\n    (\"Graph/Axis$Viewpoint\", \"IS_INSTANCE_OF\", \"Graph/Axis\"),\n    (\"Graph/Axis$Temporality\", \"IS_INSTANCE_OF\", \"Graph/Axis\"),\n    (\"Graph/Axis$Control Flow\", \"IS_INSTANCE_OF\", \"Graph/Axis\"),\n    (\"Graph/Axis$Perspective\", \"IS_INSTANCE_OF\", \"Graph/Axis\"),\n    (\"Graph/Axis$Functional\", \"IS_INSTANCE_OF\", \"Graph/Axis\"),\n    (\"Graph/Axis$Transitive\", \"IS_INSTANCE_OF\", \"Graph/Axis\")\n  ] := rfl\n\nexample : [graph_parent, actor_parent, carrier_parent, filesystem_parent, file_parent,\n    folder_parent, database_parent, database_record_parent, anechoic_lean_edsl_parent,\n    node_parent, relation_parent, property_parent, axis.parent_fact].all\n    (fun fact => fact.relation.endpoints.any fun pair =>\n      pair.source.allowed_types.contains fact.source && pair.target.allowed_types.contains fact.target)\n    = true := by decide\n\nexample : anechoic_lean_edsl_parent.relation.endpoints.any (fun pair =>\n    (pair.source.allowed_types ++ pair.target.allowed_types).any\n      [\"Graph/eDSL\", \"Graph/eDSL/Classes\", \"Graph/eDSL/Functions\",\n       \"Graph/eDSL/Classes/Format\", \"Graph/eDSL/Classes/Cardinality\"].contains) = false := by decide\n\nexample : anechoic_lean_edsl_parent.relation.endpoints.any (fun pair =>\n    pair.source.allowed_types.contains anechoic_lean_edsl_parent.source &&\n    pair.target.allowed_types.contains \"Graph\") = false := by decide\n```\n",
-    "template": "model_manifest"
+    "template": "model_manifest",
+    "declaration_kind": "Model"
   },
   "model-template-manifest.md": {
     "blocks": [
@@ -427,14 +456,16 @@
       1166
     ],
     "proofs": "\n## Formal Validation\n\n```lean\nprivate def node_declares_root (node : Node) (property : PropertyManifest) : Bool :=\n  node.properties.contains property.property.name\n\nprivate def check_root_property (path : System.FilePath) (name : Name) (property : Expr)\n    (node_refs : Array (Name × Expr)) (owner : Expr) : MetaM Unit := do\n  let some node ← resolve_reference node_refs owner\n    | throwError \"{path}: {name}: unknown Node owner\"\n  let declared ← normalize_value (mkApp2 (mkConst ``node_declares_root) (mkConst node) property)\n  unless ← Meta.isDefEq declared (toExpr true) do\n    throwError \"{path}: {name}: Property is absent from the root Properties of {node}\"\n```\n\n```lean\ndef node_manifest_validation : Validation .model Node where\n  check := fun node =>\n    Validation.require (!node.ref.name.trimAscii.isEmpty) \"Node name must not be blank\" <|>\n    Validation.require (authority_values.contains node.authority) \"Node Authority must be SSOT or Derived\" <|>\n    Validation.require (node.properties.all fun name => !name.trimAscii.isEmpty)\n      \"root Property names must not be blank\" <|>\n    Validation.require (node.properties.all fun name => !name.contains '.')\n      \"root Properties must be labels without a nested path\" <|>\n    Validation.require (decide node.properties.Nodup) \"root Property names must be unique\"\n```\n\n```lean\ntheorem node_parent_is_graph :\n    (node_parent.relation.name, node_parent.target) = (is_contained_by.name, graph.name) := rfl\n```\n",
-    "template": "manifest"
+    "template": "manifest",
+    "declaration_kind": "supporting"
   },
   "operator-manifest.md": {
     "blocks": [
       104
     ],
     "proofs": "\n## Formal Validation\n\n```lean\ntheorem operator_parent_is_direct :\n    (operator_parent.relation.name, operator_parent.target) =\n    (is_narrower_than.name, actor_parent.source) := rfl\n```\n",
-    "template": "manifest"
+    "template": "manifest",
+    "declaration_kind": "supporting"
   },
   "pattern-template-manifest.md": {
     "blocks": [
@@ -455,28 +486,32 @@
       102
     ],
     "proofs": "\n## Formal Validation\n\n```lean\ndef population_constraint_validation {Instance : Type} :\n    Validation .model (PopulationConstraint Instance) where\n  check := fun constraint =>\n    Validation.require (!constraint.name.trimAscii.isEmpty) \"Population Constraint name must not be blank\"\n```\n",
-    "template": "constraint_manifest"
+    "template": "constraint_manifest",
+    "declaration_kind": "supporting"
   },
   "project-config-atom-manifest.md": {
     "blocks": [
       286
     ],
     "proofs": "\n## Formal Validation\n\n```lean\ntheorem project_config_atom_binding_valid :\n    (project_config_atom_parent.relation.name, project_config_atom_parent.target) =\n      (is_narrower_than.name, atom.ref.name) ∧\n    project_config_atom_family = (⟨project_config_atom_parent.source⟩, .project_config) := ⟨rfl, rfl⟩\n```\n",
-    "template": "manifest"
+    "template": "manifest",
+    "declaration_kind": "supporting"
   },
   "project-config-status-values-manifest.md": {
     "blocks": [
       124
     ],
     "proofs": "\n## Formal Validation\n\n```lean\ntheorem project_config_status_groups_assign_each_status_once : (project_config_status_groups.map Prod.fst).Nodup := by decide\n```\n\n```lean\ntheorem project_config_adds_only_active :\n    project_config_status_groups = [(\"active\", .current)] := rfl\n```\n",
-    "template": "manifest"
+    "template": "manifest",
+    "declaration_kind": "supporting"
   },
   "project-manifest.md": {
     "blocks": [
       128
     ],
     "proofs": "\n## Formal Validation\n\n```lean\n#guard (project_manifest_validation.check anechoic_project).isNone\n\ntheorem anechoic_project_name :\n    anechoic_project.name = \"Anechoic Project\" := rfl\n\ntheorem anechoic_project_uses_its_project_model :\n    anechoic_project.effective_model_name = anechoic_project_model.name := rfl\n```\n",
-    "template": "manifest"
+    "template": "manifest",
+    "declaration_kind": "Project"
   },
   "project-model-manifest.md": {
     "blocks": [
@@ -484,7 +519,8 @@
     ],
     "family": "project_config",
     "proofs": "\n## Formal Validation\n\n```lean\n#guard (project_model_manifest_validation.check anechoic_project_model).isNone\n\ntheorem anechoic_project_model_name :\n    anechoic_project_model.name = \"Anechoic Model\" := rfl\n```\n",
-    "template": "model_manifest"
+    "template": "model_manifest",
+    "declaration_kind": "ProjectModel"
   },
   "project-model-type-manifest.md": {
     "blocks": [
@@ -505,7 +541,8 @@
       287
     ],
     "proofs": "\n## Formal Validation\n\n```lean\n#guard workflow_template.accepts \"workflow\"\n```\n",
-    "template": "manifest"
+    "template": "manifest",
+    "declaration_kind": "supporting"
   },
   "property-manifest.md": {
     "blocks": [
@@ -514,7 +551,8 @@
       84
     ],
     "proofs": "\n## Formal Validation\n\n```lean\ndef cardinality_allows (cardinality : Cardinality) (count : Nat) : Bool :=\n  decide (cardinality.minimum ≤ count) &&\n    cardinality.maximum.all (fun maximum => decide (count ≤ maximum))\n\ndef cardinality_validation (bounds : Cardinality) : Validation .real Nat where\n  check := fun count => cardinality_allows bounds count = true\n\ndef property_occurrence_validation (property : PropertyManifest) : Validation .real Nat :=\n  cardinality_validation property.cardinality\n```\n\n```lean\ndef PropertyManifest.allows (property : PropertyManifest) (value : property.value.format)\n    (extensions : List (AllowedValue property) := []) : Prop :=\n  property.value.allows value (extensions.map (·.value))\n```\n\n```lean\ntheorem PropertyManifest.owner_is_not_self (manifest : PropertyManifest) (owner : PropertyRef)\n    (bound : manifest.subject = .owned (.property owner)) : manifest.ref ≠ owner := by\n  intro same\n  have lengths := congrArg (fun ref : PropertyRef => ref.path.length) same\n  simp [PropertyManifest.ref, bound] at lengths\n```\n\n```lean\ndef property_namespace (property : PropertyManifest) : Lean.Name :=\n  match property.subject with\n  | .global => `Anechoic.Model\n  | .owned (.node node) => Lean.Name.str `Anechoic.Model node.name\n  | .owned (.property owner) =>\n    let root := owner.node.elim `Anechoic.Model (fun node => Lean.Name.str `Anechoic.Model node.name)\n    owner.path.foldl Lean.Name.str root\n\ndef property_name_validation : Validation .model String where\n  check := fun name =>\n    Validation.require (!name.trimAscii.isEmpty) \"Property name must not be empty or blank\"\n\ndef property_cardinality_validation : Validation .model Cardinality where\n  check := fun cardinality =>\n    Validation.require (cardinality.maximum.all (fun maximum => decide (cardinality.minimum ≤ maximum)))\n      \"cardinality minimum exceeds maximum\"\n\ndef property_values_validation (property : PropertyManifest)\n    (extensions : List (AllowedValue property) := []) :\n    Validation .real (List property.value.format) where\n  check := fun values =>\n    (cardinality_validation property.value.cardinality).check values.length ∧\n      ∀ value ∈ values, property.allows value extensions\n```\n\n```lean\ndef property_manifest_validation : Validation .model (List Lean.Name × List Lean.Name) where\n  check := fun (declarations, validations) =>\n    if let some command := declarations.find? (fun kind => kind != `Lean.Parser.Command.definition) then\n      some (s!\"{command} is not permitted in a Property Manifest. Only declare the Property here.\")\n    else if declarations.length != 1 then\n      some s!\"expected exactly one Property definition, found {declarations.length}\"\n    else if let some command := validations.find? (fun kind => kind != `Lean.Parser.Command.theorem) then\n      some (s!\"{command} is not permitted in Formal Validation. Only declare local constraint proofs here.\")\n    else none\n\ndef property_theorem_validation : Validation .model (Lean.Name × Lean.Expr) where\n  check := fun (property, claim) =>\n    Validation.require (claim.find? (·.isConstOf property)).isSome\n      s!\"must constrain its Property {property}\"\n```\n\n```lean\nexample : cardinality_allows Atom.header.cardinality 0 = false ∧\n    cardinality_allows Atom.header.cardinality 1 = true ∧\n    cardinality_allows Atom.header.cardinality 2 = false := by decide\n\nexample : cardinality_allows Atom.content.cardinality 0 = false ∧\n    cardinality_allows Atom.content.cardinality 1 = true ∧\n    cardinality_allows Atom.content.cardinality 2 = false := by decide\n\nexample : cardinality_allows Atom.header.value.cardinality 0 = true ∧\n    cardinality_allows Atom.header.value.cardinality 1 = false := by decide\n\nexample : cardinality_allows Atom.content.value.cardinality 0 = true ∧\n    cardinality_allows Atom.content.value.cardinality 1 = false := by decide\n```\n\n```lean\nexample : ¬ (property_values_validation Atom.Header.State.version).check [(0 : Nat)] := by\n  intro accepted\n  have zero := accepted.2 (0 : Nat) (by simp)\n  change 1 ≤ (0 : Nat) at zero\n  omega\n```\n\n```lean\nprivate def check_property_catalog (nodes : Array Name) (properties : Array (BlockOrigin × Name)) :\n    Elab.Command.CommandElabM Unit :=\n  Elab.Command.liftTermElabM do\n    let node_refs ← nodes.mapM fun name => do\n      return (name, ← normalize_value (mkApp (mkConst ``Node.ref) (mkConst name)))\n    let mut property_refs : Array (Name × Expr) := #[]\n    for (origin, name) in properties do\n      let property := mkConst name\n      let path := origin.manifest\n      let reference ← normalize_value (mkApp (mkConst ``PropertyManifest.ref) property)\n      if let some previous ← resolve_reference property_refs reference then\n        throwError \"{path}: {name}: duplicate Property reference already declared by {previous}\"\n      property_refs := property_refs.push (name, reference)\n\n    let mut order : Array (Name × Name) := #[]\n    for (origin, name) in properties do\n      let property := mkConst name\n      let path := origin.manifest\n      let subject := mkApp (mkConst ``PropertyManifest.subject) property\n      let resolved_subject ← Meta.whnf subject\n      if resolved_subject.isAppOfArity ``PropertySubject.owned 1 then\n        let owner ← Meta.whnf resolved_subject.appArg!\n        if owner.isAppOfArity ``PropertyOwner.property 1 then\n          let some parent ← resolve_reference property_refs owner.appArg!\n            | throwError \"{path}: {name}: unknown Property owner\"\n          if parent == ``Atom.Header.relations then\n            throwError \"{path}: {name}: Header.Relations keys must come from the Relation catalog\"\n        else if owner.isAppOfArity ``PropertyOwner.node 1 then\n          check_root_property path name property node_refs owner.appArg!\n        else\n          throwError \"{path}: {name}: could not resolve Property owner\"\n      else unless resolved_subject.isConstOf ``PropertySubject.global do\n        throwError \"{path}: {name}: could not resolve Property subject\"\n\n      let after ← Meta.whnf (mkApp (mkConst ``PropertyManifest.after) property)\n      if after.isAppOfArity ``Option.some 2 then\n        let some sibling ← resolve_reference property_refs after.appArg!\n          | throwError \"{path}: {name}: after points to an unknown Property\"\n        let sibling_subject := mkApp (mkConst ``PropertyManifest.subject) (mkConst sibling)\n        unless ← Meta.isDefEq (← normalize_value subject) (← normalize_value sibling_subject) do\n          throwError \"{path}: {name}: after must point to a sibling Property\"\n        order := order.push (name, sibling)\n      else unless after.isAppOfArity ``Option.none 1 do\n        throwError \"{path}: {name}: could not resolve after reference\"\n\n    for (name, _) in order do\n      let mut visited : Array Name := #[]\n      let mut next := some name\n      for _ in [:order.size + 1] do\n        let some current := next | break\n        if visited.contains current then\n          throwError \"{name}: cycle in sibling Property order\"\n        visited := visited.push current\n        next := (order.find? (·.1 == current)).map Prod.snd\n```\n\n```lean\nexample : Atom.Header.State.version.ref.path = [\"Header\", \"State\", \"Version\"] := by decide\n```\n\n```lean\nexample : Atom.Header.relations.after = some ⟨some atom.ref, [\"Header\", \"Context\"]⟩ := rfl\n\nexample : Atom.Header.state.after = some Atom.Header.relations.ref := rfl\n```\n\n```lean\nexample : Atom.Header.State.status.value.format = String := rfl\n\nexample : Atom.Header.State.status.value.cardinality = exactly 1 := rfl\n\nexample : ({ value := \"active\" } : Atom.Header.State.Status).value = \"active\" := rfl\n```\n\n```lean\ndef property_declaration_validation : Validation .model PropertyManifest where\n  check := fun property =>\n    property_name_validation.check property.property.name <|>\n    property_cardinality_validation.check property.cardinality <|>\n    property_cardinality_validation.check property.value.cardinality <|>\n    Validation.require (property.value.authority.all authority_values.contains)\n      \"Property value Authority must be SSOT or Derived\"\n\ndef allowed_value_validation {property : PropertyManifest} :\n    Validation .model (AllowedValue property) where\n  check := fun _ => property_declaration_validation.check property\n```\n",
-    "template": "manifest"
+    "template": "manifest",
+    "declaration_kind": "supporting"
   },
   "property-pattern-manifest.md": {
     "blocks": [
@@ -529,7 +567,8 @@
       93
     ],
     "proofs": "\n## Formal Validation\n\n```lean\nexample : blocks.source.name = \"BLOCKS\" ∧ blocks.original.name = \"IS_BLOCKED_BY\" := ⟨rfl, rfl⟩\n\nexample : blocks.source.endpoints =\n    is_blocked_by.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl\n\nexample (facts : RelationFacts) (source target : String) :\n    (match blocks.source.definition with\n      | .derived holds => holds facts source target\n      | _ => False) ↔ facts \"IS_BLOCKED_BY\" target source := Iff.rfl\n\nexample : is_recursively_contained_by.source.authority = \"Derived\" ∧\n    is_recursively_contained_by.original.authority = \"Derived\" := ⟨rfl, rfl⟩\n\nexample : is_property_of.endpoints = [\n    ⟨{level := .model_entities, allowed_types := [\"Property\"]},\n      {level := .model_entities, allowed_types := [\"Node\", \"Property\"]}⟩] := rfl\n\nexample : is_property_of.endpoint_constraints =\n    [{side := .source, other_count := some ⟨0, some 1⟩}] := rfl\n\n#guard is_contained_by.endpoint_constraints.any fun rule =>\n  rule.side == .source && rule.applies_to ==\n    some \"Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom\" &&\n    rule.other_count == some ⟨1, some 1⟩\n\nexample : contains.source.endpoint_constraints =\n    is_contained_by.endpoint_constraints.map\n      (fun rule => {rule with side := rule.side.reverse}) := rfl\n\n#guard is_child_of.endpoints.length == 2\n\nexample : has_ssot_carrier.source.endpoint_constraints =\n    [{side := .source, other_count := some ⟨1, some 1⟩}] := rfl\n\nexample : is_recursively_contained_by.model_id = contains_recursively_parent.source ∧\n    contains_recursively_parent.relation.name = \"IS_INSTANCE_OF\" ∧\n    contains_recursively_parent.target = relation_classifier := ⟨rfl, rfl, rfl⟩\n\nexample : contains.source.short_notations =\n    [⟨.canonical, \"/\", .source_then_target⟩] := rfl\n\nexample : has_narrower.source.short_notations =\n    [⟨.canonical, \"//\", .source_then_target⟩] := rfl\n\nexample : is_narrower_than.short_notations =\n    [⟨.canonical, \"<//\", .source_then_target⟩] := rfl\n\nexample : is_property_of.short_notations =\n    [⟨.canonical, \".\", .target_then_source⟩] := rfl\n\nexample : is_property_of.authority = \"SSOT\" := rfl\n\nexample : is_contained_by.short_notations = [] := rfl\nexample : is_instance_of.short_notations =\n    [⟨.canonical, \"<$\", .source_then_target⟩] := rfl\n\nexample : has_instance.source.short_notations =\n    [⟨.canonical, \"$\", .source_then_target⟩] := rfl\nexample : has_property.source.short_notations = [] := rfl\n\nexample : has_axis_value.short_notations =\n    [⟨.concern_path, \">|\", .source_then_target⟩] := rfl\n\nexample : is_axis_value_for.source.short_notations =\n    [⟨.concern_path, \"|<\", .source_then_target⟩] := rfl\n\nexample : (ShortNotation.mk .canonical \".\" .target_then_source).endpoints \"x\" \"y\" =\n    (\"y\", \"x\") := rfl\n\nexample : (ShortNotation.mk .canonical \"/\" .source_then_target).endpoints \"x\" \"y\" =\n    (\"x\", \"y\") := rfl\n\n#guard contains.source.endpoints.any fun pair =>\n  pair.source.level == .model_entities &&\n    pair.source.allowed_types.contains \"Graph\" && pair.target.allowed_types.contains \"Property\"\n```\n\n```lean\nexample : Anechoic.RelationModel.is_blocked_by.endpoints.map (·.target.reference_form) =\n    [some \"base_atom_id\"] := rfl\n\nexample : Anechoic.RelationModel.is_blocked_by.endpoints.map\n    (fun pair => (pair.source.allowed_types, pair.target.allowed_types)) =\n  [([ticket_atom_parent.source], [ticket_atom_parent.source])] := rfl\n```\n\n```lean\nexample : is_contained_by.endpoints.any (fun pair =>\n    pair.source.allowed_types.contains \"Graph/Viewpoint\") = false := by decide\n\nexample : has_axis_value.endpoints.any (fun pair =>\n    pair.source.allowed_types.contains actor_parent.source) = true := by decide\n\nexample : has_axis_value.endpoints.any (fun pair =>\n    pair.source.allowed_types.contains \"Graph/Node//Actor\") = false := by decide\n```\n\n```lean\nnamespace Anechoic.RelationModel\n\nopen Anechoic.Model\n\ndef relation_manifest_validation : Validation .model Relation where\n  check := fun relation =>\n    Validation.require (!relation.name.trimAscii.isEmpty) \"Relation name must not be blank\" <|>\n    Validation.require (!relation.endpoints.isEmpty && decide relation.endpoints.Nodup)\n      \"Relation endpoint pairs must be present and distinct\" <|>\n    Validation.require\n      (relation.endpoint_constraints.all fun constraint =>\n        constraint.other_count.all fun count => count.maximum.all fun upper =>\n          decide (count.minimum ≤ upper))\n      \"Relation endpoint cardinality minimum exceeds maximum\" <|>\n    Validation.require (relation.short_notations.all fun entry => !entry.symbol.trimAscii.isEmpty)\n      \"Relation notation must not be blank\"\n\nend Anechoic.RelationModel\n```\n\n```lean\nnamespace Anechoic.RelationModel\n\nopen Anechoic.Model\n\ndef counterpart_manifest_validation : Validation .model RelationCounterpart where\n  check := fun counterpart =>\n    relation_manifest_validation.check counterpart.source <|>\n    relation_manifest_validation.check counterpart.original <|>\n    Validation.require (counterpart.source.name != counterpart.original.name)\n      \"Counterpart must have a distinct Relation name\"\n\nend Anechoic.RelationModel\n```\n",
-    "template": "manifest"
+    "template": "manifest",
+    "declaration_kind": "supporting"
   },
   "relations-property-manifest.md": {
     "blocks": [
@@ -543,84 +582,96 @@
       245
     ],
     "proofs": "\n## Formal Validation\n\n```lean\ntheorem spec_atom_binding_valid :\n    (spec_atom_parent.relation.name, spec_atom_parent.target) =\n      (is_narrower_than.name, atom.ref.name) ∧\n    spec_atom_family = (⟨spec_atom_parent.source⟩, .spec) := ⟨rfl, rfl⟩\n```\n",
-    "template": "manifest"
+    "template": "manifest",
+    "declaration_kind": "supporting"
   },
   "spec-axiom-template-manifest.md": {
     "blocks": [
       408
     ],
     "proofs": "\n## Formal Validation\n\n```lean\n#guard axiom_template.accepts \"axiom\"\n```\n",
-    "template": "manifest"
+    "template": "manifest",
+    "declaration_kind": "supporting"
   },
   "spec-component-manifest-template-manifest.md": {
     "blocks": [
       346
     ],
     "proofs": "\n## Formal Validation\n\n```lean\n#guard component_manifest_template.accepts \"component_manifest\"\n```\n",
-    "template": "manifest"
+    "template": "manifest",
+    "declaration_kind": "supporting"
   },
   "spec-decision-template-manifest.md": {
     "blocks": [
       314
     ],
     "proofs": "\n## Formal Validation\n\n```lean\n#guard decision_template.accepts \"DECISION\"\n```\n",
-    "template": "manifest"
+    "template": "manifest",
+    "declaration_kind": "supporting"
   },
   "spec-endpoint-template-manifest.md": {
     "blocks": [
       340
     ],
     "proofs": "\n## Formal Validation\n\n```lean\n#guard endpoint_manifest_template.accepts \"endpoint_manifest\"\n```\n",
-    "template": "manifest"
+    "template": "manifest",
+    "declaration_kind": "supporting"
   },
   "spec-entry-template-manifest.md": {
     "blocks": [
       343
     ],
     "proofs": "\n## Formal Validation\n\n```lean\n#guard entry_manifest_template.accepts \"entry_manifest\"\n```\n",
-    "template": "manifest"
+    "template": "manifest",
+    "declaration_kind": "supporting"
   },
   "spec-header-metadata-constraint-manifest.md": {
     "blocks": [
       1731
     ],
     "proofs": "\n## Formal Validation\n\n```lean\n#guard spec_header_metadata_admitted .spec (some axiom_template.ref) (some 0) (some \"SPEC\")\n#guard !spec_header_metadata_admitted .spec (some axiom_template.ref) (some 1) (some \"SPEC\")\n#guard !spec_header_metadata_admitted .spec (some entry_manifest_template.ref) (some 2) (some \"DES\")\n#guard !spec_header_metadata_admitted .ticket none (some 1) none\n```\n",
-    "template": "constraint_manifest"
+    "template": "constraint_manifest",
+    "declaration_kind": "InstanceConstraint"
   },
   "spec-manifest-group-manifest.md": {
     "blocks": [
       600
     ],
     "proofs": "\n## Formal Validation\n\n```lean\n#guard spec_manifest_parent.target == spec_atom_family.1.name\n```\n",
-    "template": "manifest"
+    "template": "manifest",
+    "declaration_kind": "supporting"
   },
   "spec-policy-template-manifest.md": {
     "blocks": [
       258
     ],
     "proofs": "\n## Formal Validation\n\n```lean\n#guard policy_template.accepts \"policy\"\n#guard !policy_template.accepts \"POLICY\"\n```\n",
-    "template": "manifest"
+    "template": "manifest",
+    "declaration_kind": "supporting"
   },
   "spec-solution-template-manifest.md": {
     "blocks": [
       270
     ],
     "proofs": "\n## Formal Validation\n\n```lean\n#guard solution_template.accepts \"solution\"\n```\n",
-    "template": "manifest"
+    "template": "manifest",
+    "declaration_kind": "supporting"
   },
   "specification-status-values-manifest.md": {
     "blocks": [
       142
     ],
     "proofs": "\n## Formal Validation\n\n```lean\nexample : specification_status_groups = [(\"ready\", .draft), (\"active\", .current)] := rfl\n```\n",
-    "template": "manifest"
+    "template": "manifest",
+    "declaration_kind": "supporting"
   },
   "status-group-manifest.md": {
     "blocks": [
       150
     ],
     "proofs": "\n## Formal Validation\n\n```lean\ntheorem status_groups_are_distinct :\n    ([.current, .draft, .archived] : List Atom.Header.State.StatusGroup).Nodup := by decide\n```\n",
-    "template": "manifest"
+    "template": "manifest",
+    "declaration_kind": "supporting"
   },
   "template-scope-manifest.md": {
     "blocks": [
@@ -641,105 +692,120 @@
     "blocks": [
       321
     ],
-    "proofs": ""
+    "proofs": "",
+    "declaration_kind": "supporting"
   },
   "ticket-asset-group-manifest.md": {
     "template": "manifest",
     "blocks": [
       348
     ],
-    "proofs": ""
+    "proofs": "",
+    "declaration_kind": "supporting"
   },
   "ticket-atom-manifest.md": {
     "blocks": [
       246
     ],
     "proofs": "\n## Formal Validation\n\n```lean\ntheorem ticket_atom_binding_valid :\n    (ticket_atom_parent.relation.name, ticket_atom_parent.target) =\n      (is_narrower_than.name, atom.ref.name) ∧\n    ticket_atom_family = (⟨ticket_atom_parent.source⟩, .ticket) := ⟨rfl, rfl⟩\n```\n",
-    "template": "manifest"
+    "template": "manifest",
+    "declaration_kind": "supporting"
   },
   "ticket-bug-template-manifest.md": {
     "blocks": [
       249
     ],
     "proofs": "\n## Formal Validation\n\n```lean\n#guard bug_template.accepts \"bug\"\n```\n",
-    "template": "manifest"
+    "template": "manifest",
+    "declaration_kind": "supporting"
   },
   "ticket-epic-template-manifest.md": {
     "blocks": [
       244
     ],
     "proofs": "\n## Formal Validation\n\n```lean\n#guard epic_template.accepts \"epic\"\n```\n",
-    "template": "manifest"
+    "template": "manifest",
+    "declaration_kind": "supporting"
   },
   "ticket-issue-group-manifest.md": {
     "blocks": [
       135
     ],
     "proofs": "\n## Formal Validation\n\n```lean\n#guard ticket_issue_parent.target == ticket_atom_family.1.name\n```\n",
-    "template": "manifest"
+    "template": "manifest",
+    "declaration_kind": "supporting"
   },
   "ticket-navigation-label-constraint-manifest.md": {
     "blocks": [
       689
     ],
     "proofs": "\n## Formal Validation\n\n```lean\n#guard ticket_navigation_label_admitted .ticket (some task_template.token) (some \"Subtask\")\n#guard ticket_navigation_label_admitted .ticket (some epic_template.token) (some \"Subepic\")\n#guard !ticket_navigation_label_admitted .ticket (some epic_template.token) (some \"Subtask\")\n#guard ticket_navigation_label_admitted .ticket (some task_template.token) none\n```\n",
-    "template": "constraint_manifest"
+    "template": "constraint_manifest",
+    "declaration_kind": "InstanceConstraint"
   },
   "ticket-opportunity-template-manifest.md": {
     "blocks": [
       326
     ],
     "proofs": "\n## Formal Validation\n\n```lean\n#guard opportunity_template.accepts \"opportunity\"\n```\n",
-    "template": "manifest"
+    "template": "manifest",
+    "declaration_kind": "supporting"
   },
   "ticket-problem-template-manifest.md": {
     "blocks": [
       298
     ],
     "proofs": "\n## Formal Validation\n\n```lean\n#guard problem_template.accepts \"problem\"\n```\n",
-    "template": "manifest"
+    "template": "manifest",
+    "declaration_kind": "supporting"
   },
   "ticket-question-template-manifest.md": {
     "blocks": [
       279
     ],
     "proofs": "\n## Formal Validation\n\n```lean\n#guard question_template.accepts \"question\"\n```\n",
-    "template": "manifest"
+    "template": "manifest",
+    "declaration_kind": "supporting"
   },
   "ticket-risk-template-manifest.md": {
     "blocks": [
       255
     ],
     "proofs": "\n## Formal Validation\n\n```lean\n#guard risk_template.accepts \"risk\"\n```\n",
-    "template": "manifest"
+    "template": "manifest",
+    "declaration_kind": "supporting"
   },
   "ticket-spec-proposal-template-manifest.md": {
     "template": "manifest",
     "blocks": [
       309
     ],
-    "proofs": ""
+    "proofs": "",
+    "declaration_kind": "supporting"
   },
   "ticket-status-values-manifest.md": {
     "blocks": [
       235
     ],
     "proofs": "\n## Formal Validation\n\n```lean\ntheorem ticket_status_groups_assign_each_status_once : (ticket_status_groups.map Prod.fst).Nodup := by decide\n```\n\n```lean\ntheorem ticket_queue_and_active_are_current :\n    [(\"in_queue\", Atom.Header.State.StatusGroup.current), (\"active\", .current)].all\n      ticket_status_groups.contains = true := by decide\n```\n",
-    "template": "manifest"
+    "template": "manifest",
+    "declaration_kind": "supporting"
   },
   "ticket-task-template-manifest.md": {
     "blocks": [
       247
     ],
     "proofs": "\n## Formal Validation\n\n```lean\n#guard task_template.accepts \"task\"\n```\n",
-    "template": "manifest"
+    "template": "manifest",
+    "declaration_kind": "supporting"
   },
   "ticket-work-report-template-manifest.md": {
     "blocks": [
       297
     ],
     "proofs": "\n## Formal Validation\n\n```lean\n#guard work_report_template.accepts \"work_report\"\n```\n",
-    "template": "manifest"
+    "template": "manifest",
+    "declaration_kind": "supporting"
   },
   "transitive-axis-manifest.md": {
     "blocks": [
@@ -942,7 +1008,8 @@
       331
     ],
     "proofs": "",
-    "template": "manifest"
+    "template": "manifest",
+    "declaration_kind": "supporting"
   },
   "programmatic-module-model-manifest.md": {
     "blocks": [
@@ -998,7 +1065,8 @@
       1496
     ],
     "proofs": "",
-    "template": "manifest"
+    "template": "manifest",
+    "declaration_kind": "PatternManifest"
   },
   "ephemeral-model-manifest.md": {
     "blocks": [
@@ -1068,7 +1136,8 @@
       191
     ],
     "proofs": "",
-    "template": "manifest"
+    "template": "manifest",
+    "declaration_kind": "PatternManifest"
   },
   "session-context-session-id-manifest.md": {
     "blocks": [
@@ -1222,14 +1291,16 @@
       1119
     ],
     "proofs": "",
-    "template": "constraint_manifest"
+    "template": "constraint_manifest",
+    "declaration_kind": "InstanceConstraint"
   },
   "ticket-target-instance-constraint-manifest.md": {
     "blocks": [
       564
     ],
     "proofs": "",
-    "template": "constraint_manifest"
+    "template": "constraint_manifest",
+    "declaration_kind": "InstanceConstraint"
   },
   "python-source-file-model-manifest.md": {
     "blocks": [
@@ -1355,28 +1426,32 @@
       624
     ],
     "proofs": "",
-    "template": "manifest"
+    "template": "manifest",
+    "declaration_kind": "PatternManifest"
   },
   "compiled-binary-file-suffixes-manifest.md": {
     "blocks": [
       429
     ],
     "proofs": "",
-    "template": "manifest"
+    "template": "manifest",
+    "declaration_kind": "PatternManifest"
   },
   "asset-file-suffixes-manifest.md": {
     "blocks": [
       837
     ],
     "proofs": "",
-    "template": "manifest"
+    "template": "manifest",
+    "declaration_kind": "PatternManifest"
   },
   "git-object-id-format-manifest.md": {
     "blocks": [
       294
     ],
     "proofs": "",
-    "template": "manifest"
+    "template": "manifest",
+    "declaration_kind": "PatternManifest"
   },
   "git-artifact-model-manifest.md": {
     "blocks": [
@@ -2181,14 +2256,16 @@
       386
     ],
     "proofs": "",
-    "template": "manifest"
+    "template": "manifest",
+    "declaration_kind": "supporting"
   },
   "derived-relation-template-manifest.md": {
     "blocks": [
       367
     ],
     "proofs": "",
-    "template": "manifest"
+    "template": "manifest",
+    "declaration_kind": "supporting"
   },
   "atom-revision-model-manifest.md": {
     "blocks": [
@@ -2202,6 +2279,7 @@
       489
     ],
     "proofs": "\n## Formal Validation\n\n```lean\nexample : atom_summary_consistency.holds\n    [(⟨\"AN-S-1\", 1, .spec, \"archived\"⟩, some \"Same\"),\n     (⟨\"AN-S-1\", 2, .spec, \"active\"⟩, some \"Same\")] := by\n  simp [atom_summary_consistency, List.pairwise_cons]\n\nexample : ¬ atom_summary_consistency.holds\n    [(⟨\"AN-S-1\", 1, .spec, \"archived\"⟩, some \"First\"),\n     (⟨\"AN-S-1\", 2, .spec, \"active\"⟩, some \"Second\")] := by\n  simp [atom_summary_consistency, List.pairwise_cons]\n\nexample : atom_summary_consistency.holds\n    [(⟨\"AN-S-1\", 1, .spec, \"draft\"⟩, none),\n     (⟨\"AN-S-1\", 2, .spec, \"active\"⟩, some \"First\"),\n     (⟨\"AN-S-2\", 1, .spec, \"active\"⟩, some \"Second\")] := by\n  simp [atom_summary_consistency, List.pairwise_cons]\n```\n",
-    "template": "constraint_manifest"
+    "template": "constraint_manifest",
+    "declaration_kind": "PopulationConstraint"
   }
 }

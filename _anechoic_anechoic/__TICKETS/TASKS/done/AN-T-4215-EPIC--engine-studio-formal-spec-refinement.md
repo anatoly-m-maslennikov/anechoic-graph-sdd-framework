@@ -71,6 +71,7 @@ Record the validation results, migration coverage, and rebuilt tree in the Epic 
 - Use a Derived Property Manifest for a computed Property and a Derived Relation Manifest for a computed Relation, including a counterpart. Reuse the Property and Relation declarations. Check that each template matches its declaration's Authority.
 - Keep rules that concern the Model itself or one entity in its owning Manifest. Declare File Name and Path under their direct owner. Keep Atom revision uniqueness in a Population Constraint Manifest.
 - Give every Ontology Manifest a formal direct parent. Import the parent module and open the parent namespace. The Canonical Model root imports only the Lean eDSL. Validate the resolved parent and any additional imports across the ontology.
+- Select each Model validator from the verified Manifest template and its elaborated Lean declaration. Remove the duplicate filename registry. Refuse wrong declaration types and missing validators. Verify that the same Manifests pass and the compiled Model tree stays the same.
 
 ## Done when
 

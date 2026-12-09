@@ -6,32 +6,48 @@ namespace Anechoic.ManifestChecks
 
 open Lean Anechoic.Model Anechoic.RelationModel
 
-private def supporting_manifests : List String := [
-  "actor-manifest.md", "ai-agent-manifest.md", "anechoic-lean-edsl-manifest.md",
-  "atom-family-format-manifest.md", "atom-container-format-manifest.md", "atom-status-instance-manifest.md",
-  "axis-manifest.md", "base-status-values-manifest.md", "carrier-manifest.md",
-  "component-architecture-binding.md", "api-endpoint-manifest.md", "constraint-manifests.md",
-  "database-manifest.md", "database-record-manifest.md", "derived-property-template-manifest.md",
-  "derived-relation-template-manifest.md", "file-manifest.md",
-  "filesystem-manifest.md", "folder-manifest.md", "instance-constraint-manifest.md",
-  "node-manifest.md", "operator-manifest.md",
-  "population-constraint-manifest.md", "project-config-atom-manifest.md",
-  "project-config-status-values-manifest.md", "property-manifest.md", "relation-manifest.md",
-  "spec-atom-manifest.md", "spec-manifest-group-manifest.md", "spec-decision-template-manifest.md",
-  "spec-component-manifest-template-manifest.md", "spec-endpoint-template-manifest.md",
-  "spec-solution-template-manifest.md", "spec-policy-template-manifest.md",
-  "specification-status-values-manifest.md",
-  "status-group-manifest.md", "atom-template-model-manifest.md",
-  "ticket-atom-manifest.md", "ticket-issue-group-manifest.md", "ticket-status-values-manifest.md",
-  "ticket-asset-group-manifest.md", "ticket-analysis-report-template-manifest.md",
-  "ticket-spec-proposal-template-manifest.md",
-  "ticket-task-template-manifest.md", "ticket-epic-template-manifest.md",
-  "ticket-question-template-manifest.md", "ticket-bug-template-manifest.md",
-  "ticket-problem-template-manifest.md", "ticket-opportunity-template-manifest.md",
-  "ticket-risk-template-manifest.md", "spec-axiom-template-manifest.md",
-  "spec-entry-template-manifest.md", "spec-project-manifest-template-manifest.md", "ticket-work-report-template-manifest.md",
-  "project-workflow-template-manifest.md"
+private def source_template_kinds : List (String × List Name) := [
+  ("manifest", [``Manifest, ``PatternManifest, ``Project, ``Graph, ``AllowedValue]),
+  ("model_manifest", [``Model, ``ProjectModel]),
+  ("node_manifest", [``Node]),
+  ("property_manifest", [``PropertyManifest]),
+  ("derived_property_manifest", [``PropertyManifest]),
+  ("axis_manifest", [``AxisManifest]),
+  ("property_pattern_manifest", [``PropertyPattern]),
+  ("constraint_manifest", [``InstanceConstraint, ``PopulationConstraint]),
+  ("relation_manifest", [``Relation]),
+  ("derived_relation_manifest", [``Relation, ``RelationCounterpart])
 ]
+
+private def known_declaration_kinds : List Name :=
+  (source_template_kinds.flatMap Prod.snd).eraseDups
+
+private def source_declaration_issue (template : String) (declared : Option String)
+    (resolved : Option Name) : Option String :=
+  if declared == some "supporting" then
+    if !["manifest", "constraint_manifest"].contains template || resolved.isSome then
+      some "supporting source must use a supporting template and contain no canonical declaration"
+    else none
+  else do
+    let some (_, kinds) := source_template_kinds.find? (·.1 == template)
+      | return s!"no canonical declaration rule for template {template}"
+    if declared.isNone && ["manifest", "model_manifest", "constraint_manifest"].contains template then
+      return s!"template {template} requires an explicit declaration kind"
+    let expected := kinds.filter fun kind =>
+      declared.all (fun value => Name.str kind.getPrefix value == kind)
+    if expected.isEmpty then
+      return s!"declaration kind {declared} is invalid for template {template}"
+    if !resolved.any expected.contains then
+      return s!"expected a canonical declaration of type {expected}, found {resolved}"
+    none
+
+#guard (source_declaration_issue "node_manifest" none (some ``Node)).isNone
+#guard (source_declaration_issue "node_manifest" none (some ``PropertyManifest)).isSome
+#guard (source_declaration_issue "manifest" none (some ``Node)).isSome
+#guard (source_declaration_issue "manifest" (some "supporting") none).isNone
+#guard (source_declaration_issue "manifest" (some "supporting") (some ``Node)).isSome
+#guard (source_declaration_issue "constraint_manifest" (some "InstanceConstraint")
+  (some ``PopulationConstraint)).isSome
 
 private def declared_template (type : Expr) : Option Name :=
   match type with
@@ -40,7 +56,7 @@ private def declared_template (type : Expr) : Option Name :=
       name == ``InstanceConstraint || name == ``PopulationConstraint)
   | _ =>
     match type.getAppFn with
-    | .const name _ => if manifest_validation_pattern.rules.any (·.kind == name) then some name else none
+    | .const name _ => if known_declaration_kinds.contains name then some name else none
     | _ => none
 
 private def validation_target (type : Expr) : Option Name :=
@@ -55,7 +71,13 @@ private def validation_target (type : Expr) : Option Name :=
 
 private def check_validation_pattern : Elab.Command.CommandElabM Unit := do
   let env ← getEnv
-  for rule in manifest_validation_pattern.rules do
+  let rules := manifest_validation_pattern.rules
+  for kind in known_declaration_kinds do
+    unless rules.any (·.kind == kind) do
+      throwError "{kind}: missing Model validator"
+  for rule in rules do
+    unless known_declaration_kinds.contains rule.kind do
+      throwError "{rule.kind}: registered validator has no source template"
     let some validator := env.find? rule.validator
       | throwError "{rule.kind}: unknown Manifest validator {rule.validator}"
     unless validation_target validator.type == some rule.kind do
@@ -63,19 +85,11 @@ private def check_validation_pattern : Elab.Command.CommandElabM Unit := do
 
 private def check_template (source : BlockOrigin) (kind : Option Name) :
     Elab.Command.CommandElabM Unit := do
-  let file := source.manifest.fileName.getD ""
-  let expected := (manifest_validation_pattern.rules.find? (·.manifests.contains file)).map (·.kind)
-  if source.template == "derived_property_manifest" then
-    unless kind == some ``PropertyManifest do
-      throwError "{source.manifest}: expected a canonical Property declaration"
-  else if source.module_name == `relation_catalog || source.template == "derived_relation_manifest" then
-    unless kind == some ``Relation || kind == some ``RelationCounterpart do
-      throwError "{source.manifest}: expected a canonical Relation or counterpart declaration"
-  else if let some expected := expected then
-    unless kind == some expected do
-      throwError "{source.manifest}: expected a declaration of canonical type {expected}"
-  else if kind.isNone && !supporting_manifests.contains file then
-    throwError "{source.manifest}: expected a declaration of a canonical Manifest type"
+  let is_relation_template := ["relation_manifest", "derived_relation_manifest"].contains source.template
+  if is_relation_template != (source.module_name == `relation_catalog) then
+    throwError "{source.manifest}: Relation template and catalog placement disagree"
+  if let some issue := source_declaration_issue source.template source.declaration_kind kind then
+    throwError "{source.manifest}: {issue}"
 
 private def command_kinds (path : System.FilePath) (content : String) :
     Elab.Command.CommandElabM (List Name) := do
@@ -436,8 +450,7 @@ run_cmd do
             else
               parent_facts := parent_facts.push (source.manifest, declaration.name)
         if !source.is_validation && kind.isNone then
-          let file := source.manifest.fileName.getD ""
-          if (manifest_validation_pattern.rules.find? (·.kind == ``Node)).any (·.manifests.contains file) then
+          if source.template == "node_manifest" then
             let type := declaration.type
             unless type.isConstOf ``PropertyRef || type.isConstOf ``ModelRelationFact ||
                 type == mkApp (mkConst ``List [Level.zero]) (mkConst ``ModelRelationFact) do
