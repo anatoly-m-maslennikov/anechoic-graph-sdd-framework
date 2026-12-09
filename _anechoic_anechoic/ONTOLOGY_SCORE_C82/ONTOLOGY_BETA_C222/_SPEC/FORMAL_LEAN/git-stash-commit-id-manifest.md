@@ -14,6 +14,7 @@ namespace «Graph/Node//Artifact//Git Artifact//Git Stash»
 def commit_id : PropertyManifest where
   property := ⟨"Commit ID"⟩
   subject := .owned (.node git_stash.ref)
+  after := some ⟨some git_stash.ref, ["Selector"]⟩
   cardinality := exactly 1
   value := {
     format := String

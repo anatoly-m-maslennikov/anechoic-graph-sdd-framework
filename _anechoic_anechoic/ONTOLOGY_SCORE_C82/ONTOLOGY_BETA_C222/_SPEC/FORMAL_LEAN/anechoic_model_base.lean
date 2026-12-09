@@ -286,6 +286,9 @@ structure PropertyRef where
   path : List String
   deriving DecidableEq
 
+def PropertyRef.child (owner : PropertyRef) (name : String) : PropertyRef :=
+  ⟨owner.node, owner.path ++ [name]⟩
+
 structure Property where
   name : String
 
@@ -320,7 +323,7 @@ def PropertyManifest.ref (manifest : PropertyManifest) : PropertyRef :=
   match manifest.subject with
   | .global => ⟨none, [manifest.property.name]⟩
   | .owned (.node node) => ⟨some node, [manifest.property.name]⟩
-  | .owned (.property owner) => ⟨owner.node, owner.path ++ [manifest.property.name]⟩
+  | .owned (.property owner) => owner.child manifest.property.name
 
 def cardinality_allows (cardinality : Cardinality) (count : Nat) : Bool :=
   decide (cardinality.minimum ≤ count) &&
@@ -336,7 +339,7 @@ theorem PropertyManifest.owner_is_not_self (manifest : PropertyManifest) (owner 
     (bound : manifest.subject = .owned (.property owner)) : manifest.ref ≠ owner := by
   intro same
   have lengths := congrArg (fun ref : PropertyRef => ref.path.length) same
-  simp [PropertyManifest.ref, bound] at lengths
+  simp [PropertyManifest.ref, PropertyRef.child, bound] at lengths
 
 def property_namespace (property : PropertyManifest) : Lean.Name :=
   match property.subject with

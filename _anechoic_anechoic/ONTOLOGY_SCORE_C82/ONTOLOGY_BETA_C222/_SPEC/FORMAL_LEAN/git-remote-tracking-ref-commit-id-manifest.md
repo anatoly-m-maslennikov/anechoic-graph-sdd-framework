@@ -14,6 +14,7 @@ namespace «Graph/Node//Artifact//Git Artifact//Git Remote-tracking Ref»
 def commit_id : PropertyManifest where
   property := ⟨"Commit ID"⟩
   subject := .owned (.node git_remote_tracking_ref.ref)
+  after := some ⟨some git_remote_tracking_ref.ref, ["Ref Name"]⟩
   cardinality := exactly 1
   value := {
     format := String

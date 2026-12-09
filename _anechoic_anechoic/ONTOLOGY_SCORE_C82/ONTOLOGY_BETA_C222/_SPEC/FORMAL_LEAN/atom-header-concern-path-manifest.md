@@ -15,7 +15,7 @@ namespace Atom.Header.Concern
 def path : PropertyManifest where
   property := ⟨"Path"⟩
   subject := .owned (.property Atom.Header.concern.ref)
-  after := some Atom.Header.Concern.subject.ref
+  after := some (Atom.Header.concern.ref.child "Subject")
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 
 end Atom.Header.Concern

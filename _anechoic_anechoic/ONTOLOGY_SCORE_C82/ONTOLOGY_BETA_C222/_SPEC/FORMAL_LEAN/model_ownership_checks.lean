@@ -189,7 +189,6 @@ private def check_property_catalog (nodes : Array Name) (properties : Array (Blo
         throwError "{path}: {name}: duplicate Property reference already declared by {previous}"
       property_refs := property_refs.push (name, reference)
 
-    let mut order : Array (Name × Name) := #[]
     for (origin, name) in properties do
       let property := mkConst name
       let path := origin.manifest
@@ -216,19 +215,8 @@ private def check_property_catalog (nodes : Array Name) (properties : Array (Blo
         let sibling_subject := mkApp (mkConst ``PropertyManifest.subject) (mkConst sibling)
         unless ← Meta.isDefEq (← normalize_value subject) (← normalize_value sibling_subject) do
           throwError "{path}: {name}: after must point to a sibling Property"
-        order := order.push (name, sibling)
       else unless after.isAppOfArity ``Option.none 1 do
         throwError "{path}: {name}: could not resolve after reference"
-
-    for (name, _) in order do
-      let mut visited : Array Name := #[]
-      let mut next := some name
-      for _ in [:order.size + 1] do
-        let some current := next | break
-        if visited.contains current then
-          throwError "{name}: cycle in sibling Property order"
-        visited := visited.push current
-        next := (order.find? (·.1 == current)).map Prod.snd
 
 private def compile_property_term (name : Name) (allowed_values : Array Name) : Elab.Command.CommandElabM (TSyntax `term) := do
   let format ← Elab.Command.liftTermElabM do

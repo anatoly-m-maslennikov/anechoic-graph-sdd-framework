@@ -380,6 +380,23 @@ private def expect_result (label : String) (result : Except String α)
     if rule.kind == ``Project then { rule with scope := .model } else rule)).isSome
 
 #guard atom.authority == "SSOT"
+#guard ((order_sibling_properties [Component.name, Component.id]).map
+  (List.map (·.property.name))).toOption == some ["ID", "Name"]
+#guard !(order_sibling_properties [Component.id, { Component.name with after := none }]).isOk
+#guard !(order_sibling_properties
+  [Component.id, Component.name, { Component.parent with after := some Component.id.ref }]).isOk
+#guard !(order_sibling_properties
+  [{ Component.id with after := some Component.name.ref }, Component.name]).isOk
+#guard derive_component_endpoint_ids "C1"
+  [(⟨.api_endpoint, "EP1"⟩, some "C1"), (⟨.api_endpoint, "EP2"⟩, some "C2"),
+   (⟨.component, "C3"⟩, some "C1")] == ["EP1"]
+example : component_runtime_role_constraint.holds ("Process", some "Root Runtime") := by
+  intro
+  rfl
+
+example : ¬ component_runtime_role_constraint.holds ("In-Process", some "Root Runtime") := by
+  simp [component_runtime_role_constraint]
+
 #guard Atom.Header.Context.Ticket.priority.cardinality == ⟨0, some 1⟩
 #guard Atom.Header.State.status.cardinality == exactly 1
 #guard atom_relation_pattern.cardinality == ⟨0, none⟩

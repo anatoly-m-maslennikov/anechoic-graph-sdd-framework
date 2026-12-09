@@ -15,7 +15,7 @@ namespace Atom.Header
 def concern : PropertyManifest where
   property := ⟨"Concern"⟩
   subject := .owned (.property Atom.header.ref)
-  after := some Atom.Header.id.ref
+  after := some (Atom.header.ref.child "Atom ID")
   value := { cardinality := exactly 0 }
 
 end Atom.Header

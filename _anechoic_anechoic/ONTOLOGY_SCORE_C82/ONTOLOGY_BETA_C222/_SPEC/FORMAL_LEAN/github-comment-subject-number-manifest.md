@@ -14,6 +14,7 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Comment»
 def subject_number : PropertyManifest where
   property := ⟨"Subject Number"⟩
   subject := .owned (.node github_comment.ref)
+  after := some ⟨some github_comment.ref, ["Kind"]⟩
   cardinality := exactly 1
   value := {
     format := Nat

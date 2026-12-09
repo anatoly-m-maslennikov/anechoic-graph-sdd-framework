@@ -14,6 +14,7 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Workflow Artifact»
 def expired : PropertyManifest where
   property := ⟨"Expired"⟩
   subject := .owned (.node github_workflow_artifact.ref)
+  after := some ⟨some github_workflow_artifact.ref, ["Size Bytes"]⟩
   cardinality := exactly 1
   value := { format := Bool, cardinality := exactly 1, authority := some "SSOT" }
 

@@ -14,6 +14,7 @@ namespace Atom.Header.Context
 def project_config : PropertyManifest where
   property := ⟨"Project Config"⟩
   subject := .owned (.property Atom.Header.context.ref)
+  after := some (Atom.Header.context.ref.child "Asset")
   value := { cardinality := exactly 0 }
 
 end Atom.Header.Context

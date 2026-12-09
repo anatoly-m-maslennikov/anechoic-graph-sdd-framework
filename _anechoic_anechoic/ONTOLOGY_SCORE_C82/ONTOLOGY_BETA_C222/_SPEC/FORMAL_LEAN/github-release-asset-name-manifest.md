@@ -14,6 +14,7 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Release Asset»
 def name : PropertyManifest where
   property := ⟨"Name"⟩
   subject := .owned (.node github_release_asset.ref)
+  after := some ⟨some github_release_asset.ref, ["Release ID"]⟩
   cardinality := exactly 1
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 

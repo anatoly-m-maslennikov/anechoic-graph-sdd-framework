@@ -84,6 +84,25 @@ def database_record_parent : ModelRelationFact :=
 def anechoic_lean_edsl_parent : ModelRelationFact :=
   ⟨"Model/Anechoic Lean eDSL", is_contained_by, anechoic_model.address⟩
 
+def order_sibling_properties (siblings : List PropertyManifest) : Except String (List PropertyManifest) := do
+  if siblings.isEmpty then return []
+  let [first] := siblings.filter (·.after.isNone)
+    | throw "a sibling group must have exactly one first Property"
+  let mut current := first
+  let mut ordered := [first]
+  for _ in [:siblings.length - 1] do
+    let [next] := siblings.filter (fun property => property.after == some current.ref)
+      | throw s!"expected exactly one right-after successor for {current.ref.path}"
+    ordered := next :: ordered
+    current := next
+  return ordered.reverse
+
+def order_property_catalog (properties : List PropertyManifest) : Except String (List PropertyManifest) := do
+  let subjects := (properties.map (·.subject)).eraseDups
+  let groups ← subjects.mapM fun subject =>
+    order_sibling_properties (properties.filter (·.subject == subject))
+  return groups.flatten
+
 -- Graph Manifest
 def graph : Graph where
   name := "Graph"
@@ -187,6 +206,7 @@ namespace «Graph/Node//Artifact//Git Artifact//Git Commit»
 def tree_id : PropertyManifest where
   property := ⟨"Tree ID"⟩
   subject := .owned (.node git_commit.ref)
+  after := some ⟨some git_commit.ref, ["Object ID"]⟩
   cardinality := exactly 1
   value := {
     format := String
@@ -202,6 +222,7 @@ namespace «Graph/Node//Artifact//Git Artifact//Git Commit»
 def parent_ids : PropertyManifest where
   property := ⟨"Parent IDs"⟩
   subject := .owned (.node git_commit.ref)
+  after := some ⟨some git_commit.ref, ["Tree ID"]⟩
   cardinality := exactly 1
   value := {
     format := String
@@ -217,6 +238,7 @@ namespace «Graph/Node//Artifact//Git Artifact//Git Commit»
 def author : PropertyManifest where
   property := ⟨"Author"⟩
   subject := .owned (.node git_commit.ref)
+  after := some ⟨some git_commit.ref, ["Parent IDs"]⟩
   cardinality := exactly 1
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 
@@ -227,6 +249,7 @@ namespace «Graph/Node//Artifact//Git Artifact//Git Commit»
 def committer : PropertyManifest where
   property := ⟨"Committer"⟩
   subject := .owned (.node git_commit.ref)
+  after := some ⟨some git_commit.ref, ["Author"]⟩
   cardinality := exactly 1
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 
@@ -237,6 +260,7 @@ namespace «Graph/Node//Artifact//Git Artifact//Git Commit»
 def authored_at : PropertyManifest where
   property := ⟨"Authored At"⟩
   subject := .owned (.node git_commit.ref)
+  after := some ⟨some git_commit.ref, ["Committer"]⟩
   cardinality := exactly 1
   value := {
     format := String
@@ -253,6 +277,7 @@ namespace «Graph/Node//Artifact//Git Artifact//Git Commit»
 def committed_at : PropertyManifest where
   property := ⟨"Committed At"⟩
   subject := .owned (.node git_commit.ref)
+  after := some ⟨some git_commit.ref, ["Authored At"]⟩
   cardinality := exactly 1
   value := {
     format := String
@@ -269,6 +294,7 @@ namespace «Graph/Node//Artifact//Git Artifact//Git Commit»
 def message : PropertyManifest where
   property := ⟨"Message"⟩
   subject := .owned (.node git_commit.ref)
+  after := some ⟨some git_commit.ref, ["Committed At"]⟩
   cardinality := exactly 1
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 
@@ -297,6 +323,7 @@ namespace «Graph/Node//Artifact//Git Artifact//Git Branch»
 def ref_name : PropertyManifest where
   property := ⟨"Ref Name"⟩
   subject := .owned (.node git_branch.ref)
+  after := some ⟨some git_branch.ref, ["Repository Location"]⟩
   cardinality := exactly 1
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 
@@ -307,6 +334,7 @@ namespace «Graph/Node//Artifact//Git Artifact//Git Branch»
 def commit_id : PropertyManifest where
   property := ⟨"Commit ID"⟩
   subject := .owned (.node git_branch.ref)
+  after := some ⟨some git_branch.ref, ["Ref Name"]⟩
   cardinality := exactly 1
   value := {
     format := String
@@ -340,6 +368,7 @@ namespace «Graph/Node//Artifact//Git Artifact//Git Tag»
 def ref_name : PropertyManifest where
   property := ⟨"Ref Name"⟩
   subject := .owned (.node git_tag.ref)
+  after := some ⟨some git_tag.ref, ["Repository Location"]⟩
   cardinality := exactly 1
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 
@@ -350,6 +379,7 @@ namespace «Graph/Node//Artifact//Git Artifact//Git Tag»
 def target_object_id : PropertyManifest where
   property := ⟨"Target Object ID"⟩
   subject := .owned (.node git_tag.ref)
+  after := some ⟨some git_tag.ref, ["Ref Name"]⟩
   cardinality := exactly 1
   value := {
     format := String
@@ -365,6 +395,7 @@ namespace «Graph/Node//Artifact//Git Artifact//Git Tag»
 def tag_object_id : PropertyManifest where
   property := ⟨"Tag Object ID"⟩
   subject := .owned (.node git_tag.ref)
+  after := some ⟨some git_tag.ref, ["Target Object ID"]⟩
   value := {
     format := String
     cardinality := exactly 1
@@ -397,6 +428,7 @@ namespace «Graph/Node//Artifact//Git Artifact//Git Worktree»
 def path : PropertyManifest where
   property := ⟨"Path"⟩
   subject := .owned (.node git_worktree.ref)
+  after := some ⟨some git_worktree.ref, ["Repository Location"]⟩
   cardinality := exactly 1
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 
@@ -407,6 +439,7 @@ namespace «Graph/Node//Artifact//Git Artifact//Git Worktree»
 def head_ref : PropertyManifest where
   property := ⟨"Head Ref"⟩
   subject := .owned (.node git_worktree.ref)
+  after := some ⟨some git_worktree.ref, ["Path"]⟩
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 
 end «Graph/Node//Artifact//Git Artifact//Git Worktree»
@@ -416,6 +449,7 @@ namespace «Graph/Node//Artifact//Git Artifact//Git Worktree»
 def head_commit_id : PropertyManifest where
   property := ⟨"Head Commit ID"⟩
   subject := .owned (.node git_worktree.ref)
+  after := some ⟨some git_worktree.ref, ["Head Ref"]⟩
   value := {
     format := String
     cardinality := exactly 1
@@ -448,6 +482,7 @@ namespace «Graph/Node//Artifact//Git Artifact//Git Index»
 def worktree_path : PropertyManifest where
   property := ⟨"Worktree Path"⟩
   subject := .owned (.node git_index.ref)
+  after := some ⟨some git_index.ref, ["Repository Location"]⟩
   cardinality := exactly 1
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 
@@ -458,6 +493,7 @@ namespace «Graph/Node//Artifact//Git Artifact//Git Index»
 def entry_paths : PropertyManifest where
   property := ⟨"Entry Paths"⟩
   subject := .owned (.node git_index.ref)
+  after := some ⟨some git_index.ref, ["Worktree Path"]⟩
   cardinality := exactly 1
   value := { format := String, cardinality := ⟨0, none⟩, authority := some "SSOT" }
 
@@ -486,6 +522,7 @@ namespace «Graph/Node//Artifact//Git Artifact//Git Stash»
 def selector : PropertyManifest where
   property := ⟨"Selector"⟩
   subject := .owned (.node git_stash.ref)
+  after := some ⟨some git_stash.ref, ["Repository Location"]⟩
   cardinality := exactly 1
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 
@@ -496,6 +533,7 @@ namespace «Graph/Node//Artifact//Git Artifact//Git Stash»
 def commit_id : PropertyManifest where
   property := ⟨"Commit ID"⟩
   subject := .owned (.node git_stash.ref)
+  after := some ⟨some git_stash.ref, ["Selector"]⟩
   cardinality := exactly 1
   value := {
     format := String
@@ -511,6 +549,7 @@ namespace «Graph/Node//Artifact//Git Artifact//Git Stash»
 def message : PropertyManifest where
   property := ⟨"Message"⟩
   subject := .owned (.node git_stash.ref)
+  after := some ⟨some git_stash.ref, ["Commit ID"]⟩
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 
 end «Graph/Node//Artifact//Git Artifact//Git Stash»
@@ -538,6 +577,7 @@ namespace «Graph/Node//Artifact//Git Artifact//Git Reflog»
 def ref_name : PropertyManifest where
   property := ⟨"Ref Name"⟩
   subject := .owned (.node git_reflog.ref)
+  after := some ⟨some git_reflog.ref, ["Repository Location"]⟩
   cardinality := exactly 1
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 
@@ -548,6 +588,7 @@ namespace «Graph/Node//Artifact//Git Artifact//Git Reflog»
 def worktree_path : PropertyManifest where
   property := ⟨"Worktree Path"⟩
   subject := .owned (.node git_reflog.ref)
+  after := some ⟨some git_reflog.ref, ["Ref Name"]⟩
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 
 end «Graph/Node//Artifact//Git Artifact//Git Reflog»
@@ -575,6 +616,7 @@ namespace «Graph/Node//Artifact//Git Artifact//Git Remote-tracking Ref»
 def remote_name : PropertyManifest where
   property := ⟨"Remote Name"⟩
   subject := .owned (.node git_remote_tracking_ref.ref)
+  after := some ⟨some git_remote_tracking_ref.ref, ["Repository Location"]⟩
   cardinality := exactly 1
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 
@@ -585,6 +627,7 @@ namespace «Graph/Node//Artifact//Git Artifact//Git Remote-tracking Ref»
 def ref_name : PropertyManifest where
   property := ⟨"Ref Name"⟩
   subject := .owned (.node git_remote_tracking_ref.ref)
+  after := some ⟨some git_remote_tracking_ref.ref, ["Remote Name"]⟩
   cardinality := exactly 1
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 
@@ -595,6 +638,7 @@ namespace «Graph/Node//Artifact//Git Artifact//Git Remote-tracking Ref»
 def commit_id : PropertyManifest where
   property := ⟨"Commit ID"⟩
   subject := .owned (.node git_remote_tracking_ref.ref)
+  after := some ⟨some git_remote_tracking_ref.ref, ["Ref Name"]⟩
   cardinality := exactly 1
   value := {
     format := String
@@ -641,6 +685,7 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Pull Request»
 def repository_id : PropertyManifest where
   property := ⟨"Repository ID"⟩
   subject := .owned (.node github_pull_request.ref)
+  after := some ⟨some github_pull_request.ref, ["ID"]⟩
   cardinality := exactly 1
   value := {
     format := Nat
@@ -656,6 +701,7 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Pull Request»
 def number : PropertyManifest where
   property := ⟨"Number"⟩
   subject := .owned (.node github_pull_request.ref)
+  after := some ⟨some github_pull_request.ref, ["Repository ID"]⟩
   cardinality := exactly 1
   value := {
     format := Nat
@@ -671,6 +717,7 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Pull Request»
 def title : PropertyManifest where
   property := ⟨"Title"⟩
   subject := .owned (.node github_pull_request.ref)
+  after := some ⟨some github_pull_request.ref, ["Number"]⟩
   cardinality := exactly 1
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 
@@ -681,6 +728,7 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Pull Request»
 def state : PropertyManifest where
   property := ⟨"State"⟩
   subject := .owned (.node github_pull_request.ref)
+  after := some ⟨some github_pull_request.ref, ["Title"]⟩
   cardinality := exactly 1
   value := {
     format := String
@@ -696,6 +744,7 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Pull Request»
 def draft : PropertyManifest where
   property := ⟨"Draft"⟩
   subject := .owned (.node github_pull_request.ref)
+  after := some ⟨some github_pull_request.ref, ["State"]⟩
   cardinality := exactly 1
   value := { format := Bool, cardinality := exactly 1, authority := some "SSOT" }
 
@@ -706,6 +755,7 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Pull Request»
 def base_branch : PropertyManifest where
   property := ⟨"Base Branch"⟩
   subject := .owned (.node github_pull_request.ref)
+  after := some ⟨some github_pull_request.ref, ["Draft"]⟩
   cardinality := exactly 1
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 
@@ -716,6 +766,7 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Pull Request»
 def head_branch : PropertyManifest where
   property := ⟨"Head Branch"⟩
   subject := .owned (.node github_pull_request.ref)
+  after := some ⟨some github_pull_request.ref, ["Base Branch"]⟩
   cardinality := exactly 1
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 
@@ -726,6 +777,7 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Pull Request»
 def head_repository_id : PropertyManifest where
   property := ⟨"Head Repository ID"⟩
   subject := .owned (.node github_pull_request.ref)
+  after := some ⟨some github_pull_request.ref, ["Head Branch"]⟩
   value := {
     format := Nat
     cardinality := exactly 1
@@ -740,6 +792,7 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Pull Request»
 def head_commit_id : PropertyManifest where
   property := ⟨"Head Commit ID"⟩
   subject := .owned (.node github_pull_request.ref)
+  after := some ⟨some github_pull_request.ref, ["Head Repository ID"]⟩
   cardinality := exactly 1
   value := {
     format := String
@@ -755,6 +808,7 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Pull Request»
 def merged_at : PropertyManifest where
   property := ⟨"Merged At"⟩
   subject := .owned (.node github_pull_request.ref)
+  after := some ⟨some github_pull_request.ref, ["Head Commit ID"]⟩
   value := {
     format := String
     cardinality := exactly 1
@@ -793,6 +847,7 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Review»
 def repository_id : PropertyManifest where
   property := ⟨"Repository ID"⟩
   subject := .owned (.node github_review.ref)
+  after := some ⟨some github_review.ref, ["ID"]⟩
   cardinality := exactly 1
   value := {
     format := Nat
@@ -808,6 +863,7 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Review»
 def pull_request_number : PropertyManifest where
   property := ⟨"Pull Request Number"⟩
   subject := .owned (.node github_review.ref)
+  after := some ⟨some github_review.ref, ["Repository ID"]⟩
   cardinality := exactly 1
   value := {
     format := Nat
@@ -823,6 +879,7 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Review»
 def state : PropertyManifest where
   property := ⟨"State"⟩
   subject := .owned (.node github_review.ref)
+  after := some ⟨some github_review.ref, ["Pull Request Number"]⟩
   cardinality := exactly 1
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 
@@ -833,6 +890,7 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Review»
 def commit_id : PropertyManifest where
   property := ⟨"Commit ID"⟩
   subject := .owned (.node github_review.ref)
+  after := some ⟨some github_review.ref, ["State"]⟩
   value := {
     format := String
     cardinality := exactly 1
@@ -847,6 +905,7 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Review»
 def body : PropertyManifest where
   property := ⟨"Body"⟩
   subject := .owned (.node github_review.ref)
+  after := some ⟨some github_review.ref, ["Commit ID"]⟩
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 
 end «Graph/Node//Artifact//GitHub Artifact//GitHub Review»
@@ -879,6 +938,7 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Comment»
 def repository_id : PropertyManifest where
   property := ⟨"Repository ID"⟩
   subject := .owned (.node github_comment.ref)
+  after := some ⟨some github_comment.ref, ["ID"]⟩
   cardinality := exactly 1
   value := {
     format := Nat
@@ -894,6 +954,7 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Comment»
 def kind : PropertyManifest where
   property := ⟨"Kind"⟩
   subject := .owned (.node github_comment.ref)
+  after := some ⟨some github_comment.ref, ["Repository ID"]⟩
   cardinality := exactly 1
   value := {
     format := String
@@ -909,6 +970,7 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Comment»
 def subject_number : PropertyManifest where
   property := ⟨"Subject Number"⟩
   subject := .owned (.node github_comment.ref)
+  after := some ⟨some github_comment.ref, ["Kind"]⟩
   cardinality := exactly 1
   value := {
     format := Nat
@@ -924,6 +986,7 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Comment»
 def body : PropertyManifest where
   property := ⟨"Body"⟩
   subject := .owned (.node github_comment.ref)
+  after := some ⟨some github_comment.ref, ["Subject Number"]⟩
   cardinality := exactly 1
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 
@@ -957,6 +1020,7 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Check Run»
 def repository_id : PropertyManifest where
   property := ⟨"Repository ID"⟩
   subject := .owned (.node github_check_run.ref)
+  after := some ⟨some github_check_run.ref, ["ID"]⟩
   cardinality := exactly 1
   value := {
     format := Nat
@@ -972,6 +1036,7 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Check Run»
 def commit_id : PropertyManifest where
   property := ⟨"Commit ID"⟩
   subject := .owned (.node github_check_run.ref)
+  after := some ⟨some github_check_run.ref, ["Repository ID"]⟩
   cardinality := exactly 1
   value := {
     format := String
@@ -987,6 +1052,7 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Check Run»
 def name : PropertyManifest where
   property := ⟨"Name"⟩
   subject := .owned (.node github_check_run.ref)
+  after := some ⟨some github_check_run.ref, ["Commit ID"]⟩
   cardinality := exactly 1
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 
@@ -997,6 +1063,7 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Check Run»
 def status : PropertyManifest where
   property := ⟨"Status"⟩
   subject := .owned (.node github_check_run.ref)
+  after := some ⟨some github_check_run.ref, ["Name"]⟩
   cardinality := exactly 1
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 
@@ -1007,6 +1074,7 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Check Run»
 def conclusion : PropertyManifest where
   property := ⟨"Conclusion"⟩
   subject := .owned (.node github_check_run.ref)
+  after := some ⟨some github_check_run.ref, ["Status"]⟩
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 
 end «Graph/Node//Artifact//GitHub Artifact//GitHub Check Run»
@@ -1039,6 +1107,7 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Issue»
 def repository_id : PropertyManifest where
   property := ⟨"Repository ID"⟩
   subject := .owned (.node github_issue.ref)
+  after := some ⟨some github_issue.ref, ["ID"]⟩
   cardinality := exactly 1
   value := {
     format := Nat
@@ -1054,6 +1123,7 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Issue»
 def number : PropertyManifest where
   property := ⟨"Number"⟩
   subject := .owned (.node github_issue.ref)
+  after := some ⟨some github_issue.ref, ["Repository ID"]⟩
   cardinality := exactly 1
   value := {
     format := Nat
@@ -1069,6 +1139,7 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Issue»
 def title : PropertyManifest where
   property := ⟨"Title"⟩
   subject := .owned (.node github_issue.ref)
+  after := some ⟨some github_issue.ref, ["Number"]⟩
   cardinality := exactly 1
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 
@@ -1079,6 +1150,7 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Issue»
 def state : PropertyManifest where
   property := ⟨"State"⟩
   subject := .owned (.node github_issue.ref)
+  after := some ⟨some github_issue.ref, ["Title"]⟩
   cardinality := exactly 1
   value := {
     format := String
@@ -1094,6 +1166,7 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Issue»
 def body : PropertyManifest where
   property := ⟨"Body"⟩
   subject := .owned (.node github_issue.ref)
+  after := some ⟨some github_issue.ref, ["State"]⟩
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 
 end «Graph/Node//Artifact//GitHub Artifact//GitHub Issue»
@@ -1126,6 +1199,7 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Release»
 def repository_id : PropertyManifest where
   property := ⟨"Repository ID"⟩
   subject := .owned (.node github_release.ref)
+  after := some ⟨some github_release.ref, ["ID"]⟩
   cardinality := exactly 1
   value := {
     format := Nat
@@ -1141,6 +1215,7 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Release»
 def tag_name : PropertyManifest where
   property := ⟨"Tag Name"⟩
   subject := .owned (.node github_release.ref)
+  after := some ⟨some github_release.ref, ["Repository ID"]⟩
   cardinality := exactly 1
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 
@@ -1151,6 +1226,7 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Release»
 def title : PropertyManifest where
   property := ⟨"Title"⟩
   subject := .owned (.node github_release.ref)
+  after := some ⟨some github_release.ref, ["Tag Name"]⟩
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 
 end «Graph/Node//Artifact//GitHub Artifact//GitHub Release»
@@ -1160,6 +1236,7 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Release»
 def draft : PropertyManifest where
   property := ⟨"Draft"⟩
   subject := .owned (.node github_release.ref)
+  after := some ⟨some github_release.ref, ["Title"]⟩
   cardinality := exactly 1
   value := { format := Bool, cardinality := exactly 1, authority := some "SSOT" }
 
@@ -1170,6 +1247,7 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Release»
 def prerelease : PropertyManifest where
   property := ⟨"Prerelease"⟩
   subject := .owned (.node github_release.ref)
+  after := some ⟨some github_release.ref, ["Draft"]⟩
   cardinality := exactly 1
   value := { format := Bool, cardinality := exactly 1, authority := some "SSOT" }
 
@@ -1180,6 +1258,7 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Release»
 def published_at : PropertyManifest where
   property := ⟨"Published At"⟩
   subject := .owned (.node github_release.ref)
+  after := some ⟨some github_release.ref, ["Prerelease"]⟩
   value := {
     format := String
     cardinality := exactly 1
@@ -1218,6 +1297,7 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Release Asset»
 def repository_id : PropertyManifest where
   property := ⟨"Repository ID"⟩
   subject := .owned (.node github_release_asset.ref)
+  after := some ⟨some github_release_asset.ref, ["ID"]⟩
   cardinality := exactly 1
   value := {
     format := Nat
@@ -1233,6 +1313,7 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Release Asset»
 def release_id : PropertyManifest where
   property := ⟨"Release ID"⟩
   subject := .owned (.node github_release_asset.ref)
+  after := some ⟨some github_release_asset.ref, ["Repository ID"]⟩
   cardinality := exactly 1
   value := {
     format := Nat
@@ -1248,6 +1329,7 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Release Asset»
 def name : PropertyManifest where
   property := ⟨"Name"⟩
   subject := .owned (.node github_release_asset.ref)
+  after := some ⟨some github_release_asset.ref, ["Release ID"]⟩
   cardinality := exactly 1
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 
@@ -1258,6 +1340,7 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Release Asset»
 def size_bytes : PropertyManifest where
   property := ⟨"Size Bytes"⟩
   subject := .owned (.node github_release_asset.ref)
+  after := some ⟨some github_release_asset.ref, ["Name"]⟩
   cardinality := exactly 1
   value := { format := Nat, cardinality := exactly 1, authority := some "SSOT" }
 
@@ -1268,6 +1351,7 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Release Asset»
 def download_url : PropertyManifest where
   property := ⟨"Download URL"⟩
   subject := .owned (.node github_release_asset.ref)
+  after := some ⟨some github_release_asset.ref, ["Size Bytes"]⟩
   cardinality := exactly 1
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 
@@ -1301,6 +1385,7 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Workflow Run»
 def repository_id : PropertyManifest where
   property := ⟨"Repository ID"⟩
   subject := .owned (.node github_workflow_run.ref)
+  after := some ⟨some github_workflow_run.ref, ["ID"]⟩
   cardinality := exactly 1
   value := {
     format := Nat
@@ -1316,6 +1401,7 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Workflow Run»
 def commit_id : PropertyManifest where
   property := ⟨"Commit ID"⟩
   subject := .owned (.node github_workflow_run.ref)
+  after := some ⟨some github_workflow_run.ref, ["Repository ID"]⟩
   cardinality := exactly 1
   value := {
     format := String
@@ -1331,6 +1417,7 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Workflow Run»
 def workflow_id : PropertyManifest where
   property := ⟨"Workflow ID"⟩
   subject := .owned (.node github_workflow_run.ref)
+  after := some ⟨some github_workflow_run.ref, ["Commit ID"]⟩
   cardinality := exactly 1
   value := {
     format := Nat
@@ -1346,6 +1433,7 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Workflow Run»
 def attempt : PropertyManifest where
   property := ⟨"Attempt"⟩
   subject := .owned (.node github_workflow_run.ref)
+  after := some ⟨some github_workflow_run.ref, ["Workflow ID"]⟩
   cardinality := exactly 1
   value := {
     format := Nat
@@ -1361,6 +1449,7 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Workflow Run»
 def status : PropertyManifest where
   property := ⟨"Status"⟩
   subject := .owned (.node github_workflow_run.ref)
+  after := some ⟨some github_workflow_run.ref, ["Attempt"]⟩
   cardinality := exactly 1
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 
@@ -1371,6 +1460,7 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Workflow Run»
 def conclusion : PropertyManifest where
   property := ⟨"Conclusion"⟩
   subject := .owned (.node github_workflow_run.ref)
+  after := some ⟨some github_workflow_run.ref, ["Status"]⟩
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 
 end «Graph/Node//Artifact//GitHub Artifact//GitHub Workflow Run»
@@ -1403,6 +1493,7 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Workflow Artifact»
 def repository_id : PropertyManifest where
   property := ⟨"Repository ID"⟩
   subject := .owned (.node github_workflow_artifact.ref)
+  after := some ⟨some github_workflow_artifact.ref, ["ID"]⟩
   cardinality := exactly 1
   value := {
     format := Nat
@@ -1418,6 +1509,7 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Workflow Artifact»
 def workflow_run_id : PropertyManifest where
   property := ⟨"Workflow Run ID"⟩
   subject := .owned (.node github_workflow_artifact.ref)
+  after := some ⟨some github_workflow_artifact.ref, ["Repository ID"]⟩
   cardinality := exactly 1
   value := {
     format := Nat
@@ -1433,6 +1525,7 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Workflow Artifact»
 def name : PropertyManifest where
   property := ⟨"Name"⟩
   subject := .owned (.node github_workflow_artifact.ref)
+  after := some ⟨some github_workflow_artifact.ref, ["Workflow Run ID"]⟩
   cardinality := exactly 1
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 
@@ -1443,6 +1536,7 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Workflow Artifact»
 def size_bytes : PropertyManifest where
   property := ⟨"Size Bytes"⟩
   subject := .owned (.node github_workflow_artifact.ref)
+  after := some ⟨some github_workflow_artifact.ref, ["Name"]⟩
   cardinality := exactly 1
   value := { format := Nat, cardinality := exactly 1, authority := some "SSOT" }
 
@@ -1453,6 +1547,7 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Workflow Artifact»
 def expired : PropertyManifest where
   property := ⟨"Expired"⟩
   subject := .owned (.node github_workflow_artifact.ref)
+  after := some ⟨some github_workflow_artifact.ref, ["Size Bytes"]⟩
   cardinality := exactly 1
   value := { format := Bool, cardinality := exactly 1, authority := some "SSOT" }
 
@@ -1768,6 +1863,7 @@ namespace «Graph/Node//Ephemeral//Session Context»
 def project_folder : PropertyManifest where
   property := ⟨"Project Folder"⟩
   subject := .owned (.node session_context.ref)
+  after := some ⟨some session_context.ref, ["Session ID"]⟩
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 
 end «Graph/Node//Ephemeral//Session Context»
@@ -1777,6 +1873,7 @@ namespace «Graph/Node//Ephemeral//Session Context»
 def llm_provider : PropertyManifest where
   property := ⟨"LLM Provider"⟩
   subject := .owned (.node session_context.ref)
+  after := some ⟨some session_context.ref, ["Project Folder"]⟩
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 
 end «Graph/Node//Ephemeral//Session Context»
@@ -1786,6 +1883,7 @@ namespace «Graph/Node//Ephemeral//Session Context»
 def harness : PropertyManifest where
   property := ⟨"Harness"⟩
   subject := .owned (.node session_context.ref)
+  after := some ⟨some session_context.ref, ["LLM Provider"]⟩
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 
 end «Graph/Node//Ephemeral//Session Context»
@@ -1795,6 +1893,7 @@ namespace «Graph/Node//Ephemeral//Session Context»
 def created_at : PropertyManifest where
   property := ⟨"Created At"⟩
   subject := .owned (.node session_context.ref)
+  after := some ⟨some session_context.ref, ["Harness"]⟩
   value := {
     format := String
     cardinality := exactly 1
@@ -1810,6 +1909,7 @@ namespace «Graph/Node//Ephemeral//Session Context»
 def last_updated : PropertyManifest where
   property := ⟨"Last Updated"⟩
   subject := .owned (.node session_context.ref)
+  after := some ⟨some session_context.ref, ["Created At"]⟩
   value := {
     format := String
     cardinality := exactly 1
@@ -1835,6 +1935,7 @@ namespace «Graph/Node//Artifact//SSOT//Recorded//Event Record»
 def happened_at : PropertyManifest where
   property := ⟨"Happened At"⟩
   subject := .owned (.node event_record.ref)
+  after := some ⟨some event_record.ref, ["ID"]⟩
   cardinality := exactly 1
   value := {
     format := String
@@ -1851,6 +1952,7 @@ namespace «Graph/Node//Artifact//SSOT//Recorded//Event Record»
 def inserted_at : PropertyManifest where
   property := ⟨"Inserted At"⟩
   subject := .owned (.node event_record.ref)
+  after := some ⟨some event_record.ref, ["Happened At"]⟩
   cardinality := exactly 1
   value := {
     format := String
@@ -2052,7 +2154,7 @@ end «Graph/Node//Artifact//SSOT//Realization/Content Artifacts/Module/Unit»
 -- Component Manifest
 def component : Node where
   ref := ⟨"Component"⟩
-  properties := ["Name", "ID", "Ordering", "Layer", "Execution", "Language", "Relations", "Endpoints"]
+  properties := ["ID", "Name", "Parent", "Parameters", "Relations"]
   authority := "SSOT"
 
 def component_parent : ModelRelationFact :=
@@ -2065,9 +2167,46 @@ def component_property_relations : List ModelRelationFact :=
 -- Component Properties
 namespace Component
 
+def parent : PropertyManifest where
+  property := ⟨"Parent"⟩
+  subject := .owned (.node component.ref)
+  after := some ⟨some component.ref, ["Name"]⟩
+  value := {
+    format := String
+    cardinality := exactly 1
+    authority := some "SSOT"
+    rule := some (.predicate (fun value => value.trimAscii.isEmpty = false) (fun _ => inferInstance))
+  }
+
+end Component
+
+namespace Component
+
+def parameters : PropertyManifest where
+  property := ⟨"Parameters"⟩
+  subject := .owned (.node component.ref)
+  after := some ⟨some component.ref, ["Parent"]⟩
+  cardinality := exactly 1
+  value := { cardinality := exactly 0 }
+
+end Component
+
+namespace Component
+
+def relations : PropertyManifest where
+  property := ⟨"Relations"⟩
+  subject := .owned (.node component.ref)
+  after := some ⟨some component.ref, ["Parameters"]⟩
+  value := { cardinality := exactly 0 }
+
+end Component
+
+namespace Component
+
 def name : PropertyManifest where
   property := ⟨"Name"⟩
   subject := .owned (.node component.ref)
+  after := some ⟨some component.ref, ["ID"]⟩
   cardinality := exactly 1
   value := {
     format := String
@@ -2093,11 +2232,11 @@ def id : PropertyManifest where
 
 end Component
 
-namespace Component
+namespace Component.Parameters
 
 def ordering : PropertyManifest where
   property := ⟨"Ordering"⟩
-  subject := .owned (.node component.ref)
+  subject := .owned (.property Component.parameters.ref)
   cardinality := exactly 1
   value := {
     format := String
@@ -2106,50 +2245,73 @@ def ordering : PropertyManifest where
     rule := some (.closed_list ["Ordered", "Unordered"])
   }
 
-end Component
+end Component.Parameters
 
-namespace Component
+namespace Component.Parameters
 
 def layer : PropertyManifest where
   property := ⟨"Layer"⟩
-  subject := .owned (.node component.ref)
+  subject := .owned (.property Component.parameters.ref)
+  after := some (Component.parameters.ref.child "Ordering")
   value := { format := Int, cardinality := exactly 1, authority := some "SSOT" }
 
-end Component
+end Component.Parameters
 
-namespace Component
+namespace Component.Parameters
 
 def language : PropertyManifest where
   property := ⟨"Language"⟩
-  subject := .owned (.node component.ref)
+  subject := .owned (.property Component.parameters.ref)
+  after := some (Component.parameters.ref.child "Runtime Role")
   value := { format := String, cardinality := ⟨1, none⟩, authority := some "SSOT" }
 
-end Component
+end Component.Parameters
 
 theorem component_language_accepts_any_string (language : String) :
-    Component.language.value.allows language := True.intro
+    Component.Parameters.language.value.allows language := True.intro
 
-namespace Component
+namespace Component.Parameters
 
 def execution : PropertyManifest where
   property := ⟨"Execution"⟩
-  subject := .owned (.node component.ref)
+  subject := .owned (.property Component.parameters.ref)
+  after := some (Component.parameters.ref.child "Layer")
   cardinality := exactly 1
   value := {
     format := String
     cardinality := exactly 1
     authority := some "SSOT"
-    rule := some (.closed_list ["In-Process", "Independent Runtime", "Root Runtime"])
+    rule := some (.closed_list ["In-Process", "Process"])
   }
 
-end Component
+end Component.Parameters
+
+namespace Component.Parameters
+
+def runtime_role : PropertyManifest where
+  property := ⟨"Runtime Role"⟩
+  subject := .owned (.property Component.parameters.ref)
+  after := some (Component.parameters.ref.child "Execution")
+  value := {
+    format := String
+    cardinality := exactly 1
+    authority := some "SSOT"
+    rule := some (.closed_list ["Root Runtime"])
+  }
+
+end Component.Parameters
+
+def component_runtime_role_constraint : InstanceConstraint (String × Option String) where
+  name := "Root Runtime runs in its own process"
+  properties := [Component.Parameters.execution, Component.Parameters.runtime_role]
+  holds := fun (execution, role) => role.isSome → execution = "Process"
 
 def component_layer_admitted (ordering : String) (layer : Option Int) : Bool :=
   (ordering == "Ordered" && layer.isSome) || (ordering == "Unordered" && layer.isNone)
 
 def component_layer_constraint : InstanceConstraint (String × Option Int) where
   name := "Component Layer by Ordering"
-  properties := [Component.ordering, Component.layer]
+  properties := [Component.Parameters.ordering, Component.Parameters.layer]
   holds := fun (ordering, layer) => component_layer_admitted ordering layer = true
 
 #guard (component_layer_admitted "Ordered" (some 1))
@@ -2229,8 +2391,8 @@ namespace Atom
 def content : PropertyManifest where
   property := ⟨"Content"⟩
   subject := .owned (.node atom.ref)
+  after := some ⟨some atom.ref, ["Header"]⟩
   cardinality := exactly 1
-  after := some Atom.header.ref
   value := { cardinality := exactly 0 }
 
 end Atom
@@ -2241,8 +2403,8 @@ namespace Atom.Header
 def id : PropertyManifest where
   property := ⟨"Atom ID"⟩
   subject := .owned (.property Atom.header.ref)
+  after := some (Atom.header.ref.child "Atom Family")
   cardinality := exactly 1
-  after := some ⟨some atom.ref, ["Header", "Atom Family"]⟩
   value := { format := String, authority := some "SSOT", cardinality := exactly 1 }
 
 end Atom.Header
@@ -2253,8 +2415,8 @@ namespace Atom.Header
 def state : PropertyManifest where
   property := ⟨"State"⟩
   subject := .owned (.property Atom.header.ref)
+  after := some (Atom.header.ref.child "Relations")
   cardinality := exactly 1
-  after := some ⟨some atom.ref, ["Header", "Relations"]⟩
   value := { cardinality := exactly 0 }
 
 end Atom.Header
@@ -2592,6 +2754,7 @@ namespace Atom
 def derived : PropertyManifest where
   property := ⟨"Derived"⟩
   subject := .owned (.node atom.ref)
+  after := some ⟨some atom.ref, ["Content"]⟩
   cardinality := exactly 1
   value := { cardinality := exactly 0, authority := some "Derived" }
 
@@ -2602,6 +2765,7 @@ namespace Atom.Header
 def derived : PropertyManifest where
   property := ⟨"Derived"⟩
   subject := .owned (.property Atom.header.ref)
+  after := some (Atom.header.ref.child "Container")
   cardinality := exactly 1
   value := { cardinality := exactly 0, authority := some "Derived" }
 
@@ -2652,6 +2816,7 @@ namespace Atom.Derived.Carrier.File
 def name : PropertyManifest where
   property := ⟨"Name"⟩
   subject := .owned (.property Atom.Derived.Carrier.file.ref)
+  after := some (Atom.Derived.Carrier.file.ref.child "Path")
   cardinality := exactly 1
   value := { format := String, cardinality := exactly 1, authority := some "Derived" }
 
@@ -2663,7 +2828,7 @@ namespace Atom.Header
 def concern : PropertyManifest where
   property := ⟨"Concern"⟩
   subject := .owned (.property Atom.header.ref)
-  after := some Atom.Header.id.ref
+  after := some (Atom.header.ref.child "Atom ID")
   value := { cardinality := exactly 0 }
 
 end Atom.Header
@@ -2684,7 +2849,7 @@ namespace Atom.Header.Concern
 def path : PropertyManifest where
   property := ⟨"Path"⟩
   subject := .owned (.property Atom.Header.concern.ref)
-  after := some Atom.Header.Concern.subject.ref
+  after := some (Atom.Header.concern.ref.child "Subject")
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 
 end Atom.Header.Concern
@@ -2695,7 +2860,7 @@ namespace Atom.Header.Concern
 def relation : PropertyManifest where
   property := ⟨"Relation"⟩
   subject := .owned (.property Atom.Header.concern.ref)
-  after := some Atom.Header.Concern.path.ref
+  after := some (Atom.Header.concern.ref.child "Path")
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 
 end Atom.Header.Concern
@@ -2712,8 +2877,8 @@ namespace Atom.Header
 def container : PropertyManifest where
   property := ⟨"Container"⟩
   subject := .owned (.property Atom.header.ref)
+  after := some (Atom.header.ref.child "Concern")
   cardinality := exactly 1
-  after := some Atom.Header.concern.ref
   value := { format := AtomContainerRef, cardinality := exactly 1, authority := some "SSOT" }
 
 end Atom.Header
@@ -2724,6 +2889,7 @@ namespace Atom.Header
 def context : PropertyManifest where
   property := ⟨"Context"⟩
   subject := .owned (.property Atom.header.ref)
+  after := some (Atom.header.ref.child "Derived")
   value := { cardinality := exactly 0 }
 
 end Atom.Header
@@ -2743,6 +2909,7 @@ namespace Atom.Header.Context
 def specification : PropertyManifest where
   property := ⟨"Specification"⟩
   subject := .owned (.property Atom.Header.context.ref)
+  after := some (Atom.Header.context.ref.child "Template")
   value := { cardinality := exactly 0 }
 
 end Atom.Header.Context
@@ -2752,6 +2919,7 @@ namespace Atom.Header.Context
 def ticket : PropertyManifest where
   property := ⟨"Ticket"⟩
   subject := .owned (.property Atom.Header.context.ref)
+  after := some (Atom.Header.context.ref.child "Specification")
   value := { cardinality := exactly 0 }
 
 end Atom.Header.Context
@@ -2761,6 +2929,7 @@ namespace Atom.Header.Context
 def asset : PropertyManifest where
   property := ⟨"Asset"⟩
   subject := .owned (.property Atom.Header.context.ref)
+  after := some (Atom.Header.context.ref.child "Ticket")
   value := { cardinality := exactly 0 }
 
 end Atom.Header.Context
@@ -2770,6 +2939,7 @@ namespace Atom.Header.Context
 def project_config : PropertyManifest where
   property := ⟨"Project Config"⟩
   subject := .owned (.property Atom.Header.context.ref)
+  after := some (Atom.Header.context.ref.child "Asset")
   value := { cardinality := exactly 0 }
 
 end Atom.Header.Context
@@ -2788,6 +2958,7 @@ namespace Atom.Header.Context.Specification
 def viewpoint : PropertyManifest where
   property := ⟨"Viewpoint"⟩
   subject := .owned (.property Atom.Header.Context.specification.ref)
+  after := some (Atom.Header.Context.specification.ref.child "Tier")
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 
 end Atom.Header.Context.Specification
@@ -2815,6 +2986,7 @@ namespace Atom.Header.Context.Ticket
 def priority : PropertyManifest where
   property := ⟨"Priority"⟩
   subject := .owned (.property Atom.Header.Context.ticket.ref)
+  after := some (Atom.Header.Context.ticket.ref.child "Label")
   value := { format := Int, cardinality := exactly 1, authority := some "SSOT" }
 
 end Atom.Header.Context.Ticket
@@ -2824,6 +2996,7 @@ namespace Atom.Header.Context.Ticket
 def target : PropertyManifest where
   property := ⟨"Target"⟩
   subject := .owned (.property Atom.Header.Context.ticket.ref)
+  after := some (Atom.Header.Context.ticket.ref.child "Priority")
   value := { cardinality := exactly 0 }
 
 end Atom.Header.Context.Ticket
@@ -2849,6 +3022,7 @@ namespace Atom.Header.Context.Ticket.Target
 def endpoint : PropertyManifest where
   property := ⟨"Endpoint"⟩
   subject := .owned (.property Atom.Header.Context.Ticket.target.ref)
+  after := some (Atom.Header.Context.Ticket.target.ref.child "Component")
   value := {
     format := String
     cardinality := exactly 1
@@ -2960,8 +3134,8 @@ namespace Atom.Header.State
 def version : PropertyManifest where
   property := ⟨"Version"⟩
   subject := .owned (.property Atom.Header.state.ref)
+  after := some (Atom.Header.state.ref.child "Status")
   cardinality := exactly 1
-  after := some ⟨some atom.ref, ["Header", "State", "Status"]⟩
   value := {
     format := Nat
     authority := some "SSOT"
@@ -3217,6 +3391,16 @@ def derive_formal_spec_refs (identity : ComponentIdentity) (atoms : List Compone
   let solution ← component_spec_section_ref identity .solution atoms
   return { boundaries, contract, solution }
 
+def derive_component_endpoint_ids (component_id : String)
+    (entries : List (ComponentIdentity × Option String)) : List String :=
+  entries.filterMap fun (identity, parent) =>
+    if identity.kind == .api_endpoint && parent == some component_id then some identity.id
+    else none
+
+def component_relation_pattern : PropertyPattern where
+  owner := Component.relations.ref
+  names := [has_formal_spec.name, has_endpoints.name]
+
 -- Axis Manifest
 def axis : Manifest where
   name := "Axis"
@@ -3409,7 +3593,7 @@ namespace Atom.Header
 def relations : PropertyManifest where
   property := ⟨"Relations"⟩
   subject := .owned (.property Atom.header.ref)
-  after := some ⟨some atom.ref, ["Header", "Context"]⟩
+  after := some (Atom.header.ref.child "Context")
   value := { cardinality := exactly 0 }
 
 end Atom.Header
@@ -3437,14 +3621,11 @@ example : Atom.Header.State.version.ref.path = ["Header", "State", "Version"] :=
 
 example : component_property_relations.map
     (fun fact => (fact.source, fact.relation.name, fact.target)) = [
-    ("Name", "IS_PROPERTY_OF", "Component"),
     ("ID", "IS_PROPERTY_OF", "Component"),
-    ("Ordering", "IS_PROPERTY_OF", "Component"),
-    ("Layer", "IS_PROPERTY_OF", "Component"),
-    ("Execution", "IS_PROPERTY_OF", "Component"),
-    ("Language", "IS_PROPERTY_OF", "Component"),
-    ("Relations", "IS_PROPERTY_OF", "Component"),
-    ("Endpoints", "IS_PROPERTY_OF", "Component")
+    ("Name", "IS_PROPERTY_OF", "Component"),
+    ("Parent", "IS_PROPERTY_OF", "Component"),
+    ("Parameters", "IS_PROPERTY_OF", "Component"),
+    ("Relations", "IS_PROPERTY_OF", "Component")
   ] := rfl
 
 example : (api_endpoint_parent.source, api_endpoint_parent.relation.name,

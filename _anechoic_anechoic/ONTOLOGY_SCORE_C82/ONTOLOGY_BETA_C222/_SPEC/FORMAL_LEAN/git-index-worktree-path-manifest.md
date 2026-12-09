@@ -14,6 +14,7 @@ namespace «Graph/Node//Artifact//Git Artifact//Git Index»
 def worktree_path : PropertyManifest where
   property := ⟨"Worktree Path"⟩
   subject := .owned (.node git_index.ref)
+  after := some ⟨some git_index.ref, ["Repository Location"]⟩
   cardinality := exactly 1
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 

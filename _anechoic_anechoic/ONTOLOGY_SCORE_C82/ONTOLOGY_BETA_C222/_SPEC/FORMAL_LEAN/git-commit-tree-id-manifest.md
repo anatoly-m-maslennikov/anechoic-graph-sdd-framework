@@ -14,6 +14,7 @@ namespace «Graph/Node//Artifact//Git Artifact//Git Commit»
 def tree_id : PropertyManifest where
   property := ⟨"Tree ID"⟩
   subject := .owned (.node git_commit.ref)
+  after := some ⟨some git_commit.ref, ["Object ID"]⟩
   cardinality := exactly 1
   value := {
     format := String

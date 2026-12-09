@@ -6,7 +6,7 @@ Property Manifest
 
 Graph contains Property.
 An owned Property has one owner. A global Property has Model scope.
-Use `after` to order a Property relative to a sibling.
+Use `after` for the immediately preceding Property under the same owner. The first has no predecessor.
 An occurrence is optional by default. Set `cardinality := exactly 1` for mandatory presence.
 
 ## Formal Manifest
@@ -16,6 +16,9 @@ structure PropertyRef where
   node : Option NodeRef
   path : List String
   deriving DecidableEq
+
+def PropertyRef.child (owner : PropertyRef) (name : String) : PropertyRef :=
+  ⟨owner.node, owner.path ++ [name]⟩
 
 structure Property where
   name : String
@@ -47,7 +50,7 @@ def PropertyManifest.ref (manifest : PropertyManifest) : PropertyRef :=
   match manifest.subject with
   | .global => ⟨none, [manifest.property.name]⟩
   | .owned (.node node) => ⟨some node, [manifest.property.name]⟩
-  | .owned (.property owner) => ⟨owner.node, owner.path ++ [manifest.property.name]⟩
+  | .owned (.property owner) => owner.child manifest.property.name
 
 def property_parent : ModelRelationFact :=
   ⟨"Property", is_contained_by, "Graph"⟩

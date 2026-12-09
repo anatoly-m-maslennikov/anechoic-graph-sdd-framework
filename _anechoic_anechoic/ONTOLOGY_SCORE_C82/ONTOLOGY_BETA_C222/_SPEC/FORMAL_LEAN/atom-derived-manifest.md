@@ -14,6 +14,7 @@ namespace Atom
 def derived : PropertyManifest where
   property := ⟨"Derived"⟩
   subject := .owned (.node atom.ref)
+  after := some ⟨some atom.ref, ["Content"]⟩
   cardinality := exactly 1
   value := { cardinality := exactly 0, authority := some "Derived" }
 

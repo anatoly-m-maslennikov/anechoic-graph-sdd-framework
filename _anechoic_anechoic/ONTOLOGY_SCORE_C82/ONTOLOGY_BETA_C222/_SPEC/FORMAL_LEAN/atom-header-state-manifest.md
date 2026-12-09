@@ -15,8 +15,8 @@ namespace Atom.Header
 def state : PropertyManifest where
   property := ⟨"State"⟩
   subject := .owned (.property Atom.header.ref)
+  after := some (Atom.header.ref.child "Relations")
   cardinality := exactly 1
-  after := some ⟨some atom.ref, ["Header", "Relations"]⟩
   value := { cardinality := exactly 0 }
 
 end Atom.Header

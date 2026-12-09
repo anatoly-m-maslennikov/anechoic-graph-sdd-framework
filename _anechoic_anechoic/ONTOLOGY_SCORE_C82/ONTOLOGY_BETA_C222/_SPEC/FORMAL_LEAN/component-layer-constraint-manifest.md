@@ -10,6 +10,6 @@ def component_layer_admitted (ordering : String) (layer : Option Int) : Bool :=
 
 def component_layer_constraint : InstanceConstraint (String × Option Int) where
   name := "Component Layer by Ordering"
-  properties := [Component.ordering, Component.layer]
+  properties := [Component.Parameters.ordering, Component.Parameters.layer]
   holds := fun (ordering, layer) => component_layer_admitted ordering layer = true
 ```

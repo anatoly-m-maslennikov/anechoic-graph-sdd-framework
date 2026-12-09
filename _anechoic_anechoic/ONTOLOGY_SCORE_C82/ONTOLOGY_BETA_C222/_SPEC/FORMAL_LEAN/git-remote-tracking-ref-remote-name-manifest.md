@@ -14,6 +14,7 @@ namespace «Graph/Node//Artifact//Git Artifact//Git Remote-tracking Ref»
 def remote_name : PropertyManifest where
   property := ⟨"Remote Name"⟩
   subject := .owned (.node git_remote_tracking_ref.ref)
+  after := some ⟨some git_remote_tracking_ref.ref, ["Repository Location"]⟩
   cardinality := exactly 1
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 

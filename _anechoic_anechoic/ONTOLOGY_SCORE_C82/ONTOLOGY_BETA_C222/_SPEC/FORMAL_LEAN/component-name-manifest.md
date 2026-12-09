@@ -14,6 +14,7 @@ namespace Component
 def name : PropertyManifest where
   property := ⟨"Name"⟩
   subject := .owned (.node component.ref)
+  after := some ⟨some component.ref, ["ID"]⟩
   cardinality := exactly 1
   value := {
     format := String

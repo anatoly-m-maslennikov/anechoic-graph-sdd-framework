@@ -155,7 +155,7 @@ def _properties_by_node(tree):
         for ancestor in reversed(ancestry):
             for path, prop in descend(ancestor["id"]):
                 properties[path] = (prop, ancestor["id"])
-        yield node, sorted(properties.items())
+        yield node, properties.items()
 
 
 def _property_reports(tree, output):

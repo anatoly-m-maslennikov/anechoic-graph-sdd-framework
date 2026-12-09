@@ -14,6 +14,7 @@ namespace «Graph/Node//Artifact//Git Artifact//Git Reflog»
 def ref_name : PropertyManifest where
   property := ⟨"Ref Name"⟩
   subject := .owned (.node git_reflog.ref)
+  after := some ⟨some git_reflog.ref, ["Repository Location"]⟩
   cardinality := exactly 1
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 

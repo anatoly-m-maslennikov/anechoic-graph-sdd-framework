@@ -15,8 +15,8 @@ namespace Atom.Header
 def container : PropertyManifest where
   property := ⟨"Container"⟩
   subject := .owned (.property Atom.header.ref)
+  after := some (Atom.header.ref.child "Concern")
   cardinality := exactly 1
-  after := some Atom.Header.concern.ref
   value := { format := AtomContainerRef, cardinality := exactly 1, authority := some "SSOT" }
 
 end Atom.Header

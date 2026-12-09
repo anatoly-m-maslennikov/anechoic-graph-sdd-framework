@@ -15,8 +15,8 @@ namespace Atom.Header
 def id : PropertyManifest where
   property := ⟨"Atom ID"⟩
   subject := .owned (.property Atom.header.ref)
+  after := some (Atom.header.ref.child "Atom Family")
   cardinality := exactly 1
-  after := some ⟨some atom.ref, ["Header", "Atom Family"]⟩
   value := { format := String, authority := some "SSOT", cardinality := exactly 1 }
 
 end Atom.Header

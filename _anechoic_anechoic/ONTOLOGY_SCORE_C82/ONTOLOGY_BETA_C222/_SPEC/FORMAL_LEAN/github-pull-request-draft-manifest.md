@@ -14,6 +14,7 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Pull Request»
 def draft : PropertyManifest where
   property := ⟨"Draft"⟩
   subject := .owned (.node github_pull_request.ref)
+  after := some ⟨some github_pull_request.ref, ["State"]⟩
   cardinality := exactly 1
   value := { format := Bool, cardinality := exactly 1, authority := some "SSOT" }
 

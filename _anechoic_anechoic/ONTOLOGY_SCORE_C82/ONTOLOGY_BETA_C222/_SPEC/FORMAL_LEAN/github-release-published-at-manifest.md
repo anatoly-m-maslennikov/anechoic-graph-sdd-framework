@@ -14,6 +14,7 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Release»
 def published_at : PropertyManifest where
   property := ⟨"Published At"⟩
   subject := .owned (.node github_release.ref)
+  after := some ⟨some github_release.ref, ["Prerelease"]⟩
   value := {
     format := String
     cardinality := exactly 1

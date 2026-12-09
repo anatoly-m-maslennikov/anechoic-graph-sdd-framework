@@ -14,6 +14,7 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Workflow Run»
 def workflow_id : PropertyManifest where
   property := ⟨"Workflow ID"⟩
   subject := .owned (.node github_workflow_run.ref)
+  after := some ⟨some github_workflow_run.ref, ["Commit ID"]⟩
   cardinality := exactly 1
   value := {
     format := Nat

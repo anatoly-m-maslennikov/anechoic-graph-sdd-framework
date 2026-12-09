@@ -14,6 +14,7 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Pull Request»
 def state : PropertyManifest where
   property := ⟨"State"⟩
   subject := .owned (.node github_pull_request.ref)
+  after := some ⟨some github_pull_request.ref, ["Title"]⟩
   cardinality := exactly 1
   value := {
     format := String

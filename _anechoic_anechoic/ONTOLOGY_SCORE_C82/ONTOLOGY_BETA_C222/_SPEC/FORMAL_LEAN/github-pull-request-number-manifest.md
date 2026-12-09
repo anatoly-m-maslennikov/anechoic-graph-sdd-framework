@@ -14,6 +14,7 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Pull Request»
 def number : PropertyManifest where
   property := ⟨"Number"⟩
   subject := .owned (.node github_pull_request.ref)
+  after := some ⟨some github_pull_request.ref, ["Repository ID"]⟩
   cardinality := exactly 1
   value := {
     format := Nat

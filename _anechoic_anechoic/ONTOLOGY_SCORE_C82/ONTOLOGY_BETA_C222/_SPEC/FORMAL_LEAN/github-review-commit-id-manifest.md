@@ -14,6 +14,7 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Review»
 def commit_id : PropertyManifest where
   property := ⟨"Commit ID"⟩
   subject := .owned (.node github_review.ref)
+  after := some ⟨some github_review.ref, ["State"]⟩
   value := {
     format := String
     cardinality := exactly 1

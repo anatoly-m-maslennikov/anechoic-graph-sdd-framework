@@ -14,6 +14,7 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Comment»
 def repository_id : PropertyManifest where
   property := ⟨"Repository ID"⟩
   subject := .owned (.node github_comment.ref)
+  after := some ⟨some github_comment.ref, ["ID"]⟩
   cardinality := exactly 1
   value := {
     format := Nat

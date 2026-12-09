@@ -14,6 +14,7 @@ namespace «Graph/Node//Artifact//SSOT//Recorded//Event Record»
 def inserted_at : PropertyManifest where
   property := ⟨"Inserted At"⟩
   subject := .owned (.node event_record.ref)
+  after := some ⟨some event_record.ref, ["Happened At"]⟩
   cardinality := exactly 1
   value := {
     format := String

@@ -9,11 +9,11 @@ Ordering declares whether the Component participates in sibling layer order.
 ## Formal Manifest
 
 ```lean
-namespace Component
+namespace Component.Parameters
 
 def ordering : PropertyManifest where
   property := ⟨"Ordering"⟩
-  subject := .owned (.node component.ref)
+  subject := .owned (.property Component.parameters.ref)
   cardinality := exactly 1
   value := {
     format := String
@@ -22,5 +22,5 @@ def ordering : PropertyManifest where
     rule := some (.closed_list ["Ordered", "Unordered"])
   }
 
-end Component
+end Component.Parameters
 ```

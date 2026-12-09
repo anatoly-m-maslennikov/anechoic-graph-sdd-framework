@@ -14,6 +14,7 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Check Run»
 def status : PropertyManifest where
   property := ⟨"Status"⟩
   subject := .owned (.node github_check_run.ref)
+  after := some ⟨some github_check_run.ref, ["Name"]⟩
   cardinality := exactly 1
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 

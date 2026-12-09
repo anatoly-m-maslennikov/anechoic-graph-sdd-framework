@@ -15,8 +15,8 @@ namespace Atom.Header.State
 def version : PropertyManifest where
   property := ⟨"Version"⟩
   subject := .owned (.property Atom.Header.state.ref)
+  after := some (Atom.Header.state.ref.child "Status")
   cardinality := exactly 1
-  after := some ⟨some atom.ref, ["Header", "State", "Status"]⟩
   value := {
     format := Nat
     authority := some "SSOT"

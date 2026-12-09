@@ -14,6 +14,7 @@ namespace «Graph/Node//Artifact//Git Artifact//Git Commit»
 def committed_at : PropertyManifest where
   property := ⟨"Committed At"⟩
   subject := .owned (.node git_commit.ref)
+  after := some ⟨some git_commit.ref, ["Authored At"]⟩
   cardinality := exactly 1
   value := {
     format := String

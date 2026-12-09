@@ -900,6 +900,20 @@ def has_formal_spec_parent : ModelRelationFact :=
 
 #guard (relation_manifest_validation.check has_formal_spec).isNone
 
+-- HAS_ENDPOINTS
+def has_endpoints : Relation where
+  name := "HAS_ENDPOINTS"
+  endpoints := [
+    { source := { level := .instances, allowed_types := ["Component"] }
+      target := { level := .instances, allowed_types := ["API Endpoint"] } }
+  ]
+  definition := .from_evidence "Component Endpoint References"
+
+def has_endpoints_parent : ModelRelationFact :=
+  relation_instance_parent has_endpoints
+
+#guard (relation_manifest_validation.check has_endpoints).isNone
+
 -- IS_CONSTRAINT_FOR
 def is_constraint_for : Relation where
   name := "IS_CONSTRAINT_FOR"
@@ -967,6 +981,7 @@ def relation_catalog : List Relation := [
   applies,
   is_applied_by.source,
   has_formal_spec,
+  has_endpoints,
   is_constraint_for
 ]
 

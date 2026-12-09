@@ -585,6 +585,17 @@
     "to": 899
   },
   {
+    "name": "HAS_ENDPOINTS",
+    "authority": "Derived",
+    "counterpart_of": null,
+    "sources": [
+      "component-endpoint-references-manifest.md"
+    ],
+    "path": "relations/has_endpoints.md",
+    "from": 904,
+    "to": 913
+  },
+  {
     "name": "IS_CONSTRAINT_FOR",
     "authority": "SSOT",
     "counterpart_of": null,
@@ -593,7 +604,7 @@
       "atom-summary-population-constraint-manifest.md"
     ],
     "path": "relations/is_constraint_for.md",
-    "from": 904,
-    "to": 913
+    "from": 918,
+    "to": 927
   }
 ]

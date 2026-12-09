@@ -10,12 +10,13 @@ It accepts any language name. Components with no implementation can omit it.
 ## Formal Manifest
 
 ```lean
-namespace Component
+namespace Component.Parameters
 
 def language : PropertyManifest where
   property := ⟨"Language"⟩
-  subject := .owned (.node component.ref)
+  subject := .owned (.property Component.parameters.ref)
+  after := some (Component.parameters.ref.child "Runtime Role")
   value := { format := String, cardinality := ⟨1, none⟩, authority := some "SSOT" }
 
-end Component
+end Component.Parameters
 ```

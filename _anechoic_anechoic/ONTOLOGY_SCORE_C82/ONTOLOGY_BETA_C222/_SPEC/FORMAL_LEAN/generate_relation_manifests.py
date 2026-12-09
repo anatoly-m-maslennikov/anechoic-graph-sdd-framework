@@ -418,6 +418,7 @@ for item in inventory:
 
 beta_relations = [
     ("HAS_FORMAL_SPEC", "Derived", ["component-architecture-binding.md"]),
+    ("HAS_ENDPOINTS", "Derived", ["component-endpoint-references-manifest.md"]),
     ("IS_CONSTRAINT_FOR", "SSOT", [
         "atom-revision-identity-population-constraint-manifest.md",
         "atom-summary-population-constraint-manifest.md",

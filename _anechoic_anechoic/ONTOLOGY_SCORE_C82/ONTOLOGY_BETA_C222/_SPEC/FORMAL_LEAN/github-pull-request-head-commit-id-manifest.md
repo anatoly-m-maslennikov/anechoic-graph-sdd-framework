@@ -14,6 +14,7 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Pull Request»
 def head_commit_id : PropertyManifest where
   property := ⟨"Head Commit ID"⟩
   subject := .owned (.node github_pull_request.ref)
+  after := some ⟨some github_pull_request.ref, ["Head Repository ID"]⟩
   cardinality := exactly 1
   value := {
     format := String

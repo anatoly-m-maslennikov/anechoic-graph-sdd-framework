@@ -26,14 +26,23 @@ private def property_edge (property : PropertyManifest) : List ModelTreeEdge :=
   let child := property_address property.ref
   let label := property.property.name
   match property.subject with
-  | .owned (.node _) => []
+  | .owned (.node owner) =>
+    [⟨child, label, owner.name, is_property_of.name⟩]
   | .owned (.property owner) =>
     [⟨child, label, property_address owner, is_property_of.name⟩]
   | .global => [⟨child, label, anechoic_model.address, is_contained_by.name⟩]
 
-private def node_property_edges (node : Node) : List ModelTreeEdge :=
-  node.properties.map fun label =>
-    ⟨property_address ⟨some node.ref, [label]⟩, label, node.ref.name, is_property_of.name⟩
+private def ordered_property_edges (nodes : List Node) (properties : List PropertyManifest) :
+    Except String (List ModelTreeEdge) :=
+  match order_property_catalog properties with
+  | .error issue => .error issue
+  | .ok ordered => do
+    for node in nodes do
+      let roots := ordered.filterMap fun property =>
+        if property.subject == .owned (.node node.ref) then some property.property.name else none
+      unless roots.isPerm node.properties do
+        throw s!"{node.ref.name}: root Property chain {roots} disagrees with {node.properties}"
+    return ordered.flatMap property_edge
 
 private def model_tree_identity (roots : Std.HashMap String Model) (parents : Std.HashMap String ModelTreeEdge)
     (child : String) : Except String (Name × Nat) := do
@@ -317,14 +326,14 @@ def verify_model_tree (facts : List ModelRelationFact) (manifests : List Manifes
   let relation_edges ← IO.ofExcept (relations.mapM (fun (relation, fact) => relation_instance_edge relation fact))
   let originals := relations.map Prod.fst
   let pairing ← IO.ofExcept (relation_reverses originals counterparts)
+  let property_edges ← IO.ofExcept (ordered_property_edges nodes properties)
   for manifest in manifests do
     if let some issue := manifest_validation.check manifest then
       throw (IO.userError s!"{manifest.name}: {issue}")
   for node in nodes do
     unless direct_edges.any (fun edge => edge.child == node.ref.name) do
       throw (IO.userError s!"Node has no declared Model parent: {node.ref.name}")
-  let edges := direct_edges ++ nodes.flatMap node_property_edges ++
-    properties.flatMap property_edge ++ relation_edges
+  let edges := direct_edges ++ property_edges ++ relation_edges
   let axis_parents := parent_facts.filterMap fun fact =>
     (axis_at_parent axes fact).map (fun axis => (fact.source, axis))
   let axis_values := model_axis_values axis_parents manifests nodes properties originals
