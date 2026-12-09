@@ -425,6 +425,8 @@ private def validate_compiled_instance (entity : CompiledEntity) (input : Json) 
       inferInstanceAs (Decidable (status ∈ allowed_atom_statuses entity.family entity.custom_ticket_statuses))
     unless @decide _ admission do
       throw s!"Header.State.Status: {(atom_status_constraint entity.custom_ticket_statuses).name}"
+    if entity.family == .ticket && !ticket_template_status_applicable entity.template status then
+      throw "Header.State.Status: the selected Ticket Template does not admit this Status"
   | _ => throw "Header.State.Status: expected one Status"
   let template ← instance_values input Atom.Header.Context.template.ref.path
   let template_matches := match entity.template, template with
@@ -487,6 +489,13 @@ def validate_model_entity (entity : ModelEntity) : Except String CompiledEntity 
 def validate_entity_instance (entity : ModelEntity) (input : Json) : Except String Unit := do
   let compiled ← validate_model_entity entity
   validate_compiled_instance compiled input
+
+def validate_lifecycle_transition (edge : LifecycleTransition) (entity : ModelEntity)
+    (revision : Json) : Except String Unit := do
+  if edge.validate_revision then
+    unless (← instance_values revision Atom.Header.State.status.ref.path) == some #[.str edge.to_status] do
+      throw "Header.State.Status: does not match the lifecycle destination"
+    validate_entity_instance entity revision
 
 def verify_compiled_entities (parents : List ModelRelationFact)
     (properties : List CompiledPropertyRule) (model_config_templates : List AtomTemplate) : IO Unit := do

@@ -7,7 +7,7 @@ Current Atom Population Constraint Manifest
 ```lean
 def atom_statuses_in_uniqueness_scope : AtomFamily → List String
   | .spec | .project_config => ["ready", "active"]
-  | .ticket => ["in_queue", "active"]
+  | .ticket => (ticket_status_groups.filter (fun entry => entry.2 == .current)).map Prod.fst
 
 def current_atom_identity_key (revision : AtomRevision) : Option (AtomFamily × Option String × String) :=
   if revision.status ∈ atom_statuses_in_uniqueness_scope revision.family then
@@ -23,4 +23,5 @@ def current_atom_uniqueness : PopulationConstraint AtomRevision where
 ### Meaning
 
 Ready and Active Specs have separate uniqueness groups.
-Tickets and Project Config each use one Current group per Atom ID.
+Tickets use one uniqueness group across all canonical Current Statuses.
+Project Config retains its own uniqueness group.

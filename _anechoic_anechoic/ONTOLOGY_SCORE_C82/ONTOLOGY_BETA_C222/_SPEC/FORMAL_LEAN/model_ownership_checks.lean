@@ -15,6 +15,7 @@ private def source_template_kinds : List (String × List Name) := [
   ("axis_manifest", [``AxisManifest]),
   ("property_pattern_manifest", [``PropertyPattern]),
   ("constraint_manifest", [``InstanceConstraint, ``PopulationConstraint]),
+  ("lifecycle_manifest", [``LifecycleManifest]),
   ("relation_manifest", [``Relation]),
   ("derived_relation_manifest", [``Relation, ``RelationCounterpart])
 ]
@@ -48,6 +49,8 @@ private def source_declaration_issue (template : String) (declared : Option Stri
 #guard (source_declaration_issue "manifest" (some "supporting") (some ``Node)).isSome
 #guard (source_declaration_issue "constraint_manifest" (some "InstanceConstraint")
   (some ``PopulationConstraint)).isSome
+#guard (source_declaration_issue "lifecycle_manifest" none (some ``LifecycleManifest)).isNone
+#guard (source_declaration_issue "lifecycle_manifest" none (some ``Node)).isSome
 
 private def declared_template (type : Expr) : Option Name :=
   match type with

@@ -86,8 +86,9 @@ private def revision (seed : Nat) : Nat :=
   | _ => candidate
 
 private def selected_status (selected : Selection) (seed : Nat) : String :=
-  let statuses := allowed_atom_statuses selected.family
-  statuses[seeded seed 29 % statuses.length]?.getD "active"
+  let statuses := (allowed_atom_statuses selected.family).filter fun status =>
+    selected.family != .ticket || ticket_template_status_applicable selected.template status
+  statuses[seeded seed 29 % statuses.length]?.getD "draft"
 
 private def revision_rule (scope : NodeRef) (status : String) (version : Nat) : EntityInstanceRule :=
   let declaration : InstanceConstraint (String × Nat) := {

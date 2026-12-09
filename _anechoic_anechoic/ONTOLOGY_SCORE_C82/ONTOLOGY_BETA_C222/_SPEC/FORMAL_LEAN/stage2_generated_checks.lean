@@ -39,6 +39,10 @@ open Anechoic.Model (ticket_atom_parent ticket_asset_parent work_report_template
 #guard (lookup_template .project_config .model "derived_relation_manifest").any fun template =>
   template.parent.endsWith "//Relation Manifest" && template.sections == ["Meaning", "Formal Manifest"]
 #guard (lookup_template .spec .project "derived_relation_manifest").isNone
+#guard (lookup_template .spec .model "lifecycle_manifest").any fun template =>
+  template.sections == ["Meaning", "Formal Manifest"] &&
+    template.viewpoint_branch.any (fun branch => branch.admits "ONT/OCCU" && !branch.admits "ONT/CONT")
+#guard (lookup_template .spec .project "lifecycle_manifest").isNone
 
 #guard templates_for .project_config .model == templates_for .spec .model
 #guard (templates_for .project_config .model).any (·.id == "model_manifest")

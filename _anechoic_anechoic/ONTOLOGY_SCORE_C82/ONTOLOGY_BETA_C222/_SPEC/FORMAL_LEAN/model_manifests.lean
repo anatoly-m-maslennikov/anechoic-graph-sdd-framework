@@ -3099,7 +3099,7 @@ end Atom.Header.State
 namespace Atom.Header.State
 
 inductive StatusGroup where
-  | current | draft | archived
+  | current | draft | archived | future
   deriving DecidableEq
 
 end Atom.Header.State
@@ -3110,18 +3110,18 @@ def base_atom_status_groups : List (String × Atom.Header.State.StatusGroup) :=
   [("draft", .draft), ("archived", .archived)]
 
 def reserved_custom_ticket_statuses : List String :=
-  ["draft", "ready", "active", "archived", "in_progress"]
+  ["draft", "ready", "active", "archived", "in_progress", "complete"]
 
 -- Specification Status Values Manifest
 -- AN-S-4913@7
 def specification_status_groups : List (String × Atom.Header.State.StatusGroup) :=
-  [("ready", .draft), ("active", .current)]
+  [("ready", .future), ("active", .current)]
 
 -- Ticket Status Values Manifest
 -- AN-S-4914@6
 def ticket_status_groups : List (String × Atom.Header.State.StatusGroup) :=
-  [("in_queue", .current), ("active", .current), ("done", .current),
-   ("canceled", .current), ("resolved", .current), ("complete", .current)]
+  [("in_queue", .current), ("in_work", .current), ("done", .current),
+   ("canceled", .current), ("resolved", .current)]
 
 -- Project Config Status Values Manifest
 -- AN-S-4915@4
@@ -3167,6 +3167,58 @@ def atom_status_constraint (custom_ticket_statuses : List String := []) :
   name := "Atom Status by Family"
   properties := [Atom.Header.family, Atom.Header.State.status]
   holds := fun (family, status) => status ∈ allowed_atom_statuses family custom_ticket_statuses
+
+def spec_revision_lifecycle : LifecycleManifest where
+  subject := spec_atom_family.1.name
+  statuses := allowed_atom_statuses .spec
+  initial_status := "draft"
+  transitions := [
+    ⟨"draft", "ready", .promote, true⟩,
+    ⟨"ready", "active", .promote, false⟩,
+    ⟨"draft", "active", .promote, true⟩,
+    ⟨"active", "archived", .change_status, false⟩,
+    ⟨"draft", "archived", .change_status, true⟩
+  ]
+
+def ticket_revision_lifecycle : LifecycleManifest where
+  subject := ticket_atom_family.1.name
+  statuses := allowed_atom_statuses .ticket
+  initial_status := "draft"
+  default_promotion_status := some "in_queue"
+  transitions :=
+    let current := (ticket_status_groups.filter (fun entry => entry.2 == .current)).map Prod.fst
+    (current.map fun target => ⟨"draft", target, .promote, false⟩) ++
+      (current.flatMap fun source =>
+        (current.filter (· != source)).map fun target => ⟨source, target, .change_status, false⟩)
+
+def atom_revision_editable (group : Atom.Header.State.StatusGroup) (is_asset : Bool) : Bool :=
+  group == .draft || (is_asset && group == .current)
+
+inductive TicketRevisionKind where
+  | task | issue
+  deriving DecidableEq
+
+def ticket_revision_status_applicable (kind : TicketRevisionKind) (status : String) : Bool :=
+  (status != "done" || kind == .task) && (status != "resolved" || kind == .issue)
+
+def ticket_template_status_applicable (template : Option AtomTemplate) (status : String) : Bool :=
+  if status != "done" && status != "resolved" then true
+  else template.any fun selected =>
+    if selected.parent.name == ticket_issue_parent.source then ticket_revision_status_applicable .issue status
+    else (selected.ref == task_template.ref || selected.ref == epic_template.ref) &&
+      ticket_revision_status_applicable .task status
+
+def find_lifecycle_transition (lifecycle : LifecycleManifest) (from_status : String)
+    (to_status : Option String) : Option LifecycleTransition := do
+  let target ← to_status.or lifecycle.default_promotion_status
+  lifecycle.transitions.find? (fun edge => edge.from_status == from_status &&
+    edge.to_status == target && (to_status.isSome || edge.effect == .promote))
+
+def find_ticket_lifecycle_transition (kind : TicketRevisionKind) (from_status : String)
+    (to_status : Option String) : Option LifecycleTransition := do
+  let edge ← find_lifecycle_transition ticket_revision_lifecycle from_status to_status
+  if ticket_revision_status_applicable kind edge.from_status &&
+      ticket_revision_status_applicable kind edge.to_status then some edge else none
 
 -- Atom Template Instance Constraint Manifest
 def abstract_atom_kinds : List ModelRelationFact :=
@@ -3279,6 +3331,21 @@ def atom_revision_uniqueness : PopulationConstraint AtomRevision where
 def atom_revision_identity_constraint_subject : ModelRelationFact :=
   ⟨atom_revision_uniqueness.name, is_constraint_for, atom_revision.ref.name⟩
 
+def exact_revision_ref (revision : AtomRevision) : String × Nat :=
+  (revision.atom_id, revision.version)
+
+def replacement_archival_targets (edge : LifecycleTransition) (promoted : AtomRevision)
+    (links : List (String × Nat)) (revisions : List AtomRevision) : List (String × Nat) :=
+  if edge.effect != .promote then [] else
+    (revisions.filterMap fun revision =>
+      let ref := exact_revision_ref revision
+      if ref != exact_revision_ref promoted && revision.status != "archived" &&
+          (revision.atom_id == promoted.atom_id || links.contains ref) then some ref else none).eraseDups
+
+def replacement_links_after_promotion (existing archival_targets : List (String × Nat)) :
+    List (String × Nat) :=
+  existing ++ archival_targets.filter (fun target => !existing.contains target)
+
 def atom_summary_consistency : PopulationConstraint (AtomRevision × Option String) where
   name := "One Summary per Atom ID"
   holds := List.Pairwise fun (left, left_summary) (right, right_summary) =>
@@ -3309,7 +3376,7 @@ example : atom_summary_consistency.holds
 -- Current Atom Population Constraint Manifest
 def atom_statuses_in_uniqueness_scope : AtomFamily → List String
   | .spec | .project_config => ["ready", "active"]
-  | .ticket => ["in_queue", "active"]
+  | .ticket => (ticket_status_groups.filter (fun entry => entry.2 == .current)).map Prod.fst
 
 def current_atom_identity_key (revision : AtomRevision) : Option (AtomFamily × Option String × String) :=
   if revision.status ∈ atom_statuses_in_uniqueness_scope revision.family then
@@ -3760,7 +3827,7 @@ example : Atom.Header.State.status.value.cardinality = exactly 1 := rfl
 
 example : ({ value := "active" } : Atom.Header.State.Status).value = "active" := rfl
 
-example : specification_status_groups = [("ready", .draft), ("active", .current)] := rfl
+example : specification_status_groups = [("ready", .future), ("active", .current)] := rfl
 
 example : atom_status_constraint.holds (.project_config, "active") := by
   change "active" ∈ allowed_atom_statuses .project_config
@@ -3832,8 +3899,8 @@ example : ¬ current_atom_uniqueness.holds
   decide
 
 example : ¬ current_atom_uniqueness.holds
-    [sample_revision .ticket "in_queue" 1, sample_revision .ticket "active" 2] := by
-  change ¬ ([sample_revision .ticket "in_queue" 1, sample_revision .ticket "active" 2].filterMap
+    [sample_revision .ticket "in_queue" 1, sample_revision .ticket "done" 2] := by
+  change ¬ ([sample_revision .ticket "in_queue" 1, sample_revision .ticket "done" 2].filterMap
     current_atom_identity_key).Nodup
   decide
 
@@ -4138,7 +4205,7 @@ theorem status_instance_keeps_value :
     ∀ value : String, ({ value := value } : Atom.Header.State.Status).value = value := fun _ => rfl
 
 theorem status_groups_are_distinct :
-    ([.current, .draft, .archived] : List Atom.Header.State.StatusGroup).Nodup := by decide
+    ([.current, .draft, .archived, .future] : List Atom.Header.State.StatusGroup).Nodup := by decide
 
 theorem base_atom_status_groups_assign_each_status_once : (base_atom_status_groups.map Prod.fst).Nodup := by decide
 
@@ -4152,8 +4219,8 @@ theorem project_config_adds_only_active :
 
 theorem ticket_status_groups_assign_each_status_once : (ticket_status_groups.map Prod.fst).Nodup := by decide
 
-theorem ticket_queue_and_active_are_current :
-    [("in_queue", Atom.Header.State.StatusGroup.current), ("active", .current)].all
+theorem ticket_queue_and_work_are_current :
+    [("in_queue", Atom.Header.State.StatusGroup.current), ("in_work", .current)].all
       ticket_status_groups.contains = true := by decide
 
 theorem node_parent_is_graph :
@@ -4178,6 +4245,7 @@ def manifest_validation_pattern : PatternManifest ManifestValidationRule where
     ⟨``AxisManifest, .model, ``axis_manifest_validation⟩,
     ⟨``InstanceConstraint, .model, ``instance_constraint_validation⟩,
     ⟨``PopulationConstraint, .model, ``population_constraint_validation⟩,
+    ⟨``LifecycleManifest, .model, ``lifecycle_manifest_validation⟩,
     ⟨``PropertyPattern, .model, ``property_pattern_validation⟩,
     ⟨``AllowedValue, .model, ``allowed_value_validation⟩,
     ⟨``Relation, .model, ``relation_manifest_validation⟩,

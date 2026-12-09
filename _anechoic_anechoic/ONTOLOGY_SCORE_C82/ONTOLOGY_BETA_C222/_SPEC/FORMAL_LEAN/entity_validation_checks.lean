@@ -438,7 +438,7 @@ example : ¬ component_runtime_role_constraint.holds ("In-Process", some "Root R
   let witnessed : ModelEntity := {
     compatible with value_witnesses := [(version.ref.path, toJson (3 : Nat))]
   }
-  let ticket_sample : AtomFixture := { family := .ticket, status := .str "active", template := some "task" }
+  let ticket_sample : AtomFixture := { family := .ticket, status := .str "in_work", template := some "task" }
   expect_result "Witness satisfies every inherited predicate"
     (validate_entity_instance witnessed (fixture { ticket_sample with version := toJson (3 : Nat) }))
   expect_result "Inherited predicate still applies to instances"
@@ -548,14 +548,14 @@ private def ticket_revision_bound (scope : NodeRef) (name : String) (minimum max
   let rule : InstanceConstraint (String × Nat) := {
     name
     properties := [Atom.Header.State.status, Atom.Header.State.version]
-    holds := fun (status, version) => status = "active" ∧ minimum ≤ version ∧ version ≤ maximum
+    holds := fun (status, version) => status = "in_work" ∧ minimum ≤ version ∧ version ≤ maximum
   }
   compile_instance_rule scope rule ticket_revision_input
-    (fun value => inferInstanceAs (Decidable (value.1 = "active" ∧ minimum ≤ value.2 ∧ value.2 ≤ maximum)))
+    (fun value => inferInstanceAs (Decidable (value.1 = "in_work" ∧ minimum ≤ value.2 ∧ value.2 ≤ maximum)))
 
 #eval show IO Unit from do
   let basis := entity_model task_template.ref
-  let sample : AtomFixture := { family := .ticket, status := .str "active", template := some "task" }
+  let sample : AtomFixture := { family := .ticket, status := .str "in_work", template := some "task" }
   let witness := fixture { sample with version := toJson (2 : Nat) }
   let upstream := ticket_revision_bound ticket_atom_family.1 "Upstream Version bound" 2 10
   let local_rule := ticket_revision_bound task_template.ref "Task Version bound" 1 3
@@ -625,7 +625,7 @@ private def ticket_revision_bound (scope : NodeRef) (name : String) (minimum max
   let ticket := entity_model task_template.ref
   expect_result "Tier is scoped to Specification"
     (validate_entity_instance ticket (fixture {
-      family := .ticket, status := .str "active", template := some "task", tier := some (some (toJson (1 : Int)))
+      family := .ticket, status := .str "in_work", template := some "task", tier := some (some (toJson (1 : Int)))
     })) (some "Header.Context:")
   let workflow := entity_model workflow_template.ref
   let config : AtomFixture := { family := .project_config, status := .str "active", template := some "workflow" }
@@ -637,7 +637,7 @@ private def ticket_revision_bound (scope : NodeRef) (name : String) (minimum max
 
 #eval show IO Unit from do
   let ticket := entity_model task_template.ref
-  let sample : AtomFixture := { family := .ticket, status := .str "active", template := some "task" }
+  let sample : AtomFixture := { family := .ticket, status := .str "in_work", template := some "task" }
   let component := occurrence "Component" #[.str "C21"]
   let endpoint := occurrence "Endpoint" #[.str "EP123"]
   for fields in [#[component], #[endpoint], #[component, endpoint]] do
@@ -776,5 +776,68 @@ private def ticket_revision_bound (scope : NodeRef) (name : String) (minimum max
   expect_result "GitHub rejects a zero pull request number"
     (number.accepts .spec [] (toJson (0 : Nat))) (some "Value violates")
   IO.println "PASS Git object IDs, root and merge parents, and GitHub number and Boolean controls"
+
+private def existing_revisions (family : AtomFamily) : List AtomRevision :=
+  [⟨"AN-1", 1, family, "archived"⟩, ⟨"AN-1", 2, family, "draft"⟩,
+   ⟨"AN-1", 3, family, "ready"⟩, ⟨"AN-1", 4, family, "active"⟩,
+   ⟨"AN-1", 5, family, "done"⟩, ⟨"AN-1", 6, family, "canceled"⟩,
+   ⟨"AN-2", 1, family, "in_work"⟩, ⟨"AN-2", 2, family, "draft"⟩]
+
+#guard spec_revision_lifecycle.initial_status == "draft" && ticket_revision_lifecycle.initial_status == "draft"
+#guard (lifecycle_manifest_validation.check spec_revision_lifecycle).isNone
+#guard (lifecycle_manifest_validation.check ticket_revision_lifecycle).isNone
+#guard (lifecycle_manifest_validation.check { spec_revision_lifecycle with
+  transitions := ⟨"active", "future", .change_status, false⟩ :: spec_revision_lifecycle.transitions }).isSome
+#guard (lifecycle_manifest_validation.check { ticket_revision_lifecycle with
+  default_promotion_status := some "archived" }).isSome
+#guard (find_lifecycle_transition spec_revision_lifecycle "archived" (some "draft")).isNone
+#guard (find_lifecycle_transition spec_revision_lifecycle "active" (some "ready")).isNone
+#guard (find_lifecycle_transition spec_revision_lifecycle "draft" (some "archived")).any (·.validate_revision)
+#guard (find_lifecycle_transition spec_revision_lifecycle "active" (some "archived")).isSome
+#guard (find_ticket_lifecycle_transition .task "draft" none).any (·.to_status == "in_queue")
+#guard (find_ticket_lifecycle_transition .issue "draft" (some "resolved")).any (·.effect == .promote)
+#guard (find_ticket_lifecycle_transition .task "draft" (some "done")).any (·.effect == .promote)
+#guard (find_ticket_lifecycle_transition .task "draft" (some "resolved")).isNone
+#guard (find_ticket_lifecycle_transition .issue "in_work" (some "done")).isNone
+#guard (find_ticket_lifecycle_transition .task "done" (some "in_work")).any (·.effect == .change_status)
+#guard (find_ticket_lifecycle_transition .issue "canceled" (some "resolved")).isSome
+#guard (find_ticket_lifecycle_transition .task "in_work" none).isNone
+#guard atom_revision_editable .draft false && atom_revision_editable .current true &&
+  !atom_revision_editable .current false && !atom_revision_editable .future true &&
+  !atom_revision_editable .archived true
+
+#eval show IO Unit from do
+  let specification := entity_model spec_atom_family.1
+  let some edge := find_lifecycle_transition spec_revision_lifecycle "draft" (some "ready")
+    | throw (IO.userError "Spec Draft to Ready transition is missing")
+  expect_result "Draft exit uses the compiled Atom validator"
+    (validate_lifecycle_transition edge specification (fixture {}))
+  expect_result "Draft exit refuses a missing mandatory Property"
+    (validate_lifecycle_transition edge specification (fixture { summary := none })) (some "Content.Summary:")
+  expect_result "Draft exit validates the destination revision"
+    (validate_lifecycle_transition edge specification (fixture { status := .str "draft" }))
+    (some "Header.State.Status:")
+  for edge in spec_revision_lifecycle.transitions ++ ticket_revision_lifecycle.transitions do
+    let family := if spec_revision_lifecycle.transitions.contains edge then .spec else AtomFamily.ticket
+    let promoted : AtomRevision := ⟨"AN-1", 2, family, edge.from_status⟩
+    let links := [("AN-2", 2), ("AN-1", 1)]
+    let targets := replacement_archival_targets edge promoted links (existing_revisions family)
+    let expected := [("AN-1", 3), ("AN-1", 4), ("AN-1", 5), ("AN-1", 6), ("AN-2", 2)]
+    unless targets == (if edge.effect == .promote then expected else []) do
+      throw (IO.userError s!"Wrong replacement targets for {repr edge}")
+    unless replacement_links_after_promotion links targets ==
+        links ++ targets.filter (fun ref => !links.contains ref) do
+      throw (IO.userError s!"Wrong replacement links for {repr edge}")
+  let task_sample : AtomFixture := { family := .ticket, status := .str "done", template := some "task" }
+  expect_result "Done belongs to Tasks" (validate_entity_instance (entity_model task_template.ref)
+    (fixture task_sample))
+  expect_result "Resolved does not belong to Tasks" (validate_entity_instance (entity_model task_template.ref)
+    (fixture { task_sample with status := .str "resolved" })) (some "Header.State.Status:")
+  expect_result "Resolved belongs to Issues" (validate_entity_instance (entity_model bug_template.ref)
+    (fixture { task_sample with status := .str "resolved", template := some "bug" }))
+  expect_result "The former Ticket Active token is no longer canonical"
+    (validate_entity_instance (entity_model task_template.ref) (fixture { task_sample with status := .str "active" }))
+    (some "Header.State.Status:")
+  IO.println "PASS Lifecycle Manifest declarations, transitions, validation, and replacement"
 
 end Anechoic.Model

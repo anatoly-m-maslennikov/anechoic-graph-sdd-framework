@@ -235,7 +235,7 @@
   },
   "base-status-values-manifest.md": {
     "blocks": [
-      254
+      266
     ],
     "proofs": "\n## Formal Validation\n\n```lean\ntheorem base_atom_status_groups_assign_each_status_once : (base_atom_status_groups.map Prod.fst).Nodup := by decide\n```\n\n```lean\ntheorem base_statuses_exhaust_base_groups :\n    base_atom_status_groups = [(\"draft\", .draft), (\"archived\", .archived)] := rfl\n```\n",
     "template": "manifest",
@@ -335,9 +335,9 @@
   },
   "current-atom-population-constraint-manifest.md": {
     "blocks": [
-      673
+      728
     ],
-    "proofs": "\n## Formal Validation\n\n```lean\n#guard (population_constraint_validation.check current_atom_uniqueness).isNone\n\nprivate def sample_revision (family : AtomFamily) (status : String) (version : Nat) :\n    AtomRevision := ⟨\"AN-EXAMPLE-7\", version, family, status⟩\n\nexample : current_atom_uniqueness.holds\n    [sample_revision .spec \"active\" 1, sample_revision .spec \"ready\" 2] := by\n  change ([sample_revision .spec \"active\" 1, sample_revision .spec \"ready\" 2].filterMap\n    current_atom_identity_key).Nodup\n  decide\n\nexample : ¬ current_atom_uniqueness.holds\n    [sample_revision .spec \"ready\" 1, sample_revision .spec \"ready\" 2] := by\n  change ¬ ([sample_revision .spec \"ready\" 1, sample_revision .spec \"ready\" 2].filterMap\n    current_atom_identity_key).Nodup\n  decide\n\nexample : ¬ current_atom_uniqueness.holds\n    [sample_revision .ticket \"in_queue\" 1, sample_revision .ticket \"active\" 2] := by\n  change ¬ ([sample_revision .ticket \"in_queue\" 1, sample_revision .ticket \"active\" 2].filterMap\n    current_atom_identity_key).Nodup\n  decide\n\nexample : ¬ current_atom_uniqueness.holds\n    [sample_revision .project_config \"ready\" 1, sample_revision .project_config \"active\" 2] := by\n  change ¬ ([sample_revision .project_config \"ready\" 1, sample_revision .project_config \"active\" 2].filterMap\n    current_atom_identity_key).Nodup\n  decide\n```\n",
+    "proofs": "\n## Formal Validation\n\n```lean\n#guard (population_constraint_validation.check current_atom_uniqueness).isNone\n\nprivate def sample_revision (family : AtomFamily) (status : String) (version : Nat) :\n    AtomRevision := ⟨\"AN-EXAMPLE-7\", version, family, status⟩\n\nexample : current_atom_uniqueness.holds\n    [sample_revision .spec \"active\" 1, sample_revision .spec \"ready\" 2] := by\n  change ([sample_revision .spec \"active\" 1, sample_revision .spec \"ready\" 2].filterMap\n    current_atom_identity_key).Nodup\n  decide\n\nexample : ¬ current_atom_uniqueness.holds\n    [sample_revision .spec \"ready\" 1, sample_revision .spec \"ready\" 2] := by\n  change ¬ ([sample_revision .spec \"ready\" 1, sample_revision .spec \"ready\" 2].filterMap\n    current_atom_identity_key).Nodup\n  decide\n\nexample : ¬ current_atom_uniqueness.holds\n    [sample_revision .ticket \"in_queue\" 1, sample_revision .ticket \"done\" 2] := by\n  change ¬ ([sample_revision .ticket \"in_queue\" 1, sample_revision .ticket \"done\" 2].filterMap\n    current_atom_identity_key).Nodup\n  decide\n\nexample : ¬ current_atom_uniqueness.holds\n    [sample_revision .project_config \"ready\" 1, sample_revision .project_config \"active\" 2] := by\n  change ¬ ([sample_revision .project_config \"ready\" 1, sample_revision .project_config \"active\" 2].filterMap\n    current_atom_identity_key).Nodup\n  decide\n```\n",
     "template": "constraint_manifest",
     "declaration_kind": "PopulationConstraint"
   },
@@ -421,7 +421,7 @@
   },
   "manifest-validation-pattern-manifest.md": {
     "blocks": [
-      1149
+      1217
     ],
     "proofs": "\n## Formal Validation\n\n```lean\ndef manifest_validation_rules_issue (rules : List ManifestValidationRule) : Option String :=\n  Validation.require (decide (rules.map (·.kind)).Nodup)\n    \"Each Manifest template must have exactly one validator\" <|>\n  Validation.require (rules.all fun rule => !rule.kind.isAnonymous && !rule.validator.isAnonymous)\n    \"Each rule must name a Manifest template and its validator\" <|>\n  Validation.require (rules.all fun rule => rule.scope == (if rule.kind == ``Project then .project else .model))\n    \"A Manifest template must have its declared Model or Project scope\"\n\n#guard (manifest_validation_rules_issue manifest_validation_pattern.rules).isNone\n```\n",
     "template": "manifest",
@@ -659,17 +659,17 @@
   },
   "specification-status-values-manifest.md": {
     "blocks": [
-      142
+      143
     ],
-    "proofs": "\n## Formal Validation\n\n```lean\nexample : specification_status_groups = [(\"ready\", .draft), (\"active\", .current)] := rfl\n```\n",
+    "proofs": "\n## Formal Validation\n\n```lean\nexample : specification_status_groups = [(\"ready\", .future), (\"active\", .current)] := rfl\n```\n",
     "template": "manifest",
     "declaration_kind": "supporting"
   },
   "status-group-manifest.md": {
     "blocks": [
-      150
+      159
     ],
-    "proofs": "\n## Formal Validation\n\n```lean\ntheorem status_groups_are_distinct :\n    ([.current, .draft, .archived] : List Atom.Header.State.StatusGroup).Nodup := by decide\n```\n",
+    "proofs": "\n## Formal Validation\n\n```lean\ntheorem status_groups_are_distinct :\n    ([.current, .draft, .archived, .future] : List Atom.Header.State.StatusGroup).Nodup := by decide\n```\n",
     "template": "manifest",
     "declaration_kind": "supporting"
   },
@@ -785,9 +785,9 @@
   },
   "ticket-status-values-manifest.md": {
     "blocks": [
-      235
+      212
     ],
-    "proofs": "\n## Formal Validation\n\n```lean\ntheorem ticket_status_groups_assign_each_status_once : (ticket_status_groups.map Prod.fst).Nodup := by decide\n```\n\n```lean\ntheorem ticket_queue_and_active_are_current :\n    [(\"in_queue\", Atom.Header.State.StatusGroup.current), (\"active\", .current)].all\n      ticket_status_groups.contains = true := by decide\n```\n",
+    "proofs": "\n## Formal Validation\n\n```lean\ntheorem ticket_status_groups_assign_each_status_once : (ticket_status_groups.map Prod.fst).Nodup := by decide\n```\n\n```lean\ntheorem ticket_queue_and_work_are_current :\n    [(\"in_queue\", Atom.Header.State.StatusGroup.current), (\"in_work\", .current)].all\n      ticket_status_groups.contains = true := by decide\n```\n",
     "template": "manifest",
     "declaration_kind": "supporting"
   },
@@ -2340,5 +2340,43 @@
     ],
     "proofs": "",
     "template": "property_pattern_manifest"
+  },
+  "atom-revision-lifecycle-rules-manifest.md": {
+    "blocks": [
+      1607
+    ],
+    "proofs": "",
+    "template": "manifest",
+    "declaration_kind": "supporting"
+  },
+  "atom-revision-replacement-manifest.md": {
+    "blocks": [
+      798
+    ],
+    "proofs": "",
+    "template": "manifest",
+    "declaration_kind": "supporting"
+  },
+  "lifecycle-manifest-base-manifest.md": {
+    "blocks": [
+      1752
+    ],
+    "proofs": "",
+    "template": "manifest",
+    "declaration_kind": "supporting"
+  },
+  "spec-revision-lifecycle-manifest.md": {
+    "blocks": [
+      406
+    ],
+    "proofs": "",
+    "template": "lifecycle_manifest"
+  },
+  "ticket-revision-lifecycle-manifest.md": {
+    "blocks": [
+      532
+    ],
+    "proofs": "",
+    "template": "lifecycle_manifest"
   }
 }

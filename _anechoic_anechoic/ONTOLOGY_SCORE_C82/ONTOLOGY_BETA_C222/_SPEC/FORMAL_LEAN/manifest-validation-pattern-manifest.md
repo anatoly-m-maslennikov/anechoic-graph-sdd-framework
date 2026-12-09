@@ -29,6 +29,7 @@ def manifest_validation_pattern : PatternManifest ManifestValidationRule where
     ⟨``AxisManifest, .model, ``axis_manifest_validation⟩,
     ⟨``InstanceConstraint, .model, ``instance_constraint_validation⟩,
     ⟨``PopulationConstraint, .model, ``population_constraint_validation⟩,
+    ⟨``LifecycleManifest, .model, ``lifecycle_manifest_validation⟩,
     ⟨``PropertyPattern, .model, ``property_pattern_validation⟩,
     ⟨``AllowedValue, .model, ``allowed_value_validation⟩,
     ⟨``Relation, .model, ``relation_manifest_validation⟩,

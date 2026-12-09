@@ -47,6 +47,8 @@ def model_templates : List Template :=
         "Derived Relation Manifest" derived_relation_manifest_parent with
       viewpoint_branch := some ontology_viewpoint_branch },
     model_manifest_template "workflow_manifest" "Workflow Manifest" model_manifest_parent.source,
+    { model_manifest_template "lifecycle_manifest" "Lifecycle Manifest" model_manifest_parent.source with
+      viewpoint_branch := some ⟨"ONT/OCCU", []⟩ },
     model_manifest_template "constraint_manifest" "Constraint Manifest" model_manifest_parent.source ["Formal Manifest"],
     model_manifest_template "validation_manifest" "Validation Manifest" model_manifest_parent.source ["Formal Manifest"]]
 

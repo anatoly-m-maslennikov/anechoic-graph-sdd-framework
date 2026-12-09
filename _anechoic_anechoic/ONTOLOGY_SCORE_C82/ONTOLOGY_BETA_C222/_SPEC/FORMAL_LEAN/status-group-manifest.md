@@ -14,7 +14,7 @@ The group names are shared by the Atom families.
 namespace Atom.Header.State
 
 inductive StatusGroup where
-  | current | draft | archived
+  | current | draft | archived | future
   deriving DecidableEq
 
 end Atom.Header.State

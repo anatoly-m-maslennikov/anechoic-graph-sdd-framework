@@ -15,5 +15,5 @@ def base_atom_status_groups : List (String × Atom.Header.State.StatusGroup) :=
   [("draft", .draft), ("archived", .archived)]
 
 def reserved_custom_ticket_statuses : List String :=
-  ["draft", "ready", "active", "archived", "in_progress"]
+  ["draft", "ready", "active", "archived", "in_progress", "complete"]
 ```
