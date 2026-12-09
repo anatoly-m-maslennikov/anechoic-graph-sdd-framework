@@ -8,7 +8,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-12-09T21:05:00Z'
+  updated_at: '2026-12-09T22:01:27Z'
 ---
 
 ## Summary
@@ -30,6 +30,7 @@ Use `Meaning` and one `Formal Manifest` section. Give the shared Lean declaratio
 - Create each new revision in `draft`. Only a Draft revision may be edited. An edit is a change other than Status or its Derived filename. Lifecycle transitions can change Status and the resulting Derived filename while preserving the other revision data.
 - `active` is Current. `ready` is Future. An Active revision and a Ready revision of the same Atom ID can coexist.
 - Permit `draft → ready → active → archived`, `draft → active`, and `draft → archived`. Status moves forward and Archived is final. A Draft can leave Draft only if the revision is valid, including having every mandatory Property filled.
+- When a revision becomes `active`, archive the previous Active revision of the same Atom ID as part of the promotion. The promoted revision becomes the sole Active revision for that ID.
 - Across the population, require unique Atom IDs among Active Specs and independently among Ready Specs.
 
 ### Ticket Atom Revision
@@ -48,9 +49,9 @@ Keep the existing separate global `Atom ID + Version` uniqueness rule across all
 
 - The current Spec Status Values Manifest places `ready` in Draft. Move it to Future. The current population constraint already checks Ready and Active Spec IDs independently. Retain that behavior and update its description.
 - The current Ticket Status Values Manifest uses `active` and also includes `complete`. The current uniqueness check covers `in_queue` and `active` only. The new rule must cover the full Current group. Before adoption, inventory Ticket `active`, `complete`, custom statuses, and Asset carriers against the new Status declarations.
-- Entering an occupied Spec Status or publishing a Ticket into an occupied Current group requires an explicit predecessor rule. Confirm the Spec rule first. Specify the Ticket creation, edit, Draft entry or exit, and archival rules separately from its Current-to-Current transitions.
+- Confirm what happens when a Spec enters Ready and another revision of the same Atom ID is already Ready. Specify the Ticket predecessor rule and its creation, edit, Draft entry or exit, and archival rules separately from its Current-to-Current transitions.
 - Define the comparison of revision data at the lifecycle boundary, including whether tool-maintained State timestamps can change during a status-only operation. The Derived filename must not count as a content change.
 
 ### Verification
 
-Check every declared Spec edge, rejection of reverse edges and exits from Archived, and rejection when a Draft exit lacks a mandatory Property. Check a valid status-only move with a new Derived filename and reject an authored edit outside Draft. Test one Active plus one Ready revision of the same Atom ID, and reject duplicates within either Status. Check Ticket moves across applicable Current statuses and duplicate IDs across distinct Current statuses. Reject duplicate Atom ID and Version pairs even across families or statuses. Check predecessor outcomes after review.
+Check every declared Spec edge, rejection of reverse edges and exits from Archived, and rejection when a Draft exit lacks a mandatory Property. Check a valid status-only move with a new Derived filename and reject an authored edit outside Draft. Test one Active plus one Ready revision of the same Atom ID, and reject duplicates within either Status. Check that promotion from Draft or Ready to Active archives the previous Active revision and leaves exactly one Active revision for the ID. Check Ticket moves across applicable Current statuses and duplicate IDs across distinct Current statuses. Reject duplicate Atom ID and Version pairs even across families or statuses.
