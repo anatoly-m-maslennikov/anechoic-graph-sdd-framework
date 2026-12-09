@@ -219,6 +219,126 @@ private def compile_property_term (name : Name) (allowed_values : Array Name) : 
   else
     `(compile_property_rule $(mkIdent name) $(mkIdent codec) (fun _ _ => [$extensions,*]))
 
+#guard (node_manifest_import_issue "base" none ["base"] []).isNone
+#guard (node_manifest_import_issue "base" none ["base", "other"] ["other"]).isSome
+#guard (node_manifest_import_issue "base" (some ("parent", "relation"))
+  ["relation", "base", "parent", "shared"] ["shared"]).isNone
+#guard (node_manifest_import_issue "base" (some ("parent", "relation"))
+  ["relation", "base", "grandparent"] ["grandparent"]).isSome
+#guard (node_manifest_import_issue "base" (some ("parent", "relation")) ["base", "parent"] []).isSome
+#guard (node_manifest_import_issue "base" (some ("parent", "relation"))
+  ["base", "parent", "relation", "shared"] []).isSome
+#guard (node_manifest_import_issue "base" (some ("parent", "relation"))
+  ["base", "parent", "relation"] ["unused"]).isSome
+
+private def manifest_import_path (path : System.FilePath) : String :=
+  let key := path.toString
+  if key.startsWith "./" then (key.drop 2).toString else key
+
+private def dependency_owner (owners : Std.HashMap Name String) : Name → Option String
+  | .anonymous => none
+  | name@(.str parent _) | name@(.num parent _) =>
+    owners[name]?.orElse fun _ => dependency_owner owners parent
+
+private def manifest_dependencies (env : Environment)
+    (owners : Std.HashMap Name String) : Std.HashMap String (Array String) := Id.run do
+  let mut graph := {}
+  for module_name in [`model_manifests, `relation_catalog] do
+    let some index := env.getModuleIdx? module_name | continue
+    for declaration in env.header.moduleData[index]!.constants do
+      let some owner := dependency_owner owners declaration.name | continue
+      let references := declaration.type.getUsedConstants ++
+        (declaration.value?.map Expr.getUsedConstants).getD #[]
+      for reference in references do
+        let provider := (dependency_owner owners reference).orElse fun _ => do
+          let index ← env.getModuleIdxFor? reference
+          let module_name := env.header.moduleNames[index]!
+          if module_name.getRoot == `Init || module_name.getRoot == `Lean then none
+          else some (module_name.toString ++ ".lean")
+        if let some provider := provider then
+          let previous := graph[owner]?.getD #[]
+          if owner != provider && !previous.contains provider then
+            graph := graph.insert owner (previous.push provider)
+  return graph
+
+private partial def dependency_path (graph : Std.HashMap String (Array String)) (target : String)
+    (pending : List String) (seen : Std.HashSet String := {}) : Bool :=
+  match pending with
+  | [] => false
+  | provider :: rest =>
+    if provider == target then true
+    else if seen.contains provider then dependency_path graph target rest seen
+    else dependency_path graph target ((graph[provider]?.getD #[]).toList ++ rest) (seen.insert provider)
+
+#guard dependency_path
+  (({} : Std.HashMap String (Array String)).insert "extra" #["node"]) "node" ["extra"]
+#guard !(dependency_path
+  (({} : Std.HashMap String (Array String)).insert "extra" #["base"]) "node" ["extra"])
+
+private def dependency_text (field : Name) (declaration : Expr) : MetaM String := do
+  let .lit (.strVal value) ← normalize_value (mkApp (mkConst field) declaration)
+    | throwError "Model dependency requires a concrete {field}"
+  return value
+
+private def check_node_dependencies (owners : Std.HashMap Name String) (nodes : Array Name)
+    (parent_facts relations : Array (System.FilePath × Name)) (counterparts : Array Name) :
+    Elab.Command.CommandElabM Unit := Elab.Command.liftTermElabM do
+  let env ← getEnv
+  let graph := manifest_dependencies env owners
+  let base := "anechoic_model_base.lean"
+  let root := "model-manifest.md"
+  let root_ref ← dependency_text ``Model.address (mkConst ``anechoic_model)
+  let mut placements : Std.HashMap String (Array (System.FilePath × Name)) := {}
+  for entry in parent_facts do
+    let source ← dependency_text ``ModelRelationFact.source (mkConst entry.2)
+    placements := placements.insert source ((placements[source]?.getD #[]).push entry)
+  let mut relation_catalog : Std.HashMap String (String × Expr) := {}
+  let originals := relations.map fun (path, name) => (manifest_import_path path, mkConst name)
+  let reverse_directions := counterparts.map fun name =>
+    (owners[name]?.getD "", mkApp (mkConst ``RelationCounterpart.source) (mkConst name))
+  for (provider, value) in originals ++ reverse_directions do
+    let relation_name ← dependency_text ``Relation.name value
+    relation_catalog := relation_catalog.insert relation_name (provider, value)
+  let graph_ref ← dependency_text ``Graph.name (mkConst ``graph)
+  let node_ref ← dependency_text ``ModelRelationFact.source (mkConst ``node_parent)
+  let mut targets := #[(root, root_ref), ("graph-manifest.md", graph_ref), ("node-manifest.md", node_ref)]
+  for node in nodes do
+    let some provider := owners[node]? | throwError "Missing Node Manifest owner for {node}"
+    let reference ← dependency_text ``NodeRef.name (mkApp (mkConst ``Node.ref) (mkConst node))
+    targets := targets.push (provider, reference)
+  for (manifest, source) in targets do
+    let placement ← if manifest == root then
+      unless (placements[source]?.getD #[]).isEmpty do
+        throwError "{manifest}: the canonical root cannot declare a parent"
+      pure none
+    else do
+      let #[(owner, name)] := placements[source]?.getD #[]
+        | throwError "{manifest}: expected one direct parent relation for {source}"
+      unless manifest_import_path owner == manifest do
+        throwError "{manifest}: its placement belongs in the same Manifest"
+      let fact := mkConst name
+      let parent ← dependency_text ``ModelRelationFact.target fact
+      let parent_provider ← if parent == root_ref then pure root else do
+        let #[(path, _)] := placements[parent]?.getD #[]
+          | throwError "{manifest}: direct parent {parent} has no unique Manifest"
+        pure (manifest_import_path path)
+      let relation := mkApp (mkConst ``ModelRelationFact.relation) fact
+      let relation_name ← dependency_text ``Relation.name relation
+      let some (relation_provider, canonical_relation) := relation_catalog[relation_name]?
+        | throwError "{manifest}: unknown placement Relation {relation_name}"
+      unless ← Meta.isDefEq relation canonical_relation do
+        throwError "{manifest}: placement must use the canonical Relation {relation_name}"
+      pure (some (parent_provider, relation_provider))
+    let extra_imports := (← manifest_evidence (System.FilePath.mk manifest)).extra_imports.getD []
+    let actual := (graph[manifest]?.getD #[]).toList
+    if let some unowned := actual.find? (["model_manifests.lean", "relation_catalog.lean"].contains ·) then
+      throwError "{manifest}: reference in {unowned} has no source Manifest"
+    if let some issue := node_manifest_import_issue base placement actual extra_imports then
+      throwError "{manifest}: {issue}; resolved imports: {actual}"
+    if dependency_path graph manifest actual then
+      throwError "{manifest}: cyclic Manifest dependency"
+  logInfo m!"PASS Manifest imports for {targets.size} Node, classifier, and root Manifests"
+
 run_cmd do
   check_validation_pattern
   let origins ← manifest_origins
@@ -241,6 +361,7 @@ run_cmd do
   let mut counterparts : Array Name := #[]
   let mut properties : Array (BlockOrigin × Name) := #[]
   let mut theorems : Array (System.FilePath × Name × Expr) := #[]
+  let mut dependency_owners : Std.HashMap Name String := {}
   for (module_name, root) in [(`model_manifests, `Anechoic.Model), (`relation_catalog, `Anechoic.RelationModel)] do
     let some index := env.getModuleIdx? module_name
       | throwError "Missing compiled module {module_name}"
@@ -258,6 +379,8 @@ run_cmd do
       let kind := if (env.getProjectionFnInfo? declaration.name).isSome then none
         else declared_template declaration.type
       if let some source := origin then
+        unless source.is_validation do
+          dependency_owners := dependency_owners.insert declaration.name (manifest_import_path source.manifest)
         unless root.isPrefixOf name do
           throwError "{source.manifest}: {name} must be in namespace {root}"
         if let .thmInfo _ := declaration then
@@ -319,6 +442,7 @@ run_cmd do
     `(check_manifest_value $(mkIdent validator) $(mkIdent declaration) $origin)
   Elab.Command.elabCommand (← `(#eval ([$checks,*] : List (IO Unit)).forM id))
   if (← getThe Elab.Command.State).messages.hasErrors then return
+  check_node_dependencies dependency_owners nodes parent_facts relations counterparts
   check_property_catalog nodes properties
   let node_terms : Array (TSyntax `term) := nodes.map fun name => ⟨(mkIdent name).raw⟩
   let property_terms : Array (TSyntax `term) := properties.map fun entry => ⟨(mkIdent entry.2).raw⟩

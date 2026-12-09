@@ -296,7 +296,10 @@
       429
     ],
     "proofs": "\n## Formal Validation\n\n```lean\nexample : component_property_relations.map\n    (fun fact => (fact.source, fact.relation.name, fact.target)) = [\n    (\"Name\", \"IS_PROPERTY_OF\", \"Component\"),\n    (\"ID\", \"IS_PROPERTY_OF\", \"Component\"),\n    (\"Ordering\", \"IS_PROPERTY_OF\", \"Component\"),\n    (\"Layer\", \"IS_PROPERTY_OF\", \"Component\"),\n    (\"Execution\", \"IS_PROPERTY_OF\", \"Component\"),\n    (\"Language\", \"IS_PROPERTY_OF\", \"Component\"),\n    (\"Relations\", \"IS_PROPERTY_OF\", \"Component\"),\n    (\"Endpoints\", \"IS_PROPERTY_OF\", \"Component\")\n  ] := rfl\n```\n",
-    "template": "node_manifest"
+    "template": "node_manifest",
+    "extra_imports": [
+      "relations/is_property_of.md"
+    ]
   },
   "constraint-manifests.md": {
     "blocks": [
@@ -421,7 +424,7 @@
   "node-manifest.md": {
     "blocks": [
       149,
-      82
+      1166
     ],
     "proofs": "\n## Formal Validation\n\n```lean\nprivate def node_declares_root (node : Node) (property : PropertyManifest) : Bool :=\n  node.properties.contains property.property.name\n\nprivate def check_root_property (path : System.FilePath) (name : Name) (property : Expr)\n    (node_refs : Array (Name × Expr)) (owner : Expr) : MetaM Unit := do\n  let some node ← resolve_reference node_refs owner\n    | throwError \"{path}: {name}: unknown Node owner\"\n  let declared ← normalize_value (mkApp2 (mkConst ``node_declares_root) (mkConst node) property)\n  unless ← Meta.isDefEq declared (toExpr true) do\n    throwError \"{path}: {name}: Property is absent from the root Properties of {node}\"\n```\n\n```lean\ndef node_manifest_validation : Validation .model Node where\n  check := fun node =>\n    Validation.require (!node.ref.name.trimAscii.isEmpty) \"Node name must not be blank\" <|>\n    Validation.require (authority_values.contains node.authority) \"Node Authority must be SSOT or Derived\" <|>\n    Validation.require (node.properties.all fun name => !name.trimAscii.isEmpty)\n      \"root Property names must not be blank\" <|>\n    Validation.require (node.properties.all fun name => !name.contains '.')\n      \"root Properties must be labels without a nested path\" <|>\n    Validation.require (decide node.properties.Nodup) \"root Property names must be unique\"\n```\n\n```lean\ntheorem node_parent_is_graph :\n    (node_parent.relation.name, node_parent.target) = (is_contained_by.name, graph.name) := rfl\n```\n",
     "template": "manifest"

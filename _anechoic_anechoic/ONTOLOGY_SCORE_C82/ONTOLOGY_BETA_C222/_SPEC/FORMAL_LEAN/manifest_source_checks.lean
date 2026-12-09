@@ -53,6 +53,7 @@ structure ManifestEvidence where
   blocks : List Nat
   proofs : String
   family : Option String := none
+  extra_imports : Option (List String) := none
   deriving FromJson
 
 private def evidence_catalog (directory : System.FilePath) : IO Json := do

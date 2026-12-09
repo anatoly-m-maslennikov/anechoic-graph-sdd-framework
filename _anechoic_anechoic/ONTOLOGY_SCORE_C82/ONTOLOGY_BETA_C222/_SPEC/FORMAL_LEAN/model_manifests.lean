@@ -97,7 +97,25 @@ def relation_parent : ModelRelationFact :=
 
 -- Node Manifest
 def node_parent : ModelRelationFact :=
-  ⟨"Graph/Node", is_contained_by, "Graph"⟩
+  ⟨"Graph/Node", is_contained_by, graph.name⟩
+
+def node_manifest_import_issue (base : String) (placement : Option (String × String))
+    (actual extra_imports : List String) : Option String := do
+  let required := base :: (placement.toList.flatMap fun (parent, relation) => [parent, relation])
+  if placement.isNone && !extra_imports.isEmpty then
+    return "the canonical root imports only the eDSL"
+  if !(decide extra_imports.Nodup) then
+    return "duplicate additional import"
+  if let some dependency := extra_imports.find? required.contains then
+    return s!"additional import repeats required dependency {dependency}"
+  if let some dependency := required.find? (fun provider => !actual.contains provider) then
+    return s!"missing required dependency {dependency}"
+  if let some dependency := extra_imports.find? (fun provider => !actual.contains provider) then
+    return s!"unused additional import {dependency}"
+  if let some dependency := actual.find? (fun provider =>
+      !required.contains provider && !extra_imports.contains provider) then
+    return s!"undeclared additional dependency {dependency}"
+  none
 
 def artifact : Node where
   ref := ⟨node_parent.source ++ "//Artifact"⟩
