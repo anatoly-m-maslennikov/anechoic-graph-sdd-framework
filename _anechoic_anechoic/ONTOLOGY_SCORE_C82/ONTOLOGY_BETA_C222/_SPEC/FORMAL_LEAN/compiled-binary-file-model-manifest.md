@@ -4,7 +4,7 @@ Compiled Binary File Model Manifest
 
 ## Meaning
 
-A Compiled Binary File carries compiled code for execution or loading. A Rust build can produce this type.
+A Compiled Binary File carries compiled code for execution, loading, or linking. A Rust build can produce this type.
 
 ## Formal Manifest
 

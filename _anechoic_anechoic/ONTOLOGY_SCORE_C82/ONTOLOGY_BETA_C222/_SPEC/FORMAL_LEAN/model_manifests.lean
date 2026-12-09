@@ -131,6 +131,53 @@ def source_code_file : Node where
 def source_code_file_parent : ModelRelationFact :=
   ⟨source_code_file.ref.name, is_narrower_than, executable_file.ref.name⟩
 
+def python_source_file : Node where
+  ref := ⟨source_code_file.ref.name ++ "//Python Source File"⟩
+  properties := []
+  authority := "SSOT"
+
+def python_source_file_parent : ModelRelationFact :=
+  ⟨python_source_file.ref.name, is_narrower_than, source_code_file.ref.name⟩
+
+def typescript_source_file : Node where
+  ref := ⟨source_code_file.ref.name ++ "//TypeScript Source File"⟩
+  properties := []
+  authority := "SSOT"
+
+def typescript_source_file_parent : ModelRelationFact :=
+  ⟨typescript_source_file.ref.name, is_narrower_than, source_code_file.ref.name⟩
+
+def javascript_source_file : Node where
+  ref := ⟨source_code_file.ref.name ++ "//JavaScript Source File"⟩
+  properties := []
+  authority := "SSOT"
+
+def javascript_source_file_parent : ModelRelationFact :=
+  ⟨javascript_source_file.ref.name, is_narrower_than, source_code_file.ref.name⟩
+
+def rust_source_file : Node where
+  ref := ⟨source_code_file.ref.name ++ "//Rust Source File"⟩
+  properties := []
+  authority := "SSOT"
+
+def rust_source_file_parent : ModelRelationFact :=
+  ⟨rust_source_file.ref.name, is_narrower_than, source_code_file.ref.name⟩
+
+def source_code_file_suffixes : PatternManifest (String × NodeRef) where
+  name := "Source Code File suffix hints"
+  rules := [
+    (".py", python_source_file.ref),
+    (".ts", typescript_source_file.ref),
+    (".js", javascript_source_file.ref),
+    (".rs", rust_source_file.ref)
+  ]
+
+def source_code_file_type_hint (suffix : String) : Option NodeRef :=
+  (source_code_file_suffixes.rules.find? (fun entry => entry.1 == suffix.toLower)).map Prod.snd
+
+def is_source_code_file_type (file_type : NodeRef) : Bool :=
+  file_type == source_code_file.ref || source_code_file_suffixes.rules.any (fun entry => entry.2 == file_type)
+
 def compiled_binary_file : Node where
   ref := ⟨executable_file.ref.name ++ "//Compiled Binary File"⟩
   properties := []
@@ -138,6 +185,16 @@ def compiled_binary_file : Node where
 
 def compiled_binary_file_parent : ModelRelationFact :=
   ⟨compiled_binary_file.ref.name, is_narrower_than, executable_file.ref.name⟩
+
+def compiled_binary_file_suffixes : PatternManifest String where
+  name := "Compiled Binary File suffix hints"
+  rules := [
+    ".a", ".beam", ".class", ".dex", ".dll", ".dylib", ".elc", ".elf", ".exe", ".ko",
+    ".lib", ".node", ".o", ".obj", ".pyc", ".pyd", ".pyo", ".rlib", ".so", ".wasm"
+  ]
+
+def has_compiled_binary_file_suffix_hint (suffix : String) : Bool :=
+  compiled_binary_file_suffixes.rules.contains suffix.toLower
 
 def ephemeral : Node where
   ref := ⟨node_parent.source ++ "//Ephemeral"⟩
@@ -171,21 +228,21 @@ def event_record : Node where
 def event_record_parent : ModelRelationFact :=
   ⟨event_record.ref.name, is_narrower_than, recorded.ref.name⟩
 
-def non_executable_file : Node where
-  ref := ⟨file_parent.source ++ "//Non-executable File"⟩
+def asset_file : Node where
+  ref := ⟨file_parent.source ++ "//Asset File"⟩
   properties := []
   authority := "SSOT"
 
-def non_executable_file_parent : ModelRelationFact :=
-  ⟨non_executable_file.ref.name, is_narrower_than, file_parent.source⟩
+def asset_file_parent : ModelRelationFact :=
+  ⟨asset_file.ref.name, is_narrower_than, file_parent.source⟩
 
 def markdown : Node where
-  ref := ⟨non_executable_file.ref.name ++ "//Markdown"⟩
+  ref := ⟨asset_file.ref.name ++ "//Markdown"⟩
   properties := []
   authority := "SSOT"
 
 def markdown_parent : ModelRelationFact :=
-  ⟨markdown.ref.name, is_narrower_than, non_executable_file.ref.name⟩
+  ⟨markdown.ref.name, is_narrower_than, asset_file.ref.name⟩
 
 def markdown_yaml_front_matter : Node where
   ref := ⟨markdown.ref.name ++ "//Markdown with YAML Front Matter"⟩
@@ -204,20 +261,143 @@ def plain_markdown_parent : ModelRelationFact :=
   ⟨plain_markdown.ref.name, is_narrower_than, markdown.ref.name⟩
 
 def yaml_file : Node where
-  ref := ⟨non_executable_file.ref.name ++ "//YAML"⟩
+  ref := ⟨asset_file.ref.name ++ "//YAML"⟩
   properties := []
   authority := "SSOT"
 
 def yaml_file_parent : ModelRelationFact :=
-  ⟨yaml_file.ref.name, is_narrower_than, non_executable_file.ref.name⟩
+  ⟨yaml_file.ref.name, is_narrower_than, asset_file.ref.name⟩
 
 def toml_file : Node where
-  ref := ⟨non_executable_file.ref.name ++ "//TOML"⟩
+  ref := ⟨asset_file.ref.name ++ "//TOML"⟩
   properties := []
   authority := "SSOT"
 
 def toml_file_parent : ModelRelationFact :=
-  ⟨toml_file.ref.name, is_narrower_than, non_executable_file.ref.name⟩
+  ⟨toml_file.ref.name, is_narrower_than, asset_file.ref.name⟩
+
+def json_file : Node where
+  ref := ⟨asset_file.ref.name ++ "//JSON"⟩
+  properties := []
+  authority := "SSOT"
+
+def json_file_parent : ModelRelationFact :=
+  ⟨json_file.ref.name, is_narrower_than, asset_file.ref.name⟩
+
+def ndjson_file : Node where
+  ref := ⟨asset_file.ref.name ++ "//NDJSON"⟩
+  properties := []
+  authority := "SSOT"
+
+def ndjson_file_parent : ModelRelationFact :=
+  ⟨ndjson_file.ref.name, is_narrower_than, asset_file.ref.name⟩
+
+def plain_text_file : Node where
+  ref := ⟨asset_file.ref.name ++ "//Plain Text"⟩
+  properties := []
+  authority := "SSOT"
+
+def plain_text_file_parent : ModelRelationFact :=
+  ⟨plain_text_file.ref.name, is_narrower_than, asset_file.ref.name⟩
+
+def csv_file : Node where
+  ref := ⟨asset_file.ref.name ++ "//CSV"⟩
+  properties := []
+  authority := "SSOT"
+
+def csv_file_parent : ModelRelationFact :=
+  ⟨csv_file.ref.name, is_narrower_than, asset_file.ref.name⟩
+
+def tsv_file : Node where
+  ref := ⟨asset_file.ref.name ++ "//TSV"⟩
+  properties := []
+  authority := "SSOT"
+
+def tsv_file_parent : ModelRelationFact :=
+  ⟨tsv_file.ref.name, is_narrower_than, asset_file.ref.name⟩
+
+def xml_file : Node where
+  ref := ⟨asset_file.ref.name ++ "//XML"⟩
+  properties := []
+  authority := "SSOT"
+
+def xml_file_parent : ModelRelationFact :=
+  ⟨xml_file.ref.name, is_narrower_than, asset_file.ref.name⟩
+
+def png_file : Node where
+  ref := ⟨asset_file.ref.name ++ "//PNG"⟩
+  properties := []
+  authority := "SSOT"
+
+def png_file_parent : ModelRelationFact :=
+  ⟨png_file.ref.name, is_narrower_than, asset_file.ref.name⟩
+
+def jpeg_file : Node where
+  ref := ⟨asset_file.ref.name ++ "//JPEG"⟩
+  properties := []
+  authority := "SSOT"
+
+def jpeg_file_parent : ModelRelationFact :=
+  ⟨jpeg_file.ref.name, is_narrower_than, asset_file.ref.name⟩
+
+def gif_file : Node where
+  ref := ⟨asset_file.ref.name ++ "//GIF"⟩
+  properties := []
+  authority := "SSOT"
+
+def gif_file_parent : ModelRelationFact :=
+  ⟨gif_file.ref.name, is_narrower_than, asset_file.ref.name⟩
+
+def svg_file : Node where
+  ref := ⟨asset_file.ref.name ++ "//SVG"⟩
+  properties := []
+  authority := "SSOT"
+
+def svg_file_parent : ModelRelationFact :=
+  ⟨svg_file.ref.name, is_narrower_than, asset_file.ref.name⟩
+
+def pdf_file : Node where
+  ref := ⟨asset_file.ref.name ++ "//PDF"⟩
+  properties := []
+  authority := "SSOT"
+
+def pdf_file_parent : ModelRelationFact :=
+  ⟨pdf_file.ref.name, is_narrower_than, asset_file.ref.name⟩
+
+def zip_file : Node where
+  ref := ⟨asset_file.ref.name ++ "//ZIP"⟩
+  properties := []
+  authority := "SSOT"
+
+def zip_file_parent : ModelRelationFact :=
+  ⟨zip_file.ref.name, is_narrower_than, asset_file.ref.name⟩
+
+def asset_file_suffixes : PatternManifest (String × NodeRef) where
+  name := "Asset File suffix hints"
+  rules := [
+    (".csv", csv_file.ref),
+    (".gif", gif_file.ref),
+    (".jpeg", jpeg_file.ref),
+    (".jpg", jpeg_file.ref),
+    (".json", json_file.ref),
+    (".jsonl", ndjson_file.ref),
+    (".markdown", markdown.ref),
+    (".md", markdown.ref),
+    (".ndjson", ndjson_file.ref),
+    (".pdf", pdf_file.ref),
+    (".png", png_file.ref),
+    (".svg", svg_file.ref),
+    (".toml", toml_file.ref),
+    (".tsv", tsv_file.ref),
+    (".txt", plain_text_file.ref),
+    (".xml", xml_file.ref),
+    (".yaml", yaml_file.ref),
+    (".yml", yaml_file.ref),
+    (".zip", zip_file.ref)
+  ]
+
+def asset_file_type_hint (suffix : String) : Option NodeRef :=
+  (asset_file_suffixes.rules.find? (fun entry => entry.1 == suffix.toLower)).map Prod.snd
 
 def event_record_storage : PatternManifest (NodeRef × String × String) where
   name := "Event Record storage"
@@ -493,7 +673,7 @@ def is_binary_package (package_id : String) (file_owners_and_types : List (Strin
 def classify_module (folder_names : List String) (executable_file_count : Nat) (file_type : NodeRef) : NodeRef :=
   let package_type := classify_package folder_names executable_file_count
   if executable_file_count = 0 ∧ package_type = agentic_package.ref then agentic_module.ref
-  else if decide (file_type ∈ [executable_file.ref, source_code_file.ref, compiled_binary_file.ref]) then
+  else if file_type == executable_file.ref || file_type == compiled_binary_file.ref || is_source_code_file_type file_type then
     match realization_classification.rules.find? (fun (_, marked_package, _) =>
       decide (package_type = marked_package)) with
     | some (_, _, module_type) => module_type
@@ -2415,7 +2595,9 @@ def manifest_validation_pattern : PatternManifest ManifestValidationRule where
     ⟨``Manifest, .model, ``manifest_validation, ["meta-axis-manifest.md"]⟩,
     ⟨``PatternManifest, .model, ``pattern_manifest_validation, ["manifest-validation-pattern-manifest.md",
       "realization-classification-manifest.md",
-      "event-record-storage-manifest.md"]⟩,
+      "event-record-storage-manifest.md",
+      "source-code-file-suffixes-manifest.md", "compiled-binary-file-suffixes-manifest.md",
+      "asset-file-suffixes-manifest.md"]⟩,
     ⟨``Model, .model, ``model_manifest_validation, ["model-manifest.md"]⟩,
     ⟨``ProjectModel, .model, ``project_model_manifest_validation, ["project-model-manifest.md"]⟩,
     ⟨``Project, .project, ``project_manifest_validation, ["project-manifest.md"]⟩,
@@ -2423,6 +2605,8 @@ def manifest_validation_pattern : PatternManifest ManifestValidationRule where
     ⟨``Node, .model, ``node_manifest_validation, ["atom-manifest.md", "component-manifest.md",
       "artifact-model-manifest.md", "ssot-artifact-model-manifest.md", "executable-file-model-manifest.md",
       "source-code-file-model-manifest.md", "compiled-binary-file-model-manifest.md",
+      "python-source-file-model-manifest.md", "typescript-source-file-model-manifest.md",
+      "javascript-source-file-model-manifest.md", "rust-source-file-model-manifest.md",
       "realization-model-manifest.md", "content-artifacts-model-manifest.md", "realization-structure-model-manifest.md",
       "asset-model-manifest.md", "module-model-manifest.md", "prompt-model-manifest.md",
       "programmatic-module-model-manifest.md", "tests-module-model-manifest.md", "agentic-module-model-manifest.md",
@@ -2431,9 +2615,15 @@ def manifest_validation_pattern : PatternManifest ManifestValidationRule where
       "programmatic-package-model-manifest.md", "tests-package-model-manifest.md", "component-package-model-manifest.md",
       "ephemeral-model-manifest.md", "session-context-model-manifest.md",
       "recorded-model-manifest.md", "event-record-model-manifest.md",
-      "non-executable-file-model-manifest.md", "markdown-file-model-manifest.md",
+      "asset-file-model-manifest.md", "markdown-file-model-manifest.md",
       "markdown-yaml-front-matter-model-manifest.md", "plain-markdown-model-manifest.md",
-      "yaml-file-model-manifest.md", "toml-file-model-manifest.md"]⟩,
+      "yaml-file-model-manifest.md", "toml-file-model-manifest.md",
+      "json-file-model-manifest.md", "ndjson-file-model-manifest.md",
+      "plain-text-file-model-manifest.md", "csv-file-model-manifest.md",
+      "tsv-file-model-manifest.md", "xml-file-model-manifest.md",
+      "png-file-model-manifest.md", "jpeg-file-model-manifest.md",
+      "gif-file-model-manifest.md", "svg-file-model-manifest.md",
+      "pdf-file-model-manifest.md", "zip-file-model-manifest.md"]⟩,
     ⟨``PropertyManifest, .model, ``property_declaration_validation, [
       "atom-header-manifest.md", "atom-header-state-manifest.md",
       "atom-header-state-status-manifest.md", "atom-header-state-version-manifest.md",

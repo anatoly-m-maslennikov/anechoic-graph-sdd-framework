@@ -10,10 +10,10 @@ A YAML File carries YAML content.
 
 ```lean
 def yaml_file : Node where
-  ref := ⟨non_executable_file.ref.name ++ "//YAML"⟩
+  ref := ⟨asset_file.ref.name ++ "//YAML"⟩
   properties := []
   authority := "SSOT"
 
 def yaml_file_parent : ModelRelationFact :=
-  ⟨yaml_file.ref.name, is_narrower_than, non_executable_file.ref.name⟩
+  ⟨yaml_file.ref.name, is_narrower_than, asset_file.ref.name⟩
 ```

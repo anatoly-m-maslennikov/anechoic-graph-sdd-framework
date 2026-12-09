@@ -10,10 +10,10 @@ A TOML File carries TOML content.
 
 ```lean
 def toml_file : Node where
-  ref := ⟨non_executable_file.ref.name ++ "//TOML"⟩
+  ref := ⟨asset_file.ref.name ++ "//TOML"⟩
   properties := []
   authority := "SSOT"
 
 def toml_file_parent : ModelRelationFact :=
-  ⟨toml_file.ref.name, is_narrower_than, non_executable_file.ref.name⟩
+  ⟨toml_file.ref.name, is_narrower_than, asset_file.ref.name⟩
 ```

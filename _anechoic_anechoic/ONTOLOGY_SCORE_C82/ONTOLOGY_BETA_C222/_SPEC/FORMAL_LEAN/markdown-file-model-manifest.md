@@ -10,10 +10,10 @@ A Markdown File carries Markdown content.
 
 ```lean
 def markdown : Node where
-  ref := ⟨non_executable_file.ref.name ++ "//Markdown"⟩
+  ref := ⟨asset_file.ref.name ++ "//Markdown"⟩
   properties := []
   authority := "SSOT"
 
 def markdown_parent : ModelRelationFact :=
-  ⟨markdown.ref.name, is_narrower_than, non_executable_file.ref.name⟩
+  ⟨markdown.ref.name, is_narrower_than, asset_file.ref.name⟩
 ```

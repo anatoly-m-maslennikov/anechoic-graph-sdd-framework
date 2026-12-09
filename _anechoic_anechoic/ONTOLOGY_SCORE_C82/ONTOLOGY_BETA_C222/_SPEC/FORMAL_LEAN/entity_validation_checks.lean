@@ -698,4 +698,21 @@ private def ticket_revision_bound (scope : NodeRef) (name : String) (minimum max
 #guard decide (classify_module ["tools__agentic", "prompts"] 0 ⟨file_parent.source⟩ = agentic_module.ref)
 #guard decide (classify_module ["core__tests", "tools__agentic"] 0 ⟨file_parent.source⟩ = asset.ref)
 
+#guard compiled_binary_file_suffixes.rules.length == 20
+#guard decide ((source_code_file_suffixes.rules.map Prod.fst ++
+  compiled_binary_file_suffixes.rules ++ asset_file_suffixes.rules.map Prod.fst).Nodup)
+#guard decide (source_code_file_type_hint ".py" = some python_source_file.ref)
+#guard decide (source_code_file_type_hint ".ts" = some typescript_source_file.ref)
+#guard decide (source_code_file_type_hint ".js" = some javascript_source_file.ref)
+#guard decide (source_code_file_type_hint ".rs" = some rust_source_file.ref)
+#guard decide (classify_module ["src"] 1 rust_source_file.ref = programmatic_module.ref)
+#guard decide (classify_module ["core__tests"] 1 typescript_source_file.ref = tests_module.ref)
+#guard !(is_binary_package "app" [("app", rust_source_file.ref), ("app", png_file.ref)])
+#guard has_compiled_binary_file_suffix_hint ".WASM"
+#guard !(has_compiled_binary_file_suffix_hint ".png")
+#guard decide (asset_file_type_hint ".md" = some markdown.ref)
+#guard decide (asset_file_type_hint ".jsonl" = some ndjson_file.ref)
+#guard decide (asset_file_type_hint ".json" = some json_file.ref)
+#guard decide (asset_file_type_hint ".unrecognized" = none)
+
 end Anechoic.Model

@@ -29,12 +29,18 @@
   - [Carrier](carrier-manifest.md)
     - [Filesystem](filesystem-manifest.md)
       - [File](file-manifest.md)
-        - [Non-executable File](non-executable-file-model-manifest.md)
+        - [Executable File](executable-file-model-manifest.md)
+          - [Source Code File](source-code-file-model-manifest.md)
+          - [Compiled Binary File](compiled-binary-file-model-manifest.md)
+        - [Asset File](asset-file-model-manifest.md)
           - [Markdown](markdown-file-model-manifest.md)
             - [Markdown with YAML Front Matter](markdown-yaml-front-matter-model-manifest.md)
             - [Plain Markdown](plain-markdown-model-manifest.md)
           - [YAML](yaml-file-model-manifest.md)
           - [TOML](toml-file-model-manifest.md)
+          - [JSON](json-file-model-manifest.md)
+          - [NDJSON](ndjson-file-model-manifest.md)
+          - [Plain Text](plain-text-file-model-manifest.md)
       - [Folder](folder-manifest.md)
     - [Database](database-manifest.md)
       - [Database Record](database-record-manifest.md)
@@ -170,6 +176,10 @@ PYTHONPATH="LAYER_4_ENGINE_STUDIO_C14${PYTHONPATH:+:$PYTHONPATH}" \
 Project Structure supplies Component identities and parent links. The Lean export supplies the Beta Canonical Model and optional Project Model, including the shared identity of each Relation and its reverse.
 
 The tree displays declared Axis assignments in alphabetical order by Axis name. Each Relation direction shows its own Authority. The JSON supplies the Markdown renderer with the declared Relation notation, template labels, and full Axis names and values.
+
+The File suffix Manifests list candidates for [source code](source-code-file-suffixes-manifest.md),
+[compiled binaries](compiled-binary-file-suffixes-manifest.md), and [assets](asset-file-suffixes-manifest.md).
+The Realization classifiers use admitted File types.
 
 The optional constraints tree shows each declared Property and Axis cardinality, Lean value format, and value cardinality. Lean supplies these fields in the same JSON for both outputs. A Property shown from a Node's label alone is marked `Constraints undeclared`.
 

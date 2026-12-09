@@ -392,7 +392,7 @@
   },
   "manifest-validation-pattern-manifest.md": {
     "blocks": [
-      5610
+      6320
     ],
     "proofs": "\n## Formal Validation\n\n```lean\ndef manifest_validation_rules_issue (rules : List ManifestValidationRule) : Option String :=\n  Validation.require (decide (rules.map (·.kind)).Nodup)\n    \"Each Manifest template must have exactly one validator\" <|>\n  Validation.require (decide (rules.flatMap (·.manifests)).Nodup)\n    \"A concrete Manifest can name only one template\" <|>\n  Validation.require (rules.all fun rule => !rule.kind.isAnonymous && !rule.validator.isAnonymous)\n    \"Each rule must name a Manifest template and its validator\" <|>\n  Validation.require (rules.all fun rule => rule.scope == (if rule.kind == ``Project then .project else .model))\n    \"A Manifest template must have its declared Model or Project scope\"\n\n#guard (manifest_validation_rules_issue manifest_validation_pattern.rules).isNone\n```\n",
     "template": "manifest"
@@ -992,7 +992,7 @@
   },
   "realization-classification-manifest.md": {
     "blocks": [
-      1475
+      1496
     ],
     "proofs": "",
     "template": "manifest"
@@ -1025,16 +1025,9 @@
     "proofs": "",
     "template": "node_manifest"
   },
-  "non-executable-file-model-manifest.md": {
-    "blocks": [
-      261
-    ],
-    "proofs": "",
-    "template": "node_manifest"
-  },
   "markdown-file-model-manifest.md": {
     "blocks": [
-      237
+      219
     ],
     "proofs": "",
     "template": "node_manifest"
@@ -1055,14 +1048,14 @@
   },
   "yaml-file-model-manifest.md": {
     "blocks": [
-      236
+      218
     ],
     "proofs": "",
     "template": "node_manifest"
   },
   "toml-file-model-manifest.md": {
     "blocks": [
-      236
+      218
     ],
     "proofs": "",
     "template": "node_manifest"
@@ -1234,5 +1227,145 @@
     ],
     "proofs": "",
     "template": "constraint_manifest"
+  },
+  "python-source-file-model-manifest.md": {
+    "blocks": [
+      271
+    ],
+    "proofs": "",
+    "template": "node_manifest"
+  },
+  "typescript-source-file-model-manifest.md": {
+    "blocks": [
+      287
+    ],
+    "proofs": "",
+    "template": "node_manifest"
+  },
+  "javascript-source-file-model-manifest.md": {
+    "blocks": [
+      287
+    ],
+    "proofs": "",
+    "template": "node_manifest"
+  },
+  "rust-source-file-model-manifest.md": {
+    "blocks": [
+      263
+    ],
+    "proofs": "",
+    "template": "node_manifest"
+  },
+  "json-file-model-manifest.md": {
+    "blocks": [
+      218
+    ],
+    "proofs": "",
+    "template": "node_manifest"
+  },
+  "ndjson-file-model-manifest.md": {
+    "blocks": [
+      226
+    ],
+    "proofs": "",
+    "template": "node_manifest"
+  },
+  "plain-text-file-model-manifest.md": {
+    "blocks": [
+      242
+    ],
+    "proofs": "",
+    "template": "node_manifest"
+  },
+  "csv-file-model-manifest.md": {
+    "blocks": [
+      214
+    ],
+    "proofs": "",
+    "template": "node_manifest"
+  },
+  "tsv-file-model-manifest.md": {
+    "blocks": [
+      214
+    ],
+    "proofs": "",
+    "template": "node_manifest"
+  },
+  "xml-file-model-manifest.md": {
+    "blocks": [
+      214
+    ],
+    "proofs": "",
+    "template": "node_manifest"
+  },
+  "png-file-model-manifest.md": {
+    "blocks": [
+      214
+    ],
+    "proofs": "",
+    "template": "node_manifest"
+  },
+  "jpeg-file-model-manifest.md": {
+    "blocks": [
+      218
+    ],
+    "proofs": "",
+    "template": "node_manifest"
+  },
+  "gif-file-model-manifest.md": {
+    "blocks": [
+      214
+    ],
+    "proofs": "",
+    "template": "node_manifest"
+  },
+  "svg-file-model-manifest.md": {
+    "blocks": [
+      214
+    ],
+    "proofs": "",
+    "template": "node_manifest"
+  },
+  "pdf-file-model-manifest.md": {
+    "blocks": [
+      214
+    ],
+    "proofs": "",
+    "template": "node_manifest"
+  },
+  "zip-file-model-manifest.md": {
+    "blocks": [
+      214
+    ],
+    "proofs": "",
+    "template": "node_manifest"
+  },
+  "asset-file-model-manifest.md": {
+    "blocks": [
+      225
+    ],
+    "proofs": "",
+    "template": "node_manifest"
+  },
+  "source-code-file-suffixes-manifest.md": {
+    "blocks": [
+      624
+    ],
+    "proofs": "",
+    "template": "manifest"
+  },
+  "compiled-binary-file-suffixes-manifest.md": {
+    "blocks": [
+      429
+    ],
+    "proofs": "",
+    "template": "manifest"
+  },
+  "asset-file-suffixes-manifest.md": {
+    "blocks": [
+      837
+    ],
+    "proofs": "",
+    "template": "manifest"
   }
 }

@@ -33,7 +33,7 @@ def is_binary_package (package_id : String) (file_owners_and_types : List (Strin
 def classify_module (folder_names : List String) (executable_file_count : Nat) (file_type : NodeRef) : NodeRef :=
   let package_type := classify_package folder_names executable_file_count
   if executable_file_count = 0 ∧ package_type = agentic_package.ref then agentic_module.ref
-  else if decide (file_type ∈ [executable_file.ref, source_code_file.ref, compiled_binary_file.ref]) then
+  else if file_type == executable_file.ref || file_type == compiled_binary_file.ref || is_source_code_file_type file_type then
     match realization_classification.rules.find? (fun (_, marked_package, _) =>
       decide (package_type = marked_package)) with
     | some (_, _, module_type) => module_type
