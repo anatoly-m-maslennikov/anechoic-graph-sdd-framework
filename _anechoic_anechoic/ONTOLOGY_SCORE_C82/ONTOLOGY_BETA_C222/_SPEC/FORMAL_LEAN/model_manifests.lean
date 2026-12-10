@@ -3440,6 +3440,9 @@ def current_atom_uniqueness (custom_ticket_statuses : List String := []) : Popul
   holds := fun revisions => (revisions.filterMap (fun revision =>
     current_atom_identity_key revision custom_ticket_statuses)).Nodup
 
+def current_atom_identity_constraint_subject : ModelRelationFact :=
+  ⟨current_atom_uniqueness.name, is_constraint_for, atom_revision.ref.name⟩
+
 -- Component Formal Spec References
 inductive ComponentKind where
   | component | api_endpoint

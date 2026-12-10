@@ -5,7 +5,7 @@ Property Manifest
 ## Meaning
 
 Graph contains Property.
-An owned Property has one owner. A global Property has Model scope.
+An owned Property refers to its direct owner's declaration. A global Property has Model scope.
 Use `after` for the immediately preceding Property under the same owner. The first has no predecessor.
 A named Property occurs at most once per owner. Presence is optional by default. Use `exactly 1` for mandatory presence.
 

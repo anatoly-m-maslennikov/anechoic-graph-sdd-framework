@@ -75,6 +75,9 @@ private def read_sections (body : String) : List BodySection × Bool := Id.run d
       ⟨active.info, first_line, lines.length, active.indent⟩ :: current.blocks }
   return ((current :: finished).reverse.drop 1, opened.isSome)
 
+def has_formal_manifest_section (body : String) : Bool :=
+  (read_sections body).1.any (·.heading == "Formal Manifest")
+
 def formal_lean_source (body section_heading : String) : Except String String := do
   let (sections, unterminated) := read_sections body
   if unterminated then throw "Unterminated code fence"

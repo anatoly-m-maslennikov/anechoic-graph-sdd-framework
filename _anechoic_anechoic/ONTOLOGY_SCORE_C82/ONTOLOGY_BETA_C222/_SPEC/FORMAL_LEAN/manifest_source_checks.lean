@@ -132,11 +132,13 @@ def manifest_origins : IO (Array BlockOrigin) := do
     for file in files.qsort (fun a b => a.path.toString < b.path.toString) do
       if file.path.extension == some "md" then
         let name := file.fileName
-        let is_manifest := directory == "relations" || name.endsWith "-manifest.md" ||
-          name.endsWith "-manifests.md" || name == "component-architecture-binding.md"
+        let text ← IO.FS.readFile file.path
+        let is_manifest := directory == "relations" || (catalog.getObjVal? name).isOk ||
+          name.endsWith "-manifest.md" || name.endsWith "-manifests.md" ||
+          Anechoic.Model.Stage2.has_formal_manifest_section text
         if is_manifest then
-          let text ← IO.FS.readFile file.path
-          let evidence ← IO.ofExcept (catalog.getObjValAs? ManifestEvidence name)
+          let evidence ← IO.ofExcept ((catalog.getObjValAs? ManifestEvidence name).mapError
+            fun issue => s!"{file.path}: missing or invalid Manifest evidence: {issue}")
           observed := name :: observed
           let declaration_blocks ← formals file.path text evidence
           let proof_blocks := (evidence.proofs.splitOn "```lean\n").drop 1
@@ -153,6 +155,10 @@ def manifest_origins : IO (Array BlockOrigin) := do
     unless observed.isPerm (entries.toList.map Prod.fst) do
       throw (IO.userError s!"{directory}: Manifest evidence has missing or stale entries")
   return origins
+
+#guard Anechoic.Model.Stage2.has_formal_manifest_section "## Formal Manifest\n"
+#guard !Anechoic.Model.Stage2.has_formal_manifest_section "~~~markdown\n## Formal Manifest\n~~~"
+#guard !Anechoic.Model.Stage2.has_formal_manifest_section "### Formal Manifest"
 
 run_cmd do
   check_imports

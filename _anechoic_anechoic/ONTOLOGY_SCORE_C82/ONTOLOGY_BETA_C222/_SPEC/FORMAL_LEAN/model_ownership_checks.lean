@@ -167,13 +167,35 @@ private def check_authority_template (source : BlockOrigin) (kind decl_name : Na
       throwError "{source.manifest}: Authority requires template {expected}, found {source.template}"
   | none => pure ()
 
+private def resolve_property_owner (path : System.FilePath) (property : Name) (kind : String)
+    (references : Array (Name × Expr)) (owner : Expr) : MetaM Name := do
+  let some parent ← resolve_reference references owner
+    | throwError "{path}: {property}: unknown {kind} owner"
+  unless (← Meta.zetaReduce owner).getUsedConstants.contains parent do
+    throwError "{path}: {property}: use the direct owner's declaration {parent}"
+  return parent
+
+run_cmd Elab.Command.liftTermElabM do
+  for (parent, projection, kind) in [(``atom, ``Node.ref, "Node"),
+      (``Atom.Header.state, ``PropertyManifest.ref, "Property")] do
+    let reference := mkApp (mkConst projection) (mkConst parent)
+    let copy ← normalize_value reference
+    let providers := #[(parent, copy)]
+    let resolved ← resolve_property_owner "<fixture>" `child kind providers reference
+    unless resolved == parent do throwError "The declared owner must resolve"
+    let failure ← try
+      let _ ← resolve_property_owner "<fixture>" `child kind providers copy
+      pure none
+    catch error => pure (some (← error.toMessageData.toString))
+    unless failure.any (·.contains "use the direct owner's declaration") do
+      throwError "A copied {kind} owner must fail the dependency check"
+
 private def node_declares_root (node : Node) (property : PropertyManifest) : Bool :=
   node.properties.contains property.property.name
 
 private def check_root_property (path : System.FilePath) (name : Name) (property : Expr)
     (node_refs : Array (Name × Expr)) (owner : Expr) : MetaM Unit := do
-  let some node ← resolve_reference node_refs owner
-    | throwError "{path}: {name}: unknown Node owner"
+  let node ← resolve_property_owner path name "Node" node_refs owner
   let declared ← normalize_value (mkApp2 (mkConst ``node_declares_root) (mkConst node) property)
   unless ← Meta.isDefEq declared (toExpr true) do
     throwError "{path}: {name}: Property is absent from the root Properties of {node}"
@@ -200,8 +222,7 @@ private def check_property_catalog (nodes : Array Name) (properties : Array (Blo
       if resolved_subject.isAppOfArity ``PropertySubject.owned 1 then
         let owner ← Meta.whnf resolved_subject.appArg!
         if owner.isAppOfArity ``PropertyOwner.property 1 then
-          let some parent ← resolve_reference property_refs owner.appArg!
-            | throwError "{path}: {name}: unknown Property owner"
+          let parent ← resolve_property_owner path name "Property" property_refs owner.appArg!
           if parent == ``Atom.Header.relations then
             throwError "{path}: {name}: Header.Relations keys must come from the Relation catalog"
         else if owner.isAppOfArity ``PropertyOwner.node 1 then
@@ -472,7 +493,7 @@ run_cmd do
             properties := properties.push (source, declaration.name)
           if kind == ``Node then
             nodes := nodes.push declaration.name
-          if kind == ``PopulationConstraint && declaration.type.isAppOfArity ``PopulationConstraint 1 then
+          if kind == ``PopulationConstraint then
             population_constraints := population_constraints.push (source.manifest, declaration.name)
           if kind == ``Manifest then
             general_manifests := general_manifests.push declaration.name
@@ -501,10 +522,12 @@ run_cmd do
         | throwError "{path}: constraint binding requires one local Population Constraint"
       let some declaration := env.find? constraint
         | throwError "{path}: missing Population Constraint declaration"
-      let expected := mkApp2 (mkConst ``PopulationConstraint.name) declaration.type.appArg! (mkConst constraint)
       let source := mkApp (mkConst ``ModelRelationFact.source) (mkConst binding)
-      unless ← Meta.isDefEq source expected do
-        throwError "{path}: constraint binding must name its own Population Constraint"
+      Meta.forallTelescope declaration.type fun parameters constraint_type => do
+        let expected := mkApp2 (mkConst ``PopulationConstraint.name) constraint_type.appArg!
+          (mkAppN (mkConst constraint) parameters)
+        unless ← Meta.isDefEq source expected do
+          throwError "{path}: constraint binding must name its own Population Constraint"
       let relation := mkApp (mkConst ``ModelRelationFact.relation) (mkConst binding)
       unless ← Meta.isDefEq relation (mkConst ``is_constraint_for) do
         throwError "{path}: constraint binding must use IS_CONSTRAINT_FOR"

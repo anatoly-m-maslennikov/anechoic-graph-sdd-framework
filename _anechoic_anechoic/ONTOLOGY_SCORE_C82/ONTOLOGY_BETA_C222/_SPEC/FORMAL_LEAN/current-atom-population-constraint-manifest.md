@@ -22,6 +22,9 @@ def current_atom_uniqueness (custom_ticket_statuses : List String := []) : Popul
   name := "Unique Current Atom ID by Family and Group"
   holds := fun revisions => (revisions.filterMap (fun revision =>
     current_atom_identity_key revision custom_ticket_statuses)).Nodup
+
+def current_atom_identity_constraint_subject : ModelRelationFact :=
+  ⟨current_atom_uniqueness.name, is_constraint_for, atom_revision.ref.name⟩
 ```
 
 ### Meaning

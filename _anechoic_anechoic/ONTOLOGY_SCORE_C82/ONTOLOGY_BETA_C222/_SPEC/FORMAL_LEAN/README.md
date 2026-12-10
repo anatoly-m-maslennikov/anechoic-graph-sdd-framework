@@ -140,7 +140,7 @@
 
 The [base module](anechoic_model_base.lean) owns the shared Manifest types, including their fields and value rules. Model definitions import that module. The Relation catalog imports it too.
 
-The verifier checks direct imports and matches each formal declaration and retained proof to one compiled source location. Body validation and source extraction use the same fence rules. An owned Property uses its parent’s namespace, such as `Atom.Header.id`.
+The verifier checks direct imports and matches each formal declaration and retained proof to one compiled source location. In the Model and Relation source directories, a Formal Manifest heading identifies a source under any Markdown filename. Body validation and source extraction use the same fence rules. An owned Property uses its parent’s declaration and namespace, such as `Atom.Header.id`.
 
 Lean checks required fields and their types. The verifier also refuses additions to a base declaration’s namespace and Model entries that depend on `sorry`.
 
