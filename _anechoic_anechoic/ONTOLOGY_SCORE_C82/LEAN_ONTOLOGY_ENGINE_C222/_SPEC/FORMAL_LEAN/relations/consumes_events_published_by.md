@@ -1,14 +1,14 @@
 ## Summary
 
-CONSUMES_EVENTS_PUBLISHED_BY
+consumes_events_published_by
 
 ## Meaning
 
-`PUBLISHES_EVENTS_CONSUMED_BY <--> CONSUMES_EVENTS_PUBLISHED_BY` names the same Relation in opposite directions.
+`publishes_events_consumed_by <--> consumes_events_published_by` names the same Relation in opposite directions.
 Materialize the inverse facts in the DB.
 
 ## Formal Manifest
 
 ```lean
-def consumes_events_published_by := counterpart_relation "CONSUMES_EVENTS_PUBLISHED_BY" publishes_events_consumed_by
+def consumes_events_published_by := counterpart_relation "consumes_events_published_by" publishes_events_consumed_by
 ```

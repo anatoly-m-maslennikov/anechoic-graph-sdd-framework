@@ -4,7 +4,7 @@ Component Endpoint References
 
 ## Meaning
 
-HAS_ENDPOINTS selects Endpoint IDs from Endpoints with the Component as direct Parent.
+has_endpoints selects Endpoint IDs from Endpoints with the Component as direct Parent.
 
 ## Formal Manifest
 

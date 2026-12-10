@@ -1,6 +1,6 @@
 ## Summary
 
-PUBLISHES_EVENTS_CONSUMED_BY
+publishes_events_consumed_by
 
 ## Meaning
 
@@ -11,7 +11,7 @@ Their evidence binds the same event type and channel.
 
 ```lean
 def publishes_events_consumed_by : Relation where
-  name := "PUBLISHES_EVENTS_CONSUMED_BY"
+  name := "publishes_events_consumed_by"
   endpoints := [
     { source := { level := .instances, allowed_types := ["Graph/Node//Artifact//SSOT//Realization/Structure/Package"] }
       target := { level := .instances, allowed_types := ["Graph/Node//Artifact//SSOT//Realization/Structure/Package"] } }

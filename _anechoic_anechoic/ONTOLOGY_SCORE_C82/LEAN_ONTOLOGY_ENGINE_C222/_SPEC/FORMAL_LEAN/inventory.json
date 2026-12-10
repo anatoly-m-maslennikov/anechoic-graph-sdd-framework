@@ -1,6 +1,6 @@
 [
   {
-    "name": "CONTAINS_RECURSIVELY",
+    "name": "contains_recursively",
     "authority": "Derived",
     "counterpart_of": null,
     "sources": [
@@ -11,9 +11,9 @@
     "to": 37
   },
   {
-    "name": "IS_RECURSIVELY_CONTAINED_BY",
+    "name": "is_recursively_contained_by",
     "authority": "Derived",
-    "counterpart_of": "CONTAINS_RECURSIVELY",
+    "counterpart_of": "contains_recursively",
     "sources": [
       "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT/AN-S-2674-CONT-MANIFEST_RELATION--derive-recursive-containment-from-direct-containment.md@27"
     ],
@@ -22,7 +22,7 @@
     "to": 40
   },
   {
-    "name": "IS_DERIVED_FROM",
+    "name": "is_derived_from",
     "authority": "Derived",
     "counterpart_of": null,
     "sources": [
@@ -33,9 +33,9 @@
     "to": 52
   },
   {
-    "name": "IS_SOURCE_FOR",
+    "name": "is_source_for",
     "authority": "Derived",
-    "counterpart_of": "IS_DERIVED_FROM",
+    "counterpart_of": "is_derived_from",
     "sources": [
       "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT/AN-S-2680-CONT-MANIFEST_RELATION--declare-is-derived-from.md@42"
     ],
@@ -55,7 +55,7 @@
     "to": 72
   },
   {
-    "name": "HAS_SSOT_CARRIER",
+    "name": "has_ssot_carrier",
     "authority": "Derived",
     "counterpart_of": "CARRIES_SSOT_FOR",
     "sources": [
@@ -77,7 +77,7 @@
     "to": 92
   },
   {
-    "name": "HAS_PROPERTY",
+    "name": "has_property",
     "authority": "Derived",
     "counterpart_of": "IS_PROPERTY_OF",
     "sources": [
@@ -99,7 +99,7 @@
     "to": 109
   },
   {
-    "name": "HAS_NARROWER",
+    "name": "has_narrower",
     "authority": "Derived",
     "counterpart_of": "IS_NARROWER_THAN",
     "sources": [
@@ -121,7 +121,7 @@
     "to": 25
   },
   {
-    "name": "HAS_INSTANCE",
+    "name": "has_instance",
     "authority": "Derived",
     "counterpart_of": "IS_INSTANCE_OF",
     "sources": [
@@ -143,7 +143,7 @@
     "to": 135
   },
   {
-    "name": "IS_AXIS_VALUE_FOR",
+    "name": "is_axis_value_for",
     "authority": "Derived",
     "counterpart_of": "HAS_AXIS_VALUE",
     "sources": [
@@ -168,7 +168,7 @@
     "to": 157
   },
   {
-    "name": "CONTAINS",
+    "name": "contains",
     "authority": "Derived",
     "counterpart_of": "IS_CONTAINED_BY",
     "sources": [
@@ -194,7 +194,7 @@
     "to": 174
   },
   {
-    "name": "BLOCKS",
+    "name": "blocks",
     "authority": "Derived",
     "counterpart_of": "IS_BLOCKED_BY",
     "sources": [
@@ -216,7 +216,7 @@
     "to": 192
   },
   {
-    "name": "HAS_WORK_REPORT",
+    "name": "has_work_report",
     "authority": "Derived",
     "counterpart_of": "IS_WORK_REPORT_FOR",
     "sources": [
@@ -242,7 +242,7 @@
     "to": 216
   },
   {
-    "name": "IS_PARENT_OF",
+    "name": "is_parent_of",
     "authority": "Derived",
     "counterpart_of": "IS_CHILD_OF",
     "sources": [
@@ -268,7 +268,7 @@
     "to": 232
   },
   {
-    "name": "IS_REPLACED_BY",
+    "name": "is_replaced_by",
     "authority": "Derived",
     "counterpart_of": "IS_REPLACEMENT_FOR",
     "sources": [
@@ -290,7 +290,7 @@
     "to": 247
   },
   {
-    "name": "IS_SERVED_BY",
+    "name": "is_served_by",
     "authority": "Derived",
     "counterpart_of": "SERVES",
     "sources": [
@@ -312,7 +312,7 @@
     "to": 262
   },
   {
-    "name": "HAS_CONTRIBUTION",
+    "name": "has_contribution",
     "authority": "Derived",
     "counterpart_of": "CONTRIBUTES_TO",
     "sources": [
@@ -334,7 +334,7 @@
     "to": 277
   },
   {
-    "name": "HAS_SOLUTION",
+    "name": "has_solution",
     "authority": "Derived",
     "counterpart_of": "IS_SOLUTION_FOR",
     "sources": [
@@ -356,7 +356,7 @@
     "to": 292
   },
   {
-    "name": "IS_ANSWERED_BY",
+    "name": "is_answered_by",
     "authority": "Derived",
     "counterpart_of": "ANSWERS",
     "sources": [
@@ -378,7 +378,7 @@
     "to": 307
   },
   {
-    "name": "IS_REALIZATION_OF",
+    "name": "is_realization_of",
     "authority": "Derived",
     "counterpart_of": "HAS_REALIZATION",
     "sources": [
@@ -389,7 +389,7 @@
     "to": 310
   },
   {
-    "name": "IMPORTS",
+    "name": "imports",
     "authority": "Derived",
     "counterpart_of": null,
     "sources": [
@@ -400,9 +400,9 @@
     "to": 322
   },
   {
-    "name": "IS_IMPORTED_BY",
+    "name": "is_imported_by",
     "authority": "Derived",
-    "counterpart_of": "IMPORTS",
+    "counterpart_of": "imports",
     "sources": [
       "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT/AN-S-4861-CONT-MANIFEST_RELATION--declare-imports.md@3"
     ],
@@ -411,7 +411,7 @@
     "to": 325
   },
   {
-    "name": "IS_SIBLING_OF",
+    "name": "is_sibling_of",
     "authority": "Derived",
     "counterpart_of": null,
     "sources": [
@@ -422,7 +422,7 @@
     "to": 337
   },
   {
-    "name": "IS_UPSTREAM_LAYER_FOR",
+    "name": "is_upstream_layer_for",
     "authority": "Derived",
     "counterpart_of": null,
     "sources": [
@@ -433,9 +433,9 @@
     "to": 349
   },
   {
-    "name": "IS_DOWNSTREAM_LAYER_FOR",
+    "name": "is_downstream_layer_for",
     "authority": "Derived",
-    "counterpart_of": "IS_UPSTREAM_LAYER_FOR",
+    "counterpart_of": "is_upstream_layer_for",
     "sources": [
       "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT/AN-S-4866-CONT-MANIFEST_RELATION--declare-is-upstream-layer-for.md@4"
     ],
@@ -444,7 +444,7 @@
     "to": 352
   },
   {
-    "name": "CALLS_API_OF",
+    "name": "calls_api_of",
     "authority": "Derived",
     "counterpart_of": null,
     "sources": [
@@ -455,9 +455,9 @@
     "to": 364
   },
   {
-    "name": "HAS_API_CALLER",
+    "name": "has_api_caller",
     "authority": "Derived",
-    "counterpart_of": "CALLS_API_OF",
+    "counterpart_of": "calls_api_of",
     "sources": [
       "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT/AN-S-4868-CONT-MANIFEST_RELATION--declare-calls-api-of.md@3"
     ],
@@ -466,7 +466,7 @@
     "to": 367
   },
   {
-    "name": "STARTS_PROCESS_OF",
+    "name": "starts_process_of",
     "authority": "Derived",
     "counterpart_of": null,
     "sources": [
@@ -477,9 +477,9 @@
     "to": 379
   },
   {
-    "name": "HAS_PROCESS_STARTED_BY",
+    "name": "has_process_started_by",
     "authority": "Derived",
-    "counterpart_of": "STARTS_PROCESS_OF",
+    "counterpart_of": "starts_process_of",
     "sources": [
       "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT/AN-S-4870-CONT-MANIFEST_RELATION--declare-starts-process-of.md@3"
     ],
@@ -488,7 +488,7 @@
     "to": 382
   },
   {
-    "name": "READS_STATE_OWNED_BY",
+    "name": "reads_state_owned_by",
     "authority": "Derived",
     "counterpart_of": null,
     "sources": [
@@ -499,9 +499,9 @@
     "to": 394
   },
   {
-    "name": "HAS_STATE_READER",
+    "name": "has_state_reader",
     "authority": "Derived",
-    "counterpart_of": "READS_STATE_OWNED_BY",
+    "counterpart_of": "reads_state_owned_by",
     "sources": [
       "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT/AN-S-4872-CONT-MANIFEST_RELATION--declare-reads-state-owned-by.md@3"
     ],
@@ -510,7 +510,7 @@
     "to": 397
   },
   {
-    "name": "WRITES_STATE_OWNED_BY",
+    "name": "writes_state_owned_by",
     "authority": "Derived",
     "counterpart_of": null,
     "sources": [
@@ -521,9 +521,9 @@
     "to": 409
   },
   {
-    "name": "HAS_STATE_WRITER",
+    "name": "has_state_writer",
     "authority": "Derived",
-    "counterpart_of": "WRITES_STATE_OWNED_BY",
+    "counterpart_of": "writes_state_owned_by",
     "sources": [
       "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT/AN-S-4874-CONT-MANIFEST_RELATION--declare-writes-state-owned-by.md@3"
     ],
@@ -532,7 +532,7 @@
     "to": 412
   },
   {
-    "name": "PUBLISHES_EVENTS_CONSUMED_BY",
+    "name": "publishes_events_consumed_by",
     "authority": "Derived",
     "counterpart_of": null,
     "sources": [
@@ -543,9 +543,9 @@
     "to": 424
   },
   {
-    "name": "CONSUMES_EVENTS_PUBLISHED_BY",
+    "name": "consumes_events_published_by",
     "authority": "Derived",
-    "counterpart_of": "PUBLISHES_EVENTS_CONSUMED_BY",
+    "counterpart_of": "publishes_events_consumed_by",
     "sources": [
       "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT/AN-S-4876-CONT-MANIFEST_RELATION--declare-publishes-events-consumed-by.md@3"
     ],
@@ -565,7 +565,7 @@
     "to": 439
   },
   {
-    "name": "IS_APPLIED_BY",
+    "name": "is_applied_by",
     "authority": "Derived",
     "counterpart_of": "APPLIES",
     "sources": [
@@ -576,7 +576,7 @@
     "to": 442
   },
   {
-    "name": "HAS_FORMAL_SPEC",
+    "name": "has_formal_spec",
     "authority": "Derived",
     "counterpart_of": null,
     "sources": [
@@ -587,7 +587,7 @@
     "to": 458
   },
   {
-    "name": "HAS_ENDPOINTS",
+    "name": "has_endpoints",
     "authority": "Derived",
     "counterpart_of": null,
     "sources": [

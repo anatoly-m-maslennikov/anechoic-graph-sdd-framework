@@ -1,6 +1,6 @@
 ## Summary
 
-IS_UPSTREAM_LAYER_FOR
+is_upstream_layer_for
 
 ## Meaning
 
@@ -11,7 +11,7 @@ Derive the edge from the declared layer order.
 
 ```lean
 def is_upstream_layer_for : Relation where
-  name := "IS_UPSTREAM_LAYER_FOR"
+  name := "is_upstream_layer_for"
   endpoints := [
     { source := { level := .instances, allowed_types := ["Graph/Node//Artifact//SSOT//Realization/Structure/Package"] }
       target := { level := .instances, allowed_types := ["Graph/Node//Artifact//SSOT//Realization/Structure/Package"] } }

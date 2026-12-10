@@ -1,14 +1,14 @@
 ## Summary
 
-IS_DOWNSTREAM_LAYER_FOR
+is_downstream_layer_for
 
 ## Meaning
 
-`IS_UPSTREAM_LAYER_FOR <--> IS_DOWNSTREAM_LAYER_FOR` names the same Relation in opposite directions.
+`is_upstream_layer_for <--> is_downstream_layer_for` names the same Relation in opposite directions.
 Materialize the inverse facts in the DB.
 
 ## Formal Manifest
 
 ```lean
-def is_downstream_layer_for := counterpart_relation "IS_DOWNSTREAM_LAYER_FOR" is_upstream_layer_for
+def is_downstream_layer_for := counterpart_relation "is_downstream_layer_for" is_upstream_layer_for
 ```

@@ -1,6 +1,6 @@
 ## Summary
 
-CALLS_API_OF
+calls_api_of
 
 ## Meaning
 
@@ -11,7 +11,7 @@ Derive the edge from a resolved call.
 
 ```lean
 def calls_api_of : Relation where
-  name := "CALLS_API_OF"
+  name := "calls_api_of"
   endpoints := [
     { source := { level := .instances, allowed_types := ["Graph/Node//Artifact//SSOT//Realization/Structure/Package"] }
       target := { level := .instances, allowed_types := ["Graph/Node//Artifact//SSOT//Realization/Structure/Package"] } }

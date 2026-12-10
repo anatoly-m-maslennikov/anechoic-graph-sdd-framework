@@ -1,14 +1,14 @@
 ## Summary
 
-IS_SOURCE_FOR
+is_source_for
 
 ## Meaning
 
-`IS_DERIVED_FROM <--> IS_SOURCE_FOR` names the same Relation in opposite directions.
+`is_derived_from <--> is_source_for` names the same Relation in opposite directions.
 Materialize the inverse facts in the DB.
 
 ## Formal Manifest
 
 ```lean
-def is_source_for := counterpart_relation "IS_SOURCE_FOR" is_derived_from
+def is_source_for := counterpart_relation "is_source_for" is_derived_from
 ```

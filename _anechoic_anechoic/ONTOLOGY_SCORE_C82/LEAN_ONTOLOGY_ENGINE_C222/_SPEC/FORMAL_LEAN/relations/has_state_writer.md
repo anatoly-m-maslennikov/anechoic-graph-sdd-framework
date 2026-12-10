@@ -1,14 +1,14 @@
 ## Summary
 
-HAS_STATE_WRITER
+has_state_writer
 
 ## Meaning
 
-`WRITES_STATE_OWNED_BY <--> HAS_STATE_WRITER` names the same Relation in opposite directions.
+`writes_state_owned_by <--> has_state_writer` names the same Relation in opposite directions.
 Materialize the inverse facts in the DB.
 
 ## Formal Manifest
 
 ```lean
-def has_state_writer := counterpart_relation "HAS_STATE_WRITER" writes_state_owned_by
+def has_state_writer := counterpart_relation "has_state_writer" writes_state_owned_by
 ```

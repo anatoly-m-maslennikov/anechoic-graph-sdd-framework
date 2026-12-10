@@ -1,6 +1,6 @@
 ## Summary
 
-WRITES_STATE_OWNED_BY
+writes_state_owned_by
 
 ## Meaning
 
@@ -11,7 +11,7 @@ Derive the edge from a resolved write of that resource.
 
 ```lean
 def writes_state_owned_by : Relation where
-  name := "WRITES_STATE_OWNED_BY"
+  name := "writes_state_owned_by"
   endpoints := [
     { source := { level := .instances, allowed_types := ["Graph/Node//Artifact//SSOT//Realization/Structure/Package"] }
       target := { level := .instances, allowed_types := ["Graph/Node//Artifact//SSOT//Realization/Structure/Package"] } }

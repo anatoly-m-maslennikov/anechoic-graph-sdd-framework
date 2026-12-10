@@ -1,6 +1,6 @@
 ## Summary
 
-HAS_ENDPOINTS
+has_endpoints
 
 ## Meaning
 
@@ -11,7 +11,7 @@ The Endpoint Parent supplies the ownership.
 
 ```lean
 def has_endpoints : Relation where
-  name := "HAS_ENDPOINTS"
+  name := "has_endpoints"
   endpoints := [
     { source := { level := .instances, allowed_types := ["Component"] }
       target := { level := .instances, allowed_types := ["API Endpoint"] } }

@@ -1,14 +1,14 @@
 ## Summary
 
-HAS_CONTRIBUTION
+has_contribution
 
 ## Meaning
 
-`CONTRIBUTES_TO <--> HAS_CONTRIBUTION` names the same Relation in opposite directions.
+`CONTRIBUTES_TO <--> has_contribution` names the same Relation in opposite directions.
 Materialize the inverse facts in the DB.
 
 ## Formal Manifest
 
 ```lean
-def has_contribution := counterpart_relation "HAS_CONTRIBUTION" contributes_to
+def has_contribution := counterpart_relation "has_contribution" contributes_to
 ```

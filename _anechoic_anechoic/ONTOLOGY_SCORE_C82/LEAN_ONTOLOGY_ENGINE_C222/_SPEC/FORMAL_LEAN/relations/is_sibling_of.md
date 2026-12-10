@@ -1,6 +1,6 @@
 ## Summary
 
-IS_SIBLING_OF
+is_sibling_of
 
 ## Meaning
 
@@ -11,7 +11,7 @@ Derive both directions from the shared parent.
 
 ```lean
 def is_sibling_of : Relation where
-  name := "IS_SIBLING_OF"
+  name := "is_sibling_of"
   endpoints := [
     { source := { level := .instances, allowed_types := ["Graph/Node//Artifact//SSOT//Realization/Structure/Package"] }
       target := { level := .instances, allowed_types := ["Graph/Node//Artifact//SSOT//Realization/Structure/Package"] } }

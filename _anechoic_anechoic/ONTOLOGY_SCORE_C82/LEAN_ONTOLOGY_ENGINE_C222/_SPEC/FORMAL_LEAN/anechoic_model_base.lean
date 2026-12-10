@@ -216,7 +216,7 @@ structure Manifest where
   parent_relation : Relation
   axes : ManifestAxes
 
-def model_parentage_separator : String := " IS_PARENT_OF "
+def model_parentage_separator : String := " is_parent_of "
 
 def Manifest.parent_fact (manifest : Manifest) : ModelRelationFact :=
   let separator := match manifest.parent_relation.name with
@@ -602,13 +602,21 @@ namespace Anechoic.RelationModel
 
 open Anechoic.Model
 
+private def valid_relation_name (relation : Relation) : Bool :=
+  let letter := if relation.authority == "SSOT" then Char.isUpper else Char.isLower
+  (relation.name.splitOn "_").all fun word =>
+    match word.toList with
+    | [] => false
+    | first :: rest => letter first && rest.all (fun char => letter char || char.isDigit)
+
 def relation_manifest_validation : Validation .model Relation where
   check := fun relation =>
     let endpointKey (endpoint : Endpoint) : Endpoint :=
       { endpoint with allowed_types := endpoint.allowed_types.eraseDups.mergeSort }
     let pairs : List EndpointPair := relation.endpoints.map fun pair =>
       ⟨endpointKey pair.source, endpointKey pair.target⟩
-    Validation.require (!relation.name.trimAscii.isEmpty) "Relation name must not be blank" <|>
+    Validation.require (valid_relation_name relation)
+      "SSOT Relation names use UPPER_SNAKE_CASE and Derived Relation names use lower_snake_case" <|>
     Validation.require (!pairs.isEmpty && decide pairs.Nodup)
       "Relation endpoint pairs must be present and distinct" <|>
     Validation.require

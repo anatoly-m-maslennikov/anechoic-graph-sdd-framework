@@ -1,14 +1,14 @@
 ## Summary
 
-IS_IMPORTED_BY
+is_imported_by
 
 ## Meaning
 
-`IMPORTS <--> IS_IMPORTED_BY` names the same Relation in opposite directions.
+`imports <--> is_imported_by` names the same Relation in opposite directions.
 Materialize the inverse facts in the DB.
 
 ## Formal Manifest
 
 ```lean
-def is_imported_by := counterpart_relation "IS_IMPORTED_BY" imports
+def is_imported_by := counterpart_relation "is_imported_by" imports
 ```

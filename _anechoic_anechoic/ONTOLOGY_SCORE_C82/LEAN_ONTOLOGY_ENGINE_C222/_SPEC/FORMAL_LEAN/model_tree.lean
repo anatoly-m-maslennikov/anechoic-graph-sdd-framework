@@ -102,6 +102,11 @@ def validate_relation_in_model (axes : List AxisManifest) (relation : Relation) 
 #guard (relation_manifest_validation.check
   { has_axis_value with axes := [("Functional", "no"), ("Functional", "yes")] }).isSome
 
+#guard (relation_manifest_validation.check { is_child_of with name := "is_child_of" }).isSome
+#guard (relation_manifest_validation.check { imports with name := "IMPORTS" }).isSome
+#guard (relation_manifest_validation.check { is_child_of with name := "IS__CHILD" }).isSome
+#guard (counterpart_manifest_validation.check { contains with name := "CONTAINS" }).isSome
+
 private def relation_type_order_sample (sources targets : List String)
     (referenceForm : Option String := none) : EndpointPair :=
   ⟨{ level := .model_entities, allowed_types := sources },
@@ -288,12 +293,12 @@ private def declared_model_child (relation : Relation) : Manifest :=
 
 #guard [is_contained_by, is_child_of, is_narrower_than].map
   (fun relation => (declared_model_child relation).parent_fact.source) ==
-  ["Model/Child", "Model IS_PARENT_OF Child", "Model//Child"]
+  ["Model/Child", "Model is_parent_of Child", "Model//Child"]
 
 #guard !(model_tree test_roots ([is_contained_by, is_child_of].map
   (fun relation => fact_edge (declared_model_child relation).parent_fact))).isOk
 #guard (manifest_validation.check
-  { declared_model_child is_child_of with name := "Repeated IS_PARENT_OF separator" }).isSome
+  { declared_model_child is_child_of with name := "Repeated is_parent_of separator" }).isSome
 
 #guard (model_tree test_roots [
   ⟨"Graph", "Graph", "Model", "IS_CONTAINED_BY"⟩,
@@ -454,6 +459,8 @@ private def relation_reverses (originals : List Relation) (counterparts : List R
   let mut names := Std.HashSet.ofList (originals.map (·.name))
   let mut reverses : Std.HashMap String RelationCounterpart := {}
   for counterpart in counterparts do
+    if let some issue := counterpart_manifest_validation.check counterpart then
+      throw s!"{counterpart.name}: {issue}"
     let some original := originals_by_id[counterpart.model_id]?
       | throw s!"{counterpart.name}: expected a declared original Relation"
     unless counterpart.original.endpoints == original.endpoints do

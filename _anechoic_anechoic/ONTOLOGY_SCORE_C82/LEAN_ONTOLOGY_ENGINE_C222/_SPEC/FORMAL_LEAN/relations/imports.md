@@ -1,6 +1,6 @@
 ## Summary
 
-IMPORTS
+imports
 
 ## Meaning
 
@@ -11,7 +11,7 @@ Derive the edge from a resolved import occurrence.
 
 ```lean
 def imports : Relation where
-  name := "IMPORTS"
+  name := "imports"
   endpoints := [
     { source := { level := .instances, allowed_types := ["Graph/Node//Artifact//SSOT//Realization/Structure/Package"] }
       target := { level := .instances, allowed_types := ["Graph/Node//Artifact//SSOT//Realization/Structure/Package"] } }

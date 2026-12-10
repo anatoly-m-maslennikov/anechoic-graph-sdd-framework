@@ -1,6 +1,6 @@
 ## Summary
 
-STARTS_PROCESS_OF
+starts_process_of
 
 ## Meaning
 
@@ -11,7 +11,7 @@ Derive the edge from a resolved launch site.
 
 ```lean
 def starts_process_of : Relation where
-  name := "STARTS_PROCESS_OF"
+  name := "starts_process_of"
   endpoints := [
     { source := { level := .instances, allowed_types := ["Graph/Node//Artifact//SSOT//Realization/Structure/Package"] }
       target := { level := .instances, allowed_types := ["Graph/Node//Artifact//SSOT//Realization/Structure/Package"] } }

@@ -1,6 +1,6 @@
 ## Summary
 
-READS_STATE_OWNED_BY
+reads_state_owned_by
 
 ## Meaning
 
@@ -11,7 +11,7 @@ Derive the edge from a resolved read of that resource.
 
 ```lean
 def reads_state_owned_by : Relation where
-  name := "READS_STATE_OWNED_BY"
+  name := "reads_state_owned_by"
   endpoints := [
     { source := { level := .instances, allowed_types := ["Graph/Node//Artifact//SSOT//Realization/Structure/Package"] }
       target := { level := .instances, allowed_types := ["Graph/Node//Artifact//SSOT//Realization/Structure/Package"] } }

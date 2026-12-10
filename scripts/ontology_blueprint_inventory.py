@@ -11,29 +11,46 @@ SCORE = ROOT / '_anechoic_anechoic' / 'ONTOLOGY_SCORE_C82'
 BLUEPRINT = SCORE / 'LEAN_ONTOLOGY_ENGINE_C222' / '_SPEC' / 'FORMAL_LEAN'
 
 
+def source_evidence(reference):
+    path, separator, revision = reference.rpartition('@')
+    if separator and path.endswith('.md'):
+        source = ROOT / '_anechoic_anechoic' / path
+        kind = 'ontology_source'
+    elif reference.endswith('.md'):
+        source = BLUEPRINT / reference
+        kind = 'blueprint_manifest'
+    else:
+        return {'reference': reference, 'kind': 'decision', 'present': None}
+    present = source.is_file()
+    return {
+        'reference': reference,
+        'kind': kind,
+        'present': present,
+        'sha256': hashlib.sha256(source.read_bytes()).hexdigest() if present else None,
+        'revision': revision or None,
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
-    manifests = json.loads((BLUEPRINT / 'manifest-evidence.json').read_text())
+    manifests = {
+        f'{directory.relative_to(BLUEPRINT) / name}': evidence['template']
+        for directory in (BLUEPRINT, BLUEPRINT / 'relations')
+        for name, evidence in json.loads((directory / 'manifest-evidence.json').read_text()).items()
+    }
     relations = json.loads((BLUEPRINT / 'inventory.json').read_text())
     rows = []
     for relation in relations:
-        sources = []
-        for item in relation['sources']:
-            path, separator, revision = item.rpartition('@')
-            if not separator or not path.endswith('.md'):
-                sources.append({'reference': item, 'kind': 'other', 'present': None})
-                continue
-            source = ROOT / '_anechoic_anechoic' / path
-            sources.append({'reference': item, 'present': source.is_file(),
-                            'sha256': hashlib.sha256(source.read_bytes()).hexdigest() if source.is_file() else None,
-                            'revision': revision or None})
+        sources = [source_evidence(reference) for reference in relation['sources']]
         rows.append({'name': relation['name'], 'authority': relation['authority'],
-                     'counterpart_of': relation['counterpart_of'], 'sources': sources})
+                     'counterpart_of': relation['counterpart_of'],
+                     'manifest': relation['path'], 'sources': sources})
     result = {'component_id': 'C222', 'current_name': 'Lean Ontology Engine',
               'requested_name': 'Lean Ontology Engine',
               'manifest_count': len(manifests), 'manifests': sorted(manifests),
+              'templates_by_manifest': dict(sorted(manifests.items())),
               'relation_count': len(rows), 'relations': rows,
               'note': 'Source presence and hashes do not establish semantic equivalence or active revision.'}
     args.output.write_text(json.dumps(result, indent=2) + '\n')

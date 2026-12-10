@@ -1,6 +1,6 @@
 ## Summary
 
-HAS_FORMAL_SPEC
+has_formal_spec
 
 ## Meaning
 
@@ -11,7 +11,7 @@ Each target identifies an Atom ID, a Version, and a section.
 
 ```lean
 def has_formal_spec : Relation where
-  name := "HAS_FORMAL_SPEC"
+  name := "has_formal_spec"
   endpoints := [
     { source := { level := .instances, allowed_types := ["Component"] }
       target := {

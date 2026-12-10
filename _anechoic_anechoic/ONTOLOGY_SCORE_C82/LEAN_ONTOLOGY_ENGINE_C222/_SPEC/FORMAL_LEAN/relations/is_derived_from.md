@@ -1,6 +1,6 @@
 ## Summary
 
-IS_DERIVED_FROM
+is_derived_from
 
 ## Meaning
 
@@ -11,7 +11,7 @@ The target identifies the exact source content version.
 
 ```lean
 def is_derived_from : Relation where
-  name := "IS_DERIVED_FROM"
+  name := "is_derived_from"
   endpoints := [
     { source := { level := .instances, allowed_types := ["Graph/Node//Artifact//Derived"] }
       target := { level := .instances, allowed_types := ["Carrier"], reference_form := some "exact_source_content_version" } }

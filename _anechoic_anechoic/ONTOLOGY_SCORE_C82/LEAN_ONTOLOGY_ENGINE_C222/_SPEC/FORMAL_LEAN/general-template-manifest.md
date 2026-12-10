@@ -21,7 +21,7 @@ structure Manifest where
   parent_relation : Relation
   axes : ManifestAxes
 
-def model_parentage_separator : String := " IS_PARENT_OF "
+def model_parentage_separator : String := " is_parent_of "
 
 def Manifest.parent_fact (manifest : Manifest) : ModelRelationFact :=
   let separator := match manifest.parent_relation.name with

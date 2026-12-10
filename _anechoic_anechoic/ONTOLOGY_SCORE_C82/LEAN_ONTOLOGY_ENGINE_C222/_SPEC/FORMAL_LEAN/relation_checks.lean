@@ -10,7 +10,7 @@ example (reverse : RelationCounterpart) (facts : RelationFacts) (source target :
       | .derived holds => holds facts source target
       | _ => False) ↔ facts reverse.original.name target source := Iff.rfl
 
-example : blocks.source.name = "BLOCKS" ∧ blocks.original.name = "IS_BLOCKED_BY" := ⟨rfl, rfl⟩
+example : blocks.source.name = "blocks" ∧ blocks.original.name = "IS_BLOCKED_BY" := ⟨rfl, rfl⟩
 
 example : blocks.source.endpoints =
     is_blocked_by.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl

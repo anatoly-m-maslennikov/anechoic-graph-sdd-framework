@@ -659,12 +659,12 @@ example : ¬ component_runtime_role_constraint.holds ("In-Process", some "Root R
   let task := basis
   let blocking := occurrence "IS_BLOCKED_BY" #[.str "AN-T-2"]
   let replacement := occurrence "IS_REPLACEMENT_FOR" #[.str "AN-T-3@1"]
-  let derived := occurrence "BLOCKS" #[.str "AN-T-2"]
+  let derived := occurrence "blocks" #[.str "AN-T-2"]
   expect_result "SSOT Relation remains authorable"
     (validate_entity_instance task (fixture { ticket_sample with other_relations := #[blocking] }))
   expect_result "Derived Relation is refused in authored data"
     (validate_entity_instance task (fixture { ticket_sample with other_relations := #[derived] }))
-    (some "Header.Relations.BLOCKS: Derived Property cannot be authored")
+    (some "Header.Relations.blocks: Derived Property cannot be authored")
   let relations_with (entries : Array Json) :=
     fixture { ticket_sample with other_relations := entries }
   expect_result "A parent Relation suffices without additional Relation keys"
@@ -799,10 +799,10 @@ example : ¬ component_runtime_role_constraint.holds ("In-Process", some "Root R
       (parent_result #[atom_parent_occurrence target]) (some "Header.Relations.IS_CHILD_OF:")
   expect_result "An Atom cannot author the Derived hierarchy direction"
     (parent_result #[comp, occurrence is_parent_of.name #[.str "AN-T-4320"]])
-    (some "Header.Relations.IS_PARENT_OF: Derived Property cannot be authored")
+    (some "Header.Relations.is_parent_of: Derived Property cannot be authored")
   expect_result "An Atom cannot author Component-to-Atom containment"
     (parent_result #[comp, occurrence contains.name #[.str "AN-T-4320"]])
-    (some "Header.Relations.CONTAINS:")
+    (some "Header.Relations.contains:")
   expect_result "The retired direct Header.Container is an unknown Property"
     (validate_entity_instance task (fixture { ticket_sample with
       header_extra := #[occurrence "Container" #[.arr #[.str "component", .str "C1"]]] }))

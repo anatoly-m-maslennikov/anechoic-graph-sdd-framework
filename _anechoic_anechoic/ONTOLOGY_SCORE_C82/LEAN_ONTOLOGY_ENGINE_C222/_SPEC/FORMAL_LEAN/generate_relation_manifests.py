@@ -26,7 +26,7 @@ def pairs(values):
     return "[" + ", ".join(f"({lean_string(left)}, {lean_string(right)})" for left, right in values) + "]"
 
 def name_of(name):
-    assert re.fullmatch("[A-Z_]+", name), name
+    assert re.fullmatch("[A-Za-z_]+", name), name
     return name.lower()
 
 def beta_entity_path(path):
@@ -122,7 +122,7 @@ path_notations = {
 }
 meanings = {
     "CONTAINS_RECURSIVELY": (
-        "Relate a container to any member reached through one or more CONTAINS edges.",
+        "Relate a container to any member reached through one or more contains edges.",
         "Materialize recursive containment in the DB.",
     ),
     "IS_DERIVED_FROM": (
@@ -238,6 +238,8 @@ def lean_notations(entries):
 def save(name, authority, counterpart_name, references, lines, notations=(), *, authored_meaning=None):
     assert name not in names
     names.add(name)
+    legacy_name = name
+    name = name.lower() if authority == "Derived" else name
     identifier = name_of(name)
     if name == "IS_INSTANCE_OF":
         lines += [
@@ -258,7 +260,7 @@ def save(name, authority, counterpart_name, references, lines, notations=(), *, 
             "Materialize the inverse facts in the DB.",
         )
     elif authored_meaning is None:
-        meaning = meanings[name]
+        meaning = meanings[legacy_name]
     else:
         meaning = authored_meaning
     assert 2 <= len(meaning) <= 3
@@ -280,6 +282,19 @@ def save(name, authority, counterpart_name, references, lines, notations=(), *, 
         "name": name, "authority": authority, "counterpart_of": counterpart_name,
         "sources": references, "path": str(path.relative_to(output)),
     })
+
+derived_names = derived_from_evidence | {
+    binding["arguments"]["relation_name"]
+    for _, binding in model["bindings"]["declarations"]
+    if binding["kind"] == "relation" and "derived_from" in binding["arguments"]
+} | {beta_counterpart_names.get(binding["arguments"]["inverse_alias"], binding["arguments"]["inverse_alias"])
+     for _, binding in model["bindings"]["declarations"]
+     if binding["kind"] == "relation" and "inverse_alias" in binding["arguments"]}
+
+
+def canonical_name(name):
+    return name.lower() if name in derived_names else name
+
 
 for subject, binding in model["bindings"]["declarations"]:
     if binding["kind"] != "relation":
@@ -350,11 +365,11 @@ for subject, binding in model["bindings"]["declarations"]:
     if name in derived_from_evidence:
         definition = f".from_evidence {lean_string(source_atom)}"
     elif "derived_from" in arguments:
-        definition = f".transitive_closure_of {lean_string(arguments['derived_from'])}"
+        definition = f".transitive_closure_of {lean_string(canonical_name(arguments['derived_from']))}"
     else:
         definition = ".ssot"
     authority = "SSOT" if definition == ".ssot" else "Derived"
-    lines = [f"def {name_of(name)} : Relation where", f"  name := {lean_string(name)}", "  endpoints := ["]
+    lines = [f"def {name_of(name)} : Relation where", f"  name := {lean_string(canonical_name(name))}", "  endpoints := ["]
     for case in cases:
         assert set(case) == {"source_endpoint", "target_endpoint"}, case
         lines += [
@@ -383,13 +398,13 @@ for subject, binding in model["bindings"]["declarations"]:
     if "inverse_alias" in arguments:
         legacy_inverse = arguments["inverse_alias"]
         inverse = beta_counterpart_names.get(legacy_inverse, legacy_inverse)
-        code = f"def {name_of(inverse)} := counterpart_relation {lean_string(inverse)} {name_of(name)}"
+        code = f"def {name_of(inverse)} := counterpart_relation {lean_string(canonical_name(inverse))} {name_of(name)}"
         assert arguments.get("inverse_axes") == arguments.get("axes") or "inverse_axes" not in arguments
         inverse_notations = path_notations.get(inverse, [])
         if inverse_notations:
             code += f"\n  (short_notations := {lean_notations(inverse_notations)})"
         inverse_sources = references if name in instance_parent_rules else [source]
-        save(inverse, "Derived", name, inverse_sources, [code], notations=inverse_notations)
+        save(inverse, "Derived", canonical_name(name), inverse_sources, [code], notations=inverse_notations)
 
 assert len(inventory) == 51
 assert len(names) == len(inventory)
@@ -397,9 +412,9 @@ descriptor_endpoints = {beta_counterpart_names.get(name, name): entry
                         for name, entry in model["bindings"]["endpoints"].items()}
 assert names == set(descriptor_endpoints)
 for item in inventory:
-    arguments, reversed_endpoint = descriptor_endpoints[item["name"]]
+    arguments, reversed_endpoint = descriptor_endpoints[item["name"].upper()]
     assert reversed_endpoint == (item["counterpart_of"] is not None)
-    assert arguments["relation_name"] == (item["counterpart_of"] or item["name"])
+    assert arguments["relation_name"] == (item["counterpart_of"] or item["name"]).upper()
 
 beta_relations = [
     ("HAS_FORMAL_SPEC", "Derived", ["component-architecture-binding.md"]),

@@ -1,4 +1,4 @@
-# Lean Ontology Engine Lean Model
+# Lean Ontology Engine
 
 - [Component Manifest AN-S-5420](../../../01_TIER_1_ARCHITECTURE/AN-S-5420-SPEC-COMPONENT_MANIFEST--declare-ontology-beta.md)
 - [General Manifest Template](general-template-manifest.md)
@@ -165,20 +165,20 @@ Instance Constraints require at least two distinct Properties. Population Constr
 The Model tree is built from compiled Formal Manifests and the Lean template catalog. Parent links and Property ownership determine the tree and its tiers. Concern provides navigation.
 The verifier checks every parent, rejects duplicate direct parents and cycles, and can export the checked tree.
 
-A child Manifest can declare containment or parentage between any Model entries. Its direct Model placement uses `/` for containment or the full reverse name `IS_PARENT_OF` for parentage. Each local name occurs once in its parent namespace.
+A child Manifest can declare containment or parentage between any Model entries. Its direct Model placement uses `/` for containment or the full reverse name `is_parent_of` for parentage. Each local name occurs once in its parent namespace.
 
 For instances, `IS_CONTAINED_BY` links an Atom or Package to a Component on a different Model branch. `IS_CHILD_OF` links an Atom, Component or Package to a parent of its own or a broader type on the same narrowing branch.
 
 An Atom declares one or both SSOT parent Relations in Header.Relations. Each key has one String target. A Component-bound Template requires `IS_CONTAINED_BY`. A Package can have both a parent Package and a Component container.
 
-A Component with a parent uses `IS_CHILD_OF` to name that Component. The Project Structure export shows this link from the parent as `IS_PARENT_OF`. Top-level Components appear under the Structure root without an instance parent.
+A Component with a parent uses `IS_CHILD_OF` to name that Component. The Project Structure export shows this link from the parent as `is_parent_of`. Top-level Components appear under the Structure root without an instance parent.
 
 ```sh
 python3 verify.py /absolute/path/to/lean /absolute/path/to/tree.json
 python3 render_model_tree.py /absolute/path/to/tree.json > tree.md
 ```
 
-The original Relation Manifest declares the Relation instance. A reverse Manifest names the same instance in the opposite direction and derives its endpoints and facts. The verifier compares each direction and its original with `inventory.json`. The Markdown tree shows the reverse name with `<-->`.
+The original Relation Manifest declares the Relation instance. A reverse Manifest names the same instance in the opposite direction and derives its endpoints and facts. SSOT Relation names use `UPPER_SNAKE_CASE`. Derived Relation names use `lower_snake_case`, including Derived originals. The verifier compares each direction and its original with `inventory.json`. The Markdown tree shows the reverse name with `<-->`.
 
 Each declared pair lists its possible Source Domain and Target Domain values. Each concrete endpoint has one domain. A Project Config declaration in the effective Model has domain Model. Its carrier Atom is a Structure instance. The JSON keeps the declared level, classifier list, and reference form.
 

@@ -4,7 +4,7 @@ Component Formal Spec References
 
 ## Meaning
 
-HAS_FORMAL_SPEC links a Component to the exact Active Spec revision and section for each role.
+has_formal_spec links a Component to the exact Active Spec revision and section for each role.
 The Spec Atom keeps the section contents.
 
 ## Formal Manifest

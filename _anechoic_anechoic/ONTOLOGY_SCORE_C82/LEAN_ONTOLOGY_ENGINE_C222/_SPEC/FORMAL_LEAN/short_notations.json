@@ -2,7 +2,7 @@
   {
     "symbol": "$",
     "context": "canonical",
-    "relation": "HAS_INSTANCE",
+    "relation": "has_instance",
     "operand_order": "source_then_target",
     "source": "Operator decision, AN-T-4215"
   },
@@ -16,14 +16,14 @@
   {
     "symbol": "/",
     "context": "canonical",
-    "relation": "CONTAINS",
+    "relation": "contains",
     "operand_order": "source_then_target",
     "source": "AN-S-3165@8"
   },
   {
     "symbol": "//",
     "context": "canonical",
-    "relation": "HAS_NARROWER",
+    "relation": "has_narrower",
     "operand_order": "source_then_target",
     "source": "AN-S-3165@8"
   },
@@ -51,7 +51,7 @@
   {
     "symbol": "|<",
     "context": "concern_path",
-    "relation": "IS_AXIS_VALUE_FOR",
+    "relation": "is_axis_value_for",
     "operand_order": "source_then_target",
     "source": "AN-S-3165@8"
   }
