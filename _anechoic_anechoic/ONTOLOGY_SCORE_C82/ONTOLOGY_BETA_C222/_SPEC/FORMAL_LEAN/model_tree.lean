@@ -120,6 +120,96 @@ private def relation_axis_values (relation : Relation) : List (String × String)
 private def axes_json (axes : List (String × String)) : Json :=
   Json.mkObj (axes.map (fun (name, value) => (name, Json.str value)))
 
+private def endpoint_json (axes : List AxisManifest) (relation : String) (side : EndpointSide)
+    (endpoint : Endpoint) (classify : String → InstanceDomain) : Except String Json := do
+  let axis := match side with
+    | .source => source_domain_axis
+    | .target => target_domain_axis
+  let domains := endpoint.possible_domains classify
+  for domain in domains do
+    validate_axis_value axes relation "Relation endpoint" [side.axis_subject] axis.name domain
+  let level := match endpoint.level with
+    | .model_entities => "model_entities"
+    | .instances => "instances"
+    | .model_entities_or_instances => "model_entities_or_instances"
+  return Json.mkObj [("level", toJson level), ("allowed_types", toJson endpoint.allowed_types),
+    ("reference_form", toJson endpoint.reference_form), ("domains", toJson domains)]
+
+private def relation_pairs_json (axes : List AxisManifest) (classify : String → InstanceDomain)
+    (relation : Relation) : Except String Json := do
+  let pairs ← relation.endpoints.mapM fun pair => do
+    let source ← endpoint_json axes relation.name .source pair.source classify
+    let target ← endpoint_json axes relation.name .target pair.target classify
+    return Json.mkObj [("source", source), ("target", target)]
+  return toJson pairs
+
+private def template_instance_domain (template : Stage2.Template) : InstanceDomain :=
+  match template.scope with
+  | .project => .spec
+  | .ticket => .ticket
+  | .model => .generic
+
+private def relation_endpoint_fields (edges : List ModelTreeEdge)
+    (templates : Std.HashMap String Stage2.Template) (axes : List AxisManifest) (originals : List Relation)
+    (reverses : Std.HashMap String RelationCounterpart) :
+    Except String (Std.HashMap String (List (String × Json))) := do
+  let parents := Std.HashMap.ofList (edges.map fun edge => (edge.child, (edge.parent, edge.relation)))
+  let classify := instance_endpoint_domain parents (fun id => templates[id]?.map template_instance_domain)
+  let fields ← originals.mapM fun original => do
+    let id := relation_instance_id original
+    let forward ← relation_pairs_json axes classify original
+    let reverse ← reverses[id]?.toList.mapM fun counterpart => do
+      return ("reverse_endpoint_pairs", ← relation_pairs_json axes classify counterpart.source)
+    return (id, ("endpoint_pairs", forward) :: reverse)
+  return Std.HashMap.ofList fields
+
+example (counterpart : RelationCounterpart) (classify : String → InstanceDomain) :
+    counterpart.source.endpoints.map (fun pair =>
+      (pair.source.possible_domains classify, pair.target.possible_domains classify)) =
+    counterpart.original.endpoints.map (fun pair =>
+      (pair.target.possible_domains classify, pair.source.possible_domains classify)) := by
+  simp [RelationCounterpart.source, List.map_map, Function.comp_def]
+
+section
+
+private def domain_test_parents : Std.HashMap String (String × String) :=
+  Std.HashMap.ofList ([spec_atom_parent, ticket_atom_parent, project_config_atom_parent,
+    realization_parent, realization_structure_parent, package_parent,
+    ⟨"Deep Ticket", is_narrower_than, ticket_atom_parent.source⟩,
+    ⟨"Stored near Ticket", is_contained_by, ticket_atom_parent.source⟩].map
+      fun fact => (fact.source, (fact.target, fact.relation.name)))
+
+private def test_domain := instance_endpoint_domain domain_test_parents (fun _ => none)
+
+#guard ["Deep Ticket", "Stored near Ticket", spec_atom_family.1.name, package.ref.name,
+    project_config_atom_family.1.name, spec_atom_family.1.name ++ "//Unresolved"].map test_domain ==
+  [.ticket, .generic, .spec, .realization, .generic, .generic]
+
+#guard (⟨.model_entities_or_instances, [project_config_atom_family.1.name], none⟩ : Endpoint).possible_domains
+  test_domain == ["Model", "Instance"]
+
+#guard (⟨.instances, [ticket_atom_family.1.name, package.ref.name, "Unknown"], none⟩ : Endpoint).possible_domains
+  test_domain == ["Instance", "Realization", "Ticket"]
+
+#guard is_instance_of.endpoints.map (fun pair =>
+    (pair.source.possible_domains test_domain, pair.target.possible_domains test_domain)) ==
+  [(["Instance"], ["Model"]), (["Model"], ["Model"]), (["Model"], ["Model"])]
+
+#guard is_child_of.endpoints.map (fun pair =>
+    (pair.source.possible_domains test_domain, pair.target.possible_domains test_domain)) ==
+  [(["Instance"], ["Instance"]), (["Instance"], ["Instance"]), (["Realization"], ["Realization"])]
+
+#guard (relation_pairs_json [source_domain_axis, target_domain_axis] test_domain is_instance_of).isOk
+#guard !(relation_pairs_json [source_domain_axis] test_domain is_instance_of).isOk
+#guard !(relation_pairs_json [source_domain_axis,
+  { target_domain_axis with applies_to := source_domain_axis.applies_to }] test_domain is_instance_of).isOk
+#guard !(relation_pairs_json [source_domain_axis,
+  { target_domain_axis with rule := some (.closed_list ["Ticket"]) }] test_domain is_instance_of).isOk
+#guard !(validate_relation_in_model [source_domain_axis]
+  { is_child_of with axes := [(source_domain_axis.name, "Ticket")] }).isOk
+
+end
+
 private def cardinality_json (bounds : Cardinality) : Json :=
   Json.mkObj [("minimum", toJson bounds.minimum), ("maximum", toJson bounds.maximum)]
 
@@ -133,7 +223,8 @@ def model_tree (roots : List ModelTreeRoot) (edges : List ModelTreeEdge)
     (reverses : Std.HashMap String RelationCounterpart := {})
     (templates : Std.HashMap String Stage2.Template := {})
     (notations : Json := Json.mkObj [])
-    (value_constraints : Std.HashMap String Json := {}) : Except String Json := do
+    (value_constraints : Std.HashMap String Json := {})
+    (endpoint_fields : Std.HashMap String (List (String × Json)) := {}) : Except String Json := do
   let models := Std.HashMap.ofList (roots.map fun root => (root.model.address, root.model))
   unless models.size == roots.length do throw "Duplicate Model root identity"
   let mut parents : Std.HashMap String ModelTreeEdge := {}
@@ -175,7 +266,8 @@ def model_tree (roots : List ModelTreeRoot) (edges : List ModelTreeEdge)
         template.governing_component_id.toList.map (fun id => ("governing_component_id", .str id)) ++
         template.viewpoint_branch.toList.map (fun branch =>
           ("viewpoint_branch", Json.mkObj [("root", .str branch.root), ("aliases", toJson branch.aliases)]))
-    nodes := nodes.push (Json.mkObj (fields ++ axes ++ constraints ++ pairing ++ template_fields))
+    nodes := nodes.push (Json.mkObj (fields ++ axes ++ constraints ++ pairing ++
+      (endpoint_fields[edge.child]?).getD [] ++ template_fields))
   if let some issue := model_qualified_name_validation.check names.reverse then throw issue
   return Json.mkObj [("roots", toJson (roots.map (·.model.address))), ("nodes", .arr nodes),
     ("parent_notations", notations)]
@@ -358,12 +450,14 @@ private def relation_instance_edge (relation : Relation) (fact : ModelRelationFa
 
 private def relation_reverses (originals : List Relation) (counterparts : List RelationCounterpart) :
     Except String (Std.HashMap String RelationCounterpart) := do
-  let original_ids := Std.HashSet.ofList (originals.map relation_instance_id)
+  let originals_by_id := Std.HashMap.ofList (originals.map fun original => (relation_instance_id original, original))
   let mut names := Std.HashSet.ofList (originals.map (·.name))
   let mut reverses : Std.HashMap String RelationCounterpart := {}
   for counterpart in counterparts do
-    unless original_ids.contains counterpart.model_id do
-      throw s!"{counterpart.name}: expected a declared original Relation"
+    let some original := originals_by_id[counterpart.model_id]?
+      | throw s!"{counterpart.name}: expected a declared original Relation"
+    unless counterpart.original.endpoints == original.endpoints do
+      throw s!"{counterpart.name}: endpoint pairs differ from {original.name}"
     if names.contains counterpart.name || reverses.contains counterpart.model_id then
       throw s!"{counterpart.name}: expected one distinct reverse name per Relation"
     names := names.insert counterpart.name
@@ -372,6 +466,8 @@ private def relation_reverses (originals : List Relation) (counterparts : List R
 
 #guard (relation_reverses [contains_recursively] [is_recursively_contained_by]).isOk
 #guard !(relation_reverses [is_contained_by] [is_recursively_contained_by]).isOk
+#guard !(relation_reverses [is_contained_by]
+  [{ contains with original := { is_contained_by with endpoints := is_child_of.endpoints } }]).isOk
 #guard !(relation_reverses [contains_recursively, is_recursively_contained_by.source]
   [is_recursively_contained_by]).isOk
 
@@ -429,8 +525,9 @@ def verify_model_tree (facts : List ModelRelationFact) (manifests : List Manifes
   let templates := Std.HashMap.ofList (Stage2.template_catalog.map (fun template => (template.address, template)))
   let roots := model_roots.map fun root => (⟨root.kind, root.model.name⟩ : Stage2.RootDeclaration)
   IO.ofExcept (Stage2.validate_roots anechoic_project.project_name anechoic_project.project_model.isSome roots)
+  let endpoints ← IO.ofExcept (relation_endpoint_fields direct_edges templates axes originals pairing)
   let tree ← IO.ofExcept (model_tree model_roots edges axis_values pairing templates
-    (parent_notations originals pairing) value_constraints)
+    (parent_notations originals pairing) value_constraints endpoints)
   let atom_schemas ← verify_atom_schemas direct_edges nodes properties
   let constraint_keys := constraint_bindings.map fun binding => (binding.source, binding.target)
   unless constraint_keys.Nodup do

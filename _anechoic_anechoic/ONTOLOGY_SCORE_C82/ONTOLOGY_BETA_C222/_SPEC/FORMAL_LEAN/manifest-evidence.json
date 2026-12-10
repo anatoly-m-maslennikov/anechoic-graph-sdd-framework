@@ -478,8 +478,9 @@
   },
   "relation-manifest.md": {
     "blocks": [
-      3335,
-      93
+      4367,
+      93,
+      881
     ],
     "template": "manifest",
     "declaration_kind": "supporting"
@@ -2061,5 +2062,17 @@
     ],
     "template": "constraint_manifest",
     "declaration_kind": "InstanceConstraint"
+  },
+  "source-domain-axis-manifest.md": {
+    "blocks": [
+      359
+    ],
+    "template": "axis_manifest"
+  },
+  "target-domain-axis-manifest.md": {
+    "blocks": [
+      359
+    ],
+    "template": "axis_manifest"
   }
 }

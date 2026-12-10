@@ -27,6 +27,28 @@ structure Endpoint where
   reference_form : Option String := none
   deriving DecidableEq, Repr
 
+inductive InstanceDomain where
+  | generic | spec | ticket | realization
+  deriving DecidableEq, Repr
+
+def InstanceDomain.label : InstanceDomain → String
+  | .generic => "Instance"
+  | .spec => "Spec"
+  | .ticket => "Ticket"
+  | .realization => "Realization"
+
+def endpoint_domain_values : List String :=
+  "Model" :: ([.generic, .spec, .ticket, .realization] : List InstanceDomain).map InstanceDomain.label
+
+def Endpoint.possible_domains (endpoint : Endpoint) (classify : String → InstanceDomain) : List String :=
+  let instance_domains := match endpoint.allowed_types with
+    | [] => [InstanceDomain.generic.label]
+    | types => (types.map (fun type => (classify type).label)).eraseDups.mergeSort
+  match endpoint.level with
+  | .model_entities => ["Model"]
+  | .instances => instance_domains
+  | .model_entities_or_instances => "Model" :: instance_domains
+
 structure EndpointPair where
   source : Endpoint
   target : Endpoint
@@ -90,6 +112,10 @@ def Relation.authority (relation : Relation) : String :=
   | _ => "Derived"
 
 def relation_classifier : String := "Graph/Relation"
+
+def EndpointSide.axis_subject : EndpointSide → String
+  | .source => relation_classifier ++ ".endpoints.source"
+  | .target => relation_classifier ++ ".endpoints.target"
 
 def relation_instance_id (relation : Relation) : String :=
   relation_classifier ++ "$" ++ relation.name

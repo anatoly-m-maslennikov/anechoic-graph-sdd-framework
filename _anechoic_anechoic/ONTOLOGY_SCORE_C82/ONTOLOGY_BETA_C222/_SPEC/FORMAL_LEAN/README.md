@@ -16,6 +16,8 @@
       - [Meta Axis](meta-axis-manifest.md)
         - [Obligatoriness](obligatoriness-axis-manifest.md)
       - [Graph Scope](graph-scope-axis-manifest.md)
+      - [Source Domain](source-domain-axis-manifest.md)
+      - [Target Domain](target-domain-axis-manifest.md)
       - [Authority](authority-axis-manifest.md)
       - [Viewpoint](viewpoint-axis-manifest.md)
       - [Temporality](temporality-axis-manifest.md)
@@ -177,6 +179,8 @@ python3 render_model_tree.py /absolute/path/to/tree.json > tree.md
 ```
 
 The original Relation Manifest declares the Relation instance. A reverse Manifest names the same instance in the opposite direction and derives its endpoints and facts. The verifier compares each direction and its original with `inventory.json`. The Markdown tree shows the reverse name with `<-->`.
+
+Each declared pair lists its possible Source Domain and Target Domain values. Each concrete endpoint has one domain. A Project Config declaration in the effective Model has domain Model. Its carrier Atom is a Structure instance. The JSON keeps the declared level, classifier list, and reference form.
 
 ## Export the full tree
 

@@ -3607,6 +3607,43 @@ def graph_scope : AxisManifest where
 def graph_scope_parent : ModelRelationFact :=
   axis_instance_parent graph_scope axis.parent_fact.source
 
+def instance_endpoint_domain (parents : Std.HashMap String (String × String))
+    (template_domain : String → Option InstanceDomain) (classifier : String) : InstanceDomain := Id.run do
+  let mut current := classifier
+  let mut inherits_family := true
+  for _ in [:parents.size + 1] do
+    let some (parent, relation) := parents[current]? | return .generic
+    if current == realization.ref.name then return .realization
+    if inherits_family then
+      if let some domain := template_domain current then return domain
+      if current == spec_atom_family.1.name then return .spec
+      if current == ticket_atom_family.1.name then return .ticket
+    unless [is_narrower_than.name, is_contained_by.name, is_child_of.name].contains relation do
+      return .generic
+    inherits_family := inherits_family && relation == is_narrower_than.name
+    current := parent
+  return .generic
+
+-- Source Domain Axis Manifest
+def source_domain_axis : AxisManifest where
+  name := "Source Domain"
+  axes := { obligatoriness := "Mandatory", authority := "SSOT" }
+  rule := some (.closed_list endpoint_domain_values)
+  applies_to := some [EndpointSide.source.axis_subject]
+
+def source_domain_parent : ModelRelationFact :=
+  axis_instance_parent source_domain_axis axis.parent_fact.source
+
+-- Target Domain Axis Manifest
+def target_domain_axis : AxisManifest where
+  name := "Target Domain"
+  axes := { obligatoriness := "Mandatory", authority := "SSOT" }
+  rule := some (.closed_list endpoint_domain_values)
+  applies_to := some [EndpointSide.target.axis_subject]
+
+def target_domain_parent : ModelRelationFact :=
+  axis_instance_parent target_domain_axis axis.parent_fact.source
+
 -- Authority Axis Manifest
 def authority_axis : AxisManifest where
   name := "Authority"

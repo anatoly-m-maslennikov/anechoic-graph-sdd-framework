@@ -9,7 +9,9 @@ Its Manifest lists allowed source–target pairs once in the Model.
 Each end admits Model entities, instances referenced by ID, or both.
 Child Manifests declare their own Model containment or parentage. The instance permissions on these Relations govern Structure instances.
 The order of allowed types at an endpoint does not change which types it admits.
-A Relation can assign an applicable Axis once. Its value must satisfy the Axis rule.
+Each allowed pair has a Source Domain and a Target Domain. Each observed endpoint has one value.
+Model declarations have domain Model. Structure instances use their resolved domain or Instance for a generic or unresolved type.
+A counterpart reverses each pair. Other applicable Axes describe the Relation itself.
 
 ## Formal Manifest
 
@@ -25,6 +27,28 @@ structure Endpoint where
   allowed_types : List String := []
   reference_form : Option String := none
   deriving DecidableEq, Repr
+
+inductive InstanceDomain where
+  | generic | spec | ticket | realization
+  deriving DecidableEq, Repr
+
+def InstanceDomain.label : InstanceDomain → String
+  | .generic => "Instance"
+  | .spec => "Spec"
+  | .ticket => "Ticket"
+  | .realization => "Realization"
+
+def endpoint_domain_values : List String :=
+  "Model" :: ([.generic, .spec, .ticket, .realization] : List InstanceDomain).map InstanceDomain.label
+
+def Endpoint.possible_domains (endpoint : Endpoint) (classify : String → InstanceDomain) : List String :=
+  let instance_domains := match endpoint.allowed_types with
+    | [] => [InstanceDomain.generic.label]
+    | types => (types.map (fun type => (classify type).label)).eraseDups.mergeSort
+  match endpoint.level with
+  | .model_entities => ["Model"]
+  | .instances => instance_domains
+  | .model_entities_or_instances => "Model" :: instance_domains
 
 structure EndpointPair where
   source : Endpoint
@@ -90,6 +114,10 @@ def Relation.authority (relation : Relation) : String :=
 
 def relation_classifier : String := "Graph/Relation"
 
+def EndpointSide.axis_subject : EndpointSide → String
+  | .source => relation_classifier ++ ".endpoints.source"
+  | .target => relation_classifier ++ ".endpoints.target"
+
 def relation_instance_id (relation : Relation) : String :=
   relation_classifier ++ "$" ++ relation.name
 
@@ -122,4 +150,21 @@ end Anechoic.RelationModel
 
 def relation_parent : ModelRelationFact :=
   ⟨relation_classifier, is_contained_by, "Graph"⟩
+
+def instance_endpoint_domain (parents : Std.HashMap String (String × String))
+    (template_domain : String → Option InstanceDomain) (classifier : String) : InstanceDomain := Id.run do
+  let mut current := classifier
+  let mut inherits_family := true
+  for _ in [:parents.size + 1] do
+    let some (parent, relation) := parents[current]? | return .generic
+    if current == realization.ref.name then return .realization
+    if inherits_family then
+      if let some domain := template_domain current then return domain
+      if current == spec_atom_family.1.name then return .spec
+      if current == ticket_atom_family.1.name then return .ticket
+    unless [is_narrower_than.name, is_contained_by.name, is_child_of.name].contains relation do
+      return .generic
+    inherits_family := inherits_family && relation == is_narrower_than.name
+    current := parent
+  return .generic
 ```

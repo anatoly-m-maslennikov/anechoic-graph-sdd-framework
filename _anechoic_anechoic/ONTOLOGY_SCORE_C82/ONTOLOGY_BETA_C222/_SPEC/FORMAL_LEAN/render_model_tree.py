@@ -17,6 +17,14 @@ def _axis_suffix(values):
     return " · " + " ".join(badges)
 
 
+def _endpoint_rows(pairs, depth):
+    indent = "  " * depth
+    for index, pair in enumerate(pairs, 1):
+        source = " | ".join(pair["source"]["domains"])
+        target = " | ".join(pair["target"]["domains"])
+        yield f"{indent}- Pair {index} · `Source Domain: {source}` `Target Domain: {target}`"
+
+
 def _cardinality(bounds):
     minimum = bounds["minimum"]
     maximum = bounds["maximum"]
@@ -90,7 +98,8 @@ def render_model_tree(tree, *, with_constraints=False):
         "",
         "The tree uses the Model's Relation notation. `<-->` gives the reverse name of the same Relation.",
         "",
-        "Axes appear in alphabetical order by name.",
+        "Axes appear in alphabetical order by name. Each Relation pair lists its possible endpoint domains.",
+        "A concrete endpoint has one domain. Instance denotes a generic or unresolved instance classifier.",
         "",
     ]
     if with_constraints:
@@ -120,9 +129,11 @@ def render_model_tree(tree, *, with_constraints=False):
             owner = f"{component_id} ({component['label']})" if component else component_id
             classification += f" · `Component: {owner}`"
         lines.append(f"{'  ' * depth}- {prefix}{node['label']}{kind}{axes}{classification}{constraints}")
+        lines.extend(_endpoint_rows(node.get("endpoint_pairs", []), depth + 1))
         if reverse_name := node.get("reverse_name"):
             reverse_axes = _axis_suffix(node.get("reverse_axes"))
             lines.append(f"{'  ' * (depth + 1)}- `<-->` {reverse_name}{reverse_axes}")
+            lines.extend(_endpoint_rows(node.get("reverse_endpoint_pairs", []), depth + 2))
         for child, relation in children[key]:
             append(child, relation, depth + 1)
 
