@@ -143,8 +143,8 @@ The Lean Ontology Engine compiles and validates this Blueprint.
 
 The Metamodel builds in three ordered Components.
 
-1. [Lean Ontology Engine](../../LEAN_ONTOLOGY_ENGINE_C224/_SPEC/FORMAL_LEAN/lean_ontology_engine.lean) owns the Lean declaration primitives and shared validation machinery.
-2. [Anechoic Abstract Model](../../ANECHOIC_ABSTRACT_MODEL_C225/_SPEC/FORMAL_LEAN/anechoic_abstract_model.lean) imports the Engine and defines Node, Property, Relation, and Axis.
+1. [Lean eDSL](../../LEAN_EDSL_C224/_SPEC/FORMAL_LEAN/lean_edsl.lean) owns the Lean declaration primitives and shared validation machinery.
+2. [Anechoic Abstract Model](../../ANECHOIC_ABSTRACT_MODEL_C225/_SPEC/FORMAL_LEAN/anechoic_abstract_model.lean) imports the eDSL and defines Node, Property, Relation, and Axis.
 3. [Anechoic Project Model](../../ANECHOIC_PROJECT_MODEL_C226/_SPEC/FORMAL_LEAN/anechoic_project_model.lean) imports the Abstract Model and defines Model and Manifest forms.
 
 The Blueprint compiles its authored declarations against that chain. The verifier checks the exact imports before using the completed Model to check the foundation's authored Manifests.
@@ -217,7 +217,7 @@ Model covers templates for ontology declarations such as Node, Property, Relatio
 
 Structure Manifest groups Component and Endpoint Manifests. They require `SWE` or a declared SWE subviewpoint. The selector `manifest` selects Model Manifest.
 
-Anechoic Abstract Model (`C225`) governs the seven Entity Manifest templates. Anechoic Project Model (`C226`) governs Model, Constraint, Workflow, and Lifecycle. Lean Ontology Engine (`C224`) governs Validation. Continuant and Occurrent still select Viewpoints. Workflow and Lifecycle use `ONT/OCCURRENT` and Imperative Control Flow. Validation uses `ONT/CONTINUANT` and Imperative Control Flow. The other Model templates use `ONT/CONTINUANT` and Declarative Control Flow. The short Viewpoint aliases remain available.
+Anechoic Abstract Model (`C225`) governs the seven Entity Manifest templates. Anechoic Project Model (`C226`) governs Model, Constraint, Workflow, and Lifecycle. Lean eDSL (`C224`) governs Validation. Continuant and Occurrent still select Viewpoints. Workflow and Lifecycle use `ONT/OCCURRENT` and Imperative Control Flow. Validation uses `ONT/CONTINUANT` and Imperative Control Flow. The other Model templates use `ONT/CONTINUANT` and Declarative Control Flow. The short Viewpoint aliases remain available.
 
 Property Manifest narrows Property Pattern Manifest. Derived Property Manifest narrows Property Manifest. The governing Component identifies the owner of the canonical template. Each Project supplies its own Atom containers.
 

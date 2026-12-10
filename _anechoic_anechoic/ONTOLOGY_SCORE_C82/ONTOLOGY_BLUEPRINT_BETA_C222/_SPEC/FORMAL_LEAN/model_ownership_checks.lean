@@ -427,7 +427,7 @@ private def check_node_dependencies (owners : Std.HashMap Name String) (authored
   logInfo m!"PASS Manifest imports for {targets.size} Node, classifier, and root Manifests"
 
 private def base_declaration_owners : List (Name × List Name) := [
-  (`lean_ontology_engine, [``Cardinality, ``Validation, ``ValueDeclaration]),
+  (`lean_edsl, [``Cardinality, ``Validation, ``ValueDeclaration]),
   (`anechoic_abstract_model, [``Node, ``Property, ``Relation, ``AxisManifest]),
   (`anechoic_project_model, [``Manifest, ``Model, ``ProjectModel])
 ]

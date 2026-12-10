@@ -12,7 +12,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parent
 MODULES = (
-    "../../LEAN_ONTOLOGY_ENGINE_C224/_SPEC/FORMAL_LEAN/lean_ontology_engine.lean",
+    "../../LEAN_EDSL_C224/_SPEC/FORMAL_LEAN/lean_edsl.lean",
     "../../ANECHOIC_ABSTRACT_MODEL_C225/_SPEC/FORMAL_LEAN/anechoic_abstract_model.lean",
     "../../ANECHOIC_PROJECT_MODEL_C226/_SPEC/FORMAL_LEAN/anechoic_project_model.lean",
     "relation_catalog",

@@ -14,7 +14,7 @@ state:
 ---
 ## Summary
 
-Declare Lean Ontology Engine
+Declare Lean eDSL
 
 ## Purpose
 
@@ -27,7 +27,7 @@ from anechoic.model import ComponentManifest
 
 ComponentManifest(
     component_id='C224',
-    name='Lean Ontology Engine',
+    name='Lean eDSL',
     layer=1,
     viewpoint_whitelist=['SPEC'],
 )

@@ -1,4 +1,4 @@
-import lean_ontology_engine
+import lean_edsl
 
 namespace Anechoic.RelationModel
 
