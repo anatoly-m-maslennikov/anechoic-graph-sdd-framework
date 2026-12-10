@@ -8,7 +8,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SCORE = ROOT / '_anechoic_anechoic' / 'ONTOLOGY_SCORE_C82'
-BLUEPRINT = SCORE / 'ONTOLOGY_BLUEPRINT_BETA_C222' / '_SPEC' / 'FORMAL_LEAN'
+BLUEPRINT = SCORE / 'LEAN_ONTOLOGY_ENGINE_C222' / '_SPEC' / 'FORMAL_LEAN'
 
 
 def main():
@@ -31,8 +31,8 @@ def main():
                             'revision': revision or None})
         rows.append({'name': relation['name'], 'authority': relation['authority'],
                      'counterpart_of': relation['counterpart_of'], 'sources': sources})
-    result = {'component_id': 'C222', 'current_name': 'Ontology Blueprint (Beta)',
-              'requested_name': '(beta) ontology blueprint (for a studio)',
+    result = {'component_id': 'C222', 'current_name': 'Lean Ontology Engine',
+              'requested_name': 'Lean Ontology Engine',
               'manifest_count': len(manifests), 'manifests': sorted(manifests),
               'relation_count': len(rows), 'relations': rows,
               'note': 'Source presence and hashes do not establish semantic equivalence or active revision.'}
