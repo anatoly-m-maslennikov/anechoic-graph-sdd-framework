@@ -14,7 +14,7 @@ def is_replacement_for : Relation where
   name := "IS_REPLACEMENT_FOR"
   endpoints := [
     { source := { level := .instances, allowed_types := ["Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom"] }
-      target := { level := .instances, allowed_types := ["Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom"] } }
+      target := { level := .instances, allowed_types := ["Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom"], reference_form := some "exact_atom_revision" } }
   ]
   definition := .ssot
   forbidden_status_pairs := [("active", "active")]

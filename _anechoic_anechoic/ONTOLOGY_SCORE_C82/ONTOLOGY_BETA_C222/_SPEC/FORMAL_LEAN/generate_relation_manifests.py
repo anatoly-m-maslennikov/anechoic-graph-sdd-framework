@@ -300,8 +300,12 @@ for subject, binding in model["bindings"]["declarations"]:
     cases = arguments.get("endpoint_pairs")
     if cases is None:
         cases = [{key: arguments[key] for key in ("source_endpoint", "target_endpoint")}]
-    if name in {"IS_CONTAINED_BY", "HAS_AXIS_VALUE", "IS_BLOCKED_BY"}:
+    if name in {"IS_CONTAINED_BY", "HAS_AXIS_VALUE", "IS_BLOCKED_BY", "IS_REPLACEMENT_FOR"}:
         cases = deepcopy(cases)
+    if name == "IS_REPLACEMENT_FOR":
+        for case in cases:
+            assert "reference_form" not in case["target_endpoint"]
+            case["target_endpoint"]["reference_form"] = "exact_atom_revision"
     if name == "IS_BLOCKED_BY":
         ticket_atom = "Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Ticket"
         for case in cases:

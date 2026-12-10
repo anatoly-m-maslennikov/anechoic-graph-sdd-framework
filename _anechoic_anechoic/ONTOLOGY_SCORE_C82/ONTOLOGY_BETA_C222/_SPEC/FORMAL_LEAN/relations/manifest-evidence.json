@@ -295,7 +295,7 @@
   },
   "is_replacement_for.md": {
     "blocks": [
-      515
+      561
     ],
     "proofs": "\n## Formal Validation\n\n```lean\n#guard (relation_manifest_validation.check is_replacement_for).isNone\n```\n",
     "template": "relation_manifest"

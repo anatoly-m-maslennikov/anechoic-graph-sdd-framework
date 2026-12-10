@@ -202,7 +202,7 @@
   },
   "atom-template-model-manifest.md": {
     "blocks": [
-      446
+      618
     ],
     "proofs": "\n## Formal Validation\n\n```lean\nexample : (⟨\"Example\", .project, ⟨\"Family\"⟩, \"example\", [\"EXAMPLE\"], false, false⟩ : AtomTemplate).accepts\n    \"EXAMPLE\" = true := rfl\n```\n",
     "template": "manifest",
@@ -302,7 +302,7 @@
   },
   "component-manifest-container-constraint-manifest.md": {
     "blocks": [
-      705
+      668
     ],
     "proofs": "\n## Formal Validation\n\n```lean\n#guard component_manifest_container_admitted (some component_manifest_template.ref) (.component \"C1\")\n#guard !component_manifest_container_admitted (some component_manifest_template.ref) (.atom \"AN-S-1\")\n#guard component_manifest_container_admitted (some decision_template.ref) (.atom \"AN-S-1\")\n```\n",
     "template": "constraint_manifest",
@@ -627,7 +627,7 @@
   },
   "spec-header-metadata-constraint-manifest.md": {
     "blocks": [
-      1731
+      1873
     ],
     "proofs": "\n## Formal Validation\n\n```lean\n#guard spec_header_metadata_admitted .spec (some axiom_template.ref) (some 0) (some \"SPEC\")\n#guard !spec_header_metadata_admitted .spec (some axiom_template.ref) (some 1) (some \"SPEC\")\n#guard !spec_header_metadata_admitted .spec (some entry_manifest_template.ref) (some 2) (some \"DES\")\n#guard !spec_header_metadata_admitted .ticket none (some 1) none\n```\n",
     "template": "constraint_manifest",
@@ -2359,7 +2359,7 @@
   },
   "atom-revision-replacement-manifest.md": {
     "blocks": [
-      798
+      1219
     ],
     "proofs": "",
     "template": "manifest",

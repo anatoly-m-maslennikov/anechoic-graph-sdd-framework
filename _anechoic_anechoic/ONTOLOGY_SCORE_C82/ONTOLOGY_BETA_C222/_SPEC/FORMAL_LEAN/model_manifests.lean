@@ -2463,6 +2463,9 @@ def AtomTemplate.ref (template : AtomTemplate) : NodeRef :=
 def AtomTemplate.accepts (template : AtomTemplate) (token : String) : Bool :=
   token == template.token || template.aliases.contains token
 
+def template_in_branch (template : Option NodeRef) (ancestor : NodeRef) : Bool :=
+  template.any fun ref => ref == ancestor || ref.name.startsWith (ancestor.name ++ "//")
+
 example : (⟨"Example", .project, ⟨"Family"⟩, "example", ["EXAMPLE"], false, false⟩ : AtomTemplate).accepts
     "EXAMPLE" = true := rfl
 
@@ -3333,8 +3336,8 @@ def component_manifest_container_admitted (template : Option NodeRef) (container
   match container with
   | .component _ => true
   | .atom _ =>
-    template != some component_manifest_template.ref && template != some endpoint_manifest_template.ref &&
-      template != some entry_manifest_template.ref && template != some axiom_template.ref
+    ![component_manifest_template.ref, endpoint_manifest_template.ref, entry_manifest_template.ref,
+      axiom_template.ref].any (template_in_branch template)
 
 def component_manifest_container_constraint : InstanceConstraint (Option NodeRef × AtomContainerRef) where
   name := "Template requires a Component container"
@@ -3362,12 +3365,20 @@ def exact_revision_ref (revision : AtomRevision) : String × Nat :=
   (revision.atom_id, revision.version)
 
 def replacement_archival_targets (edge : LifecycleTransition) (promoted : AtomRevision)
-    (links : List (String × Nat)) (revisions : List AtomRevision) : List (String × Nat) :=
-  if edge.effect != .promote then [] else
-    (revisions.filterMap fun revision =>
-      let ref := exact_revision_ref revision
-      if ref != exact_revision_ref promoted && revision.status != "archived" &&
-          (revision.atom_id == promoted.atom_id || links.contains ref) then some ref else none).eraseDups
+    (links : List (String × Nat)) (revisions : List AtomRevision) : Except String (List (String × Nat)) := do
+  if edge.effect != .promote then return []
+  let candidate := exact_revision_ref promoted
+  if links.contains candidate then throw "A revision cannot replace itself"
+  let relevant := revisions.filter fun revision =>
+    revision.atom_id == promoted.atom_id || links.contains (exact_revision_ref revision)
+  let references := relevant.map exact_revision_ref
+  for ref in links do
+    unless references.contains ref do
+      throw s!"Missing replacement revision {ref.1}@{ref.2}"
+  unless references.Nodup do throw "Ambiguous replacement revision"
+  return relevant.filterMap fun revision =>
+    let ref := exact_revision_ref revision
+    if ref == candidate || revision.status == "archived" then none else some ref
 
 def replacement_links_after_promotion (existing archival_targets : List (String × Nat)) :
     List (String × Nat) :=
@@ -3620,20 +3631,25 @@ def atom_context_viewpoint (family : AtomFamily) : PropertyManifest :=
   if family == .project_config then Atom.Header.Context.«Project Config».viewpoint
   else Atom.Header.Context.Specification.viewpoint
 
+def spec_tier_admitted (family : AtomFamily) (template : Option NodeRef) (tier : Option Int) : Bool :=
+  if family != .spec then tier.isNone
+  else if template_in_branch template component_manifest_template.ref then tier == some 1
+  else if template_in_branch template solution_template.ref || template_in_branch template axiom_template.ref then
+    tier == some 0
+  else tier.isSome
+
+def spec_viewpoint_admitted (family : AtomFamily) (template : Option NodeRef) (viewpoint : Option String) : Bool :=
+  if family == .project_config then viewpoint.all ontology_viewpoint_branch.admits
+  else if family != .spec then viewpoint.isNone
+  else if template_in_branch template ⟨structure_manifest_parent.source⟩ then
+    viewpoint.any structure_viewpoint_branch.admits
+  else if template_in_branch template axiom_template.ref || template_in_branch template entry_manifest_template.ref then
+    viewpoint.all (· == "SPEC")
+  else true
+
 def spec_header_metadata_admitted (family : AtomFamily) (template : Option NodeRef)
     (tier : Option Int) (viewpoint : Option String) : Bool :=
-  if family == .project_config then tier.isNone && viewpoint.all ontology_viewpoint_branch.admits
-  else if family != .spec then tier.isNone && viewpoint.isNone
-  else
-    let required_tier := if template == some component_manifest_template.ref then some (1 : Int)
-      else if template == some solution_template.ref || template == some axiom_template.ref then some 0
-      else none
-    let viewpoint_is_spec := template == some axiom_template.ref || template == some entry_manifest_template.ref
-    let structure_template := spec_templates.any (fun entry =>
-      some entry.ref == template && entry.ref.name.startsWith (structure_manifest_parent.source ++ "//"))
-    tier.isSome && required_tier.all (fun value => tier == some value) &&
-      (!viewpoint_is_spec || viewpoint.all (· == "SPEC")) &&
-      (!structure_template || viewpoint.all structure_viewpoint_branch.admits)
+  spec_tier_admitted family template tier && spec_viewpoint_admitted family template viewpoint
 
 def spec_header_metadata_constraint :
     InstanceConstraint (AtomFamily × Option NodeRef × Option Int × Option String) where

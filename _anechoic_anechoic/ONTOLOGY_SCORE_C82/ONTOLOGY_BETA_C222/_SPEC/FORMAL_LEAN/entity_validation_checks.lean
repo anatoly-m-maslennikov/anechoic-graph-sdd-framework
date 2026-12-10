@@ -248,8 +248,10 @@ private def expect_result (label : String) (result : Except String α)
       throw (IO.userError s!"{selected.name}: selector and exact entity compiled differently")
     for provided in spec_templates do
       let expected := if provided.ref == selected.ref then none else some "Header.Context.Template:"
+      let viewpoint := if [component_manifest_template.ref, project_manifest_template.ref,
+          endpoint_manifest_template.ref].contains provided.ref then some (Json.str "SWE") else none
       expect_result s!"{selected.name} with {provided.token}"
-        (validate_entity_instance model (fixture { template := some provided.token })) expected
+        (validate_entity_instance model (fixture { template := some provided.token, viewpoint })) expected
       comparisons := comparisons + 1
     let assumed_tier : Int := if selected.ref == axiom_template.ref || selected.ref == solution_template.ref then 0 else 1
     expect_result s!"{selected.name} with missing Template" (validate_entity_instance model
@@ -483,6 +485,11 @@ example : ¬ component_runtime_role_constraint.holds ("In-Process", some "Root R
     (some "Header.Relations.IS_BLOCKED_BY: invalid Property occurrence count")
   let relations_fixture (name : String) (values : Array Json) (nested : Array Json := #[]) :=
     fixture { ticket_sample with header_extra := #[occurrence "Relations" #[] #[occurrence name values nested]] }
+  expect_result "Replacement requires the exact predecessor revision"
+    (validate_entity_instance task (relations_fixture "IS_REPLACEMENT_FOR" #[.str "AN-T-3"]))
+    (some "Header.Relations.IS_REPLACEMENT_FOR:")
+  expect_result "An exact Draft can be a predecessor"
+    (validate_entity_instance task (relations_fixture "IS_REPLACEMENT_FOR" #[.str "AN-T-3@1-draft"]))
   expect_result "Unknown Relation name is rejected"
     (validate_entity_instance task (relations_fixture "UNDECLARED" #[.str "AN-T-2"]))
     (some "Header.Relations.UNDECLARED: unknown Property")
@@ -522,7 +529,7 @@ example : ¬ component_runtime_role_constraint.holds ("In-Process", some "Root R
     (validate_model_entity { task with properties := duplicate :: task.properties })
     (some "Header.Relations keys must come from the Relation catalog")
   let component := entity_model component_manifest_template.ref
-  let component_sample : AtomFixture := { template := some component_manifest_template.token }
+  let component_sample : AtomFixture := { template := some component_manifest_template.token, viewpoint := some (.str "SWE") }
   expect_result "Component Manifest accepts Component container"
     (validate_entity_instance component (fixture component_sample))
   let atom_container := Json.arr #[.str "atom", .str "AN-S-2"]
@@ -530,7 +537,7 @@ example : ¬ component_runtime_role_constraint.holds ("In-Process", some "Root R
     (validate_entity_instance component (fixture { component_sample with container := atom_container }))
     (some "Header.Container: Template requires a Component container")
   let endpoint := entity_model endpoint_manifest_template.ref
-  let endpoint_sample : AtomFixture := { template := some endpoint_manifest_template.token }
+  let endpoint_sample : AtomFixture := { template := some endpoint_manifest_template.token, viewpoint := some (.str "SWE") }
   expect_result "Endpoint Manifest accepts its Component container"
     (validate_entity_instance endpoint (fixture endpoint_sample))
   expect_result "Endpoint Manifest requires a Component container"
@@ -623,6 +630,19 @@ private def ticket_revision_bound (scope : NodeRef) (name : String) (minimum max
 
 #eval show IO Unit from do
   let component := entity_model component_manifest_template.ref
+  let project := entity_model project_manifest_template.ref
+  let manifest : AtomFixture := { template := some "project_manifest", viewpoint := some (.str "SWE") }
+  expect_result "Project Manifest inherits its Component requirements" (validate_entity_instance project (fixture manifest))
+  expect_result "Project Manifest refuses an Atom container" (validate_entity_instance project
+    (fixture { manifest with container := .arr #[.str "atom", .str "AN-S-1"] })) (some "Header.Container:")
+  expect_result "Project Manifest refuses a Tier other than one" (validate_entity_instance project
+    (fixture { manifest with tier := some (some (toJson (99 : Int))) })) (some "Header.Context.Specification.Tier:")
+  expect_result "Structure Manifest requires its Viewpoint" (validate_entity_instance project
+    (fixture { manifest with viewpoint := none })) (some "Header.Context.Specification.Viewpoint:")
+  expect_result "Structure Manifest refuses the ONT branch" (validate_entity_instance project
+    (fixture { manifest with viewpoint := some (.str "ONT") })) (some "Header.Context.Specification.Viewpoint:")
+  expect_result "Structure Manifest admits a SWE descendant" (validate_entity_instance project
+    (fixture { manifest with viewpoint := some (.str "SWE//QA") }))
   expect_result "Component Manifest rejects a Tier other than one"
     (validate_entity_instance component (fixture { template := some "component_manifest", tier := some (some (toJson (0 : Int))) }))
     (some "Header.Context.Specification.Tier:")
@@ -647,7 +667,7 @@ private def ticket_revision_bound (scope : NodeRef) (name : String) (minimum max
   expect_result "Workflow is unavailable without the Project Model declaration"
     (validate_entity_instance { workflow with model_config_templates := [] } (fixture config))
     (some "Header.Context.Template:")
-  IO.println "PASS seven targeted Tier, Viewpoint, and inherited Workflow controls"
+  IO.println "PASS Tier, inherited Component rules, SWE Viewpoint, and Workflow controls"
 
 #eval show IO Unit from do
   let ticket := entity_model task_template.ref
@@ -862,11 +882,23 @@ example : ¬ (current_atom_uniqueness ["needs_review"]).holds custom_current_sam
   expect_result "Draft exit validates the destination revision"
     (validate_lifecycle_transition edge specification (fixture { status := .str "draft" }))
     (some "Header.State.Status:")
+  let candidate : AtomRevision := ⟨"AN-1", 2, .spec, "draft"⟩
+  let roster := existing_revisions .spec
+  let linked : AtomRevision := ⟨"AN-2", 2, .spec, "draft"⟩
+  let plan := replacement_archival_targets edge candidate
+  expect_result "A missing linked revision refuses the entire promotion"
+    (plan [("AN-2", 2), ("AN-9", 1)] roster) (some "Missing replacement revision AN-9@1")
+  expect_result "A linked revision must be unambiguous"
+    (plan [("AN-2", 2)] (linked :: roster)) (some "Ambiguous replacement revision")
+  expect_result "A same-ID predecessor must also be unambiguous"
+    (plan [] (⟨"AN-1", 3, .spec, "archived"⟩ :: roster)) (some "Ambiguous replacement revision")
+  expect_result "Self replacement is refused"
+    (plan [("AN-1", 2)] roster) (some "A revision cannot replace itself")
   for edge in spec_revision_lifecycle.transitions ++ ticket_revision_lifecycle.transitions do
     let family := if spec_revision_lifecycle.transitions.contains edge then .spec else AtomFamily.ticket
     let promoted : AtomRevision := ⟨"AN-1", 2, family, edge.from_status⟩
     let links := [("AN-2", 2), ("AN-1", 1)]
-    let targets := replacement_archival_targets edge promoted links (existing_revisions family)
+    let targets ← IO.ofExcept (replacement_archival_targets edge promoted links (existing_revisions family))
     let expected := [("AN-1", 3), ("AN-1", 4), ("AN-1", 5), ("AN-1", 6), ("AN-2", 2)]
     unless targets == (if edge.effect == .promote then expected else []) do
       throw (IO.userError s!"Wrong replacement targets for {repr edge}")

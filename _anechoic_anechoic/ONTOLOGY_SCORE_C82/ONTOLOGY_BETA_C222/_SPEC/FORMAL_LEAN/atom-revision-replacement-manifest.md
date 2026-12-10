@@ -5,7 +5,7 @@ Atom Revision Replacement
 ## Meaning
 
 Promotion archives other live revisions with the same ID and exact linked revisions.
-The promoted revision records the replacement links.
+Each named predecessor must resolve to one revision before promotion. The promoted revision keeps its links.
 
 ## Formal Manifest
 
@@ -14,12 +14,20 @@ def exact_revision_ref (revision : AtomRevision) : String × Nat :=
   (revision.atom_id, revision.version)
 
 def replacement_archival_targets (edge : LifecycleTransition) (promoted : AtomRevision)
-    (links : List (String × Nat)) (revisions : List AtomRevision) : List (String × Nat) :=
-  if edge.effect != .promote then [] else
-    (revisions.filterMap fun revision =>
-      let ref := exact_revision_ref revision
-      if ref != exact_revision_ref promoted && revision.status != "archived" &&
-          (revision.atom_id == promoted.atom_id || links.contains ref) then some ref else none).eraseDups
+    (links : List (String × Nat)) (revisions : List AtomRevision) : Except String (List (String × Nat)) := do
+  if edge.effect != .promote then return []
+  let candidate := exact_revision_ref promoted
+  if links.contains candidate then throw "A revision cannot replace itself"
+  let relevant := revisions.filter fun revision =>
+    revision.atom_id == promoted.atom_id || links.contains (exact_revision_ref revision)
+  let references := relevant.map exact_revision_ref
+  for ref in links do
+    unless references.contains ref do
+      throw s!"Missing replacement revision {ref.1}@{ref.2}"
+  unless references.Nodup do throw "Ambiguous replacement revision"
+  return relevant.filterMap fun revision =>
+    let ref := exact_revision_ref revision
+    if ref == candidate || revision.status == "archived" then none else some ref
 
 def replacement_links_after_promotion (existing archival_targets : List (String × Nat)) :
     List (String × Nat) :=

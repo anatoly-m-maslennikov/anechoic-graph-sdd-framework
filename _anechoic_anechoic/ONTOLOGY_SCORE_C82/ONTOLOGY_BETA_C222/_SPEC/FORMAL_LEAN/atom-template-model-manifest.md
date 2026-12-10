@@ -24,4 +24,7 @@ def AtomTemplate.ref (template : AtomTemplate) : NodeRef :=
 
 def AtomTemplate.accepts (template : AtomTemplate) (token : String) : Bool :=
   token == template.token || template.aliases.contains token
+
+def template_in_branch (template : Option NodeRef) (ancestor : NodeRef) : Bool :=
+  template.any fun ref => ref == ancestor || ref.name.startsWith (ancestor.name ++ "//")
 ```

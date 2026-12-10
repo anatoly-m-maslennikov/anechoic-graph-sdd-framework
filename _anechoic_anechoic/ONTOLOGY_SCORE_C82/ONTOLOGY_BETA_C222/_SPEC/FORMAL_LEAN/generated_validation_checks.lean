@@ -121,7 +121,10 @@ private def sample_input (selected : Selection) (seed : Nat) (generated : Array 
     ]
   let context := if selected.family == .spec then
       let tier : Int := if selected.kind == solution_template.ref || selected.kind == axiom_template.ref then 0 else 1
-      context.push (field "Specification" #[] #[property Atom.Header.Context.Specification.tier #[toJson tier]])
+      let viewpoint := if [component_manifest_template.ref, project_manifest_template.ref,
+          endpoint_manifest_template.ref].contains selected.kind then
+        #[property Atom.Header.Context.Specification.viewpoint #[.str "SWE"]] else #[]
+      context.push (field "Specification" #[] (#[property Atom.Header.Context.Specification.tier #[toJson tier]] ++ viewpoint))
     else if selected.kind == task_template.ref || selected.kind == epic_template.ref then
       context.push (field "Ticket" #[] optional_label)
     else context

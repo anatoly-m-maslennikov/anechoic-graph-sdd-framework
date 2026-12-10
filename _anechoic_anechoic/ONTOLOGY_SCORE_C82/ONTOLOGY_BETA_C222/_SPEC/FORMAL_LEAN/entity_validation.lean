@@ -464,9 +464,9 @@ private def validate_compiled_instance (entity : CompiledEntity) (input : Json) 
     | none => pure none
     | some #[.str value] => pure (some value)
     | _ => throw s!"{model_path viewpoint_ref.path}: expected one String"
-  unless spec_header_metadata_admitted entity.family template_ref tier none do
+  unless spec_tier_admitted entity.family template_ref tier do
     throw s!"{model_path tier_ref.path}: {spec_header_metadata_constraint.name}"
-  unless spec_header_metadata_admitted entity.family template_ref tier viewpoint do
+  unless spec_viewpoint_admitted entity.family template_ref viewpoint do
     throw s!"{model_path viewpoint_ref.path}: {spec_header_metadata_constraint.name}"
   let label ← match ← instance_values input Atom.Header.Context.Ticket.label.ref.path with
     | none => pure none
