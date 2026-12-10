@@ -1,0 +1,36 @@
+---
+Atom Family: SPEC
+Atom ID: AN-S-5458
+Context:
+  Template: model_manifest
+  Specification:
+    Tier: 2
+    Viewpoint: ONT/CONT
+Relations:
+  IS_CONTAINED_BY: C226
+State:
+  Status: active
+  Version: 1
+---
+
+## Summary
+
+Atom Family Format
+
+## Meaning
+
+The format has one value per Atom family.
+It maps those values to their source markers.
+
+## Formal Manifest
+
+```lean
+inductive AtomFamily where
+  | spec | ticket | project_config
+  deriving DecidableEq, Repr
+
+def AtomFamily.marker : AtomFamily → String
+  | .spec => "SPEC"
+  | .ticket => "TKT"
+  | .project_config => "PROJECT_CONFIG"
+```

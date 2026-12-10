@@ -1,0 +1,38 @@
+---
+Atom Family: SPEC
+Atom ID: AN-S-5689
+Concern:
+  Subject: Python Source File
+  Path: Carrier/Filesystem/File//Executable File//Source Code File
+  Relation: IS_NARROWER_THAN
+Context:
+  Template: node_manifest
+  Specification:
+    Tier: 2
+    Viewpoint: ONT/CONT
+Relations:
+  IS_CONTAINED_BY: C226
+State:
+  Status: active
+  Version: 1
+---
+
+## Summary
+
+Python Source File Model Manifest
+
+## Meaning
+
+A Python Source File carries Python source code.
+
+## Formal Manifest
+
+```lean
+def python_source_file : Node where
+  ref := ⟨source_code_file.ref.name ++ "//Python Source File"⟩
+  properties := []
+  authority := "SSOT"
+
+def python_source_file_parent : ModelRelationFact :=
+  ⟨python_source_file.ref.name, is_narrower_than, source_code_file.ref.name⟩
+```

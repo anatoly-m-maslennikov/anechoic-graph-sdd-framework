@@ -4,391 +4,391 @@
       507
     ],
     "template": "relation_manifest",
-    "carrier": "../../../01_draft/AN-S-5757@1-draft-CONT-RELATION_MANIFEST--answers.md"
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/_ONT/CONT/AN-S-5757-CONT-RELATION_MANIFEST--answers.md"
   },
   "applies.md": {
     "blocks": [
       476
     ],
     "template": "relation_manifest",
-    "carrier": "../../../01_draft/AN-S-5758@1-draft-CONT-RELATION_MANIFEST--applies.md"
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/_ONT/CONT/AN-S-5758-CONT-RELATION_MANIFEST--applies.md"
   },
   "blocks.md": {
     "blocks": [
       58
     ],
     "template": "derived_relation_manifest",
-    "carrier": "../../../01_draft/AN-S-5759@1-draft-CONT-DERIVED_RELATION_MANIFEST--blocks.md"
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/_ONT/CONT/AN-S-5759-CONT-DERIVED_RELATION_MANIFEST--blocks.md"
   },
   "calls_api_of.md": {
     "blocks": [
       450
     ],
     "template": "derived_relation_manifest",
-    "carrier": "../../../01_draft/AN-S-5760@1-draft-CONT-DERIVED_RELATION_MANIFEST--calls-api-of.md"
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/_ONT/CONT/AN-S-5760-CONT-DERIVED_RELATION_MANIFEST--calls-api-of.md"
   },
   "carries_ssot_for.md": {
     "blocks": [
       1191
     ],
     "template": "relation_manifest",
-    "carrier": "../../../01_draft/AN-S-5761@1-draft-CONT-RELATION_MANIFEST--carries-ssot-for.md"
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/_ONT/CONT/AN-S-5761-CONT-RELATION_MANIFEST--carries-ssot-for.md"
   },
   "consumes_events_published_by.md": {
     "blocks": [
       117
     ],
     "template": "derived_relation_manifest",
-    "carrier": "../../../01_draft/AN-S-5762@1-draft-CONT-DERIVED_RELATION_MANIFEST--consumes-events-published-by.md"
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/_ONT/CONT/AN-S-5762-CONT-DERIVED_RELATION_MANIFEST--consumes-events-published-by.md"
   },
   "contains.md": {
     "blocks": [
       128
     ],
     "template": "derived_relation_manifest",
-    "carrier": "../../../01_draft/AN-S-5763@1-draft-CONT-DERIVED_RELATION_MANIFEST--contains.md"
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/_ONT/CONT/AN-S-5763-CONT-DERIVED_RELATION_MANIFEST--contains.md"
   },
   "contains_recursively.md": {
     "blocks": [
       365
     ],
     "template": "derived_relation_manifest",
-    "carrier": "../../../01_draft/AN-S-5764@1-draft-CONT-DERIVED_RELATION_MANIFEST--contains-recursively.md"
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/_ONT/CONT/AN-S-5764-CONT-DERIVED_RELATION_MANIFEST--contains-recursively.md"
   },
   "contributes_to.md": {
     "blocks": [
       475
     ],
     "template": "relation_manifest",
-    "carrier": "../../../01_draft/AN-S-5765@1-draft-CONT-RELATION_MANIFEST--contributes-to.md"
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/_ONT/CONT/AN-S-5765-CONT-RELATION_MANIFEST--contributes-to.md"
   },
   "has_api_caller.md": {
     "blocks": [
       73
     ],
     "template": "derived_relation_manifest",
-    "carrier": "../../../01_draft/AN-S-5766@1-draft-CONT-DERIVED_RELATION_MANIFEST--has-api-caller.md"
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/_ONT/CONT/AN-S-5766-CONT-DERIVED_RELATION_MANIFEST--has-api-caller.md"
   },
   "has_axis_value.md": {
     "blocks": [
       1246
     ],
     "template": "relation_manifest",
-    "carrier": "../../../01_draft/AN-S-5767@1-draft-CONT-RELATION_MANIFEST--has-axis-value.md"
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/_ONT/CONT/AN-S-5767-CONT-RELATION_MANIFEST--has-axis-value.md"
   },
   "has_contribution.md": {
     "blocks": [
       79
     ],
     "template": "derived_relation_manifest",
-    "carrier": "../../../01_draft/AN-S-5768@1-draft-CONT-DERIVED_RELATION_MANIFEST--has-contribution.md"
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/_ONT/CONT/AN-S-5768-CONT-DERIVED_RELATION_MANIFEST--has-contribution.md"
   },
   "has_endpoints.md": {
     "blocks": [
       381
     ],
     "template": "derived_relation_manifest",
-    "carrier": "../../../01_draft/AN-S-5769@1-draft-CONT-DERIVED_RELATION_MANIFEST--has-endpoints.md"
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/_ONT/CONT/AN-S-5769-CONT-DERIVED_RELATION_MANIFEST--has-endpoints.md"
   },
   "has_formal_spec.md": {
     "blocks": [
       534
     ],
     "template": "derived_relation_manifest",
-    "carrier": "../../../01_draft/AN-S-5770@1-draft-CONT-DERIVED_RELATION_MANIFEST--has-formal-spec.md"
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/_ONT/CONT/AN-S-5770-CONT-DERIVED_RELATION_MANIFEST--has-formal-spec.md"
   },
   "has_instance.md": {
     "blocks": [
       135
     ],
     "template": "derived_relation_manifest",
-    "carrier": "../../../01_draft/AN-S-5771@1-draft-CONT-DERIVED_RELATION_MANIFEST--has-instance.md"
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/_ONT/CONT/AN-S-5771-CONT-DERIVED_RELATION_MANIFEST--has-instance.md"
   },
   "has_instantiation.md": {
     "blocks": [
       152
     ],
     "template": "derived_relation_manifest",
-    "carrier": "../../../01_draft/AN-S-5772@1-draft-CONT-DERIVED_RELATION_MANIFEST--has-instantiation.md"
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/_ONT/CONT/AN-S-5772-CONT-DERIVED_RELATION_MANIFEST--has-instantiation.md"
   },
   "has_narrower.md": {
     "blocks": [
       138
     ],
     "template": "derived_relation_manifest",
-    "carrier": "../../../01_draft/AN-S-5773@1-draft-CONT-DERIVED_RELATION_MANIFEST--has-narrower.md"
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/_ONT/CONT/AN-S-5773-CONT-DERIVED_RELATION_MANIFEST--has-narrower.md"
   },
   "has_process_started_by.md": {
     "blocks": [
       94
     ],
     "template": "derived_relation_manifest",
-    "carrier": "../../../01_draft/AN-S-5774@1-draft-CONT-DERIVED_RELATION_MANIFEST--has-process-started-by.md"
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/_ONT/CONT/AN-S-5774-CONT-DERIVED_RELATION_MANIFEST--has-process-started-by.md"
   },
   "has_property.md": {
     "blocks": [
       71
     ],
     "template": "derived_relation_manifest",
-    "carrier": "../../../01_draft/AN-S-5775@1-draft-CONT-DERIVED_RELATION_MANIFEST--has-property.md"
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/_ONT/CONT/AN-S-5775-CONT-DERIVED_RELATION_MANIFEST--has-property.md"
   },
   "has_realization.md": {
     "blocks": [
       513
     ],
     "template": "relation_manifest",
-    "carrier": "../../../01_draft/AN-S-5776@1-draft-CONT-RELATION_MANIFEST--has-realization.md"
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/_ONT/CONT/AN-S-5776-CONT-RELATION_MANIFEST--has-realization.md"
   },
   "has_solution.md": {
     "blocks": [
       72
     ],
     "template": "derived_relation_manifest",
-    "carrier": "../../../01_draft/AN-S-5777@1-draft-CONT-DERIVED_RELATION_MANIFEST--has-solution.md"
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/_ONT/CONT/AN-S-5777-CONT-DERIVED_RELATION_MANIFEST--has-solution.md"
   },
   "has_ssot_carrier.md": {
     "blocks": [
       81
     ],
     "template": "derived_relation_manifest",
-    "carrier": "../../../01_draft/AN-S-5778@1-draft-CONT-DERIVED_RELATION_MANIFEST--has-ssot-carrier.md"
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/_ONT/CONT/AN-S-5778-CONT-DERIVED_RELATION_MANIFEST--has-ssot-carrier.md"
   },
   "has_state_reader.md": {
     "blocks": [
       85
     ],
     "template": "derived_relation_manifest",
-    "carrier": "../../../01_draft/AN-S-5779@1-draft-CONT-DERIVED_RELATION_MANIFEST--has-state-reader.md"
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/_ONT/CONT/AN-S-5779-CONT-DERIVED_RELATION_MANIFEST--has-state-reader.md"
   },
   "has_state_writer.md": {
     "blocks": [
       86
     ],
     "template": "derived_relation_manifest",
-    "carrier": "../../../01_draft/AN-S-5780@1-draft-CONT-DERIVED_RELATION_MANIFEST--has-state-writer.md"
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/_ONT/CONT/AN-S-5780-CONT-DERIVED_RELATION_MANIFEST--has-state-writer.md"
   },
   "has_work_report.md": {
     "blocks": [
       81
     ],
     "template": "derived_relation_manifest",
-    "carrier": "../../../01_draft/AN-S-5781@1-draft-CONT-DERIVED_RELATION_MANIFEST--has-work-report.md"
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/_ONT/CONT/AN-S-5781-CONT-DERIVED_RELATION_MANIFEST--has-work-report.md"
   },
   "imports.md": {
     "blocks": [
       430
     ],
     "template": "derived_relation_manifest",
-    "carrier": "../../../01_draft/AN-S-5782@1-draft-CONT-DERIVED_RELATION_MANIFEST--imports.md"
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/_ONT/CONT/AN-S-5782-CONT-DERIVED_RELATION_MANIFEST--imports.md"
   },
   "is_answered_by.md": {
     "blocks": [
       68
     ],
     "template": "derived_relation_manifest",
-    "carrier": "../../../01_draft/AN-S-5783@1-draft-CONT-DERIVED_RELATION_MANIFEST--is-answered-by.md"
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/_ONT/CONT/AN-S-5783-CONT-DERIVED_RELATION_MANIFEST--is-answered-by.md"
   },
   "is_applied_by.md": {
     "blocks": [
       66
     ],
     "template": "derived_relation_manifest",
-    "carrier": "../../../01_draft/AN-S-5784@1-draft-CONT-DERIVED_RELATION_MANIFEST--is-applied-by.md"
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/_ONT/CONT/AN-S-5784-CONT-DERIVED_RELATION_MANIFEST--is-applied-by.md"
   },
   "is_axis_value_for.md": {
     "blocks": [
       149
     ],
     "template": "derived_relation_manifest",
-    "carrier": "../../../01_draft/AN-S-5785@1-draft-CONT-DERIVED_RELATION_MANIFEST--is-axis-value-for.md"
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/_ONT/CONT/AN-S-5785-CONT-DERIVED_RELATION_MANIFEST--is-axis-value-for.md"
   },
   "is_blocked_by.md": {
     "blocks": [
       514
     ],
     "template": "relation_manifest",
-    "carrier": "../../../01_draft/AN-S-5786@1-draft-CONT-RELATION_MANIFEST--is-blocked-by.md"
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/_ONT/CONT/AN-S-5786-CONT-RELATION_MANIFEST--is-blocked-by.md"
   },
   "is_child_of.md": {
     "blocks": [
       933
     ],
     "template": "relation_manifest",
-    "carrier": "../../../01_draft/AN-S-5787@1-draft-CONT-RELATION_MANIFEST--is-child-of.md"
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/_ONT/CONT/AN-S-5787-CONT-RELATION_MANIFEST--is-child-of.md"
   },
   "is_constraint_for.md": {
     "blocks": [
       369
     ],
     "template": "relation_manifest",
-    "carrier": "../../../01_draft/AN-S-5788@1-draft-CONT-RELATION_MANIFEST--is-constraint-for.md"
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/_ONT/CONT/AN-S-5788-CONT-RELATION_MANIFEST--is-constraint-for.md"
   },
   "is_contained_by.md": {
     "blocks": [
       669
     ],
     "template": "relation_manifest",
-    "carrier": "../../../01_draft/AN-S-5789@1-draft-CONT-RELATION_MANIFEST--is-contained-by.md"
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/_ONT/CONT/AN-S-5789-CONT-RELATION_MANIFEST--is-contained-by.md"
   },
   "is_derived_from.md": {
     "blocks": [
       439
     ],
     "template": "derived_relation_manifest",
-    "carrier": "../../../01_draft/AN-S-5790@1-draft-CONT-DERIVED_RELATION_MANIFEST--is-derived-from.md"
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/_ONT/CONT/AN-S-5790-CONT-DERIVED_RELATION_MANIFEST--is-derived-from.md"
   },
   "is_downstream_layer_for.md": {
     "blocks": [
       100
     ],
     "template": "derived_relation_manifest",
-    "carrier": "../../../01_draft/AN-S-5791@1-draft-CONT-DERIVED_RELATION_MANIFEST--is-downstream-layer-for.md"
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/_ONT/CONT/AN-S-5791-CONT-DERIVED_RELATION_MANIFEST--is-downstream-layer-for.md"
   },
   "is_imported_by.md": {
     "blocks": [
       68
     ],
     "template": "derived_relation_manifest",
-    "carrier": "../../../01_draft/AN-S-5792@1-draft-CONT-DERIVED_RELATION_MANIFEST--is-imported-by.md"
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/_ONT/CONT/AN-S-5792-CONT-DERIVED_RELATION_MANIFEST--is-imported-by.md"
   },
   "is_instance_of.md": {
     "blocks": [
       345
     ],
     "template": "relation_manifest",
-    "carrier": "../../../01_draft/AN-S-5793@1-draft-CONT-RELATION_MANIFEST--is-instance-of.md"
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/_ONT/CONT/AN-S-5793-CONT-RELATION_MANIFEST--is-instance-of.md"
   },
   "is_instantiation_of.md": {
     "blocks": [
       1040
     ],
     "template": "relation_manifest",
-    "carrier": "../../../01_draft/AN-S-5794@1-draft-CONT-RELATION_MANIFEST--is-instantiation-of.md"
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/_ONT/CONT/AN-S-5794-CONT-RELATION_MANIFEST--is-instantiation-of.md"
   },
   "is_narrower_than.md": {
     "blocks": [
       377
     ],
     "template": "relation_manifest",
-    "carrier": "../../../01_draft/AN-S-5795@1-draft-CONT-RELATION_MANIFEST--is-narrower-than.md"
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/_ONT/CONT/AN-S-5795-CONT-RELATION_MANIFEST--is-narrower-than.md"
   },
   "is_parent_of.md": {
     "blocks": [
       68
     ],
     "template": "derived_relation_manifest",
-    "carrier": "../../../01_draft/AN-S-5796@1-draft-CONT-DERIVED_RELATION_MANIFEST--is-parent-of.md"
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/_ONT/CONT/AN-S-5796-CONT-DERIVED_RELATION_MANIFEST--is-parent-of.md"
   },
   "is_property_of.md": {
     "blocks": [
       526
     ],
     "template": "relation_manifest",
-    "carrier": "../../../01_draft/AN-S-5797@1-draft-CONT-RELATION_MANIFEST--is-property-of.md"
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/_ONT/CONT/AN-S-5797-CONT-RELATION_MANIFEST--is-property-of.md"
   },
   "is_realization_of.md": {
     "blocks": [
       82
     ],
     "template": "derived_relation_manifest",
-    "carrier": "../../../01_draft/AN-S-5798@1-draft-CONT-DERIVED_RELATION_MANIFEST--is-realization-of.md"
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/_ONT/CONT/AN-S-5798-CONT-DERIVED_RELATION_MANIFEST--is-realization-of.md"
   },
   "is_recursively_contained_by.md": {
     "blocks": [
       107
     ],
     "template": "derived_relation_manifest",
-    "carrier": "../../../01_draft/AN-S-5799@1-draft-CONT-DERIVED_RELATION_MANIFEST--is-recursively-contained-by.md"
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/_ONT/CONT/AN-S-5799-CONT-DERIVED_RELATION_MANIFEST--is-recursively-contained-by.md"
   },
   "is_replaced_by.md": {
     "blocks": [
       79
     ],
     "template": "derived_relation_manifest",
-    "carrier": "../../../01_draft/AN-S-5800@1-draft-CONT-DERIVED_RELATION_MANIFEST--is-replaced-by.md"
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/_ONT/CONT/AN-S-5800-CONT-DERIVED_RELATION_MANIFEST--is-replaced-by.md"
   },
   "is_replacement_for.md": {
     "blocks": [
       558
     ],
     "template": "relation_manifest",
-    "carrier": "../../../01_draft/AN-S-5801@1-draft-CONT-RELATION_MANIFEST--is-replacement-for.md"
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/_ONT/CONT/AN-S-5801-CONT-RELATION_MANIFEST--is-replacement-for.md"
   },
   "is_served_by.md": {
     "blocks": [
       63
     ],
     "template": "derived_relation_manifest",
-    "carrier": "../../../01_draft/AN-S-5802@1-draft-CONT-DERIVED_RELATION_MANIFEST--is-served-by.md"
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/_ONT/CONT/AN-S-5802-CONT-DERIVED_RELATION_MANIFEST--is-served-by.md"
   },
   "is_sibling_of.md": {
     "blocks": [
       454
     ],
     "template": "derived_relation_manifest",
-    "carrier": "../../../01_draft/AN-S-5803@1-draft-CONT-DERIVED_RELATION_MANIFEST--is-sibling-of.md"
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/_ONT/CONT/AN-S-5803-CONT-DERIVED_RELATION_MANIFEST--is-sibling-of.md"
   },
   "is_solution_for.md": {
     "blocks": [
       474
     ],
     "template": "relation_manifest",
-    "carrier": "../../../01_draft/AN-S-5804@1-draft-CONT-RELATION_MANIFEST--is-solution-for.md"
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/_ONT/CONT/AN-S-5804-CONT-RELATION_MANIFEST--is-solution-for.md"
   },
   "is_source_for.md": {
     "blocks": [
       74
     ],
     "template": "derived_relation_manifest",
-    "carrier": "../../../01_draft/AN-S-5805@1-draft-CONT-DERIVED_RELATION_MANIFEST--is-source-for.md"
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/_ONT/CONT/AN-S-5805-CONT-DERIVED_RELATION_MANIFEST--is-source-for.md"
   },
   "is_upstream_layer_for.md": {
     "blocks": [
       486
     ],
     "template": "derived_relation_manifest",
-    "carrier": "../../../01_draft/AN-S-5806@1-draft-CONT-DERIVED_RELATION_MANIFEST--is-upstream-layer-for.md"
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/_ONT/CONT/AN-S-5806-CONT-DERIVED_RELATION_MANIFEST--is-upstream-layer-for.md"
   },
   "is_work_report_for.md": {
     "blocks": [
       631
     ],
     "template": "relation_manifest",
-    "carrier": "../../../01_draft/AN-S-5807@1-draft-CONT-RELATION_MANIFEST--is-work-report-for.md"
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/_ONT/CONT/AN-S-5807-CONT-RELATION_MANIFEST--is-work-report-for.md"
   },
   "publishes_events_consumed_by.md": {
     "blocks": [
       514
     ],
     "template": "derived_relation_manifest",
-    "carrier": "../../../01_draft/AN-S-5808@1-draft-CONT-DERIVED_RELATION_MANIFEST--publishes-events-consumed-by.md"
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/_ONT/CONT/AN-S-5808-CONT-DERIVED_RELATION_MANIFEST--publishes-events-consumed-by.md"
   },
   "reads_state_owned_by.md": {
     "blocks": [
       482
     ],
     "template": "derived_relation_manifest",
-    "carrier": "../../../01_draft/AN-S-5809@1-draft-CONT-DERIVED_RELATION_MANIFEST--reads-state-owned-by.md"
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/_ONT/CONT/AN-S-5809-CONT-DERIVED_RELATION_MANIFEST--reads-state-owned-by.md"
   },
   "serves.md": {
     "blocks": [
       704
     ],
     "template": "relation_manifest",
-    "carrier": "../../../01_draft/AN-S-5810@1-draft-CONT-RELATION_MANIFEST--serves.md"
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/_ONT/CONT/AN-S-5810-CONT-RELATION_MANIFEST--serves.md"
   },
   "starts_process_of.md": {
     "blocks": [
       470
     ],
     "template": "derived_relation_manifest",
-    "carrier": "../../../01_draft/AN-S-5811@1-draft-CONT-DERIVED_RELATION_MANIFEST--starts-process-of.md"
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/_ONT/CONT/AN-S-5811-CONT-DERIVED_RELATION_MANIFEST--starts-process-of.md"
   },
   "writes_state_owned_by.md": {
     "blocks": [
       486
     ],
     "template": "derived_relation_manifest",
-    "carrier": "../../../01_draft/AN-S-5812@1-draft-CONT-DERIVED_RELATION_MANIFEST--writes-state-owned-by.md"
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/_ONT/CONT/AN-S-5812-CONT-DERIVED_RELATION_MANIFEST--writes-state-owned-by.md"
   }
 }

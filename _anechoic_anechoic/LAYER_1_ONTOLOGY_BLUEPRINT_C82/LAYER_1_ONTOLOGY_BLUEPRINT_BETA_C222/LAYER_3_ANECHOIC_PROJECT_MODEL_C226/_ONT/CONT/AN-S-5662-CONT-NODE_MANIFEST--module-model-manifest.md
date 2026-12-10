@@ -1,0 +1,38 @@
+---
+Atom Family: SPEC
+Atom ID: AN-S-5662
+Concern:
+  Subject: Module
+  Path: Graph/Node//Artifact//SSOT//Realization/Content Artifacts
+  Relation: IS_CONTAINED_BY
+Context:
+  Template: node_manifest
+  Specification:
+    Tier: 2
+    Viewpoint: ONT/CONT
+Relations:
+  IS_CONTAINED_BY: C226
+State:
+  Status: active
+  Version: 1
+---
+
+## Summary
+
+Module Model Manifest
+
+## Meaning
+
+A Module is one implementation source file.
+
+## Formal Manifest
+
+```lean
+def module_node : Node where
+  ref := ⟨content_artifacts.ref.name ++ "/Module"⟩
+  properties := ["Language"]
+  authority := "SSOT"
+
+def module_parent : ModelRelationFact :=
+  ⟨module_node.ref.name, is_contained_by, content_artifacts.ref.name⟩
+```

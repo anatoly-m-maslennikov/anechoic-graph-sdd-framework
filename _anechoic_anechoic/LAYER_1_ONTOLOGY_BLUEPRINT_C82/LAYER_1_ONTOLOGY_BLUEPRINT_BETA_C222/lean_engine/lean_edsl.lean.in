@@ -1,0 +1,31 @@
+import Lean
+
+@@ATOM anechoic-lean-edsl-manifest.md#1@@
+
+namespace Anechoic.Model
+
+open Anechoic.RelationModel
+
+@@ATOM validation-manifest.md#0@@
+
+theorem require_accepts_true (issue : String) :
+    Validation.require true issue = none := rfl
+
+theorem require_reports_false (issue : String) :
+    Validation.require false issue = some issue := rfl
+
+def check_manifest_value {Subject : Type u} (validation : Validation .model Subject)
+    (value : Subject) (origin : String) : IO Unit := do
+  if let some issue := validation.check value then
+    throw (IO.userError s!"{origin}: {issue}")
+
+@@ATOM anechoic-lean-edsl-manifest.md#2@@
+
+def cardinality_allows (cardinality : Cardinality) (count : Nat) : Bool :=
+  decide (cardinality.minimum ≤ count) &&
+    cardinality.maximum.all (fun maximum => decide (count ≤ maximum))
+
+def cardinality_validation (bounds : Cardinality) : Validation .real Nat where
+  check := fun count => cardinality_allows bounds count = true
+
+end Anechoic.Model

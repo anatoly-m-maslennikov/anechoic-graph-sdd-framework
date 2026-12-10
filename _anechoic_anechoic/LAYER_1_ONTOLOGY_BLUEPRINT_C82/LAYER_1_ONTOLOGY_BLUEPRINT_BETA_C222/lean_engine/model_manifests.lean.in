@@ -1,0 +1,1377 @@
+import anechoic_project_model
+import relation_catalog
+import Std.Time.Format
+
+namespace Anechoic.Model
+
+open Anechoic.RelationModel
+
+-- Model Manifest
+@@ATOM model-manifest.md#0@@
+
+def model_qualified_name_validation : Validation .model (List Lean.Name) where
+  check := fun names =>
+    let initial : Lean.NameSet × Option Lean.Name := ({}, none)
+    let (_, duplicate) := names.foldl (fun (seen, duplicate) name =>
+      if seen.contains name then (seen, duplicate.or (some name))
+      else (seen.insert name, duplicate)) initial
+    duplicate.map (fun name => s!"Duplicate qualified Model name {name}")
+
+#guard (model_qualified_name_validation.check [`Graph.Node, `Carrier.Node]).isNone
+#guard (model_qualified_name_validation.check [`Graph.Node, `Graph.Node]).isSome
+
+@@ATOM project-model-manifest.md#0@@
+
+theorem anechoic_project_model_name :
+    anechoic_project_model.name = "Anechoic Model" := rfl
+
+@@ATOM project-manifest.md#0@@
+
+theorem anechoic_project_name :
+    anechoic_project.name = "Anechoic Project" := rfl
+
+theorem anechoic_project_uses_its_project_model :
+    anechoic_project.effective_model_name = anechoic_project_model.name := rfl
+
+-- Actor Manifest
+@@ATOM actor-manifest.md#0@@
+
+-- Operator Manifest
+@@ATOM operator-manifest.md#0@@
+
+-- AI Agent Manifest
+@@ATOM ai-agent-manifest.md#0@@
+
+-- Carrier Manifest
+@@ATOM carrier-manifest.md#0@@
+
+-- Filesystem Manifest
+@@ATOM filesystem-manifest.md#0@@
+
+-- File Manifest
+@@ATOM file-manifest.md#0@@
+
+-- Folder Manifest
+@@ATOM folder-manifest.md#0@@
+
+-- Database Manifest
+@@ATOM database-manifest.md#0@@
+
+-- Database Record Manifest
+@@ATOM database-record-manifest.md#0@@
+
+-- Anechoic Lean eDSL Manifest
+@@ATOM anechoic-lean-edsl-manifest.md#0@@
+
+@@ATOM property-order-manifest.md#0@@
+
+-- Graph Manifest
+@@ATOM graph-manifest.md#1@@
+
+-- Relation Manifest
+@@ATOM relation-manifest.md#1@@
+
+-- Node Manifest
+@@ATOM node-manifest.md#1@@
+
+@@ATOM artifact-model-manifest.md#0@@
+
+@@ATOM git-object-id-format-manifest.md#0@@
+
+@@ATOM git-artifact-model-manifest.md#0@@
+
+@@ATOM git-repository-model-manifest.md#0@@
+
+@@ATOM git-repository-location-manifest.md#0@@
+
+@@ATOM git-commit-model-manifest.md#0@@
+
+@@ATOM git-commit-object-id-manifest.md#0@@
+
+@@ATOM git-commit-tree-id-manifest.md#0@@
+
+@@ATOM git-commit-parent-ids-manifest.md#0@@
+
+@@ATOM git-commit-author-manifest.md#0@@
+
+@@ATOM git-commit-committer-manifest.md#0@@
+
+@@ATOM git-commit-authored-at-manifest.md#0@@
+
+@@ATOM git-commit-committed-at-manifest.md#0@@
+
+@@ATOM git-commit-message-manifest.md#0@@
+
+@@ATOM git-branch-model-manifest.md#0@@
+
+@@ATOM git-branch-repository-location-manifest.md#0@@
+
+@@ATOM git-branch-ref-name-manifest.md#0@@
+
+@@ATOM git-branch-commit-id-manifest.md#0@@
+
+@@ATOM git-tag-model-manifest.md#0@@
+
+@@ATOM git-tag-repository-location-manifest.md#0@@
+
+@@ATOM git-tag-ref-name-manifest.md#0@@
+
+@@ATOM git-tag-target-object-id-manifest.md#0@@
+
+@@ATOM git-tag-tag-object-id-manifest.md#0@@
+
+@@ATOM git-worktree-model-manifest.md#0@@
+
+@@ATOM git-worktree-repository-location-manifest.md#0@@
+
+@@ATOM git-worktree-path-manifest.md#0@@
+
+@@ATOM git-worktree-head-ref-manifest.md#0@@
+
+@@ATOM git-worktree-head-commit-id-manifest.md#0@@
+
+@@ATOM git-index-model-manifest.md#0@@
+
+@@ATOM git-index-repository-location-manifest.md#0@@
+
+@@ATOM git-index-worktree-path-manifest.md#0@@
+
+@@ATOM git-index-entry-paths-manifest.md#0@@
+
+@@ATOM git-stash-model-manifest.md#0@@
+
+@@ATOM git-stash-repository-location-manifest.md#0@@
+
+@@ATOM git-stash-selector-manifest.md#0@@
+
+@@ATOM git-stash-commit-id-manifest.md#0@@
+
+@@ATOM git-stash-message-manifest.md#0@@
+
+@@ATOM git-reflog-model-manifest.md#0@@
+
+@@ATOM git-reflog-repository-location-manifest.md#0@@
+
+@@ATOM git-reflog-ref-name-manifest.md#0@@
+
+@@ATOM git-reflog-worktree-path-manifest.md#0@@
+
+@@ATOM git-remote-tracking-ref-model-manifest.md#0@@
+
+@@ATOM git-remote-tracking-ref-repository-location-manifest.md#0@@
+
+@@ATOM git-remote-tracking-ref-remote-name-manifest.md#0@@
+
+@@ATOM git-remote-tracking-ref-ref-name-manifest.md#0@@
+
+@@ATOM git-remote-tracking-ref-commit-id-manifest.md#0@@
+
+@@ATOM github-artifact-model-manifest.md#0@@
+
+@@ATOM github-pull-request-model-manifest.md#0@@
+
+@@ATOM github-pull-request-id-manifest.md#0@@
+
+@@ATOM github-pull-request-repository-id-manifest.md#0@@
+
+@@ATOM github-pull-request-number-manifest.md#0@@
+
+@@ATOM github-pull-request-title-manifest.md#0@@
+
+@@ATOM github-pull-request-state-manifest.md#0@@
+
+@@ATOM github-pull-request-draft-manifest.md#0@@
+
+@@ATOM github-pull-request-base-branch-manifest.md#0@@
+
+@@ATOM github-pull-request-head-branch-manifest.md#0@@
+
+@@ATOM github-pull-request-head-repository-id-manifest.md#0@@
+
+@@ATOM github-pull-request-head-commit-id-manifest.md#0@@
+
+@@ATOM github-pull-request-merged-at-manifest.md#0@@
+
+@@ATOM github-review-model-manifest.md#0@@
+
+@@ATOM github-review-id-manifest.md#0@@
+
+@@ATOM github-review-repository-id-manifest.md#0@@
+
+@@ATOM github-review-pull-request-number-manifest.md#0@@
+
+@@ATOM github-review-state-manifest.md#0@@
+
+@@ATOM github-review-commit-id-manifest.md#0@@
+
+@@ATOM github-review-body-manifest.md#0@@
+
+@@ATOM github-comment-model-manifest.md#0@@
+
+@@ATOM github-comment-id-manifest.md#0@@
+
+@@ATOM github-comment-repository-id-manifest.md#0@@
+
+@@ATOM github-comment-kind-manifest.md#0@@
+
+@@ATOM github-comment-subject-number-manifest.md#0@@
+
+@@ATOM github-comment-body-manifest.md#0@@
+
+@@ATOM github-check-run-model-manifest.md#0@@
+
+@@ATOM github-check-run-id-manifest.md#0@@
+
+@@ATOM github-check-run-repository-id-manifest.md#0@@
+
+@@ATOM github-check-run-commit-id-manifest.md#0@@
+
+@@ATOM github-check-run-name-manifest.md#0@@
+
+@@ATOM github-check-run-status-manifest.md#0@@
+
+@@ATOM github-check-run-conclusion-manifest.md#0@@
+
+@@ATOM github-issue-model-manifest.md#0@@
+
+@@ATOM github-issue-id-manifest.md#0@@
+
+@@ATOM github-issue-repository-id-manifest.md#0@@
+
+@@ATOM github-issue-number-manifest.md#0@@
+
+@@ATOM github-issue-title-manifest.md#0@@
+
+@@ATOM github-issue-state-manifest.md#0@@
+
+@@ATOM github-issue-body-manifest.md#0@@
+
+@@ATOM github-release-model-manifest.md#0@@
+
+@@ATOM github-release-id-manifest.md#0@@
+
+@@ATOM github-release-repository-id-manifest.md#0@@
+
+@@ATOM github-release-tag-name-manifest.md#0@@
+
+@@ATOM github-release-title-manifest.md#0@@
+
+@@ATOM github-release-draft-manifest.md#0@@
+
+@@ATOM github-release-prerelease-manifest.md#0@@
+
+@@ATOM github-release-published-at-manifest.md#0@@
+
+@@ATOM github-release-asset-model-manifest.md#0@@
+
+@@ATOM github-release-asset-id-manifest.md#0@@
+
+@@ATOM github-release-asset-repository-id-manifest.md#0@@
+
+@@ATOM github-release-asset-release-id-manifest.md#0@@
+
+@@ATOM github-release-asset-name-manifest.md#0@@
+
+@@ATOM github-release-asset-size-bytes-manifest.md#0@@
+
+@@ATOM github-release-asset-download-url-manifest.md#0@@
+
+@@ATOM github-workflow-run-model-manifest.md#0@@
+
+@@ATOM github-workflow-run-id-manifest.md#0@@
+
+@@ATOM github-workflow-run-repository-id-manifest.md#0@@
+
+@@ATOM github-workflow-run-commit-id-manifest.md#0@@
+
+@@ATOM github-workflow-run-workflow-id-manifest.md#0@@
+
+@@ATOM github-workflow-run-attempt-manifest.md#0@@
+
+@@ATOM github-workflow-run-status-manifest.md#0@@
+
+@@ATOM github-workflow-run-conclusion-manifest.md#0@@
+
+@@ATOM github-workflow-artifact-model-manifest.md#0@@
+
+@@ATOM github-workflow-artifact-id-manifest.md#0@@
+
+@@ATOM github-workflow-artifact-repository-id-manifest.md#0@@
+
+@@ATOM github-workflow-artifact-workflow-run-id-manifest.md#0@@
+
+@@ATOM github-workflow-artifact-name-manifest.md#0@@
+
+@@ATOM github-workflow-artifact-size-bytes-manifest.md#0@@
+
+@@ATOM github-workflow-artifact-expired-manifest.md#0@@
+
+@@ATOM ssot-artifact-model-manifest.md#0@@
+
+@@ATOM executable-file-model-manifest.md#0@@
+
+@@ATOM source-code-file-model-manifest.md#0@@
+
+@@ATOM python-source-file-model-manifest.md#0@@
+
+@@ATOM typescript-source-file-model-manifest.md#0@@
+
+@@ATOM javascript-source-file-model-manifest.md#0@@
+
+@@ATOM rust-source-file-model-manifest.md#0@@
+
+@@ATOM source-code-file-suffixes-manifest.md#0@@
+
+@@ATOM compiled-binary-file-model-manifest.md#0@@
+
+@@ATOM compiled-binary-file-suffixes-manifest.md#0@@
+
+@@ATOM ephemeral-model-manifest.md#0@@
+
+@@ATOM session-context-model-manifest.md#0@@
+
+@@ATOM recorded-model-manifest.md#0@@
+
+@@ATOM event-record-model-manifest.md#0@@
+
+@@ATOM asset-file-model-manifest.md#0@@
+
+@@ATOM markdown-file-model-manifest.md#0@@
+
+@@ATOM markdown-yaml-front-matter-model-manifest.md#0@@
+
+@@ATOM plain-markdown-model-manifest.md#0@@
+
+@@ATOM yaml-file-model-manifest.md#0@@
+
+@@ATOM toml-file-model-manifest.md#0@@
+
+@@ATOM json-file-model-manifest.md#0@@
+
+@@ATOM ndjson-file-model-manifest.md#0@@
+
+@@ATOM plain-text-file-model-manifest.md#0@@
+
+@@ATOM csv-file-model-manifest.md#0@@
+
+@@ATOM tsv-file-model-manifest.md#0@@
+
+@@ATOM xml-file-model-manifest.md#0@@
+
+@@ATOM png-file-model-manifest.md#0@@
+
+@@ATOM jpeg-file-model-manifest.md#0@@
+
+@@ATOM gif-file-model-manifest.md#0@@
+
+@@ATOM svg-file-model-manifest.md#0@@
+
+@@ATOM pdf-file-model-manifest.md#0@@
+
+@@ATOM zip-file-model-manifest.md#0@@
+
+@@ATOM asset-file-suffixes-manifest.md#0@@
+
+@@ATOM event-record-storage-manifest.md#0@@
+
+@@ATOM session-context-session-id-manifest.md#0@@
+
+@@ATOM session-context-project-folder-manifest.md#0@@
+
+@@ATOM session-context-llm-provider-manifest.md#0@@
+
+@@ATOM session-context-harness-manifest.md#0@@
+
+@@ATOM session-context-created-at-manifest.md#0@@
+
+@@ATOM session-context-last-updated-manifest.md#0@@
+
+@@ATOM event-record-id-manifest.md#0@@
+
+@@ATOM event-record-happened-at-manifest.md#0@@
+
+@@ATOM event-record-inserted-at-manifest.md#0@@
+
+@@ATOM realization-model-manifest.md#0@@
+
+@@ATOM content-artifacts-model-manifest.md#0@@
+
+@@ATOM realization-structure-model-manifest.md#0@@
+
+@@ATOM module-model-manifest.md#0@@
+
+@@ATOM programmatic-module-model-manifest.md#0@@
+
+@@ATOM tests-module-model-manifest.md#0@@
+
+@@ATOM agentic-module-model-manifest.md#0@@
+
+@@ATOM asset-model-manifest.md#0@@
+
+@@ATOM prompt-model-manifest.md#0@@
+
+@@ATOM package-model-manifest.md#0@@
+
+@@ATOM unit-model-manifest.md#0@@
+
+@@ATOM asset-package-model-manifest.md#0@@
+
+@@ATOM project-realization-model-manifest.md#0@@
+
+@@ATOM agentic-package-model-manifest.md#0@@
+
+@@ATOM programmatic-package-model-manifest.md#0@@
+
+@@ATOM tests-package-model-manifest.md#0@@
+
+@@ATOM component-package-model-manifest.md#0@@
+
+@@ATOM realization-classification-manifest.md#0@@
+
+@@ATOM module-language-manifest.md#0@@
+
+@@ATOM unit-form-manifest.md#0@@
+
+-- Component Manifest
+@@ATOM component-manifest.md#0@@
+
+-- Component Properties
+@@ATOM component-parent-property-manifest.md#0@@
+
+@@ATOM component-parameters-manifest.md#0@@
+
+@@ATOM component-relations-manifest.md#0@@
+
+@@ATOM component-name-manifest.md#0@@
+
+@@ATOM component-id-manifest.md#0@@
+
+@@ATOM component-ordering-manifest.md#0@@
+
+@@ATOM component-layer-manifest.md#0@@
+
+@@ATOM component-language-manifest.md#0@@
+
+theorem component_language_accepts_any_string (language : String) :
+    Component.Parameters.language.value.allows language := True.intro
+
+@@ATOM component-execution-manifest.md#0@@
+
+@@ATOM component-runtime-role-manifest.md#0@@
+
+@@ATOM component-runtime-role-constraint-manifest.md#0@@
+
+@@ATOM component-layer-constraint-manifest.md#0@@
+
+#guard (component_layer_admitted "Ordered" (some 1))
+#guard (component_layer_admitted "Unordered" none)
+#guard !(component_layer_admitted "Ordered" none)
+#guard !(component_layer_admitted "Unordered" (some 1))
+#guard !(component_layer_admitted "Other" (some 1))
+
+-- API Endpoint
+@@ATOM api-endpoint-manifest.md#0@@
+
+-- Property Manifest
+@@ATOM property-manifest.md#3@@
+
+-- Atom Manifest
+@@ATOM atom-manifest.md#0@@
+
+@@ATOM atom-revision-model-manifest.md#0@@
+
+structure AtomRootProperty where
+  label : String
+  occurrences : Cardinality
+  values : Cardinality
+  derived : Bool := false
+
+def atom_root_property (property : PropertyManifest) : AtomRootProperty :=
+  ⟨property.property.name, property.cardinality, property.value.cardinality,
+    property.value.authority == some "Derived"⟩
+
+def atom_validation : Validation .model (List String × List AtomRootProperty) where
+  check := fun (labels, root_properties) =>
+    let required := ["Header", "Content"]
+    let (derived, authored) := root_properties.partition (·.derived)
+    let derived_labels := derived.map (·.label)
+    Validation.require
+      (labels.isPerm (required ++ derived_labels) && (authored.map (·.label)).isPerm required &&
+        (derived_labels == [] || derived_labels == ["Derived"]))
+      "Atom roots must be authored Header and Content, with optional Derived" <|>
+    Validation.require
+      (root_properties.all fun property => property.occurrences == exactly 1)
+      "Atom root Properties must each occur exactly once" <|>
+    Validation.require
+      (root_properties.all fun property => property.values == exactly 0)
+      "Atom root Properties must hold zero direct values"
+
+-- Atom.Header Manifest
+@@ATOM atom-header-manifest.md#0@@
+
+-- Atom.Content Manifest
+@@ATOM atom-content-manifest.md#0@@
+
+-- Atom.Header.Atom ID Manifest
+@@ATOM atom-header-atom-id-manifest.md#0@@
+
+-- Atom.Header.State Manifest
+@@ATOM atom-header-state-manifest.md#0@@
+
+-- Atom Family Format Manifest
+@@ATOM atom-family-format-manifest.md#0@@
+
+-- Atom.Header.Atom Family Manifest
+@@ATOM atom-header-atom-family-manifest.md#0@@
+
+-- Atom Template Model Manifest
+@@ATOM atom-template-model-manifest.md#0@@
+
+example : (⟨"Example", .project, ⟨"Family"⟩, "example", ["EXAMPLE"], false, false⟩ : AtomTemplate).accepts
+    "EXAMPLE" = true := rfl
+
+-- Specification Atom Manifest
+@@ATOM spec-atom-manifest.md#0@@
+
+-- Specification Manifest Group Manifest
+@@ATOM spec-manifest-group-manifest.md#0@@
+
+@@ATOM derived-property-template-manifest.md#0@@
+
+@@ATOM derived-relation-template-manifest.md#0@@
+
+-- Decision Template Manifest
+@@ATOM spec-decision-template-manifest.md#0@@
+
+-- Component Manifest Template Manifest
+@@ATOM spec-component-manifest-template-manifest.md#0@@
+
+@@ATOM spec-project-manifest-template-manifest.md#0@@
+
+-- Endpoint Manifest Template
+@@ATOM spec-endpoint-template-manifest.md#0@@
+
+-- Solution Template Manifest
+@@ATOM spec-solution-template-manifest.md#0@@
+
+-- Policy Template Manifest
+@@ATOM spec-policy-template-manifest.md#0@@
+
+-- Specification Template catalog
+#guard spec_manifest_parent.target == spec_atom_family.1.name
+#guard decision_template.accepts "DECISION"
+#guard component_manifest_template.accepts "component_manifest"
+#guard endpoint_manifest_template.accepts "endpoint_manifest"
+#guard solution_template.accepts "solution"
+#guard policy_template.accepts "policy"
+#guard !policy_template.accepts "POLICY"
+
+-- Ticket Atom Manifest
+@@ATOM ticket-atom-manifest.md#0@@
+
+-- Ticket Issue Group Manifest
+@@ATOM ticket-issue-group-manifest.md#0@@
+
+-- Ticket Asset Group Manifest
+@@ATOM ticket-asset-group-manifest.md#0@@
+
+-- Task Template Manifest
+@@ATOM ticket-task-template-manifest.md#0@@
+
+-- Ticket Filename Code Manifest
+@@ATOM ticket-filename-code-manifest.md#0@@
+
+-- Epic Template Manifest
+@@ATOM ticket-epic-template-manifest.md#0@@
+
+-- Question Template Manifest
+@@ATOM ticket-question-template-manifest.md#0@@
+
+-- Bug Template Manifest
+@@ATOM ticket-bug-template-manifest.md#0@@
+
+-- Problem Template Manifest
+@@ATOM ticket-problem-template-manifest.md#0@@
+
+-- Opportunity Template Manifest
+@@ATOM ticket-opportunity-template-manifest.md#0@@
+
+-- Risk Template Manifest
+@@ATOM ticket-risk-template-manifest.md#0@@
+
+-- Ticket Template checks
+#guard ticket_issue_parent.target == ticket_atom_family.1.name
+#guard task_template.accepts "task"
+#guard epic_template.accepts "epic"
+#guard question_template.accepts "question"
+#guard bug_template.accepts "bug"
+#guard problem_template.accepts "problem"
+#guard opportunity_template.accepts "opportunity"
+#guard risk_template.accepts "risk"
+
+-- Project Config Atom Manifest
+@@ATOM project-config-atom-manifest.md#0@@
+
+@@ATOM spec-axiom-template-manifest.md#0@@
+
+#guard axiom_template.accepts "axiom"
+
+@@ATOM spec-entry-template-manifest.md#0@@
+
+#guard entry_manifest_template.accepts "entry_manifest"
+
+@@ATOM ticket-work-report-template-manifest.md#0@@
+
+#guard work_report_template.accepts "work_report"
+
+-- Analysis Report Template Manifest
+@@ATOM ticket-analysis-report-template-manifest.md#0@@
+
+-- Spec Proposal Template Manifest
+@@ATOM ticket-spec-proposal-template-manifest.md#0@@
+
+@@ATOM project-workflow-template-manifest.md#0@@
+
+#guard workflow_template.accepts "workflow"
+
+@@ATOM atom-derived-manifest.md#0@@
+
+@@ATOM atom-header-derived-manifest.md#0@@
+
+@@ATOM atom-header-derived-ref-id-manifest.md#0@@
+
+@@ATOM atom-derived-carrier-manifest.md#0@@
+
+@@ATOM atom-derived-carrier-file-manifest.md#0@@
+
+@@ATOM atom-derived-carrier-file-path-manifest.md#0@@
+
+@@ATOM atom-derived-carrier-file-name-manifest.md#0@@
+
+-- Atom.Header.Concern Manifest
+@@ATOM atom-header-concern-manifest.md#0@@
+
+-- Atom.Header.Concern.Subject Manifest
+@@ATOM atom-header-concern-subject-manifest.md#0@@
+
+-- Atom.Header.Concern.Path Manifest
+@@ATOM atom-header-concern-path-manifest.md#0@@
+
+-- Atom.Header.Concern.Relation Manifest
+@@ATOM atom-header-concern-relation-manifest.md#0@@
+
+-- Header.Relations
+@@ATOM relations-property-manifest.md#0@@
+
+-- Atom Relation Property Pattern Manifest
+@@ATOM atom-relation-pattern-manifest.md#0@@
+
+-- Atom.Header.Context Manifest
+@@ATOM atom-header-context-manifest.md#0@@
+
+-- Atom.Header.Context.Template Manifest
+@@ATOM atom-header-context-template-manifest.md#0@@
+
+@@ATOM atom-context-specification-manifest.md#0@@
+
+@@ATOM atom-context-ticket-manifest.md#0@@
+
+@@ATOM atom-context-asset-manifest.md#0@@
+
+@@ATOM atom-context-project-config-manifest.md#0@@
+
+@@ATOM atom-context-specification-tier-manifest.md#0@@
+
+@@ATOM atom-context-specification-viewpoint-manifest.md#0@@
+
+@@ATOM atom-context-project-config-viewpoint-manifest.md#0@@
+
+@@ATOM atom-context-ticket-label-manifest.md#0@@
+
+@@ATOM atom-context-ticket-priority-manifest.md#0@@
+
+@@ATOM atom-context-ticket-target-manifest.md#0@@
+
+@@ATOM atom-context-ticket-target-component-manifest.md#0@@
+
+@@ATOM atom-context-ticket-target-endpoint-manifest.md#0@@
+
+@@ATOM atom-context-role-constraint-manifest.md#0@@
+
+@@ATOM ticket-target-instance-constraint-manifest.md#0@@
+
+-- Atom.Content.Summary Manifest
+@@ATOM atom-content-summary-manifest.md#0@@
+
+-- Atom.Header.State.Status Manifest
+@@ATOM atom-header-state-status-manifest.md#0@@
+
+-- Atom Status Instance Manifest
+@@ATOM atom-status-instance-manifest.md#0@@
+
+-- Status Group Manifest
+@@ATOM status-group-manifest.md#0@@
+
+-- Base Status Values Manifest
+@@ATOM base-status-values-manifest.md#0@@
+
+-- Specification Status Values Manifest
+@@ATOM specification-status-values-manifest.md#0@@
+
+-- Ticket Status Values Manifest
+@@ATOM ticket-status-values-manifest.md#0@@
+
+-- Project Config Status Values Manifest
+@@ATOM project-config-status-values-manifest.md#0@@
+
+-- Atom.Header.State.Version Manifest
+@@ATOM atom-header-state-version-manifest.md#0@@
+
+
+
+-- Atom Status Instance Constraint Manifest
+@@ATOM atom-status-instance-constraint-manifest.md#0@@
+
+@@ATOM spec-revision-lifecycle-manifest.md#0@@
+
+@@ATOM ticket-revision-lifecycle-manifest.md#0@@
+
+@@ATOM atom-revision-lifecycle-rules-manifest.md#0@@
+
+-- Atom Template Instance Constraint Manifest
+@@ATOM atom-template-instance-constraint-manifest.md#0@@
+
+-- Ticket Navigation Label Instance Constraint Manifest
+@@ATOM ticket-navigation-label-constraint-manifest.md#0@@
+
+-- Atom Revision Identity Population Constraint Manifest
+
+theorem tier_property_shape :
+    Atom.Header.Context.Specification.tier.value.format = Int ∧
+    Atom.Header.Context.Specification.tier.value.cardinality = exactly 1 := ⟨rfl, rfl⟩
+
+
+theorem viewpoint_property_shape :
+    Atom.Header.Context.Specification.viewpoint.value.format = String ∧
+    Atom.Header.Context.Specification.viewpoint.value.cardinality = exactly 1 := ⟨rfl, rfl⟩
+
+-- Atom Parent Relations Instance Constraint Manifest
+@@ATOM atom-parent-relations-constraint-manifest.md#0@@
+
+#guard !atom_parent_relations_admitted none none &&
+  atom_parent_relations_admitted (some "C1") none &&
+  atom_parent_relations_admitted none (some "AN-T-2") &&
+  atom_parent_relations_admitted (some "C1") (some "AN-T-2")
+
+-- Component Manifest Container Instance Constraint Manifest
+@@ATOM component-manifest-container-constraint-manifest.md#0@@
+
+#guard component_manifest_container_admitted (some component_manifest_template.ref) (some "C1")
+#guard !component_manifest_container_admitted (some component_manifest_template.ref) none
+#guard component_manifest_container_admitted (some decision_template.ref) none
+
+@@ATOM atom-revision-identity-population-constraint-manifest.md#0@@
+
+@@ATOM atom-revision-replacement-manifest.md#0@@
+
+@@ATOM atom-summary-status-constraint-manifest.md#0@@
+
+@@ATOM atom-summary-population-constraint-manifest.md#0@@
+
+example : atom_summary_consistency.holds
+    [(⟨"AN-S-1", 1, .spec, "archived"⟩, some "Same"),
+     (⟨"AN-S-1", 2, .spec, "active"⟩, some "Same")] := by
+  simp [atom_summary_consistency, List.pairwise_cons]
+
+example : ¬ atom_summary_consistency.holds
+    [(⟨"AN-S-1", 1, .spec, "archived"⟩, some "First"),
+     (⟨"AN-S-1", 2, .spec, "active"⟩, some "Second")] := by
+  simp [atom_summary_consistency, List.pairwise_cons]
+
+example : atom_summary_consistency.holds
+    [(⟨"AN-S-1", 1, .spec, "draft"⟩, none),
+     (⟨"AN-S-1", 2, .spec, "active"⟩, some "First"),
+     (⟨"AN-S-2", 1, .spec, "active"⟩, some "Second")] := by
+  simp [atom_summary_consistency, List.pairwise_cons]
+
+-- Current Atom Population Constraint Manifest
+@@ATOM current-atom-population-constraint-manifest.md#0@@
+
+-- Component Formal Spec References
+@@ATOM component-architecture-binding.md#0@@
+
+@@ATOM component-endpoint-references-manifest.md#0@@
+
+@@ATOM component-relation-pattern-manifest.md#0@@
+
+-- Axis Manifest
+@@ATOM axis-manifest.md#1@@
+
+-- Meta Axis Manifest
+@@ATOM meta-axis-manifest.md#0@@
+
+-- Obligatoriness Axis Manifest
+@@ATOM obligatoriness-axis-manifest.md#1@@
+
+-- Graph Scope Axis Manifest
+@@ATOM graph-scope-axis-manifest.md#0@@
+
+@@ATOM relation-manifest.md#2@@
+
+-- Source Domain Axis Manifest
+@@ATOM source-domain-axis-manifest.md#0@@
+
+-- Target Domain Axis Manifest
+@@ATOM target-domain-axis-manifest.md#0@@
+
+-- Authority Axis Manifest
+@@ATOM authority-axis-manifest.md#1@@
+
+-- Viewpoint Axis Manifest
+@@ATOM viewpoint-axis-manifest.md#0@@
+
+@@ATOM spec-header-metadata-constraint-manifest.md#0@@
+
+#guard spec_header_metadata_admitted .spec (some axiom_template.ref) (some 0) (some "SPEC")
+#guard !spec_header_metadata_admitted .spec (some axiom_template.ref) (some 1) (some "SPEC")
+#guard !spec_header_metadata_admitted .spec (some entry_manifest_template.ref) (some 2) (some "DES")
+#guard !spec_header_metadata_admitted .ticket none (some 1) none
+
+-- Temporality Axis Manifest
+@@ATOM temporality-axis-manifest.md#0@@
+
+-- Control Flow Axis Manifest
+@@ATOM control-flow-axis-manifest.md#0@@
+
+-- Perspective Axis Manifest
+@@ATOM perspective-axis-manifest.md#0@@
+
+-- Functional Axis Manifest
+@@ATOM functional-axis-manifest.md#0@@
+
+-- Transitive Axis Manifest
+@@ATOM transitive-axis-manifest.md#0@@
+
+#guard (atom_relation_pattern.names.contains is_blocked_by.name &&
+  atom_relation_pattern.names.contains blocks.source.name &&
+  atom_relation_pattern.names.contains is_contained_by.name &&
+  !atom_relation_pattern.names.contains contains.source.name &&
+  atom_relation_pattern.names.contains is_child_of.name &&
+  atom_relation_pattern.names.contains is_parent_of.source.name &&
+  !atom_relation_pattern.names.contains imports.name &&
+  !atom_relation_pattern.names.contains "UNKNOWN_RELATION")
+
+#guard (decide atom_relation_pattern.names.Nodup)
+
+example : Atom.Header.State.version.ref.path = ["Header", "State", "Version"] := by decide
+
+example : component_property_relations.map
+    (fun fact => (fact.source, fact.relation.name, fact.target)) = [
+    ("ID", "IS_PROPERTY_OF", "Component"),
+    ("Name", "IS_PROPERTY_OF", "Component"),
+    ("Parent", "IS_PROPERTY_OF", "Component"),
+    ("Parameters", "IS_PROPERTY_OF", "Component"),
+    ("Relations", "IS_PROPERTY_OF", "Component")
+  ] := rfl
+
+example : (api_endpoint_parent.source, api_endpoint_parent.relation.name,
+    api_endpoint_parent.target) = ("API Endpoint", "IS_NARROWER_THAN", "Component") := rfl
+
+private def declared_atom_roots : List AtomRootProperty :=
+  [Atom.header, Atom.content, Atom.derived].map atom_root_property
+
+#guard (atom_validation.check (atom.properties, declared_atom_roots)).isNone
+
+#guard atom_validation.check (atom.properties ++ ["Extra Root"], declared_atom_roots) ==
+  some "Atom roots must be authored Header and Content, with optional Derived"
+
+#guard atom_validation.check (atom.properties, [
+  atom_root_property Atom.header,
+  { atom_root_property Atom.content with occurrences := ⟨0, some 1⟩ },
+  atom_root_property Atom.derived]) == some "Atom root Properties must each occur exactly once"
+
+example : Atom.Header.relations.after = some ⟨some atom.ref, ["Header", "Context"]⟩ := rfl
+
+example : Atom.Header.state.after = some Atom.Header.relations.ref := rfl
+
+example : Anechoic.RelationModel.is_blocked_by.endpoints.map (·.target.reference_form) =
+    [some "base_atom_id"] := rfl
+
+example : Anechoic.RelationModel.is_blocked_by.endpoints.map
+    (fun pair => (pair.source.allowed_types, pair.target.allowed_types)) =
+  [([ticket_atom_parent.source], [ticket_atom_parent.source])] := rfl
+
+
+example : [graph_parent, actor_parent, carrier_parent, filesystem_parent, file_parent,
+    folder_parent, database_parent, database_record_parent, anechoic_lean_edsl_parent,
+    node_parent, relation_parent, property_parent, axis.parent_fact,
+    meta_axis.parent_fact, axis_obligatoriness_parent, graph_scope_parent, authority_parent,
+    viewpoint_parent, temporality_parent, control_flow_parent,
+    perspective_parent, functional_parent, transitive_parent].map
+    (fun fact => (fact.source, fact.relation.name, fact.target)) = [
+    ("Graph", "IS_CONTAINED_BY", "Model"),
+    ("Actor", "IS_CONTAINED_BY", "Model"),
+    ("Carrier", "IS_CONTAINED_BY", "Model"),
+    ("Carrier/Filesystem", "IS_CONTAINED_BY", "Carrier"),
+    ("Carrier/Filesystem/File", "IS_CONTAINED_BY", "Carrier/Filesystem"),
+    ("Carrier/Filesystem/Folder", "IS_CONTAINED_BY", "Carrier/Filesystem"),
+    ("Carrier/Database", "IS_CONTAINED_BY", "Carrier"),
+    ("Carrier/Database/Database Record", "IS_CONTAINED_BY", "Carrier/Database"),
+    ("Model/Anechoic Lean eDSL", "IS_CONTAINED_BY", "Model"),
+    ("Graph/Node", "IS_CONTAINED_BY", "Graph"),
+    ("Graph/Relation", "IS_CONTAINED_BY", "Graph"),
+    ("Property", "IS_CONTAINED_BY", "Graph"),
+    ("Graph/Axis", "IS_CONTAINED_BY", "Graph"),
+    ("Graph/Axis//Meta Axis", "IS_NARROWER_THAN", "Graph/Axis"),
+    ("Graph/Axis//Meta Axis///Obligatoriness", "IS_INSTANTIATION_OF", "Graph/Axis//Meta Axis"),
+    ("Graph/Axis///Graph Scope", "IS_INSTANTIATION_OF", "Graph/Axis"),
+    ("Graph/Axis///Authority", "IS_INSTANTIATION_OF", "Graph/Axis"),
+    ("Graph/Axis///Viewpoint", "IS_INSTANTIATION_OF", "Graph/Axis"),
+    ("Graph/Axis///Temporality", "IS_INSTANTIATION_OF", "Graph/Axis"),
+    ("Graph/Axis///Control Flow", "IS_INSTANTIATION_OF", "Graph/Axis"),
+    ("Graph/Axis///Perspective", "IS_INSTANTIATION_OF", "Graph/Axis"),
+    ("Graph/Axis///Functional", "IS_INSTANTIATION_OF", "Graph/Axis"),
+    ("Graph/Axis///Transitive", "IS_INSTANTIATION_OF", "Graph/Axis")
+  ] := rfl
+
+example : is_contained_by.endpoints = [
+    ⟨{ level := .instances, allowed_types := [atom.ref.name] },
+      { level := .instances, allowed_types := [component.ref.name] }⟩,
+    ⟨{ level := .instances, allowed_types := [package.ref.name] },
+      { level := .instances, allowed_types := [component.ref.name] }⟩] := rfl
+
+example : is_child_of.endpoints = [atom, component, package].map (fun node =>
+    let endpoint := { level := .instances, allowed_types := [node.ref.name] : Endpoint }
+    ⟨endpoint, endpoint⟩) := rfl
+
+example : has_axis_value.endpoints.any (fun pair =>
+    pair.source.allowed_types.contains actor_parent.source) = true := by decide
+
+example : has_axis_value.endpoints.any (fun pair =>
+    pair.source.allowed_types.contains "Graph/Node//Actor") = false := by decide
+
+example : viewpoint_axis.name = "Viewpoint" := rfl
+
+example : (match (show Option (ValueRule String) from viewpoint_axis.value.rule) with
+  | some (.closed_list values) =>
+      decide values.Nodup && values.contains "SPEC//DES//DOM" &&
+        ontology_viewpoints.all values.contains && !values.contains "SSOT"
+  | _ => false) = true := by decide
+
+example : authority_axis.name = "Authority" := rfl
+
+example : authority_axis.value.format = String := rfl
+
+example : authority_axis.value.rule = some (.closed_list ["SSOT", "Derived"]) := rfl
+
+example : graph_scope.value.rule = some (.closed_list ["Model", "Structure"]) := rfl
+
+example : axis_obligatoriness.value.rule = some (.closed_list ["Mandatory", "Optional"]) := rfl
+
+example : [axis_obligatoriness, authority_axis, graph_scope, viewpoint_axis].map AxisManifest.cardinality =
+    List.replicate 4 (exactly 1) := rfl
+
+example : [temporality_axis, control_flow_axis, perspective_axis, functional_axis, transitive_axis].map
+    AxisManifest.cardinality = List.replicate 5 ⟨0, some 1⟩ := rfl
+
+example : cardinality_allows Atom.header.cardinality 0 = false ∧
+    cardinality_allows Atom.header.cardinality 1 = true ∧
+    cardinality_allows Atom.header.cardinality 2 = false := by decide
+
+example : cardinality_allows Atom.content.cardinality 0 = false ∧
+    cardinality_allows Atom.content.cardinality 1 = true ∧
+    cardinality_allows Atom.content.cardinality 2 = false := by decide
+
+example : cardinality_allows Atom.header.value.cardinality 0 = true ∧
+    cardinality_allows Atom.header.value.cardinality 1 = false := by decide
+
+example : cardinality_allows Atom.content.value.cardinality 0 = true ∧
+    cardinality_allows Atom.content.value.cardinality 1 = false := by decide
+
+example : (operator_parent.relation.name, operator_parent.target) = ("IS_NARROWER_THAN", "Actor") := rfl
+example : (ai_agent_parent.relation.name, ai_agent_parent.target) = ("IS_NARROWER_THAN", "Actor") := rfl
+
+example : Atom.Header.State.status.value.format = String := rfl
+
+example : Atom.Header.State.status.value.cardinality = exactly 1 := rfl
+
+example : ({ value := "active" } : Atom.Header.State.Status).value = "active" := rfl
+
+example : specification_status_groups = [("ready", .future), ("active", .current)] := rfl
+
+example : atom_status_constraint.holds (.project_config, "active") := by
+  change "active" ∈ allowed_atom_statuses .project_config
+  decide
+
+example : ¬ atom_status_constraint.holds (.project_config, "ready") := by
+  change "ready" ∉ allowed_atom_statuses .project_config
+  decide
+
+example : ("needs_review", Atom.Header.State.StatusGroup.current) ∈ atom_status_groups .ticket ["needs_review"] := by
+  decide
+
+example : "ready" ∉ allowed_atom_statuses .ticket ["ready"] := by
+  decide
+
+example : ¬ atom_status_constraint.holds (.spec, "in_queue") := by
+  change "in_queue" ∉ allowed_atom_statuses .spec
+  decide
+
+theorem atom_header_context_label_shape :
+    (Atom.Header.Context.Ticket.label.cardinality, Atom.Header.Context.Ticket.label.value.cardinality) =
+      (⟨0, some 1⟩, exactly 1) ∧
+    Atom.Header.Context.Ticket.label.value.format = String := ⟨rfl, rfl⟩
+
+#guard ticket_navigation_label_admitted .ticket (some task_template.token) (some "Subtask")
+#guard ticket_navigation_label_admitted .ticket (some epic_template.token) (some "Subepic")
+#guard ticket_navigation_label_admitted .ticket (some issue_template.token) (some "Follow-up")
+#guard !ticket_navigation_label_admitted .ticket (some work_report_template.token) (some "Subtask")
+#guard ticket_navigation_label_admitted .ticket (some task_template.token) none
+
+#guard atom_template_catalog_valid .spec && atom_template_catalog_valid .ticket
+
+example : atom_template_constraint.holds (.ticket, some "task") := rfl
+
+example : atom_template_constraint.holds (.ticket, some "issue") := rfl
+
+example : ¬ atom_template_constraint.holds (.ticket, none) := by
+  change ¬ (atom_template_admitted .ticket none = true)
+  decide
+
+example : atom_template_constraint.holds (.spec, none) := rfl
+
+example : ¬ atom_template_constraint.holds (.spec, some "task") := by
+  change ¬ (atom_template_admitted .spec (some "task") = true)
+  decide
+
+example : atom_template_constraint.holds (.project_config, none) := rfl
+
+example : ¬ atom_template_constraint.holds (.project_config, some "task") := by
+  change ¬ (atom_template_admitted .project_config (some "task") = true)
+  decide
+
+private def sample_revision (family : AtomFamily) (status : String) (version : Nat) :
+    AtomRevision := ⟨"AN-EXAMPLE-7", version, family, status⟩
+
+example : current_atom_uniqueness.holds
+    [sample_revision .spec "active" 1, sample_revision .spec "ready" 2] := by
+  change ([sample_revision .spec "active" 1, sample_revision .spec "ready" 2].filterMap
+    (fun revision => current_atom_identity_key revision)).Nodup
+  decide
+
+example : ¬ current_atom_uniqueness.holds
+    [sample_revision .spec "ready" 1, sample_revision .spec "ready" 2] := by
+  change ¬ ([sample_revision .spec "ready" 1, sample_revision .spec "ready" 2].filterMap
+    (fun revision => current_atom_identity_key revision)).Nodup
+  decide
+
+example : ¬ current_atom_uniqueness.holds
+    [sample_revision .ticket "in_queue" 1, sample_revision .ticket "done" 2] := by
+  change ¬ ([sample_revision .ticket "in_queue" 1, sample_revision .ticket "done" 2].filterMap
+    (fun revision => current_atom_identity_key revision)).Nodup
+  decide
+
+example : ¬ current_atom_uniqueness.holds
+    [sample_revision .project_config "ready" 1, sample_revision .project_config "active" 2] := by
+  change ¬ ([sample_revision .project_config "ready" 1, sample_revision .project_config "active" 2].filterMap
+    (fun revision => current_atom_identity_key revision)).Nodup
+  decide
+
+example : ¬ atom_revision_uniqueness.holds
+    [sample_revision .spec "draft" 1, sample_revision .spec "archived" 1] := by
+  change ¬ ([sample_revision .spec "draft" 1, sample_revision .spec "archived" 1].map
+    (fun revision => (revision.atom_id, revision.version))).Nodup
+  decide
+
+private def sample_component_manifest : ComponentSpecAtom :=
+  ⟨⟨.component, "C1"⟩, .component_manifest, ⟨"AN-S-100", 3, .spec, "active"⟩,
+    [.boundaries, .contract]⟩
+
+private def sample_component_solution : ComponentSpecAtom :=
+  ⟨⟨.component, "C1"⟩, .component_solution, ⟨"AN-S-101", 2, .spec, "active"⟩, [.solution]⟩
+
+private def sample_endpoint_manifest : ComponentSpecAtom :=
+  ⟨⟨.api_endpoint, "EP1"⟩, .endpoint_manifest, ⟨"AN-S-102", 4, .spec, "active"⟩,
+    [.contract, .solution]⟩
+
+example : derive_formal_spec_refs ⟨.component, "C1"⟩
+    [{ sample_component_manifest with revision := ⟨"AN-S-100", 4, .spec, "ready"⟩ },
+      sample_component_manifest, sample_component_solution, sample_endpoint_manifest] =
+    .ok { boundaries := some ⟨"AN-S-100", 3, .boundaries⟩
+          contract := some ⟨"AN-S-100", 3, .contract⟩
+          solution := some ⟨"AN-S-101", 2, .solution⟩ } := rfl
+
+example : derive_formal_spec_refs ⟨.api_endpoint, "EP1"⟩
+    [sample_component_manifest, sample_component_solution, sample_endpoint_manifest] =
+    .ok { contract := some ⟨"AN-S-102", 4, .contract⟩
+          solution := some ⟨"AN-S-102", 4, .solution⟩ } := rfl
+
+example : derive_formal_spec_refs ⟨.component, "C2"⟩
+    [sample_component_manifest] = .ok {} := rfl
+
+example : derive_formal_spec_refs ⟨.component, "C1"⟩
+    [sample_component_manifest, sample_component_manifest] = .error .ambiguous := rfl
+
+example : derive_formal_spec_refs ⟨.component, "C1"⟩
+    [{ sample_component_manifest with sections := [.boundaries] }] =
+    .error .missing_section := rfl
+
+example : derive_formal_spec_refs ⟨.component, "C1"⟩
+    [{ sample_component_manifest with revision := ⟨"AN-T-100", 3, .ticket, "active"⟩ }] =
+    .ok {} := rfl
+
+example : ¬ (axis_assignment_validation axis_obligatoriness).check none := by
+  change "Mandatory" ≠ "Optional"
+  decide
+
+example : ¬ (property_values_validation Atom.Header.State.version).check [(0 : Nat)] := by
+  intro accepted
+  have zero := accepted.2 (0 : Nat) (by simp)
+  change 1 ≤ (0 : Nat) at zero
+  omega
+
+
+theorem graph_parent_is_direct :
+    (graph_parent.relation.name, graph_parent.target) =
+    (is_contained_by.name, anechoic_model.address) := rfl
+
+theorem ai_agent_parent_is_direct :
+    (ai_agent_parent.relation.name, ai_agent_parent.target) =
+    (is_narrower_than.name, actor_parent.source) := rfl
+
+theorem operator_parent_is_direct :
+    (operator_parent.relation.name, operator_parent.target) =
+    (is_narrower_than.name, actor_parent.source) := rfl
+
+theorem carrier_parent_is_direct :
+    (carrier_parent.relation.name, carrier_parent.target) =
+    (is_contained_by.name, anechoic_model.address) := rfl
+
+theorem filesystem_parent_is_direct :
+    (filesystem_parent.relation.name, filesystem_parent.target) =
+    (is_contained_by.name, carrier_parent.source) := rfl
+
+theorem file_parent_is_direct :
+    (file_parent.relation.name, file_parent.target) =
+    (is_contained_by.name, filesystem_parent.source) := rfl
+
+theorem folder_parent_is_direct :
+    (folder_parent.relation.name, folder_parent.target) =
+    (is_contained_by.name, filesystem_parent.source) := rfl
+
+theorem database_parent_is_direct :
+    (database_parent.relation.name, database_parent.target) =
+    (is_contained_by.name, carrier_parent.source) := rfl
+
+theorem database_record_parent_is_direct :
+    (database_record_parent.relation.name, database_record_parent.target) =
+    (is_contained_by.name, database_parent.source) := rfl
+
+theorem anechoic_lean_edsl_parent_is_direct :
+    (anechoic_lean_edsl_parent.relation.name, anechoic_lean_edsl_parent.target) =
+    (is_contained_by.name, anechoic_model.address) := rfl
+
+theorem meta_axis_has_model_parent :
+    meta_axis.parent = axis.parent_fact.source ∧
+    meta_axis.parent_relation.name = is_narrower_than.name ∧
+    meta_axis.axes.ontology_level = "Model" := ⟨rfl, rfl, rfl⟩
+
+theorem spec_atom_binding_valid :
+    (spec_atom_parent.relation.name, spec_atom_parent.target) =
+      (is_narrower_than.name, atom.ref.name) ∧
+    spec_atom_family = (⟨spec_atom_parent.source⟩, .spec) := ⟨rfl, rfl⟩
+
+theorem ticket_atom_binding_valid :
+    (ticket_atom_parent.relation.name, ticket_atom_parent.target) =
+      (is_narrower_than.name, atom.ref.name) ∧
+    ticket_atom_family = (⟨ticket_atom_parent.source⟩, .ticket) := ⟨rfl, rfl⟩
+
+theorem project_config_atom_binding_valid :
+    (project_config_atom_parent.relation.name, project_config_atom_parent.target) =
+      (is_narrower_than.name, atom.ref.name) ∧
+    project_config_atom_family = (⟨project_config_atom_parent.source⟩, .project_config) := ⟨rfl, rfl⟩
+
+theorem atom_header_cardinalities :
+    (Atom.header.cardinality, Atom.header.value.cardinality) =
+    (exactly 1, exactly 0) := rfl
+
+theorem atom_content_cardinalities :
+    (Atom.content.cardinality, Atom.content.value.cardinality) =
+    (exactly 1, exactly 0) := rfl
+
+theorem atom_header_state_cardinalities :
+    (Atom.Header.state.cardinality, Atom.Header.state.value.cardinality) =
+    (exactly 1, exactly 0) := rfl
+
+theorem atom_state_follows_relations : Atom.Header.state.after = some Atom.Header.relations.ref := rfl
+
+theorem atom_header_concern_cardinalities :
+    (Atom.Header.concern.cardinality, Atom.Header.concern.value.cardinality) =
+    (⟨0, some 1⟩, exactly 0) := rfl
+
+theorem atom_header_context_cardinalities :
+    (Atom.Header.context.cardinality, Atom.Header.context.value.cardinality) =
+    (⟨0, some 1⟩, exactly 0) := rfl
+
+theorem atom_relations_cardinalities :
+    (Atom.Header.relations.cardinality, Atom.Header.relations.value.cardinality) =
+    (exactly 1, exactly 0) := rfl
+
+theorem atom_relations_follow_context : Atom.Header.relations.after = some Atom.Header.context.ref := rfl
+
+theorem atom_content_summary_shape :
+    (Atom.Content.summary.cardinality, Atom.Content.summary.value.cardinality) = (⟨0, some 1⟩, exactly 1) ∧
+    Atom.Content.summary.value.format = String := ⟨rfl, rfl⟩
+
+theorem atom_header_atom_family_shape :
+    (Atom.Header.family.cardinality, Atom.Header.family.value.cardinality) = (exactly 1, exactly 1) ∧
+    Atom.Header.family.value.format = AtomFamily := ⟨rfl, rfl⟩
+
+theorem atom_families_are_closed :
+    Atom.Header.family.value.rule = some (.closed_list [.spec, .ticket, .project_config]) := rfl
+
+theorem atom_header_atom_id_shape :
+    (Atom.Header.id.cardinality, Atom.Header.id.value.cardinality) = (exactly 1, exactly 1) ∧
+    Atom.Header.id.value.format = String := ⟨rfl, rfl⟩
+
+theorem atom_id_is_identity : Atom.Header.id.ref = atom_identity := rfl
+
+theorem atom_header_concern_path_shape :
+    (Atom.Header.Concern.path.cardinality, Atom.Header.Concern.path.value.cardinality) = (⟨0, some 1⟩, exactly 1) ∧
+    Atom.Header.Concern.path.value.format = String := ⟨rfl, rfl⟩
+
+theorem atom_header_concern_relation_shape :
+    (Atom.Header.Concern.relation.cardinality, Atom.Header.Concern.relation.value.cardinality) = (⟨0, some 1⟩, exactly 1) ∧
+    Atom.Header.Concern.relation.value.format = String := ⟨rfl, rfl⟩
+
+theorem atom_header_concern_subject_shape :
+    (Atom.Header.Concern.subject.cardinality, Atom.Header.Concern.subject.value.cardinality) = (⟨0, some 1⟩, exactly 1) ∧
+    Atom.Header.Concern.subject.value.format = String := ⟨rfl, rfl⟩
+
+theorem atom_header_context_template_shape :
+    (Atom.Header.Context.template.cardinality, Atom.Header.Context.template.value.cardinality) = (⟨0, some 1⟩, exactly 1) ∧
+    Atom.Header.Context.template.value.format = String := ⟨rfl, rfl⟩
+
+theorem atom_header_state_status_shape :
+    (Atom.Header.State.status.cardinality, Atom.Header.State.status.value.cardinality) = (exactly 1, exactly 1) ∧
+    Atom.Header.State.status.value.format = String := ⟨rfl, rfl⟩
+
+theorem atom_status_accepts_declared_values : Atom.Header.State.status.value.rule = some .open_list := rfl
+
+theorem atom_header_state_version_shape :
+    (Atom.Header.State.version.cardinality, Atom.Header.State.version.value.cardinality) = (exactly 1, exactly 1) ∧
+    Atom.Header.State.version.value.format = Nat := ⟨rfl, rfl⟩
+
+theorem atom_version_admits_one : (property_values_validation Atom.Header.State.version).check [(1 : Nat)] := by
+  constructor
+  · rfl
+  · intro value member
+    have same : value = (1 : Nat) := List.mem_singleton.mp member
+    subst value
+    exact Nat.le_refl 1
+
+theorem atom_version_refuses_zero :
+    ¬ (property_values_validation Atom.Header.State.version).check [(0 : Nat)] := by
+  intro accepted
+  have zero := accepted.2 (0 : Nat) (by simp)
+  change 1 ≤ (0 : Nat) at zero
+  omega
+
+theorem axis_obligatoriness_closed_values : axis_obligatoriness.value.rule = some (.closed_list ["Mandatory", "Optional"]) := rfl
+
+theorem axis_obligatoriness_assignment_presence : ¬ (axis_assignment_validation axis_obligatoriness).check none := by
+  change "Mandatory" ≠ "Optional"
+  decide
+
+theorem authority_axis_closed_values : authority_axis.value.rule = some (.closed_list ["SSOT", "Derived"]) := rfl
+
+theorem authority_axis_assignment_presence : ¬ (axis_assignment_validation authority_axis).check none := by
+  change "Mandatory" ≠ "Optional"
+  decide
+
+theorem authority_axis_refuses_unknown_value :
+    ¬ (axis_assignment_validation authority_axis).check (some "Local") := by
+  change "Local" ∉ ["SSOT", "Derived"]
+  decide
+
+theorem graph_scope_closed_values : graph_scope.value.rule = some (.closed_list ["Model", "Structure"]) := rfl
+
+theorem graph_scope_assignment_presence : ¬ (axis_assignment_validation graph_scope).check none := by
+  change "Mandatory" ≠ "Optional"
+  decide
+
+theorem viewpoint_axis_assignment_presence : ¬ (axis_assignment_validation viewpoint_axis).check none := by
+  change "Mandatory" ≠ "Optional"
+  decide
+
+theorem viewpoint_axis_admits_domain_and_refuses_authority :
+    (axis_assignment_validation viewpoint_axis).check (some "SPEC//DES//DOM") ∧
+    ¬ (axis_assignment_validation viewpoint_axis).check (some "SSOT") := by
+  let values : List String :=
+    match (show Option (ValueRule String) from viewpoint_axis.rule) with
+    | some (.closed_list values) => values
+    | _ => []
+  change "SPEC//DES//DOM" ∈ values ∧ "SSOT" ∉ values
+  decide
+
+theorem temporality_axis_closed_values : temporality_axis.value.rule = some (.closed_list ["Continuant", "Occurrent"]) := rfl
+
+theorem temporality_axis_assignment_presence : (axis_assignment_validation temporality_axis).check none := rfl
+
+theorem control_flow_axis_closed_values : control_flow_axis.value.rule = some (.closed_list ["Declarative", "Imperative"]) := rfl
+
+theorem control_flow_axis_assignment_presence : (axis_assignment_validation control_flow_axis).check none := rfl
+
+theorem perspective_axis_closed_values : perspective_axis.value.rule = some (.closed_list ["To Be", "As Is", "Recorded"]) := rfl
+
+theorem perspective_axis_assignment_presence : (axis_assignment_validation perspective_axis).check none := rfl
+
+theorem functional_axis_closed_values : functional_axis.value.rule = some (.closed_list ["yes", "no"]) := rfl
+
+theorem functional_axis_assignment_presence : (axis_assignment_validation functional_axis).check none := rfl
+
+theorem transitive_axis_closed_values : transitive_axis.value.rule = some (.closed_list ["yes", "no"]) := rfl
+
+theorem transitive_axis_assignment_presence : (axis_assignment_validation transitive_axis).check none := rfl
+
+theorem atom_family_markers_are_distinct :
+    ([AtomFamily.spec, .ticket, .project_config].map AtomFamily.marker).Nodup := by decide
+
+theorem status_instance_keeps_value :
+    ∀ value : String, ({ value := value } : Atom.Header.State.Status).value = value := fun _ => rfl
+
+theorem status_groups_are_distinct :
+    ([.current, .draft, .archived, .future] : List Atom.Header.State.StatusGroup).Nodup := by decide
+
+theorem base_atom_status_groups_assign_each_status_once : (base_atom_status_groups.map Prod.fst).Nodup := by decide
+
+theorem base_statuses_exhaust_base_groups :
+    base_atom_status_groups = [("draft", .draft), ("archived", .archived)] := rfl
+
+theorem project_config_status_groups_assign_each_status_once : (project_config_status_groups.map Prod.fst).Nodup := by decide
+
+theorem project_config_adds_only_active :
+    project_config_status_groups = [("active", .current)] := rfl
+
+theorem ticket_status_groups_assign_each_status_once : (ticket_status_groups.map Prod.fst).Nodup := by decide
+
+theorem ticket_queue_and_work_are_current :
+    [("in_queue", Atom.Header.State.StatusGroup.current), ("in_work", .current)].all
+      ticket_status_groups.contains = true := by decide
+
+theorem node_parent_is_graph :
+    (node_parent.relation.name, node_parent.target) = (is_contained_by.name, graph.name) := rfl
+
+@@ATOM manifest-validation-pattern-manifest.md#0@@
+
+def manifest_validation_rules_issue (rules : List ManifestValidationRule) : Option String :=
+  Validation.require (decide (rules.map (·.kind)).Nodup)
+    "Each Manifest template must have exactly one validator" <|>
+  Validation.require (rules.all fun rule => !rule.kind.isAnonymous && !rule.validator.isAnonymous)
+    "Each rule must name a Manifest template and its validator" <|>
+  Validation.require (rules.all fun rule => rule.scope == (if rule.kind == ``Project then .project else .model))
+    "A Manifest template must have its declared Model or Project scope"
+
+#guard (manifest_validation_rules_issue manifest_validation_pattern.rules).isNone
+
+end Anechoic.Model

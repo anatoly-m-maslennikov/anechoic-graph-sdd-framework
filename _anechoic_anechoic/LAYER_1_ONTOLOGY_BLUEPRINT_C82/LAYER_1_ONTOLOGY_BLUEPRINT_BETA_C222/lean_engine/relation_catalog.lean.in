@@ -1,0 +1,328 @@
+import anechoic_abstract_model
+
+namespace Anechoic.RelationModel
+
+open Anechoic.Model
+
+-- IS_INSTANTIATION_OF
+@@ATOM relations/is_instantiation_of.md#0@@
+
+-- contains_recursively
+@@ATOM relations/contains_recursively.md#0@@
+
+-- is_recursively_contained_by
+@@ATOM relations/is_recursively_contained_by.md#0@@
+
+-- is_derived_from
+@@ATOM relations/is_derived_from.md#0@@
+
+-- is_source_for
+@@ATOM relations/is_source_for.md#0@@
+
+-- CARRIES_SSOT_FOR
+@@ATOM relations/carries_ssot_for.md#0@@
+
+-- has_ssot_carrier
+@@ATOM relations/has_ssot_carrier.md#0@@
+
+-- IS_PROPERTY_OF
+@@ATOM relations/is_property_of.md#0@@
+
+-- has_property
+@@ATOM relations/has_property.md#0@@
+
+-- IS_NARROWER_THAN
+@@ATOM relations/is_narrower_than.md#0@@
+
+-- has_narrower
+@@ATOM relations/has_narrower.md#0@@
+
+-- IS_INSTANCE_OF
+@@ATOM relations/is_instance_of.md#0@@
+
+-- has_instance
+@@ATOM relations/has_instance.md#0@@
+
+-- HAS_AXIS_VALUE
+@@ATOM relations/has_axis_value.md#0@@
+
+-- is_axis_value_for
+@@ATOM relations/is_axis_value_for.md#0@@
+
+-- IS_CONTAINED_BY
+@@ATOM relations/is_contained_by.md#0@@
+
+-- contains
+@@ATOM relations/contains.md#0@@
+
+-- IS_BLOCKED_BY
+@@ATOM relations/is_blocked_by.md#0@@
+
+-- blocks
+@@ATOM relations/blocks.md#0@@
+
+-- IS_WORK_REPORT_FOR
+@@ATOM relations/is_work_report_for.md#0@@
+
+-- has_work_report
+@@ATOM relations/has_work_report.md#0@@
+
+-- IS_CHILD_OF
+@@ATOM relations/is_child_of.md#0@@
+
+-- is_parent_of
+@@ATOM relations/is_parent_of.md#0@@
+
+-- IS_REPLACEMENT_FOR
+@@ATOM relations/is_replacement_for.md#0@@
+
+-- is_replaced_by
+@@ATOM relations/is_replaced_by.md#0@@
+
+-- SERVES
+@@ATOM relations/serves.md#0@@
+
+-- is_served_by
+@@ATOM relations/is_served_by.md#0@@
+
+-- CONTRIBUTES_TO
+@@ATOM relations/contributes_to.md#0@@
+
+-- has_contribution
+@@ATOM relations/has_contribution.md#0@@
+
+-- IS_SOLUTION_FOR
+@@ATOM relations/is_solution_for.md#0@@
+
+-- has_solution
+@@ATOM relations/has_solution.md#0@@
+
+-- ANSWERS
+@@ATOM relations/answers.md#0@@
+
+-- is_answered_by
+@@ATOM relations/is_answered_by.md#0@@
+
+-- HAS_REALIZATION
+@@ATOM relations/has_realization.md#0@@
+
+-- is_realization_of
+@@ATOM relations/is_realization_of.md#0@@
+
+-- imports
+@@ATOM relations/imports.md#0@@
+
+-- is_imported_by
+@@ATOM relations/is_imported_by.md#0@@
+
+-- is_sibling_of
+@@ATOM relations/is_sibling_of.md#0@@
+
+-- is_upstream_layer_for
+@@ATOM relations/is_upstream_layer_for.md#0@@
+
+-- is_downstream_layer_for
+@@ATOM relations/is_downstream_layer_for.md#0@@
+
+-- calls_api_of
+@@ATOM relations/calls_api_of.md#0@@
+
+-- has_api_caller
+@@ATOM relations/has_api_caller.md#0@@
+
+-- starts_process_of
+@@ATOM relations/starts_process_of.md#0@@
+
+-- has_process_started_by
+@@ATOM relations/has_process_started_by.md#0@@
+
+-- reads_state_owned_by
+@@ATOM relations/reads_state_owned_by.md#0@@
+
+-- has_state_reader
+@@ATOM relations/has_state_reader.md#0@@
+
+-- writes_state_owned_by
+@@ATOM relations/writes_state_owned_by.md#0@@
+
+-- has_state_writer
+@@ATOM relations/has_state_writer.md#0@@
+
+-- publishes_events_consumed_by
+@@ATOM relations/publishes_events_consumed_by.md#0@@
+
+-- consumes_events_published_by
+@@ATOM relations/consumes_events_published_by.md#0@@
+
+-- APPLIES
+@@ATOM relations/applies.md#0@@
+
+-- is_applied_by
+@@ATOM relations/is_applied_by.md#0@@
+
+-- has_instantiation
+@@ATOM relations/has_instantiation.md#0@@
+
+-- has_formal_spec
+@@ATOM relations/has_formal_spec.md#0@@
+
+-- has_endpoints
+@@ATOM relations/has_endpoints.md#0@@
+
+-- IS_CONSTRAINT_FOR
+@@ATOM relations/is_constraint_for.md#0@@
+
+def relation_catalog : List Relation := [
+  contains_recursively,
+  is_recursively_contained_by.source,
+  is_derived_from,
+  is_source_for.source,
+  carries_ssot_for,
+  has_ssot_carrier.source,
+  is_property_of,
+  has_property.source,
+  is_narrower_than,
+  has_narrower.source,
+  is_instance_of,
+  has_instance.source,
+  has_axis_value,
+  is_axis_value_for.source,
+  is_contained_by,
+  contains.source,
+  is_blocked_by,
+  blocks.source,
+  is_work_report_for,
+  has_work_report.source,
+  is_child_of,
+  is_parent_of.source,
+  is_replacement_for,
+  is_replaced_by.source,
+  serves,
+  is_served_by.source,
+  contributes_to,
+  has_contribution.source,
+  is_solution_for,
+  has_solution.source,
+  answers,
+  is_answered_by.source,
+  has_realization,
+  is_realization_of.source,
+  imports,
+  is_imported_by.source,
+  is_sibling_of,
+  is_upstream_layer_for,
+  is_downstream_layer_for.source,
+  calls_api_of,
+  has_api_caller.source,
+  starts_process_of,
+  has_process_started_by.source,
+  reads_state_owned_by,
+  has_state_reader.source,
+  writes_state_owned_by,
+  has_state_writer.source,
+  publishes_events_consumed_by,
+  consumes_events_published_by.source,
+  applies,
+  is_applied_by.source,
+  is_instantiation_of,
+  has_instantiation.source,
+  has_formal_spec,
+  has_endpoints,
+  is_constraint_for
+]
+
+example (reverse : RelationCounterpart) :
+    reverse.model_id = (relation_model_parent reverse.original).source := rfl
+
+example (reverse : RelationCounterpart) :
+    reverse.source.endpoints =
+      reverse.original.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl
+
+example (reverse : RelationCounterpart) (facts : RelationFacts) (source target : String) :
+    (match reverse.source.definition with
+      | .derived holds => holds facts source target
+      | _ => False) ↔ facts reverse.original.name target source := Iff.rfl
+
+example : blocks.source.name = "blocks" ∧ blocks.original.name = "IS_BLOCKED_BY" := ⟨rfl, rfl⟩
+
+example : blocks.source.endpoints =
+    is_blocked_by.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl
+
+example (facts : RelationFacts) (source target : String) :
+    (match blocks.source.definition with
+      | .derived holds => holds facts source target
+      | _ => False) ↔ facts "IS_BLOCKED_BY" target source := Iff.rfl
+
+example : is_recursively_contained_by.source.authority = "Derived" ∧
+    is_recursively_contained_by.original.authority = "Derived" := ⟨rfl, rfl⟩
+
+example : contains_recursively.definition = .transitive_closure_of contains.source.name := rfl
+
+example : is_property_of.endpoints = [
+    ⟨{level := .model_entities, allowed_types := ["Property"]},
+      {level := .model_entities, allowed_types := ["Node", "Property"]}⟩] := rfl
+
+example : is_property_of.endpoint_constraints =
+    [{side := .source, other_count := some ⟨0, some 1⟩}] := rfl
+
+example : is_contained_by.endpoint_constraints =
+    [{ side := .source, applies_to := some "Atom", other_count := some ⟨0, some 1⟩ }] := rfl
+
+example : contains.source.endpoint_constraints =
+    is_contained_by.endpoint_constraints.map
+      (fun rule => {rule with side := rule.side.reverse}) := rfl
+
+example : is_child_of.endpoint_constraints =
+    [{ side := .source, applies_to := some "Atom", other_count := some ⟨0, some 1⟩ },
+     { side := .source, applies_to := some "Component", other_count := some ⟨0, some 1⟩ }] := rfl
+
+example : is_parent_of.source.endpoint_constraints =
+    is_child_of.endpoint_constraints.map (fun rule => {rule with side := rule.side.reverse}) := rfl
+
+example : [is_contained_by, contains.source, is_child_of, is_parent_of.source].map Relation.authority =
+    ["SSOT", "Derived", "SSOT", "Derived"] := rfl
+
+example : has_ssot_carrier.source.endpoint_constraints =
+    [{side := .source, other_count := some ⟨1, some 1⟩}] := rfl
+
+example : is_recursively_contained_by.model_id = contains_recursively_parent.source ∧
+    contains_recursively_parent.relation.name = "IS_INSTANTIATION_OF" ∧
+    contains_recursively_parent.target = relation_classifier := ⟨rfl, rfl, rfl⟩
+
+example : contains.source.short_notations =
+    [⟨.canonical, "/", .source_then_target⟩] := rfl
+
+example : has_narrower.source.short_notations =
+    [⟨.canonical, "//", .source_then_target⟩] := rfl
+
+example : is_narrower_than.short_notations =
+    [⟨.canonical, "<//", .source_then_target⟩] := rfl
+
+example : is_property_of.short_notations =
+    [⟨.canonical, ".", .target_then_source⟩] := rfl
+
+example : is_property_of.authority = "SSOT" := rfl
+
+example : is_contained_by.short_notations = [] := rfl
+example : is_instance_of.short_notations =
+    [⟨.canonical, "<$", .source_then_target⟩] := rfl
+
+example : has_instance.source.short_notations =
+    [⟨.canonical, "$", .source_then_target⟩] := rfl
+example : has_property.source.short_notations = [] := rfl
+
+example : has_axis_value.short_notations =
+    [⟨.concern_path, ">|", .source_then_target⟩] := rfl
+
+example : is_axis_value_for.source.short_notations =
+    [⟨.concern_path, "|<", .source_then_target⟩] := rfl
+
+example : (ShortNotation.mk .canonical "." .target_then_source).endpoints "x" "y" =
+    ("y", "x") := rfl
+
+example : (ShortNotation.mk .canonical "/" .source_then_target).endpoints "x" "y" =
+    ("x", "y") := rfl
+
+#guard is_contained_by.acyclic && is_child_of.acyclic
+
+end Anechoic.RelationModel

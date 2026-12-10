@@ -2,8 +2,10 @@
 
 import argparse
 import hashlib
+import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -11,10 +13,11 @@ import tempfile
 
 
 ROOT = Path(__file__).resolve().parent
+ENGINE = ROOT.parents[1] / "lean_engine"
 MODULES = (
-    "../../LAYER_1_LEAN_EDSL_C224/_SPEC/FORMAL_LEAN/lean_edsl.lean",
-    "../../LAYER_2_ANECHOIC_ABSTRACT_MODEL_C225/_SPEC/FORMAL_LEAN/anechoic_abstract_model.lean",
-    "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/_SPEC/FORMAL_LEAN/anechoic_project_model.lean",
+    "lean_edsl",
+    "anechoic_abstract_model",
+    "anechoic_project_model",
     "relation_catalog",
     "model_manifests",
     "parent_relation_admission",
@@ -30,6 +33,71 @@ MODULES = (
     "model_tree",
     "model_ownership_checks",
 )
+ATOM_SLOT = re.compile(r"^@@ATOM ([^\n]+)@@\n", re.MULTILINE)
+
+
+def _read_atom_blocks(carrier, lengths):
+    prefix, header, body = carrier.read_text().split("---\n", 2)
+    if prefix or not re.search(r"^  Status: active$", header, re.MULTILINE):
+        raise ValueError(f"Expected an Active Atom: {carrier}")
+    _, formal = body.split("\n## Formal Manifest\n\n```lean\n", 1)
+    code, _ = formal.split("\n```", 1)
+    remaining = code + "\n"
+    blocks = []
+    for ordinal, length in enumerate(lengths):
+        block, remaining = remaining[:length], remaining[length:]
+        if len(block) != length or not block.endswith("\n"):
+            raise ValueError(f"Invalid Formal Manifest block boundary: {carrier}")
+        blocks.append(block)
+        if ordinal + 1 < len(lengths):
+            if not remaining.startswith("\n"):
+                raise ValueError(f"Missing Formal Manifest block separator: {carrier}")
+            remaining = remaining[1:]
+    if remaining or not blocks:
+        raise ValueError(f"Unexpected content outside Formal Manifest blocks: {carrier}")
+    return blocks
+
+
+def prepare_sources(source_root):
+    blocks = {}
+    carriers = set()
+    atoms = source_root / "atoms"
+    atoms.mkdir()
+    for folder in (Path("."), Path("relations")):
+        (source_root / folder).mkdir(exist_ok=True)
+        catalog_path = folder / "manifest-evidence.json"
+        catalog = json.loads((ROOT / catalog_path).read_text())
+        for name, evidence in catalog.items():
+            carrier = (ROOT / folder / evidence["carrier"]).resolve()
+            if carrier in carriers:
+                raise ValueError(f"Duplicate carrier in the Manifest catalog: {carrier}")
+            carriers.add(carrier)
+            for index, block in enumerate(_read_atom_blocks(carrier, evidence["blocks"])):
+                blocks[f"{(folder / name).as_posix()}#{index}"] = block
+            local = atoms / carrier.name
+            evidence["carrier"] = os.path.relpath(local, source_root / folder)
+            local.symlink_to(carrier)
+        (source_root / catalog_path).write_text(json.dumps(catalog))
+    shutil.copyfile(ROOT / "inventory.json", source_root / "inventory.json")
+
+    def insert_atom(match):
+        key = match[1]
+        if key not in blocks:
+            raise ValueError(f"Missing or duplicate Formal Manifest block: {key}")
+        return blocks.pop(key)
+
+    for module in MODULES:
+        name = f"{module}.lean"
+        template = ENGINE / f"{name}.in"
+        target = source_root / name
+        if template.is_file():
+            target.write_text(ATOM_SLOT.sub(insert_atom, template.read_text()))
+        else:
+            shutil.copyfile(ENGINE / name, target)
+    if blocks:
+        raise ValueError(f"Uncompiled Formal Manifest blocks: {', '.join(sorted(blocks))}")
+    for suite in SUITES:
+        shutil.copyfile(ENGINE / suite, source_root / suite)
 SUITES = (
     "entity_validation_checks.lean",
     "generated_validation_checks.lean",
@@ -50,6 +118,9 @@ def verify(lean: Path, output: Path | None) -> None:
 
     with tempfile.TemporaryDirectory() as directory:
         scratch = Path(directory)
+        sources = scratch / "sources"
+        sources.mkdir()
+        prepare_sources(sources)
         tree = scratch / "model-tree.json"
         env = os.environ.copy()
         env["LEAN_PATH"] = directory
@@ -61,13 +132,13 @@ def verify(lean: Path, output: Path | None) -> None:
         subprocess.run([lean, "--version"], check=True, cwd=ROOT, env=env)
         command = [lean, "-DwarningAsError=true", "-Dlinter.unusedVariables=true"]
         for module in MODULES:
-            source = ROOT / (module if module.endswith(".lean") else f"{module}.lean")
+            source = sources / f"{module}.lean"
             subprocess.run(
                 [*command, "--root", source.parent, "-o", scratch / f"{source.stem}.olean", source],
-                check=True, cwd=ROOT, env=env,
+                check=True, cwd=sources, env=env,
             )
         for suite in SUITES:
-            subprocess.run([*command, suite], check=True, cwd=ROOT, env=env)
+            subprocess.run([*command, suite], check=True, cwd=sources, env=env)
         if output is not None:
             shutil.move(tree, output)
     print("PASS Lean Ontology Engine Lean Model and all Relation Manifests")
