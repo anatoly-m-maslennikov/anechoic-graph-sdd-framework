@@ -1,0 +1,54 @@
+---
+Atom Family: SPEC
+Atom ID: AN-S-5443
+Context:
+  Template: constraint_manifest
+  Specification:
+    Tier: 2
+    Viewpoint: ONT/CONT
+Relations:
+  IS_CONTAINED_BY: C229
+  IS_REPLACEMENT_FOR:
+  - AN-S-5443@1
+  - AN-S-5443@2
+State:
+  Status: archived
+  Version: 3
+---
+
+## Summary
+
+Atom Context Role Constraint Manifest
+
+## Formal Manifest
+
+```lean
+import Anechoic.Atoms.AN_S_5440
+import Anechoic.Atoms.AN_S_5441
+import Anechoic.Atoms.AN_S_5444
+import Anechoic.Atoms.AN_S_5448
+import Anechoic.Atoms.AN_S_5458
+import Anechoic.Atoms.AN_S_5459
+import Anechoic.Atoms.AN_S_5466
+import Anechoic.Atoms.AN_S_5649
+import Anechoic.Atoms.AN_S_5686
+def atom_context_roles : List PropertyManifest :=
+  [Atom.Header.Context.specification, Atom.Header.Context.ticket, Atom.Header.Context.asset,
+   Atom.Header.Context.project_config]
+
+def atom_context_role (family : AtomFamily) (is_asset : Bool) : PropertyManifest :=
+  match family with
+  | .spec => Atom.Header.Context.specification
+  | .ticket => if is_asset then Atom.Header.Context.asset else Atom.Header.Context.ticket
+  | .project_config => Atom.Header.Context.project_config
+
+def atom_context_roles_admitted (family : AtomFamily) (is_asset : Bool) (groups : List PropertyRef) : Bool :=
+  groups.all (fun group => group == (atom_context_role family is_asset).ref)
+
+def atom_context_role_constraint : InstanceConstraint (AtomFamily × Bool × List PropertyRef) where
+  name := "Use only the Atom role's Context"
+  properties := [Atom.Header.family, Atom.Header.Context.template,
+    Atom.Header.Context.specification, Atom.Header.Context.ticket, Atom.Header.Context.asset,
+    Atom.Header.Context.project_config]
+  holds := fun (family, is_asset, groups) => atom_context_roles_admitted family is_asset groups = true
+```

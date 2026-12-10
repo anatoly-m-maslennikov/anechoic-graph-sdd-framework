@@ -15,9 +15,10 @@ Relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5519@1
   - AN-S-5519@2
+  - AN-S-5519@3
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -31,10 +32,11 @@ An Ephemeral Node represents state held for ongoing work.
 ## Formal Manifest
 
 ```lean
-import Anechoic.Atoms.AN_S_5659
 import Anechoic.Atoms.AN_S_5664
 import Anechoic.Atoms.AN_S_5686
 import Anechoic.Atoms.AN_S_5795
+import Anechoic.Atoms.AN_S_5822
+import Anechoic.Atoms.AN_S_5823
 def ephemeral : Node where
   ref := ⟨node_parent.source ++ "//Ephemeral"⟩
   properties := []

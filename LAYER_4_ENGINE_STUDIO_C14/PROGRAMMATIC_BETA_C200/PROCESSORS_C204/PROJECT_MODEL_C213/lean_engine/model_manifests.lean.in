@@ -69,10 +69,10 @@ theorem anechoic_project_uses_its_project_model :
 @@ATOM graph-manifest.md#1@@
 
 -- Relation Manifest
-@@ATOM relation-manifest.md#1@@
+@@ATOM relation-declarations-manifest.md#2@@
 
 -- Node Manifest
-@@ATOM node-manifest.md#1@@
+@@ATOM node-declarations-manifest.md#1@@
 
 @@ATOM artifact-model-manifest.md#0@@
 
@@ -473,7 +473,7 @@ theorem component_language_accepts_any_string (language : String) :
 @@ATOM api-endpoint-manifest.md#0@@
 
 -- Property Manifest
-@@ATOM property-manifest.md#3@@
+@@ATOM property-declarations-manifest.md#3@@
 
 -- Atom Manifest
 @@ATOM atom-manifest.md#0@@
@@ -660,11 +660,13 @@ example : (⟨"Example", .project, ⟨"Family"⟩, "example", ["EXAMPLE"], false
 -- Atom.Header.Concern.Relation Manifest
 @@ATOM atom-header-concern-relation-manifest.md#0@@
 
+-- Allowed Atom Relation names
+@@ATOM atom-relation-pattern-manifest.md#0@@
+
 -- Header.Relations
 @@ATOM relations-property-manifest.md#0@@
 
--- Atom Relation Property Pattern Manifest
-@@ATOM atom-relation-pattern-manifest.md#0@@
+@@ATOM atom-relation-pattern-manifest.md#1@@
 
 -- Atom.Header.Context Manifest
 @@ATOM atom-header-context-manifest.md#0@@
@@ -802,10 +804,8 @@ example : atom_summary_consistency.holds
 
 @@ATOM component-endpoint-references-manifest.md#0@@
 
-@@ATOM component-relation-pattern-manifest.md#0@@
-
 -- Axis Manifest
-@@ATOM axis-manifest.md#2@@
+@@ATOM axis-declarations-manifest.md#2@@
 
 -- Meta Axis Manifest
 @@ATOM meta-axis-manifest.md#0@@
@@ -816,7 +816,7 @@ example : atom_summary_consistency.holds
 -- Graph Scope Axis Manifest
 @@ATOM graph-scope-axis-manifest.md#0@@
 
-@@ATOM relation-manifest.md#2@@
+@@ATOM relation-declarations-manifest.md#3@@
 
 -- Source Domain Axis Manifest
 @@ATOM source-domain-axis-manifest.md#0@@
@@ -825,7 +825,7 @@ example : atom_summary_consistency.holds
 @@ATOM target-domain-axis-manifest.md#0@@
 
 -- Authority Axis Manifest
-@@ATOM authority-axis-manifest.md#0@@
+@@ATOM authority-axis-manifest.md#1@@
 
 -- Viewpoint Axis Manifest
 @@ATOM viewpoint-axis-manifest.md#0@@
@@ -852,16 +852,16 @@ example : atom_summary_consistency.holds
 -- Transitive Axis Manifest
 @@ATOM transitive-axis-manifest.md#0@@
 
-#guard (atom_relation_pattern.names.contains is_blocked_by.name &&
-  atom_relation_pattern.names.contains blocks.source.name &&
-  atom_relation_pattern.names.contains is_contained_by.name &&
-  !atom_relation_pattern.names.contains contains.source.name &&
-  atom_relation_pattern.names.contains is_child_of.name &&
-  atom_relation_pattern.names.contains is_parent_of.source.name &&
-  !atom_relation_pattern.names.contains imports.name &&
-  !atom_relation_pattern.names.contains "UNKNOWN_RELATION")
+#guard (atom_relation_names.contains is_blocked_by.name &&
+  atom_relation_names.contains blocks.source.name &&
+  atom_relation_names.contains is_contained_by.name &&
+  !atom_relation_names.contains contains.source.name &&
+  atom_relation_names.contains is_child_of.name &&
+  atom_relation_names.contains is_parent_of.source.name &&
+  !atom_relation_names.contains imports.name &&
+  !atom_relation_names.contains "UNKNOWN_RELATION")
 
-#guard (decide atom_relation_pattern.names.Nodup)
+#guard (decide atom_relation_names.Nodup)
 
 example : Atom.Header.State.version.ref.path = ["Header", "State", "Version"] := by decide
 

@@ -1,0 +1,46 @@
+---
+Atom Family: SPEC
+Atom ID: AN-S-5667
+Concern:
+  Subject: Package
+  Path: Graph/Node//Artifact//SSOT//Realization/Structure
+  Relation: IS_CONTAINED_BY
+Context:
+  Template: node_manifest
+  Specification:
+    Tier: 2
+    Viewpoint: ONT/CONT
+Relations:
+  IS_CONTAINED_BY: C231
+  IS_REPLACEMENT_FOR:
+  - AN-S-5667@1
+  - AN-S-5667@2
+State:
+  Status: archived
+  Version: 3
+---
+
+## Summary
+
+Package Model Manifest
+
+## Meaning
+
+A Package groups implementation or asset files in a folder.
+
+## Formal Manifest
+
+```lean
+import Anechoic.Atoms.AN_S_5659
+import Anechoic.Atoms.AN_S_5664
+import Anechoic.Atoms.AN_S_5686
+import Anechoic.Atoms.AN_S_5692
+import Anechoic.Atoms.AN_S_5789
+def package : Node where
+  ref := ⟨realization_structure.ref.name ++ "/Package"⟩
+  properties := []
+  authority := "SSOT"
+
+def package_parent : ModelRelationFact :=
+  ⟨package.ref.name, is_contained_by, realization_structure.ref.name⟩
+```

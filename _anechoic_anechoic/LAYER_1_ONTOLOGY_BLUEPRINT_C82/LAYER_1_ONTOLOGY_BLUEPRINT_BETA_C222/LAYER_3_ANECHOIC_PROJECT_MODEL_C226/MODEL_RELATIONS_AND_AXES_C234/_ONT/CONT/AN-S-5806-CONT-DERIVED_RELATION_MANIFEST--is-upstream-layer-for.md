@@ -15,9 +15,10 @@ Relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5806@1
   - AN-S-5806@2
+  - AN-S-5806@3
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -32,9 +33,8 @@ Derive the edge from the declared layer order.
 ## Formal Manifest
 
 ```lean
-import Anechoic.Atoms.AN_S_5659
-import Anechoic.Atoms.AN_S_5694
 import Anechoic.Atoms.AN_S_5794
+import Anechoic.Atoms.AN_S_5823
 def is_upstream_layer_for : Relation where
   name := "is_upstream_layer_for"
   endpoints := [

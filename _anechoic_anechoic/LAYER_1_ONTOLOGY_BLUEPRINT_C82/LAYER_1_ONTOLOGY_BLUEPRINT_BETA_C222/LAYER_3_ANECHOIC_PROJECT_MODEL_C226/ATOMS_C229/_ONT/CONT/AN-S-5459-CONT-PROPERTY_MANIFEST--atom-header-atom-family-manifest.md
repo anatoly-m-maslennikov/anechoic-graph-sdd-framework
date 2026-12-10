@@ -15,9 +15,10 @@ Relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5459@1
   - AN-S-5459@2
+  - AN-S-5459@3
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -35,7 +36,7 @@ Its source markers are SPEC, TKT, and PROJECT_CONFIG.
 import Anechoic.Atoms.AN_S_5431
 import Anechoic.Atoms.AN_S_5458
 import Anechoic.Atoms.AN_S_5469
-import Anechoic.Atoms.AN_S_5686
+import Anechoic.Atoms.AN_S_5824
 namespace Atom.Header
 
 def family : PropertyManifest where

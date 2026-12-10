@@ -15,9 +15,10 @@ Relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5643@1
   - AN-S-5643@2
+  - AN-S-5643@3
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -32,10 +33,11 @@ A GitHub Workflow Run records an execution of a GitHub Actions workflow. [GitHub
 
 ```lean
 import Anechoic.Atoms.AN_S_5577
-import Anechoic.Atoms.AN_S_5659
 import Anechoic.Atoms.AN_S_5664
 import Anechoic.Atoms.AN_S_5686
 import Anechoic.Atoms.AN_S_5795
+import Anechoic.Atoms.AN_S_5822
+import Anechoic.Atoms.AN_S_5823
 def github_workflow_run : Node where
   ref := ⟨github_artifact.ref.name ++ "//GitHub Workflow Run"⟩
   properties := ["ID", "Repository ID", "Commit ID", "Workflow ID", "Attempt", "Status", "Conclusion"]

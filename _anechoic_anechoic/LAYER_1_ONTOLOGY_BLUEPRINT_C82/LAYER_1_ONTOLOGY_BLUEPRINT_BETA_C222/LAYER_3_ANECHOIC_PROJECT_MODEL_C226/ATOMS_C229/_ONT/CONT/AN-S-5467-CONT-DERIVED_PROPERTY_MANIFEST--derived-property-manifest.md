@@ -15,9 +15,10 @@ Relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5467@1
   - AN-S-5467@2
+  - AN-S-5467@3
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -33,7 +34,7 @@ Header Derived groups computed identity values.
 ```lean
 import Anechoic.Atoms.AN_S_5431
 import Anechoic.Atoms.AN_S_5469
-import Anechoic.Atoms.AN_S_5686
+import Anechoic.Atoms.AN_S_5824
 namespace Atom.Header
 
 def derived : PropertyManifest where

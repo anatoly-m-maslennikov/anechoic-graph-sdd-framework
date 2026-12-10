@@ -15,9 +15,10 @@ Relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5696@1
   - AN-S-5696@2
+  - AN-S-5696@3
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -31,11 +32,12 @@ A Rust Source File carries Rust source code.
 ## Formal Manifest
 
 ```lean
-import Anechoic.Atoms.AN_S_5659
 import Anechoic.Atoms.AN_S_5664
 import Anechoic.Atoms.AN_S_5686
 import Anechoic.Atoms.AN_S_5704
 import Anechoic.Atoms.AN_S_5795
+import Anechoic.Atoms.AN_S_5822
+import Anechoic.Atoms.AN_S_5823
 def rust_source_file : Node where
   ref := ⟨source_code_file.ref.name ++ "//Rust Source File"⟩
   properties := []

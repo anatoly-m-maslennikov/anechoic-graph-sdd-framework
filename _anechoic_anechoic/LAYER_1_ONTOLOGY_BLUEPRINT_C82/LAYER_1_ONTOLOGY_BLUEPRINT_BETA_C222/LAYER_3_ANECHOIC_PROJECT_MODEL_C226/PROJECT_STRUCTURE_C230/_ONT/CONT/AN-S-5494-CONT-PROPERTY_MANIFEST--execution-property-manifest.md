@@ -15,9 +15,10 @@ Relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5494@1
   - AN-S-5494@2
+  - AN-S-5494@3
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -33,7 +34,7 @@ In-Process Components share a process. A Process Component owns a process.
 ```lean
 import Anechoic.Atoms.AN_S_5431
 import Anechoic.Atoms.AN_S_5504
-import Anechoic.Atoms.AN_S_5686
+import Anechoic.Atoms.AN_S_5824
 namespace Component.Parameters
 
 def execution : PropertyManifest where

@@ -15,9 +15,10 @@ Relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5539@1
   - AN-S-5539@2
+  - AN-S-5539@3
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -33,8 +34,8 @@ Committed At is the timestamp recorded for the committer.
 ```lean
 import Anechoic.Atoms.AN_S_5431
 import Anechoic.Atoms.AN_S_5542
-import Anechoic.Atoms.AN_S_5664
-import Anechoic.Atoms.AN_S_5686
+import Anechoic.Atoms.AN_S_5822
+import Anechoic.Atoms.AN_S_5824
 namespace «Graph/Node//Artifact//Git Artifact//Git Commit»
 
 def committed_at : PropertyManifest where

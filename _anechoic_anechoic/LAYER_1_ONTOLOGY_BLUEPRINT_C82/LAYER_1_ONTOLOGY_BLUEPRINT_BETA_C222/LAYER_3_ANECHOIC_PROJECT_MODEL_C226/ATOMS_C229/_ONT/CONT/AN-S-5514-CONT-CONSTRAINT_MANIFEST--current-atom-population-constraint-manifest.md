@@ -11,9 +11,10 @@ Relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5514@1
   - AN-S-5514@2
+  - AN-S-5514@3
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -27,10 +28,10 @@ import Anechoic.Atoms.AN_S_5458
 import Anechoic.Atoms.AN_S_5476
 import Anechoic.Atoms.AN_S_5478
 import Anechoic.Atoms.AN_S_5480
-import Anechoic.Atoms.AN_S_5659
-import Anechoic.Atoms.AN_S_5664
 import Anechoic.Atoms.AN_S_5674
 import Anechoic.Atoms.AN_S_5788
+import Anechoic.Atoms.AN_S_5822
+import Anechoic.Atoms.AN_S_5823
 def atom_statuses_in_uniqueness_scope (family : AtomFamily) (custom_ticket_statuses : List String := []) :
     List String :=
   match family with

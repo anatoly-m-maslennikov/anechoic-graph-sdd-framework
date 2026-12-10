@@ -15,9 +15,10 @@ Relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5727@1
   - AN-S-5727@2
+  - AN-S-5727@3
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -31,11 +32,12 @@ The `__tests` folder suffix marks a Tests Package and its descendants.
 ## Formal Manifest
 
 ```lean
-import Anechoic.Atoms.AN_S_5659
 import Anechoic.Atoms.AN_S_5664
 import Anechoic.Atoms.AN_S_5667
 import Anechoic.Atoms.AN_S_5686
 import Anechoic.Atoms.AN_S_5795
+import Anechoic.Atoms.AN_S_5822
+import Anechoic.Atoms.AN_S_5823
 def tests_package : Node where
   ref := ⟨package.ref.name ++ "//Tests Package"⟩
   properties := []

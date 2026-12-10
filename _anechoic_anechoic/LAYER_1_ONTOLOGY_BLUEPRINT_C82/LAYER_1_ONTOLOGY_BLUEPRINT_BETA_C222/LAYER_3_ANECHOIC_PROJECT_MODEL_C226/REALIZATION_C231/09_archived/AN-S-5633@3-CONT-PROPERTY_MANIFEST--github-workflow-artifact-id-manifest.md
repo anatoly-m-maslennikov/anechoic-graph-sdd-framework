@@ -1,0 +1,52 @@
+---
+Atom Family: SPEC
+Atom ID: AN-S-5633
+Concern:
+  Subject: ID
+  Path: Graph/Node//Artifact//GitHub Artifact//GitHub Workflow Artifact
+  Relation: IS_PROPERTY_OF
+Context:
+  Template: property_manifest
+  Specification:
+    Tier: 2
+    Viewpoint: ONT/CONT
+Relations:
+  IS_CONTAINED_BY: C231
+  IS_REPLACEMENT_FOR:
+  - AN-S-5633@1
+  - AN-S-5633@2
+State:
+  Status: archived
+  Version: 3
+---
+
+## Summary
+
+GitHub Workflow Artifact.ID Manifest
+
+## Meaning
+
+ID is the numeric GitHub identifier for this record.
+
+## Formal Manifest
+
+```lean
+import Anechoic.Atoms.AN_S_5431
+import Anechoic.Atoms.AN_S_5634
+import Anechoic.Atoms.AN_S_5664
+import Anechoic.Atoms.AN_S_5686
+namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Workflow Artifact»
+
+def id : PropertyManifest where
+  property := ⟨"ID"⟩
+  subject := .owned (.node github_workflow_artifact.ref)
+  cardinality := exactly 1
+  value := {
+    format := Nat
+    cardinality := exactly 1
+    authority := some "SSOT"
+    rule := some (.predicate (fun value => 0 < value) (fun _ => inferInstance))
+  }
+
+end «Graph/Node//Artifact//GitHub Artifact//GitHub Workflow Artifact»
+```

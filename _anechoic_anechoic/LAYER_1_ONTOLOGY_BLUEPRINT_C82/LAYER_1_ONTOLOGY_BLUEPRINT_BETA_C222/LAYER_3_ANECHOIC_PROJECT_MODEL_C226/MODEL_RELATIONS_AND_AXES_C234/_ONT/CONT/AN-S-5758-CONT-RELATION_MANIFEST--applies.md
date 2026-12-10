@@ -15,9 +15,10 @@ Relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5758@1
   - AN-S-5758@2
+  - AN-S-5758@3
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -32,9 +33,8 @@ Both endpoints are declared Specification types.
 ## Formal Manifest
 
 ```lean
-import Anechoic.Atoms.AN_S_5659
-import Anechoic.Atoms.AN_S_5694
 import Anechoic.Atoms.AN_S_5794
+import Anechoic.Atoms.AN_S_5823
 def applies : Relation where
   name := "APPLIES"
   endpoints := [

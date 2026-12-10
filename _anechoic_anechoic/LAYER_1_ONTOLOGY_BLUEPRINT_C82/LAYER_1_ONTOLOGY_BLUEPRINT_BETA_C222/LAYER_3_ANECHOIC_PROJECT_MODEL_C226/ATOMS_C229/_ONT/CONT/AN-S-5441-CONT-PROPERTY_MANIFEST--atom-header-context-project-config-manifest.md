@@ -15,9 +15,10 @@ Relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5441@1
   - AN-S-5441@2
+  - AN-S-5441@3
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -33,7 +34,7 @@ Project Config groups Context Properties for that role.
 ```lean
 import Anechoic.Atoms.AN_S_5431
 import Anechoic.Atoms.AN_S_5465
-import Anechoic.Atoms.AN_S_5686
+import Anechoic.Atoms.AN_S_5824
 namespace Atom.Header.Context
 
 def project_config : PropertyManifest where

@@ -54,7 +54,6 @@ def entity_manifest_templates : List Template :=
     ⟨entity_manifest_parent.source ++ "//" ++ name, is_narrower_than, entity_manifest_parent.source⟩
   [direct "node_manifest" "Node Manifest", direct "relation_manifest" "Relation Manifest",
    model_manifest_template "property_manifest" "Property Manifest" property_manifest_template_parent,
-   model_manifest_template "property_pattern_manifest" "Property Pattern Manifest" property_pattern_manifest_parent,
    direct "axis_manifest" "Axis Manifest",
    model_manifest_template "derived_property_manifest" "Derived Property Manifest" derived_property_manifest_parent,
    model_manifest_template "derived_relation_manifest" "Derived Relation Manifest" derived_relation_manifest_parent].map

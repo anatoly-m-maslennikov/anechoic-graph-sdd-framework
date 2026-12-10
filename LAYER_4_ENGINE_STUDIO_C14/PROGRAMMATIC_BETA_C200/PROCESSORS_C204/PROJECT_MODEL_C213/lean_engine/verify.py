@@ -16,6 +16,7 @@ ENGINE = Path(__file__).resolve().parent
 MODULES = (
     "lean_edsl",
     "anechoic_abstract_model",
+    "project_kinds",
     "anechoic_project_model",
     "relation_catalog",
     "model_manifests",

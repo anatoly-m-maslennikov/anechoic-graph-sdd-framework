@@ -15,9 +15,10 @@ Relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5591@1
   - AN-S-5591@2
+  - AN-S-5591@3
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -33,8 +34,8 @@ Body carries the text of the record.
 ```lean
 import Anechoic.Atoms.AN_S_5431
 import Anechoic.Atoms.AN_S_5593
-import Anechoic.Atoms.AN_S_5664
-import Anechoic.Atoms.AN_S_5686
+import Anechoic.Atoms.AN_S_5822
+import Anechoic.Atoms.AN_S_5824
 namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Issue»
 
 def body : PropertyManifest where

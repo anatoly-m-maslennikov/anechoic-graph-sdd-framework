@@ -15,9 +15,10 @@ Relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5662@1
   - AN-S-5662@2
+  - AN-S-5662@3
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -32,10 +33,11 @@ A Module is one implementation source file.
 
 ```lean
 import Anechoic.Atoms.AN_S_5511
-import Anechoic.Atoms.AN_S_5659
 import Anechoic.Atoms.AN_S_5664
 import Anechoic.Atoms.AN_S_5686
 import Anechoic.Atoms.AN_S_5789
+import Anechoic.Atoms.AN_S_5822
+import Anechoic.Atoms.AN_S_5823
 def module_node : Node where
   ref := ⟨content_artifacts.ref.name ++ "/Module"⟩
   properties := ["Language"]

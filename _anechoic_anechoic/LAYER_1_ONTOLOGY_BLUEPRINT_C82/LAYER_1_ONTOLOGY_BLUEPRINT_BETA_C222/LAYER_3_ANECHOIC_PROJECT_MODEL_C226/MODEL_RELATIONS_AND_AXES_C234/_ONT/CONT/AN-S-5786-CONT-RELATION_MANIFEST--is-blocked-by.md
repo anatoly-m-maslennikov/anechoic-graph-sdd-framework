@@ -15,9 +15,10 @@ Relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5786@1
   - AN-S-5786@2
+  - AN-S-5786@3
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -32,9 +33,8 @@ Name the blocking Ticket by its stable Atom ID.
 ## Formal Manifest
 
 ```lean
-import Anechoic.Atoms.AN_S_5659
-import Anechoic.Atoms.AN_S_5694
 import Anechoic.Atoms.AN_S_5794
+import Anechoic.Atoms.AN_S_5823
 def is_blocked_by : Relation where
   name := "IS_BLOCKED_BY"
   endpoints := [

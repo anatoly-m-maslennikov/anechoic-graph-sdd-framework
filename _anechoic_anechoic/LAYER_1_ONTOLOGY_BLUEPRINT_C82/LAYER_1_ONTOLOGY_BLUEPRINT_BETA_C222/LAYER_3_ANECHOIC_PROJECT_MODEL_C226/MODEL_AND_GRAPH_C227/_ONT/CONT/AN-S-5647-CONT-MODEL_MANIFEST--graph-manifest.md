@@ -15,9 +15,10 @@ Relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5647@1
   - AN-S-5647@2
+  - AN-S-5647@3
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -33,9 +34,9 @@ Its direct parent is the Anechoic Canonical Model.
 
 ```lean
 import Anechoic.Atoms.AN_S_5658
-import Anechoic.Atoms.AN_S_5659
 import Anechoic.Atoms.AN_S_5660
 import Anechoic.Atoms.AN_S_5789
+import Anechoic.Atoms.AN_S_5823
 structure Graph where
   name : String
 

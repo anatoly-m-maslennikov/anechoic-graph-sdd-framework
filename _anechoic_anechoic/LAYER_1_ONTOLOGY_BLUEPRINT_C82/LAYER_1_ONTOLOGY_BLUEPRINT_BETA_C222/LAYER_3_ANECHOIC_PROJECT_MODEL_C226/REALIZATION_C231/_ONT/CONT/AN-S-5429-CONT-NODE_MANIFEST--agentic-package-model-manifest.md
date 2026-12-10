@@ -15,9 +15,10 @@ Relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5429@1
   - AN-S-5429@2
+  - AN-S-5429@3
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -31,11 +32,12 @@ The `__agentic` folder suffix marks an Agentic Package and its descendants.
 ## Formal Manifest
 
 ```lean
-import Anechoic.Atoms.AN_S_5659
 import Anechoic.Atoms.AN_S_5664
 import Anechoic.Atoms.AN_S_5667
 import Anechoic.Atoms.AN_S_5686
 import Anechoic.Atoms.AN_S_5795
+import Anechoic.Atoms.AN_S_5822
+import Anechoic.Atoms.AN_S_5823
 def agentic_package : Node where
   ref := ⟨package.ref.name ++ "//Agentic Package"⟩
   properties := []

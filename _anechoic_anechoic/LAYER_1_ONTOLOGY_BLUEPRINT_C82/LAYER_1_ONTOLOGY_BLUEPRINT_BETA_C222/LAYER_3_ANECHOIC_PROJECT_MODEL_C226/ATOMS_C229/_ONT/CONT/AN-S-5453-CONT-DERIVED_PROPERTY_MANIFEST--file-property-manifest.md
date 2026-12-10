@@ -15,9 +15,10 @@ Relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5453@1
   - AN-S-5453@2
+  - AN-S-5453@3
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -33,7 +34,7 @@ File describes the expected file carrier.
 ```lean
 import Anechoic.Atoms.AN_S_5431
 import Anechoic.Atoms.AN_S_5456
-import Anechoic.Atoms.AN_S_5686
+import Anechoic.Atoms.AN_S_5824
 namespace Atom.Derived.Carrier
 
 def file : PropertyManifest where

@@ -11,9 +11,10 @@ Relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5476@1
   - AN-S-5476@2
+  - AN-S-5476@3
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -25,10 +26,10 @@ Atom Revision Identity Population Constraint Manifest
 ```lean
 import Anechoic.Atoms.AN_S_5458
 import Anechoic.Atoms.AN_S_5478
-import Anechoic.Atoms.AN_S_5659
-import Anechoic.Atoms.AN_S_5664
 import Anechoic.Atoms.AN_S_5674
 import Anechoic.Atoms.AN_S_5788
+import Anechoic.Atoms.AN_S_5822
+import Anechoic.Atoms.AN_S_5823
 structure AtomRevision where
   atom_id : String
   version : Nat

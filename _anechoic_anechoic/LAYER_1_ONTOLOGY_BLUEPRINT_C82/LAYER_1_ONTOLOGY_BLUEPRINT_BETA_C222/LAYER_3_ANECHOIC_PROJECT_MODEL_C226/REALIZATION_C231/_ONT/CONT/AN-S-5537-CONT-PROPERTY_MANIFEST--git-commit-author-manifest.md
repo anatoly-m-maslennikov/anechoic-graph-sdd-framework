@@ -15,9 +15,10 @@ Relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5537@1
   - AN-S-5537@2
+  - AN-S-5537@3
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -33,8 +34,8 @@ Author names the author recorded in the commit.
 ```lean
 import Anechoic.Atoms.AN_S_5431
 import Anechoic.Atoms.AN_S_5542
-import Anechoic.Atoms.AN_S_5664
-import Anechoic.Atoms.AN_S_5686
+import Anechoic.Atoms.AN_S_5822
+import Anechoic.Atoms.AN_S_5824
 namespace «Graph/Node//Artifact//Git Artifact//Git Commit»
 
 def author : PropertyManifest where

@@ -11,9 +11,10 @@ Relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5649@1
   - AN-S-5649@2
+  - AN-S-5649@3
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -23,7 +24,7 @@ Instance Constraint Manifest
 ## Formal Manifest
 
 ```lean
-import Anechoic.Atoms.AN_S_5686
+import Anechoic.Atoms.AN_S_5824
 structure InstanceConstraint (Instance : Type) where
   name : String
   properties : List PropertyManifest

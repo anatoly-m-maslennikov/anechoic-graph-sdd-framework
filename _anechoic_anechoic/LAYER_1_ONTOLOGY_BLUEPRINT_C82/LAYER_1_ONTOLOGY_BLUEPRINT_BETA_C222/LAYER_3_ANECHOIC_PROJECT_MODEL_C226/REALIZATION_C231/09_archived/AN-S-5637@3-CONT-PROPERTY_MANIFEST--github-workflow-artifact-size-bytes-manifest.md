@@ -1,0 +1,48 @@
+---
+Atom Family: SPEC
+Atom ID: AN-S-5637
+Concern:
+  Subject: Size Bytes
+  Path: Graph/Node//Artifact//GitHub Artifact//GitHub Workflow Artifact
+  Relation: IS_PROPERTY_OF
+Context:
+  Template: property_manifest
+  Specification:
+    Tier: 2
+    Viewpoint: ONT/CONT
+Relations:
+  IS_CONTAINED_BY: C231
+  IS_REPLACEMENT_FOR:
+  - AN-S-5637@1
+  - AN-S-5637@2
+State:
+  Status: archived
+  Version: 3
+---
+
+## Summary
+
+GitHub Workflow Artifact.Size Bytes Manifest
+
+## Meaning
+
+Size Bytes measures the retained asset in bytes.
+
+## Formal Manifest
+
+```lean
+import Anechoic.Atoms.AN_S_5431
+import Anechoic.Atoms.AN_S_5634
+import Anechoic.Atoms.AN_S_5664
+import Anechoic.Atoms.AN_S_5686
+namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Workflow Artifact»
+
+def size_bytes : PropertyManifest where
+  property := ⟨"Size Bytes"⟩
+  subject := .owned (.node github_workflow_artifact.ref)
+  after := some ⟨some github_workflow_artifact.ref, ["Name"]⟩
+  cardinality := exactly 1
+  value := { format := Nat, cardinality := exactly 1, authority := some "SSOT" }
+
+end «Graph/Node//Artifact//GitHub Artifact//GitHub Workflow Artifact»
+```

@@ -16,9 +16,10 @@ Relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5716@1
   - AN-S-5716@2
+  - AN-S-5716@3
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -33,11 +34,11 @@ A Project Manifest is a Component Manifest for the Project root.
 
 ```lean
 import Anechoic.Atoms.AN_S_5485
-import Anechoic.Atoms.AN_S_5659
-import Anechoic.Atoms.AN_S_5664
 import Anechoic.Atoms.AN_S_5709
 import Anechoic.Atoms.AN_S_5724
 import Anechoic.Atoms.AN_S_5795
+import Anechoic.Atoms.AN_S_5822
+import Anechoic.Atoms.AN_S_5823
 def project_manifest_template : AtomTemplate where
   name := "Project Manifest"
   scope := .project

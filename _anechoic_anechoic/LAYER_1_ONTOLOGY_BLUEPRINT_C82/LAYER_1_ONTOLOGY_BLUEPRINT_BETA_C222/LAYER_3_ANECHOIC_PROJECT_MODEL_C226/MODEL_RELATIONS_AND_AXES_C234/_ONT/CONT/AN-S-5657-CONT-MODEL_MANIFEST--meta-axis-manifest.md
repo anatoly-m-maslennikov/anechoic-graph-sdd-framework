@@ -11,9 +11,10 @@ Relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5657@1
   - AN-S-5657@2
+  - AN-S-5657@3
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -28,10 +29,10 @@ It is a narrower kind of Axis.
 ## Formal Manifest
 
 ```lean
-import Anechoic.Atoms.AN_S_5487
 import Anechoic.Atoms.AN_S_5530
-import Anechoic.Atoms.AN_S_5659
 import Anechoic.Atoms.AN_S_5795
+import Anechoic.Atoms.AN_S_5823
+import Anechoic.Atoms.AN_S_5825
 def meta_axis : Manifest where
   name := "Meta Axis"
   parent := axis.parent_fact.source

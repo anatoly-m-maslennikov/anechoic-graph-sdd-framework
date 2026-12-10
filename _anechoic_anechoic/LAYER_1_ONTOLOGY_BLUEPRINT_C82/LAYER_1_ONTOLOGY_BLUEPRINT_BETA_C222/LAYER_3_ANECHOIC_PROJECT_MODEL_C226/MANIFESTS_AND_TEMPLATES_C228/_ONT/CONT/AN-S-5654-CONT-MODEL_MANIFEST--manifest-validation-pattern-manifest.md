@@ -11,9 +11,10 @@ Relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5654@1
   - AN-S-5654@2
+  - AN-S-5654@3
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -50,7 +51,6 @@ def manifest_validation_pattern : PatternManifest ManifestValidationRule where
     ⟨``InstanceConstraint, .model, ``instance_constraint_validation⟩,
     ⟨``PopulationConstraint, .model, ``population_constraint_validation⟩,
     ⟨``LifecycleManifest, .model, ``lifecycle_manifest_validation⟩,
-    ⟨``PropertyPattern, .model, ``property_pattern_validation⟩,
     ⟨``AllowedValue, .model, ``allowed_value_validation⟩,
     ⟨``Relation, .model, ``relation_manifest_validation⟩,
     ⟨``RelationCounterpart, .model, ``counterpart_manifest_validation⟩

@@ -15,9 +15,10 @@ Relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5785@1
   - AN-S-5785@2
+  - AN-S-5785@3
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -32,8 +33,8 @@ Materialize the inverse facts in the DB.
 ## Formal Manifest
 
 ```lean
-import Anechoic.Atoms.AN_S_5694
 import Anechoic.Atoms.AN_S_5767
+import Anechoic.Atoms.AN_S_5823
 def is_axis_value_for := counterpart_relation "is_axis_value_for" has_axis_value
   (short_notations := [⟨.concern_path, "|<", .source_then_target⟩])
 ```

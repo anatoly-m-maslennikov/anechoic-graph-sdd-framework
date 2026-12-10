@@ -15,9 +15,10 @@ Relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5701@1
   - AN-S-5701@2
+  - AN-S-5701@3
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -32,10 +33,11 @@ Session Context describes a live session. Its Properties are optional.
 
 ```lean
 import Anechoic.Atoms.AN_S_5519
-import Anechoic.Atoms.AN_S_5659
 import Anechoic.Atoms.AN_S_5664
 import Anechoic.Atoms.AN_S_5686
 import Anechoic.Atoms.AN_S_5795
+import Anechoic.Atoms.AN_S_5822
+import Anechoic.Atoms.AN_S_5823
 def session_context : Node where
   ref := ⟨ephemeral.ref.name ++ "//Session Context"⟩
   properties := ["Session ID", "Project Folder", "LLM Provider", "Harness", "Created At", "Last Updated"]

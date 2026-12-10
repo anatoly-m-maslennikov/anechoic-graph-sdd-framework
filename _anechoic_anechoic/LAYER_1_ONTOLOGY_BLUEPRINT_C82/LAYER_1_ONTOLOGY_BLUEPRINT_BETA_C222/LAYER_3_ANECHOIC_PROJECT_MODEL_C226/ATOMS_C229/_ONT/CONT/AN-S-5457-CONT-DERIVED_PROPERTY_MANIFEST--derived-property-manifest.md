@@ -15,9 +15,10 @@ Relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5457@1
   - AN-S-5457@2
+  - AN-S-5457@3
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -33,8 +34,8 @@ Derived groups read-only Atom values computed from their source data.
 ```lean
 import Anechoic.Atoms.AN_S_5431
 import Anechoic.Atoms.AN_S_5473
-import Anechoic.Atoms.AN_S_5664
-import Anechoic.Atoms.AN_S_5686
+import Anechoic.Atoms.AN_S_5822
+import Anechoic.Atoms.AN_S_5824
 namespace Atom
 
 def derived : PropertyManifest where

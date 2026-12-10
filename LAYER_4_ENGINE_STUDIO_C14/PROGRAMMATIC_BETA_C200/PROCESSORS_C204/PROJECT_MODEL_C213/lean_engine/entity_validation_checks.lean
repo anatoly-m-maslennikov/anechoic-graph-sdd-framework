@@ -67,46 +67,37 @@ private def entity_model (kind : NodeRef) : ModelEntity := {
 #guard (property_declaration_validation.check { Atom.Header.State.version with cardinality := ⟨0, none⟩ }).isSome
 #guard (property_declaration_validation.check { Atom.Header.State.version with
   value := { format := Nat, cardinality := ⟨1, none⟩ } }).isNone
-#guard (property_pattern_validation.check atom_relation_pattern).isNone
-
-example (property : PropertyManifest) (valid : property_declaration_validation.check property = none) :
-    property_pattern_validation.check property.toPropertyPattern = none := by
-  cases parent : property_pattern_validation.check property.toPropertyPattern with
-  | none => rfl
-  | some issue => simp [property_declaration_validation, named_property_pattern_validation, parent] at valid
-
 #guard [PropertySubject.global, .owned (.node atom.ref), .owned (.property Atom.header.ref)].all fun subject =>
   ([⟨0, some 1⟩, exactly 0, exactly 1] : List Cardinality).all fun bounds =>
     let property := { Atom.Header.State.version with subject, cardinality := bounds }
-    let pattern := property.toPropertyPattern
-    (property_declaration_validation.check property).isNone && pattern.accepts property &&
-      pattern.owner == subject && pattern.names == ["Version"] && pattern.cardinality == bounds
+    (property_declaration_validation.check property).isNone &&
+      property.base.owner == subject && property.base.name == "Version"
 
 #guard [({ Atom.Header.State.version with property := ⟨" "⟩ } : PropertyManifest),
     { Atom.Header.State.version with subject := .owned (.node ⟨" "⟩) },
     { Atom.Header.State.version with subject := .owned (.property ⟨some atom.ref, []⟩) },
-    { Atom.Header.State.version with cardinality := ⟨2, some 1⟩ }].all fun property =>
-  let issue := property_pattern_validation.check property.toPropertyPattern
-  issue.isSome && property_declaration_validation.check property == issue
+    { Atom.Header.State.version with cardinality := ⟨2, some 1⟩ },
+    { Atom.Header.State.version with child_names := some (.closed_list ["A", "A"]) }].all fun property =>
+  (property_declaration_validation.check property).isSome
 
+#guard atom_relation_names.contains is_blocked_by.name
+#guard !(atom_relation_names.contains "UNKNOWN_RELATION")
+#guard Component.relations.child_names == some (.closed_list [has_formal_spec.name, has_endpoints.name])
 #guard
-  let pattern := Atom.Header.State.version.toPropertyPattern
-  [({ pattern with names := [] } : PropertyPattern), { pattern with names := ["A", "B"] },
-    { pattern with cardinality := ⟨0, none⟩ }].all fun wider =>
-      (property_pattern_validation.check wider).isNone && (named_property_pattern_validation.check wider).isSome
+  let child := { Component.name with
+    property := ⟨has_endpoints.name⟩
+    subject := .owned (.property Component.relations.ref) }
+  (property_child_name_issue [Component.relations, child]).isNone &&
+    (property_child_name_issue
+      [Component.relations, { child with property := ⟨"UNDECLARED"⟩ }]).isSome
 
-#guard
-  let root : PropertyPattern := ⟨.owned (.node atom.ref), ["Header", "Content"], ⟨0, none⟩⟩
-  let nested : PropertyPattern := ⟨Atom.header.ref, ["Relations"], ⟨0, none⟩⟩
-  let model : PropertyPattern := ⟨.global, ["Header"], ⟨0, none⟩⟩
-  let declarations := [Atom.header, Atom.content, Atom.Header.relations, { Atom.header with subject := .global }]
-  let patterns := [root, nested, model]
-  (property_pattern_catalog_issue patterns declarations [atom]).isNone &&
-    (property_pattern_catalog_issue patterns declarations []).isSome &&
-    (property_pattern_catalog_issue patterns [Atom.content] [atom]).isSome &&
-    (property_pattern_catalog_issue (root :: patterns) declarations [atom]).isSome &&
-    (property_pattern_catalog_issue patterns ({ Atom.content with subject := .global } :: declarations) [atom]).isSome &&
-    (property_pattern_validation.check { root with names := ["Header", "Header"] }).isSome
+#guard Anechoic.AbstractModel.Node.root_properties.admits ["Name", "Additional"]
+#guard Anechoic.AbstractModel.Axis.root_properties.admits ["Name", "Allowed Values", "Additional"]
+#guard !(Anechoic.AbstractModel.Relation.root_properties.admits ["Name", "Source", "Target", "Additional"])
+#guard !(Anechoic.AbstractModel.Property.root_properties.admits ["Name", "Owner", "Value Format"])
+#guard Anechoic.AbstractModel.Property.root_properties.admits ["Name", "Owner", "Value Format", "Value Cardinality"]
+#guard !(Anechoic.AbstractModel.Property.root_properties.admits
+  ["Name", "Owner", "Value Format", "Value Cardinality", "Additional"])
 
 private def review_property : PropertyManifest where
   property := ⟨"Review"⟩
@@ -607,9 +598,6 @@ example : ¬ component_runtime_role_constraint.holds ("In-Process", some "Root R
 
 #guard Atom.Header.Context.Ticket.priority.cardinality == ⟨0, some 1⟩
 #guard Atom.Header.State.status.cardinality == exactly 1
-#guard atom_relation_pattern.cardinality == ⟨0, none⟩
-#guard (property_pattern_validation.check { atom_relation_pattern with
-  cardinality := ⟨2, some 1⟩ }).isSome
 #guard (node_manifest_validation.check { atom with authority := "local" }).isSome
 #guard (axis_manifest_validation.check {
   authority_axis with axes := { obligatoriness := "sometimes", authority := "SSOT" }

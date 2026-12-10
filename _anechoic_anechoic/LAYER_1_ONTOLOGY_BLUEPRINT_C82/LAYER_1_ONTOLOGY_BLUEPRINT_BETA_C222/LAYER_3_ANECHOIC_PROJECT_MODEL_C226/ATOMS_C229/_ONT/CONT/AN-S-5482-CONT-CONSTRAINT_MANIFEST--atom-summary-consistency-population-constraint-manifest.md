@@ -11,9 +11,10 @@ Relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5482@1
   - AN-S-5482@2
+  - AN-S-5482@3
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -25,10 +26,10 @@ Atom Summary Consistency Population Constraint Manifest
 ```lean
 import Anechoic.Atoms.AN_S_5476
 import Anechoic.Atoms.AN_S_5478
-import Anechoic.Atoms.AN_S_5659
-import Anechoic.Atoms.AN_S_5664
 import Anechoic.Atoms.AN_S_5674
 import Anechoic.Atoms.AN_S_5788
+import Anechoic.Atoms.AN_S_5822
+import Anechoic.Atoms.AN_S_5823
 def atom_summary_consistency : PopulationConstraint (AtomRevision × Option String) where
   name := "One Summary per Atom ID"
   holds := List.Pairwise fun (left, left_summary) (right, right_summary) =>

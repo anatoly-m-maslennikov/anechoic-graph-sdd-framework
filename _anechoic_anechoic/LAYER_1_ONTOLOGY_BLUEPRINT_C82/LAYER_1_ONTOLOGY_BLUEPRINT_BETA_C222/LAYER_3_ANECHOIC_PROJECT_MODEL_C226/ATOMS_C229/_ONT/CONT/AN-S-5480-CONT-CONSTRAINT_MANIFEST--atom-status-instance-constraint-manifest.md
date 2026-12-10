@@ -11,9 +11,10 @@ Relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5480@1
   - AN-S-5480@2
+  - AN-S-5480@3
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -29,10 +30,10 @@ import Anechoic.Atoms.AN_S_5471
 import Anechoic.Atoms.AN_S_5488
 import Anechoic.Atoms.AN_S_5649
 import Anechoic.Atoms.AN_S_5678
-import Anechoic.Atoms.AN_S_5686
 import Anechoic.Atoms.AN_S_5719
 import Anechoic.Atoms.AN_S_5721
 import Anechoic.Atoms.AN_S_5742
+import Anechoic.Atoms.AN_S_5824
 def atom_status_groups (family : AtomFamily) (custom_ticket_statuses : List String := []) :
     List (String × Atom.Header.State.StatusGroup) :=
   base_atom_status_groups ++

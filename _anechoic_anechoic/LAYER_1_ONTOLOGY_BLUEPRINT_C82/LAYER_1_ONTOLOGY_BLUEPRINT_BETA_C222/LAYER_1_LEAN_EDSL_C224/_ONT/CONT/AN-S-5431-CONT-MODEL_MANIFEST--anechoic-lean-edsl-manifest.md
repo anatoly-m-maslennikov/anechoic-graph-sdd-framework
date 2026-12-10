@@ -14,9 +14,10 @@ Relations:
   IS_CONTAINED_BY: C224
   IS_REPLACEMENT_FOR:
   - AN-S-5431@1
+  - AN-S-5431@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -32,9 +33,9 @@ It belongs directly to the Anechoic Canonical Model.
 
 ```lean
 import Anechoic.Atoms.AN_S_5658
-import Anechoic.Atoms.AN_S_5659
 import Anechoic.Atoms.AN_S_5660
 import Anechoic.Atoms.AN_S_5789
+import Anechoic.Atoms.AN_S_5823
 def anechoic_lean_edsl_parent : ModelRelationFact :=
   ⟨"Model/Anechoic Lean eDSL", is_contained_by, anechoic_model.address⟩
 
@@ -66,4 +67,14 @@ def ValueDeclaration.allows (declaration : ValueDeclaration) (value : declaratio
   | some .open_list => value ∈ open_values
   | some (.closed_list values) => value ∈ values
   | some (.predicate accepts _ _) => accepts value
+
+inductive RootProperties where
+  | open_list (mandatory : List String)
+  | closed_list (mandatory : List String)
+  deriving DecidableEq
+
+def RootProperties.admits (rule : RootProperties) (names : List String) : Bool :=
+  match rule with
+  | .open_list required => required.all names.contains && decide names.Nodup
+  | .closed_list required => names.isPerm required
 ```

@@ -15,9 +15,10 @@ Relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5671@1
   - AN-S-5671@2
+  - AN-S-5671@3
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -32,10 +33,11 @@ Plain Markdown carries a Markdown body without YAML front matter.
 
 ```lean
 import Anechoic.Atoms.AN_S_5655
-import Anechoic.Atoms.AN_S_5659
 import Anechoic.Atoms.AN_S_5664
 import Anechoic.Atoms.AN_S_5686
 import Anechoic.Atoms.AN_S_5795
+import Anechoic.Atoms.AN_S_5822
+import Anechoic.Atoms.AN_S_5823
 def plain_markdown : Node where
   ref := ⟨markdown.ref.name ++ "//Plain Markdown"⟩
   properties := []

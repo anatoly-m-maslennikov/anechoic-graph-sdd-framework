@@ -15,9 +15,10 @@ Relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5432@1
   - AN-S-5432@2
+  - AN-S-5432@3
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -33,9 +34,9 @@ The Endpoint Manifest declares its ID, parameters, output, Contract, and Solutio
 
 ```lean
 import Anechoic.Atoms.AN_S_5500
-import Anechoic.Atoms.AN_S_5659
-import Anechoic.Atoms.AN_S_5664
 import Anechoic.Atoms.AN_S_5795
+import Anechoic.Atoms.AN_S_5822
+import Anechoic.Atoms.AN_S_5823
 def api_endpoint_parent : ModelRelationFact :=
   ⟨"API Endpoint", is_narrower_than, component.ref.name⟩
 ```

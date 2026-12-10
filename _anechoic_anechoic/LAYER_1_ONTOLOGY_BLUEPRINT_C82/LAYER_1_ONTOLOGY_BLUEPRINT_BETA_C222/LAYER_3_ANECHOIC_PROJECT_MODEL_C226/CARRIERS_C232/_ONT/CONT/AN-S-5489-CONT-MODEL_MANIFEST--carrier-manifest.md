@@ -15,9 +15,10 @@ Relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5489@1
   - AN-S-5489@2
+  - AN-S-5489@3
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -33,9 +34,9 @@ The representation and the entity each have their own identity.
 
 ```lean
 import Anechoic.Atoms.AN_S_5658
-import Anechoic.Atoms.AN_S_5659
 import Anechoic.Atoms.AN_S_5660
 import Anechoic.Atoms.AN_S_5789
+import Anechoic.Atoms.AN_S_5823
 def carrier_parent : ModelRelationFact :=
   ⟨"Carrier", is_contained_by, anechoic_model.address⟩
 ```

@@ -15,9 +15,10 @@ Relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5782@1
   - AN-S-5782@2
+  - AN-S-5782@3
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -32,9 +33,8 @@ Derive the edge from a resolved import occurrence.
 ## Formal Manifest
 
 ```lean
-import Anechoic.Atoms.AN_S_5659
-import Anechoic.Atoms.AN_S_5694
 import Anechoic.Atoms.AN_S_5794
+import Anechoic.Atoms.AN_S_5823
 def imports : Relation where
   name := "imports"
   endpoints := [

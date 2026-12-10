@@ -17,13 +17,15 @@ structure BlockOrigin where
 def metamodel_sources : List (Name × System.FilePath) := [
   (`lean_edsl, "lean_edsl.lean"),
   (`anechoic_abstract_model, "anechoic_abstract_model.lean"),
+  (`project_kinds, "project_kinds.lean"),
   (`anechoic_project_model, "anechoic_project_model.lean")]
 
 private def import_policy : List (System.FilePath × List Name) := [
   ("lean_edsl.lean", [`Lean]),
   ("anechoic_abstract_model.lean", [`lean_edsl]),
-  ("anechoic_project_model.lean", [`anechoic_abstract_model]),
-  ("relation_catalog.lean", [`anechoic_abstract_model]),
+  ("project_kinds.lean", [`anechoic_abstract_model]),
+  ("anechoic_project_model.lean", [`project_kinds]),
+  ("relation_catalog.lean", [`project_kinds]),
   ("model_manifests.lean", [`anechoic_project_model, `relation_catalog, `Std.Time.Format]),
   ("parent_relation_admission.lean", [`model_manifests]),
   ("stage2_model.lean", [`model_manifests]),

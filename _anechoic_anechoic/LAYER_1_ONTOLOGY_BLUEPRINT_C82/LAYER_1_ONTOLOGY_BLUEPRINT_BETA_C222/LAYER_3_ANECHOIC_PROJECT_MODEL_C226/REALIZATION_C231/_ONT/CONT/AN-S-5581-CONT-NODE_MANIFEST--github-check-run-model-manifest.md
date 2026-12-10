@@ -15,9 +15,10 @@ Relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5581@1
   - AN-S-5581@2
+  - AN-S-5581@3
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -32,10 +33,11 @@ A GitHub Check Run records an automated check on a Git commit. [GitHub](https://
 
 ```lean
 import Anechoic.Atoms.AN_S_5577
-import Anechoic.Atoms.AN_S_5659
 import Anechoic.Atoms.AN_S_5664
 import Anechoic.Atoms.AN_S_5686
 import Anechoic.Atoms.AN_S_5795
+import Anechoic.Atoms.AN_S_5822
+import Anechoic.Atoms.AN_S_5823
 def github_check_run : Node where
   ref := ⟨github_artifact.ref.name ++ "//GitHub Check Run"⟩
   properties := ["ID", "Repository ID", "Commit ID", "Name", "Status", "Conclusion"]

@@ -15,9 +15,10 @@ Relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5783@1
   - AN-S-5783@2
+  - AN-S-5783@3
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -32,7 +33,7 @@ Materialize the inverse facts in the DB.
 ## Formal Manifest
 
 ```lean
-import Anechoic.Atoms.AN_S_5694
 import Anechoic.Atoms.AN_S_5757
+import Anechoic.Atoms.AN_S_5823
 def is_answered_by := counterpart_relation "is_answered_by" answers
 ```

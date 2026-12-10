@@ -1,0 +1,196 @@
+import anechoic_abstract_model
+
+@@ATOM authority-axis-manifest.md#0@@
+
+@@ATOM relation-declarations-manifest.md#0@@
+
+namespace Anechoic.Model
+
+open Anechoic.RelationModel
+
+@@ATOM relation-declarations-manifest.md#1@@
+
+@@ATOM node-declarations-manifest.md#0@@
+
+def node_manifest_validation : Validation .model Node where
+  check := fun node =>
+    Validation.require (!node.ref.name.trimAscii.isEmpty) "Node name must not be blank" <|>
+    Validation.require (authority_values.contains node.authority) "Node Authority must be SSOT or Derived" <|>
+    Validation.require (node.properties.all fun name => !name.trimAscii.isEmpty)
+      "root Property names must not be blank" <|>
+    Validation.require (node.properties.all fun name => !name.contains '.')
+      "root Properties must be labels without a nested path" <|>
+    Validation.require (decide node.properties.Nodup) "root Property names must be unique"
+
+@@ATOM property-declarations-manifest.md#0@@
+
+def PropertyManifest.allows (property : PropertyManifest) (value : property.value.format)
+    (extensions : List (AllowedValue property) := []) : Prop :=
+  property.value.allows value (extensions.map (·.value))
+
+@@ATOM property-declarations-manifest.md#1@@
+
+def property_occurrence_validation (property : PropertyManifest) : Validation .real Nat :=
+  cardinality_validation property.cardinality
+
+theorem PropertyManifest.owner_is_not_self (manifest : PropertyManifest) (owner : PropertyRef)
+    (bound : manifest.subject = .owned (.property owner)) : manifest.ref ≠ owner := by
+  intro same
+  have lengths := congrArg (fun ref : PropertyRef => ref.path.length) same
+  simp [PropertyManifest.ref, PropertyRef.child, bound] at lengths
+
+def property_namespace (property : PropertyManifest) : Lean.Name :=
+  match property.subject with
+  | .global => `Anechoic.Model
+  | .owned (.node node) => Lean.Name.str `Anechoic.Model node.name
+  | .owned (.property owner) =>
+    let root := owner.node.elim `Anechoic.Model (fun node => Lean.Name.str `Anechoic.Model node.name)
+    owner.path.foldl Lean.Name.str root
+
+def property_name_validation : Validation .model String where
+  check := fun name =>
+    Validation.require (!name.trimAscii.isEmpty) "Property name must not be empty or blank"
+
+def property_cardinality_validation : Validation .model Cardinality where
+  check := fun cardinality =>
+    Validation.require (cardinality.maximum.all (fun maximum => decide (cardinality.minimum ≤ maximum)))
+      "cardinality minimum exceeds maximum"
+
+private def named_property_occurrence_limit (bounds : Cardinality) : Option String :=
+  Validation.require (bounds.maximum.any (fun upper => upper ≤ 1))
+    "A named Property can occur at most once per owner"
+
+def property_occurrence_bounds_validation : Validation .model Cardinality where
+  check := fun bounds => property_cardinality_validation.check bounds <|> named_property_occurrence_limit bounds
+
+def property_values_validation (property : PropertyManifest)
+    (extensions : List (AllowedValue property) := []) :
+    Validation .real (List property.value.format) where
+  check := fun values =>
+    (cardinality_validation property.value.cardinality).check values.length ∧
+      ∀ value ∈ values, property.allows value extensions
+
+def property_manifest_validation : Validation .model (List Lean.Name) where
+  check := fun declarations =>
+    if let some command := declarations.find? (fun kind => kind != `Lean.Parser.Command.definition) then
+      some (s!"{command} is not permitted in a Property Manifest. Only declare the Property here.")
+    else if declarations.length != 1 then
+      some s!"expected exactly one Property definition, found {declarations.length}"
+    else none
+
+@@ATOM property-declarations-manifest.md#2@@
+
+def property_subject_validation : Validation .model PropertySubject where
+  check := fun subject =>
+    Validation.require (match subject with
+      | .global => true
+      | .owned (.node node) => !node.name.trimAscii.isEmpty
+      | .owned (.property ref) => !ref.path.isEmpty) "Property must name its owner"
+
+def named_property_validation (subject : PropertySubject) (name : String) (bounds : Cardinality) : Option String :=
+  property_subject_validation.check subject <|> property_name_validation.check name <|>
+  property_occurrence_bounds_validation.check bounds
+
+def property_declaration_validation : Validation .model PropertyManifest where
+  check := fun property =>
+    named_property_validation property.base.owner property.base.name property.cardinality <|>
+    Validation.require (match property.child_names with
+      | some (.closed_list names) =>
+        names.all (fun name => (property_name_validation.check name).isNone) && decide names.Nodup
+      | _ => true)
+      "Allowed child Property names must be distinct and nonblank" <|>
+    property_cardinality_validation.check property.value.cardinality <|>
+    Validation.require (property.value.authority.all authority_values.contains)
+      "Property value Authority must be SSOT or Derived"
+
+def allowed_value_validation {property : PropertyManifest} :
+    Validation .model (AllowedValue property) where
+  check := fun _ => property_declaration_validation.check property
+
+def property_child_name_issue (properties : List PropertyManifest) : Option String := do
+  for parent in properties do
+    if let some (.closed_list names) := parent.child_names then
+      if let some child := properties.find? (fun child =>
+          child.subject == .owned (.property parent.ref) && !names.contains child.property.name) then
+        return s!"Property {parent.ref.path} refuses child {child.property.name}"
+  none
+
+@@ATOM obligatoriness-axis-manifest.md#0@@
+
+@@ATOM axis-declarations-manifest.md#0@@
+
+@@ATOM axis-declarations-manifest.md#1@@
+
+def AxisManifest.base (axis : AxisManifest) : Anechoic.AbstractModel.Axis :=
+  ⟨axis.name, axis.rule⟩
+
+def axis_manifest_validation : Validation .model AxisManifest where
+  check := fun axis =>
+    Validation.require (!axis.base.name.trimAscii.isEmpty) "Axis name must not be blank" <|>
+    Validation.require (axis_obligatoriness_values.contains axis.axes.obligatoriness)
+      "Axis Obligatoriness must be Mandatory or Optional" <|>
+    Validation.require (authority_values.contains axis.axes.authority)
+      "Axis Authority must be SSOT or Derived" <|>
+    Validation.require
+      (axis.applies_to.all fun paths =>
+        !paths.isEmpty && paths.all (fun path => !path.trimAscii.isEmpty) && decide paths.Nodup)
+      "Axis applicability must list distinct nonblank paths"
+
+def axis_assignment_validation (axis : AxisManifest) :
+    Validation .real (Option String) where
+  check := fun assignment =>
+    match assignment with
+    | none => axis.axes.obligatoriness = "Optional"
+    | some value => axis.value.allows value
+
+end Anechoic.Model
+
+namespace Anechoic.RelationModel
+
+open Anechoic.Model
+
+private def valid_relation_name (relation : Relation) : Bool :=
+  let letter := if relation.authority == "SSOT" then Char.isUpper else Char.isLower
+  (relation.name.splitOn "_").all fun word =>
+    match word.toList with
+    | [] => false
+    | first :: rest => letter first && rest.all (fun char => letter char || char.isDigit)
+
+def relation_manifest_validation : Validation .model Relation where
+  check := fun relation =>
+    let endpointKey (endpoint : Endpoint) : Endpoint :=
+      { endpoint with allowed_types := endpoint.allowed_types.eraseDups.mergeSort }
+    let pairs : List EndpointPair := relation.endpoints.map fun pair =>
+      let base := pair.base relation.name
+      ⟨endpointKey base.source, endpointKey base.target⟩
+    Validation.require (relation.axes.all fun (name, value) =>
+      name != "Authority" || value == relation.authority)
+      "Relation Authority must agree with its definition" <|>
+    Validation.require (valid_relation_name relation)
+      "SSOT Relation names use UPPER_SNAKE_CASE and Derived Relation names use lower_snake_case" <|>
+    Validation.require (!pairs.isEmpty && decide pairs.Nodup)
+      "Relation endpoint pairs must be present and distinct" <|>
+    Validation.require
+      (relation.endpoint_constraints.all fun constraint =>
+        constraint.other_count.all fun count => count.maximum.all fun upper =>
+          decide (count.minimum ≤ upper))
+      "Relation endpoint cardinality minimum exceeds maximum" <|>
+    Validation.require (relation.short_notations.all fun entry => !entry.symbol.trimAscii.isEmpty)
+      "Relation notation must not be blank" <|>
+    Validation.require (decide (relation.axes.map Prod.fst).Nodup)
+      "A Relation can assign an Axis only once"
+
+end Anechoic.RelationModel
+
+namespace Anechoic.RelationModel
+
+open Anechoic.Model
+
+def counterpart_manifest_validation : Validation .model RelationCounterpart where
+  check := fun counterpart =>
+    relation_manifest_validation.check counterpart.source <|>
+    relation_manifest_validation.check counterpart.original <|>
+    Validation.require (counterpart.source.name != counterpart.original.name)
+      "Counterpart must have a distinct Relation name"
+
+end Anechoic.RelationModel

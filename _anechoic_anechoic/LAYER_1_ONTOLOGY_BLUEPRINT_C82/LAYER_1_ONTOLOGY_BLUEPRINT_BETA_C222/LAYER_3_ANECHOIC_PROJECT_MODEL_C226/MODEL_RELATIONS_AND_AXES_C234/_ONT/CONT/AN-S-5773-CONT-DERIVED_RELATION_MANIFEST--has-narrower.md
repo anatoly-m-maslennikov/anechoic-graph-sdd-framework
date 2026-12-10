@@ -15,9 +15,10 @@ Relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5773@1
   - AN-S-5773@2
+  - AN-S-5773@3
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -32,8 +33,8 @@ Materialize the inverse facts in the DB.
 ## Formal Manifest
 
 ```lean
-import Anechoic.Atoms.AN_S_5694
 import Anechoic.Atoms.AN_S_5795
+import Anechoic.Atoms.AN_S_5823
 def has_narrower := counterpart_relation "has_narrower" is_narrower_than
   (short_notations := [⟨.canonical, "//", .source_then_target⟩])
 ```

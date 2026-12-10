@@ -15,9 +15,10 @@ Relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5767@1
   - AN-S-5767@2
+  - AN-S-5767@3
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -32,9 +33,8 @@ Use a value declared by the applicable Axis.
 ## Formal Manifest
 
 ```lean
-import Anechoic.Atoms.AN_S_5659
-import Anechoic.Atoms.AN_S_5694
 import Anechoic.Atoms.AN_S_5794
+import Anechoic.Atoms.AN_S_5823
 def has_axis_value : Relation where
   name := "HAS_AXIS_VALUE"
   endpoints := [

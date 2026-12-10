@@ -11,9 +11,10 @@ Relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5738@1
   - AN-S-5738@2
+  - AN-S-5738@3
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -29,11 +30,12 @@ It stays open until it has an answer or disposition.
 
 ```lean
 import Anechoic.Atoms.AN_S_5485
-import Anechoic.Atoms.AN_S_5659
 import Anechoic.Atoms.AN_S_5664
 import Anechoic.Atoms.AN_S_5724
 import Anechoic.Atoms.AN_S_5734
 import Anechoic.Atoms.AN_S_5795
+import Anechoic.Atoms.AN_S_5822
+import Anechoic.Atoms.AN_S_5823
 def question_template : AtomTemplate where
   name := "Question"
   scope := .ticket

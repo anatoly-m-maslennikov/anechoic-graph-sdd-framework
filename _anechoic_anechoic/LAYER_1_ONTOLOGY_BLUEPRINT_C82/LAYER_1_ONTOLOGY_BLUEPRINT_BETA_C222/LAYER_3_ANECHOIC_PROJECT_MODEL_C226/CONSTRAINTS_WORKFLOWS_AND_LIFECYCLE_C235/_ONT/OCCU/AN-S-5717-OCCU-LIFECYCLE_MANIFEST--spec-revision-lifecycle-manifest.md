@@ -11,9 +11,10 @@ Relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5717@1
   - AN-S-5717@2
+  - AN-S-5717@3
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -31,8 +32,8 @@ Ready is Future and Active is Current.
 import Anechoic.Atoms.AN_S_5458
 import Anechoic.Atoms.AN_S_5480
 import Anechoic.Atoms.AN_S_5653
-import Anechoic.Atoms.AN_S_5664
 import Anechoic.Atoms.AN_S_5707
+import Anechoic.Atoms.AN_S_5822
 def spec_revision_lifecycle : LifecycleManifest where
   subject := spec_atom_family.1.name
   statuses := allowed_atom_statuses .spec

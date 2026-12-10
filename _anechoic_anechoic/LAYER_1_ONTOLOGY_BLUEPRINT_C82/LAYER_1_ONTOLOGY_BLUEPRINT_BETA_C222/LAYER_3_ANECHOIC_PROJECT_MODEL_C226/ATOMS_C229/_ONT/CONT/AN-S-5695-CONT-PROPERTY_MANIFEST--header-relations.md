@@ -15,9 +15,10 @@ Relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5695@1
   - AN-S-5695@2
+  - AN-S-5695@3
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -35,7 +36,7 @@ The Relation catalog supplies other permitted keys and their rules.
 ```lean
 import Anechoic.Atoms.AN_S_5431
 import Anechoic.Atoms.AN_S_5469
-import Anechoic.Atoms.AN_S_5686
+import Anechoic.Atoms.AN_S_5824
 namespace Atom.Header
 
 def relations : PropertyManifest where
@@ -43,6 +44,7 @@ def relations : PropertyManifest where
   subject := .owned (.property Atom.header.ref)
   after := some (Atom.header.ref.child "Context")
   cardinality := exactly 1
+  child_names := some .relation_catalog
   value := { cardinality := exactly 0 }
 
 end Atom.Header

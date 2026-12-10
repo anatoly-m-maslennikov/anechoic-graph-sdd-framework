@@ -15,9 +15,10 @@ Relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5761@1
   - AN-S-5761@2
+  - AN-S-5761@3
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -33,9 +34,8 @@ An Atom binding identifies the exact revision.
 
 ```lean
 import Anechoic.Atoms.AN_S_5431
-import Anechoic.Atoms.AN_S_5659
-import Anechoic.Atoms.AN_S_5694
 import Anechoic.Atoms.AN_S_5794
+import Anechoic.Atoms.AN_S_5823
 def carries_ssot_for : Relation where
   name := "CARRIES_SSOT_FOR"
   endpoints := [

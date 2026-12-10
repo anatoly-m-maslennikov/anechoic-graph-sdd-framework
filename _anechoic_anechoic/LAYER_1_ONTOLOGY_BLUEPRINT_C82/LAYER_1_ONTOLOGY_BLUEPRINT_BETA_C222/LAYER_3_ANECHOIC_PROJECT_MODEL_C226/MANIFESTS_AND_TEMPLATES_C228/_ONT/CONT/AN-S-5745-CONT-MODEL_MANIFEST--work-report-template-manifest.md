@@ -15,9 +15,10 @@ Relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5745@1
   - AN-S-5745@2
+  - AN-S-5745@3
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -33,11 +34,12 @@ It belongs to the Ticket Asset group.
 
 ```lean
 import Anechoic.Atoms.AN_S_5485
-import Anechoic.Atoms.AN_S_5659
 import Anechoic.Atoms.AN_S_5664
 import Anechoic.Atoms.AN_S_5724
 import Anechoic.Atoms.AN_S_5729
 import Anechoic.Atoms.AN_S_5795
+import Anechoic.Atoms.AN_S_5822
+import Anechoic.Atoms.AN_S_5823
 def work_report_template : AtomTemplate where
   name := "Work Report"
   scope := .ticket

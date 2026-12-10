@@ -11,9 +11,10 @@ Relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5736@1
   - AN-S-5736@2
+  - AN-S-5736@3
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -29,11 +30,12 @@ Its value can be evaluated before work is planned.
 
 ```lean
 import Anechoic.Atoms.AN_S_5485
-import Anechoic.Atoms.AN_S_5659
 import Anechoic.Atoms.AN_S_5664
 import Anechoic.Atoms.AN_S_5724
 import Anechoic.Atoms.AN_S_5734
 import Anechoic.Atoms.AN_S_5795
+import Anechoic.Atoms.AN_S_5822
+import Anechoic.Atoms.AN_S_5823
 def opportunity_template : AtomTemplate where
   name := "Opportunity"
   scope := .ticket

@@ -15,9 +15,10 @@ Relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5796@1
   - AN-S-5796@2
+  - AN-S-5796@3
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -32,7 +33,7 @@ Materialize the inverse facts in the DB.
 ## Formal Manifest
 
 ```lean
-import Anechoic.Atoms.AN_S_5694
 import Anechoic.Atoms.AN_S_5787
+import Anechoic.Atoms.AN_S_5823
 def is_parent_of := counterpart_relation "is_parent_of" is_child_of
 ```

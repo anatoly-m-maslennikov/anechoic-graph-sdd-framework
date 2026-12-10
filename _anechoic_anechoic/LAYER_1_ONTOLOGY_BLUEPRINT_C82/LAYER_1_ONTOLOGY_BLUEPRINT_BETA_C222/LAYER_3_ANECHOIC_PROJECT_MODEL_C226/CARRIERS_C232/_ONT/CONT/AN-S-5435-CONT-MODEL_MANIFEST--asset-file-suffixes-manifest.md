@@ -11,9 +11,10 @@ Relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5435@1
   - AN-S-5435@2
+  - AN-S-5435@3
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -37,7 +38,6 @@ import Anechoic.Atoms.AN_S_5651
 import Anechoic.Atoms.AN_S_5652
 import Anechoic.Atoms.AN_S_5655
 import Anechoic.Atoms.AN_S_5663
-import Anechoic.Atoms.AN_S_5664
 import Anechoic.Atoms.AN_S_5668
 import Anechoic.Atoms.AN_S_5669
 import Anechoic.Atoms.AN_S_5672
@@ -48,6 +48,7 @@ import Anechoic.Atoms.AN_S_5748
 import Anechoic.Atoms.AN_S_5754
 import Anechoic.Atoms.AN_S_5755
 import Anechoic.Atoms.AN_S_5756
+import Anechoic.Atoms.AN_S_5822
 def asset_file_suffixes : PatternManifest (String × NodeRef) where
   name := "Asset File suffix hints"
   rules := [

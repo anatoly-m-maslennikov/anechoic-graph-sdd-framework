@@ -15,9 +15,10 @@ Relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5718@1
   - AN-S-5718@2
+  - AN-S-5718@3
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -34,11 +35,11 @@ The Solution is a separate Spec Atom.
 ```lean
 import Anechoic.Atoms.AN_S_5458
 import Anechoic.Atoms.AN_S_5485
-import Anechoic.Atoms.AN_S_5659
-import Anechoic.Atoms.AN_S_5664
 import Anechoic.Atoms.AN_S_5707
 import Anechoic.Atoms.AN_S_5724
 import Anechoic.Atoms.AN_S_5795
+import Anechoic.Atoms.AN_S_5822
+import Anechoic.Atoms.AN_S_5823
 def solution_template : AtomTemplate where
   name := "Solution"
   scope := .project

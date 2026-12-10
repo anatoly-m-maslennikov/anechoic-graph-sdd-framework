@@ -16,9 +16,10 @@ Relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5711@1
   - AN-S-5711@2
+  - AN-S-5711@3
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -34,11 +35,12 @@ Its Spec Atom belongs to the owning Component.
 
 ```lean
 import Anechoic.Atoms.AN_S_5485
-import Anechoic.Atoms.AN_S_5659
 import Anechoic.Atoms.AN_S_5664
 import Anechoic.Atoms.AN_S_5714
 import Anechoic.Atoms.AN_S_5724
 import Anechoic.Atoms.AN_S_5795
+import Anechoic.Atoms.AN_S_5822
+import Anechoic.Atoms.AN_S_5823
 def endpoint_manifest_template : AtomTemplate where
   name := "Endpoint Manifest"
   scope := .project

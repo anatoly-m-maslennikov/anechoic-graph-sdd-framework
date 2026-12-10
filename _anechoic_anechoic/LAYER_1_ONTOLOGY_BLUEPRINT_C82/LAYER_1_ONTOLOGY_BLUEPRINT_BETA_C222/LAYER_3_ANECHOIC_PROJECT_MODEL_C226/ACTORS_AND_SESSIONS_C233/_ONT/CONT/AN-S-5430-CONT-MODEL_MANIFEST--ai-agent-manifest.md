@@ -15,9 +15,10 @@ Relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5430@1
   - AN-S-5430@2
+  - AN-S-5430@3
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -33,8 +34,8 @@ Its direct broader type is Actor.
 
 ```lean
 import Anechoic.Atoms.AN_S_5427
-import Anechoic.Atoms.AN_S_5659
 import Anechoic.Atoms.AN_S_5795
+import Anechoic.Atoms.AN_S_5823
 def ai_agent_parent : ModelRelationFact :=
   ⟨"Actor//AI Agent", is_narrower_than, actor_parent.source⟩
 ```

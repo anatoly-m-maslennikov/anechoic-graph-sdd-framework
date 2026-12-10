@@ -219,7 +219,7 @@ private def relation_reference_rules (lineage : List String) : List CompiledProp
           (pair.source.allowed_types.isEmpty || pair.source.allowed_types.any lineage.contains ||
             pair.source.allowed_types.contains atom_relation_source_path) then some pair.target
       else none
-    if !targets.isEmpty && atom_relation_pattern.names.contains relation.name then
+    if !targets.isEmpty && Atom.Header.relations.child_names == some .relation_catalog && atom_relation_names.contains relation.name then
       some (compile_relation_reference lineage relation targets)
     else none
 
@@ -240,8 +240,7 @@ private def merge_properties (lineage : List String) (entries : List CompiledPro
       throw s!"{model_path path}: {issue}"
     unless entry.authority.all authority_values.contains do
       throw s!"{model_path path}: Property value Authority must be SSOT or Derived"
-    let pattern : PropertyPattern := ⟨entry.owner, [path.getLastD ""], entry.occurrences⟩
-    unless (named_property_pattern_validation.check pattern).isNone &&
+    unless (named_property_validation entry.owner (path.getLastD "") entry.occurrences).isNone &&
         (property_cardinality_validation.check entry.values).isNone do
       throw s!"{model_path path}: invalid compiled Property declaration"
     let expected_owner := if parent.isEmpty then
@@ -369,7 +368,7 @@ private def compile_model_entity (entity : ModelEntity) : Except String Compiled
         pure template.properties
       else throw s!"Template {template.name} does not apply to {entity.kind.name}"
   let declarations := inherited ++ additions
-  let relation_path := atom_relation_pattern.owner.path
+  let relation_path := Atom.Header.relations.ref.path
   if declarations.any (fun property =>
       property.ref.path.length > relation_path.length && property.ref.path.take relation_path.length == relation_path) then
     throw "Header.Relations keys must come from the Relation catalog"
@@ -417,9 +416,6 @@ private def validate_occurrences (entity : CompiledEntity) :
     for occurrence in occurrences do
       unless children.any (fun property => property.path.getLastD "" == occurrence.label) do
         throw s!"{model_path (path ++ [occurrence.label])}: unknown Property"
-    if path == atom_relation_pattern.owner.path &&
-        !cardinality_allows atom_relation_pattern.cardinality occurrences.size then
-      throw s!"{model_path path}: invalid Property Pattern occurrence count"
     for child in children do
       let child_path := model_path child.path
       let matching := occurrences.filter fun occurrence => occurrence.label == child.path.getLastD ""
@@ -466,7 +462,7 @@ private def validate_acyclic_atom_references (input : Json) : Except String Unit
     unless !targets.isEmpty && targets.all (fun target =>
         target.level == .instances && !target.allowed_types.isEmpty && target.allowed_types.all atom_relation_endpoint_type &&
           [some "base_atom_id", some "exact_atom_revision"].contains target.reference_form) do continue
-    let path := atom_relation_pattern.owner.path ++ [relation.name]
+    let path := Atom.Header.relations.ref.path ++ [relation.name]
     if let some references ← instance_values input path then
       for value in references do
         let reference ← value.getStr?
@@ -487,7 +483,7 @@ private def validate_instance_template (entity : CompiledEntity) (input : Json) 
     throw "Header.Context.Template: does not match the compiled entity"
 
 private def atom_parent_target (input : Json) (relation : Relation) : Except String (Option String) := do
-  let path := atom_relation_pattern.owner.path ++ [relation.name]
+  let path := Atom.Header.relations.ref.path ++ [relation.name]
   let some values ← instance_values input path | return none
   let #[value] := values | throw s!"{model_path path}: expected one target"
   return some (← value.getStr?)

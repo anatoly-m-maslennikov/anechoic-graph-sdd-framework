@@ -15,9 +15,10 @@ Relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5605@1
   - AN-S-5605@2
+  - AN-S-5605@3
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -32,10 +33,11 @@ A GitHub Pull Request proposes integrating a head into a base branch. [GitHub](h
 
 ```lean
 import Anechoic.Atoms.AN_S_5577
-import Anechoic.Atoms.AN_S_5659
 import Anechoic.Atoms.AN_S_5664
 import Anechoic.Atoms.AN_S_5686
 import Anechoic.Atoms.AN_S_5795
+import Anechoic.Atoms.AN_S_5822
+import Anechoic.Atoms.AN_S_5823
 def github_pull_request : Node where
   ref := ⟨github_artifact.ref.name ++ "//GitHub Pull Request"⟩
   properties := ["ID", "Repository ID", "Number", "Title", "State", "Draft", "Base Branch", "Head Branch", "Head Repository ID", "Head Commit ID", "Merged At"]

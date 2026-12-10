@@ -11,9 +11,10 @@ Relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5690@1
   - AN-S-5690@2
+  - AN-S-5690@3
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -44,6 +45,7 @@ import Anechoic.Atoms.AN_S_5676
 import Anechoic.Atoms.AN_S_5705
 import Anechoic.Atoms.AN_S_5726
 import Anechoic.Atoms.AN_S_5727
+import Anechoic.Atoms.AN_S_5822
 def realization_classification : PatternManifest (String × NodeRef × NodeRef) where
   name := "Realization Classification"
   rules := [

@@ -15,9 +15,10 @@ Relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5564@1
   - AN-S-5564@2
+  - AN-S-5564@3
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -32,10 +33,11 @@ A Git Stash identifies a saved working state in a local repository.
 
 ```lean
 import Anechoic.Atoms.AN_S_5532
-import Anechoic.Atoms.AN_S_5659
 import Anechoic.Atoms.AN_S_5664
 import Anechoic.Atoms.AN_S_5686
 import Anechoic.Atoms.AN_S_5795
+import Anechoic.Atoms.AN_S_5822
+import Anechoic.Atoms.AN_S_5823
 def git_stash : Node where
   ref := ⟨git_artifact.ref.name ++ "//Git Stash"⟩
   properties := ["Repository Location", "Selector", "Commit ID", "Message"]

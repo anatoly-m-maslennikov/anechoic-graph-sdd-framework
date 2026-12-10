@@ -11,9 +11,10 @@ Relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5483@1
   - AN-S-5483@2
+  - AN-S-5483@3
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -27,7 +28,7 @@ import Anechoic.Atoms.AN_S_5439
 import Anechoic.Atoms.AN_S_5471
 import Anechoic.Atoms.AN_S_5508
 import Anechoic.Atoms.AN_S_5649
-import Anechoic.Atoms.AN_S_5686
+import Anechoic.Atoms.AN_S_5824
 def summary_supplies_filename (text : String) : Bool := text.toList.any Char.isAlphanum
 
 def atom_summary_status_admitted (status : String) (summary : Option String) : Bool :=

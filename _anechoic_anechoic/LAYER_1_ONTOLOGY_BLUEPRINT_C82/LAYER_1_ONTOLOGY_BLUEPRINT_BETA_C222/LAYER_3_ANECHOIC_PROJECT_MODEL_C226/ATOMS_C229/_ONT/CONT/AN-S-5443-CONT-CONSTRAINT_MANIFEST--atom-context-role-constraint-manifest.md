@@ -11,9 +11,10 @@ Relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5443@1
   - AN-S-5443@2
+  - AN-S-5443@3
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -31,7 +32,7 @@ import Anechoic.Atoms.AN_S_5458
 import Anechoic.Atoms.AN_S_5459
 import Anechoic.Atoms.AN_S_5466
 import Anechoic.Atoms.AN_S_5649
-import Anechoic.Atoms.AN_S_5686
+import Anechoic.Atoms.AN_S_5824
 def atom_context_roles : List PropertyManifest :=
   [Atom.Header.Context.specification, Atom.Header.Context.ticket, Atom.Header.Context.asset,
    Atom.Header.Context.project_config]

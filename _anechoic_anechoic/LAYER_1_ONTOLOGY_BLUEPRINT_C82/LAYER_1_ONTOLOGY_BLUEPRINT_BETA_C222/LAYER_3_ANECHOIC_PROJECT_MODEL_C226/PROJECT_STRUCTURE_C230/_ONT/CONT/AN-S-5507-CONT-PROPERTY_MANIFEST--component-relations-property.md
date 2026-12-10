@@ -15,9 +15,10 @@ Relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5507@1
   - AN-S-5507@2
+  - AN-S-5507@3
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -33,14 +34,18 @@ Relations groups links to formal Spec sections and owned API Endpoints.
 ```lean
 import Anechoic.Atoms.AN_S_5431
 import Anechoic.Atoms.AN_S_5500
-import Anechoic.Atoms.AN_S_5664
-import Anechoic.Atoms.AN_S_5686
+import Anechoic.Atoms.AN_S_5769
+import Anechoic.Atoms.AN_S_5770
+import Anechoic.Atoms.AN_S_5822
+import Anechoic.Atoms.AN_S_5823
+import Anechoic.Atoms.AN_S_5824
 namespace Component
 
 def relations : PropertyManifest where
   property := ⟨"Relations"⟩
   subject := .owned (.node component.ref)
   after := some ⟨some component.ref, ["Parameters"]⟩
+  child_names := some (.closed_list [has_formal_spec.name, has_endpoints.name])
   value := { cardinality := exactly 0 }
 
 end Component

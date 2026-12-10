@@ -11,9 +11,10 @@ Relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5684@1
   - AN-S-5684@2
+  - AN-S-5684@3
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -30,11 +31,11 @@ The Anechoic Model supplies this Template to Project Config.
 ```lean
 import Anechoic.Atoms.AN_S_5458
 import Anechoic.Atoms.AN_S_5485
-import Anechoic.Atoms.AN_S_5659
-import Anechoic.Atoms.AN_S_5664
 import Anechoic.Atoms.AN_S_5677
 import Anechoic.Atoms.AN_S_5724
 import Anechoic.Atoms.AN_S_5795
+import Anechoic.Atoms.AN_S_5822
+import Anechoic.Atoms.AN_S_5823
 def workflow_template : AtomTemplate where
   name := "Workflow"
   scope := .project_config

@@ -15,9 +15,10 @@ Relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5699@1
   - AN-S-5699@2
+  - AN-S-5699@3
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -32,9 +33,9 @@ Last Updated records when the context last changed.
 
 ```lean
 import Anechoic.Atoms.AN_S_5431
-import Anechoic.Atoms.AN_S_5664
-import Anechoic.Atoms.AN_S_5686
 import Anechoic.Atoms.AN_S_5701
+import Anechoic.Atoms.AN_S_5822
+import Anechoic.Atoms.AN_S_5824
 namespace «Graph/Node//Ephemeral//Session Context»
 
 def last_updated : PropertyManifest where

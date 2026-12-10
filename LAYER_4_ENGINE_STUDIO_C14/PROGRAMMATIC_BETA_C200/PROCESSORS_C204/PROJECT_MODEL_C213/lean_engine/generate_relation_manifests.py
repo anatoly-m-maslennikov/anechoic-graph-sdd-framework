@@ -429,7 +429,7 @@ for name, authority, references in beta_relations:
          authored_meaning=meaning.splitlines())
 
 end = "\nend Anechoic.RelationModel\n"
-compiled = "import anechoic_abstract_model\n\nnamespace Anechoic.RelationModel\n\nopen Anechoic.Model\n\n"
+compiled = "import project_kinds\n\nnamespace Anechoic.RelationModel\n\nopen Anechoic.Model\n\n"
 line = compiled.count("\n") + 1
 compile_order = sorted(zip(inventory, sections, strict=True),
                        key=lambda entry: entry[0]["name"] != "IS_INSTANTIATION_OF")

@@ -1,0 +1,53 @@
+---
+Atom Family: SPEC
+Atom ID: AN-S-5630
+Concern:
+  Subject: Repository ID
+  Path: Graph/Node//Artifact//GitHub Artifact//GitHub Review
+  Relation: IS_PROPERTY_OF
+Context:
+  Template: property_manifest
+  Specification:
+    Tier: 2
+    Viewpoint: ONT/CONT
+Relations:
+  IS_CONTAINED_BY: C231
+  IS_REPLACEMENT_FOR:
+  - AN-S-5630@1
+  - AN-S-5630@2
+State:
+  Status: archived
+  Version: 3
+---
+
+## Summary
+
+GitHub Review.Repository ID Manifest
+
+## Meaning
+
+Repository ID identifies the hosting repository.
+
+## Formal Manifest
+
+```lean
+import Anechoic.Atoms.AN_S_5431
+import Anechoic.Atoms.AN_S_5628
+import Anechoic.Atoms.AN_S_5664
+import Anechoic.Atoms.AN_S_5686
+namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Review»
+
+def repository_id : PropertyManifest where
+  property := ⟨"Repository ID"⟩
+  subject := .owned (.node github_review.ref)
+  after := some ⟨some github_review.ref, ["ID"]⟩
+  cardinality := exactly 1
+  value := {
+    format := Nat
+    cardinality := exactly 1
+    authority := some "SSOT"
+    rule := some (.predicate (fun value => 0 < value) (fun _ => inferInstance))
+  }
+
+end «Graph/Node//Artifact//GitHub Artifact//GitHub Review»
+```

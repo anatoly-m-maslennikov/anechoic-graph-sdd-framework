@@ -15,9 +15,10 @@ Relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5545@1
   - AN-S-5545@2
+  - AN-S-5545@3
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -34,8 +35,8 @@ Tree ID identifies the root snapshot of this commit.
 import Anechoic.Atoms.AN_S_5431
 import Anechoic.Atoms.AN_S_5542
 import Anechoic.Atoms.AN_S_5550
-import Anechoic.Atoms.AN_S_5664
-import Anechoic.Atoms.AN_S_5686
+import Anechoic.Atoms.AN_S_5822
+import Anechoic.Atoms.AN_S_5824
 namespace «Graph/Node//Artifact//Git Artifact//Git Commit»
 
 def tree_id : PropertyManifest where

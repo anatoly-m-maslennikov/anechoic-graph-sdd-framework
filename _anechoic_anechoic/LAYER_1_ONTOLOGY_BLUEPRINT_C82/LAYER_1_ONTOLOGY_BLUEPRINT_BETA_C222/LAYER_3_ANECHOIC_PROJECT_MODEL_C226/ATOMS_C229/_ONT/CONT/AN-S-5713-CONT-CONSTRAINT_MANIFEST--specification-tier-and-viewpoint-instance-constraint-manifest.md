@@ -11,9 +11,10 @@ Relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5713@1
   - AN-S-5713@2
+  - AN-S-5713@3
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -31,15 +32,16 @@ import Anechoic.Atoms.AN_S_5459
 import Anechoic.Atoms.AN_S_5466
 import Anechoic.Atoms.AN_S_5485
 import Anechoic.Atoms.AN_S_5649
-import Anechoic.Atoms.AN_S_5659
 import Anechoic.Atoms.AN_S_5664
-import Anechoic.Atoms.AN_S_5686
 import Anechoic.Atoms.AN_S_5708
 import Anechoic.Atoms.AN_S_5709
 import Anechoic.Atoms.AN_S_5712
 import Anechoic.Atoms.AN_S_5714
 import Anechoic.Atoms.AN_S_5718
 import Anechoic.Atoms.AN_S_5753
+import Anechoic.Atoms.AN_S_5822
+import Anechoic.Atoms.AN_S_5823
+import Anechoic.Atoms.AN_S_5824
 def atom_context_viewpoint (family : AtomFamily) : PropertyManifest :=
   if family == .project_config then Atom.Header.Context.«Project Config».viewpoint
   else Atom.Header.Context.Specification.viewpoint

@@ -11,9 +11,10 @@ Relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5687@1
   - AN-S-5687@2
+  - AN-S-5687@3
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -28,7 +29,7 @@ Each other Property names the sibling immediately before it.
 ## Formal Manifest
 
 ```lean
-import Anechoic.Atoms.AN_S_5686
+import Anechoic.Atoms.AN_S_5824
 def order_sibling_properties (siblings : List PropertyManifest) : Except String (List PropertyManifest) := do
   if siblings.isEmpty then return []
   let [first] := siblings.filter (·.after.isNone)

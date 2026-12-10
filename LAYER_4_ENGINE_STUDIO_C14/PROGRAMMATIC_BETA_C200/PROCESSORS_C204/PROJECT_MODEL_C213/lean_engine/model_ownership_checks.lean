@@ -13,7 +13,6 @@ private def source_template_kinds : List (String × List Name) := [
   ("property_manifest", [``PropertyManifest]),
   ("derived_property_manifest", [``PropertyManifest]),
   ("axis_manifest", [``AxisManifest]),
-  ("property_pattern_manifest", [``PropertyPattern]),
   ("constraint_manifest", [``InstanceConstraint, ``PopulationConstraint]),
   ("lifecycle_manifest", [``LifecycleManifest]),
   ("relation_manifest", [``Relation]),
@@ -44,9 +43,7 @@ private def source_declaration_issue (template : String) (declared : Option Stri
 
 #guard (source_declaration_issue "node_manifest" none (some ``Node)).isNone
 #guard (source_declaration_issue "node_manifest" none (some ``PropertyManifest)).isSome
-#guard (source_declaration_issue "property_pattern_manifest" none (some ``PropertyPattern)).isNone
 #guard (source_declaration_issue "property_manifest" none (some ``PropertyManifest)).isNone
-#guard (source_declaration_issue "property_manifest" none (some ``PropertyPattern)).isSome
 #guard (source_declaration_issue "manifest" none (some ``Node)).isSome
 #guard (source_declaration_issue "manifest" (some "supporting") none).isNone
 #guard (source_declaration_issue "manifest" (some "supporting") (some ``Node)).isSome
@@ -270,6 +267,24 @@ private def compile_property_term (name : Name) (allowed_values : Array Name) : 
   else
     `(compile_property_rule $(mkIdent name) $(mkIdent codec) (fun _ _ => [$extensions,*]))
 
+private def node_manifest_import_issue (base : String) (placement : Option (String × String))
+    (actual extra_imports : List String) : Option String := do
+  let required := base :: (placement.toList.flatMap fun (parent, relation) => [parent, relation])
+  if placement.isNone && !extra_imports.isEmpty then
+    return "the canonical root imports only the eDSL"
+  if !(decide extra_imports.Nodup) then
+    return "duplicate additional import"
+  if let some dependency := extra_imports.find? required.contains then
+    return s!"additional import repeats required dependency {dependency}"
+  if let some dependency := required.find? (fun provider => !actual.contains provider) then
+    return s!"missing required dependency {dependency}"
+  if let some dependency := extra_imports.find? (fun provider => !actual.contains provider) then
+    return s!"unused additional import {dependency}"
+  if let some dependency := actual.find? (fun provider =>
+      !required.contains provider && !extra_imports.contains provider) then
+    return s!"undeclared additional dependency {dependency}"
+  none
+
 #guard (node_manifest_import_issue "base" none ["base"] []).isNone
 #guard (node_manifest_import_issue "base" none ["base", "other"] ["other"]).isSome
 #guard (node_manifest_import_issue "base" (some ("parent", "relation"))
@@ -355,9 +370,6 @@ private def import_subject_parent (subject : PropertySubject) : String :=
 private def import_property_parent (property : PropertyManifest) : String :=
   import_subject_parent property.subject
 
-private def import_pattern_parent (pattern : PropertyPattern) : String :=
-  import_subject_parent pattern.owner
-
 private def direct_manifest_imports (origins : Array BlockOrigin) :
     Elab.Command.CommandElabM (Std.HashMap Name String × Std.HashMap String (List String)) := do
   let env ← getEnv
@@ -386,7 +398,6 @@ private def direct_manifest_imports (origins : Array BlockOrigin) :
   return (owners, imports)
 
 private def wider_manifest_imports (placements property_placements : List (String × String × String))
-    (pattern_parents : List (String × String))
     (direct : List (String × List String)) : Except String (List (String × List String)) := do
   let mut imports : Std.HashMap String (List String) := {}
   for (key, providers) in direct do
@@ -398,8 +409,7 @@ private def wider_manifest_imports (placements property_placements : List (Strin
   placement_owners := placement_owners.insert relation_template.address "relation-manifest.md"
   for (path, address, _) in placements ++ property_placements do
     placement_owners := placement_owners.insert address path
-  let typed_parents := property_placements.map (fun (path, _, parent) => (path, parent)) ++ pattern_parents
-  for (path, parent) in placements.map (fun (path, _, parent) => (path, parent)) ++ typed_parents do
+  for (path, _, parent) in placements ++ property_placements do
     if let some provider := placement_owners[parent]? then
       if provider != path then
         imports := imports.insert path (provider :: imports[path]?.getD [])
@@ -422,11 +432,11 @@ private def manifest_import_issue (expected actual : List String) : Option Strin
 #guard (manifest_import_issue ["parent"] ["parent", "parent"]).isSome
 
 private def check_manifest_import_lists (metadata : String)
-    (placements property_placements : List (String × String × String)) (pattern_parents : List (String × String)) :
+    (placements property_placements : List (String × String × String)) :
     IO Unit := do
   let rows : List (String × String × List String × List String) ←
     IO.ofExcept (Json.parse metadata >>= fromJson?)
-  let required ← IO.ofExcept (wider_manifest_imports placements property_placements pattern_parents
+  let required ← IO.ofExcept (wider_manifest_imports placements property_placements
     (rows.map fun (path, _, _, direct) => (path, direct)))
   let mut headers : Std.HashMap String (String × List String) := {}
   let mut paths : Std.HashMap String String := {}
@@ -449,7 +459,7 @@ private def check_manifest_import_lists (metadata : String)
 
 private def check_manifest_imports (origins : Array BlockOrigin)
     (placement_facts : Array (System.FilePath × Name)) (manifests : Array Name)
-    (properties : Array (BlockOrigin × Name)) (patterns : Array Name) :
+    (properties : Array (BlockOrigin × Name)) :
     Elab.Command.CommandElabM Unit := do
   let (owners, imports) ← direct_manifest_imports origins
   let rows := (origins.map fun origin =>
@@ -471,13 +481,8 @@ private def check_manifest_imports (origins : Array BlockOrigin)
     let key := Syntax.mkStrLit (manifest_import_path origin.manifest)
     let property := mkIdent name
     `(($key, import_property_address_of $property, import_property_parent $property))
-  let pattern_parents ← patterns.mapM fun name => do
-    let some owner := owners[name]? | throwError "{name}: missing Property Pattern owner"
-    let key := Syntax.mkStrLit owner
-    let pattern := mkIdent name
-    `(($key, import_pattern_parent $pattern))
   Elab.Command.elabCommand (← `(#eval check_manifest_import_lists $metadata
-    [$placements,*] [$property_placements,*] [$pattern_parents,*]))
+    [$placements,*] [$property_placements,*]))
 
 private structure RelationBinding where
   path : String
@@ -529,7 +534,7 @@ private def check_node_dependencies (owners : Std.HashMap Name String) (authored
   let relation_catalog ← checked_relation_catalog owners relations counterparts
   let graph_ref ← dependency_text ``Graph.name (mkConst ``graph)
   let node_ref ← dependency_text ``ModelRelationFact.source (mkConst ``node_parent)
-  let mut targets := #[(root, root_ref), ("graph-manifest.md", graph_ref), ("node-manifest.md", node_ref)]
+  let mut targets := #[(root, root_ref), ("graph-manifest.md", graph_ref), ("node-declarations-manifest.md", node_ref)]
   for node in nodes do
     let some provider := owners[node]? | throwError "Missing Node Manifest owner for {node}"
     let reference ← dependency_text ``NodeRef.name (mkApp (mkConst ``Node.ref) (mkConst node))
@@ -568,8 +573,10 @@ private def check_node_dependencies (owners : Std.HashMap Name String) (authored
   logInfo m!"PASS Manifest imports for {targets.size} Node, classifier, and root Manifests"
 
 private def base_declaration_owners : List (Name × List Name) := [
-  (`lean_edsl, [``Cardinality, ``Validation, ``ValueDeclaration]),
-  (`anechoic_abstract_model, [``Node, ``Property, ``Relation, ``AxisManifest]),
+  (`lean_edsl, [``Cardinality, ``Validation, ``ValueDeclaration, ``RootProperties]),
+  (`anechoic_abstract_model, [``Anechoic.AbstractModel.Node, ``Anechoic.AbstractModel.Property,
+    ``Anechoic.AbstractModel.Relation, ``Anechoic.AbstractModel.Axis]),
+  (`project_kinds, [``Node, ``Property, ``Relation, ``AxisManifest]),
   (`anechoic_project_model, [``Manifest, ``Model, ``ProjectModel])
 ]
 
@@ -578,6 +585,13 @@ private def require_layer_ownership (env : Environment) : Elab.Command.CommandEl
     for name in declarations do
       unless (env.getModuleIdxFor? name).map (env.header.moduleNames[·]!) == some module_name do
         throwError "{name}: expected the declaration to belong to {module_name}"
+  for (name, fields) in [
+      (``Anechoic.AbstractModel.Node, [`name]),
+      (``Anechoic.AbstractModel.Relation, [`name, `source, `target]),
+      (``Anechoic.AbstractModel.Axis, [`name, `allowed_values]),
+      (``Anechoic.AbstractModel.Property, [`name, `owner, `value_format, `value_cardinality])] do
+    unless (getStructureFields env name).toList == fields do
+      throwError "{name}: expected only the base fields {fields}"
 
 -- The import check reduces the Model placements and Property owners for the whole corpus.
 set_option maxHeartbeats 1500000 in
@@ -586,6 +600,10 @@ run_cmd do
   let origins ← manifest_origins
   let env ← getEnv
   require_layer_ownership env
+  let abstract_sources := (origins.filter (·.module_name == `anechoic_abstract_model)).toList.map
+    fun origin => manifest_import_path origin.manifest
+  unless abstract_sources.isPerm ["node-manifest.md", "relation-manifest.md", "property-manifest.md", "axis-manifest.md"] do
+    throwError "L2 must assemble only the four base Manifests"
   let mut base_names : List Name := []
   for (module_name, _) in metamodel_sources do
     let some index := env.getModuleIdx? module_name
@@ -598,7 +616,6 @@ run_cmd do
     base_names := base_names ++ names
   let mut entries : Array (System.FilePath × Name) := #[]
   let mut template_checks : Array (BlockOrigin × Name × Name) := #[]
-  let mut patterns : Array Name := #[]
   let mut allowed_values : Array Name := #[]
   let mut atom_template_declarations : Array Name := #[]
   let mut nodes : Array Name := #[]
@@ -671,8 +688,6 @@ run_cmd do
           check_authority_template source kind declaration.name
           template_checks := template_checks.push (source, declaration.name, template.validator)
           entries := entries.push (source.manifest, kind)
-          if kind == ``PropertyPattern then
-            patterns := patterns.push declaration.name
           if kind == ``AllowedValue then
             allowed_values := allowed_values.push declaration.name
           if kind == ``PropertyManifest then
@@ -702,7 +717,7 @@ run_cmd do
   Elab.Command.elabCommand (← `(#eval ([$checks,*] : List (IO Unit)).forM id))
   if (← getThe Elab.Command.State).messages.hasErrors then return
   check_node_dependencies dependency_owners authored_unowned nodes parent_facts relations counterparts
-  check_manifest_imports origins (parent_facts ++ relation_parents) general_manifests properties patterns
+  check_manifest_imports origins (parent_facts ++ relation_parents) general_manifests properties
   check_property_catalog nodes properties
   Elab.Command.liftTermElabM do
     for (path, binding) in constraint_facts do
@@ -721,9 +736,12 @@ run_cmd do
         throwError "{path}: constraint binding must use IS_CONSTRAINT_FOR"
   let node_terms : Array (TSyntax `term) := nodes.map fun name => ⟨(mkIdent name).raw⟩
   let property_terms : Array (TSyntax `term) := properties.map fun entry => ⟨(mkIdent entry.2).raw⟩
-  let pattern_terms : Array (TSyntax `term) := patterns.map fun name => ⟨(mkIdent name).raw⟩
   Elab.Command.elabCommand (← `(#eval (show IO Unit from do
-    if let some issue := property_pattern_catalog_issue [$pattern_terms,*] [$property_terms,*] [$node_terms,*] then
+    let properties : List PropertyManifest := [$property_terms,*]
+    if properties.any (fun property =>
+        property.child_names == some .relation_catalog && property.ref != Atom.Header.relations.ref) then
+      throw (IO.userError "Only Atom.Header.Relations may use the Relation catalog for child Property names")
+    if let some issue := property_child_name_issue properties then
       throw (IO.userError issue))))
   if (← getThe Elab.Command.State).messages.hasErrors then return
   for (origin, _) in properties do

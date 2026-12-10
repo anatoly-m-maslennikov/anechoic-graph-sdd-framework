@@ -15,9 +15,10 @@ Relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5789@1
   - AN-S-5789@2
+  - AN-S-5789@3
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -33,9 +34,8 @@ A Model Manifest can place a declaration under any direct Model parent.
 
 ```lean
 import Anechoic.Atoms.AN_S_5431
-import Anechoic.Atoms.AN_S_5659
-import Anechoic.Atoms.AN_S_5694
 import Anechoic.Atoms.AN_S_5794
+import Anechoic.Atoms.AN_S_5823
 def is_contained_by : Relation where
   name := "IS_CONTAINED_BY"
   endpoints := [

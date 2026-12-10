@@ -11,9 +11,10 @@ Relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5743@1
   - AN-S-5743@2
+  - AN-S-5743@3
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -27,7 +28,7 @@ import Anechoic.Atoms.AN_S_5450
 import Anechoic.Atoms.AN_S_5451
 import Anechoic.Atoms.AN_S_5452
 import Anechoic.Atoms.AN_S_5649
-import Anechoic.Atoms.AN_S_5686
+import Anechoic.Atoms.AN_S_5824
 def ticket_target_admitted (present component_present endpoint_present : Bool) : Bool :=
   !present || component_present || endpoint_present
 

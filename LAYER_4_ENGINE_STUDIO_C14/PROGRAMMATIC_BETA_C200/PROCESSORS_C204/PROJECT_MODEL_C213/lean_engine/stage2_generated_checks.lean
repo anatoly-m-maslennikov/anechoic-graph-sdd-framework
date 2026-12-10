@@ -29,7 +29,7 @@ open Anechoic.Model (ticket_atom_parent ticket_asset_parent work_report_template
     ids.map fun id => (id, some flow, some viewpoint, some owner)
   (model_templates.map fun template => (template.id, template.control_flow,
     template.viewpoint_branch.map (·.root), template.governing_component_id)).isPerm (
-    expected ["node_manifest", "relation_manifest", "property_manifest", "property_pattern_manifest",
+    expected ["node_manifest", "relation_manifest", "property_manifest",
       "axis_manifest", "derived_property_manifest", "derived_relation_manifest"] "Declarative" "ONT/CONTINUANT" "C225" ++
     expected ["model_manifest", "constraint_manifest"] "Declarative" "ONT/CONTINUANT" "C226" ++
     expected ["validation_manifest"] "Imperative" "ONT/CONTINUANT" "C224" ++
@@ -52,20 +52,17 @@ open Anechoic.Model (ticket_atom_parent ticket_asset_parent work_report_template
   template.address == axiom_template.ref.name && template.parent == anechoic_project_model.address &&
     template.parent_relation == Anechoic.RelationModel.is_contained_by.name
 
-#guard ["axis_pattern_manifest", "relation_pattern_manifest", "node_pattern_manifest"].all fun template =>
+#guard ["axis_pattern_manifest", "relation_pattern_manifest", "node_pattern_manifest", "property_pattern_manifest"].all fun template =>
   revision_diagnostics .spec .model template (some "ONT") canonical_revision_validation true true "" ==
     [⟨"Template", .error, "Template is not admitted in this scope"⟩] &&
   revision_diagnostics .project_config .model template (some "ONT") canonical_revision_validation true true "" ==
     [⟨"Template", .error, "Template is not admitted in this scope"⟩]
-#guard (templates_for .spec .model).any (·.id == "property_pattern_manifest")
-#guard (templates_for .project_config .model).any (·.id == "property_pattern_manifest")
 #guard
   let parent_of := fun (child parent : String) =>
     (lookup_template .spec .model child).any fun template =>
       (lookup_template .spec .model parent).any fun ancestor =>
         template.parent == ancestor.address && template.parent_relation == Anechoic.RelationModel.is_narrower_than.name
-  parent_of "property_manifest" "property_pattern_manifest" &&
-    parent_of "derived_property_manifest" "property_manifest" &&
+  parent_of "derived_property_manifest" "property_manifest" &&
     parent_of "derived_relation_manifest" "relation_manifest"
 #guard (lookup_template .spec .model "derived_property_manifest").any fun template =>
   template.parent.endsWith "//Property Manifest" && template.sections == ["Meaning", "Formal Manifest"]

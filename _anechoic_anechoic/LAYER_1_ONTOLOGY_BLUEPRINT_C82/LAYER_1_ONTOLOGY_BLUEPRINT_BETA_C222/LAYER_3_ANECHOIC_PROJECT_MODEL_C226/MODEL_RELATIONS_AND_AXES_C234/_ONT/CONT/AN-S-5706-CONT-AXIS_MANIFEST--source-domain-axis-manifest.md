@@ -15,9 +15,10 @@ Relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5706@1
   - AN-S-5706@2
+  - AN-S-5706@3
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -33,10 +34,9 @@ The other endpoint has its own domain in the same pair.
 
 ```lean
 import Anechoic.Atoms.AN_S_5431
-import Anechoic.Atoms.AN_S_5487
 import Anechoic.Atoms.AN_S_5530
-import Anechoic.Atoms.AN_S_5659
-import Anechoic.Atoms.AN_S_5694
+import Anechoic.Atoms.AN_S_5823
+import Anechoic.Atoms.AN_S_5825
 def source_domain_axis : AxisManifest where
   name := "Source Domain"
   axes := { obligatoriness := "Mandatory", authority := "SSOT" }

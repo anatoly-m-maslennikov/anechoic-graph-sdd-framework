@@ -15,9 +15,10 @@ Relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5528@1
   - AN-S-5528@2
+  - AN-S-5528@3
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -33,8 +34,8 @@ It gives those entries a common path.
 
 ```lean
 import Anechoic.Atoms.AN_S_5527
-import Anechoic.Atoms.AN_S_5659
 import Anechoic.Atoms.AN_S_5789
+import Anechoic.Atoms.AN_S_5823
 def folder_parent : ModelRelationFact :=
   ⟨"Carrier/Filesystem/Folder", is_contained_by, "Carrier/Filesystem"⟩
 ```

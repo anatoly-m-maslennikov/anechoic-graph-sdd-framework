@@ -18,11 +18,11 @@ directory contains the source bindings used to verify those Atoms.
     - [Property](../../LAYER_2_ANECHOIC_ABSTRACT_MODEL_C225/_ONT/CONT/AN-S-5686-CONT-MODEL_MANIFEST--property-manifest.md)
     - [Axis](../../LAYER_2_ANECHOIC_ABSTRACT_MODEL_C225/_ONT/CONT/AN-S-5487-CONT-MODEL_MANIFEST--axis-manifest.md)
       - [Meta Axis](../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5657-CONT-MODEL_MANIFEST--meta-axis-manifest.md)
-        - [Obligatoriness](../../LAYER_2_ANECHOIC_ABSTRACT_MODEL_C225/_ONT/CONT/AN-S-5665-CONT-AXIS_MANIFEST--obligatoriness-axis-manifest.md)
+        - [Obligatoriness](../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5665-CONT-AXIS_MANIFEST--obligatoriness-axis-manifest.md)
       - [Graph Scope](../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5648-CONT-AXIS_MANIFEST--graph-scope-axis-manifest.md)
       - [Source Domain](../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5706-CONT-AXIS_MANIFEST--source-domain-axis-manifest.md)
       - [Target Domain](../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5723-CONT-AXIS_MANIFEST--target-domain-axis-manifest.md)
-      - [Authority](../../LAYER_2_ANECHOIC_ABSTRACT_MODEL_C225/_ONT/CONT/AN-S-5486-CONT-AXIS_MANIFEST--authority-axis-manifest.md)
+      - [Authority](../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5486-CONT-AXIS_MANIFEST--authority-axis-manifest.md)
       - [Viewpoint](../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5753-CONT-AXIS_MANIFEST--viewpoint-axis-manifest.md)
       - [Temporality](../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5725-CONT-AXIS_MANIFEST--temporality-axis-manifest.md)
       - [Control Flow](../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5512-CONT-AXIS_MANIFEST--control-flow-axis-manifest.md)
@@ -55,8 +55,7 @@ directory contains the source bindings used to verify those Atoms.
     - [Template Scope](../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MANIFESTS_AND_TEMPLATES_C228/_ONT/CONT/AN-S-5724-CONT-MODEL_MANIFEST--template-scope-manifest.md)
     - [Pattern Manifest Template](../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MANIFESTS_AND_TEMPLATES_C228/_ONT/CONT/AN-S-5668-CONT-MODEL_MANIFEST--pattern-manifest-template.md)
       - [Manifest Validation Pattern](../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MANIFESTS_AND_TEMPLATES_C228/_ONT/CONT/AN-S-5654-CONT-MODEL_MANIFEST--manifest-validation-pattern-manifest.md)
-    - [Property Pattern](../../LAYER_2_ANECHOIC_ABSTRACT_MODEL_C225/_ONT/CONT/AN-S-5688-CONT-MODEL_MANIFEST--property-pattern-manifest.md)
-      - [Atom Relation Property Pattern](../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5475-CONT-PROPERTY_PATTERN_MANIFEST--atom-relation-property-pattern-manifest.md)
+      - [Atom Relation Property Names](../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5475-CONT-MODEL_MANIFEST--atom-relation-property-names.md)
 - [Component](../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/PROJECT_STRUCTURE_C230/_ONT/CONT/AN-S-5500-CONT-NODE_MANIFEST--component-manifest.md)
 - [API Endpoint](../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/PROJECT_STRUCTURE_C230/_ONT/CONT/AN-S-5432-CONT-MODEL_MANIFEST--api-endpoint.md)
 - [Component Formal Spec References](../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/PROJECT_STRUCTURE_C230/_ONT/CONT/AN-S-5492-CONT-MODEL_MANIFEST--component-formal-spec-references.md)
@@ -147,7 +146,9 @@ The Metamodel builds in three ordered Components.
 
 1. [Lean eDSL](../../LAYER_1_LEAN_EDSL_C224/_ONT/CONT/) owns the Lean declaration primitives and shared validation machinery.
 2. [Anechoic Abstract Model](../../LAYER_2_ANECHOIC_ABSTRACT_MODEL_C225/_ONT/CONT/) imports the eDSL and defines Node, Property, Relation, and Axis.
-3. [Anechoic Project Model](../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/_ONT/) imports the Abstract Model and defines Model and Manifest forms.
+3. [Anechoic Project Model](../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/) imports the four base entities and defines Model and Manifest forms, Graph placements, and concrete Axes.
+
+Node and Axis have open root Property lists. Relation has exactly Name, Source, and Target. Property has exactly Name, Owner, Value Format, and Value Cardinality.
 
 The [Lean Ontology Engine](../../../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/PROJECT_MODEL_C213/lean_engine/) belongs to Programmatic Beta's Project Model Processor (C213). It reads the Active Formal Manifests in this Blueprint, assembles temporary Lean modules, and checks their imports and declarations.
 
@@ -175,7 +176,7 @@ blueprint=_anechoic_anechoic/LAYER_1_ONTOLOGY_BLUEPRINT_C82/LAYER_1_ONTOLOGY_BLU
 python3 "$engine/verify.py" /absolute/path/to/lean --blueprint "$blueprint"
 ```
 
-Node declarations list root labels. A Property Pattern supplies the names a direct child may use.
+Node declarations list root labels. A parent Property can supply the allowed names for its direct children. For Atom Relations, the Relation catalog supplies those names.
 Instance Constraints require at least two distinct Properties. Population Constraints apply predicates to lists of instances.
 
 The Model tree is built from compiled Formal Manifests and the Lean template catalog. Parent links and Property ownership determine the tree and its tiers. Concern provides navigation.
@@ -225,9 +226,11 @@ Model covers templates for ontology declarations such as Node, Property, Relatio
 
 Structure Manifest groups Component and Endpoint Manifests. They require `SWE` or a declared SWE subviewpoint. The selector `manifest` selects Model Manifest.
 
-Anechoic Abstract Model (`C225`) governs the seven Entity Manifest templates. Anechoic Project Model (`C226`) governs Model, Constraint, Workflow, and Lifecycle. Lean eDSL (`C224`) governs Validation. Continuant and Occurrent still select Viewpoints. Workflow and Lifecycle use `ONT/OCCURRENT` and Imperative Control Flow. Validation uses `ONT/CONTINUANT` and Imperative Control Flow. The other Model templates use `ONT/CONTINUANT` and Declarative Control Flow. The short Viewpoint aliases remain available.
+Anechoic Abstract Model (`C225`) governs the Entity Manifest templates. Anechoic Project Model (`C226`) governs Model, Constraint, Workflow, and Lifecycle. Lean eDSL (`C224`) governs Validation.
 
-Property Manifest narrows Property Pattern Manifest. Derived Property Manifest narrows Property Manifest. The governing Component identifies the owner of the canonical template. Each Project supplies its own Atom containers.
+Workflow and Lifecycle use `ONT/OCCURRENT` and Imperative Control Flow. Validation uses `ONT/CONTINUANT` and Imperative Control Flow. The other Model templates use `ONT/CONTINUANT` and Declarative Control Flow. The short Viewpoint aliases remain available.
+
+Property Manifest narrows Entity Manifest. Derived Property Manifest narrows Property Manifest. The governing Component identifies the owner of the canonical template. Each Project supplies its own Atom containers.
 
 ### Model to Lean stage 2
 

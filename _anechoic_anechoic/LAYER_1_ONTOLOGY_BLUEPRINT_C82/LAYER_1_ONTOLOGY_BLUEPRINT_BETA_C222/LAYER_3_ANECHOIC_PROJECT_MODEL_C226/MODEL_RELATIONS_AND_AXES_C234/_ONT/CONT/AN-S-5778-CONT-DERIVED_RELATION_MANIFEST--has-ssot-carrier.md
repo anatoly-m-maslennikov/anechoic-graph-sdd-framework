@@ -15,9 +15,10 @@ Relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5778@1
   - AN-S-5778@2
+  - AN-S-5778@3
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -32,7 +33,7 @@ Materialize the inverse facts in the DB.
 ## Formal Manifest
 
 ```lean
-import Anechoic.Atoms.AN_S_5694
 import Anechoic.Atoms.AN_S_5761
+import Anechoic.Atoms.AN_S_5823
 def has_ssot_carrier := counterpart_relation "has_ssot_carrier" carries_ssot_for
 ```

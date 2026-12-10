@@ -15,9 +15,10 @@ Relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5794@1
   - AN-S-5794@2
+  - AN-S-5794@3
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -32,8 +33,7 @@ The target is an abstract kind in the Metamodel.
 ## Formal Manifest
 
 ```lean
-import Anechoic.Atoms.AN_S_5659
-import Anechoic.Atoms.AN_S_5694
+import Anechoic.Atoms.AN_S_5823
 def is_instantiation_of : Relation where
   name := "IS_INSTANTIATION_OF"
   endpoints := [

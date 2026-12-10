@@ -15,9 +15,10 @@ Relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5703@1
   - AN-S-5703@2
+  - AN-S-5703@3
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -32,9 +33,9 @@ Session ID identifies the live session.
 
 ```lean
 import Anechoic.Atoms.AN_S_5431
-import Anechoic.Atoms.AN_S_5664
-import Anechoic.Atoms.AN_S_5686
 import Anechoic.Atoms.AN_S_5701
+import Anechoic.Atoms.AN_S_5822
+import Anechoic.Atoms.AN_S_5824
 namespace «Graph/Node//Ephemeral//Session Context»
 
 def session_id : PropertyManifest where

@@ -1,4 +1,4 @@
-import anechoic_abstract_model
+import project_kinds
 
 namespace Anechoic.Model
 

@@ -15,9 +15,10 @@ Relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5525@1
   - AN-S-5525@2
+  - AN-S-5525@3
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -32,10 +33,11 @@ An Executable File carries executable code.
 
 ```lean
 import Anechoic.Atoms.AN_S_5526
-import Anechoic.Atoms.AN_S_5659
 import Anechoic.Atoms.AN_S_5664
 import Anechoic.Atoms.AN_S_5686
 import Anechoic.Atoms.AN_S_5795
+import Anechoic.Atoms.AN_S_5822
+import Anechoic.Atoms.AN_S_5823
 def executable_file : Node where
   ref := ⟨file_parent.source ++ "//Executable File"⟩
   properties := []

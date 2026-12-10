@@ -15,9 +15,10 @@ Relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5720@1
   - AN-S-5720@2
+  - AN-S-5720@3
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -32,10 +33,11 @@ An SSOT Artifact provides the source of truth for what it represents.
 
 ```lean
 import Anechoic.Atoms.AN_S_5433
-import Anechoic.Atoms.AN_S_5659
 import Anechoic.Atoms.AN_S_5664
 import Anechoic.Atoms.AN_S_5686
 import Anechoic.Atoms.AN_S_5795
+import Anechoic.Atoms.AN_S_5822
+import Anechoic.Atoms.AN_S_5823
 def ssot_artifact : Node where
   ref := ⟨artifact.ref.name ++ "//SSOT"⟩
   properties := []

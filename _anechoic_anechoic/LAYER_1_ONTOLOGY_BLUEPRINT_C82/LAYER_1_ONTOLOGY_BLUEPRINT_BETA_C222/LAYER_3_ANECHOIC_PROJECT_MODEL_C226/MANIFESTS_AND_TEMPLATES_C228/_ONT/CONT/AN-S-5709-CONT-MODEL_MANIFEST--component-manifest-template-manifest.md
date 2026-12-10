@@ -16,9 +16,10 @@ Relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5709@1
   - AN-S-5709@2
+  - AN-S-5709@3
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -34,11 +35,12 @@ It carries its Boundaries and API Contract.
 
 ```lean
 import Anechoic.Atoms.AN_S_5485
-import Anechoic.Atoms.AN_S_5659
 import Anechoic.Atoms.AN_S_5664
 import Anechoic.Atoms.AN_S_5714
 import Anechoic.Atoms.AN_S_5724
 import Anechoic.Atoms.AN_S_5795
+import Anechoic.Atoms.AN_S_5822
+import Anechoic.Atoms.AN_S_5823
 def component_manifest_template : AtomTemplate where
   name := "Component Manifest"
   scope := .project

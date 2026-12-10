@@ -15,9 +15,10 @@ Relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5772@1
   - AN-S-5772@2
+  - AN-S-5772@3
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -32,8 +33,8 @@ Materialize the inverse facts in the DB.
 ## Formal Manifest
 
 ```lean
-import Anechoic.Atoms.AN_S_5694
 import Anechoic.Atoms.AN_S_5794
+import Anechoic.Atoms.AN_S_5823
 def has_instantiation := counterpart_relation "has_instantiation" is_instantiation_of
   (short_notations := [⟨.canonical, "///", .source_then_target⟩])
 ```

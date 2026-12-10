@@ -11,9 +11,10 @@ Relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5705@1
   - AN-S-5705@2
+  - AN-S-5705@3
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -34,6 +35,7 @@ import Anechoic.Atoms.AN_S_5689
 import Anechoic.Atoms.AN_S_5696
 import Anechoic.Atoms.AN_S_5704
 import Anechoic.Atoms.AN_S_5749
+import Anechoic.Atoms.AN_S_5822
 def source_code_file_suffixes : PatternManifest (String × NodeRef) where
   name := "Source Code File suffix hints"
   rules := [

@@ -15,9 +15,10 @@ Relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5588@1
   - AN-S-5588@2
+  - AN-S-5588@3
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -32,10 +33,11 @@ A GitHub Comment is posted in an issue or pull request conversation, or on a pul
 
 ```lean
 import Anechoic.Atoms.AN_S_5577
-import Anechoic.Atoms.AN_S_5659
 import Anechoic.Atoms.AN_S_5664
 import Anechoic.Atoms.AN_S_5686
 import Anechoic.Atoms.AN_S_5795
+import Anechoic.Atoms.AN_S_5822
+import Anechoic.Atoms.AN_S_5823
 def github_comment : Node where
   ref := ⟨github_artifact.ref.name ++ "//GitHub Comment"⟩
   properties := ["ID", "Repository ID", "Kind", "Subject Number", "Body"]

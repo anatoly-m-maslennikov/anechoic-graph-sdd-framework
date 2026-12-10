@@ -19,7 +19,7 @@
     "blocks": [
       125,
       158,
-      717
+      1083
     ],
     "template": "manifest",
     "declaration_kind": "supporting",
@@ -148,10 +148,12 @@
   },
   "atom-relation-pattern-manifest.md": {
     "blocks": [
-      895
+      576,
+      280
     ],
-    "template": "property_pattern_manifest",
-    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5475-CONT-PROPERTY_PATTERN_MANIFEST--atom-relation-property-pattern-manifest.md"
+    "template": "manifest",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5475-CONT-MODEL_MANIFEST--atom-relation-property-names.md",
+    "declaration_kind": "supporting"
   },
   "atom-revision-identity-population-constraint-manifest.md": {
     "blocks": [
@@ -195,19 +197,18 @@
   },
   "authority-axis-manifest.md": {
     "blocks": [
+      120,
       278
     ],
     "template": "axis_manifest",
-    "carrier": "../../LAYER_2_ANECHOIC_ABSTRACT_MODEL_C225/_ONT/CONT/AN-S-5486-CONT-AXIS_MANIFEST--authority-axis-manifest.md"
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5486-CONT-AXIS_MANIFEST--authority-axis-manifest.md"
   },
   "axis-manifest.md": {
     "blocks": [
-      120,
-      560,
-      333
+      272
     ],
     "template": "manifest",
-    "declaration_kind": "Manifest",
+    "declaration_kind": "supporting",
     "carrier": "../../LAYER_2_ANECHOIC_ABSTRACT_MODEL_C225/_ONT/CONT/AN-S-5487-CONT-MODEL_MANIFEST--axis-manifest.md"
   },
   "obligatoriness-axis-manifest.md": {
@@ -216,7 +217,7 @@
       365
     ],
     "template": "axis_manifest",
-    "carrier": "../../LAYER_2_ANECHOIC_ABSTRACT_MODEL_C225/_ONT/CONT/AN-S-5665-CONT-AXIS_MANIFEST--obligatoriness-axis-manifest.md"
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5665-CONT-AXIS_MANIFEST--obligatoriness-axis-manifest.md"
   },
   "base-status-values-manifest.md": {
     "blocks": [
@@ -406,7 +407,7 @@
   },
   "manifest-validation-pattern-manifest.md": {
     "blocks": [
-      1217
+      1153
     ],
     "template": "manifest",
     "declaration_kind": "PatternManifest",
@@ -437,8 +438,7 @@
   },
   "node-manifest.md": {
     "blocks": [
-      149,
-      1166
+      232
     ],
     "template": "manifest",
     "declaration_kind": "supporting",
@@ -531,27 +531,15 @@
   },
   "property-manifest.md": {
     "blocks": [
-      865,
-      282,
-      159,
-      84
+      354
     ],
     "template": "manifest",
     "declaration_kind": "supporting",
     "carrier": "../../LAYER_2_ANECHOIC_ABSTRACT_MODEL_C225/_ONT/CONT/AN-S-5686-CONT-MODEL_MANIFEST--property-manifest.md"
   },
-  "property-pattern-manifest.md": {
-    "blocks": [
-      531
-    ],
-    "template": "manifest",
-    "carrier": "../../LAYER_2_ANECHOIC_ABSTRACT_MODEL_C225/_ONT/CONT/AN-S-5688-CONT-MODEL_MANIFEST--property-pattern-manifest.md"
-  },
   "relation-manifest.md": {
     "blocks": [
-      4962,
-      93,
-      881
+      297
     ],
     "template": "manifest",
     "declaration_kind": "supporting",
@@ -559,7 +547,7 @@
   },
   "relations-property-manifest.md": {
     "blocks": [
-      272
+      312
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5695-CONT-PROPERTY_MANIFEST--header-relations.md"
@@ -622,7 +610,7 @@
   },
   "spec-manifest-group-manifest.md": {
     "blocks": [
-      967
+      771
     ],
     "template": "manifest",
     "declaration_kind": "supporting",
@@ -2301,7 +2289,7 @@
   },
   "component-relations-manifest.md": {
     "blocks": [
-      238
+      318
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/PROJECT_STRUCTURE_C230/_ONT/CONT/AN-S-5507-CONT-PROPERTY_MANIFEST--component-relations-property.md"
@@ -2328,13 +2316,6 @@
     "template": "manifest",
     "declaration_kind": "supporting",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/PROJECT_STRUCTURE_C230/_ONT/CONT/AN-S-5493-CONT-MODEL_MANIFEST--component-endpoint-references.md"
-  },
-  "component-relation-pattern-manifest.md": {
-    "blocks": [
-      144
-    ],
-    "template": "property_pattern_manifest",
-    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/PROJECT_STRUCTURE_C230/_ONT/CONT/AN-S-5506-CONT-PROPERTY_PATTERN_MANIFEST--component-relation-property-pattern.md"
   },
   "atom-revision-lifecycle-rules-manifest.md": {
     "blocks": [
@@ -2404,12 +2385,45 @@
     "template": "axis_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5723-CONT-AXIS_MANIFEST--target-domain-axis-manifest.md"
   },
-  "model-relation-fact-manifest.md": {
-    "blocks": [
-      92
-    ],
+  "node-declarations-manifest.md": {
     "template": "manifest",
     "declaration_kind": "supporting",
-    "carrier": "../../LAYER_2_ANECHOIC_ABSTRACT_MODEL_C225/_ONT/CONT/AN-S-5659-CONT-MODEL_MANIFEST--model-relation-fact.md"
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_AND_GRAPH_C227/_ONT/CONT/AN-S-5822-CONT-MODEL_MANIFEST--node-declarations.md",
+    "blocks": [
+      215,
+      85
+    ]
+  },
+  "relation-declarations-manifest.md": {
+    "template": "manifest",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5823-CONT-MODEL_MANIFEST--relation-declarations.md",
+    "blocks": [
+      5104,
+      92,
+      93,
+      881
+    ]
+  },
+  "property-declarations-manifest.md": {
+    "template": "manifest",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_AND_GRAPH_C227/_ONT/CONT/AN-S-5824-CONT-MODEL_MANIFEST--property-declarations.md",
+    "blocks": [
+      1239,
+      282,
+      219,
+      84
+    ]
+  },
+  "axis-declarations-manifest.md": {
+    "template": "manifest",
+    "declaration_kind": "Manifest",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5825-CONT-MODEL_MANIFEST--axis-declarations.md",
+    "blocks": [
+      237,
+      322,
+      333
+    ]
   }
 }
