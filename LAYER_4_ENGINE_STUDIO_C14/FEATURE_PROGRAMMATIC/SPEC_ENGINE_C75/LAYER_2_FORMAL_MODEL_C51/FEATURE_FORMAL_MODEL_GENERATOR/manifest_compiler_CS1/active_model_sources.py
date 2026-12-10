@@ -213,7 +213,7 @@ def validate_typed_lifecycle_candidate(declarations, header, body):
     control = Path("/snapshot")
     path = (
         control
-        / "ONTOLOGY_SCORE_C82"
+        / "LAYER_1_ONTOLOGY_BLUEPRINT_C82"
         / "CONTINUANT_PITCHFORK_C9"
         / ("_" + context["viewpoint"])
         / f"{identifier}-{viewpoint}-{template.upper()}--candidate.md"

@@ -36,7 +36,7 @@ def target(ref, version=1):
 
 def prepare_project(root):
     project(root)
-    ontology = ROOT / "_anechoic_anechoic/ONTOLOGY_SCORE_C82"
+    ontology = ROOT / "_anechoic_anechoic/LAYER_1_ONTOLOGY_BLUEPRINT_C82"
     sources = [
         ontology
         / "01_TIER_1_ARCHITECTURE"

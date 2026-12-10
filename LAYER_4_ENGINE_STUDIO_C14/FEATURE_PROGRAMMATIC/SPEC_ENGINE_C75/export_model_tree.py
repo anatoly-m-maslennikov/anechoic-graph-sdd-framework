@@ -20,7 +20,7 @@ def main():
 
     project_root = Path(__file__).resolve().parents[3]
     compiled = compile_static_structure(str(project_root))
-    model = Path(compiled["control_root"]) / "ONTOLOGY_SCORE_C82/LAYER_1_ONTOLOGY_BLUEPRINT_BETA_C222/_SPEC/FORMAL_LEAN"
+    model = Path(compiled["control_root"]) / "LAYER_1_ONTOLOGY_BLUEPRINT_C82/LAYER_1_ONTOLOGY_BLUEPRINT_BETA_C222/_SPEC/FORMAL_LEAN"
 
     with TemporaryDirectory(prefix="anechoic-model-tree-") as directory:
         output = Path(directory)

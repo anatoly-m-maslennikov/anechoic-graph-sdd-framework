@@ -15,7 +15,7 @@ state:
 
 ## Summary
 
-Declare Ontology Score
+Declare Ontology Blueprint
 
 ## Component Identity
 
@@ -24,7 +24,8 @@ from anechoic.model import ComponentManifest
 
 ComponentManifest(
     component_id='C82',
-    name='Ontology Score',
+    name='Ontology Blueprint',
+    layer=1,
     viewpoint_whitelist=['SPEC'],
 )
 ```

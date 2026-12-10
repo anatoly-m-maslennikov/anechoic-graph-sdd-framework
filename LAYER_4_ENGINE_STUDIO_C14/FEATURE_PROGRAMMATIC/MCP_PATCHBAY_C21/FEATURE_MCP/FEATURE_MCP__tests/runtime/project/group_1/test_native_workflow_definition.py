@@ -71,7 +71,7 @@ from anechoic.model import ProjectManifest
         control = ".anechoic_anechoic"
         ontology = Path(control) / "LAYER_2_META_METHODOLOGY_C58/_DOM/MTD"
         source = STUDIO.parent / (
-            "_anechoic_anechoic/ONTOLOGY_SCORE_C82/OCCURRENT_METRONOME_C58/_DOM/MTD"
+            "_anechoic_anechoic/LAYER_1_ONTOLOGY_BLUEPRINT_C82/OCCURRENT_METRONOME_C58/_DOM/MTD"
         )
         refs = ("AN-S-1928@5", "AN-S-1834@1", "AN-S-1831@2")
         rows = []

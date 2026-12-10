@@ -16,7 +16,7 @@ STUDIO = Path(__file__).resolve().parents[5]
 
 class _StatusBindingCases:
     def _status_binding(self):
-        methodology = Path("ONTOLOGY_SCORE_C82") / "OCCURRENT_METRONOME_C58"
+        methodology = Path("LAYER_1_ONTOLOGY_BLUEPRINT_C82") / "OCCURRENT_METRONOME_C58"
         source = STUDIO.parent / "_anechoic_anechoic" / methodology
         rows = []
         for atom_id in ("AN-S-1928", "AN-S-1834", "AN-S-1831"):

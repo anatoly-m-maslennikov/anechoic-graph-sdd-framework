@@ -7,14 +7,18 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SCORE = ROOT / '_anechoic_anechoic' / 'ONTOLOGY_SCORE_C82'
-BLUEPRINT = SCORE / 'LAYER_1_ONTOLOGY_BLUEPRINT_BETA_C222' / '_SPEC' / 'FORMAL_LEAN'
+CONTROL = ROOT / '_anechoic_anechoic'
+ONTOLOGY = CONTROL / 'LAYER_1_ONTOLOGY_BLUEPRINT_C82'
+BLUEPRINT = ONTOLOGY / 'LAYER_1_ONTOLOGY_BLUEPRINT_BETA_C222' / '_SPEC' / 'FORMAL_LEAN'
 
 
 def source_evidence(reference):
     path, separator, revision = reference.rpartition('@')
     if separator and path.endswith('.md'):
-        source = ROOT / '_anechoic_anechoic' / path
+        relative = Path(path)
+        old_root = Path('ONTOLOGY_SCORE_C82')
+        source = (ONTOLOGY / relative.relative_to(old_root) if relative.is_relative_to(old_root)
+                  else CONTROL / relative)
         kind = 'ontology_source'
     elif reference.endswith('.md'):
         source = BLUEPRINT / reference

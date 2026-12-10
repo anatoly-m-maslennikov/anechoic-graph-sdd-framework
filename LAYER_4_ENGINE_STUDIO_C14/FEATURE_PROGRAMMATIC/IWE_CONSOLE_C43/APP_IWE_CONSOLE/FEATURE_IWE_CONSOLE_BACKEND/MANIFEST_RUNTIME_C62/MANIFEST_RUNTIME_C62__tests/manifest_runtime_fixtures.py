@@ -60,7 +60,7 @@ def _copy_fixture_manifests(root, control, source, component, meta):
 def _runtime_fixture(root):
     control = root / "_anechoic_anechoic"
     source = ROOT / control.name
-    owner = Path("ONTOLOGY_SCORE_C82")
+    owner = Path("LAYER_1_ONTOLOGY_BLUEPRINT_C82")
     ontology = owner / "CONTINUANT_PITCHFORK_C9"
     component = Path(
         "01_TIER_1_ARCHITECTURE/AN-S-3039-SPEC-"
