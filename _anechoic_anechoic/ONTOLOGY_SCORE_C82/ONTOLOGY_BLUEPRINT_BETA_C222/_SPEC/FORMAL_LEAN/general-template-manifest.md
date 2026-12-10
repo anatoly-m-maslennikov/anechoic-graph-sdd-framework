@@ -27,7 +27,6 @@ def Manifest.parent_fact (manifest : Manifest) : ModelRelationFact :=
   let separator := match manifest.parent_relation.name with
     | "IS_CONTAINED_BY" => "/"
     | "IS_CHILD_OF" => model_parentage_separator
-    | "IS_INSTANCE_OF" => "$"
     | _ => "//"
   ⟨manifest.parent ++ separator ++ manifest.name, manifest.parent_relation, manifest.parent⟩
 ```

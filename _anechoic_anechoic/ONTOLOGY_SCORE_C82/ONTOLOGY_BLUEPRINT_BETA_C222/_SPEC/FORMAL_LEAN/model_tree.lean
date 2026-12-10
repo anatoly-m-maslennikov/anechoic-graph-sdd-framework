@@ -102,6 +102,15 @@ def validate_relation_in_model (axes : List AxisManifest) (relation : Relation) 
 #guard (relation_manifest_validation.check
   { has_axis_value with axes := [("Functional", "no"), ("Functional", "yes")] }).isSome
 
+#guard (relation_manifest_validation.check
+  { is_contained_by with axes := [("Authority", "Derived")] }).isSome
+#guard
+  let declared := { is_contained_by with axes := [("Authority", "SSOT")] }
+  let inverse := { contains with original := declared }
+  (validate_relation_in_model [authority_axis] declared).isOk &&
+    (counterpart_manifest_validation.check inverse).isNone &&
+    inverse.source.authority == "Derived" && !inverse.source.axes.any (·.1 == "Authority")
+
 #guard (relation_manifest_validation.check { is_child_of with name := "is_child_of" }).isSome
 #guard (relation_manifest_validation.check { imports with name := "IMPORTS" }).isSome
 #guard (relation_manifest_validation.check { is_child_of with name := "IS__CHILD" }).isSome
@@ -423,7 +432,8 @@ private def verify_axis_membership (facts : List ModelRelationFact) (axes : List
   let axis_classifier := axis.parent_fact.source
   let instantiations := facts.filter (fun fact => fact.relation.name == is_instantiation_of.name)
   for fact in instantiations do
-    unless admits_instantiation axis_classifier fact.target &&
+    unless is_instantiation_of.same_ssot_definition fact.relation &&
+        admits_instantiation axis_classifier fact.target &&
         axes.any (fun axis => (axis_model_parent axis fact.target).source == fact.source) do
       throw s!"{fact.source}: expected an Axis instantiation of its declared classifier"
   for axis in axes do
@@ -450,10 +460,22 @@ private def axis_at_parent (axes : List AxisManifest) (fact : ModelRelationFact)
 private def relation_declaration_edge (relation : Relation) (fact : ModelRelationFact) :
     Except String ModelTreeEdge := do
   unless fact.source == relation_model_id relation && fact.target == relation_parent.source &&
-      fact.relation.name == is_instantiation_of.name &&
+      is_instantiation_of.same_ssot_definition fact.relation &&
       admits_instantiation relation_classifier fact.target do
     throw s!"{relation.name}: expected an IS_INSTANTIATION_OF link to {relation_parent.source}"
   return fact_edge fact
+
+private def counterfeit_instantiation : Relation :=
+  { is_instantiation_of with definition := .from_evidence "Model validator fixture" }
+
+#guard !(verify_axis_membership
+  [{ authority_parent with relation := counterfeit_instantiation }] [authority_axis]).isOk
+#guard !(relation_declaration_edge contains_recursively
+  { contains_recursively_parent with relation := counterfeit_instantiation }).isOk
+#guard !(relation_declaration_edge contains_recursively
+  { contains_recursively_parent with relation := { is_instantiation_of with endpoints := [] } }).isOk
+#guard (manifest_validation.check { meta_axis with parent_relation := is_instance_of }).isSome
+#guard (manifest_validation.check meta_axis).isNone
 
 #guard (relation_declaration_edge contains_recursively contains_recursively_parent).isOk
 #guard !(relation_declaration_edge contains_recursively
@@ -542,8 +564,9 @@ def verify_model_tree (facts : List ModelRelationFact) (manifests : List Manifes
     (compatibility_templates : List AtomTemplate) (constraint_bindings : List ModelRelationFact) : IO Unit := do
   let parent_facts := facts ++ manifests.map Manifest.parent_fact
   for fact in parent_facts do
-    unless [is_contained_by.name, is_child_of.name, is_narrower_than.name, is_instantiation_of.name].contains fact.relation.name do
-      throw (IO.userError s!"{fact.source}: expected a direct Model parent relation")
+    unless [is_contained_by, is_child_of, is_narrower_than, is_instantiation_of].any
+        (·.same_ssot_definition fact.relation) do
+      throw (IO.userError s!"{fact.source}: expected a canonical Model parent Relation")
   IO.ofExcept (verify_axis_membership parent_facts axes)
   let direct_edges ← IO.ofExcept (template_edges parent_facts Stage2.template_catalog compatibility_templates axes)
   let relation_edges ← IO.ofExcept (relations.mapM (fun (relation, fact) => relation_declaration_edge relation fact))

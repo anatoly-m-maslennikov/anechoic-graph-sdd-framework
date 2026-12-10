@@ -7,8 +7,8 @@ open Anechoic.RelationModel
 private def classifier_ancestry (facts : List ModelRelationFact) (kind : NodeRef) :
     Option (List String) := Id.run do
   let declared := facts.any fun fact =>
-    (fact.source == kind.name || fact.target == kind.name) && fact.relation.authority == "SSOT" &&
-    [is_narrower_than.name, is_contained_by.name, is_child_of.name, is_instance_of.name].contains fact.relation.name
+    (fact.source == kind.name || fact.target == kind.name) &&
+    [is_narrower_than, is_contained_by, is_child_of].any (·.same_ssot_definition fact.relation)
   unless declared do return none
   let mut lineage := []
   let mut current := kind.name
@@ -20,7 +20,7 @@ private def classifier_ancestry (facts : List ModelRelationFact) (kind : NodeRef
     match parents with
     | [] => return some lineage
     | [parent] =>
-      unless parent.relation.authority == is_narrower_than.authority do return none
+      unless is_narrower_than.same_ssot_definition parent.relation do return none
       current := parent.target
     | _ => return none
   return none
@@ -50,6 +50,10 @@ private def hierarchy : List ModelRelationFact := [
   ⟨"Service", is_narrower_than, component.ref.name⟩,
   ⟨"Adapter", is_narrower_than, "Service"⟩,
   ⟨"Interface", is_narrower_than, component.ref.name⟩]
+
+#guard !admits_parent_relation
+  [component_parent, ⟨atom.ref.name, is_instance_of, "Ordinary instance"⟩]
+  is_contained_by atom.ref component.ref
 
 #guard admits_parent_relation hierarchy is_child_of component.ref component.ref
 #guard admits_parent_relation hierarchy is_child_of atom.ref atom.ref

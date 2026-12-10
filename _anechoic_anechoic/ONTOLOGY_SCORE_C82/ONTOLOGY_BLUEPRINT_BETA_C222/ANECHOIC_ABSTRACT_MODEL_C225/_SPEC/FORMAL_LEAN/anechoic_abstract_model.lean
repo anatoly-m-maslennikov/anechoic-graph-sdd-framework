@@ -103,6 +103,14 @@ def Relation.authority (relation : Relation) : String :=
   | .ssot => "SSOT"
   | _ => "Derived"
 
+def Relation.same_ssot_definition (canonical actual : Relation) : Bool :=
+  canonical.authority == "SSOT" && actual.authority == "SSOT" &&
+    canonical.name == actual.name && canonical.endpoints == actual.endpoints &&
+    canonical.acyclic == actual.acyclic &&
+    canonical.endpoint_constraints == actual.endpoint_constraints &&
+    canonical.forbidden_status_pairs == actual.forbidden_status_pairs &&
+    canonical.short_notations == actual.short_notations && canonical.axes == actual.axes
+
 def relation_classifier : String := "Graph/Relation"
 
 def EndpointSide.axis_subject : EndpointSide → String
@@ -131,7 +139,7 @@ def RelationCounterpart.source (counterpart : RelationCounterpart) : Relation :=
     forbidden_status_pairs := original.forbidden_status_pairs.map
       (fun (source, target) => (target, source))
     short_notations := counterpart.short_notations
-    axes := original.axes }
+    axes := original.axes.filter (·.1 != "Authority") }
 
 def counterpart_relation (name : String) (original : Relation)
     (short_notations : List ShortNotation := []) : RelationCounterpart :=
@@ -386,6 +394,9 @@ def relation_manifest_validation : Validation .model Relation where
       { endpoint with allowed_types := endpoint.allowed_types.eraseDups.mergeSort }
     let pairs : List EndpointPair := relation.endpoints.map fun pair =>
       ⟨endpointKey pair.source, endpointKey pair.target⟩
+    Validation.require (relation.axes.all fun (name, value) =>
+      name != "Authority" || value == relation.authority)
+      "Relation Authority must agree with its definition" <|>
     Validation.require (valid_relation_name relation)
       "SSOT Relation names use UPPER_SNAKE_CASE and Derived Relation names use lower_snake_case" <|>
     Validation.require (!pairs.isEmpty && decide pairs.Nodup)

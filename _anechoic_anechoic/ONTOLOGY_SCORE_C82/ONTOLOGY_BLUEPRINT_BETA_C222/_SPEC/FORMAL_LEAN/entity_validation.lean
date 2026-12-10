@@ -149,6 +149,10 @@ private def atom_kind_lineage (facts : List ModelRelationFact) (kind : NodeRef) 
       | [], some governing => pure governing
       | _, _ => if reached_atom then throw s!"Expected exactly one Model parent for {current}"
                 else throw s!"Expected exactly one narrowing parent for {current}"
+    let allowed := if reached_atom then [is_narrower_than, is_contained_by, is_child_of]
+      else [is_narrower_than]
+    unless allowed.any (·.same_ssot_definition parent.relation) do
+      throw s!"{current}: expected a canonical Model ancestry Relation"
     if declared.any (fun governing => parent.target != governing.target ||
         parent.relation.name != governing.relation.name) then
       throw s!"{current} does not have its declared Model parent"

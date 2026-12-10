@@ -326,7 +326,7 @@
   },
   "general-template-manifest.md": {
     "blocks": [
-      597
+      567
     ],
     "template": "manifest"
   },
@@ -478,7 +478,7 @@
   },
   "relation-manifest.md": {
     "blocks": [
-      4440,
+      4962,
       93,
       881
     ],

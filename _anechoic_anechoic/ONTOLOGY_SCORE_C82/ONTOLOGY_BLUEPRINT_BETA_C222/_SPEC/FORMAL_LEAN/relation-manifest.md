@@ -113,6 +113,14 @@ def Relation.authority (relation : Relation) : String :=
   | .ssot => "SSOT"
   | _ => "Derived"
 
+def Relation.same_ssot_definition (canonical actual : Relation) : Bool :=
+  canonical.authority == "SSOT" && actual.authority == "SSOT" &&
+    canonical.name == actual.name && canonical.endpoints == actual.endpoints &&
+    canonical.acyclic == actual.acyclic &&
+    canonical.endpoint_constraints == actual.endpoint_constraints &&
+    canonical.forbidden_status_pairs == actual.forbidden_status_pairs &&
+    canonical.short_notations == actual.short_notations && canonical.axes == actual.axes
+
 def relation_classifier : String := "Graph/Relation"
 
 def EndpointSide.axis_subject : EndpointSide → String
@@ -141,7 +149,7 @@ def RelationCounterpart.source (counterpart : RelationCounterpart) : Relation :=
     forbidden_status_pairs := original.forbidden_status_pairs.map
       (fun (source, target) => (target, source))
     short_notations := counterpart.short_notations
-    axes := original.axes }
+    axes := original.axes.filter (·.1 != "Authority") }
 
 def counterpart_relation (name : String) (original : Relation)
     (short_notations : List ShortNotation := []) : RelationCounterpart :=
