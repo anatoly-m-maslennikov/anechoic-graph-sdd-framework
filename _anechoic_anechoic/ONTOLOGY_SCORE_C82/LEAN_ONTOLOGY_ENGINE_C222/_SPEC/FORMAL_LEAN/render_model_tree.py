@@ -217,7 +217,7 @@ def _property_reports(tree, output):
 
 def _manifest_report(model_root, output):
     lines = [
-        "# Ontology Beta Manifest inventory",
+        "# Lean Ontology Engine Manifest inventory",
         "",
         "The source path identifies a Manifest when its carrier has no Atom ID.",
         "Lean lines count the authored Formal Manifest block, including blank lines.",

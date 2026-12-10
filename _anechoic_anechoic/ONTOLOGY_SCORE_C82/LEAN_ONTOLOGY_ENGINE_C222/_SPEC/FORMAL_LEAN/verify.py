@@ -1,4 +1,4 @@
-"""Check the Ontology Beta Lean package and optionally export the Model tree."""
+"""Check the Lean Ontology Engine Lean package and optionally export the Model tree."""
 
 import argparse
 import hashlib
@@ -67,7 +67,7 @@ def verify(lean: Path, output: Path | None) -> None:
             subprocess.run([*command, suite], check=True, cwd=ROOT, env=env)
         if output is not None:
             shutil.move(tree, output)
-    print("PASS Ontology Beta Lean Model and all Relation Manifests")
+    print("PASS Lean Ontology Engine Lean Model and all Relation Manifests")
 
 
 def main() -> int:

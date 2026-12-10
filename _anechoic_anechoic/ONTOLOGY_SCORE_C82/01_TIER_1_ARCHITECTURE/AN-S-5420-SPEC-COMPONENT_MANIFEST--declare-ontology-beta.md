@@ -14,7 +14,7 @@ state:
 ---
 ## Summary
 
-Declare Ontology Beta
+Declare Lean Ontology Engine
 
 ## Purpose
 
@@ -27,7 +27,7 @@ from anechoic.model import ComponentManifest
 
 ComponentManifest(
     component_id='C222',
-    name='Ontology Beta',
+    name='Lean Ontology Engine',
     layer=1,
     viewpoint_whitelist=['SPEC'],
 )
@@ -35,4 +35,4 @@ ComponentManifest(
 
 ## Lean Model Manifests
 
-The [Lean Model package](../ONTOLOGY_BETA_C222/_SPEC/FORMAL_LEAN/README.md) is the source for Ontology Beta. Ontology Score owns the existing ontology and the active Project Model.
+The [Lean Model package](../LEAN_ONTOLOGY_ENGINE_C222/_SPEC/FORMAL_LEAN/README.md) is the source for Lean Ontology Engine. Ontology Score owns the existing ontology and the active Project Model.
