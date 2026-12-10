@@ -19,5 +19,5 @@ def has_realization : Relation where
   definition := .ssot
 
 def has_realization_parent : ModelRelationFact :=
-  relation_instance_parent has_realization
+  relation_model_parent has_realization
 ```

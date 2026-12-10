@@ -1,4 +1,4 @@
-import anechoic_model_base
+import anechoic_project_model
 import relation_catalog
 import Std.Time.Format
 
@@ -3578,8 +3578,8 @@ def axis : Manifest where
   parent_relation := is_contained_by
   axes := { authority := "SSOT", ontology_level := "Model" }
 
-def axis_instance_parent (axis : AxisManifest) (classifier : String) : ModelRelationFact :=
-  ⟨classifier ++ "$" ++ axis.name, is_instance_of, classifier⟩
+def axis_model_parent (axis : AxisManifest) (classifier : String) : ModelRelationFact :=
+  ⟨classifier ++ "///" ++ axis.name, is_instantiation_of, classifier⟩
 
 -- Meta Axis Manifest
 def meta_axis : Manifest where
@@ -3596,7 +3596,7 @@ def axis_obligatoriness : AxisManifest where
   applies_to := some [axis.parent_fact.source]
 
 def axis_obligatoriness_parent : ModelRelationFact :=
-  axis_instance_parent axis_obligatoriness meta_axis.parent_fact.source
+  axis_model_parent axis_obligatoriness meta_axis.parent_fact.source
 
 -- Graph Scope Axis Manifest
 def graph_scope : AxisManifest where
@@ -3605,7 +3605,7 @@ def graph_scope : AxisManifest where
   rule := some (.closed_list ["Model", "Structure"])
 
 def graph_scope_parent : ModelRelationFact :=
-  axis_instance_parent graph_scope axis.parent_fact.source
+  axis_model_parent graph_scope axis.parent_fact.source
 
 def instance_endpoint_domain (parents : Std.HashMap String (String × String))
     (template_domain : String → Option InstanceDomain) (classifier : String) : InstanceDomain := Id.run do
@@ -3632,7 +3632,7 @@ def source_domain_axis : AxisManifest where
   applies_to := some [EndpointSide.source.axis_subject]
 
 def source_domain_parent : ModelRelationFact :=
-  axis_instance_parent source_domain_axis axis.parent_fact.source
+  axis_model_parent source_domain_axis axis.parent_fact.source
 
 -- Target Domain Axis Manifest
 def target_domain_axis : AxisManifest where
@@ -3642,7 +3642,7 @@ def target_domain_axis : AxisManifest where
   applies_to := some [EndpointSide.target.axis_subject]
 
 def target_domain_parent : ModelRelationFact :=
-  axis_instance_parent target_domain_axis axis.parent_fact.source
+  axis_model_parent target_domain_axis axis.parent_fact.source
 
 -- Authority Axis Manifest
 def authority_axis : AxisManifest where
@@ -3651,7 +3651,7 @@ def authority_axis : AxisManifest where
   rule := some (.closed_list authority_values)
 
 def authority_parent : ModelRelationFact :=
-  axis_instance_parent authority_axis axis.parent_fact.source
+  axis_model_parent authority_axis axis.parent_fact.source
 
 -- Viewpoint Axis Manifest
 def ontology_viewpoints : List String := ["ONT", "ONT/CONTINUANT", "ONT/OCCURRENT", "ONT/CONT", "ONT/OCCU"]
@@ -3689,7 +3689,7 @@ def viewpoint_axis : AxisManifest where
   applies_to := some [spec_atom_parent.source, project_config_atom_parent.source]
 
 def viewpoint_parent : ModelRelationFact :=
-  axis_instance_parent viewpoint_axis axis.parent_fact.source
+  axis_model_parent viewpoint_axis axis.parent_fact.source
 
 structure ViewpointBranch where
   root : String
@@ -3761,7 +3761,7 @@ def temporality_axis : AxisManifest where
   applies_to := some ["Graph/Node", "Actor"]
 
 def temporality_parent : ModelRelationFact :=
-  axis_instance_parent temporality_axis axis.parent_fact.source
+  axis_model_parent temporality_axis axis.parent_fact.source
 
 -- Control Flow Axis Manifest
 def control_flow_axis : AxisManifest where
@@ -3771,7 +3771,7 @@ def control_flow_axis : AxisManifest where
   applies_to := some ["Graph/Node"]
 
 def control_flow_parent : ModelRelationFact :=
-  axis_instance_parent control_flow_axis axis.parent_fact.source
+  axis_model_parent control_flow_axis axis.parent_fact.source
 
 -- Perspective Axis Manifest
 def perspective_axis : AxisManifest where
@@ -3781,7 +3781,7 @@ def perspective_axis : AxisManifest where
   applies_to := some ["Graph/Node"]
 
 def perspective_parent : ModelRelationFact :=
-  axis_instance_parent perspective_axis axis.parent_fact.source
+  axis_model_parent perspective_axis axis.parent_fact.source
 
 -- Functional Axis Manifest
 def functional_axis : AxisManifest where
@@ -3791,7 +3791,7 @@ def functional_axis : AxisManifest where
   applies_to := some ["Graph/Relation"]
 
 def functional_parent : ModelRelationFact :=
-  axis_instance_parent functional_axis axis.parent_fact.source
+  axis_model_parent functional_axis axis.parent_fact.source
 
 -- Transitive Axis Manifest
 def transitive_axis : AxisManifest where
@@ -3801,7 +3801,7 @@ def transitive_axis : AxisManifest where
   applies_to := some ["Graph/Relation"]
 
 def transitive_parent : ModelRelationFact :=
-  axis_instance_parent transitive_axis axis.parent_fact.source
+  axis_model_parent transitive_axis axis.parent_fact.source
 
 #guard (atom_relation_pattern.names.contains is_blocked_by.name &&
   atom_relation_pattern.names.contains blocks.source.name &&
@@ -3874,15 +3874,15 @@ example : [graph_parent, actor_parent, carrier_parent, filesystem_parent, file_p
     ("Property", "IS_CONTAINED_BY", "Graph"),
     ("Graph/Axis", "IS_CONTAINED_BY", "Graph"),
     ("Graph/Axis//Meta Axis", "IS_NARROWER_THAN", "Graph/Axis"),
-    ("Graph/Axis//Meta Axis$Obligatoriness", "IS_INSTANCE_OF", "Graph/Axis//Meta Axis"),
-    ("Graph/Axis$Graph Scope", "IS_INSTANCE_OF", "Graph/Axis"),
-    ("Graph/Axis$Authority", "IS_INSTANCE_OF", "Graph/Axis"),
-    ("Graph/Axis$Viewpoint", "IS_INSTANCE_OF", "Graph/Axis"),
-    ("Graph/Axis$Temporality", "IS_INSTANCE_OF", "Graph/Axis"),
-    ("Graph/Axis$Control Flow", "IS_INSTANCE_OF", "Graph/Axis"),
-    ("Graph/Axis$Perspective", "IS_INSTANCE_OF", "Graph/Axis"),
-    ("Graph/Axis$Functional", "IS_INSTANCE_OF", "Graph/Axis"),
-    ("Graph/Axis$Transitive", "IS_INSTANCE_OF", "Graph/Axis")
+    ("Graph/Axis//Meta Axis///Obligatoriness", "IS_INSTANTIATION_OF", "Graph/Axis//Meta Axis"),
+    ("Graph/Axis///Graph Scope", "IS_INSTANTIATION_OF", "Graph/Axis"),
+    ("Graph/Axis///Authority", "IS_INSTANTIATION_OF", "Graph/Axis"),
+    ("Graph/Axis///Viewpoint", "IS_INSTANTIATION_OF", "Graph/Axis"),
+    ("Graph/Axis///Temporality", "IS_INSTANTIATION_OF", "Graph/Axis"),
+    ("Graph/Axis///Control Flow", "IS_INSTANTIATION_OF", "Graph/Axis"),
+    ("Graph/Axis///Perspective", "IS_INSTANTIATION_OF", "Graph/Axis"),
+    ("Graph/Axis///Functional", "IS_INSTANTIATION_OF", "Graph/Axis"),
+    ("Graph/Axis///Transitive", "IS_INSTANTIATION_OF", "Graph/Axis")
   ] := rfl
 
 example : is_contained_by.endpoints = [

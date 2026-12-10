@@ -1,13 +1,13 @@
 {
   "answers.md": {
     "blocks": [
-      510
+      507
     ],
     "template": "relation_manifest"
   },
   "applies.md": {
     "blocks": [
-      479
+      476
     ],
     "template": "relation_manifest"
   },
@@ -19,13 +19,13 @@
   },
   "calls_api_of.md": {
     "blocks": [
-      453
+      450
     ],
     "template": "derived_relation_manifest"
   },
   "carries_ssot_for.md": {
     "blocks": [
-      1194
+      1191
     ],
     "template": "relation_manifest"
   },
@@ -43,13 +43,13 @@
   },
   "contains_recursively.md": {
     "blocks": [
-      368
+      365
     ],
     "template": "derived_relation_manifest"
   },
   "contributes_to.md": {
     "blocks": [
-      478
+      475
     ],
     "template": "relation_manifest"
   },
@@ -61,7 +61,7 @@
   },
   "has_axis_value.md": {
     "blocks": [
-      1245
+      1246
     ],
     "template": "relation_manifest"
   },
@@ -73,19 +73,25 @@
   },
   "has_endpoints.md": {
     "blocks": [
-      384
+      381
     ],
     "template": "derived_relation_manifest"
   },
   "has_formal_spec.md": {
     "blocks": [
-      537
+      534
     ],
     "template": "derived_relation_manifest"
   },
   "has_instance.md": {
     "blocks": [
       135
+    ],
+    "template": "derived_relation_manifest"
+  },
+  "has_instantiation.md": {
+    "blocks": [
+      152
     ],
     "template": "derived_relation_manifest"
   },
@@ -109,7 +115,7 @@
   },
   "has_realization.md": {
     "blocks": [
-      516
+      513
     ],
     "template": "relation_manifest"
   },
@@ -145,7 +151,7 @@
   },
   "imports.md": {
     "blocks": [
-      433
+      430
     ],
     "template": "derived_relation_manifest"
   },
@@ -169,31 +175,31 @@
   },
   "is_blocked_by.md": {
     "blocks": [
-      517
+      514
     ],
     "template": "relation_manifest"
   },
   "is_child_of.md": {
     "blocks": [
-      936
+      933
     ],
     "template": "relation_manifest"
   },
   "is_constraint_for.md": {
     "blocks": [
-      372
+      369
     ],
     "template": "relation_manifest"
   },
   "is_contained_by.md": {
     "blocks": [
-      672
+      669
     ],
     "template": "relation_manifest"
   },
   "is_derived_from.md": {
     "blocks": [
-      442
+      439
     ],
     "template": "derived_relation_manifest"
   },
@@ -211,13 +217,19 @@
   },
   "is_instance_of.md": {
     "blocks": [
-      845
+      345
+    ],
+    "template": "relation_manifest"
+  },
+  "is_instantiation_of.md": {
+    "blocks": [
+      1040
     ],
     "template": "relation_manifest"
   },
   "is_narrower_than.md": {
     "blocks": [
-      380
+      377
     ],
     "template": "relation_manifest"
   },
@@ -229,7 +241,7 @@
   },
   "is_property_of.md": {
     "blocks": [
-      529
+      526
     ],
     "template": "relation_manifest"
   },
@@ -253,7 +265,7 @@
   },
   "is_replacement_for.md": {
     "blocks": [
-      561
+      558
     ],
     "template": "relation_manifest"
   },
@@ -265,13 +277,13 @@
   },
   "is_sibling_of.md": {
     "blocks": [
-      457
+      454
     ],
     "template": "derived_relation_manifest"
   },
   "is_solution_for.md": {
     "blocks": [
-      477
+      474
     ],
     "template": "relation_manifest"
   },
@@ -283,43 +295,43 @@
   },
   "is_upstream_layer_for.md": {
     "blocks": [
-      489
+      486
     ],
     "template": "derived_relation_manifest"
   },
   "is_work_report_for.md": {
     "blocks": [
-      634
+      631
     ],
     "template": "relation_manifest"
   },
   "publishes_events_consumed_by.md": {
     "blocks": [
-      517
+      514
     ],
     "template": "derived_relation_manifest"
   },
   "reads_state_owned_by.md": {
     "blocks": [
-      485
+      482
     ],
     "template": "derived_relation_manifest"
   },
   "serves.md": {
     "blocks": [
-      707
+      704
     ],
     "template": "relation_manifest"
   },
   "starts_process_of.md": {
     "blocks": [
-      473
+      470
     ],
     "template": "derived_relation_manifest"
   },
   "writes_state_owned_by.md": {
     "blocks": [
-      489
+      486
     ],
     "template": "derived_relation_manifest"
   }

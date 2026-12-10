@@ -19,5 +19,5 @@ def is_constraint_for : Relation where
   definition := .ssot
 
 def is_constraint_for_parent : ModelRelationFact :=
-  relation_instance_parent is_constraint_for
+  relation_model_parent is_constraint_for
 ```

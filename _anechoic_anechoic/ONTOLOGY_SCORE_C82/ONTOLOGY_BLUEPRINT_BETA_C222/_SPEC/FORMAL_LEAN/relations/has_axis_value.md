@@ -14,9 +14,9 @@ def has_axis_value : Relation where
   name := "HAS_AXIS_VALUE"
   endpoints := [
     { source := { level := .model_entities, allowed_types := ["Actor", "Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Specification", "Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Project Config", "Graph/Node//Artifact//SSOT//Recorded//Event Record"] }
-      target := { level := .model_entities, allowed_types := ["Graph/Axis$Temporality/Continuant"] } },
+      target := { level := .model_entities, allowed_types := ["Graph/Axis///Temporality/Continuant"] } },
     { source := { level := .model_entities, allowed_types := ["Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Ticket"] }
-      target := { level := .model_entities, allowed_types := ["Graph/Axis$Temporality/Occurrent"] } },
+      target := { level := .model_entities, allowed_types := ["Graph/Axis///Temporality/Occurrent"] } },
     { source := { level := .model_entities, allowed_types := ["Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Specification", "Graph/Node//Artifact//SSOT//Recorded//Event Record"] }
       target := { level := .model_entities, allowed_types := ["Graph/Node//Artifact//SSOT"] } }
   ]
@@ -25,5 +25,5 @@ def has_axis_value : Relation where
   axes := [("Functional", "no"), ("Transitive", "no")]
 
 def has_axis_value_parent : ModelRelationFact :=
-  relation_instance_parent has_axis_value
+  relation_model_parent has_axis_value
 ```

@@ -19,5 +19,5 @@ def is_solution_for : Relation where
   definition := .ssot
 
 def is_solution_for_parent : ModelRelationFact :=
-  relation_instance_parent is_solution_for
+  relation_model_parent is_solution_for
 ```

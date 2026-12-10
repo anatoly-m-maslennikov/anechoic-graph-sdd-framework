@@ -19,5 +19,5 @@ def serves : Relation where
   definition := .ssot
 
 def serves_parent : ModelRelationFact :=
-  relation_instance_parent serves
+  relation_model_parent serves
 ```

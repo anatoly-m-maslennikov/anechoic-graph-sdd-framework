@@ -19,5 +19,5 @@ def answers : Relation where
   definition := .ssot
 
 def answers_parent : ModelRelationFact :=
-  relation_instance_parent answers
+  relation_model_parent answers
 ```

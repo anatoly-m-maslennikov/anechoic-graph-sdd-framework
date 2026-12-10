@@ -112,7 +112,8 @@ structure CompiledEntity where
   instance_rules : List EntityInstanceRule
 
 def model_parent_label (address relation : String) : String :=
-  let separator := if relation == is_instance_of.name then "$"
+  let separator := if relation == is_instantiation_of.name then "///"
+    else if relation == is_instance_of.name then "$"
     else if relation == is_child_of.name && address.contains model_parentage_separator then model_parentage_separator else "/"
   (address.splitOn separator).getLastD address
 

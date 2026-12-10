@@ -1,28 +1,29 @@
-import anechoic_model_base
+import anechoic_abstract_model
 
 namespace Anechoic.RelationModel
 
 open Anechoic.Model
 
--- IS_INSTANCE_OF
-def is_instance_of : Relation where
-  name := "IS_INSTANCE_OF"
+-- IS_INSTANTIATION_OF
+def is_instantiation_of : Relation where
+  name := "IS_INSTANTIATION_OF"
   endpoints := [
-    { source := { level := .instances }
-      target := { level := .model_entities } },
-    { source := { level := .model_entities, allowed_types := ["Graph/Axis"] }
-      target := { level := .model_entities, allowed_types := ["Graph/Axis", "Graph/Axis//Meta Axis"] } },
+    { source := { level := .model_entities, allowed_types := ["Graph/Node"] }
+      target := { level := .metamodel_entities, allowed_types := ["Graph/Node"] } },
+    { source := { level := .model_entities, allowed_types := ["Property"] }
+      target := { level := .metamodel_entities, allowed_types := ["Property"] } },
     { source := { level := .model_entities, allowed_types := ["Graph/Relation"] }
-      target := { level := .model_entities, allowed_types := ["Graph/Relation"] } }
+      target := { level := .metamodel_entities, allowed_types := ["Graph/Relation"] } },
+    { source := { level := .model_entities, allowed_types := ["Graph/Axis"] }
+      target := { level := .metamodel_entities, allowed_types := ["Graph/Axis", "Graph/Axis//Meta Axis"] } }
   ]
   definition := .ssot
-  short_notations := [⟨.canonical, "<$", .source_then_target⟩]
 
-def relation_instance_parent (relation : Relation) : ModelRelationFact :=
-  ⟨relation_instance_id relation, is_instance_of, relation_classifier⟩
+def relation_model_parent (relation : Relation) : ModelRelationFact :=
+  ⟨relation_model_id relation, is_instantiation_of, relation_classifier⟩
 
-def is_instance_of_parent : ModelRelationFact :=
-  relation_instance_parent is_instance_of
+def is_instantiation_of_parent : ModelRelationFact :=
+  relation_model_parent is_instantiation_of
 
 -- contains_recursively
 def contains_recursively : Relation where
@@ -34,7 +35,7 @@ def contains_recursively : Relation where
   definition := .transitive_closure_of "contains"
 
 def contains_recursively_parent : ModelRelationFact :=
-  relation_instance_parent contains_recursively
+  relation_model_parent contains_recursively
 
 -- is_recursively_contained_by
 def is_recursively_contained_by := counterpart_relation "is_recursively_contained_by" contains_recursively
@@ -49,7 +50,7 @@ def is_derived_from : Relation where
   definition := .from_evidence "AN-S-2680"
 
 def is_derived_from_parent : ModelRelationFact :=
-  relation_instance_parent is_derived_from
+  relation_model_parent is_derived_from
 
 -- is_source_for
 def is_source_for := counterpart_relation "is_source_for" is_derived_from
@@ -69,7 +70,7 @@ def carries_ssot_for : Relation where
   ]
 
 def carries_ssot_for_parent : ModelRelationFact :=
-  relation_instance_parent carries_ssot_for
+  relation_model_parent carries_ssot_for
 
 -- has_ssot_carrier
 def has_ssot_carrier := counterpart_relation "has_ssot_carrier" carries_ssot_for
@@ -89,7 +90,7 @@ def is_property_of : Relation where
   short_notations := [⟨.canonical, ".", .target_then_source⟩]
 
 def is_property_of_parent : ModelRelationFact :=
-  relation_instance_parent is_property_of
+  relation_model_parent is_property_of
 
 -- has_property
 def has_property := counterpart_relation "has_property" is_property_of
@@ -106,11 +107,24 @@ def is_narrower_than : Relation where
   short_notations := [⟨.canonical, "<//", .source_then_target⟩]
 
 def is_narrower_than_parent : ModelRelationFact :=
-  relation_instance_parent is_narrower_than
+  relation_model_parent is_narrower_than
 
 -- has_narrower
 def has_narrower := counterpart_relation "has_narrower" is_narrower_than
   (short_notations := [⟨.canonical, "//", .source_then_target⟩])
+
+-- IS_INSTANCE_OF
+def is_instance_of : Relation where
+  name := "IS_INSTANCE_OF"
+  endpoints := [
+    { source := { level := .instances }
+      target := { level := .model_entities } }
+  ]
+  definition := .ssot
+  short_notations := [⟨.canonical, "<$", .source_then_target⟩]
+
+def is_instance_of_parent : ModelRelationFact :=
+  relation_model_parent is_instance_of
 
 -- has_instance
 def has_instance := counterpart_relation "has_instance" is_instance_of
@@ -121,9 +135,9 @@ def has_axis_value : Relation where
   name := "HAS_AXIS_VALUE"
   endpoints := [
     { source := { level := .model_entities, allowed_types := ["Actor", "Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Specification", "Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Project Config", "Graph/Node//Artifact//SSOT//Recorded//Event Record"] }
-      target := { level := .model_entities, allowed_types := ["Graph/Axis$Temporality/Continuant"] } },
+      target := { level := .model_entities, allowed_types := ["Graph/Axis///Temporality/Continuant"] } },
     { source := { level := .model_entities, allowed_types := ["Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Ticket"] }
-      target := { level := .model_entities, allowed_types := ["Graph/Axis$Temporality/Occurrent"] } },
+      target := { level := .model_entities, allowed_types := ["Graph/Axis///Temporality/Occurrent"] } },
     { source := { level := .model_entities, allowed_types := ["Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Specification", "Graph/Node//Artifact//SSOT//Recorded//Event Record"] }
       target := { level := .model_entities, allowed_types := ["Graph/Node//Artifact//SSOT"] } }
   ]
@@ -132,7 +146,7 @@ def has_axis_value : Relation where
   axes := [("Functional", "no"), ("Transitive", "no")]
 
 def has_axis_value_parent : ModelRelationFact :=
-  relation_instance_parent has_axis_value
+  relation_model_parent has_axis_value
 
 -- is_axis_value_for
 def is_axis_value_for := counterpart_relation "is_axis_value_for" has_axis_value
@@ -154,7 +168,7 @@ def is_contained_by : Relation where
   ]
 
 def is_contained_by_parent : ModelRelationFact :=
-  relation_instance_parent is_contained_by
+  relation_model_parent is_contained_by
 
 -- contains
 def contains := counterpart_relation "contains" is_contained_by
@@ -171,7 +185,7 @@ def is_blocked_by : Relation where
   acyclic := true
 
 def is_blocked_by_parent : ModelRelationFact :=
-  relation_instance_parent is_blocked_by
+  relation_model_parent is_blocked_by
 
 -- blocks
 def blocks := counterpart_relation "blocks" is_blocked_by
@@ -189,7 +203,7 @@ def is_work_report_for : Relation where
   ]
 
 def is_work_report_for_parent : ModelRelationFact :=
-  relation_instance_parent is_work_report_for
+  relation_model_parent is_work_report_for
 
 -- has_work_report
 def has_work_report := counterpart_relation "has_work_report" is_work_report_for
@@ -213,7 +227,7 @@ def is_child_of : Relation where
   ]
 
 def is_child_of_parent : ModelRelationFact :=
-  relation_instance_parent is_child_of
+  relation_model_parent is_child_of
 
 -- is_parent_of
 def is_parent_of := counterpart_relation "is_parent_of" is_child_of
@@ -229,7 +243,7 @@ def is_replacement_for : Relation where
   forbidden_status_pairs := [("active", "active")]
 
 def is_replacement_for_parent : ModelRelationFact :=
-  relation_instance_parent is_replacement_for
+  relation_model_parent is_replacement_for
 
 -- is_replaced_by
 def is_replaced_by := counterpart_relation "is_replaced_by" is_replacement_for
@@ -244,7 +258,7 @@ def serves : Relation where
   definition := .ssot
 
 def serves_parent : ModelRelationFact :=
-  relation_instance_parent serves
+  relation_model_parent serves
 
 -- is_served_by
 def is_served_by := counterpart_relation "is_served_by" serves
@@ -259,7 +273,7 @@ def contributes_to : Relation where
   definition := .ssot
 
 def contributes_to_parent : ModelRelationFact :=
-  relation_instance_parent contributes_to
+  relation_model_parent contributes_to
 
 -- has_contribution
 def has_contribution := counterpart_relation "has_contribution" contributes_to
@@ -274,7 +288,7 @@ def is_solution_for : Relation where
   definition := .ssot
 
 def is_solution_for_parent : ModelRelationFact :=
-  relation_instance_parent is_solution_for
+  relation_model_parent is_solution_for
 
 -- has_solution
 def has_solution := counterpart_relation "has_solution" is_solution_for
@@ -289,7 +303,7 @@ def answers : Relation where
   definition := .ssot
 
 def answers_parent : ModelRelationFact :=
-  relation_instance_parent answers
+  relation_model_parent answers
 
 -- is_answered_by
 def is_answered_by := counterpart_relation "is_answered_by" answers
@@ -304,7 +318,7 @@ def has_realization : Relation where
   definition := .ssot
 
 def has_realization_parent : ModelRelationFact :=
-  relation_instance_parent has_realization
+  relation_model_parent has_realization
 
 -- is_realization_of
 def is_realization_of := counterpart_relation "is_realization_of" has_realization
@@ -319,7 +333,7 @@ def imports : Relation where
   definition := .from_evidence "AN-S-4861"
 
 def imports_parent : ModelRelationFact :=
-  relation_instance_parent imports
+  relation_model_parent imports
 
 -- is_imported_by
 def is_imported_by := counterpart_relation "is_imported_by" imports
@@ -334,7 +348,7 @@ def is_sibling_of : Relation where
   definition := .from_evidence "AN-S-4865"
 
 def is_sibling_of_parent : ModelRelationFact :=
-  relation_instance_parent is_sibling_of
+  relation_model_parent is_sibling_of
 
 -- is_upstream_layer_for
 def is_upstream_layer_for : Relation where
@@ -346,7 +360,7 @@ def is_upstream_layer_for : Relation where
   definition := .from_evidence "AN-S-4866"
 
 def is_upstream_layer_for_parent : ModelRelationFact :=
-  relation_instance_parent is_upstream_layer_for
+  relation_model_parent is_upstream_layer_for
 
 -- is_downstream_layer_for
 def is_downstream_layer_for := counterpart_relation "is_downstream_layer_for" is_upstream_layer_for
@@ -361,7 +375,7 @@ def calls_api_of : Relation where
   definition := .from_evidence "AN-S-4868"
 
 def calls_api_of_parent : ModelRelationFact :=
-  relation_instance_parent calls_api_of
+  relation_model_parent calls_api_of
 
 -- has_api_caller
 def has_api_caller := counterpart_relation "has_api_caller" calls_api_of
@@ -376,7 +390,7 @@ def starts_process_of : Relation where
   definition := .from_evidence "AN-S-4870"
 
 def starts_process_of_parent : ModelRelationFact :=
-  relation_instance_parent starts_process_of
+  relation_model_parent starts_process_of
 
 -- has_process_started_by
 def has_process_started_by := counterpart_relation "has_process_started_by" starts_process_of
@@ -391,7 +405,7 @@ def reads_state_owned_by : Relation where
   definition := .from_evidence "AN-S-4872"
 
 def reads_state_owned_by_parent : ModelRelationFact :=
-  relation_instance_parent reads_state_owned_by
+  relation_model_parent reads_state_owned_by
 
 -- has_state_reader
 def has_state_reader := counterpart_relation "has_state_reader" reads_state_owned_by
@@ -406,7 +420,7 @@ def writes_state_owned_by : Relation where
   definition := .from_evidence "AN-S-4874"
 
 def writes_state_owned_by_parent : ModelRelationFact :=
-  relation_instance_parent writes_state_owned_by
+  relation_model_parent writes_state_owned_by
 
 -- has_state_writer
 def has_state_writer := counterpart_relation "has_state_writer" writes_state_owned_by
@@ -421,7 +435,7 @@ def publishes_events_consumed_by : Relation where
   definition := .from_evidence "AN-S-4876"
 
 def publishes_events_consumed_by_parent : ModelRelationFact :=
-  relation_instance_parent publishes_events_consumed_by
+  relation_model_parent publishes_events_consumed_by
 
 -- consumes_events_published_by
 def consumes_events_published_by := counterpart_relation "consumes_events_published_by" publishes_events_consumed_by
@@ -436,10 +450,14 @@ def applies : Relation where
   definition := .ssot
 
 def applies_parent : ModelRelationFact :=
-  relation_instance_parent applies
+  relation_model_parent applies
 
 -- is_applied_by
 def is_applied_by := counterpart_relation "is_applied_by" applies
+
+-- has_instantiation
+def has_instantiation := counterpart_relation "has_instantiation" is_instantiation_of
+  (short_notations := [⟨.canonical, "///", .source_then_target⟩])
 
 -- has_formal_spec
 def has_formal_spec : Relation where
@@ -455,7 +473,7 @@ def has_formal_spec : Relation where
   definition := .from_evidence "Component Formal Spec References"
 
 def has_formal_spec_parent : ModelRelationFact :=
-  relation_instance_parent has_formal_spec
+  relation_model_parent has_formal_spec
 
 -- has_endpoints
 def has_endpoints : Relation where
@@ -467,7 +485,7 @@ def has_endpoints : Relation where
   definition := .from_evidence "Component Endpoint References"
 
 def has_endpoints_parent : ModelRelationFact :=
-  relation_instance_parent has_endpoints
+  relation_model_parent has_endpoints
 
 -- IS_CONSTRAINT_FOR
 def is_constraint_for : Relation where
@@ -479,7 +497,7 @@ def is_constraint_for : Relation where
   definition := .ssot
 
 def is_constraint_for_parent : ModelRelationFact :=
-  relation_instance_parent is_constraint_for
+  relation_model_parent is_constraint_for
 
 def relation_catalog : List Relation := [
   contains_recursively,
@@ -533,13 +551,15 @@ def relation_catalog : List Relation := [
   consumes_events_published_by.source,
   applies,
   is_applied_by.source,
+  is_instantiation_of,
+  has_instantiation.source,
   has_formal_spec,
   has_endpoints,
   is_constraint_for
 ]
 
 example (reverse : RelationCounterpart) :
-    reverse.model_id = (relation_instance_parent reverse.original).source := rfl
+    reverse.model_id = (relation_model_parent reverse.original).source := rfl
 
 example (reverse : RelationCounterpart) :
     reverse.source.endpoints =
@@ -593,7 +613,7 @@ example : has_ssot_carrier.source.endpoint_constraints =
     [{side := .source, other_count := some ⟨1, some 1⟩}] := rfl
 
 example : is_recursively_contained_by.model_id = contains_recursively_parent.source ∧
-    contains_recursively_parent.relation.name = "IS_INSTANCE_OF" ∧
+    contains_recursively_parent.relation.name = "IS_INSTANTIATION_OF" ∧
     contains_recursively_parent.target = relation_classifier := ⟨rfl, rfl, rfl⟩
 
 example : contains.source.short_notations =

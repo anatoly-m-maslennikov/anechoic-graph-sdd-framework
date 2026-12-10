@@ -1,5 +1,5 @@
 example (reverse : RelationCounterpart) :
-    reverse.model_id = (relation_instance_parent reverse.original).source := rfl
+    reverse.model_id = (relation_model_parent reverse.original).source := rfl
 
 example (reverse : RelationCounterpart) :
     reverse.source.endpoints =
@@ -53,7 +53,7 @@ example : has_ssot_carrier.source.endpoint_constraints =
     [{side := .source, other_count := some ⟨1, some 1⟩}] := rfl
 
 example : is_recursively_contained_by.model_id = contains_recursively_parent.source ∧
-    contains_recursively_parent.relation.name = "IS_INSTANCE_OF" ∧
+    contains_recursively_parent.relation.name = "IS_INSTANTIATION_OF" ∧
     contains_recursively_parent.target = relation_classifier := ⟨rfl, rfl, rfl⟩
 
 example : contains.source.short_notations =

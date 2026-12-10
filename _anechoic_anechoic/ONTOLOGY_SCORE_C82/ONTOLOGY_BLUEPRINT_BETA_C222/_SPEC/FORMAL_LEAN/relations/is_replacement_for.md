@@ -20,5 +20,5 @@ def is_replacement_for : Relation where
   forbidden_status_pairs := [("active", "active")]
 
 def is_replacement_for_parent : ModelRelationFact :=
-  relation_instance_parent is_replacement_for
+  relation_model_parent is_replacement_for
 ```

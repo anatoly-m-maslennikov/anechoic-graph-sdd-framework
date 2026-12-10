@@ -29,11 +29,11 @@ open Anechoic.Model (ticket_atom_parent ticket_asset_parent work_report_template
     ids.map fun id => (id, some flow, some viewpoint, some owner)
   (model_templates.map fun template => (template.id, template.control_flow,
     template.viewpoint_branch.map (·.root), template.governing_component_id)).isPerm (
-    expected ["model_manifest", "node_manifest", "relation_manifest", "property_manifest",
-      "property_pattern_manifest", "axis_manifest", "derived_property_manifest", "derived_relation_manifest",
-      "constraint_manifest"] "Declarative" "ONT/CONTINUANT" "C9" ++
-    expected ["validation_manifest"] "Imperative" "ONT/CONTINUANT" "C9" ++
-    expected ["workflow_manifest", "lifecycle_manifest"] "Imperative" "ONT/OCCURRENT" "C58")
+    expected ["node_manifest", "relation_manifest", "property_manifest", "property_pattern_manifest",
+      "axis_manifest", "derived_property_manifest", "derived_relation_manifest"] "Declarative" "ONT/CONTINUANT" "C225" ++
+    expected ["model_manifest", "constraint_manifest"] "Declarative" "ONT/CONTINUANT" "C226" ++
+    expected ["validation_manifest"] "Imperative" "ONT/CONTINUANT" "C224" ++
+    expected ["workflow_manifest", "lifecycle_manifest"] "Imperative" "ONT/OCCURRENT" "C226")
 #guard (project_templates ++ ticket_templates).all fun template =>
   template.control_flow.isNone && template.governing_component_id.isNone
 #guard

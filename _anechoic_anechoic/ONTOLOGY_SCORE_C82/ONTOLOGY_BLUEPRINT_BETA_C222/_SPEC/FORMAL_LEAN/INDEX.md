@@ -33,6 +33,8 @@
 - [is_downstream_layer_for](relations/is_downstream_layer_for.md)
 - [is_imported_by](relations/is_imported_by.md)
 - [IS_INSTANCE_OF](relations/is_instance_of.md)
+- [IS_INSTANTIATION_OF](relations/is_instantiation_of.md)
+  - [has_instantiation](relations/has_instantiation.md)
 - [IS_NARROWER_THAN](relations/is_narrower_than.md)
 - [is_parent_of](relations/is_parent_of.md)
 - [IS_PROPERTY_OF](relations/is_property_of.md)

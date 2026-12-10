@@ -86,7 +86,7 @@ def validate_relation_in_model (axes : List AxisManifest) (relation : Relation) 
     Except String Unit := do
   if let some issue := relation_manifest_validation.check relation then throw issue
   for (name, value) in relation.axes do
-    validate_axis_value axes relation.name "Relation" [relation_classifier, relation_instance_id relation] name value
+    validate_axis_value axes relation.name "Relation" [relation_classifier, relation_model_id relation] name value
 
 #guard (validate_relation_in_model [functional_axis, transitive_axis]
   { has_axis_value with axes := [("Functional", "no"), ("Transitive", "yes")] }).isOk
@@ -134,6 +134,7 @@ private def endpoint_json (axes : List AxisManifest) (relation : String) (side :
   for domain in domains do
     validate_axis_value axes relation "Relation endpoint" [side.axis_subject] axis.name domain
   let level := match endpoint.level with
+    | .metamodel_entities => "metamodel_entities"
     | .model_entities => "model_entities"
     | .instances => "instances"
     | .model_entities_or_instances => "model_entities_or_instances"
@@ -161,7 +162,7 @@ private def relation_endpoint_fields (edges : List ModelTreeEdge)
   let parents := Std.HashMap.ofList (edges.map fun edge => (edge.child, (edge.parent, edge.relation)))
   let classify := instance_endpoint_domain parents (fun id => templates[id]?.map template_instance_domain)
   let fields ← originals.mapM fun original => do
-    let id := relation_instance_id original
+    let id := relation_model_id original
     let forward ← relation_pairs_json axes classify original
     let reverse ← reverses[id]?.toList.mapM fun counterpart => do
       return ("reverse_endpoint_pairs", ← relation_pairs_json axes classify counterpart.source)
@@ -198,7 +199,7 @@ private def test_domain := instance_endpoint_domain domain_test_parents (fun _ =
 
 #guard is_instance_of.endpoints.map (fun pair =>
     (pair.source.possible_domains test_domain, pair.target.possible_domains test_domain)) ==
-  [(["Instance"], ["Model"]), (["Model"], ["Model"]), (["Model"], ["Model"])]
+  [(["Instance"], ["Model"])]
 
 #guard is_child_of.endpoints.map (fun pair =>
     (pair.source.possible_domains test_domain, pair.target.possible_domains test_domain)) ==
@@ -402,60 +403,68 @@ private def parent_notations (originals : List Relation)
   Json.mkObj (originals.filterMap fun original => do
     let direct := original.short_notations.find?
       (fun entry => entry.context == .canonical && entry.operand_order == .target_then_source)
-    let inverse := (reverses[relation_instance_id original]?).bind (fun counterpart =>
+    let inverse := (reverses[relation_model_id original]?).bind (fun counterpart =>
       counterpart.short_notations.find?
         (fun entry => entry.context == .canonical && entry.operand_order == .source_then_target))
     let entry ← direct.orElse (fun _ => inverse)
     pure (original.name, .str entry.symbol))
 
+private def admits_instantiation (source_kind target_kind : String) : Bool :=
+  is_instantiation_of.endpoints.any fun pair =>
+    pair.source.level == .model_entities && pair.target.level == .metamodel_entities &&
+    pair.source.allowed_types.contains source_kind && pair.target.allowed_types.contains target_kind
+
+#guard admits_instantiation "Graph/Node" "Graph/Node"
+#guard admits_instantiation "Graph/Axis" "Graph/Axis//Meta Axis"
+#guard !admits_instantiation "Graph/Node" "Property"
+
 private def verify_axis_membership (facts : List ModelRelationFact) (axes : List AxisManifest) :
     Except String Unit := do
   let axis_classifier := axis.parent_fact.source
-  let instances := facts.filter (fun fact => fact.relation.name == is_instance_of.name)
-  for fact in instances do
-    unless is_instance_of.endpoints.any (fun pair =>
-          pair.source.allowed_types.contains axis_classifier &&
-          pair.target.allowed_types.contains fact.target) &&
-        axes.any (fun axis => (axis_instance_parent axis fact.target).source == fact.source) do
-      throw s!"{fact.source}: expected an Axis instance of its declared classifier"
+  let instantiations := facts.filter (fun fact => fact.relation.name == is_instantiation_of.name)
+  for fact in instantiations do
+    unless admits_instantiation axis_classifier fact.target &&
+        axes.any (fun axis => (axis_model_parent axis fact.target).source == fact.source) do
+      throw s!"{fact.source}: expected an Axis instantiation of its declared classifier"
   for axis in axes do
-    unless instances.any (fun fact => (axis_instance_parent axis fact.target).source == fact.source) do
-      throw s!"{axis.name}: expected an IS_INSTANCE_OF parent for the Axis"
+    unless instantiations.any (fun fact => (axis_model_parent axis fact.target).source == fact.source) do
+      throw s!"{axis.name}: expected an IS_INSTANTIATION_OF parent for the Axis"
 
 private def axis_at_parent (axes : List AxisManifest) (fact : ModelRelationFact) : Option AxisManifest :=
-  if fact.relation.name == is_instance_of.name then
-    axes.find? (fun axis => (axis_instance_parent axis fact.target).source == fact.source)
+  if fact.relation.name == is_instantiation_of.name then
+    axes.find? (fun axis => (axis_model_parent axis fact.target).source == fact.source)
   else none
 
 #guard (verify_axis_membership [authority_parent, meta_axis.parent_fact, axis_obligatoriness_parent]
   [authority_axis, axis_obligatoriness]).isOk
 
 #guard !(verify_axis_membership
-  [({ meta_axis with parent_relation := is_instance_of }).parent_fact] []).isOk
+  [({ meta_axis with parent_relation := is_instantiation_of }).parent_fact] []).isOk
 
 #guard !(verify_axis_membership
-  [⟨"Graph/Axis$Foreign", is_instance_of, axis.parent_fact.source⟩] []).isOk
+  [⟨"Graph/Axis///Foreign", is_instantiation_of, axis.parent_fact.source⟩] []).isOk
 
 #guard !(verify_axis_membership
   [⟨"Graph/Axis//Authority", is_narrower_than, axis.parent_fact.source⟩] [authority_axis]).isOk
 
-private def relation_instance_edge (relation : Relation) (fact : ModelRelationFact) :
+private def relation_declaration_edge (relation : Relation) (fact : ModelRelationFact) :
     Except String ModelTreeEdge := do
-  unless fact.source == relation_instance_id relation && fact.target == relation_parent.source &&
-      fact.relation.name == is_instance_of.name do
-    throw s!"{relation.name}: expected an IS_INSTANCE_OF link to {relation_parent.source}"
+  unless fact.source == relation_model_id relation && fact.target == relation_parent.source &&
+      fact.relation.name == is_instantiation_of.name &&
+      admits_instantiation relation_classifier fact.target do
+    throw s!"{relation.name}: expected an IS_INSTANTIATION_OF link to {relation_parent.source}"
   return fact_edge fact
 
-#guard (relation_instance_edge contains_recursively contains_recursively_parent).isOk
-#guard !(relation_instance_edge contains_recursively
+#guard (relation_declaration_edge contains_recursively contains_recursively_parent).isOk
+#guard !(relation_declaration_edge contains_recursively
   { contains_recursively_parent with relation := is_contained_by }).isOk
-#guard !(relation_instance_edge contains_recursively
+#guard !(relation_declaration_edge contains_recursively
   { contains_recursively_parent with target := graph.name }).isOk
-#guard !(relation_instance_edge is_recursively_contained_by.source contains_recursively_parent).isOk
+#guard !(relation_declaration_edge is_recursively_contained_by.source contains_recursively_parent).isOk
 
 private def relation_reverses (originals : List Relation) (counterparts : List RelationCounterpart) :
     Except String (Std.HashMap String RelationCounterpart) := do
-  let originals_by_id := Std.HashMap.ofList (originals.map fun original => (relation_instance_id original, original))
+  let originals_by_id := Std.HashMap.ofList (originals.map fun original => (relation_model_id original, original))
   let mut names := Std.HashSet.ofList (originals.map (·.name))
   let mut reverses : Std.HashMap String RelationCounterpart := {}
   for counterpart in counterparts do
@@ -490,7 +499,7 @@ private def model_axis_values (axis_parents : List (String × AxisManifest)) (ma
       (property_address property.ref, [("Value Authority", authority)])) ++
     (axis_parents.map fun (id, axis) =>
       (id, [("Authority", axis.axes.authority), ("Obligatoriness", axis.axes.obligatoriness)])) ++
-    (relations.map fun relation => (relation_instance_id relation, relation_axis_values relation)))
+    (relations.map fun relation => (relation_model_id relation, relation_axis_values relation)))
 
 private def model_value_constraints (properties : List CompiledPropertyRule)
     (axis_parents : List (String × AxisManifest)) : Std.HashMap String Json :=
@@ -501,6 +510,31 @@ private def model_value_constraints (properties : List CompiledPropertyRule)
       let codec : EntityValueCodec axis.value.format := string_value_codec
       (id, value_constraints_json axis.cardinality codec.name axis.value.cardinality)))
 
+private def instantiation_bindings (nodes : List Node) (properties : List PropertyManifest)
+    (placements : List ModelRelationFact) : Except String (List ModelRelationFact) := do
+  let declarations :=
+    (nodes.map fun node => (node.ref.name, node_parent.source)) ++
+    (properties.map fun property => (property_address property.ref, property_parent.source))
+  for (address, kind) in declarations do
+    unless admits_instantiation kind kind do
+      throw s!"{address}: no Model instantiation endpoint for {kind}"
+  let bindings := (declarations.map fun (address, kind) =>
+    (⟨address, is_instantiation_of, kind⟩ : ModelRelationFact)) ++ placements
+  unless (bindings.map (·.source)).Nodup do throw "Duplicate Model instantiation source"
+  return bindings
+
+#guard !(instantiation_bindings [atom, atom] [] []).isOk
+#guard
+  match instantiation_bindings [atom] [Atom.header] [] with
+  | .ok [node, property] =>
+    node.source == atom.ref.name && node.target == node_parent.source &&
+    property.source == property_address Atom.header.ref && property.target == property_parent.source
+  | _ => false
+
+private def binding_json (binding : ModelRelationFact) : Json :=
+  Json.mkObj [("source", .str binding.source), ("relation", .str binding.relation.name),
+    ("target", .str binding.target)]
+
 def verify_model_tree (facts : List ModelRelationFact) (manifests : List Manifest)
     (nodes : List Node) (properties : List PropertyManifest) (compiled_properties : List CompiledPropertyRule)
     (axes : List AxisManifest)
@@ -508,11 +542,13 @@ def verify_model_tree (facts : List ModelRelationFact) (manifests : List Manifes
     (compatibility_templates : List AtomTemplate) (constraint_bindings : List ModelRelationFact) : IO Unit := do
   let parent_facts := facts ++ manifests.map Manifest.parent_fact
   for fact in parent_facts do
-    unless [is_contained_by.name, is_child_of.name, is_narrower_than.name, is_instance_of.name].contains fact.relation.name do
+    unless [is_contained_by.name, is_child_of.name, is_narrower_than.name, is_instantiation_of.name].contains fact.relation.name do
       throw (IO.userError s!"{fact.source}: expected a direct Model parent relation")
   IO.ofExcept (verify_axis_membership parent_facts axes)
   let direct_edges ← IO.ofExcept (template_edges parent_facts Stage2.template_catalog compatibility_templates axes)
-  let relation_edges ← IO.ofExcept (relations.mapM (fun (relation, fact) => relation_instance_edge relation fact))
+  let relation_edges ← IO.ofExcept (relations.mapM (fun (relation, fact) => relation_declaration_edge relation fact))
+  let instantiations ← IO.ofExcept (instantiation_bindings nodes properties
+    (parent_facts.filter (·.relation.name == is_instantiation_of.name) ++ relations.map Prod.snd))
   let originals := relations.map Prod.fst
   for relation in originals do
     IO.ofExcept (validate_relation_in_model axes relation)
@@ -543,10 +579,9 @@ def verify_model_tree (facts : List ModelRelationFact) (manifests : List Manifes
     unless nodes.any (fun node => node.ref.name == binding.target) do
       throw (IO.userError s!"{binding.source}: unknown Constraint subject {binding.target}")
   if let some path ← IO.getEnv "ANECHOIC_MODEL_TREE_OUTPUT" then
-    let bindings := constraint_bindings.map fun binding =>
-      Json.mkObj [("source", .str binding.source), ("relation", .str binding.relation.name),
-        ("target", .str binding.target)]
-    let annotated := tree.setObjVal! "constraint_bindings" (toJson bindings)
+    let annotated := tree
+      |>.setObjVal! "constraint_bindings" (toJson (constraint_bindings.map binding_json))
+      |>.setObjVal! "instantiation_bindings" (toJson (instantiations.map binding_json))
     IO.FS.writeFile path (annotated.pretty ++ "\n")
   IO.println s!"PASS Stage 2 Model tree and {atom_schemas} inherited Atom schema checks"
 

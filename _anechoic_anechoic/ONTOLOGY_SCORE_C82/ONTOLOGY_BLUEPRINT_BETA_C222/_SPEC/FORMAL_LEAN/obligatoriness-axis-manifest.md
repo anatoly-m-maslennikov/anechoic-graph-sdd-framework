@@ -19,5 +19,5 @@ def axis_obligatoriness : AxisManifest where
   applies_to := some [axis.parent_fact.source]
 
 def axis_obligatoriness_parent : ModelRelationFact :=
-  axis_instance_parent axis_obligatoriness meta_axis.parent_fact.source
+  axis_model_parent axis_obligatoriness meta_axis.parent_fact.source
 ```

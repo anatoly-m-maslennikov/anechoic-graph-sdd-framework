@@ -35,6 +35,6 @@ def axis : Manifest where
   parent_relation := is_contained_by
   axes := { authority := "SSOT", ontology_level := "Model" }
 
-def axis_instance_parent (axis : AxisManifest) (classifier : String) : ModelRelationFact :=
-  ⟨classifier ++ "$" ++ axis.name, is_instance_of, classifier⟩
+def axis_model_parent (axis : AxisManifest) (classifier : String) : ModelRelationFact :=
+  ⟨classifier ++ "///" ++ axis.name, is_instantiation_of, classifier⟩
 ```

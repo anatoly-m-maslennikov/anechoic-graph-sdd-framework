@@ -19,5 +19,5 @@ def starts_process_of : Relation where
   definition := .from_evidence "AN-S-4870"
 
 def starts_process_of_parent : ModelRelationFact :=
-  relation_instance_parent starts_process_of
+  relation_model_parent starts_process_of
 ```

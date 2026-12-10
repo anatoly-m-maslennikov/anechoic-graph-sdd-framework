@@ -19,5 +19,5 @@ def is_sibling_of : Relation where
   definition := .from_evidence "AN-S-4865"
 
 def is_sibling_of_parent : ModelRelationFact :=
-  relation_instance_parent is_sibling_of
+  relation_model_parent is_sibling_of
 ```

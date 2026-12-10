@@ -24,5 +24,5 @@ def carries_ssot_for : Relation where
   ]
 
 def carries_ssot_for_parent : ModelRelationFact :=
-  relation_instance_parent carries_ssot_for
+  relation_model_parent carries_ssot_for
 ```

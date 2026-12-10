@@ -19,5 +19,5 @@ def contains_recursively : Relation where
   definition := .transitive_closure_of "contains"
 
 def contains_recursively_parent : ModelRelationFact :=
-  relation_instance_parent contains_recursively
+  relation_model_parent contains_recursively
 ```

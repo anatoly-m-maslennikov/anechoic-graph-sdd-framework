@@ -17,7 +17,7 @@
     "blocks": [
       125,
       158,
-      810
+      717
     ],
     "template": "manifest",
     "declaration_kind": "supporting"
@@ -170,14 +170,14 @@
   "authority-axis-manifest.md": {
     "blocks": [
       120,
-      281
+      278
     ],
     "template": "axis_manifest"
   },
   "axis-manifest.md": {
     "blocks": [
       560,
-      329
+      333
     ],
     "template": "manifest",
     "declaration_kind": "Manifest"
@@ -185,7 +185,7 @@
   "obligatoriness-axis-manifest.md": {
     "blocks": [
       74,
-      368
+      365
     ],
     "template": "axis_manifest"
   },
@@ -272,7 +272,7 @@
   },
   "control-flow-axis-manifest.md": {
     "blocks": [
-      341
+      338
     ],
     "template": "axis_manifest"
   },
@@ -320,7 +320,7 @@
   },
   "functional-axis-manifest.md": {
     "blocks": [
-      321
+      318
     ],
     "template": "axis_manifest"
   },
@@ -340,7 +340,7 @@
   },
   "graph-scope-axis-manifest.md": {
     "blocks": [
-      285
+      282
     ],
     "template": "axis_manifest"
   },
@@ -401,7 +401,7 @@
   },
   "perspective-axis-manifest.md": {
     "blocks": [
-      338
+      335
     ],
     "template": "axis_manifest"
   },
@@ -478,7 +478,7 @@
   },
   "relation-manifest.md": {
     "blocks": [
-      4367,
+      4440,
       93,
       881
     ],
@@ -583,7 +583,7 @@
   },
   "temporality-axis-manifest.md": {
     "blocks": [
-      344
+      341
     ],
     "template": "axis_manifest"
   },
@@ -694,7 +694,7 @@
   },
   "transitive-axis-manifest.md": {
     "blocks": [
-      321
+      318
     ],
     "template": "axis_manifest"
   },
@@ -706,7 +706,7 @@
   },
   "viewpoint-axis-manifest.md": {
     "blocks": [
-      2383
+      2380
     ],
     "template": "axis_manifest"
   },
@@ -2065,14 +2065,21 @@
   },
   "source-domain-axis-manifest.md": {
     "blocks": [
-      359
+      356
     ],
     "template": "axis_manifest"
   },
   "target-domain-axis-manifest.md": {
     "blocks": [
-      359
+      356
     ],
     "template": "axis_manifest"
+  },
+  "model-relation-fact-manifest.md": {
+    "blocks": [
+      92
+    ],
+    "template": "manifest",
+    "declaration_kind": "supporting"
   }
 }

@@ -24,5 +24,5 @@ def is_property_of : Relation where
   short_notations := [⟨.canonical, ".", .target_then_source⟩]
 
 def is_property_of_parent : ModelRelationFact :=
-  relation_instance_parent is_property_of
+  relation_model_parent is_property_of
 ```

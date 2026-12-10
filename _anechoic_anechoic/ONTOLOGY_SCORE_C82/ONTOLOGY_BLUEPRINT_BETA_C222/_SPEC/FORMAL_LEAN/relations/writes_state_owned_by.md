@@ -19,5 +19,5 @@ def writes_state_owned_by : Relation where
   definition := .from_evidence "AN-S-4874"
 
 def writes_state_owned_by_parent : ModelRelationFact :=
-  relation_instance_parent writes_state_owned_by
+  relation_model_parent writes_state_owned_by
 ```

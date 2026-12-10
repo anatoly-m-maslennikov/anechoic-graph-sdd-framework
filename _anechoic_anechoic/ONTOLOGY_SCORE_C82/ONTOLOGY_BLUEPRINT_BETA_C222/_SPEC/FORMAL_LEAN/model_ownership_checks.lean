@@ -311,6 +311,7 @@ private def manifest_dependencies (env : Environment)
           let index ← env.getModuleIdxFor? reference
           let module_name := env.header.moduleNames[index]!
           if module_name.getRoot == `Init || module_name.getRoot == `Lean then none
+          else if metamodel_sources.any (·.1 == module_name) then some "metamodel"
           else some (module_name.toString ++ ".lean")
         if let some provider := provider then
           let previous := graph[owner]?.getD #[]
@@ -377,7 +378,7 @@ private def check_node_dependencies (owners : Std.HashMap Name String) (authored
     Elab.Command.CommandElabM Unit := Elab.Command.liftTermElabM do
   let env ← getEnv
   let graph := manifest_dependencies env owners authored_unowned
-  let base := "anechoic_model_base.lean"
+  let base := "metamodel"
   let root := "model-manifest.md"
   let root_ref ← dependency_text ``Model.address (mkConst ``anechoic_model)
   let mut placements : Std.HashMap String (Array (System.FilePath × Name)) := {}
@@ -425,16 +426,35 @@ private def check_node_dependencies (owners : Std.HashMap Name String) (authored
       throwError "{manifest}: cyclic Manifest dependency"
   logInfo m!"PASS Manifest imports for {targets.size} Node, classifier, and root Manifests"
 
+private def base_declaration_owners : List (Name × List Name) := [
+  (`lean_ontology_engine, [``Cardinality, ``Validation, ``ValueDeclaration]),
+  (`anechoic_abstract_model, [``Node, ``Property, ``Relation, ``AxisManifest]),
+  (`anechoic_project_model, [``Manifest, ``Model, ``ProjectModel])
+]
+
+private def require_layer_ownership (env : Environment) : Elab.Command.CommandElabM Unit := do
+  for (module_name, declarations) in base_declaration_owners do
+    for name in declarations do
+      unless (env.getModuleIdxFor? name).map (env.header.moduleNames[·]!) == some module_name do
+        throwError "{name}: expected the declaration to belong to {module_name}"
+
 -- Nested Manifest parent facts can require more reduction than one ordinary declaration.
 set_option maxHeartbeats 300000 in
 run_cmd do
   check_validation_pattern
   let origins ← manifest_origins
   let env ← getEnv
-  let some base := env.getModuleIdx? `anechoic_model_base
-    | throwError "Missing compiled base module"
-  let base_names := env.header.moduleData[base]!.constants.toList
-    |>.map (fun declaration => privateToUserName declaration.name)
+  require_layer_ownership env
+  let mut base_names : List Name := []
+  for (module_name, _) in metamodel_sources do
+    let some index := env.getModuleIdx? module_name
+      | throwError "Missing compiled metamodel module {module_name}"
+    let names := env.header.moduleData[index]!.constants.toList.map
+      (fun declaration => privateToUserName declaration.name)
+    for name in names do
+      if let some previous := base_names.find? (·.isPrefixOf name) then
+        throwError "{name}: {module_name} cannot extend the upstream declaration {previous}"
+    base_names := base_names ++ names
   let mut entries : Array (System.FilePath × Name) := #[]
   let mut template_checks : Array (BlockOrigin × Name × Name) := #[]
   let mut patterns : Array Name := #[]
@@ -458,7 +478,7 @@ run_cmd do
     for declaration in env.header.moduleData[index]!.constants do
       let name := privateToUserName declaration.name
       if let some base_name := base_names.find? (·.isPrefixOf name) then
-        throwError "{name}: only anechoic_model_base may declare fields or definitions under {base_name}"
+        throwError "{name}: only the metamodel may declare fields or definitions under {base_name}"
       if let .axiomInfo _ := declaration then
         throwError "{name}: axioms are not permitted in authored Manifests"
       let position ← findDeclarationRanges? declaration.name
@@ -532,7 +552,7 @@ run_cmd do
       else if kind.isSome then
         throwError "{name}: canonical declaration has no source Manifest"
   for origin in origins do
-    if origin.module_name != `anechoic_model_base ||
+    if !(metamodel_sources.any (·.1 == origin.module_name)) ||
         ["derived_property_manifest", "derived_relation_manifest"].contains origin.template then
       check_template origin ((entries.find? (·.1 == origin.manifest)).map Prod.snd)
   let checks ← template_checks.mapM fun (source, declaration, validator) => do

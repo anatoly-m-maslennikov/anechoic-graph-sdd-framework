@@ -19,5 +19,5 @@ def is_upstream_layer_for : Relation where
   definition := .from_evidence "AN-S-4866"
 
 def is_upstream_layer_for_parent : ModelRelationFact :=
-  relation_instance_parent is_upstream_layer_for
+  relation_model_parent is_upstream_layer_for
 ```

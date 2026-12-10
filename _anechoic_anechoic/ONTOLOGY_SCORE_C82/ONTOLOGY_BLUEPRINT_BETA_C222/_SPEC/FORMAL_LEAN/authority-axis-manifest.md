@@ -22,5 +22,5 @@ def authority_axis : AxisManifest where
   rule := some (.closed_list authority_values)
 
 def authority_parent : ModelRelationFact :=
-  axis_instance_parent authority_axis axis.parent_fact.source
+  axis_model_parent authority_axis axis.parent_fact.source
 ```

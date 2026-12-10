@@ -12,7 +12,9 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parent
 MODULES = (
-    "anechoic_model_base",
+    "../../LEAN_ONTOLOGY_ENGINE_C224/_SPEC/FORMAL_LEAN/lean_ontology_engine.lean",
+    "../../ANECHOIC_ABSTRACT_MODEL_C225/_SPEC/FORMAL_LEAN/anechoic_abstract_model.lean",
+    "../../ANECHOIC_PROJECT_MODEL_C226/_SPEC/FORMAL_LEAN/anechoic_project_model.lean",
     "relation_catalog",
     "model_manifests",
     "parent_relation_admission",
@@ -59,8 +61,9 @@ def verify(lean: Path, output: Path | None) -> None:
         subprocess.run([lean, "--version"], check=True, cwd=ROOT, env=env)
         command = [lean, "-DwarningAsError=true", "-Dlinter.unusedVariables=true"]
         for module in MODULES:
+            source = ROOT / (module if module.endswith(".lean") else f"{module}.lean")
             subprocess.run(
-                [*command, "-o", scratch / f"{module}.olean", f"{module}.lean"],
+                [*command, "--root", source.parent, "-o", scratch / f"{source.stem}.olean", source],
                 check=True, cwd=ROOT, env=env,
             )
         for suite in SUITES:

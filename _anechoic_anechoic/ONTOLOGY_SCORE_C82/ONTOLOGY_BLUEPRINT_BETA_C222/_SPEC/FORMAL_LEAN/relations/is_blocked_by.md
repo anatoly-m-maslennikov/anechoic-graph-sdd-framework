@@ -20,5 +20,5 @@ def is_blocked_by : Relation where
   acyclic := true
 
 def is_blocked_by_parent : ModelRelationFact :=
-  relation_instance_parent is_blocked_by
+  relation_model_parent is_blocked_by
 ```

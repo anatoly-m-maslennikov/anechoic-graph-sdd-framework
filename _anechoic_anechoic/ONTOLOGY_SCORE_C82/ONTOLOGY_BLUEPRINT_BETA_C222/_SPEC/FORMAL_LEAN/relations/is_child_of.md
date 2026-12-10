@@ -28,5 +28,5 @@ def is_child_of : Relation where
   ]
 
 def is_child_of_parent : ModelRelationFact :=
-  relation_instance_parent is_child_of
+  relation_model_parent is_child_of
 ```

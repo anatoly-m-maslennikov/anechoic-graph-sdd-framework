@@ -21,5 +21,5 @@ def is_narrower_than : Relation where
   short_notations := [⟨.canonical, "<//", .source_then_target⟩]
 
 def is_narrower_than_parent : ModelRelationFact :=
-  relation_instance_parent is_narrower_than
+  relation_model_parent is_narrower_than
 ```

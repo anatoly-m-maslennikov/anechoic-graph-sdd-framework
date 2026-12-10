@@ -19,5 +19,5 @@ def applies : Relation where
   definition := .ssot
 
 def applies_parent : ModelRelationFact :=
-  relation_instance_parent applies
+  relation_model_parent applies
 ```

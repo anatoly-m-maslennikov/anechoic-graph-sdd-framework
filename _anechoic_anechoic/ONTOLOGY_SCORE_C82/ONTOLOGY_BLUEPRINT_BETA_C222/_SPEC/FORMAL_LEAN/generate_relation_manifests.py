@@ -45,7 +45,7 @@ def endpoint(spec):
     fields = [f"level := .{level}"]
     if "entity_paths" in spec:
         paths = [
-            path.replace("Graph/Axis//", "Graph/Axis$", 1)
+            path.replace("Graph/Axis//", "Graph/Axis///", 1)
             if path.startswith("Graph/Axis//") and path != "Graph/Axis//Meta Axis" else path
             for path in spec["entity_paths"]
         ]
@@ -115,6 +115,7 @@ path_notations = {
     "HAS_NARROWER": [("canonical", "//", "source_then_target", concern_path_spec)],
     "IS_NARROWER_THAN": [("canonical", "<//", "source_then_target", canonical_decision)],
     "HAS_INSTANCE": [("canonical", "$", "source_then_target", canonical_decision)],
+    "HAS_INSTANTIATION": [("canonical", "///", "source_then_target", canonical_decision)],
     "IS_INSTANCE_OF": [("canonical", "<$", "source_then_target", canonical_decision)],
     "IS_PROPERTY_OF": [("canonical", ".", "target_then_source", canonical_decision)],
     "HAS_AXIS_VALUE": [("concern_path", ">|", "source_then_target", concern_path_spec)],
@@ -143,7 +144,7 @@ meanings = {
     ),
     "IS_INSTANCE_OF": (
         "Relate an instance to the Model entity that classifies it.",
-        "Use this link for membership in an Axis or Relation classifier.",
+        "This applies to instances classified by the Model.",
     ),
     "HAS_AXIS_VALUE": (
         "Assign an Axis value to an admitted Model entity.",
@@ -241,17 +242,11 @@ def save(name, authority, counterpart_name, references, lines, notations=(), *, 
     legacy_name = name
     name = name.lower() if authority == "Derived" else name
     identifier = name_of(name)
-    if name == "IS_INSTANCE_OF":
-        lines += [
-            "",
-            "def relation_instance_parent (relation : Relation) : ModelRelationFact :=",
-            "  ⟨relation_instance_id relation, is_instance_of, relation_classifier⟩",
-        ]
     if counterpart_name is None and authored_meaning is None:
         lines += [
             "",
             f"def {identifier}_parent : ModelRelationFact :=",
-            f"  relation_instance_parent {identifier}",
+            f"  relation_model_parent {identifier}",
         ]
     code = "\n".join(lines)
     if counterpart_name:
@@ -324,21 +319,6 @@ for subject, binding in model["bindings"]["declarations"]:
             paths = case["source_endpoint"].get("entity_paths", [])
             if "Graph/Node//Actor" in paths:
                 paths[paths.index("Graph/Node//Actor")] = "Actor"
-    if name == "IS_INSTANCE_OF":
-        cases = [
-            *cases,
-            {
-                "source_endpoint": {"level": "model_entities", "entity_paths": ["Graph/Axis"]},
-                "target_endpoint": {
-                    "level": "model_entities",
-                    "entity_paths": ["Graph/Axis", "Graph/Axis//Meta Axis"],
-                },
-            },
-            {
-                "source_endpoint": {"level": "model_entities", "entity_paths": ["Graph/Relation"]},
-                "target_endpoint": {"level": "model_entities", "entity_paths": ["Graph/Relation"]},
-            },
-        ]
     rules = list(scoped_rules[name])
     references = [source, *scoped_sources[name]]
     for field, side in (("sources_per_target", "target"), ("targets_per_source", "source")):
@@ -417,6 +397,8 @@ for item in inventory:
     assert arguments["relation_name"] == (item["counterpart_of"] or item["name"]).upper()
 
 beta_relations = [
+    ("IS_INSTANTIATION_OF", "SSOT", [canonical_decision]),
+    ("HAS_INSTANTIATION", "Derived", [canonical_decision]),
     ("HAS_FORMAL_SPEC", "Derived", ["component-architecture-binding.md"]),
     ("HAS_ENDPOINTS", "Derived", ["component-endpoint-references-manifest.md"]),
     ("IS_CONSTRAINT_FOR", "SSOT", [
@@ -428,14 +410,15 @@ for name, authority, references in beta_relations:
     beta_manifest = Path(__file__).resolve().parent / "relations" / f"{name_of(name)}.md"
     _, meaning = beta_manifest.read_text().split("\n## Meaning\n\n", 1)
     meaning, code = meaning.split("\n\n## Formal Manifest\n\n```lean\n", 1)
-    save(name, authority, None, references, code.removesuffix("\n```\n").splitlines(),
+    counterpart = "IS_INSTANTIATION_OF" if name == "HAS_INSTANTIATION" else None
+    save(name, authority, counterpart, references, code.removesuffix("\n```\n").splitlines(), path_notations.get(name, []),
          authored_meaning=meaning.splitlines())
 
 end = "\nend Anechoic.RelationModel\n"
-compiled = "import anechoic_model_base\n\nnamespace Anechoic.RelationModel\n\nopen Anechoic.Model\n\n"
+compiled = "import anechoic_abstract_model\n\nnamespace Anechoic.RelationModel\n\nopen Anechoic.Model\n\n"
 line = compiled.count("\n") + 1
 compile_order = sorted(zip(inventory, sections, strict=True),
-                       key=lambda entry: entry[0]["name"] != "IS_INSTANCE_OF")
+                       key=lambda entry: entry[0]["name"] != "IS_INSTANTIATION_OF")
 for item, (name, code) in compile_order:
     text = f"-- {name}\n{code}\n\n"
     item["from"] = line + 1
@@ -455,7 +438,7 @@ checks = (output / "relation_checks.lean").read_text()
 )
 
 keys = {(row["context"], row["symbol"]) for row in notation_rows}
-assert len(keys) == len(notation_rows) == 8
+assert len(keys) == len(notation_rows) == 9
 context_order = {"canonical": 0, "concern_path": 1}
 notation_rows.sort(key=lambda row: (context_order[row["context"]], row["symbol"]))
 (output / "short_notations.json").write_text(json.dumps(notation_rows, ensure_ascii=False, indent=2) + "\n")

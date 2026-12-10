@@ -16,5 +16,5 @@ def graph_scope : AxisManifest where
   rule := some (.closed_list ["Model", "Structure"])
 
 def graph_scope_parent : ModelRelationFact :=
-  axis_instance_parent graph_scope axis.parent_fact.source
+  axis_model_parent graph_scope axis.parent_fact.source
 ```

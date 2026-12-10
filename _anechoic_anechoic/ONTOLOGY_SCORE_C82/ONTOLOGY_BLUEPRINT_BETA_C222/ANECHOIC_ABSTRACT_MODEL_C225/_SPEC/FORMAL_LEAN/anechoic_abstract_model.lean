@@ -1,4 +1,4 @@
-import Lean
+import lean_ontology_engine
 
 namespace Anechoic.RelationModel
 
@@ -8,17 +8,8 @@ end Anechoic.RelationModel
 
 namespace Anechoic.RelationModel
 
-structure Cardinality where
-  minimum : Nat
-  maximum : Option Nat
-  deriving DecidableEq, Repr
-
-end Anechoic.RelationModel
-
-namespace Anechoic.RelationModel
-
 inductive EndpointLevel where
-  | model_entities | instances | model_entities_or_instances
+  | metamodel_entities | model_entities | instances | model_entities_or_instances
   deriving DecidableEq, Repr
 
 structure Endpoint where
@@ -38,13 +29,14 @@ def InstanceDomain.label : InstanceDomain → String
   | .realization => "Realization"
 
 def endpoint_domain_values : List String :=
-  "Model" :: ([.generic, .spec, .ticket, .realization] : List InstanceDomain).map InstanceDomain.label
+  "Metamodel" :: "Model" :: ([.generic, .spec, .ticket, .realization] : List InstanceDomain).map InstanceDomain.label
 
 def Endpoint.possible_domains (endpoint : Endpoint) (classify : String → InstanceDomain) : List String :=
   let instance_domains := match endpoint.allowed_types with
     | [] => [InstanceDomain.generic.label]
     | types => (types.map (fun type => (classify type).label)).eraseDups.mergeSort
   match endpoint.level with
+  | .metamodel_entities => ["Metamodel"]
   | .model_entities => ["Model"]
   | .instances => instance_domains
   | .model_entities_or_instances => "Model" :: instance_domains
@@ -117,8 +109,8 @@ def EndpointSide.axis_subject : EndpointSide → String
   | .source => relation_classifier ++ ".endpoints.source"
   | .target => relation_classifier ++ ".endpoints.target"
 
-def relation_instance_id (relation : Relation) : String :=
-  relation_classifier ++ "$" ++ relation.name
+def relation_model_id (relation : Relation) : String :=
+  relation_classifier ++ "///" ++ relation.name
 
 structure RelationCounterpart where
   name : String
@@ -126,7 +118,7 @@ structure RelationCounterpart where
   short_notations : List ShortNotation
 
 def RelationCounterpart.model_id (counterpart : RelationCounterpart) : String :=
-  relation_instance_id counterpart.original
+  relation_model_id counterpart.original
 
 def RelationCounterpart.source (counterpart : RelationCounterpart) : Relation :=
   let original := counterpart.original
@@ -151,146 +143,10 @@ namespace Anechoic.Model
 
 open Anechoic.RelationModel
 
-inductive TemplateScope where
-  | model | project | ticket | project_config
-  deriving DecidableEq, Repr
-
-example : ([TemplateScope.model, .project, .ticket, .project_config] : List TemplateScope).Nodup := by decide
-
-inductive ValidationScope where
-  | model | real
-
-abbrev ValidationScope.Result : ValidationScope → Type
-  | .model => Option String
-  | .real => Prop
-
-structure Validation (scope : ValidationScope) (Subject : Type u) where
-  check : Subject → scope.Result
-
-def Validation.require (condition : Bool) (issue : String) : ValidationScope.Result .model :=
-  if condition then none else some issue
-
-theorem require_accepts_true (issue : String) :
-    Validation.require true issue = none := rfl
-
-theorem require_reports_false (issue : String) :
-    Validation.require false issue = some issue := rfl
-
-def check_manifest_value {Subject : Type u} (validation : Validation .model Subject)
-    (value : Subject) (origin : String) : IO Unit := do
-  if let some issue := validation.check value then
-    throw (IO.userError s!"{origin}: {issue}")
-
 structure ModelRelationFact where
   source : String
   relation : Relation
   target : String
-
-inductive ValueRule (Format : Type) where
-  | open_list
-  | closed_list (values : List Format)
-  | predicate (accepts : Format → Prop) (decision : DecidablePred accepts)
-      (witness : Option Format := none)
-
-structure ValueDeclaration where
-  cardinality : Cardinality
-  format : Type := Empty
-  rule : Option (ValueRule format) := none
-  authority : Option String := none
-
-def ValueDeclaration.allows (declaration : ValueDeclaration) (value : declaration.format)
-    (open_values : List declaration.format := []) : Prop :=
-  match declaration.rule with
-  | none => True
-  | some .open_list => value ∈ open_values
-  | some (.closed_list values) => value ∈ values
-  | some (.predicate accepts _ _) => accepts value
-
-structure ManifestAxes where
-  authority : String
-  ontology_level : String
-
-structure Manifest where
-  name : String
-  parent : String
-  parent_relation : Relation
-  axes : ManifestAxes
-
-def model_parentage_separator : String := " is_parent_of "
-
-def Manifest.parent_fact (manifest : Manifest) : ModelRelationFact :=
-  let separator := match manifest.parent_relation.name with
-    | "IS_CONTAINED_BY" => "/"
-    | "IS_CHILD_OF" => model_parentage_separator
-    | "IS_INSTANCE_OF" => "$"
-    | _ => "//"
-  ⟨manifest.parent ++ separator ++ manifest.name, manifest.parent_relation, manifest.parent⟩
-
-def manifest_validation : Validation .model Manifest where
-  check := fun manifest =>
-    Validation.require (!manifest.name.trimAscii.isEmpty && !manifest.name.contains '/' &&
-      !manifest.name.contains model_parentage_separator)
-      "Manifest name must be one nonblank label" <|>
-    Validation.require (!manifest.parent.trimAscii.isEmpty) "Manifest parent must not be blank" <|>
-    Validation.require (authority_values.contains manifest.axes.authority)
-      "Manifest Authority must be SSOT or Derived" <|>
-    Validation.require (["Model", "Project"].contains manifest.axes.ontology_level)
-      "Manifest Ontology Level must be Model or Project" <|>
-    Validation.require (["IS_CONTAINED_BY", "IS_CHILD_OF", "IS_NARROWER_THAN", "IS_INSTANCE_OF"].contains manifest.parent_relation.name)
-      "Manifest parent relation must be containment, parentage, narrowing, or instance membership"
-
-structure Model where
-  name : String
-  address : String
-
-def model_manifest_validation : Validation .model Model where
-  check := fun model =>
-    Validation.require (!model.name.trimAscii.isEmpty && !model.address.trimAscii.isEmpty)
-      "Model name and address must not be blank"
-
-structure ProjectModel (project_name : String) (shared_model : Model) where
-  inherits : Model
-  inherits_shared_model : inherits = shared_model := by rfl
-
-def ProjectModel.name {project_name : String} {shared_model : Model}
-    (_project_model : ProjectModel project_name shared_model) : String :=
-  project_name ++ " Model"
-
-def ProjectModel.address {project_name : String} {shared_model : Model}
-    (_project_model : ProjectModel project_name shared_model) : String :=
-  "ProjectModel"
-
-def project_model_manifest_validation {project_name : String} {shared_model : Model} :
-    Validation .model (ProjectModel project_name shared_model) where
-  check := fun _ =>
-    Validation.require (!project_name.trimAscii.isEmpty) "Project Model owner must not be blank"
-
-structure Project (shared_model : Model) where
-  project_name : String
-  project_model : Option (ProjectModel project_name shared_model) := none
-
-def Project.name {shared_model : Model} (project : Project shared_model) : String :=
-  project.project_name ++ " Project"
-
-def Project.effective_model_name {shared_model : Model} (project : Project shared_model) : String :=
-  project.project_model.elim shared_model.name ProjectModel.name
-
-def project_manifest_validation {shared_model : Model} :
-    Validation .model (Project shared_model) where
-  check := fun project =>
-    Validation.require (!project.project_name.trimAscii.isEmpty) "Project name must not be blank"
-
-theorem project_uses_shared_model_without_project_model {shared_model : Model}
-    (project : Project shared_model) (absent : project.project_model = none) :
-    project.effective_model_name = shared_model.name := by
-  simp [Project.effective_model_name, absent]
-
-structure Graph where
-  name : String
-
-def graph_manifest_validation : Validation .model Graph where
-  check := fun graph =>
-    Validation.require (!graph.name.trimAscii.isEmpty) "Graph name must not be blank"
 
 structure NodeRef where
   name : String
@@ -355,13 +211,6 @@ def PropertyManifest.ref (manifest : PropertyManifest) : PropertyRef :=
   | .owned (.node node) => ⟨some node, [manifest.property.name]⟩
   | .owned (.property owner) => owner.child manifest.property.name
 
-def cardinality_allows (cardinality : Cardinality) (count : Nat) : Bool :=
-  decide (cardinality.minimum ≤ count) &&
-    cardinality.maximum.all (fun maximum => decide (count ≤ maximum))
-
-def cardinality_validation (bounds : Cardinality) : Validation .real Nat where
-  check := fun count => cardinality_allows bounds count = true
-
 def property_occurrence_validation (property : PropertyManifest) : Validation .real Nat :=
   cardinality_validation property.cardinality
 
@@ -409,15 +258,6 @@ def property_manifest_validation : Validation .model (List Lean.Name) where
     else if declarations.length != 1 then
       some s!"expected exactly one Property definition, found {declarations.length}"
     else none
-
-structure PatternManifest (Rule : Type) where
-  name : String
-  rules : List Rule
-
-def pattern_manifest_validation {Rule : Type} : Validation .model (PatternManifest Rule) where
-  check := fun pattern =>
-    Validation.require (!pattern.name.trimAscii.isEmpty) "Pattern name must not be blank" <|>
-    Validation.require (!pattern.rules.isEmpty) "Pattern must declare at least one rule"
 
 instance : Coe PropertyRef PropertySubject where
   coe ref := .owned (.property ref)
@@ -521,75 +361,6 @@ def axis_assignment_validation (axis : AxisManifest) :
     match assignment with
     | none => axis.axes.obligatoriness = "Optional"
     | some value => axis.value.allows value
-
-inductive ConstraintScope where
-  | model | instance | population
-
-structure InstanceConstraint (Instance : Type) where
-  name : String
-  properties : List PropertyManifest
-  holds : Instance → Prop
-  uses_distinct_properties :
-    2 ≤ properties.length ∧ (properties.map PropertyManifest.ref).Nodup := by decide
-
-def instance_constraint_validation {Instance : Type} :
-    Validation .model (InstanceConstraint Instance) where
-  check := fun constraint =>
-    Validation.require (!constraint.name.trimAscii.isEmpty) "Instance Constraint name must not be blank"
-
-structure PopulationConstraint (Instance : Type) where
-  name : String
-  holds : List Instance → Prop
-
-inductive LifecycleEffect where
-  | change_status | promote
-  deriving DecidableEq, Repr
-
-structure LifecycleTransition where
-  from_status : String
-  to_status : String
-  effect : LifecycleEffect
-  validate_revision : Bool := false
-  deriving DecidableEq, Repr
-
-structure LifecycleManifest where
-  subject : String
-  statuses : List String
-  initial_status : String
-  transitions : List LifecycleTransition
-  default_promotion_status : Option String := none
-
-def lifecycle_manifest_validation : Validation .model LifecycleManifest where
-  check := fun lifecycle =>
-    Validation.require (!lifecycle.subject.trimAscii.isEmpty) "Lifecycle subject must not be blank" <|>
-    Validation.require (decide lifecycle.statuses.Nodup && lifecycle.statuses.all (fun status =>
-      !status.trimAscii.isEmpty)) "Lifecycle Status names must be distinct and nonblank" <|>
-    Validation.require (lifecycle.statuses.contains lifecycle.initial_status)
-      "The initial Status must belong to the lifecycle" <|>
-    Validation.require (lifecycle.transitions.all (fun edge =>
-      edge.from_status != edge.to_status && lifecycle.statuses.contains edge.from_status &&
-      lifecycle.statuses.contains edge.to_status)) "Transitions must use distinct declared Statuses" <|>
-    Validation.require (decide (lifecycle.transitions.map (fun edge =>
-      (edge.from_status, edge.to_status))).Nodup) "A Status transition can be declared only once" <|>
-    Validation.require (lifecycle.default_promotion_status.all (fun target =>
-      lifecycle.transitions.any (fun edge =>
-        edge.from_status == lifecycle.initial_status && edge.to_status == target && edge.effect == .promote)))
-      "The default promotion must leave the initial Status along a declared promotion"
-
-
-theorem constraint_scopes_are_distinct (same : ConstraintScope.model = .instance ∨
-    ConstraintScope.model = .population ∨ ConstraintScope.instance = .population) : False := by
-  rcases same with same | same | same <;> cases same
-
-theorem instance_constraint_has_multiple_properties {Instance : Type}
-    (constraint : InstanceConstraint Instance) :
-    2 ≤ (constraint.properties.map PropertyManifest.ref).length := by
-  simpa using constraint.uses_distinct_properties.1
-
-def population_constraint_validation {Instance : Type} :
-    Validation .model (PopulationConstraint Instance) where
-  check := fun constraint =>
-    Validation.require (!constraint.name.trimAscii.isEmpty) "Population Constraint name must not be blank"
 
 theorem property_pattern_accepts_only_declared_names (pattern : PropertyPattern)
     (property : PropertyManifest) (accepted : pattern.accepts property = true) :

@@ -23,5 +23,5 @@ def has_formal_spec : Relation where
   definition := .from_evidence "Component Formal Spec References"
 
 def has_formal_spec_parent : ModelRelationFact :=
-  relation_instance_parent has_formal_spec
+  relation_model_parent has_formal_spec
 ```

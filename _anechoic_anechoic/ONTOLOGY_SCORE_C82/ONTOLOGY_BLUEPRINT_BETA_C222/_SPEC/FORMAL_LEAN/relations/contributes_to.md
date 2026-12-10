@@ -19,5 +19,5 @@ def contributes_to : Relation where
   definition := .ssot
 
 def contributes_to_parent : ModelRelationFact :=
-  relation_instance_parent contributes_to
+  relation_model_parent contributes_to
 ```

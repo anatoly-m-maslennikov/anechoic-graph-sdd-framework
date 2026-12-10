@@ -25,5 +25,5 @@ def is_contained_by : Relation where
   ]
 
 def is_contained_by_parent : ModelRelationFact :=
-  relation_instance_parent is_contained_by
+  relation_model_parent is_contained_by
 ```

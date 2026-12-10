@@ -22,5 +22,5 @@ def is_work_report_for : Relation where
   ]
 
 def is_work_report_for_parent : ModelRelationFact :=
-  relation_instance_parent is_work_report_for
+  relation_model_parent is_work_report_for
 ```

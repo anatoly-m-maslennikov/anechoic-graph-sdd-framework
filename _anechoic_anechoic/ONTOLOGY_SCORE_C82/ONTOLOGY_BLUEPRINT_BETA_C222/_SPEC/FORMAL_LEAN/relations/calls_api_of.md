@@ -19,5 +19,5 @@ def calls_api_of : Relation where
   definition := .from_evidence "AN-S-4868"
 
 def calls_api_of_parent : ModelRelationFact :=
-  relation_instance_parent calls_api_of
+  relation_model_parent calls_api_of
 ```

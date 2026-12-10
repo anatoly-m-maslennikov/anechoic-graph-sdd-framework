@@ -22,11 +22,6 @@ structure Cardinality where
 
 end Anechoic.RelationModel
 
-structure ModelRelationFact where
-  source : String
-  relation : Relation
-  target : String
-
 inductive ValueRule (Format : Type) where
   | open_list
   | closed_list (values : List Format)

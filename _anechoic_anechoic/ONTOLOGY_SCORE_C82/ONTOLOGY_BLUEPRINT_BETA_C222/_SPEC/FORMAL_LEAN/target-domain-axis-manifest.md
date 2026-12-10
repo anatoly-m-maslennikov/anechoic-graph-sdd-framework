@@ -17,5 +17,5 @@ def target_domain_axis : AxisManifest where
   applies_to := some [EndpointSide.target.axis_subject]
 
 def target_domain_parent : ModelRelationFact :=
-  axis_instance_parent target_domain_axis axis.parent_fact.source
+  axis_model_parent target_domain_axis axis.parent_fact.source
 ```

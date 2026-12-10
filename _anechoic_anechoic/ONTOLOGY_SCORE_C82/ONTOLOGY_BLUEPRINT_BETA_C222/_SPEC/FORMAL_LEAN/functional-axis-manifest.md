@@ -17,5 +17,5 @@ def functional_axis : AxisManifest where
   applies_to := some ["Graph/Relation"]
 
 def functional_parent : ModelRelationFact :=
-  axis_instance_parent functional_axis axis.parent_fact.source
+  axis_model_parent functional_axis axis.parent_fact.source
 ```

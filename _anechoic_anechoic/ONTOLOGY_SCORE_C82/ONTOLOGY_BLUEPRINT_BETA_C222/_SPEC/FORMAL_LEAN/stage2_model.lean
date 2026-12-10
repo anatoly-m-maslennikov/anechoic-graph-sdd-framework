@@ -36,16 +36,17 @@ private def model_manifest_template (id name : String)
     (sections : List String := ["Meaning", "Formal Manifest"]) : Template :=
   template_at id .model sections name placement
 
-private def continuant_template (template : Template) (flow : String := "Declarative") : Template :=
+private def continuant_template (template : Template) (owner : String := "C226")
+    (flow : String := "Declarative") : Template :=
   { template with
     viewpoint_branch := some continuant_viewpoint_branch
-    governing_component_id := some "C9"
+    governing_component_id := some owner
     control_flow := some flow }
 
 private def occurrent_template (template : Template) : Template :=
   { template with
     viewpoint_branch := some occurrent_viewpoint_branch
-    governing_component_id := some "C58"
+    governing_component_id := some "C226"
     control_flow := some "Imperative" }
 
 def entity_manifest_templates : List Template :=
@@ -57,7 +58,7 @@ def entity_manifest_templates : List Template :=
    direct "axis_manifest" "Axis Manifest",
    model_manifest_template "derived_property_manifest" "Derived Property Manifest" derived_property_manifest_parent,
    model_manifest_template "derived_relation_manifest" "Derived Relation Manifest" derived_relation_manifest_parent].map
-    fun template => continuant_template template
+    fun template => continuant_template template "C225"
 
 def model_templates : List Template :=
   [continuant_template { model_manifest_template "model_manifest" "Model Manifest" model_manifest_parent with
@@ -67,7 +68,7 @@ def model_templates : List Template :=
     occurrent_template (model_manifest_template "lifecycle_manifest" "Lifecycle Manifest"),
     continuant_template (model_manifest_template "constraint_manifest" "Constraint Manifest" (sections := ["Formal Manifest"])),
     continuant_template (model_manifest_template "validation_manifest" "Validation Manifest" (sections := ["Formal Manifest"]))
-      "Imperative"]
+      "C224" "Imperative"]
 
 private def atom_template_at (scope : TemplateScope) (template : AtomTemplate) (sections : List String)
     (placement : ModelRelationFact) : Template :=

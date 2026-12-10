@@ -12,10 +12,17 @@ structure BlockOrigin where
   first_line : Nat
   last_line : Nat
 
+def metamodel_sources : List (Name × System.FilePath) := [
+  (`lean_ontology_engine, "../../LEAN_ONTOLOGY_ENGINE_C224/_SPEC/FORMAL_LEAN/lean_ontology_engine.lean"),
+  (`anechoic_abstract_model, "../../ANECHOIC_ABSTRACT_MODEL_C225/_SPEC/FORMAL_LEAN/anechoic_abstract_model.lean"),
+  (`anechoic_project_model, "../../ANECHOIC_PROJECT_MODEL_C226/_SPEC/FORMAL_LEAN/anechoic_project_model.lean")]
+
 private def import_policy : List (System.FilePath × List Name) := [
-  ("anechoic_model_base.lean", [`Lean]),
-  ("relation_catalog.lean", [`anechoic_model_base]),
-  ("model_manifests.lean", [`anechoic_model_base, `relation_catalog, `Std.Time.Format]),
+  ("../../LEAN_ONTOLOGY_ENGINE_C224/_SPEC/FORMAL_LEAN/lean_ontology_engine.lean", [`Lean]),
+  ("../../ANECHOIC_ABSTRACT_MODEL_C225/_SPEC/FORMAL_LEAN/anechoic_abstract_model.lean", [`lean_ontology_engine]),
+  ("../../ANECHOIC_PROJECT_MODEL_C226/_SPEC/FORMAL_LEAN/anechoic_project_model.lean", [`anechoic_abstract_model]),
+  ("relation_catalog.lean", [`anechoic_abstract_model]),
+  ("model_manifests.lean", [`anechoic_project_model, `relation_catalog, `Std.Time.Format]),
   ("parent_relation_admission.lean", [`model_manifests]),
   ("stage2_model.lean", [`model_manifests]),
   ("stage2_validation.lean", [`stage2_model]),
@@ -130,8 +137,10 @@ private def locate_block (file : System.FilePath) (evidence : ManifestEvidence) 
   return origin
 
 def manifest_origins : IO (Array BlockOrigin) := do
-  let modules ← [`anechoic_model_base, `model_manifests, `relation_catalog, `model_ownership_checks].mapM fun name => do
-    let source ← IO.FS.readFile s!"{name}.lean"
+  let authored := [`model_manifests, `relation_catalog, `model_ownership_checks].map
+    fun name => (name, System.FilePath.mk s!"{name}.lean")
+  let modules ← (metamodel_sources ++ authored).mapM fun (name, path) => do
+    let source ← IO.FS.readFile path
     return (name, source)
   let mut origins := #[]
   for directory in [("." : System.FilePath), "relations"] do

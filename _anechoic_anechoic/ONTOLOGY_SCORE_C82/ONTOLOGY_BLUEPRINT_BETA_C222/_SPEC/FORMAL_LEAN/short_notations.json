@@ -28,6 +28,13 @@
     "source": "AN-S-3165@8"
   },
   {
+    "symbol": "///",
+    "context": "canonical",
+    "relation": "has_instantiation",
+    "operand_order": "source_then_target",
+    "source": "Operator decision, AN-T-4215"
+  },
+  {
     "symbol": "<$",
     "context": "canonical",
     "relation": "IS_INSTANCE_OF",

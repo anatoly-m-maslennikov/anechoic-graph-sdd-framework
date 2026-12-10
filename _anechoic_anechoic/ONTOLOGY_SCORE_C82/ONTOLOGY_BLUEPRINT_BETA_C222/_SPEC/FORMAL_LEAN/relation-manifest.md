@@ -19,7 +19,7 @@ A counterpart reverses each pair. Other applicable Axes describe the Relation it
 namespace Anechoic.RelationModel
 
 inductive EndpointLevel where
-  | model_entities | instances | model_entities_or_instances
+  | metamodel_entities | model_entities | instances | model_entities_or_instances
   deriving DecidableEq, Repr
 
 structure Endpoint where
@@ -39,13 +39,14 @@ def InstanceDomain.label : InstanceDomain → String
   | .realization => "Realization"
 
 def endpoint_domain_values : List String :=
-  "Model" :: ([.generic, .spec, .ticket, .realization] : List InstanceDomain).map InstanceDomain.label
+  "Metamodel" :: "Model" :: ([.generic, .spec, .ticket, .realization] : List InstanceDomain).map InstanceDomain.label
 
 def Endpoint.possible_domains (endpoint : Endpoint) (classify : String → InstanceDomain) : List String :=
   let instance_domains := match endpoint.allowed_types with
     | [] => [InstanceDomain.generic.label]
     | types => (types.map (fun type => (classify type).label)).eraseDups.mergeSort
   match endpoint.level with
+  | .metamodel_entities => ["Metamodel"]
   | .model_entities => ["Model"]
   | .instances => instance_domains
   | .model_entities_or_instances => "Model" :: instance_domains
@@ -118,8 +119,8 @@ def EndpointSide.axis_subject : EndpointSide → String
   | .source => relation_classifier ++ ".endpoints.source"
   | .target => relation_classifier ++ ".endpoints.target"
 
-def relation_instance_id (relation : Relation) : String :=
-  relation_classifier ++ "$" ++ relation.name
+def relation_model_id (relation : Relation) : String :=
+  relation_classifier ++ "///" ++ relation.name
 
 structure RelationCounterpart where
   name : String
@@ -127,7 +128,7 @@ structure RelationCounterpart where
   short_notations : List ShortNotation
 
 def RelationCounterpart.model_id (counterpart : RelationCounterpart) : String :=
-  relation_instance_id counterpart.original
+  relation_model_id counterpart.original
 
 def RelationCounterpart.source (counterpart : RelationCounterpart) : Relation :=
   let original := counterpart.original

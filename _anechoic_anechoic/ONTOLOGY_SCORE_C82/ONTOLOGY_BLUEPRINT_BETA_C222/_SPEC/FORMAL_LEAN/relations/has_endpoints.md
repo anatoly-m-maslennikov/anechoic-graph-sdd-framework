@@ -19,5 +19,5 @@ def has_endpoints : Relation where
   definition := .from_evidence "Component Endpoint References"
 
 def has_endpoints_parent : ModelRelationFact :=
-  relation_instance_parent has_endpoints
+  relation_model_parent has_endpoints
 ```

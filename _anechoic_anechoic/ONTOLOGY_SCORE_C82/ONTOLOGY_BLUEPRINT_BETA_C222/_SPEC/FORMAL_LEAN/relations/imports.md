@@ -19,5 +19,5 @@ def imports : Relation where
   definition := .from_evidence "AN-S-4861"
 
 def imports_parent : ModelRelationFact :=
-  relation_instance_parent imports
+  relation_model_parent imports
 ```

@@ -141,7 +141,13 @@ The Lean Ontology Engine compiles and validates this Blueprint.
 
 ## Verify with Lean 4.31.0
 
-The [base module](anechoic_model_base.lean) owns the shared Manifest types, including their fields and value rules. Model definitions import that module. The Relation catalog imports it too.
+The Metamodel builds in three ordered Components.
+
+1. [Lean Ontology Engine](../../LEAN_ONTOLOGY_ENGINE_C224/_SPEC/FORMAL_LEAN/lean_ontology_engine.lean) owns the Lean declaration primitives and shared validation machinery.
+2. [Anechoic Abstract Model](../../ANECHOIC_ABSTRACT_MODEL_C225/_SPEC/FORMAL_LEAN/anechoic_abstract_model.lean) imports the Engine and defines Node, Property, Relation, and Axis.
+3. [Anechoic Project Model](../../ANECHOIC_PROJECT_MODEL_C226/_SPEC/FORMAL_LEAN/anechoic_project_model.lean) imports the Abstract Model and defines Model and Manifest forms.
+
+The Blueprint compiles its authored declarations against that chain. The verifier checks the exact imports before using the completed Model to check the foundation's authored Manifests.
 
 The verifier checks direct imports and matches each Formal Manifest declaration to one compiled source location. In the Model and Relation source directories, a Formal Manifest heading identifies a source under any Markdown filename.
 
@@ -195,7 +201,7 @@ PYTHONPATH="LAYER_4_ENGINE_STUDIO_C14${PYTHONPATH:+:$PYTHONPATH}" \
   --constraints-output anechoic-model-tree-with-constraints.md > anechoic-model-tree.md
 ```
 
-Project Structure supplies Component identities and parent links. The Lean export supplies the Beta Canonical Model and optional Project Model, including the shared identity of each Relation and its reverse.
+Project Structure supplies Component identities and parent links. The Model export records each Node, Property, Relation, and Axis declaration's abstract kind as an instantiation binding. `x///y` reads from the abstract kind to its Project Model declaration. `x$y` still applies to a Model kind and its ordinary instance. The Lean export supplies the Beta Canonical Model and optional Project Model, including the shared identity of each Relation and its reverse.
 
 The tree displays declared Axis assignments in alphabetical order by Axis name. Each Relation direction shows its own Authority. The JSON supplies the Markdown renderer with the declared Relation notation, template labels, and full Axis names and values.
 
@@ -211,9 +217,7 @@ Model covers templates for ontology declarations such as Node, Property, Relatio
 
 Structure Manifest groups Component and Endpoint Manifests. They require `SWE` or a declared SWE subviewpoint. The selector `manifest` selects Model Manifest.
 
-Continuant Pitchfork (`C9`) governs Model Manifest, the seven Entity Manifest templates, Constraint Manifest, and Validation Manifest. They require `ONT/CONTINUANT`. Validation Manifest declares `Imperative` Control Flow. The other nine declare `Declarative`.
-
-Occurrent Metronome (`C58`) governs Workflow Manifest and Lifecycle Manifest. Both require `ONT/OCCURRENT` and declare `Imperative` Control Flow. The scoped aliases `ONT/CONT` and `ONT/OCCU` select their respective branches.
+Anechoic Abstract Model (`C225`) governs the seven Entity Manifest templates. Anechoic Project Model (`C226`) governs Model, Constraint, Workflow, and Lifecycle. Lean Ontology Engine (`C224`) governs Validation. Continuant and Occurrent still select Viewpoints. Workflow and Lifecycle use `ONT/OCCURRENT` and Imperative Control Flow. Validation uses `ONT/CONTINUANT` and Imperative Control Flow. The other Model templates use `ONT/CONTINUANT` and Declarative Control Flow. The short Viewpoint aliases remain available.
 
 Property Manifest narrows Property Pattern Manifest. Derived Property Manifest narrows Property Manifest. The governing Component identifies the owner of the canonical template. Each Project supplies its own Atom containers.
 
