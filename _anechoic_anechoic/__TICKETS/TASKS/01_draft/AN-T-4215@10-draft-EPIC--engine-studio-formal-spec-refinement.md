@@ -81,9 +81,9 @@ The complete set is authored, its expected Components and Entries each have an o
 The Model to Lean stage 2 work includes local Model validation, Manifest migration, and rebuilding the Model tree. Runtime adoption, runtime qualification, promotion, and release remain separate.
 
 
-## Lean Ontology Engine and beta ontology migration
+## Ontology Blueprint Beta and Lean Ontology Engine migration
 
-Extend this Epic with the beta ontology and the Lean Ontology Engine that supports it. Inventory the beta Manifests and their source references. Map Model declarations, Properties, Relations, Axes, Constraints and templates to the Lean Model. Record missing and conflicting definitions.
+Migrate the existing Beta root C222 under its name Ontology Blueprint Beta, with Lean Ontology Engine as its compiler and validator. Inventory the beta Manifests and their source references. Map Model declarations, Properties, Relations, Axes, Constraints and templates to the Lean Model. Record missing and conflicting definitions.
 
 Migrate the beta ontology and its Lean engine in bounded increments. Automate repeatable inventory, source-reference checks and validation. Preserve C222 and the meaning of existing Model declarations. Generate artifacts from their authoritative sources.
 

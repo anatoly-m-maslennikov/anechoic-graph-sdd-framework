@@ -8,7 +8,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SCORE = ROOT / '_anechoic_anechoic' / 'ONTOLOGY_SCORE_C82'
-BLUEPRINT = SCORE / 'LEAN_ONTOLOGY_ENGINE_C222' / '_SPEC' / 'FORMAL_LEAN'
+BLUEPRINT = SCORE / 'ONTOLOGY_BLUEPRINT_BETA_C222' / '_SPEC' / 'FORMAL_LEAN'
 
 
 def source_evidence(reference):
@@ -47,8 +47,8 @@ def main():
         rows.append({'name': relation['name'], 'authority': relation['authority'],
                      'counterpart_of': relation['counterpart_of'],
                      'manifest': relation['path'], 'sources': sources})
-    result = {'component_id': 'C222', 'current_name': 'Lean Ontology Engine',
-              'requested_name': 'Lean Ontology Engine',
+    result = {'component_id': 'C222', 'current_name': 'Ontology Blueprint Beta',
+              'engine_name': 'Lean Ontology Engine',
               'manifest_count': len(manifests), 'manifests': sorted(manifests),
               'templates_by_manifest': dict(sorted(manifests.items())),
               'relation_count': len(rows), 'relations': rows,

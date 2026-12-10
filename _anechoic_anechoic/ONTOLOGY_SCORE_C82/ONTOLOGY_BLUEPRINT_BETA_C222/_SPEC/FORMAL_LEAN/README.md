@@ -1,6 +1,8 @@
-# Lean Ontology Engine
+# Ontology Blueprint Beta
 
-- [Component Manifest AN-S-5420](../../../01_TIER_1_ARCHITECTURE/AN-S-5420-SPEC-COMPONENT_MANIFEST--declare-ontology-beta.md)
+The Lean Ontology Engine compiles and validates this Blueprint.
+
+- [Component Manifest AN-S-5420](../../../01_TIER_1_ARCHITECTURE/AN-S-5420-SPEC-COMPONENT_MANIFEST--declare-ontology-blueprint-beta.md)
 - [General Manifest Template](general-template-manifest.md)
 - [Model Template](model-template-manifest.md)
 - [Project Model Type](project-model-type-manifest.md)
