@@ -14,9 +14,10 @@ Relations:
   IS_CONTAINED_BY: C227
   IS_REPLACEMENT_FOR:
   - AN-S-5433@1
+  - AN-S-5433@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -30,6 +31,10 @@ An Artifact carries content or structure.
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5659
+import Anechoic.Atoms.AN_S_5664
+import Anechoic.Atoms.AN_S_5686
+import Anechoic.Atoms.AN_S_5795
 def artifact : Node where
   ref := ⟨node_parent.source ++ "//Artifact"⟩
   properties := []

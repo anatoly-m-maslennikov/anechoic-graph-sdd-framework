@@ -14,9 +14,10 @@ Relations:
   IS_CONTAINED_BY: C231
   IS_REPLACEMENT_FOR:
   - AN-S-5563@1
+  - AN-S-5563@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -30,6 +31,10 @@ Message carries the stash description when available.
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5431
+import Anechoic.Atoms.AN_S_5564
+import Anechoic.Atoms.AN_S_5664
+import Anechoic.Atoms.AN_S_5686
 namespace «Graph/Node//Artifact//Git Artifact//Git Stash»
 
 def message : PropertyManifest where

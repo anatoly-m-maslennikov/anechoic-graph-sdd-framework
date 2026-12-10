@@ -14,9 +14,10 @@ Relations:
   IS_CONTAINED_BY: C231
   IS_REPLACEMENT_FOR:
   - AN-S-5638@1
+  - AN-S-5638@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -30,6 +31,10 @@ Workflow Run ID identifies the run that produced the artifact.
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5431
+import Anechoic.Atoms.AN_S_5634
+import Anechoic.Atoms.AN_S_5664
+import Anechoic.Atoms.AN_S_5686
 namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Workflow Artifact»
 
 def workflow_run_id : PropertyManifest where

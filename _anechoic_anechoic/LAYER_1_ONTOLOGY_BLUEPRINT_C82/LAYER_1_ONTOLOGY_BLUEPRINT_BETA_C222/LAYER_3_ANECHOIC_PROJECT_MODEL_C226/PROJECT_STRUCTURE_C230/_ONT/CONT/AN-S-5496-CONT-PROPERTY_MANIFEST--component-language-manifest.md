@@ -14,9 +14,10 @@ Relations:
   IS_CONTAINED_BY: C230
   IS_REPLACEMENT_FOR:
   - AN-S-5496@1
+  - AN-S-5496@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -31,6 +32,9 @@ It accepts any language name. Components with no implementation can omit it.
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5431
+import Anechoic.Atoms.AN_S_5504
+import Anechoic.Atoms.AN_S_5686
 namespace Component.Parameters
 
 def language : PropertyManifest where

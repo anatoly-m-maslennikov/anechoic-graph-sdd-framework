@@ -14,9 +14,10 @@ Relations:
   IS_CONTAINED_BY: C231
   IS_REPLACEMENT_FOR:
   - AN-S-5511@1
+  - AN-S-5511@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -30,6 +31,11 @@ Realization Content Artifacts group Modules, Assets, and Prompts.
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5659
+import Anechoic.Atoms.AN_S_5664
+import Anechoic.Atoms.AN_S_5686
+import Anechoic.Atoms.AN_S_5691
+import Anechoic.Atoms.AN_S_5789
 def content_artifacts : Node where
   ref := ⟨realization.ref.name ++ "/Content Artifacts"⟩
   properties := []

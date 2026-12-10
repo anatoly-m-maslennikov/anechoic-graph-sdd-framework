@@ -14,9 +14,10 @@ Relations:
   IS_CONTAINED_BY: C234
   IS_REPLACEMENT_FOR:
   - AN-S-5788@1
+  - AN-S-5788@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -31,6 +32,9 @@ The link is declared with the Constraint.
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5659
+import Anechoic.Atoms.AN_S_5694
+import Anechoic.Atoms.AN_S_5794
 def is_constraint_for : Relation where
   name := "IS_CONSTRAINT_FOR"
   endpoints := [

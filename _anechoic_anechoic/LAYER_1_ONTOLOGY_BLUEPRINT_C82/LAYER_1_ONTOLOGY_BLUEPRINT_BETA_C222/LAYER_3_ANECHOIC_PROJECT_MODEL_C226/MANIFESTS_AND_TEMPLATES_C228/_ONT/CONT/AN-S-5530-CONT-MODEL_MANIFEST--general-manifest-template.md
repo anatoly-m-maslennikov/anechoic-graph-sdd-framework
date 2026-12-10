@@ -10,9 +10,10 @@ Relations:
   IS_CONTAINED_BY: C228
   IS_REPLACEMENT_FOR:
   - AN-S-5530@1
+  - AN-S-5530@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -28,6 +29,8 @@ Model containment and parentage can connect any declared Model entries. The chil
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5659
+import Anechoic.Atoms.AN_S_5694
 structure ManifestAxes where
   authority : String
   ontology_level : String

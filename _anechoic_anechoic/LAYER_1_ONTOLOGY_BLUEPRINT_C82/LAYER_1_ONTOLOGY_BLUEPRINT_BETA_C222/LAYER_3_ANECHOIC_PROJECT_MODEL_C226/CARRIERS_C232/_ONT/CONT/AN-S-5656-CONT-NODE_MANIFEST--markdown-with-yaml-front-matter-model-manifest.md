@@ -14,9 +14,10 @@ Relations:
   IS_CONTAINED_BY: C232
   IS_REPLACEMENT_FOR:
   - AN-S-5656@1
+  - AN-S-5656@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -30,6 +31,11 @@ Markdown with YAML Front Matter carries YAML metadata before the Markdown body.
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5655
+import Anechoic.Atoms.AN_S_5659
+import Anechoic.Atoms.AN_S_5664
+import Anechoic.Atoms.AN_S_5686
+import Anechoic.Atoms.AN_S_5795
 def markdown_yaml_front_matter : Node where
   ref := ⟨markdown.ref.name ++ "//Markdown with YAML Front Matter"⟩
   properties := []

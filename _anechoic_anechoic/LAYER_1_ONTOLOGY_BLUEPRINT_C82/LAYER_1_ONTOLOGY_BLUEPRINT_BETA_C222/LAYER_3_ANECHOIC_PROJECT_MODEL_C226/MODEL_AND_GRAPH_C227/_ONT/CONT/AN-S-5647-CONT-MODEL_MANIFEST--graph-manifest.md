@@ -14,9 +14,10 @@ Relations:
   IS_CONTAINED_BY: C227
   IS_REPLACEMENT_FOR:
   - AN-S-5647@1
+  - AN-S-5647@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -31,6 +32,10 @@ Its direct parent is the Anechoic Canonical Model.
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5658
+import Anechoic.Atoms.AN_S_5659
+import Anechoic.Atoms.AN_S_5660
+import Anechoic.Atoms.AN_S_5789
 structure Graph where
   name : String
 

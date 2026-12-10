@@ -10,9 +10,10 @@ Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
   - AN-S-5483@1
+  - AN-S-5483@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -22,6 +23,11 @@ Summary by Revision Status
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5439
+import Anechoic.Atoms.AN_S_5471
+import Anechoic.Atoms.AN_S_5508
+import Anechoic.Atoms.AN_S_5649
+import Anechoic.Atoms.AN_S_5686
 def summary_supplies_filename (text : String) : Bool := text.toList.any Char.isAlphanum
 
 def atom_summary_status_admitted (status : String) (summary : Option String) : Bool :=

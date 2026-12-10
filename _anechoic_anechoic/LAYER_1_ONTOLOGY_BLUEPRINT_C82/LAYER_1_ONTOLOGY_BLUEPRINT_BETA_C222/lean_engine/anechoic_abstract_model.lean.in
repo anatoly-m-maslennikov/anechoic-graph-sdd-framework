@@ -1,6 +1,6 @@
 import lean_edsl
 
-@@ATOM authority-axis-manifest.md#0@@
+@@ATOM axis-manifest.md#0@@
 
 @@ATOM relation-manifest.md#0@@
 
@@ -129,7 +129,7 @@ def property_pattern_catalog_issue (patterns : List PropertyPattern)
 
 @@ATOM obligatoriness-axis-manifest.md#0@@
 
-@@ATOM axis-manifest.md#0@@
+@@ATOM axis-manifest.md#1@@
 
 def axis_manifest_validation : Validation .model AxisManifest where
   check := fun axis =>

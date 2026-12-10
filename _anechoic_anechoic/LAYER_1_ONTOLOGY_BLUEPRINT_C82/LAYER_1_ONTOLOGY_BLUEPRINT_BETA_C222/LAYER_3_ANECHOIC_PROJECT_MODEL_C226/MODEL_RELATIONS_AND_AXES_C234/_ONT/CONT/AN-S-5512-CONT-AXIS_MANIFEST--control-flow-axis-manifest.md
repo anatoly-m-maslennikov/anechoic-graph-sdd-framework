@@ -14,9 +14,10 @@ Relations:
   IS_CONTAINED_BY: C234
   IS_REPLACEMENT_FOR:
   - AN-S-5512@1
+  - AN-S-5512@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -31,6 +32,10 @@ Its assignment is independent of other Axes.
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5431
+import Anechoic.Atoms.AN_S_5487
+import Anechoic.Atoms.AN_S_5530
+import Anechoic.Atoms.AN_S_5659
 def control_flow_axis : AxisManifest where
   name := "Control Flow"
   axes := { obligatoriness := "Optional", authority := "SSOT" }

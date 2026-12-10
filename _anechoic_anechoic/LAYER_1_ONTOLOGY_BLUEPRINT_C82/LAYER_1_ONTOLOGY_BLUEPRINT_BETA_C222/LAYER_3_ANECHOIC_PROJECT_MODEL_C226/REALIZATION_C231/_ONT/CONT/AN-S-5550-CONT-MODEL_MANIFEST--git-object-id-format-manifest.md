@@ -10,9 +10,10 @@ Relations:
   IS_CONTAINED_BY: C231
   IS_REPLACEMENT_FOR:
   - AN-S-5550@1
+  - AN-S-5550@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -26,6 +27,7 @@ A full Git object ID uses lower-case hexadecimal. SHA-1 has 40 characters and SH
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5668
 def git_object_id_format : PatternManifest Nat where
   name := "Git object ID length"
   rules := [40, 64]

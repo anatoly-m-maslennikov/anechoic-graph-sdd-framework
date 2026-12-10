@@ -10,9 +10,10 @@ Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
   - AN-S-5484@1
+  - AN-S-5484@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -22,6 +23,37 @@ Atom Template Instance Constraint Manifest
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5458
+import Anechoic.Atoms.AN_S_5459
+import Anechoic.Atoms.AN_S_5466
+import Anechoic.Atoms.AN_S_5485
+import Anechoic.Atoms.AN_S_5649
+import Anechoic.Atoms.AN_S_5659
+import Anechoic.Atoms.AN_S_5664
+import Anechoic.Atoms.AN_S_5686
+import Anechoic.Atoms.AN_S_5708
+import Anechoic.Atoms.AN_S_5709
+import Anechoic.Atoms.AN_S_5710
+import Anechoic.Atoms.AN_S_5711
+import Anechoic.Atoms.AN_S_5712
+import Anechoic.Atoms.AN_S_5714
+import Anechoic.Atoms.AN_S_5715
+import Anechoic.Atoms.AN_S_5716
+import Anechoic.Atoms.AN_S_5718
+import Anechoic.Atoms.AN_S_5724
+import Anechoic.Atoms.AN_S_5728
+import Anechoic.Atoms.AN_S_5729
+import Anechoic.Atoms.AN_S_5730
+import Anechoic.Atoms.AN_S_5731
+import Anechoic.Atoms.AN_S_5732
+import Anechoic.Atoms.AN_S_5734
+import Anechoic.Atoms.AN_S_5736
+import Anechoic.Atoms.AN_S_5737
+import Anechoic.Atoms.AN_S_5738
+import Anechoic.Atoms.AN_S_5740
+import Anechoic.Atoms.AN_S_5741
+import Anechoic.Atoms.AN_S_5744
+import Anechoic.Atoms.AN_S_5745
 def abstract_atom_kinds : List ModelRelationFact :=
   [spec_manifest_parent, structure_manifest_parent, model_manifest_parent, entity_manifest_parent,
     ticket_atom_parent, ticket_asset_parent]

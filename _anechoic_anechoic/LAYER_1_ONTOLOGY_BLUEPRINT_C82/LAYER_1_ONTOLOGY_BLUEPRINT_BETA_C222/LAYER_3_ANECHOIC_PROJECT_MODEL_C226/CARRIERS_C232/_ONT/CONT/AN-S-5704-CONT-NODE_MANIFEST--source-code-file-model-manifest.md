@@ -14,9 +14,10 @@ Relations:
   IS_CONTAINED_BY: C232
   IS_REPLACEMENT_FOR:
   - AN-S-5704@1
+  - AN-S-5704@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -30,6 +31,11 @@ A Source Code File carries code for an interpreter or compiler. Rust source uses
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5525
+import Anechoic.Atoms.AN_S_5659
+import Anechoic.Atoms.AN_S_5664
+import Anechoic.Atoms.AN_S_5686
+import Anechoic.Atoms.AN_S_5795
 def source_code_file : Node where
   ref := ⟨executable_file.ref.name ++ "//Source Code File"⟩
   properties := []

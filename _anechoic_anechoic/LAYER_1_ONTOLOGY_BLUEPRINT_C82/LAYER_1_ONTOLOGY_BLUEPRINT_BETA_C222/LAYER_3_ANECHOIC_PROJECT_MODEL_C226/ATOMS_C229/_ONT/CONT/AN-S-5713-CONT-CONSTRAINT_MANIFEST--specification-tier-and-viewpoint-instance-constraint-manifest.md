@@ -10,9 +10,10 @@ Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
   - AN-S-5713@1
+  - AN-S-5713@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -22,6 +23,23 @@ Specification Tier and Viewpoint Instance Constraint Manifest
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5442
+import Anechoic.Atoms.AN_S_5445
+import Anechoic.Atoms.AN_S_5446
+import Anechoic.Atoms.AN_S_5458
+import Anechoic.Atoms.AN_S_5459
+import Anechoic.Atoms.AN_S_5466
+import Anechoic.Atoms.AN_S_5485
+import Anechoic.Atoms.AN_S_5649
+import Anechoic.Atoms.AN_S_5659
+import Anechoic.Atoms.AN_S_5664
+import Anechoic.Atoms.AN_S_5686
+import Anechoic.Atoms.AN_S_5708
+import Anechoic.Atoms.AN_S_5709
+import Anechoic.Atoms.AN_S_5712
+import Anechoic.Atoms.AN_S_5714
+import Anechoic.Atoms.AN_S_5718
+import Anechoic.Atoms.AN_S_5753
 def atom_context_viewpoint (family : AtomFamily) : PropertyManifest :=
   if family == .project_config then Atom.Header.Context.«Project Config».viewpoint
   else Atom.Header.Context.Specification.viewpoint

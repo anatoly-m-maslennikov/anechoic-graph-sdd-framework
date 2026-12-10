@@ -14,9 +14,10 @@ Relations:
   IS_CONTAINED_BY: C233
   IS_REPLACEMENT_FOR:
   - AN-S-5522@1
+  - AN-S-5522@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -30,6 +31,10 @@ Inserted At records when the database accepted the row.
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5431
+import Anechoic.Atoms.AN_S_5523
+import Anechoic.Atoms.AN_S_5664
+import Anechoic.Atoms.AN_S_5686
 namespace «Graph/Node//Artifact//SSOT//Recorded//Event Record»
 
 def inserted_at : PropertyManifest where

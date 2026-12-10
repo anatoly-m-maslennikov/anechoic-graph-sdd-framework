@@ -14,9 +14,10 @@ Relations:
   IS_CONTAINED_BY: C231
   IS_REPLACEMENT_FOR:
   - AN-S-5428@1
+  - AN-S-5428@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -30,6 +31,11 @@ An Agentic Module belongs to an Agentic Package. Its file carries executable cod
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5659
+import Anechoic.Atoms.AN_S_5662
+import Anechoic.Atoms.AN_S_5664
+import Anechoic.Atoms.AN_S_5686
+import Anechoic.Atoms.AN_S_5795
 def agentic_module : Node where
   ref := ⟨module_node.ref.name ++ "//Agentic Module"⟩
   properties := []

@@ -14,9 +14,10 @@ Relations:
   IS_CONTAINED_BY: C234
   IS_REPLACEMENT_FOR:
   - AN-S-5776@1
+  - AN-S-5776@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -31,6 +32,9 @@ Use the binding declared in the Package's Spec Bind sidecar.
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5659
+import Anechoic.Atoms.AN_S_5694
+import Anechoic.Atoms.AN_S_5794
 def has_realization : Relation where
   name := "HAS_REALIZATION"
   endpoints := [

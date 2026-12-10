@@ -14,9 +14,10 @@ Relations:
   IS_CONTAINED_BY: C230
   IS_REPLACEMENT_FOR:
   - AN-S-5500@1
+  - AN-S-5500@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -31,6 +32,11 @@ Its Relations link to Active Spec sections and owned API Endpoints.
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5659
+import Anechoic.Atoms.AN_S_5664
+import Anechoic.Atoms.AN_S_5686
+import Anechoic.Atoms.AN_S_5795
+import Anechoic.Atoms.AN_S_5797
 def component : Node where
   ref := ⟨"Component"⟩
   properties := ["ID", "Name", "Parent", "Parameters", "Relations"]

@@ -805,7 +805,7 @@ example : atom_summary_consistency.holds
 @@ATOM component-relation-pattern-manifest.md#0@@
 
 -- Axis Manifest
-@@ATOM axis-manifest.md#1@@
+@@ATOM axis-manifest.md#2@@
 
 -- Meta Axis Manifest
 @@ATOM meta-axis-manifest.md#0@@
@@ -825,7 +825,7 @@ example : atom_summary_consistency.holds
 @@ATOM target-domain-axis-manifest.md#0@@
 
 -- Authority Axis Manifest
-@@ATOM authority-axis-manifest.md#1@@
+@@ATOM authority-axis-manifest.md#0@@
 
 -- Viewpoint Axis Manifest
 @@ATOM viewpoint-axis-manifest.md#0@@

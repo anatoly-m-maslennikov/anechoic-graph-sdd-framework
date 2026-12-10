@@ -14,9 +14,10 @@ Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
   - AN-S-5463@1
+  - AN-S-5463@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -31,6 +32,9 @@ The concern declaration supplies the Relation name.
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5431
+import Anechoic.Atoms.AN_S_5461
+import Anechoic.Atoms.AN_S_5686
 namespace Atom.Header.Concern
 
 def relation : PropertyManifest where

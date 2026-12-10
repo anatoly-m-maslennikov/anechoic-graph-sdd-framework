@@ -10,9 +10,10 @@ Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
   - AN-S-5735@1
+  - AN-S-5735@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -22,6 +23,15 @@ Ticket Navigation Label Instance Constraint Manifest
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5447
+import Anechoic.Atoms.AN_S_5458
+import Anechoic.Atoms.AN_S_5459
+import Anechoic.Atoms.AN_S_5466
+import Anechoic.Atoms.AN_S_5484
+import Anechoic.Atoms.AN_S_5485
+import Anechoic.Atoms.AN_S_5649
+import Anechoic.Atoms.AN_S_5686
+import Anechoic.Atoms.AN_S_5733
 def ticket_navigation_label_admitted (family : AtomFamily) (template label : Option String) : Bool :=
   match label with
   | none => true

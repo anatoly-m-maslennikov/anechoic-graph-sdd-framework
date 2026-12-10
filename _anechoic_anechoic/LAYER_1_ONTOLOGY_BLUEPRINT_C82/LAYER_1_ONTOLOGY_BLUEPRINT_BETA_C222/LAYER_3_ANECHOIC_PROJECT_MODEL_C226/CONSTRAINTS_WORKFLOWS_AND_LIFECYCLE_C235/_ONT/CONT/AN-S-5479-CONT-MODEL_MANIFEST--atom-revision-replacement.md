@@ -10,9 +10,10 @@ Relations:
   IS_CONTAINED_BY: C235
   IS_REPLACEMENT_FOR:
   - AN-S-5479@1
+  - AN-S-5479@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -27,6 +28,8 @@ Each named predecessor must resolve to one revision before promotion. The promot
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5476
+import Anechoic.Atoms.AN_S_5653
 def exact_revision_ref (revision : AtomRevision) : String × Nat :=
   (revision.atom_id, revision.version)
 

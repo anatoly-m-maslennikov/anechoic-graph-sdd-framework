@@ -14,9 +14,10 @@ Relations:
   IS_CONTAINED_BY: C231
   IS_REPLACEMENT_FOR:
   - AN-S-5610@1
+  - AN-S-5610@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -30,6 +31,10 @@ Download URL is the asset's reported download address.
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5431
+import Anechoic.Atoms.AN_S_5612
+import Anechoic.Atoms.AN_S_5664
+import Anechoic.Atoms.AN_S_5686
 namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Release Asset»
 
 def download_url : PropertyManifest where

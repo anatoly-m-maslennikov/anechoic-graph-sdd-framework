@@ -14,9 +14,10 @@ Relations:
   IS_CONTAINED_BY: C228
   IS_REPLACEMENT_FOR:
   - AN-S-5466@1
+  - AN-S-5466@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -31,6 +32,9 @@ The template determines its sections.
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5431
+import Anechoic.Atoms.AN_S_5465
+import Anechoic.Atoms.AN_S_5686
 namespace Atom.Header.Context
 
 def template : PropertyManifest where

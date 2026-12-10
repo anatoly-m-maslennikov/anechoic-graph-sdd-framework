@@ -8,6 +8,8 @@ structure BlockOrigin where
   manifest : System.FilePath
   template : String
   declaration_kind : Option String
+  atom_module : String
+  declared_imports : List String
   module_name : Name
   first_line : Nat
   last_line : Nat
@@ -86,8 +88,23 @@ def manifest_evidence (file : System.FilePath) : IO ManifestEvidence := do
   let catalog ← evidence_catalog (file.parent.getD ".")
   IO.ofExcept (source_entry catalog (file.fileName.getD ""))
 
+def manifest_code_and_imports (code : String) : String × List String :=
+  let lines := code.splitOn "\n"
+  let header := lines.takeWhile (·.startsWith "import Anechoic.Atoms.")
+  (String.intercalate "\n" (lines.drop header.length),
+    header.map fun line => (line.drop "import ".length).toString)
+
+private def carrier_module (header : String) : Except String String := do
+  let [id] := (header.splitOn "\n").filterMap fun line =>
+    if line.startsWith "Atom ID: " then some (line.drop "Atom ID: ".length).toString else none
+    | throw "Expected one Beta Atom ID"
+  let ["AN", "S", ordinal] := id.splitOn "-"
+    | throw s!"Invalid Spec Atom ID {id}"
+  unless ordinal.toNat?.isSome do throw s!"Invalid Spec Atom ID {id}"
+  return s!"Anechoic.Atoms.AN_S_{ordinal}"
+
 private def formals (file : System.FilePath) (text : String)
-    (evidence : ManifestEvidence) : IO (List String) := do
+    (evidence : ManifestEvidence) : IO (List String × List String) := do
   let family : Anechoic.Model.AtomFamily ← match evidence.family with
     | none | some "spec" => pure .spec
     | some "project_config" => pure .project_config
@@ -100,6 +117,7 @@ private def formals (file : System.FilePath) (text : String)
     throw (IO.userError s!"{file}: {repr issues}")
   let code ← IO.ofExcept ((Anechoic.Model.Stage2.formal_lean_source text "Formal Manifest").mapError
     fun message => s!"{file}: {message}")
+  let (code, imports) := manifest_code_and_imports code
   let mut remaining := code.toList
   let mut blocks := []
   for (length, index) in evidence.blocks.zipIdx do
@@ -114,9 +132,10 @@ private def formals (file : System.FilePath) (text : String)
       remaining := remaining.drop 1
   unless remaining.isEmpty && !blocks.isEmpty do
     throw (IO.userError s!"{file}: formal source outside its bound blocks")
-  return blocks.reverse
+  return (blocks.reverse, imports)
 
 private def locate_block (file : System.FilePath) (evidence : ManifestEvidence) (block : String)
+    (atom_module : String) (declared_imports : List String)
     (modules : List (Name × String)) : IO BlockOrigin := do
   let mut locations := []
   for (module_name, source) in modules do
@@ -130,6 +149,7 @@ private def locate_block (file : System.FilePath) (evidence : ManifestEvidence) 
           manifest := file
           template := evidence.template
           declaration_kind := evidence.declaration_kind
+          atom_module, declared_imports
           module_name, first_line, last_line
         }
         locations := origin :: locations
@@ -165,11 +185,12 @@ def manifest_origins : IO (Array BlockOrigin) := do
       let text ← IO.FS.readFile carrier
       unless text.startsWith "---\n" do
         throw (IO.userError s!"{carrier}: missing Atom Header")
-      let _ :: body :: rest := text.splitOn "\n---\n"
+      let header :: body :: rest := text.splitOn "\n---\n"
         | throw (IO.userError s!"{carrier}: unclosed Atom Header")
-      let declaration_blocks ← formals carrier (String.intercalate "\n---\n" (body :: rest)) evidence
+      let atom_module ← IO.ofExcept (carrier_module header)
+      let (declaration_blocks, imports) ← formals carrier (String.intercalate "\n---\n" (body :: rest)) evidence
       for block in declaration_blocks do
-        let origin ← locate_block key evidence block modules
+        let origin ← locate_block key evidence block atom_module imports modules
         if let some prior := origins.find? (fun current =>
             current.module_name == origin.module_name &&
             decide (current.first_line ≤ origin.last_line && origin.first_line ≤ current.last_line)) then

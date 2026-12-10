@@ -10,9 +10,10 @@ Relations:
   IS_CONTAINED_BY: C232
   IS_REPLACEMENT_FOR:
   - AN-S-5705@1
+  - AN-S-5705@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -26,6 +27,13 @@ These suffixes identify candidate source File types. The Project can admit sourc
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5650
+import Anechoic.Atoms.AN_S_5664
+import Anechoic.Atoms.AN_S_5668
+import Anechoic.Atoms.AN_S_5689
+import Anechoic.Atoms.AN_S_5696
+import Anechoic.Atoms.AN_S_5704
+import Anechoic.Atoms.AN_S_5749
 def source_code_file_suffixes : PatternManifest (String × NodeRef) where
   name := "Source Code File suffix hints"
   rules := [

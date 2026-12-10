@@ -14,9 +14,10 @@ Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
   - AN-S-5695@1
+  - AN-S-5695@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -32,6 +33,9 @@ The Relation catalog supplies other permitted keys and their rules.
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5431
+import Anechoic.Atoms.AN_S_5469
+import Anechoic.Atoms.AN_S_5686
 namespace Atom.Header
 
 def relations : PropertyManifest where

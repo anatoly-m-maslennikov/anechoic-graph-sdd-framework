@@ -14,9 +14,10 @@ Relations:
   IS_CONTAINED_BY: C234
   IS_REPLACEMENT_FOR:
   - AN-S-5747@1
+  - AN-S-5747@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -31,6 +32,10 @@ Its assignment is independent of other Axes.
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5431
+import Anechoic.Atoms.AN_S_5487
+import Anechoic.Atoms.AN_S_5530
+import Anechoic.Atoms.AN_S_5659
 def transitive_axis : AxisManifest where
   name := "Transitive"
   axes := { obligatoriness := "Optional", authority := "SSOT" }

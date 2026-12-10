@@ -15,9 +15,10 @@ Relations:
   IS_CONTAINED_BY: C228
   IS_REPLACEMENT_FOR:
   - AN-S-5517@1
+  - AN-S-5517@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -32,6 +33,11 @@ The Property declaration supplies its direct owner, format, and cardinalities.
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5431
+import Anechoic.Atoms.AN_S_5659
+import Anechoic.Atoms.AN_S_5686
+import Anechoic.Atoms.AN_S_5714
+import Anechoic.Atoms.AN_S_5795
 def derived_property_manifest_parent : ModelRelationFact :=
   ⟨property_manifest_template_parent.source ++ "//Derived Property Manifest", is_narrower_than,
     property_manifest_template_parent.source⟩

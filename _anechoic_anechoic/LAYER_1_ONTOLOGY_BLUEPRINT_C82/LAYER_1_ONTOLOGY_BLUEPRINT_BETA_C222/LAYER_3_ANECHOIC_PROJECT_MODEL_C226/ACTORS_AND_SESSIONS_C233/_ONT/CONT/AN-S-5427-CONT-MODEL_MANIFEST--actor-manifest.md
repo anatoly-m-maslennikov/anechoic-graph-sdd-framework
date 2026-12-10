@@ -14,9 +14,10 @@ Relations:
   IS_CONTAINED_BY: C233
   IS_REPLACEMENT_FOR:
   - AN-S-5427@1
+  - AN-S-5427@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -31,6 +32,10 @@ It describes who takes part.
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5658
+import Anechoic.Atoms.AN_S_5659
+import Anechoic.Atoms.AN_S_5660
+import Anechoic.Atoms.AN_S_5789
 def actor_parent : ModelRelationFact :=
   ⟨"Actor", is_contained_by, anechoic_model.address⟩
 ```

@@ -14,9 +14,10 @@ Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
   - AN-S-5449@1
+  - AN-S-5449@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -30,6 +31,9 @@ A Ticket can declare one integer Priority.
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5431
+import Anechoic.Atoms.AN_S_5448
+import Anechoic.Atoms.AN_S_5686
 namespace Atom.Header.Context.Ticket
 
 def priority : PropertyManifest where

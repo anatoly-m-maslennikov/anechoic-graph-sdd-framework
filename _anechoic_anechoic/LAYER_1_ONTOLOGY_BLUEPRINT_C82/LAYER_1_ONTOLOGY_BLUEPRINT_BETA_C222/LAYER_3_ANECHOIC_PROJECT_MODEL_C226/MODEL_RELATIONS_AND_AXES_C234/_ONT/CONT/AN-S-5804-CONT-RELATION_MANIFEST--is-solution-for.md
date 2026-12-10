@@ -14,9 +14,10 @@ Relations:
   IS_CONTAINED_BY: C234
   IS_REPLACEMENT_FOR:
   - AN-S-5804@1
+  - AN-S-5804@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -31,6 +32,9 @@ The target identifies the guarantee the source addresses.
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5659
+import Anechoic.Atoms.AN_S_5694
+import Anechoic.Atoms.AN_S_5794
 def is_solution_for : Relation where
   name := "IS_SOLUTION_FOR"
   endpoints := [

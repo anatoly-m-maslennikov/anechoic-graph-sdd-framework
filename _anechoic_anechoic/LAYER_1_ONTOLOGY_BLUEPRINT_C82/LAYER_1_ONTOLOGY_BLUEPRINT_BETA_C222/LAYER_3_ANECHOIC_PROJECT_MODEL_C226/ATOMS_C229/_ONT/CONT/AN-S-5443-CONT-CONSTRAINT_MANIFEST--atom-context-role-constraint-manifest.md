@@ -10,9 +10,10 @@ Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
   - AN-S-5443@1
+  - AN-S-5443@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -22,6 +23,15 @@ Atom Context Role Constraint Manifest
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5440
+import Anechoic.Atoms.AN_S_5441
+import Anechoic.Atoms.AN_S_5444
+import Anechoic.Atoms.AN_S_5448
+import Anechoic.Atoms.AN_S_5458
+import Anechoic.Atoms.AN_S_5459
+import Anechoic.Atoms.AN_S_5466
+import Anechoic.Atoms.AN_S_5649
+import Anechoic.Atoms.AN_S_5686
 def atom_context_roles : List PropertyManifest :=
   [Atom.Header.Context.specification, Atom.Header.Context.ticket, Atom.Header.Context.asset,
    Atom.Header.Context.project_config]

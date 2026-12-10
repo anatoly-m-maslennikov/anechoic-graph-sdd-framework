@@ -14,9 +14,10 @@ Relations:
   IS_CONTAINED_BY: C231
   IS_REPLACEMENT_FOR:
   - AN-S-5556@1
+  - AN-S-5556@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -30,6 +31,11 @@ A Git Remote-tracking Ref records the last known remote branch position in a loc
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5532
+import Anechoic.Atoms.AN_S_5659
+import Anechoic.Atoms.AN_S_5664
+import Anechoic.Atoms.AN_S_5686
+import Anechoic.Atoms.AN_S_5795
 def git_remote_tracking_ref : Node where
   ref := ⟨git_artifact.ref.name ++ "//Git Remote-tracking Ref"⟩
   properties := ["Repository Location", "Remote Name", "Ref Name", "Commit ID"]

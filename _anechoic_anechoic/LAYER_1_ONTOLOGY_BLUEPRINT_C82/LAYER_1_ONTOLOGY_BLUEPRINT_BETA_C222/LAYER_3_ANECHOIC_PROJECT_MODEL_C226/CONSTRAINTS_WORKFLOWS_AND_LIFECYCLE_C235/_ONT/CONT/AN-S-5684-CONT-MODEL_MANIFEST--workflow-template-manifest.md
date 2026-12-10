@@ -10,9 +10,10 @@ Relations:
   IS_CONTAINED_BY: C235
   IS_REPLACEMENT_FOR:
   - AN-S-5684@1
+  - AN-S-5684@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -27,6 +28,13 @@ The Anechoic Model supplies this Template to Project Config.
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5458
+import Anechoic.Atoms.AN_S_5485
+import Anechoic.Atoms.AN_S_5659
+import Anechoic.Atoms.AN_S_5664
+import Anechoic.Atoms.AN_S_5677
+import Anechoic.Atoms.AN_S_5724
+import Anechoic.Atoms.AN_S_5795
 def workflow_template : AtomTemplate where
   name := "Workflow"
   scope := .project_config

@@ -10,9 +10,10 @@ Relations:
   IS_CONTAINED_BY: C230
   IS_REPLACEMENT_FOR:
   - AN-S-5492@1
+  - AN-S-5492@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -27,6 +28,8 @@ The Spec Atom keeps the section contents.
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5458
+import Anechoic.Atoms.AN_S_5476
 inductive ComponentKind where
   | component | api_endpoint
   deriving DecidableEq

@@ -151,6 +151,8 @@ The Metamodel builds in three ordered Components.
 
 The verifier reads the Formal Manifest blocks from the Active Atoms and assembles temporary Lean modules using the [engine sources](../../lean_engine/). The verifier checks the exact imports before using the completed Model to check the foundation's authored Manifests.
 
+Each `import Anechoic.Atoms.AN_S_<id>` at the start of a Formal Manifest names the Active provider Atom. The assembler consumes those lines before copying the Lean body. The verifier resolves the direct provider Atoms from Lean's elaborated declarations and the Model's wider parents. It refuses missing, duplicate, and extra imports. Every L3 Node also imports the L2 Property Manifest for its root Property declarations.
+
 The verifier checks direct imports and matches each Formal Manifest declaration to one compiled source location. In the Model and Relation source directories, a Formal Manifest heading identifies a source under any Markdown filename.
 
 Body validation and source extraction use the same fence rules. An owned Property uses its parent’s declaration and namespace, such as `Atom.Header.id`.

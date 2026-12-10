@@ -14,9 +14,10 @@ Relations:
   IS_CONTAINED_BY: C231
   IS_REPLACEMENT_FOR:
   - AN-S-5628@1
+  - AN-S-5628@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -30,6 +31,11 @@ A GitHub Review records a review decision and optional feedback on a pull reques
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5577
+import Anechoic.Atoms.AN_S_5659
+import Anechoic.Atoms.AN_S_5664
+import Anechoic.Atoms.AN_S_5686
+import Anechoic.Atoms.AN_S_5795
 def github_review : Node where
   ref := ⟨github_artifact.ref.name ++ "//GitHub Review"⟩
   properties := ["ID", "Repository ID", "Pull Request Number", "State", "Commit ID", "Body"]

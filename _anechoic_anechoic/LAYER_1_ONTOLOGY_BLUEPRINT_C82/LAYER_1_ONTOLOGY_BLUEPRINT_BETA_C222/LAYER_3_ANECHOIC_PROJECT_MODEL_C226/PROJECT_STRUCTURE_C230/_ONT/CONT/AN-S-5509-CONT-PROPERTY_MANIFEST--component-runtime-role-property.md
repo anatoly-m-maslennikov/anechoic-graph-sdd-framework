@@ -14,9 +14,10 @@ Relations:
   IS_CONTAINED_BY: C230
   IS_REPLACEMENT_FOR:
   - AN-S-5509@1
+  - AN-S-5509@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -30,6 +31,9 @@ The Root Runtime starts and manages the system's runtimes.
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5431
+import Anechoic.Atoms.AN_S_5504
+import Anechoic.Atoms.AN_S_5686
 namespace Component.Parameters
 
 def runtime_role : PropertyManifest where

@@ -10,9 +10,10 @@ Relations:
   IS_CONTAINED_BY: C228
   IS_REPLACEMENT_FOR:
   - AN-S-5731@1
+  - AN-S-5731@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -27,6 +28,12 @@ It identifies what needs correction.
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5485
+import Anechoic.Atoms.AN_S_5659
+import Anechoic.Atoms.AN_S_5664
+import Anechoic.Atoms.AN_S_5724
+import Anechoic.Atoms.AN_S_5734
+import Anechoic.Atoms.AN_S_5795
 def bug_template : AtomTemplate where
   name := "Bug"
   scope := .ticket

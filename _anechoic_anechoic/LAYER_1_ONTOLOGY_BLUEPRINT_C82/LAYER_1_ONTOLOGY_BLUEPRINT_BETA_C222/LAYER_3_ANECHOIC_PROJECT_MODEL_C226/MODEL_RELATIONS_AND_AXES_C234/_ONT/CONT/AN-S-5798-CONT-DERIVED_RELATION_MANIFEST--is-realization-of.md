@@ -14,9 +14,10 @@ Relations:
   IS_CONTAINED_BY: C234
   IS_REPLACEMENT_FOR:
   - AN-S-5798@1
+  - AN-S-5798@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -31,5 +32,7 @@ Materialize the inverse facts in the DB.
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5694
+import Anechoic.Atoms.AN_S_5776
 def is_realization_of := counterpart_relation "is_realization_of" has_realization
 ```

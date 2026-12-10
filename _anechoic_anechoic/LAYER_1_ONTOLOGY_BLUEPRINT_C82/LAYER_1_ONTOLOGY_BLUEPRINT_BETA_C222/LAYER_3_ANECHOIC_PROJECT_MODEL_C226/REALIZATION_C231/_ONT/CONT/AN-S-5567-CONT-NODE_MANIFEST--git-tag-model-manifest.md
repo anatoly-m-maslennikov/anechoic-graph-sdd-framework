@@ -14,9 +14,10 @@ Relations:
   IS_CONTAINED_BY: C231
   IS_REPLACEMENT_FOR:
   - AN-S-5567@1
+  - AN-S-5567@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -30,6 +31,11 @@ A Git Tag is a named Git ref. An annotated tag also has a tag object.
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5532
+import Anechoic.Atoms.AN_S_5659
+import Anechoic.Atoms.AN_S_5664
+import Anechoic.Atoms.AN_S_5686
+import Anechoic.Atoms.AN_S_5795
 def git_tag : Node where
   ref := ⟨git_artifact.ref.name ++ "//Git Tag"⟩
   properties := ["Repository Location", "Ref Name", "Target Object ID", "Tag Object ID"]

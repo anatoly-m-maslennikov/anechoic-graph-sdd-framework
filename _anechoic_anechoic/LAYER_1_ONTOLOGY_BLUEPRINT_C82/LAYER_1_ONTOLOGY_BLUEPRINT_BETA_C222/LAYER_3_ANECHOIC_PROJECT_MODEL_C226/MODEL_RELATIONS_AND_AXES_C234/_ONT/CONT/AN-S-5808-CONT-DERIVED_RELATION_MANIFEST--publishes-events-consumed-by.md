@@ -14,9 +14,10 @@ Relations:
   IS_CONTAINED_BY: C234
   IS_REPLACEMENT_FOR:
   - AN-S-5808@1
+  - AN-S-5808@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -31,6 +32,9 @@ Their evidence binds the same event type and channel.
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5659
+import Anechoic.Atoms.AN_S_5694
+import Anechoic.Atoms.AN_S_5794
 def publishes_events_consumed_by : Relation where
   name := "publishes_events_consumed_by"
   endpoints := [

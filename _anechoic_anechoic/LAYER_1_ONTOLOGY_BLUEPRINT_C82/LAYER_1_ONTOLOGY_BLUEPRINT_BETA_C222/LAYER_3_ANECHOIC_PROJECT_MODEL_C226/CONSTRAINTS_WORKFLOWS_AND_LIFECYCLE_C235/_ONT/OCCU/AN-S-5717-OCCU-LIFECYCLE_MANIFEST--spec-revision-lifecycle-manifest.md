@@ -10,9 +10,10 @@ Relations:
   IS_CONTAINED_BY: C235
   IS_REPLACEMENT_FOR:
   - AN-S-5717@1
+  - AN-S-5717@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -27,6 +28,11 @@ Ready is Future and Active is Current.
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5458
+import Anechoic.Atoms.AN_S_5480
+import Anechoic.Atoms.AN_S_5653
+import Anechoic.Atoms.AN_S_5664
+import Anechoic.Atoms.AN_S_5707
 def spec_revision_lifecycle : LifecycleManifest where
   subject := spec_atom_family.1.name
   statuses := allowed_atom_statuses .spec

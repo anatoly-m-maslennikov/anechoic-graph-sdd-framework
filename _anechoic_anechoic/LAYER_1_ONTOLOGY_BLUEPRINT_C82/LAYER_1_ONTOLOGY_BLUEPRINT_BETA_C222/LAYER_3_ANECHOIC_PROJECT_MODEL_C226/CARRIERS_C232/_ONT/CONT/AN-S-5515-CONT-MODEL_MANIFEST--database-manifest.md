@@ -14,9 +14,10 @@ Relations:
   IS_CONTAINED_BY: C232
   IS_REPLACEMENT_FOR:
   - AN-S-5515@1
+  - AN-S-5515@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -31,6 +32,9 @@ It gives those records a queryable representation.
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5489
+import Anechoic.Atoms.AN_S_5659
+import Anechoic.Atoms.AN_S_5789
 def database_parent : ModelRelationFact :=
   ⟨"Carrier/Database", is_contained_by, "Carrier"⟩
 ```

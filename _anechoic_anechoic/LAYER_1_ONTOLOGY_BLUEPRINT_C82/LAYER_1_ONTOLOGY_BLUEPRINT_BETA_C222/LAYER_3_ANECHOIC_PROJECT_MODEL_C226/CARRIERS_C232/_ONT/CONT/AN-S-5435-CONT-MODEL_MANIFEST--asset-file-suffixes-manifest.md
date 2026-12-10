@@ -10,9 +10,10 @@ Relations:
   IS_CONTAINED_BY: C232
   IS_REPLACEMENT_FOR:
   - AN-S-5435@1
+  - AN-S-5435@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -30,6 +31,23 @@ A Markdown suffix selects the Markdown family. Its content distinguishes the two
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5513
+import Anechoic.Atoms.AN_S_5531
+import Anechoic.Atoms.AN_S_5651
+import Anechoic.Atoms.AN_S_5652
+import Anechoic.Atoms.AN_S_5655
+import Anechoic.Atoms.AN_S_5663
+import Anechoic.Atoms.AN_S_5664
+import Anechoic.Atoms.AN_S_5668
+import Anechoic.Atoms.AN_S_5669
+import Anechoic.Atoms.AN_S_5672
+import Anechoic.Atoms.AN_S_5673
+import Anechoic.Atoms.AN_S_5722
+import Anechoic.Atoms.AN_S_5746
+import Anechoic.Atoms.AN_S_5748
+import Anechoic.Atoms.AN_S_5754
+import Anechoic.Atoms.AN_S_5755
+import Anechoic.Atoms.AN_S_5756
 def asset_file_suffixes : PatternManifest (String × NodeRef) where
   name := "Asset File suffix hints"
   rules := [

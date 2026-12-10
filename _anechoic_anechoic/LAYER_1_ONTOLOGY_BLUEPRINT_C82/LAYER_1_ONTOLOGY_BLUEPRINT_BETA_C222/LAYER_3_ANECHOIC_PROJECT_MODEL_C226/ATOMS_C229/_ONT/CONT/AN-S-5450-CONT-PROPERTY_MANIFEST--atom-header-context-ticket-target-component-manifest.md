@@ -14,9 +14,10 @@ Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
   - AN-S-5450@1
+  - AN-S-5450@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -30,6 +31,9 @@ Component is the ID of the Target Component.
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5431
+import Anechoic.Atoms.AN_S_5452
+import Anechoic.Atoms.AN_S_5686
 namespace Atom.Header.Context.Ticket.Target
 
 def component : PropertyManifest where

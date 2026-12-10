@@ -14,9 +14,10 @@ Relations:
   IS_CONTAINED_BY: C231
   IS_REPLACEMENT_FOR:
   - AN-S-5612@1
+  - AN-S-5612@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -30,6 +31,11 @@ A GitHub Release Asset is a downloadable file attached to a GitHub Release. [Git
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5577
+import Anechoic.Atoms.AN_S_5659
+import Anechoic.Atoms.AN_S_5664
+import Anechoic.Atoms.AN_S_5686
+import Anechoic.Atoms.AN_S_5795
 def github_release_asset : Node where
   ref := ⟨github_artifact.ref.name ++ "//GitHub Release Asset"⟩
   properties := ["ID", "Repository ID", "Release ID", "Name", "Size Bytes", "Download URL"]

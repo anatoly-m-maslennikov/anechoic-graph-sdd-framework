@@ -10,9 +10,10 @@ Relations:
   IS_CONTAINED_BY: C235
   IS_REPLACEMENT_FOR:
   - AN-S-5653@1
+  - AN-S-5653@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -27,6 +28,7 @@ The Model validator checks the declaration before use.
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5752
 inductive LifecycleEffect where
   | change_status | promote
   deriving DecidableEq, Repr

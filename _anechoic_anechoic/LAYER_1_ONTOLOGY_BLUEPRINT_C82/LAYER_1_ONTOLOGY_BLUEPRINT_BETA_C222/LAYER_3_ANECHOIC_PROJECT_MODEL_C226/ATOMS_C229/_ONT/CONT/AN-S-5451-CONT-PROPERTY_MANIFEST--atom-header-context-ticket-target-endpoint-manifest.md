@@ -14,9 +14,10 @@ Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
   - AN-S-5451@1
+  - AN-S-5451@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -30,6 +31,9 @@ Endpoint is the ID of the Target API Endpoint.
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5431
+import Anechoic.Atoms.AN_S_5452
+import Anechoic.Atoms.AN_S_5686
 namespace Atom.Header.Context.Ticket.Target
 
 def endpoint : PropertyManifest where

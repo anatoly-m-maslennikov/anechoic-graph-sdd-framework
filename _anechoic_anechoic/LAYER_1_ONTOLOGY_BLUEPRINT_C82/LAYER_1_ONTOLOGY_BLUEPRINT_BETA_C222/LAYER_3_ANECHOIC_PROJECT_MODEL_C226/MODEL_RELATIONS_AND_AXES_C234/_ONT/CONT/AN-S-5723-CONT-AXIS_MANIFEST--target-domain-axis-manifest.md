@@ -14,9 +14,10 @@ Relations:
   IS_CONTAINED_BY: C234
   IS_REPLACEMENT_FOR:
   - AN-S-5723@1
+  - AN-S-5723@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -31,6 +32,11 @@ The other endpoint has its own domain in the same pair.
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5431
+import Anechoic.Atoms.AN_S_5487
+import Anechoic.Atoms.AN_S_5530
+import Anechoic.Atoms.AN_S_5659
+import Anechoic.Atoms.AN_S_5694
 def target_domain_axis : AxisManifest where
   name := "Target Domain"
   axes := { obligatoriness := "Mandatory", authority := "SSOT" }

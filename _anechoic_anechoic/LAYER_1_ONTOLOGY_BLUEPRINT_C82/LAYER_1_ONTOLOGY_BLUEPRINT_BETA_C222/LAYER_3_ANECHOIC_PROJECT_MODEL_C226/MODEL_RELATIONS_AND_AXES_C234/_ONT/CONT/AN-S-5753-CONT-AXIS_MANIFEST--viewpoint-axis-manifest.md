@@ -14,9 +14,10 @@ Relations:
   IS_CONTAINED_BY: C234
   IS_REPLACEMENT_FOR:
   - AN-S-5753@1
+  - AN-S-5753@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -32,6 +33,12 @@ Their short forms `ONT/CONT` and `ONT/OCCU` select the same respective branches.
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5431
+import Anechoic.Atoms.AN_S_5487
+import Anechoic.Atoms.AN_S_5530
+import Anechoic.Atoms.AN_S_5659
+import Anechoic.Atoms.AN_S_5677
+import Anechoic.Atoms.AN_S_5707
 def ontology_viewpoints : List String := ["ONT", "ONT/CONTINUANT", "ONT/OCCURRENT", "ONT/CONT", "ONT/OCCU"]
 
 def viewpoint_axis : AxisManifest where

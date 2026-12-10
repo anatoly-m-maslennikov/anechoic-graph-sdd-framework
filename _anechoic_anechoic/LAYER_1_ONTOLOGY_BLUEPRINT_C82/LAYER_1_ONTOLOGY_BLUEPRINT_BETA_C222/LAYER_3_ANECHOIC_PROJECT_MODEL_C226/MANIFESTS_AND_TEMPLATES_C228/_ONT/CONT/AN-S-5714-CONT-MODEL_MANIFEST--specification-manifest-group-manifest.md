@@ -10,9 +10,10 @@ Relations:
   IS_CONTAINED_BY: C228
   IS_REPLACEMENT_FOR:
   - AN-S-5714@1
+  - AN-S-5714@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -27,6 +28,9 @@ Model Manifests define ontology entities and their rules.
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5659
+import Anechoic.Atoms.AN_S_5707
+import Anechoic.Atoms.AN_S_5795
 def spec_manifest_parent : ModelRelationFact :=
   ⟨spec_atom_parent.source ++ "//Manifest", is_narrower_than, spec_atom_parent.source⟩
 

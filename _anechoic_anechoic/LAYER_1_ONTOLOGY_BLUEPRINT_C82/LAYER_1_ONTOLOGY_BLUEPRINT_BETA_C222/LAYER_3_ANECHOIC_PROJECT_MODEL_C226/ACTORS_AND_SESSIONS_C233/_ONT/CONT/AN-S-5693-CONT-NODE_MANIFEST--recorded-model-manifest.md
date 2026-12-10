@@ -14,9 +14,10 @@ Relations:
   IS_CONTAINED_BY: C233
   IS_REPLACEMENT_FOR:
   - AN-S-5693@1
+  - AN-S-5693@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -30,6 +31,11 @@ A Recorded Artifact represents an observed occurrence.
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5659
+import Anechoic.Atoms.AN_S_5664
+import Anechoic.Atoms.AN_S_5686
+import Anechoic.Atoms.AN_S_5720
+import Anechoic.Atoms.AN_S_5795
 def recorded : Node where
   ref := ⟨ssot_artifact.ref.name ++ "//Recorded"⟩
   properties := []

@@ -14,9 +14,10 @@ Relations:
   IS_CONTAINED_BY: C228
   IS_REPLACEMENT_FOR:
   - AN-S-5708@1
+  - AN-S-5708@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -31,6 +32,17 @@ The Anechoic Model declares this Template.
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5458
+import Anechoic.Atoms.AN_S_5485
+import Anechoic.Atoms.AN_S_5658
+import Anechoic.Atoms.AN_S_5659
+import Anechoic.Atoms.AN_S_5664
+import Anechoic.Atoms.AN_S_5680
+import Anechoic.Atoms.AN_S_5681
+import Anechoic.Atoms.AN_S_5707
+import Anechoic.Atoms.AN_S_5724
+import Anechoic.Atoms.AN_S_5789
+import Anechoic.Atoms.AN_S_5795
 def axiom_template : AtomTemplate where
   name := "Axiom"
   scope := .project

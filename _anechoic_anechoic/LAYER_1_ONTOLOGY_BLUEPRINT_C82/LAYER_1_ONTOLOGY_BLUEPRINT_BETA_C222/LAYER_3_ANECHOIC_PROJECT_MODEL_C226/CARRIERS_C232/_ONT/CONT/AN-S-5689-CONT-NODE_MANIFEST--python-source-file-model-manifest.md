@@ -14,9 +14,10 @@ Relations:
   IS_CONTAINED_BY: C232
   IS_REPLACEMENT_FOR:
   - AN-S-5689@1
+  - AN-S-5689@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -30,6 +31,11 @@ A Python Source File carries Python source code.
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5659
+import Anechoic.Atoms.AN_S_5664
+import Anechoic.Atoms.AN_S_5686
+import Anechoic.Atoms.AN_S_5704
+import Anechoic.Atoms.AN_S_5795
 def python_source_file : Node where
   ref := ⟨source_code_file.ref.name ++ "//Python Source File"⟩
   properties := []

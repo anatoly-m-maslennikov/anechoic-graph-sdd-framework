@@ -10,9 +10,10 @@ Relations:
   IS_CONTAINED_BY: C230
   IS_REPLACEMENT_FOR:
   - AN-S-5493@1
+  - AN-S-5493@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -26,6 +27,7 @@ has_endpoints selects Endpoint IDs from Endpoints with the Component as direct P
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5492
 def derive_component_endpoint_ids (component_id : String)
     (entries : List (ComponentIdentity × Option String)) : List String :=
   entries.filterMap fun (identity, parent) =>

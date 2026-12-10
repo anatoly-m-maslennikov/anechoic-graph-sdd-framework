@@ -14,9 +14,10 @@ Relations:
   IS_CONTAINED_BY: C228
   IS_REPLACEMENT_FOR:
   - AN-S-5741@1
+  - AN-S-5741@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -31,6 +32,12 @@ It belongs to the Ticket Asset group.
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5485
+import Anechoic.Atoms.AN_S_5659
+import Anechoic.Atoms.AN_S_5664
+import Anechoic.Atoms.AN_S_5724
+import Anechoic.Atoms.AN_S_5729
+import Anechoic.Atoms.AN_S_5795
 def spec_proposal_template : AtomTemplate where
   name := "Spec Proposal"
   scope := .ticket

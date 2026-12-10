@@ -10,9 +10,10 @@ Relations:
   IS_CONTAINED_BY: C227
   IS_REPLACEMENT_FOR:
   - AN-S-5680@1
+  - AN-S-5680@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -28,6 +29,9 @@ It uses the Model Manifest template in the Project Config family.
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5658
+import Anechoic.Atoms.AN_S_5660
+import Anechoic.Atoms.AN_S_5681
 def anechoic_project_model : ProjectModel "Anechoic" anechoic_model where
   inherits := anechoic_model
 ```

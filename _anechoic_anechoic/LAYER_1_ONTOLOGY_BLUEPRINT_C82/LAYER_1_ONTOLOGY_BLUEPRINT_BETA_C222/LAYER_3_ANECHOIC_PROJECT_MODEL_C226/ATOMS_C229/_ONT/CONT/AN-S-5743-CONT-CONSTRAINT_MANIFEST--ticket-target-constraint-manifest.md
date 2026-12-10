@@ -10,9 +10,10 @@ Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
   - AN-S-5743@1
+  - AN-S-5743@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -22,6 +23,11 @@ Ticket Target Constraint Manifest
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5450
+import Anechoic.Atoms.AN_S_5451
+import Anechoic.Atoms.AN_S_5452
+import Anechoic.Atoms.AN_S_5649
+import Anechoic.Atoms.AN_S_5686
 def ticket_target_admitted (present component_present endpoint_present : Bool) : Bool :=
   !present || component_present || endpoint_present
 

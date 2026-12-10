@@ -10,9 +10,10 @@ Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
   - AN-S-5733@1
+  - AN-S-5733@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -27,6 +28,13 @@ The Model branch determines the filename code. Navigation labels, Atom IDs, and 
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5485
+import Anechoic.Atoms.AN_S_5659
+import Anechoic.Atoms.AN_S_5664
+import Anechoic.Atoms.AN_S_5724
+import Anechoic.Atoms.AN_S_5729
+import Anechoic.Atoms.AN_S_5734
+import Anechoic.Atoms.AN_S_5744
 def ticket_filename_code_at (address : String) : Option String :=
   [(task_template.ref.name, "T"), (ticket_asset_parent.source, "A"), (ticket_issue_parent.source, "I")].findSome?
     fun (branch, code) =>

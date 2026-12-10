@@ -14,9 +14,10 @@ Relations:
   IS_CONTAINED_BY: C234
   IS_REPLACEMENT_FOR:
   - AN-S-5759@1
+  - AN-S-5759@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -31,5 +32,7 @@ Materialize the inverse facts in the DB.
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5694
+import Anechoic.Atoms.AN_S_5786
 def blocks := counterpart_relation "blocks" is_blocked_by
 ```

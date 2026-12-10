@@ -14,9 +14,10 @@ Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
   - AN-S-5439@1
+  - AN-S-5439@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -31,6 +32,9 @@ A Draft may omit it. Later statuses require a Summary that supplies a filename s
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5431
+import Anechoic.Atoms.AN_S_5438
+import Anechoic.Atoms.AN_S_5686
 namespace Atom.Content
 
 def summary : PropertyManifest where

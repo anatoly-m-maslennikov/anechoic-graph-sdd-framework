@@ -14,9 +14,10 @@ Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
   - AN-S-5472@1
+  - AN-S-5472@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -31,6 +32,9 @@ An exact revision reference pairs Version with Atom ID.
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5431
+import Anechoic.Atoms.AN_S_5470
+import Anechoic.Atoms.AN_S_5686
 namespace Atom.Header.State
 
 def version : PropertyManifest where

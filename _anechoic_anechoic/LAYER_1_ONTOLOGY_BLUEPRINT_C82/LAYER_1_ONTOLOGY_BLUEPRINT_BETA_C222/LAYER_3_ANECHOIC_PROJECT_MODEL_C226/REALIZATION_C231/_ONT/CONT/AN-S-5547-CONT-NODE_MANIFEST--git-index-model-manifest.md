@@ -14,9 +14,10 @@ Relations:
   IS_CONTAINED_BY: C231
   IS_REPLACEMENT_FOR:
   - AN-S-5547@1
+  - AN-S-5547@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -30,6 +31,11 @@ A Git Index records the paths and staged contents for a Worktree.
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5532
+import Anechoic.Atoms.AN_S_5659
+import Anechoic.Atoms.AN_S_5664
+import Anechoic.Atoms.AN_S_5686
+import Anechoic.Atoms.AN_S_5795
 def git_index : Node where
   ref := ⟨git_artifact.ref.name ++ "//Git Index"⟩
   properties := ["Repository Location", "Worktree Path", "Entry Paths"]

@@ -14,9 +14,10 @@ Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
   - AN-S-5441@1
+  - AN-S-5441@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -30,6 +31,9 @@ Project Config groups Context Properties for that role.
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5431
+import Anechoic.Atoms.AN_S_5465
+import Anechoic.Atoms.AN_S_5686
 namespace Atom.Header.Context
 
 def project_config : PropertyManifest where

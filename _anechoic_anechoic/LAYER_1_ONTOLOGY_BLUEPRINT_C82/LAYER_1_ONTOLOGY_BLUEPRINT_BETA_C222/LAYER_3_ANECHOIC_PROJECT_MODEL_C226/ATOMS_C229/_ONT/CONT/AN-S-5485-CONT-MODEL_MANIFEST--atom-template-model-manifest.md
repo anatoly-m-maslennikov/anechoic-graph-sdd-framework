@@ -10,9 +10,10 @@ Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
   - AN-S-5485@1
+  - AN-S-5485@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -27,6 +28,8 @@ The family sets which Templates it accepts and whether it has a default.
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5664
+import Anechoic.Atoms.AN_S_5724
 structure AtomTemplate where
   name : String
   scope : TemplateScope

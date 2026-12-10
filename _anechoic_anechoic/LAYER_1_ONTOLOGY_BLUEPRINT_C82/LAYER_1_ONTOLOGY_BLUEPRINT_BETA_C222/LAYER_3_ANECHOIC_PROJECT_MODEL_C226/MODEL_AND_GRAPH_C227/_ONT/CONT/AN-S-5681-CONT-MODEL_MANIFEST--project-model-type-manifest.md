@@ -10,9 +10,10 @@ Relations:
   IS_CONTAINED_BY: C227
   IS_REPLACEMENT_FOR:
   - AN-S-5681@1
+  - AN-S-5681@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -27,6 +28,7 @@ Local declarations and overrides follow the rules of Model inheritance.
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5660
 structure ProjectModel (project_name : String) (shared_model : Model) where
   inherits : Model
   inherits_shared_model : inherits = shared_model := by rfl

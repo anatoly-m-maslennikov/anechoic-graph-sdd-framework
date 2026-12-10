@@ -12,9 +12,11 @@ Context:
     Viewpoint: ONT/CONT
 Relations:
   IS_CONTAINED_BY: C225
+  IS_REPLACEMENT_FOR:
+  - AN-S-5486@1
 State:
   Status: active
-  Version: 1
+  Version: 2
 ---
 
 ## Summary
@@ -24,17 +26,15 @@ Authority Axis Manifest
 ## Meaning
 
 Authority distinguishes SSOT from Derived.
-Each Authority assignment holds one value.
+The Axis uses the closed Authority values declared by the Axis base.
 
 ## Formal Manifest
 
 ```lean
-namespace Anechoic.RelationModel
-
-def authority_values : List String := ["SSOT", "Derived"]
-
-end Anechoic.RelationModel
-
+import Anechoic.Atoms.AN_S_5431
+import Anechoic.Atoms.AN_S_5487
+import Anechoic.Atoms.AN_S_5530
+import Anechoic.Atoms.AN_S_5659
 def authority_axis : AxisManifest where
   name := "Authority"
   axes := { obligatoriness := "Mandatory", authority := "SSOT" }

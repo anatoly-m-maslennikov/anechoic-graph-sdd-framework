@@ -15,9 +15,10 @@ Relations:
   IS_CONTAINED_BY: C228
   IS_REPLACEMENT_FOR:
   - AN-S-5709@1
+  - AN-S-5709@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -32,6 +33,12 @@ It carries its Boundaries and API Contract.
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5485
+import Anechoic.Atoms.AN_S_5659
+import Anechoic.Atoms.AN_S_5664
+import Anechoic.Atoms.AN_S_5714
+import Anechoic.Atoms.AN_S_5724
+import Anechoic.Atoms.AN_S_5795
 def component_manifest_template : AtomTemplate where
   name := "Component Manifest"
   scope := .project

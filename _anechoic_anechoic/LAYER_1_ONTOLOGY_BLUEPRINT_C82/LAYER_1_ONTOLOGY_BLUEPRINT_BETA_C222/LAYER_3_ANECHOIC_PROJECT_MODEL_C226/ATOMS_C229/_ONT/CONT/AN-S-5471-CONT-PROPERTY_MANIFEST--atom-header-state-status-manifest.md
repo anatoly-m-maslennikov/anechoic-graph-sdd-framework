@@ -14,9 +14,10 @@ Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
   - AN-S-5471@1
+  - AN-S-5471@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -32,6 +33,9 @@ The Status Manifests assign values and groups by Atom family.
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5431
+import Anechoic.Atoms.AN_S_5470
+import Anechoic.Atoms.AN_S_5686
 namespace Atom.Header.State
 
 def status : PropertyManifest where

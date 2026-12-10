@@ -14,9 +14,10 @@ Relations:
   IS_CONTAINED_BY: C232
   IS_REPLACEMENT_FOR:
   - AN-S-5489@1
+  - AN-S-5489@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -31,6 +32,10 @@ The representation and the entity each have their own identity.
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5658
+import Anechoic.Atoms.AN_S_5659
+import Anechoic.Atoms.AN_S_5660
+import Anechoic.Atoms.AN_S_5789
 def carrier_parent : ModelRelationFact :=
   ⟨"Carrier", is_contained_by, anechoic_model.address⟩
 ```

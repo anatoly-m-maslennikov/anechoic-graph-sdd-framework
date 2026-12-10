@@ -10,9 +10,10 @@ Relations:
   IS_CONTAINED_BY: C231
   IS_REPLACEMENT_FOR:
   - AN-S-5690@1
+  - AN-S-5690@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -30,6 +31,19 @@ A Package is binary if it directly owns at least one Compiled Binary File. This 
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5428
+import Anechoic.Atoms.AN_S_5429
+import Anechoic.Atoms.AN_S_5436
+import Anechoic.Atoms.AN_S_5437
+import Anechoic.Atoms.AN_S_5490
+import Anechoic.Atoms.AN_S_5525
+import Anechoic.Atoms.AN_S_5664
+import Anechoic.Atoms.AN_S_5668
+import Anechoic.Atoms.AN_S_5675
+import Anechoic.Atoms.AN_S_5676
+import Anechoic.Atoms.AN_S_5705
+import Anechoic.Atoms.AN_S_5726
+import Anechoic.Atoms.AN_S_5727
 def realization_classification : PatternManifest (String × NodeRef × NodeRef) where
   name := "Realization Classification"
   rules := [

@@ -34,6 +34,7 @@ MODULES = (
     "model_ownership_checks",
 )
 ATOM_SLOT = re.compile(r"^@@ATOM ([^\n]+)@@\n", re.MULTILINE)
+ATOM_IMPORT = re.compile(r"^import Anechoic\.Atoms\.AN_S_[0-9]+\n")
 
 
 def _read_atom_blocks(carrier, lengths):
@@ -43,6 +44,8 @@ def _read_atom_blocks(carrier, lengths):
     _, formal = body.split("\n## Formal Manifest\n\n```lean\n", 1)
     code, _ = formal.split("\n```", 1)
     remaining = code + "\n"
+    while match := ATOM_IMPORT.match(remaining):
+        remaining = remaining[match.end():]
     blocks = []
     for ordinal, length in enumerate(lengths):
         block, remaining = remaining[:length], remaining[length:]

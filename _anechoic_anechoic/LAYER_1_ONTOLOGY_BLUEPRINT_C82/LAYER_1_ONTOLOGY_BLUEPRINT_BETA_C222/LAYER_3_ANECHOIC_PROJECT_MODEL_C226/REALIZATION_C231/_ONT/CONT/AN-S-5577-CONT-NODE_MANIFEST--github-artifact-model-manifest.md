@@ -14,9 +14,10 @@ Relations:
   IS_CONTAINED_BY: C231
   IS_REPLACEMENT_FOR:
   - AN-S-5577@1
+  - AN-S-5577@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -30,6 +31,11 @@ GitHub Artifacts represent records owned by GitHub's collaboration and delivery 
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5433
+import Anechoic.Atoms.AN_S_5659
+import Anechoic.Atoms.AN_S_5664
+import Anechoic.Atoms.AN_S_5686
+import Anechoic.Atoms.AN_S_5795
 def github_artifact : Node where
   ref := ⟨artifact.ref.name ++ "//GitHub Artifact"⟩
   properties := []

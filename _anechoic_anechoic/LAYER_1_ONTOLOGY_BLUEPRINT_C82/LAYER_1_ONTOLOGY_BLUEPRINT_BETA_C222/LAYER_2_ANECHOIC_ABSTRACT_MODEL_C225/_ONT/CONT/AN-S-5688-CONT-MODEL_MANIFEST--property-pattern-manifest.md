@@ -8,9 +8,11 @@ Context:
     Viewpoint: ONT/CONT
 Relations:
   IS_CONTAINED_BY: C225
+  IS_REPLACEMENT_FOR:
+  - AN-S-5688@1
 State:
   Status: active
-  Version: 1
+  Version: 2
 ---
 
 ## Summary
@@ -26,6 +28,9 @@ A Property Manifest specializes this rule to one permitted name. An explicit Pat
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5431
+import Anechoic.Atoms.AN_S_5664
+import Anechoic.Atoms.AN_S_5686
 instance : Coe PropertyRef PropertySubject where
   coe ref := .owned (.property ref)
 

@@ -10,9 +10,10 @@ Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
   - AN-S-5474@1
+  - AN-S-5474@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -22,6 +23,12 @@ Atom Parent Relations Instance Constraint Manifest
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5431
+import Anechoic.Atoms.AN_S_5475
+import Anechoic.Atoms.AN_S_5649
+import Anechoic.Atoms.AN_S_5686
+import Anechoic.Atoms.AN_S_5787
+import Anechoic.Atoms.AN_S_5789
 def atom_parent_relation_cardinality : Cardinality := ⟨1, some 2⟩
 
 def atom_parent_relations_admitted (component_id atom_id : Option String) : Bool :=

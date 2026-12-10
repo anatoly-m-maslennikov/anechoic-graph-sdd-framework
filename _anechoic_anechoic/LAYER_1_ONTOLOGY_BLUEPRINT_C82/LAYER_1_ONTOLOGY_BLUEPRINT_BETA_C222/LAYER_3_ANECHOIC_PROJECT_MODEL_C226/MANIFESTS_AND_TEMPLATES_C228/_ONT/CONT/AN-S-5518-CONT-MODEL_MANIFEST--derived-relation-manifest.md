@@ -15,9 +15,10 @@ Relations:
   IS_CONTAINED_BY: C228
   IS_REPLACEMENT_FOR:
   - AN-S-5518@1
+  - AN-S-5518@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -32,6 +33,10 @@ The declaration supplies its endpoint pairs and derivation.
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5659
+import Anechoic.Atoms.AN_S_5694
+import Anechoic.Atoms.AN_S_5714
+import Anechoic.Atoms.AN_S_5795
 def derived_relation_manifest_parent : ModelRelationFact :=
   let parent := entity_manifest_parent.source ++ "//Relation Manifest"
   ⟨parent ++ "//Derived Relation Manifest", is_narrower_than, parent⟩

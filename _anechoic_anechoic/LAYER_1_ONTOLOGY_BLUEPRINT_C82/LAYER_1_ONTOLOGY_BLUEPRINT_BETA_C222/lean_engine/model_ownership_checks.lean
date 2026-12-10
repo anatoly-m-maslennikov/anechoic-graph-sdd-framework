@@ -124,7 +124,7 @@ private def check_property_commands (path : System.FilePath) :
   let carrier := (path.parent.getD ".") / evidence.carrier
   let text ← IO.FS.readFile carrier
   let source ← IO.ofExcept (Stage2.formal_lean_source text "Formal Manifest")
-  if let some issue := property_manifest_validation.check (← command_kinds path source) then
+  if let some issue := property_manifest_validation.check (← command_kinds path (manifest_code_and_imports source).1) then
     throwError "{path}: {issue}"
 
 private def check_property_namespace (origin : BlockOrigin) (decl_name : Name) :
@@ -340,6 +340,145 @@ private def dependency_text (field : Name) (declaration : Expr) : MetaM String :
     | throwError "Model dependency requires a concrete {field}"
   return value
 
+private def import_property_address (ref : PropertyRef) : String :=
+  String.intercalate "." (ref.node.toList.map NodeRef.name ++ ref.path)
+
+private def import_property_address_of (property : PropertyManifest) : String :=
+  import_property_address property.ref
+
+private def import_subject_parent (subject : PropertySubject) : String :=
+  match subject with
+  | .owned (.node owner) => owner.name
+  | .owned (.property owner) => import_property_address owner
+  | .global => "Model"
+
+private def import_property_parent (property : PropertyManifest) : String :=
+  import_subject_parent property.subject
+
+private def import_pattern_parent (pattern : PropertyPattern) : String :=
+  import_subject_parent pattern.owner
+
+private def direct_manifest_imports (origins : Array BlockOrigin) :
+    Elab.Command.CommandElabM (Std.HashMap Name String × Std.HashMap String (List String)) := do
+  let env ← getEnv
+  let modules := (origins.map (·.module_name)).toList.eraseDups
+  let mut owners : Std.HashMap Name String := {}
+  let mut unowned : Std.HashSet Name := {}
+  let mut declarations : Array ConstantInfo := #[]
+  for module_name in modules do
+    let some index := env.getModuleIdx? module_name
+      | throwError "Missing compiled Manifest module {module_name}"
+    for declaration in env.header.moduleData[index]!.constants do
+      let some position ← findDeclarationRanges? declaration.name | continue
+      let line := position.range.pos.line
+      if let some origin := origins.find? (fun origin =>
+          origin.module_name == module_name && decide (origin.first_line ≤ line && line ≤ origin.last_line)) then
+        owners := owners.insert declaration.name (manifest_import_path origin.manifest)
+        declarations := declarations.push declaration
+      else
+        unowned := unowned.insert declaration.name
+  let mut imports : Std.HashMap String (List String) := {}
+  for declaration in declarations do
+    let source := owners[declaration.name]!
+    let referenced := declaration.type.getUsedConstants ++ (declaration.value?.map Expr.getUsedConstants).getD #[]
+    let providers := referenced.toList.filterMap (dependency_owner owners unowned)
+    imports := imports.insert source ((imports[source]?.getD []) ++ providers.filter (· != source))
+  return (owners, imports)
+
+private def wider_manifest_imports (placements property_placements : List (String × String × String))
+    (pattern_parents : List (String × String))
+    (direct : List (String × List String)) : Except String (List (String × List String)) := do
+  let mut imports : Std.HashMap String (List String) := {}
+  for (key, providers) in direct do
+    imports := imports.insert key providers
+  let mut placement_owners : Std.HashMap String String := ({} : Std.HashMap String String).insert "Model" "model-manifest.md"
+  placement_owners := placement_owners.insert "ProjectModel" "project-model-manifest.md"
+  let some relation_template := Stage2.lookup_template .spec .model "relation_manifest"
+    | throw "Missing compiled Relation Manifest template"
+  placement_owners := placement_owners.insert relation_template.address "relation-manifest.md"
+  for (path, address, _) in placements ++ property_placements do
+    placement_owners := placement_owners.insert address path
+  let typed_parents := property_placements.map (fun (path, _, parent) => (path, parent)) ++ pattern_parents
+  for (path, parent) in placements.map (fun (path, _, parent) => (path, parent)) ++ typed_parents do
+    if let some provider := placement_owners[parent]? then
+      if provider != path then
+        imports := imports.insert path (provider :: imports[path]?.getD [])
+    else
+      throw s!"{path}: no formal Manifest owns wider parent {parent}"
+  return direct.map fun (path, _) => (path, (imports[path]?.getD []).eraseDups)
+
+private def manifest_import_issue (expected actual : List String) : Option String :=
+  if !actual.Nodup then some "repeated Manifest import"
+  else if let missing@(_ :: _) := expected.filter (!actual.contains ·) then
+    some s!"missing Manifest imports {missing}"
+  else if let extra@(_ :: _) := actual.filter (!expected.contains ·) then
+    some s!"unneeded or unknown Manifest imports {extra}"
+  else none
+
+#guard (manifest_import_issue ["parent", "property"] ["property", "parent"]).isNone
+#guard (manifest_import_issue ["parent", "property"] ["parent"]).isSome
+#guard (manifest_import_issue ["parent"] ["grandparent"]).isSome
+#guard (manifest_import_issue ["parent"] ["parent", "unrelated"]).isSome
+#guard (manifest_import_issue ["parent"] ["parent", "parent"]).isSome
+
+private def check_manifest_import_lists (metadata : String)
+    (placements property_placements : List (String × String × String)) (pattern_parents : List (String × String)) :
+    IO Unit := do
+  let rows : List (String × String × List String × List String) ←
+    IO.ofExcept (Json.parse metadata >>= fromJson?)
+  let required ← IO.ofExcept (wider_manifest_imports placements property_placements pattern_parents
+    (rows.map fun (path, _, _, direct) => (path, direct)))
+  let mut headers : Std.HashMap String (String × List String) := {}
+  let mut paths : Std.HashMap String String := {}
+  for (path, atom_module, imports, _) in rows do
+    if let some previous := paths[atom_module]? then
+      unless previous == path do
+        throw (IO.userError s!"{path}: Atom module {atom_module} also names {previous}")
+    paths := paths.insert atom_module path
+    headers := headers.insert path (atom_module, imports)
+  for (path, providers) in required do
+    let some (_, actual) := headers[path]?
+      | throw (IO.userError s!"{path}: no authored Manifest import header")
+    let expected ← providers.mapM fun provider => do
+      let some (name, _) := headers[provider]?
+        | throw (IO.userError s!"{path}: no Atom ID for required Manifest {provider}")
+      pure name
+    if let some issue := manifest_import_issue expected actual then
+      throw (IO.userError s!"{path}: {issue}")
+  IO.println s!"PASS explicit imports for {required.length} Model Manifests"
+
+private def check_manifest_imports (origins : Array BlockOrigin)
+    (placement_facts : Array (System.FilePath × Name)) (manifests : Array Name)
+    (properties : Array (BlockOrigin × Name)) (patterns : Array Name) :
+    Elab.Command.CommandElabM Unit := do
+  let (owners, imports) ← direct_manifest_imports origins
+  let rows := (origins.map fun origin =>
+    let path := manifest_import_path origin.manifest
+    let explicit := if origin.template == "node_manifest" then ["property-manifest.md"] else []
+    (path, origin.atom_module, origin.declared_imports, explicit ++ imports[path]?.getD [])).toList.eraseDups
+  let metadata := Syntax.mkStrLit (toJson rows).compress
+  let placements ← placement_facts.mapM fun (path, name) => do
+    let key := Syntax.mkStrLit (manifest_import_path path)
+    let fact := mkIdent name
+    `(($key, ($fact).source, ($fact).target))
+  let manifest_placements ← manifests.mapM fun name => do
+    let some owner := owners[name]? | throwError "{name}: missing Manifest placement owner"
+    let key := Syntax.mkStrLit owner
+    let manifest := mkIdent name
+    `(($key, ($manifest).parent_fact.source, ($manifest).parent_fact.target))
+  let placements := placements ++ manifest_placements
+  let property_placements ← properties.mapM fun (origin, name) => do
+    let key := Syntax.mkStrLit (manifest_import_path origin.manifest)
+    let property := mkIdent name
+    `(($key, import_property_address_of $property, import_property_parent $property))
+  let pattern_parents ← patterns.mapM fun name => do
+    let some owner := owners[name]? | throwError "{name}: missing Property Pattern owner"
+    let key := Syntax.mkStrLit owner
+    let pattern := mkIdent name
+    `(($key, import_pattern_parent $pattern))
+  Elab.Command.elabCommand (← `(#eval check_manifest_import_lists $metadata
+    [$placements,*] [$property_placements,*] [$pattern_parents,*]))
+
 private structure RelationBinding where
   path : String
   name : String
@@ -440,8 +579,8 @@ private def require_layer_ownership (env : Environment) : Elab.Command.CommandEl
       unless (env.getModuleIdxFor? name).map (env.header.moduleNames[·]!) == some module_name do
         throwError "{name}: expected the declaration to belong to {module_name}"
 
--- Nested Manifest parent facts can require more reduction than one ordinary declaration.
-set_option maxHeartbeats 300000 in
+-- The import check reduces the Model placements and Property owners for the whole corpus.
+set_option maxHeartbeats 1500000 in
 run_cmd do
   check_validation_pattern
   let origins ← manifest_origins
@@ -563,6 +702,7 @@ run_cmd do
   Elab.Command.elabCommand (← `(#eval ([$checks,*] : List (IO Unit)).forM id))
   if (← getThe Elab.Command.State).messages.hasErrors then return
   check_node_dependencies dependency_owners authored_unowned nodes parent_facts relations counterparts
+  check_manifest_imports origins (parent_facts ++ relation_parents) general_manifests properties patterns
   check_property_catalog nodes properties
   Elab.Command.liftTermElabM do
     for (path, binding) in constraint_facts do

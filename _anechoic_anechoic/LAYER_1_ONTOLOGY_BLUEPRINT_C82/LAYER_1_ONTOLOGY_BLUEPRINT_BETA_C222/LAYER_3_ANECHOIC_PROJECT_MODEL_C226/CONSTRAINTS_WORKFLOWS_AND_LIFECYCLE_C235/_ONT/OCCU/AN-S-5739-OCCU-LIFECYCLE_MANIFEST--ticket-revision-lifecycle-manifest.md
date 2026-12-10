@@ -10,9 +10,10 @@ Relations:
   IS_CONTAINED_BY: C235
   IS_REPLACEMENT_FOR:
   - AN-S-5739@1
+  - AN-S-5739@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -29,6 +30,11 @@ Use the same Current group for Ticket transitions and uniqueness.
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5458
+import Anechoic.Atoms.AN_S_5480
+import Anechoic.Atoms.AN_S_5653
+import Anechoic.Atoms.AN_S_5664
+import Anechoic.Atoms.AN_S_5730
 inductive TicketRevisionKind where
   | task | issue | asset
   deriving DecidableEq

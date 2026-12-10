@@ -14,9 +14,10 @@ Relations:
   IS_CONTAINED_BY: C233
   IS_REPLACEMENT_FOR:
   - AN-S-5523@1
+  - AN-S-5523@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -30,6 +31,11 @@ An Event Record identifies an observed occurrence.
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5659
+import Anechoic.Atoms.AN_S_5664
+import Anechoic.Atoms.AN_S_5686
+import Anechoic.Atoms.AN_S_5693
+import Anechoic.Atoms.AN_S_5795
 def event_record : Node where
   ref := ⟨recorded.ref.name ++ "//Event Record"⟩
   properties := ["ID", "Happened At", "Inserted At"]

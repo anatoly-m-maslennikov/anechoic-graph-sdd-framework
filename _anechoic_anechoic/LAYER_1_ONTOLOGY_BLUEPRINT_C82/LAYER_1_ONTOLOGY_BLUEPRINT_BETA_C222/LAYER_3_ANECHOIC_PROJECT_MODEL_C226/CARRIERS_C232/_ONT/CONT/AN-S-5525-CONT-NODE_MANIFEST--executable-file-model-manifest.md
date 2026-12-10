@@ -14,9 +14,10 @@ Relations:
   IS_CONTAINED_BY: C232
   IS_REPLACEMENT_FOR:
   - AN-S-5525@1
+  - AN-S-5525@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -30,6 +31,11 @@ An Executable File carries executable code.
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5526
+import Anechoic.Atoms.AN_S_5659
+import Anechoic.Atoms.AN_S_5664
+import Anechoic.Atoms.AN_S_5686
+import Anechoic.Atoms.AN_S_5795
 def executable_file : Node where
   ref := ⟨file_parent.source ++ "//Executable File"⟩
   properties := []

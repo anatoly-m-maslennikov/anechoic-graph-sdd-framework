@@ -10,9 +10,10 @@ Relations:
   IS_CONTAINED_BY: C228
   IS_REPLACEMENT_FOR:
   - AN-S-5732@1
+  - AN-S-5732@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -27,6 +28,12 @@ It shares the Ticket rules inherited by Task.
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5485
+import Anechoic.Atoms.AN_S_5659
+import Anechoic.Atoms.AN_S_5664
+import Anechoic.Atoms.AN_S_5724
+import Anechoic.Atoms.AN_S_5744
+import Anechoic.Atoms.AN_S_5795
 def epic_template : AtomTemplate where
   name := "Epic"
   scope := .ticket

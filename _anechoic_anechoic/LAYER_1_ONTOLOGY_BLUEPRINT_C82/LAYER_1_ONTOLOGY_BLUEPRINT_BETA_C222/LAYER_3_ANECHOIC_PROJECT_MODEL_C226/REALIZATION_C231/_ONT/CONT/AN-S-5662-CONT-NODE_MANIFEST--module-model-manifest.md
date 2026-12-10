@@ -14,9 +14,10 @@ Relations:
   IS_CONTAINED_BY: C231
   IS_REPLACEMENT_FOR:
   - AN-S-5662@1
+  - AN-S-5662@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -30,6 +31,11 @@ A Module is one implementation source file.
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5511
+import Anechoic.Atoms.AN_S_5659
+import Anechoic.Atoms.AN_S_5664
+import Anechoic.Atoms.AN_S_5686
+import Anechoic.Atoms.AN_S_5789
 def module_node : Node where
   ref := ⟨content_artifacts.ref.name ++ "/Module"⟩
   properties := ["Language"]

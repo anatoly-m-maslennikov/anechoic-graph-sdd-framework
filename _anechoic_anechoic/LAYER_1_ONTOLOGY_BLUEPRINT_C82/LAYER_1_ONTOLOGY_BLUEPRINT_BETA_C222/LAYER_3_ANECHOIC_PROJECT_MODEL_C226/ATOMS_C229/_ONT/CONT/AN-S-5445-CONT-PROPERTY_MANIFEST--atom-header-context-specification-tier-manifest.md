@@ -14,9 +14,10 @@ Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
   - AN-S-5445@1
+  - AN-S-5445@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -30,6 +31,9 @@ Tier is an integer on a Specification. The Template can narrow its values.
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5431
+import Anechoic.Atoms.AN_S_5444
+import Anechoic.Atoms.AN_S_5686
 namespace Atom.Header.Context.Specification
 
 def tier : PropertyManifest where

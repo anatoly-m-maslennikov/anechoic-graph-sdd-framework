@@ -14,9 +14,10 @@ Relations:
   IS_CONTAINED_BY: C231
   IS_REPLACEMENT_FOR:
   - AN-S-5619@1
+  - AN-S-5619@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -30,6 +31,11 @@ A GitHub Release describes a publication based on a Git tag. [GitHub](https://do
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5577
+import Anechoic.Atoms.AN_S_5659
+import Anechoic.Atoms.AN_S_5664
+import Anechoic.Atoms.AN_S_5686
+import Anechoic.Atoms.AN_S_5795
 def github_release : Node where
   ref := ⟨github_artifact.ref.name ++ "//GitHub Release"⟩
   properties := ["ID", "Repository ID", "Tag Name", "Title", "Draft", "Prerelease", "Published At"]

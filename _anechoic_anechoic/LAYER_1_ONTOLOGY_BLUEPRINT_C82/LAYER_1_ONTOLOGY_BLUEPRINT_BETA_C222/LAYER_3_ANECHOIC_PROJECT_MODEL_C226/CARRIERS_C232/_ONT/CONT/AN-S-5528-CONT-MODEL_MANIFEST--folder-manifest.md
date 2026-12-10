@@ -14,9 +14,10 @@ Relations:
   IS_CONTAINED_BY: C232
   IS_REPLACEMENT_FOR:
   - AN-S-5528@1
+  - AN-S-5528@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -31,6 +32,9 @@ It gives those entries a common path.
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5527
+import Anechoic.Atoms.AN_S_5659
+import Anechoic.Atoms.AN_S_5789
 def folder_parent : ModelRelationFact :=
   ⟨"Carrier/Filesystem/Folder", is_contained_by, "Carrier/Filesystem"⟩
 ```

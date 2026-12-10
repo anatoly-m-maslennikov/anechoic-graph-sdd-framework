@@ -8,9 +8,11 @@ Context:
     Viewpoint: ONT/CONT
 Relations:
   IS_CONTAINED_BY: C225
+  IS_REPLACEMENT_FOR:
+  - AN-S-5487@1
 State:
   Status: active
-  Version: 1
+  Version: 2
 ---
 
 ## Summary
@@ -25,6 +27,19 @@ Every Axis value is a String. The Axis declares its Obligatoriness, Authority, a
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5431
+import Anechoic.Atoms.AN_S_5530
+import Anechoic.Atoms.AN_S_5647
+import Anechoic.Atoms.AN_S_5659
+import Anechoic.Atoms.AN_S_5686
+import Anechoic.Atoms.AN_S_5789
+import Anechoic.Atoms.AN_S_5794
+namespace Anechoic.RelationModel
+
+def authority_values : List String := ["SSOT", "Derived"]
+
+end Anechoic.RelationModel
+
 structure AxisAssignments where
   obligatoriness : String
   authority : String

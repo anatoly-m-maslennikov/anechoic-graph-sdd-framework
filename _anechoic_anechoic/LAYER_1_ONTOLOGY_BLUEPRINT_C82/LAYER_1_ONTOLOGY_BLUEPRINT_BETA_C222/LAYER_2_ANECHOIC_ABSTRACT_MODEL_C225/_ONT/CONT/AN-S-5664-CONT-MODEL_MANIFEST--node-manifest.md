@@ -12,9 +12,11 @@ Context:
     Viewpoint: ONT/CONT
 Relations:
   IS_CONTAINED_BY: C225
+  IS_REPLACEMENT_FOR:
+  - AN-S-5664@1
 State:
   Status: active
-  Version: 1
+  Version: 2
 ---
 
 ## Summary
@@ -30,6 +32,9 @@ The canonical root imports only the eDSL. Each additional import must supply a u
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5647
+import Anechoic.Atoms.AN_S_5659
+import Anechoic.Atoms.AN_S_5789
 structure NodeRef where
   name : String
   deriving DecidableEq

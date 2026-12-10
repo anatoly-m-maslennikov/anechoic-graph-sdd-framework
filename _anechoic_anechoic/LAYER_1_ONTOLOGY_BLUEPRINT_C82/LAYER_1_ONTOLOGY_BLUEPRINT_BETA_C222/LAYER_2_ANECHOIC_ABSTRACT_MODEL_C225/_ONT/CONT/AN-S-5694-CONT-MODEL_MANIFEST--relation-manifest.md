@@ -12,9 +12,11 @@ Context:
     Viewpoint: ONT/CONT
 Relations:
   IS_CONTAINED_BY: C225
+  IS_REPLACEMENT_FOR:
+  - AN-S-5694@1
 State:
   Status: active
-  Version: 1
+  Version: 2
 ---
 
 ## Summary
@@ -35,6 +37,17 @@ A counterpart reverses each pair. Other applicable Axes describe the Relation it
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5431
+import Anechoic.Atoms.AN_S_5458
+import Anechoic.Atoms.AN_S_5647
+import Anechoic.Atoms.AN_S_5659
+import Anechoic.Atoms.AN_S_5664
+import Anechoic.Atoms.AN_S_5691
+import Anechoic.Atoms.AN_S_5707
+import Anechoic.Atoms.AN_S_5730
+import Anechoic.Atoms.AN_S_5787
+import Anechoic.Atoms.AN_S_5789
+import Anechoic.Atoms.AN_S_5795
 namespace Anechoic.RelationModel
 
 inductive EndpointLevel where

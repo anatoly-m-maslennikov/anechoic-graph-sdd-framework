@@ -10,9 +10,10 @@ Relations:
   IS_CONTAINED_BY: C227
   IS_REPLACEMENT_FOR:
   - AN-S-5683@1
+  - AN-S-5683@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -27,6 +28,8 @@ Its own Project Model is optional.
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5660
+import Anechoic.Atoms.AN_S_5681
 structure Project (shared_model : Model) where
   project_name : String
   project_model : Option (ProjectModel project_name shared_model) := none

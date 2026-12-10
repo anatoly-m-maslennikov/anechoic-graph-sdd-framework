@@ -10,9 +10,10 @@ Relations:
   IS_CONTAINED_BY: C232
   IS_REPLACEMENT_FOR:
   - AN-S-5491@1
+  - AN-S-5491@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -35,6 +36,7 @@ A Compiled Binary File can have any name. Binary Package status uses the admitte
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5668
 def compiled_binary_file_suffixes : PatternManifest String where
   name := "Compiled Binary File suffix hints"
   rules := [

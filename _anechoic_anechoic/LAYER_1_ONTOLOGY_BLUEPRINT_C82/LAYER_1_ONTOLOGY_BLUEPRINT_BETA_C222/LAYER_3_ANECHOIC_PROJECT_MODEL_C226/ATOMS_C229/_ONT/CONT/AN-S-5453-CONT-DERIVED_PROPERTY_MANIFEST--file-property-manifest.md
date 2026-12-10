@@ -14,9 +14,10 @@ Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
   - AN-S-5453@1
+  - AN-S-5453@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -30,6 +31,9 @@ File describes the expected file carrier.
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5431
+import Anechoic.Atoms.AN_S_5456
+import Anechoic.Atoms.AN_S_5686
 namespace Atom.Derived.Carrier
 
 def file : PropertyManifest where

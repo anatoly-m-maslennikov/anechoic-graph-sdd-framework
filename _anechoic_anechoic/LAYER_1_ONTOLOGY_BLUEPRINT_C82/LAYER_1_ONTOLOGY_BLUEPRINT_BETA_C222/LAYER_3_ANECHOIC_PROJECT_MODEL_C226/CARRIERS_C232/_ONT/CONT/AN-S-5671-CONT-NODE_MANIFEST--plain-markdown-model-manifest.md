@@ -14,9 +14,10 @@ Relations:
   IS_CONTAINED_BY: C232
   IS_REPLACEMENT_FOR:
   - AN-S-5671@1
+  - AN-S-5671@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -30,6 +31,11 @@ Plain Markdown carries a Markdown body without YAML front matter.
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5655
+import Anechoic.Atoms.AN_S_5659
+import Anechoic.Atoms.AN_S_5664
+import Anechoic.Atoms.AN_S_5686
+import Anechoic.Atoms.AN_S_5795
 def plain_markdown : Node where
   ref := ⟨markdown.ref.name ++ "//Plain Markdown"⟩
   properties := []

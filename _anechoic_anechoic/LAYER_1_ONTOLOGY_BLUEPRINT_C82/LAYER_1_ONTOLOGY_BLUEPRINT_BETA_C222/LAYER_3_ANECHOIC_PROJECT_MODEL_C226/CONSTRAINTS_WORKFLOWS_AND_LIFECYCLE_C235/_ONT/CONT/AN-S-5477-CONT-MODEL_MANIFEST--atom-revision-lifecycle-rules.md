@@ -10,9 +10,10 @@ Relations:
   IS_CONTAINED_BY: C235
   IS_REPLACEMENT_FOR:
   - AN-S-5477@1
+  - AN-S-5477@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -27,6 +28,11 @@ Assets admit every Current Status. The Task branch determines when direct Archiv
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5485
+import Anechoic.Atoms.AN_S_5653
+import Anechoic.Atoms.AN_S_5721
+import Anechoic.Atoms.AN_S_5733
+import Anechoic.Atoms.AN_S_5739
 def atom_revision_editable (group : Atom.Header.State.StatusGroup) (is_asset : Bool) : Bool :=
   group == .draft || (is_asset && group == .current)
 

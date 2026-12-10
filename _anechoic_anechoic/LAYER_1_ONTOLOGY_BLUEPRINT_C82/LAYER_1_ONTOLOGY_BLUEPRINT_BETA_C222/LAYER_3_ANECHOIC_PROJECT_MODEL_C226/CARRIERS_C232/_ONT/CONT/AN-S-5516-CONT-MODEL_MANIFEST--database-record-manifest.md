@@ -14,9 +14,10 @@ Relations:
   IS_CONTAINED_BY: C232
   IS_REPLACEMENT_FOR:
   - AN-S-5516@1
+  - AN-S-5516@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -31,6 +32,9 @@ The Database provides its storage and retrieval.
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5515
+import Anechoic.Atoms.AN_S_5659
+import Anechoic.Atoms.AN_S_5789
 def database_record_parent : ModelRelationFact :=
   ⟨"Carrier/Database/Database Record", is_contained_by, "Carrier/Database"⟩
 ```

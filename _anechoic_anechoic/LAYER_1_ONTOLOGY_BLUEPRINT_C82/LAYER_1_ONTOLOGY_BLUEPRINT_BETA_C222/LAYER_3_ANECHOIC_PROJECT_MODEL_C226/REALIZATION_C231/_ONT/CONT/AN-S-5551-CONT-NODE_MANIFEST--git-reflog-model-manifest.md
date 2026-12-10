@@ -14,9 +14,10 @@ Relations:
   IS_CONTAINED_BY: C231
   IS_REPLACEMENT_FOR:
   - AN-S-5551@1
+  - AN-S-5551@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -30,6 +31,11 @@ A Git Reflog records changes to a ref in a local repository.
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5532
+import Anechoic.Atoms.AN_S_5659
+import Anechoic.Atoms.AN_S_5664
+import Anechoic.Atoms.AN_S_5686
+import Anechoic.Atoms.AN_S_5795
 def git_reflog : Node where
   ref := ⟨git_artifact.ref.name ++ "//Git Reflog"⟩
   properties := ["Repository Location", "Ref Name", "Worktree Path"]

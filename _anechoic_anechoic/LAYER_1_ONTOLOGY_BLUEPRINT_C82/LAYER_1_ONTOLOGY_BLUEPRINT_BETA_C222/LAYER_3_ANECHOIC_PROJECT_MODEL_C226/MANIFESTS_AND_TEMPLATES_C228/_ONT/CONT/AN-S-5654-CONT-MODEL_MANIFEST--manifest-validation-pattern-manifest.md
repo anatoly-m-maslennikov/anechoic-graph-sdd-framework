@@ -10,9 +10,10 @@ Relations:
   IS_CONTAINED_BY: C228
   IS_REPLACEMENT_FOR:
   - AN-S-5654@1
+  - AN-S-5654@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -27,6 +28,8 @@ The compiler checks the source template and selects the validator by the elabora
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5668
+import Anechoic.Atoms.AN_S_5724
 structure ManifestValidationRule where
   kind : Lean.Name
   scope : TemplateScope

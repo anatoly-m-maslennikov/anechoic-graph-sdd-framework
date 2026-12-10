@@ -14,9 +14,10 @@ Relations:
   IS_CONTAINED_BY: C230
   IS_REPLACEMENT_FOR:
   - AN-S-5498@1
+  - AN-S-5498@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -30,6 +31,9 @@ Layer is the integer position of an ordered Component among its siblings.
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5431
+import Anechoic.Atoms.AN_S_5504
+import Anechoic.Atoms.AN_S_5686
 namespace Component.Parameters
 
 def layer : PropertyManifest where

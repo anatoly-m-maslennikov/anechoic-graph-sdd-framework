@@ -10,9 +10,10 @@ Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
   - AN-S-5475@1
+  - AN-S-5475@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -27,6 +28,13 @@ Its values are references to targets. The catalog supplies the admitted endpoint
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5431
+import Anechoic.Atoms.AN_S_5473
+import Anechoic.Atoms.AN_S_5664
+import Anechoic.Atoms.AN_S_5686
+import Anechoic.Atoms.AN_S_5688
+import Anechoic.Atoms.AN_S_5694
+import Anechoic.Atoms.AN_S_5695
 def atom_relation_source_path : String :=
   "Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom"
 

@@ -14,9 +14,10 @@ Relations:
   IS_CONTAINED_BY: C232
   IS_REPLACEMENT_FOR:
   - AN-S-5652@1
+  - AN-S-5652@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -30,6 +31,11 @@ A JSON File carries a JSON document.
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5434
+import Anechoic.Atoms.AN_S_5659
+import Anechoic.Atoms.AN_S_5664
+import Anechoic.Atoms.AN_S_5686
+import Anechoic.Atoms.AN_S_5795
 def json_file : Node where
   ref := ⟨asset_file.ref.name ++ "//JSON"⟩
   properties := []

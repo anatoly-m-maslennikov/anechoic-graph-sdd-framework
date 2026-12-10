@@ -14,9 +14,10 @@ Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
   - AN-S-5456@1
+  - AN-S-5456@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -30,6 +31,9 @@ Carrier groups the expected materialization of the Atom.
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5431
+import Anechoic.Atoms.AN_S_5457
+import Anechoic.Atoms.AN_S_5686
 namespace Atom.Derived
 
 def carrier : PropertyManifest where

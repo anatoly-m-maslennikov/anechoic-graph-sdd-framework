@@ -14,9 +14,10 @@ Relations:
   IS_CONTAINED_BY: C231
   IS_REPLACEMENT_FOR:
   - AN-S-5634@1
+  - AN-S-5634@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -30,6 +31,11 @@ A GitHub Workflow Artifact contains files retained by a Workflow Run. [GitHub](h
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5577
+import Anechoic.Atoms.AN_S_5659
+import Anechoic.Atoms.AN_S_5664
+import Anechoic.Atoms.AN_S_5686
+import Anechoic.Atoms.AN_S_5795
 def github_workflow_artifact : Node where
   ref := ⟨github_artifact.ref.name ++ "//GitHub Workflow Artifact"⟩
   properties := ["ID", "Repository ID", "Workflow Run ID", "Name", "Size Bytes", "Expired"]

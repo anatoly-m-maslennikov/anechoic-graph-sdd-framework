@@ -14,9 +14,10 @@ Relations:
   IS_CONTAINED_BY: C228
   IS_REPLACEMENT_FOR:
   - AN-S-5715@1
+  - AN-S-5715@2
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -31,6 +32,13 @@ Its stored Template value is policy.
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5458
+import Anechoic.Atoms.AN_S_5485
+import Anechoic.Atoms.AN_S_5659
+import Anechoic.Atoms.AN_S_5664
+import Anechoic.Atoms.AN_S_5707
+import Anechoic.Atoms.AN_S_5724
+import Anechoic.Atoms.AN_S_5795
 def policy_template : AtomTemplate where
   name := "Policy"
   scope := .project
