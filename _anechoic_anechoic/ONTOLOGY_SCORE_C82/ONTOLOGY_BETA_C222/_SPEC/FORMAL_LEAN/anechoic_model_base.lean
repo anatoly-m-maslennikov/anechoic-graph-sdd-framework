@@ -190,24 +190,28 @@ structure Manifest where
   parent_relation : Relation
   axes : ManifestAxes
 
+def model_parentage_separator : String := " IS_PARENT_OF "
+
 def Manifest.parent_fact (manifest : Manifest) : ModelRelationFact :=
   let separator := match manifest.parent_relation.name with
     | "IS_CONTAINED_BY" => "/"
+    | "IS_CHILD_OF" => model_parentage_separator
     | "IS_INSTANCE_OF" => "$"
     | _ => "//"
   ⟨manifest.parent ++ separator ++ manifest.name, manifest.parent_relation, manifest.parent⟩
 
 def manifest_validation : Validation .model Manifest where
   check := fun manifest =>
-    Validation.require (!manifest.name.trimAscii.isEmpty && !manifest.name.contains '/')
+    Validation.require (!manifest.name.trimAscii.isEmpty && !manifest.name.contains '/' &&
+      !manifest.name.contains model_parentage_separator)
       "Manifest name must be one nonblank label" <|>
     Validation.require (!manifest.parent.trimAscii.isEmpty) "Manifest parent must not be blank" <|>
     Validation.require (authority_values.contains manifest.axes.authority)
       "Manifest Authority must be SSOT or Derived" <|>
     Validation.require (["Model", "Project"].contains manifest.axes.ontology_level)
       "Manifest Ontology Level must be Model or Project" <|>
-    Validation.require (["IS_CONTAINED_BY", "IS_NARROWER_THAN", "IS_INSTANCE_OF"].contains manifest.parent_relation.name)
-      "Manifest parent relation must be containment, narrowing, or instance membership"
+    Validation.require (["IS_CONTAINED_BY", "IS_CHILD_OF", "IS_NARROWER_THAN", "IS_INSTANCE_OF"].contains manifest.parent_relation.name)
+      "Manifest parent relation must be containment, parentage, narrowing, or instance membership"
 
 structure Model where
   name : String

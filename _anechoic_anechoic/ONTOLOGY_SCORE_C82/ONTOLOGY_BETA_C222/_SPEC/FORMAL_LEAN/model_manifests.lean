@@ -2779,7 +2779,7 @@ namespace Atom.Header
 def derived : PropertyManifest where
   property := ⟨"Derived"⟩
   subject := .owned (.property Atom.header.ref)
-  after := some (Atom.header.ref.child "Container")
+  after := some (Atom.header.ref.child "Concern")
   cardinality := exactly 1
   value := { cardinality := exactly 0, authority := some "Derived" }
 
@@ -2879,23 +2879,37 @@ def relation : PropertyManifest where
 
 end Atom.Header.Concern
 
--- Atom Container Format Manifest
-inductive AtomContainerRef where
-  | component (component_id : String)
-  | atom (atom_id : String)
-  deriving DecidableEq, Repr
-
--- Atom.Header.Container Manifest
+-- Header.Relations
 namespace Atom.Header
 
-def container : PropertyManifest where
-  property := ⟨"Container"⟩
+def relations : PropertyManifest where
+  property := ⟨"Relations"⟩
   subject := .owned (.property Atom.header.ref)
-  after := some (Atom.header.ref.child "Concern")
+  after := some (Atom.header.ref.child "Context")
   cardinality := exactly 1
-  value := { format := AtomContainerRef, cardinality := exactly 1, authority := some "SSOT" }
+  value := { cardinality := exactly 0 }
 
 end Atom.Header
+
+-- Atom Relation Property Pattern Manifest
+def atom_relation_source_path : String :=
+  "Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom"
+
+def atom_relation_endpoint_type (path : String) : Bool :=
+  path == atom.ref.name || path == atom_relation_source_path ||
+    path.startsWith (atom_relation_source_path ++ "//")
+
+def atom_relation_pattern : PropertyPattern where
+  owner := Atom.Header.relations.ref
+  names := (relation_catalog.filter fun relation =>
+    relation.endpoints.any fun pair =>
+      pair.source.level != .model_entities &&
+        (pair.source.allowed_types.isEmpty || pair.source.allowed_types.any atom_relation_endpoint_type)).map (·.name)
+
+def atom_relation_property (relation : Relation) (targets : Cardinality) : PropertyManifest where
+  property := ⟨relation.name⟩
+  subject := .owned (.property atom_relation_pattern.owner)
+  value := { format := String, cardinality := targets, authority := some relation.authority }
 
 -- Atom.Header.Context Manifest
 namespace Atom.Header
@@ -3352,21 +3366,35 @@ theorem viewpoint_property_shape :
     Atom.Header.Context.Specification.viewpoint.value.format = String ∧
     Atom.Header.Context.Specification.viewpoint.value.cardinality = exactly 1 := ⟨rfl, rfl⟩
 
-def component_manifest_container_admitted (template : Option NodeRef) (container : AtomContainerRef) : Bool :=
-  match container with
-  | .component _ => true
-  | .atom _ =>
-    ![component_manifest_template.ref, endpoint_manifest_template.ref, entry_manifest_template.ref,
-      axiom_template.ref].any (template_in_branch template)
+-- Atom Parent Relations Instance Constraint Manifest
+def atom_parent_relation_cardinality : Cardinality := ⟨1, some 2⟩
 
-def component_manifest_container_constraint : InstanceConstraint (Option NodeRef × AtomContainerRef) where
+def atom_parent_relations_admitted (component_id atom_id : Option String) : Bool :=
+  cardinality_allows atom_parent_relation_cardinality (component_id.toList.length + atom_id.toList.length)
+
+def atom_parent_relations_constraint : InstanceConstraint (Option String × Option String) where
+  name := "expected one or two parent Relations"
+  properties := [atom_relation_property is_contained_by (exactly 1), atom_relation_property is_child_of (exactly 1)]
+  holds := fun (component_id, atom_id) => atom_parent_relations_admitted component_id atom_id = true
+
+#guard !atom_parent_relations_admitted none none &&
+  atom_parent_relations_admitted (some "C1") none &&
+  atom_parent_relations_admitted none (some "AN-T-2") &&
+  atom_parent_relations_admitted (some "C1") (some "AN-T-2")
+
+-- Component Manifest Container Instance Constraint Manifest
+def component_manifest_container_admitted (template : Option NodeRef) (component_id : Option String) : Bool :=
+  component_id.isSome || ![component_manifest_template.ref, endpoint_manifest_template.ref,
+    entry_manifest_template.ref, axiom_template.ref].any (template_in_branch template)
+
+def component_manifest_container_constraint : InstanceConstraint (Option NodeRef × Option String) where
   name := "Template requires a Component container"
-  properties := [Atom.Header.Context.template, Atom.Header.container]
-  holds := fun (template, container) => component_manifest_container_admitted template container = true
+  properties := [Atom.Header.Context.template, atom_relation_property is_contained_by (exactly 1)]
+  holds := fun (template, component_id) => component_manifest_container_admitted template component_id = true
 
-#guard component_manifest_container_admitted (some component_manifest_template.ref) (.component "C1")
-#guard !component_manifest_container_admitted (some component_manifest_template.ref) (.atom "AN-S-1")
-#guard component_manifest_container_admitted (some decision_template.ref) (.atom "AN-S-1")
+#guard component_manifest_container_admitted (some component_manifest_template.ref) (some "C1")
+#guard !component_manifest_container_admitted (some component_manifest_template.ref) none
+#guard component_manifest_container_admitted (some decision_template.ref) none
 
 structure AtomRevision where
   atom_id : String
@@ -3736,31 +3764,12 @@ def transitive_axis : AxisManifest where
 def transitive_parent : ModelRelationFact :=
   axis_instance_parent transitive_axis axis.parent_fact.source
 
--- relations-property-manifest.md
-namespace Atom.Header
-
-def relations : PropertyManifest where
-  property := ⟨"Relations"⟩
-  subject := .owned (.property Atom.header.ref)
-  after := some (Atom.header.ref.child "Context")
-  value := { cardinality := exactly 0 }
-
-end Atom.Header
-
--- Atom Relation Property Pattern Manifest
-def atom_relation_source_path : String :=
-  "Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom"
-
-def atom_relation_pattern : PropertyPattern where
-  owner := Atom.Header.relations.ref
-  names := (relation_catalog.filter fun relation =>
-    relation.endpoints.any fun pair =>
-      pair.source.level != .model_entities &&
-        (pair.source.allowed_types.isEmpty || pair.source.allowed_types.any fun path =>
-          path == atom_relation_source_path || path.startsWith (atom_relation_source_path ++ "//"))).map (·.name)
-
 #guard (atom_relation_pattern.names.contains is_blocked_by.name &&
   atom_relation_pattern.names.contains blocks.source.name &&
+  atom_relation_pattern.names.contains is_contained_by.name &&
+  !atom_relation_pattern.names.contains contains.source.name &&
+  atom_relation_pattern.names.contains is_child_of.name &&
+  atom_relation_pattern.names.contains is_parent_of.source.name &&
   !atom_relation_pattern.names.contains imports.name &&
   !atom_relation_pattern.names.contains "UNKNOWN_RELATION")
 
@@ -3837,24 +3846,15 @@ example : [graph_parent, actor_parent, carrier_parent, filesystem_parent, file_p
     ("Graph/Axis$Transitive", "IS_INSTANCE_OF", "Graph/Axis")
   ] := rfl
 
-example : [graph_parent, actor_parent, carrier_parent, filesystem_parent, file_parent,
-    folder_parent, database_parent, database_record_parent, anechoic_lean_edsl_parent,
-    node_parent, relation_parent, property_parent, axis.parent_fact].all
-    (fun fact => fact.relation.endpoints.any fun pair =>
-      pair.source.allowed_types.contains fact.source && pair.target.allowed_types.contains fact.target)
-    = true := by decide
+example : is_contained_by.endpoints = [
+    ⟨{ level := .instances, allowed_types := [atom.ref.name] },
+      { level := .instances, allowed_types := [component.ref.name] }⟩,
+    ⟨{ level := .instances, allowed_types := [package.ref.name] },
+      { level := .instances, allowed_types := [component.ref.name] }⟩] := rfl
 
-example : anechoic_lean_edsl_parent.relation.endpoints.any (fun pair =>
-    (pair.source.allowed_types ++ pair.target.allowed_types).any
-      ["Graph/eDSL", "Graph/eDSL/Classes", "Graph/eDSL/Functions",
-       "Graph/eDSL/Classes/Format", "Graph/eDSL/Classes/Cardinality"].contains) = false := by decide
-
-example : anechoic_lean_edsl_parent.relation.endpoints.any (fun pair =>
-    pair.source.allowed_types.contains anechoic_lean_edsl_parent.source &&
-    pair.target.allowed_types.contains "Graph") = false := by decide
-
-example : is_contained_by.endpoints.any (fun pair =>
-    pair.source.allowed_types.contains "Graph/Viewpoint") = false := by decide
+example : is_child_of.endpoints = [atom, component, package].map (fun node =>
+    let endpoint := { level := .instances, allowed_types := [node.ref.name] : Endpoint }
+    ⟨endpoint, endpoint⟩) := rfl
 
 example : has_axis_value.endpoints.any (fun pair =>
     pair.source.allowed_types.contains actor_parent.source) = true := by decide
@@ -4133,7 +4133,7 @@ theorem atom_header_context_cardinalities :
 
 theorem atom_relations_cardinalities :
     (Atom.Header.relations.cardinality, Atom.Header.relations.value.cardinality) =
-    (⟨0, some 1⟩, exactly 0) := rfl
+    (exactly 1, exactly 0) := rfl
 
 theorem atom_relations_follow_context : Atom.Header.relations.after = some Atom.Header.context.ref := rfl
 
@@ -4165,10 +4165,6 @@ theorem atom_header_concern_relation_shape :
 theorem atom_header_concern_subject_shape :
     (Atom.Header.Concern.subject.cardinality, Atom.Header.Concern.subject.value.cardinality) = (⟨0, some 1⟩, exactly 1) ∧
     Atom.Header.Concern.subject.value.format = String := ⟨rfl, rfl⟩
-
-theorem atom_header_container_shape :
-    (Atom.Header.container.cardinality, Atom.Header.container.value.cardinality) = (exactly 1, exactly 1) ∧
-    Atom.Header.container.value.format = AtomContainerRef := ⟨rfl, rfl⟩
 
 theorem atom_header_context_template_shape :
     (Atom.Header.Context.template.cardinality, Atom.Header.Context.template.value.cardinality) = (⟨0, some 1⟩, exactly 1) ∧
@@ -4273,11 +4269,6 @@ theorem functional_axis_assignment_presence : (axis_assignment_validation functi
 theorem transitive_axis_closed_values : transitive_axis.value.rule = some (.closed_list ["yes", "no"]) := rfl
 
 theorem transitive_axis_assignment_presence : (axis_assignment_validation transitive_axis).check none := rfl
-
-theorem container_kinds_are_distinct (component_id atom_id : String) :
-    AtomContainerRef.component component_id ≠ AtomContainerRef.atom atom_id := by
-  intro same
-  cases same
 
 theorem atom_family_markers_are_distinct :
     ([AtomFamily.spec, .ticket, .project_config].map AtomFamily.marker).Nodup := by decide

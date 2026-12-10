@@ -11,6 +11,8 @@ example (facts : RelationFacts) (source target : String) :
 example : is_recursively_contained_by.source.authority = "Derived" ∧
     is_recursively_contained_by.original.authority = "Derived" := ⟨rfl, rfl⟩
 
+example : contains_recursively.definition = .transitive_closure_of contains.source.name := rfl
+
 example : is_property_of.endpoints = [
     ⟨{level := .model_entities, allowed_types := ["Property"]},
       {level := .model_entities, allowed_types := ["Node", "Property"]}⟩] := rfl
@@ -18,16 +20,22 @@ example : is_property_of.endpoints = [
 example : is_property_of.endpoint_constraints =
     [{side := .source, other_count := some ⟨0, some 1⟩}] := rfl
 
-#guard is_contained_by.endpoint_constraints.any fun rule =>
-  rule.side == .source && rule.applies_to ==
-    some "Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom" &&
-    rule.other_count == some ⟨1, some 1⟩
+example : is_contained_by.endpoint_constraints =
+    [{ side := .source, applies_to := some "Atom", other_count := some ⟨0, some 1⟩ }] := rfl
 
 example : contains.source.endpoint_constraints =
     is_contained_by.endpoint_constraints.map
       (fun rule => {rule with side := rule.side.reverse}) := rfl
 
-#guard is_child_of.endpoints.length == 2
+example : is_child_of.endpoint_constraints =
+    [{ side := .source, applies_to := some "Atom", other_count := some ⟨0, some 1⟩ },
+     { side := .source, applies_to := some "Component", other_count := some ⟨0, some 1⟩ }] := rfl
+
+example : is_parent_of.source.endpoint_constraints =
+    is_child_of.endpoint_constraints.map (fun rule => {rule with side := rule.side.reverse}) := rfl
+
+example : [is_contained_by, contains.source, is_child_of, is_parent_of.source].map Relation.authority =
+    ["SSOT", "Derived", "SSOT", "Derived"] := rfl
 
 example : has_ssot_carrier.source.endpoint_constraints =
     [{side := .source, other_count := some ⟨1, some 1⟩}] := rfl
@@ -70,6 +78,4 @@ example : (ShortNotation.mk .canonical "." .target_then_source).endpoints "x" "y
 example : (ShortNotation.mk .canonical "/" .source_then_target).endpoints "x" "y" =
     ("x", "y") := rfl
 
-#guard contains.source.endpoints.any fun pair =>
-  pair.source.level == .model_entities &&
-    pair.source.allowed_types.contains "Graph" && pair.target.allowed_types.contains "Property"
+#guard is_contained_by.acyclic && is_child_of.acyclic

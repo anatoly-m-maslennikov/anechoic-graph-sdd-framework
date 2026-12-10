@@ -114,7 +114,8 @@ private def sample_input (selected : Selection) (seed : Nat) (generated : Array 
   let header := #[
     property Atom.Header.id #[.str s!"AN-{seed % 1000000 + 1}"],
     property Atom.Header.family #[.str selected.family.marker],
-    property Atom.Header.container #[.arr #[.str "component", .str s!"C{seed % 20 + 1}"]],
+    field Atom.Header.relations.property.name #[] #[
+      field is_contained_by.name #[.str s!"C{seed % 20 + 1}"]],
     field Atom.Header.state.property.name #[] #[
       property Atom.Header.State.status #[.str status],
       property Atom.Header.State.version #[toJson (revision seed)]]
@@ -249,11 +250,28 @@ private def cases (selected : Selection) (seed : Nat) : List Case := Id.run do
     ⟨label ++ ": author Derived Property", derived_model, derived_description, some data,
       .invalid s!"Content.{name}: Derived Property cannot be authored"⟩
   ]
-  if selected.kind == component_manifest_template.ref then
-    let mutation := under data ["Header"] (fun rows =>
-      change_values rows Atom.Header.container.property.name #[.arr #[.str "atom", .str "AN-S-2"]])
-    generated := generated ++ [test "Component-only constraint" (some mutation)
-      (.invalid "Header.Container: Template requires a Component container")]
+  if selected.kind == task_template.ref || selected.kind == component_manifest_template.ref then
+    let parent_id := s!"AN-T-{seed % 1000000 + 1}"
+    let atom := field is_child_of.name #[.str parent_id]
+    let component := field is_contained_by.name #[.str s!"C{seed % 20 + 1}"]
+    let parents (rows : Array Json) := under data Atom.Header.relations.ref.path (fun _ => rows)
+    let only_atom := if selected.kind == task_template.ref then Expectation.valid
+      else .invalid "Header.Relations: Template requires a Component container"
+    let no_group := under data ["Header"] (fun rows =>
+      rows.filter (fun row => (row.getArr?.toOption.getD #[])[0]? != some (.str "Relations")))
+    generated := generated ++ [
+      test "Atom parent" (some (parents #[atom])) only_atom,
+      test "both parent Relations" (some (parents #[atom, component])) .valid,
+      test "no parent Relation" (some (parents #[]))
+        (.invalid "Header.Relations: expected one or two parent Relations"),
+      test "missing Relations group" (some no_group) (.invalid "Header.Relations: invalid Property occurrence count")]
+    if selected.kind == task_template.ref then
+      let own_parent := under (parents #[atom]) ["Header"] (fun rows =>
+        change_values rows Atom.Header.id.property.name #[.str parent_id])
+      generated := generated ++ [
+        test "duplicate Atom parent key" (some (parents #[atom, atom]))
+          (.invalid "Header.Relations.IS_CHILD_OF: invalid Property occurrence count"),
+        test "Atom is its own parent" (some own_parent) (.invalid "Header.Relations.IS_CHILD_OF:")]
   if selected.family == .spec then
     let invalid_tier := under data ["Header", "Context", "Specification"] (fun rows =>
       change_values rows Atom.Header.Context.Specification.tier.property.name #[.str "not an integer"])

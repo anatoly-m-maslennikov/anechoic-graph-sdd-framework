@@ -17,6 +17,7 @@ private def import_policy : List (System.FilePath × List Name) := [
   ("anechoic_model_base.lean", [`Lean]),
   ("relation_catalog.lean", [`anechoic_model_base]),
   ("model_manifests.lean", [`anechoic_model_base, `relation_catalog, `Std.Time.Format]),
+  ("parent_relation_admission.lean", [`model_manifests]),
   ("stage2_model.lean", [`model_manifests]),
   ("stage2_validation.lean", [`stage2_model]),
   ("stage2_generated_checks.lean", [`stage2_validation]),
@@ -32,7 +33,7 @@ private def import_policy : List (System.FilePath × List Name) := [
   ("stage2_publication_checks.lean", [`stage2_model_publication]),
   ("manifest_source_checks.lean", [`stage2_validation]),
   ("model_tree.lean", [`entity_validation, `stage2_validation]),
-  ("entity_validation.lean", [`model_manifests]),
+  ("entity_validation.lean", [`parent_relation_admission]),
   ("entity_validation_checks.lean", [`model_ownership_checks]),
   ("generated_validation_checks.lean", [`model_ownership_checks]),
   ("model_ownership_checks.lean", [`model_tree, `entity_validation, `manifest_source_checks])

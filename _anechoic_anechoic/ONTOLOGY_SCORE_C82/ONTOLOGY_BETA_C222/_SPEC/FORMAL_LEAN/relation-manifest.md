@@ -7,6 +7,7 @@ Relation Manifest
 A Relation has one source and one target.
 Its Manifest lists allowed source–target pairs once in the Model.
 Each end admits Model entities, instances referenced by ID, or both.
+Child Manifests declare their own Model containment or parentage. The instance permissions on these Relations govern Structure instances.
 The order of allowed types at an endpoint does not change which types it admits.
 A Relation can assign an applicable Axis once. Its value must satisfy the Axis rule.
 

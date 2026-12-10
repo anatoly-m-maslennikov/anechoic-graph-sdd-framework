@@ -1,4 +1,4 @@
-import model_manifests
+import parent_relation_admission
 
 namespace Anechoic.Model
 
@@ -27,18 +27,6 @@ def atom_family_value_codec : EntityValueCodec AtomFamily where
     let some family := [AtomFamily.spec, .ticket, .project_config].find? (·.marker == marker)
       | throw "Unknown Atom family"
     return family
-
-def atom_container_value_codec : EntityValueCodec AtomContainerRef where
-  name := ``AtomContainerRef
-  encode := fun
-    | .component id => .arr #[.str "component", .str id]
-    | .atom id => .arr #[.str "atom", .str id]
-  equality := inferInstance
-  decode := fun value => do
-    match (← value.getArr?).toList with
-    | [.str "component", .str id] => return .component id
-    | [.str "atom", .str id] => return .atom id
-    | _ => throw "Expected a Component or Atom reference"
 
 structure CompiledPropertyRule where
   ref : PropertyRef
@@ -124,7 +112,8 @@ structure CompiledEntity where
   instance_rules : List EntityInstanceRule
 
 def model_parent_label (address relation : String) : String :=
-  let separator := if relation == is_instance_of.name then "$" else "/"
+  let separator := if relation == is_instance_of.name then "$"
+    else if relation == is_child_of.name && address.contains model_parentage_separator then model_parentage_separator else "/"
   (address.splitOn separator).getLastD address
 
 def record_model_chain_name (owners : Std.HashMap String String) (label address : String) :
@@ -148,7 +137,7 @@ private def atom_kind_lineage (facts : List ModelRelationFact) (kind : NodeRef) 
       reached_atom := current == atom.ref.name
     let parents := facts.filter fun fact => fact.source == current &&
       (fact.relation.name == is_narrower_than.name ||
-        (reached_atom && [is_contained_by.name, is_instance_of.name].contains fact.relation.name))
+        (reached_atom && [is_contained_by.name, is_child_of.name, is_instance_of.name].contains fact.relation.name))
     if reached_atom && current == anechoic_model.address then
       unless parents.isEmpty do throw s!"The Model root {current} cannot have a parent"
       let _ ← record_model_chain_name names anechoic_model.name current
@@ -172,9 +161,6 @@ private def intersect_cardinality (left right : Cardinality) : Cardinality :=
   ⟨max left.minimum right.minimum, match left.maximum, right.maximum with
     | none, maximum | maximum, none => maximum
     | some left, some right => some (min left right)⟩
-
-private def atom_endpoint_type (path : String) : Bool :=
-  path == atom_relation_source_path || path.startsWith (atom_relation_source_path ++ "//")
 
 private def base_atom_id (reference : String) : Bool :=
   match (reference.splitOn "-").reverse with
@@ -202,7 +188,7 @@ private def accepts_target_reference (target : Endpoint) (reference : String) : 
     | some "exact_atom_revision" => exact_atom_revision reference
     | _ =>
       if target.level == .instances && !target.allowed_types.isEmpty &&
-          target.allowed_types.all atom_endpoint_type then
+          target.allowed_types.all atom_relation_endpoint_type then
         base_atom_id reference || exact_atom_revision reference
       else true
 
@@ -213,11 +199,7 @@ private def compile_relation_reference (lineage : List String) (relation : Relat
         lineage.contains scope || scope == atom_relation_source_path) then
       rule.other_count.elim bounds (intersect_cardinality bounds)
     else bounds) ⟨1, none⟩
-  let property : PropertyManifest := {
-    property := ⟨relation.name⟩
-    subject := .owned (.property atom_relation_pattern.owner)
-    value := { format := String, cardinality := values, authority := some relation.authority }
-  }
+  let property := atom_relation_property relation values
   let codec : EntityValueCodec String := { string_value_codec with decode := fun value => do
     let reference ← value.getStr?
     unless targets.any (fun target => accepts_target_reference target reference) do
@@ -351,7 +333,8 @@ private def compile_inherited_instance_rules (lineage : List String)
 
 private def atom_instance_constraint_properties : List PropertyRef :=
   ((atom_status_constraint []).properties ++ atom_summary_status_constraint.properties ++ atom_template_constraint.properties ++
-    ticket_navigation_label_constraint.properties ++ component_manifest_container_constraint.properties ++
+    ticket_navigation_label_constraint.properties ++ atom_parent_relations_constraint.properties ++
+    component_manifest_container_constraint.properties ++
     spec_header_metadata_constraint.properties ++ atom_context_role_constraint.properties ++
     ticket_target_constraint.properties).map
     PropertyManifest.ref
@@ -402,8 +385,8 @@ private def compile_model_entity (entity : ModelEntity) : Except String Compiled
   unless identity.occurrences == required.occurrences && identity.values == required.values &&
       identity.format == required.format && identity.authority == required.authority do
     throw s!"{model_path atom_identity.path}: does not match the Atom identity declaration"
-  for reference in atom_instance_constraint_properties do
-    unless inherited.any (·.ref == reference) do
+  for reference in Atom.Header.relations.ref :: atom_instance_constraint_properties do
+    unless (inherited ++ references).any (·.ref == reference) do
       throw s!"{model_path reference.path}: missing Property required by the Atom Model"
   let instance_rules ← compile_inherited_instance_rules lineage (inherited ++ additions) entity.instance_rules
   return ⟨kind, family, lineage.contains ticket_asset_parent.source, template, properties,
@@ -475,7 +458,7 @@ private def validate_acyclic_atom_references (input : Json) : Except String Unit
       if pair.source.level == .model_entities then none else some pair.target
     -- An untyped target of a mixed Atom/Component Relation needs external type information.
     unless !targets.isEmpty && targets.all (fun target =>
-        target.level == .instances && !target.allowed_types.isEmpty && target.allowed_types.all atom_endpoint_type &&
+        target.level == .instances && !target.allowed_types.isEmpty && target.allowed_types.all atom_relation_endpoint_type &&
           [some "base_atom_id", some "exact_atom_revision"].contains target.reference_form) do continue
     let path := atom_relation_pattern.owner.path ++ [relation.name]
     if let some references ← instance_values input path then
@@ -497,22 +480,35 @@ private def validate_instance_template (entity : CompiledEntity) (input : Json) 
   unless template_matches do
     throw "Header.Context.Template: does not match the compiled entity"
 
-private def validate_direct_atom_container (input : Json) (container : AtomContainerRef) : Except String Unit := do
-  let .atom parent_id := container | return ()
-  let source_id ← instance_values input Atom.Header.id.ref.path
-  if is_contained_by.acyclic && !parent_id.trimAscii.isEmpty && source_id == some #[.str parent_id] then
-    throw "Header.Container: an Atom cannot be its own direct container"
-  unless base_atom_id parent_id do return ()
-  let path := atom_relation_pattern.owner.path ++ [is_contained_by.name]
-  if let some targets ← instance_values input path then
-    for value in targets do
-      let reference ← value.getStr?
-      -- Compare recognized Atom identities only. An untyped target can also name a Component.
-      let target_id := if base_atom_id reference then some reference
-        else if exact_atom_revision reference then (reference.splitOn "@").head? else none
-      if target_id.any (· != parent_id) then throw s!"{model_path path}: conflicts with Header.Container"
+private def atom_parent_target (input : Json) (relation : Relation) : Except String (Option String) := do
+  let path := atom_relation_pattern.owner.path ++ [relation.name]
+  let some values ← instance_values input path | return none
+  let #[value] := values | throw s!"{model_path path}: expected one target"
+  return some (← value.getStr?)
 
-private def validate_compiled_instance (entity : CompiledEntity) (input : Json) : Except String Unit := do
+abbrev ParentKindResolver := Relation → String → Option NodeRef
+
+private def validate_atom_parents (input : Json) (entity : CompiledEntity) (facts : List ModelRelationFact)
+    (resolve_parent_kind : Option ParentKindResolver) : Except String Unit := do
+  let component_id ← atom_parent_target input is_contained_by
+  let atom_id ← atom_parent_target input is_child_of
+  unless atom_parent_relations_admitted component_id atom_id do
+    throw s!"Header.Relations: {atom_parent_relations_constraint.name}"
+  unless component_manifest_container_admitted (entity.template.map (·.ref)) component_id do
+    throw s!"Header.Relations: {component_manifest_container_constraint.name}"
+  if let some reference := atom_id then
+    let stable_id := if exact_atom_revision reference then (reference.splitOn "@").head! else reference
+    if is_child_of.acyclic && (← instance_values input Atom.Header.id.ref.path) == some #[.str stable_id] then
+      throw "Header.Relations.IS_CHILD_OF: an Atom cannot be its own parent"
+  if let some resolve := resolve_parent_kind then
+    for (relation, target) in [(is_contained_by, component_id), (is_child_of, atom_id)] do
+      if let some reference := target then
+        let some kind := resolve relation reference | throw s!"Header.Relations.{relation.name}: unresolved target {reference}"
+        unless admits_parent_relation facts relation entity.kind kind do
+          throw s!"Header.Relations.{relation.name}: refused endpoint types {entity.kind.name} and {kind.name}"
+
+private def validate_compiled_instance (entity : CompiledEntity) (input : Json)
+    (facts : List ModelRelationFact := []) (resolve_parent_kind : Option ParentKindResolver := none) : Except String Unit := do
   validate_occurrences entity (entity.properties.length + 1) [] input
   validate_instance_family entity input
   validate_acyclic_atom_references input
@@ -534,12 +530,7 @@ private def validate_compiled_instance (entity : CompiledEntity) (input : Json) 
   | _ => throw "Header.State.Status: expected one Status"
   validate_instance_template entity input
   let template_ref := entity.template.map (·.ref)
-  let some #[container] ← instance_values input Atom.Header.container.ref.path
-    | throw "Header.Container: expected one container"
-  let decoded ← atom_container_value_codec.decode container
-  unless component_manifest_container_admitted template_ref decoded do
-    throw s!"Header.Container: {component_manifest_container_constraint.name}"
-  validate_direct_atom_container input decoded
+  validate_atom_parents input entity facts resolve_parent_kind
   let mut present_roles := []
   for role in atom_context_roles do
     if (← instance_values input role.ref.path).isSome then
@@ -584,9 +575,10 @@ def validate_model_entity (entity : ModelEntity) : Except String CompiledEntity 
     (validate_compiled_instance compiled witness).mapError (fun issue => s!"Invalid Model instance witness: {issue}")
   return compiled
 
-def validate_entity_instance (entity : ModelEntity) (input : Json) : Except String Unit := do
+def validate_entity_instance (entity : ModelEntity) (input : Json)
+    (resolve_parent_kind : Option ParentKindResolver := none) : Except String Unit := do
   let compiled ← validate_model_entity entity
-  validate_compiled_instance compiled input
+  validate_compiled_instance compiled input entity.parents resolve_parent_kind
 
 def validate_lifecycle_transition (edge : LifecycleTransition) (entity : ModelEntity)
     (revision : Json) (descendants : Option (List ArchiveDescendant) := none) : Except String Unit := do

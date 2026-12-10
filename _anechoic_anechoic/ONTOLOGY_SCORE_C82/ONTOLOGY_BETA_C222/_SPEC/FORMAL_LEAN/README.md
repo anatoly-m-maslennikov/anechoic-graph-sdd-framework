@@ -91,8 +91,6 @@
       - [Subject](atom-header-concern-subject-manifest.md)
       - [Path](atom-header-concern-path-manifest.md)
       - [Relation](atom-header-concern-relation-manifest.md)
-    - [Container](atom-header-container-manifest.md)
-    - [Atom Container Format](atom-container-format-manifest.md)
     - [Context](atom-header-context-manifest.md)
       - [Template](atom-header-context-template-manifest.md)
       - [Specification](atom-context-specification-manifest.md)
@@ -125,6 +123,7 @@
   - [Instance Constraint](instance-constraint-manifest.md)
     - [Atom Status](atom-status-instance-constraint-manifest.md)
     - [Atom Template](atom-template-instance-constraint-manifest.md)
+    - [Atom parent Relations](atom-parent-relations-constraint-manifest.md)
     - [Ticket navigation label](ticket-navigation-label-constraint-manifest.md)
     - [Spec Template container](component-manifest-container-constraint-manifest.md)
     - [Spec Tier and Viewpoint](spec-header-metadata-constraint-manifest.md)
@@ -161,6 +160,14 @@ Instance Constraints require at least two distinct Properties. Population Constr
 
 The Model tree is built from compiled Formal Manifests and the Lean template catalog. Parent links and Property ownership determine the tree and its tiers. Concern provides navigation.
 The verifier checks every parent, rejects duplicate direct parents and cycles, and can export the checked tree.
+
+A child Manifest can declare containment or parentage between any Model entries. Its direct Model placement uses `/` for containment or the full reverse name `IS_PARENT_OF` for parentage. Each local name occurs once in its parent namespace.
+
+For instances, `IS_CONTAINED_BY` links an Atom or Package to a Component on a different Model branch. `IS_CHILD_OF` links an Atom, Component or Package to a parent of its own or a broader type on the same narrowing branch.
+
+An Atom declares one or both SSOT parent Relations in Header.Relations. Each key has one String target. A Component-bound Template requires `IS_CONTAINED_BY`. A Package can have both a parent Package and a Component container.
+
+A Component with a parent uses `IS_CHILD_OF` to name that Component. The Project Structure export shows this link from the parent as `IS_PARENT_OF`. Top-level Components appear under the Structure root without an instance parent.
 
 ```sh
 python3 verify.py /absolute/path/to/lean /absolute/path/to/tree.json
@@ -222,7 +229,11 @@ The Markdown Manifests use the Stage 2 body format. The evidence catalogs at `ma
 
 `validate_model_entity` takes a Model entity. It checks the full narrowing chain and selected Template, then compiles the effective schema. A nested Property must have an owner in its own scope or upstream. The compiler checks Property declarations, value formats, occurrence cardinality, value cardinality, and applicable rules.
 
-`validate_entity_instance` takes the Model entity and a normalized instance. It compiles and validates the full Model entity first, then checks the instance against the compiled schema. The JSON input is an array of Property occurrences. Each occurrence has the form `[label, values, children]`, where values and children are arrays. Repeated labels remain separate occurrences. Explicit null stays a value. Container values use a kind and identifier pair.
+`validate_entity_instance` takes the Model entity and a normalized instance. It compiles and validates the full Model entity first, then checks the instance against the compiled schema.
+
+The JSON input is an array of Property occurrences. Each occurrence has the form `[label, values, children]`, where values and children are arrays. Repeated labels remain separate occurrences. Explicit null stays a value. For example, `["IS_CONTAINED_BY", ["C1"], []]` inside Header.Relations identifies the Component container.
+
+The optional `resolve_parent_kind` argument resolves each parent reference to its Model classifier. With this argument, validation requires every supplied parent reference to resolve and checks both endpoint types against the compiled narrowing facts. Without it, validation checks the local Atom and reference forms.
 
 When inherited value rules constrain the same required value, the compiler checks one value against every rule. It can use a declared list value, a predicate witness, or an explicit Model witness. The instance validator checks authored data and rejects Derived Properties.
 

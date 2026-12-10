@@ -8,6 +8,12 @@ private def occurrence (label : String) (values : Array Json := #[]) (children :
     Json :=
   .arr #[.str label, .arr values, .arr children]
 
+private def component_container (id : String) : Json :=
+  occurrence is_contained_by.name #[.str id]
+
+private def atom_parent_occurrence (id : String) : Json :=
+  occurrence is_child_of.name #[.str id]
+
 private structure AtomFixture where
   family : AtomFamily := .spec
   status : Json := .str "ready"
@@ -17,7 +23,8 @@ private structure AtomFixture where
   template : Option String := none
   tier : Option (Option Json) := none
   viewpoint : Option Json := none
-  container : Json := .arr #[.str "component", .str "C1"]
+  parent_relations : Array Json := #[component_container "C1"]
+  other_relations : Array Json := #[]
   navigation_labels : Array Json := #[]
   ticket_fields : Array Json := #[]
   context_extra : Array Json := #[]
@@ -30,7 +37,7 @@ private def fixture (sample : AtomFixture := {}) : Json :=
   let identity := if sample.include_id then #[occurrence "Atom ID" sample.id] else #[]
   let entries := identity ++ #[
     occurrence "Atom Family" #[.str sample.family.marker],
-    occurrence "Container" #[sample.container],
+    occurrence "Relations" #[] (sample.parent_relations ++ sample.other_relations),
     occurrence "State" #[] #[
       occurrence "Status" #[sample.status], occurrence "Version" #[sample.version]]
   ]
@@ -93,12 +100,12 @@ private def expect_result (label : String) (result : Except String α)
   let reviewed_sample : AtomFixture := {
     template := some solution_template.token, content_extra := #[occurrence "Review" #[.str "Accepted"]]
   }
-  let relation := occurrence "Relations" #[] #[occurrence "IS_BLOCKED_BY" #[.str "AN-T-2"]]
+  let relation := occurrence "IS_BLOCKED_BY" #[.str "AN-T-2"]
   let cases := [
     ("Specification", specification, fixture {}, none),
     ("Ticket", ticket, fixture ticket_sample, none),
     ("Project Config", config, fixture { family := .project_config, status := .str "active" }, none),
-    ("Ticket Relation", ticket, fixture { ticket_sample with header_extra := #[relation] }, none),
+    ("Ticket Relation", ticket, fixture { ticket_sample with other_relations := #[relation] }, none),
     ("Applied Template", reviewed, fixture reviewed_sample, none),
     ("Integer Status", specification, fixture { status := toJson (3 : Nat) }, some "Header.State.Status:"),
     ("Status from another family", specification, fixture { status := .str "in_queue" }, some "Header.State.Status:"),
@@ -121,7 +128,7 @@ private def expect_result (label : String) (result : Except String α)
       some "Content.Review:"),
     ("Unapplied Template Property", specification, fixture { content_extra := reviewed_sample.content_extra },
       some "Content.Review:"),
-    ("Ticket-only Relation on Specification", specification, fixture { header_extra := #[relation] },
+    ("Ticket-only Relation on Specification", specification, fixture { other_relations := #[relation] },
       some "Header.Relations.IS_BLOCKED_BY:"),
     ("Malformed occurrence", specification, .arr #[.str "Header"], some "Expected [Property label"),
     ("Missing roots", specification, .arr #[], some "Content:"),
@@ -596,16 +603,15 @@ example : ¬ component_runtime_role_constraint.holds ("In-Process", some "Root R
   let task := basis
   let blocking := occurrence "IS_BLOCKED_BY" #[.str "AN-T-2"]
   let replacement := occurrence "IS_REPLACEMENT_FOR" #[.str "AN-T-3@1"]
-  let authored := occurrence "Relations" #[] #[blocking]
-  let derived := occurrence "Relations" #[] #[occurrence "BLOCKS" #[.str "AN-T-2"]]
+  let derived := occurrence "BLOCKS" #[.str "AN-T-2"]
   expect_result "SSOT Relation remains authorable"
-    (validate_entity_instance task (fixture { ticket_sample with header_extra := #[authored] }))
+    (validate_entity_instance task (fixture { ticket_sample with other_relations := #[blocking] }))
   expect_result "Derived Relation is refused in authored data"
-    (validate_entity_instance task (fixture { ticket_sample with header_extra := #[derived] }))
+    (validate_entity_instance task (fixture { ticket_sample with other_relations := #[derived] }))
     (some "Header.Relations.BLOCKS: Derived Property cannot be authored")
   let relations_with (entries : Array Json) :=
-    fixture { ticket_sample with header_extra := #[occurrence "Relations" #[] entries] }
-  expect_result "Relation Property Pattern admits an empty set"
+    fixture { ticket_sample with other_relations := entries }
+  expect_result "A parent Relation suffices without additional Relation keys"
     (validate_entity_instance task (relations_with #[]))
   expect_result "Relation Property Pattern admits multiple distinct Properties"
     (validate_entity_instance task (relations_with #[blocking, replacement]))
@@ -613,12 +619,12 @@ example : ¬ component_runtime_role_constraint.holds ("In-Process", some "Root R
     (validate_entity_instance task (relations_with #[blocking, blocking]))
     (some "Header.Relations.IS_BLOCKED_BY: invalid Property occurrence count")
   let relations_fixture (name : String) (values : Array Json) (nested : Array Json := #[]) :=
-    fixture { ticket_sample with header_extra := #[occurrence "Relations" #[] #[occurrence name values nested]] }
+    relations_with #[occurrence name values nested]
   let source_id := "AN-T-4215"
   let local_refs (name : String) (values : List String) := fixture {
     ticket_sample with
     id := #[.str source_id], version := toJson (2 : Nat)
-    header_extra := #[occurrence "Relations" #[] #[occurrence name (values.map Json.str).toArray]] }
+    other_relations := #[occurrence name (values.map Json.str).toArray] }
   expect_result "An acyclic Relation rejects its own stable source ID anywhere among targets"
     (validate_entity_instance task (local_refs "IS_BLOCKED_BY" ["AN-T-4216", source_id]))
     (some "Header.Relations.IS_BLOCKED_BY: acyclic Relation names its own source")
@@ -652,7 +658,7 @@ example : ¬ component_runtime_role_constraint.holds ("In-Process", some "Root R
   let report_fixture (values : Array Json) := fixture {
     ticket_sample with
     template := some "work_report"
-    header_extra := #[occurrence "Relations" #[] #[occurrence "IS_WORK_REPORT_FOR" values]]
+    other_relations := #[occurrence "IS_WORK_REPORT_FOR" values]
   }
   expect_result "Another Relation gets a reference field from the catalog"
     (validate_entity_instance report (report_fixture #[.str "AN-T-2"]))
@@ -673,41 +679,93 @@ example : ¬ component_runtime_role_constraint.holds ("In-Process", some "Root R
   let component_sample : AtomFixture := { template := some component_manifest_template.token, viewpoint := some (.str "SWE") }
   expect_result "Component Manifest accepts Component container"
     (validate_entity_instance component (fixture component_sample))
-  let container_sample (source : String) (kind parent : String) (relation : Option String := none) := fixture {
-    ticket_sample with
-    id := #[.str source], container := .arr #[.str kind, .str parent]
-    header_extra := relation.toArray.map (fun target =>
-      occurrence "Relations" #[] #[occurrence "IS_CONTAINED_BY" #[.str target]]) }
-  expect_result "The typed Atom container cannot be the source itself"
-    (validate_entity_instance task (container_sample "AN-T-4215" "atom" "AN-T-4215"))
-    (some "Header.Container: an Atom cannot be its own direct container")
-  expect_result "A Component ID can share the spelling of the source Atom ID"
-    (validate_entity_instance task (container_sample "AN-T-4215" "component" "AN-T-4215"))
-  for target in [none, some "AN-T-4320", some "AN-T-4320@2", some "AN-T-4320@3-draft"] do
-    expect_result "A second declaration of the same direct Atom container is compatible"
-      (validate_entity_instance task (container_sample "AN-T-4215" "atom" "AN-T-4320" target))
-  for target in ["AN-T-4512", "AN-T-4512@2-draft"] do
-    expect_result "The same Atom cannot declare two different direct Atom containers"
-      (validate_entity_instance task (container_sample "AN-T-4215" "atom" "AN-T-4320" (some target)))
-      (some "Header.Relations.IS_CONTAINED_BY: conflicts with Header.Container")
-  expect_result "The mixed target's opaque identifier needs external resolution"
-    (validate_entity_instance task (container_sample "AN-T-4215" "atom" "AN-T-4320" (some "Container key")))
-  expect_result "An opaque typed Atom ID does not establish identity with a catalog reference"
-    (validate_entity_instance task (container_sample "AN-T-4215" "atom" "Container key" (some "AN-T-4320")))
-  let atom_container := Json.arr #[.str "atom", .str "AN-S-2"]
-  expect_result "Component Manifest rejects Atom container"
-    (validate_entity_instance component (fixture { component_sample with container := atom_container }))
-    (some "Header.Container: Template requires a Component container")
+  let parent_sample (parents : Array Json) := fixture {
+    ticket_sample with id := #[.str source_id], parent_relations := parents }
+  let parent_result (parents : Array Json) := validate_entity_instance task (parent_sample parents)
+  let atom := atom_parent_occurrence "AN-T-4320"
+  let comp := component_container "C1"
+  expect_result "A Task can belong directly to a Component" (parent_result #[comp])
+  for parent in ["AN-T-4320", "AN-T-4320@1", "AN-T-4320@3-draft"] do
+    expect_result "A Task can nest under another Atom" (parent_result #[atom_parent_occurrence parent])
+  expect_result "A Task can name both a Component container and a different Atom parent"
+    (parent_result #[comp, atom])
+  let subtype : NodeRef := ⟨task_template.ref.name ++ "//Reviewed Task"⟩
+  let subtype_model := { task with
+    kind := subtype, parents := ⟨subtype.name, is_narrower_than, task_template.ref.name⟩ :: task.parents }
+  let resolved (source : ModelEntity) (component_kind atom_kind : Option NodeRef) :=
+    validate_entity_instance source (parent_sample #[comp, atom]) (some fun relation reference =>
+      if relation.name == is_contained_by.name && reference == "C1" then component_kind
+      else if relation.name == is_child_of.name && reference == "AN-T-4320" then atom_kind
+      else none)
+  let component_type := some Anechoic.Model.component.ref
+  let task_type := some task_template.ref
+  for (name, component_kind, atom_kind, expected) in [
+    ("A Task subtype may have a Task parent and a Component container", component_type, task_type, none),
+    ("Component containment cannot target a Task", task_type, task_type,
+      some "Header.Relations.IS_CONTAINED_BY: refused endpoint types"),
+    ("An Atom parent cannot resolve to a Component", component_type, component_type,
+      some "Header.Relations.IS_CHILD_OF: refused endpoint types"),
+    ("The Component target is unavailable", none, task_type,
+      some "Header.Relations.IS_CONTAINED_BY: unresolved target"),
+    ("The Atom target is unavailable", component_type, none,
+      some "Header.Relations.IS_CHILD_OF: unresolved target")
+  ] do
+    expect_result name (resolved subtype_model component_kind atom_kind) expected
+  expect_result "A broader Task classifier cannot use its narrower classifier as a parent"
+    (resolved task component_type (some epic_template.ref))
+    (some "Header.Relations.IS_CHILD_OF: refused endpoint types")
+  expect_result "Additional Relation keys do not count toward the parent bound"
+    (validate_entity_instance task (fixture {
+      ticket_sample with parent_relations := #[atom, comp], other_relations := #[blocking, replacement] }))
+  expect_result "A Component ID may have the same spelling as the source Atom ID"
+    (parent_result #[component_container source_id])
+  expect_result "An unrelated Relation cannot replace both parent Relations"
+    (validate_entity_instance task (fixture { ticket_sample with parent_relations := #[], other_relations := #[blocking] }))
+    (some "Header.Relations: expected one or two parent Relations")
+  expect_result "An empty Relations group has no parent" (parent_result #[])
+    (some "Header.Relations: expected one or two parent Relations")
+  for (name, target) in [(is_child_of.name, "AN-T-4320"), (is_contained_by.name, "C1")] do
+    let row := occurrence name #[.str target]
+    expect_result "A named parent Relation cannot occur twice" (parent_result #[row, row])
+      (some s!"Header.Relations.{name}: invalid Property occurrence count")
+    for values in [#[], #[.str target, .str target]] do
+      expect_result "A present parent Relation requires exactly one target"
+        (parent_result #[occurrence name values]) (some s!"Header.Relations.{name}: invalid value count")
+    expect_result "A parent target must be a String"
+      (parent_result #[occurrence name #[toJson (2 : Nat)]]) (some s!"Header.Relations.{name}:")
+  expect_result "A Component-style target is not an Atom reference"
+    (parent_result #[atom_parent_occurrence "C1"]) (some "Header.Relations.IS_CHILD_OF:")
+  for target in ["", " C1"] do
+    expect_result "A Component target requires a nonblank trimmed identifier"
+      (parent_result #[component_container target]) (some "Header.Relations.IS_CONTAINED_BY:")
+  for target in [source_id, source_id ++ "@1"] do
+    expect_result "A Task cannot be its own Atom parent"
+      (parent_result #[atom_parent_occurrence target]) (some "Header.Relations.IS_CHILD_OF:")
+  expect_result "An Atom cannot author the Derived hierarchy direction"
+    (parent_result #[comp, occurrence is_parent_of.name #[.str "AN-T-4320"]])
+    (some "Header.Relations.IS_PARENT_OF: Derived Property cannot be authored")
+  expect_result "An Atom cannot author Component-to-Atom containment"
+    (parent_result #[comp, occurrence contains.name #[.str "AN-T-4320"]])
+    (some "Header.Relations.CONTAINS:")
+  expect_result "The retired direct Header.Container is an unknown Property"
+    (validate_entity_instance task (fixture { ticket_sample with
+      header_extra := #[occurrence "Container" #[.arr #[.str "component", .str "C1"]]] }))
+    (some "Header.Container: unknown Property")
+  expect_result "Component Manifest requires Component containment when it names an Atom parent"
+    (validate_entity_instance component (fixture { component_sample with parent_relations := #[atom] }))
+    (some "Header.Relations: Template requires a Component container")
+  expect_result "Component Manifest can name an Atom parent alongside its Component container"
+    (validate_entity_instance component (fixture { component_sample with parent_relations := #[comp, atom] }))
   let endpoint := entity_model endpoint_manifest_template.ref
   let endpoint_sample : AtomFixture := { template := some endpoint_manifest_template.token, viewpoint := some (.str "SWE") }
   expect_result "Endpoint Manifest accepts its Component container"
     (validate_entity_instance endpoint (fixture endpoint_sample))
   expect_result "Endpoint Manifest requires a Component container"
-    (validate_entity_instance endpoint (fixture { endpoint_sample with container := atom_container }))
-    (some "Header.Container: Template requires a Component container")
+    (validate_entity_instance endpoint (fixture { endpoint_sample with parent_relations := #[atom] }))
+    (some "Header.Relations: Template requires a Component container")
   let decision := entity_model decision_template.ref
   expect_result "Component Manifest container rule stays scoped"
-    (validate_entity_instance decision (fixture { container := atom_container }))
+    (validate_entity_instance decision (fixture { parent_relations := #[atom] }))
   IO.println "PASS Authority, inherited values, Relation references, and Container controls"
 
 private def fixture_value (input : Json) : List String → Except String Json
@@ -796,7 +854,7 @@ private def ticket_revision_bound (scope : NodeRef) (name : String) (minimum max
   let manifest : AtomFixture := { template := some "project_manifest", viewpoint := some (.str "SWE") }
   expect_result "Project Manifest inherits its Component requirements" (validate_entity_instance project (fixture manifest))
   expect_result "Project Manifest refuses an Atom container" (validate_entity_instance project
-    (fixture { manifest with container := .arr #[.str "atom", .str "AN-S-1"] })) (some "Header.Container:")
+    (fixture { manifest with parent_relations := #[atom_parent_occurrence "AN-S-1"] })) (some "Header.Relations:")
   expect_result "Project Manifest refuses a Tier other than one" (validate_entity_instance project
     (fixture { manifest with tier := some (some (toJson (99 : Int))) })) (some "Header.Context.Specification.Tier:")
   expect_result "Structure Manifest requires its Viewpoint" (validate_entity_instance project
@@ -1048,6 +1106,13 @@ example : ¬ (current_atom_uniqueness ["needs_review"]).holds custom_current_sam
     ("unknown descendants", none, some "Task Archive requires the complete descendant tree")]
   let task := entity_model task_template.ref
   let sample : AtomFixture := { family := .ticket, template := some "task", status := .str "archived" }
+  let parent_id := "AN-T-4215"
+  let child := fixture { sample with
+    id := #[.str "AN-T-4216"], status := .str "in_work", parent_relations := #[atom_parent_occurrence parent_id] }
+  expect_result "The unfinished child Task declares its Atom parent" (validate_entity_instance task child)
+  let nested_parent := fixture { sample with id := #[.str parent_id], parent_relations := #[atom_parent_occurrence "AN-T-4214"] }
+  expect_result "A nested parent Task with a known unfinished child cannot be archived"
+    (validate_lifecycle_transition edge task nested_parent (some [open_task])) unfinished
   for (name, descendants, expected) in cases do
     let admitted := find_ticket_lifecycle_transition .task "in_work" archive (descendants := descendants)
     unless admitted.isSome == expected.isNone do throw (IO.userError s!"Incorrect Task Archive lookup for {name}")

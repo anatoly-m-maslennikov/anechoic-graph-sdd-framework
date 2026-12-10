@@ -204,7 +204,7 @@
   },
   "is_child_of.md": {
     "blocks": [
-      1106
+      936
     ],
     "proofs": "\n## Formal Validation\n\n```lean\n#guard (relation_manifest_validation.check is_child_of).isNone\n```\n",
     "template": "relation_manifest"
@@ -218,7 +218,7 @@
   },
   "is_contained_by.md": {
     "blocks": [
-      7236
+      672
     ],
     "proofs": "\n## Formal Validation\n\n```lean\n#guard (relation_manifest_validation.check is_contained_by).isNone\n```\n",
     "template": "relation_manifest"
@@ -258,11 +258,11 @@
     "proofs": "\n## Formal Validation\n\n```lean\n#guard (relation_manifest_validation.check is_narrower_than).isNone\n```\n",
     "template": "relation_manifest"
   },
-  "is_parent_for.md": {
+  "is_parent_of.md": {
     "blocks": [
-      70
+      68
     ],
-    "proofs": "\n## Formal Validation\n\n```lean\n#guard (relation_manifest_validation.check is_parent_for.source).isNone\n\ntheorem is_parent_for_shares_model_identity :\n    is_parent_for.model_id = is_child_of_parent.source := rfl\n\ntheorem is_parent_for_reverses_endpoint_pairs :\n    is_parent_for.source.endpoints =\n      is_child_of.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl\n\ntheorem is_parent_for_reverses_is_child_of (facts : RelationFacts) (source target : String) :\n    (match is_parent_for.source.definition with\n      | .derived holds => holds facts source target\n      | _ => False) ↔ facts is_child_of.name target source := Iff.rfl\n```\n",
+    "proofs": "\n## Formal Validation\n\n```lean\n#guard (relation_manifest_validation.check is_parent_of.source).isNone\n\ntheorem is_parent_of_shares_model_identity :\n    is_parent_of.model_id = is_child_of_parent.source := rfl\n\ntheorem is_parent_of_reverses_endpoint_pairs :\n    is_parent_of.source.endpoints =\n      is_child_of.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl\n\ntheorem is_parent_of_reverses_is_child_of (facts : RelationFacts) (source target : String) :\n    (match is_parent_of.source.definition with\n      | .derived holds => holds facts source target\n      | _ => False) ↔ facts is_child_of.name target source := Iff.rfl\n```\n",
     "template": "derived_relation_manifest"
   },
   "is_property_of.md": {

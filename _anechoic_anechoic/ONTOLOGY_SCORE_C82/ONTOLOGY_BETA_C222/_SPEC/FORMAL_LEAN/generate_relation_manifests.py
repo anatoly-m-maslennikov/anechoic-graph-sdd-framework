@@ -102,6 +102,14 @@ names = set()
 
 concern_path_spec = "AN-S-3165@8"
 canonical_decision = "Operator decision, AN-T-4215"
+# Each pair applies to instances. A child Manifest supplies its own Model placement.
+package_type = "Graph/Node//Artifact//SSOT//Realization/Structure/Package"
+instance_parent_rules = {
+    "IS_CONTAINED_BY": ([("Atom", "Component"), (package_type, "Component")], ["Atom"]),
+    "IS_CHILD_OF": ([("Atom", "Atom"), ("Component", "Component"), (package_type, package_type)],
+                    ["Atom", "Component"]),
+}
+beta_counterpart_names = {"IS_PARENT_FOR": "IS_PARENT_OF"}
 path_notations = {
     "CONTAINS": [("canonical", "/", "source_then_target", concern_path_spec)],
     "HAS_NARROWER": [("canonical", "//", "source_then_target", concern_path_spec)],
@@ -142,8 +150,8 @@ meanings = {
         "Use a value declared by the applicable Axis.",
     ),
     "IS_CONTAINED_BY": (
-        "Relate a member to its direct logical container.",
-        "Each Atom has one container, either a Component or an Atom.",
+        "Relate an Atom or Package instance to its direct Component container on a different Model branch.",
+        "A Model Manifest can place a declaration under any direct Model parent.",
     ),
     "IS_BLOCKED_BY": (
         "Relate a Ticket Atom to the Ticket Atom that blocks it.",
@@ -154,8 +162,8 @@ meanings = {
         "Name exactly one Task by its stable Atom ID.",
     ),
     "IS_CHILD_OF": (
-        "Relate a Component or Package to its immediate parent.",
-        "Parent and child belong to the same declared type.",
+        "Relate an Atom, Component or Package instance to a parent in its own family. The parent has the same type or a broader type on its narrowing branch.",
+        "A top-level Component has no parent. A Package can also have a Component container.",
     ),
     "IS_REPLACEMENT_FOR": (
         "Relate a successor Atom to one of the predecessors it supersedes.",
@@ -300,7 +308,7 @@ for subject, binding in model["bindings"]["declarations"]:
     cases = arguments.get("endpoint_pairs")
     if cases is None:
         cases = [{key: arguments[key] for key in ("source_endpoint", "target_endpoint")}]
-    if name in {"IS_CONTAINED_BY", "HAS_AXIS_VALUE", "IS_BLOCKED_BY", "IS_REPLACEMENT_FOR"}:
+    if name in {"HAS_AXIS_VALUE", "IS_BLOCKED_BY", "IS_REPLACEMENT_FOR"}:
         cases = deepcopy(cases)
     if name == "IS_REPLACEMENT_FOR":
         for case in cases:
@@ -312,32 +320,6 @@ for subject, binding in model["bindings"]["declarations"]:
             for side in ("source_endpoint", "target_endpoint"):
                 assert case[side]["entity_paths"] == [ticket_atom + "//Task"]
                 case[side]["entity_paths"] = [ticket_atom]
-    if name == "IS_CONTAINED_BY":
-        edsl_path = "Model/Anechoic Lean eDSL"
-        for case in cases:
-            source_paths = case["source_endpoint"]["entity_paths"]
-            target_paths = case["target_endpoint"]["entity_paths"]
-            if target_paths == ["Graph"]:
-                source_paths.remove("Graph/eDSL")
-                source_paths.remove("Graph/Viewpoint")
-            if target_paths == ["Model"]:
-                source_paths.extend(["Actor", edsl_path])
-            if target_paths == ["Graph/Node//Artifact//SSOT//Realization/Content Artifacts"]:
-                source_paths.remove(target_paths[0] + "/Asset")
-            for paths in (source_paths, target_paths):
-                for index, path in enumerate(paths):
-                    if path == "Graph/eDSL" or path.startswith("Graph/eDSL/"):
-                        paths[index] = path.replace("Graph/eDSL", edsl_path, 1)
-        cases = [*cases, {
-            "source_endpoint": {"level": "model_entities", "entity_paths": ["Property"]},
-            "target_endpoint": {"level": "model_entities", "entity_paths": ["Graph"]},
-        }, {
-            "source_endpoint": {
-                "level": "model_entities",
-                "entity_paths": ["Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Specification//Axiom"],
-            },
-            "target_endpoint": {"level": "model_entities", "entity_paths": ["ProjectModel"]},
-        }]
     if name == "HAS_AXIS_VALUE":
         for case in cases:
             paths = case["source_endpoint"].get("entity_paths", [])
@@ -359,9 +341,22 @@ for subject, binding in model["bindings"]["declarations"]:
             },
         ]
     rules = list(scoped_rules[name])
+    references = [source, *scoped_sources[name]]
     for field, side in (("sources_per_target", "target"), ("targets_per_source", "source")):
         if field in arguments:
             rules.append(rule(side, {"targets_per_source": arguments[field]}))
+    if name in instance_parent_rules:
+        permitted_pairs, bounded_sources = instance_parent_rules[name]
+        cases = [{
+            "source_endpoint": {"level": "instances", "entity_paths": [child]},
+            "target_endpoint": {"level": "instances", "entity_paths": [parent]},
+        } for child, parent in permitted_pairs]
+        rules = [f"{{ side := .source, applies_to := some {lean_string(child)}, other_count := some ⟨0, some 1⟩ }}"
+                 for child in bounded_sources]
+        references = [source, canonical_decision, "atom-parent-relations-constraint-manifest.md",
+                      "package-model-manifest.md"]
+        if name == "IS_CHILD_OF":
+            references.append("component-parent-property-manifest.md")
     if name == "IS_PROPERTY_OF":
         cases = [{
             "source_endpoint": {"level": "model_entities", "entity_paths": ["Property"]},
@@ -398,25 +393,27 @@ for subject, binding in model["bindings"]["declarations"]:
         lines.append(f"  axes := {pairs(arguments['axes'].items())}")
     if "forbidden_status_pairs" in arguments:
         lines.append(f"  forbidden_status_pairs := {pairs(arguments['forbidden_status_pairs'])}")
-    references = [source]
     if name == "IS_BLOCKED_BY":
-        references.append(canonical_decision)
-    references.extend(scoped_sources[name])
+        references.insert(1, canonical_decision)
     save(name, authority, None, references, lines, notations)
     if "inverse_alias" in arguments:
-        inverse = arguments["inverse_alias"]
+        legacy_inverse = arguments["inverse_alias"]
+        inverse = beta_counterpart_names.get(legacy_inverse, legacy_inverse)
         code = f"def {name_of(inverse)} := counterpart_relation {lean_string(inverse)} {name_of(name)}"
         assert arguments.get("inverse_axes") == arguments.get("axes") or "inverse_axes" not in arguments
         inverse_notations = path_notations.get(inverse, [])
         if inverse_notations:
             code += f"\n  (short_notations := {lean_notations(inverse_notations)})"
-        save(inverse, "Derived", name, [source], [code], notations=inverse_notations)
+        inverse_sources = references if name in instance_parent_rules else [source]
+        save(inverse, "Derived", name, inverse_sources, [code], notations=inverse_notations)
 
 assert len(inventory) == 51
 assert len(names) == len(inventory)
-assert names == set(model["bindings"]["endpoints"])
+descriptor_endpoints = {beta_counterpart_names.get(name, name): entry
+                        for name, entry in model["bindings"]["endpoints"].items()}
+assert names == set(descriptor_endpoints)
 for item in inventory:
-    arguments, reversed_endpoint = model["bindings"]["endpoints"][item["name"]]
+    arguments, reversed_endpoint = descriptor_endpoints[item["name"]]
     assert reversed_endpoint == (item["counterpart_of"] is not None)
     assert arguments["relation_name"] == (item["counterpart_of"] or item["name"])
 
@@ -463,3 +460,5 @@ assert len(keys) == len(notation_rows) == 8
 context_order = {"canonical": 0, "concern_path": 1}
 notation_rows.sort(key=lambda row: (context_order[row["context"]], row["symbol"]))
 (output / "short_notations.json").write_text(json.dumps(notation_rows, ensure_ascii=False, indent=2) + "\n")
+for legacy_name in beta_counterpart_names:
+    (directory / f"{name_of(legacy_name)}.md").unlink(missing_ok=True)

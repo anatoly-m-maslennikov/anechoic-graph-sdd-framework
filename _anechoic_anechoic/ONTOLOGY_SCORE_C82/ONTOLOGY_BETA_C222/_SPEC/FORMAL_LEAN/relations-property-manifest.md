@@ -4,8 +4,9 @@ Header.Relations
 
 ## Meaning
 
-Group Relation references under Header.
-The Property Pattern takes its keys and rules from the Relation catalog.
+Every Atom groups its Relation references under Header.Relations.
+IS_CONTAINED_BY names its Component container. IS_CHILD_OF names its parent Atom. Supply one or both.
+The Relation catalog supplies other permitted keys and their rules.
 
 ## Formal Manifest
 
@@ -16,6 +17,7 @@ def relations : PropertyManifest where
   property := ⟨"Relations"⟩
   subject := .owned (.property Atom.header.ref)
   after := some (Atom.header.ref.child "Context")
+  cardinality := exactly 1
   value := { cardinality := exactly 0 }
 
 end Atom.Header

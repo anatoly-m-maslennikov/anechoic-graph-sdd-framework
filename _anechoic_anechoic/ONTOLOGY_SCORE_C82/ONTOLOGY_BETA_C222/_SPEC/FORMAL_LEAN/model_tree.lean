@@ -173,6 +173,27 @@ def model_tree (roots : List ModelTreeRoot) (edges : List ModelTreeEdge)
 
 private def test_roots : List ModelTreeRoot := [⟨⟨"Model", "Model"⟩, .canonical_model⟩]
 
+#guard (model_tree test_roots [fact_edge ⟨"New Model Entry", is_contained_by, "Model"⟩]).isOk
+#guard !(model_tree test_roots [fact_edge ⟨"New Model Entry", is_contained_by, "Unknown parent"⟩]).isOk
+
+private def declared_model_child (relation : Relation) : Manifest :=
+  ⟨"Child", "Model", relation, ⟨"SSOT", "Model"⟩⟩
+
+#guard [is_contained_by, is_child_of, is_narrower_than].all fun relation =>
+  let manifest := declared_model_child relation
+  let edge := fact_edge manifest.parent_fact
+  (manifest_validation.check manifest).isNone && edge.label == manifest.name &&
+    (model_tree test_roots [edge]).isOk
+
+#guard [is_contained_by, is_child_of, is_narrower_than].map
+  (fun relation => (declared_model_child relation).parent_fact.source) ==
+  ["Model/Child", "Model IS_PARENT_OF Child", "Model//Child"]
+
+#guard !(model_tree test_roots ([is_contained_by, is_child_of].map
+  (fun relation => fact_edge (declared_model_child relation).parent_fact))).isOk
+#guard (manifest_validation.check
+  { declared_model_child is_child_of with name := "Repeated IS_PARENT_OF separator" }).isSome
+
 #guard (model_tree test_roots [
   ⟨"Graph", "Graph", "Model", "IS_CONTAINED_BY"⟩,
   ⟨"Carrier", "Carrier", "Model", "IS_CONTAINED_BY"⟩,
@@ -365,7 +386,7 @@ def verify_model_tree (facts : List ModelRelationFact) (manifests : List Manifes
     (compatibility_templates : List AtomTemplate) (constraint_bindings : List ModelRelationFact) : IO Unit := do
   let parent_facts := facts ++ manifests.map Manifest.parent_fact
   for fact in parent_facts do
-    unless [is_contained_by.name, is_narrower_than.name, is_instance_of.name].contains fact.relation.name do
+    unless [is_contained_by.name, is_child_of.name, is_narrower_than.name, is_instance_of.name].contains fact.relation.name do
       throw (IO.userError s!"{fact.source}: expected a direct Model parent relation")
   IO.ofExcept (verify_axis_membership parent_facts axes)
   let direct_edges ← IO.ofExcept (template_edges parent_facts Stage2.template_catalog compatibility_templates)

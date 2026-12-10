@@ -6,7 +6,7 @@ Ticket Revision Lifecycle Manifest
 
 Ticket revisions enter Current from Draft and can move between applicable Current Statuses.
 Direct Archive ends the lifecycle even when there is no successor.
-Use the selected Task’s complete containment tree. Every live descendant Task must be Done or Canceled.
+Follow IS_PARENT_OF from the selected Task through every descendant Atom, including non-Task Atoms. Every live descendant Task must be Done or Canceled.
 Use the same Current group for Ticket transitions and uniqueness.
 
 ## Formal Manifest

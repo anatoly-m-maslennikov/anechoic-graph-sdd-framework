@@ -15,6 +15,7 @@ MODULES = (
     "anechoic_model_base",
     "relation_catalog",
     "model_manifests",
+    "parent_relation_admission",
     "stage2_model",
     "stage2_validation",
     "stage2_manifest_admission",

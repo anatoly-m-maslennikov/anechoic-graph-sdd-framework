@@ -254,56 +254,15 @@ theorem is_axis_value_for_reverses_has_axis_value (facts : RelationFacts) (sourc
 def is_contained_by : Relation where
   name := "IS_CONTAINED_BY"
   endpoints := [
-    { source := { level := .model_entities, allowed_types := ["Graph", "Carrier", "Actor", "Model/Anechoic Lean eDSL"] }
-      target := { level := .model_entities, allowed_types := ["Model"] } },
-    { source := { level := .model_entities, allowed_types := ["Graph/Node", "Graph/Relation", "Graph/Axis"] }
-      target := { level := .model_entities, allowed_types := ["Graph"] } },
-    { source := { level := .model_entities, allowed_types := ["Carrier/Filesystem", "Carrier/Database"] }
-      target := { level := .model_entities, allowed_types := ["Carrier"] } },
-    { source := { level := .model_entities, allowed_types := ["Carrier/Filesystem/Folder", "Carrier/Filesystem/File"] }
-      target := { level := .model_entities, allowed_types := ["Carrier/Filesystem"] } },
-    { source := { level := .model_entities, allowed_types := ["Carrier/Database/Database Record"] }
-      target := { level := .model_entities, allowed_types := ["Carrier/Database"] } },
-    { source := { level := .model_entities, allowed_types := ["Graph/Axis$Temporality/Continuant", "Graph/Axis$Temporality/Occurrent"] }
-      target := { level := .model_entities, allowed_types := ["Graph/Axis$Temporality"] } },
-    { source := { level := .model_entities, allowed_types := ["Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts", "Graph/Node//Artifact//SSOT//Prescribed/Structure"] }
-      target := { level := .model_entities, allowed_types := ["Graph/Node//Artifact//SSOT//Prescribed"] } },
-    { source := { level := .model_entities, allowed_types := ["Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom"] }
-      target := { level := .model_entities, allowed_types := ["Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts"] } },
-    { source := { level := .model_entities, allowed_types := ["Graph/Node//Artifact//SSOT//Prescribed/Structure/Atom Family", "Graph/Node//Artifact//SSOT//Prescribed/Structure/Component", "Graph/Node//Artifact//SSOT//Prescribed/Structure/Atom Companion Container"] }
-      target := { level := .model_entities, allowed_types := ["Graph/Node//Artifact//SSOT//Prescribed/Structure"] } },
-    { source := { level := .model_entities, allowed_types := ["Graph/Node//Artifact//SSOT//Realization/Content Artifacts", "Graph/Node//Artifact//SSOT//Realization/Structure"] }
-      target := { level := .model_entities, allowed_types := ["Graph/Node//Artifact//SSOT//Realization"] } },
-    { source := { level := .model_entities, allowed_types := ["Graph/Node//Artifact//SSOT//Realization/Content Artifacts/Module", "Graph/Node//Artifact//SSOT//Realization/Content Artifacts/Prompt"] }
-      target := { level := .model_entities, allowed_types := ["Graph/Node//Artifact//SSOT//Realization/Content Artifacts"] } },
-    { source := { level := .model_entities, allowed_types := ["Graph/Node//Artifact//SSOT//Realization/Structure/Package"] }
-      target := { level := .model_entities, allowed_types := ["Graph/Node//Artifact//SSOT//Realization/Structure"] } },
-    { source := { level := .model_entities, allowed_types := ["Graph/Node//Artifact//SSOT//Realization/Content Artifacts/Module/Unit"] }
-      target := { level := .model_entities, allowed_types := ["Graph/Node//Artifact//SSOT//Realization/Content Artifacts/Module"] } },
-    { source := { level := .model_entities, allowed_types := ["Model/Anechoic Lean eDSL/Classes", "Model/Anechoic Lean eDSL/Functions"] }
-      target := { level := .model_entities, allowed_types := ["Model/Anechoic Lean eDSL"] } },
-    { source := { level := .model_entities, allowed_types := ["Model/Anechoic Lean eDSL/Classes/Format", "Model/Anechoic Lean eDSL/Classes/Cardinality"] }
-      target := { level := .model_entities, allowed_types := ["Model/Anechoic Lean eDSL/Classes"] } },
-    { source := { level := .instances, allowed_types := ["Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom"] }
-      target := { level := .instances, allowed_types := ["Graph/Node//Artifact//SSOT//Prescribed/Structure/Component", "Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom"] } },
-    { source := { level := .model_entities, allowed_types := ["Property"] }
-      target := { level := .model_entities, allowed_types := ["Graph"] } },
-    { source := { level := .model_entities, allowed_types := ["Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Specification//Axiom"] }
-      target := { level := .model_entities, allowed_types := ["ProjectModel"] } }
+    { source := { level := .instances, allowed_types := ["Atom"] }
+      target := { level := .instances, allowed_types := ["Component"] } },
+    { source := { level := .instances, allowed_types := ["Graph/Node//Artifact//SSOT//Realization/Structure/Package"] }
+      target := { level := .instances, allowed_types := ["Component"] } }
   ]
   definition := .ssot
   acyclic := true
   endpoint_constraints := [
-    { side := .source, applies_to := some "Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom", allowed_other_types := some ["Graph/Node//Artifact//SSOT//Prescribed/Structure/Component", "Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom"], other_count := some ⟨1, some 1⟩ },
-    { side := .source, applies_to := some "Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Specification//Manifest//Project Manifest", allowed_other_types := some ["Graph/Node//Artifact//SSOT//Prescribed/Structure/Component//Project Spec"] },
-    { side := .source, applies_to := some "Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Specification//Purpose//Project Goal", allowed_other_types := some ["Graph/Node//Artifact//SSOT//Prescribed/Structure/Component//Project Spec"] },
-    { side := .source, applies_to := some "Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Specification//Contract", allowed_other_types := some ["Graph/Node//Artifact//SSOT//Prescribed/Structure/Component"] },
-    { side := .source, applies_to := some "Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Specification//Applicable Principle", allowed_other_types := some ["Graph/Node//Artifact//SSOT//Prescribed/Structure/Component//Project Spec"] },
-    { side := .source, applies_to := some "Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Specification//Contract//Project Contract", allowed_other_types := some ["Graph/Node//Artifact//SSOT//Prescribed/Structure/Component//Project Spec"] },
-    { side := .source, applies_to := some "Graph/Node//Artifact//SSOT//Prescribed/Structure/Component//Project Spec", other_count := some ⟨0, some 0⟩ },
-    { side := .source, applies_to := some "Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Specification//Manifest//Structure Manifest//Component Manifest", allowed_other_types := some ["Graph/Node//Artifact//SSOT//Prescribed/Structure/Component"], other_count := some ⟨1, some 1⟩ },
-    { side := .source, applies_to := some "Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Specification//Axiom", allowed_other_types := some ["Graph/Node//Artifact//SSOT//Prescribed/Structure/Component//Project Spec"], other_count := some ⟨1, some 1⟩ },
-    { side := .source, applies_to := some "Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Specification//Manifest//Entry Manifest", allowed_other_types := some ["Graph/Node//Artifact//SSOT//Prescribed/Structure/Component"], other_count := some ⟨1, some 1⟩ }
+    { side := .source, applies_to := some "Atom", other_count := some ⟨0, some 1⟩ }
   ]
 
 def is_contained_by_parent : ModelRelationFact :=
@@ -399,16 +358,18 @@ theorem has_work_report_reverses_is_work_report_for (facts : RelationFacts) (sou
 def is_child_of : Relation where
   name := "IS_CHILD_OF"
   endpoints := [
-    { source := { level := .instances, allowed_types := ["Graph/Node//Artifact//SSOT//Prescribed/Structure/Component"] }
-      target := { level := .instances, allowed_types := ["Graph/Node//Artifact//SSOT//Prescribed/Structure/Component"] } },
+    { source := { level := .instances, allowed_types := ["Atom"] }
+      target := { level := .instances, allowed_types := ["Atom"] } },
+    { source := { level := .instances, allowed_types := ["Component"] }
+      target := { level := .instances, allowed_types := ["Component"] } },
     { source := { level := .instances, allowed_types := ["Graph/Node//Artifact//SSOT//Realization/Structure/Package"] }
       target := { level := .instances, allowed_types := ["Graph/Node//Artifact//SSOT//Realization/Structure/Package"] } }
   ]
   definition := .ssot
   acyclic := true
   endpoint_constraints := [
-    { side := .source, applies_to := some "Graph/Node//Artifact//SSOT//Prescribed/Structure/Component", allowed_other_types := some ["Graph/Node//Artifact//SSOT//Prescribed/Structure/Component"], other_count := some ⟨1, some 1⟩ },
-    { side := .source, applies_to := some "Graph/Node//Artifact//SSOT//Prescribed/Structure/Component//Project Spec", other_count := some ⟨0, some 0⟩ }
+    { side := .source, applies_to := some "Atom", other_count := some ⟨0, some 1⟩ },
+    { side := .source, applies_to := some "Component", other_count := some ⟨0, some 1⟩ }
   ]
 
 def is_child_of_parent : ModelRelationFact :=
@@ -416,20 +377,20 @@ def is_child_of_parent : ModelRelationFact :=
 
 #guard (relation_manifest_validation.check is_child_of).isNone
 
--- IS_PARENT_FOR
-def is_parent_for := counterpart_relation "IS_PARENT_FOR" is_child_of
+-- IS_PARENT_OF
+def is_parent_of := counterpart_relation "IS_PARENT_OF" is_child_of
 
-#guard (relation_manifest_validation.check is_parent_for.source).isNone
+#guard (relation_manifest_validation.check is_parent_of.source).isNone
 
-theorem is_parent_for_shares_model_identity :
-    is_parent_for.model_id = is_child_of_parent.source := rfl
+theorem is_parent_of_shares_model_identity :
+    is_parent_of.model_id = is_child_of_parent.source := rfl
 
-theorem is_parent_for_reverses_endpoint_pairs :
-    is_parent_for.source.endpoints =
+theorem is_parent_of_reverses_endpoint_pairs :
+    is_parent_of.source.endpoints =
       is_child_of.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl
 
-theorem is_parent_for_reverses_is_child_of (facts : RelationFacts) (source target : String) :
-    (match is_parent_for.source.definition with
+theorem is_parent_of_reverses_is_child_of (facts : RelationFacts) (source target : String) :
+    (match is_parent_of.source.definition with
       | .derived holds => holds facts source target
       | _ => False) ↔ facts is_child_of.name target source := Iff.rfl
 
@@ -950,7 +911,7 @@ def relation_catalog : List Relation := [
   is_work_report_for,
   has_work_report.source,
   is_child_of,
-  is_parent_for.source,
+  is_parent_of.source,
   is_replacement_for,
   is_replaced_by.source,
   serves,
@@ -998,6 +959,8 @@ example (facts : RelationFacts) (source target : String) :
 example : is_recursively_contained_by.source.authority = "Derived" ∧
     is_recursively_contained_by.original.authority = "Derived" := ⟨rfl, rfl⟩
 
+example : contains_recursively.definition = .transitive_closure_of contains.source.name := rfl
+
 example : is_property_of.endpoints = [
     ⟨{level := .model_entities, allowed_types := ["Property"]},
       {level := .model_entities, allowed_types := ["Node", "Property"]}⟩] := rfl
@@ -1005,16 +968,22 @@ example : is_property_of.endpoints = [
 example : is_property_of.endpoint_constraints =
     [{side := .source, other_count := some ⟨0, some 1⟩}] := rfl
 
-#guard is_contained_by.endpoint_constraints.any fun rule =>
-  rule.side == .source && rule.applies_to ==
-    some "Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom" &&
-    rule.other_count == some ⟨1, some 1⟩
+example : is_contained_by.endpoint_constraints =
+    [{ side := .source, applies_to := some "Atom", other_count := some ⟨0, some 1⟩ }] := rfl
 
 example : contains.source.endpoint_constraints =
     is_contained_by.endpoint_constraints.map
       (fun rule => {rule with side := rule.side.reverse}) := rfl
 
-#guard is_child_of.endpoints.length == 2
+example : is_child_of.endpoint_constraints =
+    [{ side := .source, applies_to := some "Atom", other_count := some ⟨0, some 1⟩ },
+     { side := .source, applies_to := some "Component", other_count := some ⟨0, some 1⟩ }] := rfl
+
+example : is_parent_of.source.endpoint_constraints =
+    is_child_of.endpoint_constraints.map (fun rule => {rule with side := rule.side.reverse}) := rfl
+
+example : [is_contained_by, contains.source, is_child_of, is_parent_of.source].map Relation.authority =
+    ["SSOT", "Derived", "SSOT", "Derived"] := rfl
 
 example : has_ssot_carrier.source.endpoint_constraints =
     [{side := .source, other_count := some ⟨1, some 1⟩}] := rfl
@@ -1057,8 +1026,6 @@ example : (ShortNotation.mk .canonical "." .target_then_source).endpoints "x" "y
 example : (ShortNotation.mk .canonical "/" .source_then_target).endpoints "x" "y" =
     ("x", "y") := rfl
 
-#guard contains.source.endpoints.any fun pair =>
-  pair.source.level == .model_entities &&
-    pair.source.allowed_types.contains "Graph" && pair.target.allowed_types.contains "Property"
+#guard is_contained_by.acyclic && is_child_of.acyclic
 
 end Anechoic.RelationModel

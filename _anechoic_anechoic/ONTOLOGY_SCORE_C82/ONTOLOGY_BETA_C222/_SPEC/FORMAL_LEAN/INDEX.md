@@ -34,7 +34,7 @@
 - [IS_IMPORTED_BY](relations/is_imported_by.md)
 - [IS_INSTANCE_OF](relations/is_instance_of.md)
 - [IS_NARROWER_THAN](relations/is_narrower_than.md)
-- [IS_PARENT_FOR](relations/is_parent_for.md)
+- [IS_PARENT_OF](relations/is_parent_of.md)
 - [IS_PROPERTY_OF](relations/is_property_of.md)
 - [IS_REALIZATION_OF](relations/is_realization_of.md)
 - [IS_RECURSIVELY_CONTAINED_BY](relations/is_recursively_contained_by.md)

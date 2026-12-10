@@ -253,7 +253,6 @@ private def compile_property_term (name : Name) (allowed_values : Array Name) : 
     | .const ``Bool _ => pure ``bool_value_codec
     | .const ``Empty _ => pure ``empty_value_codec
     | .const ``AtomFamily _ => pure ``atom_family_value_codec
-    | .const ``AtomContainerRef _ => pure ``atom_container_value_codec
     | _ => throwError "{name}: no declared JSON codec for Property format {format}"
   let mut extensions : Array (TSyntax `term) := #[]
   for extension in allowed_values do
@@ -398,6 +397,8 @@ private def check_node_dependencies (owners : Std.HashMap Name String) (authored
       throwError "{manifest}: cyclic Manifest dependency"
   logInfo m!"PASS Manifest imports for {targets.size} Node, classifier, and root Manifests"
 
+-- Nested Manifest parent facts can require more reduction than one ordinary declaration.
+set_option maxHeartbeats 300000 in
 run_cmd do
   check_validation_pattern
   let origins ← manifest_origins
@@ -456,8 +457,8 @@ run_cmd do
             relation_parents := relation_parents.push (source.manifest, declaration.name)
           else
             let relation := mkApp (mkConst ``ModelRelationFact.relation) (mkConst declaration.name)
-            let relation_name ← Elab.Command.liftTermElabM (dependency_text ``Relation.name relation)
-            if relation_name == is_constraint_for.name then
+            let relation_name := mkApp (mkConst ``Relation.name) relation
+            if ← Elab.Command.liftTermElabM (Meta.isDefEq relation_name (toExpr is_constraint_for.name)) then
               constraint_facts := constraint_facts.push (source.manifest, declaration.name)
             else
               parent_facts := parent_facts.push (source.manifest, declaration.name)

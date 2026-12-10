@@ -5,7 +5,7 @@ open Anechoic.Model (ticket_atom_parent ticket_asset_parent work_report_template
   analysis_report_template spec_proposal_template ticket_filename_code task_template
   epic_template ticket_issue_parent ticket_filename_code_at question_template bug_template
   problem_template risk_template opportunity_template decision_template project_config_atom_parent
-  axiom_template_ownership endpoint_manifest_template)
+  axiom_template anechoic_project_model endpoint_manifest_template)
 
 #guard (ticket_templates.map fun template => (template.id, template.parent)) ==
   [("task", ticket_atom_parent.source), ("issue", ticket_atom_parent.source),
@@ -28,10 +28,9 @@ open Anechoic.Model (ticket_atom_parent ticket_asset_parent work_report_template
   pair.source.allowed_types.contains work_report_template.ref.name
 #guard Anechoic.RelationModel.has_axis_value.endpoints.any fun pair =>
   pair.source.allowed_types.contains project_config_atom_parent.source
-#guard axiom_template_ownership.relation.endpoints.any fun pair =>
-  pair.source.level == .model_entities && pair.target.level == .model_entities &&
-    pair.source.allowed_types.contains axiom_template_ownership.source &&
-    pair.target.allowed_types.contains axiom_template_ownership.target
+#guard project_templates.any fun template =>
+  template.address == axiom_template.ref.name && template.parent == anechoic_project_model.address &&
+    template.parent_relation == Anechoic.RelationModel.is_contained_by.name
 
 #guard ["axis_pattern_manifest", "relation_pattern_manifest", "node_pattern_manifest"].all fun template =>
   revision_diagnostics .spec .model template (some "ONT") canonical_revision_validation true true "" ==

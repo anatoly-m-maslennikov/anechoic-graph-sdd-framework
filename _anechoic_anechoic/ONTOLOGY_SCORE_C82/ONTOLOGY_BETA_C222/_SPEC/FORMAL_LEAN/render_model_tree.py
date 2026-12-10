@@ -39,26 +39,25 @@ def _constraint_suffix(node):
     return ""
 
 
-def _structure_node(identity, label, parent, row):
-    return {
+def _structure_node(identity, row, root):
+    parent = row["parent"]
+    node = {
         "id": f"component:{identity}",
-        "label": label,
+        "label": row["fields"]["name"],
         "kind": "component_manifest",
-        "parent": parent,
-        "parent_relation": "IS_CONTAINED_BY",
+        "parent": root if parent == "C00" else f"component:{parent}",
         "source_ref": row["ref"],
         "source_path": row["source_path"],
         "source_sha256": row["sha256"],
     }
+    if parent != "C00":
+        node["parent_relation"] = "IS_CHILD_OF"
+    return node
 
 
 def _add_structure(tree, structure):
     [root] = [node["id"] for node in tree["nodes"] if node.get("kind") == "project_structure"]
-    nodes = [
-        _structure_node(identity, row["fields"]["name"],
-                        root if row["parent"] == "C00" else f"component:{row['parent']}", row)
-        for identity, row in structure["components"].items()
-    ]
+    nodes = [_structure_node(identity, row, root) for identity, row in structure["components"].items()]
     parent_by_id = {node["id"]: node["parent"] for node in nodes}
     for node in nodes:
         parent = node["parent"]
@@ -77,12 +76,14 @@ def render_model_tree(tree, *, with_constraints=False):
     if len(nodes) != len(tree["nodes"]):
         raise ValueError("Duplicate Model node identity")
     children = defaultdict(list)
-    notations = tree["parent_notations"]
+    parent_markers = {node["label"]: node["reverse_name"] for node in nodes.values() if "reverse_name" in node}
+    parent_markers.update(tree["parent_notations"])
     for key, node in nodes.items():
         parent = node.get("parent")
         if parent is None:
             continue
-        children[parent].append((key, notations[node["parent_relation"]]))
+        relation = node.get("parent_relation")
+        children[parent].append((key, parent_markers[relation] if relation else ""))
 
     lines = [
         "# Anechoic Model and Structure",
