@@ -18,6 +18,7 @@ structure Template where
   parent_relation : String
   aliases : List String := []
   viewpoint_branch : Option ViewpointBranch := none
+  control_flow : Option String := none
   deriving DecidableEq, Repr
 
 def Template.filename_code (template : Template) : Option String :=
@@ -28,32 +29,35 @@ private def template_at (id : String) (scope : TemplateScope) (sections : List S
   { id, scope, sections, name, address := placement.source, parent := placement.target,
     parent_relation := placement.relation.name }
 
-private def model_manifest_template (id name : String) (parent : String)
+private def model_manifest_template (id name parent control_flow : String)
     (sections : List String := ["Meaning", "Formal Manifest"]) : Template :=
   { template_at id .model sections name ⟨parent ++ "//" ++ name, is_narrower_than, parent⟩ with
-    viewpoint_branch := some ontology_viewpoint_branch }
+    viewpoint_branch := some ontology_viewpoint_branch, control_flow := some control_flow }
 
 def entity_manifest_templates : List Template :=
   [("node_manifest", "Node Manifest"), ("relation_manifest", "Relation Manifest"),
     ("property_manifest", "Property Manifest"), ("property_pattern_manifest", "Property Pattern Manifest"),
     ("axis_manifest", "Axis Manifest")].map fun (id, name) =>
-      model_manifest_template id name entity_manifest_parent.source
+      model_manifest_template id name entity_manifest_parent.source "Declarative"
 
 def model_templates : List Template :=
   [{ template_at "model_manifest" .model ["Meaning", "Formal Manifest"] "Model Manifest" model_manifest_parent with
-    aliases := ["manifest"], viewpoint_branch := some ontology_viewpoint_branch }] ++
+    aliases := ["manifest"], viewpoint_branch := some ontology_viewpoint_branch,
+    control_flow := some "Declarative" }] ++
   entity_manifest_templates ++ [
     { template_at "derived_property_manifest" .model ["Meaning", "Formal Manifest"]
         "Derived Property Manifest" derived_property_manifest_parent with
-      viewpoint_branch := some ontology_viewpoint_branch },
+      viewpoint_branch := some ontology_viewpoint_branch, control_flow := some "Declarative" },
     { template_at "derived_relation_manifest" .model ["Meaning", "Formal Manifest"]
         "Derived Relation Manifest" derived_relation_manifest_parent with
-      viewpoint_branch := some ontology_viewpoint_branch },
-    model_manifest_template "workflow_manifest" "Workflow Manifest" model_manifest_parent.source,
-    { model_manifest_template "lifecycle_manifest" "Lifecycle Manifest" model_manifest_parent.source with
+      viewpoint_branch := some ontology_viewpoint_branch, control_flow := some "Declarative" },
+    model_manifest_template "workflow_manifest" "Workflow Manifest" model_manifest_parent.source "Imperative",
+    { model_manifest_template "lifecycle_manifest" "Lifecycle Manifest" model_manifest_parent.source "Imperative" with
       viewpoint_branch := some occurrent_viewpoint_branch },
-    model_manifest_template "constraint_manifest" "Constraint Manifest" model_manifest_parent.source ["Formal Manifest"],
-    { model_manifest_template "validation_manifest" "Validation Manifest" model_manifest_parent.source ["Formal Manifest"] with
+    model_manifest_template "constraint_manifest" "Constraint Manifest" model_manifest_parent.source
+      "Declarative" ["Formal Manifest"],
+    { model_manifest_template "validation_manifest" "Validation Manifest" model_manifest_parent.source
+        "Declarative" ["Formal Manifest"] with
       viewpoint_branch := some occurrent_viewpoint_branch }]
 
 private def atom_template_at (scope : TemplateScope) (template : AtomTemplate) (sections : List String)

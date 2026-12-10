@@ -24,6 +24,12 @@ open Anechoic.Model (ticket_atom_parent ticket_asset_parent work_report_template
 #guard (ticket_filename_code decision_template).isNone
 #guard (ticket_templates.map (·.filename_code)) == [some "T", some "I", some "A", some "A", some "A"]
 #guard (project_templates ++ model_templates).all (·.filename_code.isNone)
+#guard (model_templates.map fun template => (template.id, template.control_flow)).isPerm (
+  ["model_manifest", "node_manifest", "relation_manifest", "property_manifest", "property_pattern_manifest",
+   "axis_manifest", "derived_property_manifest", "derived_relation_manifest", "constraint_manifest",
+   "validation_manifest"].map (fun id => (id, some "Declarative")) ++
+  ["workflow_manifest", "lifecycle_manifest"].map (fun id => (id, some "Imperative")))
+#guard (project_templates ++ ticket_templates).all (·.control_flow.isNone)
 #guard Anechoic.RelationModel.is_work_report_for.endpoints.any fun pair =>
   pair.source.allowed_types.contains work_report_template.ref.name
 #guard Anechoic.RelationModel.has_axis_value.endpoints.any fun pair =>

@@ -205,6 +205,8 @@ Model covers templates for ontology declarations such as Node, Property, Relatio
 
 Structure Manifest groups Component and Endpoint Manifests. They require `SWE` or a declared SWE subviewpoint. Model Manifest and its subtemplates require `ONT` or a declared Ontology subviewpoint. `DOM` aliases `ONT`, and `manifest` selects Model Manifest.
 
+Model Manifest, all seven Entity Manifest templates, Constraint Manifest, and Validation Manifest declare `Declarative` Control Flow. Workflow Manifest and Lifecycle Manifest declare `Imperative` Control Flow. The Entity Manifest group holds the seven templates.
+
 ### Model to Lean stage 2
 
 The Stage 2 template catalog in `stage2_model.lean` supplies the names, placements, scope, and body sections. It uses the declared parent facts for existing Templates, including the Axiom's Project Model ownership. `stage2_validation.lean` checks headings, formal blocks, revision diagnostic severity, Endpoint signatures, and roots. The same command runs the randomized Stage 2 cases.

@@ -62,7 +62,7 @@ private def model_tree_identity (roots : Std.HashMap String Model) (parents : St
     current := edge.parent
   throw s!"Model parent cycle from {child}"
 
-private def relation_axis_value_decision (axis : AxisManifest) (value : String) :
+private def axis_value_decision (axis : AxisManifest) (value : String) :
     Decidable ((axis_assignment_validation axis).check (some value)) := by
   obtain ⟨_, _, rule, _⟩ := axis
   cases rule with
@@ -73,17 +73,20 @@ private def relation_axis_value_decision (axis : AxisManifest) (value : String) 
     | closed_list values => exact inferInstanceAs (Decidable (value ∈ values))
     | predicate _ decision _ => exact decision value
 
+private def validate_axis_value (axes : List AxisManifest) (label kind : String)
+    (subjects : List String) (name value : String) : Except String Unit := do
+  let declared := axes.filter (·.name == name)
+  if declared.isEmpty then throw s!"{label}: unknown Axis {name}"
+  let applicable := declared.filter fun axis => axis.applies_to.all fun allowed => subjects.any allowed.contains
+  if applicable.isEmpty then throw s!"{label}: Axis {name} does not apply to this {kind}"
+  unless applicable.any (fun axis => @decide _ (axis_value_decision axis value)) do
+    throw s!"{label}: Axis {name} refuses value {value}"
+
 def validate_relation_in_model (axes : List AxisManifest) (relation : Relation) :
     Except String Unit := do
   if let some issue := relation_manifest_validation.check relation then throw issue
   for (name, value) in relation.axes do
-    let declared := axes.filter (·.name == name)
-    if declared.isEmpty then throw s!"{relation.name}: unknown Axis {name}"
-    let applicable := declared.filter fun axis => axis.applies_to.all fun subjects =>
-      subjects.contains relation_classifier || subjects.contains (relation_instance_id relation)
-    if applicable.isEmpty then throw s!"{relation.name}: Axis {name} does not apply to this Relation"
-    unless applicable.any (fun axis => @decide _ (relation_axis_value_decision axis value)) do
-      throw s!"{relation.name}: Axis {name} refuses value {value}"
+    validate_axis_value axes relation.name "Relation" [relation_classifier, relation_instance_id relation] name value
 
 #guard (validate_relation_in_model [functional_axis, transitive_axis]
   { has_axis_value with axes := [("Functional", "no"), ("Transitive", "yes")] }).isOk
@@ -152,12 +155,17 @@ def model_tree (roots : List ModelTreeRoot) (edges : List ModelTreeEdge)
     let fields : List (String × Json) := [
       ("id", .str edge.child), ("label", .str edge.label), ("tier", toJson tier),
       ("parent", .str edge.parent), ("parent_relation", .str edge.relation)]
-    let axes := (axis_values[edge.child]?).toList.map (fun values => ("axes", axes_json values))
+    let template := templates[edge.child]?
+    let values := axis_values[edge.child]?
+    let assignments := match template.bind (·.control_flow) with
+      | none => values
+      | some flow => some (values.getD [] ++ [(control_flow_axis.name, flow)])
+    let axes := assignments.toList.map (fun entries => ("axes", axes_json entries))
     let constraints := (value_constraints[edge.child]?).toList.map (fun value => ("value_constraints", value))
     let pairing := (reverses[edge.child]?).toList.flatMap (fun reverse =>
       [("reverse_name", Json.str reverse.name),
        ("reverse_axes", axes_json (relation_axis_values reverse.source))])
-    let template_fields := (templates[edge.child]?).toList.flatMap fun template =>
+    let template_fields := template.toList.flatMap fun template =>
       let (kind, label) := match template.scope with
         | .model => ("model_manifest_template", "Model Manifest Template")
         | .project => ("spec_atom_template", "Spec Atom Template")
@@ -255,12 +263,14 @@ private def model_roots : List ModelTreeRoot :=
     anechoic_project.project_model.toList.map (fun model => ⟨⟨model.name, model.address⟩, .project_model⟩)
 
 private def template_edges (facts : List ModelRelationFact) (templates : List Stage2.Template)
-    (compatibility_templates : List AtomTemplate) : Except String (List ModelTreeEdge) := do
+    (compatibility_templates : List AtomTemplate) (axes : List AxisManifest) : Except String (List ModelTreeEdge) := do
   let compatibility_ids := Std.HashSet.ofList (compatibility_templates.map (·.ref.name))
   let current_facts := facts.filter fun fact => !compatibility_ids.contains fact.source
   let template_ids := Std.HashSet.ofList (templates.map (·.address))
   unless template_ids.size == templates.length do throw "Duplicate Template identity"
   let edges ← templates.mapM fun template => do
+    if let some flow := template.control_flow then
+      validate_axis_value axes template.name "Node" [node_parent.source, template.address] control_flow_axis.name flow
     match current_facts.filter (·.source == template.address) with
     | [] => pure ()
     | [fact] =>
@@ -274,12 +284,20 @@ private def test_template : Stage2.Template :=
   { id := "new_rule", scope := .project, sections := ["Rule"], name := "New Rule",
     address := "Project/New Rule", parent := "Project", parent_relation := is_contained_by.name }
 
-#guard (match template_edges [] [test_template] [] with
+#guard (match template_edges [] [test_template] [] [] with
   | .ok [edge] => edge.label == test_template.name && edge.parent == test_template.parent &&
       edge.relation == test_template.parent_relation
   | _ => false)
 
-#guard !(template_edges [⟨test_template.address, is_narrower_than, "Project"⟩] [test_template] []).isOk
+#guard !(template_edges [⟨test_template.address, is_narrower_than, "Project"⟩] [test_template] [] []).isOk
+
+#guard
+  let template := { test_template with control_flow := some "Imperative" }
+  let check := fun axes => template_edges [] [template] [] axes
+  (check [control_flow_axis]).isOk && !(check []).isOk &&
+    !(check [{ control_flow_axis with applies_to := some [relation_classifier] }]).isOk &&
+    !(check [{ control_flow_axis with rule := some (.closed_list ["Declarative"]) }]).isOk &&
+    !(template_edges [] [{ template with control_flow := some "imperative" }] [] [control_flow_axis]).isOk
 
 private def parent_notations (originals : List Relation)
     (reverses : Std.HashMap String RelationCounterpart) : Json :=
@@ -389,7 +407,7 @@ def verify_model_tree (facts : List ModelRelationFact) (manifests : List Manifes
     unless [is_contained_by.name, is_child_of.name, is_narrower_than.name, is_instance_of.name].contains fact.relation.name do
       throw (IO.userError s!"{fact.source}: expected a direct Model parent relation")
   IO.ofExcept (verify_axis_membership parent_facts axes)
-  let direct_edges ← IO.ofExcept (template_edges parent_facts Stage2.template_catalog compatibility_templates)
+  let direct_edges ← IO.ofExcept (template_edges parent_facts Stage2.template_catalog compatibility_templates axes)
   let relation_edges ← IO.ofExcept (relations.mapM (fun (relation, fact) => relation_instance_edge relation fact))
   let originals := relations.map Prod.fst
   for relation in originals do
