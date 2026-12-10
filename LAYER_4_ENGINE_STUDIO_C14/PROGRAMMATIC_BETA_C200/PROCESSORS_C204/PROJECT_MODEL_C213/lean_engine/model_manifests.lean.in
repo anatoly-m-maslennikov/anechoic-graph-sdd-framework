@@ -61,7 +61,7 @@ theorem anechoic_project_uses_its_project_model :
 @@ATOM database-record-manifest.md#0@@
 
 -- Anechoic Lean eDSL Manifest
-@@ATOM anechoic-lean-edsl-manifest.md#0@@
+@@ATOM lean-edsl-placement.md#0@@
 
 @@ATOM property-order-manifest.md#0@@
 
@@ -69,7 +69,7 @@ theorem anechoic_project_uses_its_project_model :
 @@ATOM graph-manifest.md#1@@
 
 -- Relation Manifest
-@@ATOM relation-declarations-manifest.md#2@@
+@@ATOM relation-placement.md#0@@
 
 -- Node Manifest
 @@ATOM node-declarations-manifest.md#1@@
@@ -816,7 +816,7 @@ example : atom_summary_consistency.holds
 -- Graph Scope Axis Manifest
 @@ATOM graph-scope-axis-manifest.md#0@@
 
-@@ATOM relation-declarations-manifest.md#3@@
+@@ATOM instance-domain-classification.md#0@@
 
 -- Source Domain Axis Manifest
 @@ATOM source-domain-axis-manifest.md#0@@

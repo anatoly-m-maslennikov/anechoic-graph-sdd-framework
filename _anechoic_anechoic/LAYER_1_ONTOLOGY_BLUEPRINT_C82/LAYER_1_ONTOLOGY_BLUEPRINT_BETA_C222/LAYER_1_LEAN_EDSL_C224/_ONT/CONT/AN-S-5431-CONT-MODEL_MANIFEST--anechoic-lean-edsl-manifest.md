@@ -13,11 +13,12 @@ Context:
 Relations:
   IS_CONTAINED_BY: C224
   IS_REPLACEMENT_FOR:
+  - AN-S-5431@3
   - AN-S-5431@1
   - AN-S-5431@2
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -32,13 +33,6 @@ It belongs directly to the Anechoic Canonical Model.
 ## Formal Manifest
 
 ```lean
-import Anechoic.Atoms.AN_S_5658
-import Anechoic.Atoms.AN_S_5660
-import Anechoic.Atoms.AN_S_5789
-import Anechoic.Atoms.AN_S_5823
-def anechoic_lean_edsl_parent : ModelRelationFact :=
-  ⟨"Model/Anechoic Lean eDSL", is_contained_by, anechoic_model.address⟩
-
 namespace Anechoic.RelationModel
 
 structure Cardinality where

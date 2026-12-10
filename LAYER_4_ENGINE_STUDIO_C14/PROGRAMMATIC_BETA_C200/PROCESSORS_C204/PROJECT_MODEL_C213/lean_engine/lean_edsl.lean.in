@@ -1,6 +1,6 @@
 import Lean
 
-@@ATOM anechoic-lean-edsl-manifest.md#1@@
+@@ATOM anechoic-lean-edsl-manifest.md#0@@
 
 namespace Anechoic.Model
 
@@ -19,7 +19,7 @@ def check_manifest_value {Subject : Type u} (validation : Validation .model Subj
   if let some issue := validation.check value then
     throw (IO.userError s!"{origin}: {issue}")
 
-@@ATOM anechoic-lean-edsl-manifest.md#2@@
+@@ATOM anechoic-lean-edsl-manifest.md#1@@
 
 def cardinality_allows (cardinality : Cardinality) (count : Nat) : Bool :=
   decide (cardinality.minimum ≤ count) &&

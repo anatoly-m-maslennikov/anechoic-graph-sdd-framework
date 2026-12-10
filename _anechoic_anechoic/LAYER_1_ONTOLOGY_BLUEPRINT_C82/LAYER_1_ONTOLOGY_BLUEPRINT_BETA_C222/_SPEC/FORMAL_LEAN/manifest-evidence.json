@@ -17,7 +17,6 @@
   },
   "anechoic-lean-edsl-manifest.md": {
     "blocks": [
-      125,
       158,
       1083
     ],
@@ -2400,9 +2399,7 @@
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5823-CONT-MODEL_MANIFEST--relation-declarations.md",
     "blocks": [
       5104,
-      92,
-      93,
-      881
+      92
     ]
   },
   "property-declarations-manifest.md": {
@@ -2425,5 +2422,29 @@
       322,
       333
     ]
+  },
+  "instance-domain-classification.md": {
+    "blocks": [
+      881
+    ],
+    "template": "manifest",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5828-CONT-MODEL_MANIFEST--instance-domain-classification.md"
+  },
+  "lean-edsl-placement.md": {
+    "blocks": [
+      125
+    ],
+    "template": "manifest",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_AND_GRAPH_C227/_ONT/CONT/AN-S-5826-CONT-MODEL_MANIFEST--lean-edsl-placement.md"
+  },
+  "relation-placement.md": {
+    "blocks": [
+      93
+    ],
+    "template": "manifest",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5827-CONT-MODEL_MANIFEST--relation-placement.md"
   }
 }

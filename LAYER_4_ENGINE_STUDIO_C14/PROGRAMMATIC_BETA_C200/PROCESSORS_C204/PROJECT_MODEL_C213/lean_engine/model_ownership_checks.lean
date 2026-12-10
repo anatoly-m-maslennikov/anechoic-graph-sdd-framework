@@ -409,6 +409,7 @@ private def wider_manifest_imports (placements property_placements : List (Strin
   placement_owners := placement_owners.insert relation_template.address "relation-manifest.md"
   for (path, address, _) in placements ++ property_placements do
     placement_owners := placement_owners.insert address path
+  placement_owners := placement_owners.insert relation_classifier "relation-declarations-manifest.md"
   for (path, _, parent) in placements ++ property_placements do
     if let some provider := placement_owners[parent]? then
       if provider != path then
