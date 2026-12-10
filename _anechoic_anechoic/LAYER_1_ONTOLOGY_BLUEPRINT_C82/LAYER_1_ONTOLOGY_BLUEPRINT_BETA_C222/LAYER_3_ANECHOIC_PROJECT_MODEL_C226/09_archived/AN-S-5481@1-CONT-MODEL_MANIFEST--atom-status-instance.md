@@ -1,0 +1,34 @@
+---
+Atom Family: SPEC
+Atom ID: AN-S-5481
+Context:
+  Template: model_manifest
+  Specification:
+    Tier: 2
+    Viewpoint: ONT/CONT
+Relations:
+  IS_CONTAINED_BY: C226
+State:
+  Status: archived
+  Version: 1
+---
+
+## Summary
+
+Atom Status Instance
+
+## Meaning
+
+A Status instance holds a value in the declared Status format.
+It uses the format from the Status Property.
+
+## Formal Manifest
+
+```lean
+namespace Atom.Header.State
+
+structure Status where
+  value : status.value.format
+
+end Atom.Header.State
+```

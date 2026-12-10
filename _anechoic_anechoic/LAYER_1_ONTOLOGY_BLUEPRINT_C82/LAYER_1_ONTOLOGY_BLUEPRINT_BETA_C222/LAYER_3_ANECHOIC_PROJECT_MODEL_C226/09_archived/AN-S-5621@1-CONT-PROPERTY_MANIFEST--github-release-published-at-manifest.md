@@ -1,0 +1,46 @@
+---
+Atom Family: SPEC
+Atom ID: AN-S-5621
+Concern:
+  Subject: Published At
+  Path: Graph/Node//Artifact//GitHub Artifact//GitHub Release
+  Relation: IS_PROPERTY_OF
+Context:
+  Template: property_manifest
+  Specification:
+    Tier: 2
+    Viewpoint: ONT/CONT
+Relations:
+  IS_CONTAINED_BY: C226
+State:
+  Status: archived
+  Version: 1
+---
+
+## Summary
+
+GitHub Release.Published At Manifest
+
+## Meaning
+
+Published At records when publication occurred.
+
+## Formal Manifest
+
+```lean
+namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Release»
+
+def published_at : PropertyManifest where
+  property := ⟨"Published At"⟩
+  subject := .owned (.node github_release.ref)
+  after := some ⟨some github_release.ref, ["Prerelease"]⟩
+  value := {
+    format := String
+    cardinality := exactly 1
+    authority := some "SSOT"
+    rule := some (.predicate (fun value =>
+      (Std.Time.ZonedDateTime.fromISO8601String value).isOk = true) (fun _ => inferInstance))
+  }
+
+end «Graph/Node//Artifact//GitHub Artifact//GitHub Release»
+```
