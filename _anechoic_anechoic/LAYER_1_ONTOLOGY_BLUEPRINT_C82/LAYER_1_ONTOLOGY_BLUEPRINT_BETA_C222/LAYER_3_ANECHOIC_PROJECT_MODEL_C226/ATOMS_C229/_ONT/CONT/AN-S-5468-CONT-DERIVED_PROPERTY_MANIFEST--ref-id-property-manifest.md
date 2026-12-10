@@ -13,12 +13,13 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5468@4
   - AN-S-5468@1
   - AN-S-5468@2
   - AN-S-5468@3
 State:
   Status: active
-  Version: 4
+  Version: 5
 ---
 
 ## Summary
@@ -33,7 +34,7 @@ Ref ID identifies an exact Atom revision. It derives from Atom ID, Version, and 
 
 ```lean
 import Anechoic.Atoms.AN_S_5431
-import Anechoic.Atoms.AN_S_5467
+import Anechoic.Atoms.AN_S_5829
 import Anechoic.Atoms.AN_S_5824
 namespace Atom.Header.Derived
 

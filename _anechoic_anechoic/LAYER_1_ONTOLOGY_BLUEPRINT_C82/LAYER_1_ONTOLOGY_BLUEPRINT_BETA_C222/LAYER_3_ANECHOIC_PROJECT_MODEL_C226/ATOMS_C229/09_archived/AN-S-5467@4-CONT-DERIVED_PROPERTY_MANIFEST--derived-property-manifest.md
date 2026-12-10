@@ -17,7 +17,7 @@ Relations:
   - AN-S-5467@2
   - AN-S-5467@3
 State:
-  Status: active
+  Status: archived
   Version: 4
 ---
 
