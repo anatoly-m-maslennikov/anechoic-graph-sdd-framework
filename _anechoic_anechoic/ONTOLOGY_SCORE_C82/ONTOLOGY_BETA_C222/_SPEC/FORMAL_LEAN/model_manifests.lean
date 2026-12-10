@@ -2580,8 +2580,14 @@ def ticket_atom_family : NodeRef × AtomFamily :=
   (⟨ticket_atom_parent.source⟩, .ticket)
 
 -- Ticket Issue Group Manifest
+def issue_template : AtomTemplate where
+  name := "Issue"
+  scope := .ticket
+  parent := ticket_atom_family.1
+  token := "issue"
+
 def ticket_issue_parent : ModelRelationFact :=
-  ⟨ticket_atom_parent.source ++ "//Issue", is_narrower_than, ticket_atom_parent.source⟩
+  ⟨issue_template.ref.name, is_narrower_than, issue_template.parent.name⟩
 
 -- Ticket Asset Group Manifest
 def ticket_asset_parent : ModelRelationFact :=
@@ -3075,7 +3081,6 @@ namespace Atom.Content
 def summary : PropertyManifest where
   property := ⟨"Summary"⟩
   subject := .owned (.property Atom.content.ref)
-  cardinality := exactly 1
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 
 end Atom.Content
@@ -3221,12 +3226,11 @@ def ticket_revision_status_applicable (kind : TicketRevisionKind) (status : Stri
 def ticket_template_status_applicable (template : Option AtomTemplate) (status : String) : Bool :=
   if status != "done" && status != "resolved" then true
   else template.any fun selected =>
-    if selected.ref.name.startsWith (ticket_asset_parent.source ++ "//") then
-      ticket_revision_status_applicable .asset status
-    else if selected.parent.name == ticket_issue_parent.source then
-      ticket_revision_status_applicable .issue status
-    else (selected.ref == task_template.ref || selected.ref == epic_template.ref) &&
-      ticket_revision_status_applicable .task status
+    match ticket_filename_code selected with
+    | some "A" => ticket_revision_status_applicable .asset status
+    | some "I" => ticket_revision_status_applicable .issue status
+    | some "T" => ticket_revision_status_applicable .task status
+    | _ => false
 
 def epic_direct_archive_admitted (live_descendant_task_statuses : List String) : Bool :=
   live_descendant_task_statuses.all fun status => status == "done" || status == "canceled"
@@ -3246,14 +3250,14 @@ def find_ticket_lifecycle_transition (kind : TicketRevisionKind) (from_status : 
 -- Atom Template Instance Constraint Manifest
 def abstract_atom_kinds : List ModelRelationFact :=
   [spec_manifest_parent, structure_manifest_parent, model_manifest_parent, entity_manifest_parent,
-    ticket_atom_parent, ticket_issue_parent, ticket_asset_parent]
+    ticket_atom_parent, ticket_asset_parent]
 
 def spec_templates : List AtomTemplate :=
   [decision_template, component_manifest_template, project_manifest_template, endpoint_manifest_template,
     solution_template, policy_template, axiom_template, entry_manifest_template]
 
 def ticket_templates : List AtomTemplate :=
-  [task_template, epic_template, question_template, bug_template, problem_template,
+  [task_template, epic_template, issue_template, question_template, bug_template, problem_template,
     opportunity_template, risk_template, work_report_template, analysis_report_template,
     spec_proposal_template]
 
@@ -3304,10 +3308,10 @@ def atom_template_constraint (model_config_templates : List AtomTemplate := []) 
 def ticket_navigation_label_admitted (family : AtomFamily) (template label : Option String) : Bool :=
   match label with
   | none => true
-  | some label =>
-    family == .ticket &&
-      ((template == some task_template.token && label == "Subtask") ||
-        (template == some epic_template.token && label == "Subepic"))
+  | some _ =>
+    family == .ticket && template.any fun token =>
+      ticket_templates.any fun selected =>
+        selected.accepts token && (ticket_filename_code selected).any (fun code => code == "T" || code == "I")
 
 def ticket_navigation_label_constraint : InstanceConstraint (AtomFamily × Option String × Option String) where
   name := "Navigation Label by Ticket Template"
@@ -3368,6 +3372,16 @@ def replacement_archival_targets (edge : LifecycleTransition) (promoted : AtomRe
 def replacement_links_after_promotion (existing archival_targets : List (String × Nat)) :
     List (String × Nat) :=
   existing ++ archival_targets.filter (fun target => !existing.contains target)
+
+def summary_supplies_filename (text : String) : Bool := text.toList.any Char.isAlphanum
+
+def atom_summary_status_admitted (status : String) (summary : Option String) : Bool :=
+  status == "draft" || summary.any summary_supplies_filename
+
+def atom_summary_status_constraint : InstanceConstraint (String × Option String) where
+  name := "Summary for a non-Draft revision"
+  properties := [Atom.Header.State.status, Atom.Content.summary]
+  holds := fun (status, summary) => atom_summary_status_admitted status summary = true
 
 def atom_summary_consistency : PopulationConstraint (AtomRevision × Option String) where
   name := "One Summary per Atom ID"
@@ -3584,6 +3598,8 @@ structure ViewpointBranch where
   deriving DecidableEq, Repr
 
 def ontology_viewpoint_branch : ViewpointBranch := ⟨"ONT", ["DOM", "SPEC//DES//DOM"]⟩
+def occurrent_viewpoint_branch : ViewpointBranch :=
+  ⟨"ONT/OCCU", ["DOM/OCCU", "SPEC//DES//DOM//OCCURRENT"]⟩
 def structure_viewpoint_branch : ViewpointBranch := ⟨"SWE", ["SPEC//SWE"]⟩
 
 private def viewpoint_parts (path : String) : List String :=
@@ -3881,16 +3897,15 @@ theorem atom_header_context_label_shape :
 
 #guard ticket_navigation_label_admitted .ticket (some task_template.token) (some "Subtask")
 #guard ticket_navigation_label_admitted .ticket (some epic_template.token) (some "Subepic")
-#guard !ticket_navigation_label_admitted .ticket (some epic_template.token) (some "Subtask")
+#guard ticket_navigation_label_admitted .ticket (some issue_template.token) (some "Follow-up")
+#guard !ticket_navigation_label_admitted .ticket (some work_report_template.token) (some "Subtask")
 #guard ticket_navigation_label_admitted .ticket (some task_template.token) none
 
 #guard atom_template_catalog_valid .spec && atom_template_catalog_valid .ticket
 
 example : atom_template_constraint.holds (.ticket, some "task") := rfl
 
-example : ¬ atom_template_constraint.holds (.ticket, some "issue") := by
-  change ¬ (atom_template_admitted .ticket (some "issue") = true)
-  decide
+example : atom_template_constraint.holds (.ticket, some "issue") := rfl
 
 example : ¬ atom_template_constraint.holds (.ticket, none) := by
   change ¬ (atom_template_admitted .ticket none = true)
@@ -4084,7 +4099,7 @@ theorem atom_relations_cardinalities :
 theorem atom_relations_follow_context : Atom.Header.relations.after = some Atom.Header.context.ref := rfl
 
 theorem atom_content_summary_shape :
-    (Atom.Content.summary.cardinality, Atom.Content.summary.value.cardinality) = (exactly 1, exactly 1) ∧
+    (Atom.Content.summary.cardinality, Atom.Content.summary.value.cardinality) = (⟨0, some 1⟩, exactly 1) ∧
     Atom.Content.summary.value.format = String := ⟨rfl, rfl⟩
 
 theorem atom_header_atom_family_shape :

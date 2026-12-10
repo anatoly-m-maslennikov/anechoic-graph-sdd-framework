@@ -7,7 +7,7 @@ Property Manifest
 Graph contains Property.
 An owned Property has one owner. A global Property has Model scope.
 Use `after` for the immediately preceding Property under the same owner. The first has no predecessor.
-An occurrence is optional by default. Set `cardinality := exactly 1` for mandatory presence.
+A named Property occurs at most once per owner. Presence is optional by default. Use `exactly 1` for mandatory presence.
 
 ## Formal Manifest
 

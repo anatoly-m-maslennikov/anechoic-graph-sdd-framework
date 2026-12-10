@@ -358,6 +358,12 @@ def property_cardinality_validation : Validation .model Cardinality where
     Validation.require (cardinality.maximum.all (fun maximum => decide (cardinality.minimum ≤ maximum)))
       "cardinality minimum exceeds maximum"
 
+def property_occurrence_bounds_validation : Validation .model Cardinality where
+  check := fun bounds =>
+    property_cardinality_validation.check bounds <|>
+    Validation.require (bounds.maximum.any (fun upper => upper ≤ 1))
+      "A named Property can occur at most once per owner"
+
 def property_values_validation (property : PropertyManifest)
     (extensions : List (AllowedValue property) := []) :
     Validation .real (List property.value.format) where
@@ -368,7 +374,7 @@ def property_values_validation (property : PropertyManifest)
 def property_declaration_validation : Validation .model PropertyManifest where
   check := fun property =>
     property_name_validation.check property.property.name <|>
-    property_cardinality_validation.check property.cardinality <|>
+    property_occurrence_bounds_validation.check property.cardinality <|>
     property_cardinality_validation.check property.value.cardinality <|>
     Validation.require (property.value.authority.all authority_values.contains)
       "Property value Authority must be SSOT or Derived"

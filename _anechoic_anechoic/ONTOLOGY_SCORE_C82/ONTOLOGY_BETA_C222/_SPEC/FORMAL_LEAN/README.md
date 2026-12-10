@@ -200,7 +200,7 @@ Structure Manifest groups Component and Endpoint Manifests. They require `SWE` o
 
 The Stage 2 template catalog in `stage2_model.lean` supplies the names, placements, scope, and body sections. It uses the declared parent facts for existing Templates, including the Axiom's Project Model ownership. `stage2_validation.lean` checks headings, formal blocks, revision diagnostic severity, Endpoint signatures, and roots. The same command runs the randomized Stage 2 cases.
 
-In Beta, Ticket Assets use an `A` filename code, for example `AN-A-123@2-draft-WORK_REPORT--summary.md`. Tasks and Issues use `T`. The code applies to the filename marker. The Current carrier format uses the Atom ID verbatim as the marker and needs a paired migration before it can use this rule.
+In Beta, Ticket Assets use an `A` filename code, for example `AN-A-123@2-draft-WORK_REPORT--summary.md`. Tasks use `T` and Issues use `I`. The code applies to the filename marker. The Current carrier format uses the Atom ID verbatim as the marker and needs a paired migration before it can use this rule.
 
 `stage2_manifest_admission.lean` takes the checked Active Project Manifest roster and its exact dependency refs. It omits invalid Manifests and their dependents and reports the cause for each omission.
 
@@ -228,7 +228,7 @@ When inherited value rules constrain the same required value, the compiler check
 
 The Model entity can supply typed Instance Constraints compiled with `compile_instance_rule`. An applicable rule can reference only Properties declared in its own scope or upstream. The compiler checks a whole-instance witness against the effective schema and all applicable Instance Constraints together.
 
-The Lean verification checks seven Specification Template selectors and the Decision default. Ticket requires one of eight concrete Template selectors. Project Config uses the Template declarations in its compiled Model. Population constraints govern collections separately.
+Lean checks each declared Template selector, including Decision as the Spec default and Issue as a Ticket Template. Task and Issue labels are open String values. Project Config uses the Template declarations in its compiled Model. Population constraints govern collections separately.
 
 
 ## Generated validation checks

@@ -55,6 +55,12 @@ private def entity_model (kind : NodeRef) : ModelEntity := {
   model_config_templates := compiled_project_config_templates
 }
 
+#guard (property_declaration_validation.check { Atom.Header.State.version with cardinality := ⟨0, some 2⟩ }).isSome
+#guard (property_declaration_validation.check { Atom.Header.State.version with cardinality := ⟨0, none⟩ }).isSome
+#guard (property_declaration_validation.check { Atom.Header.State.version with
+  value := { format := Nat, cardinality := ⟨1, none⟩ } }).isNone
+#guard (property_pattern_validation.check atom_relation_pattern).isNone
+
 private def review_property : PropertyManifest where
   property := ⟨"Review"⟩
   subject := .owned (.property ⟨some spec_atom_family.1, ["Content"]⟩)
@@ -99,7 +105,10 @@ private def expect_result (label : String) (result : Except String α)
     ("Zero Version", specification, fixture { version := toJson (0 : Nat) }, some "Header.State.Version:"),
     ("String Version", specification, fixture { version := .str "1" }, some "Header.State.Version:"),
     ("Null Summary", specification, fixture { summary := some .null }, some "Content.Summary:"),
-    ("Missing Summary", specification, fixture { summary := none }, some "Content.Summary:"),
+    ("Missing Summary after Draft", specification, fixture { summary := none }, some "Content.Summary:"),
+    ("Draft omits Summary", specification, fixture { status := .str "draft", summary := none }, none),
+    ("Non-Draft Summary needs filename text", specification, fixture { summary := some (.str "  ") },
+      some "Content.Summary:"),
     ("Duplicate Summary", specification,
       fixture { content_extra := #[occurrence "Summary" #[.str "Again"]] }, some "Content.Summary:"),
     ("Too many ID values", specification, fixture { id := #[.str "AN-1", .str "AN-2"] }, some "Header.Atom ID:"),
@@ -161,14 +170,14 @@ private def expect_result (label : String) (result : Except String α)
       properties := [compile_property_rule wrong_format nat_value_codec] }
   }) (some "Content.Summary: conflicting")
   let wrong_bounds : PropertyManifest := {
-    Atom.Content.summary with
-      subject := .owned (.property ⟨some spec_atom_family.1, ["Content"]⟩)
+    Atom.Header.State.version with
+      subject := .owned (.property ⟨some spec_atom_family.1, Atom.Header.state.ref.path⟩)
       cardinality := exactly 0
   }
   expect_result "Conflicting inherited cardinalities" (validate_model_entity {
     entity_model spec_atom_family.1 with template := some { spec_template with
-      properties := [compile_property_rule wrong_bounds string_value_codec] }
-  }) (some "Content.Summary: conflicting")
+      properties := [compile_property_rule wrong_bounds nat_value_codec] }
+  }) (some "Header.State.Version: conflicting")
   let orphan : PropertyManifest := {
     review_property with subject := .owned (.property ⟨some spec_atom_family.1, ["Missing"]⟩)
   }
@@ -264,9 +273,14 @@ private def expect_result (label : String) (result : Except String α)
   let issue := entity_model ⟨ticket_issue_parent.source⟩
   let asset := entity_model ⟨ticket_asset_parent.source⟩
   let sample : AtomFixture := { family := .ticket, status := .str "in_queue" }
-  expect_result "Issue is a group" (validate_model_entity issue) (some "Header.Context.Template:")
+  expect_result "Issue is a concrete Ticket Template" (validate_model_entity issue)
+  expect_result "Issue admits Resolved and its navigation label" (validate_entity_instance issue
+    (fixture { sample with
+      template := some "issue", status := .str "resolved", navigation_labels := #[occurrence "Label" #[.str "Regression"]] }))
+  expect_result "Issue refuses Task Done" (validate_entity_instance issue
+    (fixture { sample with template := some "issue", status := .str "done" })) (some "Header.State.Status:")
   expect_result "Asset is a group" (validate_model_entity asset) (some "Header.Context.Template:")
-  for token in ["issue", "asset", "DECISION", "workflow"] do
+  for token in ["unknown", "asset", "DECISION", "workflow"] do
     expect_result s!"Unsupported Ticket Template {token}" (validate_model_entity {
       ticket with template := some ⟨token, ticket.kind, []⟩
     }) (some "Header.Context.Template: unknown TKT Template")
@@ -360,11 +374,11 @@ private def expect_result (label : String) (result : Except String α)
     ("Epic without Label", epic, epic_sample, none),
     ("Task with Subtask", task, { sample with navigation_labels := #[subtask] }, none),
     ("Epic with Subepic", epic, { epic_sample with navigation_labels := #[subepic] }, none),
-    ("Task with Subepic", task, { sample with navigation_labels := #[subepic] }, refusal),
-    ("Epic with Subtask", epic, { epic_sample with navigation_labels := #[subtask] }, refusal),
-    ("Issue with Label", issue, { sample with template := some "bug", navigation_labels := #[subtask] }, refusal),
+    ("Task with Subepic", task, { sample with navigation_labels := #[subepic] }, none),
+    ("Epic with Subtask", epic, { epic_sample with navigation_labels := #[subtask] }, none),
+    ("Issue with Label", issue, { sample with template := some "bug", navigation_labels := #[subtask] }, none),
     ("Specification with Label", specification, { navigation_labels := #[subtask] }, some "Header.Context:"),
-    ("Task with arbitrary Label", task, { sample with navigation_labels := #[occurrence "Label" #[.str "Version"]] }, refusal),
+    ("Task with arbitrary Label", task, { sample with navigation_labels := #[occurrence "Label" #[.str "Version"]] }, none),
     ("Task with non-String Label", task, { sample with navigation_labels := #[occurrence "Label" #[toJson (4 : Nat)]] }, refusal),
     ("Task with two Labels", task, { sample with navigation_labels := #[subtask, subtask] }, refusal),
     ("Task with two values", task, { sample with navigation_labels := #[occurrence "Label" #[.str "Subtask", .str "Subtask"]] }, refusal)
@@ -373,7 +387,7 @@ private def expect_result (label : String) (result : Except String α)
   IO.println "PASS 12 optional Ticket navigation label controls"
 
 #guard spec_templates.all (·.scope == .project)
-#guard (ticket_templates.map (·.scope)) == List.replicate 10 .ticket
+#guard (ticket_templates.map (·.scope)) == List.replicate 11 .ticket
 #guard !atom_template_catalog_valid .project_config [task_template]
 #guard (manifest_validation_rules_issue
   (manifest_validation_pattern.rules.map fun rule =>

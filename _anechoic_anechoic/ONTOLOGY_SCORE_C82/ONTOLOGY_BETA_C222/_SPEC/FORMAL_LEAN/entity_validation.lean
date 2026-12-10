@@ -223,7 +223,7 @@ private def merge_properties (lineage : List String) (entries : List CompiledPro
       throw s!"{model_path path}: {issue}"
     unless entry.authority.all authority_values.contains do
       throw s!"{model_path path}: Property value Authority must be SSOT or Derived"
-    unless !path.isEmpty && (property_cardinality_validation.check entry.occurrences).isNone &&
+    unless !path.isEmpty && (property_occurrence_bounds_validation.check entry.occurrences).isNone &&
         (property_cardinality_validation.check entry.values).isNone do
       throw s!"{model_path path}: invalid compiled Property declaration"
     let expected_owner := if parent.isEmpty then
@@ -316,7 +316,7 @@ private def compile_inherited_instance_rules (lineage : List String)
   return applied
 
 private def atom_instance_constraint_properties : List PropertyRef :=
-  ((atom_status_constraint []).properties ++ atom_template_constraint.properties ++
+  ((atom_status_constraint []).properties ++ atom_summary_status_constraint.properties ++ atom_template_constraint.properties ++
     ticket_navigation_label_constraint.properties ++ component_manifest_container_constraint.properties ++
     spec_header_metadata_constraint.properties ++ atom_context_role_constraint.properties ++
     ticket_target_constraint.properties).map
@@ -425,6 +425,12 @@ private def validate_compiled_instance (entity : CompiledEntity) (input : Json) 
       inferInstanceAs (Decidable (status ∈ allowed_atom_statuses entity.family entity.custom_ticket_statuses))
     unless @decide _ admission do
       throw s!"Header.State.Status: {(atom_status_constraint entity.custom_ticket_statuses).name}"
+    let summary ← match ← instance_values input Atom.Content.summary.ref.path with
+      | none => pure none
+      | some #[.str text] => pure (some text)
+      | _ => throw "Content.Summary: expected one String"
+    unless atom_summary_status_admitted status summary do
+      throw s!"Content.Summary: {atom_summary_status_constraint.name}"
     if entity.family == .ticket && !ticket_template_status_applicable entity.template status then
       throw "Header.State.Status: the selected Ticket Template does not admit this Status"
   | _ => throw "Header.State.Status: expected one Status"

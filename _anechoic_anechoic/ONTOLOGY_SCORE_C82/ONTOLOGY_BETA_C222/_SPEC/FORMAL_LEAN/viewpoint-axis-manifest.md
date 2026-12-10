@@ -53,6 +53,8 @@ structure ViewpointBranch where
   deriving DecidableEq, Repr
 
 def ontology_viewpoint_branch : ViewpointBranch := ⟨"ONT", ["DOM", "SPEC//DES//DOM"]⟩
+def occurrent_viewpoint_branch : ViewpointBranch :=
+  ⟨"ONT/OCCU", ["DOM/OCCU", "SPEC//DES//DOM//OCCURRENT"]⟩
 def structure_viewpoint_branch : ViewpointBranch := ⟨"SWE", ["SPEC//SWE"]⟩
 
 private def viewpoint_parts (path : String) : List String :=

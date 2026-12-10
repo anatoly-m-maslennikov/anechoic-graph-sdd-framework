@@ -153,8 +153,8 @@ private def cases (selected : Selection) (seed : Nat) : List Case := Id.run do
   let name := s!"Generated {seed % 1000000}"
   let label := s!"{selected.kind.name} / {seed}"
   let count := 1 + seeded seed 41 % 3
-  let copies := 1 + seeded seed 43 % 2
-  let bounds : Cardinality := ⟨copies, some (copies + seeded seed 47 % 3)⟩
+  let mandatory := seeded seed 43 % 2 == 0
+  let bounds : Cardinality := ⟨if mandatory then 1 else 0, some 1⟩
   let owner : PropertySubject := .owned (.property ⟨some selected.kind, Atom.content.ref.path⟩)
   let (decl, values, compiled, allowed, wrong_type) :=
     if seeded seed 59 % 2 == 0 then
@@ -181,7 +181,7 @@ private def cases (selected : Selection) (seed : Nat) : List Case := Id.run do
       (decl, Array.replicate count allowed, compile_property_rule decl string_value_codec, allowed, toJson (42 : Nat))
   let source := basis selected
   let model := { source with properties := source.properties ++ [compiled] }
-  let generated_fields := Array.replicate copies (property decl values)
+  let generated_fields := #[property decl values]
   let data := sample_input selected seed generated_fields
   let description := describe_property decl compiled.format [allowed]
   let test := fun title input expected =>
@@ -215,9 +215,10 @@ private def cases (selected : Selection) (seed : Nat) : List Case := Id.run do
   let mut generated := [
     test "valid model" none .valid,
     test "valid instance" (some data) .valid,
-    test "missing required Property" (some removed) (.invalid s!"Content.{name}: invalid Property occurrence count"),
+    test "omitted Property" (some removed)
+      (if mandatory then .invalid s!"Content.{name}: invalid Property occurrence count" else .valid),
     test "too many Property occurrences" (some (under data ["Content"] (fun rows =>
-      rows ++ Array.replicate (bounds.maximum.getD copies + 1) (property decl values))))
+      rows ++ #[property decl values, property decl values])))
       (.invalid s!"Content.{name}: invalid Property occurrence count"),
     test "wrong value format" (some (under data ["Content"] (fun rows =>
       change_values rows name (Array.replicate count wrong_type)))) (.invalid s!"Content.{name}:"),
@@ -227,6 +228,10 @@ private def cases (selected : Selection) (seed : Nat) : List Case := Id.run do
       change_values rows name (Array.replicate count rejected_value)))) (.invalid s!"Content.{name}: Value violates"),
     invalid_model "inverted Property cardinality" [bad_bounds] (describe_property malformed_cardinality compiled.format [allowed])
       s!"Content.{name}: invalid compiled Property declaration",
+    invalid_model "named Property allows two occurrences" [{compiled with occurrences := ⟨0, some 2⟩}]
+      description s!"Content.{name}: invalid compiled Property declaration",
+    invalid_model "unbounded named Property occurrences" [{compiled with occurrences := ⟨0, none⟩}]
+      description s!"Content.{name}: invalid compiled Property declaration",
     invalid_model "inverted value cardinality" [bad_values] (Json.mkObj [("property", description), ("value_cardinality", describe_bounds bad_values.values)])
       s!"Content.{name}: invalid compiled Property declaration",
     invalid_model "duplicate Property" [compiled, compiled] description "Duplicate Model Property",
@@ -264,11 +269,11 @@ private def cases (selected : Selection) (seed : Nat) : List Case := Id.run do
       test "wrong Viewpoint" (some (with_viewpoint (.str "DES"))) (.invalid "Header.Context.Specification.Viewpoint:")
     ]
   if selected.kind == task_template.ref || selected.kind == epic_template.ref then
-    let wrong_label := if selected.kind == task_template.ref then "Subepic" else "Subtask"
+    let custom_label := s!"Navigation {seed}"
     let mutation := under data ["Header", "Context", "Ticket"] (fun rows =>
       (rows.filter fun entry => (entry.getArr?.toOption.getD #[])[0]? != some (.str "Label")).push
-        (property Atom.Header.Context.Ticket.label #[.str wrong_label]))
-    generated := generated ++ [test "navigation label constraint" (some mutation) (.invalid "Header.Context.Ticket.Label:")]
+        (property Atom.Header.Context.Ticket.label #[.str custom_label]))
+    generated := generated ++ [test "open navigation label" (some mutation) .valid]
   if selected.template.isSome || selected.family == .spec then
     let parent := if selected.template.isNone then decision_template.ref else selected.kind
     let child : NodeRef := ⟨parent.name ++ "//" ++ name⟩

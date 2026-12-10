@@ -5,11 +5,17 @@ Ticket Issue Group Manifest
 ## Meaning
 
 An Issue records a question, defect, problem, opportunity, or risk.
-A Ticket selects one of the concrete Issue Templates.
+The Issue Template accepts an optional navigation label.
 
 ## Formal Manifest
 
 ```lean
+def issue_template : AtomTemplate where
+  name := "Issue"
+  scope := .ticket
+  parent := ticket_atom_family.1
+  token := "issue"
+
 def ticket_issue_parent : ModelRelationFact :=
-  ⟨ticket_atom_parent.source ++ "//Issue", is_narrower_than, ticket_atom_parent.source⟩
+  ⟨issue_template.ref.name, is_narrower_than, issue_template.parent.name⟩
 ```

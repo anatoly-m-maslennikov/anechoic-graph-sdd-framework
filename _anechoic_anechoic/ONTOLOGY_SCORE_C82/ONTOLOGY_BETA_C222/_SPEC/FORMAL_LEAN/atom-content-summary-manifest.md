@@ -5,7 +5,7 @@ Atom.Content.Summary Manifest
 ## Meaning
 
 Summary gives the Atom a short name.
-It is carried within the Atom’s Content.
+A Draft may omit it. Later statuses require a Summary that supplies a filename slug.
 
 ## Formal Manifest
 
@@ -15,7 +15,6 @@ namespace Atom.Content
 def summary : PropertyManifest where
   property := ⟨"Summary"⟩
   subject := .owned (.property Atom.content.ref)
-  cardinality := exactly 1
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 
 end Atom.Content

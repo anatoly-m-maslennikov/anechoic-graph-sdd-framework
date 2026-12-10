@@ -90,7 +90,7 @@ def formal_lean_source (body section_heading : String) : Except String String :=
     String.ofList (chars.drop (min spaces block.indent)) ++ "\n"))
 
 private def usable_summary (observed : BodySection) : Bool :=
-  observed.text.any (fun line => line.toList.any Char.isAlphanum)
+  observed.text.any summary_supplies_filename
 
 def content_diagnostics (template : Template) (is_draft : Bool)
     (policy : RevisionValidation) (body : String) : List Diagnostic := Id.run do

@@ -128,7 +128,9 @@ private def check_viewpoint_branches (seed : Nat) : IO Unit := do
     (.project, "project_manifest", ["SWE", "SWE/SWD"], ["ONT", "SPEC"]),
     (.model, "manifest", ["ONT", "ONT/CONT", "ONT/OCCU", "DOM", "DOM/CONT", "SPEC//DES//DOM//OCCURRENT"],
       ["SWE", "ONT/Unknown", "DOMX/CONT"]),
-    (.model, "node_manifest", ["ONT/CONT", "DOM/OCCU"], ["SPEC//DES//IO", "SWE/SWD"])]
+    (.model, "node_manifest", ["ONT/CONT", "DOM/OCCU"], ["SPEC//DES//IO", "SWE/SWD"]),
+    (.model, "validation_manifest", ["ONT/OCCU", "DOM/OCCU", "SPEC//DES//DOM//OCCURRENT"], ["ONT", "ONT/CONT"]),
+    (.model, "lifecycle_manifest", ["ONT/OCCU", "DOM/OCCU"], ["DOM/CONT", "SWE"])]
   for (scope, id, accepted, refused) in cases do
     let some template := lookup_template .spec scope id
       | throw (IO.userError s!"Missing Template {id}")

@@ -7,14 +7,14 @@ Atom Template Instance Constraint Manifest
 ```lean
 def abstract_atom_kinds : List ModelRelationFact :=
   [spec_manifest_parent, structure_manifest_parent, model_manifest_parent, entity_manifest_parent,
-    ticket_atom_parent, ticket_issue_parent, ticket_asset_parent]
+    ticket_atom_parent, ticket_asset_parent]
 
 def spec_templates : List AtomTemplate :=
   [decision_template, component_manifest_template, project_manifest_template, endpoint_manifest_template,
     solution_template, policy_template, axiom_template, entry_manifest_template]
 
 def ticket_templates : List AtomTemplate :=
-  [task_template, epic_template, question_template, bug_template, problem_template,
+  [task_template, epic_template, issue_template, question_template, bug_template, problem_template,
     opportunity_template, risk_template, work_report_template, analysis_report_template,
     spec_proposal_template]
 

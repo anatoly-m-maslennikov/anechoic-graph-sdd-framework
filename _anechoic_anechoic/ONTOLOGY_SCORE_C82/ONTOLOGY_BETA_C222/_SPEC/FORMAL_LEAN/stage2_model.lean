@@ -51,9 +51,10 @@ def model_templates : List Template :=
       viewpoint_branch := some ontology_viewpoint_branch },
     model_manifest_template "workflow_manifest" "Workflow Manifest" model_manifest_parent.source,
     { model_manifest_template "lifecycle_manifest" "Lifecycle Manifest" model_manifest_parent.source with
-      viewpoint_branch := some ⟨"ONT/OCCU", []⟩ },
+      viewpoint_branch := some occurrent_viewpoint_branch },
     model_manifest_template "constraint_manifest" "Constraint Manifest" model_manifest_parent.source ["Formal Manifest"],
-    model_manifest_template "validation_manifest" "Validation Manifest" model_manifest_parent.source ["Formal Manifest"]]
+    { model_manifest_template "validation_manifest" "Validation Manifest" model_manifest_parent.source ["Formal Manifest"] with
+      viewpoint_branch := some occurrent_viewpoint_branch }]
 
 private def atom_template_at (scope : TemplateScope) (template : AtomTemplate) (sections : List String)
     (placement : ModelRelationFact) : Template :=
@@ -79,7 +80,7 @@ def project_templates : List Template := structure_templates ++ [
 
 def ticket_templates : List Template := [
   atom_template_at .ticket task_template ["Task", "Decomposition", "Definition of Done"] task_template_parent,
-  template_at "issue" .ticket ["Issue", "Details"] "Issue" ticket_issue_parent,
+  atom_template_at .ticket issue_template ["Issue", "Details"] ticket_issue_parent,
   atom_template_at .ticket work_report_template ["Work log", "Resolution"] work_report_template_parent,
   atom_template_at .ticket analysis_report_template ["Topic", "Approach", "Results"] analysis_report_template_parent,
   atom_template_at .ticket spec_proposal_template ["Scope", "Proposal", "Details"] spec_proposal_template_parent]

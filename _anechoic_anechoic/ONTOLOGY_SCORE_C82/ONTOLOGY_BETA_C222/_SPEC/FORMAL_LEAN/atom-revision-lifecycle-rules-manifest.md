@@ -26,12 +26,11 @@ def ticket_revision_status_applicable (kind : TicketRevisionKind) (status : Stri
 def ticket_template_status_applicable (template : Option AtomTemplate) (status : String) : Bool :=
   if status != "done" && status != "resolved" then true
   else template.any fun selected =>
-    if selected.ref.name.startsWith (ticket_asset_parent.source ++ "//") then
-      ticket_revision_status_applicable .asset status
-    else if selected.parent.name == ticket_issue_parent.source then
-      ticket_revision_status_applicable .issue status
-    else (selected.ref == task_template.ref || selected.ref == epic_template.ref) &&
-      ticket_revision_status_applicable .task status
+    match ticket_filename_code selected with
+    | some "A" => ticket_revision_status_applicable .asset status
+    | some "I" => ticket_revision_status_applicable .issue status
+    | some "T" => ticket_revision_status_applicable .task status
+    | _ => false
 
 def epic_direct_archive_admitted (live_descendant_task_statuses : List String) : Bool :=
   live_descendant_task_statuses.all fun status => status == "done" || status == "canceled"

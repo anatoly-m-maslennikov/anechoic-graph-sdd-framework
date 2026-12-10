@@ -8,10 +8,10 @@ Ticket Navigation Label Instance Constraint Manifest
 def ticket_navigation_label_admitted (family : AtomFamily) (template label : Option String) : Bool :=
   match label with
   | none => true
-  | some label =>
-    family == .ticket &&
-      ((template == some task_template.token && label == "Subtask") ||
-        (template == some epic_template.token && label == "Subepic"))
+  | some _ =>
+    family == .ticket && template.any fun token =>
+      ticket_templates.any fun selected =>
+        selected.accepts token && (ticket_filename_code selected).any (fun code => code == "T" || code == "I")
 
 def ticket_navigation_label_constraint : InstanceConstraint (AtomFamily × Option String × Option String) where
   name := "Navigation Label by Ticket Template"
@@ -21,5 +21,4 @@ def ticket_navigation_label_constraint : InstanceConstraint (AtomFamily × Optio
 
 ### Meaning
 
-A Task can carry the Subtask label.
-An Epic can carry the Subepic label. Both labels are optional.
+Tasks and Issues can carry an optional String label at any nesting depth. A label serves navigation.
