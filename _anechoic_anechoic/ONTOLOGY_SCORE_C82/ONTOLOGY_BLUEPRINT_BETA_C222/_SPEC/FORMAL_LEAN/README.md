@@ -1,4 +1,4 @@
-# Ontology Beta Lean Model
+# Ontology Blueprint (Beta) Lean Model
 
 - [Component Manifest AN-S-5420](../../../01_TIER_1_ARCHITECTURE/AN-S-5420-SPEC-COMPONENT_MANIFEST--declare-ontology-beta.md)
 - [General Manifest Template](general-template-manifest.md)
