@@ -42,7 +42,7 @@ def prepare_project(root):
         / "01_TIER_1_ARCHITECTURE"
         / "AN-S-3042-SPEC-COMPONENT_MANIFEST--declare-meta-methodology.md"
     ]
-    methodology = ontology / "OCCURRENT_METRONOME_C58/_DOM/MTD"
+    methodology = ontology / "LAYER_2_OCCURRENT_METRONOME_C58/_DOM/MTD"
     for atom in ("AN-S-1928", "AN-S-1834", "AN-S-1831"):
         (original,) = methodology.rglob(f"{atom}-MTD-*.md")
         sources.append(original)

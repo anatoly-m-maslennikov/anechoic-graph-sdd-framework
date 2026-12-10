@@ -52,14 +52,14 @@ class NativeReleaseSourcesTests(
         )
 
     def test_resolves_nested_components_and_keeps_delivery_names(self):
-        parent = self.control / "ONTOLOGY_SCORE_C82"
+        parent = self.control / "LAYER_1_ONTOLOGY_BLUEPRINT_C82"
         parent.mkdir()
-        self.ontology.rename(parent / "CONTINUANT_PITCHFORK_C9")
+        self.ontology.rename(parent / "LAYER_1_CONTINUANT_PITCHFORK_C9")
         self.source = (
             parent
-            / "CONTINUANT_PITCHFORK_C9/__DES/__DOM/AN-S-1-DOM--current.md"
+            / "LAYER_1_CONTINUANT_PITCHFORK_C9/__DES/__DOM/AN-S-1-DOM--current.md"
         )
-        c58 = parent / "OCCURRENT_METRONOME_C58"
+        c58 = parent / "LAYER_2_OCCURRENT_METRONOME_C58"
         c58.mkdir()
         selected = _native_release_sources(self.selection)
         self.assertEqual(

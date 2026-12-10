@@ -10,6 +10,10 @@ ROOT = Path(__file__).resolve().parents[1]
 CONTROL = ROOT / '_anechoic_anechoic'
 ONTOLOGY = CONTROL / 'LAYER_1_ONTOLOGY_BLUEPRINT_C82'
 BLUEPRINT = ONTOLOGY / 'LAYER_1_ONTOLOGY_BLUEPRINT_BETA_C222' / '_SPEC' / 'FORMAL_LEAN'
+LEGACY_SOURCE_FOLDERS = {
+    'CONTINUANT_PITCHFORK_C9': 'LAYER_1_CONTINUANT_PITCHFORK_C9',
+    'OCCURRENT_METRONOME_C58': 'LAYER_2_OCCURRENT_METRONOME_C58',
+}
 
 
 def source_evidence(reference):
@@ -17,8 +21,10 @@ def source_evidence(reference):
     if separator and path.endswith('.md'):
         relative = Path(path)
         old_root = Path('ONTOLOGY_SCORE_C82')
-        source = (ONTOLOGY / relative.relative_to(old_root) if relative.is_relative_to(old_root)
-                  else CONTROL / relative)
+        source = CONTROL / relative
+        if relative.is_relative_to(old_root):
+            folder, *parts = relative.relative_to(old_root).parts
+            source = ONTOLOGY.joinpath(LEGACY_SOURCE_FOLDERS.get(folder, folder), *parts)
         kind = 'ontology_source'
     elif reference.endswith('.md'):
         source = BLUEPRINT / reference

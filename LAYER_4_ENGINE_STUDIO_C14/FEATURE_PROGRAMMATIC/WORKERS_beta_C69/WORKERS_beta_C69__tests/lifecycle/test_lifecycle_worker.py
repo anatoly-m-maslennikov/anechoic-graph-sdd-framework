@@ -95,7 +95,7 @@ def copy_lifecycle_definitions(control):
             / (
                 relative.replace(
                     "LAYER_1_META_ONTOLOGY_C9",
-                    "LAYER_1_ONTOLOGY_BLUEPRINT_C82/CONTINUANT_PITCHFORK_C9",
+                    "LAYER_1_ONTOLOGY_BLUEPRINT_C82/LAYER_1_CONTINUANT_PITCHFORK_C9",
                 )
                 if relative.startswith("LAYER_1_META_ONTOLOGY_C9")
                 else relative
@@ -104,7 +104,7 @@ def copy_lifecycle_definitions(control):
             shutil.copy2(path, destination / path.name)
 
     legacy = source / (
-        "LAYER_1_ONTOLOGY_BLUEPRINT_C82/CONTINUANT_PITCHFORK_C9/09_archived/"
+        "LAYER_1_ONTOLOGY_BLUEPRINT_C82/LAYER_1_CONTINUANT_PITCHFORK_C9/09_archived/"
         "AN-S-4914@5-CONT-MANIFEST_PROPERTY--declare-ticket-status-values.md"
     )
     installed = (

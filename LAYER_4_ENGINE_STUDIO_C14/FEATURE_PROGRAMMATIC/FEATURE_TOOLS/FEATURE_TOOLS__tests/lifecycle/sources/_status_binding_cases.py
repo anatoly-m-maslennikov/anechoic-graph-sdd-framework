@@ -16,7 +16,7 @@ STUDIO = Path(__file__).resolve().parents[5]
 
 class _StatusBindingCases:
     def _status_binding(self):
-        methodology = Path("LAYER_1_ONTOLOGY_BLUEPRINT_C82") / "OCCURRENT_METRONOME_C58"
+        methodology = Path("LAYER_1_ONTOLOGY_BLUEPRINT_C82") / "LAYER_2_OCCURRENT_METRONOME_C58"
         source = STUDIO.parent / "_anechoic_anechoic" / methodology
         rows = []
         for atom_id in ("AN-S-1928", "AN-S-1834", "AN-S-1831"):
@@ -88,7 +88,7 @@ class _StatusBindingCases:
         ):
             bind_status_specifications(self.selection, current_rows=rows)()
             rows[0]["source_path"] = rows[0]["source_path"].replace(
-                "OCCURRENT_METRONOME_C58", "OTHER_C8"
+                "LAYER_2_OCCURRENT_METRONOME_C58", "OTHER_C8"
             )
             with self.assertRaisesRegex(NativeWorkflowDefinitionError, "path"):
                 bind_status_specifications(self.selection, current_rows=rows)

@@ -88,7 +88,7 @@ class LifecycleCases1:
         _origin.copy_lifecycle_definitions(control)
         source = (
             _origin.ENGINE.parent / "_anechoic_anechoic/LAYER_1_ONTOLOGY_BLUEPRINT_C82/"
-            "OCCURRENT_METRONOME_C58"
+            "LAYER_2_OCCURRENT_METRONOME_C58"
         )
         installed = control / "LAYER_2_META_METHODOLOGY_C58/_DOM/MTD"
         installed.mkdir(parents=True)

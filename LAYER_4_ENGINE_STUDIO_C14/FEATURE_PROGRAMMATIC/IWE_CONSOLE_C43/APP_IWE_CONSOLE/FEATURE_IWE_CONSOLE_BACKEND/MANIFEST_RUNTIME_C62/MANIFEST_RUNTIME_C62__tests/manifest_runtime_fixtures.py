@@ -61,7 +61,7 @@ def _runtime_fixture(root):
     control = root / "_anechoic_anechoic"
     source = ROOT / control.name
     owner = Path("LAYER_1_ONTOLOGY_BLUEPRINT_C82")
-    ontology = owner / "CONTINUANT_PITCHFORK_C9"
+    ontology = owner / "LAYER_1_CONTINUANT_PITCHFORK_C9"
     component = Path(
         "01_TIER_1_ARCHITECTURE/AN-S-3039-SPEC-"
         "COMPONENT_MANIFEST--declare-engine-studio.md"
