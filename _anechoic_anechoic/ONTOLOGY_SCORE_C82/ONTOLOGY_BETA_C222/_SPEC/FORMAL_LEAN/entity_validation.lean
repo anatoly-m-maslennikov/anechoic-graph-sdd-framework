@@ -123,19 +123,49 @@ structure CompiledEntity where
   custom_ticket_statuses : List String
   instance_rules : List EntityInstanceRule
 
+def model_parent_label (address relation : String) : String :=
+  let separator := if relation == is_instance_of.name then "$" else "/"
+  (address.splitOn separator).getLastD address
+
+def record_model_chain_name (owners : Std.HashMap String String) (label address : String) :
+    Except String (Std.HashMap String String) := do
+  if let some other := owners[label]? then
+    throw s!"Repeated Model name '{label}' on one parent chain at {other} and {address}"
+  return owners.insert label address
+
 private def atom_kind_lineage (facts : List ModelRelationFact) (kind : NodeRef) :
     Except String (List String) := do
+  let namespace_parents := [atom_parent, node_parent, graph_parent]
   let mut current := kind.name
   let mut lineage := []
-  for _ in [:facts.length + 1] do
-    if lineage.contains current then throw s!"Cyclic Atom ancestry at {current}"
-    lineage := current :: lineage
-    if current == atom.ref.name then return lineage
-    let parents := facts.filter fun fact =>
-      fact.source == current && fact.relation.name == is_narrower_than.name
-    match parents with
-    | [fact] => current := fact.target
-    | _ => throw s!"Expected exactly one narrowing parent for {current}"
+  let mut names : Std.HashMap String String := {}
+  let mut reached_atom := false
+  for _ in [:facts.length + namespace_parents.length + 1] do
+    -- Only narrowing through Atom contributes inherited Properties and Templates.
+    if !reached_atom then
+      if lineage.contains current then throw s!"Cyclic Atom ancestry at {current}"
+      lineage := current :: lineage
+      reached_atom := current == atom.ref.name
+    let parents := facts.filter fun fact => fact.source == current &&
+      (fact.relation.name == is_narrower_than.name ||
+        (reached_atom && [is_contained_by.name, is_instance_of.name].contains fact.relation.name))
+    if reached_atom && current == anechoic_model.address then
+      unless parents.isEmpty do throw s!"The Model root {current} cannot have a parent"
+      let _ ← record_model_chain_name names anechoic_model.name current
+      return lineage
+    let declared := if reached_atom then namespace_parents.find? (·.source == current) else none
+    let parent ← match parents, declared with
+      | [fact], _ => pure fact
+      | [], some governing => pure governing
+      | _, _ => if reached_atom then throw s!"Expected exactly one Model parent for {current}"
+                else throw s!"Expected exactly one narrowing parent for {current}"
+    if declared.any (fun governing => parent.target != governing.target ||
+        parent.relation.name != governing.relation.name) then
+      throw s!"{current} does not have its declared Model parent"
+    let label := model_parent_label current parent.relation.name
+    if label.trimAscii.isEmpty then throw s!"Empty Model name at {current}"
+    names ← record_model_chain_name names label current
+    current := parent.target
   throw s!"Unresolved Atom ancestry for {kind.name}"
 
 private def intersect_cardinality (left right : Cardinality) : Cardinality :=
@@ -252,11 +282,17 @@ private def merge_properties (lineage : List String) (entries : List CompiledPro
   return effective
 
 private def validate_inherited_values (entity : ModelEntity) (family : AtomFamily)
-    (property : EffectiveProperty) : Except String Unit := do
+    (properties : List EffectiveProperty) (property : EffectiveProperty) : Except String Unit := do
   let restricted := property.rules.filter (·.has_value_rule)
   let expects_value := property.rules.any (fun rule => rule.values.minimum > 0) &&
     property.rules.all (fun rule => rule.occurrences.maximum != some 0)
   let required := property.rules.any (fun rule => rule.occurrences.minimum > 0)
+  if expects_value && property.rules.any (·.format == empty_value_codec.name) then
+    let unavoidable := properties.all fun ancestor =>
+      !ancestor.path.isPrefixOf property.path ||
+        (ancestor.rules.any (fun rule => rule.occurrences.minimum > 0) &&
+          !ancestor.rules.any (·.authority == some "Derived"))
+    if unavoidable then throw s!"{model_path property.path}: a required authored Property cannot hold an Empty value"
   if expects_value && !restricted.isEmpty && (required || restricted.length > 1) then
     let supplied := entity.value_witnesses.filterMap fun (path, value) =>
       if path == property.path then some value else none
@@ -281,11 +317,9 @@ private def resolve_atom_template (family : AtomFamily) (entity : ModelEntity) (
   let some selected := selected
     | if entity.kind == project_config_atom_family.1 then return (none, entity.kind, lineage)
       else throw s!"Header.Context.Template: {entity.kind.name} requires a concrete Template"
-  let selected_lineage ← atom_kind_lineage entity.parents selected.ref
-  unless selected_lineage.reverse[1]? == some selected.parent.name do
-    throw s!"Header.Context.Template: {selected.token} does not have its declared Model parent"
   if nearest.any (fun template => template.ref == selected.ref) then
     return (some selected, entity.kind, lineage)
+  let selected_lineage ← atom_kind_lineage entity.parents selected.ref
   unless selected_lineage.contains entity.kind.name do
     throw s!"Header.Context.Template: {selected.token} does not apply to {entity.kind.name}"
   return (some selected, selected.ref, selected_lineage)
@@ -328,6 +362,12 @@ private def compile_model_entity (entity : ModelEntity) : Except String Compiled
     | throw s!"{entity.kind.name}: expected exactly one Atom family in its Model ancestry"
   if family == .project_config then validate_config_template_catalog entity
   let (template, kind, lineage) ← resolve_atom_template family entity lineage
+  let templates := spec_templates ++ ticket_templates ++
+    (if family == .project_config then entity.model_config_templates else [])
+  for (parent, child) in lineage.zip lineage.tail do
+    if let some declared := templates.find? (fun candidate => candidate.ref.name == child) then
+      unless declared.parent.name == parent do
+        throw s!"Header.Context.Template: {declared.token} does not have its declared Model parent"
   unless decide (entity.properties.map (·.ref)).Nodup do
     throw "Duplicate Model Property declaration"
   let inherited := entity.properties.filter fun property =>
@@ -347,7 +387,7 @@ private def compile_model_entity (entity : ModelEntity) : Except String Compiled
   let references := if declarations.any (·.ref.path == relation_path) then relation_reference_rules lineage else []
   let properties ← merge_properties lineage (declarations ++ references)
   for property in properties do
-    validate_inherited_values entity family property
+    validate_inherited_values entity family properties property
   let roots := (properties.filter (fun property => property.path.length == 1)).map fun property =>
     let bounds := property.rules.foldl (fun bounds rule =>
       (intersect_cardinality bounds.1 rule.occurrences, intersect_cardinality bounds.2 rule.values))
@@ -356,8 +396,14 @@ private def compile_model_entity (entity : ModelEntity) : Except String Compiled
       derived := property.rules.any (·.authority == some "Derived") : AtomRootProperty }
   if let some issue := atom_validation.check (roots.map (·.label), roots) then
     throw issue
-  for reference in atom_identity :: atom_instance_constraint_properties do
-    unless properties.any (·.path == reference.path) do
+  let some identity := inherited.find? (·.ref == atom_identity)
+    | throw s!"{model_path atom_identity.path}: missing Property required by the Atom Model"
+  let required := compile_property_rule Atom.Header.id string_value_codec
+  unless identity.occurrences == required.occurrences && identity.values == required.values &&
+      identity.format == required.format && identity.authority == required.authority do
+    throw s!"{model_path atom_identity.path}: does not match the Atom identity declaration"
+  for reference in atom_instance_constraint_properties do
+    unless inherited.any (·.ref == reference) do
       throw s!"{model_path reference.path}: missing Property required by the Atom Model"
   let instance_rules ← compile_inherited_instance_rules lineage (inherited ++ additions) entity.instance_rules
   return ⟨kind, family, lineage.contains ticket_asset_parent.source, template, properties,
@@ -419,6 +465,28 @@ private def validate_instance_family (entity : CompiledEntity) (input : Json) : 
   unless family == some #[.str entity.family.marker] do
     throw "Header.Atom Family: does not match the compiled entity"
 
+private def validate_acyclic_atom_references (input : Json) : Except String Unit := do
+  let some #[.str source_id] ← instance_values input Atom.Header.id.ref.path | return ()
+  let version := (← instance_values input Atom.Header.State.version.ref.path).bind fun values =>
+    values[0]?.bind (fun value => value.getNat?.toOption)
+  for relation in relation_catalog do
+    unless relation.acyclic && relation.authority == "SSOT" do continue
+    let targets := relation.endpoints.filterMap fun pair =>
+      if pair.source.level == .model_entities then none else some pair.target
+    -- An untyped target of a mixed Atom/Component Relation needs external type information.
+    unless !targets.isEmpty && targets.all (fun target =>
+        target.level == .instances && !target.allowed_types.isEmpty && target.allowed_types.all atom_endpoint_type &&
+          [some "base_atom_id", some "exact_atom_revision"].contains target.reference_form) do continue
+    let path := atom_relation_pattern.owner.path ++ [relation.name]
+    if let some references ← instance_values input path then
+      for value in references do
+        let reference ← value.getStr?
+        let names_source := targets.any fun target =>
+          accepts_target_reference target reference &&
+            (if target.reference_form == some "base_atom_id" then reference == source_id
+             else version.any fun n => reference == s!"{source_id}@{n}" || reference == s!"{source_id}@{n}-draft")
+        if names_source then throw s!"{model_path path}: acyclic Relation names its own source"
+
 private def validate_instance_template (entity : CompiledEntity) (input : Json) : Except String Unit := do
   let template ← instance_values input Atom.Header.Context.template.ref.path
   let template_matches := match entity.template, template with
@@ -429,9 +497,25 @@ private def validate_instance_template (entity : CompiledEntity) (input : Json) 
   unless template_matches do
     throw "Header.Context.Template: does not match the compiled entity"
 
+private def validate_direct_atom_container (input : Json) (container : AtomContainerRef) : Except String Unit := do
+  let .atom parent_id := container | return ()
+  let source_id ← instance_values input Atom.Header.id.ref.path
+  if is_contained_by.acyclic && !parent_id.trimAscii.isEmpty && source_id == some #[.str parent_id] then
+    throw "Header.Container: an Atom cannot be its own direct container"
+  unless base_atom_id parent_id do return ()
+  let path := atom_relation_pattern.owner.path ++ [is_contained_by.name]
+  if let some targets ← instance_values input path then
+    for value in targets do
+      let reference ← value.getStr?
+      -- Compare recognized Atom identities only. An untyped target can also name a Component.
+      let target_id := if base_atom_id reference then some reference
+        else if exact_atom_revision reference then (reference.splitOn "@").head? else none
+      if target_id.any (· != parent_id) then throw s!"{model_path path}: conflicts with Header.Container"
+
 private def validate_compiled_instance (entity : CompiledEntity) (input : Json) : Except String Unit := do
   validate_occurrences entity (entity.properties.length + 1) [] input
   validate_instance_family entity input
+  validate_acyclic_atom_references input
   match ← instance_values input Atom.Header.State.status.ref.path with
   | some #[.str status] =>
     let admission : Decidable
@@ -455,6 +539,7 @@ private def validate_compiled_instance (entity : CompiledEntity) (input : Json) 
   let decoded ← atom_container_value_codec.decode container
   unless component_manifest_container_admitted template_ref decoded do
     throw s!"Header.Container: {component_manifest_container_constraint.name}"
+  validate_direct_atom_container input decoded
   let mut present_roles := []
   for role in atom_context_roles do
     if (← instance_values input role.ref.path).isSome then

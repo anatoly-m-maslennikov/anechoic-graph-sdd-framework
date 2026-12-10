@@ -559,8 +559,12 @@ open Anechoic.Model
 
 def relation_manifest_validation : Validation .model Relation where
   check := fun relation =>
+    let endpointKey (endpoint : Endpoint) : Endpoint :=
+      { endpoint with allowed_types := endpoint.allowed_types.eraseDups.mergeSort }
+    let pairs : List EndpointPair := relation.endpoints.map fun pair =>
+      ⟨endpointKey pair.source, endpointKey pair.target⟩
     Validation.require (!relation.name.trimAscii.isEmpty) "Relation name must not be blank" <|>
-    Validation.require (!relation.endpoints.isEmpty && decide relation.endpoints.Nodup)
+    Validation.require (!pairs.isEmpty && decide pairs.Nodup)
       "Relation endpoint pairs must be present and distinct" <|>
     Validation.require
       (relation.endpoint_constraints.all fun constraint =>
@@ -568,7 +572,9 @@ def relation_manifest_validation : Validation .model Relation where
           decide (count.minimum ≤ upper))
       "Relation endpoint cardinality minimum exceeds maximum" <|>
     Validation.require (relation.short_notations.all fun entry => !entry.symbol.trimAscii.isEmpty)
-      "Relation notation must not be blank"
+      "Relation notation must not be blank" <|>
+    Validation.require (decide (relation.axes.map Prod.fst).Nodup)
+      "A Relation can assign an Axis only once"
 
 end Anechoic.RelationModel
 

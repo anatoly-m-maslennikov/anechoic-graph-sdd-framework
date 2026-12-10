@@ -13,6 +13,7 @@ private structure AtomFixture where
   status : Json := .str "ready"
   version : Json := toJson (1 : Nat)
   id : Array Json := #[.str "AN-1"]
+  include_id : Bool := true
   template : Option String := none
   tier : Option (Option Json) := none
   viewpoint : Option Json := none
@@ -26,8 +27,8 @@ private structure AtomFixture where
   content_extra : Array Json := #[]
 
 private def fixture (sample : AtomFixture := {}) : Json :=
-  let entries := #[
-    occurrence "Atom ID" sample.id,
+  let identity := if sample.include_id then #[occurrence "Atom ID" sample.id] else #[]
+  let entries := identity ++ #[
     occurrence "Atom Family" #[.str sample.family.marker],
     occurrence "Container" #[sample.container],
     occurrence "State" #[] #[
@@ -221,6 +222,134 @@ private def expect_result (label : String) (result : Except String α)
     reviewed_sample with content_extra := #[occurrence "Review" #[.str "Other"]]
   })) (some "Content.Review:")
   IO.println s!"PASS {cases.length + 1} Atom fixtures, {differential + 4} Status/Version comparisons, and 11 additional Model/instance probes"
+
+#eval show IO Unit from do
+  let task := entity_model task_template.ref
+  let edge (child parent : String) : ModelRelationFact := ⟨child, is_narrower_than, parent⟩
+  let review := task.kind.name ++ "//Review"
+  let other_review := issue_template.ref.name ++ "//Review"
+  let parents := edge review task.kind.name :: edge other_review issue_template.ref.name :: task.parents
+  let descendant (label : String) : ModelEntity :=
+    let child := review ++ "//" ++ label
+    { task with kind := ⟨child⟩, parents := edge child review :: parents }
+  expect_result "Task cannot repeat above its grandchild"
+    (validate_model_entity (descendant "Task")) (some "Repeated Model name 'Task' on one parent chain")
+  expect_result "A distinct descendant can inherit Task when another branch also has Review"
+    (validate_model_entity (descendant "Review Note"))
+  expect_result "An address segment outside the true parent chain can be a local name"
+    (validate_model_entity (descendant "Artifact"))
+  let above_atom := [atom_parent.source, node_parent.source, graph_parent.source]
+  let partial_model (model : ModelEntity) : ModelEntity :=
+    { model with parents := model.parents.filter (fun fact => !above_atom.contains fact.source) }
+  for label in ["Node", graph.name, anechoic_model.name] do
+    let repeated_model := descendant label
+    for model in [repeated_model, partial_model repeated_model] do
+      expect_result "An omitted namespace fact cannot hide an ancestor's declared local name"
+        (validate_model_entity model) (some s!"Repeated Model name '{label}' on one parent chain")
+  expect_result "A partial roster can inherit the governing namespace declarations"
+    (validate_model_entity (partial_model (descendant "Review Note")))
+  expect_result "The canonical root's address can be a distinct local name"
+    (validate_model_entity (descendant anechoic_model.address))
+  let wrong_namespace := task.parents.map fun fact => if fact.source == node_parent.source then
+      { fact with target := anechoic_model.address } else fact
+  expect_result "A caller cannot remove Graph by changing the declared parent of Node"
+    (validate_model_entity { task with parents := wrong_namespace })
+    (some (node_parent.source ++ " does not have its declared Model parent"))
+  let moved := task.parents.map fun fact => if fact.source == task.kind.name then
+      { fact with target := issue_template.ref.name } else fact
+  let ticket := entity_model ticket_atom_family.1
+  let selected := { ticket with template := some ⟨epic_template.token, ticket.kind, []⟩ }
+  for model in [entity_model epic_template.ref, selected] do
+    expect_result "Epic requires the declared Task parent throughout its ancestry"
+      (validate_model_entity { model with parents := moved })
+      (some "Header.Context.Template: task does not have its declared Model parent")
+    expect_result "Epic can inherit Task and can be selected from Ticket" (validate_model_entity model)
+  expect_result "An unrelated Ticket branch still admits its Template alias"
+    (validate_model_entity { ticket with parents := moved, template := some ⟨"PROBLEM", ticket.kind, []⟩ })
+  let cross_family := task.parents.map fun fact => if fact.source == decision_template.ref.name then
+      { fact with target := task.kind.name } else fact
+  expect_result "Moving a declared Template to another family preserves its parent obligation"
+    (validate_model_entity { task with kind := decision_template.ref, parents := cross_family })
+    (some "Header.Context.Template: DECISION does not have its declared Model parent")
+  IO.println "PASS local names and declared Template parents across the effective ancestry"
+
+#eval show IO Unit from do
+  let task := entity_model task_template.ref
+  let sample : AtomFixture := { family := .ticket, status := .str "in_work", template := some "task" }
+  let id := Atom.Header.id
+  let local_id := { id with
+    subject := .owned (.property ⟨some task.kind, Atom.header.ref.path⟩),
+    cardinality := ⟨0, some 1⟩, after := none }
+  let local_rule := compile_property_rule local_id string_value_codec
+  let replace (rule : CompiledPropertyRule) : ModelEntity :=
+    { task with properties := rule :: task.properties.filter (fun property => property.ref != atom_identity) }
+  let missing := some "Header.Atom ID: missing Property required by the Atom Model"
+  expect_result "A Task-local Property cannot substitute for the Atom identity"
+    (validate_model_entity (replace local_rule)) missing
+  expect_result "A Task without an ID cannot use a Model that substitutes a local identity"
+    (validate_entity_instance (replace local_rule) (fixture { sample with include_id := false })) missing
+  let refined := { task with properties := local_rule :: task.properties }
+  expect_result "A compatible Task declaration retains the inherited Atom ID"
+    (validate_entity_instance refined (fixture sample))
+  expect_result "The inherited Atom ID remains mandatory after a Task refinement"
+    (validate_entity_instance refined (fixture { sample with include_id := false }))
+    (some "Header.Atom ID: invalid Property occurrence count")
+  let optional := { id with cardinality := ⟨0, some 1⟩ }
+  let optional_value := { id with value := { id.value with cardinality := ⟨0, some 1⟩ } }
+  let numeric := { id with value := { format := Nat, cardinality := exactly 1, authority := some "SSOT" } }
+  let derived := { id with value := { id.value with authority := some "Derived" } }
+  for rule in [compile_property_rule optional string_value_codec, compile_property_rule optional_value string_value_codec,
+      compile_property_rule numeric nat_value_codec, compile_property_rule derived string_value_codec] do
+    expect_result "The Atom-owned identity keeps its declared format, bounds and Authority"
+      (validate_model_entity (replace rule)) (some "Header.Atom ID: does not match the Atom identity declaration")
+  let summary := Atom.Content.summary
+  let local_summary := { summary with subject := .owned (.property ⟨some task.kind, Atom.content.ref.path⟩) }
+  let substituted_summary := compile_property_rule local_summary string_value_codec ::
+    task.properties.filter (fun property => property.ref != summary.ref)
+  expect_result "A built-in Instance Constraint requires its exact Property owner"
+    (validate_model_entity { task with properties := substituted_summary })
+    (some "Content.Summary: missing Property required by the Atom Model")
+  IO.println "PASS exact inherited identity and Instance Constraint Property references"
+
+#eval show IO Unit from do
+  let task := entity_model task_template.ref
+  let sample : AtomFixture := { family := .ticket, status := .str "in_work", template := some "task" }
+  let slot : PropertyManifest := {
+    property := ⟨"Empty Slot"⟩, subject := .owned (.property ⟨some task.kind, Atom.content.ref.path⟩),
+    cardinality := exactly 1, value := { format := Empty, cardinality := exactly 1, authority := some "SSOT" } }
+  let extra (rules : List CompiledPropertyRule) : ModelEntity := { task with properties := rules ++ task.properties }
+  expect_result "An unavoidable authored Empty value cannot be supplied"
+    (validate_model_entity (extra [compile_property_rule slot empty_value_codec]))
+    (some "Content.Empty Slot: a required authored Property cannot hold an Empty value")
+  let group : PropertyManifest := { slot with
+    property := ⟨"Group"⟩, cardinality := ⟨0, some 1⟩,
+    value := { cardinality := exactly 0 } }
+  let nested := { slot with subject := .owned (.property group.ref) }
+  expect_result "An authored instance can omit the optional ancestor of an Empty value"
+    (validate_entity_instance (extra [compile_property_rule group empty_value_codec,
+      compile_property_rule nested empty_value_codec]) (fixture sample))
+  let epic := entity_model epic_template.ref
+  let narrowed_group := { group with
+    subject := .owned (.property ⟨some epic.kind, Atom.content.ref.path⟩), cardinality := exactly 1 }
+  expect_result "An inherited Empty slot becomes unavoidable when Epic requires its owner"
+    (validate_model_entity { epic with properties := [compile_property_rule group empty_value_codec,
+      compile_property_rule narrowed_group empty_value_codec, compile_property_rule nested empty_value_codec] ++ epic.properties })
+    (some "Content.Group.Empty Slot: a required authored Property cannot hold an Empty value")
+  let derived_group := { group with
+    cardinality := exactly 1, value := { group.value with authority := some "Derived" } }
+  expect_result "An authored instance can omit a mandatory Derived ancestor"
+    (validate_entity_instance (extra [compile_property_rule derived_group empty_value_codec,
+      compile_property_rule nested empty_value_codec]) (fixture sample))
+  let optional := { slot with cardinality := ⟨0, some 1⟩ }
+  let derived := { slot with value := { slot.value with authority := some "Derived" } }
+  for rule in [compile_property_rule optional empty_value_codec, compile_property_rule derived empty_value_codec] do
+    expect_result "An authored instance can omit an optional or Derived Empty value"
+      (validate_entity_instance (extra [rule]) (fixture sample))
+  let valueless := { slot with value := { slot.value with cardinality := exactly 0 } }
+  expect_result "A mandatory Empty Property can occur with zero direct values"
+    (validate_entity_instance (extra [compile_property_rule valueless empty_value_codec])
+      (fixture { sample with content_extra := #[occurrence "Empty Slot"] }))
+  IO.println "PASS mandatory Empty values and optional, Derived and valueless controls"
 
 #eval show IO Unit from do
   let default_model := entity_model spec_atom_family.1
@@ -485,6 +614,18 @@ example : ¬ component_runtime_role_constraint.holds ("In-Process", some "Root R
     (some "Header.Relations.IS_BLOCKED_BY: invalid Property occurrence count")
   let relations_fixture (name : String) (values : Array Json) (nested : Array Json := #[]) :=
     fixture { ticket_sample with header_extra := #[occurrence "Relations" #[] #[occurrence name values nested]] }
+  let source_id := "AN-T-4215"
+  let local_refs (name : String) (values : List String) := fixture {
+    ticket_sample with
+    id := #[.str source_id], version := toJson (2 : Nat)
+    header_extra := #[occurrence "Relations" #[] #[occurrence name (values.map Json.str).toArray]] }
+  expect_result "An acyclic Relation rejects its own stable source ID anywhere among targets"
+    (validate_entity_instance task (local_refs "IS_BLOCKED_BY" ["AN-T-4216", source_id]))
+    (some "Header.Relations.IS_BLOCKED_BY: acyclic Relation names its own source")
+  expect_result "The local cycle check admits a different stable target ID"
+    (validate_entity_instance task (local_refs "IS_BLOCKED_BY" ["AN-T-4216"]))
+  expect_result "An exact replacement may name another revision of the source Atom"
+    (validate_entity_instance task (local_refs "IS_REPLACEMENT_FOR" ["AN-T-4215@1", "AN-T-4215@3-draft"]))
   expect_result "Replacement requires the exact predecessor revision"
     (validate_entity_instance task (relations_fixture "IS_REPLACEMENT_FOR" #[.str "AN-T-3"]))
     (some "Header.Relations.IS_REPLACEMENT_FOR:")
@@ -532,6 +673,27 @@ example : ¬ component_runtime_role_constraint.holds ("In-Process", some "Root R
   let component_sample : AtomFixture := { template := some component_manifest_template.token, viewpoint := some (.str "SWE") }
   expect_result "Component Manifest accepts Component container"
     (validate_entity_instance component (fixture component_sample))
+  let container_sample (source : String) (kind parent : String) (relation : Option String := none) := fixture {
+    ticket_sample with
+    id := #[.str source], container := .arr #[.str kind, .str parent]
+    header_extra := relation.toArray.map (fun target =>
+      occurrence "Relations" #[] #[occurrence "IS_CONTAINED_BY" #[.str target]]) }
+  expect_result "The typed Atom container cannot be the source itself"
+    (validate_entity_instance task (container_sample "AN-T-4215" "atom" "AN-T-4215"))
+    (some "Header.Container: an Atom cannot be its own direct container")
+  expect_result "A Component ID can share the spelling of the source Atom ID"
+    (validate_entity_instance task (container_sample "AN-T-4215" "component" "AN-T-4215"))
+  for target in [none, some "AN-T-4320", some "AN-T-4320@2", some "AN-T-4320@3-draft"] do
+    expect_result "A second declaration of the same direct Atom container is compatible"
+      (validate_entity_instance task (container_sample "AN-T-4215" "atom" "AN-T-4320" target))
+  for target in ["AN-T-4512", "AN-T-4512@2-draft"] do
+    expect_result "The same Atom cannot declare two different direct Atom containers"
+      (validate_entity_instance task (container_sample "AN-T-4215" "atom" "AN-T-4320" (some target)))
+      (some "Header.Relations.IS_CONTAINED_BY: conflicts with Header.Container")
+  expect_result "The mixed target's opaque identifier needs external resolution"
+    (validate_entity_instance task (container_sample "AN-T-4215" "atom" "AN-T-4320" (some "Container key")))
+  expect_result "An opaque typed Atom ID does not establish identity with a catalog reference"
+    (validate_entity_instance task (container_sample "AN-T-4215" "atom" "Container key" (some "AN-T-4320")))
   let atom_container := Json.arr #[.str "atom", .str "AN-S-2"]
   expect_result "Component Manifest rejects Atom container"
     (validate_entity_instance component (fixture { component_sample with container := atom_container }))

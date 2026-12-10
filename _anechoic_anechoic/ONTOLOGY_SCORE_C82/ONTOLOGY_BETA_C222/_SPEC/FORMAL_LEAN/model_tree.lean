@@ -16,8 +16,7 @@ structure ModelTreeRoot where
   kind : Stage2.RootKind
 
 private def fact_edge (fact : ModelRelationFact) : ModelTreeEdge :=
-  let separator := if fact.relation.name == is_instance_of.name then "$" else "/"
-  ⟨fact.source, (fact.source.splitOn separator).getLastD fact.source, fact.target, fact.relation.name⟩
+  ⟨fact.source, model_parent_label fact.source fact.relation.name, fact.target, fact.relation.name⟩
 
 private def property_address (ref : PropertyRef) : String :=
   String.intercalate "." (ref.node.toList.map NodeRef.name ++ ref.path)
@@ -52,19 +51,65 @@ private def model_tree_identity (roots : Std.HashMap String Model) (parents : St
   let mut labels := []
   for depth in [:parents.size + 1] do
     if let some root := roots[current]? then
-      if let some other := label_owners[root.name]? then
-        throw s!"Repeated Model name '{root.name}' on one parent chain at {other} and {current}"
+      let _ ← record_model_chain_name label_owners root.name current
       return (labels.foldl Name.str (.str .anonymous root.name), depth)
     if seen.contains current then throw s!"Model parent cycle at {current}"
     seen := seen.insert current
     let some edge := parents[current]? | throw s!"Unknown Model parent {current} for {child}"
     if edge.label.trimAscii.isEmpty then throw s!"Empty Model name at {current}"
-    if let some other := label_owners[edge.label]? then
-      throw s!"Repeated Model name '{edge.label}' on one parent chain at {other} and {current}"
-    label_owners := label_owners.insert edge.label current
+    label_owners ← record_model_chain_name label_owners edge.label current
     labels := edge.label :: labels
     current := edge.parent
   throw s!"Model parent cycle from {child}"
+
+private def relation_axis_value_decision (axis : AxisManifest) (value : String) :
+    Decidable ((axis_assignment_validation axis).check (some value)) := by
+  obtain ⟨_, _, rule, _⟩ := axis
+  cases rule with
+  | none => exact isTrue trivial
+  | some rule =>
+    cases rule with
+    | open_list => exact inferInstanceAs (Decidable (value ∈ ([] : List String)))
+    | closed_list values => exact inferInstanceAs (Decidable (value ∈ values))
+    | predicate _ decision _ => exact decision value
+
+def validate_relation_in_model (axes : List AxisManifest) (relation : Relation) :
+    Except String Unit := do
+  if let some issue := relation_manifest_validation.check relation then throw issue
+  for (name, value) in relation.axes do
+    let declared := axes.filter (·.name == name)
+    if declared.isEmpty then throw s!"{relation.name}: unknown Axis {name}"
+    let applicable := declared.filter fun axis => axis.applies_to.all fun subjects =>
+      subjects.contains relation_classifier || subjects.contains (relation_instance_id relation)
+    if applicable.isEmpty then throw s!"{relation.name}: Axis {name} does not apply to this Relation"
+    unless applicable.any (fun axis => @decide _ (relation_axis_value_decision axis value)) do
+      throw s!"{relation.name}: Axis {name} refuses value {value}"
+
+#guard (validate_relation_in_model [functional_axis, transitive_axis]
+  { has_axis_value with axes := [("Functional", "no"), ("Transitive", "yes")] }).isOk
+#guard !(validate_relation_in_model [functional_axis]
+  { has_axis_value with axes := [("Functional", "sometimes")] }).isOk
+#guard !(validate_relation_in_model [control_flow_axis]
+  { has_axis_value with axes := [("Control Flow", "Declarative")] }).isOk
+#guard (validate_relation_in_model [
+    { functional_axis with
+      name := "Project Class"
+      rule := some (.predicate (fun value => value = "custom") (fun _ => inferInstance)) }]
+  { has_axis_value with axes := [("Project Class", "custom")] }).isOk
+#guard (relation_manifest_validation.check
+  { has_axis_value with axes := [("Functional", "no"), ("Functional", "yes")] }).isSome
+
+private def relation_type_order_sample (sources targets : List String)
+    (referenceForm : Option String := none) : EndpointPair :=
+  ⟨{ level := .model_entities, allowed_types := sources },
+   { level := .model_entities, allowed_types := targets, reference_form := referenceForm }⟩
+
+#guard (relation_manifest_validation.check { has_axis_value with endpoints := [
+  relation_type_order_sample ["Actor", "Node"] ["Property", "Relation"],
+  relation_type_order_sample ["Node", "Actor"] ["Relation", "Property"]] }).isSome
+#guard (relation_manifest_validation.check { has_axis_value with endpoints := [
+  relation_type_order_sample ["Actor", "Node"] ["Property"],
+  relation_type_order_sample ["Node", "Actor"] ["Property"] (some "model_id")] }).isNone
 
 private def relation_axis_values (relation : Relation) : List (String × String) :=
   ("Authority", relation.authority) :: relation.axes.filter (·.1 != "Authority")
@@ -326,6 +371,8 @@ def verify_model_tree (facts : List ModelRelationFact) (manifests : List Manifes
   let direct_edges ← IO.ofExcept (template_edges parent_facts Stage2.template_catalog compatibility_templates)
   let relation_edges ← IO.ofExcept (relations.mapM (fun (relation, fact) => relation_instance_edge relation fact))
   let originals := relations.map Prod.fst
+  for relation in originals do
+    IO.ofExcept (validate_relation_in_model axes relation)
   let pairing ← IO.ofExcept (relation_reverses originals counterparts)
   let property_edges ← IO.ofExcept (ordered_property_edges nodes properties)
   for manifest in manifests do
