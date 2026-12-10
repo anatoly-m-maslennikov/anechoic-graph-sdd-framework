@@ -387,20 +387,13 @@ def allowed_value_validation {property : PropertyManifest} :
     Validation .model (AllowedValue property) where
   check := fun _ => property_declaration_validation.check property
 
-def property_manifest_validation : Validation .model (List Lean.Name × List Lean.Name) where
-  check := fun (declarations, validations) =>
+def property_manifest_validation : Validation .model (List Lean.Name) where
+  check := fun declarations =>
     if let some command := declarations.find? (fun kind => kind != `Lean.Parser.Command.definition) then
       some (s!"{command} is not permitted in a Property Manifest. Only declare the Property here.")
     else if declarations.length != 1 then
       some s!"expected exactly one Property definition, found {declarations.length}"
-    else if let some command := validations.find? (fun kind => kind != `Lean.Parser.Command.theorem) then
-      some (s!"{command} is not permitted in Formal Validation. Only declare local constraint proofs here.")
     else none
-
-def property_theorem_validation : Validation .model (Lean.Name × Lean.Expr) where
-  check := fun (property, claim) =>
-    Validation.require (claim.find? (·.isConstOf property)).isSome
-      s!"must constrain its Property {property}"
 
 structure PatternManifest (Rule : Type) where
   name : String

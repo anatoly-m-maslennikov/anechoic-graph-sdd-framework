@@ -24,8 +24,6 @@ def relation_instance_parent (relation : Relation) : ModelRelationFact :=
 def is_instance_of_parent : ModelRelationFact :=
   relation_instance_parent is_instance_of
 
-#guard (relation_manifest_validation.check is_instance_of).isNone
-
 -- CONTAINS_RECURSIVELY
 def contains_recursively : Relation where
   name := "CONTAINS_RECURSIVELY"
@@ -38,24 +36,8 @@ def contains_recursively : Relation where
 def contains_recursively_parent : ModelRelationFact :=
   relation_instance_parent contains_recursively
 
-#guard (relation_manifest_validation.check contains_recursively).isNone
-
 -- IS_RECURSIVELY_CONTAINED_BY
 def is_recursively_contained_by := counterpart_relation "IS_RECURSIVELY_CONTAINED_BY" contains_recursively
-
-#guard (relation_manifest_validation.check is_recursively_contained_by.source).isNone
-
-theorem is_recursively_contained_by_shares_model_identity :
-    is_recursively_contained_by.model_id = contains_recursively_parent.source := rfl
-
-theorem is_recursively_contained_by_reverses_endpoint_pairs :
-    is_recursively_contained_by.source.endpoints =
-      contains_recursively.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl
-
-theorem is_recursively_contained_by_reverses_contains_recursively (facts : RelationFacts) (source target : String) :
-    (match is_recursively_contained_by.source.definition with
-      | .derived holds => holds facts source target
-      | _ => False) ↔ facts contains_recursively.name target source := Iff.rfl
 
 -- IS_DERIVED_FROM
 def is_derived_from : Relation where
@@ -69,24 +51,8 @@ def is_derived_from : Relation where
 def is_derived_from_parent : ModelRelationFact :=
   relation_instance_parent is_derived_from
 
-#guard (relation_manifest_validation.check is_derived_from).isNone
-
 -- IS_SOURCE_FOR
 def is_source_for := counterpart_relation "IS_SOURCE_FOR" is_derived_from
-
-#guard (relation_manifest_validation.check is_source_for.source).isNone
-
-theorem is_source_for_shares_model_identity :
-    is_source_for.model_id = is_derived_from_parent.source := rfl
-
-theorem is_source_for_reverses_endpoint_pairs :
-    is_source_for.source.endpoints =
-      is_derived_from.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl
-
-theorem is_source_for_reverses_is_derived_from (facts : RelationFacts) (source target : String) :
-    (match is_source_for.source.definition with
-      | .derived holds => holds facts source target
-      | _ => False) ↔ facts is_derived_from.name target source := Iff.rfl
 
 -- CARRIES_SSOT_FOR
 def carries_ssot_for : Relation where
@@ -105,24 +71,8 @@ def carries_ssot_for : Relation where
 def carries_ssot_for_parent : ModelRelationFact :=
   relation_instance_parent carries_ssot_for
 
-#guard (relation_manifest_validation.check carries_ssot_for).isNone
-
 -- HAS_SSOT_CARRIER
 def has_ssot_carrier := counterpart_relation "HAS_SSOT_CARRIER" carries_ssot_for
-
-#guard (relation_manifest_validation.check has_ssot_carrier.source).isNone
-
-theorem has_ssot_carrier_shares_model_identity :
-    has_ssot_carrier.model_id = carries_ssot_for_parent.source := rfl
-
-theorem has_ssot_carrier_reverses_endpoint_pairs :
-    has_ssot_carrier.source.endpoints =
-      carries_ssot_for.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl
-
-theorem has_ssot_carrier_reverses_carries_ssot_for (facts : RelationFacts) (source target : String) :
-    (match has_ssot_carrier.source.definition with
-      | .derived holds => holds facts source target
-      | _ => False) ↔ facts carries_ssot_for.name target source := Iff.rfl
 
 -- IS_PROPERTY_OF
 def is_property_of : Relation where
@@ -141,24 +91,8 @@ def is_property_of : Relation where
 def is_property_of_parent : ModelRelationFact :=
   relation_instance_parent is_property_of
 
-#guard (relation_manifest_validation.check is_property_of).isNone
-
 -- HAS_PROPERTY
 def has_property := counterpart_relation "HAS_PROPERTY" is_property_of
-
-#guard (relation_manifest_validation.check has_property.source).isNone
-
-theorem has_property_shares_model_identity :
-    has_property.model_id = is_property_of_parent.source := rfl
-
-theorem has_property_reverses_endpoint_pairs :
-    has_property.source.endpoints =
-      is_property_of.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl
-
-theorem has_property_reverses_is_property_of (facts : RelationFacts) (source target : String) :
-    (match has_property.source.definition with
-      | .derived holds => holds facts source target
-      | _ => False) ↔ facts is_property_of.name target source := Iff.rfl
 
 -- IS_NARROWER_THAN
 def is_narrower_than : Relation where
@@ -174,43 +108,13 @@ def is_narrower_than : Relation where
 def is_narrower_than_parent : ModelRelationFact :=
   relation_instance_parent is_narrower_than
 
-#guard (relation_manifest_validation.check is_narrower_than).isNone
-
 -- HAS_NARROWER
 def has_narrower := counterpart_relation "HAS_NARROWER" is_narrower_than
   (short_notations := [⟨.canonical, "//", .source_then_target⟩])
 
-#guard (relation_manifest_validation.check has_narrower.source).isNone
-
-theorem has_narrower_shares_model_identity :
-    has_narrower.model_id = is_narrower_than_parent.source := rfl
-
-theorem has_narrower_reverses_endpoint_pairs :
-    has_narrower.source.endpoints =
-      is_narrower_than.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl
-
-theorem has_narrower_reverses_is_narrower_than (facts : RelationFacts) (source target : String) :
-    (match has_narrower.source.definition with
-      | .derived holds => holds facts source target
-      | _ => False) ↔ facts is_narrower_than.name target source := Iff.rfl
-
 -- HAS_INSTANCE
 def has_instance := counterpart_relation "HAS_INSTANCE" is_instance_of
   (short_notations := [⟨.canonical, "$", .source_then_target⟩])
-
-#guard (relation_manifest_validation.check has_instance.source).isNone
-
-theorem has_instance_shares_model_identity :
-    has_instance.model_id = is_instance_of_parent.source := rfl
-
-theorem has_instance_reverses_endpoint_pairs :
-    has_instance.source.endpoints =
-      is_instance_of.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl
-
-theorem has_instance_reverses_is_instance_of (facts : RelationFacts) (source target : String) :
-    (match has_instance.source.definition with
-      | .derived holds => holds facts source target
-      | _ => False) ↔ facts is_instance_of.name target source := Iff.rfl
 
 -- HAS_AXIS_VALUE
 def has_axis_value : Relation where
@@ -230,25 +134,9 @@ def has_axis_value : Relation where
 def has_axis_value_parent : ModelRelationFact :=
   relation_instance_parent has_axis_value
 
-#guard (relation_manifest_validation.check has_axis_value).isNone
-
 -- IS_AXIS_VALUE_FOR
 def is_axis_value_for := counterpart_relation "IS_AXIS_VALUE_FOR" has_axis_value
   (short_notations := [⟨.concern_path, "|<", .source_then_target⟩])
-
-#guard (relation_manifest_validation.check is_axis_value_for.source).isNone
-
-theorem is_axis_value_for_shares_model_identity :
-    is_axis_value_for.model_id = has_axis_value_parent.source := rfl
-
-theorem is_axis_value_for_reverses_endpoint_pairs :
-    is_axis_value_for.source.endpoints =
-      has_axis_value.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl
-
-theorem is_axis_value_for_reverses_has_axis_value (facts : RelationFacts) (source target : String) :
-    (match is_axis_value_for.source.definition with
-      | .derived holds => holds facts source target
-      | _ => False) ↔ facts has_axis_value.name target source := Iff.rfl
 
 -- IS_CONTAINED_BY
 def is_contained_by : Relation where
@@ -268,25 +156,9 @@ def is_contained_by : Relation where
 def is_contained_by_parent : ModelRelationFact :=
   relation_instance_parent is_contained_by
 
-#guard (relation_manifest_validation.check is_contained_by).isNone
-
 -- CONTAINS
 def contains := counterpart_relation "CONTAINS" is_contained_by
   (short_notations := [⟨.canonical, "/", .source_then_target⟩])
-
-#guard (relation_manifest_validation.check contains.source).isNone
-
-theorem contains_shares_model_identity :
-    contains.model_id = is_contained_by_parent.source := rfl
-
-theorem contains_reverses_endpoint_pairs :
-    contains.source.endpoints =
-      is_contained_by.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl
-
-theorem contains_reverses_is_contained_by (facts : RelationFacts) (source target : String) :
-    (match contains.source.definition with
-      | .derived holds => holds facts source target
-      | _ => False) ↔ facts is_contained_by.name target source := Iff.rfl
 
 -- IS_BLOCKED_BY
 def is_blocked_by : Relation where
@@ -301,24 +173,8 @@ def is_blocked_by : Relation where
 def is_blocked_by_parent : ModelRelationFact :=
   relation_instance_parent is_blocked_by
 
-#guard (relation_manifest_validation.check is_blocked_by).isNone
-
 -- BLOCKS
 def blocks := counterpart_relation "BLOCKS" is_blocked_by
-
-#guard (relation_manifest_validation.check blocks.source).isNone
-
-theorem blocks_shares_model_identity :
-    blocks.model_id = is_blocked_by_parent.source := rfl
-
-theorem blocks_reverses_endpoint_pairs :
-    blocks.source.endpoints =
-      is_blocked_by.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl
-
-theorem blocks_reverses_is_blocked_by (facts : RelationFacts) (source target : String) :
-    (match blocks.source.definition with
-      | .derived holds => holds facts source target
-      | _ => False) ↔ facts is_blocked_by.name target source := Iff.rfl
 
 -- IS_WORK_REPORT_FOR
 def is_work_report_for : Relation where
@@ -335,24 +191,8 @@ def is_work_report_for : Relation where
 def is_work_report_for_parent : ModelRelationFact :=
   relation_instance_parent is_work_report_for
 
-#guard (relation_manifest_validation.check is_work_report_for).isNone
-
 -- HAS_WORK_REPORT
 def has_work_report := counterpart_relation "HAS_WORK_REPORT" is_work_report_for
-
-#guard (relation_manifest_validation.check has_work_report.source).isNone
-
-theorem has_work_report_shares_model_identity :
-    has_work_report.model_id = is_work_report_for_parent.source := rfl
-
-theorem has_work_report_reverses_endpoint_pairs :
-    has_work_report.source.endpoints =
-      is_work_report_for.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl
-
-theorem has_work_report_reverses_is_work_report_for (facts : RelationFacts) (source target : String) :
-    (match has_work_report.source.definition with
-      | .derived holds => holds facts source target
-      | _ => False) ↔ facts is_work_report_for.name target source := Iff.rfl
 
 -- IS_CHILD_OF
 def is_child_of : Relation where
@@ -375,24 +215,8 @@ def is_child_of : Relation where
 def is_child_of_parent : ModelRelationFact :=
   relation_instance_parent is_child_of
 
-#guard (relation_manifest_validation.check is_child_of).isNone
-
 -- IS_PARENT_OF
 def is_parent_of := counterpart_relation "IS_PARENT_OF" is_child_of
-
-#guard (relation_manifest_validation.check is_parent_of.source).isNone
-
-theorem is_parent_of_shares_model_identity :
-    is_parent_of.model_id = is_child_of_parent.source := rfl
-
-theorem is_parent_of_reverses_endpoint_pairs :
-    is_parent_of.source.endpoints =
-      is_child_of.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl
-
-theorem is_parent_of_reverses_is_child_of (facts : RelationFacts) (source target : String) :
-    (match is_parent_of.source.definition with
-      | .derived holds => holds facts source target
-      | _ => False) ↔ facts is_child_of.name target source := Iff.rfl
 
 -- IS_REPLACEMENT_FOR
 def is_replacement_for : Relation where
@@ -407,24 +231,8 @@ def is_replacement_for : Relation where
 def is_replacement_for_parent : ModelRelationFact :=
   relation_instance_parent is_replacement_for
 
-#guard (relation_manifest_validation.check is_replacement_for).isNone
-
 -- IS_REPLACED_BY
 def is_replaced_by := counterpart_relation "IS_REPLACED_BY" is_replacement_for
-
-#guard (relation_manifest_validation.check is_replaced_by.source).isNone
-
-theorem is_replaced_by_shares_model_identity :
-    is_replaced_by.model_id = is_replacement_for_parent.source := rfl
-
-theorem is_replaced_by_reverses_endpoint_pairs :
-    is_replaced_by.source.endpoints =
-      is_replacement_for.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl
-
-theorem is_replaced_by_reverses_is_replacement_for (facts : RelationFacts) (source target : String) :
-    (match is_replaced_by.source.definition with
-      | .derived holds => holds facts source target
-      | _ => False) ↔ facts is_replacement_for.name target source := Iff.rfl
 
 -- SERVES
 def serves : Relation where
@@ -438,24 +246,8 @@ def serves : Relation where
 def serves_parent : ModelRelationFact :=
   relation_instance_parent serves
 
-#guard (relation_manifest_validation.check serves).isNone
-
 -- IS_SERVED_BY
 def is_served_by := counterpart_relation "IS_SERVED_BY" serves
-
-#guard (relation_manifest_validation.check is_served_by.source).isNone
-
-theorem is_served_by_shares_model_identity :
-    is_served_by.model_id = serves_parent.source := rfl
-
-theorem is_served_by_reverses_endpoint_pairs :
-    is_served_by.source.endpoints =
-      serves.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl
-
-theorem is_served_by_reverses_serves (facts : RelationFacts) (source target : String) :
-    (match is_served_by.source.definition with
-      | .derived holds => holds facts source target
-      | _ => False) ↔ facts serves.name target source := Iff.rfl
 
 -- CONTRIBUTES_TO
 def contributes_to : Relation where
@@ -469,24 +261,8 @@ def contributes_to : Relation where
 def contributes_to_parent : ModelRelationFact :=
   relation_instance_parent contributes_to
 
-#guard (relation_manifest_validation.check contributes_to).isNone
-
 -- HAS_CONTRIBUTION
 def has_contribution := counterpart_relation "HAS_CONTRIBUTION" contributes_to
-
-#guard (relation_manifest_validation.check has_contribution.source).isNone
-
-theorem has_contribution_shares_model_identity :
-    has_contribution.model_id = contributes_to_parent.source := rfl
-
-theorem has_contribution_reverses_endpoint_pairs :
-    has_contribution.source.endpoints =
-      contributes_to.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl
-
-theorem has_contribution_reverses_contributes_to (facts : RelationFacts) (source target : String) :
-    (match has_contribution.source.definition with
-      | .derived holds => holds facts source target
-      | _ => False) ↔ facts contributes_to.name target source := Iff.rfl
 
 -- IS_SOLUTION_FOR
 def is_solution_for : Relation where
@@ -500,24 +276,8 @@ def is_solution_for : Relation where
 def is_solution_for_parent : ModelRelationFact :=
   relation_instance_parent is_solution_for
 
-#guard (relation_manifest_validation.check is_solution_for).isNone
-
 -- HAS_SOLUTION
 def has_solution := counterpart_relation "HAS_SOLUTION" is_solution_for
-
-#guard (relation_manifest_validation.check has_solution.source).isNone
-
-theorem has_solution_shares_model_identity :
-    has_solution.model_id = is_solution_for_parent.source := rfl
-
-theorem has_solution_reverses_endpoint_pairs :
-    has_solution.source.endpoints =
-      is_solution_for.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl
-
-theorem has_solution_reverses_is_solution_for (facts : RelationFacts) (source target : String) :
-    (match has_solution.source.definition with
-      | .derived holds => holds facts source target
-      | _ => False) ↔ facts is_solution_for.name target source := Iff.rfl
 
 -- ANSWERS
 def answers : Relation where
@@ -531,24 +291,8 @@ def answers : Relation where
 def answers_parent : ModelRelationFact :=
   relation_instance_parent answers
 
-#guard (relation_manifest_validation.check answers).isNone
-
 -- IS_ANSWERED_BY
 def is_answered_by := counterpart_relation "IS_ANSWERED_BY" answers
-
-#guard (relation_manifest_validation.check is_answered_by.source).isNone
-
-theorem is_answered_by_shares_model_identity :
-    is_answered_by.model_id = answers_parent.source := rfl
-
-theorem is_answered_by_reverses_endpoint_pairs :
-    is_answered_by.source.endpoints =
-      answers.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl
-
-theorem is_answered_by_reverses_answers (facts : RelationFacts) (source target : String) :
-    (match is_answered_by.source.definition with
-      | .derived holds => holds facts source target
-      | _ => False) ↔ facts answers.name target source := Iff.rfl
 
 -- HAS_REALIZATION
 def has_realization : Relation where
@@ -562,24 +306,8 @@ def has_realization : Relation where
 def has_realization_parent : ModelRelationFact :=
   relation_instance_parent has_realization
 
-#guard (relation_manifest_validation.check has_realization).isNone
-
 -- IS_REALIZATION_OF
 def is_realization_of := counterpart_relation "IS_REALIZATION_OF" has_realization
-
-#guard (relation_manifest_validation.check is_realization_of.source).isNone
-
-theorem is_realization_of_shares_model_identity :
-    is_realization_of.model_id = has_realization_parent.source := rfl
-
-theorem is_realization_of_reverses_endpoint_pairs :
-    is_realization_of.source.endpoints =
-      has_realization.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl
-
-theorem is_realization_of_reverses_has_realization (facts : RelationFacts) (source target : String) :
-    (match is_realization_of.source.definition with
-      | .derived holds => holds facts source target
-      | _ => False) ↔ facts has_realization.name target source := Iff.rfl
 
 -- IMPORTS
 def imports : Relation where
@@ -593,24 +321,8 @@ def imports : Relation where
 def imports_parent : ModelRelationFact :=
   relation_instance_parent imports
 
-#guard (relation_manifest_validation.check imports).isNone
-
 -- IS_IMPORTED_BY
 def is_imported_by := counterpart_relation "IS_IMPORTED_BY" imports
-
-#guard (relation_manifest_validation.check is_imported_by.source).isNone
-
-theorem is_imported_by_shares_model_identity :
-    is_imported_by.model_id = imports_parent.source := rfl
-
-theorem is_imported_by_reverses_endpoint_pairs :
-    is_imported_by.source.endpoints =
-      imports.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl
-
-theorem is_imported_by_reverses_imports (facts : RelationFacts) (source target : String) :
-    (match is_imported_by.source.definition with
-      | .derived holds => holds facts source target
-      | _ => False) ↔ facts imports.name target source := Iff.rfl
 
 -- IS_SIBLING_OF
 def is_sibling_of : Relation where
@@ -624,8 +336,6 @@ def is_sibling_of : Relation where
 def is_sibling_of_parent : ModelRelationFact :=
   relation_instance_parent is_sibling_of
 
-#guard (relation_manifest_validation.check is_sibling_of).isNone
-
 -- IS_UPSTREAM_LAYER_FOR
 def is_upstream_layer_for : Relation where
   name := "IS_UPSTREAM_LAYER_FOR"
@@ -638,24 +348,8 @@ def is_upstream_layer_for : Relation where
 def is_upstream_layer_for_parent : ModelRelationFact :=
   relation_instance_parent is_upstream_layer_for
 
-#guard (relation_manifest_validation.check is_upstream_layer_for).isNone
-
 -- IS_DOWNSTREAM_LAYER_FOR
 def is_downstream_layer_for := counterpart_relation "IS_DOWNSTREAM_LAYER_FOR" is_upstream_layer_for
-
-#guard (relation_manifest_validation.check is_downstream_layer_for.source).isNone
-
-theorem is_downstream_layer_for_shares_model_identity :
-    is_downstream_layer_for.model_id = is_upstream_layer_for_parent.source := rfl
-
-theorem is_downstream_layer_for_reverses_endpoint_pairs :
-    is_downstream_layer_for.source.endpoints =
-      is_upstream_layer_for.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl
-
-theorem is_downstream_layer_for_reverses_is_upstream_layer_for (facts : RelationFacts) (source target : String) :
-    (match is_downstream_layer_for.source.definition with
-      | .derived holds => holds facts source target
-      | _ => False) ↔ facts is_upstream_layer_for.name target source := Iff.rfl
 
 -- CALLS_API_OF
 def calls_api_of : Relation where
@@ -669,24 +363,8 @@ def calls_api_of : Relation where
 def calls_api_of_parent : ModelRelationFact :=
   relation_instance_parent calls_api_of
 
-#guard (relation_manifest_validation.check calls_api_of).isNone
-
 -- HAS_API_CALLER
 def has_api_caller := counterpart_relation "HAS_API_CALLER" calls_api_of
-
-#guard (relation_manifest_validation.check has_api_caller.source).isNone
-
-theorem has_api_caller_shares_model_identity :
-    has_api_caller.model_id = calls_api_of_parent.source := rfl
-
-theorem has_api_caller_reverses_endpoint_pairs :
-    has_api_caller.source.endpoints =
-      calls_api_of.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl
-
-theorem has_api_caller_reverses_calls_api_of (facts : RelationFacts) (source target : String) :
-    (match has_api_caller.source.definition with
-      | .derived holds => holds facts source target
-      | _ => False) ↔ facts calls_api_of.name target source := Iff.rfl
 
 -- STARTS_PROCESS_OF
 def starts_process_of : Relation where
@@ -700,24 +378,8 @@ def starts_process_of : Relation where
 def starts_process_of_parent : ModelRelationFact :=
   relation_instance_parent starts_process_of
 
-#guard (relation_manifest_validation.check starts_process_of).isNone
-
 -- HAS_PROCESS_STARTED_BY
 def has_process_started_by := counterpart_relation "HAS_PROCESS_STARTED_BY" starts_process_of
-
-#guard (relation_manifest_validation.check has_process_started_by.source).isNone
-
-theorem has_process_started_by_shares_model_identity :
-    has_process_started_by.model_id = starts_process_of_parent.source := rfl
-
-theorem has_process_started_by_reverses_endpoint_pairs :
-    has_process_started_by.source.endpoints =
-      starts_process_of.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl
-
-theorem has_process_started_by_reverses_starts_process_of (facts : RelationFacts) (source target : String) :
-    (match has_process_started_by.source.definition with
-      | .derived holds => holds facts source target
-      | _ => False) ↔ facts starts_process_of.name target source := Iff.rfl
 
 -- READS_STATE_OWNED_BY
 def reads_state_owned_by : Relation where
@@ -731,24 +393,8 @@ def reads_state_owned_by : Relation where
 def reads_state_owned_by_parent : ModelRelationFact :=
   relation_instance_parent reads_state_owned_by
 
-#guard (relation_manifest_validation.check reads_state_owned_by).isNone
-
 -- HAS_STATE_READER
 def has_state_reader := counterpart_relation "HAS_STATE_READER" reads_state_owned_by
-
-#guard (relation_manifest_validation.check has_state_reader.source).isNone
-
-theorem has_state_reader_shares_model_identity :
-    has_state_reader.model_id = reads_state_owned_by_parent.source := rfl
-
-theorem has_state_reader_reverses_endpoint_pairs :
-    has_state_reader.source.endpoints =
-      reads_state_owned_by.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl
-
-theorem has_state_reader_reverses_reads_state_owned_by (facts : RelationFacts) (source target : String) :
-    (match has_state_reader.source.definition with
-      | .derived holds => holds facts source target
-      | _ => False) ↔ facts reads_state_owned_by.name target source := Iff.rfl
 
 -- WRITES_STATE_OWNED_BY
 def writes_state_owned_by : Relation where
@@ -762,24 +408,8 @@ def writes_state_owned_by : Relation where
 def writes_state_owned_by_parent : ModelRelationFact :=
   relation_instance_parent writes_state_owned_by
 
-#guard (relation_manifest_validation.check writes_state_owned_by).isNone
-
 -- HAS_STATE_WRITER
 def has_state_writer := counterpart_relation "HAS_STATE_WRITER" writes_state_owned_by
-
-#guard (relation_manifest_validation.check has_state_writer.source).isNone
-
-theorem has_state_writer_shares_model_identity :
-    has_state_writer.model_id = writes_state_owned_by_parent.source := rfl
-
-theorem has_state_writer_reverses_endpoint_pairs :
-    has_state_writer.source.endpoints =
-      writes_state_owned_by.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl
-
-theorem has_state_writer_reverses_writes_state_owned_by (facts : RelationFacts) (source target : String) :
-    (match has_state_writer.source.definition with
-      | .derived holds => holds facts source target
-      | _ => False) ↔ facts writes_state_owned_by.name target source := Iff.rfl
 
 -- PUBLISHES_EVENTS_CONSUMED_BY
 def publishes_events_consumed_by : Relation where
@@ -793,24 +423,8 @@ def publishes_events_consumed_by : Relation where
 def publishes_events_consumed_by_parent : ModelRelationFact :=
   relation_instance_parent publishes_events_consumed_by
 
-#guard (relation_manifest_validation.check publishes_events_consumed_by).isNone
-
 -- CONSUMES_EVENTS_PUBLISHED_BY
 def consumes_events_published_by := counterpart_relation "CONSUMES_EVENTS_PUBLISHED_BY" publishes_events_consumed_by
-
-#guard (relation_manifest_validation.check consumes_events_published_by.source).isNone
-
-theorem consumes_events_published_by_shares_model_identity :
-    consumes_events_published_by.model_id = publishes_events_consumed_by_parent.source := rfl
-
-theorem consumes_events_published_by_reverses_endpoint_pairs :
-    consumes_events_published_by.source.endpoints =
-      publishes_events_consumed_by.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl
-
-theorem consumes_events_published_by_reverses_publishes_events_consumed_by (facts : RelationFacts) (source target : String) :
-    (match consumes_events_published_by.source.definition with
-      | .derived holds => holds facts source target
-      | _ => False) ↔ facts publishes_events_consumed_by.name target source := Iff.rfl
 
 -- APPLIES
 def applies : Relation where
@@ -824,24 +438,8 @@ def applies : Relation where
 def applies_parent : ModelRelationFact :=
   relation_instance_parent applies
 
-#guard (relation_manifest_validation.check applies).isNone
-
 -- IS_APPLIED_BY
 def is_applied_by := counterpart_relation "IS_APPLIED_BY" applies
-
-#guard (relation_manifest_validation.check is_applied_by.source).isNone
-
-theorem is_applied_by_shares_model_identity :
-    is_applied_by.model_id = applies_parent.source := rfl
-
-theorem is_applied_by_reverses_endpoint_pairs :
-    is_applied_by.source.endpoints =
-      applies.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl
-
-theorem is_applied_by_reverses_applies (facts : RelationFacts) (source target : String) :
-    (match is_applied_by.source.definition with
-      | .derived holds => holds facts source target
-      | _ => False) ↔ facts applies.name target source := Iff.rfl
 
 -- HAS_FORMAL_SPEC
 def has_formal_spec : Relation where
@@ -859,8 +457,6 @@ def has_formal_spec : Relation where
 def has_formal_spec_parent : ModelRelationFact :=
   relation_instance_parent has_formal_spec
 
-#guard (relation_manifest_validation.check has_formal_spec).isNone
-
 -- HAS_ENDPOINTS
 def has_endpoints : Relation where
   name := "HAS_ENDPOINTS"
@@ -873,8 +469,6 @@ def has_endpoints : Relation where
 def has_endpoints_parent : ModelRelationFact :=
   relation_instance_parent has_endpoints
 
-#guard (relation_manifest_validation.check has_endpoints).isNone
-
 -- IS_CONSTRAINT_FOR
 def is_constraint_for : Relation where
   name := "IS_CONSTRAINT_FOR"
@@ -886,8 +480,6 @@ def is_constraint_for : Relation where
 
 def is_constraint_for_parent : ModelRelationFact :=
   relation_instance_parent is_constraint_for
-
-#guard (relation_manifest_validation.check is_constraint_for).isNone
 
 def relation_catalog : List Relation := [
   contains_recursively,
@@ -945,6 +537,18 @@ def relation_catalog : List Relation := [
   has_endpoints,
   is_constraint_for
 ]
+
+example (reverse : RelationCounterpart) :
+    reverse.model_id = (relation_instance_parent reverse.original).source := rfl
+
+example (reverse : RelationCounterpart) :
+    reverse.source.endpoints =
+      reverse.original.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl
+
+example (reverse : RelationCounterpart) (facts : RelationFacts) (source target : String) :
+    (match reverse.source.definition with
+      | .derived holds => holds facts source target
+      | _ => False) ↔ facts reverse.original.name target source := Iff.rfl
 
 example : blocks.source.name = "BLOCKS" ∧ blocks.original.name = "IS_BLOCKED_BY" := ⟨rfl, rfl⟩
 

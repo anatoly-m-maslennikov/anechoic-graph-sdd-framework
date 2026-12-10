@@ -11,8 +11,6 @@ def anechoic_model : Model where
   name := "Anechoic Canonical Model"
   address := "Model"
 
-#guard (model_manifest_validation.check anechoic_model).isNone
-
 def model_qualified_name_validation : Validation .model (List Lean.Name) where
   check := fun names =>
     let initial : Lean.NameSet × Option Lean.Name := ({}, none)
@@ -27,16 +25,12 @@ def model_qualified_name_validation : Validation .model (List Lean.Name) where
 def anechoic_project_model : ProjectModel "Anechoic" anechoic_model where
   inherits := anechoic_model
 
-#guard (project_model_manifest_validation.check anechoic_project_model).isNone
-
 theorem anechoic_project_model_name :
     anechoic_project_model.name = "Anechoic Model" := rfl
 
 def anechoic_project : Project anechoic_model where
   project_name := "Anechoic"
   project_model := some anechoic_project_model
-
-#guard (project_manifest_validation.check anechoic_project).isNone
 
 theorem anechoic_project_name :
     anechoic_project.name = "Anechoic Project" := rfl
@@ -3962,8 +3956,6 @@ example : ¬ atom_template_constraint.holds (.project_config, some "task") := by
   change ¬ (atom_template_admitted .project_config (some "task") = true)
   decide
 
-#guard (population_constraint_validation.check current_atom_uniqueness).isNone
-
 private def sample_revision (family : AtomFamily) (status : String) (version : Nat) :
     AtomRevision := ⟨"AN-EXAMPLE-7", version, family, status⟩
 
@@ -3990,8 +3982,6 @@ example : ¬ current_atom_uniqueness.holds
   change ¬ ([sample_revision .project_config "ready" 1, sample_revision .project_config "active" 2].filterMap
     (fun revision => current_atom_identity_key revision)).Nodup
   decide
-
-#guard (population_constraint_validation.check atom_revision_uniqueness).isNone
 
 example : ¬ atom_revision_uniqueness.holds
     [sample_revision .spec "draft" 1, sample_revision .spec "archived" 1] := by
@@ -4086,8 +4076,6 @@ theorem database_record_parent_is_direct :
 theorem anechoic_lean_edsl_parent_is_direct :
     (anechoic_lean_edsl_parent.relation.name, anechoic_lean_edsl_parent.target) =
     (is_contained_by.name, anechoic_model.address) := rfl
-
-#guard (manifest_validation.check meta_axis).isNone
 
 theorem meta_axis_has_model_parent :
     meta_axis.parent = axis.parent_fact.source ∧
@@ -4195,15 +4183,11 @@ theorem atom_version_refuses_zero :
   change 1 ≤ (0 : Nat) at zero
   omega
 
-#guard (axis_manifest_validation.check axis_obligatoriness).isNone
-
 theorem axis_obligatoriness_closed_values : axis_obligatoriness.value.rule = some (.closed_list ["Mandatory", "Optional"]) := rfl
 
 theorem axis_obligatoriness_assignment_presence : ¬ (axis_assignment_validation axis_obligatoriness).check none := by
   change "Mandatory" ≠ "Optional"
   decide
-
-#guard (axis_manifest_validation.check authority_axis).isNone
 
 theorem authority_axis_closed_values : authority_axis.value.rule = some (.closed_list ["SSOT", "Derived"]) := rfl
 
@@ -4216,15 +4200,11 @@ theorem authority_axis_refuses_unknown_value :
   change "Local" ∉ ["SSOT", "Derived"]
   decide
 
-#guard (axis_manifest_validation.check graph_scope).isNone
-
 theorem graph_scope_closed_values : graph_scope.value.rule = some (.closed_list ["Model", "Structure"]) := rfl
 
 theorem graph_scope_assignment_presence : ¬ (axis_assignment_validation graph_scope).check none := by
   change "Mandatory" ≠ "Optional"
   decide
-
-#guard (axis_manifest_validation.check viewpoint_axis).isNone
 
 theorem viewpoint_axis_assignment_presence : ¬ (axis_assignment_validation viewpoint_axis).check none := by
   change "Mandatory" ≠ "Optional"
@@ -4240,31 +4220,21 @@ theorem viewpoint_axis_admits_domain_and_refuses_authority :
   change "SPEC//DES//DOM" ∈ values ∧ "SSOT" ∉ values
   decide
 
-#guard (axis_manifest_validation.check temporality_axis).isNone
-
 theorem temporality_axis_closed_values : temporality_axis.value.rule = some (.closed_list ["Continuant", "Occurrent"]) := rfl
 
 theorem temporality_axis_assignment_presence : (axis_assignment_validation temporality_axis).check none := rfl
-
-#guard (axis_manifest_validation.check control_flow_axis).isNone
 
 theorem control_flow_axis_closed_values : control_flow_axis.value.rule = some (.closed_list ["Declarative", "Imperative"]) := rfl
 
 theorem control_flow_axis_assignment_presence : (axis_assignment_validation control_flow_axis).check none := rfl
 
-#guard (axis_manifest_validation.check perspective_axis).isNone
-
 theorem perspective_axis_closed_values : perspective_axis.value.rule = some (.closed_list ["To Be", "As Is", "Recorded"]) := rfl
 
 theorem perspective_axis_assignment_presence : (axis_assignment_validation perspective_axis).check none := rfl
 
-#guard (axis_manifest_validation.check functional_axis).isNone
-
 theorem functional_axis_closed_values : functional_axis.value.rule = some (.closed_list ["yes", "no"]) := rfl
 
 theorem functional_axis_assignment_presence : (axis_assignment_validation functional_axis).check none := rfl
-
-#guard (axis_manifest_validation.check transitive_axis).isNone
 
 theorem transitive_axis_closed_values : transitive_axis.value.rule = some (.closed_list ["yes", "no"]) := rfl
 

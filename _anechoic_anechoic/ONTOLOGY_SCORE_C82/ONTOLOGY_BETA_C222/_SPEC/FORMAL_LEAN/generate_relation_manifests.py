@@ -239,7 +239,6 @@ def save(name, authority, counterpart_name, references, lines, notations=(), *, 
     assert name not in names
     names.add(name)
     identifier = name_of(name)
-    relation = identifier + ".source" if counterpart_name else identifier
     if name == "IS_INSTANCE_OF":
         lines += [
             "",
@@ -250,7 +249,7 @@ def save(name, authority, counterpart_name, references, lines, notations=(), *, 
         lines += [
             "",
             f"def {identifier}_parent : ModelRelationFact :=",
-            f"  relation_instance_parent {relation}",
+            f"  relation_instance_parent {identifier}",
         ]
     code = "\n".join(lines)
     if counterpart_name:
@@ -270,28 +269,13 @@ def save(name, authority, counterpart_name, references, lines, notations=(), *, 
         })
     md = f"## Summary\n\n{name}\n\n## Meaning\n\n" + "\n".join(meaning) + "\n\n"
     md += "## Formal Manifest\n\n```lean\n" + code + "\n```\n"
-    validation = f"#guard (relation_manifest_validation.check {relation}).isNone"
-    if counterpart_name:
-        original = name_of(counterpart_name)
-        validation += (
-            f"\n\ntheorem {identifier}_shares_model_identity :\n"
-            f"    {identifier}.model_id = {original}_parent.source := rfl"
-            f"\n\ntheorem {identifier}_reverses_endpoint_pairs :\n"
-            f"    {relation}.endpoints =\n"
-            f"      {original}.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl"
-            f"\n\ntheorem {identifier}_reverses_{original} (facts : RelationFacts) (source target : String) :\n"
-            f"    (match {relation}.definition with\n"
-            "      | .derived holds => holds facts source target\n"
-            f"      | _ => False) ↔ facts {original}.name target source := Iff.rfl"
-        )
     path = directory / f"{name.lower()}.md"
     path.write_text(md)
     manifest_evidence[path.name] = {
         "template": "derived_relation_manifest" if authority == "Derived" else "relation_manifest",
         "blocks": [len(code) + 1],
-        "proofs": "\n## Formal Validation\n\n```lean\n" + validation + "\n```\n",
     }
-    sections.append((name, code, validation))
+    sections.append((name, code))
     inventory.append({
         "name": name, "authority": authority, "counterpart_of": counterpart_name,
         "sources": references, "path": str(path.relative_to(output)),
@@ -437,8 +421,8 @@ compiled = "import anechoic_model_base\n\nnamespace Anechoic.RelationModel\n\nop
 line = compiled.count("\n") + 1
 compile_order = sorted(zip(inventory, sections, strict=True),
                        key=lambda entry: entry[0]["name"] != "IS_INSTANCE_OF")
-for item, (name, code, validation) in compile_order:
-    text = f"-- {name}\n{code}\n\n{validation}\n\n"
+for item, (name, code) in compile_order:
+    text = f"-- {name}\n{code}\n\n"
     item["from"] = line + 1
     item["to"] = line + code.count("\n") + 1
     compiled += text

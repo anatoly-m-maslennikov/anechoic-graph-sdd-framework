@@ -139,15 +139,17 @@
 
 The [base module](anechoic_model_base.lean) owns the shared Manifest types, including their fields and value rules. Model definitions import that module. The Relation catalog imports it too.
 
-The verifier checks direct imports and matches each formal declaration and retained proof to one compiled source location. In the Model and Relation source directories, a Formal Manifest heading identifies a source under any Markdown filename. Body validation and source extraction use the same fence rules. An owned Property uses its parent’s declaration and namespace, such as `Atom.Header.id`.
+The verifier checks direct imports and matches each Formal Manifest declaration to one compiled source location. In the Model and Relation source directories, a Formal Manifest heading identifies a source under any Markdown filename.
+
+Body validation and source extraction use the same fence rules. An owned Property uses its parent’s declaration and namespace, such as `Atom.Header.id`.
 
 Lean checks required fields and their types. The verifier also refuses additions to a base declaration’s namespace and Model entries that depend on `sorry`.
 
 A concrete Property Manifest contains one canonical Property definition. Formats have their own declarations.
 
-Every Manifest template owns its shared Formal Validation. The Manifest Validation Pattern selects the rule for each template, and the verifier applies it automatically. A concrete Manifest can also have validation for its own rules. Shared checks cover Node and Axis declarations, Property paths and cardinality, Relation endpoint declarations, and counterpart direction.
+The Manifest Validation Pattern selects the shared Model validator for each declaration type. The verifier applies it to every concrete declaration. Shared checks cover Nodes, Axes, Property paths and cardinality, Relation endpoints, and counterpart directions.
 
-Atom declares one structural validation. The compiler applies it to Atom and every descendant reached by narrowing. Property Manifests declare their own bounds and value rules.
+The compiler applies one shared structural rule to Atom and every descendant reached by narrowing. Property Manifests declare their own bounds and value rules.
 
 Real Validation states conditions on typed values and instances. The suite checks admitted and refused examples for those conditions.
 
@@ -174,7 +176,7 @@ python3 verify.py /absolute/path/to/lean /absolute/path/to/tree.json
 python3 render_model_tree.py /absolute/path/to/tree.json > tree.md
 ```
 
-The original Relation Manifest declares the Relation instance. A separate reverse Manifest names the same instance in the opposite direction and derives its endpoints and facts. The direction catalog keeps both names for lookup. The Markdown tree shows the reverse name with `<-->`.
+The original Relation Manifest declares the Relation instance. A reverse Manifest names the same instance in the opposite direction and derives its endpoints and facts. The verifier compares each direction and its original with `inventory.json`. The Markdown tree shows the reverse name with `<-->`.
 
 ## Export the full tree
 
@@ -223,7 +225,7 @@ The compiled overlay suite verifies removed and incompatible declarations with i
 
 The tree has two required roots, **Anechoic Canonical Model** and `<Project name> Structure`. The optional `<Project name> Model` root appears when the Project declares a Model. Root IDs and kinds are stable.
 
-The Markdown Manifests use the Stage 2 body format. The evidence catalogs at `manifest-evidence.json` and `relations/manifest-evidence.json` retain the prior proofs and the compiled source boundaries for each Manifest. The verifier checks the new body format, binds each declaration and proof to its compiled source, and runs the shared validators and retained checks.
+The Markdown Manifests use the Stage 2 body format. The evidence catalogs at `manifest-evidence.json` and `relations/manifest-evidence.json` identify each source template and the boundaries of its compiled declarations. Lean compiles the regression proofs independently of these catalogs.
 
 ## Validate an Atom entity and instance
 

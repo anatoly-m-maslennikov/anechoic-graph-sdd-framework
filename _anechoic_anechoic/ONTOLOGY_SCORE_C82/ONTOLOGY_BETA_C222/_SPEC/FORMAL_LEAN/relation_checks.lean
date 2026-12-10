@@ -1,3 +1,15 @@
+example (reverse : RelationCounterpart) :
+    reverse.model_id = (relation_instance_parent reverse.original).source := rfl
+
+example (reverse : RelationCounterpart) :
+    reverse.source.endpoints =
+      reverse.original.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl
+
+example (reverse : RelationCounterpart) (facts : RelationFacts) (source target : String) :
+    (match reverse.source.definition with
+      | .derived holds => holds facts source target
+      | _ => False) ↔ facts reverse.original.name target source := Iff.rfl
+
 example : blocks.source.name = "BLOCKS" ∧ blocks.original.name = "IS_BLOCKED_BY" := ⟨rfl, rfl⟩
 
 example : blocks.source.endpoints =

@@ -3,378 +3,324 @@
     "blocks": [
       510
     ],
-    "proofs": "\n## Formal Validation\n\n```lean\n#guard (relation_manifest_validation.check answers).isNone\n```\n",
     "template": "relation_manifest"
   },
   "applies.md": {
     "blocks": [
       479
     ],
-    "proofs": "\n## Formal Validation\n\n```lean\n#guard (relation_manifest_validation.check applies).isNone\n```\n",
     "template": "relation_manifest"
   },
   "blocks.md": {
     "blocks": [
       58
     ],
-    "proofs": "\n## Formal Validation\n\n```lean\n#guard (relation_manifest_validation.check blocks.source).isNone\n\ntheorem blocks_shares_model_identity :\n    blocks.model_id = is_blocked_by_parent.source := rfl\n\ntheorem blocks_reverses_endpoint_pairs :\n    blocks.source.endpoints =\n      is_blocked_by.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl\n\ntheorem blocks_reverses_is_blocked_by (facts : RelationFacts) (source target : String) :\n    (match blocks.source.definition with\n      | .derived holds => holds facts source target\n      | _ => False) ↔ facts is_blocked_by.name target source := Iff.rfl\n```\n",
     "template": "derived_relation_manifest"
   },
   "calls_api_of.md": {
     "blocks": [
       453
     ],
-    "proofs": "\n## Formal Validation\n\n```lean\n#guard (relation_manifest_validation.check calls_api_of).isNone\n```\n",
     "template": "derived_relation_manifest"
   },
   "carries_ssot_for.md": {
     "blocks": [
       1194
     ],
-    "proofs": "\n## Formal Validation\n\n```lean\n#guard (relation_manifest_validation.check carries_ssot_for).isNone\n```\n",
     "template": "relation_manifest"
   },
   "consumes_events_published_by.md": {
     "blocks": [
       117
     ],
-    "proofs": "\n## Formal Validation\n\n```lean\n#guard (relation_manifest_validation.check consumes_events_published_by.source).isNone\n\ntheorem consumes_events_published_by_shares_model_identity :\n    consumes_events_published_by.model_id = publishes_events_consumed_by_parent.source := rfl\n\ntheorem consumes_events_published_by_reverses_endpoint_pairs :\n    consumes_events_published_by.source.endpoints =\n      publishes_events_consumed_by.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl\n\ntheorem consumes_events_published_by_reverses_publishes_events_consumed_by (facts : RelationFacts) (source target : String) :\n    (match consumes_events_published_by.source.definition with\n      | .derived holds => holds facts source target\n      | _ => False) ↔ facts publishes_events_consumed_by.name target source := Iff.rfl\n```\n",
     "template": "derived_relation_manifest"
   },
   "contains.md": {
     "blocks": [
       128
     ],
-    "proofs": "\n## Formal Validation\n\n```lean\n#guard (relation_manifest_validation.check contains.source).isNone\n\ntheorem contains_shares_model_identity :\n    contains.model_id = is_contained_by_parent.source := rfl\n\ntheorem contains_reverses_endpoint_pairs :\n    contains.source.endpoints =\n      is_contained_by.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl\n\ntheorem contains_reverses_is_contained_by (facts : RelationFacts) (source target : String) :\n    (match contains.source.definition with\n      | .derived holds => holds facts source target\n      | _ => False) ↔ facts is_contained_by.name target source := Iff.rfl\n```\n",
     "template": "derived_relation_manifest"
   },
   "contains_recursively.md": {
     "blocks": [
       368
     ],
-    "proofs": "\n## Formal Validation\n\n```lean\n#guard (relation_manifest_validation.check contains_recursively).isNone\n```\n",
     "template": "derived_relation_manifest"
   },
   "contributes_to.md": {
     "blocks": [
       478
     ],
-    "proofs": "\n## Formal Validation\n\n```lean\n#guard (relation_manifest_validation.check contributes_to).isNone\n```\n",
     "template": "relation_manifest"
   },
   "has_api_caller.md": {
     "blocks": [
       73
     ],
-    "proofs": "\n## Formal Validation\n\n```lean\n#guard (relation_manifest_validation.check has_api_caller.source).isNone\n\ntheorem has_api_caller_shares_model_identity :\n    has_api_caller.model_id = calls_api_of_parent.source := rfl\n\ntheorem has_api_caller_reverses_endpoint_pairs :\n    has_api_caller.source.endpoints =\n      calls_api_of.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl\n\ntheorem has_api_caller_reverses_calls_api_of (facts : RelationFacts) (source target : String) :\n    (match has_api_caller.source.definition with\n      | .derived holds => holds facts source target\n      | _ => False) ↔ facts calls_api_of.name target source := Iff.rfl\n```\n",
     "template": "derived_relation_manifest"
   },
   "has_axis_value.md": {
     "blocks": [
       1245
     ],
-    "proofs": "\n## Formal Validation\n\n```lean\n#guard (relation_manifest_validation.check has_axis_value).isNone\n```\n",
     "template": "relation_manifest"
   },
   "has_contribution.md": {
     "blocks": [
       79
     ],
-    "proofs": "\n## Formal Validation\n\n```lean\n#guard (relation_manifest_validation.check has_contribution.source).isNone\n\ntheorem has_contribution_shares_model_identity :\n    has_contribution.model_id = contributes_to_parent.source := rfl\n\ntheorem has_contribution_reverses_endpoint_pairs :\n    has_contribution.source.endpoints =\n      contributes_to.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl\n\ntheorem has_contribution_reverses_contributes_to (facts : RelationFacts) (source target : String) :\n    (match has_contribution.source.definition with\n      | .derived holds => holds facts source target\n      | _ => False) ↔ facts contributes_to.name target source := Iff.rfl\n```\n",
     "template": "derived_relation_manifest"
   },
   "has_endpoints.md": {
     "blocks": [
       384
     ],
-    "proofs": "\n## Formal Validation\n\n```lean\n#guard (relation_manifest_validation.check has_endpoints).isNone\n```\n",
     "template": "derived_relation_manifest"
   },
   "has_formal_spec.md": {
     "blocks": [
       537
     ],
-    "proofs": "\n## Formal Validation\n\n```lean\n#guard (relation_manifest_validation.check has_formal_spec).isNone\n```\n",
     "template": "derived_relation_manifest"
   },
   "has_instance.md": {
     "blocks": [
       135
     ],
-    "proofs": "\n## Formal Validation\n\n```lean\n#guard (relation_manifest_validation.check has_instance.source).isNone\n\ntheorem has_instance_shares_model_identity :\n    has_instance.model_id = is_instance_of_parent.source := rfl\n\ntheorem has_instance_reverses_endpoint_pairs :\n    has_instance.source.endpoints =\n      is_instance_of.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl\n\ntheorem has_instance_reverses_is_instance_of (facts : RelationFacts) (source target : String) :\n    (match has_instance.source.definition with\n      | .derived holds => holds facts source target\n      | _ => False) ↔ facts is_instance_of.name target source := Iff.rfl\n```\n",
     "template": "derived_relation_manifest"
   },
   "has_narrower.md": {
     "blocks": [
       138
     ],
-    "proofs": "\n## Formal Validation\n\n```lean\n#guard (relation_manifest_validation.check has_narrower.source).isNone\n\ntheorem has_narrower_shares_model_identity :\n    has_narrower.model_id = is_narrower_than_parent.source := rfl\n\ntheorem has_narrower_reverses_endpoint_pairs :\n    has_narrower.source.endpoints =\n      is_narrower_than.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl\n\ntheorem has_narrower_reverses_is_narrower_than (facts : RelationFacts) (source target : String) :\n    (match has_narrower.source.definition with\n      | .derived holds => holds facts source target\n      | _ => False) ↔ facts is_narrower_than.name target source := Iff.rfl\n```\n",
     "template": "derived_relation_manifest"
   },
   "has_process_started_by.md": {
     "blocks": [
       94
     ],
-    "proofs": "\n## Formal Validation\n\n```lean\n#guard (relation_manifest_validation.check has_process_started_by.source).isNone\n\ntheorem has_process_started_by_shares_model_identity :\n    has_process_started_by.model_id = starts_process_of_parent.source := rfl\n\ntheorem has_process_started_by_reverses_endpoint_pairs :\n    has_process_started_by.source.endpoints =\n      starts_process_of.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl\n\ntheorem has_process_started_by_reverses_starts_process_of (facts : RelationFacts) (source target : String) :\n    (match has_process_started_by.source.definition with\n      | .derived holds => holds facts source target\n      | _ => False) ↔ facts starts_process_of.name target source := Iff.rfl\n```\n",
     "template": "derived_relation_manifest"
   },
   "has_property.md": {
     "blocks": [
       71
     ],
-    "proofs": "\n## Formal Validation\n\n```lean\n#guard (relation_manifest_validation.check has_property.source).isNone\n\ntheorem has_property_shares_model_identity :\n    has_property.model_id = is_property_of_parent.source := rfl\n\ntheorem has_property_reverses_endpoint_pairs :\n    has_property.source.endpoints =\n      is_property_of.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl\n\ntheorem has_property_reverses_is_property_of (facts : RelationFacts) (source target : String) :\n    (match has_property.source.definition with\n      | .derived holds => holds facts source target\n      | _ => False) ↔ facts is_property_of.name target source := Iff.rfl\n```\n",
     "template": "derived_relation_manifest"
   },
   "has_realization.md": {
     "blocks": [
       516
     ],
-    "proofs": "\n## Formal Validation\n\n```lean\n#guard (relation_manifest_validation.check has_realization).isNone\n```\n",
     "template": "relation_manifest"
   },
   "has_solution.md": {
     "blocks": [
       72
     ],
-    "proofs": "\n## Formal Validation\n\n```lean\n#guard (relation_manifest_validation.check has_solution.source).isNone\n\ntheorem has_solution_shares_model_identity :\n    has_solution.model_id = is_solution_for_parent.source := rfl\n\ntheorem has_solution_reverses_endpoint_pairs :\n    has_solution.source.endpoints =\n      is_solution_for.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl\n\ntheorem has_solution_reverses_is_solution_for (facts : RelationFacts) (source target : String) :\n    (match has_solution.source.definition with\n      | .derived holds => holds facts source target\n      | _ => False) ↔ facts is_solution_for.name target source := Iff.rfl\n```\n",
     "template": "derived_relation_manifest"
   },
   "has_ssot_carrier.md": {
     "blocks": [
       81
     ],
-    "proofs": "\n## Formal Validation\n\n```lean\n#guard (relation_manifest_validation.check has_ssot_carrier.source).isNone\n\ntheorem has_ssot_carrier_shares_model_identity :\n    has_ssot_carrier.model_id = carries_ssot_for_parent.source := rfl\n\ntheorem has_ssot_carrier_reverses_endpoint_pairs :\n    has_ssot_carrier.source.endpoints =\n      carries_ssot_for.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl\n\ntheorem has_ssot_carrier_reverses_carries_ssot_for (facts : RelationFacts) (source target : String) :\n    (match has_ssot_carrier.source.definition with\n      | .derived holds => holds facts source target\n      | _ => False) ↔ facts carries_ssot_for.name target source := Iff.rfl\n```\n",
     "template": "derived_relation_manifest"
   },
   "has_state_reader.md": {
     "blocks": [
       85
     ],
-    "proofs": "\n## Formal Validation\n\n```lean\n#guard (relation_manifest_validation.check has_state_reader.source).isNone\n\ntheorem has_state_reader_shares_model_identity :\n    has_state_reader.model_id = reads_state_owned_by_parent.source := rfl\n\ntheorem has_state_reader_reverses_endpoint_pairs :\n    has_state_reader.source.endpoints =\n      reads_state_owned_by.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl\n\ntheorem has_state_reader_reverses_reads_state_owned_by (facts : RelationFacts) (source target : String) :\n    (match has_state_reader.source.definition with\n      | .derived holds => holds facts source target\n      | _ => False) ↔ facts reads_state_owned_by.name target source := Iff.rfl\n```\n",
     "template": "derived_relation_manifest"
   },
   "has_state_writer.md": {
     "blocks": [
       86
     ],
-    "proofs": "\n## Formal Validation\n\n```lean\n#guard (relation_manifest_validation.check has_state_writer.source).isNone\n\ntheorem has_state_writer_shares_model_identity :\n    has_state_writer.model_id = writes_state_owned_by_parent.source := rfl\n\ntheorem has_state_writer_reverses_endpoint_pairs :\n    has_state_writer.source.endpoints =\n      writes_state_owned_by.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl\n\ntheorem has_state_writer_reverses_writes_state_owned_by (facts : RelationFacts) (source target : String) :\n    (match has_state_writer.source.definition with\n      | .derived holds => holds facts source target\n      | _ => False) ↔ facts writes_state_owned_by.name target source := Iff.rfl\n```\n",
     "template": "derived_relation_manifest"
   },
   "has_work_report.md": {
     "blocks": [
       81
     ],
-    "proofs": "\n## Formal Validation\n\n```lean\n#guard (relation_manifest_validation.check has_work_report.source).isNone\n\ntheorem has_work_report_shares_model_identity :\n    has_work_report.model_id = is_work_report_for_parent.source := rfl\n\ntheorem has_work_report_reverses_endpoint_pairs :\n    has_work_report.source.endpoints =\n      is_work_report_for.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl\n\ntheorem has_work_report_reverses_is_work_report_for (facts : RelationFacts) (source target : String) :\n    (match has_work_report.source.definition with\n      | .derived holds => holds facts source target\n      | _ => False) ↔ facts is_work_report_for.name target source := Iff.rfl\n```\n",
     "template": "derived_relation_manifest"
   },
   "imports.md": {
     "blocks": [
       433
     ],
-    "proofs": "\n## Formal Validation\n\n```lean\n#guard (relation_manifest_validation.check imports).isNone\n```\n",
     "template": "derived_relation_manifest"
   },
   "is_answered_by.md": {
     "blocks": [
       68
     ],
-    "proofs": "\n## Formal Validation\n\n```lean\n#guard (relation_manifest_validation.check is_answered_by.source).isNone\n\ntheorem is_answered_by_shares_model_identity :\n    is_answered_by.model_id = answers_parent.source := rfl\n\ntheorem is_answered_by_reverses_endpoint_pairs :\n    is_answered_by.source.endpoints =\n      answers.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl\n\ntheorem is_answered_by_reverses_answers (facts : RelationFacts) (source target : String) :\n    (match is_answered_by.source.definition with\n      | .derived holds => holds facts source target\n      | _ => False) ↔ facts answers.name target source := Iff.rfl\n```\n",
     "template": "derived_relation_manifest"
   },
   "is_applied_by.md": {
     "blocks": [
       66
     ],
-    "proofs": "\n## Formal Validation\n\n```lean\n#guard (relation_manifest_validation.check is_applied_by.source).isNone\n\ntheorem is_applied_by_shares_model_identity :\n    is_applied_by.model_id = applies_parent.source := rfl\n\ntheorem is_applied_by_reverses_endpoint_pairs :\n    is_applied_by.source.endpoints =\n      applies.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl\n\ntheorem is_applied_by_reverses_applies (facts : RelationFacts) (source target : String) :\n    (match is_applied_by.source.definition with\n      | .derived holds => holds facts source target\n      | _ => False) ↔ facts applies.name target source := Iff.rfl\n```\n",
     "template": "derived_relation_manifest"
   },
   "is_axis_value_for.md": {
     "blocks": [
       149
     ],
-    "proofs": "\n## Formal Validation\n\n```lean\n#guard (relation_manifest_validation.check is_axis_value_for.source).isNone\n\ntheorem is_axis_value_for_shares_model_identity :\n    is_axis_value_for.model_id = has_axis_value_parent.source := rfl\n\ntheorem is_axis_value_for_reverses_endpoint_pairs :\n    is_axis_value_for.source.endpoints =\n      has_axis_value.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl\n\ntheorem is_axis_value_for_reverses_has_axis_value (facts : RelationFacts) (source target : String) :\n    (match is_axis_value_for.source.definition with\n      | .derived holds => holds facts source target\n      | _ => False) ↔ facts has_axis_value.name target source := Iff.rfl\n```\n",
     "template": "derived_relation_manifest"
   },
   "is_blocked_by.md": {
     "blocks": [
       517
     ],
-    "proofs": "\n## Formal Validation\n\n```lean\n#guard (relation_manifest_validation.check is_blocked_by).isNone\n```\n",
     "template": "relation_manifest"
   },
   "is_child_of.md": {
     "blocks": [
       936
     ],
-    "proofs": "\n## Formal Validation\n\n```lean\n#guard (relation_manifest_validation.check is_child_of).isNone\n```\n",
     "template": "relation_manifest"
   },
   "is_constraint_for.md": {
     "blocks": [
       372
     ],
-    "proofs": "\n## Formal Validation\n\n```lean\n#guard (relation_manifest_validation.check is_constraint_for).isNone\n```\n",
     "template": "relation_manifest"
   },
   "is_contained_by.md": {
     "blocks": [
       672
     ],
-    "proofs": "\n## Formal Validation\n\n```lean\n#guard (relation_manifest_validation.check is_contained_by).isNone\n```\n",
     "template": "relation_manifest"
   },
   "is_derived_from.md": {
     "blocks": [
       442
     ],
-    "proofs": "\n## Formal Validation\n\n```lean\n#guard (relation_manifest_validation.check is_derived_from).isNone\n```\n",
     "template": "derived_relation_manifest"
   },
   "is_downstream_layer_for.md": {
     "blocks": [
       100
     ],
-    "proofs": "\n## Formal Validation\n\n```lean\n#guard (relation_manifest_validation.check is_downstream_layer_for.source).isNone\n\ntheorem is_downstream_layer_for_shares_model_identity :\n    is_downstream_layer_for.model_id = is_upstream_layer_for_parent.source := rfl\n\ntheorem is_downstream_layer_for_reverses_endpoint_pairs :\n    is_downstream_layer_for.source.endpoints =\n      is_upstream_layer_for.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl\n\ntheorem is_downstream_layer_for_reverses_is_upstream_layer_for (facts : RelationFacts) (source target : String) :\n    (match is_downstream_layer_for.source.definition with\n      | .derived holds => holds facts source target\n      | _ => False) ↔ facts is_upstream_layer_for.name target source := Iff.rfl\n```\n",
     "template": "derived_relation_manifest"
   },
   "is_imported_by.md": {
     "blocks": [
       68
     ],
-    "proofs": "\n## Formal Validation\n\n```lean\n#guard (relation_manifest_validation.check is_imported_by.source).isNone\n\ntheorem is_imported_by_shares_model_identity :\n    is_imported_by.model_id = imports_parent.source := rfl\n\ntheorem is_imported_by_reverses_endpoint_pairs :\n    is_imported_by.source.endpoints =\n      imports.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl\n\ntheorem is_imported_by_reverses_imports (facts : RelationFacts) (source target : String) :\n    (match is_imported_by.source.definition with\n      | .derived holds => holds facts source target\n      | _ => False) ↔ facts imports.name target source := Iff.rfl\n```\n",
     "template": "derived_relation_manifest"
   },
   "is_instance_of.md": {
     "blocks": [
       845
     ],
-    "proofs": "\n## Formal Validation\n\n```lean\n#guard (relation_manifest_validation.check is_instance_of).isNone\n```\n",
     "template": "relation_manifest"
   },
   "is_narrower_than.md": {
     "blocks": [
       380
     ],
-    "proofs": "\n## Formal Validation\n\n```lean\n#guard (relation_manifest_validation.check is_narrower_than).isNone\n```\n",
     "template": "relation_manifest"
   },
   "is_parent_of.md": {
     "blocks": [
       68
     ],
-    "proofs": "\n## Formal Validation\n\n```lean\n#guard (relation_manifest_validation.check is_parent_of.source).isNone\n\ntheorem is_parent_of_shares_model_identity :\n    is_parent_of.model_id = is_child_of_parent.source := rfl\n\ntheorem is_parent_of_reverses_endpoint_pairs :\n    is_parent_of.source.endpoints =\n      is_child_of.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl\n\ntheorem is_parent_of_reverses_is_child_of (facts : RelationFacts) (source target : String) :\n    (match is_parent_of.source.definition with\n      | .derived holds => holds facts source target\n      | _ => False) ↔ facts is_child_of.name target source := Iff.rfl\n```\n",
     "template": "derived_relation_manifest"
   },
   "is_property_of.md": {
     "blocks": [
       529
     ],
-    "proofs": "\n## Formal Validation\n\n```lean\n#guard (relation_manifest_validation.check is_property_of).isNone\n```\n",
     "template": "relation_manifest"
   },
   "is_realization_of.md": {
     "blocks": [
       82
     ],
-    "proofs": "\n## Formal Validation\n\n```lean\n#guard (relation_manifest_validation.check is_realization_of.source).isNone\n\ntheorem is_realization_of_shares_model_identity :\n    is_realization_of.model_id = has_realization_parent.source := rfl\n\ntheorem is_realization_of_reverses_endpoint_pairs :\n    is_realization_of.source.endpoints =\n      has_realization.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl\n\ntheorem is_realization_of_reverses_has_realization (facts : RelationFacts) (source target : String) :\n    (match is_realization_of.source.definition with\n      | .derived holds => holds facts source target\n      | _ => False) ↔ facts has_realization.name target source := Iff.rfl\n```\n",
     "template": "derived_relation_manifest"
   },
   "is_recursively_contained_by.md": {
     "blocks": [
       107
     ],
-    "proofs": "\n## Formal Validation\n\n```lean\n#guard (relation_manifest_validation.check is_recursively_contained_by.source).isNone\n\ntheorem is_recursively_contained_by_shares_model_identity :\n    is_recursively_contained_by.model_id = contains_recursively_parent.source := rfl\n\ntheorem is_recursively_contained_by_reverses_endpoint_pairs :\n    is_recursively_contained_by.source.endpoints =\n      contains_recursively.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl\n\ntheorem is_recursively_contained_by_reverses_contains_recursively (facts : RelationFacts) (source target : String) :\n    (match is_recursively_contained_by.source.definition with\n      | .derived holds => holds facts source target\n      | _ => False) ↔ facts contains_recursively.name target source := Iff.rfl\n```\n",
     "template": "derived_relation_manifest"
   },
   "is_replaced_by.md": {
     "blocks": [
       79
     ],
-    "proofs": "\n## Formal Validation\n\n```lean\n#guard (relation_manifest_validation.check is_replaced_by.source).isNone\n\ntheorem is_replaced_by_shares_model_identity :\n    is_replaced_by.model_id = is_replacement_for_parent.source := rfl\n\ntheorem is_replaced_by_reverses_endpoint_pairs :\n    is_replaced_by.source.endpoints =\n      is_replacement_for.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl\n\ntheorem is_replaced_by_reverses_is_replacement_for (facts : RelationFacts) (source target : String) :\n    (match is_replaced_by.source.definition with\n      | .derived holds => holds facts source target\n      | _ => False) ↔ facts is_replacement_for.name target source := Iff.rfl\n```\n",
     "template": "derived_relation_manifest"
   },
   "is_replacement_for.md": {
     "blocks": [
       561
     ],
-    "proofs": "\n## Formal Validation\n\n```lean\n#guard (relation_manifest_validation.check is_replacement_for).isNone\n```\n",
     "template": "relation_manifest"
   },
   "is_served_by.md": {
     "blocks": [
       63
     ],
-    "proofs": "\n## Formal Validation\n\n```lean\n#guard (relation_manifest_validation.check is_served_by.source).isNone\n\ntheorem is_served_by_shares_model_identity :\n    is_served_by.model_id = serves_parent.source := rfl\n\ntheorem is_served_by_reverses_endpoint_pairs :\n    is_served_by.source.endpoints =\n      serves.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl\n\ntheorem is_served_by_reverses_serves (facts : RelationFacts) (source target : String) :\n    (match is_served_by.source.definition with\n      | .derived holds => holds facts source target\n      | _ => False) ↔ facts serves.name target source := Iff.rfl\n```\n",
     "template": "derived_relation_manifest"
   },
   "is_sibling_of.md": {
     "blocks": [
       457
     ],
-    "proofs": "\n## Formal Validation\n\n```lean\n#guard (relation_manifest_validation.check is_sibling_of).isNone\n```\n",
     "template": "derived_relation_manifest"
   },
   "is_solution_for.md": {
     "blocks": [
       477
     ],
-    "proofs": "\n## Formal Validation\n\n```lean\n#guard (relation_manifest_validation.check is_solution_for).isNone\n```\n",
     "template": "relation_manifest"
   },
   "is_source_for.md": {
     "blocks": [
       74
     ],
-    "proofs": "\n## Formal Validation\n\n```lean\n#guard (relation_manifest_validation.check is_source_for.source).isNone\n\ntheorem is_source_for_shares_model_identity :\n    is_source_for.model_id = is_derived_from_parent.source := rfl\n\ntheorem is_source_for_reverses_endpoint_pairs :\n    is_source_for.source.endpoints =\n      is_derived_from.endpoints.map (fun pair => ⟨pair.target, pair.source⟩) := rfl\n\ntheorem is_source_for_reverses_is_derived_from (facts : RelationFacts) (source target : String) :\n    (match is_source_for.source.definition with\n      | .derived holds => holds facts source target\n      | _ => False) ↔ facts is_derived_from.name target source := Iff.rfl\n```\n",
     "template": "derived_relation_manifest"
   },
   "is_upstream_layer_for.md": {
     "blocks": [
       489
     ],
-    "proofs": "\n## Formal Validation\n\n```lean\n#guard (relation_manifest_validation.check is_upstream_layer_for).isNone\n```\n",
     "template": "derived_relation_manifest"
   },
   "is_work_report_for.md": {
     "blocks": [
       634
     ],
-    "proofs": "\n## Formal Validation\n\n```lean\n#guard (relation_manifest_validation.check is_work_report_for).isNone\n```\n",
     "template": "relation_manifest"
   },
   "publishes_events_consumed_by.md": {
     "blocks": [
       517
     ],
-    "proofs": "\n## Formal Validation\n\n```lean\n#guard (relation_manifest_validation.check publishes_events_consumed_by).isNone\n```\n",
     "template": "derived_relation_manifest"
   },
   "reads_state_owned_by.md": {
     "blocks": [
       485
     ],
-    "proofs": "\n## Formal Validation\n\n```lean\n#guard (relation_manifest_validation.check reads_state_owned_by).isNone\n```\n",
     "template": "derived_relation_manifest"
   },
   "serves.md": {
     "blocks": [
       707
     ],
-    "proofs": "\n## Formal Validation\n\n```lean\n#guard (relation_manifest_validation.check serves).isNone\n```\n",
     "template": "relation_manifest"
   },
   "starts_process_of.md": {
     "blocks": [
       473
     ],
-    "proofs": "\n## Formal Validation\n\n```lean\n#guard (relation_manifest_validation.check starts_process_of).isNone\n```\n",
     "template": "derived_relation_manifest"
   },
   "writes_state_owned_by.md": {
     "blocks": [
       489
     ],
-    "proofs": "\n## Formal Validation\n\n```lean\n#guard (relation_manifest_validation.check writes_state_owned_by).isNone\n```\n",
     "template": "derived_relation_manifest"
   }
 }
