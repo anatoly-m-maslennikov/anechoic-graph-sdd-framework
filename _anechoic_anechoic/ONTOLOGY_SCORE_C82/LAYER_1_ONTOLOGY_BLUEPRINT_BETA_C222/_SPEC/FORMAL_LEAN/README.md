@@ -143,9 +143,9 @@ The Lean Ontology Engine compiles and validates this Blueprint.
 
 The Metamodel builds in three ordered Components.
 
-1. [Lean eDSL](../../LEAN_EDSL_C224/_SPEC/FORMAL_LEAN/lean_edsl.lean) owns the Lean declaration primitives and shared validation machinery.
-2. [Anechoic Abstract Model](../../ANECHOIC_ABSTRACT_MODEL_C225/_SPEC/FORMAL_LEAN/anechoic_abstract_model.lean) imports the eDSL and defines Node, Property, Relation, and Axis.
-3. [Anechoic Project Model](../../ANECHOIC_PROJECT_MODEL_C226/_SPEC/FORMAL_LEAN/anechoic_project_model.lean) imports the Abstract Model and defines Model and Manifest forms.
+1. [Lean eDSL](../../LAYER_1_LEAN_EDSL_C224/_SPEC/FORMAL_LEAN/lean_edsl.lean) owns the Lean declaration primitives and shared validation machinery.
+2. [Anechoic Abstract Model](../../LAYER_2_ANECHOIC_ABSTRACT_MODEL_C225/_SPEC/FORMAL_LEAN/anechoic_abstract_model.lean) imports the eDSL and defines Node, Property, Relation, and Axis.
+3. [Anechoic Project Model](../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/_SPEC/FORMAL_LEAN/anechoic_project_model.lean) imports the Abstract Model and defines Model and Manifest forms.
 
 The Blueprint compiles its authored declarations against that chain. The verifier checks the exact imports before using the completed Model to check the foundation's authored Manifests.
 

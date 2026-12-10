@@ -13,14 +13,14 @@ structure BlockOrigin where
   last_line : Nat
 
 def metamodel_sources : List (Name × System.FilePath) := [
-  (`lean_edsl, "../../LEAN_EDSL_C224/_SPEC/FORMAL_LEAN/lean_edsl.lean"),
-  (`anechoic_abstract_model, "../../ANECHOIC_ABSTRACT_MODEL_C225/_SPEC/FORMAL_LEAN/anechoic_abstract_model.lean"),
-  (`anechoic_project_model, "../../ANECHOIC_PROJECT_MODEL_C226/_SPEC/FORMAL_LEAN/anechoic_project_model.lean")]
+  (`lean_edsl, "../../LAYER_1_LEAN_EDSL_C224/_SPEC/FORMAL_LEAN/lean_edsl.lean"),
+  (`anechoic_abstract_model, "../../LAYER_2_ANECHOIC_ABSTRACT_MODEL_C225/_SPEC/FORMAL_LEAN/anechoic_abstract_model.lean"),
+  (`anechoic_project_model, "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/_SPEC/FORMAL_LEAN/anechoic_project_model.lean")]
 
 private def import_policy : List (System.FilePath × List Name) := [
-  ("../../LEAN_EDSL_C224/_SPEC/FORMAL_LEAN/lean_edsl.lean", [`Lean]),
-  ("../../ANECHOIC_ABSTRACT_MODEL_C225/_SPEC/FORMAL_LEAN/anechoic_abstract_model.lean", [`lean_edsl]),
-  ("../../ANECHOIC_PROJECT_MODEL_C226/_SPEC/FORMAL_LEAN/anechoic_project_model.lean", [`anechoic_abstract_model]),
+  ("../../LAYER_1_LEAN_EDSL_C224/_SPEC/FORMAL_LEAN/lean_edsl.lean", [`Lean]),
+  ("../../LAYER_2_ANECHOIC_ABSTRACT_MODEL_C225/_SPEC/FORMAL_LEAN/anechoic_abstract_model.lean", [`lean_edsl]),
+  ("../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/_SPEC/FORMAL_LEAN/anechoic_project_model.lean", [`anechoic_abstract_model]),
   ("relation_catalog.lean", [`anechoic_abstract_model]),
   ("model_manifests.lean", [`anechoic_project_model, `relation_catalog, `Std.Time.Format]),
   ("parent_relation_admission.lean", [`model_manifests]),

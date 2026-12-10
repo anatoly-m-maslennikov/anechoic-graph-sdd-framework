@@ -35,4 +35,4 @@ ComponentManifest(
 
 ## Lean Model Manifests
 
-The [Lean Ontology Engine](../ONTOLOGY_BLUEPRINT_BETA_C222/_SPEC/FORMAL_LEAN/README.md) compiles and validates the Ontology Blueprint Beta Manifests. Ontology Score owns the existing ontology and the active Project Model.
+The [Lean Ontology Engine](../LAYER_1_ONTOLOGY_BLUEPRINT_BETA_C222/_SPEC/FORMAL_LEAN/README.md) compiles and validates the Ontology Blueprint Beta Manifests. Ontology Score owns the existing ontology and the active Project Model.

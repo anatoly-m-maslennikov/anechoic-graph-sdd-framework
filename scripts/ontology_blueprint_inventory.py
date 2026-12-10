@@ -8,7 +8,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SCORE = ROOT / '_anechoic_anechoic' / 'ONTOLOGY_SCORE_C82'
-BLUEPRINT = SCORE / 'ONTOLOGY_BLUEPRINT_BETA_C222' / '_SPEC' / 'FORMAL_LEAN'
+BLUEPRINT = SCORE / 'LAYER_1_ONTOLOGY_BLUEPRINT_BETA_C222' / '_SPEC' / 'FORMAL_LEAN'
 
 
 def source_evidence(reference):

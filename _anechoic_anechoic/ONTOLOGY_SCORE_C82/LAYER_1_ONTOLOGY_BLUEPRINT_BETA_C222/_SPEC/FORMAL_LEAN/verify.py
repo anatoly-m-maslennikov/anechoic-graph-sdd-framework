@@ -12,9 +12,9 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parent
 MODULES = (
-    "../../LEAN_EDSL_C224/_SPEC/FORMAL_LEAN/lean_edsl.lean",
-    "../../ANECHOIC_ABSTRACT_MODEL_C225/_SPEC/FORMAL_LEAN/anechoic_abstract_model.lean",
-    "../../ANECHOIC_PROJECT_MODEL_C226/_SPEC/FORMAL_LEAN/anechoic_project_model.lean",
+    "../../LAYER_1_LEAN_EDSL_C224/_SPEC/FORMAL_LEAN/lean_edsl.lean",
+    "../../LAYER_2_ANECHOIC_ABSTRACT_MODEL_C225/_SPEC/FORMAL_LEAN/anechoic_abstract_model.lean",
+    "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/_SPEC/FORMAL_LEAN/anechoic_project_model.lean",
     "relation_catalog",
     "model_manifests",
     "parent_relation_admission",
