@@ -1,13 +1,20 @@
+import argparse
 import hashlib
 import json
 import re
-import sys
 from collections import defaultdict
 from copy import deepcopy
 from pathlib import Path
 
-descriptor, output = map(Path, sys.argv[1:])
-authored_root = Path(__file__).resolve().parent
+from verify import ATOM_IMPORT
+
+parser = argparse.ArgumentParser(description="Generate a scratch Relation catalog from a pinned descriptor.")
+parser.add_argument("descriptor", type=Path)
+parser.add_argument("output", type=Path)
+parser.add_argument("--blueprint", type=Path, required=True, help="Ontology Blueprint FORMAL_LEAN directory")
+args = parser.parse_args()
+descriptor, output = args.descriptor, args.output
+authored_root = args.blueprint.resolve()
 if output.resolve() == authored_root:
     raise SystemExit("Generate into a scratch directory. The authored Blueprint uses Draft Atom carriers.")
 raw = descriptor.read_bytes()
@@ -416,6 +423,8 @@ for name, authority, references in beta_relations:
     _, meaning = beta_manifest.read_text().split("\n## Meaning\n\n", 1)
     meaning, code = meaning.split("\n\n## Formal Manifest\n\n```lean\n", 1)
     counterpart = "IS_INSTANTIATION_OF" if name == "HAS_INSTANTIATION" else None
+    while match := ATOM_IMPORT.match(code):
+        code = code[match.end():]
     save(name, authority, counterpart, references, code.removesuffix("\n```\n").splitlines(), path_notations.get(name, []),
          authored_meaning=meaning.splitlines())
 
@@ -435,7 +444,7 @@ relation_entries = [
     for item in inventory
 ]
 catalog = "def relation_catalog : List Relation := [\n  " + ",\n  ".join(relation_entries) + "\n]\n\n"
-checks = (output / "relation_checks.lean").read_text()
+checks = Path(__file__).with_name("relation_checks.lean").read_text()
 (output / "relation_catalog.lean").write_text(compiled + catalog + checks + end)
 (output / "inventory.json").write_text(json.dumps(inventory, ensure_ascii=False, indent=2) + "\n")
 (directory / "manifest-evidence.json").write_text(

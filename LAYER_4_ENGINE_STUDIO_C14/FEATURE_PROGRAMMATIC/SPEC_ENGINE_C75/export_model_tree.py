@@ -21,6 +21,10 @@ def main():
     project_root = Path(__file__).resolve().parents[3]
     compiled = compile_static_structure(str(project_root))
     model = Path(compiled["control_root"]) / "LAYER_1_ONTOLOGY_BLUEPRINT_C82/LAYER_1_ONTOLOGY_BLUEPRINT_BETA_C222/_SPEC/FORMAL_LEAN"
+    engine = (
+        project_root / "LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200"
+        / "PROCESSORS_C204/PROJECT_MODEL_C213/lean_engine"
+    )
 
     with TemporaryDirectory(prefix="anechoic-model-tree-") as directory:
         output = Path(directory)
@@ -28,11 +32,11 @@ def main():
         structure.write_text(json.dumps(compiled["structure"]), encoding="utf-8")
         tree = output / "model-tree.json"
         subprocess.run(
-            [sys.executable, "-B", model / "verify.py", args.lean.resolve(), tree],
+            [sys.executable, "-B", engine / "verify.py", args.lean.resolve(), tree, "--blueprint", model],
             stdout=sys.stderr,
             check=True,
         )
-        command = [sys.executable, "-B", model / "render_model_tree.py", tree, "--structure", structure]
+        command = [sys.executable, "-B", engine / "render_model_tree.py", tree, "--structure", structure, "--blueprint", model]
         if args.json_output is not None:
             command.extend(["--json-output", args.json_output])
         if args.constraints_output is not None:

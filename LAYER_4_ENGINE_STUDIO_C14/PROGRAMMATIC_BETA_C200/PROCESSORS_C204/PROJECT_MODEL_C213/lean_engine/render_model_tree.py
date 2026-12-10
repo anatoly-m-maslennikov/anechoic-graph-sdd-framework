@@ -252,7 +252,10 @@ def main():
     parser.add_argument("--json-output", type=Path, help="also write the complete tree as JSON")
     parser.add_argument("--constraints-output", type=Path, help="write a second Markdown tree with value constraints")
     parser.add_argument("--reports-dir", type=Path, help="write Model tree, Property, and Manifest reports")
+    parser.add_argument("--blueprint", type=Path, help="Ontology Blueprint FORMAL_LEAN directory for the Manifest report")
     args = parser.parse_args()
+    if args.reports_dir is not None and args.blueprint is None:
+        parser.error("--reports-dir requires --blueprint")
     tree = json.loads(args.tree.read_text(encoding="utf-8"))
     if args.structure is not None:
         tree = _add_structure(tree, json.loads(args.structure.read_text(encoding="utf-8")))
@@ -265,7 +268,7 @@ def main():
         args.reports_dir.mkdir(parents=True, exist_ok=True)
         (args.reports_dir / "model-tree.md").write_text(markdown, encoding="utf-8")
         _property_reports(tree, args.reports_dir)
-        _manifest_report(Path(__file__).resolve().parent, args.reports_dir)
+        _manifest_report(args.blueprint.resolve(), args.reports_dir)
     print(markdown, end="")
 
 

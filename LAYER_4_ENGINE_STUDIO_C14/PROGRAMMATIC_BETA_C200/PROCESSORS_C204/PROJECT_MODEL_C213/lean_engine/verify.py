@@ -12,8 +12,7 @@ import sys
 import tempfile
 
 
-ROOT = Path(__file__).resolve().parent
-ENGINE = ROOT.parents[1] / "lean_engine"
+ENGINE = Path(__file__).resolve().parent
 MODULES = (
     "lean_edsl",
     "anechoic_abstract_model",
@@ -61,7 +60,7 @@ def _read_atom_blocks(carrier, lengths):
     return blocks
 
 
-def prepare_sources(source_root):
+def prepare_sources(blueprint, source_root):
     blocks = {}
     carriers = set()
     atoms = source_root / "atoms"
@@ -69,9 +68,9 @@ def prepare_sources(source_root):
     for folder in (Path("."), Path("relations")):
         (source_root / folder).mkdir(exist_ok=True)
         catalog_path = folder / "manifest-evidence.json"
-        catalog = json.loads((ROOT / catalog_path).read_text())
+        catalog = json.loads((blueprint / catalog_path).read_text())
         for name, evidence in catalog.items():
-            carrier = (ROOT / folder / evidence["carrier"]).resolve()
+            carrier = (blueprint / folder / evidence["carrier"]).resolve()
             if carrier in carriers:
                 raise ValueError(f"Duplicate carrier in the Manifest catalog: {carrier}")
             carriers.add(carrier)
@@ -81,7 +80,7 @@ def prepare_sources(source_root):
             evidence["carrier"] = os.path.relpath(local, source_root / folder)
             local.symlink_to(carrier)
         (source_root / catalog_path).write_text(json.dumps(catalog))
-    shutil.copyfile(ROOT / "inventory.json", source_root / "inventory.json")
+    shutil.copyfile(blueprint / "inventory.json", source_root / "inventory.json")
 
     def insert_atom(match):
         key = match[1]
@@ -113,17 +112,18 @@ SUITES = (
 )
 
 
-def verify(lean: Path, output: Path | None) -> None:
-    for line in (ROOT / "SHA256SUMS").read_text().splitlines():
-        expected, name = line.split("  ", 1)
-        if hashlib.sha256((ROOT / name).read_bytes()).hexdigest() != expected:
-            raise ValueError(f"Checksum mismatch: {name}")
+def verify(blueprint: Path, lean: Path, output: Path | None) -> None:
+    for root in (blueprint, ENGINE):
+        for line in (root / "SHA256SUMS").read_text().splitlines():
+            expected, name = line.split("  ", 1)
+            if hashlib.sha256((root / name).read_bytes()).hexdigest() != expected:
+                raise ValueError(f"Checksum mismatch: {root / name}")
 
     with tempfile.TemporaryDirectory() as directory:
         scratch = Path(directory)
         sources = scratch / "sources"
         sources.mkdir()
-        prepare_sources(sources)
+        prepare_sources(blueprint, sources)
         tree = scratch / "model-tree.json"
         env = os.environ.copy()
         env["LEAN_PATH"] = directory
@@ -132,7 +132,7 @@ def verify(lean: Path, output: Path | None) -> None:
         if output is not None:
             env["ANECHOIC_MODEL_TREE_OUTPUT"] = str(tree)
 
-        subprocess.run([lean, "--version"], check=True, cwd=ROOT, env=env)
+        subprocess.run([lean, "--version"], check=True, cwd=sources, env=env)
         command = [lean, "-DwarningAsError=true", "-Dlinter.unusedVariables=true"]
         for module in MODULES:
             source = sources / f"{module}.lean"
@@ -151,9 +151,10 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("lean", type=Path, help="path to the Lean executable")
     parser.add_argument("output", nargs="?", type=Path, help="optional Model tree JSON path")
+    parser.add_argument("--blueprint", type=Path, required=True, help="Ontology Blueprint FORMAL_LEAN directory")
     args = parser.parse_args()
     try:
-        verify(args.lean.absolute(), args.output.absolute() if args.output is not None else None)
+        verify(args.blueprint.resolve(), args.lean.absolute(), args.output.absolute() if args.output is not None else None)
     except subprocess.CalledProcessError as error:
         return error.returncode if error.returncode > 0 else 128 - error.returncode
     except (OSError, ValueError) as error:

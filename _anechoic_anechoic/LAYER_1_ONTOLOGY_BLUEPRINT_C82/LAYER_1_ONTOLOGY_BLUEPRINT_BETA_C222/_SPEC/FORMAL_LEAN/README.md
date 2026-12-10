@@ -149,7 +149,7 @@ The Metamodel builds in three ordered Components.
 2. [Anechoic Abstract Model](../../LAYER_2_ANECHOIC_ABSTRACT_MODEL_C225/_ONT/CONT/) imports the eDSL and defines Node, Property, Relation, and Axis.
 3. [Anechoic Project Model](../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/_ONT/) imports the Abstract Model and defines Model and Manifest forms.
 
-The verifier reads the Formal Manifest blocks from the Active Atoms and assembles temporary Lean modules using the [engine sources](../../lean_engine/). The verifier checks the exact imports before using the completed Model to check the foundation's authored Manifests.
+The [Lean Ontology Engine](../../../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/PROJECT_MODEL_C213/lean_engine/) belongs to Programmatic Beta's Project Model Processor (C213). It reads the Active Formal Manifests in this Blueprint, assembles temporary Lean modules, and checks their imports and declarations.
 
 Each `import Anechoic.Atoms.AN_S_<id>` at the start of a Formal Manifest names the Active provider Atom. The assembler consumes those lines before copying the Lean body. The verifier resolves the direct provider Atoms from Lean's elaborated declarations and the Model's wider parents. It refuses missing, duplicate, and extra imports. Every L3 Node also imports the L2 Property Manifest for its root Property declarations.
 
@@ -167,8 +167,12 @@ The compiler applies one shared structural rule to Atom and every descendant rea
 
 Real Validation states conditions on typed values and instances. The suite checks admitted and refused examples for those conditions.
 
+From the repository root, set the Studio engine and Blueprint directories.
+
 ```sh
-python3 verify.py /absolute/path/to/lean
+engine=LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/PROJECT_MODEL_C213/lean_engine
+blueprint=_anechoic_anechoic/LAYER_1_ONTOLOGY_BLUEPRINT_C82/LAYER_1_ONTOLOGY_BLUEPRINT_BETA_C222/_SPEC/FORMAL_LEAN
+python3 "$engine/verify.py" /absolute/path/to/lean --blueprint "$blueprint"
 ```
 
 Node declarations list root labels. A Property Pattern supplies the names a direct child may use.
@@ -186,8 +190,8 @@ An Atom declares one or both SSOT parent Relations in Header.Relations. Each key
 A Component with a parent uses `IS_CHILD_OF` to name that Component. The Project Structure export shows this link from the parent as `is_parent_of`. Top-level Components appear under the Structure root without an instance parent.
 
 ```sh
-python3 verify.py /absolute/path/to/lean /absolute/path/to/tree.json
-python3 render_model_tree.py /absolute/path/to/tree.json > tree.md
+python3 "$engine/verify.py" /absolute/path/to/lean tree.json --blueprint "$blueprint"
+python3 "$engine/render_model_tree.py" tree.json > tree.md
 ```
 
 The original Relation Manifest declares the Relation instance. A reverse Manifest names the same instance in the opposite direction and derives its endpoints and facts. SSOT Relation names use `UPPER_SNAKE_CASE`. Derived Relation names use `lower_snake_case`, including Derived originals. The verifier compares each direction and its original with `inventory.json`. The Markdown tree shows the reverse name with `<-->`.
