@@ -1,6 +1,7 @@
 """Check the Lean Ontology Engine Lean package and optionally export the Model tree."""
 
 import argparse
+from graphlib import CycleError, TopologicalSorter
 import hashlib
 import json
 import os
@@ -34,18 +35,33 @@ MODULES = (
     "model_ownership_checks",
 )
 ATOM_SLOT = re.compile(r"^@@ATOM ([^\n]+)@@\n", re.MULTILINE)
-ATOM_IMPORT = re.compile(r"^import Anechoic\.Atoms\.AN_S_[0-9]+\n")
+ATOM_MODULE = re.compile(r"Anechoic\.Atoms\.AN_S_[0-9]+")
+STANDARD_MODULE = re.compile(r"(?:Init|Lean|Std)(?:\.[A-Za-z_][A-Za-z0-9_']*)*")
+IMPORT_COMMAND = re.compile(r"^[ \t]*(?:(?:public|meta)[ \t]+)*import\b", re.MULTILINE)
+LAYERS = (
+    "LAYER_1_LEAN_EDSL_C224",
+    "LAYER_2_ANECHOIC_ABSTRACT_MODEL_C225",
+    "LAYER_3_ANECHOIC_PROJECT_MODEL_C226",
+)
+ALLOWED_ATOM_IMPORT_LAYERS = ((), (1,), (1, 2, 3))
 
 
-def _read_atom_blocks(carrier, lengths):
+def _read_atom_formal(carrier, lengths):
     prefix, header, body = carrier.read_text().split("---\n", 2)
     if prefix or not re.search(r"^  Status: active$", header, re.MULTILINE):
         raise ValueError(f"Expected an Active Atom: {carrier}")
+    ids = re.findall(r"^Atom ID: AN-S-([0-9]+)$", header, re.MULTILINE)
+    if len(ids) != 1:
+        raise ValueError(f"Expected one Spec Atom ID: {carrier}")
     _, formal = body.split("\n## Formal Manifest\n\n```lean\n", 1)
     code, _ = formal.split("\n```", 1)
     remaining = code + "\n"
-    while match := ATOM_IMPORT.match(remaining):
-        remaining = remaining[match.end():]
+    imports = []
+    while remaining.startswith("import "):
+        line, _, remaining = remaining.partition("\n")
+        imports.append(line.removeprefix("import "))
+    if IMPORT_COMMAND.search(remaining):
+        raise ValueError(f"{carrier}: imports must use the Formal Manifest header")
     blocks = []
     for ordinal, length in enumerate(lengths):
         block, remaining = remaining[:length], remaining[length:]
@@ -58,12 +74,41 @@ def _read_atom_blocks(carrier, lengths):
             remaining = remaining[1:]
     if remaining or not blocks:
         raise ValueError(f"Unexpected content outside Formal Manifest blocks: {carrier}")
-    return blocks
+    return f"Anechoic.Atoms.AN_S_{ids[0]}", imports, blocks
+
+
+def _check_import_graph(manifests):
+    graph = {}
+    standard_imports = set()
+    for module, (carrier, layer, imports) in manifests.items():
+        if len(imports) != len(set(imports)):
+            raise ValueError(f"{carrier}: duplicate Manifest import")
+        graph[module] = []
+        for target in imports:
+            if layer == 1 and STANDARD_MODULE.fullmatch(target):
+                standard_imports.add(target)
+                continue
+            if not ATOM_MODULE.fullmatch(target):
+                raise ValueError(f"{carrier}: L{layer} does not allow import {target!r}")
+            if target not in manifests:
+                raise ValueError(f"{carrier}: unknown Manifest import {target}")
+            provider_layer = manifests[target][1]
+            if provider_layer not in ALLOWED_ATOM_IMPORT_LAYERS[layer - 1]:
+                raise ValueError(f"{carrier}: L{layer} cannot import L{provider_layer} Manifest {target}")
+            graph[module].append(target)
+    try:
+        TopologicalSorter(graph).prepare()
+    except CycleError as error:
+        route = " → ".join(manifests[module][0].name for module in error.args[1])
+        raise ValueError(f"Manifest import cycle: {route}") from error
+    return standard_imports
 
 
 def prepare_sources(blueprint, source_root):
     blocks = {}
     carriers = set()
+    manifests = {}
+    blueprint_root = blueprint.parents[1].resolve()
     atoms = source_root / "atoms"
     atoms.mkdir()
     for folder in (Path("."), Path("relations")):
@@ -75,12 +120,20 @@ def prepare_sources(blueprint, source_root):
             if carrier in carriers:
                 raise ValueError(f"Duplicate carrier in the Manifest catalog: {carrier}")
             carriers.add(carrier)
-            for index, block in enumerate(_read_atom_blocks(carrier, evidence["blocks"])):
+            layer_folder = carrier.relative_to(blueprint_root).parts[0]
+            if layer_folder not in LAYERS:
+                raise ValueError(f"{carrier}: Manifest must belong to a Blueprint layer")
+            module, imports, declaration_blocks = _read_atom_formal(carrier, evidence["blocks"])
+            if module in manifests:
+                raise ValueError(f"{carrier}: duplicate Manifest module {module}")
+            manifests[module] = carrier, LAYERS.index(layer_folder) + 1, imports
+            for index, block in enumerate(declaration_blocks):
                 blocks[f"{(folder / name).as_posix()}#{index}"] = block
             local = atoms / carrier.name
             evidence["carrier"] = os.path.relpath(local, source_root / folder)
             local.symlink_to(carrier)
         (source_root / catalog_path).write_text(json.dumps(catalog))
+    standard_imports = _check_import_graph(manifests)
     shutil.copyfile(blueprint / "inventory.json", source_root / "inventory.json")
 
     def insert_atom(match):
@@ -94,7 +147,10 @@ def prepare_sources(blueprint, source_root):
         template = ENGINE / f"{name}.in"
         target = source_root / name
         if template.is_file():
-            target.write_text(ATOM_SLOT.sub(insert_atom, template.read_text()))
+            source = ATOM_SLOT.sub(insert_atom, template.read_text())
+            if module == "lean_edsl":
+                source = "".join(f"import {name}\n" for name in sorted(standard_imports - {"Lean"})) + source
+            target.write_text(source)
         else:
             shutil.copyfile(ENGINE / name, target)
     if blocks:

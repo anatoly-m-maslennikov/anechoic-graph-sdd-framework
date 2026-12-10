@@ -92,9 +92,10 @@ def manifest_evidence (file : System.FilePath) : IO ManifestEvidence := do
 
 def manifest_code_and_imports (code : String) : String × List String :=
   let lines := code.splitOn "\n"
-  let header := lines.takeWhile (·.startsWith "import Anechoic.Atoms.")
+  let header := lines.takeWhile (·.startsWith "import ")
   (String.intercalate "\n" (lines.drop header.length),
-    header.map fun line => (line.drop "import ".length).toString)
+    (header.filter (·.startsWith "import Anechoic.Atoms.")).map fun line =>
+      (line.drop "import ".length).toString)
 
 private def carrier_module (header : String) : Except String String := do
   let [id] := (header.splitOn "\n").filterMap fun line =>
