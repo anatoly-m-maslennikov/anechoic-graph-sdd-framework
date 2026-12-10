@@ -5,12 +5,13 @@ Viewpoint Axis Manifest
 ## Meaning
 
 Viewpoint classifies Specification and Model Project Config Atoms.
-Ontology/Continuant uses `ONT/CONT`. Ontology/Occurrent uses `ONT/OCCU`.
+The canonical Ontology branches are `ONT/CONTINUANT` and `ONT/OCCURRENT`.
+Their short forms `ONT/CONT` and `ONT/OCCU` select the same respective branches.
 
 ## Formal Manifest
 
 ```lean
-def ontology_viewpoints : List String := ["ONT", "ONT/CONT", "ONT/OCCU"]
+def ontology_viewpoints : List String := ["ONT", "ONT/CONTINUANT", "ONT/OCCURRENT", "ONT/CONT", "ONT/OCCU"]
 
 def viewpoint_axis : AxisManifest where
   name := "Viewpoint"
@@ -53,8 +54,10 @@ structure ViewpointBranch where
   deriving DecidableEq, Repr
 
 def ontology_viewpoint_branch : ViewpointBranch := ⟨"ONT", ["DOM", "SPEC//DES//DOM"]⟩
+def continuant_viewpoint_branch : ViewpointBranch :=
+  ⟨"ONT/CONTINUANT", ["ONT/CONT", "DOM/CONT", "SPEC//DES//DOM//CONTINUANT"]⟩
 def occurrent_viewpoint_branch : ViewpointBranch :=
-  ⟨"ONT/OCCU", ["DOM/OCCU", "SPEC//DES//DOM//OCCURRENT"]⟩
+  ⟨"ONT/OCCURRENT", ["ONT/OCCU", "DOM/OCCU", "SPEC//DES//DOM//OCCURRENT"]⟩
 def structure_viewpoint_branch : ViewpointBranch := ⟨"SWE", ["SPEC//SWE"]⟩
 
 private def viewpoint_parts (path : String) : List String :=

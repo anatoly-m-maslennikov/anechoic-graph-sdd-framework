@@ -172,6 +172,7 @@ def model_tree (roots : List ModelTreeRoot) (edges : List ModelTreeEdge)
         | .ticket => ("ticket_atom_template", "Ticket Atom Template")
       [("kind", Json.str kind), ("kind_label", Json.str label), ("template_id", Json.str template.id)] ++
         template.filename_code.toList.map (fun code => ("filename_code", .str code)) ++
+        template.governing_component_id.toList.map (fun id => ("governing_component_id", .str id)) ++
         template.viewpoint_branch.toList.map (fun branch =>
           ("viewpoint_branch", Json.mkObj [("root", .str branch.root), ("aliases", toJson branch.aliases)]))
     nodes := nodes.push (Json.mkObj (fields ++ axes ++ constraints ++ pairing ++ template_fields))

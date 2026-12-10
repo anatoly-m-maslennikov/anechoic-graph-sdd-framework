@@ -2483,9 +2483,15 @@ def model_manifest_parent : ModelRelationFact :=
 def entity_manifest_parent : ModelRelationFact :=
   ⟨model_manifest_parent.source ++ "//Entity Manifest", is_narrower_than, model_manifest_parent.source⟩
 
+def property_pattern_manifest_parent : ModelRelationFact :=
+  ⟨entity_manifest_parent.source ++ "//Property Pattern Manifest", is_narrower_than, entity_manifest_parent.source⟩
+
+def property_manifest_template_parent : ModelRelationFact :=
+  ⟨property_pattern_manifest_parent.source ++ "//Property Manifest", is_narrower_than, property_pattern_manifest_parent.source⟩
+
 def derived_property_manifest_parent : ModelRelationFact :=
-  let parent := entity_manifest_parent.source ++ "//Property Manifest"
-  ⟨parent ++ "//Derived Property Manifest", is_narrower_than, parent⟩
+  ⟨property_manifest_template_parent.source ++ "//Derived Property Manifest", is_narrower_than,
+    property_manifest_template_parent.source⟩
 
 def property_manifest_template_id (property : PropertyManifest) : String :=
   if property.value.authority == some "Derived" then "derived_property_manifest"
@@ -2902,7 +2908,7 @@ def atom_relation_pattern : PropertyPattern where
 
 def atom_relation_property (relation : Relation) (targets : Cardinality) : PropertyManifest where
   property := ⟨relation.name⟩
-  subject := .owned (.property atom_relation_pattern.owner)
+  subject := atom_relation_pattern.owner
   value := { format := String, cardinality := targets, authority := some relation.authority }
 
 -- Atom.Header.Context Manifest
@@ -3611,7 +3617,7 @@ def authority_parent : ModelRelationFact :=
   axis_instance_parent authority_axis axis.parent_fact.source
 
 -- Viewpoint Axis Manifest
-def ontology_viewpoints : List String := ["ONT", "ONT/CONT", "ONT/OCCU"]
+def ontology_viewpoints : List String := ["ONT", "ONT/CONTINUANT", "ONT/OCCURRENT", "ONT/CONT", "ONT/OCCU"]
 
 def viewpoint_axis : AxisManifest where
   name := "Viewpoint"
@@ -3654,8 +3660,10 @@ structure ViewpointBranch where
   deriving DecidableEq, Repr
 
 def ontology_viewpoint_branch : ViewpointBranch := ⟨"ONT", ["DOM", "SPEC//DES//DOM"]⟩
+def continuant_viewpoint_branch : ViewpointBranch :=
+  ⟨"ONT/CONTINUANT", ["ONT/CONT", "DOM/CONT", "SPEC//DES//DOM//CONTINUANT"]⟩
 def occurrent_viewpoint_branch : ViewpointBranch :=
-  ⟨"ONT/OCCU", ["DOM/OCCU", "SPEC//DES//DOM//OCCURRENT"]⟩
+  ⟨"ONT/OCCURRENT", ["ONT/OCCU", "DOM/OCCU", "SPEC//DES//DOM//OCCURRENT"]⟩
 def structure_viewpoint_branch : ViewpointBranch := ⟨"SWE", ["SPEC//SWE"]⟩
 
 private def viewpoint_parts (path : String) : List String :=

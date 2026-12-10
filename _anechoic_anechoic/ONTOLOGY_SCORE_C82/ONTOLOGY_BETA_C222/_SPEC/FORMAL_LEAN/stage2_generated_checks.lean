@@ -24,12 +24,26 @@ open Anechoic.Model (ticket_atom_parent ticket_asset_parent work_report_template
 #guard (ticket_filename_code decision_template).isNone
 #guard (ticket_templates.map (·.filename_code)) == [some "T", some "I", some "A", some "A", some "A"]
 #guard (project_templates ++ model_templates).all (·.filename_code.isNone)
-#guard (model_templates.map fun template => (template.id, template.control_flow)).isPerm (
-  ["model_manifest", "node_manifest", "relation_manifest", "property_manifest", "property_pattern_manifest",
-   "axis_manifest", "derived_property_manifest", "derived_relation_manifest", "constraint_manifest",
-   "validation_manifest"].map (fun id => (id, some "Declarative")) ++
-  ["workflow_manifest", "lifecycle_manifest"].map (fun id => (id, some "Imperative")))
-#guard (project_templates ++ ticket_templates).all (·.control_flow.isNone)
+#guard
+  let expected := fun (ids : List String) (flow viewpoint owner : String) =>
+    ids.map fun id => (id, some flow, some viewpoint, some owner)
+  (model_templates.map fun template => (template.id, template.control_flow,
+    template.viewpoint_branch.map (·.root), template.governing_component_id)).isPerm (
+    expected ["model_manifest", "node_manifest", "relation_manifest", "property_manifest",
+      "property_pattern_manifest", "axis_manifest", "derived_property_manifest", "derived_relation_manifest",
+      "constraint_manifest"] "Declarative" "ONT/CONTINUANT" "C9" ++
+    expected ["validation_manifest"] "Imperative" "ONT/CONTINUANT" "C9" ++
+    expected ["workflow_manifest", "lifecycle_manifest"] "Imperative" "ONT/OCCURRENT" "C58")
+#guard (project_templates ++ ticket_templates).all fun template =>
+  template.control_flow.isNone && template.governing_component_id.isNone
+#guard
+  let canonical_and_short := ["ONT/CONTINUANT", "ONT/OCCURRENT", "ONT/CONT", "ONT/OCCU"]
+  let declared := match Anechoic.Model.viewpoint_axis.rule with
+    | some (.closed_list values) => values
+    | _ => []
+  canonical_and_short.all declared.contains &&
+    ("ONT" :: "DOM/CONT" :: "DOM/OCCU" :: canonical_and_short).all fun viewpoint =>
+      Anechoic.Model.spec_viewpoint_admitted .project_config none (some viewpoint)
 #guard Anechoic.RelationModel.is_work_report_for.endpoints.any fun pair =>
   pair.source.allowed_types.contains work_report_template.ref.name
 #guard Anechoic.RelationModel.has_axis_value.endpoints.any fun pair =>
@@ -45,6 +59,14 @@ open Anechoic.Model (ticket_atom_parent ticket_asset_parent work_report_template
     [⟨"Template", .error, "Template is not admitted in this scope"⟩]
 #guard (templates_for .spec .model).any (·.id == "property_pattern_manifest")
 #guard (templates_for .project_config .model).any (·.id == "property_pattern_manifest")
+#guard
+  let parent_of := fun (child parent : String) =>
+    (lookup_template .spec .model child).any fun template =>
+      (lookup_template .spec .model parent).any fun ancestor =>
+        template.parent == ancestor.address && template.parent_relation == Anechoic.RelationModel.is_narrower_than.name
+  parent_of "property_manifest" "property_pattern_manifest" &&
+    parent_of "derived_property_manifest" "property_manifest" &&
+    parent_of "derived_relation_manifest" "relation_manifest"
 #guard (lookup_template .spec .model "derived_property_manifest").any fun template =>
   template.parent.endsWith "//Property Manifest" && template.sections == ["Meaning", "Formal Manifest"]
 #guard (lookup_template .project_config .model "derived_relation_manifest").any fun template =>
@@ -127,26 +149,30 @@ private def check_roots (seed : Nat) : IO Nat := do
   return 8
 
 private def check_viewpoint_branches (seed : Nat) : IO Unit := do
+  let continuant := ["ONT/CONTINUANT", "ONT/CONT", "DOM/CONT", "SPEC//DES//DOM//CONTINUANT"]
+  let occurrent := ["ONT/OCCURRENT", "ONT/OCCU", "DOM/OCCU", "SPEC//DES//DOM//OCCURRENT"]
   let cases := [
     (.project, "component_manifest", ["SWE", "SPEC//SWE//QA", "SWE/SWD/SWA"], ["ONT/CONT", "SWE/Unknown", "SWEX"]),
     (.project, "endpoint_manifest", ["SWE/DevOps", "SWE/SWD/Internal API/IPC"], ["DOM/OCCU", "SWE///QA"]),
-    (.project, "project_manifest", ["SWE", "SWE/SWD"], ["ONT", "SPEC"]),
-    (.model, "manifest", ["ONT", "ONT/CONT", "ONT/OCCU", "DOM", "DOM/CONT", "SPEC//DES//DOM//OCCURRENT"],
-      ["SWE", "ONT/Unknown", "DOMX/CONT"]),
-    (.model, "node_manifest", ["ONT/CONT", "DOM/OCCU"], ["SPEC//DES//IO", "SWE/SWD"]),
-    (.model, "validation_manifest", ["ONT/OCCU", "DOM/OCCU", "SPEC//DES//DOM//OCCURRENT"], ["ONT", "ONT/CONT"]),
-    (.model, "lifecycle_manifest", ["ONT/OCCU", "DOM/OCCU"], ["DOM/CONT", "SWE"])]
+    (.project, "project_manifest", ["SWE", "SWE/SWD"], ["ONT", "SPEC"])] ++
+    ("manifest" :: model_templates.map (·.id)).map fun id =>
+      let (accepted, opposite) := if ["workflow_manifest", "lifecycle_manifest"].contains id then
+        (occurrent, continuant) else (continuant, occurrent)
+      (.model, id, accepted, opposite ++ ["ONT", "DOM", "SPEC//DES//DOM", "SWE", "ONT/Unknown", "DOMX/CONT"])
   for (scope, id, accepted, refused) in cases do
     let some template := lookup_template .spec scope id
       | throw (IO.userError s!"Missing Template {id}")
     let body := String.join (("Summary" :: template.sections).map (render_section seed))
-    for viewpoint in accepted do
-      require s!"{id} admits {viewpoint}"
-        ((revision_diagnostics .spec scope id (some viewpoint) canonical_revision_validation true false body).isEmpty)
-    for viewpoint in none :: refused.map some do
-      let issues := revision_diagnostics .spec scope id viewpoint canonical_revision_validation true false body
-      require s!"{id} refuses {viewpoint}"
-        (issues.map (fun issue => (issue.location, issue.severity)) == [("Header.Context.Specification.Viewpoint", .error)])
+    for family in (if scope == .model then [.spec, .project_config] else [.spec]) do
+      let location := if family == .project_config then "Header.Context.Project Config.Viewpoint"
+        else "Header.Context.Specification.Viewpoint"
+      for viewpoint in accepted do
+        require s!"{family.marker} {id} admits {viewpoint}"
+          ((revision_diagnostics family scope id (some viewpoint) canonical_revision_validation true false body).isEmpty)
+      for viewpoint in none :: refused.map some do
+        let issues := revision_diagnostics family scope id viewpoint canonical_revision_validation true false body
+        require s!"{family.marker} {id} refuses {viewpoint}"
+          (issues.map (fun issue => (issue.location, issue.severity)) == [(location, .error)])
 
 private def check_fences (seed : Nat) : IO Nat := do
   let some template := (templates_for .spec .project).find? (·.id == "decision")

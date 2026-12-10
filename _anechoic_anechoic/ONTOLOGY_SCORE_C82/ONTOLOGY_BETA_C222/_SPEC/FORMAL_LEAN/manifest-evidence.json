@@ -128,7 +128,7 @@
   },
   "atom-relation-pattern-manifest.md": {
     "blocks": [
-      914
+      895
     ],
     "template": "property_pattern_manifest"
   },
@@ -464,6 +464,7 @@
     "blocks": [
       865,
       282,
+      159,
       84
     ],
     "template": "manifest",
@@ -471,7 +472,7 @@
   },
   "property-pattern-manifest.md": {
     "blocks": [
-      330
+      531
     ],
     "template": "manifest"
   },
@@ -540,7 +541,7 @@
   },
   "spec-manifest-group-manifest.md": {
     "blocks": [
-      600
+      967
     ],
     "template": "manifest",
     "declaration_kind": "supporting"
@@ -704,7 +705,7 @@
   },
   "viewpoint-axis-manifest.md": {
     "blocks": [
-      2201
+      2383
     ],
     "template": "axis_manifest"
   },
@@ -1931,7 +1932,7 @@
   },
   "derived-property-template-manifest.md": {
     "blocks": [
-      386
+      387
     ],
     "template": "manifest",
     "declaration_kind": "supporting"

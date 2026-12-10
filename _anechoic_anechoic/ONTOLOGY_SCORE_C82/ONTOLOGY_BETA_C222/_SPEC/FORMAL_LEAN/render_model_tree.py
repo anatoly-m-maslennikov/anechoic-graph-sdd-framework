@@ -112,7 +112,14 @@ def render_model_tree(tree, *, with_constraints=False):
         kind = f" ({kind_label})" if kind_label else ""
         axes = _axis_suffix(node.get("axes"))
         constraints = _constraint_suffix(node) if with_constraints else ""
-        lines.append(f"{'  ' * depth}- {prefix}{node['label']}{kind}{axes}{constraints}")
+        classification = ""
+        if node.get("kind") == "model_manifest_template" and (branch := node.get("viewpoint_branch")):
+            classification = f" · `Viewpoint: {branch['root']}`"
+        if component_id := node.get("governing_component_id"):
+            component = nodes.get(f"component:{component_id}")
+            owner = f"{component_id} ({component['label']})" if component else component_id
+            classification += f" · `Component: {owner}`"
+        lines.append(f"{'  ' * depth}- {prefix}{node['label']}{kind}{axes}{classification}{constraints}")
         if reverse_name := node.get("reverse_name"):
             reverse_axes = _axis_suffix(node.get("reverse_axes"))
             lines.append(f"{'  ' * (depth + 1)}- `<-->` {reverse_name}{reverse_axes}")

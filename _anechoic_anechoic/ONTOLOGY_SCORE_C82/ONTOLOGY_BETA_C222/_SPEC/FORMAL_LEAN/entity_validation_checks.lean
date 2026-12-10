@@ -69,6 +69,45 @@ private def entity_model (kind : NodeRef) : ModelEntity := {
   value := { format := Nat, cardinality := ⟨1, none⟩ } }).isNone
 #guard (property_pattern_validation.check atom_relation_pattern).isNone
 
+example (property : PropertyManifest) (valid : property_declaration_validation.check property = none) :
+    property_pattern_validation.check property.toPropertyPattern = none := by
+  cases parent : property_pattern_validation.check property.toPropertyPattern with
+  | none => rfl
+  | some issue => simp [property_declaration_validation, named_property_pattern_validation, parent] at valid
+
+#guard [PropertySubject.global, .owned (.node atom.ref), .owned (.property Atom.header.ref)].all fun subject =>
+  ([⟨0, some 1⟩, exactly 0, exactly 1] : List Cardinality).all fun bounds =>
+    let property := { Atom.Header.State.version with subject, cardinality := bounds }
+    let pattern := property.toPropertyPattern
+    (property_declaration_validation.check property).isNone && pattern.accepts property &&
+      pattern.owner == subject && pattern.names == ["Version"] && pattern.cardinality == bounds
+
+#guard [({ Atom.Header.State.version with property := ⟨" "⟩ } : PropertyManifest),
+    { Atom.Header.State.version with subject := .owned (.node ⟨" "⟩) },
+    { Atom.Header.State.version with subject := .owned (.property ⟨some atom.ref, []⟩) },
+    { Atom.Header.State.version with cardinality := ⟨2, some 1⟩ }].all fun property =>
+  let issue := property_pattern_validation.check property.toPropertyPattern
+  issue.isSome && property_declaration_validation.check property == issue
+
+#guard
+  let pattern := Atom.Header.State.version.toPropertyPattern
+  [({ pattern with names := [] } : PropertyPattern), { pattern with names := ["A", "B"] },
+    { pattern with cardinality := ⟨0, none⟩ }].all fun wider =>
+      (property_pattern_validation.check wider).isNone && (named_property_pattern_validation.check wider).isSome
+
+#guard
+  let root : PropertyPattern := ⟨.owned (.node atom.ref), ["Header", "Content"], ⟨0, none⟩⟩
+  let nested : PropertyPattern := ⟨Atom.header.ref, ["Relations"], ⟨0, none⟩⟩
+  let model : PropertyPattern := ⟨.global, ["Header"], ⟨0, none⟩⟩
+  let declarations := [Atom.header, Atom.content, Atom.Header.relations, { Atom.header with subject := .global }]
+  let patterns := [root, nested, model]
+  (property_pattern_catalog_issue patterns declarations [atom]).isNone &&
+    (property_pattern_catalog_issue patterns declarations []).isSome &&
+    (property_pattern_catalog_issue patterns [Atom.content] [atom]).isSome &&
+    (property_pattern_catalog_issue (root :: patterns) declarations [atom]).isSome &&
+    (property_pattern_catalog_issue patterns ({ Atom.content with subject := .global } :: declarations) [atom]).isSome &&
+    (property_pattern_validation.check { root with names := ["Header", "Header"] }).isSome
+
 private def review_property : PropertyManifest where
   property := ⟨"Review"⟩
   subject := .owned (.property ⟨some spec_atom_family.1, ["Content"]⟩)
@@ -168,6 +207,11 @@ private def expect_result (label : String) (result : Except String α)
   }) (some "Header.Context.Template: unknown TKT Template")
   expect_result "Unknown entity" (validate_model_entity (entity_model ⟨"Unknown"⟩))
     (some "Expected exactly one narrowing parent")
+  let compiled_review := compile_property_rule review_property string_value_codec
+  let blank_name := { compiled_review with ref := ⟨some spec_atom_family.1, ["Content", " "]⟩ }
+  expect_result "Compiled named Property inherits the Pattern name rule"
+    (validate_model_entity { specification with properties := specification.properties ++ [blank_name] })
+    (some "Content. : invalid compiled Property declaration")
   let wrong_format : PropertyManifest := {
     Atom.Content.summary with
       subject := .owned (.property ⟨some spec_atom_family.1, ["Content"]⟩)
@@ -278,6 +322,18 @@ private def expect_result (label : String) (result : Except String α)
   expect_result "Moving a declared Template to another family preserves its parent obligation"
     (validate_model_entity { task with kind := decision_template.ref, parents := cross_family })
     (some "Header.Context.Template: DECISION does not have its declared Model parent")
+  let model_templates := Stage2.model_templates.map (·.address)
+  let declared := derived_property_manifest_parent
+  for (address, parent) in [(declared.source ++ " Extension", declared.target),
+                            (declared.source ++ "//Project Rule", declared.source)] do
+    let fact : ModelRelationFact := ⟨address, is_narrower_than, parent⟩
+    let result ← (verify_compiled_entities (fact :: compiled_atom_parents) compiled_atom_properties
+      compiled_project_config_templates model_templates).toBaseIO
+    match result with
+    | .error (.userError message) =>
+      unless message == s!"{address}: Header.Context.Template: DECISION does not apply to {address}" do
+        throw (IO.userError s!"Unexpected Model template descendant diagnostic: {message}")
+    | _ => throw (IO.userError s!"Expected an unregistered Specification kind to fail: {address}")
   IO.println "PASS local names and declared Template parents across the effective ancestry"
 
 #eval show IO Unit from do

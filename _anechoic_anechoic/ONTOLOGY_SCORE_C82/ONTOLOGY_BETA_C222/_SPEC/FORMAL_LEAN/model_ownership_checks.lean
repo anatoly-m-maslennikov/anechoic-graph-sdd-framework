@@ -44,6 +44,9 @@ private def source_declaration_issue (template : String) (declared : Option Stri
 
 #guard (source_declaration_issue "node_manifest" none (some ``Node)).isNone
 #guard (source_declaration_issue "node_manifest" none (some ``PropertyManifest)).isSome
+#guard (source_declaration_issue "property_pattern_manifest" none (some ``PropertyPattern)).isNone
+#guard (source_declaration_issue "property_manifest" none (some ``PropertyManifest)).isNone
+#guard (source_declaration_issue "property_manifest" none (some ``PropertyPattern)).isSome
 #guard (source_declaration_issue "manifest" none (some ``Node)).isSome
 #guard (source_declaration_issue "manifest" (some "supporting") none).isNone
 #guard (source_declaration_issue "manifest" (some "supporting") (some ``Node)).isSome
@@ -558,7 +561,7 @@ run_cmd do
   let property_terms : Array (TSyntax `term) := properties.map fun entry => ⟨(mkIdent entry.2).raw⟩
   let pattern_terms : Array (TSyntax `term) := patterns.map fun name => ⟨(mkIdent name).raw⟩
   Elab.Command.elabCommand (← `(#eval (show IO Unit from do
-    if let some issue := property_pattern_catalog_issue [$pattern_terms,*] [$property_terms,*] then
+    if let some issue := property_pattern_catalog_issue [$pattern_terms,*] [$property_terms,*] [$node_terms,*] then
       throw (IO.userError issue))))
   if (← getThe Elab.Command.State).messages.hasErrors then return
   for (origin, _) in properties do
@@ -579,7 +582,7 @@ run_cmd do
       template.scope == .project_config ||
         template.ref.name.startsWith (project_config_atom_parent.source ++ "//")))
   Elab.Command.elabCommand (← `(#eval verify_compiled_entities
-    $parents_name $properties_name $config_templates_name))
+    $parents_name $properties_name $config_templates_name (Stage2.model_templates.map (·.address))))
   if (← getThe Elab.Command.State).messages.hasErrors then return
   let manifest_terms : Array (TSyntax `term) := general_manifests.map fun name => ⟨(mkIdent name).raw⟩
   let axis_terms : Array (TSyntax `term) := axes.map fun entry => ⟨(mkIdent entry.2).raw⟩

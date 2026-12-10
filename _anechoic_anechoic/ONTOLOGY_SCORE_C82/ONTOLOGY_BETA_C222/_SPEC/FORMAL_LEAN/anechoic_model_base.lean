@@ -362,11 +362,12 @@ def property_cardinality_validation : Validation .model Cardinality where
     Validation.require (cardinality.maximum.all (fun maximum => decide (cardinality.minimum ≤ maximum)))
       "cardinality minimum exceeds maximum"
 
+private def named_property_occurrence_limit (bounds : Cardinality) : Option String :=
+  Validation.require (bounds.maximum.any (fun upper => upper ≤ 1))
+    "A named Property can occur at most once per owner"
+
 def property_occurrence_bounds_validation : Validation .model Cardinality where
-  check := fun bounds =>
-    property_cardinality_validation.check bounds <|>
-    Validation.require (bounds.maximum.any (fun upper => upper ≤ 1))
-      "A named Property can occur at most once per owner"
+  check := fun bounds => property_cardinality_validation.check bounds <|> named_property_occurrence_limit bounds
 
 def property_values_validation (property : PropertyManifest)
     (extensions : List (AllowedValue property) := []) :
@@ -374,18 +375,6 @@ def property_values_validation (property : PropertyManifest)
   check := fun values =>
     (cardinality_validation property.value.cardinality).check values.length ∧
       ∀ value ∈ values, property.allows value extensions
-
-def property_declaration_validation : Validation .model PropertyManifest where
-  check := fun property =>
-    property_name_validation.check property.property.name <|>
-    property_occurrence_bounds_validation.check property.cardinality <|>
-    property_cardinality_validation.check property.value.cardinality <|>
-    Validation.require (property.value.authority.all authority_values.contains)
-      "Property value Authority must be SSOT or Derived"
-
-def allowed_value_validation {property : PropertyManifest} :
-    Validation .model (AllowedValue property) where
-  check := fun _ => property_declaration_validation.check property
 
 def property_manifest_validation : Validation .model (List Lean.Name) where
   check := fun declarations =>
@@ -404,33 +393,66 @@ def pattern_manifest_validation {Rule : Type} : Validation .model (PatternManife
     Validation.require (!pattern.name.trimAscii.isEmpty) "Pattern name must not be blank" <|>
     Validation.require (!pattern.rules.isEmpty) "Pattern must declare at least one rule"
 
+instance : Coe PropertyRef PropertySubject where
+  coe ref := .owned (.property ref)
+
+def PropertySubject.path : PropertySubject → List String
+  | .owned (.property ref) => ref.path
+  | .owned (.node _) | .global => []
+
 structure PropertyPattern where
-  owner : PropertyRef
+  owner : PropertySubject
   names : List String
   cardinality : Cardinality := ⟨0, none⟩
 
 def PropertyPattern.accepts (pattern : PropertyPattern) (property : PropertyManifest) : Bool :=
-  decide (property.subject = .owned (.property pattern.owner)) &&
-    pattern.names.contains property.property.name
+  decide (property.subject = pattern.owner) && pattern.names.contains property.property.name
+
+def PropertyManifest.toPropertyPattern (property : PropertyManifest) : PropertyPattern :=
+  ⟨property.subject, [property.property.name], property.cardinality⟩
 
 def property_pattern_validation : Validation .model PropertyPattern where
   check := fun pattern =>
-    Validation.require (!pattern.owner.path.isEmpty) "Property Pattern must name its owner" <|>
+    let has_owner := match pattern.owner with
+      | .global => true
+      | .owned (.node node) => !node.name.trimAscii.isEmpty
+      | .owned (.property ref) => !ref.path.isEmpty
+    Validation.require has_owner "Property Pattern must name its owner" <|>
     property_cardinality_validation.check pattern.cardinality <|>
     Validation.require
-      (pattern.names.all (fun name => !name.trimAscii.isEmpty) && decide pattern.names.Nodup)
+      (pattern.names.all (fun name => (property_name_validation.check name).isNone) && decide pattern.names.Nodup)
       "Property Pattern names must be distinct and nonblank"
 
+def named_property_pattern_validation : Validation .model PropertyPattern where
+  check := fun pattern =>
+    property_pattern_validation.check pattern <|>
+    Validation.require (pattern.names.length == 1) "A named Property must declare exactly one name" <|>
+    named_property_occurrence_limit pattern.cardinality
+
+def property_declaration_validation : Validation .model PropertyManifest where
+  check := fun property =>
+    named_property_pattern_validation.check property.toPropertyPattern <|>
+    property_cardinality_validation.check property.value.cardinality <|>
+    Validation.require (property.value.authority.all authority_values.contains)
+      "Property value Authority must be SSOT or Derived"
+
+def allowed_value_validation {property : PropertyManifest} :
+    Validation .model (AllowedValue property) where
+  check := fun _ => property_declaration_validation.check property
+
 def property_pattern_catalog_issue (patterns : List PropertyPattern)
-    (properties : List PropertyManifest) : Option String := do
-  if let some pattern := patterns.find? (fun pattern =>
-      !(properties.any fun property => decide (property.ref = pattern.owner))) then
-    return s!"Unknown Property Pattern owner {pattern.owner.path}"
+    (properties : List PropertyManifest) (nodes : List Node := []) : Option String := do
+  for pattern in patterns do
+    match pattern.owner with
+    | .global => pure ()
+    | .owned (.node ref) =>
+      unless nodes.any (·.ref == ref) do return s!"Unknown Property Pattern owner {ref.name}"
+    | .owned (.property ref) =>
+      unless properties.any (·.ref == ref) do return s!"Unknown Property Pattern owner {ref.path}"
   if !(decide (patterns.map PropertyPattern.owner).Nodup) then
     return "Multiple Property Patterns for one owner"
   if let some property := properties.find? (fun property =>
-      patterns.any fun pattern =>
-        decide (property.subject = .owned (.property pattern.owner)) && !pattern.accepts property) then
+      patterns.any fun pattern => decide (property.subject = pattern.owner) && !pattern.accepts property) then
     return s!"Property Pattern refuses {property.ref.path}"
   none
 
@@ -545,7 +567,7 @@ def population_constraint_validation {Instance : Type} :
 
 theorem property_pattern_accepts_only_declared_names (pattern : PropertyPattern)
     (property : PropertyManifest) (accepted : pattern.accepts property = true) :
-    property.subject = .owned (.property pattern.owner) ∧ property.property.name ∈ pattern.names := by
+    property.subject = pattern.owner ∧ property.property.name ∈ pattern.names := by
   simpa [PropertyPattern.accepts] using accepted
 
 end Anechoic.Model

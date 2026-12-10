@@ -4,7 +4,7 @@ Property Manifest
 
 ## Meaning
 
-Graph contains Property.
+Graph contains Property. A Property Manifest narrows Property Pattern Manifest to one permitted name and declares its value.
 An owned Property refers to its direct owner's declaration. A global Property has Model scope.
 Use `after` for the immediately preceding Property under the same owner. The first has no predecessor.
 A named Property occurs at most once per owner. Presence is optional by default. Use `exactly 1` for mandatory presence.
@@ -51,6 +51,9 @@ def PropertyManifest.ref (manifest : PropertyManifest) : PropertyRef :=
   | .global => ⟨none, [manifest.property.name]⟩
   | .owned (.node node) => ⟨some node, [manifest.property.name]⟩
   | .owned (.property owner) => owner.child manifest.property.name
+
+def PropertyManifest.toPropertyPattern (property : PropertyManifest) : PropertyPattern :=
+  ⟨property.subject, [property.property.name], property.cardinality⟩
 
 def property_parent : ModelRelationFact :=
   ⟨"Property", is_contained_by, "Graph"⟩

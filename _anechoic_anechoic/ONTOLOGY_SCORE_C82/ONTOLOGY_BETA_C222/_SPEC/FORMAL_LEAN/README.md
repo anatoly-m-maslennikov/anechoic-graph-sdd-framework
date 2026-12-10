@@ -203,9 +203,13 @@ The optional constraints tree shows each declared Property and Axis cardinality,
 
 Model covers templates for ontology declarations such as Node, Property, Relation, and Axis. Project covers the Project root and the built-in Spec Atom templates. Ticket covers the Task and Issue templates. Project Config uses the same Model-scope templates as Specification. A Project Model uses `model_manifest` with family `project_config`.
 
-Structure Manifest groups Component and Endpoint Manifests. They require `SWE` or a declared SWE subviewpoint. Model Manifest and its subtemplates require `ONT` or a declared Ontology subviewpoint. `DOM` aliases `ONT`, and `manifest` selects Model Manifest.
+Structure Manifest groups Component and Endpoint Manifests. They require `SWE` or a declared SWE subviewpoint. The selector `manifest` selects Model Manifest.
 
-Model Manifest, all seven Entity Manifest templates, Constraint Manifest, and Validation Manifest declare `Declarative` Control Flow. Workflow Manifest and Lifecycle Manifest declare `Imperative` Control Flow. The Entity Manifest group holds the seven templates.
+Continuant Pitchfork (`C9`) governs Model Manifest, the seven Entity Manifest templates, Constraint Manifest, and Validation Manifest. They require `ONT/CONTINUANT`. Validation Manifest declares `Imperative` Control Flow. The other nine declare `Declarative`.
+
+Occurrent Metronome (`C58`) governs Workflow Manifest and Lifecycle Manifest. Both require `ONT/OCCURRENT` and declare `Imperative` Control Flow. The scoped aliases `ONT/CONT` and `ONT/OCCU` select their respective branches.
+
+Property Manifest narrows Property Pattern Manifest. Derived Property Manifest narrows Property Manifest. The governing Component identifies the owner of the canonical template. Each Project supplies its own Atom containers.
 
 ### Model to Lean stage 2
 

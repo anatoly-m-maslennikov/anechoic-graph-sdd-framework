@@ -26,6 +26,6 @@ def atom_relation_pattern : PropertyPattern where
 
 def atom_relation_property (relation : Relation) (targets : Cardinality) : PropertyManifest where
   property := ⟨relation.name⟩
-  subject := .owned (.property atom_relation_pattern.owner)
+  subject := atom_relation_pattern.owner
   value := { format := String, cardinality := targets, authority := some relation.authority }
 ```

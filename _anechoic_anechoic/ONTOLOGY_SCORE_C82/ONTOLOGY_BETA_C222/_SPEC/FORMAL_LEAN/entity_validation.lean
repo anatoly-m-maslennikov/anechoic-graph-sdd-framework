@@ -235,7 +235,8 @@ private def merge_properties (lineage : List String) (entries : List CompiledPro
       throw s!"{model_path path}: {issue}"
     unless entry.authority.all authority_values.contains do
       throw s!"{model_path path}: Property value Authority must be SSOT or Derived"
-    unless !path.isEmpty && (property_occurrence_bounds_validation.check entry.occurrences).isNone &&
+    let pattern : PropertyPattern := ⟨entry.owner, [path.getLastD ""], entry.occurrences⟩
+    unless (named_property_pattern_validation.check pattern).isNone &&
         (property_cardinality_validation.check entry.values).isNone do
       throw s!"{model_path path}: invalid compiled Property declaration"
     let expected_owner := if parent.isEmpty then
@@ -596,10 +597,12 @@ def validate_lifecycle_transition (edge : LifecycleTransition) (entity : ModelEn
         check_ticket_direct_archive kind edge.to_status descendants
 
 def verify_compiled_entities (parents : List ModelRelationFact)
-    (properties : List CompiledPropertyRule) (model_config_templates : List AtomTemplate) : IO Unit := do
+    (properties : List CompiledPropertyRule) (model_config_templates : List AtomTemplate)
+    (model_template_addresses : List String := []) : IO Unit := do
+  -- Stage 2 checks the Model source templates. Their parent facts still govern Atom descendants.
   let candidates := parents.filterMap fun parent =>
     if parent.relation.name == is_narrower_than.name &&
-        !abstract_atom_kinds.any (·.source == parent.source) then
+        !abstract_atom_kinds.any (·.source == parent.source) && !model_template_addresses.contains parent.source then
       some ⟨parent.source⟩
     else none
   let mut count := 0

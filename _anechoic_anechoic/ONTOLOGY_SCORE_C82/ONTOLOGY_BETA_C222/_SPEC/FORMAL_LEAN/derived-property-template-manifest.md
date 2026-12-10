@@ -11,8 +11,8 @@ The Property declaration supplies its direct owner, format, and cardinalities.
 
 ```lean
 def derived_property_manifest_parent : ModelRelationFact :=
-  let parent := entity_manifest_parent.source ++ "//Property Manifest"
-  ⟨parent ++ "//Derived Property Manifest", is_narrower_than, parent⟩
+  ⟨property_manifest_template_parent.source ++ "//Derived Property Manifest", is_narrower_than,
+    property_manifest_template_parent.source⟩
 
 def property_manifest_template_id (property : PropertyManifest) : String :=
   if property.value.authority == some "Derived" then "derived_property_manifest"

@@ -29,9 +29,9 @@ private def check_chain (length : Nat) : IO Unit := do
 private def check_source_diagnostics : IO Unit := do
   let body := "## Summary\nLegacy\n\n## Claim\nLegacy declaration\n"
   let legacy := CheckedManifest.mk (source 1) []
-    (build_diagnostics .project_config .model "node_manifest" (some "ONT") true body)
+    (build_diagnostics .project_config .model "node_manifest" (some "ONT/CONTINUANT") true body)
   let bad_header := CheckedManifest.mk ⟨"model/bad-header.md", none⟩ []
-    (build_diagnostics .project_config .model "node_manifest" (some "ONT") false body)
+    (build_diagnostics .project_config .model "node_manifest" (some "ONT/CONTINUANT") false body)
   let result ← IO.ofExcept (admit_checked_manifests [legacy, bad_header])
   require "unchanged legacy body is skipped" (result.retained.isEmpty &&
     result.warnings.contains ⟨legacy.source, .diagnostic ⟨"Claim", .warning, "Undeclared section"⟩⟩)

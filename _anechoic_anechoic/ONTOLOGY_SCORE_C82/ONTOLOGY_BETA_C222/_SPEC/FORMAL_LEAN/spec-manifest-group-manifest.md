@@ -21,4 +21,10 @@ def model_manifest_parent : ModelRelationFact :=
 
 def entity_manifest_parent : ModelRelationFact :=
   ⟨model_manifest_parent.source ++ "//Entity Manifest", is_narrower_than, model_manifest_parent.source⟩
+
+def property_pattern_manifest_parent : ModelRelationFact :=
+  ⟨entity_manifest_parent.source ++ "//Property Pattern Manifest", is_narrower_than, entity_manifest_parent.source⟩
+
+def property_manifest_template_parent : ModelRelationFact :=
+  ⟨property_pattern_manifest_parent.source ++ "//Property Manifest", is_narrower_than, property_pattern_manifest_parent.source⟩
 ```
