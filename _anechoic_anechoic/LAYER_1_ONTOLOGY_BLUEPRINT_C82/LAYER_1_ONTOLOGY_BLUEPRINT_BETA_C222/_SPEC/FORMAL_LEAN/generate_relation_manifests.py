@@ -7,6 +7,9 @@ from copy import deepcopy
 from pathlib import Path
 
 descriptor, output = map(Path, sys.argv[1:])
+authored_root = Path(__file__).resolve().parent
+if output.resolve() == authored_root:
+    raise SystemExit("Generate into a scratch directory. The authored Blueprint uses Draft Atom carriers.")
 raw = descriptor.read_bytes()
 expected_descriptor = "59518d6d4fc7a6877e02e0757a0ccfd80fcedab48a1bd65279858fcb7feccd50"
 assert hashlib.sha256(raw).hexdigest() == expected_descriptor
@@ -407,7 +410,9 @@ beta_relations = [
     ]),
 ]
 for name, authority, references in beta_relations:
-    beta_manifest = Path(__file__).resolve().parent / "relations" / f"{name_of(name)}.md"
+    authored_relations = authored_root / "relations"
+    catalog = json.loads((authored_relations / "manifest-evidence.json").read_text())
+    beta_manifest = authored_relations / catalog[f"{name_of(name)}.md"]["carrier"]
     _, meaning = beta_manifest.read_text().split("\n## Meaning\n\n", 1)
     meaning, code = meaning.split("\n\n## Formal Manifest\n\n```lean\n", 1)
     counterpart = "IS_INSTANTIATION_OF" if name == "HAS_INSTANTIATION" else None

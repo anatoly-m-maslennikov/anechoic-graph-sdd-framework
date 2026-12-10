@@ -60,6 +60,7 @@ private def check_imports : IO Unit := do
 structure ManifestEvidence where
   template : String
   blocks : List Nat
+  carrier : String
   family : Option String := none
   declaration_kind : Option String := none
   extra_imports : Option (List String) := none
@@ -72,7 +73,8 @@ private def source_entry (catalog : Json) (name : String) : Except String Manife
   fromJson? entry
 
 #guard
-  let fields := [("template", toJson "property_manifest"), ("blocks", toJson [1])]
+  let fields := [("template", toJson "property_manifest"), ("blocks", toJson [1]),
+    ("carrier", toJson "../../01_draft/property.md")]
   let readEntry := fun fields => source_entry (Json.mkObj [("property.md", Json.mkObj fields)]) "property.md"
   (readEntry fields).isOk && !(readEntry (("proofs", toJson "#guard true") :: fields)).isOk
 
@@ -146,7 +148,7 @@ def manifest_origins : IO (Array BlockOrigin) := do
   for directory in [("." : System.FilePath), "relations"] do
     let catalog ← evidence_catalog directory
     let files ← directory.readDir
-    let mut observed : List String := []
+    let entries ← IO.ofExcept catalog.getObj?
     for file in files.qsort (fun a b => a.path.toString < b.path.toString) do
       if file.path.extension == some "md" then
         let name := file.fileName
@@ -155,20 +157,24 @@ def manifest_origins : IO (Array BlockOrigin) := do
           name.endsWith "-manifest.md" || name.endsWith "-manifests.md" ||
           Anechoic.Model.Stage2.has_formal_manifest_section text
         if is_manifest then
-          let evidence ← IO.ofExcept ((source_entry catalog name).mapError
-            fun issue => s!"{file.path}: missing or invalid Manifest evidence: {issue}")
-          observed := name :: observed
-          let declaration_blocks ← formals file.path text evidence
-          for block in declaration_blocks do
-            let origin ← locate_block file.path evidence block modules
-            if let some prior := origins.find? (fun current =>
-                current.module_name == origin.module_name &&
-                decide (current.first_line ≤ origin.last_line && origin.first_line ≤ current.last_line)) then
-              throw (IO.userError s!"{file.path}: its Lean block shares compiled source with {prior.manifest}")
-            origins := origins.push origin
-    let entries ← IO.ofExcept catalog.getObj?
-    unless observed.isPerm (entries.toList.map Prod.fst) do
-      throw (IO.userError s!"{directory}: Manifest evidence has missing or stale entries")
+          throw (IO.userError s!"{file.path}: authored Manifests belong in Draft Atom carriers")
+    for (name, _) in entries.toList do
+      let key := directory / name
+      let evidence ← IO.ofExcept (source_entry catalog name)
+      let carrier := directory / evidence.carrier
+      let text ← IO.FS.readFile carrier
+      unless text.startsWith "---\n" do
+        throw (IO.userError s!"{carrier}: missing Atom Header")
+      let _ :: body :: rest := text.splitOn "\n---\n"
+        | throw (IO.userError s!"{carrier}: unclosed Atom Header")
+      let declaration_blocks ← formals carrier (String.intercalate "\n---\n" (body :: rest)) evidence
+      for block in declaration_blocks do
+        let origin ← locate_block key evidence block modules
+        if let some prior := origins.find? (fun current =>
+            current.module_name == origin.module_name &&
+            decide (current.first_line ≤ origin.last_line && origin.first_line ≤ current.last_line)) then
+          throw (IO.userError s!"{carrier}: its Lean block shares compiled source with {prior.manifest}")
+        origins := origins.push origin
   return origins
 
 #guard Anechoic.Model.Stage2.has_formal_manifest_section "## Formal Manifest\n"

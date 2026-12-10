@@ -1,0 +1,34 @@
+---
+Atom Family: SPEC
+Atom ID: AN-S-5771
+Concern:
+  Subject: has_instance
+  Path: Graph/Relation///IS_INSTANCE_OF
+  Relation: IS_COUNTERPART_OF
+Context:
+  Template: derived_relation_manifest
+  Specification:
+    Tier: 2
+    Viewpoint: ONT/CONT
+Relations:
+  IS_CONTAINED_BY: C222
+State:
+  Status: draft
+  Version: 1
+---
+
+## Summary
+
+has_instance
+
+## Meaning
+
+`IS_INSTANCE_OF <--> has_instance` names the same Relation in opposite directions.
+Materialize the inverse facts in the DB.
+
+## Formal Manifest
+
+```lean
+def has_instance := counterpart_relation "has_instance" is_instance_of
+  (short_notations := [⟨.canonical, "$", .source_then_target⟩])
+```

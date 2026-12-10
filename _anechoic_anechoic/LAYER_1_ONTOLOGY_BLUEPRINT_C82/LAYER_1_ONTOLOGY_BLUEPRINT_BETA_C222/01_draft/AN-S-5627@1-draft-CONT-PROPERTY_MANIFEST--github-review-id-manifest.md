@@ -1,0 +1,45 @@
+---
+Atom Family: SPEC
+Atom ID: AN-S-5627
+Concern:
+  Subject: ID
+  Path: Graph/Node//Artifact//GitHub Artifact//GitHub Review
+  Relation: IS_PROPERTY_OF
+Context:
+  Template: property_manifest
+  Specification:
+    Tier: 2
+    Viewpoint: ONT/CONT
+Relations:
+  IS_CONTAINED_BY: C222
+State:
+  Status: draft
+  Version: 1
+---
+
+## Summary
+
+GitHub Review.ID Manifest
+
+## Meaning
+
+ID is the numeric GitHub identifier for this record.
+
+## Formal Manifest
+
+```lean
+namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Review»
+
+def id : PropertyManifest where
+  property := ⟨"ID"⟩
+  subject := .owned (.node github_review.ref)
+  cardinality := exactly 1
+  value := {
+    format := Nat
+    cardinality := exactly 1
+    authority := some "SSOT"
+    rule := some (.predicate (fun value => 0 < value) (fun _ => inferInstance))
+  }
+
+end «Graph/Node//Artifact//GitHub Artifact//GitHub Review»
+```

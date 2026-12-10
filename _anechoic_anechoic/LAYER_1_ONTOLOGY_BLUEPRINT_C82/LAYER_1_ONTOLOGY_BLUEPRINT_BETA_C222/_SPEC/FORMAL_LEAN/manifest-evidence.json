@@ -4,14 +4,16 @@
       93
     ],
     "template": "manifest",
-    "declaration_kind": "supporting"
+    "declaration_kind": "supporting",
+    "carrier": "../../01_draft/AN-S-5427@1-draft-CONT-MODEL_MANIFEST--actor-manifest.md"
   },
   "ai-agent-manifest.md": {
     "blocks": [
       104
     ],
     "template": "manifest",
-    "declaration_kind": "supporting"
+    "declaration_kind": "supporting",
+    "carrier": "../../01_draft/AN-S-5430@1-draft-CONT-MODEL_MANIFEST--ai-agent-manifest.md"
   },
   "anechoic-lean-edsl-manifest.md": {
     "blocks": [
@@ -20,159 +22,184 @@
       717
     ],
     "template": "manifest",
-    "declaration_kind": "supporting"
+    "declaration_kind": "supporting",
+    "carrier": "../../01_draft/AN-S-5431@1-draft-CONT-MODEL_MANIFEST--anechoic-lean-edsl-manifest.md"
   },
   "api-endpoint-manifest.md": {
     "blocks": [
       104
     ],
     "template": "manifest",
-    "declaration_kind": "supporting"
+    "declaration_kind": "supporting",
+    "carrier": "../../01_draft/AN-S-5432@1-draft-CONT-MODEL_MANIFEST--api-endpoint.md"
   },
   "atom-content-manifest.md": {
     "blocks": [
       237
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5438@1-draft-CONT-PROPERTY_MANIFEST--atom-content-manifest.md"
   },
   "atom-content-summary-manifest.md": {
     "blocks": [
       238
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5439@1-draft-CONT-PROPERTY_MANIFEST--atom-content-summary-manifest.md"
   },
   "atom-family-format-manifest.md": {
     "blocks": [
       217
     ],
     "template": "manifest",
-    "declaration_kind": "supporting"
+    "declaration_kind": "supporting",
+    "carrier": "../../01_draft/AN-S-5458@1-draft-CONT-MODEL_MANIFEST--atom-family-format.md"
   },
   "atom-header-atom-family-manifest.md": {
     "blocks": [
       347
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5459@1-draft-CONT-PROPERTY_MANIFEST--atom-header-atom-family-manifest.md"
   },
   "atom-header-atom-id-manifest.md": {
     "blocks": [
       311
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5460@1-draft-CONT-PROPERTY_MANIFEST--atom-header-atom-id-manifest.md"
   },
   "atom-header-concern-manifest.md": {
     "blocks": [
       241
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5461@1-draft-CONT-PROPERTY_MANIFEST--atom-header-concern-manifest.md"
   },
   "atom-header-concern-path-manifest.md": {
     "blocks": [
       311
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5462@1-draft-CONT-PROPERTY_MANIFEST--atom-header-concern-path-manifest.md"
   },
   "atom-header-concern-relation-manifest.md": {
     "blocks": [
       316
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5463@1-draft-CONT-PROPERTY_MANIFEST--atom-header-concern-relation-manifest.md"
   },
   "atom-header-concern-subject-manifest.md": {
     "blocks": [
       259
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5464@1-draft-CONT-PROPERTY_MANIFEST--atom-header-concern-subject-manifest.md"
   },
   "atom-header-context-manifest.md": {
     "blocks": [
       241
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5465@1-draft-CONT-PROPERTY_MANIFEST--atom-header-context-manifest.md"
   },
   "atom-header-context-template-manifest.md": {
     "blocks": [
       261
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5466@1-draft-CONT-PROPERTY_MANIFEST--atom-header-context-template-manifest.md"
   },
   "atom-header-manifest.md": {
     "blocks": [
       191
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5469@1-draft-CONT-PROPERTY_MANIFEST--atom-header-manifest.md"
   },
   "atom-header-state-manifest.md": {
     "blocks": [
       266
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5470@1-draft-CONT-PROPERTY_MANIFEST--atom-header-state-manifest.md"
   },
   "atom-header-state-status-manifest.md": {
     "blocks": [
       277
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5471@1-draft-CONT-PROPERTY_MANIFEST--atom-header-state-status-manifest.md"
   },
   "atom-header-state-version-manifest.md": {
     "blocks": [
       437
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5472@1-draft-CONT-PROPERTY_MANIFEST--atom-header-state-version-manifest.md"
   },
   "atom-manifest.md": {
     "blocks": [
       284
     ],
-    "template": "node_manifest"
+    "template": "node_manifest",
+    "carrier": "../../01_draft/AN-S-5473@1-draft-CONT-NODE_MANIFEST--atom-manifest.md"
   },
   "atom-relation-pattern-manifest.md": {
     "blocks": [
       895
     ],
-    "template": "property_pattern_manifest"
+    "template": "property_pattern_manifest",
+    "carrier": "../../01_draft/AN-S-5475@1-draft-CONT-PROPERTY_PATTERN_MANIFEST--atom-relation-property-pattern-manifest.md"
   },
   "atom-revision-identity-population-constraint-manifest.md": {
     "blocks": [
       465
     ],
     "template": "constraint_manifest",
-    "declaration_kind": "PopulationConstraint"
+    "declaration_kind": "PopulationConstraint",
+    "carrier": "../../01_draft/AN-S-5476@1-draft-CONT-CONSTRAINT_MANIFEST--atom-revision-identity-population-constraint-manifest.md"
   },
   "atom-status-instance-constraint-manifest.md": {
     "blocks": [
       1280
     ],
     "template": "constraint_manifest",
-    "declaration_kind": "InstanceConstraint"
+    "declaration_kind": "InstanceConstraint",
+    "carrier": "../../01_draft/AN-S-5480@1-draft-CONT-CONSTRAINT_MANIFEST--atom-status-instance-constraint-manifest.md"
   },
   "atom-status-instance-manifest.md": {
     "blocks": [
       105
     ],
     "template": "manifest",
-    "declaration_kind": "supporting"
+    "declaration_kind": "supporting",
+    "carrier": "../../01_draft/AN-S-5481@1-draft-CONT-MODEL_MANIFEST--atom-status-instance.md"
   },
   "atom-template-instance-constraint-manifest.md": {
     "blocks": [
       2804
     ],
     "template": "constraint_manifest",
-    "declaration_kind": "InstanceConstraint"
+    "declaration_kind": "InstanceConstraint",
+    "carrier": "../../01_draft/AN-S-5484@1-draft-CONT-CONSTRAINT_MANIFEST--atom-template-instance-constraint-manifest.md"
   },
   "atom-template-model-manifest.md": {
     "blocks": [
       618
     ],
     "template": "manifest",
-    "declaration_kind": "supporting"
+    "declaration_kind": "supporting",
+    "carrier": "../../01_draft/AN-S-5485@1-draft-CONT-MODEL_MANIFEST--atom-template-model-manifest.md"
   },
   "authority-axis-manifest.md": {
     "blocks": [
       120,
       278
     ],
-    "template": "axis_manifest"
+    "template": "axis_manifest",
+    "carrier": "../../01_draft/AN-S-5486@1-draft-CONT-AXIS_MANIFEST--authority-axis-manifest.md"
   },
   "axis-manifest.md": {
     "blocks": [
@@ -180,79 +207,91 @@
       333
     ],
     "template": "manifest",
-    "declaration_kind": "Manifest"
+    "declaration_kind": "Manifest",
+    "carrier": "../../01_draft/AN-S-5487@1-draft-CONT-MODEL_MANIFEST--axis-manifest.md"
   },
   "obligatoriness-axis-manifest.md": {
     "blocks": [
       74,
       365
     ],
-    "template": "axis_manifest"
+    "template": "axis_manifest",
+    "carrier": "../../01_draft/AN-S-5665@1-draft-CONT-AXIS_MANIFEST--obligatoriness-axis-manifest.md"
   },
   "base-status-values-manifest.md": {
     "blocks": [
       266
     ],
     "template": "manifest",
-    "declaration_kind": "supporting"
+    "declaration_kind": "supporting",
+    "carrier": "../../01_draft/AN-S-5488@1-draft-CONT-MODEL_MANIFEST--base-status-values-manifest.md"
   },
   "carrier-manifest.md": {
     "blocks": [
       97
     ],
     "template": "manifest",
-    "declaration_kind": "supporting"
+    "declaration_kind": "supporting",
+    "carrier": "../../01_draft/AN-S-5489@1-draft-CONT-MODEL_MANIFEST--carrier-manifest.md"
   },
   "component-architecture-binding.md": {
     "blocks": [
       2519
     ],
     "template": "manifest",
-    "declaration_kind": "supporting"
+    "declaration_kind": "supporting",
+    "carrier": "../../01_draft/AN-S-5492@1-draft-CONT-MODEL_MANIFEST--component-formal-spec-references.md"
   },
   "component-id-manifest.md": {
     "blocks": [
       365
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5495@1-draft-CONT-PROPERTY_MANIFEST--component-id-manifest.md"
   },
   "component-language-manifest.md": {
     "blocks": [
       328
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5496@1-draft-CONT-PROPERTY_MANIFEST--component-language-manifest.md"
   },
   "component-layer-constraint-manifest.md": {
     "blocks": [
       447
     ],
     "template": "constraint_manifest",
-    "declaration_kind": "InstanceConstraint"
+    "declaration_kind": "InstanceConstraint",
+    "carrier": "../../01_draft/AN-S-5497@1-draft-CONT-CONSTRAINT_MANIFEST--component-layer-constraint-manifest.md"
   },
   "component-layer-manifest.md": {
     "blocks": [
       315
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5498@1-draft-CONT-PROPERTY_MANIFEST--component-layer-manifest.md"
   },
   "component-name-manifest.md": {
     "blocks": [
       414
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5501@1-draft-CONT-PROPERTY_MANIFEST--component-name-manifest.md"
   },
   "component-ordering-manifest.md": {
     "blocks": [
       360
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5502@1-draft-CONT-PROPERTY_MANIFEST--component-ordering-manifest.md"
   },
   "component-manifest-container-constraint-manifest.md": {
     "blocks": [
       656
     ],
     "template": "constraint_manifest",
-    "declaration_kind": "InstanceConstraint"
+    "declaration_kind": "InstanceConstraint",
+    "carrier": "../../01_draft/AN-S-5499@1-draft-CONT-CONSTRAINT_MANIFEST--component-manifest-container-instance-constraint-manifest.md"
   },
   "component-manifest.md": {
     "blocks": [
@@ -261,74 +300,85 @@
     "template": "node_manifest",
     "extra_imports": [
       "relations/is_property_of.md"
-    ]
+    ],
+    "carrier": "../../01_draft/AN-S-5500@1-draft-CONT-NODE_MANIFEST--component-manifest.md"
   },
   "constraint-manifests.md": {
     "blocks": [
       66
     ],
     "template": "manifest",
-    "declaration_kind": "supporting"
+    "declaration_kind": "supporting",
+    "carrier": "../../01_draft/AN-S-5510@1-draft-CONT-MODEL_MANIFEST--constraint-manifests.md"
   },
   "control-flow-axis-manifest.md": {
     "blocks": [
       338
     ],
-    "template": "axis_manifest"
+    "template": "axis_manifest",
+    "carrier": "../../01_draft/AN-S-5512@1-draft-CONT-AXIS_MANIFEST--control-flow-axis-manifest.md"
   },
   "current-atom-population-constraint-manifest.md": {
     "blocks": [
       1094
     ],
     "template": "constraint_manifest",
-    "declaration_kind": "PopulationConstraint"
+    "declaration_kind": "PopulationConstraint",
+    "carrier": "../../01_draft/AN-S-5514@1-draft-CONT-CONSTRAINT_MANIFEST--current-atom-population-constraint-manifest.md"
   },
   "database-manifest.md": {
     "blocks": [
       94
     ],
     "template": "manifest",
-    "declaration_kind": "supporting"
+    "declaration_kind": "supporting",
+    "carrier": "../../01_draft/AN-S-5515@1-draft-CONT-MODEL_MANIFEST--database-manifest.md"
   },
   "database-record-manifest.md": {
     "blocks": [
       126
     ],
     "template": "manifest",
-    "declaration_kind": "supporting"
+    "declaration_kind": "supporting",
+    "carrier": "../../01_draft/AN-S-5516@1-draft-CONT-MODEL_MANIFEST--database-record-manifest.md"
   },
   "file-manifest.md": {
     "blocks": [
       108
     ],
     "template": "manifest",
-    "declaration_kind": "supporting"
+    "declaration_kind": "supporting",
+    "carrier": "../../01_draft/AN-S-5526@1-draft-CONT-MODEL_MANIFEST--file-manifest.md"
   },
   "filesystem-manifest.md": {
     "blocks": [
       98
     ],
     "template": "manifest",
-    "declaration_kind": "supporting"
+    "declaration_kind": "supporting",
+    "carrier": "../../01_draft/AN-S-5527@1-draft-CONT-MODEL_MANIFEST--filesystem-manifest.md"
   },
   "folder-manifest.md": {
     "blocks": [
       112
     ],
     "template": "manifest",
-    "declaration_kind": "supporting"
+    "declaration_kind": "supporting",
+    "carrier": "../../01_draft/AN-S-5528@1-draft-CONT-MODEL_MANIFEST--folder-manifest.md"
   },
   "functional-axis-manifest.md": {
     "blocks": [
       318
     ],
-    "template": "axis_manifest"
+    "template": "axis_manifest",
+    "carrier": "../../01_draft/AN-S-5529@1-draft-CONT-AXIS_MANIFEST--functional-axis-manifest.md"
   },
   "general-template-manifest.md": {
     "blocks": [
       567
     ],
-    "template": "manifest"
+    "template": "manifest",
+    "carrier": "../../01_draft/AN-S-5530@1-draft-CONT-MODEL_MANIFEST--general-manifest-template.md"
   },
   "graph-manifest.md": {
     "blocks": [
@@ -336,47 +386,54 @@
       139
     ],
     "template": "manifest",
-    "declaration_kind": "Graph"
+    "declaration_kind": "Graph",
+    "carrier": "../../01_draft/AN-S-5647@1-draft-CONT-MODEL_MANIFEST--graph-manifest.md"
   },
   "graph-scope-axis-manifest.md": {
     "blocks": [
       282
     ],
-    "template": "axis_manifest"
+    "template": "axis_manifest",
+    "carrier": "../../01_draft/AN-S-5648@1-draft-CONT-AXIS_MANIFEST--graph-scope-axis-manifest.md"
   },
   "instance-constraint-manifest.md": {
     "blocks": [
       246
     ],
     "template": "constraint_manifest",
-    "declaration_kind": "supporting"
+    "declaration_kind": "supporting",
+    "carrier": "../../01_draft/AN-S-5649@1-draft-CONT-CONSTRAINT_MANIFEST--instance-constraint-manifest.md"
   },
   "manifest-validation-pattern-manifest.md": {
     "blocks": [
       1217
     ],
     "template": "manifest",
-    "declaration_kind": "PatternManifest"
+    "declaration_kind": "PatternManifest",
+    "carrier": "../../01_draft/AN-S-5654@1-draft-CONT-MODEL_MANIFEST--manifest-validation-pattern-manifest.md"
   },
   "meta-axis-manifest.md": {
     "blocks": [
       188
     ],
     "template": "manifest",
-    "declaration_kind": "Manifest"
+    "declaration_kind": "Manifest",
+    "carrier": "../../01_draft/AN-S-5657@1-draft-CONT-MODEL_MANIFEST--meta-axis-manifest.md"
   },
   "model-manifest.md": {
     "blocks": [
       91
     ],
     "template": "model_manifest",
-    "declaration_kind": "Model"
+    "declaration_kind": "Model",
+    "carrier": "../../01_draft/AN-S-5658@1-draft-CONT-MODEL_MANIFEST--anechoic-canonical-model-manifest.md"
   },
   "model-template-manifest.md": {
     "blocks": [
       57
     ],
-    "template": "manifest"
+    "template": "manifest",
+    "carrier": "../../01_draft/AN-S-5660@1-draft-CONT-MODEL_MANIFEST--model-template-manifest.md"
   },
   "node-manifest.md": {
     "blocks": [
@@ -384,54 +441,62 @@
       1166
     ],
     "template": "manifest",
-    "declaration_kind": "supporting"
+    "declaration_kind": "supporting",
+    "carrier": "../../01_draft/AN-S-5664@1-draft-CONT-MODEL_MANIFEST--node-manifest.md"
   },
   "operator-manifest.md": {
     "blocks": [
       104
     ],
     "template": "manifest",
-    "declaration_kind": "supporting"
+    "declaration_kind": "supporting",
+    "carrier": "../../01_draft/AN-S-5666@1-draft-CONT-MODEL_MANIFEST--operator-manifest.md"
   },
   "pattern-template-manifest.md": {
     "blocks": [
       82
     ],
-    "template": "manifest"
+    "template": "manifest",
+    "carrier": "../../01_draft/AN-S-5668@1-draft-CONT-MODEL_MANIFEST--pattern-manifest-template.md"
   },
   "perspective-axis-manifest.md": {
     "blocks": [
       335
     ],
-    "template": "axis_manifest"
+    "template": "axis_manifest",
+    "carrier": "../../01_draft/AN-S-5670@1-draft-CONT-AXIS_MANIFEST--perspective-axis-manifest.md"
   },
   "population-constraint-manifest.md": {
     "blocks": [
       102
     ],
     "template": "constraint_manifest",
-    "declaration_kind": "supporting"
+    "declaration_kind": "supporting",
+    "carrier": "../../01_draft/AN-S-5674@1-draft-CONT-CONSTRAINT_MANIFEST--population-constraint-manifest.md"
   },
   "project-config-atom-manifest.md": {
     "blocks": [
       286
     ],
     "template": "manifest",
-    "declaration_kind": "supporting"
+    "declaration_kind": "supporting",
+    "carrier": "../../01_draft/AN-S-5677@1-draft-CONT-MODEL_MANIFEST--project-config-atom-manifest.md"
   },
   "project-config-status-values-manifest.md": {
     "blocks": [
       124
     ],
     "template": "manifest",
-    "declaration_kind": "supporting"
+    "declaration_kind": "supporting",
+    "carrier": "../../01_draft/AN-S-5678@1-draft-CONT-MODEL_MANIFEST--project-config-status-values-manifest.md"
   },
   "project-manifest.md": {
     "blocks": [
       128
     ],
     "template": "manifest",
-    "declaration_kind": "Project"
+    "declaration_kind": "Project",
+    "carrier": "../../01_draft/AN-S-5679@1-draft-CONT-MODEL_MANIFEST--anechoic-project-manifest.md"
   },
   "project-model-manifest.md": {
     "blocks": [
@@ -439,26 +504,30 @@
     ],
     "family": "project_config",
     "template": "model_manifest",
-    "declaration_kind": "ProjectModel"
+    "declaration_kind": "ProjectModel",
+    "carrier": "../../01_draft/AN-S-5680@1-draft-CONT-MODEL_MANIFEST--anechoic-model-manifest.md"
   },
   "project-model-type-manifest.md": {
     "blocks": [
       490
     ],
-    "template": "manifest"
+    "template": "manifest",
+    "carrier": "../../01_draft/AN-S-5681@1-draft-CONT-MODEL_MANIFEST--project-model-type-manifest.md"
   },
   "project-template-manifest.md": {
     "blocks": [
       435
     ],
-    "template": "manifest"
+    "template": "manifest",
+    "carrier": "../../01_draft/AN-S-5683@1-draft-CONT-MODEL_MANIFEST--project-template-manifest.md"
   },
   "project-workflow-template-manifest.md": {
     "blocks": [
       287
     ],
     "template": "manifest",
-    "declaration_kind": "supporting"
+    "declaration_kind": "supporting",
+    "carrier": "../../01_draft/AN-S-5684@1-draft-CONT-MODEL_MANIFEST--workflow-template-manifest.md"
   },
   "property-manifest.md": {
     "blocks": [
@@ -468,13 +537,15 @@
       84
     ],
     "template": "manifest",
-    "declaration_kind": "supporting"
+    "declaration_kind": "supporting",
+    "carrier": "../../01_draft/AN-S-5686@1-draft-CONT-MODEL_MANIFEST--property-manifest.md"
   },
   "property-pattern-manifest.md": {
     "blocks": [
       531
     ],
-    "template": "manifest"
+    "template": "manifest",
+    "carrier": "../../01_draft/AN-S-5688@1-draft-CONT-MODEL_MANIFEST--property-pattern-manifest.md"
   },
   "relation-manifest.md": {
     "blocks": [
@@ -483,1603 +554,1862 @@
       881
     ],
     "template": "manifest",
-    "declaration_kind": "supporting"
+    "declaration_kind": "supporting",
+    "carrier": "../../01_draft/AN-S-5694@1-draft-CONT-MODEL_MANIFEST--relation-manifest.md"
   },
   "relations-property-manifest.md": {
     "blocks": [
       272
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5695@1-draft-CONT-PROPERTY_MANIFEST--header-relations.md"
   },
   "spec-atom-manifest.md": {
     "blocks": [
       245
     ],
     "template": "manifest",
-    "declaration_kind": "supporting"
+    "declaration_kind": "supporting",
+    "carrier": "../../01_draft/AN-S-5707@1-draft-CONT-MODEL_MANIFEST--specification-atom-manifest.md"
   },
   "spec-axiom-template-manifest.md": {
     "blocks": [
       408
     ],
     "template": "manifest",
-    "declaration_kind": "supporting"
+    "declaration_kind": "supporting",
+    "carrier": "../../01_draft/AN-S-5708@1-draft-CONT-MODEL_MANIFEST--axiom-template-manifest.md"
   },
   "spec-component-manifest-template-manifest.md": {
     "blocks": [
       346
     ],
     "template": "manifest",
-    "declaration_kind": "supporting"
+    "declaration_kind": "supporting",
+    "carrier": "../../01_draft/AN-S-5709@1-draft-CONT-MODEL_MANIFEST--component-manifest-template-manifest.md"
   },
   "spec-decision-template-manifest.md": {
     "blocks": [
       314
     ],
     "template": "manifest",
-    "declaration_kind": "supporting"
+    "declaration_kind": "supporting",
+    "carrier": "../../01_draft/AN-S-5710@1-draft-CONT-MODEL_MANIFEST--decision-template-manifest.md"
   },
   "spec-endpoint-template-manifest.md": {
     "blocks": [
       340
     ],
     "template": "manifest",
-    "declaration_kind": "supporting"
+    "declaration_kind": "supporting",
+    "carrier": "../../01_draft/AN-S-5711@1-draft-CONT-MODEL_MANIFEST--endpoint-manifest-template.md"
   },
   "spec-entry-template-manifest.md": {
     "blocks": [
       343
     ],
     "template": "manifest",
-    "declaration_kind": "supporting"
+    "declaration_kind": "supporting",
+    "carrier": "../../01_draft/AN-S-5712@1-draft-CONT-MODEL_MANIFEST--entry-manifest-template-manifest.md"
   },
   "spec-header-metadata-constraint-manifest.md": {
     "blocks": [
       1873
     ],
     "template": "constraint_manifest",
-    "declaration_kind": "InstanceConstraint"
+    "declaration_kind": "InstanceConstraint",
+    "carrier": "../../01_draft/AN-S-5713@1-draft-CONT-CONSTRAINT_MANIFEST--specification-tier-and-viewpoint-instance-constraint-manifest.md"
   },
   "spec-manifest-group-manifest.md": {
     "blocks": [
       967
     ],
     "template": "manifest",
-    "declaration_kind": "supporting"
+    "declaration_kind": "supporting",
+    "carrier": "../../01_draft/AN-S-5714@1-draft-CONT-MODEL_MANIFEST--specification-manifest-group-manifest.md"
   },
   "spec-policy-template-manifest.md": {
     "blocks": [
       258
     ],
     "template": "manifest",
-    "declaration_kind": "supporting"
+    "declaration_kind": "supporting",
+    "carrier": "../../01_draft/AN-S-5715@1-draft-CONT-MODEL_MANIFEST--policy-template-manifest.md"
   },
   "spec-solution-template-manifest.md": {
     "blocks": [
       270
     ],
     "template": "manifest",
-    "declaration_kind": "supporting"
+    "declaration_kind": "supporting",
+    "carrier": "../../01_draft/AN-S-5718@1-draft-CONT-MODEL_MANIFEST--solution-template-manifest.md"
   },
   "specification-status-values-manifest.md": {
     "blocks": [
       143
     ],
     "template": "manifest",
-    "declaration_kind": "supporting"
+    "declaration_kind": "supporting",
+    "carrier": "../../01_draft/AN-S-5719@1-draft-CONT-MODEL_MANIFEST--specification-status-values-manifest.md"
   },
   "status-group-manifest.md": {
     "blocks": [
       159
     ],
     "template": "manifest",
-    "declaration_kind": "supporting"
+    "declaration_kind": "supporting",
+    "carrier": "../../01_draft/AN-S-5721@1-draft-CONT-MODEL_MANIFEST--status-group-manifest.md"
   },
   "template-scope-manifest.md": {
     "blocks": [
       105
     ],
-    "template": "manifest"
+    "template": "manifest",
+    "carrier": "../../01_draft/AN-S-5724@1-draft-CONT-MODEL_MANIFEST--template-scope-manifest.md"
   },
   "temporality-axis-manifest.md": {
     "blocks": [
       341
     ],
-    "template": "axis_manifest"
+    "template": "axis_manifest",
+    "carrier": "../../01_draft/AN-S-5725@1-draft-CONT-AXIS_MANIFEST--temporality-axis-manifest.md"
   },
   "ticket-analysis-report-template-manifest.md": {
     "template": "manifest",
     "blocks": [
       321
     ],
-    "declaration_kind": "supporting"
+    "declaration_kind": "supporting",
+    "carrier": "../../01_draft/AN-S-5728@1-draft-CONT-MODEL_MANIFEST--analysis-report-template-manifest.md"
   },
   "ticket-asset-group-manifest.md": {
     "template": "manifest",
     "blocks": [
       135
     ],
-    "declaration_kind": "supporting"
+    "declaration_kind": "supporting",
+    "carrier": "../../01_draft/AN-S-5729@1-draft-CONT-MODEL_MANIFEST--ticket-asset-group-manifest.md"
   },
   "ticket-atom-manifest.md": {
     "blocks": [
       246
     ],
     "template": "manifest",
-    "declaration_kind": "supporting"
+    "declaration_kind": "supporting",
+    "carrier": "../../01_draft/AN-S-5730@1-draft-CONT-MODEL_MANIFEST--ticket-atom-manifest.md"
   },
   "ticket-bug-template-manifest.md": {
     "blocks": [
       249
     ],
     "template": "manifest",
-    "declaration_kind": "supporting"
+    "declaration_kind": "supporting",
+    "carrier": "../../01_draft/AN-S-5731@1-draft-CONT-MODEL_MANIFEST--bug-template-manifest.md"
   },
   "ticket-epic-template-manifest.md": {
     "blocks": [
       244
     ],
     "template": "manifest",
-    "declaration_kind": "supporting"
+    "declaration_kind": "supporting",
+    "carrier": "../../01_draft/AN-S-5732@1-draft-CONT-MODEL_MANIFEST--epic-template-manifest.md"
   },
   "ticket-issue-group-manifest.md": {
     "blocks": [
       251
     ],
     "template": "manifest",
-    "declaration_kind": "supporting"
+    "declaration_kind": "supporting",
+    "carrier": "../../01_draft/AN-S-5734@1-draft-CONT-MODEL_MANIFEST--ticket-issue-group-manifest.md"
   },
   "ticket-navigation-label-constraint-manifest.md": {
     "blocks": [
       724
     ],
     "template": "constraint_manifest",
-    "declaration_kind": "InstanceConstraint"
+    "declaration_kind": "InstanceConstraint",
+    "carrier": "../../01_draft/AN-S-5735@1-draft-CONT-CONSTRAINT_MANIFEST--ticket-navigation-label-instance-constraint-manifest.md"
   },
   "ticket-opportunity-template-manifest.md": {
     "blocks": [
       326
     ],
     "template": "manifest",
-    "declaration_kind": "supporting"
+    "declaration_kind": "supporting",
+    "carrier": "../../01_draft/AN-S-5736@1-draft-CONT-MODEL_MANIFEST--opportunity-template-manifest.md"
   },
   "ticket-problem-template-manifest.md": {
     "blocks": [
       298
     ],
     "template": "manifest",
-    "declaration_kind": "supporting"
+    "declaration_kind": "supporting",
+    "carrier": "../../01_draft/AN-S-5737@1-draft-CONT-MODEL_MANIFEST--problem-template-manifest.md"
   },
   "ticket-question-template-manifest.md": {
     "blocks": [
       279
     ],
     "template": "manifest",
-    "declaration_kind": "supporting"
+    "declaration_kind": "supporting",
+    "carrier": "../../01_draft/AN-S-5738@1-draft-CONT-MODEL_MANIFEST--question-template-manifest.md"
   },
   "ticket-risk-template-manifest.md": {
     "blocks": [
       255
     ],
     "template": "manifest",
-    "declaration_kind": "supporting"
+    "declaration_kind": "supporting",
+    "carrier": "../../01_draft/AN-S-5740@1-draft-CONT-MODEL_MANIFEST--risk-template-manifest.md"
   },
   "ticket-spec-proposal-template-manifest.md": {
     "template": "manifest",
     "blocks": [
       309
     ],
-    "declaration_kind": "supporting"
+    "declaration_kind": "supporting",
+    "carrier": "../../01_draft/AN-S-5741@1-draft-CONT-MODEL_MANIFEST--spec-proposal-template-manifest.md"
   },
   "ticket-status-values-manifest.md": {
     "blocks": [
       212
     ],
     "template": "manifest",
-    "declaration_kind": "supporting"
+    "declaration_kind": "supporting",
+    "carrier": "../../01_draft/AN-S-5742@1-draft-CONT-MODEL_MANIFEST--ticket-status-values-manifest.md"
   },
   "ticket-task-template-manifest.md": {
     "blocks": [
       247
     ],
     "template": "manifest",
-    "declaration_kind": "supporting"
+    "declaration_kind": "supporting",
+    "carrier": "../../01_draft/AN-S-5744@1-draft-CONT-MODEL_MANIFEST--task-template-manifest.md"
   },
   "ticket-work-report-template-manifest.md": {
     "blocks": [
       297
     ],
     "template": "manifest",
-    "declaration_kind": "supporting"
+    "declaration_kind": "supporting",
+    "carrier": "../../01_draft/AN-S-5745@1-draft-CONT-MODEL_MANIFEST--work-report-template-manifest.md"
   },
   "transitive-axis-manifest.md": {
     "blocks": [
       318
     ],
-    "template": "axis_manifest"
+    "template": "axis_manifest",
+    "carrier": "../../01_draft/AN-S-5747@1-draft-CONT-AXIS_MANIFEST--transitive-axis-manifest.md"
   },
   "validation-manifest.md": {
     "blocks": [
       393
     ],
-    "template": "validation_manifest"
+    "template": "validation_manifest",
+    "carrier": "../../01_draft/AN-S-5752@1-draft-CONT-VALIDATION_MANIFEST--validation-manifest.md"
   },
   "viewpoint-axis-manifest.md": {
     "blocks": [
       2380
     ],
-    "template": "axis_manifest"
+    "template": "axis_manifest",
+    "carrier": "../../01_draft/AN-S-5753@1-draft-CONT-AXIS_MANIFEST--viewpoint-axis-manifest.md"
   },
   "artifact-model-manifest.md": {
     "blocks": [
       217
     ],
-    "template": "node_manifest"
+    "template": "node_manifest",
+    "carrier": "../../01_draft/AN-S-5433@1-draft-CONT-NODE_MANIFEST--artifact-model-manifest.md"
   },
   "ssot-artifact-model-manifest.md": {
     "blocks": [
       226
     ],
-    "template": "node_manifest"
+    "template": "node_manifest",
+    "carrier": "../../01_draft/AN-S-5720@1-draft-CONT-NODE_MANIFEST--ssot-model-manifest.md"
   },
   "executable-file-model-manifest.md": {
     "blocks": [
       245
     ],
-    "template": "node_manifest"
+    "template": "node_manifest",
+    "carrier": "../../01_draft/AN-S-5525@1-draft-CONT-NODE_MANIFEST--executable-file-model-manifest.md"
   },
   "realization-model-manifest.md": {
     "blocks": [
       237
     ],
-    "template": "node_manifest"
+    "template": "node_manifest",
+    "carrier": "../../01_draft/AN-S-5691@1-draft-CONT-NODE_MANIFEST--realization-model-manifest.md"
   },
   "content-artifacts-model-manifest.md": {
     "blocks": [
       255
     ],
-    "template": "node_manifest"
+    "template": "node_manifest",
+    "carrier": "../../01_draft/AN-S-5511@1-draft-CONT-NODE_MANIFEST--content-artifacts-model-manifest.md"
   },
   "realization-structure-model-manifest.md": {
     "blocks": [
       259
     ],
-    "template": "node_manifest"
+    "template": "node_manifest",
+    "carrier": "../../01_draft/AN-S-5692@1-draft-CONT-NODE_MANIFEST--structure-model-manifest.md"
   },
   "asset-model-manifest.md": {
     "blocks": [
       209
     ],
-    "template": "node_manifest"
+    "template": "node_manifest",
+    "carrier": "../../01_draft/AN-S-5436@1-draft-CONT-NODE_MANIFEST--asset-model-manifest.md"
   },
   "module-model-manifest.md": {
     "blocks": [
       243
     ],
-    "template": "node_manifest"
+    "template": "node_manifest",
+    "carrier": "../../01_draft/AN-S-5662@1-draft-CONT-NODE_MANIFEST--module-model-manifest.md"
   },
   "prompt-model-manifest.md": {
     "blocks": [
       223
     ],
-    "template": "node_manifest"
+    "template": "node_manifest",
+    "carrier": "../../01_draft/AN-S-5685@1-draft-CONT-NODE_MANIFEST--prompt-model-manifest.md"
   },
   "package-model-manifest.md": {
     "blocks": [
       235
     ],
-    "template": "node_manifest"
+    "template": "node_manifest",
+    "carrier": "../../01_draft/AN-S-5667@1-draft-CONT-NODE_MANIFEST--package-model-manifest.md"
   },
   "unit-model-manifest.md": {
     "blocks": [
       209
     ],
-    "template": "node_manifest"
+    "template": "node_manifest",
+    "carrier": "../../01_draft/AN-S-5751@1-draft-CONT-NODE_MANIFEST--unit-model-manifest.md"
   },
   "asset-package-model-manifest.md": {
     "blocks": [
       233
     ],
-    "template": "node_manifest"
+    "template": "node_manifest",
+    "carrier": "../../01_draft/AN-S-5437@1-draft-CONT-NODE_MANIFEST--asset-package-model-manifest.md"
   },
   "project-realization-model-manifest.md": {
     "blocks": [
       257
     ],
-    "template": "node_manifest"
+    "template": "node_manifest",
+    "carrier": "../../01_draft/AN-S-5682@1-draft-CONT-NODE_MANIFEST--project-realization-model-manifest.md"
   },
   "agentic-package-model-manifest.md": {
     "blocks": [
       241
     ],
-    "template": "node_manifest"
+    "template": "node_manifest",
+    "carrier": "../../01_draft/AN-S-5429@1-draft-CONT-NODE_MANIFEST--agentic-package-model-manifest.md"
   },
   "component-package-model-manifest.md": {
     "blocks": [
       275
     ],
-    "template": "node_manifest"
+    "template": "node_manifest",
+    "carrier": "../../01_draft/AN-S-5503@1-draft-CONT-NODE_MANIFEST--component-package-model-manifest.md"
   },
   "module-language-manifest.md": {
     "blocks": [
       343
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5661@1-draft-CONT-PROPERTY_MANIFEST--language-property-manifest.md"
   },
   "unit-form-manifest.md": {
     "blocks": [
       441
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5750@1-draft-CONT-PROPERTY_MANIFEST--form-property-manifest.md"
   },
   "component-execution-manifest.md": {
     "blocks": [
       420
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5494@1-draft-CONT-PROPERTY_MANIFEST--execution-property-manifest.md"
   },
   "atom-derived-manifest.md": {
     "blocks": [
       267
     ],
-    "template": "derived_property_manifest"
+    "template": "derived_property_manifest",
+    "carrier": "../../01_draft/AN-S-5457@1-draft-CONT-DERIVED_PROPERTY_MANIFEST--derived-property-manifest.md"
   },
   "atom-header-derived-manifest.md": {
     "blocks": [
       297
     ],
-    "template": "derived_property_manifest"
+    "template": "derived_property_manifest",
+    "carrier": "../../01_draft/AN-S-5467@1-draft-CONT-DERIVED_PROPERTY_MANIFEST--derived-property-manifest.md"
   },
   "atom-header-derived-ref-id-manifest.md": {
     "blocks": [
       287
     ],
-    "template": "derived_property_manifest"
+    "template": "derived_property_manifest",
+    "carrier": "../../01_draft/AN-S-5468@1-draft-CONT-DERIVED_PROPERTY_MANIFEST--ref-id-property-manifest.md"
   },
   "atom-derived-carrier-manifest.md": {
     "blocks": [
       250
     ],
-    "template": "derived_property_manifest"
+    "template": "derived_property_manifest",
+    "carrier": "../../01_draft/AN-S-5456@1-draft-CONT-DERIVED_PROPERTY_MANIFEST--carrier-property-manifest.md"
   },
   "atom-derived-carrier-file-manifest.md": {
     "blocks": [
       268
     ],
-    "template": "derived_property_manifest"
+    "template": "derived_property_manifest",
+    "carrier": "../../01_draft/AN-S-5453@1-draft-CONT-DERIVED_PROPERTY_MANIFEST--file-property-manifest.md"
   },
   "atom-derived-carrier-file-path-manifest.md": {
     "blocks": [
       301
     ],
-    "template": "derived_property_manifest"
+    "template": "derived_property_manifest",
+    "carrier": "../../01_draft/AN-S-5455@1-draft-CONT-DERIVED_PROPERTY_MANIFEST--path-property-manifest.md"
   },
   "atom-derived-carrier-file-name-manifest.md": {
     "blocks": [
       362
     ],
-    "template": "derived_property_manifest"
+    "template": "derived_property_manifest",
+    "carrier": "../../01_draft/AN-S-5454@1-draft-CONT-DERIVED_PROPERTY_MANIFEST--name-property-manifest.md"
   },
   "spec-project-manifest-template-manifest.md": {
     "blocks": [
       331
     ],
     "template": "manifest",
-    "declaration_kind": "supporting"
+    "declaration_kind": "supporting",
+    "carrier": "../../01_draft/AN-S-5716@1-draft-CONT-MODEL_MANIFEST--project-manifest-template.md"
   },
   "programmatic-module-model-manifest.md": {
     "blocks": [
       265
     ],
-    "template": "node_manifest"
+    "template": "node_manifest",
+    "carrier": "../../01_draft/AN-S-5675@1-draft-CONT-NODE_MANIFEST--programmatic-module-model-manifest.md"
   },
   "tests-module-model-manifest.md": {
     "blocks": [
       237
     ],
-    "template": "node_manifest"
+    "template": "node_manifest",
+    "carrier": "../../01_draft/AN-S-5726@1-draft-CONT-NODE_MANIFEST--tests-module-model-manifest.md"
   },
   "agentic-module-model-manifest.md": {
     "blocks": [
       245
     ],
-    "template": "node_manifest"
+    "template": "node_manifest",
+    "carrier": "../../01_draft/AN-S-5428@1-draft-CONT-NODE_MANIFEST--agentic-module-model-manifest.md"
   },
   "source-code-file-model-manifest.md": {
     "blocks": [
       261
     ],
-    "template": "node_manifest"
+    "template": "node_manifest",
+    "carrier": "../../01_draft/AN-S-5704@1-draft-CONT-NODE_MANIFEST--source-code-file-model-manifest.md"
   },
   "compiled-binary-file-model-manifest.md": {
     "blocks": [
       277
     ],
-    "template": "node_manifest"
+    "template": "node_manifest",
+    "carrier": "../../01_draft/AN-S-5490@1-draft-CONT-NODE_MANIFEST--compiled-binary-file-model-manifest.md"
   },
   "programmatic-package-model-manifest.md": {
     "blocks": [
       261
     ],
-    "template": "node_manifest"
+    "template": "node_manifest",
+    "carrier": "../../01_draft/AN-S-5676@1-draft-CONT-NODE_MANIFEST--programmatic-package-model-manifest.md"
   },
   "tests-package-model-manifest.md": {
     "blocks": [
       233
     ],
-    "template": "node_manifest"
+    "template": "node_manifest",
+    "carrier": "../../01_draft/AN-S-5727@1-draft-CONT-NODE_MANIFEST--tests-package-model-manifest.md"
   },
   "realization-classification-manifest.md": {
     "blocks": [
       1496
     ],
     "template": "manifest",
-    "declaration_kind": "PatternManifest"
+    "declaration_kind": "PatternManifest",
+    "carrier": "../../01_draft/AN-S-5690@1-draft-CONT-MODEL_MANIFEST--realization-classification-pattern-manifest.md"
   },
   "ephemeral-model-manifest.md": {
     "blocks": [
       221
     ],
-    "template": "node_manifest"
+    "template": "node_manifest",
+    "carrier": "../../01_draft/AN-S-5519@1-draft-CONT-NODE_MANIFEST--ephemeral-model-manifest.md"
   },
   "session-context-model-manifest.md": {
     "blocks": [
       332
     ],
-    "template": "node_manifest"
+    "template": "node_manifest",
+    "carrier": "../../01_draft/AN-S-5701@1-draft-CONT-NODE_MANIFEST--session-context-model-manifest.md"
   },
   "recorded-model-manifest.md": {
     "blocks": [
       225
     ],
-    "template": "node_manifest"
+    "template": "node_manifest",
+    "carrier": "../../01_draft/AN-S-5693@1-draft-CONT-NODE_MANIFEST--recorded-model-manifest.md"
   },
   "event-record-model-manifest.md": {
     "blocks": [
       265
     ],
-    "template": "node_manifest"
+    "template": "node_manifest",
+    "carrier": "../../01_draft/AN-S-5523@1-draft-CONT-NODE_MANIFEST--event-record-model-manifest.md"
   },
   "markdown-file-model-manifest.md": {
     "blocks": [
       219
     ],
-    "template": "node_manifest"
+    "template": "node_manifest",
+    "carrier": "../../01_draft/AN-S-5655@1-draft-CONT-NODE_MANIFEST--markdown-model-manifest.md"
   },
   "markdown-yaml-front-matter-model-manifest.md": {
     "blocks": [
       292
     ],
-    "template": "node_manifest"
+    "template": "node_manifest",
+    "carrier": "../../01_draft/AN-S-5656@1-draft-CONT-NODE_MANIFEST--markdown-with-yaml-front-matter-model-manifest.md"
   },
   "plain-markdown-model-manifest.md": {
     "blocks": [
       239
     ],
-    "template": "node_manifest"
+    "template": "node_manifest",
+    "carrier": "../../01_draft/AN-S-5671@1-draft-CONT-NODE_MANIFEST--plain-markdown-model-manifest.md"
   },
   "yaml-file-model-manifest.md": {
     "blocks": [
       218
     ],
-    "template": "node_manifest"
+    "template": "node_manifest",
+    "carrier": "../../01_draft/AN-S-5755@1-draft-CONT-NODE_MANIFEST--yaml-model-manifest.md"
   },
   "toml-file-model-manifest.md": {
     "blocks": [
       218
     ],
-    "template": "node_manifest"
+    "template": "node_manifest",
+    "carrier": "../../01_draft/AN-S-5746@1-draft-CONT-NODE_MANIFEST--toml-model-manifest.md"
   },
   "event-record-storage-manifest.md": {
     "blocks": [
       191
     ],
     "template": "manifest",
-    "declaration_kind": "PatternManifest"
+    "declaration_kind": "PatternManifest",
+    "carrier": "../../01_draft/AN-S-5524@1-draft-CONT-MODEL_MANIFEST--event-record-storage-manifest.md"
   },
   "session-context-session-id-manifest.md": {
     "blocks": [
       299
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5703@1-draft-CONT-PROPERTY_MANIFEST--graph-node-ephemeral-session-context-session-id-manifest.md"
   },
   "session-context-project-folder-manifest.md": {
     "blocks": [
       366
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5702@1-draft-CONT-PROPERTY_MANIFEST--graph-node-ephemeral-session-context-project-folder-manifest.md"
   },
   "session-context-llm-provider-manifest.md": {
     "blocks": [
       366
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5700@1-draft-CONT-PROPERTY_MANIFEST--graph-node-ephemeral-session-context-llm-provider-manifest.md"
   },
   "session-context-harness-manifest.md": {
     "blocks": [
       354
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5698@1-draft-CONT-PROPERTY_MANIFEST--graph-node-ephemeral-session-context-harness-manifest.md"
   },
   "session-context-created-at-manifest.md": {
     "blocks": [
       504
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5697@1-draft-CONT-PROPERTY_MANIFEST--graph-node-ephemeral-session-context-created-at-manifest.md"
   },
   "session-context-last-updated-manifest.md": {
     "blocks": [
       511
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5699@1-draft-CONT-PROPERTY_MANIFEST--graph-node-ephemeral-session-context-last-updated-manifest.md"
   },
   "event-record-id-manifest.md": {
     "blocks": [
       331
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5521@1-draft-CONT-PROPERTY_MANIFEST--graph-node-artifact-ssot-recorded-event-record-id-manifest.md"
   },
   "event-record-happened-at-manifest.md": {
     "blocks": [
       546
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5520@1-draft-CONT-PROPERTY_MANIFEST--graph-node-artifact-ssot-recorded-event-record-happened-at-manifest.md"
   },
   "event-record-inserted-at-manifest.md": {
     "blocks": [
       555
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5522@1-draft-CONT-PROPERTY_MANIFEST--graph-node-artifact-ssot-recorded-event-record-inserted-at-manifest.md"
   },
   "atom-context-specification-manifest.md": {
     "blocks": [
       286
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5444@1-draft-CONT-PROPERTY_MANIFEST--atom-header-context-specification-manifest.md"
   },
   "atom-context-ticket-manifest.md": {
     "blocks": [
       277
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5448@1-draft-CONT-PROPERTY_MANIFEST--atom-header-context-ticket-manifest.md"
   },
   "atom-context-asset-manifest.md": {
     "blocks": [
       268
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5440@1-draft-CONT-PROPERTY_MANIFEST--atom-header-context-asset-manifest.md"
   },
   "atom-context-project-config-manifest.md": {
     "blocks": [
       285
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5441@1-draft-CONT-PROPERTY_MANIFEST--atom-header-context-project-config-manifest.md"
   },
   "atom-context-specification-tier-manifest.md": {
     "blocks": [
       292
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5445@1-draft-CONT-PROPERTY_MANIFEST--atom-header-context-specification-tier-manifest.md"
   },
   "atom-context-specification-viewpoint-manifest.md": {
     "blocks": [
       374
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5446@1-draft-CONT-PROPERTY_MANIFEST--atom-header-context-specification-viewpoint-manifest.md"
   },
   "atom-context-project-config-viewpoint-manifest.md": {
     "blocks": [
       312
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5442@1-draft-CONT-PROPERTY_MANIFEST--atom-header-context-project-config-viewpoint-manifest.md"
   },
   "atom-context-ticket-label-manifest.md": {
     "blocks": [
       276
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5447@1-draft-CONT-PROPERTY_MANIFEST--atom-header-context-ticket-label-manifest.md"
   },
   "atom-context-ticket-priority-manifest.md": {
     "blocks": [
       342
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5449@1-draft-CONT-PROPERTY_MANIFEST--atom-header-context-ticket-priority-manifest.md"
   },
   "atom-context-ticket-target-manifest.md": {
     "blocks": [
       300
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5452@1-draft-CONT-PROPERTY_MANIFEST--atom-header-context-ticket-target-manifest.md"
   },
   "atom-context-ticket-target-component-manifest.md": {
     "blocks": [
       502
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5450@1-draft-CONT-PROPERTY_MANIFEST--atom-header-context-ticket-target-component-manifest.md"
   },
   "atom-context-ticket-target-endpoint-manifest.md": {
     "blocks": [
       575
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5451@1-draft-CONT-PROPERTY_MANIFEST--atom-header-context-ticket-target-endpoint-manifest.md"
   },
   "atom-context-role-constraint-manifest.md": {
     "blocks": [
       1119
     ],
     "template": "constraint_manifest",
-    "declaration_kind": "InstanceConstraint"
+    "declaration_kind": "InstanceConstraint",
+    "carrier": "../../01_draft/AN-S-5443@1-draft-CONT-CONSTRAINT_MANIFEST--atom-context-role-constraint-manifest.md"
   },
   "ticket-target-instance-constraint-manifest.md": {
     "blocks": [
       564
     ],
     "template": "constraint_manifest",
-    "declaration_kind": "InstanceConstraint"
+    "declaration_kind": "InstanceConstraint",
+    "carrier": "../../01_draft/AN-S-5743@1-draft-CONT-CONSTRAINT_MANIFEST--ticket-target-constraint-manifest.md"
   },
   "python-source-file-model-manifest.md": {
     "blocks": [
       271
     ],
-    "template": "node_manifest"
+    "template": "node_manifest",
+    "carrier": "../../01_draft/AN-S-5689@1-draft-CONT-NODE_MANIFEST--python-source-file-model-manifest.md"
   },
   "typescript-source-file-model-manifest.md": {
     "blocks": [
       287
     ],
-    "template": "node_manifest"
+    "template": "node_manifest",
+    "carrier": "../../01_draft/AN-S-5749@1-draft-CONT-NODE_MANIFEST--typescript-source-file-model-manifest.md"
   },
   "javascript-source-file-model-manifest.md": {
     "blocks": [
       287
     ],
-    "template": "node_manifest"
+    "template": "node_manifest",
+    "carrier": "../../01_draft/AN-S-5650@1-draft-CONT-NODE_MANIFEST--javascript-source-file-model-manifest.md"
   },
   "rust-source-file-model-manifest.md": {
     "blocks": [
       263
     ],
-    "template": "node_manifest"
+    "template": "node_manifest",
+    "carrier": "../../01_draft/AN-S-5696@1-draft-CONT-NODE_MANIFEST--rust-source-file-model-manifest.md"
   },
   "json-file-model-manifest.md": {
     "blocks": [
       218
     ],
-    "template": "node_manifest"
+    "template": "node_manifest",
+    "carrier": "../../01_draft/AN-S-5652@1-draft-CONT-NODE_MANIFEST--json-model-manifest.md"
   },
   "ndjson-file-model-manifest.md": {
     "blocks": [
       226
     ],
-    "template": "node_manifest"
+    "template": "node_manifest",
+    "carrier": "../../01_draft/AN-S-5663@1-draft-CONT-NODE_MANIFEST--ndjson-model-manifest.md"
   },
   "plain-text-file-model-manifest.md": {
     "blocks": [
       242
     ],
-    "template": "node_manifest"
+    "template": "node_manifest",
+    "carrier": "../../01_draft/AN-S-5672@1-draft-CONT-NODE_MANIFEST--plain-text-model-manifest.md"
   },
   "csv-file-model-manifest.md": {
     "blocks": [
       214
     ],
-    "template": "node_manifest"
+    "template": "node_manifest",
+    "carrier": "../../01_draft/AN-S-5513@1-draft-CONT-NODE_MANIFEST--csv-model-manifest.md"
   },
   "tsv-file-model-manifest.md": {
     "blocks": [
       214
     ],
-    "template": "node_manifest"
+    "template": "node_manifest",
+    "carrier": "../../01_draft/AN-S-5748@1-draft-CONT-NODE_MANIFEST--tsv-model-manifest.md"
   },
   "xml-file-model-manifest.md": {
     "blocks": [
       214
     ],
-    "template": "node_manifest"
+    "template": "node_manifest",
+    "carrier": "../../01_draft/AN-S-5754@1-draft-CONT-NODE_MANIFEST--xml-model-manifest.md"
   },
   "png-file-model-manifest.md": {
     "blocks": [
       214
     ],
-    "template": "node_manifest"
+    "template": "node_manifest",
+    "carrier": "../../01_draft/AN-S-5673@1-draft-CONT-NODE_MANIFEST--png-model-manifest.md"
   },
   "jpeg-file-model-manifest.md": {
     "blocks": [
       218
     ],
-    "template": "node_manifest"
+    "template": "node_manifest",
+    "carrier": "../../01_draft/AN-S-5651@1-draft-CONT-NODE_MANIFEST--jpeg-model-manifest.md"
   },
   "gif-file-model-manifest.md": {
     "blocks": [
       214
     ],
-    "template": "node_manifest"
+    "template": "node_manifest",
+    "carrier": "../../01_draft/AN-S-5531@1-draft-CONT-NODE_MANIFEST--gif-model-manifest.md"
   },
   "svg-file-model-manifest.md": {
     "blocks": [
       214
     ],
-    "template": "node_manifest"
+    "template": "node_manifest",
+    "carrier": "../../01_draft/AN-S-5722@1-draft-CONT-NODE_MANIFEST--svg-model-manifest.md"
   },
   "pdf-file-model-manifest.md": {
     "blocks": [
       214
     ],
-    "template": "node_manifest"
+    "template": "node_manifest",
+    "carrier": "../../01_draft/AN-S-5669@1-draft-CONT-NODE_MANIFEST--pdf-model-manifest.md"
   },
   "zip-file-model-manifest.md": {
     "blocks": [
       214
     ],
-    "template": "node_manifest"
+    "template": "node_manifest",
+    "carrier": "../../01_draft/AN-S-5756@1-draft-CONT-NODE_MANIFEST--zip-model-manifest.md"
   },
   "asset-file-model-manifest.md": {
     "blocks": [
       225
     ],
-    "template": "node_manifest"
+    "template": "node_manifest",
+    "carrier": "../../01_draft/AN-S-5434@1-draft-CONT-NODE_MANIFEST--asset-file-model-manifest.md"
   },
   "source-code-file-suffixes-manifest.md": {
     "blocks": [
       624
     ],
     "template": "manifest",
-    "declaration_kind": "PatternManifest"
+    "declaration_kind": "PatternManifest",
+    "carrier": "../../01_draft/AN-S-5705@1-draft-CONT-MODEL_MANIFEST--source-code-file-suffixes-manifest.md"
   },
   "compiled-binary-file-suffixes-manifest.md": {
     "blocks": [
       429
     ],
     "template": "manifest",
-    "declaration_kind": "PatternManifest"
+    "declaration_kind": "PatternManifest",
+    "carrier": "../../01_draft/AN-S-5491@1-draft-CONT-MODEL_MANIFEST--compiled-binary-file-suffixes-manifest.md"
   },
   "asset-file-suffixes-manifest.md": {
     "blocks": [
       837
     ],
     "template": "manifest",
-    "declaration_kind": "PatternManifest"
+    "declaration_kind": "PatternManifest",
+    "carrier": "../../01_draft/AN-S-5435@1-draft-CONT-MODEL_MANIFEST--asset-file-suffixes-manifest.md"
   },
   "git-object-id-format-manifest.md": {
     "blocks": [
       294
     ],
     "template": "manifest",
-    "declaration_kind": "PatternManifest"
+    "declaration_kind": "PatternManifest",
+    "carrier": "../../01_draft/AN-S-5550@1-draft-CONT-MODEL_MANIFEST--git-object-id-format-manifest.md"
   },
   "git-artifact-model-manifest.md": {
     "blocks": [
       231
     ],
-    "template": "node_manifest"
+    "template": "node_manifest",
+    "carrier": "../../01_draft/AN-S-5532@1-draft-CONT-NODE_MANIFEST--git-artifact-model-manifest.md"
   },
   "git-repository-model-manifest.md": {
     "blocks": [
       257
     ],
-    "template": "node_manifest"
+    "template": "node_manifest",
+    "carrier": "../../01_draft/AN-S-5561@1-draft-CONT-NODE_MANIFEST--git-repository-model-manifest.md"
   },
   "git-repository-location-manifest.md": {
     "blocks": [
       345
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5560@1-draft-CONT-PROPERTY_MANIFEST--git-repository-location-manifest.md"
   },
   "git-commit-model-manifest.md": {
     "blocks": [
       332
     ],
-    "template": "node_manifest"
+    "template": "node_manifest",
+    "carrier": "../../01_draft/AN-S-5542@1-draft-CONT-NODE_MANIFEST--git-commit-model-manifest.md"
   },
   "git-commit-object-id-manifest.md": {
     "blocks": [
       447
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5543@1-draft-CONT-PROPERTY_MANIFEST--git-commit-object-id-manifest.md"
   },
   "git-commit-tree-id-manifest.md": {
     "blocks": [
       496
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5545@1-draft-CONT-PROPERTY_MANIFEST--git-commit-tree-id-manifest.md"
   },
   "git-commit-parent-ids-manifest.md": {
     "blocks": [
       500
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5544@1-draft-CONT-PROPERTY_MANIFEST--git-commit-parent-ids-manifest.md"
   },
   "git-commit-author-manifest.md": {
     "blocks": [
       383
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5537@1-draft-CONT-PROPERTY_MANIFEST--git-commit-author-manifest.md"
   },
   "git-commit-committer-manifest.md": {
     "blocks": [
       385
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5540@1-draft-CONT-PROPERTY_MANIFEST--git-commit-committer-manifest.md"
   },
   "git-commit-authored-at-manifest.md": {
     "blocks": [
       541
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5538@1-draft-CONT-PROPERTY_MANIFEST--git-commit-authored-at-manifest.md"
   },
   "git-commit-committed-at-manifest.md": {
     "blocks": [
       545
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5539@1-draft-CONT-PROPERTY_MANIFEST--git-commit-committed-at-manifest.md"
   },
   "git-commit-message-manifest.md": {
     "blocks": [
       387
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5541@1-draft-CONT-PROPERTY_MANIFEST--git-commit-message-manifest.md"
   },
   "git-branch-model-manifest.md": {
     "blocks": [
       277
     ],
-    "template": "node_manifest"
+    "template": "node_manifest",
+    "carrier": "../../01_draft/AN-S-5534@1-draft-CONT-NODE_MANIFEST--git-branch-model-manifest.md"
   },
   "git-branch-repository-location-manifest.md": {
     "blocks": [
       355
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5536@1-draft-CONT-PROPERTY_MANIFEST--git-branch-repository-location-manifest.md"
   },
   "git-branch-ref-name-manifest.md": {
     "blocks": [
       396
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5535@1-draft-CONT-PROPERTY_MANIFEST--git-branch-ref-name-manifest.md"
   },
   "git-branch-commit-id-manifest.md": {
     "blocks": [
       499
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5533@1-draft-CONT-PROPERTY_MANIFEST--git-branch-commit-id-manifest.md"
   },
   "git-tag-model-manifest.md": {
     "blocks": [
       289
     ],
-    "template": "node_manifest"
+    "template": "node_manifest",
+    "carrier": "../../01_draft/AN-S-5567@1-draft-CONT-NODE_MANIFEST--git-tag-model-manifest.md"
   },
   "git-tag-repository-location-manifest.md": {
     "blocks": [
       346
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5569@1-draft-CONT-PROPERTY_MANIFEST--git-tag-repository-location-manifest.md"
   },
   "git-tag-ref-name-manifest.md": {
     "blocks": [
       384
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5568@1-draft-CONT-PROPERTY_MANIFEST--git-tag-ref-name-manifest.md"
   },
   "git-tag-target-object-id-manifest.md": {
     "blocks": [
       501
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5571@1-draft-CONT-PROPERTY_MANIFEST--git-tag-target-object-id-manifest.md"
   },
   "git-tag-tag-object-id-manifest.md": {
     "blocks": [
       476
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5570@1-draft-CONT-PROPERTY_MANIFEST--git-tag-tag-object-id-manifest.md"
   },
   "git-worktree-model-manifest.md": {
     "blocks": [
       298
     ],
-    "template": "node_manifest"
+    "template": "node_manifest",
+    "carrier": "../../01_draft/AN-S-5574@1-draft-CONT-NODE_MANIFEST--git-worktree-model-manifest.md"
   },
   "git-worktree-repository-location-manifest.md": {
     "blocks": [
       361
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5576@1-draft-CONT-PROPERTY_MANIFEST--git-worktree-repository-location-manifest.md"
   },
   "git-worktree-path-manifest.md": {
     "blocks": [
       396
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5575@1-draft-CONT-PROPERTY_MANIFEST--git-worktree-path-manifest.md"
   },
   "git-worktree-head-ref-manifest.md": {
     "blocks": [
       362
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5573@1-draft-CONT-PROPERTY_MANIFEST--git-worktree-head-ref-manifest.md"
   },
   "git-worktree-head-commit-id-manifest.md": {
     "blocks": [
       490
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5572@1-draft-CONT-PROPERTY_MANIFEST--git-worktree-head-commit-id-manifest.md"
   },
   "git-index-model-manifest.md": {
     "blocks": [
       280
     ],
-    "template": "node_manifest"
+    "template": "node_manifest",
+    "carrier": "../../01_draft/AN-S-5547@1-draft-CONT-NODE_MANIFEST--git-index-model-manifest.md"
   },
   "git-index-repository-location-manifest.md": {
     "blocks": [
       352
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5548@1-draft-CONT-PROPERTY_MANIFEST--git-index-repository-location-manifest.md"
   },
   "git-index-worktree-path-manifest.md": {
     "blocks": [
       402
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5549@1-draft-CONT-PROPERTY_MANIFEST--git-index-worktree-path-manifest.md"
   },
   "git-index-entry-paths-manifest.md": {
     "blocks": [
       392
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5546@1-draft-CONT-PROPERTY_MANIFEST--git-index-entry-paths-manifest.md"
   },
   "git-stash-model-manifest.md": {
     "blocks": [
       284
     ],
-    "template": "node_manifest"
+    "template": "node_manifest",
+    "carrier": "../../01_draft/AN-S-5564@1-draft-CONT-NODE_MANIFEST--git-stash-model-manifest.md"
   },
   "git-stash-repository-location-manifest.md": {
     "blocks": [
       352
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5565@1-draft-CONT-PROPERTY_MANIFEST--git-stash-repository-location-manifest.md"
   },
   "git-stash-selector-manifest.md": {
     "blocks": [
       392
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5566@1-draft-CONT-PROPERTY_MANIFEST--git-stash-selector-manifest.md"
   },
   "git-stash-commit-id-manifest.md": {
     "blocks": [
       495
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5562@1-draft-CONT-PROPERTY_MANIFEST--git-stash-commit-id-manifest.md"
   },
   "git-stash-message-manifest.md": {
     "blocks": [
       353
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5563@1-draft-CONT-PROPERTY_MANIFEST--git-stash-message-manifest.md"
   },
   "git-reflog-model-manifest.md": {
     "blocks": [
       281
     ],
-    "template": "node_manifest"
+    "template": "node_manifest",
+    "carrier": "../../01_draft/AN-S-5551@1-draft-CONT-NODE_MANIFEST--git-reflog-model-manifest.md"
   },
   "git-reflog-repository-location-manifest.md": {
     "blocks": [
       355
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5553@1-draft-CONT-PROPERTY_MANIFEST--git-reflog-repository-location-manifest.md"
   },
   "git-reflog-ref-name-manifest.md": {
     "blocks": [
       396
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5552@1-draft-CONT-PROPERTY_MANIFEST--git-reflog-ref-name-manifest.md"
   },
   "git-reflog-worktree-path-manifest.md": {
     "blocks": [
       368
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5554@1-draft-CONT-PROPERTY_MANIFEST--git-reflog-worktree-path-manifest.md"
   },
   "git-remote-tracking-ref-model-manifest.md": {
     "blocks": [
       344
     ],
-    "template": "node_manifest"
+    "template": "node_manifest",
+    "carrier": "../../01_draft/AN-S-5556@1-draft-CONT-NODE_MANIFEST--git-remote-tracking-ref-model-manifest.md"
   },
   "git-remote-tracking-ref-repository-location-manifest.md": {
     "blocks": [
       394
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5559@1-draft-CONT-PROPERTY_MANIFEST--git-remote-tracking-ref-repository-location-manifest.md"
   },
   "git-remote-tracking-ref-remote-name-manifest.md": {
     "blocks": [
       454
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5558@1-draft-CONT-PROPERTY_MANIFEST--git-remote-tracking-ref-remote-name-manifest.md"
   },
   "git-remote-tracking-ref-ref-name-manifest.md": {
     "blocks": [
       440
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5557@1-draft-CONT-PROPERTY_MANIFEST--git-remote-tracking-ref-ref-name-manifest.md"
   },
   "git-remote-tracking-ref-commit-id-manifest.md": {
     "blocks": [
       551
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5555@1-draft-CONT-PROPERTY_MANIFEST--git-remote-tracking-ref-commit-id-manifest.md"
   },
   "github-artifact-model-manifest.md": {
     "blocks": [
       243
     ],
-    "template": "node_manifest"
+    "template": "node_manifest",
+    "carrier": "../../01_draft/AN-S-5577@1-draft-CONT-NODE_MANIFEST--github-artifact-model-manifest.md"
   },
   "github-pull-request-model-manifest.md": {
     "blocks": [
       414
     ],
-    "template": "node_manifest"
+    "template": "node_manifest",
+    "carrier": "../../01_draft/AN-S-5605@1-draft-CONT-NODE_MANIFEST--github-pull-request-model-manifest.md"
   },
   "github-pull-request-id-manifest.md": {
     "blocks": [
       443
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5603@1-draft-CONT-PROPERTY_MANIFEST--github-pull-request-id-manifest.md"
   },
   "github-pull-request-repository-id-manifest.md": {
     "blocks": [
       520
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5607@1-draft-CONT-PROPERTY_MANIFEST--github-pull-request-repository-id-manifest.md"
   },
   "github-pull-request-number-manifest.md": {
     "blocks": [
       517
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5606@1-draft-CONT-PROPERTY_MANIFEST--github-pull-request-number-manifest.md"
   },
   "github-pull-request-title-manifest.md": {
     "blocks": [
       419
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5609@1-draft-CONT-PROPERTY_MANIFEST--github-pull-request-title-manifest.md"
   },
   "github-pull-request-state-manifest.md": {
     "blocks": [
       481
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5608@1-draft-CONT-PROPERTY_MANIFEST--github-pull-request-state-manifest.md"
   },
   "github-pull-request-draft-manifest.md": {
     "blocks": [
       416
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5599@1-draft-CONT-PROPERTY_MANIFEST--github-pull-request-draft-manifest.md"
   },
   "github-pull-request-base-branch-manifest.md": {
     "blocks": [
       430
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5598@1-draft-CONT-PROPERTY_MANIFEST--github-pull-request-base-branch-manifest.md"
   },
   "github-pull-request-head-branch-manifest.md": {
     "blocks": [
       436
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5600@1-draft-CONT-PROPERTY_MANIFEST--github-pull-request-head-branch-manifest.md"
   },
   "github-pull-request-head-repository-id-manifest.md": {
     "blocks": [
       512
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5602@1-draft-CONT-PROPERTY_MANIFEST--github-pull-request-head-repository-id-manifest.md"
   },
   "github-pull-request-head-commit-id-manifest.md": {
     "blocks": [
       561
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5601@1-draft-CONT-PROPERTY_MANIFEST--github-pull-request-head-commit-id-manifest.md"
   },
   "github-pull-request-merged-at-manifest.md": {
     "blocks": [
       557
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5604@1-draft-CONT-PROPERTY_MANIFEST--github-pull-request-merged-at-manifest.md"
   },
   "github-review-model-manifest.md": {
     "blocks": [
       323
     ],
-    "template": "node_manifest"
+    "template": "node_manifest",
+    "carrier": "../../01_draft/AN-S-5628@1-draft-CONT-NODE_MANIFEST--github-review-model-manifest.md"
   },
   "github-review-id-manifest.md": {
     "blocks": [
       425
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5627@1-draft-CONT-PROPERTY_MANIFEST--github-review-id-manifest.md"
   },
   "github-review-repository-id-manifest.md": {
     "blocks": [
       496
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5630@1-draft-CONT-PROPERTY_MANIFEST--github-review-repository-id-manifest.md"
   },
   "github-review-pull-request-number-manifest.md": {
     "blocks": [
       519
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5629@1-draft-CONT-PROPERTY_MANIFEST--github-review-pull-request-number-manifest.md"
   },
   "github-review-state-manifest.md": {
     "blocks": [
       408
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5631@1-draft-CONT-PROPERTY_MANIFEST--github-review-state-manifest.md"
   },
   "github-review-commit-id-manifest.md": {
     "blocks": [
       487
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5626@1-draft-CONT-PROPERTY_MANIFEST--github-review-commit-id-manifest.md"
   },
   "github-review-body-manifest.md": {
     "blocks": [
       369
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5625@1-draft-CONT-PROPERTY_MANIFEST--github-review-body-manifest.md"
   },
   "github-comment-model-manifest.md": {
     "blocks": [
       308
     ],
-    "template": "node_manifest"
+    "template": "node_manifest",
+    "carrier": "../../01_draft/AN-S-5588@1-draft-CONT-NODE_MANIFEST--github-comment-model-manifest.md"
   },
   "github-comment-id-manifest.md": {
     "blocks": [
       428
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5586@1-draft-CONT-PROPERTY_MANIFEST--github-comment-id-manifest.md"
   },
   "github-comment-repository-id-manifest.md": {
     "blocks": [
       500
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5589@1-draft-CONT-PROPERTY_MANIFEST--github-comment-repository-id-manifest.md"
   },
   "github-comment-kind-manifest.md": {
     "blocks": [
       475
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5587@1-draft-CONT-PROPERTY_MANIFEST--github-comment-kind-manifest.md"
   },
   "github-comment-subject-number-manifest.md": {
     "blocks": [
       504
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5590@1-draft-CONT-PROPERTY_MANIFEST--github-comment-subject-number-manifest.md"
   },
   "github-comment-body-manifest.md": {
     "blocks": [
       405
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5585@1-draft-CONT-PROPERTY_MANIFEST--github-comment-body-manifest.md"
   },
   "github-check-run-model-manifest.md": {
     "blocks": [
       327
     ],
-    "template": "node_manifest"
+    "template": "node_manifest",
+    "carrier": "../../01_draft/AN-S-5581@1-draft-CONT-NODE_MANIFEST--github-check-run-model-manifest.md"
   },
   "github-check-run-id-manifest.md": {
     "blocks": [
       434
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5580@1-draft-CONT-PROPERTY_MANIFEST--github-check-run-id-manifest.md"
   },
   "github-check-run-repository-id-manifest.md": {
     "blocks": [
       508
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5583@1-draft-CONT-PROPERTY_MANIFEST--github-check-run-repository-id-manifest.md"
   },
   "github-check-run-commit-id-manifest.md": {
     "blocks": [
       534
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5578@1-draft-CONT-PROPERTY_MANIFEST--github-check-run-commit-id-manifest.md"
   },
   "github-check-run-name-manifest.md": {
     "blocks": [
       408
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5582@1-draft-CONT-PROPERTY_MANIFEST--github-check-run-name-manifest.md"
   },
   "github-check-run-status-manifest.md": {
     "blocks": [
       407
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5584@1-draft-CONT-PROPERTY_MANIFEST--github-check-run-status-manifest.md"
   },
   "github-check-run-conclusion-manifest.md": {
     "blocks": [
       390
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5579@1-draft-CONT-PROPERTY_MANIFEST--github-check-run-conclusion-manifest.md"
   },
   "github-issue-model-manifest.md": {
     "blocks": [
       302
     ],
-    "template": "node_manifest"
+    "template": "node_manifest",
+    "carrier": "../../01_draft/AN-S-5593@1-draft-CONT-NODE_MANIFEST--github-issue-model-manifest.md"
   },
   "github-issue-id-manifest.md": {
     "blocks": [
       422
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5592@1-draft-CONT-PROPERTY_MANIFEST--github-issue-id-manifest.md"
   },
   "github-issue-repository-id-manifest.md": {
     "blocks": [
       492
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5595@1-draft-CONT-PROPERTY_MANIFEST--github-issue-repository-id-manifest.md"
   },
   "github-issue-number-manifest.md": {
     "blocks": [
       489
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5594@1-draft-CONT-PROPERTY_MANIFEST--github-issue-number-manifest.md"
   },
   "github-issue-title-manifest.md": {
     "blocks": [
       391
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5597@1-draft-CONT-PROPERTY_MANIFEST--github-issue-title-manifest.md"
   },
   "github-issue-state-manifest.md": {
     "blocks": [
       453
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5596@1-draft-CONT-PROPERTY_MANIFEST--github-issue-state-manifest.md"
   },
   "github-issue-body-manifest.md": {
     "blocks": [
       361
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5591@1-draft-CONT-PROPERTY_MANIFEST--github-issue-body-manifest.md"
   },
   "github-release-model-manifest.md": {
     "blocks": [
       334
     ],
-    "template": "node_manifest"
+    "template": "node_manifest",
+    "carrier": "../../01_draft/AN-S-5619@1-draft-CONT-NODE_MANIFEST--github-release-model-manifest.md"
   },
   "github-release-id-manifest.md": {
     "blocks": [
       428
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5618@1-draft-CONT-PROPERTY_MANIFEST--github-release-id-manifest.md"
   },
   "github-release-repository-id-manifest.md": {
     "blocks": [
       500
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5622@1-draft-CONT-PROPERTY_MANIFEST--github-release-repository-id-manifest.md"
   },
   "github-release-tag-name-manifest.md": {
     "blocks": [
       412
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5623@1-draft-CONT-PROPERTY_MANIFEST--github-release-tag-name-manifest.md"
   },
   "github-release-title-manifest.md": {
     "blocks": [
       374
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5624@1-draft-CONT-PROPERTY_MANIFEST--github-release-title-manifest.md"
   },
   "github-release-draft-manifest.md": {
     "blocks": [
       396
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5617@1-draft-CONT-PROPERTY_MANIFEST--github-release-draft-manifest.md"
   },
   "github-release-prerelease-manifest.md": {
     "blocks": [
       406
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5620@1-draft-CONT-PROPERTY_MANIFEST--github-release-prerelease-manifest.md"
   },
   "github-release-published-at-manifest.md": {
     "blocks": [
       539
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5621@1-draft-CONT-PROPERTY_MANIFEST--github-release-published-at-manifest.md"
   },
   "github-release-asset-model-manifest.md": {
     "blocks": [
       350
     ],
-    "template": "node_manifest"
+    "template": "node_manifest",
+    "carrier": "../../01_draft/AN-S-5612@1-draft-CONT-NODE_MANIFEST--github-release-asset-model-manifest.md"
   },
   "github-release-asset-id-manifest.md": {
     "blocks": [
       446
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5611@1-draft-CONT-PROPERTY_MANIFEST--github-release-asset-id-manifest.md"
   },
   "github-release-asset-repository-id-manifest.md": {
     "blocks": [
       524
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5615@1-draft-CONT-PROPERTY_MANIFEST--github-release-asset-repository-id-manifest.md"
   },
   "github-release-asset-release-id-manifest.md": {
     "blocks": [
       529
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5614@1-draft-CONT-PROPERTY_MANIFEST--github-release-asset-release-id-manifest.md"
   },
   "github-release-asset-name-manifest.md": {
     "blocks": [
       425
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5613@1-draft-CONT-PROPERTY_MANIFEST--github-release-asset-name-manifest.md"
   },
   "github-release-asset-size-bytes-manifest.md": {
     "blocks": [
       428
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5616@1-draft-CONT-PROPERTY_MANIFEST--github-release-asset-size-bytes-manifest.md"
   },
   "github-release-asset-download-url-manifest.md": {
     "blocks": [
       441
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5610@1-draft-CONT-PROPERTY_MANIFEST--github-release-asset-download-url-manifest.md"
   },
   "github-workflow-run-model-manifest.md": {
     "blocks": [
       357
     ],
-    "template": "node_manifest"
+    "template": "node_manifest",
+    "carrier": "../../01_draft/AN-S-5643@1-draft-CONT-NODE_MANIFEST--github-workflow-run-model-manifest.md"
   },
   "github-workflow-run-id-manifest.md": {
     "blocks": [
       443
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5642@1-draft-CONT-PROPERTY_MANIFEST--github-workflow-run-id-manifest.md"
   },
   "github-workflow-run-repository-id-manifest.md": {
     "blocks": [
       520
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5644@1-draft-CONT-PROPERTY_MANIFEST--github-workflow-run-repository-id-manifest.md"
   },
   "github-workflow-run-commit-id-manifest.md": {
     "blocks": [
       546
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5640@1-draft-CONT-PROPERTY_MANIFEST--github-workflow-run-commit-id-manifest.md"
   },
   "github-workflow-run-workflow-id-manifest.md": {
     "blocks": [
       523
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5646@1-draft-CONT-PROPERTY_MANIFEST--github-workflow-run-workflow-id-manifest.md"
   },
   "github-workflow-run-attempt-manifest.md": {
     "blocks": [
       517
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5639@1-draft-CONT-PROPERTY_MANIFEST--github-workflow-run-attempt-manifest.md"
   },
   "github-workflow-run-status-manifest.md": {
     "blocks": [
       422
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5645@1-draft-CONT-PROPERTY_MANIFEST--github-workflow-run-status-manifest.md"
   },
   "github-workflow-run-conclusion-manifest.md": {
     "blocks": [
       402
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5641@1-draft-CONT-PROPERTY_MANIFEST--github-workflow-run-conclusion-manifest.md"
   },
   "github-workflow-artifact-model-manifest.md": {
     "blocks": [
       366
     ],
-    "template": "node_manifest"
+    "template": "node_manifest",
+    "carrier": "../../01_draft/AN-S-5634@1-draft-CONT-NODE_MANIFEST--github-workflow-artifact-model-manifest.md"
   },
   "github-workflow-artifact-id-manifest.md": {
     "blocks": [
       458
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5633@1-draft-CONT-PROPERTY_MANIFEST--github-workflow-artifact-id-manifest.md"
   },
   "github-workflow-artifact-repository-id-manifest.md": {
     "blocks": [
       540
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5636@1-draft-CONT-PROPERTY_MANIFEST--github-workflow-artifact-repository-id-manifest.md"
   },
   "github-workflow-artifact-workflow-run-id-manifest.md": {
     "blocks": [
       555
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5638@1-draft-CONT-PROPERTY_MANIFEST--github-workflow-artifact-workflow-run-id-manifest.md"
   },
   "github-workflow-artifact-name-manifest.md": {
     "blocks": [
       446
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5635@1-draft-CONT-PROPERTY_MANIFEST--github-workflow-artifact-name-manifest.md"
   },
   "github-workflow-artifact-size-bytes-manifest.md": {
     "blocks": [
       444
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5637@1-draft-CONT-PROPERTY_MANIFEST--github-workflow-artifact-size-bytes-manifest.md"
   },
   "github-workflow-artifact-expired-manifest.md": {
     "blocks": [
       445
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5632@1-draft-CONT-PROPERTY_MANIFEST--github-workflow-artifact-expired-manifest.md"
   },
   "derived-property-template-manifest.md": {
     "blocks": [
       387
     ],
     "template": "manifest",
-    "declaration_kind": "supporting"
+    "declaration_kind": "supporting",
+    "carrier": "../../01_draft/AN-S-5517@1-draft-CONT-MODEL_MANIFEST--derived-property-manifest.md"
   },
   "derived-relation-template-manifest.md": {
     "blocks": [
       367
     ],
     "template": "manifest",
-    "declaration_kind": "supporting"
+    "declaration_kind": "supporting",
+    "carrier": "../../01_draft/AN-S-5518@1-draft-CONT-MODEL_MANIFEST--derived-relation-manifest.md"
   },
   "atom-revision-model-manifest.md": {
     "blocks": [
       227
     ],
-    "template": "node_manifest"
+    "template": "node_manifest",
+    "carrier": "../../01_draft/AN-S-5478@1-draft-CONT-NODE_MANIFEST--atom-revision-manifest.md"
   },
   "atom-summary-status-constraint-manifest.md": {
     "blocks": [
       522
     ],
     "template": "constraint_manifest",
-    "declaration_kind": "InstanceConstraint"
+    "declaration_kind": "InstanceConstraint",
+    "carrier": "../../01_draft/AN-S-5483@1-draft-CONT-CONSTRAINT_MANIFEST--summary-by-revision-status.md"
   },
   "atom-summary-population-constraint-manifest.md": {
     "blocks": [
       489
     ],
     "template": "constraint_manifest",
-    "declaration_kind": "PopulationConstraint"
+    "declaration_kind": "PopulationConstraint",
+    "carrier": "../../01_draft/AN-S-5482@1-draft-CONT-CONSTRAINT_MANIFEST--atom-summary-consistency-population-constraint-manifest.md"
   },
   "property-order-manifest.md": {
     "blocks": [
       912
     ],
     "template": "manifest",
-    "declaration_kind": "supporting"
+    "declaration_kind": "supporting",
+    "carrier": "../../01_draft/AN-S-5687@1-draft-CONT-MODEL_MANIFEST--property-order.md"
   },
   "component-parent-property-manifest.md": {
     "blocks": [
       384
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5505@1-draft-CONT-PROPERTY_MANIFEST--component-parent-property.md"
   },
   "component-parameters-manifest.md": {
     "blocks": [
       263
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5504@1-draft-CONT-PROPERTY_MANIFEST--component-parameters-property.md"
   },
   "component-relations-manifest.md": {
     "blocks": [
       238
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5507@1-draft-CONT-PROPERTY_MANIFEST--component-relations-property.md"
   },
   "component-runtime-role-manifest.md": {
     "blocks": [
       394
     ],
-    "template": "property_manifest"
+    "template": "property_manifest",
+    "carrier": "../../01_draft/AN-S-5509@1-draft-CONT-PROPERTY_MANIFEST--component-runtime-role-property.md"
   },
   "component-runtime-role-constraint-manifest.md": {
     "blocks": [
       295
     ],
     "template": "constraint_manifest",
-    "declaration_kind": "InstanceConstraint"
+    "declaration_kind": "InstanceConstraint",
+    "carrier": "../../01_draft/AN-S-5508@1-draft-CONT-CONSTRAINT_MANIFEST--component-runtime-role-constraint.md"
   },
   "component-endpoint-references-manifest.md": {
     "blocks": [
       283
     ],
     "template": "manifest",
-    "declaration_kind": "supporting"
+    "declaration_kind": "supporting",
+    "carrier": "../../01_draft/AN-S-5493@1-draft-CONT-MODEL_MANIFEST--component-endpoint-references.md"
   },
   "component-relation-pattern-manifest.md": {
     "blocks": [
       144
     ],
-    "template": "property_pattern_manifest"
+    "template": "property_pattern_manifest",
+    "carrier": "../../01_draft/AN-S-5506@1-draft-CONT-PROPERTY_PATTERN_MANIFEST--component-relation-property-pattern.md"
   },
   "atom-revision-lifecycle-rules-manifest.md": {
     "blocks": [
       1785
     ],
     "template": "manifest",
-    "declaration_kind": "supporting"
+    "declaration_kind": "supporting",
+    "carrier": "../../01_draft/AN-S-5477@1-draft-CONT-MODEL_MANIFEST--atom-revision-lifecycle-rules.md"
   },
   "atom-revision-replacement-manifest.md": {
     "blocks": [
       1219
     ],
     "template": "manifest",
-    "declaration_kind": "supporting"
+    "declaration_kind": "supporting",
+    "carrier": "../../01_draft/AN-S-5479@1-draft-CONT-MODEL_MANIFEST--atom-revision-replacement.md"
   },
   "lifecycle-manifest-base-manifest.md": {
     "blocks": [
       1752
     ],
     "template": "manifest",
-    "declaration_kind": "supporting"
+    "declaration_kind": "supporting",
+    "carrier": "../../01_draft/AN-S-5653@1-draft-CONT-MODEL_MANIFEST--lifecycle-manifest-base-types.md"
   },
   "spec-revision-lifecycle-manifest.md": {
     "blocks": [
       406
     ],
-    "template": "lifecycle_manifest"
+    "template": "lifecycle_manifest",
+    "carrier": "../../01_draft/AN-S-5717@1-draft-OCCU-LIFECYCLE_MANIFEST--spec-revision-lifecycle-manifest.md"
   },
   "ticket-revision-lifecycle-manifest.md": {
     "blocks": [
       1807
     ],
-    "template": "lifecycle_manifest"
+    "template": "lifecycle_manifest",
+    "carrier": "../../01_draft/AN-S-5739@1-draft-OCCU-LIFECYCLE_MANIFEST--ticket-revision-lifecycle-manifest.md"
   },
   "ticket-filename-code-manifest.md": {
     "blocks": [
       456
     ],
     "template": "manifest",
-    "declaration_kind": "supporting"
+    "declaration_kind": "supporting",
+    "carrier": "../../01_draft/AN-S-5733@1-draft-CONT-MODEL_MANIFEST--ticket-filename-code-manifest.md"
   },
   "atom-parent-relations-constraint-manifest.md": {
     "blocks": [
       622
     ],
     "template": "constraint_manifest",
-    "declaration_kind": "InstanceConstraint"
+    "declaration_kind": "InstanceConstraint",
+    "carrier": "../../01_draft/AN-S-5474@1-draft-CONT-CONSTRAINT_MANIFEST--atom-parent-relations-instance-constraint-manifest.md"
   },
   "source-domain-axis-manifest.md": {
     "blocks": [
       356
     ],
-    "template": "axis_manifest"
+    "template": "axis_manifest",
+    "carrier": "../../01_draft/AN-S-5706@1-draft-CONT-AXIS_MANIFEST--source-domain-axis-manifest.md"
   },
   "target-domain-axis-manifest.md": {
     "blocks": [
       356
     ],
-    "template": "axis_manifest"
+    "template": "axis_manifest",
+    "carrier": "../../01_draft/AN-S-5723@1-draft-CONT-AXIS_MANIFEST--target-domain-axis-manifest.md"
   },
   "model-relation-fact-manifest.md": {
     "blocks": [
       92
     ],
     "template": "manifest",
-    "declaration_kind": "supporting"
+    "declaration_kind": "supporting",
+    "carrier": "../../01_draft/AN-S-5659@1-draft-CONT-MODEL_MANIFEST--model-relation-fact.md"
   }
 }

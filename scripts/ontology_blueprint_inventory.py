@@ -27,7 +27,9 @@ def source_evidence(reference):
             source = ONTOLOGY.joinpath(LEGACY_SOURCE_FOLDERS.get(folder, folder), *parts)
         kind = 'ontology_source'
     elif reference.endswith('.md'):
-        source = BLUEPRINT / reference
+        logical = BLUEPRINT / reference
+        catalog = json.loads((logical.parent / 'manifest-evidence.json').read_text())
+        source = logical.parent / catalog[logical.name]['carrier']
         kind = 'blueprint_manifest'
     else:
         return {'reference': reference, 'kind': 'decision', 'present': None}

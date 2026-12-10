@@ -219,7 +219,7 @@ def _manifest_report(model_root, output):
     lines = [
         "# Lean Ontology Engine Manifest inventory",
         "",
-        "The source path identifies a Manifest when its carrier has no Atom ID.",
+        "The Atom ID identifies a Manifest across revisions.",
         "Lean lines count the authored Formal Manifest block, including blank lines.",
         "",
         "| Source ID | Atom ID | Summary | Lean lines |",
@@ -228,16 +228,16 @@ def _manifest_report(model_root, output):
     for directory in (model_root, model_root / "relations"):
         entries = json.loads((directory / "manifest-evidence.json").read_text(encoding="utf-8"))
         for name in sorted(entries):
-            source = directory / name
+            source = (directory / entries[name]["carrier"]).resolve()
             text = source.read_text(encoding="utf-8")
             header = text.split("\n---\n", 1)[0] if text.startswith("---\n") else ""
-            atom_id = re.search(r"(?m)^atom_id: ['\"]?([^'\"\s]+)", header)
+            atom_id = re.search(r"(?m)^Atom ID: (AN-S-[0-9]+)$", header)
             _, summary = text.split("## Summary\n", 1)
             summary, formal = summary.split("## Formal Manifest\n", 1)
             summary = " ".join(summary.split("\n## ", 1)[0].split()).replace("|", r"\|")
             _, formal = formal.split("```lean\n", 1)
             lean, _ = formal.split("\n```", 1)
-            source_id = source.relative_to(model_root)
+            source_id = source.name
             lines.append(
                 f"| [{source_id}]({source}) | {atom_id[1] if atom_id else '—'} "
                 f"| {summary} | {len(lean.splitlines())} |"

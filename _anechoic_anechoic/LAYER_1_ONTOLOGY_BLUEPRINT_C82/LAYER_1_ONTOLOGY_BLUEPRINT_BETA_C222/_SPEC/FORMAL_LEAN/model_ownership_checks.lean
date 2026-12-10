@@ -120,7 +120,9 @@ private def command_kinds (path : System.FilePath) (code : String) :
 
 private def check_property_commands (path : System.FilePath) :
     Elab.Command.CommandElabM Unit := do
-  let text ← IO.FS.readFile path
+  let evidence ← manifest_evidence path
+  let carrier := (path.parent.getD ".") / evidence.carrier
+  let text ← IO.FS.readFile carrier
   let source ← IO.ofExcept (Stage2.formal_lean_source text "Formal Manifest")
   if let some issue := property_manifest_validation.check (← command_kinds path source) then
     throwError "{path}: {issue}"

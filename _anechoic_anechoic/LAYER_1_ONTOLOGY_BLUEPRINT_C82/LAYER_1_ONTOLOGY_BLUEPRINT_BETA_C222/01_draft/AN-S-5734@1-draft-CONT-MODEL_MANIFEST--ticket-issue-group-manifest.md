@@ -1,0 +1,40 @@
+---
+Atom Family: SPEC
+Atom ID: AN-S-5734
+Concern:
+  Subject: Issue
+  Path: Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Ticket
+  Relation: IS_NARROWER_THAN
+Context:
+  Template: model_manifest
+  Specification:
+    Tier: 2
+    Viewpoint: ONT/CONT
+Relations:
+  IS_CONTAINED_BY: C222
+State:
+  Status: draft
+  Version: 1
+---
+
+## Summary
+
+Ticket Issue Group Manifest
+
+## Meaning
+
+An Issue records a question, defect, problem, opportunity, or risk.
+The Issue Template accepts an optional navigation label.
+
+## Formal Manifest
+
+```lean
+def issue_template : AtomTemplate where
+  name := "Issue"
+  scope := .ticket
+  parent := ticket_atom_family.1
+  token := "issue"
+
+def ticket_issue_parent : ModelRelationFact :=
+  ⟨issue_template.ref.name, is_narrower_than, issue_template.parent.name⟩
+```
