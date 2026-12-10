@@ -812,6 +812,24 @@ private def existing_revisions (family : AtomFamily) : List AtomRevision :=
     !ticket_revision_status_applicable kind source ||
       (find_ticket_lifecycle_transition kind source (some "archived")).any (·.effect == .change_status))
 #guard (find_ticket_lifecycle_transition .asset "archived" (some "in_work")).isNone
+#guard (find_ticket_lifecycle_transition .task "draft" (some "needs_review")).isNone
+#guard (find_ticket_lifecycle_transition .task "draft" (some "needs_review") ["needs_review"]).any
+  (·.effect == .promote)
+#guard (find_ticket_lifecycle_transition .issue "needs_review" (some "resolved") ["needs_review"]).any
+  (·.effect == .change_status)
+#guard (find_ticket_lifecycle_transition .asset "needs_review" (some "archived") ["needs_review"]).isSome
+#guard (lifecycle_manifest_validation.check
+  (ticket_revision_lifecycle_for ["needs_review", "needs_review", "in_queue", "ready"])).isNone
+#guard (lifecycle_manifest_validation.check (ticket_revision_lifecycle_for [" "])).isSome
+
+private def custom_current_sample : List AtomRevision :=
+  [⟨"AN-T-1", 1, .ticket, "in_work"⟩, ⟨"AN-T-1", 2, .ticket, "needs_review"⟩]
+
+example : ¬ (current_atom_uniqueness ["needs_review"]).holds custom_current_sample := by
+  change ¬ (custom_current_sample.filterMap (fun revision =>
+    current_atom_identity_key revision ["needs_review"])).Nodup
+  decide
+
 #guard epic_direct_archive_admitted ["done", "canceled"]
 #guard !epic_direct_archive_admitted ["done", "draft", "canceled"]
 #guard !epic_direct_archive_admitted ["done", "in_work"]
@@ -851,6 +869,12 @@ private def existing_revisions (family : AtomFamily) : List AtomRevision :=
   expect_result "The former Ticket Active token is no longer canonical"
     (validate_entity_instance (entity_model task_template.ref) (fixture { task_sample with status := .str "active" }))
     (some "Header.State.Status:")
+  let review := fixture { task_sample with status := .str "needs_review" }
+  let task_model := entity_model task_template.ref
+  expect_result "The canonical Model refuses an undeclared Current Status"
+    (validate_entity_instance task_model review) (some "Header.State.Status:")
+  expect_result "The effective Project Model admits its declared Current Status"
+    (validate_entity_instance { task_model with custom_ticket_statuses := ["needs_review"] } review)
   for template in [work_report_template, analysis_report_template, spec_proposal_template] do
     for status in ["in_queue", "in_work", "done", "resolved", "canceled"] do
       expect_result s!"{template.name} admits {status}"

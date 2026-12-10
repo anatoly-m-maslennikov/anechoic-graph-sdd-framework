@@ -43,8 +43,8 @@ def find_lifecycle_transition (lifecycle : LifecycleManifest) (from_status : Str
     edge.to_status == target && (to_status.isSome || edge.effect == .promote))
 
 def find_ticket_lifecycle_transition (kind : TicketRevisionKind) (from_status : String)
-    (to_status : Option String) : Option LifecycleTransition := do
-  let edge ← find_lifecycle_transition ticket_revision_lifecycle from_status to_status
+    (to_status : Option String) (custom_ticket_statuses : List String := []) : Option LifecycleTransition := do
+  let edge ← find_lifecycle_transition (ticket_revision_lifecycle_for custom_ticket_statuses) from_status to_status
   if ticket_revision_status_applicable kind edge.from_status &&
       ticket_revision_status_applicable kind edge.to_status then some edge else none
 ```

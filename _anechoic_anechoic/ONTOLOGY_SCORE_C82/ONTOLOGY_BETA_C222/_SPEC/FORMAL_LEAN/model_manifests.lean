@@ -3159,13 +3159,18 @@ def atom_status_groups (family : AtomFamily) (custom_ticket_statuses : List Stri
     (match family with
      | .spec => specification_status_groups
      | .ticket =>
-         ticket_status_groups ++ (custom_ticket_statuses.filterMap fun status =>
-           if reserved_custom_ticket_statuses.contains status then none else some (status, .current))
+         custom_ticket_statuses.foldl (fun groups status =>
+           if reserved_custom_ticket_statuses.contains status || groups.any (fun entry => entry.1 == status) then
+             groups
+           else groups ++ [(status, .current)]) ticket_status_groups
      | .project_config => project_config_status_groups)
 
 def allowed_atom_statuses (family : AtomFamily) (custom_ticket_statuses : List String := []) :
     List String :=
   (atom_status_groups family custom_ticket_statuses).map Prod.fst
+
+def current_ticket_statuses (custom_ticket_statuses : List String := []) : List String :=
+  ((atom_status_groups .ticket custom_ticket_statuses).filter (fun entry => entry.2 == .current)).map Prod.fst
 
 def atom_status_constraint (custom_ticket_statuses : List String := []) :
     InstanceConstraint (AtomFamily × String) where
@@ -3185,17 +3190,20 @@ def spec_revision_lifecycle : LifecycleManifest where
     ⟨"draft", "archived", .change_status, true⟩
   ]
 
-def ticket_revision_lifecycle : LifecycleManifest where
+def ticket_revision_lifecycle_for (custom_ticket_statuses : List String) : LifecycleManifest where
   subject := ticket_atom_family.1.name
-  statuses := allowed_atom_statuses .ticket
+  statuses := allowed_atom_statuses .ticket custom_ticket_statuses
   initial_status := "draft"
   default_promotion_status := some "in_queue"
   transitions :=
-    let current := (ticket_status_groups.filter (fun entry => entry.2 == .current)).map Prod.fst
+    let current := current_ticket_statuses custom_ticket_statuses
     (current.map fun target => ⟨"draft", target, .promote, false⟩) ++
       (current.flatMap fun source =>
         (current.filter (· != source)).map fun target => ⟨source, target, .change_status, false⟩) ++
       (("draft" :: current).map fun source => ⟨source, "archived", .change_status, false⟩)
+
+def ticket_revision_lifecycle : LifecycleManifest :=
+  ticket_revision_lifecycle_for []
 
 def atom_revision_editable (group : Atom.Header.State.StatusGroup) (is_asset : Bool) : Bool :=
   group == .draft || (is_asset && group == .current)
@@ -3230,8 +3238,8 @@ def find_lifecycle_transition (lifecycle : LifecycleManifest) (from_status : Str
     edge.to_status == target && (to_status.isSome || edge.effect == .promote))
 
 def find_ticket_lifecycle_transition (kind : TicketRevisionKind) (from_status : String)
-    (to_status : Option String) : Option LifecycleTransition := do
-  let edge ← find_lifecycle_transition ticket_revision_lifecycle from_status to_status
+    (to_status : Option String) (custom_ticket_statuses : List String := []) : Option LifecycleTransition := do
+  let edge ← find_lifecycle_transition (ticket_revision_lifecycle_for custom_ticket_statuses) from_status to_status
   if ticket_revision_status_applicable kind edge.from_status &&
       ticket_revision_status_applicable kind edge.to_status then some edge else none
 
@@ -3389,19 +3397,23 @@ example : atom_summary_consistency.holds
   simp [atom_summary_consistency, List.pairwise_cons]
 
 -- Current Atom Population Constraint Manifest
-def atom_statuses_in_uniqueness_scope : AtomFamily → List String
+def atom_statuses_in_uniqueness_scope (family : AtomFamily) (custom_ticket_statuses : List String := []) :
+    List String :=
+  match family with
   | .spec | .project_config => ["ready", "active"]
-  | .ticket => (ticket_status_groups.filter (fun entry => entry.2 == .current)).map Prod.fst
+  | .ticket => current_ticket_statuses custom_ticket_statuses
 
-def current_atom_identity_key (revision : AtomRevision) : Option (AtomFamily × Option String × String) :=
-  if revision.status ∈ atom_statuses_in_uniqueness_scope revision.family then
+def current_atom_identity_key (revision : AtomRevision) (custom_ticket_statuses : List String := []) :
+    Option (AtomFamily × Option String × String) :=
+  if revision.status ∈ atom_statuses_in_uniqueness_scope revision.family custom_ticket_statuses then
     some (revision.family, if revision.family == .spec then some revision.status else none, revision.atom_id)
   else
     none
 
-def current_atom_uniqueness : PopulationConstraint AtomRevision where
+def current_atom_uniqueness (custom_ticket_statuses : List String := []) : PopulationConstraint AtomRevision where
   name := "Unique Current Atom ID by Family and Group"
-  holds := fun revisions => (revisions.filterMap current_atom_identity_key).Nodup
+  holds := fun revisions => (revisions.filterMap (fun revision =>
+    current_atom_identity_key revision custom_ticket_statuses)).Nodup
 
 -- Component Formal Spec References
 inductive ComponentKind where
@@ -3904,25 +3916,25 @@ private def sample_revision (family : AtomFamily) (status : String) (version : N
 example : current_atom_uniqueness.holds
     [sample_revision .spec "active" 1, sample_revision .spec "ready" 2] := by
   change ([sample_revision .spec "active" 1, sample_revision .spec "ready" 2].filterMap
-    current_atom_identity_key).Nodup
+    (fun revision => current_atom_identity_key revision)).Nodup
   decide
 
 example : ¬ current_atom_uniqueness.holds
     [sample_revision .spec "ready" 1, sample_revision .spec "ready" 2] := by
   change ¬ ([sample_revision .spec "ready" 1, sample_revision .spec "ready" 2].filterMap
-    current_atom_identity_key).Nodup
+    (fun revision => current_atom_identity_key revision)).Nodup
   decide
 
 example : ¬ current_atom_uniqueness.holds
     [sample_revision .ticket "in_queue" 1, sample_revision .ticket "done" 2] := by
   change ¬ ([sample_revision .ticket "in_queue" 1, sample_revision .ticket "done" 2].filterMap
-    current_atom_identity_key).Nodup
+    (fun revision => current_atom_identity_key revision)).Nodup
   decide
 
 example : ¬ current_atom_uniqueness.holds
     [sample_revision .project_config "ready" 1, sample_revision .project_config "active" 2] := by
   change ¬ ([sample_revision .project_config "ready" 1, sample_revision .project_config "active" 2].filterMap
-    current_atom_identity_key).Nodup
+    (fun revision => current_atom_identity_key revision)).Nodup
   decide
 
 #guard (population_constraint_validation.check atom_revision_uniqueness).isNone

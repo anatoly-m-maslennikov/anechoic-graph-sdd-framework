@@ -178,7 +178,7 @@
   },
   "atom-status-instance-constraint-manifest.md": {
     "blocks": [
-      998
+      1280
     ],
     "proofs": "\n## Formal Validation\n\n```lean\nexample : atom_status_constraint.holds (.project_config, \"active\") := by\n  change \"active\" ∈ allowed_atom_statuses .project_config\n  decide\n\nexample : ¬ atom_status_constraint.holds (.project_config, \"ready\") := by\n  change \"ready\" ∉ allowed_atom_statuses .project_config\n  decide\n\nexample : (\"needs_review\", Atom.Header.State.StatusGroup.current) ∈ atom_status_groups .ticket [\"needs_review\"] := by\n  decide\n\nexample : \"ready\" ∉ allowed_atom_statuses .ticket [\"ready\"] := by\n  decide\n\nexample : ¬ atom_status_constraint.holds (.spec, \"in_queue\") := by\n  change \"in_queue\" ∉ allowed_atom_statuses .spec\n  decide\n```\n",
     "template": "constraint_manifest",
@@ -335,9 +335,9 @@
   },
   "current-atom-population-constraint-manifest.md": {
     "blocks": [
-      728
+      949
     ],
-    "proofs": "\n## Formal Validation\n\n```lean\n#guard (population_constraint_validation.check current_atom_uniqueness).isNone\n\nprivate def sample_revision (family : AtomFamily) (status : String) (version : Nat) :\n    AtomRevision := ⟨\"AN-EXAMPLE-7\", version, family, status⟩\n\nexample : current_atom_uniqueness.holds\n    [sample_revision .spec \"active\" 1, sample_revision .spec \"ready\" 2] := by\n  change ([sample_revision .spec \"active\" 1, sample_revision .spec \"ready\" 2].filterMap\n    current_atom_identity_key).Nodup\n  decide\n\nexample : ¬ current_atom_uniqueness.holds\n    [sample_revision .spec \"ready\" 1, sample_revision .spec \"ready\" 2] := by\n  change ¬ ([sample_revision .spec \"ready\" 1, sample_revision .spec \"ready\" 2].filterMap\n    current_atom_identity_key).Nodup\n  decide\n\nexample : ¬ current_atom_uniqueness.holds\n    [sample_revision .ticket \"in_queue\" 1, sample_revision .ticket \"done\" 2] := by\n  change ¬ ([sample_revision .ticket \"in_queue\" 1, sample_revision .ticket \"done\" 2].filterMap\n    current_atom_identity_key).Nodup\n  decide\n\nexample : ¬ current_atom_uniqueness.holds\n    [sample_revision .project_config \"ready\" 1, sample_revision .project_config \"active\" 2] := by\n  change ¬ ([sample_revision .project_config \"ready\" 1, sample_revision .project_config \"active\" 2].filterMap\n    current_atom_identity_key).Nodup\n  decide\n```\n",
+    "proofs": "\n## Formal Validation\n\n```lean\n#guard (population_constraint_validation.check current_atom_uniqueness).isNone\n\nprivate def sample_revision (family : AtomFamily) (status : String) (version : Nat) :\n    AtomRevision := ⟨\"AN-EXAMPLE-7\", version, family, status⟩\n\nexample : current_atom_uniqueness.holds\n    [sample_revision .spec \"active\" 1, sample_revision .spec \"ready\" 2] := by\n  change ([sample_revision .spec \"active\" 1, sample_revision .spec \"ready\" 2].filterMap\n    (fun revision => current_atom_identity_key revision)).Nodup\n  decide\n\nexample : ¬ current_atom_uniqueness.holds\n    [sample_revision .spec \"ready\" 1, sample_revision .spec \"ready\" 2] := by\n  change ¬ ([sample_revision .spec \"ready\" 1, sample_revision .spec \"ready\" 2].filterMap\n    (fun revision => current_atom_identity_key revision)).Nodup\n  decide\n\nexample : ¬ current_atom_uniqueness.holds\n    [sample_revision .ticket \"in_queue\" 1, sample_revision .ticket \"done\" 2] := by\n  change ¬ ([sample_revision .ticket \"in_queue\" 1, sample_revision .ticket \"done\" 2].filterMap\n    (fun revision => current_atom_identity_key revision)).Nodup\n  decide\n\nexample : ¬ current_atom_uniqueness.holds\n    [sample_revision .project_config \"ready\" 1, sample_revision .project_config \"active\" 2] := by\n  change ¬ ([sample_revision .project_config \"ready\" 1, sample_revision .project_config \"active\" 2].filterMap\n    (fun revision => current_atom_identity_key revision)).Nodup\n  decide\n```\n",
     "template": "constraint_manifest",
     "declaration_kind": "PopulationConstraint"
   },
@@ -2343,7 +2343,7 @@
   },
   "atom-revision-lifecycle-rules-manifest.md": {
     "blocks": [
-      1959
+      2033
     ],
     "proofs": "",
     "template": "manifest",
@@ -2374,7 +2374,7 @@
   },
   "ticket-revision-lifecycle-manifest.md": {
     "blocks": [
-      626
+      750
     ],
     "proofs": "",
     "template": "lifecycle_manifest"

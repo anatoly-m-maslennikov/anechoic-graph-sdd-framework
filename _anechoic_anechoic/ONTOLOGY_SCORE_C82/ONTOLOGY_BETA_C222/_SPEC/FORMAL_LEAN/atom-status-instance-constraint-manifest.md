@@ -11,13 +11,18 @@ def atom_status_groups (family : AtomFamily) (custom_ticket_statuses : List Stri
     (match family with
      | .spec => specification_status_groups
      | .ticket =>
-         ticket_status_groups ++ (custom_ticket_statuses.filterMap fun status =>
-           if reserved_custom_ticket_statuses.contains status then none else some (status, .current))
+         custom_ticket_statuses.foldl (fun groups status =>
+           if reserved_custom_ticket_statuses.contains status || groups.any (fun entry => entry.1 == status) then
+             groups
+           else groups ++ [(status, .current)]) ticket_status_groups
      | .project_config => project_config_status_groups)
 
 def allowed_atom_statuses (family : AtomFamily) (custom_ticket_statuses : List String := []) :
     List String :=
   (atom_status_groups family custom_ticket_statuses).map Prod.fst
+
+def current_ticket_statuses (custom_ticket_statuses : List String := []) : List String :=
+  ((atom_status_groups .ticket custom_ticket_statuses).filter (fun entry => entry.2 == .current)).map Prod.fst
 
 def atom_status_constraint (custom_ticket_statuses : List String := []) :
     InstanceConstraint (AtomFamily × String) where

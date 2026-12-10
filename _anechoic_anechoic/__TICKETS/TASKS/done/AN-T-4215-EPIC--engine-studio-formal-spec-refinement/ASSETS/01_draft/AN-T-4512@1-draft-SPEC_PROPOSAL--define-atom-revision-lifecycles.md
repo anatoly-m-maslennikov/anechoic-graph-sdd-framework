@@ -8,7 +8,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-12-09T23:37:48Z'
+  updated_at: '2026-12-10T00:01:30Z'
 ---
 
 ## Summary
@@ -59,6 +59,12 @@ Within the Ticket family, the filename code is `T` for Task, `A` for Asset, and 
 
 Keep the existing separate global `Atom ID + Version` uniqueness rule across all Atom families and statuses. Each family-specific uniqueness rule applies in addition to that rule.
 
+### Project Config
+
+Use the Anechoic Canonical Model to validate Project Config Manifests for admission and to validate the combined compiled Project Model. An admitted Project Config Manifest can replace any canonical Manifest for that Project, including a Lifecycle or Validation Manifest. The Project's Validation Manifest governs its effective Model after publication. Admission and combined Model validation use the canonical rules.
+
+When the effective Project Model adds a Ticket Status to Current and retains the canonical lifecycle and uniqueness rules, apply both rules to that Status as part of the Current group.
+
 ## Details
 
 ### Review
@@ -74,3 +80,5 @@ Check every declared Spec edge and refusal of reverse edges and exits from Archi
 Check that each new Ticket revision starts in Draft. Refuse direct creation in a Current Status. Check that Draft promotion defaults to In Queue and accepts each explicit applicable Current Status. Accept all five Current Statuses for Assets. Refuse `resolved` for a Task and `done` for an Issue. Verify exact replacement on promotion over Done, Resolved, or Canceled revisions.
 
 Check that Draft revisions can be edited, that Current Assets can be edited, and that other Current revisions and all Archived revisions refuse edits. Check that a permitted Status change can rename the file while preserving authored content and `updated_at`. Check direct Ticket Archive without a successor and refusal of direct Epic Archive when a live descendant Task is unfinished.
+
+Check that a Project-defined Current Status is accepted for promotion, participates in Current-to-Current transitions, and shares the Current Atom ID uniqueness constraint. Verify that an admitted Project Validation override applies only after the canonical build checks pass.
