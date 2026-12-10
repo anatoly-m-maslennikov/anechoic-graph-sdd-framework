@@ -2351,7 +2351,7 @@
   },
   "atom-revision-lifecycle-rules-manifest.md": {
     "blocks": [
-      1900
+      1785
     ],
     "proofs": "",
     "template": "manifest",
@@ -2382,7 +2382,7 @@
   },
   "ticket-revision-lifecycle-manifest.md": {
     "blocks": [
-      750
+      1807
     ],
     "proofs": "",
     "template": "lifecycle_manifest"

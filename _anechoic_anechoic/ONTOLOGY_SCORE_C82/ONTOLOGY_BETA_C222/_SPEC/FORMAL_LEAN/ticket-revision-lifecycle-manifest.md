@@ -6,11 +6,34 @@ Ticket Revision Lifecycle Manifest
 
 Ticket revisions enter Current from Draft and can move between applicable Current Statuses.
 Direct Archive ends the lifecycle even when there is no successor.
+Use the selected Task’s complete containment tree. Every live descendant Task must be Done or Canceled.
 Use the same Current group for Ticket transitions and uniqueness.
 
 ## Formal Manifest
 
 ```lean
+inductive TicketRevisionKind where
+  | task | issue | asset
+  deriving DecidableEq
+
+inductive ArchiveDescendant where
+  | task (status : String) (children : List ArchiveDescendant)
+  | other (children : List ArchiveDescendant)
+
+def descendant_tasks_finished : List ArchiveDescendant → Bool
+  | [] => true
+  | .task status children :: siblings =>
+    (status == "done" || status == "canceled" || status == "archived") &&
+      descendant_tasks_finished children && descendant_tasks_finished siblings
+  | .other children :: siblings => descendant_tasks_finished children && descendant_tasks_finished siblings
+
+def check_ticket_direct_archive (kind : TicketRevisionKind) (destination : String)
+    (descendants : Option (List ArchiveDescendant)) : Except String Unit := do
+  if kind == .task && destination == "archived" then
+    let some children := descendants | throw "Task Archive requires the complete descendant tree"
+    unless descendant_tasks_finished children do
+      throw "Task Archive requires every live descendant Task to be Done or Canceled"
+
 def ticket_revision_lifecycle_for (custom_ticket_statuses : List String) : LifecycleManifest where
   subject := ticket_atom_family.1.name
   statuses := allowed_atom_statuses .ticket custom_ticket_statuses

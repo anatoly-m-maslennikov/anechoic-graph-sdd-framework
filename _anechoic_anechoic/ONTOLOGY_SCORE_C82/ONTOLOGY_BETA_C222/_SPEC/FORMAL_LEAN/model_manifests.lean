@@ -3198,6 +3198,28 @@ def spec_revision_lifecycle : LifecycleManifest where
     ⟨"draft", "archived", .change_status, true⟩
   ]
 
+inductive TicketRevisionKind where
+  | task | issue | asset
+  deriving DecidableEq
+
+inductive ArchiveDescendant where
+  | task (status : String) (children : List ArchiveDescendant)
+  | other (children : List ArchiveDescendant)
+
+def descendant_tasks_finished : List ArchiveDescendant → Bool
+  | [] => true
+  | .task status children :: siblings =>
+    (status == "done" || status == "canceled" || status == "archived") &&
+      descendant_tasks_finished children && descendant_tasks_finished siblings
+  | .other children :: siblings => descendant_tasks_finished children && descendant_tasks_finished siblings
+
+def check_ticket_direct_archive (kind : TicketRevisionKind) (destination : String)
+    (descendants : Option (List ArchiveDescendant)) : Except String Unit := do
+  if kind == .task && destination == "archived" then
+    let some children := descendants | throw "Task Archive requires the complete descendant tree"
+    unless descendant_tasks_finished children do
+      throw "Task Archive requires every live descendant Task to be Done or Canceled"
+
 def ticket_revision_lifecycle_for (custom_ticket_statuses : List String) : LifecycleManifest where
   subject := ticket_atom_family.1.name
   statuses := allowed_atom_statuses .ticket custom_ticket_statuses
@@ -3216,27 +3238,22 @@ def ticket_revision_lifecycle : LifecycleManifest :=
 def atom_revision_editable (group : Atom.Header.State.StatusGroup) (is_asset : Bool) : Bool :=
   group == .draft || (is_asset && group == .current)
 
-inductive TicketRevisionKind where
-  | task | issue | asset
-  deriving DecidableEq
-
 def ticket_revision_status_applicable (kind : TicketRevisionKind) (status : String) : Bool :=
   match kind with
   | .task => status != "resolved"
   | .issue => status != "done"
   | .asset => true
 
-def ticket_template_status_applicable (template : Option AtomTemplate) (status : String) : Bool :=
-  if status != "done" && status != "resolved" then true
-  else template.any fun selected =>
-    match ticket_filename_code selected with
-    | some "A" => ticket_revision_status_applicable .asset status
-    | some "I" => ticket_revision_status_applicable .issue status
-    | some "T" => ticket_revision_status_applicable .task status
-    | _ => false
+def ticket_revision_kind (template : AtomTemplate) : Option TicketRevisionKind :=
+  match ticket_filename_code template with
+  | some "T" => some .task
+  | some "I" => some .issue
+  | some "A" => some .asset
+  | _ => none
 
-def epic_direct_archive_admitted (live_descendant_task_statuses : List String) : Bool :=
-  live_descendant_task_statuses.all fun status => status == "done" || status == "canceled"
+def ticket_template_status_applicable (template : Option AtomTemplate) (status : String) : Bool :=
+  (status != "done" && status != "resolved") ||
+    (template.bind ticket_revision_kind).any (fun kind => ticket_revision_status_applicable kind status)
 
 def find_lifecycle_transition (lifecycle : LifecycleManifest) (from_status : String)
     (to_status : Option String) : Option LifecycleTransition := do
@@ -3245,10 +3262,13 @@ def find_lifecycle_transition (lifecycle : LifecycleManifest) (from_status : Str
     edge.to_status == target && (to_status.isSome || edge.effect == .promote))
 
 def find_ticket_lifecycle_transition (kind : TicketRevisionKind) (from_status : String)
-    (to_status : Option String) (custom_ticket_statuses : List String := []) : Option LifecycleTransition := do
+    (to_status : Option String) (custom_ticket_statuses : List String := [])
+    (descendants : Option (List ArchiveDescendant) := none) : Option LifecycleTransition := do
   let edge ← find_lifecycle_transition (ticket_revision_lifecycle_for custom_ticket_statuses) from_status to_status
-  if ticket_revision_status_applicable kind edge.from_status &&
-      ticket_revision_status_applicable kind edge.to_status then some edge else none
+  guard (ticket_revision_status_applicable kind edge.from_status &&
+    ticket_revision_status_applicable kind edge.to_status)
+  (check_ticket_direct_archive kind edge.to_status descendants).toOption
+  return edge
 
 -- Atom Template Instance Constraint Manifest
 def abstract_atom_kinds : List ModelRelationFact :=

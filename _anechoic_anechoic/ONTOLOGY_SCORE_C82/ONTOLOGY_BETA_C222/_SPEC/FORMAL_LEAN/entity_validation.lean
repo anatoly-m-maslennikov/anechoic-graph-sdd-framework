@@ -407,17 +407,31 @@ private def instance_values (input : Json) : List String → Except String (Opti
   | [] => .ok none
   | label :: rest => do
     let occurrences ← (← input.getArr?).mapM decode_occurrence
-    match occurrences.find? (·.label == label) with
-    | none => return none
-    | some occurrence =>
+    match occurrences.filter (·.label == label) with
+    | #[] => return none
+    | #[occurrence] =>
       if rest.isEmpty then return some occurrence.values
       else instance_values occurrence.children rest
+    | _ => throw s!"{label}: ambiguous Property occurrence"
 
-private def validate_compiled_instance (entity : CompiledEntity) (input : Json) : Except String Unit := do
-  validate_occurrences entity (entity.properties.length + 1) [] input
+private def validate_instance_family (entity : CompiledEntity) (input : Json) : Except String Unit := do
   let family ← instance_values input Atom.Header.family.ref.path
   unless family == some #[.str entity.family.marker] do
     throw "Header.Atom Family: does not match the compiled entity"
+
+private def validate_instance_template (entity : CompiledEntity) (input : Json) : Except String Unit := do
+  let template ← instance_values input Atom.Header.Context.template.ref.path
+  let template_matches := match entity.template, template with
+    | none, none => true
+    | some selected, none => selected.default || selected.allows_omission
+    | some selected, some #[.str token] => selected.accepts token
+    | _, _ => false
+  unless template_matches do
+    throw "Header.Context.Template: does not match the compiled entity"
+
+private def validate_compiled_instance (entity : CompiledEntity) (input : Json) : Except String Unit := do
+  validate_occurrences entity (entity.properties.length + 1) [] input
+  validate_instance_family entity input
   match ← instance_values input Atom.Header.State.status.ref.path with
   | some #[.str status] =>
     let admission : Decidable
@@ -434,14 +448,7 @@ private def validate_compiled_instance (entity : CompiledEntity) (input : Json) 
     if entity.family == .ticket && !ticket_template_status_applicable entity.template status then
       throw "Header.State.Status: the selected Ticket Template does not admit this Status"
   | _ => throw "Header.State.Status: expected one Status"
-  let template ← instance_values input Atom.Header.Context.template.ref.path
-  let template_matches := match entity.template, template with
-    | none, none => true
-    | some selected, none => selected.default || selected.allows_omission
-    | some selected, some #[.str token] => selected.accepts token
-    | _, _ => false
-  unless template_matches do
-    throw "Header.Context.Template: does not match the compiled entity"
+  validate_instance_template entity input
   let template_ref := entity.template.map (·.ref)
   let some #[container] ← instance_values input Atom.Header.container.ref.path
     | throw "Header.Container: expected one container"
@@ -497,11 +504,19 @@ def validate_entity_instance (entity : ModelEntity) (input : Json) : Except Stri
   validate_compiled_instance compiled input
 
 def validate_lifecycle_transition (edge : LifecycleTransition) (entity : ModelEntity)
-    (revision : Json) : Except String Unit := do
-  if edge.validate_revision then
-    unless (← instance_values revision Atom.Header.State.status.ref.path) == some #[.str edge.to_status] do
-      throw "Header.State.Status: does not match the lifecycle destination"
-    validate_entity_instance entity revision
+    (revision : Json) (descendants : Option (List ArchiveDescendant) := none) : Except String Unit := do
+  unless (← instance_values revision Atom.Header.State.status.ref.path) == some #[.str edge.to_status] do
+    throw "Header.State.Status: does not match the lifecycle destination"
+  if edge.validate_revision || edge.to_status == "archived" then
+    let compiled ← validate_model_entity entity
+    if edge.validate_revision then validate_compiled_instance compiled revision
+    if edge.to_status == "archived" then
+      validate_instance_family compiled revision
+      if compiled.family == .ticket then
+        validate_instance_template compiled revision
+        let some kind := compiled.template.bind ticket_revision_kind
+          | throw "Header.Context.Template: expected a Task, Issue or Asset"
+        check_ticket_direct_archive kind edge.to_status descendants
 
 def verify_compiled_entities (parents : List ModelRelationFact)
     (properties : List CompiledPropertyRule) (model_config_templates : List AtomTemplate) : IO Unit := do

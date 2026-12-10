@@ -8,7 +8,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-12-10T00:01:30Z'
+  updated_at: '2026-12-10T06:54:16Z'
 ---
 
 ## Summary
@@ -52,7 +52,8 @@ Within the Ticket family, the filename code is `T` for Task, `A` for Asset, and 
 - Apply the replacement rule when a Ticket enters Current by promotion. Moving between Current statuses changes the existing revision's Status.
 - Use `in_queue` and `in_work` as the working statuses. `in_work` is the new name for the former Ticket `active` status.
 - Current includes `in_queue`, `in_work`, `done`, `resolved`, and `canceled`. A Task can use Done and an Issue can use Resolved. An Asset can use any of the five Current statuses. A revision can move between the Current statuses that apply to it.
-- A Ticket can be archived directly from Draft or any applicable Current Status. Direct Epic Archive requires every live descendant Task to be Done or Canceled.
+- A Ticket can be archived directly from Draft or any applicable Current Status. For every parent Task, regardless of label, each live descendant Task must be Done or Canceled.
+- Check the complete descendant tree. An empty tree permits direct Archive of a leaf Task. An unavailable tree returns an error.
 - Across the whole Ticket Current group, allow at most one revision per Atom ID, including revisions in `done`, `resolved`, or `canceled`.
 
 ### Global identity
@@ -71,7 +72,7 @@ When the effective Project Model adds a Ticket Status to Current and retains the
 
 - Beta now places Spec Ready in Future. The population constraint still checks Ready and Active Spec IDs independently.
 - Before adoption, inventory older Ticket `active`, `complete`, custom statuses, and Asset carriers against the new Status declarations.
-- Direct Ticket Archive and preservation of `updated_at` carry forward from AN-T-4172. Keep the Epic descendant check on direct Archive.
+- Direct Ticket Archive and preservation of `updated_at` carry forward from AN-T-4172. Apply the descendant check to every parent Task on direct Archive.
 
 ### Verification
 
@@ -79,6 +80,8 @@ Check every declared Spec edge and refusal of reverse edges and exits from Archi
 
 Check that each new Ticket revision starts in Draft. Refuse direct creation in a Current Status. Check that Draft promotion defaults to In Queue and accepts each explicit applicable Current Status. Accept all five Current Statuses for Assets. Refuse `resolved` for a Task and `done` for an Issue. Verify exact replacement on promotion over Done, Resolved, or Canceled revisions.
 
-Check that Draft revisions can be edited, that Current Assets can be edited, and that other Current revisions and all Archived revisions refuse edits. Check that a permitted Status change can rename the file while preserving authored content and `updated_at`. Check direct Ticket Archive without a successor and refusal of direct Epic Archive when a live descendant Task is unfinished.
+Check that Draft revisions can be edited, that Current Assets can be edited, and that other Current revisions and all Archived revisions refuse edits. Check that a permitted Status change can rename the file while preserving authored content and `updated_at`.
+
+Check direct Ticket Archive without a successor. An unfinished child or grandchild must block direct Archive for Tasks with or without a navigation label. Check a leaf, terminal descendants, an unavailable tree and promotion with replacement.
 
 Check that a Project-defined Current Status is accepted for promotion, participates in Current-to-Current transitions, and shares the Current Atom ID uniqueness constraint. Verify that an admitted Project Validation override applies only after the canonical build checks pass.

@@ -844,7 +844,7 @@ private def existing_revisions (family : AtomFamily) : List AtomRevision :=
 #guard [TicketRevisionKind.task, .issue, .asset].all fun kind =>
   ["draft", "in_queue", "in_work", "done", "resolved", "canceled"].all (fun source =>
     !ticket_revision_status_applicable kind source ||
-      (find_ticket_lifecycle_transition kind source (some "archived")).any (·.effect == .change_status))
+      (find_ticket_lifecycle_transition kind source (some "archived") (descendants := some [])).any (·.effect == .change_status))
 #guard (find_ticket_lifecycle_transition .asset "archived" (some "in_work")).isNone
 #guard (find_ticket_lifecycle_transition .task "draft" (some "needs_review")).isNone
 #guard (find_ticket_lifecycle_transition .task "draft" (some "needs_review") ["needs_review"]).any
@@ -864,12 +864,68 @@ example : ¬ (current_atom_uniqueness ["needs_review"]).holds custom_current_sam
     current_atom_identity_key revision ["needs_review"])).Nodup
   decide
 
-#guard epic_direct_archive_admitted ["done", "canceled"]
-#guard !epic_direct_archive_admitted ["done", "draft", "canceled"]
-#guard !epic_direct_archive_admitted ["done", "in_work"]
 #guard atom_revision_editable .draft false && atom_revision_editable .current true &&
   !atom_revision_editable .current false && !atom_revision_editable .future true &&
   !atom_revision_editable .archived true
+
+#eval show IO Unit from do
+  let archive := some "archived"
+  let some edge := find_lifecycle_transition ticket_revision_lifecycle "in_work" archive
+    | throw (IO.userError "Missing direct Ticket Archive edge")
+  let open_task := ArchiveDescendant.task "in_work" []
+  let unfinished := some "Task Archive requires every live descendant Task to be Done or Canceled"
+  let cases : List (String × Option (List ArchiveDescendant) × Option String) := [
+    ("leaf", some [], none),
+    ("finished subtree", some [.task "done" [.task "canceled" []]], none),
+    ("archived Tasks and non-Task children", some [.task "archived" [], .other []], none),
+    ("unfinished child", some [open_task], unfinished),
+    ("unfinished sibling after a completed branch", some [.task "done" [], open_task], unfinished),
+    ("unfinished grandchild", some [.task "done" [open_task]], unfinished),
+    ("unfinished Task below non-Task containers", some [.other [.other [open_task]]], unfinished),
+    ("Project Current status", some [.task "needs_review" []], unfinished),
+    ("unknown descendants", none, some "Task Archive requires the complete descendant tree")]
+  let task := entity_model task_template.ref
+  let sample : AtomFixture := { family := .ticket, template := some "task", status := .str "archived" }
+  for (name, descendants, expected) in cases do
+    let admitted := find_ticket_lifecycle_transition .task "in_work" archive (descendants := descendants)
+    unless admitted.isSome == expected.isNone do throw (IO.userError s!"Incorrect Task Archive lookup for {name}")
+    for label in ([none, some "Epic", some "Subtask", some "Milestone"] : List (Option String)) do
+      let labels := label.toArray.map fun value => occurrence "Label" #[.str value]
+      expect_result s!"Task Archive {name}, label {repr label}"
+        (validate_lifecycle_transition edge task (fixture { sample with navigation_labels := labels }) descendants)
+        expected
+  for source in ["draft", "in_queue", "in_work", "done", "canceled", "needs_review"] do
+    unless (find_ticket_lifecycle_transition .task source archive ["needs_review"] (some [open_task])).isNone &&
+        (find_ticket_lifecycle_transition .task source archive ["needs_review"] (some [])).isSome do
+      throw (IO.userError s!"Incorrect Task Archive from {source}")
+  for (kind, template) in [(TicketRevisionKind.issue, issue_template), (.asset, work_report_template)] do
+    unless (find_ticket_lifecycle_transition kind "in_work" archive).isSome do
+      throw (IO.userError s!"Direct Archive refused for {template.name}")
+    expect_result s!"Direct Archive of {template.name} with unavailable descendants"
+      (validate_lifecycle_transition edge (entity_model template.ref)
+        (fixture { sample with template := some template.token }))
+  expect_result "A mismatched Issue template cannot bypass the Task Archive rule"
+    (validate_lifecycle_transition edge (entity_model issue_template.ref) (fixture sample))
+    (some "Header.Context.Template:")
+  let duplicate_template := fixture { sample with
+    template := some "issue"
+    context_extra := #[occurrence "Template" #[.str "task"]] }
+  expect_result "Two Template selectors cannot exempt a Task from the Archive rule"
+    (validate_lifecycle_transition edge (entity_model issue_template.ref) duplicate_template)
+    (some "Template: ambiguous Property occurrence")
+  let some draft_archive := find_ticket_lifecycle_transition .task "draft" archive (descendants := some [])
+    | throw (IO.userError "A leaf Task can be archived from Draft")
+  expect_result "Direct Archive of a Draft leaf permits an omitted Summary"
+    (validate_lifecycle_transition draft_archive task (fixture { sample with summary := none }) (some []))
+  let some promotion := find_ticket_lifecycle_transition .task "draft" none (descendants := some [open_task])
+    | throw (IO.userError "Descendants blocked Ticket promotion")
+  expect_result "An Archive destination cannot be passed as a promotion"
+    (validate_lifecycle_transition promotion task (fixture sample)) (some "Header.State.Status:")
+  let previous : AtomRevision := ⟨"AN-T-2", 1, .ticket, "in_work"⟩
+  let successor : AtomRevision := ⟨"AN-T-2", 2, .ticket, "draft"⟩
+  let targets ← IO.ofExcept (replacement_archival_targets promotion successor [] [previous, successor])
+  unless targets == [exact_revision_ref previous] do throw (IO.userError "Replacement must archive its predecessor")
+  IO.println "PASS direct Archive for all parent Tasks, including nested descendants and navigation labels"
 
 #eval show IO Unit from do
   let specification := entity_model spec_atom_family.1
