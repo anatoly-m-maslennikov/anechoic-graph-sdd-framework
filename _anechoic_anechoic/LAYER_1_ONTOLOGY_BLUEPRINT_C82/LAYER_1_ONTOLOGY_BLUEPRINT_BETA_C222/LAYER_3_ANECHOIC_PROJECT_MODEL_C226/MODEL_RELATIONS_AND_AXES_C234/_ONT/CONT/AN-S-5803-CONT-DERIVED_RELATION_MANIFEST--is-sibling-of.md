@@ -13,12 +13,13 @@ Context:
 Relations:
   IS_CONTAINED_BY: C234
   IS_REPLACEMENT_FOR:
+  - AN-S-5803@4
   - AN-S-5803@1
   - AN-S-5803@2
   - AN-S-5803@3
 State:
   Status: active
-  Version: 4
+  Version: 5
 ---
 
 ## Summary
@@ -33,13 +34,14 @@ Derive both directions from the shared parent.
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5834
 import Anechoic.Atoms.AN_S_5794
 import Anechoic.Atoms.AN_S_5823
 def is_sibling_of : Relation where
   name := "is_sibling_of"
   endpoints := [
-    { source := { level := .instances, allowed_types := ["Graph/Node//Artifact//SSOT//Realization/Structure/Package"] }
-      target := { level := .instances, allowed_types := ["Graph/Node//Artifact//SSOT//Realization/Structure/Package"] } }
+    { source := { level := .instances, allowed_types := [package_model_address] }
+      target := { level := .instances, allowed_types := [package_model_address] } }
   ]
   definition := .from_evidence "AN-S-4865"
 

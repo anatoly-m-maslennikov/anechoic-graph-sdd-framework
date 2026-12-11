@@ -13,12 +13,13 @@ Context:
 Relations:
   IS_CONTAINED_BY: C231
   IS_REPLACEMENT_FOR:
+  - AN-S-5627@4
   - AN-S-5627@1
   - AN-S-5627@2
   - AN-S-5627@3
 State:
   Status: active
-  Version: 4
+  Version: 5
 ---
 
 ## Summary
@@ -46,7 +47,7 @@ def id : PropertyManifest where
     format := Nat
     cardinality := exactly 1
     authority := some "SSOT"
-    rule := some (.predicate (fun value => 0 < value) (fun _ => inferInstance))
+    rule := some positive_nat
   }
 
 end «Graph/Node//Artifact//GitHub Artifact//GitHub Review»

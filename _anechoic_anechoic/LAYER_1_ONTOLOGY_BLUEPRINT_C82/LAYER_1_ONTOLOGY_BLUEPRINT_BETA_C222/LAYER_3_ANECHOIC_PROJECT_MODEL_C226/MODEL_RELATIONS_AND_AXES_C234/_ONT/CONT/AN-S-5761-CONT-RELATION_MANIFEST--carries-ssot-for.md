@@ -13,12 +13,13 @@ Context:
 Relations:
   IS_CONTAINED_BY: C234
   IS_REPLACEMENT_FOR:
+  - AN-S-5761@4
   - AN-S-5761@1
   - AN-S-5761@2
   - AN-S-5761@3
 State:
   Status: active
-  Version: 4
+  Version: 5
 ---
 
 ## Summary
@@ -33,6 +34,7 @@ An Atom binding identifies the exact revision.
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5834
 import Anechoic.Atoms.AN_S_5431
 import Anechoic.Atoms.AN_S_5794
 import Anechoic.Atoms.AN_S_5823
@@ -42,7 +44,7 @@ def carries_ssot_for : Relation where
     { source := { level := .instances, allowed_types := ["Carrier"] }
       target := { level := .instances, allowed_types := ["Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom"], reference_form := some "exact_atom_revision" } },
     { source := { level := .instances, allowed_types := ["Carrier"] }
-      target := { level := .instances, allowed_types := ["Graph/Node//Artifact//SSOT//Realization/Content Artifacts/Module//Asset", "Graph/Node//Artifact//SSOT//Prescribed/Structure/Atom Family", "Graph/Node//Artifact//SSOT//Prescribed/Structure/Component", "Graph/Node//Artifact//SSOT//Recorded//Event Record", "Graph/Node//Artifact//SSOT//Realization/Content Artifacts/Module", "Graph/Node//Artifact//SSOT//Realization/Structure/Package", "Graph/Node//Artifact//SSOT//Realization/Content Artifacts/Prompt", "Graph/Node//Artifact//SSOT//Realization/Content Artifacts/Module/Unit"] } }
+      target := { level := .instances, allowed_types := ["Graph/Node//Artifact//SSOT//Realization/Content Artifacts/Module//Asset", "Graph/Node//Artifact//SSOT//Prescribed/Structure/Atom Family", "Graph/Node//Artifact//SSOT//Prescribed/Structure/Component", "Graph/Node//Artifact//SSOT//Recorded//Event Record", "Graph/Node//Artifact//SSOT//Realization/Content Artifacts/Module", package_model_address, "Graph/Node//Artifact//SSOT//Realization/Content Artifacts/Prompt", "Graph/Node//Artifact//SSOT//Realization/Content Artifacts/Module/Unit"] } }
   ]
   definition := .ssot
   endpoint_constraints := [

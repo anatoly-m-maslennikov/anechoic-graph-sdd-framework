@@ -13,12 +13,13 @@ Context:
 Relations:
   IS_CONTAINED_BY: C234
   IS_REPLACEMENT_FOR:
+  - AN-S-5776@4
   - AN-S-5776@1
   - AN-S-5776@2
   - AN-S-5776@3
 State:
   Status: active
-  Version: 4
+  Version: 5
 ---
 
 ## Summary
@@ -33,13 +34,14 @@ Use the binding declared in the Package's Spec Bind sidecar.
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5834
 import Anechoic.Atoms.AN_S_5794
 import Anechoic.Atoms.AN_S_5823
 def has_realization : Relation where
   name := "HAS_REALIZATION"
   endpoints := [
     { source := { level := .instances, allowed_types := ["Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom"] }
-      target := { level := .instances, allowed_types := ["Graph/Node//Artifact//SSOT//Realization/Structure/Package", "Graph/Node//Artifact//SSOT//Realization/Content Artifacts/Module"] } }
+      target := { level := .instances, allowed_types := [package_model_address, "Graph/Node//Artifact//SSOT//Realization/Content Artifacts/Module"] } }
   ]
   definition := .ssot
 

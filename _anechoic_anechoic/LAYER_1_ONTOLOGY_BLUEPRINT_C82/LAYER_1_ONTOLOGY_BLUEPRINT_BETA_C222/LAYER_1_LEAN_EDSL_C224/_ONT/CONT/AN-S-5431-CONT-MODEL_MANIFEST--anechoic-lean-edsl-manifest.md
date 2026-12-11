@@ -13,12 +13,13 @@ Context:
 Relations:
   IS_CONTAINED_BY: C224
   IS_REPLACEMENT_FOR:
+  - AN-S-5431@4
   - AN-S-5431@3
   - AN-S-5431@1
   - AN-S-5431@2
 State:
   Status: active
-  Version: 4
+  Version: 5
 ---
 
 ## Summary
@@ -33,6 +34,7 @@ It belongs directly to the Anechoic Canonical Model.
 ## Formal Manifest
 
 ```lean
+import Std.Time.Format
 namespace Anechoic.RelationModel
 
 structure Cardinality where
@@ -47,6 +49,13 @@ inductive ValueRule (Format : Type) where
   | closed_list (values : List Format)
   | predicate (accepts : Format → Prop) (decision : DecidablePred accepts)
       (witness : Option Format := none)
+
+def positive_nat : ValueRule Nat :=
+  .predicate (fun value => 0 < value) (fun _ => inferInstance)
+
+def zoned_iso8601 : ValueRule String :=
+  .predicate (fun value => (Std.Time.ZonedDateTime.fromISO8601String value).isOk = true)
+    (fun _ => inferInstance)
 
 structure ValueDeclaration where
   cardinality : Cardinality

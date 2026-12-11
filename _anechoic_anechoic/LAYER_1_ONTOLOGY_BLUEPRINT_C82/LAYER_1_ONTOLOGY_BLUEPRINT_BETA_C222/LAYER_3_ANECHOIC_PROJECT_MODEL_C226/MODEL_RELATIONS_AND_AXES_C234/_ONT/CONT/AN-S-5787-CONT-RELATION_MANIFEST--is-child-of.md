@@ -13,12 +13,13 @@ Context:
 Relations:
   IS_CONTAINED_BY: C234
   IS_REPLACEMENT_FOR:
+  - AN-S-5787@4
   - AN-S-5787@1
   - AN-S-5787@2
   - AN-S-5787@3
 State:
   Status: active
-  Version: 4
+  Version: 5
 ---
 
 ## Summary
@@ -33,6 +34,7 @@ A top-level Component has no parent. A Package can also have a Component contain
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5834
 import Anechoic.Atoms.AN_S_5431
 import Anechoic.Atoms.AN_S_5794
 import Anechoic.Atoms.AN_S_5823
@@ -43,8 +45,8 @@ def is_child_of : Relation where
       target := { level := .instances, allowed_types := ["Atom"] } },
     { source := { level := .instances, allowed_types := ["Component"] }
       target := { level := .instances, allowed_types := ["Component"] } },
-    { source := { level := .instances, allowed_types := ["Graph/Node//Artifact//SSOT//Realization/Structure/Package"] }
-      target := { level := .instances, allowed_types := ["Graph/Node//Artifact//SSOT//Realization/Structure/Package"] } }
+    { source := { level := .instances, allowed_types := [package_model_address] }
+      target := { level := .instances, allowed_types := [package_model_address] } }
   ]
   definition := .ssot
   acyclic := true

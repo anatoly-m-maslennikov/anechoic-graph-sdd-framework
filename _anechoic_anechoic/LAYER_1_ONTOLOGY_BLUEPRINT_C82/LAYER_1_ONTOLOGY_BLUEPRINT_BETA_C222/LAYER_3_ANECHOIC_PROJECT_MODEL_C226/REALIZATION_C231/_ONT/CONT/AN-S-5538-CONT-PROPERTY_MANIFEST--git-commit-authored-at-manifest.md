@@ -13,12 +13,13 @@ Context:
 Relations:
   IS_CONTAINED_BY: C231
   IS_REPLACEMENT_FOR:
+  - AN-S-5538@4
   - AN-S-5538@1
   - AN-S-5538@2
   - AN-S-5538@3
 State:
   Status: active
-  Version: 4
+  Version: 5
 ---
 
 ## Summary
@@ -47,8 +48,7 @@ def authored_at : PropertyManifest where
     format := String
     cardinality := exactly 1
     authority := some "SSOT"
-    rule := some (.predicate (fun value =>
-      (Std.Time.ZonedDateTime.fromISO8601String value).isOk = true) (fun _ => inferInstance))
+    rule := some zoned_iso8601
   }
 
 end «Graph/Node//Artifact//Git Artifact//Git Commit»

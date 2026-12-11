@@ -1,6 +1,5 @@
 import anechoic_project_model
 import relation_catalog
-import Std.Time.Format
 
 namespace Anechoic.Model
 

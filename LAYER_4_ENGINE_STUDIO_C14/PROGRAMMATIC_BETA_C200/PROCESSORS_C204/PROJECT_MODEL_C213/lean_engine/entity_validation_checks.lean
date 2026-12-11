@@ -96,6 +96,8 @@ private def expect_result (label : String) (result : Except String α)
     ("Unknown Role", specification, fixture { role := some "Unknown" }, some "Header.Identity.Role:"),
     ("Wrong Node kind", specification, fixture { node_kind := .str "Component" }, some "Header.Identity.Node kind:"),
     ("Text update time", specification, fixture { updated_at := some (.str "2026-01-01T00:00:00Z") }, none),
+    ("Invalid update timestamp", specification, fixture { updated_at := some (.str "yesterday") },
+      some "Header.Revision.updated_at: Value violates its Property rule"),
     ("Non-text update time", specification, fixture { updated_at := some (.num 0) }, some "Header.Revision.updated_at:"),
     ("Wrong Template", reviewed, fixture { reviewed_sample with template := some "another" },
       some "Header.Directive.Template:"),

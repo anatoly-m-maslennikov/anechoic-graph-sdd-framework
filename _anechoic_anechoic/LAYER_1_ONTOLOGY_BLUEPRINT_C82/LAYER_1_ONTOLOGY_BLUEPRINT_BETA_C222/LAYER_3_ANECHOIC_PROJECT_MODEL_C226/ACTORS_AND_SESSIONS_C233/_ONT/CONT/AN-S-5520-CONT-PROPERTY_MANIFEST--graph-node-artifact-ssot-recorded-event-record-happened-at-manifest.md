@@ -13,12 +13,13 @@ Context:
 Relations:
   IS_CONTAINED_BY: C233
   IS_REPLACEMENT_FOR:
+  - AN-S-5520@4
   - AN-S-5520@1
   - AN-S-5520@2
   - AN-S-5520@3
 State:
   Status: active
-  Version: 4
+  Version: 5
 ---
 
 ## Summary
@@ -47,8 +48,7 @@ def happened_at : PropertyManifest where
     format := String
     cardinality := exactly 1
     authority := some "SSOT"
-    rule := some (.predicate (fun value =>
-      (Std.Time.ZonedDateTime.fromISO8601String value).isOk = true) (fun _ => inferInstance))
+    rule := some zoned_iso8601
   }
 
 end «Graph/Node//Artifact//SSOT//Recorded//Event Record»

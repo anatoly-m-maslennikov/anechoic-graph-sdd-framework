@@ -13,12 +13,13 @@ Context:
 Relations:
   IS_CONTAINED_BY: C234
   IS_REPLACEMENT_FOR:
+  - AN-S-5809@4
   - AN-S-5809@1
   - AN-S-5809@2
   - AN-S-5809@3
 State:
   Status: active
-  Version: 4
+  Version: 5
 ---
 
 ## Summary
@@ -33,13 +34,14 @@ Derive the edge from a resolved read of that resource.
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5834
 import Anechoic.Atoms.AN_S_5794
 import Anechoic.Atoms.AN_S_5823
 def reads_state_owned_by : Relation where
   name := "reads_state_owned_by"
   endpoints := [
-    { source := { level := .instances, allowed_types := ["Graph/Node//Artifact//SSOT//Realization/Structure/Package"] }
-      target := { level := .instances, allowed_types := ["Graph/Node//Artifact//SSOT//Realization/Structure/Package"] } }
+    { source := { level := .instances, allowed_types := [package_model_address] }
+      target := { level := .instances, allowed_types := [package_model_address] } }
   ]
   definition := .from_evidence "AN-S-4872"
 

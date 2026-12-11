@@ -13,12 +13,13 @@ Context:
 Relations:
   IS_CONTAINED_BY: C233
   IS_REPLACEMENT_FOR:
+  - AN-S-5697@4
   - AN-S-5697@1
   - AN-S-5697@2
   - AN-S-5697@3
 State:
   Status: active
-  Version: 4
+  Version: 5
 ---
 
 ## Summary
@@ -46,8 +47,7 @@ def created_at : PropertyManifest where
     format := String
     cardinality := exactly 1
     authority := some "SSOT"
-    rule := some (.predicate (fun value =>
-      (Std.Time.ZonedDateTime.fromISO8601String value).isOk = true) (fun _ => inferInstance))
+    rule := some zoned_iso8601
   }
 
 end «Graph/Node//Ephemeral//Session Context»

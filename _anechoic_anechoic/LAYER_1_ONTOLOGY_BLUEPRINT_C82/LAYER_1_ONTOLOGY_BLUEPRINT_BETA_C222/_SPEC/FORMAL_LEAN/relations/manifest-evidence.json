@@ -22,14 +22,14 @@
   },
   "calls_api_of.md": {
     "blocks": [
-      450
+      374
     ],
     "template": "derived_relation_manifest",
     "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5760-CONT-DERIVED_RELATION_MANIFEST--calls-api-of.md"
   },
   "carries_ssot_for.md": {
     "blocks": [
-      1191
+      1153
     ],
     "template": "relation_manifest",
     "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5761-CONT-RELATION_MANIFEST--carries-ssot-for.md"
@@ -134,7 +134,7 @@
   },
   "has_realization.md": {
     "blocks": [
-      513
+      475
     ],
     "template": "relation_manifest",
     "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5776-CONT-RELATION_MANIFEST--has-realization.md"
@@ -176,7 +176,7 @@
   },
   "imports.md": {
     "blocks": [
-      430
+      354
     ],
     "template": "derived_relation_manifest",
     "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5782-CONT-DERIVED_RELATION_MANIFEST--imports.md"
@@ -211,7 +211,7 @@
   },
   "is_child_of.md": {
     "blocks": [
-      933
+      857
     ],
     "template": "relation_manifest",
     "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5787-CONT-RELATION_MANIFEST--is-child-of.md"
@@ -225,7 +225,7 @@
   },
   "is_contained_by.md": {
     "blocks": [
-      669
+      631
     ],
     "template": "relation_manifest",
     "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5789-CONT-RELATION_MANIFEST--is-contained-by.md"
@@ -323,7 +323,7 @@
   },
   "is_sibling_of.md": {
     "blocks": [
-      454
+      378
     ],
     "template": "derived_relation_manifest",
     "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5803-CONT-DERIVED_RELATION_MANIFEST--is-sibling-of.md"
@@ -344,7 +344,7 @@
   },
   "is_upstream_layer_for.md": {
     "blocks": [
-      486
+      410
     ],
     "template": "derived_relation_manifest",
     "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5806-CONT-DERIVED_RELATION_MANIFEST--is-upstream-layer-for.md"
@@ -358,14 +358,14 @@
   },
   "publishes_events_consumed_by.md": {
     "blocks": [
-      514
+      438
     ],
     "template": "derived_relation_manifest",
     "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5808-CONT-DERIVED_RELATION_MANIFEST--publishes-events-consumed-by.md"
   },
   "reads_state_owned_by.md": {
     "blocks": [
-      482
+      406
     ],
     "template": "derived_relation_manifest",
     "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5809-CONT-DERIVED_RELATION_MANIFEST--reads-state-owned-by.md"
@@ -379,14 +379,14 @@
   },
   "starts_process_of.md": {
     "blocks": [
-      470
+      394
     ],
     "template": "derived_relation_manifest",
     "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5811-CONT-DERIVED_RELATION_MANIFEST--starts-process-of.md"
   },
   "writes_state_owned_by.md": {
     "blocks": [
-      486
+      410
     ],
     "template": "derived_relation_manifest",
     "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5812-CONT-DERIVED_RELATION_MANIFEST--writes-state-owned-by.md"

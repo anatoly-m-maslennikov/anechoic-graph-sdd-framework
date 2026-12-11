@@ -12,6 +12,14 @@ open Anechoic.RelationModel
 
 @@ATOM node-declarations-manifest.md#0@@
 
+end Anechoic.Model
+
+@@ATOM package-model-address-manifest.md#0@@
+
+namespace Anechoic.Model
+
+open Anechoic.RelationModel
+
 def node_manifest_validation : Validation .model Node where
   check := fun node =>
     Validation.require (!node.ref.name.trimAscii.isEmpty) "Node name must not be blank" <|>

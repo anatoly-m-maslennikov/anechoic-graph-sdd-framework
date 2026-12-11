@@ -21,13 +21,13 @@ def metamodel_sources : List (Name × System.FilePath) := [
   (`anechoic_project_model, "anechoic_project_model.lean")]
 
 private def import_policy : List (System.FilePath × List Name) := [
-  ("lean_edsl.lean", [`Lean]),
+  ("lean_edsl.lean", [`Std.Time.Format, `Lean]),
   ("formal_statement_syntax.lean", [`Lean]),
   ("anechoic_abstract_model.lean", [`lean_edsl]),
   ("project_kinds.lean", [`anechoic_abstract_model]),
   ("anechoic_project_model.lean", [`project_kinds]),
   ("relation_catalog.lean", [`project_kinds]),
-  ("model_manifests.lean", [`anechoic_project_model, `relation_catalog, `Std.Time.Format]),
+  ("model_manifests.lean", [`anechoic_project_model, `relation_catalog]),
   ("parent_relation_admission.lean", [`model_manifests]),
   ("stage2_model.lean", [`model_manifests]),
   ("stage2_validation.lean", [`stage2_model]),

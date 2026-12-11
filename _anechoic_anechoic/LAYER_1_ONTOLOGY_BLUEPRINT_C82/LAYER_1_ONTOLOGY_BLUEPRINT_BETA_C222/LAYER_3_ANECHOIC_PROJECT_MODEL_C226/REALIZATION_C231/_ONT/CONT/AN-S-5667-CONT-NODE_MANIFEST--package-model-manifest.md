@@ -13,12 +13,13 @@ Context:
 Relations:
   IS_CONTAINED_BY: C231
   IS_REPLACEMENT_FOR:
+  - AN-S-5667@4
   - AN-S-5667@1
   - AN-S-5667@2
   - AN-S-5667@3
 State:
   Status: active
-  Version: 4
+  Version: 5
 ---
 
 ## Summary
@@ -32,6 +33,7 @@ A Package groups implementation or asset files in a folder.
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5834
 import Anechoic.Atoms.AN_S_5664
 import Anechoic.Atoms.AN_S_5686
 import Anechoic.Atoms.AN_S_5692
@@ -39,7 +41,7 @@ import Anechoic.Atoms.AN_S_5789
 import Anechoic.Atoms.AN_S_5822
 import Anechoic.Atoms.AN_S_5823
 def package : Node where
-  ref := ⟨realization_structure.ref.name ++ "/Package"⟩
+  ref := ⟨package_model_address⟩
   properties := []
   authority := "SSOT"
 

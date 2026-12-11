@@ -18,7 +18,7 @@
   "anechoic-lean-edsl-manifest.md": {
     "blocks": [
       158,
-      1083
+      1342
     ],
     "template": "manifest",
     "declaration_kind": "supporting",
@@ -867,7 +867,7 @@
   },
   "package-model-manifest.md": {
     "blocks": [
-      235
+      212
     ],
     "template": "node_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5667-CONT-NODE_MANIFEST--package-model-manifest.md"
@@ -1094,14 +1094,14 @@
   },
   "session-context-created-at-manifest.md": {
     "blocks": [
-      504
+      398
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ACTORS_AND_SESSIONS_C233/_ONT/CONT/AN-S-5697-CONT-PROPERTY_MANIFEST--graph-node-ephemeral-session-context-created-at-manifest.md"
   },
   "session-context-last-updated-manifest.md": {
     "blocks": [
-      511
+      405
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ACTORS_AND_SESSIONS_C233/_ONT/CONT/AN-S-5699-CONT-PROPERTY_MANIFEST--graph-node-ephemeral-session-context-last-updated-manifest.md"
@@ -1115,14 +1115,14 @@
   },
   "event-record-happened-at-manifest.md": {
     "blocks": [
-      546
+      440
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ACTORS_AND_SESSIONS_C233/_ONT/CONT/AN-S-5520-CONT-PROPERTY_MANIFEST--graph-node-artifact-ssot-recorded-event-record-happened-at-manifest.md"
   },
   "event-record-inserted-at-manifest.md": {
     "blocks": [
-      555
+      449
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ACTORS_AND_SESSIONS_C233/_ONT/CONT/AN-S-5522-CONT-PROPERTY_MANIFEST--graph-node-artifact-ssot-recorded-event-record-inserted-at-manifest.md"
@@ -1443,14 +1443,14 @@
   },
   "git-commit-authored-at-manifest.md": {
     "blocks": [
-      541
+      435
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5538-CONT-PROPERTY_MANIFEST--git-commit-authored-at-manifest.md"
   },
   "git-commit-committed-at-manifest.md": {
     "blocks": [
-      545
+      439
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5539-CONT-PROPERTY_MANIFEST--git-commit-committed-at-manifest.md"
@@ -1702,21 +1702,21 @@
   },
   "github-pull-request-id-manifest.md": {
     "blocks": [
-      443
+      393
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5603-CONT-PROPERTY_MANIFEST--github-pull-request-id-manifest.md"
   },
   "github-pull-request-repository-id-manifest.md": {
     "blocks": [
-      520
+      470
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5607-CONT-PROPERTY_MANIFEST--github-pull-request-repository-id-manifest.md"
   },
   "github-pull-request-number-manifest.md": {
     "blocks": [
-      517
+      467
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5606-CONT-PROPERTY_MANIFEST--github-pull-request-number-manifest.md"
@@ -1758,7 +1758,7 @@
   },
   "github-pull-request-head-repository-id-manifest.md": {
     "blocks": [
-      512
+      462
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5602-CONT-PROPERTY_MANIFEST--github-pull-request-head-repository-id-manifest.md"
@@ -1772,7 +1772,7 @@
   },
   "github-pull-request-merged-at-manifest.md": {
     "blocks": [
-      557
+      451
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5604-CONT-PROPERTY_MANIFEST--github-pull-request-merged-at-manifest.md"
@@ -1786,21 +1786,21 @@
   },
   "github-review-id-manifest.md": {
     "blocks": [
-      425
+      375
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5627-CONT-PROPERTY_MANIFEST--github-review-id-manifest.md"
   },
   "github-review-repository-id-manifest.md": {
     "blocks": [
-      496
+      446
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5630-CONT-PROPERTY_MANIFEST--github-review-repository-id-manifest.md"
   },
   "github-review-pull-request-number-manifest.md": {
     "blocks": [
-      519
+      469
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5629-CONT-PROPERTY_MANIFEST--github-review-pull-request-number-manifest.md"
@@ -1835,14 +1835,14 @@
   },
   "github-comment-id-manifest.md": {
     "blocks": [
-      428
+      378
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5586-CONT-PROPERTY_MANIFEST--github-comment-id-manifest.md"
   },
   "github-comment-repository-id-manifest.md": {
     "blocks": [
-      500
+      450
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5589-CONT-PROPERTY_MANIFEST--github-comment-repository-id-manifest.md"
@@ -1856,7 +1856,7 @@
   },
   "github-comment-subject-number-manifest.md": {
     "blocks": [
-      504
+      454
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5590-CONT-PROPERTY_MANIFEST--github-comment-subject-number-manifest.md"
@@ -1877,14 +1877,14 @@
   },
   "github-check-run-id-manifest.md": {
     "blocks": [
-      434
+      384
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5580-CONT-PROPERTY_MANIFEST--github-check-run-id-manifest.md"
   },
   "github-check-run-repository-id-manifest.md": {
     "blocks": [
-      508
+      458
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5583-CONT-PROPERTY_MANIFEST--github-check-run-repository-id-manifest.md"
@@ -1926,21 +1926,21 @@
   },
   "github-issue-id-manifest.md": {
     "blocks": [
-      422
+      372
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5592-CONT-PROPERTY_MANIFEST--github-issue-id-manifest.md"
   },
   "github-issue-repository-id-manifest.md": {
     "blocks": [
-      492
+      442
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5595-CONT-PROPERTY_MANIFEST--github-issue-repository-id-manifest.md"
   },
   "github-issue-number-manifest.md": {
     "blocks": [
-      489
+      439
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5594-CONT-PROPERTY_MANIFEST--github-issue-number-manifest.md"
@@ -1975,14 +1975,14 @@
   },
   "github-release-id-manifest.md": {
     "blocks": [
-      428
+      378
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5618-CONT-PROPERTY_MANIFEST--github-release-id-manifest.md"
   },
   "github-release-repository-id-manifest.md": {
     "blocks": [
-      500
+      450
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5622-CONT-PROPERTY_MANIFEST--github-release-repository-id-manifest.md"
@@ -2017,7 +2017,7 @@
   },
   "github-release-published-at-manifest.md": {
     "blocks": [
-      539
+      433
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5621-CONT-PROPERTY_MANIFEST--github-release-published-at-manifest.md"
@@ -2031,21 +2031,21 @@
   },
   "github-release-asset-id-manifest.md": {
     "blocks": [
-      446
+      396
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5611-CONT-PROPERTY_MANIFEST--github-release-asset-id-manifest.md"
   },
   "github-release-asset-repository-id-manifest.md": {
     "blocks": [
-      524
+      474
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5615-CONT-PROPERTY_MANIFEST--github-release-asset-repository-id-manifest.md"
   },
   "github-release-asset-release-id-manifest.md": {
     "blocks": [
-      529
+      479
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5614-CONT-PROPERTY_MANIFEST--github-release-asset-release-id-manifest.md"
@@ -2080,14 +2080,14 @@
   },
   "github-workflow-run-id-manifest.md": {
     "blocks": [
-      443
+      393
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5642-CONT-PROPERTY_MANIFEST--github-workflow-run-id-manifest.md"
   },
   "github-workflow-run-repository-id-manifest.md": {
     "blocks": [
-      520
+      470
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5644-CONT-PROPERTY_MANIFEST--github-workflow-run-repository-id-manifest.md"
@@ -2101,14 +2101,14 @@
   },
   "github-workflow-run-workflow-id-manifest.md": {
     "blocks": [
-      523
+      473
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5646-CONT-PROPERTY_MANIFEST--github-workflow-run-workflow-id-manifest.md"
   },
   "github-workflow-run-attempt-manifest.md": {
     "blocks": [
-      517
+      467
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5639-CONT-PROPERTY_MANIFEST--github-workflow-run-attempt-manifest.md"
@@ -2136,21 +2136,21 @@
   },
   "github-workflow-artifact-id-manifest.md": {
     "blocks": [
-      458
+      408
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5633-CONT-PROPERTY_MANIFEST--github-workflow-artifact-id-manifest.md"
   },
   "github-workflow-artifact-repository-id-manifest.md": {
     "blocks": [
-      540
+      490
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5636-CONT-PROPERTY_MANIFEST--github-workflow-artifact-repository-id-manifest.md"
   },
   "github-workflow-artifact-workflow-run-id-manifest.md": {
     "blocks": [
-      555
+      505
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5638-CONT-PROPERTY_MANIFEST--github-workflow-artifact-workflow-run-id-manifest.md"
@@ -2414,7 +2414,7 @@
   },
   "atom-header-revision-updated-at-manifest.md": {
     "blocks": [
-      356
+      399
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5832-CONT-PROPERTY_MANIFEST--atom-header-revision-updated-at-manifest.md"
@@ -2454,5 +2454,13 @@
     ],
     "template": "derived_property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5454-CONT-DERIVED_PROPERTY_MANIFEST--name-property-manifest.md"
+  },
+  "package-model-address-manifest.md": {
+    "blocks": [
+      146
+    ],
+    "template": "model_manifest",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5834-CONT-MODEL_MANIFEST--package-model-address-manifest.md"
   }
 }

@@ -13,12 +13,13 @@ Context:
 Relations:
   IS_CONTAINED_BY: C234
   IS_REPLACEMENT_FOR:
+  - AN-S-5806@4
   - AN-S-5806@1
   - AN-S-5806@2
   - AN-S-5806@3
 State:
   Status: active
-  Version: 4
+  Version: 5
 ---
 
 ## Summary
@@ -33,13 +34,14 @@ Derive the edge from the declared layer order.
 ## Formal Manifest
 
 ```lean
+import Anechoic.Atoms.AN_S_5834
 import Anechoic.Atoms.AN_S_5794
 import Anechoic.Atoms.AN_S_5823
 def is_upstream_layer_for : Relation where
   name := "is_upstream_layer_for"
   endpoints := [
-    { source := { level := .instances, allowed_types := ["Graph/Node//Artifact//SSOT//Realization/Structure/Package"] }
-      target := { level := .instances, allowed_types := ["Graph/Node//Artifact//SSOT//Realization/Structure/Package"] } }
+    { source := { level := .instances, allowed_types := [package_model_address] }
+      target := { level := .instances, allowed_types := [package_model_address] } }
   ]
   definition := .from_evidence "AN-S-4866"
 

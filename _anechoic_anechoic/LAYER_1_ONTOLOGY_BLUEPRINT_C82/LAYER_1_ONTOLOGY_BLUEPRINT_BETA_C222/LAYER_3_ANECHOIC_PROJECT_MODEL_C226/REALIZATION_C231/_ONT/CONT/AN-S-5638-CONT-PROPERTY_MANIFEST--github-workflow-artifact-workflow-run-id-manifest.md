@@ -13,12 +13,13 @@ Context:
 Relations:
   IS_CONTAINED_BY: C231
   IS_REPLACEMENT_FOR:
+  - AN-S-5638@4
   - AN-S-5638@1
   - AN-S-5638@2
   - AN-S-5638@3
 State:
   Status: active
-  Version: 4
+  Version: 5
 ---
 
 ## Summary
@@ -47,7 +48,7 @@ def workflow_run_id : PropertyManifest where
     format := Nat
     cardinality := exactly 1
     authority := some "SSOT"
-    rule := some (.predicate (fun value => 0 < value) (fun _ => inferInstance))
+    rule := some positive_nat
   }
 
 end «Graph/Node//Artifact//GitHub Artifact//GitHub Workflow Artifact»
