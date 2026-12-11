@@ -90,8 +90,8 @@ private def expect_result (label : String) (result : Except String α)
       some "Content.Summary:"),
     ("Duplicate Summary", specification,
       fixture { content_extra := #[occurrence "Summary" #[.str "Again"]] }, some "Content.Summary:"),
-    ("Too many ID values", specification, fixture { id := #[.str "AN-1", .str "AN-2"] }, some "Header.Identity.Atom ID:"),
-    ("Missing ID value", specification, fixture { id := #[] }, some "Header.Identity.Atom ID:"),
+    ("Too many ID values", specification, fixture { id := some #[.str "AN-S-100", .str "AN-S-101"] }, some "Header.Identity.ID:"),
+    ("Missing ID value", specification, fixture { id := some #[] }, some "Header.Identity.ID:"),
     ("Wrong Role", specification, fixture { role := some "Project Config" }, some "Header.Identity.Role:"),
     ("Unknown Role", specification, fixture { role := some "Unknown" }, some "Header.Identity.Role:"),
     ("Wrong Node kind", specification, fixture { node_kind := .str "Component" }, some "Header.Identity.Node kind:"),
@@ -180,7 +180,7 @@ private def expect_result (label : String) (result : Except String α)
   expect_result "Missing upstream identity" (validate_model_entity {
     entity_model spec_atom_family.1 with
       properties := compiled_atom_properties.filter (fun property => property.ref != atom_identity)
-  }) (some "Header.Identity.Atom ID: missing Property")
+  }) (some "Header.Identity.ID: missing Property")
   let subtype : NodeRef := ⟨"Reviewed Specification"⟩
   let extra : PropertyManifest := {
     review_property with subject := .owned (.property ⟨some subtype, ["Content"]⟩)
@@ -282,7 +282,7 @@ private def expect_result (label : String) (result : Except String α)
   let local_rule := compile_property_rule local_id string_value_codec
   let replace (rule : CompiledPropertyRule) : ModelEntity :=
     { task with properties := rule :: task.properties.filter (fun property => property.ref != atom_identity) }
-  let missing := some "Header.Identity.Atom ID: missing Property required by the Atom Model"
+  let missing := some "Header.Identity.ID: missing Property required by the Atom Model"
   expect_result "A Task-local Property cannot substitute for the Atom identity"
     (validate_model_entity (replace local_rule)) missing
   expect_result "A Task without an ID cannot use a Model that substitutes a local identity"
@@ -292,7 +292,7 @@ private def expect_result (label : String) (result : Except String α)
     (validate_entity_instance refined (fixture sample))
   expect_result "The inherited Atom ID remains mandatory after a Task refinement"
     (validate_entity_instance refined (fixture { sample with include_id := false }))
-    (some "Header.Identity.Atom ID: invalid Property occurrence count")
+    (some "Header.Identity.ID: invalid Property occurrence count")
   let optional := { id with cardinality := ⟨0, some 1⟩ }
   let optional_value := { id with value := { id.value with cardinality := ⟨0, some 1⟩ } }
   let numeric := { id with value := { format := Nat, cardinality := exactly 1, authority := some "SSOT" } }
@@ -300,7 +300,7 @@ private def expect_result (label : String) (result : Except String α)
   for rule in [compile_property_rule optional string_value_codec, compile_property_rule optional_value string_value_codec,
       compile_property_rule numeric nat_value_codec, compile_property_rule derived string_value_codec] do
     expect_result "The Atom-owned identity keeps its declared format, bounds and Authority"
-      (validate_model_entity (replace rule)) (some "Header.Identity.Atom ID: does not match the Atom identity declaration")
+      (validate_model_entity (replace rule)) (some "Header.Identity.ID: does not match the Atom identity declaration")
   let summary := Atom.Content.summary
   let local_summary := { summary with subject := .owned (.property ⟨some task.kind, Atom.content.ref.path⟩) }
   let substituted_summary := compile_property_rule local_summary string_value_codec ::
@@ -617,7 +617,7 @@ example : ¬ component_runtime_role_constraint.holds ("In-Process", some "Root R
   let source_id := "AN-T-4215"
   let local_refs (name : String) (values : List String) := fixture {
     ticket_sample with
-    id := #[.str source_id], version := toJson (2 : Nat)
+    id := some #[.str source_id], version := toJson (2 : Nat)
     other_relations := #[occurrence name (values.map Json.str).toArray] }
   expect_result "An acyclic Relation rejects its own stable source ID anywhere among targets"
     (validate_entity_instance task (local_refs "IS_BLOCKED_BY" ["AN-T-4216", source_id]))
@@ -674,7 +674,7 @@ example : ¬ component_runtime_role_constraint.holds ("In-Process", some "Root R
   expect_result "Component Manifest accepts Component container"
     (validate_entity_instance component (fixture component_sample))
   let parent_sample (parents : Array Json) := fixture {
-    ticket_sample with id := #[.str source_id], parent_relations := parents }
+    ticket_sample with id := some #[.str source_id], parent_relations := parents }
   let parent_result (parents : Array Json) := validate_entity_instance task (parent_sample parents)
   let atom := atom_parent_occurrence "AN-T-4320"
   let comp := component_container "C1"
@@ -1113,9 +1113,9 @@ example : ¬ (current_atom_uniqueness ["needs_review"]).holds custom_current_sam
   let sample : AtomFixture := { family := .ticket, template := some "task", status := .str "archived" }
   let parent_id := "AN-T-4215"
   let child := fixture { sample with
-    id := #[.str "AN-T-4216"], status := .str "in_work", parent_relations := #[atom_parent_occurrence parent_id] }
+    id := some #[.str "AN-T-4216"], status := .str "in_work", parent_relations := #[atom_parent_occurrence parent_id] }
   expect_result "The unfinished child Task declares its Atom parent" (validate_entity_instance task child)
-  let nested_parent := fixture { sample with id := #[.str parent_id], parent_relations := #[atom_parent_occurrence "AN-T-4214"] }
+  let nested_parent := fixture { sample with id := some #[.str parent_id], parent_relations := #[atom_parent_occurrence "AN-T-4214"] }
   expect_result "A nested parent Task with a known unfinished child cannot be archived"
     (validate_lifecycle_transition edge task nested_parent (some [open_task])) unfinished
   for (name, descendants, expected) in cases do

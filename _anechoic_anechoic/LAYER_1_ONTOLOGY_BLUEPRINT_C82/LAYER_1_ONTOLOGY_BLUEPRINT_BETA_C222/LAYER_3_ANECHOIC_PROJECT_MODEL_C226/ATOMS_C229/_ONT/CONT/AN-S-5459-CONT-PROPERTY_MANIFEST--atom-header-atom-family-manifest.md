@@ -2,8 +2,8 @@
 Atom Family: SPEC
 Atom ID: AN-S-5459
 Concern:
-  Subject: Atom Family
-  Path: Atom.Header
+  Subject: Role
+  Path: Atom.Header.Identity
   Relation: IS_PROPERTY_OF
 Context:
   Template: property_manifest
@@ -13,13 +13,14 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5459@5
   - AN-S-5459@4
   - AN-S-5459@1
   - AN-S-5459@2
   - AN-S-5459@3
 State:
   Status: active
-  Version: 5
+  Version: 6
 ---
 
 ## Summary
@@ -28,7 +29,7 @@ Atom.Header.Atom Family Manifest
 
 ## Meaning
 
-Role distinguishes Specification, Project Config, Task, Issue, and Asset.
+Role distinguishes Specification, Project Config, Task, Issue, and Asset. The middle segment of the Atom ID uses the first letter of each word in the Role name.
 
 ## Formal Manifest
 

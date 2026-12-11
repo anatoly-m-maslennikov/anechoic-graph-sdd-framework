@@ -108,11 +108,13 @@ private def sample_input (selected : Selection) (seed : Nat) (generated : Array 
   let context := template.toArray.map fun declared =>
     property Atom.Header.Directive.template #[.str declared.token]
   let task_label := if selected.kind == epic_template.ref then "Subepic" else "Subtask"
+  let role := atom_role selected.family selected.kind
+  let abbreviation := role_abbreviation role
   let header := #[
     field Atom.Header.identity.property.name #[] #[
       property Atom.Header.Identity.node_kind #[.str "Atom"],
-      property Atom.Header.Identity.role #[.str (atom_role selected.family selected.kind)],
-      property Atom.Header.Identity.id #[.str s!"AN-{seed % 1000000 + 1}"]],
+      property Atom.Header.Identity.role #[.str role],
+      property Atom.Header.Identity.id #[.str s!"AN-{abbreviation}-{seed % 1000000 + 100}"]],
     field Atom.Header.relations.property.name #[] #[
       field is_contained_by.name #[.str s!"C{seed % 20 + 1}"]],
     field Atom.Header.revision.property.name #[] #[
@@ -251,7 +253,7 @@ private def cases (selected : Selection) (seed : Nat) : List Case := Id.run do
       .invalid s!"Content.{name}: Derived Property cannot be authored"⟩
   ]
   if selected.kind == task_template.ref || selected.kind == component_manifest_template.ref then
-    let parent_id := s!"AN-T-{seed % 1000000 + 1}"
+    let parent_id := s!"AN-T-{seed % 1000000 + 1000100}"
     let atom := field is_child_of.name #[.str parent_id]
     let component := field is_contained_by.name #[.str s!"C{seed % 20 + 1}"]
     let parents (rows : Array Json) := under data Atom.Header.relations.ref.path (fun _ => rows)

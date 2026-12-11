@@ -168,6 +168,7 @@ private def intersect_cardinality (left right : Cardinality) : Cardinality :=
     | some left, some right => some (min left right)⟩
 
 private def base_atom_id (reference : String) : Bool :=
+  ((compile_property_rule Atom.Header.Identity.id string_value_codec).accepts .spec [] (.str reference)).isOk ||
   match (reference.splitOn "-").reverse with
   | number :: family :: project_parts =>
     !project_parts.isEmpty && project_parts.all (fun part => !part.isEmpty) &&
@@ -536,6 +537,11 @@ private def validate_compiled_instance (entity : CompiledEntity) (input : Json)
     (facts : List ModelRelationFact := []) (resolve_parent_kind : Option ParentKindResolver := none) : Except String Unit := do
   validate_occurrences entity (entity.properties.length + 1) [] input
   validate_instance_identity entity input
+  let abbreviation := role_abbreviation (atom_role entity.family entity.kind)
+  let id_values ← instance_values input Atom.Header.Identity.id.ref.path
+  let some #[.str id] := id_values | throw "Header.Identity.ID: expected one String"
+  unless (id.splitOn "-")[1]? == some abbreviation do
+    throw s!"Header.Identity.ID: expected Role abbreviation {abbreviation}"
   validate_acyclic_atom_references input
   match ← instance_values input Atom.Header.Revision.status.ref.path with
   | some #[.str status] =>
