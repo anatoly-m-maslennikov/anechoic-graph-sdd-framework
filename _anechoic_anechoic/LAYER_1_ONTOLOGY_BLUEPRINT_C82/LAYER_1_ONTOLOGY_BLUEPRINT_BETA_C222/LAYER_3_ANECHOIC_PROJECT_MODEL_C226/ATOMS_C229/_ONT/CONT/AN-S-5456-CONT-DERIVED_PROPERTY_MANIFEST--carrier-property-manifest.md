@@ -3,7 +3,7 @@ Atom Family: SPEC
 Atom ID: AN-S-5456
 Concern:
   Subject: Carrier
-  Path: Atom.Derived
+  Path: Atom.Header.Derived
   Relation: IS_PROPERTY_OF
 Context:
   Template: derived_property_manifest
@@ -13,12 +13,13 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5456@4
   - AN-S-5456@1
   - AN-S-5456@2
   - AN-S-5456@3
 State:
   Status: active
-  Version: 4
+  Version: 5
 ---
 
 ## Summary
@@ -33,15 +34,16 @@ Carrier groups the expected materialization of the Atom.
 
 ```lean
 import Anechoic.Atoms.AN_S_5431
-import Anechoic.Atoms.AN_S_5457
 import Anechoic.Atoms.AN_S_5824
-namespace Atom.Derived
+import Anechoic.Atoms.AN_S_5829
+namespace Atom.Header.Derived
 
 def carrier : PropertyManifest where
   property := ⟨"Carrier"⟩
-  subject := .owned (.property Atom.derived.ref)
+  subject := .owned (.property Atom.Header.derived.ref)
+  after := some (Atom.Header.derived.ref.child "Ref ID")
   cardinality := exactly 1
   value := { cardinality := exactly 0, authority := some "Derived" }
 
-end Atom.Derived
+end Atom.Header.Derived
 ```

@@ -493,12 +493,10 @@ def atom_root_property (property : PropertyManifest) : AtomRootProperty :=
 def atom_validation : Validation .model (List String × List AtomRootProperty) where
   check := fun (labels, root_properties) =>
     let required := ["Header", "Content"]
-    let (derived, authored) := root_properties.partition (·.derived)
-    let derived_labels := derived.map (·.label)
     Validation.require
-      (labels.isPerm (required ++ derived_labels) && (authored.map (·.label)).isPerm required &&
-        (derived_labels == [] || derived_labels == ["Derived"]))
-      "Atom roots must be authored Header and Content, with optional Derived" <|>
+      (labels.isPerm required && (root_properties.map (·.label)).isPerm required &&
+        root_properties.all (! ·.derived))
+      "Atom roots must be authored Header and Content" <|>
     Validation.require
       (root_properties.all fun property => property.occurrences == exactly 1)
       "Atom root Properties must each occur exactly once" <|>
@@ -637,8 +635,6 @@ example : (⟨"Example", .project, ⟨"Family"⟩, "example", ["EXAMPLE"], false
 @@ATOM project-workflow-template-manifest.md#0@@
 
 #guard workflow_template.accepts "workflow"
-
-@@ATOM atom-derived-manifest.md#0@@
 
 @@ATOM atom-header-derived-manifest.md#0@@
 
@@ -895,21 +891,26 @@ example : (api_endpoint_parent.source, api_endpoint_parent.relation.name,
     api_endpoint_parent.target) = ("API Endpoint", "IS_NARROWER_THAN", "Component") := rfl
 
 private def declared_atom_roots : List AtomRootProperty :=
-  [Atom.header, Atom.content, Atom.derived].map atom_root_property
+  [Atom.header, Atom.content].map atom_root_property
 
 #guard (atom_validation.check (atom.properties, declared_atom_roots)).isNone
 
 #guard atom_validation.check (atom.properties ++ ["Extra Root"], declared_atom_roots) ==
-  some "Atom roots must be authored Header and Content, with optional Derived"
+  some "Atom roots must be authored Header and Content"
 
 #guard atom_validation.check (atom.properties, [
   atom_root_property Atom.header,
-  { atom_root_property Atom.content with occurrences := ⟨0, some 1⟩ },
-  atom_root_property Atom.derived]) == some "Atom root Properties must each occur exactly once"
+  { atom_root_property Atom.content with occurrences := ⟨0, some 1⟩ }]) == some "Atom root Properties must each occur exactly once"
 
 example : Atom.Header.relations.after = some ⟨some atom.ref, ["Header", "Context"]⟩ := rfl
 
-example : Atom.Header.revision.after = some Atom.Header.relations.ref := rfl
+example : [Atom.Header.identity.after, Atom.Header.concern.after, Atom.Header.context.after,
+    Atom.Header.relations.after, Atom.Header.revision.after, Atom.Header.derived.after] =
+    [none, some Atom.Header.identity.ref, some Atom.Header.concern.ref, some Atom.Header.context.ref,
+     some Atom.Header.relations.ref, some Atom.Header.revision.ref] := rfl
+
+example : Atom.Header.Derived.Carrier.File.path.ref.path =
+    ["Header", "Derived", "Carrier", "File", "Path"] := rfl
 
 example : Anechoic.RelationModel.is_blocked_by.endpoints.map (·.target.reference_form) =
     [some "base_atom_id"] := rfl

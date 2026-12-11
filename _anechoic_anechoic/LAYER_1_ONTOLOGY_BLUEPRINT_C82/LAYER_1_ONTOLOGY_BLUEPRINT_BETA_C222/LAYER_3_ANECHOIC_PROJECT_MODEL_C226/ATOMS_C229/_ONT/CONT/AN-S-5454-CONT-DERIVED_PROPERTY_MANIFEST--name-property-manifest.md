@@ -3,7 +3,7 @@ Atom Family: SPEC
 Atom ID: AN-S-5454
 Concern:
   Subject: Name
-  Path: Atom.Derived.Carrier.File
+  Path: Atom.Header.Derived.Carrier.File
   Relation: IS_PROPERTY_OF
 Context:
   Template: derived_property_manifest
@@ -13,12 +13,13 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5454@4
   - AN-S-5454@1
   - AN-S-5454@2
   - AN-S-5454@3
 State:
   Status: active
-  Version: 4
+  Version: 5
 ---
 
 ## Summary
@@ -35,14 +36,14 @@ Name describes the expected filename from revision identity, template or navigat
 import Anechoic.Atoms.AN_S_5431
 import Anechoic.Atoms.AN_S_5453
 import Anechoic.Atoms.AN_S_5824
-namespace Atom.Derived.Carrier.File
+namespace Atom.Header.Derived.Carrier.File
 
 def name : PropertyManifest where
   property := ⟨"Name"⟩
-  subject := .owned (.property Atom.Derived.Carrier.file.ref)
-  after := some (Atom.Derived.Carrier.file.ref.child "Path")
+  subject := .owned (.property Atom.Header.Derived.Carrier.file.ref)
+  after := some (Atom.Header.Derived.Carrier.file.ref.child "Path")
   cardinality := exactly 1
   value := { format := String, cardinality := exactly 1, authority := some "Derived" }
 
-end Atom.Derived.Carrier.File
+end Atom.Header.Derived.Carrier.File
 ```

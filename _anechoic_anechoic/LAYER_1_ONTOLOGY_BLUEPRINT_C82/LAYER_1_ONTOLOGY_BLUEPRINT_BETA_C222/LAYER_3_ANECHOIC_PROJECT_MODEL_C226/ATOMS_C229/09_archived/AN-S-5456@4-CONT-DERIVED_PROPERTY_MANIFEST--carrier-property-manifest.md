@@ -1,9 +1,9 @@
 ---
 Atom Family: SPEC
-Atom ID: AN-S-5457
+Atom ID: AN-S-5456
 Concern:
-  Subject: Derived
-  Path: Atom
+  Subject: Carrier
+  Path: Atom.Derived
   Relation: IS_PROPERTY_OF
 Context:
   Template: derived_property_manifest
@@ -13,37 +13,35 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
-  - AN-S-5457@1
-  - AN-S-5457@2
-  - AN-S-5457@3
+  - AN-S-5456@1
+  - AN-S-5456@2
+  - AN-S-5456@3
 State:
-  Status: active
+  Status: archived
   Version: 4
 ---
 
 ## Summary
 
-Derived Property Manifest
+Carrier Property Manifest
 
 ## Meaning
 
-Derived groups read-only Atom values computed from their source data.
+Carrier groups the expected materialization of the Atom.
 
 ## Formal Manifest
 
 ```lean
 import Anechoic.Atoms.AN_S_5431
-import Anechoic.Atoms.AN_S_5473
-import Anechoic.Atoms.AN_S_5822
+import Anechoic.Atoms.AN_S_5457
 import Anechoic.Atoms.AN_S_5824
-namespace Atom
+namespace Atom.Derived
 
-def derived : PropertyManifest where
-  property := ⟨"Derived"⟩
-  subject := .owned (.node atom.ref)
-  after := some ⟨some atom.ref, ["Content"]⟩
+def carrier : PropertyManifest where
+  property := ⟨"Carrier"⟩
+  subject := .owned (.property Atom.derived.ref)
   cardinality := exactly 1
   value := { cardinality := exactly 0, authority := some "Derived" }
 
-end Atom
+end Atom.Derived
 ```

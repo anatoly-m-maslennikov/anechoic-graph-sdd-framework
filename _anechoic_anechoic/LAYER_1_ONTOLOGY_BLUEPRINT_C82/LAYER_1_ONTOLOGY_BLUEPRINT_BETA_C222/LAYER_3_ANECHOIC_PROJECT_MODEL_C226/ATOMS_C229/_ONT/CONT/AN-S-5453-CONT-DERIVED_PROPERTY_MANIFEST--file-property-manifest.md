@@ -3,7 +3,7 @@ Atom Family: SPEC
 Atom ID: AN-S-5453
 Concern:
   Subject: File
-  Path: Atom.Derived.Carrier
+  Path: Atom.Header.Derived.Carrier
   Relation: IS_PROPERTY_OF
 Context:
   Template: derived_property_manifest
@@ -13,12 +13,13 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5453@4
   - AN-S-5453@1
   - AN-S-5453@2
   - AN-S-5453@3
 State:
   Status: active
-  Version: 4
+  Version: 5
 ---
 
 ## Summary
@@ -35,13 +36,13 @@ File describes the expected file carrier.
 import Anechoic.Atoms.AN_S_5431
 import Anechoic.Atoms.AN_S_5456
 import Anechoic.Atoms.AN_S_5824
-namespace Atom.Derived.Carrier
+namespace Atom.Header.Derived.Carrier
 
 def file : PropertyManifest where
   property := ⟨"File"⟩
-  subject := .owned (.property Atom.Derived.carrier.ref)
+  subject := .owned (.property Atom.Header.Derived.carrier.ref)
   cardinality := exactly 1
   value := { cardinality := exactly 0, authority := some "Derived" }
 
-end Atom.Derived.Carrier
+end Atom.Header.Derived.Carrier
 ```

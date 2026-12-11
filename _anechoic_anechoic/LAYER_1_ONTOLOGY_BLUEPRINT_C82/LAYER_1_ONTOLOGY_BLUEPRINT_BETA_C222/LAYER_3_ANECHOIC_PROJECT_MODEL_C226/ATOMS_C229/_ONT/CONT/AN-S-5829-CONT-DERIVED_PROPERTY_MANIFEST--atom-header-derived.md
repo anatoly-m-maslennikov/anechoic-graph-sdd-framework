@@ -13,10 +13,11 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5829@1
   - AN-S-5467@4
 State:
   Status: active
-  Version: 1
+  Version: 2
 ---
 
 ## Summary
@@ -25,7 +26,7 @@ Atom Header Derived
 
 ## Meaning
 
-Header Derived groups computed identity values.
+Header Derived groups computed identity and carrier metadata.
 
 ## Formal Manifest
 
@@ -38,7 +39,7 @@ namespace Atom.Header
 def derived : PropertyManifest where
   property := ⟨"Derived"⟩
   subject := .owned (.property Atom.header.ref)
-  after := some (Atom.header.ref.child "Concern")
+  after := some (Atom.header.ref.child "Revision")
   cardinality := exactly 1
   value := { cardinality := exactly 0, authority := some "Derived" }
 

@@ -13,12 +13,13 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5465@4
   - AN-S-5465@1
   - AN-S-5465@2
   - AN-S-5465@3
 State:
   Status: active
-  Version: 4
+  Version: 5
 ---
 
 ## Summary
@@ -41,7 +42,7 @@ namespace Atom.Header
 def context : PropertyManifest where
   property := ⟨"Context"⟩
   subject := .owned (.property Atom.header.ref)
-  after := some (Atom.header.ref.child "Derived")
+  after := some (Atom.header.ref.child "Concern")
   value := { cardinality := exactly 0 }
 
 end Atom.Header

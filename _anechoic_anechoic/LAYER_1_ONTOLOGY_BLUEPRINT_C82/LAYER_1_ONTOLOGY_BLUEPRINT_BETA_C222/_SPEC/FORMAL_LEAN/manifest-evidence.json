@@ -140,7 +140,7 @@
   },
   "atom-manifest.md": {
     "blocks": [
-      296
+      285
     ],
     "template": "node_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5473-CONT-NODE_MANIFEST--atom-manifest.md"
@@ -928,16 +928,9 @@
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/PROJECT_STRUCTURE_C230/_ONT/CONT/AN-S-5494-CONT-PROPERTY_MANIFEST--execution-property-manifest.md"
   },
-  "atom-derived-manifest.md": {
-    "blocks": [
-      267
-    ],
-    "template": "derived_property_manifest",
-    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5457-CONT-DERIVED_PROPERTY_MANIFEST--derived-property-manifest.md"
-  },
   "atom-header-derived-manifest.md": {
     "blocks": [
-      297
+      298
     ],
     "template": "derived_property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5829-CONT-DERIVED_PROPERTY_MANIFEST--atom-header-derived.md"
@@ -951,28 +944,28 @@
   },
   "atom-derived-carrier-manifest.md": {
     "blocks": [
-      250
+      328
     ],
     "template": "derived_property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5456-CONT-DERIVED_PROPERTY_MANIFEST--carrier-property-manifest.md"
   },
   "atom-derived-carrier-file-manifest.md": {
     "blocks": [
-      268
+      289
     ],
     "template": "derived_property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5453-CONT-DERIVED_PROPERTY_MANIFEST--file-property-manifest.md"
   },
   "atom-derived-carrier-file-path-manifest.md": {
     "blocks": [
-      301
+      322
     ],
     "template": "derived_property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5455-CONT-DERIVED_PROPERTY_MANIFEST--path-property-manifest.md"
   },
   "atom-derived-carrier-file-name-manifest.md": {
     "blocks": [
-      362
+      390
     ],
     "template": "derived_property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5454-CONT-DERIVED_PROPERTY_MANIFEST--name-property-manifest.md"

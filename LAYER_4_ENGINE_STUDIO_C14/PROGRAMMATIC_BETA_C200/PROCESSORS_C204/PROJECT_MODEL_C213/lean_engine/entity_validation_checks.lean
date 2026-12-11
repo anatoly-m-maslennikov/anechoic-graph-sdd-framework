@@ -994,8 +994,12 @@ private def ticket_revision_bound (scope : NodeRef) (name : String) (minimum max
     })) (some "Header.Derived: Derived Property cannot be authored")
   let .arr fields := fixture {} | throw (IO.userError "Expected Atom fixture fields")
   expect_result "Derived Carrier cannot be authored"
+    (validate_entity_instance spec (fixture {
+      header_extra := #[occurrence "Derived" #[] #[occurrence "Carrier"]]
+    })) (some "Header.Derived: Derived Property cannot be authored")
+  expect_result "Derived is no longer an Atom root"
     (validate_entity_instance spec (.arr (fields.push (occurrence "Derived"))))
-    (some "Derived: Derived Property cannot be authored")
+    (some "Derived: unknown Property")
   IO.println "PASS Atom role contexts, Ticket Target and Priority, and Derived property refusal controls"
 
 #eval show IO Unit from do

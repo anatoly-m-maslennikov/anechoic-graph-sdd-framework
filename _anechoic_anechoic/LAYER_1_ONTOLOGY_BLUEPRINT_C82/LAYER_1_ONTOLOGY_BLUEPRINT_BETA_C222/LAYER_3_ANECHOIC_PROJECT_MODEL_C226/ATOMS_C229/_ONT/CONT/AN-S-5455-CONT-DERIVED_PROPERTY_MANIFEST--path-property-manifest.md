@@ -3,7 +3,7 @@ Atom Family: SPEC
 Atom ID: AN-S-5455
 Concern:
   Subject: Path
-  Path: Atom.Derived.Carrier.File
+  Path: Atom.Header.Derived.Carrier.File
   Relation: IS_PROPERTY_OF
 Context:
   Template: derived_property_manifest
@@ -13,12 +13,13 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5455@4
   - AN-S-5455@1
   - AN-S-5455@2
   - AN-S-5455@3
 State:
   Status: active
-  Version: 4
+  Version: 5
 ---
 
 ## Summary
@@ -35,13 +36,13 @@ Path describes the expected file location from the Atom and its declared placeme
 import Anechoic.Atoms.AN_S_5431
 import Anechoic.Atoms.AN_S_5453
 import Anechoic.Atoms.AN_S_5824
-namespace Atom.Derived.Carrier.File
+namespace Atom.Header.Derived.Carrier.File
 
 def path : PropertyManifest where
   property := ⟨"Path"⟩
-  subject := .owned (.property Atom.Derived.Carrier.file.ref)
+  subject := .owned (.property Atom.Header.Derived.Carrier.file.ref)
   cardinality := exactly 1
   value := { format := String, cardinality := exactly 1, authority := some "Derived" }
 
-end Atom.Derived.Carrier.File
+end Atom.Header.Derived.Carrier.File
 ```
