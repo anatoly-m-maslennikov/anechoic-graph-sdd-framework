@@ -1141,6 +1141,8 @@ private def existing_revisions (family : AtomFamily) : List AtomRevision :=
 #guard (find_ticket_lifecycle_transition .task "draft" (some "needs_review")).isNone
 #guard (find_ticket_lifecycle_transition .task "draft" (some "needs_review") ["needs_review"]).any
   (·.effect == .promote)
+#guard (ticket_revision_lifecycle_for ["needs_review"]).transitions.all fun edge =>
+  edge.effect != .promote || edge.validate_revision
 #guard (find_ticket_lifecycle_transition .issue "needs_review" (some "resolved") ["needs_review"]).any
   (·.effect == .change_status)
 #guard (find_ticket_lifecycle_transition .asset "needs_review" (some "archived") ["needs_review"]).isSome
@@ -1240,6 +1242,22 @@ example : ¬ (current_atom_uniqueness ["needs_review"]).holds custom_current_sam
   expect_result "Draft exit validates the destination revision"
     (validate_lifecycle_transition edge specification (fixture { status := .str "draft" }))
     (some "Header.Revision.status:")
+  let ticket : AtomFixture := { family := .ticket, status := .str "in_queue" }
+  for (kind, template) in [(TicketRevisionKind.task, task_template), (.issue, issue_template),
+      (.asset, work_report_template)] do
+    let model := entity_model template.ref
+    let some promotion := find_ticket_lifecycle_transition kind "draft" none
+      | throw (IO.userError s!"{template.name}: Draft promotion is missing")
+    let sample := { ticket with template := some template.token }
+    expect_result s!"Draft promotion accepts a complete {template.name}"
+      (validate_lifecycle_transition promotion model (fixture sample))
+    let (missing, diagnostic) := if kind == .task then
+        ({ sample with omit_label := true }, "Header.Directive.Ticket.Label:")
+      else
+        ({ sample with omit_template := true }, "Header.Directive.Template:")
+    expect_result s!"Draft promotion refuses a missing required {template.name} field"
+      (validate_lifecycle_transition promotion model (fixture missing)) (some diagnostic)
+  IO.println "PASS Ticket Draft promotions validate Task Label and Issue and Asset Templates"
   let candidate : AtomRevision := ⟨"AN-1", 2, .spec, "draft"⟩
   let roster := existing_revisions .spec
   let linked : AtomRevision := ⟨"AN-2", 2, .spec, "draft"⟩

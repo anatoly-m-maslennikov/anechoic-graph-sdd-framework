@@ -9,12 +9,13 @@ Context:
 Relations:
   IS_CONTAINED_BY: C235
   IS_REPLACEMENT_FOR:
+  - AN-S-5739@4
   - AN-S-5739@1
   - AN-S-5739@2
   - AN-S-5739@3
 State:
   Status: active
-  Version: 4
+  Version: 5
 ---
 
 ## Summary
@@ -23,7 +24,8 @@ Ticket Revision Lifecycle Manifest
 
 ## Meaning
 
-Ticket revisions enter Current from Draft and can move between applicable Current Statuses.
+Ticket revisions enter Current from Draft after the destination revision passes validation.
+They can move between applicable Current Statuses.
 Direct Archive ends the lifecycle even when there is no successor.
 Follow is_parent_of from the selected Task through every descendant Atom, including non-Task Atoms. Every live descendant Task must be Done or Canceled.
 Use the same Current group for Ticket transitions and uniqueness.
@@ -65,7 +67,7 @@ def ticket_revision_lifecycle_for (custom_ticket_statuses : List String) : Lifec
   default_promotion_status := some "in_queue"
   transitions :=
     let current := current_ticket_statuses custom_ticket_statuses
-    (current.map fun target => ⟨"draft", target, .promote, false⟩) ++
+    (current.map fun target => ⟨"draft", target, .promote, true⟩) ++
       (current.flatMap fun source =>
         (current.filter (· != source)).map fun target => ⟨source, target, .change_status, false⟩) ++
       (("draft" :: current).map fun source => ⟨source, "archived", .change_status, false⟩)
