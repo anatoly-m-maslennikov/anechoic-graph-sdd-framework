@@ -369,6 +369,8 @@ private def expect_result (label : String) (result : Except String α)
     (fixture { omit_template := true })) (some "Header.Directive.Template:")
   expect_result "Decision requires a Viewpoint" (validate_entity_instance default_model
     (fixture { omit_viewpoint := true })) (some "Header.Directive.Specification.Viewpoint:")
+  expect_result "Decision admits an open nonblank Viewpoint" (validate_entity_instance default_model
+    (fixture { viewpoint := some (.str "Project Perspective") }))
   let mut comparisons := 0
   for selected in spec_templates do
     let model := entity_model selected.ref
@@ -387,6 +389,13 @@ private def expect_result (label : String) (result : Except String α)
         (validate_entity_instance model (fixture { template := some provided.token, viewpoint })) expected
       comparisons := comparisons + 1
     let assumed_tier : Int := if selected.ref == axiom_template.ref || selected.ref == solution_template.ref then 0 else 1
+    for blank in ["", " \t\n"] do
+      expect_result s!"{selected.name} with a blank Viewpoint"
+        (validate_entity_instance model (fixture {
+          template := some selected.token
+          tier := some (some (toJson assumed_tier))
+          viewpoint := some (.str blank) }))
+        (some "Header.Directive.Specification.Viewpoint:")
     expect_result s!"{selected.name} with missing Template" (validate_entity_instance model
       (fixture { tier := some (some (toJson assumed_tier)), omit_template := true }))
       (some "Header.Directive.Template:")
@@ -509,6 +518,11 @@ private def expect_result (label : String) (result : Except String α)
   for (label, entity, input, expected) in [
     ("Task without Label", task, { sample with omit_label := true }, refusal),
     ("Epic without Label", epic, { epic_sample with omit_label := true }, refusal),
+    ("Task with an empty Label", task,
+      { sample with navigation_labels := #[occurrence "Label" #[.str ""]] }, refusal),
+    ("Epic with a whitespace Label", epic,
+      { epic_sample with navigation_labels := #[occurrence "Label" #[.str " \t\n"]] }, refusal),
+    ("Issue without a Label", issue, { sample with template := some "bug" }, none),
     ("Task with Subtask", task, { sample with navigation_labels := #[subtask] }, none),
     ("Epic with Subepic", epic, { epic_sample with navigation_labels := #[subepic] }, none),
     ("Task with Subepic", task, { sample with navigation_labels := #[subepic] }, none),
@@ -521,7 +535,7 @@ private def expect_result (label : String) (result : Except String α)
     ("Task with two values", task, { sample with navigation_labels := #[occurrence "Label" #[.str "Subtask", .str "Subtask"]] }, refusal)
   ] do
     expect_result label (validate_entity_instance entity (fixture input)) expected
-  IO.println "PASS 12 Ticket navigation label controls"
+  IO.println "PASS 15 Ticket navigation label controls"
 
 #guard spec_templates.all (·.scope == .project)
 #guard (ticket_templates.map (·.scope)) == List.replicate 11 .ticket

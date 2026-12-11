@@ -9,6 +9,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5735@8
   - AN-S-5735@7
   - AN-S-5735@6
   - AN-S-5735@5
@@ -18,7 +19,7 @@ Relations:
   - AN-S-5735@3
 State:
   Status: active
-  Version: 8
+  Version: 9
 ---
 
 ## Summary
@@ -42,10 +43,11 @@ def ticket_navigation_label_admitted (family : AtomFamily) (template label : Opt
   | none =>
     !(family == .ticket && template.any fun token =>
       ticket_templates.any fun selected => selected.accepts token && ticket_filename_code selected == some "T")
-  | some _ =>
+  | some text =>
     family == .ticket && template.any fun token =>
       ticket_templates.any fun selected =>
-        selected.accepts token && (ticket_filename_code selected).any (fun code => code == "T" || code == "I")
+        selected.accepts token && (ticket_filename_code selected).any (fun code =>
+          code == "I" || (code == "T" && !text.trimAscii.isEmpty))
 
 def ticket_navigation_label_constraint : InstanceConstraint (AtomFamily × Option String × Option String) where
   name := "Navigation Label by Ticket Template"
@@ -55,4 +57,4 @@ def ticket_navigation_label_constraint : InstanceConstraint (AtomFamily × Optio
 
 ### Meaning
 
-Tasks require a String label at every nesting depth. Issue labels are optional.
+Tasks require a nonblank String label at every nesting depth. Issue labels are optional.

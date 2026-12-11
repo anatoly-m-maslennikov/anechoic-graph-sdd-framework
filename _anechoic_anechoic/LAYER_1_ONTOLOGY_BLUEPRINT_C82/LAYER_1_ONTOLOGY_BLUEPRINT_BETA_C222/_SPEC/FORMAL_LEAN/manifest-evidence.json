@@ -601,7 +601,7 @@
   },
   "spec-header-metadata-constraint-manifest.md": {
     "blocks": [
-      1901
+      1938
     ],
     "template": "constraint_manifest",
     "declaration_kind": "InstanceConstraint",
@@ -711,7 +711,7 @@
   },
   "ticket-navigation-label-constraint-manifest.md": {
     "blocks": [
-      895
+      937
     ],
     "template": "constraint_manifest",
     "declaration_kind": "InstanceConstraint",
