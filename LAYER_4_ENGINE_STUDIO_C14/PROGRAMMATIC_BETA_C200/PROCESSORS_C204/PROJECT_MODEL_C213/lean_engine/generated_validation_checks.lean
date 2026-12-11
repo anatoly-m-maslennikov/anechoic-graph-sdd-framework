@@ -104,13 +104,10 @@ private def revision_rule (scope : NodeRef) (status : String) (version : Nat) : 
 
 private def sample_input (selected : Selection) (seed : Nat) (generated : Array Json) : Json :=
   let status := selected_status selected seed
-  let context := selected.template.toArray.map fun template =>
-    property Atom.Header.Context.template #[.str template.token]
-  let optional_label :=
-    if seeded seed 33 % 2 == 0 then #[]
-    else if selected.kind == task_template.ref then #[property Atom.Header.Context.Ticket.label #[.str "Subtask"]]
-    else if selected.kind == epic_template.ref then #[property Atom.Header.Context.Ticket.label #[.str "Subepic"]]
-    else #[]
+  let template := selected.template.or (if selected.family == .spec then some decision_template else none)
+  let context := template.toArray.map fun declared =>
+    property Atom.Header.Context.template #[.str declared.token]
+  let task_label := if selected.kind == epic_template.ref then "Subepic" else "Subtask"
   let header := #[
     field Atom.Header.identity.property.name #[] #[
       property Atom.Header.Identity.node_kind #[.str "Atom"],
@@ -126,10 +123,11 @@ private def sample_input (selected : Selection) (seed : Nat) (generated : Array 
       let tier : Int := if selected.kind == solution_template.ref || selected.kind == axiom_template.ref then 0 else 1
       let viewpoint := if [component_manifest_template.ref, project_manifest_template.ref,
           endpoint_manifest_template.ref].contains selected.kind then
-        #[property Atom.Header.Context.Specification.viewpoint #[.str "SWE"]] else #[]
-      context.push (field "Specification" #[] (#[property Atom.Header.Context.Specification.tier #[toJson tier]] ++ viewpoint))
+        "SWE" else "SPEC"
+      context.push (field "Specification" #[] #[property Atom.Header.Context.Specification.tier #[toJson tier],
+          property Atom.Header.Context.Specification.viewpoint #[.str viewpoint]])
     else if selected.kind == task_template.ref || selected.kind == epic_template.ref then
-      context.push (field "Ticket" #[] optional_label)
+      context.push (field "Ticket" #[] #[property Atom.Header.Context.Ticket.label #[.str task_label]])
     else context
   let header := if context.isEmpty then header else header.push (field Atom.Header.context.property.name #[] context)
   .arr #[
@@ -286,7 +284,7 @@ private def cases (selected : Selection) (seed : Nat) : List Case := Id.run do
     ]
   if selected.kind == axiom_template.ref || selected.kind == entry_manifest_template.ref then
     let with_viewpoint := fun value : Json => under data ["Header", "Context", "Specification"] (fun rows =>
-      rows.push (property Atom.Header.Context.Specification.viewpoint #[value]))
+      change_values rows Atom.Header.Context.Specification.viewpoint.property.name #[value])
     generated := generated ++ [
       test "declared Viewpoint" (some (with_viewpoint (.str "SPEC"))) .valid,
       test "wrong Viewpoint" (some (with_viewpoint (.str "DES"))) (.invalid "Header.Context.Specification.Viewpoint:")

@@ -19,7 +19,7 @@ Relations:
   - AN-S-5468@2
   - AN-S-5468@3
 State:
-  Status: active
+  Status: archived
   Version: 6
 ---
 

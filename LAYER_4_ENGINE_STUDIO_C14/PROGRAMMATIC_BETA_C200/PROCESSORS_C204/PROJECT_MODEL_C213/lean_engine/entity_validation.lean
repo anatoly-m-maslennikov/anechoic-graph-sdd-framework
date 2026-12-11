@@ -487,13 +487,23 @@ private def validate_acyclic_atom_references (input : Json) : Except String Unit
 
 private def validate_instance_template (entity : CompiledEntity) (input : Json) : Except String Unit := do
   let template ← instance_values input Atom.Header.Context.template.ref.path
+  let role := atom_role entity.family entity.kind
   let template_matches := match entity.template, template with
-    | none, none => true
-    | some selected, none => selected.default || selected.allows_omission
+    | none, none => !atom_role_requires_template role
+    | some selected, none =>
+      role == "Task" || (!atom_role_requires_template role && (selected.default || selected.allows_omission))
     | some selected, some #[.str token] => selected.accepts token
     | _, _ => false
   unless template_matches do
     throw "Header.Context.Template: does not match the compiled entity"
+
+private def validate_navigation_label (entity : CompiledEntity) (input : Json) : Except String Unit := do
+  let label ← match ← instance_values input Atom.Header.Context.Ticket.label.ref.path with
+    | none => pure none
+    | some #[.str label] => pure (some label)
+    | _ => throw "Header.Context.Ticket.Label: expected one String"
+  unless ticket_navigation_label_admitted entity.family (entity.template.map (·.token)) label do
+    throw s!"Header.Context.Ticket.Label: {ticket_navigation_label_constraint.name}"
 
 private def atom_parent_target (input : Json) (relation : Relation) : Except String (Option String) := do
   let path := Atom.Header.relations.ref.path ++ [relation.name]
@@ -566,12 +576,7 @@ private def validate_compiled_instance (entity : CompiledEntity) (input : Json)
     throw s!"{model_path tier_ref.path}: {spec_header_metadata_constraint.name}"
   unless spec_viewpoint_admitted entity.family template_ref viewpoint do
     throw s!"{model_path viewpoint_ref.path}: {spec_header_metadata_constraint.name}"
-  let label ← match ← instance_values input Atom.Header.Context.Ticket.label.ref.path with
-    | none => pure none
-    | some #[.str label] => pure (some label)
-    | _ => throw "Header.Context.Ticket.Label: expected one String"
-  unless ticket_navigation_label_admitted entity.family (entity.template.map (·.token)) label do
-    throw s!"Header.Context.Ticket.Label: {ticket_navigation_label_constraint.name}"
+  validate_navigation_label entity input
   let target ← instance_values input Atom.Header.Context.Ticket.target.ref.path
   let component ← instance_values input Atom.Header.Context.Ticket.Target.component.ref.path
   let endpoint ← instance_values input Atom.Header.Context.Ticket.Target.endpoint.ref.path
@@ -604,8 +609,15 @@ def validate_lifecycle_transition (edge : LifecycleTransition) (entity : ModelEn
     if edge.validate_revision then validate_compiled_instance compiled revision
     if edge.to_status == "archived" then
       validate_instance_identity compiled revision
+      validate_instance_template compiled revision
+      if compiled.family == .spec then
+        let viewpoint ← instance_values revision Atom.Header.Context.Specification.viewpoint.ref.path
+        let some #[.str value] := viewpoint
+          | throw "Header.Context.Specification.Viewpoint: expected one String"
+        unless spec_viewpoint_admitted .spec (compiled.template.map (·.ref)) (some value) do
+          throw "Header.Context.Specification.Viewpoint: does not match the compiled entity"
       if compiled.family == .ticket then
-        validate_instance_template compiled revision
+        validate_navigation_label compiled revision
         let some kind := compiled.template.bind ticket_revision_kind
           | throw "Header.Context.Template: expected a Task, Issue or Asset"
         check_ticket_direct_archive kind edge.to_status descendants

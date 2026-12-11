@@ -636,18 +636,6 @@ example : (⟨"Example", .project, ⟨"Family"⟩, "example", ["EXAMPLE"], false
 
 #guard workflow_template.accepts "workflow"
 
-@@ATOM atom-header-derived-manifest.md#0@@
-
-@@ATOM atom-header-derived-ref-id-manifest.md#0@@
-
-@@ATOM atom-derived-carrier-manifest.md#0@@
-
-@@ATOM atom-derived-carrier-file-manifest.md#0@@
-
-@@ATOM atom-derived-carrier-file-path-manifest.md#0@@
-
-@@ATOM atom-derived-carrier-file-name-manifest.md#0@@
-
 -- Atom.Header.Concern Manifest
 @@ATOM atom-header-concern-manifest.md#0@@
 
@@ -905,12 +893,10 @@ private def declared_atom_roots : List AtomRootProperty :=
 example : Atom.Header.relations.after = some ⟨some atom.ref, ["Header", "Context"]⟩ := rfl
 
 example : [Atom.Header.identity.after, Atom.Header.concern.after, Atom.Header.context.after,
-    Atom.Header.relations.after, Atom.Header.revision.after, Atom.Header.derived.after] =
+    Atom.Header.relations.after, Atom.Header.revision.after] =
     [none, some Atom.Header.identity.ref, some Atom.Header.concern.ref, some Atom.Header.context.ref,
-     some Atom.Header.relations.ref, some Atom.Header.revision.ref] := rfl
+     some Atom.Header.relations.ref] := rfl
 
-example : Atom.Header.Derived.Carrier.File.path.ref.path =
-    ["Header", "Derived", "Carrier", "File", "Path"] := rfl
 
 example : Anechoic.RelationModel.is_blocked_by.endpoints.map (·.target.reference_form) =
     [some "base_atom_id"] := rfl
@@ -1044,29 +1030,18 @@ theorem atom_header_context_label_shape :
 #guard ticket_navigation_label_admitted .ticket (some epic_template.token) (some "Subepic")
 #guard ticket_navigation_label_admitted .ticket (some issue_template.token) (some "Follow-up")
 #guard !ticket_navigation_label_admitted .ticket (some work_report_template.token) (some "Subtask")
-#guard ticket_navigation_label_admitted .ticket (some task_template.token) none
+#guard !ticket_navigation_label_admitted .ticket (some task_template.token) none
 
 #guard atom_template_catalog_valid .spec && atom_template_catalog_valid .ticket
 
-example : atom_template_constraint.holds (.ticket, some "task") := rfl
+#guard atom_template_admitted .ticket (some "task")
+#guard atom_template_admitted .ticket (some "issue")
+#guard !atom_role_requires_template "Task"
+#guard atom_role_requires_template "Specification"
+#guard atom_role_requires_template "Issue"
+#guard atom_role_requires_template "Asset"
+#guard !atom_template_admitted .project_config (some "task")
 
-example : atom_template_constraint.holds (.ticket, some "issue") := rfl
-
-example : ¬ atom_template_constraint.holds (.ticket, none) := by
-  change ¬ (atom_template_admitted .ticket none = true)
-  decide
-
-example : atom_template_constraint.holds (.spec, none) := rfl
-
-example : ¬ atom_template_constraint.holds (.spec, some "task") := by
-  change ¬ (atom_template_admitted .spec (some "task") = true)
-  decide
-
-example : atom_template_constraint.holds (.project_config, none) := rfl
-
-example : ¬ atom_template_constraint.holds (.project_config, some "task") := by
-  change ¬ (atom_template_admitted .project_config (some "task") = true)
-  decide
 
 private def sample_revision (family : AtomFamily) (status : String) (version : Nat) :
     AtomRevision := ⟨"AN-EXAMPLE-7", version, family, status⟩

@@ -13,6 +13,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5473@6
   - AN-S-5473@5
   - AN-S-5473@4
   - AN-S-5473@1
@@ -20,7 +21,7 @@ Relations:
   - AN-S-5473@3
 State:
   Status: active
-  Version: 6
+  Version: 7
 ---
 
 ## Summary
@@ -29,7 +30,7 @@ Atom Manifest
 
 ## Meaning
 
-Header and Content are the two root Properties. Header includes computed metadata.
+Header and Content are the two root Properties.
 The Atom takes its identity from Header.Identity.Atom ID.
 
 ## Formal Manifest

@@ -180,7 +180,7 @@
   },
   "atom-template-instance-constraint-manifest.md": {
     "blocks": [
-      2811
+      2948
     ],
     "template": "constraint_manifest",
     "declaration_kind": "InstanceConstraint",
@@ -601,7 +601,7 @@
   },
   "spec-header-metadata-constraint-manifest.md": {
     "blocks": [
-      1880
+      1889
     ],
     "template": "constraint_manifest",
     "declaration_kind": "InstanceConstraint",
@@ -711,7 +711,7 @@
   },
   "ticket-navigation-label-constraint-manifest.md": {
     "blocks": [
-      731
+      891
     ],
     "template": "constraint_manifest",
     "declaration_kind": "InstanceConstraint",
@@ -927,48 +927,6 @@
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/PROJECT_STRUCTURE_C230/_ONT/CONT/AN-S-5494-CONT-PROPERTY_MANIFEST--execution-property-manifest.md"
-  },
-  "atom-header-derived-manifest.md": {
-    "blocks": [
-      298
-    ],
-    "template": "derived_property_manifest",
-    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5829-CONT-DERIVED_PROPERTY_MANIFEST--atom-header-derived.md"
-  },
-  "atom-header-derived-ref-id-manifest.md": {
-    "blocks": [
-      287
-    ],
-    "template": "derived_property_manifest",
-    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5468-CONT-DERIVED_PROPERTY_MANIFEST--ref-id-property-manifest.md"
-  },
-  "atom-derived-carrier-manifest.md": {
-    "blocks": [
-      328
-    ],
-    "template": "derived_property_manifest",
-    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5456-CONT-DERIVED_PROPERTY_MANIFEST--carrier-property-manifest.md"
-  },
-  "atom-derived-carrier-file-manifest.md": {
-    "blocks": [
-      289
-    ],
-    "template": "derived_property_manifest",
-    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5453-CONT-DERIVED_PROPERTY_MANIFEST--file-property-manifest.md"
-  },
-  "atom-derived-carrier-file-path-manifest.md": {
-    "blocks": [
-      322
-    ],
-    "template": "derived_property_manifest",
-    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5455-CONT-DERIVED_PROPERTY_MANIFEST--path-property-manifest.md"
-  },
-  "atom-derived-carrier-file-name-manifest.md": {
-    "blocks": [
-      390
-    ],
-    "template": "derived_property_manifest",
-    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5454-CONT-DERIVED_PROPERTY_MANIFEST--name-property-manifest.md"
   },
   "spec-project-manifest-template-manifest.md": {
     "blocks": [

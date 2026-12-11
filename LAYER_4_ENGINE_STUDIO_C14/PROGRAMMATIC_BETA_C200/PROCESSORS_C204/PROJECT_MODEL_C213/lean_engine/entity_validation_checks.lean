@@ -24,6 +24,9 @@ private structure AtomFixture where
   role : Option String := none
   updated_at : Option Json := none
   template : Option String := none
+  omit_template : Bool := false
+  omit_viewpoint : Bool := false
+  omit_label : Bool := false
   tier : Option (Option Json) := none
   viewpoint : Option Json := none
   parent_relations : Array Json := #[component_container "C1"]
@@ -50,10 +53,16 @@ private def fixture (sample : AtomFixture := {}) : Json :=
   let canonical_tier : Int := if sample.template == some "solution" || sample.template == some "axiom" then 0 else 1
   let default_tier := if sample.family == .spec then some (toJson canonical_tier) else none
   let tier_entries := (sample.tier.getD default_tier).toArray.map fun value => occurrence "Tier" #[value]
-  let viewpoint_entries := sample.viewpoint.toArray.map (fun value => occurrence "Viewpoint" #[value])
+  let viewpoint := if sample.omit_viewpoint then none else
+    sample.viewpoint.or (if sample.family == .spec then some (.str "SPEC") else none)
+  let viewpoint_entries := viewpoint.toArray.map (fun value => occurrence "Viewpoint" #[value])
   let specification := tier_entries ++ (if sample.family == .project_config then #[] else viewpoint_entries)
-  let ticket := sample.navigation_labels ++ sample.ticket_fields
-  let context := (sample.template.toArray.map fun name =>
+  let labels := if role == "Task" && !sample.omit_label && sample.navigation_labels.isEmpty then
+    #[occurrence "Label" #[.str "Task"]] else sample.navigation_labels
+  let ticket := labels ++ sample.ticket_fields
+  let template := if sample.omit_template then none else
+    sample.template.or (if sample.family == .spec then some "decision" else none)
+  let context := (template.toArray.map fun name =>
     occurrence "Template" #[.str name]) ++
     (if specification.isEmpty then #[] else #[occurrence "Specification" #[] specification]) ++
     (if sample.family == .project_config && !viewpoint_entries.isEmpty then
@@ -182,8 +191,8 @@ private def expect_result (label : String) (result : Except String α)
     expect_result label (validate_entity_instance entity input) expected
   expect_result "Ticket Model requires a concrete Template"
     (validate_model_entity (entity_model ticket_atom_family.1)) (some "Header.Context.Template:")
-  expect_result "Ticket instance requires a Template" (validate_entity_instance ticket
-    (fixture { ticket_sample with template := none })) (some "Header.Context.Template:")
+  expect_result "A Task with a known Model kind does not need a Template" (validate_entity_instance ticket
+    (fixture { ticket_sample with template := none }))
   let customized : ModelEntity := {
     entity_model ticket_atom_family.1 with
       template := some ⟨"task", ticket_atom_family.1, []⟩, custom_ticket_statuses := ["review", "ready"]
@@ -428,7 +437,10 @@ private def expect_result (label : String) (result : Except String α)
   }) (some "Header.Context.Template: unknown SPEC Template")
   expect_result "Decision legacy spelling" (validate_entity_instance default_model
     (fixture { template := some "decision" }))
-  expect_result "Decision accepts omission" (validate_entity_instance default_model (fixture {}))
+  expect_result "Decision requires a Template" (validate_entity_instance default_model
+    (fixture { omit_template := true })) (some "Header.Context.Template:")
+  expect_result "Decision requires a Viewpoint" (validate_entity_instance default_model
+    (fixture { omit_viewpoint := true })) (some "Header.Context.Specification.Viewpoint:")
   let mut comparisons := 0
   for selected in spec_templates do
     let model := entity_model selected.ref
@@ -448,8 +460,8 @@ private def expect_result (label : String) (result : Except String α)
       comparisons := comparisons + 1
     let assumed_tier : Int := if selected.ref == axiom_template.ref || selected.ref == solution_template.ref then 0 else 1
     expect_result s!"{selected.name} with missing Template" (validate_entity_instance model
-      (fixture { tier := some (some (toJson assumed_tier)) }))
-      (if selected.default || selected.allows_omission then none else some "Header.Context.Template:")
+      (fixture { tier := some (some (toJson assumed_tier)), omit_template := true }))
+      (some "Header.Context.Template:")
   expect_result "Declared Template cannot select a sibling" (validate_model_entity {
     entity_model component_manifest_template.ref with
       template := some ⟨endpoint_manifest_template.token, spec_atom_family.1, []⟩
@@ -459,7 +471,7 @@ private def expect_result (label : String) (result : Except String α)
       template := some ⟨"component_seed_manifest", spec_atom_family.1, []⟩
   }) (some "Header.Context.Template: unknown SPEC Template")
   expect_result "Two Template occurrences" (validate_entity_instance default_model (fixture {
-    context_extra := #[occurrence "Template" #[.str "DECISION"], occurrence "Template" #[.str "policy"]]
+    omit_template := true, context_extra := #[occurrence "Template" #[.str "DECISION"], occurrence "Template" #[.str "policy"]]
   })) (some "Header.Context.Template: invalid Property occurrence count")
   IO.println s!"PASS {spec_templates.length} Specification Templates and {comparisons} selector comparisons"
 
@@ -496,7 +508,8 @@ private def expect_result (label : String) (result : Except String α)
         (validate_entity_instance model (fixture { sample with role, template := some provided.token })) expected
       comparisons := comparisons + 1
     expect_result s!"{selected.name} without a Template"
-      (validate_entity_instance model (fixture { sample with role })) (some "Header.Context.Template:")
+      (validate_entity_instance model (fixture { sample with role }))
+      (if role == some "Task" then none else some "Header.Context.Template:")
   for (selected, alias) in [(problem_template, "PROBLEM"), (opportunity_template, "Opportunity")] do
     let model := { issue with template := some ⟨alias, issue.kind, []⟩ }
     let entity ← IO.ofExcept (validate_model_entity model)
@@ -566,8 +579,8 @@ private def expect_result (label : String) (result : Except String α)
   let epic_sample := { sample with template := some "epic" }
   let refusal := some "Header.Context.Ticket.Label:"
   for (label, entity, input, expected) in [
-    ("Task without Label", task, sample, none),
-    ("Epic without Label", epic, epic_sample, none),
+    ("Task without Label", task, { sample with omit_label := true }, refusal),
+    ("Epic without Label", epic, { epic_sample with omit_label := true }, refusal),
     ("Task with Subtask", task, { sample with navigation_labels := #[subtask] }, none),
     ("Epic with Subepic", epic, { epic_sample with navigation_labels := #[subepic] }, none),
     ("Task with Subepic", task, { sample with navigation_labels := #[subepic] }, none),
@@ -580,7 +593,7 @@ private def expect_result (label : String) (result : Except String α)
     ("Task with two values", task, { sample with navigation_labels := #[occurrence "Label" #[.str "Subtask", .str "Subtask"]] }, refusal)
   ] do
     expect_result label (validate_entity_instance entity (fixture input)) expected
-  IO.println "PASS 12 optional Ticket navigation label controls"
+  IO.println "PASS 12 Ticket navigation label controls"
 
 #guard spec_templates.all (·.scope == .project)
 #guard (ticket_templates.map (·.scope)) == List.replicate 11 .ticket
@@ -913,7 +926,7 @@ private def ticket_revision_bound (scope : NodeRef) (name : String) (minimum max
   expect_result "Project Manifest refuses a Tier other than one" (validate_entity_instance project
     (fixture { manifest with tier := some (some (toJson (99 : Int))) })) (some "Header.Context.Specification.Tier:")
   expect_result "Structure Manifest requires its Viewpoint" (validate_entity_instance project
-    (fixture { manifest with viewpoint := none })) (some "Header.Context.Specification.Viewpoint:")
+    (fixture { manifest with omit_viewpoint := true })) (some "Header.Context.Specification.Viewpoint:")
   expect_result "Structure Manifest refuses the ONT branch" (validate_entity_instance project
     (fixture { manifest with viewpoint := some (.str "ONT") })) (some "Header.Context.Specification.Viewpoint:")
   expect_result "Structure Manifest admits a SWE descendant" (validate_entity_instance project
@@ -991,12 +1004,12 @@ private def ticket_revision_bound (scope : NodeRef) (name : String) (minimum max
   expect_result "Header Ref ID cannot be authored"
     (validate_entity_instance spec (fixture {
       header_extra := #[occurrence "Derived" #[] #[occurrence "Ref ID" #[.str "AN-S-1@1"]]]
-    })) (some "Header.Derived: Derived Property cannot be authored")
+    })) (some "Header.Derived: unknown Property")
   let .arr fields := fixture {} | throw (IO.userError "Expected Atom fixture fields")
   expect_result "Derived Carrier cannot be authored"
     (validate_entity_instance spec (fixture {
       header_extra := #[occurrence "Derived" #[] #[occurrence "Carrier"]]
-    })) (some "Header.Derived: Derived Property cannot be authored")
+    })) (some "Header.Derived: unknown Property")
   expect_result "Derived is no longer an Atom root"
     (validate_entity_instance spec (.arr (fields.push (occurrence "Derived"))))
     (some "Derived: unknown Property")

@@ -13,12 +13,13 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5695@4
   - AN-S-5695@1
   - AN-S-5695@2
   - AN-S-5695@3
 State:
   Status: active
-  Version: 4
+  Version: 5
 ---
 
 ## Summary
@@ -30,6 +31,7 @@ Header.Relations
 Every Atom groups its Relation references under Header.Relations.
 IS_CONTAINED_BY names its Component container. IS_CHILD_OF names its parent Atom. Supply one or both.
 The Relation catalog supplies other permitted keys and their rules.
+The database materializes all Relations, including computed counterparts. Atom headers carry only authored references.
 
 ## Formal Manifest
 

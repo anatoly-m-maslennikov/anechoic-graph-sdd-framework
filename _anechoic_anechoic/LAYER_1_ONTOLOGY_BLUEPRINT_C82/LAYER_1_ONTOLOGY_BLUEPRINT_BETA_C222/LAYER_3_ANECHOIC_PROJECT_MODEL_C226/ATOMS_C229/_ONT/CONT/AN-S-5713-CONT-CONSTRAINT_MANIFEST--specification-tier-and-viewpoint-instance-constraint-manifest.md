@@ -9,13 +9,14 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5713@5
   - AN-S-5713@4
   - AN-S-5713@1
   - AN-S-5713@2
   - AN-S-5713@3
 State:
   Status: active
-  Version: 5
+  Version: 6
 ---
 
 ## Summary
@@ -60,8 +61,8 @@ def spec_viewpoint_admitted (family : AtomFamily) (template : Option NodeRef) (v
   else if template_in_branch template ⟨structure_manifest_parent.source⟩ then
     viewpoint.any structure_viewpoint_branch.admits
   else if template_in_branch template axiom_template.ref || template_in_branch template entry_manifest_template.ref then
-    viewpoint.all (· == "SPEC")
-  else true
+    viewpoint == some "SPEC"
+  else viewpoint.isSome
 
 def spec_header_metadata_admitted (family : AtomFamily) (template : Option NodeRef)
     (tier : Option Int) (viewpoint : Option String) : Bool :=
@@ -77,5 +78,5 @@ def spec_header_metadata_constraint :
 
 ### Meaning
 
-Each Specification has a Tier. Its Template can restrict the Viewpoint.
+Each Specification requires a Tier and a Viewpoint. Its Template can restrict the Viewpoint.
 Structure Manifests use SWE. Project Config uses ONT when it supplies a Viewpoint.

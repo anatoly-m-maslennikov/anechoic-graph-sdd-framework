@@ -9,13 +9,14 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5484@5
   - AN-S-5484@4
   - AN-S-5484@1
   - AN-S-5484@2
   - AN-S-5484@3
 State:
   Status: active
-  Version: 5
+  Version: 6
 ---
 
 ## Summary
@@ -105,17 +106,21 @@ def atom_template_admitted (family : AtomFamily) (template : Option String)
     (model_config_templates : List AtomTemplate := []) : Bool :=
   match template with
   | some token => (atom_templates family model_config_templates).any (·.accepts token)
-  | none => family == .project_config || (default_atom_template family model_config_templates).isSome
+  | none => family == .project_config
+
+def atom_role_requires_template (role : String) : Bool :=
+  ["Specification", "Issue", "Asset"].contains role
 
 def atom_template_constraint (model_config_templates : List AtomTemplate := []) :
-    InstanceConstraint (AtomFamily × Option String) where
+    InstanceConstraint (AtomFamily × String × Option String) where
   name := "Atom Template by Family"
   properties := [Atom.Header.Identity.role, Atom.Header.Context.template]
-  holds := fun (family, template) => atom_template_admitted family template model_config_templates = true
+  holds := fun (family, role, template) =>
+    (if template.isNone then !atom_role_requires_template role
+      else atom_template_admitted family template model_config_templates) = true
 ```
 
 ### Meaning
 
-Every Ticket selects a declared Template.
-A Spec Atom uses Decision when it omits the Template.
+Specification, Issue, and Asset require a declared Template. A Task with a known Model kind can omit it.
 Project Config inherits its Templates from the compiled Model.
