@@ -37,7 +37,6 @@ MODULES = (
     "model_ownership_checks",
     "atom_validation_fixtures",
 )
-MANIFEST_SLOT = re.compile(r"^@@MANIFEST ([^\n]+)@@\n", re.MULTILINE)
 STANDARD_MODULE = re.compile(r"(?:Init|Lean|Std)(?:\.[A-Za-z_][A-Za-z0-9_']*)*")
 IMPORT_COMMAND = re.compile(r"^[ \t]*(?:(?:public|meta)[ \t]+)*import\b", re.MULTILINE)
 LAYERS = (
@@ -48,32 +47,21 @@ LAYERS = (
 ALLOWED_ATOM_IMPORT_LAYERS = ((), (1,), (1, 2, 3))
 
 
-def _read_atom_formal(carrier, lengths):
-    prefix, header, body = carrier.read_text().split("---\n", 2)
-    if prefix or not re.search(r"^  Status: active$", header, re.MULTILINE):
+def _read_atom_formal(carrier):
+    prefix, header, body = carrier.read_bytes().split(b"---\n", 2)
+    if prefix or not re.search(rb"^  Status: active$", header, re.MULTILINE):
         raise ValueError(f"Expected an Active Atom: {carrier}")
-    _, formal = body.split("\n## Formal Manifest\n\n```lean\n", 1)
-    code, _ = formal.split("\n```", 1)
-    remaining = code + "\n"
+    _, formal = body.split(b"\n## Formal Manifest\n\n```lean\n", 1)
+    code, _ = formal.split(b"\n```", 1)
+    code += b"\n"
     imports = []
+    remaining = code.decode("utf-8")
     while remaining.startswith("import "):
         line, _, remaining = remaining.partition("\n")
         imports.append(line.removeprefix("import "))
     if IMPORT_COMMAND.search(remaining):
         raise ValueError(f"{carrier}: imports must use the Formal Manifest header")
-    blocks = []
-    for ordinal, length in enumerate(lengths):
-        block, remaining = remaining[:length], remaining[length:]
-        if len(block) != length or not block.endswith("\n"):
-            raise ValueError(f"Invalid Formal Manifest block boundary: {carrier}")
-        blocks.append(block)
-        if ordinal + 1 < len(lengths):
-            if not remaining.startswith("\n"):
-                raise ValueError(f"Missing Formal Manifest block separator: {carrier}")
-            remaining = remaining[1:]
-    if remaining or not blocks:
-        raise ValueError(f"Unexpected content outside Formal Manifest blocks: {carrier}")
-    return imports, blocks
+    return imports, code
 
 
 def _check_import_graph(manifests):
@@ -110,24 +98,26 @@ def _manifest_module_path(carrier, blueprint_root):
     return component / f"{template[1]}_{slug}.lean"
 
 
-def _assembly_groups():
+def _engine_templates():
     templates = {}
-    groups = {}
+    imports = {}
     for module in MODULES:
         template = ENGINE / f"{module}.lean.in"
-        if not template.is_file():
-            continue
-        text = template.read_text()
-        templates[module] = text
-        for slot in MANIFEST_SLOT.findall(text):
-            if slot in groups:
-                raise ValueError(f"Duplicate engine placement for {slot}")
-            groups[slot] = module
-    return templates, groups
+        if template.is_file():
+            text = template.read_text()
+            templates[module] = text
+            imports[module] = re.findall(r"^import (LAYER_[^\s]+)$", text, re.MULTILINE)
+    return templates, imports
 
 
 def prepare_sources(blueprint, source_root):
-    templates, groups = _assembly_groups()
+    templates, explicit_imports = _engine_templates()
+    bootstrap = {}
+    for group in ("project_kinds", "anechoic_project_model"):
+        for module in explicit_imports[group]:
+            if module in bootstrap:
+                raise ValueError(f"Multiple metamodel owners for {module}")
+            bootstrap[module] = group
     blueprint_root = blueprint.parents[1].resolve()
     atoms = source_root / "atoms"
     atoms.mkdir()
@@ -148,43 +138,43 @@ def prepare_sources(blueprint, source_root):
             module = ".".join(module_parts)
             if module.casefold() in manifests:
                 raise ValueError(f"Manifest Lean path collision at {path}")
-            imports, blocks = _read_atom_formal(carrier, evidence["blocks"])
-            placement = []
-            for index in range(len(blocks)):
-                slot = f"{(folder / name).as_posix()}#{index}"
-                if layer < 3:
-                    default_group = ("lean_edsl", "anechoic_abstract_model")[layer - 1]
-                else:
-                    default_group = "relation_catalog" if folder == Path("relations") else "model_manifests"
-                group = groups.pop(slot, default_group)
-                placement.append(group)
-                if module not in engine_imports[group]:
-                    engine_imports[group].append(module)
+            imports, code = _read_atom_formal(carrier)
+            if layer < 3:
+                group = ("lean_edsl", "anechoic_abstract_model")[layer - 1]
+            elif folder == Path("relations"):
+                group = "relation_catalog"
+            else:
+                group = bootstrap.get(module, "model_manifests")
+            if group not in {"project_kinds", "anechoic_project_model"}:
+                engine_imports[group].append(module)
             manifests[module.casefold()] = carrier, layer, imports
             paths[module] = path
             target = source_root / path
             target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text("".join(f"import {dep}\n" for dep in imports) + "\n".join(blocks))
+            target.write_bytes(code)
             local = atoms / path.with_suffix(".md")
             local.parent.mkdir(parents=True, exist_ok=True)
             local.symlink_to(carrier)
             evidence["carrier"] = os.path.relpath(local, source_root / folder)
             evidence["module"] = module
             evidence["source_file"] = path.as_posix()
-            evidence["groups"] = placement
+            evidence["group"] = group
         (source_root / catalog_path).write_text(json.dumps(catalog))
-    if groups:
-        raise ValueError(f"Engine placements have no Manifest: {', '.join(sorted(groups))}")
+    missing = sorted(set(bootstrap) - paths.keys())
+    if missing:
+        raise ValueError(f"Engine imports have no Manifest: {', '.join(missing)}")
     graph = _check_import_graph({module: manifests[module.casefold()] for module in paths})
     shutil.copyfile(blueprint / "inventory.json", source_root / "inventory.json")
-    (source_root / "engine-imports.json").write_text(json.dumps(engine_imports))
+    (source_root / "engine-imports.json").write_text(json.dumps({
+        name: providers + explicit_imports[name] for name, providers in engine_imports.items()
+    }))
 
     for module in MODULES:
         name = f"{module}.lean"
         target = source_root / name
         if module in templates:
             imports = "".join(f"import {dep}\n" for dep in engine_imports[module])
-            target.write_text(imports + MANIFEST_SLOT.sub("", templates[module]))
+            target.write_text(imports + templates[module])
         else:
             shutil.copyfile(ENGINE / name, target)
     for suite in SUITES:

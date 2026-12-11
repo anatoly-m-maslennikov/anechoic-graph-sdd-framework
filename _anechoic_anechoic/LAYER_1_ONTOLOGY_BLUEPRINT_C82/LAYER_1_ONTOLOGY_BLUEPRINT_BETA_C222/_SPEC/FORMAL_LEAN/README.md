@@ -254,7 +254,7 @@ The compiled overlay suite verifies removed and incompatible declarations with i
 
 The tree has two required roots, **Anechoic Canonical Model** and `<Project name> Structure`. The optional `<Project name> Model` root appears when the Project declares a Model. Root IDs and kinds are stable.
 
-The Markdown Manifests use the Stage 2 body format. The evidence catalogs at `manifest-evidence.json` and `relations/manifest-evidence.json` identify each source template and the boundaries of its compiled declarations. Lean compiles the regression proofs independently of these catalogs.
+The Markdown Manifests use the Stage 2 body format. The evidence catalogs at `manifest-evidence.json` and `relations/manifest-evidence.json` identify source templates. The Engine copies each entire Lean fence verbatim. Lean uses ordinary imports and compiled source locations to validate declaration ownership.
 
 ## Review formal boilerplate
 

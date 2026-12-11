@@ -317,17 +317,23 @@ private def dependency_owner (owners : Std.HashMap Name String) (authored_unowne
 
 private def source_origin (origins : Array BlockOrigin) (module_name declaration : Name) :
     Elab.Command.CommandElabM (Option BlockOrigin) := do
-  let position ← findDeclarationRanges? declaration
-  return position.bind fun position =>
-    let line := position.range.pos.line
-    origins.find? (fun origin =>
-      origin.module_name == module_name && decide (origin.first_line ≤ line && line ≤ origin.last_line))
+  if (← findDeclarationRanges? declaration).isNone then return none
+  return origins.find? (·.module_name == module_name)
 
 private def model_source (origin : BlockOrigin) : Bool :=
   origin.group_name == `model_manifests || origin.group_name == `relation_catalog
 
+private def model_declaration (origin : BlockOrigin) (declaration : ConstantInfo) : Bool :=
+  if model_source origin then true
+  else if origin.group_name != `project_kinds && origin.group_name != `anechoic_project_model then false
+  else match declaration with
+  | .defnInfo _ => (declared_template declaration.type).isSome || declaration.type.isConstOf ``ModelRelationFact
+  | _ => false
+
 private def model_modules (origins : Array BlockOrigin) : List Name :=
-  ((origins.filter model_source).toList.map (·.module_name)).eraseDups ++ [`model_manifests, `relation_catalog]
+  (origins.toList.filterMap fun origin =>
+    if [`lean_edsl, `anechoic_abstract_model].contains origin.group_name then none else some origin.module_name) ++
+    [`model_manifests, `relation_catalog]
 
 private def manifest_dependencies (env : Environment)
     (owners : Std.HashMap Name String) (authored_unowned : Std.HashSet Name)
@@ -399,10 +405,8 @@ private def direct_manifest_imports (origins : Array BlockOrigin) :
     let some index := env.getModuleIdx? module_name
       | throwError "Missing compiled Manifest module {module_name}"
     for declaration in env.header.moduleData[index]!.constants do
-      let some position ← findDeclarationRanges? declaration.name | continue
-      let line := position.range.pos.line
-      if let some origin := origins.find? (fun origin =>
-          origin.module_name == module_name && decide (origin.first_line ≤ line && line ≤ origin.last_line)) then
+      if (← findDeclarationRanges? declaration.name).isNone then continue
+      if let some origin ← source_origin origins module_name declaration.name then
         owners := owners.insert declaration.name (manifest_import_path origin.manifest)
         declarations := declarations.push declaration
       else
@@ -673,7 +677,7 @@ run_cmd do
       let some native_index := env.getModuleIdx? native
         | throwError "Missing compiled Manifest {native}"
       for declaration in env.header.moduleData[native_index]!.constants do
-        if (← source_origin origins native declaration.name).any (·.group_name == module_name) then
+        if (← source_origin origins native declaration.name).any (!model_declaration · declaration) then
           names := privateToUserName declaration.name :: names
     for name in names do
       if let some previous := base_names.find? (·.isPrefixOf name) then
@@ -700,7 +704,7 @@ run_cmd do
       | throwError "Missing compiled module {module_name}"
     for declaration in env.header.moduleData[index]!.constants do
       let origin ← source_origin origins module_name declaration.name
-      if origin.any (!model_source ·) || (origin.isNone &&
+      if origin.any (!model_declaration · declaration) || (origin.isNone &&
           module_name != `model_manifests && module_name != `relation_catalog) then continue
       let name := privateToUserName declaration.name
       if let some base_name := base_names.find? (·.isPrefixOf name) then
@@ -773,8 +777,7 @@ run_cmd do
       else if kind.isSome then
         throwError "{name}: canonical declaration has no source Manifest"
   for origin in origins do
-    if model_source origin ||
-        ["derived_property_manifest", "derived_relation_manifest"].contains origin.template then
+    if model_source origin || entries.any (·.1 == origin.manifest) then
       check_template origin ((entries.find? (·.1 == origin.manifest)).map Prod.snd)
   let checks ← template_checks.mapM fun (source, declaration, validator) => do
     let origin := Syntax.mkStrLit s!"{source.manifest}: {declaration}"

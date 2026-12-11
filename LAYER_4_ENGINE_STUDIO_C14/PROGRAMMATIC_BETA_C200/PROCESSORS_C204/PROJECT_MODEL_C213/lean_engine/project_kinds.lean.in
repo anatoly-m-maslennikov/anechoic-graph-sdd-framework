@@ -1,20 +1,17 @@
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_RELATIONS_AND_AXES_C234.axis_manifest_authority_axis_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_RELATIONS_AND_AXES_C234.model_manifest_relation_declarations
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_manifest_node_declarations
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.REALIZATION_C231.model_manifest_package_model_address_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_manifest_property_declarations
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_RELATIONS_AND_AXES_C234.axis_manifest_obligatoriness_axis_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_RELATIONS_AND_AXES_C234.model_manifest_axis_declarations
 import anechoic_abstract_model
-
-@@MANIFEST authority-axis-manifest.md#0@@
-
-@@MANIFEST relation-declarations-manifest.md#0@@
 
 namespace Anechoic.Model
 
 open Anechoic.RelationModel
 
-@@MANIFEST relation-declarations-manifest.md#1@@
-
-@@MANIFEST node-declarations-manifest.md#0@@
-
 end Anechoic.Model
-
-@@MANIFEST package-model-address-manifest.md#0@@
 
 namespace Anechoic.Model
 
@@ -30,13 +27,9 @@ def node_manifest_validation : Validation .model Node where
       "root Properties must be labels without a nested path" <|>
     Validation.require (decide node.properties.Nodup) "root Property names must be unique"
 
-@@MANIFEST property-declarations-manifest.md#0@@
-
 def PropertyManifest.allows (property : PropertyManifest) (value : property.value.format)
     (extensions : List (AllowedValue property) := []) : Prop :=
   property.value.allows value (extensions.map (·.value))
-
-@@MANIFEST property-declarations-manifest.md#1@@
 
 def property_occurrence_validation (property : PropertyManifest) : Validation .real Nat :=
   cardinality_validation property.cardinality
@@ -86,8 +79,6 @@ def property_manifest_validation : Validation .model (List Lean.Name) where
       some s!"expected exactly one Property definition, found {declarations.length}"
     else none
 
-@@MANIFEST property-declarations-manifest.md#2@@
-
 def property_subject_validation : Validation .model PropertySubject where
   check := fun subject =>
     Validation.require (match subject with
@@ -122,12 +113,6 @@ def property_child_name_issue (properties : List PropertyManifest) : Option Stri
           child.subject == .owned (.property parent.ref) && !names.contains child.property.name) then
         return s!"Property {parent.ref.path} refuses child {child.property.name}"
   none
-
-@@MANIFEST obligatoriness-axis-manifest.md#0@@
-
-@@MANIFEST axis-declarations-manifest.md#0@@
-
-@@MANIFEST axis-declarations-manifest.md#1@@
 
 def AxisManifest.base (axis : AxisManifest) : Anechoic.AbstractModel.Axis :=
   ⟨axis.name, axis.rule⟩

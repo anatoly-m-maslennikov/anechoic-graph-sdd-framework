@@ -280,7 +280,6 @@ def save(name, authority, counterpart_name, references, lines, notations=(), *, 
     path.write_text(md)
     manifest_evidence[path.name] = {
         "template": "derived_relation_manifest" if authority == "Derived" else "relation_manifest",
-        "blocks": [len(code) + 1],
     }
     sections.append((name, code))
     inventory.append({

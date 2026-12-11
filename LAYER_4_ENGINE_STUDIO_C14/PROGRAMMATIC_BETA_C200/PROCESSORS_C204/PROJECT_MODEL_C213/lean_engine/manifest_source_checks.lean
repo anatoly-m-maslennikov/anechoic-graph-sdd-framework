@@ -12,8 +12,6 @@ structure BlockOrigin where
   declared_imports : List String
   module_name : Name
   group_name : Name
-  first_line : Nat
-  last_line : Nat
 
 def metamodel_sources : List (Name × System.FilePath) := [
   (`lean_edsl, "lean_edsl.lean"),
@@ -71,14 +69,13 @@ private def check_imports : IO Unit := do
 
 structure ManifestEvidence where
   template : String
-  blocks : List Nat
   carrier : String
   family : Option String := none
   declaration_kind : Option String := none
   extra_imports : Option (List String) := none
   module : Option String := none
   source_file : Option String := none
-  groups : Option (List String) := none
+  group : Option String := none
   deriving FromJson
 
 private def source_entry (catalog : Json) (name : String) : Except String ManifestEvidence := do
@@ -88,7 +85,7 @@ private def source_entry (catalog : Json) (name : String) : Except String Manife
   fromJson? entry
 
 #guard
-  let fields := [("template", toJson "property_manifest"), ("blocks", toJson [1]),
+  let fields := [("template", toJson "property_manifest"),
     ("carrier", toJson "../../01_draft/property.md")]
   let readEntry := fun fields => source_entry (Json.mkObj [("property.md", Json.mkObj fields)]) "property.md"
   (readEntry fields).isOk && !(readEntry (("proofs", toJson "#guard true") :: fields)).isOk
@@ -109,7 +106,7 @@ def manifest_code_and_imports (code : String) : String × List String :=
       (line.drop "import ".length).toString)
 
 private def formals (file : System.FilePath) (text : String)
-    (evidence : ManifestEvidence) : IO (List String × List String) := do
+    (evidence : ManifestEvidence) : IO String := do
   let family : Anechoic.Model.AtomFamily ← match evidence.family with
     | none | some "spec" => pure .spec
     | some "project_config" => pure .project_config
@@ -120,41 +117,8 @@ private def formals (file : System.FilePath) (text : String)
     Anechoic.Model.Stage2.canonical_revision_validation text
   unless issues.isEmpty do
     throw (IO.userError s!"{file}: {repr issues}")
-  let code ← IO.ofExcept ((Anechoic.Model.Stage2.formal_lean_source text "Formal Manifest").mapError
+  IO.ofExcept ((Anechoic.Model.Stage2.formal_lean_source text "Formal Manifest").mapError
     fun message => s!"{file}: {message}")
-  let (code, imports) := manifest_code_and_imports code
-  let mut remaining := code.toList
-  let mut blocks := []
-  for (length, index) in evidence.blocks.zipIdx do
-    let chars := remaining.take length
-    unless chars.length == length && chars.getLast? == some '\n' do
-      throw (IO.userError s!"{file}: invalid formal source block boundary")
-    blocks := String.ofList (chars.take (length - 1)) :: blocks
-    remaining := remaining.drop length
-    if index + 1 < evidence.blocks.length then
-      unless remaining.head? == some '\n' do
-        throw (IO.userError s!"{file}: missing formal source separator")
-      remaining := remaining.drop 1
-  unless remaining.isEmpty && !blocks.isEmpty do
-    throw (IO.userError s!"{file}: formal source outside its bound blocks")
-  return (blocks.reverse, imports)
-
-private def locate_block (file : System.FilePath) (evidence : ManifestEvidence) (block : String)
-    (module_import : String) (group_name : Name) (declared_imports : List String)
-    (source : String) : IO BlockOrigin := do
-  let [before, after] := source.splitOn block
-    | throw (IO.userError s!"{file}: expected its Formal Manifest block exactly once in {module_import}")
-  unless (before.isEmpty || before.endsWith "\n") && (after.isEmpty || after.startsWith "\n") do
-    throw (IO.userError s!"{file}: invalid Formal Manifest block boundary in {module_import}")
-  let first_line := (before.splitOn "\n").length
-  let last_line := first_line + (block.splitOn "\n").length - 1
-  return {
-    manifest := file
-    template := evidence.template
-    declaration_kind := evidence.declaration_kind
-    module_import, declared_imports, group_name, first_line, last_line
-    module_name := module_import.toName
-  }
 
 def manifest_origins : IO (Array BlockOrigin) := do
   let mut origins := #[]
@@ -185,17 +149,22 @@ def manifest_origins : IO (Array BlockOrigin) := do
       let some source_file := evidence.source_file
         | throw (IO.userError s!"{carrier}: missing extracted Manifest path")
       let source ← IO.FS.readFile source_file
-      let (declaration_blocks, imports) ← formals carrier (String.intercalate "\n---\n" (body :: rest)) evidence
-      let groups := evidence.groups.getD []
-      unless groups.length == declaration_blocks.length do
-        throw (IO.userError s!"{carrier}: incomplete engine placement")
-      for (block, group) in declaration_blocks.zip groups do
-        let origin ← locate_block key evidence block module_import group.toName imports source
-        if let some prior := origins.find? (fun current =>
-            current.module_name == origin.module_name &&
-            decide (current.first_line ≤ origin.last_line && origin.first_line ≤ current.last_line)) then
-          throw (IO.userError s!"{carrier}: its Lean block shares compiled source with {prior.manifest}")
-        origins := origins.push origin
+      let source_code ← formals carrier (String.intercalate "\n---\n" (body :: rest)) evidence
+      unless source == source_code do
+        throw (IO.userError s!"{carrier}: extracted module differs from the Formal Manifest")
+      let some group := evidence.group
+        | throw (IO.userError s!"{carrier}: missing engine import classification")
+      if origins.any (·.module_import == module_import) then
+        throw (IO.userError s!"{carrier}: multiple sources for {module_import}")
+      origins := origins.push {
+        manifest := key
+        template := evidence.template
+        declaration_kind := evidence.declaration_kind
+        module_import
+        module_name := module_import.toName
+        group_name := group.toName
+        declared_imports := (manifest_code_and_imports source).2
+      }
   return origins
 
 #guard Anechoic.Model.Stage2.has_formal_manifest_section "## Formal Manifest\n"
@@ -205,8 +174,6 @@ def manifest_origins : IO (Array BlockOrigin) := do
 run_cmd do
   check_imports
   let origins ← manifest_origins
-  let manifests := origins.foldl (fun paths origin =>
-    if paths.contains origin.manifest then paths else paths.push origin.manifest) (#[] : Array System.FilePath)
-  logInfo m!"PASS imports and {origins.size} Formal Manifest blocks across {manifests.size} Manifests"
+  logInfo m!"PASS imports and verbatim sources for {origins.size} Formal Manifests"
 
 end Anechoic.ManifestChecks
