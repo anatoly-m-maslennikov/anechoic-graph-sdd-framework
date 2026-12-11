@@ -3,7 +3,7 @@ Atom Family: SPEC
 Atom ID: AN-S-5448
 Concern:
   Subject: Ticket
-  Path: Atom.Header.Context
+  Path: Atom.Header.Authoring
   Relation: IS_PROPERTY_OF
 Context:
   Template: property_manifest
@@ -13,12 +13,13 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5448@4
   - AN-S-5448@1
   - AN-S-5448@2
   - AN-S-5448@3
 State:
   Status: active
-  Version: 4
+  Version: 5
 ---
 
 ## Summary
@@ -35,13 +36,13 @@ Ticket groups Context Properties for that role.
 import Anechoic.Atoms.AN_S_5431
 import Anechoic.Atoms.AN_S_5465
 import Anechoic.Atoms.AN_S_5824
-namespace Atom.Header.Context
+namespace Atom.Header.Authoring
 
 def ticket : PropertyManifest where
   property := ⟨"Ticket"⟩
-  subject := .owned (.property Atom.Header.context.ref)
-  after := some (Atom.Header.context.ref.child "Specification")
+  subject := .owned (.property Atom.Header.authoring.ref)
+  after := some (Atom.Header.authoring.ref.child "Specification")
   value := { cardinality := exactly 0 }
 
-end Atom.Header.Context
+end Atom.Header.Authoring
 ```

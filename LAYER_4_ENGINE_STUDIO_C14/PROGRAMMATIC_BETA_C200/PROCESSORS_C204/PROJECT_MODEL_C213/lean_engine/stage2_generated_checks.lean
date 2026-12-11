@@ -161,8 +161,8 @@ private def check_viewpoint_branches (seed : Nat) : IO Unit := do
       | throw (IO.userError s!"Missing Template {id}")
     let body := String.join (("Summary" :: template.sections).map (render_section seed))
     for family in (if scope == .model then [.spec, .project_config] else [.spec]) do
-      let location := if family == .project_config then "Header.Context.Project Config.Viewpoint"
-        else "Header.Context.Specification.Viewpoint"
+      let location := if family == .project_config then "Header.Authoring.Project Config.Viewpoint"
+        else "Header.Authoring.Specification.Viewpoint"
       for viewpoint in accepted do
         require s!"{family.marker} {id} admits {viewpoint}"
           ((revision_diagnostics family scope id (some viewpoint) canonical_revision_validation true false body).isEmpty)

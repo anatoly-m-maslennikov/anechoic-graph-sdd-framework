@@ -9,6 +9,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5735@6
   - AN-S-5735@5
   - AN-S-5735@4
   - AN-S-5735@1
@@ -16,7 +17,7 @@ Relations:
   - AN-S-5735@3
 State:
   Status: active
-  Version: 6
+  Version: 7
 ---
 
 ## Summary
@@ -47,7 +48,7 @@ def ticket_navigation_label_admitted (family : AtomFamily) (template label : Opt
 
 def ticket_navigation_label_constraint : InstanceConstraint (AtomFamily × Option String × Option String) where
   name := "Navigation Label by Ticket Template"
-  properties := [Atom.Header.Identity.role, Atom.Header.Context.template, Atom.Header.Context.Ticket.label]
+  properties := [Atom.Header.Identity.role, Atom.Header.Authoring.template, Atom.Header.Authoring.Ticket.label]
   holds := fun (family, template, label) => ticket_navigation_label_admitted family template label = true
 ```
 

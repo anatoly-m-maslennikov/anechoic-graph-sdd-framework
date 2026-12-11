@@ -3,7 +3,7 @@ Atom Family: SPEC
 Atom ID: AN-S-5449
 Concern:
   Subject: Priority
-  Path: Atom.Header.Context.Ticket
+  Path: Atom.Header.Authoring.Ticket
   Relation: IS_PROPERTY_OF
 Context:
   Template: property_manifest
@@ -13,12 +13,13 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5449@4
   - AN-S-5449@1
   - AN-S-5449@2
   - AN-S-5449@3
 State:
   Status: active
-  Version: 4
+  Version: 5
 ---
 
 ## Summary
@@ -35,13 +36,13 @@ A Ticket can declare one integer Priority.
 import Anechoic.Atoms.AN_S_5431
 import Anechoic.Atoms.AN_S_5448
 import Anechoic.Atoms.AN_S_5824
-namespace Atom.Header.Context.Ticket
+namespace Atom.Header.Authoring.Ticket
 
 def priority : PropertyManifest where
   property := ⟨"Priority"⟩
-  subject := .owned (.property Atom.Header.Context.ticket.ref)
-  after := some (Atom.Header.Context.ticket.ref.child "Label")
+  subject := .owned (.property Atom.Header.Authoring.ticket.ref)
+  after := some (Atom.Header.Authoring.ticket.ref.child "Label")
   value := { format := Int, cardinality := exactly 1, authority := some "SSOT" }
 
-end Atom.Header.Context.Ticket
+end Atom.Header.Authoring.Ticket
 ```

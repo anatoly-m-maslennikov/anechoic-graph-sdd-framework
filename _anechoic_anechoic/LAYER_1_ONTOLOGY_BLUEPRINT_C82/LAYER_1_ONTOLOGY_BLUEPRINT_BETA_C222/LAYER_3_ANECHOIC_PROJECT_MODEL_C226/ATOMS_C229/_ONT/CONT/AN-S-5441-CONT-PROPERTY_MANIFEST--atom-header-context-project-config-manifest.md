@@ -3,7 +3,7 @@ Atom Family: SPEC
 Atom ID: AN-S-5441
 Concern:
   Subject: Project Config
-  Path: Atom.Header.Context
+  Path: Atom.Header.Authoring
   Relation: IS_PROPERTY_OF
 Context:
   Template: property_manifest
@@ -13,12 +13,13 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5441@4
   - AN-S-5441@1
   - AN-S-5441@2
   - AN-S-5441@3
 State:
   Status: active
-  Version: 4
+  Version: 5
 ---
 
 ## Summary
@@ -35,13 +36,13 @@ Project Config groups Context Properties for that role.
 import Anechoic.Atoms.AN_S_5431
 import Anechoic.Atoms.AN_S_5465
 import Anechoic.Atoms.AN_S_5824
-namespace Atom.Header.Context
+namespace Atom.Header.Authoring
 
 def project_config : PropertyManifest where
   property := ⟨"Project Config"⟩
-  subject := .owned (.property Atom.Header.context.ref)
-  after := some (Atom.Header.context.ref.child "Asset")
+  subject := .owned (.property Atom.Header.authoring.ref)
+  after := some (Atom.Header.authoring.ref.child "Asset")
   value := { cardinality := exactly 0 }
 
-end Atom.Header.Context
+end Atom.Header.Authoring
 ```

@@ -3,7 +3,7 @@ Atom Family: SPEC
 Atom ID: AN-S-5442
 Concern:
   Subject: Viewpoint
-  Path: Atom.Header.Context.Project Config
+  Path: Atom.Header.Authoring.Project Config
   Relation: IS_PROPERTY_OF
 Context:
   Template: property_manifest
@@ -13,12 +13,13 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5442@4
   - AN-S-5442@1
   - AN-S-5442@2
   - AN-S-5442@3
 State:
   Status: active
-  Version: 4
+  Version: 5
 ---
 
 ## Summary
@@ -35,12 +36,12 @@ Viewpoint identifies the Project Config's perspective.
 import Anechoic.Atoms.AN_S_5431
 import Anechoic.Atoms.AN_S_5441
 import Anechoic.Atoms.AN_S_5824
-namespace Atom.Header.Context.«Project Config»
+namespace Atom.Header.Authoring.«Project Config»
 
 def viewpoint : PropertyManifest where
   property := ⟨"Viewpoint"⟩
-  subject := .owned (.property Atom.Header.Context.project_config.ref)
+  subject := .owned (.property Atom.Header.Authoring.project_config.ref)
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 
-end Atom.Header.Context.«Project Config»
+end Atom.Header.Authoring.«Project Config»
 ```

@@ -3,7 +3,7 @@ Atom Family: SPEC
 Atom ID: AN-S-5466
 Concern:
   Subject: Template
-  Path: Atom.Header.Context
+  Path: Atom.Header.Authoring
   Relation: IS_PROPERTY_OF
 Context:
   Template: property_manifest
@@ -13,12 +13,13 @@ Context:
 Relations:
   IS_CONTAINED_BY: C228
   IS_REPLACEMENT_FOR:
+  - AN-S-5466@4
   - AN-S-5466@1
   - AN-S-5466@2
   - AN-S-5466@3
 State:
   Status: active
-  Version: 4
+  Version: 5
 ---
 
 ## Summary
@@ -36,12 +37,12 @@ The template determines its sections.
 import Anechoic.Atoms.AN_S_5431
 import Anechoic.Atoms.AN_S_5465
 import Anechoic.Atoms.AN_S_5824
-namespace Atom.Header.Context
+namespace Atom.Header.Authoring
 
 def template : PropertyManifest where
   property := ⟨"Template"⟩
-  subject := .owned (.property Atom.Header.context.ref)
+  subject := .owned (.property Atom.Header.authoring.ref)
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 
-end Atom.Header.Context
+end Atom.Header.Authoring
 ```

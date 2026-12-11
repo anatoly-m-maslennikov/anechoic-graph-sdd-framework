@@ -13,13 +13,14 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5695@5
   - AN-S-5695@4
   - AN-S-5695@1
   - AN-S-5695@2
   - AN-S-5695@3
 State:
   Status: active
-  Version: 5
+  Version: 6
 ---
 
 ## Summary
@@ -44,7 +45,7 @@ namespace Atom.Header
 def relations : PropertyManifest where
   property := ⟨"Relations"⟩
   subject := .owned (.property Atom.header.ref)
-  after := some (Atom.header.ref.child "Context")
+  after := some (Atom.header.ref.child "Authoring")
   cardinality := exactly 1
   child_names := some .relation_catalog
   value := { cardinality := exactly 0 }

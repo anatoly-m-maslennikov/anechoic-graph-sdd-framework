@@ -3,7 +3,7 @@ Atom Family: SPEC
 Atom ID: AN-S-5445
 Concern:
   Subject: Tier
-  Path: Atom.Header.Context.Specification
+  Path: Atom.Header.Authoring.Specification
   Relation: IS_PROPERTY_OF
 Context:
   Template: property_manifest
@@ -13,12 +13,13 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5445@4
   - AN-S-5445@1
   - AN-S-5445@2
   - AN-S-5445@3
 State:
   Status: active
-  Version: 4
+  Version: 5
 ---
 
 ## Summary
@@ -35,12 +36,12 @@ Tier is an integer on a Specification. The Template can narrow its values.
 import Anechoic.Atoms.AN_S_5431
 import Anechoic.Atoms.AN_S_5444
 import Anechoic.Atoms.AN_S_5824
-namespace Atom.Header.Context.Specification
+namespace Atom.Header.Authoring.Specification
 
 def tier : PropertyManifest where
   property := ⟨"Tier"⟩
-  subject := .owned (.property Atom.Header.Context.specification.ref)
+  subject := .owned (.property Atom.Header.Authoring.specification.ref)
   value := { format := Int, cardinality := exactly 1, authority := some "SSOT" }
 
-end Atom.Header.Context.Specification
+end Atom.Header.Authoring.Specification
 ```

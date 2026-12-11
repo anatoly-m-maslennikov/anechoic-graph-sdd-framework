@@ -9,13 +9,14 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5443@5
   - AN-S-5443@4
   - AN-S-5443@1
   - AN-S-5443@2
   - AN-S-5443@3
 State:
   Status: active
-  Version: 5
+  Version: 6
 ---
 
 ## Summary
@@ -35,22 +36,22 @@ import Anechoic.Atoms.AN_S_5466
 import Anechoic.Atoms.AN_S_5649
 import Anechoic.Atoms.AN_S_5824
 def atom_context_roles : List PropertyManifest :=
-  [Atom.Header.Context.specification, Atom.Header.Context.ticket, Atom.Header.Context.asset,
-   Atom.Header.Context.project_config]
+  [Atom.Header.Authoring.specification, Atom.Header.Authoring.ticket, Atom.Header.Authoring.asset,
+   Atom.Header.Authoring.project_config]
 
 def atom_context_role (family : AtomFamily) (is_asset : Bool) : PropertyManifest :=
   match family with
-  | .spec => Atom.Header.Context.specification
-  | .ticket => if is_asset then Atom.Header.Context.asset else Atom.Header.Context.ticket
-  | .project_config => Atom.Header.Context.project_config
+  | .spec => Atom.Header.Authoring.specification
+  | .ticket => if is_asset then Atom.Header.Authoring.asset else Atom.Header.Authoring.ticket
+  | .project_config => Atom.Header.Authoring.project_config
 
 def atom_context_roles_admitted (family : AtomFamily) (is_asset : Bool) (groups : List PropertyRef) : Bool :=
   groups.all (fun group => group == (atom_context_role family is_asset).ref)
 
 def atom_context_role_constraint : InstanceConstraint (AtomFamily × Bool × List PropertyRef) where
   name := "Use only the Atom role's Context"
-  properties := [Atom.Header.Identity.role, Atom.Header.Context.template,
-    Atom.Header.Context.specification, Atom.Header.Context.ticket, Atom.Header.Context.asset,
-    Atom.Header.Context.project_config]
+  properties := [Atom.Header.Identity.role, Atom.Header.Authoring.template,
+    Atom.Header.Authoring.specification, Atom.Header.Authoring.ticket, Atom.Header.Authoring.asset,
+    Atom.Header.Authoring.project_config]
   holds := fun (family, is_asset, groups) => atom_context_roles_admitted family is_asset groups = true
 ```

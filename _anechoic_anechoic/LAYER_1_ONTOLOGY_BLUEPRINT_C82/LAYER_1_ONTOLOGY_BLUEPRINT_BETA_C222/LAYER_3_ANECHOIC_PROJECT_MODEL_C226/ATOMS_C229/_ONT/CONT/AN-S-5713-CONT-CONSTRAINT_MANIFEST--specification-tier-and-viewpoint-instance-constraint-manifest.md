@@ -9,6 +9,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5713@6
   - AN-S-5713@5
   - AN-S-5713@4
   - AN-S-5713@1
@@ -16,7 +17,7 @@ Relations:
   - AN-S-5713@3
 State:
   Status: active
-  Version: 6
+  Version: 7
 ---
 
 ## Summary
@@ -45,8 +46,8 @@ import Anechoic.Atoms.AN_S_5822
 import Anechoic.Atoms.AN_S_5823
 import Anechoic.Atoms.AN_S_5824
 def atom_context_viewpoint (family : AtomFamily) : PropertyManifest :=
-  if family == .project_config then Atom.Header.Context.«Project Config».viewpoint
-  else Atom.Header.Context.Specification.viewpoint
+  if family == .project_config then Atom.Header.Authoring.«Project Config».viewpoint
+  else Atom.Header.Authoring.Specification.viewpoint
 
 def spec_tier_admitted (family : AtomFamily) (template : Option NodeRef) (tier : Option Int) : Bool :=
   if family != .spec then tier.isNone
@@ -71,8 +72,8 @@ def spec_header_metadata_admitted (family : AtomFamily) (template : Option NodeR
 def spec_header_metadata_constraint :
     InstanceConstraint (AtomFamily × Option NodeRef × Option Int × Option String) where
   name := "Specification Tier and Viewpoint"
-  properties := [Atom.Header.Identity.role, Atom.Header.Context.template, Atom.Header.Context.Specification.tier,
-    Atom.Header.Context.Specification.viewpoint, Atom.Header.Context.«Project Config».viewpoint]
+  properties := [Atom.Header.Identity.role, Atom.Header.Authoring.template, Atom.Header.Authoring.Specification.tier,
+    Atom.Header.Authoring.Specification.viewpoint, Atom.Header.Authoring.«Project Config».viewpoint]
   holds := fun (family, template, tier, viewpoint) => spec_header_metadata_admitted family template tier viewpoint = true
 ```
 

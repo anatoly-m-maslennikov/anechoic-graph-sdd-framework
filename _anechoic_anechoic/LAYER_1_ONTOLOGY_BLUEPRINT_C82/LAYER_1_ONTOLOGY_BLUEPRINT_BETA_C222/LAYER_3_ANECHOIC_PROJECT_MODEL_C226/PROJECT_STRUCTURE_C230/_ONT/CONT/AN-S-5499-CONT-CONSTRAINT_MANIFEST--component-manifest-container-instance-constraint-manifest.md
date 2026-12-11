@@ -9,12 +9,13 @@ Context:
 Relations:
   IS_CONTAINED_BY: C230
   IS_REPLACEMENT_FOR:
+  - AN-S-5499@4
   - AN-S-5499@1
   - AN-S-5499@2
   - AN-S-5499@3
 State:
   Status: active
-  Version: 4
+  Version: 5
 ---
 
 ## Summary
@@ -41,7 +42,7 @@ def component_manifest_container_admitted (template : Option NodeRef) (component
 
 def component_manifest_container_constraint : InstanceConstraint (Option NodeRef × Option String) where
   name := "Template requires a Component container"
-  properties := [Atom.Header.Context.template, atom_relation_property is_contained_by (exactly 1)]
+  properties := [Atom.Header.Authoring.template, atom_relation_property is_contained_by (exactly 1)]
   holds := fun (template, component_id) => component_manifest_container_admitted template component_id = true
 ```
 

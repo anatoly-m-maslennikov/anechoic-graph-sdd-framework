@@ -9,6 +9,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5484@6
   - AN-S-5484@5
   - AN-S-5484@4
   - AN-S-5484@1
@@ -16,7 +17,7 @@ Relations:
   - AN-S-5484@3
 State:
   Status: active
-  Version: 6
+  Version: 7
 ---
 
 ## Summary
@@ -114,7 +115,7 @@ def atom_role_requires_template (role : String) : Bool :=
 def atom_template_constraint (model_config_templates : List AtomTemplate := []) :
     InstanceConstraint (AtomFamily × String × Option String) where
   name := "Atom Template by Family"
-  properties := [Atom.Header.Identity.role, Atom.Header.Context.template]
+  properties := [Atom.Header.Identity.role, Atom.Header.Authoring.template]
   holds := fun (family, role, template) =>
     (if template.isNone then !atom_role_requires_template role
       else atom_template_admitted family template model_config_templates) = true

@@ -3,7 +3,7 @@ Atom Family: SPEC
 Atom ID: AN-S-5444
 Concern:
   Subject: Specification
-  Path: Atom.Header.Context
+  Path: Atom.Header.Authoring
   Relation: IS_PROPERTY_OF
 Context:
   Template: property_manifest
@@ -13,12 +13,13 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5444@4
   - AN-S-5444@1
   - AN-S-5444@2
   - AN-S-5444@3
 State:
   Status: active
-  Version: 4
+  Version: 5
 ---
 
 ## Summary
@@ -35,13 +36,13 @@ Specification groups Context Properties for that role.
 import Anechoic.Atoms.AN_S_5431
 import Anechoic.Atoms.AN_S_5465
 import Anechoic.Atoms.AN_S_5824
-namespace Atom.Header.Context
+namespace Atom.Header.Authoring
 
 def specification : PropertyManifest where
   property := ⟨"Specification"⟩
-  subject := .owned (.property Atom.Header.context.ref)
-  after := some (Atom.Header.context.ref.child "Template")
+  subject := .owned (.property Atom.Header.authoring.ref)
+  after := some (Atom.Header.authoring.ref.child "Template")
   value := { cardinality := exactly 0 }
 
-end Atom.Header.Context
+end Atom.Header.Authoring
 ```

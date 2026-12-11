@@ -3,7 +3,7 @@ Atom Family: SPEC
 Atom ID: AN-S-5452
 Concern:
   Subject: Target
-  Path: Atom.Header.Context.Ticket
+  Path: Atom.Header.Authoring.Ticket
   Relation: IS_PROPERTY_OF
 Context:
   Template: property_manifest
@@ -13,12 +13,13 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5452@4
   - AN-S-5452@1
   - AN-S-5452@2
   - AN-S-5452@3
 State:
   Status: active
-  Version: 4
+  Version: 5
 ---
 
 ## Summary
@@ -35,13 +36,13 @@ A Ticket Target names a Component, an API Endpoint, or both.
 import Anechoic.Atoms.AN_S_5431
 import Anechoic.Atoms.AN_S_5448
 import Anechoic.Atoms.AN_S_5824
-namespace Atom.Header.Context.Ticket
+namespace Atom.Header.Authoring.Ticket
 
 def target : PropertyManifest where
   property := ⟨"Target"⟩
-  subject := .owned (.property Atom.Header.Context.ticket.ref)
-  after := some (Atom.Header.Context.ticket.ref.child "Priority")
+  subject := .owned (.property Atom.Header.Authoring.ticket.ref)
+  after := some (Atom.Header.Authoring.ticket.ref.child "Priority")
   value := { cardinality := exactly 0 }
 
-end Atom.Header.Context.Ticket
+end Atom.Header.Authoring.Ticket
 ```
