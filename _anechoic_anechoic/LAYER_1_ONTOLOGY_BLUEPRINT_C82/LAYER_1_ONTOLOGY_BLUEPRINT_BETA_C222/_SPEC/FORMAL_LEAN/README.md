@@ -254,6 +254,14 @@ The tree has two required roots, **Anechoic Canonical Model** and `<Project name
 
 The Markdown Manifests use the Stage 2 body format. The evidence catalogs at `manifest-evidence.json` and `relations/manifest-evidence.json` identify each source template and the boundaries of its compiled declarations. Lean compiles the regression proofs independently of these catalogs.
 
+## Review formal boilerplate
+
+The Engine's L1 syntax module uses Lean's parser to compare authored record-field assignments and declaration bodies. It ignores whitespace and comments and keeps the spelling of identifiers and literals.
+
+The Model export's `--reports-dir` option writes `formal-boilerplate.md` and `formal-boilerplate.json`. The report uses compiled placement to compare siblings and repeated statements along an ancestor chain. Each finding gives the source carrier and line. Supporting Manifests without a compiled tree placement are listed separately.
+
+The report identifies review candidates. Matching statements can have different meanings in different Manifests. Matches do not fail verification.
+
 ## Validate an Atom entity and instance
 
 `validate_model_entity` takes a Model entity. It checks the full narrowing chain and selected Template, then compiles the effective schema. A nested Property must have an owner in its own scope or upstream. The compiler checks Property declarations, value formats, occurrence cardinality, value cardinality, and applicable rules.

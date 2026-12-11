@@ -17,6 +17,7 @@ import tempfile
 ENGINE = Path(__file__).resolve().parent
 MODULES = (
     "lean_edsl",
+    "formal_statement_syntax",
     "anechoic_abstract_model",
     "project_kinds",
     "anechoic_project_model",
@@ -208,7 +209,7 @@ SUITES = (
 )
 
 
-def verify(blueprint: Path, lean: Path, output: Path | None) -> None:
+def verify(blueprint: Path, lean: Path, output: Path | None, boilerplate_input: Path | None = None) -> None:
     for root in (blueprint, ENGINE):
         for line in (root / "SHA256SUMS").read_text().splitlines():
             expected, name = line.split("  ", 1)
@@ -225,6 +226,9 @@ def verify(blueprint: Path, lean: Path, output: Path | None) -> None:
         env["LEAN_PATH"] = directory
         env["PATH"] = os.pathsep.join((str(lean.parent), env.get("PATH", "")))
         env.pop("ANECHOIC_MODEL_TREE_OUTPUT", None)
+        env.pop("ANECHOIC_BOILERPLATE_INPUT", None)
+        if boilerplate_input is not None:
+            env["ANECHOIC_BOILERPLATE_INPUT"] = str(scratch / "formal-statements.json")
         if output is not None:
             env["ANECHOIC_MODEL_TREE_OUTPUT"] = str(tree)
 
@@ -242,6 +246,8 @@ def verify(blueprint: Path, lean: Path, output: Path | None) -> None:
             subprocess.run([*command, suite], check=True, cwd=sources, env=env)
         if output is not None:
             shutil.move(tree, output)
+        if boilerplate_input is not None:
+            shutil.move(scratch / "formal-statements.json", boilerplate_input)
     print("PASS Lean Ontology Engine Lean Model and all Relation Manifests")
 
 
@@ -250,9 +256,11 @@ def main() -> int:
     parser.add_argument("lean", type=Path, help="path to the Lean executable")
     parser.add_argument("output", nargs="?", type=Path, help="optional Model tree JSON path")
     parser.add_argument("--blueprint", type=Path, required=True, help="Ontology Blueprint FORMAL_LEAN directory")
+    parser.add_argument("--boilerplate-input", type=Path, help="write parsed statements and compiled Manifest placement")
     args = parser.parse_args()
     try:
-        verify(args.blueprint.resolve(), args.lean.absolute(), args.output.absolute() if args.output is not None else None)
+        verify(args.blueprint.resolve(), args.lean.absolute(), args.output.absolute() if args.output is not None else None,
+               args.boilerplate_input.absolute() if args.boilerplate_input is not None else None)
     except subprocess.CalledProcessError as error:
         return error.returncode if error.returncode > 0 else 128 - error.returncode
     except (OSError, ValueError) as error:

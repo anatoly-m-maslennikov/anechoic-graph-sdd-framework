@@ -31,11 +31,11 @@ def main():
         structure = output / "structure.json"
         structure.write_text(json.dumps(compiled["structure"]), encoding="utf-8")
         tree = output / "model-tree.json"
-        subprocess.run(
-            [sys.executable, "-B", engine / "verify.py", args.lean.resolve(), tree, "--blueprint", model],
-            stdout=sys.stderr,
-            check=True,
-        )
+        statements = output / "formal-statements.json"
+        verify = [sys.executable, "-B", engine / "verify.py", args.lean.resolve(), tree, "--blueprint", model]
+        if args.reports_dir is not None:
+            verify.extend(["--boilerplate-input", statements])
+        subprocess.run(verify, stdout=sys.stderr, check=True)
         command = [sys.executable, "-B", engine / "render_model_tree.py", tree, "--structure", structure, "--blueprint", model]
         if args.json_output is not None:
             command.extend(["--json-output", args.json_output])
@@ -44,6 +44,9 @@ def main():
         if args.reports_dir is not None:
             command.extend(["--reports-dir", args.reports_dir])
         subprocess.run(command, check=True)
+        if args.reports_dir is not None:
+            subprocess.run([sys.executable, "-B", engine / "formal_boilerplate.py", tree, statements,
+                            "--blueprint", model, "--reports-dir", args.reports_dir], check=True)
 
 
 if __name__ == "__main__":

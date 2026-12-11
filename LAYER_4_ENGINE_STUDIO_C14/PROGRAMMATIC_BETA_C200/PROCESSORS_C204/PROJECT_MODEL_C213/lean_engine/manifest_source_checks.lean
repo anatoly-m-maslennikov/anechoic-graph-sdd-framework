@@ -22,6 +22,7 @@ def metamodel_sources : List (Name × System.FilePath) := [
 
 private def import_policy : List (System.FilePath × List Name) := [
   ("lean_edsl.lean", [`Lean]),
+  ("formal_statement_syntax.lean", [`Lean]),
   ("anechoic_abstract_model.lean", [`lean_edsl]),
   ("project_kinds.lean", [`anechoic_abstract_model]),
   ("anechoic_project_model.lean", [`project_kinds]),
@@ -48,7 +49,7 @@ private def import_policy : List (System.FilePath × List Name) := [
   ("entity_validation_checks.lean", [`atom_validation_fixtures]),
   ("atom_property_matrix_checks.lean", [`atom_validation_fixtures]),
   ("generated_validation_checks.lean", [`model_ownership_checks]),
-  ("model_ownership_checks.lean", [`model_tree, `entity_validation, `manifest_source_checks])
+  ("model_ownership_checks.lean", [`model_tree, `entity_validation, `manifest_source_checks, `formal_statement_syntax])
 ]
 
 private def check_imports : IO Unit := do

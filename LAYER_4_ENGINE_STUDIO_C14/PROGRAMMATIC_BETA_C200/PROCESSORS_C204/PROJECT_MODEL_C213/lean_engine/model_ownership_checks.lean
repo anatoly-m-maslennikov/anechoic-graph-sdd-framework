@@ -1,6 +1,7 @@
 import model_tree
 import entity_validation
 import manifest_source_checks
+import formal_statement_syntax
 
 namespace Anechoic.ManifestChecks
 
@@ -432,8 +433,34 @@ private def manifest_import_issue (expected actual : List String) : Option Strin
 #guard (manifest_import_issue ["parent"] ["parent", "unrelated"]).isSome
 #guard (manifest_import_issue ["parent"] ["parent", "parent"]).isSome
 
+private def collect_manifest_statements (origins : Array BlockOrigin) :
+    Elab.Command.CommandElabM String := do
+  let env ← getEnv
+  let options ← getOptions
+  let mut manifests := #[]
+  for file in (origins.map (·.manifest)).toList.eraseDups do
+    let evidence ← manifest_evidence file
+    let carrier := file.parent.getD "." / evidence.carrier
+    let source ← IO.FS.readFile carrier
+    let [before, after] := source.splitOn "\n## Formal Manifest\n\n```lean\n"
+      | throwError "{carrier}: expected one Formal Manifest"
+    let code := (after.splitOn "\n```").head!
+    let (body, _) := manifest_code_and_imports code
+    let offset := (before.splitOn "\n").length + 3 +
+      (code.splitOn "\n").length - (body.splitOn "\n").length
+    let statements ← IO.ofExcept (FormalStatementSyntax.collect env options carrier.toString body)
+    let statements := statements.map fun row => { row with line := row.line + offset }
+    manifests := manifests.push (manifest_import_path file, statements)
+  return (toJson manifests).compress
+
+private def emit_boilerplate_input (raw : Option String)
+    (placements : List (String × String × String)) : IO Unit := do
+  if let (some data, some output) ← pure (raw, ← IO.getEnv "ANECHOIC_BOILERPLATE_INPUT") then
+    let statements ← IO.ofExcept (Json.parse data)
+    IO.FS.writeFile output ((Json.mkObj [("manifests", statements), ("placements", toJson placements)]).compress ++ "\n")
+
 private def check_manifest_import_lists (metadata : String)
-    (placements property_placements : List (String × String × String)) :
+    (placements property_placements : List (String × String × String)) (statements : Option String) :
     IO Unit := do
   let rows : List (String × String × List String × List String) ←
     IO.ofExcept (Json.parse metadata >>= fromJson?)
@@ -456,6 +483,7 @@ private def check_manifest_import_lists (metadata : String)
       pure name
     if let some issue := manifest_import_issue expected actual then
       throw (IO.userError s!"{path}: {issue}")
+  emit_boilerplate_input statements (placements ++ property_placements)
   IO.println s!"PASS explicit imports for {required.length} Model Manifests"
 
 private def check_manifest_imports (origins : Array BlockOrigin)
@@ -482,8 +510,12 @@ private def check_manifest_imports (origins : Array BlockOrigin)
     let key := Syntax.mkStrLit (manifest_import_path origin.manifest)
     let property := mkIdent name
     `(($key, import_property_address_of $property, import_property_parent $property))
+  let statements ← if (← IO.getEnv "ANECHOIC_BOILERPLATE_INPUT").isSome then do
+      let raw := Syntax.mkStrLit (← collect_manifest_statements origins)
+      `(some $raw)
+    else `(none)
   Elab.Command.elabCommand (← `(#eval check_manifest_import_lists $metadata
-    [$placements,*] [$property_placements,*]))
+    [$placements,*] [$property_placements,*] $statements))
 
 private structure RelationBinding where
   path : String
