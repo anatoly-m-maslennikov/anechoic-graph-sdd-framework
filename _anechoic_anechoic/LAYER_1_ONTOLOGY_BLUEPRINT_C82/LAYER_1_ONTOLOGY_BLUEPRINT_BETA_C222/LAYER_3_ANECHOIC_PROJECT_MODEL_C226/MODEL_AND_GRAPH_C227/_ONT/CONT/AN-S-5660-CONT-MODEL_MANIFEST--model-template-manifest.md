@@ -9,10 +9,11 @@ Context:
 Relations:
   IS_CONTAINED_BY: C227
   IS_REPLACEMENT_FOR:
+  - AN-S-5660@2
   - AN-S-5660@1
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -27,7 +28,11 @@ Its branches refer to that address.
 ## Formal Manifest
 
 ```lean
+namespace Anechoic.Model
+
 structure Model where
   name : String
   address : String
+
+end Anechoic.Model
 ```

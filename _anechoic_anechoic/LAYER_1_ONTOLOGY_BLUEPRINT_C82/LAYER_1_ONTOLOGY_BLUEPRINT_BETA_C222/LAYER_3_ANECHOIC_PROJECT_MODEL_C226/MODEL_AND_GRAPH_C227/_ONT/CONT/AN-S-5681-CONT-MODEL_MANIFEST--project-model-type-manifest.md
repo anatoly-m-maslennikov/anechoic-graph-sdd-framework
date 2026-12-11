@@ -9,11 +9,12 @@ Context:
 Relations:
   IS_CONTAINED_BY: C227
   IS_REPLACEMENT_FOR:
+  - AN-S-5681@3
   - AN-S-5681@1
   - AN-S-5681@2
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -28,7 +29,9 @@ Local declarations and overrides follow the rules of Model inheritance.
 ## Formal Manifest
 
 ```lean
-import Anechoic.Atoms.AN_S_5660
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_manifest_model_template_manifest
+namespace Anechoic.Model
+
 structure ProjectModel (project_name : String) (shared_model : Model) where
   inherits : Model
   inherits_shared_model : inherits = shared_model := by rfl
@@ -40,4 +43,6 @@ def ProjectModel.name {project_name : String} {shared_model : Model}
 def ProjectModel.address {project_name : String} {shared_model : Model}
     (_project_model : ProjectModel project_name shared_model) : String :=
   "ProjectModel"
+
+end Anechoic.Model
 ```

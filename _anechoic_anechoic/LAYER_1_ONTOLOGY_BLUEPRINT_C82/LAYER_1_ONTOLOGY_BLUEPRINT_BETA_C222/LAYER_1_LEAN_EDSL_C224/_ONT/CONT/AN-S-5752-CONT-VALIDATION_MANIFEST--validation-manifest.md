@@ -8,9 +8,11 @@ Context:
     Viewpoint: ONT/CONT
 Relations:
   IS_CONTAINED_BY: C224
+  IS_REPLACEMENT_FOR:
+  - AN-S-5752@1
 State:
   Status: active
-  Version: 1
+  Version: 2
 ---
 
 ## Summary
@@ -20,6 +22,8 @@ Validation Manifest
 ## Formal Manifest
 
 ```lean
+namespace Anechoic.Model
+
 inductive ValidationScope where
   | model | real
 
@@ -32,6 +36,8 @@ structure Validation (scope : ValidationScope) (Subject : Type u) where
 
 def Validation.require (condition : Bool) (issue : String) : ValidationScope.Result .model :=
   if condition then none else some issue
+
+end Anechoic.Model
 ```
 
 ### Meaning

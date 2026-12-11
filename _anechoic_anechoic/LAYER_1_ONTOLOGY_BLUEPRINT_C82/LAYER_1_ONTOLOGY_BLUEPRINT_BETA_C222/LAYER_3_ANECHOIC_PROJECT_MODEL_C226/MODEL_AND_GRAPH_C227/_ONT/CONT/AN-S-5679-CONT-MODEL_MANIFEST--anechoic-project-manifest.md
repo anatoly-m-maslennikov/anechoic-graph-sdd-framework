@@ -9,11 +9,12 @@ Context:
 Relations:
   IS_CONTAINED_BY: C227
   IS_REPLACEMENT_FOR:
+  - AN-S-5679@3
   - AN-S-5679@1
   - AN-S-5679@2
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -28,11 +29,15 @@ It uses the Anechoic Model.
 ## Formal Manifest
 
 ```lean
-import Anechoic.Atoms.AN_S_5658
-import Anechoic.Atoms.AN_S_5680
-import Anechoic.Atoms.AN_S_5681
-import Anechoic.Atoms.AN_S_5683
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_manifest_anechoic_canonical_model_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_manifest_anechoic_model_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_manifest_project_model_type_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_manifest_project_template_manifest
+namespace Anechoic.Model
+
 def anechoic_project : Project anechoic_model where
   project_name := "Anechoic"
   project_model := some anechoic_project_model
+
+end Anechoic.Model
 ```

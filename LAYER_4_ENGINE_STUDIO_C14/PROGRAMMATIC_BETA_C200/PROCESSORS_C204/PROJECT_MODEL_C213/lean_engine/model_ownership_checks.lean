@@ -90,7 +90,7 @@ private def check_validation_pattern : Elab.Command.CommandElabM Unit := do
 private def check_template (source : BlockOrigin) (kind : Option Name) :
     Elab.Command.CommandElabM Unit := do
   let is_relation_template := ["relation_manifest", "derived_relation_manifest"].contains source.template
-  if is_relation_template != (source.module_name == `relation_catalog) then
+  if is_relation_template != (source.group_name == `relation_catalog) then
     throwError "{source.manifest}: Relation template and catalog placement disagree"
   if let some issue := source_declaration_issue source.template source.declaration_kind kind then
     throwError "{source.manifest}: {issue}"
@@ -112,7 +112,8 @@ private def command_kinds (path : System.FilePath) (code : String) :
     if command.isOfKind `Lean.Parser.Command.declaration then
       kinds := kinds.push command[1].getKind
     else unless command.isOfKind `Lean.Parser.Command.namespace ||
-        command.isOfKind `Lean.Parser.Command.end do
+        command.isOfKind `Lean.Parser.Command.end ||
+        command.isOfKind `Lean.Parser.Command.open do
       kinds := kinds.push command.getKind
   return kinds.toList
 
@@ -314,11 +315,25 @@ private def dependency_owner (owners : Std.HashMap Name String) (authored_unowne
 #guard (dependency_owner (({} : Std.HashMap Name String).insert `node "node.md")
   (({} : Std.HashSet Name).insert `node.unowned) `node.unowned.match_1).isNone
 
+private def source_origin (origins : Array BlockOrigin) (module_name declaration : Name) :
+    Elab.Command.CommandElabM (Option BlockOrigin) := do
+  let position ← findDeclarationRanges? declaration
+  return position.bind fun position =>
+    let line := position.range.pos.line
+    origins.find? (fun origin =>
+      origin.module_name == module_name && decide (origin.first_line ≤ line && line ≤ origin.last_line))
+
+private def model_source (origin : BlockOrigin) : Bool :=
+  origin.group_name == `model_manifests || origin.group_name == `relation_catalog
+
+private def model_modules (origins : Array BlockOrigin) : List Name :=
+  ((origins.filter model_source).toList.map (·.module_name)).eraseDups ++ [`model_manifests, `relation_catalog]
+
 private def manifest_dependencies (env : Environment)
-    (owners : Std.HashMap Name String) (authored_unowned : Std.HashSet Name) :
-    Std.HashMap String (Array String) := Id.run do
+    (owners : Std.HashMap Name String) (authored_unowned : Std.HashSet Name)
+    (origins : Array BlockOrigin) : Std.HashMap String (Array String) := Id.run do
   let mut graph := {}
-  for module_name in [`model_manifests, `relation_catalog] do
+  for module_name in model_modules origins do
     let some index := env.getModuleIdx? module_name | continue
     for declaration in env.header.moduleData[index]!.constants do
       let some owner := dependency_owner owners authored_unowned declaration.name | continue
@@ -329,7 +344,9 @@ private def manifest_dependencies (env : Environment)
           let index ← env.getModuleIdxFor? reference
           let module_name := env.header.moduleNames[index]!
           if module_name.getRoot == `Init || module_name.getRoot == `Lean then none
-          else if metamodel_sources.any (·.1 == module_name) then some "metamodel"
+          else if metamodel_sources.any (·.1 == module_name) ||
+              origins.any (fun origin => origin.module_name == module_name && !model_source origin) then
+            some "metamodel"
           else some (module_name.toString ++ ".lean")
         if let some provider := provider then
           let previous := graph[owner]?.getD #[]
@@ -468,21 +485,24 @@ private def check_manifest_import_lists (metadata : String)
     (rows.map fun (path, _, _, direct) => (path, direct)))
   let mut headers : Std.HashMap String (String × List String) := {}
   let mut paths : Std.HashMap String String := {}
-  for (path, atom_module, imports, _) in rows do
-    if let some previous := paths[atom_module]? then
+  for (path, module_import, imports, _) in rows do
+    if let some previous := paths[module_import]? then
       unless previous == path do
-        throw (IO.userError s!"{path}: Atom module {atom_module} also names {previous}")
-    paths := paths.insert atom_module path
-    headers := headers.insert path (atom_module, imports)
+        throw (IO.userError s!"{path}: Manifest module {module_import} also names {previous}")
+    paths := paths.insert module_import path
+    headers := headers.insert path (module_import, imports)
+  let mut issues := []
   for (path, providers) in required do
     let some (_, actual) := headers[path]?
       | throw (IO.userError s!"{path}: no authored Manifest import header")
     let expected ← providers.mapM fun provider => do
       let some (name, _) := headers[provider]?
-        | throw (IO.userError s!"{path}: no Atom ID for required Manifest {provider}")
+        | throw (IO.userError s!"{path}: no module name for required Manifest {provider}")
       pure name
     if let some issue := manifest_import_issue expected actual then
-      throw (IO.userError s!"{path}: {issue}")
+      issues := s!"{path}: {issue}" :: issues
+  unless issues.isEmpty do
+    throw (IO.userError (String.intercalate "\n" issues.reverse))
   emit_boilerplate_input statements (placements ++ property_placements)
   IO.println s!"PASS explicit imports for {required.length} Model Manifests"
 
@@ -494,7 +514,7 @@ private def check_manifest_imports (origins : Array BlockOrigin)
   let rows := (origins.map fun origin =>
     let path := manifest_import_path origin.manifest
     let explicit := if origin.template == "node_manifest" then ["property-manifest.md"] else []
-    (path, origin.atom_module, origin.declared_imports, explicit ++ imports[path]?.getD [])).toList.eraseDups
+    (path, origin.module_import, origin.declared_imports, explicit ++ imports[path]?.getD [])).toList.eraseDups
   let metadata := Syntax.mkStrLit (toJson rows).compress
   let placements ← placement_facts.mapM fun (path, name) => do
     let key := Syntax.mkStrLit (manifest_import_path path)
@@ -552,11 +572,12 @@ private def checked_relation_catalog (owners : Std.HashMap Name String)
   return relation_catalog
 
 private def check_node_dependencies (owners : Std.HashMap Name String) (authored_unowned : Std.HashSet Name)
+    (origins : Array BlockOrigin)
     (nodes : Array Name)
     (parent_facts relations : Array (System.FilePath × Name)) (counterparts : Array Name) :
     Elab.Command.CommandElabM Unit := Elab.Command.liftTermElabM do
   let env ← getEnv
-  let graph := manifest_dependencies env owners authored_unowned
+  let graph := manifest_dependencies env owners authored_unowned origins
   let base := "metamodel"
   let root := "model-manifest.md"
   let root_ref ← dependency_text ``Model.address (mkConst ``anechoic_model)
@@ -613,10 +634,15 @@ private def base_declaration_owners : List (Name × List Name) := [
   (`anechoic_project_model, [``Manifest, ``Model, ``ProjectModel])
 ]
 
-private def require_layer_ownership (env : Environment) : Elab.Command.CommandElabM Unit := do
+private def require_layer_ownership (env : Environment) (origins : Array BlockOrigin) :
+    Elab.Command.CommandElabM Unit := do
   for (module_name, declarations) in base_declaration_owners do
     for name in declarations do
-      unless (env.getModuleIdxFor? name).map (env.header.moduleNames[·]!) == some module_name do
+      let some index := env.getModuleIdxFor? name
+        | throwError "{name}: missing compiled declaration"
+      let provider := env.header.moduleNames[index]!
+      let group := (← source_origin origins provider name).map (·.group_name) |>.getD provider
+      unless group == module_name do
         throwError "{name}: expected the declaration to belong to {module_name}"
   for (name, fields) in [
       (``Anechoic.AbstractModel.Node, [`name]),
@@ -632,8 +658,8 @@ run_cmd do
   check_validation_pattern
   let origins ← manifest_origins
   let env ← getEnv
-  require_layer_ownership env
-  let abstract_sources := (origins.filter (·.module_name == `anechoic_abstract_model)).toList.map
+  require_layer_ownership env origins
+  let abstract_sources := (origins.filter (·.group_name == `anechoic_abstract_model)).toList.map
     fun origin => manifest_import_path origin.manifest
   unless abstract_sources.isPerm ["node-manifest.md", "relation-manifest.md", "property-manifest.md", "axis-manifest.md"] do
     throwError "L2 must assemble only the four base Manifests"
@@ -641,8 +667,14 @@ run_cmd do
   for (module_name, _) in metamodel_sources do
     let some index := env.getModuleIdx? module_name
       | throwError "Missing compiled metamodel module {module_name}"
-    let names := env.header.moduleData[index]!.constants.toList.map
+    let mut names := env.header.moduleData[index]!.constants.toList.map
       (fun declaration => privateToUserName declaration.name)
+    for native in ((origins.filter (·.group_name == module_name)).toList.map (·.module_name)).eraseDups do
+      let some native_index := env.getModuleIdx? native
+        | throwError "Missing compiled Manifest {native}"
+      for declaration in env.header.moduleData[native_index]!.constants do
+        if (← source_origin origins native declaration.name).any (·.group_name == module_name) then
+          names := privateToUserName declaration.name :: names
     for name in names do
       if let some previous := base_names.find? (·.isPrefixOf name) then
         throwError "{name}: {module_name} cannot extend the upstream declaration {previous}"
@@ -663,20 +695,19 @@ run_cmd do
   let mut properties : Array (BlockOrigin × Name) := #[]
   let mut dependency_owners : Std.HashMap Name String := {}
   let mut authored_unowned : Std.HashSet Name := {}
-  for (module_name, root) in [(`model_manifests, `Anechoic.Model), (`relation_catalog, `Anechoic.RelationModel)] do
+  for module_name in model_modules origins do
     let some index := env.getModuleIdx? module_name
       | throwError "Missing compiled module {module_name}"
     for declaration in env.header.moduleData[index]!.constants do
+      let origin ← source_origin origins module_name declaration.name
+      if origin.any (!model_source ·) || (origin.isNone &&
+          module_name != `model_manifests && module_name != `relation_catalog) then continue
       let name := privateToUserName declaration.name
       if let some base_name := base_names.find? (·.isPrefixOf name) then
         throwError "{name}: only the metamodel may declare fields or definitions under {base_name}"
       if let .axiomInfo _ := declaration then
         throwError "{name}: axioms are not permitted in authored Manifests"
       let position ← findDeclarationRanges? declaration.name
-      let origin := position.bind fun position =>
-        let line := position.range.pos.line
-        origins.find? (fun origin =>
-          origin.module_name == module_name && decide (origin.first_line ≤ line && line ≤ origin.last_line))
       let kind := if (env.getProjectionFnInfo? declaration.name).isSome then none
         else declared_template declaration.type
       if let .thmInfo _ := declaration then
@@ -685,13 +716,14 @@ run_cmd do
       if position.isSome && origin.isNone then
         authored_unowned := authored_unowned.insert declaration.name
       if let some source := origin then
+        let root := if source.group_name == `relation_catalog then `Anechoic.RelationModel else `Anechoic.Model
         dependency_owners := dependency_owners.insert declaration.name (manifest_import_path source.manifest)
         unless root.isPrefixOf name do
           throwError "{source.manifest}: {name} must be in namespace {root}"
         if declaration.type.isConstOf ``AtomTemplate then
           atom_template_declarations := atom_template_declarations.push declaration.name
         if declaration.type.isConstOf ``ModelRelationFact then
-          if module_name == `relation_catalog then
+          if source.group_name == `relation_catalog then
             relation_parents := relation_parents.push (source.manifest, declaration.name)
           else
             let relation := mkApp (mkConst ``ModelRelationFact.relation) (mkConst declaration.name)
@@ -741,7 +773,7 @@ run_cmd do
       else if kind.isSome then
         throwError "{name}: canonical declaration has no source Manifest"
   for origin in origins do
-    if !(metamodel_sources.any (·.1 == origin.module_name)) ||
+    if model_source origin ||
         ["derived_property_manifest", "derived_relation_manifest"].contains origin.template then
       check_template origin ((entries.find? (·.1 == origin.manifest)).map Prod.snd)
   let checks ← template_checks.mapM fun (source, declaration, validator) => do
@@ -749,7 +781,7 @@ run_cmd do
     `(check_manifest_value $(mkIdent validator) $(mkIdent declaration) $origin)
   Elab.Command.elabCommand (← `(#eval ([$checks,*] : List (IO Unit)).forM id))
   if (← getThe Elab.Command.State).messages.hasErrors then return
-  check_node_dependencies dependency_owners authored_unowned nodes parent_facts relations counterparts
+  check_node_dependencies dependency_owners authored_unowned origins nodes parent_facts relations counterparts
   check_manifest_imports origins (parent_facts ++ relation_parents) general_manifests properties
   check_property_catalog nodes properties
   Elab.Command.liftTermElabM do

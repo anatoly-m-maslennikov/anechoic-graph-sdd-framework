@@ -13,12 +13,13 @@ Context:
 Relations:
   IS_CONTAINED_BY: C234
   IS_REPLACEMENT_FOR:
+  - AN-S-5798@4
   - AN-S-5798@1
   - AN-S-5798@2
   - AN-S-5798@3
 State:
   Status: active
-  Version: 4
+  Version: 5
 ---
 
 ## Summary
@@ -33,7 +34,12 @@ Materialize the inverse facts in the DB.
 ## Formal Manifest
 
 ```lean
-import Anechoic.Atoms.AN_S_5776
-import Anechoic.Atoms.AN_S_5823
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_RELATIONS_AND_AXES_C234.relation_manifest_has_realization
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_RELATIONS_AND_AXES_C234.model_manifest_relation_declarations
+namespace Anechoic.RelationModel
+open Anechoic.Model
+
 def is_realization_of := counterpart_relation "is_realization_of" has_realization
+
+end Anechoic.RelationModel
 ```

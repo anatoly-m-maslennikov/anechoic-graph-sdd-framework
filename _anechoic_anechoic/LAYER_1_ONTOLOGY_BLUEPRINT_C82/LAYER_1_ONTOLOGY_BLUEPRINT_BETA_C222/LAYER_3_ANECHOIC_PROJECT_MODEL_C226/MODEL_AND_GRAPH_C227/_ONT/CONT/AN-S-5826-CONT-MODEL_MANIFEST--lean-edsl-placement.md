@@ -8,9 +8,11 @@ Context:
     Viewpoint: ONT/CONT
 Relations:
   IS_CONTAINED_BY: C227
+  IS_REPLACEMENT_FOR:
+  - AN-S-5826@1
 State:
   Status: active
-  Version: 1
+  Version: 2
 ---
 
 ## Summary
@@ -24,10 +26,15 @@ Place the Lean eDSL under the Canonical Model.
 ## Formal Manifest
 
 ```lean
-import Anechoic.Atoms.AN_S_5658
-import Anechoic.Atoms.AN_S_5660
-import Anechoic.Atoms.AN_S_5789
-import Anechoic.Atoms.AN_S_5823
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_manifest_anechoic_canonical_model_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_manifest_model_template_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_RELATIONS_AND_AXES_C234.relation_manifest_is_contained_by
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_RELATIONS_AND_AXES_C234.model_manifest_relation_declarations
+namespace Anechoic.Model
+open Anechoic.RelationModel
+
 def anechoic_lean_edsl_parent : ModelRelationFact :=
   ⟨"Model/Anechoic Lean eDSL", is_contained_by, anechoic_model.address⟩
+
+end Anechoic.Model
 ```

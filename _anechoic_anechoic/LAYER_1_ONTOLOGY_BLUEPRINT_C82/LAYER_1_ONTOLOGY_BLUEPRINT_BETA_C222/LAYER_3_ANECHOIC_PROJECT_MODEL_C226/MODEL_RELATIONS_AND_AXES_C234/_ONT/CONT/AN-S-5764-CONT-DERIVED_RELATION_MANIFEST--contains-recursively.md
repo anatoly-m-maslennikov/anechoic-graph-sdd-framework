@@ -13,12 +13,13 @@ Context:
 Relations:
   IS_CONTAINED_BY: C234
   IS_REPLACEMENT_FOR:
+  - AN-S-5764@4
   - AN-S-5764@1
   - AN-S-5764@2
   - AN-S-5764@3
 State:
   Status: active
-  Version: 4
+  Version: 5
 ---
 
 ## Summary
@@ -33,8 +34,11 @@ Materialize recursive containment in the DB.
 ## Formal Manifest
 
 ```lean
-import Anechoic.Atoms.AN_S_5794
-import Anechoic.Atoms.AN_S_5823
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_RELATIONS_AND_AXES_C234.relation_manifest_is_instantiation_of
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_RELATIONS_AND_AXES_C234.model_manifest_relation_declarations
+namespace Anechoic.RelationModel
+open Anechoic.Model
+
 def contains_recursively : Relation where
   name := "contains_recursively"
   endpoints := [
@@ -45,4 +49,6 @@ def contains_recursively : Relation where
 
 def contains_recursively_parent : ModelRelationFact :=
   relation_model_parent contains_recursively
+
+end Anechoic.RelationModel
 ```

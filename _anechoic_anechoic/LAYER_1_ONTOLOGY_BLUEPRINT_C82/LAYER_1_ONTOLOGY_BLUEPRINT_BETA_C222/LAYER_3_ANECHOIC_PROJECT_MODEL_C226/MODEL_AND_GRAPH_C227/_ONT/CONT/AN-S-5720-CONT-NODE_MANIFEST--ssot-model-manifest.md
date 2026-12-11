@@ -13,12 +13,13 @@ Context:
 Relations:
   IS_CONTAINED_BY: C227
   IS_REPLACEMENT_FOR:
+  - AN-S-5720@4
   - AN-S-5720@1
   - AN-S-5720@2
   - AN-S-5720@3
 State:
   Status: active
-  Version: 4
+  Version: 5
 ---
 
 ## Summary
@@ -32,12 +33,15 @@ An SSOT Artifact provides the source of truth for what it represents.
 ## Formal Manifest
 
 ```lean
-import Anechoic.Atoms.AN_S_5433
-import Anechoic.Atoms.AN_S_5664
-import Anechoic.Atoms.AN_S_5686
-import Anechoic.Atoms.AN_S_5795
-import Anechoic.Atoms.AN_S_5822
-import Anechoic.Atoms.AN_S_5823
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.node_manifest_artifact_model_manifest
+import LAYER_2_ANECHOIC_ABSTRACT_MODEL_C225.model_manifest_node_manifest
+import LAYER_2_ANECHOIC_ABSTRACT_MODEL_C225.model_manifest_property_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_RELATIONS_AND_AXES_C234.relation_manifest_is_narrower_than
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_manifest_node_declarations
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_RELATIONS_AND_AXES_C234.model_manifest_relation_declarations
+namespace Anechoic.Model
+open Anechoic.RelationModel
+
 def ssot_artifact : Node where
   ref := ⟨artifact.ref.name ++ "//SSOT"⟩
   properties := []
@@ -45,4 +49,6 @@ def ssot_artifact : Node where
 
 def ssot_artifact_parent : ModelRelationFact :=
   ⟨ssot_artifact.ref.name, is_narrower_than, artifact.ref.name⟩
+
+end Anechoic.Model
 ```

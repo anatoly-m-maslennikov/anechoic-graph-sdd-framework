@@ -13,12 +13,13 @@ Context:
 Relations:
   IS_CONTAINED_BY: C230
   IS_REPLACEMENT_FOR:
+  - AN-S-5495@4
   - AN-S-5495@1
   - AN-S-5495@2
   - AN-S-5495@3
 State:
   Status: active
-  Version: 4
+  Version: 5
 ---
 
 ## Summary
@@ -32,10 +33,13 @@ The ID identifies the Component across name and folder changes.
 ## Formal Manifest
 
 ```lean
-import Anechoic.Atoms.AN_S_5431
-import Anechoic.Atoms.AN_S_5500
-import Anechoic.Atoms.AN_S_5822
-import Anechoic.Atoms.AN_S_5824
+import LAYER_1_LEAN_EDSL_C224.model_manifest_anechoic_lean_edsl_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.PROJECT_STRUCTURE_C230.node_manifest_component_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_manifest_node_declarations
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_manifest_property_declarations
+namespace Anechoic.Model
+open Anechoic.RelationModel
+
 namespace Component
 
 def id : PropertyManifest where
@@ -50,4 +54,6 @@ def id : PropertyManifest where
   }
 
 end Component
+
+end Anechoic.Model
 ```

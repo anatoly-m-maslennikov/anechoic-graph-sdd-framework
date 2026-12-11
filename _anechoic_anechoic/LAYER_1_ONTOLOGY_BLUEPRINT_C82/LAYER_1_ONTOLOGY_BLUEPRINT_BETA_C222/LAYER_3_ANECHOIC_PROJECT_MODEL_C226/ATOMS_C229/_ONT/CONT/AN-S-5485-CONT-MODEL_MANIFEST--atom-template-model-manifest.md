@@ -9,12 +9,13 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5485@4
   - AN-S-5485@1
   - AN-S-5485@2
   - AN-S-5485@3
 State:
   Status: active
-  Version: 4
+  Version: 5
 ---
 
 ## Summary
@@ -29,9 +30,12 @@ The family sets which Templates it accepts and whether it has a default.
 ## Formal Manifest
 
 ```lean
-import Anechoic.Atoms.AN_S_5664
-import Anechoic.Atoms.AN_S_5724
-import Anechoic.Atoms.AN_S_5822
+import LAYER_2_ANECHOIC_ABSTRACT_MODEL_C225.model_manifest_node_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_template_scope_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_manifest_node_declarations
+namespace Anechoic.Model
+open Anechoic.RelationModel
+
 structure AtomTemplate where
   name : String
   scope : TemplateScope
@@ -49,4 +53,6 @@ def AtomTemplate.accepts (template : AtomTemplate) (token : String) : Bool :=
 
 def template_in_branch (template : Option NodeRef) (ancestor : NodeRef) : Bool :=
   template.any fun ref => ref == ancestor || ref.name.startsWith (ancestor.name ++ "//")
+
+end Anechoic.Model
 ```

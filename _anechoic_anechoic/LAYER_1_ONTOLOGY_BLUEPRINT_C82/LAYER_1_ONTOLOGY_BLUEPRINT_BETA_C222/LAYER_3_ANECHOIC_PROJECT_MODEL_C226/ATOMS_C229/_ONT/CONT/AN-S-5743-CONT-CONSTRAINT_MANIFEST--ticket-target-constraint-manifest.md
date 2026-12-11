@@ -9,6 +9,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5743@6
   - AN-S-5743@5
   - AN-S-5743@4
   - AN-S-5743@1
@@ -16,7 +17,7 @@ Relations:
   - AN-S-5743@3
 State:
   Status: active
-  Version: 6
+  Version: 7
 ---
 
 ## Summary
@@ -26,11 +27,14 @@ Ticket Target Constraint Manifest
 ## Formal Manifest
 
 ```lean
-import Anechoic.Atoms.AN_S_5450
-import Anechoic.Atoms.AN_S_5451
-import Anechoic.Atoms.AN_S_5452
-import Anechoic.Atoms.AN_S_5649
-import Anechoic.Atoms.AN_S_5824
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.property_manifest_atom_header_context_ticket_target_component_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.property_manifest_atom_header_context_ticket_target_endpoint_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.property_manifest_atom_header_context_ticket_target_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.CONSTRAINTS_WORKFLOWS_AND_LIFECYCLE_C235.constraint_manifest_instance_constraint_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_manifest_property_declarations
+namespace Anechoic.Model
+open Anechoic.RelationModel
+
 def ticket_target_admitted (present component_present endpoint_present : Bool) : Bool :=
   !present || component_present || endpoint_present
 
@@ -40,4 +44,6 @@ def ticket_target_constraint : InstanceConstraint (Bool × Bool × Bool) where
     Atom.Header.Directive.Ticket.Target.endpoint]
   holds := fun (present, component_present, endpoint_present) =>
     ticket_target_admitted present component_present endpoint_present = true
+
+end Anechoic.Model
 ```

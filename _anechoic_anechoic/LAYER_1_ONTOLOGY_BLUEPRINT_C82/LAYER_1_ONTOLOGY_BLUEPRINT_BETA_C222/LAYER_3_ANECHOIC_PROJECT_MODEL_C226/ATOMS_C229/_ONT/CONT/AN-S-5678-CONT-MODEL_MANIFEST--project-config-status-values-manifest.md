@@ -9,12 +9,13 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5678@4
   - AN-S-5678@3
   - AN-S-5678@1
   - AN-S-5678@2
 State:
   Status: active
-  Version: 4
+  Version: 5
 ---
 
 ## Summary
@@ -29,8 +30,12 @@ Project Config also receives the base Status values.
 ## Formal Manifest
 
 ```lean
-import Anechoic.Atoms.AN_S_5721
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.model_manifest_status_group_manifest
+namespace Anechoic.Model
+
 -- AN-S-4915@4
 def project_config_status_groups : List (String × Atom.Header.Revision.StatusGroup) :=
   [("active", .current)]
+
+end Anechoic.Model
 ```

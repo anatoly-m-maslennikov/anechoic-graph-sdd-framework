@@ -13,12 +13,13 @@ Context:
 Relations:
   IS_CONTAINED_BY: C233
   IS_REPLACEMENT_FOR:
+  - AN-S-5523@4
   - AN-S-5523@1
   - AN-S-5523@2
   - AN-S-5523@3
 State:
   Status: active
-  Version: 4
+  Version: 5
 ---
 
 ## Summary
@@ -32,12 +33,15 @@ An Event Record identifies an observed occurrence.
 ## Formal Manifest
 
 ```lean
-import Anechoic.Atoms.AN_S_5664
-import Anechoic.Atoms.AN_S_5686
-import Anechoic.Atoms.AN_S_5693
-import Anechoic.Atoms.AN_S_5795
-import Anechoic.Atoms.AN_S_5822
-import Anechoic.Atoms.AN_S_5823
+import LAYER_2_ANECHOIC_ABSTRACT_MODEL_C225.model_manifest_node_manifest
+import LAYER_2_ANECHOIC_ABSTRACT_MODEL_C225.model_manifest_property_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ACTORS_AND_SESSIONS_C233.node_manifest_recorded_model_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_RELATIONS_AND_AXES_C234.relation_manifest_is_narrower_than
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_manifest_node_declarations
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_RELATIONS_AND_AXES_C234.model_manifest_relation_declarations
+namespace Anechoic.Model
+open Anechoic.RelationModel
+
 def event_record : Node where
   ref := ⟨recorded.ref.name ++ "//Event Record"⟩
   properties := ["ID", "Happened At", "Inserted At"]
@@ -45,4 +49,6 @@ def event_record : Node where
 
 def event_record_parent : ModelRelationFact :=
   ⟨event_record.ref.name, is_narrower_than, recorded.ref.name⟩
+
+end Anechoic.Model
 ```

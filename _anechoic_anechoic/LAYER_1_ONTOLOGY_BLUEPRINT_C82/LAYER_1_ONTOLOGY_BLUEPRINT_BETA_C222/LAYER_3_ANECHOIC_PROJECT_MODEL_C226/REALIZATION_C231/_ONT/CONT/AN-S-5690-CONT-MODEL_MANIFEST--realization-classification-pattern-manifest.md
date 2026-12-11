@@ -9,12 +9,13 @@ Context:
 Relations:
   IS_CONTAINED_BY: C231
   IS_REPLACEMENT_FOR:
+  - AN-S-5690@4
   - AN-S-5690@1
   - AN-S-5690@2
   - AN-S-5690@3
 State:
   Status: active
-  Version: 4
+  Version: 5
 ---
 
 ## Summary
@@ -32,20 +33,23 @@ A Package is binary if it directly owns at least one Compiled Binary File. This 
 ## Formal Manifest
 
 ```lean
-import Anechoic.Atoms.AN_S_5428
-import Anechoic.Atoms.AN_S_5429
-import Anechoic.Atoms.AN_S_5436
-import Anechoic.Atoms.AN_S_5437
-import Anechoic.Atoms.AN_S_5490
-import Anechoic.Atoms.AN_S_5525
-import Anechoic.Atoms.AN_S_5664
-import Anechoic.Atoms.AN_S_5668
-import Anechoic.Atoms.AN_S_5675
-import Anechoic.Atoms.AN_S_5676
-import Anechoic.Atoms.AN_S_5705
-import Anechoic.Atoms.AN_S_5726
-import Anechoic.Atoms.AN_S_5727
-import Anechoic.Atoms.AN_S_5822
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.REALIZATION_C231.node_manifest_agentic_module_model_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.REALIZATION_C231.node_manifest_agentic_package_model_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.REALIZATION_C231.node_manifest_asset_model_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.REALIZATION_C231.node_manifest_asset_package_model_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.CARRIERS_C232.node_manifest_compiled_binary_file_model_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.CARRIERS_C232.node_manifest_executable_file_model_manifest
+import LAYER_2_ANECHOIC_ABSTRACT_MODEL_C225.model_manifest_node_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_pattern_manifest_template
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.REALIZATION_C231.node_manifest_programmatic_module_model_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.REALIZATION_C231.node_manifest_programmatic_package_model_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.CARRIERS_C232.model_manifest_source_code_file_suffixes_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.REALIZATION_C231.node_manifest_tests_module_model_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.REALIZATION_C231.node_manifest_tests_package_model_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_manifest_node_declarations
+namespace Anechoic.Model
+open Anechoic.RelationModel
+
 def realization_classification : PatternManifest (String × NodeRef × NodeRef) where
   name := "Realization Classification"
   rules := [
@@ -72,4 +76,6 @@ def classify_module (folder_names : List String) (executable_file_count : Nat) (
     | some (_, _, module_type) => module_type
     | none => programmatic_module.ref
   else asset.ref
+
+end Anechoic.Model
 ```

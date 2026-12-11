@@ -9,11 +9,12 @@ Context:
 Relations:
   IS_CONTAINED_BY: C235
   IS_REPLACEMENT_FOR:
+  - AN-S-5479@3
   - AN-S-5479@1
   - AN-S-5479@2
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -28,8 +29,11 @@ Each named predecessor must resolve to one revision before promotion. The promot
 ## Formal Manifest
 
 ```lean
-import Anechoic.Atoms.AN_S_5476
-import Anechoic.Atoms.AN_S_5653
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.constraint_manifest_atom_revision_identity_population_constraint_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.CONSTRAINTS_WORKFLOWS_AND_LIFECYCLE_C235.model_manifest_lifecycle_manifest_base_types
+namespace Anechoic.Model
+open Anechoic.RelationModel
+
 def exact_revision_ref (revision : AtomRevision) : String × Nat :=
   (revision.atom_id, revision.version)
 
@@ -52,4 +56,6 @@ def replacement_archival_targets (edge : LifecycleTransition) (promoted : AtomRe
 def replacement_links_after_promotion (existing archival_targets : List (String × Nat)) :
     List (String × Nat) :=
   existing ++ archival_targets.filter (fun target => !existing.contains target)
+
+end Anechoic.Model
 ```

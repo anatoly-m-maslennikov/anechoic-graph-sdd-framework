@@ -13,12 +13,13 @@ Context:
 Relations:
   IS_CONTAINED_BY: C231
   IS_REPLACEMENT_FOR:
+  - AN-S-5623@4
   - AN-S-5623@1
   - AN-S-5623@2
   - AN-S-5623@3
 State:
   Status: active
-  Version: 4
+  Version: 5
 ---
 
 ## Summary
@@ -32,10 +33,13 @@ Tag Name names the associated Git tag.
 ## Formal Manifest
 
 ```lean
-import Anechoic.Atoms.AN_S_5431
-import Anechoic.Atoms.AN_S_5619
-import Anechoic.Atoms.AN_S_5822
-import Anechoic.Atoms.AN_S_5824
+import LAYER_1_LEAN_EDSL_C224.model_manifest_anechoic_lean_edsl_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.REALIZATION_C231.node_manifest_github_release_model_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_manifest_node_declarations
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_manifest_property_declarations
+namespace Anechoic.Model
+open Anechoic.RelationModel
+
 namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Release»
 
 def tag_name : PropertyManifest where
@@ -46,4 +50,6 @@ def tag_name : PropertyManifest where
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 
 end «Graph/Node//Artifact//GitHub Artifact//GitHub Release»
+
+end Anechoic.Model
 ```

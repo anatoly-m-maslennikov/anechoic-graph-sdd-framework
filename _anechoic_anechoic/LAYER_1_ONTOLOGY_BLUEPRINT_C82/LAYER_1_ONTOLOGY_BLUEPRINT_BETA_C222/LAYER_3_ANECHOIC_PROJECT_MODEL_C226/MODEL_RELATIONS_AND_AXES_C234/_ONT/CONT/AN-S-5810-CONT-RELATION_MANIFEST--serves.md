@@ -13,12 +13,13 @@ Context:
 Relations:
   IS_CONTAINED_BY: C234
   IS_REPLACEMENT_FOR:
+  - AN-S-5810@4
   - AN-S-5810@1
   - AN-S-5810@2
   - AN-S-5810@3
 State:
   Status: active
-  Version: 4
+  Version: 5
 ---
 
 ## Summary
@@ -33,8 +34,11 @@ The target is an admitted Project Manifest or Project Goal.
 ## Formal Manifest
 
 ```lean
-import Anechoic.Atoms.AN_S_5794
-import Anechoic.Atoms.AN_S_5823
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_RELATIONS_AND_AXES_C234.relation_manifest_is_instantiation_of
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_RELATIONS_AND_AXES_C234.model_manifest_relation_declarations
+namespace Anechoic.RelationModel
+open Anechoic.Model
+
 def serves : Relation where
   name := "SERVES"
   endpoints := [
@@ -45,4 +49,6 @@ def serves : Relation where
 
 def serves_parent : ModelRelationFact :=
   relation_model_parent serves
+
+end Anechoic.RelationModel
 ```

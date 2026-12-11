@@ -13,12 +13,13 @@ Context:
 Relations:
   IS_CONTAINED_BY: C228
   IS_REPLACEMENT_FOR:
+  - AN-S-5708@4
   - AN-S-5708@1
   - AN-S-5708@2
   - AN-S-5708@3
 State:
   Status: active
-  Version: 4
+  Version: 5
 ---
 
 ## Summary
@@ -33,17 +34,20 @@ The Anechoic Model declares this Template.
 ## Formal Manifest
 
 ```lean
-import Anechoic.Atoms.AN_S_5458
-import Anechoic.Atoms.AN_S_5485
-import Anechoic.Atoms.AN_S_5658
-import Anechoic.Atoms.AN_S_5680
-import Anechoic.Atoms.AN_S_5681
-import Anechoic.Atoms.AN_S_5707
-import Anechoic.Atoms.AN_S_5724
-import Anechoic.Atoms.AN_S_5789
-import Anechoic.Atoms.AN_S_5795
-import Anechoic.Atoms.AN_S_5822
-import Anechoic.Atoms.AN_S_5823
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.model_manifest_atom_family_format
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.model_manifest_atom_template_model_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_manifest_anechoic_canonical_model_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_manifest_anechoic_model_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_manifest_project_model_type_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.model_manifest_specification_atom_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_template_scope_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_RELATIONS_AND_AXES_C234.relation_manifest_is_contained_by
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_RELATIONS_AND_AXES_C234.relation_manifest_is_narrower_than
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_manifest_node_declarations
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_RELATIONS_AND_AXES_C234.model_manifest_relation_declarations
+namespace Anechoic.Model
+open Anechoic.RelationModel
+
 def axiom_template : AtomTemplate where
   name := "Axiom"
   scope := .project
@@ -56,4 +60,6 @@ def axiom_template_parent : ModelRelationFact :=
 
 def axiom_template_ownership : ModelRelationFact :=
   ⟨axiom_template.ref.name, is_contained_by, anechoic_project_model.address⟩
+
+end Anechoic.Model
 ```

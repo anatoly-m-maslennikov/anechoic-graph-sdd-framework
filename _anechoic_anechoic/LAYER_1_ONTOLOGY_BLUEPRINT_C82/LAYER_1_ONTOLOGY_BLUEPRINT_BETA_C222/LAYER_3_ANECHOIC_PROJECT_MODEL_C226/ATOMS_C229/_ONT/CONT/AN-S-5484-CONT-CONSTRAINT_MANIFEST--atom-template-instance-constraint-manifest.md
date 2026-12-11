@@ -9,6 +9,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5484@8
   - AN-S-5484@7
   - AN-S-5484@6
   - AN-S-5484@5
@@ -18,7 +19,7 @@ Relations:
   - AN-S-5484@3
 State:
   Status: active
-  Version: 8
+  Version: 9
 ---
 
 ## Summary
@@ -28,38 +29,41 @@ Atom Template Instance Constraint Manifest
 ## Formal Manifest
 
 ```lean
-import Anechoic.Atoms.AN_S_5458
-import Anechoic.Atoms.AN_S_5459
-import Anechoic.Atoms.AN_S_5466
-import Anechoic.Atoms.AN_S_5485
-import Anechoic.Atoms.AN_S_5649
-import Anechoic.Atoms.AN_S_5664
-import Anechoic.Atoms.AN_S_5708
-import Anechoic.Atoms.AN_S_5709
-import Anechoic.Atoms.AN_S_5710
-import Anechoic.Atoms.AN_S_5711
-import Anechoic.Atoms.AN_S_5712
-import Anechoic.Atoms.AN_S_5714
-import Anechoic.Atoms.AN_S_5715
-import Anechoic.Atoms.AN_S_5716
-import Anechoic.Atoms.AN_S_5718
-import Anechoic.Atoms.AN_S_5724
-import Anechoic.Atoms.AN_S_5728
-import Anechoic.Atoms.AN_S_5729
-import Anechoic.Atoms.AN_S_5730
-import Anechoic.Atoms.AN_S_5731
-import Anechoic.Atoms.AN_S_5732
-import Anechoic.Atoms.AN_S_5734
-import Anechoic.Atoms.AN_S_5736
-import Anechoic.Atoms.AN_S_5737
-import Anechoic.Atoms.AN_S_5738
-import Anechoic.Atoms.AN_S_5740
-import Anechoic.Atoms.AN_S_5741
-import Anechoic.Atoms.AN_S_5744
-import Anechoic.Atoms.AN_S_5745
-import Anechoic.Atoms.AN_S_5822
-import Anechoic.Atoms.AN_S_5823
-import Anechoic.Atoms.AN_S_5824
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.model_manifest_atom_family_format
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.property_manifest_atom_header_atom_family_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.property_manifest_atom_header_context_template_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.model_manifest_atom_template_model_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.CONSTRAINTS_WORKFLOWS_AND_LIFECYCLE_C235.constraint_manifest_instance_constraint_manifest
+import LAYER_2_ANECHOIC_ABSTRACT_MODEL_C225.model_manifest_node_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_axiom_template_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_component_manifest_template_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_decision_template_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_endpoint_manifest_template
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_entry_manifest_template_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_specification_manifest_group_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_policy_template_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_project_manifest_template
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_solution_template_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_template_scope_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_analysis_report_template_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.model_manifest_ticket_asset_group_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.model_manifest_ticket_atom_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_bug_template_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_epic_template_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.model_manifest_ticket_issue_group_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_opportunity_template_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_problem_template_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_question_template_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_risk_template_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_spec_proposal_template_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_task_template_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_work_report_template_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_manifest_node_declarations
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_RELATIONS_AND_AXES_C234.model_manifest_relation_declarations
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_manifest_property_declarations
+namespace Anechoic.Model
+open Anechoic.RelationModel
+
 def abstract_atom_kinds : List ModelRelationFact :=
   [spec_manifest_parent, structure_manifest_parent, model_manifest_parent, entity_manifest_parent,
     ticket_atom_parent, ticket_asset_parent]
@@ -120,6 +124,8 @@ def atom_template_constraint (model_config_templates : List AtomTemplate := []) 
   holds := fun (family, role, template) =>
     (if template.isNone then !atom_role_requires_template role
       else atom_template_admitted family template model_config_templates) = true
+
+end Anechoic.Model
 ```
 
 ### Meaning

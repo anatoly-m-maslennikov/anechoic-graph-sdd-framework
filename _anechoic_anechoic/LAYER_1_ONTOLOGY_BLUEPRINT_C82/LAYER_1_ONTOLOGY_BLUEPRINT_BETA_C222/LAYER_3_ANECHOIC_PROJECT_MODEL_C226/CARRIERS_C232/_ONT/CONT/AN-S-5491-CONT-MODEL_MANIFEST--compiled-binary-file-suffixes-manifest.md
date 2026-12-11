@@ -9,11 +9,12 @@ Context:
 Relations:
   IS_CONTAINED_BY: C232
   IS_REPLACEMENT_FOR:
+  - AN-S-5491@3
   - AN-S-5491@1
   - AN-S-5491@2
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -36,7 +37,9 @@ A Compiled Binary File can have any name. Binary Package status uses the admitte
 ## Formal Manifest
 
 ```lean
-import Anechoic.Atoms.AN_S_5668
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_pattern_manifest_template
+namespace Anechoic.Model
+
 def compiled_binary_file_suffixes : PatternManifest String where
   name := "Compiled Binary File suffix hints"
   rules := [
@@ -46,4 +49,6 @@ def compiled_binary_file_suffixes : PatternManifest String where
 
 def has_compiled_binary_file_suffix_hint (suffix : String) : Bool :=
   compiled_binary_file_suffixes.rules.contains suffix.toLower
+
+end Anechoic.Model
 ```

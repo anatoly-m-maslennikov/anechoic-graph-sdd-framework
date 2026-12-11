@@ -13,13 +13,14 @@ Context:
 Relations:
   IS_CONTAINED_BY: C234
   IS_REPLACEMENT_FOR:
+  - AN-S-5789@5
   - AN-S-5789@4
   - AN-S-5789@1
   - AN-S-5789@2
   - AN-S-5789@3
 State:
   Status: active
-  Version: 5
+  Version: 6
 ---
 
 ## Summary
@@ -34,10 +35,13 @@ A Model Manifest can place a declaration under any direct Model parent.
 ## Formal Manifest
 
 ```lean
-import Anechoic.Atoms.AN_S_5834
-import Anechoic.Atoms.AN_S_5431
-import Anechoic.Atoms.AN_S_5794
-import Anechoic.Atoms.AN_S_5823
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.REALIZATION_C231.model_manifest_package_model_address_manifest
+import LAYER_1_LEAN_EDSL_C224.model_manifest_anechoic_lean_edsl_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_RELATIONS_AND_AXES_C234.relation_manifest_is_instantiation_of
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_RELATIONS_AND_AXES_C234.model_manifest_relation_declarations
+namespace Anechoic.RelationModel
+open Anechoic.Model
+
 def is_contained_by : Relation where
   name := "IS_CONTAINED_BY"
   endpoints := [
@@ -54,4 +58,6 @@ def is_contained_by : Relation where
 
 def is_contained_by_parent : ModelRelationFact :=
   relation_model_parent is_contained_by
+
+end Anechoic.RelationModel
 ```

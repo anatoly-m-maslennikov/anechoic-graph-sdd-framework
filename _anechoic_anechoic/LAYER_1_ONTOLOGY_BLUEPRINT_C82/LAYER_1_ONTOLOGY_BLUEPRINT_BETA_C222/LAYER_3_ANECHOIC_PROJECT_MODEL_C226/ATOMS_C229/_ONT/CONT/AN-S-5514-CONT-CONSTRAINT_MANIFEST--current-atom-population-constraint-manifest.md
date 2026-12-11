@@ -9,12 +9,13 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5514@4
   - AN-S-5514@1
   - AN-S-5514@2
   - AN-S-5514@3
 State:
   Status: active
-  Version: 4
+  Version: 5
 ---
 
 ## Summary
@@ -24,14 +25,17 @@ Current Atom Population Constraint Manifest
 ## Formal Manifest
 
 ```lean
-import Anechoic.Atoms.AN_S_5458
-import Anechoic.Atoms.AN_S_5476
-import Anechoic.Atoms.AN_S_5478
-import Anechoic.Atoms.AN_S_5480
-import Anechoic.Atoms.AN_S_5674
-import Anechoic.Atoms.AN_S_5788
-import Anechoic.Atoms.AN_S_5822
-import Anechoic.Atoms.AN_S_5823
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.model_manifest_atom_family_format
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.constraint_manifest_atom_revision_identity_population_constraint_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.node_manifest_atom_revision_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.constraint_manifest_atom_status_instance_constraint_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.CONSTRAINTS_WORKFLOWS_AND_LIFECYCLE_C235.constraint_manifest_population_constraint_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_RELATIONS_AND_AXES_C234.relation_manifest_is_constraint_for
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_manifest_node_declarations
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_RELATIONS_AND_AXES_C234.model_manifest_relation_declarations
+namespace Anechoic.Model
+open Anechoic.RelationModel
+
 def atom_statuses_in_uniqueness_scope (family : AtomFamily) (custom_ticket_statuses : List String := []) :
     List String :=
   match family with
@@ -52,6 +56,8 @@ def current_atom_uniqueness (custom_ticket_statuses : List String := []) : Popul
 
 def current_atom_identity_constraint_subject : ModelRelationFact :=
   ⟨current_atom_uniqueness.name, is_constraint_for, atom_revision.ref.name⟩
+
+end Anechoic.Model
 ```
 
 ### Meaning

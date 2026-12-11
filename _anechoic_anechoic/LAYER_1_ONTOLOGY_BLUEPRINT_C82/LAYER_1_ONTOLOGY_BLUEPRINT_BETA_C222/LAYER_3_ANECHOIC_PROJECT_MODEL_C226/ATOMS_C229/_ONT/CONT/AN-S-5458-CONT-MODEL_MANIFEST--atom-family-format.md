@@ -9,11 +9,12 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5458@3
   - AN-S-5458@2
   - AN-S-5458@1
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -28,6 +29,8 @@ It maps family values to source markers. Role abbreviations use the initial of e
 ## Formal Manifest
 
 ```lean
+namespace Anechoic.Model
+
 inductive AtomFamily where
   | spec | ticket | project_config
   deriving DecidableEq, Repr
@@ -39,4 +42,6 @@ def AtomFamily.marker : AtomFamily → String
 
 def role_abbreviation (name : String) : String :=
   String.ofList ((name.splitOn " ").filterMap (fun word => word.toList.head?))
+
+end Anechoic.Model
 ```

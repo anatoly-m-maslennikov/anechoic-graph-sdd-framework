@@ -8,9 +8,10 @@ structure BlockOrigin where
   manifest : System.FilePath
   template : String
   declaration_kind : Option String
-  atom_module : String
+  module_import : String
   declared_imports : List String
   module_name : Name
+  group_name : Name
   first_line : Nat
   last_line : Nat
 
@@ -21,7 +22,7 @@ def metamodel_sources : List (Name × System.FilePath) := [
   (`anechoic_project_model, "anechoic_project_model.lean")]
 
 private def import_policy : List (System.FilePath × List Name) := [
-  ("lean_edsl.lean", [`Std.Time.Format, `Lean]),
+  ("lean_edsl.lean", [`Lean]),
   ("formal_statement_syntax.lean", [`Lean]),
   ("anechoic_abstract_model.lean", [`lean_edsl]),
   ("project_kinds.lean", [`anechoic_abstract_model]),
@@ -53,16 +54,20 @@ private def import_policy : List (System.FilePath × List Name) := [
 ]
 
 private def check_imports : IO Unit := do
+  let assemblies ← IO.ofExcept (Json.parse (← IO.FS.readFile "engine-imports.json"))
   for (file, allowed) in import_policy do
     let source ← IO.FS.readFile file
     let (imports, _, messages) ← Elab.parseImports source (some file.toString)
     if messages.hasErrors then
       throw (IO.userError s!"{file}: invalid Lean import header")
     let init_imports : Array Import := #[{ module := `Init }, { module := `Init, isMeta := true }]
-    let expected := init_imports ++ (allowed.map fun name => ({ module := name } : Import)).toArray
+    let stem := (file.fileName.getD "").dropEnd ".lean".length |>.toString
+    let native := (assemblies.getObjValAs? (List String) stem).toOption.getD []
+    let approved := native.map String.toName ++ allowed
+    let expected := init_imports ++ (approved.map fun name => ({ module := name } : Import)).toArray
     unless imports == expected do
       let actual := String.intercalate ", " (imports.toList.drop 2 |>.map toString)
-      throw (IO.userError s!"{file}: import policy requires {allowed}, found {actual}")
+      throw (IO.userError s!"{file}: import policy requires {approved}, found {actual}")
 
 structure ManifestEvidence where
   template : String
@@ -71,6 +76,9 @@ structure ManifestEvidence where
   family : Option String := none
   declaration_kind : Option String := none
   extra_imports : Option (List String) := none
+  module : Option String := none
+  source_file : Option String := none
+  groups : Option (List String) := none
   deriving FromJson
 
 private def source_entry (catalog : Json) (name : String) : Except String ManifestEvidence := do
@@ -97,17 +105,8 @@ def manifest_code_and_imports (code : String) : String × List String :=
   let lines := code.splitOn "\n"
   let header := lines.takeWhile (·.startsWith "import ")
   (String.intercalate "\n" (lines.drop header.length),
-    (header.filter (·.startsWith "import Anechoic.Atoms.")).map fun line =>
+    (header.filter (·.startsWith "import LAYER_")).map fun line =>
       (line.drop "import ".length).toString)
-
-private def carrier_module (header : String) : Except String String := do
-  let [id] := (header.splitOn "\n").filterMap fun line =>
-    if line.startsWith "Atom ID: " then some (line.drop "Atom ID: ".length).toString else none
-    | throw "Expected one Beta Atom ID"
-  let ["AN", "S", ordinal] := id.splitOn "-"
-    | throw s!"Invalid Spec Atom ID {id}"
-  unless ordinal.toNat?.isSome do throw s!"Invalid Spec Atom ID {id}"
-  return s!"Anechoic.Atoms.AN_S_{ordinal}"
 
 private def formals (file : System.FilePath) (text : String)
     (evidence : ManifestEvidence) : IO (List String × List String) := do
@@ -141,35 +140,23 @@ private def formals (file : System.FilePath) (text : String)
   return (blocks.reverse, imports)
 
 private def locate_block (file : System.FilePath) (evidence : ManifestEvidence) (block : String)
-    (atom_module : String) (declared_imports : List String)
-    (modules : List (Name × String)) : IO BlockOrigin := do
-  let mut locations := []
-  for (module_name, source) in modules do
-    match source.splitOn block with
-    | [_] => pure ()
-    | [before, after] =>
-      if (before.isEmpty || before.endsWith "\n") && (after.isEmpty || after.startsWith "\n") then
-        let first_line := (before.splitOn "\n").length
-        let last_line := first_line + (block.splitOn "\n").length - 1
-        let origin : BlockOrigin := {
-          manifest := file
-          template := evidence.template
-          declaration_kind := evidence.declaration_kind
-          atom_module, declared_imports
-          module_name, first_line, last_line
-        }
-        locations := origin :: locations
-    | _ => throw (IO.userError s!"{file}: its Lean block appears more than once in {module_name}.lean")
-  let [origin] := locations
-    | throw (IO.userError s!"{file}: expected its Lean block in exactly one compiled module")
-  return origin
+    (module_import : String) (group_name : Name) (declared_imports : List String)
+    (source : String) : IO BlockOrigin := do
+  let [before, after] := source.splitOn block
+    | throw (IO.userError s!"{file}: expected its Formal Manifest block exactly once in {module_import}")
+  unless (before.isEmpty || before.endsWith "\n") && (after.isEmpty || after.startsWith "\n") do
+    throw (IO.userError s!"{file}: invalid Formal Manifest block boundary in {module_import}")
+  let first_line := (before.splitOn "\n").length
+  let last_line := first_line + (block.splitOn "\n").length - 1
+  return {
+    manifest := file
+    template := evidence.template
+    declaration_kind := evidence.declaration_kind
+    module_import, declared_imports, group_name, first_line, last_line
+    module_name := module_import.toName
+  }
 
 def manifest_origins : IO (Array BlockOrigin) := do
-  let authored := [`model_manifests, `relation_catalog, `model_ownership_checks].map
-    fun name => (name, System.FilePath.mk s!"{name}.lean")
-  let modules ← (metamodel_sources ++ authored).mapM fun (name, path) => do
-    let source ← IO.FS.readFile path
-    return (name, source)
   let mut origins := #[]
   for directory in [("." : System.FilePath), "relations"] do
     let catalog ← evidence_catalog directory
@@ -191,12 +178,19 @@ def manifest_origins : IO (Array BlockOrigin) := do
       let text ← IO.FS.readFile carrier
       unless text.startsWith "---\n" do
         throw (IO.userError s!"{carrier}: missing Atom Header")
-      let header :: body :: rest := text.splitOn "\n---\n"
+      let _ :: body :: rest := text.splitOn "\n---\n"
         | throw (IO.userError s!"{carrier}: unclosed Atom Header")
-      let atom_module ← IO.ofExcept (carrier_module header)
+      let some module_import := evidence.module
+        | throw (IO.userError s!"{carrier}: missing extracted Manifest module name")
+      let some source_file := evidence.source_file
+        | throw (IO.userError s!"{carrier}: missing extracted Manifest path")
+      let source ← IO.FS.readFile source_file
       let (declaration_blocks, imports) ← formals carrier (String.intercalate "\n---\n" (body :: rest)) evidence
-      for block in declaration_blocks do
-        let origin ← locate_block key evidence block atom_module imports modules
+      let groups := evidence.groups.getD []
+      unless groups.length == declaration_blocks.length do
+        throw (IO.userError s!"{carrier}: incomplete engine placement")
+      for (block, group) in declaration_blocks.zip groups do
+        let origin ← locate_block key evidence block module_import group.toName imports source
         if let some prior := origins.find? (fun current =>
             current.module_name == origin.module_name &&
             decide (current.first_line ≤ origin.last_line && origin.first_line ≤ current.last_line)) then

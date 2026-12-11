@@ -1,9 +1,1 @@
 import lean_edsl
-
-@@ATOM node-manifest.md#0@@
-
-@@ATOM relation-manifest.md#0@@
-
-@@ATOM axis-manifest.md#0@@
-
-@@ATOM property-manifest.md#0@@

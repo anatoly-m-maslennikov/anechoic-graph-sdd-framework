@@ -9,13 +9,14 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5480@5
   - AN-S-5480@4
   - AN-S-5480@1
   - AN-S-5480@2
   - AN-S-5480@3
 State:
   Status: active
-  Version: 5
+  Version: 6
 ---
 
 ## Summary
@@ -25,16 +26,19 @@ Atom Status Instance Constraint Manifest
 ## Formal Manifest
 
 ```lean
-import Anechoic.Atoms.AN_S_5458
-import Anechoic.Atoms.AN_S_5459
-import Anechoic.Atoms.AN_S_5471
-import Anechoic.Atoms.AN_S_5488
-import Anechoic.Atoms.AN_S_5649
-import Anechoic.Atoms.AN_S_5678
-import Anechoic.Atoms.AN_S_5719
-import Anechoic.Atoms.AN_S_5721
-import Anechoic.Atoms.AN_S_5742
-import Anechoic.Atoms.AN_S_5824
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.model_manifest_atom_family_format
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.property_manifest_atom_header_atom_family_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.property_manifest_atom_header_state_status_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.model_manifest_base_status_values_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.CONSTRAINTS_WORKFLOWS_AND_LIFECYCLE_C235.constraint_manifest_instance_constraint_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.model_manifest_project_config_status_values_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.model_manifest_specification_status_values_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.model_manifest_status_group_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.model_manifest_ticket_status_values_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_manifest_property_declarations
+namespace Anechoic.Model
+open Anechoic.RelationModel
+
 def atom_status_groups (family : AtomFamily) (custom_ticket_statuses : List String := []) :
     List (String × Atom.Header.Revision.StatusGroup) :=
   base_atom_status_groups ++
@@ -59,6 +63,8 @@ def atom_status_constraint (custom_ticket_statuses : List String := []) :
   name := "Atom Status by Family"
   properties := [Atom.Header.Identity.role, Atom.Header.Revision.status]
   holds := fun (family, status) => status ∈ allowed_atom_statuses family custom_ticket_statuses
+
+end Anechoic.Model
 ```
 
 ### Meaning

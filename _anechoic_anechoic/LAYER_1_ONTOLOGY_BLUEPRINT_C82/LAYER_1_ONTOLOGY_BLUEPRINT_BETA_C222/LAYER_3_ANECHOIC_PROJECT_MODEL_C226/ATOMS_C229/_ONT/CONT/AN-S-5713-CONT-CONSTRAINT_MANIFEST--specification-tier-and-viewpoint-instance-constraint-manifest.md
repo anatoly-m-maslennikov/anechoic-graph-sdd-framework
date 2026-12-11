@@ -9,6 +9,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5713@9
   - AN-S-5713@8
   - AN-S-5713@7
   - AN-S-5713@6
@@ -19,7 +20,7 @@ Relations:
   - AN-S-5713@3
 State:
   Status: active
-  Version: 9
+  Version: 10
 ---
 
 ## Summary
@@ -29,24 +30,27 @@ Specification Tier and Viewpoint Instance Constraint Manifest
 ## Formal Manifest
 
 ```lean
-import Anechoic.Atoms.AN_S_5442
-import Anechoic.Atoms.AN_S_5445
-import Anechoic.Atoms.AN_S_5446
-import Anechoic.Atoms.AN_S_5458
-import Anechoic.Atoms.AN_S_5459
-import Anechoic.Atoms.AN_S_5466
-import Anechoic.Atoms.AN_S_5485
-import Anechoic.Atoms.AN_S_5649
-import Anechoic.Atoms.AN_S_5664
-import Anechoic.Atoms.AN_S_5708
-import Anechoic.Atoms.AN_S_5709
-import Anechoic.Atoms.AN_S_5712
-import Anechoic.Atoms.AN_S_5714
-import Anechoic.Atoms.AN_S_5718
-import Anechoic.Atoms.AN_S_5753
-import Anechoic.Atoms.AN_S_5822
-import Anechoic.Atoms.AN_S_5823
-import Anechoic.Atoms.AN_S_5824
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.property_manifest_atom_header_context_project_config_viewpoint_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.property_manifest_atom_header_context_specification_tier_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.property_manifest_atom_header_context_specification_viewpoint_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.model_manifest_atom_family_format
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.property_manifest_atom_header_atom_family_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.property_manifest_atom_header_context_template_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.model_manifest_atom_template_model_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.CONSTRAINTS_WORKFLOWS_AND_LIFECYCLE_C235.constraint_manifest_instance_constraint_manifest
+import LAYER_2_ANECHOIC_ABSTRACT_MODEL_C225.model_manifest_node_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_axiom_template_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_component_manifest_template_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_entry_manifest_template_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_specification_manifest_group_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_solution_template_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_RELATIONS_AND_AXES_C234.axis_manifest_viewpoint_axis_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_manifest_node_declarations
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_RELATIONS_AND_AXES_C234.model_manifest_relation_declarations
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_manifest_property_declarations
+namespace Anechoic.Model
+open Anechoic.RelationModel
+
 def atom_context_viewpoint (family : AtomFamily) : PropertyManifest :=
   if family == .project_config then Atom.Header.Directive.«Project Config».viewpoint
   else Atom.Header.Directive.Specification.viewpoint
@@ -77,6 +81,8 @@ def spec_header_metadata_constraint :
   properties := [Atom.Header.Identity.role, Atom.Header.Directive.template, Atom.Header.Directive.Specification.tier,
     Atom.Header.Directive.Specification.viewpoint, Atom.Header.Directive.«Project Config».viewpoint]
   holds := fun (family, template, tier, viewpoint) => spec_header_metadata_admitted family template tier viewpoint = true
+
+end Anechoic.Model
 ```
 
 ### Meaning

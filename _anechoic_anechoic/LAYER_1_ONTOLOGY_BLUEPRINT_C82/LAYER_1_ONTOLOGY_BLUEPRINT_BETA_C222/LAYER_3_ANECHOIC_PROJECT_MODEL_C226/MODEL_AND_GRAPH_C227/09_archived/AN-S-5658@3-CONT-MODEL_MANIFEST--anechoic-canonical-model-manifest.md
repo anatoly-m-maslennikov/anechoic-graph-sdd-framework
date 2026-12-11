@@ -1,0 +1,38 @@
+---
+Atom Family: SPEC
+Atom ID: AN-S-5658
+Context:
+  Template: model_manifest
+  Specification:
+    Tier: 2
+    Viewpoint: ONT/CONT
+Relations:
+  IS_CONTAINED_BY: C227
+  IS_REPLACEMENT_FOR:
+  - AN-S-5658@1
+  - AN-S-5658@2
+State:
+  Status: archived
+  Version: 3
+---
+
+## Summary
+
+Anechoic Canonical Model Manifest
+
+## Meaning
+
+The Anechoic Canonical Model is the root of the ontology.
+Each entity has one local name, unique within its parent namespace.
+The same local name can occur on separate branches. Along one parent chain, each name occurs only once.
+Its qualified name identifies it and supplies the source of its direct parent relation.
+The canonical root imports only the Anechoic Lean eDSL.
+
+## Formal Manifest
+
+```lean
+import Anechoic.Atoms.AN_S_5660
+def anechoic_model : Model where
+  name := "Anechoic Canonical Model"
+  address := "Model"
+```

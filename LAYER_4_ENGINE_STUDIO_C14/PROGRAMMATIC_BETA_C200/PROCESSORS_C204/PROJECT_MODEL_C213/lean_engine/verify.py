@@ -1,7 +1,7 @@
 """Check the Lean Ontology Engine Lean package and optionally export the Model tree."""
 
 import argparse
-from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from graphlib import CycleError, TopologicalSorter
 import hashlib
 import json
@@ -37,8 +37,7 @@ MODULES = (
     "model_ownership_checks",
     "atom_validation_fixtures",
 )
-ATOM_SLOT = re.compile(r"^@@ATOM ([^\n]+)@@\n", re.MULTILINE)
-ATOM_MODULE = re.compile(r"Anechoic\.Atoms\.AN_S_[0-9]+")
+MANIFEST_SLOT = re.compile(r"^@@MANIFEST ([^\n]+)@@\n", re.MULTILINE)
 STANDARD_MODULE = re.compile(r"(?:Init|Lean|Std)(?:\.[A-Za-z_][A-Za-z0-9_']*)*")
 IMPORT_COMMAND = re.compile(r"^[ \t]*(?:(?:public|meta)[ \t]+)*import\b", re.MULTILINE)
 LAYERS = (
@@ -53,9 +52,6 @@ def _read_atom_formal(carrier, lengths):
     prefix, header, body = carrier.read_text().split("---\n", 2)
     if prefix or not re.search(r"^  Status: active$", header, re.MULTILINE):
         raise ValueError(f"Expected an Active Atom: {carrier}")
-    ids = re.findall(r"^Atom ID: AN-S-([0-9]+)$", header, re.MULTILINE)
-    if len(ids) != 1:
-        raise ValueError(f"Expected one Spec Atom ID: {carrier}")
     _, formal = body.split("\n## Formal Manifest\n\n```lean\n", 1)
     code, _ = formal.split("\n```", 1)
     remaining = code + "\n"
@@ -77,22 +73,18 @@ def _read_atom_formal(carrier, lengths):
             remaining = remaining[1:]
     if remaining or not blocks:
         raise ValueError(f"Unexpected content outside Formal Manifest blocks: {carrier}")
-    return f"Anechoic.Atoms.AN_S_{ids[0]}", imports, blocks
+    return imports, blocks
 
 
 def _check_import_graph(manifests):
     graph = {}
-    standard_imports = set()
     for module, (carrier, layer, imports) in manifests.items():
         if len(imports) != len(set(imports)):
             raise ValueError(f"{carrier}: duplicate Manifest import")
         graph[module] = []
         for target in imports:
             if layer == 1 and STANDARD_MODULE.fullmatch(target):
-                standard_imports.add(target)
                 continue
-            if not ATOM_MODULE.fullmatch(target):
-                raise ValueError(f"{carrier}: L{layer} does not allow import {target!r}")
             if target not in manifests:
                 raise ValueError(f"{carrier}: unknown Manifest import {target}")
             provider_layer = manifests[target][1]
@@ -104,7 +96,7 @@ def _check_import_graph(manifests):
     except CycleError as error:
         route = " → ".join(manifests[module][0].name for module in error.args[1])
         raise ValueError(f"Manifest import cycle: {route}") from error
-    return standard_imports
+    return graph
 
 
 def _manifest_module_path(carrier, blueprint_root):
@@ -115,85 +107,107 @@ def _manifest_module_path(carrier, blueprint_root):
     if not template or not slug:
         raise ValueError(f"{carrier}: expected a Template and a Summary that can name a Lean module")
     component = carrier.relative_to(blueprint_root).parents[2]
-    return component / f"{template[1]}__{slug}.lean"
+    return component / f"{template[1]}_{slug}.lean"
+
+
+def _assembly_groups():
+    templates = {}
+    groups = {}
+    for module in MODULES:
+        template = ENGINE / f"{module}.lean.in"
+        if not template.is_file():
+            continue
+        text = template.read_text()
+        templates[module] = text
+        for slot in MANIFEST_SLOT.findall(text):
+            if slot in groups:
+                raise ValueError(f"Duplicate engine placement for {slot}")
+            groups[slot] = module
+    return templates, groups
 
 
 def prepare_sources(blueprint, source_root):
-    blocks = {}
-    carriers = set()
-    manifests = {}
-    module_paths = {}
+    templates, groups = _assembly_groups()
     blueprint_root = blueprint.parents[1].resolve()
     atoms = source_root / "atoms"
     atoms.mkdir()
+    manifests = {}
+    paths = {}
+    engine_imports = {module: [] for module in templates}
     for folder in (Path("."), Path("relations")):
         (source_root / folder).mkdir(exist_ok=True)
         catalog_path = folder / "manifest-evidence.json"
         catalog = json.loads((blueprint / catalog_path).read_text())
         for name, evidence in catalog.items():
             carrier = (blueprint / folder / evidence["carrier"]).resolve()
-            if carrier in carriers:
-                raise ValueError(f"Duplicate carrier in the Manifest catalog: {carrier}")
-            carriers.add(carrier)
-            layer_folder = carrier.relative_to(blueprint_root).parts[0]
-            if layer_folder not in LAYERS:
-                raise ValueError(f"{carrier}: Manifest must belong to a Blueprint layer")
-            module_path = _manifest_module_path(carrier, blueprint_root)
-            if module_path in module_paths:
-                raise ValueError(f"Manifest Lean path collision at {module_path}: "
-                                 f"{module_paths[module_path].name} and {carrier.name}")
-            module_paths[module_path] = carrier
-            module, imports, declaration_blocks = _read_atom_formal(carrier, evidence["blocks"])
-            if module in manifests:
-                raise ValueError(f"{carrier}: duplicate Manifest module {module}")
-            manifests[module] = carrier, LAYERS.index(layer_folder) + 1, imports
-            for index, block in enumerate(declaration_blocks):
-                blocks[f"{(folder / name).as_posix()}#{index}"] = block
-            local = atoms / carrier.name
-            evidence["carrier"] = os.path.relpath(local, source_root / folder)
+            path = _manifest_module_path(carrier, blueprint_root)
+            layer = LAYERS.index(path.parts[0]) + 1
+            module_parts = path.with_suffix("").parts
+            if any(not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", part) for part in module_parts):
+                raise ValueError(f"{carrier}: component path is not a Lean module name: {path}")
+            module = ".".join(module_parts)
+            if module.casefold() in manifests:
+                raise ValueError(f"Manifest Lean path collision at {path}")
+            imports, blocks = _read_atom_formal(carrier, evidence["blocks"])
+            placement = []
+            for index in range(len(blocks)):
+                slot = f"{(folder / name).as_posix()}#{index}"
+                if layer < 3:
+                    default_group = ("lean_edsl", "anechoic_abstract_model")[layer - 1]
+                else:
+                    default_group = "relation_catalog" if folder == Path("relations") else "model_manifests"
+                group = groups.pop(slot, default_group)
+                placement.append(group)
+                if module not in engine_imports[group]:
+                    engine_imports[group].append(module)
+            manifests[module.casefold()] = carrier, layer, imports
+            paths[module] = path
+            target = source_root / path
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text("".join(f"import {dep}\n" for dep in imports) + "\n".join(blocks))
+            local = atoms / path.with_suffix(".md")
+            local.parent.mkdir(parents=True, exist_ok=True)
             local.symlink_to(carrier)
+            evidence["carrier"] = os.path.relpath(local, source_root / folder)
+            evidence["module"] = module
+            evidence["source_file"] = path.as_posix()
+            evidence["groups"] = placement
         (source_root / catalog_path).write_text(json.dumps(catalog))
-    standard_imports = _check_import_graph(manifests)
+    if groups:
+        raise ValueError(f"Engine placements have no Manifest: {', '.join(sorted(groups))}")
+    graph = _check_import_graph({module: manifests[module.casefold()] for module in paths})
     shutil.copyfile(blueprint / "inventory.json", source_root / "inventory.json")
+    (source_root / "engine-imports.json").write_text(json.dumps(engine_imports))
 
-    def insert_atom(match):
-        key = match[1]
-        if key not in blocks:
-            raise ValueError(f"Missing or duplicate Formal Manifest block: {key}")
-        return blocks.pop(key)
-
-    import_references = {}
     for module in MODULES:
         name = f"{module}.lean"
-        template = ENGINE / f"{name}.in"
         target = source_root / name
-        if template.is_file():
-            reference = template.read_text()
-            if module == "lean_edsl":
-                reference = "".join(f"import {library}\n" for library in sorted(standard_imports - {"Lean"})) + reference
-            target.write_text(ATOM_SLOT.sub(insert_atom, reference))
-            reference_path = source_root.parent / f"{module}.imports.lean"
-            reference_path.write_text(reference)
-            import_references[target] = reference_path
+        if module in templates:
+            imports = "".join(f"import {dep}\n" for dep in engine_imports[module])
+            target.write_text(imports + MANIFEST_SLOT.sub("", templates[module]))
         else:
             shutil.copyfile(ENGINE / name, target)
-    if blocks:
-        raise ValueError(f"Uncompiled Formal Manifest blocks: {', '.join(sorted(blocks))}")
     for suite in SUITES:
         shutil.copyfile(ENGINE / suite, source_root / suite)
-    return import_references
+    return graph, paths
 
 
-def _check_generated_imports(lean, source, reference, env):
-    expected, actual = (
-        Counter(subprocess.check_output([lean, "--deps", path], cwd=source.parent, env=env, text=True).splitlines())
-        for path in (reference, source)
-    )
-    if expected != actual:
-        added = ", ".join(sorted((actual - expected).elements())) or "none"
-        removed = ", ".join(sorted((expected - actual).elements())) or "none"
-        raise ValueError(f"{source.name}: generated Lean imports differ from approved imports "
-                         f"(unexpected: {added}; missing: {removed})")
+def _compile_module(command, scratch, sources, env, path):
+    destination = scratch / path.with_suffix(".olean")
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run([*command, "--root", sources, "-o", destination, sources / path],
+                   check=True, cwd=sources, env=env)
+
+
+def _compile_manifests(command, scratch, sources, env, graph, paths):
+    order = TopologicalSorter(graph)
+    order.prepare()
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        while order.is_active():
+            ready = order.get_ready()
+            list(pool.map(lambda name: _compile_module(command, scratch, sources, env, paths[name]), ready))
+            order.done(*ready)
+    print(f"PASS {len(paths)} independently compiled Manifest modules", flush=True)
 
 
 SUITES = (
@@ -209,7 +223,10 @@ SUITES = (
 )
 
 
-def verify(blueprint: Path, lean: Path, output: Path | None, boilerplate_input: Path | None = None) -> None:
+def verify(blueprint: Path, lean: Path, output: Path | None, boilerplate_input: Path | None = None,
+           sources_output: Path | None = None) -> None:
+    if sources_output is not None and sources_output.exists():
+        raise ValueError(f"Manifest export directory already exists: {sources_output}")
     for root in (blueprint, ENGINE):
         for line in (root / "SHA256SUMS").read_text().splitlines():
             expected, name = line.split("  ", 1)
@@ -220,7 +237,7 @@ def verify(blueprint: Path, lean: Path, output: Path | None, boilerplate_input: 
         scratch = Path(directory)
         sources = scratch / "sources"
         sources.mkdir()
-        import_references = prepare_sources(blueprint, sources)
+        graph, paths = prepare_sources(blueprint, sources)
         tree = scratch / "model-tree.json"
         env = os.environ.copy()
         env["LEAN_PATH"] = directory
@@ -234,20 +251,20 @@ def verify(blueprint: Path, lean: Path, output: Path | None, boilerplate_input: 
 
         subprocess.run([lean, "--version"], check=True, cwd=sources, env=env)
         command = [lean, "-DwarningAsError=true", "-Dlinter.unusedVariables=true"]
+        _compile_manifests(command, scratch, sources, env, graph, paths)
         for module in MODULES:
-            source = sources / f"{module}.lean"
-            if source in import_references:
-                _check_generated_imports(lean, source, import_references[source], env)
-            subprocess.run(
-                [*command, "--root", source.parent, "-o", scratch / f"{source.stem}.olean", source],
-                check=True, cwd=sources, env=env,
-            )
+            _compile_module(command, scratch, sources, env, Path(f"{module}.lean"))
         for suite in SUITES:
             subprocess.run([*command, suite], check=True, cwd=sources, env=env)
         if output is not None:
             shutil.move(tree, output)
         if boilerplate_input is not None:
             shutil.move(scratch / "formal-statements.json", boilerplate_input)
+        if sources_output is not None:
+            sources_output.mkdir(parents=True)
+            for layer in LAYERS:
+                shutil.copytree(sources / layer, sources_output / layer)
+            (sources_output / "manifest-import-graph.json").write_text(json.dumps(graph, indent=2) + "\n")
     print("PASS Lean Ontology Engine Lean Model and all Relation Manifests")
 
 
@@ -257,10 +274,12 @@ def main() -> int:
     parser.add_argument("output", nargs="?", type=Path, help="optional Model tree JSON path")
     parser.add_argument("--blueprint", type=Path, required=True, help="Ontology Blueprint FORMAL_LEAN directory")
     parser.add_argument("--boilerplate-input", type=Path, help="write parsed statements and compiled Manifest placement")
+    parser.add_argument("--sources-dir", type=Path, help="export verified Manifest sources and imports to a new directory")
     args = parser.parse_args()
     try:
         verify(args.blueprint.resolve(), args.lean.absolute(), args.output.absolute() if args.output is not None else None,
-               args.boilerplate_input.absolute() if args.boilerplate_input is not None else None)
+               args.boilerplate_input.absolute() if args.boilerplate_input is not None else None,
+               args.sources_dir.absolute() if args.sources_dir is not None else None)
     except subprocess.CalledProcessError as error:
         return error.returncode if error.returncode > 0 else 128 - error.returncode
     except (OSError, ValueError) as error:

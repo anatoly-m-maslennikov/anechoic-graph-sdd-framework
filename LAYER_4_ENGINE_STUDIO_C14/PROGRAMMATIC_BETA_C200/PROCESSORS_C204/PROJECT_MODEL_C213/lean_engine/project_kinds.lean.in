@@ -1,20 +1,20 @@
 import anechoic_abstract_model
 
-@@ATOM authority-axis-manifest.md#0@@
+@@MANIFEST authority-axis-manifest.md#0@@
 
-@@ATOM relation-declarations-manifest.md#0@@
+@@MANIFEST relation-declarations-manifest.md#0@@
 
 namespace Anechoic.Model
 
 open Anechoic.RelationModel
 
-@@ATOM relation-declarations-manifest.md#1@@
+@@MANIFEST relation-declarations-manifest.md#1@@
 
-@@ATOM node-declarations-manifest.md#0@@
+@@MANIFEST node-declarations-manifest.md#0@@
 
 end Anechoic.Model
 
-@@ATOM package-model-address-manifest.md#0@@
+@@MANIFEST package-model-address-manifest.md#0@@
 
 namespace Anechoic.Model
 
@@ -30,13 +30,13 @@ def node_manifest_validation : Validation .model Node where
       "root Properties must be labels without a nested path" <|>
     Validation.require (decide node.properties.Nodup) "root Property names must be unique"
 
-@@ATOM property-declarations-manifest.md#0@@
+@@MANIFEST property-declarations-manifest.md#0@@
 
 def PropertyManifest.allows (property : PropertyManifest) (value : property.value.format)
     (extensions : List (AllowedValue property) := []) : Prop :=
   property.value.allows value (extensions.map (·.value))
 
-@@ATOM property-declarations-manifest.md#1@@
+@@MANIFEST property-declarations-manifest.md#1@@
 
 def property_occurrence_validation (property : PropertyManifest) : Validation .real Nat :=
   cardinality_validation property.cardinality
@@ -86,7 +86,7 @@ def property_manifest_validation : Validation .model (List Lean.Name) where
       some s!"expected exactly one Property definition, found {declarations.length}"
     else none
 
-@@ATOM property-declarations-manifest.md#2@@
+@@MANIFEST property-declarations-manifest.md#2@@
 
 def property_subject_validation : Validation .model PropertySubject where
   check := fun subject =>
@@ -123,11 +123,11 @@ def property_child_name_issue (properties : List PropertyManifest) : Option Stri
         return s!"Property {parent.ref.path} refuses child {child.property.name}"
   none
 
-@@ATOM obligatoriness-axis-manifest.md#0@@
+@@MANIFEST obligatoriness-axis-manifest.md#0@@
 
-@@ATOM axis-declarations-manifest.md#0@@
+@@MANIFEST axis-declarations-manifest.md#0@@
 
-@@ATOM axis-declarations-manifest.md#1@@
+@@MANIFEST axis-declarations-manifest.md#1@@
 
 def AxisManifest.base (axis : AxisManifest) : Anechoic.AbstractModel.Axis :=
   ⟨axis.name, axis.rule⟩

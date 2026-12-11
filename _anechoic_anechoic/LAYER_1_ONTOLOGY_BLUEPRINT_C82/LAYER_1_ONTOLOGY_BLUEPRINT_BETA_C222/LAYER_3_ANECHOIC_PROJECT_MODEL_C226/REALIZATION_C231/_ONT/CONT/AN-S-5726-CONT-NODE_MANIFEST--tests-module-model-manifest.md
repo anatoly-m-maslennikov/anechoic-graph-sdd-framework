@@ -13,12 +13,13 @@ Context:
 Relations:
   IS_CONTAINED_BY: C231
   IS_REPLACEMENT_FOR:
+  - AN-S-5726@4
   - AN-S-5726@1
   - AN-S-5726@2
   - AN-S-5726@3
 State:
   Status: active
-  Version: 4
+  Version: 5
 ---
 
 ## Summary
@@ -32,12 +33,15 @@ A Tests Module carries executable code inside a Tests Package.
 ## Formal Manifest
 
 ```lean
-import Anechoic.Atoms.AN_S_5662
-import Anechoic.Atoms.AN_S_5664
-import Anechoic.Atoms.AN_S_5686
-import Anechoic.Atoms.AN_S_5795
-import Anechoic.Atoms.AN_S_5822
-import Anechoic.Atoms.AN_S_5823
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.REALIZATION_C231.node_manifest_module_model_manifest
+import LAYER_2_ANECHOIC_ABSTRACT_MODEL_C225.model_manifest_node_manifest
+import LAYER_2_ANECHOIC_ABSTRACT_MODEL_C225.model_manifest_property_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_RELATIONS_AND_AXES_C234.relation_manifest_is_narrower_than
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_manifest_node_declarations
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_RELATIONS_AND_AXES_C234.model_manifest_relation_declarations
+namespace Anechoic.Model
+open Anechoic.RelationModel
+
 def tests_module : Node where
   ref := ⟨module_node.ref.name ++ "//Tests Module"⟩
   properties := []
@@ -45,4 +49,6 @@ def tests_module : Node where
 
 def tests_module_parent : ModelRelationFact :=
   ⟨tests_module.ref.name, is_narrower_than, module_node.ref.name⟩
+
+end Anechoic.Model
 ```

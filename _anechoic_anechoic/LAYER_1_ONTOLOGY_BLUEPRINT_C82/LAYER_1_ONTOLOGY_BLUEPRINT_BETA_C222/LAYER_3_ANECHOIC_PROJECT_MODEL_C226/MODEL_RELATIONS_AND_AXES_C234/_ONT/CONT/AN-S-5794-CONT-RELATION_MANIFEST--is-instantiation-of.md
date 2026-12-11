@@ -13,12 +13,13 @@ Context:
 Relations:
   IS_CONTAINED_BY: C234
   IS_REPLACEMENT_FOR:
+  - AN-S-5794@4
   - AN-S-5794@1
   - AN-S-5794@2
   - AN-S-5794@3
 State:
   Status: active
-  Version: 4
+  Version: 5
 ---
 
 ## Summary
@@ -33,7 +34,10 @@ The target is an abstract kind in the Metamodel.
 ## Formal Manifest
 
 ```lean
-import Anechoic.Atoms.AN_S_5823
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_RELATIONS_AND_AXES_C234.model_manifest_relation_declarations
+namespace Anechoic.RelationModel
+open Anechoic.Model
+
 def is_instantiation_of : Relation where
   name := "IS_INSTANTIATION_OF"
   endpoints := [
@@ -53,4 +57,6 @@ def relation_model_parent (relation : Relation) : ModelRelationFact :=
 
 def is_instantiation_of_parent : ModelRelationFact :=
   relation_model_parent is_instantiation_of
+
+end Anechoic.RelationModel
 ```

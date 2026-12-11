@@ -14,12 +14,13 @@ Context:
 Relations:
   IS_CONTAINED_BY: C228
   IS_REPLACEMENT_FOR:
+  - AN-S-5518@4
   - AN-S-5518@1
   - AN-S-5518@2
   - AN-S-5518@3
 State:
   Status: active
-  Version: 4
+  Version: 5
 ---
 
 ## Summary
@@ -34,10 +35,13 @@ The declaration supplies its endpoint pairs and derivation.
 ## Formal Manifest
 
 ```lean
-import Anechoic.Atoms.AN_S_5694
-import Anechoic.Atoms.AN_S_5714
-import Anechoic.Atoms.AN_S_5795
-import Anechoic.Atoms.AN_S_5823
+import LAYER_2_ANECHOIC_ABSTRACT_MODEL_C225.model_manifest_relation_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_specification_manifest_group_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_RELATIONS_AND_AXES_C234.relation_manifest_is_narrower_than
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_RELATIONS_AND_AXES_C234.model_manifest_relation_declarations
+namespace Anechoic.Model
+open Anechoic.RelationModel
+
 def derived_relation_manifest_parent : ModelRelationFact :=
   let parent := entity_manifest_parent.source ++ "//Relation Manifest"
   ⟨parent ++ "//Derived Relation Manifest", is_narrower_than, parent⟩
@@ -45,4 +49,6 @@ def derived_relation_manifest_parent : ModelRelationFact :=
 def relation_manifest_template_id (relation : Relation) : String :=
   if relation.authority == "Derived" then "derived_relation_manifest"
   else "relation_manifest"
+
+end Anechoic.Model
 ```

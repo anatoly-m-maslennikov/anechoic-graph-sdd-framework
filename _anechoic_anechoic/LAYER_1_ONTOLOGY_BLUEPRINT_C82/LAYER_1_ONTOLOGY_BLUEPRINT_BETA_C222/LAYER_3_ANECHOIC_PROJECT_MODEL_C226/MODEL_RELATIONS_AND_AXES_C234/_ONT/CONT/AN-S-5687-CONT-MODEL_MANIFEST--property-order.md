@@ -9,12 +9,13 @@ Context:
 Relations:
   IS_CONTAINED_BY: C234
   IS_REPLACEMENT_FOR:
+  - AN-S-5687@4
   - AN-S-5687@1
   - AN-S-5687@2
   - AN-S-5687@3
 State:
   Status: active
-  Version: 4
+  Version: 5
 ---
 
 ## Summary
@@ -29,7 +30,10 @@ Each other Property names the sibling immediately before it.
 ## Formal Manifest
 
 ```lean
-import Anechoic.Atoms.AN_S_5824
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_manifest_property_declarations
+namespace Anechoic.Model
+open Anechoic.RelationModel
+
 def order_sibling_properties (siblings : List PropertyManifest) : Except String (List PropertyManifest) := do
   if siblings.isEmpty then return []
   let [first] := siblings.filter (·.after.isNone)
@@ -48,4 +52,6 @@ def order_property_catalog (properties : List PropertyManifest) : Except String 
   let groups ← subjects.mapM fun subject =>
     order_sibling_properties (properties.filter (·.subject == subject))
   return groups.flatten
+
+end Anechoic.Model
 ```

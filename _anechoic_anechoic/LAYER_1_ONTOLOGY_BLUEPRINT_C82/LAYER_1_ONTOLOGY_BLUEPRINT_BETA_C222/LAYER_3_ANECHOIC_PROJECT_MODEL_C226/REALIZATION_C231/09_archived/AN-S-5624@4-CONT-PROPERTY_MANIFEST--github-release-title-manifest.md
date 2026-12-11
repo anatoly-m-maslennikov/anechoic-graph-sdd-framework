@@ -1,0 +1,48 @@
+---
+Atom Family: SPEC
+Atom ID: AN-S-5624
+Concern:
+  Subject: Title
+  Path: Graph/Node//Artifact//GitHub Artifact//GitHub Release
+  Relation: IS_PROPERTY_OF
+Context:
+  Template: property_manifest
+  Specification:
+    Tier: 2
+    Viewpoint: ONT/CONT
+Relations:
+  IS_CONTAINED_BY: C231
+  IS_REPLACEMENT_FOR:
+  - AN-S-5624@1
+  - AN-S-5624@2
+  - AN-S-5624@3
+State:
+  Status: archived
+  Version: 4
+---
+
+## Summary
+
+GitHub Release.Title Manifest
+
+## Meaning
+
+Title gives the Release its displayed name when supplied.
+
+## Formal Manifest
+
+```lean
+import Anechoic.Atoms.AN_S_5431
+import Anechoic.Atoms.AN_S_5619
+import Anechoic.Atoms.AN_S_5822
+import Anechoic.Atoms.AN_S_5824
+namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Release»
+
+def title : PropertyManifest where
+  property := ⟨"Title"⟩
+  subject := .owned (.node github_release.ref)
+  after := some ⟨some github_release.ref, ["Tag Name"]⟩
+  value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
+
+end «Graph/Node//Artifact//GitHub Artifact//GitHub Release»
+```

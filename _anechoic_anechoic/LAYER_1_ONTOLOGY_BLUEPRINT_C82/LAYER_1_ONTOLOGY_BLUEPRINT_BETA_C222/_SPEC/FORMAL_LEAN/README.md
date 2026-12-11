@@ -150,9 +150,11 @@ The Metamodel builds in three ordered Components.
 
 Node and Axis have open root Property lists. Relation has exactly Name, Source, and Target. Property has exactly Name, Owner, Value Format, and Value Cardinality.
 
-The [Lean Ontology Engine](../../../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/PROJECT_MODEL_C213/lean_engine/) belongs to Programmatic Beta's Project Model Processor (C213). It reads the Active Formal Manifests in this Blueprint, assembles temporary Lean modules, and checks their imports and declarations.
+The [Lean Ontology Engine](../../../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/PROJECT_MODEL_C213/lean_engine/) belongs to Programmatic Beta's Project Model Processor (C213). It extracts each Active Formal Manifest into a separate `<template>_<summary>.lean` file under its L1, L2, or L3 Component path and compiles the files in dependency order.
 
-Each `import Anechoic.Atoms.AN_S_<id>` at the start of a Formal Manifest names the Active provider Atom. The assembler consumes those lines before copying the Lean body. The verifier resolves the direct provider Atoms from Lean's elaborated declarations and the Model's wider parents. It refuses missing, duplicate, and extra imports. Every L3 Node also imports the L2 Property Manifest for its root Property declarations.
+Lean imports use the generated Component path and filename without the extension. The compiler derives these names from the Template and Summary. It refuses path collisions, cycles, illegal layer edges, and unresolved imports. Lean checks the exact imports against each elaborated declaration and its direct Model parent. Atom IDs remain carrier metadata.
+
+The shared Engine modules import the compiled Manifest modules for whole-Model validation and the Model tree export. They do not contain copies of the authored blocks. Use `--sources-dir` to retain the files and their named import graph.
 
 The verifier checks direct imports and matches each Formal Manifest declaration to one compiled source location. In the Model and Relation source directories, a Formal Manifest heading identifies a source under any Markdown filename.
 

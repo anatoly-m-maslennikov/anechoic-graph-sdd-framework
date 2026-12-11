@@ -9,12 +9,13 @@ Context:
 Relations:
   IS_CONTAINED_BY: C235
   IS_REPLACEMENT_FOR:
+  - AN-S-5477@4
   - AN-S-5477@3
   - AN-S-5477@1
   - AN-S-5477@2
 State:
   Status: active
-  Version: 4
+  Version: 5
 ---
 
 ## Summary
@@ -29,11 +30,14 @@ Assets admit every Current Status. The Task branch determines when direct Archiv
 ## Formal Manifest
 
 ```lean
-import Anechoic.Atoms.AN_S_5485
-import Anechoic.Atoms.AN_S_5653
-import Anechoic.Atoms.AN_S_5721
-import Anechoic.Atoms.AN_S_5733
-import Anechoic.Atoms.AN_S_5739
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.model_manifest_atom_template_model_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.CONSTRAINTS_WORKFLOWS_AND_LIFECYCLE_C235.model_manifest_lifecycle_manifest_base_types
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.model_manifest_status_group_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.model_manifest_ticket_filename_code_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.CONSTRAINTS_WORKFLOWS_AND_LIFECYCLE_C235.lifecycle_manifest_ticket_revision_lifecycle_manifest
+namespace Anechoic.Model
+open Anechoic.RelationModel
+
 def atom_revision_editable (group : Atom.Header.Revision.StatusGroup) (is_asset : Bool) : Bool :=
   group == .draft || (is_asset && group == .current)
 
@@ -68,4 +72,6 @@ def find_ticket_lifecycle_transition (kind : TicketRevisionKind) (from_status : 
     ticket_revision_status_applicable kind edge.to_status)
   (check_ticket_direct_archive kind edge.to_status descendants).toOption
   return edge
+
+end Anechoic.Model
 ```

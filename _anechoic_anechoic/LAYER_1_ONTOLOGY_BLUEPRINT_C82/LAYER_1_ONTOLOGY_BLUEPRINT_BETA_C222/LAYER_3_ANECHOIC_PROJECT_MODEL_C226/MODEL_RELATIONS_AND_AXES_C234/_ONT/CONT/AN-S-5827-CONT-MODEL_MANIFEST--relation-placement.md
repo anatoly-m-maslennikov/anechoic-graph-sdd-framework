@@ -8,9 +8,11 @@ Context:
     Viewpoint: ONT/CONT
 Relations:
   IS_CONTAINED_BY: C234
+  IS_REPLACEMENT_FOR:
+  - AN-S-5827@1
 State:
   Status: active
-  Version: 1
+  Version: 2
 ---
 
 ## Summary
@@ -24,9 +26,14 @@ Place the Relation classifier under Graph.
 ## Formal Manifest
 
 ```lean
-import Anechoic.Atoms.AN_S_5647
-import Anechoic.Atoms.AN_S_5789
-import Anechoic.Atoms.AN_S_5823
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_manifest_graph_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_RELATIONS_AND_AXES_C234.relation_manifest_is_contained_by
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_RELATIONS_AND_AXES_C234.model_manifest_relation_declarations
+namespace Anechoic.Model
+open Anechoic.RelationModel
+
 def relation_parent : ModelRelationFact :=
   ⟨relation_classifier, is_contained_by, "Graph"⟩
+
+end Anechoic.Model
 ```

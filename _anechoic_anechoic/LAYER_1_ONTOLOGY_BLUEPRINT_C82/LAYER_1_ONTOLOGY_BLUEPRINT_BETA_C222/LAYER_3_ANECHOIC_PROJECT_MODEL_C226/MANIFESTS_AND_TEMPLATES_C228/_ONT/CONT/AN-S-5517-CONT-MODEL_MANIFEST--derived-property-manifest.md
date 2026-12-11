@@ -14,12 +14,13 @@ Context:
 Relations:
   IS_CONTAINED_BY: C228
   IS_REPLACEMENT_FOR:
+  - AN-S-5517@4
   - AN-S-5517@1
   - AN-S-5517@2
   - AN-S-5517@3
 State:
   Status: active
-  Version: 4
+  Version: 5
 ---
 
 ## Summary
@@ -34,11 +35,14 @@ The Property declaration supplies its direct owner, format, and cardinalities.
 ## Formal Manifest
 
 ```lean
-import Anechoic.Atoms.AN_S_5431
-import Anechoic.Atoms.AN_S_5714
-import Anechoic.Atoms.AN_S_5795
-import Anechoic.Atoms.AN_S_5823
-import Anechoic.Atoms.AN_S_5824
+import LAYER_1_LEAN_EDSL_C224.model_manifest_anechoic_lean_edsl_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_specification_manifest_group_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_RELATIONS_AND_AXES_C234.relation_manifest_is_narrower_than
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_RELATIONS_AND_AXES_C234.model_manifest_relation_declarations
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_manifest_property_declarations
+namespace Anechoic.Model
+open Anechoic.RelationModel
+
 def derived_property_manifest_parent : ModelRelationFact :=
   ⟨property_manifest_template_parent.source ++ "//Derived Property Manifest", is_narrower_than,
     property_manifest_template_parent.source⟩
@@ -46,4 +50,6 @@ def derived_property_manifest_parent : ModelRelationFact :=
 def property_manifest_template_id (property : PropertyManifest) : String :=
   if property.value.authority == some "Derived" then "derived_property_manifest"
   else "property_manifest"
+
+end Anechoic.Model
 ```

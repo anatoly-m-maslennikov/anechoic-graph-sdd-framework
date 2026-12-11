@@ -9,12 +9,13 @@ Context:
 Relations:
   IS_CONTAINED_BY: C228
   IS_REPLACEMENT_FOR:
+  - AN-S-5654@4
   - AN-S-5654@1
   - AN-S-5654@2
   - AN-S-5654@3
 State:
   Status: active
-  Version: 4
+  Version: 5
 ---
 
 ## Summary
@@ -29,8 +30,10 @@ The compiler checks the source template and selects the validator by the elabora
 ## Formal Manifest
 
 ```lean
-import Anechoic.Atoms.AN_S_5668
-import Anechoic.Atoms.AN_S_5724
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_pattern_manifest_template
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_template_scope_manifest
+namespace Anechoic.Model
+
 structure ManifestValidationRule where
   kind : Lean.Name
   scope : TemplateScope
@@ -39,20 +42,22 @@ structure ManifestValidationRule where
 def manifest_validation_pattern : PatternManifest ManifestValidationRule where
   name := "Manifest Validation"
   rules := [
-    ⟨``Manifest, .model, ``manifest_validation⟩,
-    ⟨``PatternManifest, .model, ``pattern_manifest_validation⟩,
-    ⟨``Model, .model, ``model_manifest_validation⟩,
-    ⟨``ProjectModel, .model, ``project_model_manifest_validation⟩,
-    ⟨``Project, .project, ``project_manifest_validation⟩,
-    ⟨``Graph, .model, ``graph_manifest_validation⟩,
-    ⟨``Node, .model, ``node_manifest_validation⟩,
-    ⟨``PropertyManifest, .model, ``property_declaration_validation⟩,
-    ⟨``AxisManifest, .model, ``axis_manifest_validation⟩,
-    ⟨``InstanceConstraint, .model, ``instance_constraint_validation⟩,
-    ⟨``PopulationConstraint, .model, ``population_constraint_validation⟩,
-    ⟨``LifecycleManifest, .model, ``lifecycle_manifest_validation⟩,
-    ⟨``AllowedValue, .model, ``allowed_value_validation⟩,
-    ⟨``Relation, .model, ``relation_manifest_validation⟩,
-    ⟨``RelationCounterpart, .model, ``counterpart_manifest_validation⟩
+    ⟨`Anechoic.Model.Manifest, .model, `Anechoic.Model.manifest_validation⟩,
+    ⟨`Anechoic.Model.PatternManifest, .model, `Anechoic.Model.pattern_manifest_validation⟩,
+    ⟨`Anechoic.Model.Model, .model, `Anechoic.Model.model_manifest_validation⟩,
+    ⟨`Anechoic.Model.ProjectModel, .model, `Anechoic.Model.project_model_manifest_validation⟩,
+    ⟨`Anechoic.Model.Project, .project, `Anechoic.Model.project_manifest_validation⟩,
+    ⟨`Anechoic.Model.Graph, .model, `Anechoic.Model.graph_manifest_validation⟩,
+    ⟨`Anechoic.Model.Node, .model, `Anechoic.Model.node_manifest_validation⟩,
+    ⟨`Anechoic.Model.PropertyManifest, .model, `Anechoic.Model.property_declaration_validation⟩,
+    ⟨`Anechoic.Model.AxisManifest, .model, `Anechoic.Model.axis_manifest_validation⟩,
+    ⟨`Anechoic.Model.InstanceConstraint, .model, `Anechoic.Model.instance_constraint_validation⟩,
+    ⟨`Anechoic.Model.PopulationConstraint, .model, `Anechoic.Model.population_constraint_validation⟩,
+    ⟨`Anechoic.Model.LifecycleManifest, .model, `Anechoic.Model.lifecycle_manifest_validation⟩,
+    ⟨`Anechoic.Model.AllowedValue, .model, `Anechoic.Model.allowed_value_validation⟩,
+    ⟨`Anechoic.RelationModel.Relation, .model, `Anechoic.RelationModel.relation_manifest_validation⟩,
+    ⟨`Anechoic.RelationModel.RelationCounterpart, .model, `Anechoic.RelationModel.counterpart_manifest_validation⟩
   ]
+
+end Anechoic.Model
 ```

@@ -13,6 +13,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5473@8
   - AN-S-5473@7
   - AN-S-5473@6
   - AN-S-5473@5
@@ -22,7 +23,7 @@ Relations:
   - AN-S-5473@3
 State:
   Status: active
-  Version: 8
+  Version: 9
 ---
 
 ## Summary
@@ -37,12 +38,15 @@ The Atom takes its identity from Header.Identity.ID.
 ## Formal Manifest
 
 ```lean
-import Anechoic.Atoms.AN_S_5664
-import Anechoic.Atoms.AN_S_5686
-import Anechoic.Atoms.AN_S_5795
-import Anechoic.Atoms.AN_S_5822
-import Anechoic.Atoms.AN_S_5823
-import Anechoic.Atoms.AN_S_5824
+import LAYER_2_ANECHOIC_ABSTRACT_MODEL_C225.model_manifest_node_manifest
+import LAYER_2_ANECHOIC_ABSTRACT_MODEL_C225.model_manifest_property_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_RELATIONS_AND_AXES_C234.relation_manifest_is_narrower_than
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_manifest_node_declarations
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_RELATIONS_AND_AXES_C234.model_manifest_relation_declarations
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_manifest_property_declarations
+namespace Anechoic.Model
+open Anechoic.RelationModel
+
 def atom : Node where
   ref := ⟨"Atom"⟩
   properties := ["Header", "Content"]
@@ -53,4 +57,6 @@ def atom_parent : ModelRelationFact :=
 
 def atom_identity : PropertyRef :=
   ⟨some atom.ref, ["Header", "Identity", "ID"]⟩
+
+end Anechoic.Model
 ```

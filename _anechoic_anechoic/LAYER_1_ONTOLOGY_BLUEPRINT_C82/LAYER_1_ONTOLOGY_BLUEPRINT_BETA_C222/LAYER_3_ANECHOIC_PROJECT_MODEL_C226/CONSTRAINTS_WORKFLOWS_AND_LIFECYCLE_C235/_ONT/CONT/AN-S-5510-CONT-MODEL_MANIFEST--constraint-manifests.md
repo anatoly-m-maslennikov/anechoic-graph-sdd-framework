@@ -9,10 +9,11 @@ Context:
 Relations:
   IS_CONTAINED_BY: C235
   IS_REPLACEMENT_FOR:
+  - AN-S-5510@2
   - AN-S-5510@1
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -27,6 +28,10 @@ Population Constraints check a set of occurrences.
 ## Formal Manifest
 
 ```lean
+namespace Anechoic.Model
+
 inductive ConstraintScope where
   | model | instance | population
+
+end Anechoic.Model
 ```

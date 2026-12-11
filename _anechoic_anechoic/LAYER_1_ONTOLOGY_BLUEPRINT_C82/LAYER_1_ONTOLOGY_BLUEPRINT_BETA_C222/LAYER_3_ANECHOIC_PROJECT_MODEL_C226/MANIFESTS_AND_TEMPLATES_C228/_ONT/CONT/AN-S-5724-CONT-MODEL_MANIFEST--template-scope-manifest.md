@@ -9,10 +9,11 @@ Context:
 Relations:
   IS_CONTAINED_BY: C228
   IS_REPLACEMENT_FOR:
+  - AN-S-5724@2
   - AN-S-5724@1
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -27,7 +28,11 @@ The four scopes are Model, Project, Ticket, and Project Config.
 ## Formal Manifest
 
 ```lean
+namespace Anechoic.Model
+
 inductive TemplateScope where
   | model | project | ticket | project_config
   deriving DecidableEq, Repr
+
+end Anechoic.Model
 ```

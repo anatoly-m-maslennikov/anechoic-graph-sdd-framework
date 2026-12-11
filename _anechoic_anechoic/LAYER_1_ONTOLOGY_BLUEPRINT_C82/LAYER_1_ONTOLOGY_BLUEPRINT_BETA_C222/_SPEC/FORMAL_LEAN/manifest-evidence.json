@@ -1,7 +1,7 @@
 {
   "actor-manifest.md": {
     "blocks": [
-      93
+      167
     ],
     "template": "manifest",
     "declaration_kind": "supporting",
@@ -9,7 +9,7 @@
   },
   "ai-agent-manifest.md": {
     "blocks": [
-      104
+      178
     ],
     "template": "manifest",
     "declaration_kind": "supporting",
@@ -18,7 +18,7 @@
   "anechoic-lean-edsl-manifest.md": {
     "blocks": [
       158,
-      1342
+      1604
     ],
     "template": "manifest",
     "declaration_kind": "supporting",
@@ -26,7 +26,7 @@
   },
   "api-endpoint-manifest.md": {
     "blocks": [
-      104
+      178
     ],
     "template": "manifest",
     "declaration_kind": "supporting",
@@ -34,21 +34,21 @@
   },
   "atom-content-manifest.md": {
     "blocks": [
-      237
+      311
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5438-CONT-PROPERTY_MANIFEST--atom-content-manifest.md"
   },
   "atom-content-summary-manifest.md": {
     "blocks": [
-      238
+      312
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5439-CONT-PROPERTY_MANIFEST--atom-content-summary-manifest.md"
   },
   "atom-family-format-manifest.md": {
     "blocks": [
-      347
+      393
     ],
     "template": "manifest",
     "declaration_kind": "supporting",
@@ -56,99 +56,99 @@
   },
   "atom-header-atom-family-manifest.md": {
     "blocks": [
-      450
+      524
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5459-CONT-PROPERTY_MANIFEST--atom-header-atom-family-manifest.md"
   },
   "atom-header-atom-id-manifest.md": {
     "blocks": [
-      835
+      909
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5460-CONT-PROPERTY_MANIFEST--atom-header-atom-id-manifest.md"
   },
   "atom-header-concern-manifest.md": {
     "blocks": [
-      242
+      316
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5461-CONT-PROPERTY_MANIFEST--atom-header-concern-manifest.md"
   },
   "atom-header-concern-path-manifest.md": {
     "blocks": [
-      311
+      385
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5462-CONT-PROPERTY_MANIFEST--atom-header-concern-path-manifest.md"
   },
   "atom-header-concern-relation-manifest.md": {
     "blocks": [
-      316
+      390
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5463-CONT-PROPERTY_MANIFEST--atom-header-concern-relation-manifest.md"
   },
   "atom-header-concern-subject-manifest.md": {
     "blocks": [
-      259
+      333
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5464-CONT-PROPERTY_MANIFEST--atom-header-concern-subject-manifest.md"
   },
   "atom-header-context-manifest.md": {
     "blocks": [
-      245
+      319
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5465-CONT-PROPERTY_MANIFEST--atom-header-context-manifest.md"
   },
   "atom-header-context-template-manifest.md": {
     "blocks": [
-      267
+      341
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MANIFESTS_AND_TEMPLATES_C228/_ONT/CONT/AN-S-5466-CONT-PROPERTY_MANIFEST--atom-header-context-template-manifest.md"
   },
   "atom-header-manifest.md": {
     "blocks": [
-      191
+      265
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5469-CONT-PROPERTY_MANIFEST--atom-header-manifest.md"
   },
   "atom-header-state-manifest.md": {
     "blocks": [
-      272
+      346
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5470-CONT-PROPERTY_MANIFEST--atom-header-state-manifest.md"
   },
   "atom-header-state-status-manifest.md": {
     "blocks": [
-      286
+      360
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5471-CONT-PROPERTY_MANIFEST--atom-header-state-status-manifest.md"
   },
   "atom-header-state-version-manifest.md": {
     "blocks": [
-      449
+      523
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5472-CONT-PROPERTY_MANIFEST--atom-header-state-version-manifest.md"
   },
   "atom-manifest.md": {
     "blocks": [
-      280
+      354
     ],
     "template": "node_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5473-CONT-NODE_MANIFEST--atom-manifest.md"
   },
   "atom-relation-pattern-manifest.md": {
     "blocks": [
-      576,
-      280
+      676,
+      354
     ],
     "template": "manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5475-CONT-MODEL_MANIFEST--atom-relation-property-names.md",
@@ -156,7 +156,7 @@
   },
   "atom-revision-identity-population-constraint-manifest.md": {
     "blocks": [
-      465
+      539
     ],
     "template": "constraint_manifest",
     "declaration_kind": "PopulationConstraint",
@@ -164,7 +164,7 @@
   },
   "atom-status-instance-constraint-manifest.md": {
     "blocks": [
-      1293
+      1367
     ],
     "template": "constraint_manifest",
     "declaration_kind": "InstanceConstraint",
@@ -172,7 +172,7 @@
   },
   "atom-status-instance-manifest.md": {
     "blocks": [
-      111
+      185
     ],
     "template": "manifest",
     "declaration_kind": "supporting",
@@ -180,7 +180,7 @@
   },
   "atom-template-instance-constraint-manifest.md": {
     "blocks": [
-      2950
+      3024
     ],
     "template": "constraint_manifest",
     "declaration_kind": "InstanceConstraint",
@@ -188,7 +188,7 @@
   },
   "atom-template-model-manifest.md": {
     "blocks": [
-      618
+      692
     ],
     "template": "manifest",
     "declaration_kind": "supporting",
@@ -197,7 +197,7 @@
   "authority-axis-manifest.md": {
     "blocks": [
       120,
-      278
+      352
     ],
     "template": "axis_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5486-CONT-AXIS_MANIFEST--authority-axis-manifest.md"
@@ -212,15 +212,15 @@
   },
   "obligatoriness-axis-manifest.md": {
     "blocks": [
-      74,
-      365
+      148,
+      439
     ],
     "template": "axis_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5665-CONT-AXIS_MANIFEST--obligatoriness-axis-manifest.md"
   },
   "base-status-values-manifest.md": {
     "blocks": [
-      269
+      315
     ],
     "template": "manifest",
     "declaration_kind": "supporting",
@@ -228,7 +228,7 @@
   },
   "carrier-manifest.md": {
     "blocks": [
-      97
+      171
     ],
     "template": "manifest",
     "declaration_kind": "supporting",
@@ -236,7 +236,7 @@
   },
   "component-architecture-binding.md": {
     "blocks": [
-      2519
+      2593
     ],
     "template": "manifest",
     "declaration_kind": "supporting",
@@ -244,21 +244,21 @@
   },
   "component-id-manifest.md": {
     "blocks": [
-      365
+      439
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/PROJECT_STRUCTURE_C230/_ONT/CONT/AN-S-5495-CONT-PROPERTY_MANIFEST--component-id-manifest.md"
   },
   "component-language-manifest.md": {
     "blocks": [
-      328
+      402
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/PROJECT_STRUCTURE_C230/_ONT/CONT/AN-S-5496-CONT-PROPERTY_MANIFEST--component-language-manifest.md"
   },
   "component-layer-constraint-manifest.md": {
     "blocks": [
-      447
+      521
     ],
     "template": "constraint_manifest",
     "declaration_kind": "InstanceConstraint",
@@ -266,28 +266,28 @@
   },
   "component-layer-manifest.md": {
     "blocks": [
-      315
+      389
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/PROJECT_STRUCTURE_C230/_ONT/CONT/AN-S-5498-CONT-PROPERTY_MANIFEST--component-layer-manifest.md"
   },
   "component-name-manifest.md": {
     "blocks": [
-      414
+      488
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/PROJECT_STRUCTURE_C230/_ONT/CONT/AN-S-5501-CONT-PROPERTY_MANIFEST--component-name-manifest.md"
   },
   "component-ordering-manifest.md": {
     "blocks": [
-      360
+      434
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/PROJECT_STRUCTURE_C230/_ONT/CONT/AN-S-5502-CONT-PROPERTY_MANIFEST--component-ordering-manifest.md"
   },
   "component-manifest-container-constraint-manifest.md": {
     "blocks": [
-      658
+      732
     ],
     "template": "constraint_manifest",
     "declaration_kind": "InstanceConstraint",
@@ -295,7 +295,7 @@
   },
   "component-manifest.md": {
     "blocks": [
-      394
+      468
     ],
     "template": "node_manifest",
     "extra_imports": [
@@ -305,7 +305,7 @@
   },
   "constraint-manifests.md": {
     "blocks": [
-      66
+      112
     ],
     "template": "manifest",
     "declaration_kind": "supporting",
@@ -313,14 +313,14 @@
   },
   "control-flow-axis-manifest.md": {
     "blocks": [
-      338
+      412
     ],
     "template": "axis_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5512-CONT-AXIS_MANIFEST--control-flow-axis-manifest.md"
   },
   "current-atom-population-constraint-manifest.md": {
     "blocks": [
-      1094
+      1168
     ],
     "template": "constraint_manifest",
     "declaration_kind": "PopulationConstraint",
@@ -328,7 +328,7 @@
   },
   "database-manifest.md": {
     "blocks": [
-      94
+      168
     ],
     "template": "manifest",
     "declaration_kind": "supporting",
@@ -336,7 +336,7 @@
   },
   "database-record-manifest.md": {
     "blocks": [
-      126
+      200
     ],
     "template": "manifest",
     "declaration_kind": "supporting",
@@ -344,7 +344,7 @@
   },
   "file-manifest.md": {
     "blocks": [
-      108
+      182
     ],
     "template": "manifest",
     "declaration_kind": "supporting",
@@ -352,7 +352,7 @@
   },
   "filesystem-manifest.md": {
     "blocks": [
-      98
+      172
     ],
     "template": "manifest",
     "declaration_kind": "supporting",
@@ -360,7 +360,7 @@
   },
   "folder-manifest.md": {
     "blocks": [
-      112
+      186
     ],
     "template": "manifest",
     "declaration_kind": "supporting",
@@ -368,22 +368,22 @@
   },
   "functional-axis-manifest.md": {
     "blocks": [
-      318
+      392
     ],
     "template": "axis_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5529-CONT-AXIS_MANIFEST--functional-axis-manifest.md"
   },
   "general-template-manifest.md": {
     "blocks": [
-      567
+      641
     ],
     "template": "manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MANIFESTS_AND_TEMPLATES_C228/_ONT/CONT/AN-S-5530-CONT-MODEL_MANIFEST--general-manifest-template.md"
   },
   "graph-manifest.md": {
     "blocks": [
-      38,
-      139
+      112,
+      213
     ],
     "template": "manifest",
     "declaration_kind": "Graph",
@@ -391,14 +391,14 @@
   },
   "graph-scope-axis-manifest.md": {
     "blocks": [
-      282
+      356
     ],
     "template": "axis_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5648-CONT-AXIS_MANIFEST--graph-scope-axis-manifest.md"
   },
   "instance-constraint-manifest.md": {
     "blocks": [
-      246
+      320
     ],
     "template": "constraint_manifest",
     "declaration_kind": "supporting",
@@ -406,7 +406,7 @@
   },
   "manifest-validation-pattern-manifest.md": {
     "blocks": [
-      1153
+      1651
     ],
     "template": "manifest",
     "declaration_kind": "PatternManifest",
@@ -414,7 +414,7 @@
   },
   "meta-axis-manifest.md": {
     "blocks": [
-      188
+      262
     ],
     "template": "manifest",
     "declaration_kind": "Manifest",
@@ -422,7 +422,7 @@
   },
   "model-manifest.md": {
     "blocks": [
-      91
+      137
     ],
     "template": "model_manifest",
     "declaration_kind": "Model",
@@ -430,7 +430,7 @@
   },
   "model-template-manifest.md": {
     "blocks": [
-      57
+      103
     ],
     "template": "manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_AND_GRAPH_C227/_ONT/CONT/AN-S-5660-CONT-MODEL_MANIFEST--model-template-manifest.md"
@@ -445,7 +445,7 @@
   },
   "operator-manifest.md": {
     "blocks": [
-      104
+      178
     ],
     "template": "manifest",
     "declaration_kind": "supporting",
@@ -453,21 +453,21 @@
   },
   "pattern-template-manifest.md": {
     "blocks": [
-      82
+      128
     ],
     "template": "manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MANIFESTS_AND_TEMPLATES_C228/_ONT/CONT/AN-S-5668-CONT-MODEL_MANIFEST--pattern-manifest-template.md"
   },
   "perspective-axis-manifest.md": {
     "blocks": [
-      335
+      409
     ],
     "template": "axis_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5670-CONT-AXIS_MANIFEST--perspective-axis-manifest.md"
   },
   "population-constraint-manifest.md": {
     "blocks": [
-      102
+      148
     ],
     "template": "constraint_manifest",
     "declaration_kind": "supporting",
@@ -475,7 +475,7 @@
   },
   "project-config-atom-manifest.md": {
     "blocks": [
-      286
+      360
     ],
     "template": "manifest",
     "declaration_kind": "supporting",
@@ -483,7 +483,7 @@
   },
   "project-config-status-values-manifest.md": {
     "blocks": [
-      127
+      173
     ],
     "template": "manifest",
     "declaration_kind": "supporting",
@@ -491,7 +491,7 @@
   },
   "project-manifest.md": {
     "blocks": [
-      128
+      174
     ],
     "template": "manifest",
     "declaration_kind": "Project",
@@ -499,7 +499,7 @@
   },
   "project-model-manifest.md": {
     "blocks": [
-      103
+      149
     ],
     "family": "project_config",
     "template": "model_manifest",
@@ -508,21 +508,21 @@
   },
   "project-model-type-manifest.md": {
     "blocks": [
-      490
+      536
     ],
     "template": "manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_AND_GRAPH_C227/_ONT/CONT/AN-S-5681-CONT-MODEL_MANIFEST--project-model-type-manifest.md"
   },
   "project-template-manifest.md": {
     "blocks": [
-      435
+      481
     ],
     "template": "manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_AND_GRAPH_C227/_ONT/CONT/AN-S-5683-CONT-MODEL_MANIFEST--project-template-manifest.md"
   },
   "project-workflow-template-manifest.md": {
     "blocks": [
-      287
+      361
     ],
     "template": "manifest",
     "declaration_kind": "supporting",
@@ -546,14 +546,14 @@
   },
   "relations-property-manifest.md": {
     "blocks": [
-      314
+      388
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5695-CONT-PROPERTY_MANIFEST--header-relations.md"
   },
   "spec-atom-manifest.md": {
     "blocks": [
-      245
+      319
     ],
     "template": "manifest",
     "declaration_kind": "supporting",
@@ -561,7 +561,7 @@
   },
   "spec-axiom-template-manifest.md": {
     "blocks": [
-      408
+      482
     ],
     "template": "manifest",
     "declaration_kind": "supporting",
@@ -569,7 +569,7 @@
   },
   "spec-component-manifest-template-manifest.md": {
     "blocks": [
-      346
+      420
     ],
     "template": "manifest",
     "declaration_kind": "supporting",
@@ -577,7 +577,7 @@
   },
   "spec-decision-template-manifest.md": {
     "blocks": [
-      314
+      388
     ],
     "template": "manifest",
     "declaration_kind": "supporting",
@@ -585,7 +585,7 @@
   },
   "spec-endpoint-template-manifest.md": {
     "blocks": [
-      340
+      414
     ],
     "template": "manifest",
     "declaration_kind": "supporting",
@@ -593,7 +593,7 @@
   },
   "spec-entry-template-manifest.md": {
     "blocks": [
-      343
+      417
     ],
     "template": "manifest",
     "declaration_kind": "supporting",
@@ -601,7 +601,7 @@
   },
   "spec-header-metadata-constraint-manifest.md": {
     "blocks": [
-      1938
+      2012
     ],
     "template": "constraint_manifest",
     "declaration_kind": "InstanceConstraint",
@@ -609,7 +609,7 @@
   },
   "spec-manifest-group-manifest.md": {
     "blocks": [
-      771
+      845
     ],
     "template": "manifest",
     "declaration_kind": "supporting",
@@ -617,7 +617,7 @@
   },
   "spec-policy-template-manifest.md": {
     "blocks": [
-      258
+      332
     ],
     "template": "manifest",
     "declaration_kind": "supporting",
@@ -625,7 +625,7 @@
   },
   "spec-solution-template-manifest.md": {
     "blocks": [
-      270
+      344
     ],
     "template": "manifest",
     "declaration_kind": "supporting",
@@ -633,7 +633,7 @@
   },
   "specification-status-values-manifest.md": {
     "blocks": [
-      146
+      192
     ],
     "template": "manifest",
     "declaration_kind": "supporting",
@@ -641,7 +641,7 @@
   },
   "status-group-manifest.md": {
     "blocks": [
-      165
+      211
     ],
     "template": "manifest",
     "declaration_kind": "supporting",
@@ -649,14 +649,14 @@
   },
   "template-scope-manifest.md": {
     "blocks": [
-      105
+      151
     ],
     "template": "manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MANIFESTS_AND_TEMPLATES_C228/_ONT/CONT/AN-S-5724-CONT-MODEL_MANIFEST--template-scope-manifest.md"
   },
   "temporality-axis-manifest.md": {
     "blocks": [
-      341
+      415
     ],
     "template": "axis_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5725-CONT-AXIS_MANIFEST--temporality-axis-manifest.md"
@@ -664,7 +664,7 @@
   "ticket-analysis-report-template-manifest.md": {
     "template": "manifest",
     "blocks": [
-      321
+      395
     ],
     "declaration_kind": "supporting",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MANIFESTS_AND_TEMPLATES_C228/_ONT/CONT/AN-S-5728-CONT-MODEL_MANIFEST--analysis-report-template-manifest.md"
@@ -672,14 +672,14 @@
   "ticket-asset-group-manifest.md": {
     "template": "manifest",
     "blocks": [
-      135
+      209
     ],
     "declaration_kind": "supporting",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5729-CONT-MODEL_MANIFEST--ticket-asset-group-manifest.md"
   },
   "ticket-atom-manifest.md": {
     "blocks": [
-      246
+      320
     ],
     "template": "manifest",
     "declaration_kind": "supporting",
@@ -687,7 +687,7 @@
   },
   "ticket-bug-template-manifest.md": {
     "blocks": [
-      249
+      323
     ],
     "template": "manifest",
     "declaration_kind": "supporting",
@@ -695,7 +695,7 @@
   },
   "ticket-epic-template-manifest.md": {
     "blocks": [
-      244
+      318
     ],
     "template": "manifest",
     "declaration_kind": "supporting",
@@ -703,7 +703,7 @@
   },
   "ticket-issue-group-manifest.md": {
     "blocks": [
-      251
+      325
     ],
     "template": "manifest",
     "declaration_kind": "supporting",
@@ -711,7 +711,7 @@
   },
   "ticket-navigation-label-constraint-manifest.md": {
     "blocks": [
-      937
+      1011
     ],
     "template": "constraint_manifest",
     "declaration_kind": "InstanceConstraint",
@@ -719,7 +719,7 @@
   },
   "ticket-opportunity-template-manifest.md": {
     "blocks": [
-      326
+      400
     ],
     "template": "manifest",
     "declaration_kind": "supporting",
@@ -727,7 +727,7 @@
   },
   "ticket-problem-template-manifest.md": {
     "blocks": [
-      298
+      372
     ],
     "template": "manifest",
     "declaration_kind": "supporting",
@@ -735,7 +735,7 @@
   },
   "ticket-question-template-manifest.md": {
     "blocks": [
-      279
+      353
     ],
     "template": "manifest",
     "declaration_kind": "supporting",
@@ -743,7 +743,7 @@
   },
   "ticket-risk-template-manifest.md": {
     "blocks": [
-      255
+      329
     ],
     "template": "manifest",
     "declaration_kind": "supporting",
@@ -752,14 +752,14 @@
   "ticket-spec-proposal-template-manifest.md": {
     "template": "manifest",
     "blocks": [
-      309
+      383
     ],
     "declaration_kind": "supporting",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MANIFESTS_AND_TEMPLATES_C228/_ONT/CONT/AN-S-5741-CONT-MODEL_MANIFEST--spec-proposal-template-manifest.md"
   },
   "ticket-status-values-manifest.md": {
     "blocks": [
-      215
+      261
     ],
     "template": "manifest",
     "declaration_kind": "supporting",
@@ -767,7 +767,7 @@
   },
   "ticket-task-template-manifest.md": {
     "blocks": [
-      247
+      321
     ],
     "template": "manifest",
     "declaration_kind": "supporting",
@@ -775,7 +775,7 @@
   },
   "ticket-work-report-template-manifest.md": {
     "blocks": [
-      297
+      371
     ],
     "template": "manifest",
     "declaration_kind": "supporting",
@@ -783,154 +783,154 @@
   },
   "transitive-axis-manifest.md": {
     "blocks": [
-      318
+      392
     ],
     "template": "axis_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5747-CONT-AXIS_MANIFEST--transitive-axis-manifest.md"
   },
   "validation-manifest.md": {
     "blocks": [
-      393
+      439
     ],
     "template": "validation_manifest",
     "carrier": "../../LAYER_1_LEAN_EDSL_C224/_ONT/CONT/AN-S-5752-CONT-VALIDATION_MANIFEST--validation-manifest.md"
   },
   "viewpoint-axis-manifest.md": {
     "blocks": [
-      2380
+      2454
     ],
     "template": "axis_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5753-CONT-AXIS_MANIFEST--viewpoint-axis-manifest.md"
   },
   "artifact-model-manifest.md": {
     "blocks": [
-      217
+      291
     ],
     "template": "node_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_AND_GRAPH_C227/_ONT/CONT/AN-S-5433-CONT-NODE_MANIFEST--artifact-model-manifest.md"
   },
   "ssot-artifact-model-manifest.md": {
     "blocks": [
-      226
+      300
     ],
     "template": "node_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_AND_GRAPH_C227/_ONT/CONT/AN-S-5720-CONT-NODE_MANIFEST--ssot-model-manifest.md"
   },
   "executable-file-model-manifest.md": {
     "blocks": [
-      245
+      319
     ],
     "template": "node_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CARRIERS_C232/_ONT/CONT/AN-S-5525-CONT-NODE_MANIFEST--executable-file-model-manifest.md"
   },
   "realization-model-manifest.md": {
     "blocks": [
-      237
+      311
     ],
     "template": "node_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5691-CONT-NODE_MANIFEST--realization-model-manifest.md"
   },
   "content-artifacts-model-manifest.md": {
     "blocks": [
-      255
+      329
     ],
     "template": "node_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5511-CONT-NODE_MANIFEST--content-artifacts-model-manifest.md"
   },
   "realization-structure-model-manifest.md": {
     "blocks": [
-      259
+      333
     ],
     "template": "node_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5692-CONT-NODE_MANIFEST--structure-model-manifest.md"
   },
   "asset-model-manifest.md": {
     "blocks": [
-      209
+      283
     ],
     "template": "node_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5436-CONT-NODE_MANIFEST--asset-model-manifest.md"
   },
   "module-model-manifest.md": {
     "blocks": [
-      243
+      317
     ],
     "template": "node_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5662-CONT-NODE_MANIFEST--module-model-manifest.md"
   },
   "prompt-model-manifest.md": {
     "blocks": [
-      223
+      297
     ],
     "template": "node_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5685-CONT-NODE_MANIFEST--prompt-model-manifest.md"
   },
   "package-model-manifest.md": {
     "blocks": [
-      212
+      286
     ],
     "template": "node_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5667-CONT-NODE_MANIFEST--package-model-manifest.md"
   },
   "unit-model-manifest.md": {
     "blocks": [
-      209
+      283
     ],
     "template": "node_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5751-CONT-NODE_MANIFEST--unit-model-manifest.md"
   },
   "asset-package-model-manifest.md": {
     "blocks": [
-      233
+      307
     ],
     "template": "node_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5437-CONT-NODE_MANIFEST--asset-package-model-manifest.md"
   },
   "project-realization-model-manifest.md": {
     "blocks": [
-      257
+      331
     ],
     "template": "node_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5682-CONT-NODE_MANIFEST--project-realization-model-manifest.md"
   },
   "agentic-package-model-manifest.md": {
     "blocks": [
-      241
+      315
     ],
     "template": "node_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5429-CONT-NODE_MANIFEST--agentic-package-model-manifest.md"
   },
   "component-package-model-manifest.md": {
     "blocks": [
-      275
+      349
     ],
     "template": "node_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/PROJECT_STRUCTURE_C230/_ONT/CONT/AN-S-5503-CONT-NODE_MANIFEST--component-package-model-manifest.md"
   },
   "module-language-manifest.md": {
     "blocks": [
-      343
+      417
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5661-CONT-PROPERTY_MANIFEST--language-property-manifest.md"
   },
   "unit-form-manifest.md": {
     "blocks": [
-      441
+      515
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5750-CONT-PROPERTY_MANIFEST--form-property-manifest.md"
   },
   "component-execution-manifest.md": {
     "blocks": [
-      420
+      494
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/PROJECT_STRUCTURE_C230/_ONT/CONT/AN-S-5494-CONT-PROPERTY_MANIFEST--execution-property-manifest.md"
   },
   "spec-project-manifest-template-manifest.md": {
     "blocks": [
-      331
+      405
     ],
     "template": "manifest",
     "declaration_kind": "supporting",
@@ -938,56 +938,56 @@
   },
   "programmatic-module-model-manifest.md": {
     "blocks": [
-      265
+      339
     ],
     "template": "node_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5675-CONT-NODE_MANIFEST--programmatic-module-model-manifest.md"
   },
   "tests-module-model-manifest.md": {
     "blocks": [
-      237
+      311
     ],
     "template": "node_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5726-CONT-NODE_MANIFEST--tests-module-model-manifest.md"
   },
   "agentic-module-model-manifest.md": {
     "blocks": [
-      245
+      319
     ],
     "template": "node_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5428-CONT-NODE_MANIFEST--agentic-module-model-manifest.md"
   },
   "source-code-file-model-manifest.md": {
     "blocks": [
-      261
+      335
     ],
     "template": "node_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CARRIERS_C232/_ONT/CONT/AN-S-5704-CONT-NODE_MANIFEST--source-code-file-model-manifest.md"
   },
   "compiled-binary-file-model-manifest.md": {
     "blocks": [
-      277
+      351
     ],
     "template": "node_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CARRIERS_C232/_ONT/CONT/AN-S-5490-CONT-NODE_MANIFEST--compiled-binary-file-model-manifest.md"
   },
   "programmatic-package-model-manifest.md": {
     "blocks": [
-      261
+      335
     ],
     "template": "node_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5676-CONT-NODE_MANIFEST--programmatic-package-model-manifest.md"
   },
   "tests-package-model-manifest.md": {
     "blocks": [
-      233
+      307
     ],
     "template": "node_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5727-CONT-NODE_MANIFEST--tests-package-model-manifest.md"
   },
   "realization-classification-manifest.md": {
     "blocks": [
-      1496
+      1570
     ],
     "template": "manifest",
     "declaration_kind": "PatternManifest",
@@ -995,70 +995,70 @@
   },
   "ephemeral-model-manifest.md": {
     "blocks": [
-      221
+      295
     ],
     "template": "node_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ACTORS_AND_SESSIONS_C233/_ONT/CONT/AN-S-5519-CONT-NODE_MANIFEST--ephemeral-model-manifest.md"
   },
   "session-context-model-manifest.md": {
     "blocks": [
-      332
+      406
     ],
     "template": "node_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ACTORS_AND_SESSIONS_C233/_ONT/CONT/AN-S-5701-CONT-NODE_MANIFEST--session-context-model-manifest.md"
   },
   "recorded-model-manifest.md": {
     "blocks": [
-      225
+      299
     ],
     "template": "node_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ACTORS_AND_SESSIONS_C233/_ONT/CONT/AN-S-5693-CONT-NODE_MANIFEST--recorded-model-manifest.md"
   },
   "event-record-model-manifest.md": {
     "blocks": [
-      265
+      339
     ],
     "template": "node_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ACTORS_AND_SESSIONS_C233/_ONT/CONT/AN-S-5523-CONT-NODE_MANIFEST--event-record-model-manifest.md"
   },
   "markdown-file-model-manifest.md": {
     "blocks": [
-      219
+      293
     ],
     "template": "node_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CARRIERS_C232/_ONT/CONT/AN-S-5655-CONT-NODE_MANIFEST--markdown-model-manifest.md"
   },
   "markdown-yaml-front-matter-model-manifest.md": {
     "blocks": [
-      292
+      366
     ],
     "template": "node_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CARRIERS_C232/_ONT/CONT/AN-S-5656-CONT-NODE_MANIFEST--markdown-with-yaml-front-matter-model-manifest.md"
   },
   "plain-markdown-model-manifest.md": {
     "blocks": [
-      239
+      313
     ],
     "template": "node_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CARRIERS_C232/_ONT/CONT/AN-S-5671-CONT-NODE_MANIFEST--plain-markdown-model-manifest.md"
   },
   "yaml-file-model-manifest.md": {
     "blocks": [
-      218
+      292
     ],
     "template": "node_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CARRIERS_C232/_ONT/CONT/AN-S-5755-CONT-NODE_MANIFEST--yaml-model-manifest.md"
   },
   "toml-file-model-manifest.md": {
     "blocks": [
-      218
+      292
     ],
     "template": "node_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CARRIERS_C232/_ONT/CONT/AN-S-5746-CONT-NODE_MANIFEST--toml-model-manifest.md"
   },
   "event-record-storage-manifest.md": {
     "blocks": [
-      191
+      265
     ],
     "template": "manifest",
     "declaration_kind": "PatternManifest",
@@ -1066,154 +1066,154 @@
   },
   "session-context-session-id-manifest.md": {
     "blocks": [
-      299
+      373
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ACTORS_AND_SESSIONS_C233/_ONT/CONT/AN-S-5703-CONT-PROPERTY_MANIFEST--graph-node-ephemeral-session-context-session-id-manifest.md"
   },
   "session-context-project-folder-manifest.md": {
     "blocks": [
-      366
+      440
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ACTORS_AND_SESSIONS_C233/_ONT/CONT/AN-S-5702-CONT-PROPERTY_MANIFEST--graph-node-ephemeral-session-context-project-folder-manifest.md"
   },
   "session-context-llm-provider-manifest.md": {
     "blocks": [
-      366
+      440
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ACTORS_AND_SESSIONS_C233/_ONT/CONT/AN-S-5700-CONT-PROPERTY_MANIFEST--graph-node-ephemeral-session-context-llm-provider-manifest.md"
   },
   "session-context-harness-manifest.md": {
     "blocks": [
-      354
+      428
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ACTORS_AND_SESSIONS_C233/_ONT/CONT/AN-S-5698-CONT-PROPERTY_MANIFEST--graph-node-ephemeral-session-context-harness-manifest.md"
   },
   "session-context-created-at-manifest.md": {
     "blocks": [
-      398
+      472
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ACTORS_AND_SESSIONS_C233/_ONT/CONT/AN-S-5697-CONT-PROPERTY_MANIFEST--graph-node-ephemeral-session-context-created-at-manifest.md"
   },
   "session-context-last-updated-manifest.md": {
     "blocks": [
-      405
+      479
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ACTORS_AND_SESSIONS_C233/_ONT/CONT/AN-S-5699-CONT-PROPERTY_MANIFEST--graph-node-ephemeral-session-context-last-updated-manifest.md"
   },
   "event-record-id-manifest.md": {
     "blocks": [
-      331
+      405
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ACTORS_AND_SESSIONS_C233/_ONT/CONT/AN-S-5521-CONT-PROPERTY_MANIFEST--graph-node-artifact-ssot-recorded-event-record-id-manifest.md"
   },
   "event-record-happened-at-manifest.md": {
     "blocks": [
-      440
+      514
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ACTORS_AND_SESSIONS_C233/_ONT/CONT/AN-S-5520-CONT-PROPERTY_MANIFEST--graph-node-artifact-ssot-recorded-event-record-happened-at-manifest.md"
   },
   "event-record-inserted-at-manifest.md": {
     "blocks": [
-      449
+      523
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ACTORS_AND_SESSIONS_C233/_ONT/CONT/AN-S-5522-CONT-PROPERTY_MANIFEST--graph-node-artifact-ssot-recorded-event-record-inserted-at-manifest.md"
   },
   "atom-context-specification-manifest.md": {
     "blocks": [
-      294
+      368
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5444-CONT-PROPERTY_MANIFEST--atom-header-context-specification-manifest.md"
   },
   "atom-context-ticket-manifest.md": {
     "blocks": [
-      285
+      359
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5448-CONT-PROPERTY_MANIFEST--atom-header-context-ticket-manifest.md"
   },
   "atom-context-asset-manifest.md": {
     "blocks": [
-      276
+      350
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5440-CONT-PROPERTY_MANIFEST--atom-header-context-asset-manifest.md"
   },
   "atom-context-project-config-manifest.md": {
     "blocks": [
-      293
+      367
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5441-CONT-PROPERTY_MANIFEST--atom-header-context-project-config-manifest.md"
   },
   "atom-context-specification-tier-manifest.md": {
     "blocks": [
-      298
+      372
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5445-CONT-PROPERTY_MANIFEST--atom-header-context-specification-tier-manifest.md"
   },
   "atom-context-specification-viewpoint-manifest.md": {
     "blocks": [
-      382
+      456
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5446-CONT-PROPERTY_MANIFEST--atom-header-context-specification-viewpoint-manifest.md"
   },
   "atom-context-project-config-viewpoint-manifest.md": {
     "blocks": [
-      318
+      392
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5442-CONT-PROPERTY_MANIFEST--atom-header-context-project-config-viewpoint-manifest.md"
   },
   "atom-context-ticket-label-manifest.md": {
     "blocks": [
-      282
+      356
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5447-CONT-PROPERTY_MANIFEST--atom-header-context-ticket-label-manifest.md"
   },
   "atom-context-ticket-priority-manifest.md": {
     "blocks": [
-      350
+      424
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5449-CONT-PROPERTY_MANIFEST--atom-header-context-ticket-priority-manifest.md"
   },
   "atom-context-ticket-target-manifest.md": {
     "blocks": [
-      308
+      382
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5452-CONT-PROPERTY_MANIFEST--atom-header-context-ticket-target-manifest.md"
   },
   "atom-context-ticket-target-component-manifest.md": {
     "blocks": [
-      508
+      582
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5450-CONT-PROPERTY_MANIFEST--atom-header-context-ticket-target-component-manifest.md"
   },
   "atom-context-ticket-target-endpoint-manifest.md": {
     "blocks": [
-      583
+      657
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5451-CONT-PROPERTY_MANIFEST--atom-header-context-ticket-target-endpoint-manifest.md"
   },
   "atom-context-role-constraint-manifest.md": {
     "blocks": [
-      1152
+      1226
     ],
     "template": "constraint_manifest",
     "declaration_kind": "InstanceConstraint",
@@ -1221,7 +1221,7 @@
   },
   "ticket-target-instance-constraint-manifest.md": {
     "blocks": [
-      570
+      644
     ],
     "template": "constraint_manifest",
     "declaration_kind": "InstanceConstraint",
@@ -1229,126 +1229,126 @@
   },
   "python-source-file-model-manifest.md": {
     "blocks": [
-      271
+      345
     ],
     "template": "node_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CARRIERS_C232/_ONT/CONT/AN-S-5689-CONT-NODE_MANIFEST--python-source-file-model-manifest.md"
   },
   "typescript-source-file-model-manifest.md": {
     "blocks": [
-      287
+      361
     ],
     "template": "node_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CARRIERS_C232/_ONT/CONT/AN-S-5749-CONT-NODE_MANIFEST--typescript-source-file-model-manifest.md"
   },
   "javascript-source-file-model-manifest.md": {
     "blocks": [
-      287
+      361
     ],
     "template": "node_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CARRIERS_C232/_ONT/CONT/AN-S-5650-CONT-NODE_MANIFEST--javascript-source-file-model-manifest.md"
   },
   "rust-source-file-model-manifest.md": {
     "blocks": [
-      263
+      337
     ],
     "template": "node_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CARRIERS_C232/_ONT/CONT/AN-S-5696-CONT-NODE_MANIFEST--rust-source-file-model-manifest.md"
   },
   "json-file-model-manifest.md": {
     "blocks": [
-      218
+      292
     ],
     "template": "node_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CARRIERS_C232/_ONT/CONT/AN-S-5652-CONT-NODE_MANIFEST--json-model-manifest.md"
   },
   "ndjson-file-model-manifest.md": {
     "blocks": [
-      226
+      300
     ],
     "template": "node_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CARRIERS_C232/_ONT/CONT/AN-S-5663-CONT-NODE_MANIFEST--ndjson-model-manifest.md"
   },
   "plain-text-file-model-manifest.md": {
     "blocks": [
-      242
+      316
     ],
     "template": "node_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CARRIERS_C232/_ONT/CONT/AN-S-5672-CONT-NODE_MANIFEST--plain-text-model-manifest.md"
   },
   "csv-file-model-manifest.md": {
     "blocks": [
-      214
+      288
     ],
     "template": "node_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CARRIERS_C232/_ONT/CONT/AN-S-5513-CONT-NODE_MANIFEST--csv-model-manifest.md"
   },
   "tsv-file-model-manifest.md": {
     "blocks": [
-      214
+      288
     ],
     "template": "node_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CARRIERS_C232/_ONT/CONT/AN-S-5748-CONT-NODE_MANIFEST--tsv-model-manifest.md"
   },
   "xml-file-model-manifest.md": {
     "blocks": [
-      214
+      288
     ],
     "template": "node_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CARRIERS_C232/_ONT/CONT/AN-S-5754-CONT-NODE_MANIFEST--xml-model-manifest.md"
   },
   "png-file-model-manifest.md": {
     "blocks": [
-      214
+      288
     ],
     "template": "node_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CARRIERS_C232/_ONT/CONT/AN-S-5673-CONT-NODE_MANIFEST--png-model-manifest.md"
   },
   "jpeg-file-model-manifest.md": {
     "blocks": [
-      218
+      292
     ],
     "template": "node_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CARRIERS_C232/_ONT/CONT/AN-S-5651-CONT-NODE_MANIFEST--jpeg-model-manifest.md"
   },
   "gif-file-model-manifest.md": {
     "blocks": [
-      214
+      288
     ],
     "template": "node_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CARRIERS_C232/_ONT/CONT/AN-S-5531-CONT-NODE_MANIFEST--gif-model-manifest.md"
   },
   "svg-file-model-manifest.md": {
     "blocks": [
-      214
+      288
     ],
     "template": "node_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CARRIERS_C232/_ONT/CONT/AN-S-5722-CONT-NODE_MANIFEST--svg-model-manifest.md"
   },
   "pdf-file-model-manifest.md": {
     "blocks": [
-      214
+      288
     ],
     "template": "node_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CARRIERS_C232/_ONT/CONT/AN-S-5669-CONT-NODE_MANIFEST--pdf-model-manifest.md"
   },
   "zip-file-model-manifest.md": {
     "blocks": [
-      214
+      288
     ],
     "template": "node_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CARRIERS_C232/_ONT/CONT/AN-S-5756-CONT-NODE_MANIFEST--zip-model-manifest.md"
   },
   "asset-file-model-manifest.md": {
     "blocks": [
-      225
+      299
     ],
     "template": "node_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CARRIERS_C232/_ONT/CONT/AN-S-5434-CONT-NODE_MANIFEST--asset-file-model-manifest.md"
   },
   "source-code-file-suffixes-manifest.md": {
     "blocks": [
-      624
+      698
     ],
     "template": "manifest",
     "declaration_kind": "PatternManifest",
@@ -1356,7 +1356,7 @@
   },
   "compiled-binary-file-suffixes-manifest.md": {
     "blocks": [
-      429
+      475
     ],
     "template": "manifest",
     "declaration_kind": "PatternManifest",
@@ -1364,7 +1364,7 @@
   },
   "asset-file-suffixes-manifest.md": {
     "blocks": [
-      837
+      911
     ],
     "template": "manifest",
     "declaration_kind": "PatternManifest",
@@ -1372,7 +1372,7 @@
   },
   "git-object-id-format-manifest.md": {
     "blocks": [
-      294
+      340
     ],
     "template": "manifest",
     "declaration_kind": "PatternManifest",
@@ -1380,805 +1380,805 @@
   },
   "git-artifact-model-manifest.md": {
     "blocks": [
-      231
+      305
     ],
     "template": "node_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5532-CONT-NODE_MANIFEST--git-artifact-model-manifest.md"
   },
   "git-repository-model-manifest.md": {
     "blocks": [
-      257
+      331
     ],
     "template": "node_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5561-CONT-NODE_MANIFEST--git-repository-model-manifest.md"
   },
   "git-repository-location-manifest.md": {
     "blocks": [
-      345
+      419
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5560-CONT-PROPERTY_MANIFEST--git-repository-location-manifest.md"
   },
   "git-commit-model-manifest.md": {
     "blocks": [
-      332
+      406
     ],
     "template": "node_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5542-CONT-NODE_MANIFEST--git-commit-model-manifest.md"
   },
   "git-commit-object-id-manifest.md": {
     "blocks": [
-      447
+      521
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5543-CONT-PROPERTY_MANIFEST--git-commit-object-id-manifest.md"
   },
   "git-commit-tree-id-manifest.md": {
     "blocks": [
-      496
+      570
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5545-CONT-PROPERTY_MANIFEST--git-commit-tree-id-manifest.md"
   },
   "git-commit-parent-ids-manifest.md": {
     "blocks": [
-      500
+      574
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5544-CONT-PROPERTY_MANIFEST--git-commit-parent-ids-manifest.md"
   },
   "git-commit-author-manifest.md": {
     "blocks": [
-      383
+      457
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5537-CONT-PROPERTY_MANIFEST--git-commit-author-manifest.md"
   },
   "git-commit-committer-manifest.md": {
     "blocks": [
-      385
+      459
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5540-CONT-PROPERTY_MANIFEST--git-commit-committer-manifest.md"
   },
   "git-commit-authored-at-manifest.md": {
     "blocks": [
-      435
+      509
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5538-CONT-PROPERTY_MANIFEST--git-commit-authored-at-manifest.md"
   },
   "git-commit-committed-at-manifest.md": {
     "blocks": [
-      439
+      513
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5539-CONT-PROPERTY_MANIFEST--git-commit-committed-at-manifest.md"
   },
   "git-commit-message-manifest.md": {
     "blocks": [
-      387
+      461
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5541-CONT-PROPERTY_MANIFEST--git-commit-message-manifest.md"
   },
   "git-branch-model-manifest.md": {
     "blocks": [
-      277
+      351
     ],
     "template": "node_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5534-CONT-NODE_MANIFEST--git-branch-model-manifest.md"
   },
   "git-branch-repository-location-manifest.md": {
     "blocks": [
-      355
+      429
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5536-CONT-PROPERTY_MANIFEST--git-branch-repository-location-manifest.md"
   },
   "git-branch-ref-name-manifest.md": {
     "blocks": [
-      396
+      470
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5535-CONT-PROPERTY_MANIFEST--git-branch-ref-name-manifest.md"
   },
   "git-branch-commit-id-manifest.md": {
     "blocks": [
-      499
+      573
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5533-CONT-PROPERTY_MANIFEST--git-branch-commit-id-manifest.md"
   },
   "git-tag-model-manifest.md": {
     "blocks": [
-      289
+      363
     ],
     "template": "node_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5567-CONT-NODE_MANIFEST--git-tag-model-manifest.md"
   },
   "git-tag-repository-location-manifest.md": {
     "blocks": [
-      346
+      420
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5569-CONT-PROPERTY_MANIFEST--git-tag-repository-location-manifest.md"
   },
   "git-tag-ref-name-manifest.md": {
     "blocks": [
-      384
+      458
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5568-CONT-PROPERTY_MANIFEST--git-tag-ref-name-manifest.md"
   },
   "git-tag-target-object-id-manifest.md": {
     "blocks": [
-      501
+      575
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5571-CONT-PROPERTY_MANIFEST--git-tag-target-object-id-manifest.md"
   },
   "git-tag-tag-object-id-manifest.md": {
     "blocks": [
-      476
+      550
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5570-CONT-PROPERTY_MANIFEST--git-tag-tag-object-id-manifest.md"
   },
   "git-worktree-model-manifest.md": {
     "blocks": [
-      298
+      372
     ],
     "template": "node_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5574-CONT-NODE_MANIFEST--git-worktree-model-manifest.md"
   },
   "git-worktree-repository-location-manifest.md": {
     "blocks": [
-      361
+      435
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5576-CONT-PROPERTY_MANIFEST--git-worktree-repository-location-manifest.md"
   },
   "git-worktree-path-manifest.md": {
     "blocks": [
-      396
+      470
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5575-CONT-PROPERTY_MANIFEST--git-worktree-path-manifest.md"
   },
   "git-worktree-head-ref-manifest.md": {
     "blocks": [
-      362
+      436
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5573-CONT-PROPERTY_MANIFEST--git-worktree-head-ref-manifest.md"
   },
   "git-worktree-head-commit-id-manifest.md": {
     "blocks": [
-      490
+      564
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5572-CONT-PROPERTY_MANIFEST--git-worktree-head-commit-id-manifest.md"
   },
   "git-index-model-manifest.md": {
     "blocks": [
-      280
+      354
     ],
     "template": "node_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5547-CONT-NODE_MANIFEST--git-index-model-manifest.md"
   },
   "git-index-repository-location-manifest.md": {
     "blocks": [
-      352
+      426
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5548-CONT-PROPERTY_MANIFEST--git-index-repository-location-manifest.md"
   },
   "git-index-worktree-path-manifest.md": {
     "blocks": [
-      402
+      476
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5549-CONT-PROPERTY_MANIFEST--git-index-worktree-path-manifest.md"
   },
   "git-index-entry-paths-manifest.md": {
     "blocks": [
-      392
+      466
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5546-CONT-PROPERTY_MANIFEST--git-index-entry-paths-manifest.md"
   },
   "git-stash-model-manifest.md": {
     "blocks": [
-      284
+      358
     ],
     "template": "node_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5564-CONT-NODE_MANIFEST--git-stash-model-manifest.md"
   },
   "git-stash-repository-location-manifest.md": {
     "blocks": [
-      352
+      426
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5565-CONT-PROPERTY_MANIFEST--git-stash-repository-location-manifest.md"
   },
   "git-stash-selector-manifest.md": {
     "blocks": [
-      392
+      466
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5566-CONT-PROPERTY_MANIFEST--git-stash-selector-manifest.md"
   },
   "git-stash-commit-id-manifest.md": {
     "blocks": [
-      495
+      569
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5562-CONT-PROPERTY_MANIFEST--git-stash-commit-id-manifest.md"
   },
   "git-stash-message-manifest.md": {
     "blocks": [
-      353
+      427
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5563-CONT-PROPERTY_MANIFEST--git-stash-message-manifest.md"
   },
   "git-reflog-model-manifest.md": {
     "blocks": [
-      281
+      355
     ],
     "template": "node_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5551-CONT-NODE_MANIFEST--git-reflog-model-manifest.md"
   },
   "git-reflog-repository-location-manifest.md": {
     "blocks": [
-      355
+      429
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5553-CONT-PROPERTY_MANIFEST--git-reflog-repository-location-manifest.md"
   },
   "git-reflog-ref-name-manifest.md": {
     "blocks": [
-      396
+      470
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5552-CONT-PROPERTY_MANIFEST--git-reflog-ref-name-manifest.md"
   },
   "git-reflog-worktree-path-manifest.md": {
     "blocks": [
-      368
+      442
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5554-CONT-PROPERTY_MANIFEST--git-reflog-worktree-path-manifest.md"
   },
   "git-remote-tracking-ref-model-manifest.md": {
     "blocks": [
-      344
+      418
     ],
     "template": "node_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5556-CONT-NODE_MANIFEST--git-remote-tracking-ref-model-manifest.md"
   },
   "git-remote-tracking-ref-repository-location-manifest.md": {
     "blocks": [
-      394
+      468
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5559-CONT-PROPERTY_MANIFEST--git-remote-tracking-ref-repository-location-manifest.md"
   },
   "git-remote-tracking-ref-remote-name-manifest.md": {
     "blocks": [
-      454
+      528
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5558-CONT-PROPERTY_MANIFEST--git-remote-tracking-ref-remote-name-manifest.md"
   },
   "git-remote-tracking-ref-ref-name-manifest.md": {
     "blocks": [
-      440
+      514
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5557-CONT-PROPERTY_MANIFEST--git-remote-tracking-ref-ref-name-manifest.md"
   },
   "git-remote-tracking-ref-commit-id-manifest.md": {
     "blocks": [
-      551
+      625
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5555-CONT-PROPERTY_MANIFEST--git-remote-tracking-ref-commit-id-manifest.md"
   },
   "github-artifact-model-manifest.md": {
     "blocks": [
-      243
+      317
     ],
     "template": "node_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5577-CONT-NODE_MANIFEST--github-artifact-model-manifest.md"
   },
   "github-pull-request-model-manifest.md": {
     "blocks": [
-      414
+      488
     ],
     "template": "node_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5605-CONT-NODE_MANIFEST--github-pull-request-model-manifest.md"
   },
   "github-pull-request-id-manifest.md": {
     "blocks": [
-      393
+      467
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5603-CONT-PROPERTY_MANIFEST--github-pull-request-id-manifest.md"
   },
   "github-pull-request-repository-id-manifest.md": {
     "blocks": [
-      470
+      544
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5607-CONT-PROPERTY_MANIFEST--github-pull-request-repository-id-manifest.md"
   },
   "github-pull-request-number-manifest.md": {
     "blocks": [
-      467
+      541
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5606-CONT-PROPERTY_MANIFEST--github-pull-request-number-manifest.md"
   },
   "github-pull-request-title-manifest.md": {
     "blocks": [
-      419
+      493
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5609-CONT-PROPERTY_MANIFEST--github-pull-request-title-manifest.md"
   },
   "github-pull-request-state-manifest.md": {
     "blocks": [
-      481
+      555
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5608-CONT-PROPERTY_MANIFEST--github-pull-request-state-manifest.md"
   },
   "github-pull-request-draft-manifest.md": {
     "blocks": [
-      416
+      490
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5599-CONT-PROPERTY_MANIFEST--github-pull-request-draft-manifest.md"
   },
   "github-pull-request-base-branch-manifest.md": {
     "blocks": [
-      430
+      504
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5598-CONT-PROPERTY_MANIFEST--github-pull-request-base-branch-manifest.md"
   },
   "github-pull-request-head-branch-manifest.md": {
     "blocks": [
-      436
+      510
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5600-CONT-PROPERTY_MANIFEST--github-pull-request-head-branch-manifest.md"
   },
   "github-pull-request-head-repository-id-manifest.md": {
     "blocks": [
-      462
+      536
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5602-CONT-PROPERTY_MANIFEST--github-pull-request-head-repository-id-manifest.md"
   },
   "github-pull-request-head-commit-id-manifest.md": {
     "blocks": [
-      561
+      635
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5601-CONT-PROPERTY_MANIFEST--github-pull-request-head-commit-id-manifest.md"
   },
   "github-pull-request-merged-at-manifest.md": {
     "blocks": [
-      451
+      525
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5604-CONT-PROPERTY_MANIFEST--github-pull-request-merged-at-manifest.md"
   },
   "github-review-model-manifest.md": {
     "blocks": [
-      323
+      397
     ],
     "template": "node_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5628-CONT-NODE_MANIFEST--github-review-model-manifest.md"
   },
   "github-review-id-manifest.md": {
     "blocks": [
-      375
+      449
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5627-CONT-PROPERTY_MANIFEST--github-review-id-manifest.md"
   },
   "github-review-repository-id-manifest.md": {
     "blocks": [
-      446
+      520
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5630-CONT-PROPERTY_MANIFEST--github-review-repository-id-manifest.md"
   },
   "github-review-pull-request-number-manifest.md": {
     "blocks": [
-      469
+      543
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5629-CONT-PROPERTY_MANIFEST--github-review-pull-request-number-manifest.md"
   },
   "github-review-state-manifest.md": {
     "blocks": [
-      408
+      482
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5631-CONT-PROPERTY_MANIFEST--github-review-state-manifest.md"
   },
   "github-review-commit-id-manifest.md": {
     "blocks": [
-      487
+      561
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5626-CONT-PROPERTY_MANIFEST--github-review-commit-id-manifest.md"
   },
   "github-review-body-manifest.md": {
     "blocks": [
-      369
+      443
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5625-CONT-PROPERTY_MANIFEST--github-review-body-manifest.md"
   },
   "github-comment-model-manifest.md": {
     "blocks": [
-      308
+      382
     ],
     "template": "node_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5588-CONT-NODE_MANIFEST--github-comment-model-manifest.md"
   },
   "github-comment-id-manifest.md": {
     "blocks": [
-      378
+      452
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5586-CONT-PROPERTY_MANIFEST--github-comment-id-manifest.md"
   },
   "github-comment-repository-id-manifest.md": {
     "blocks": [
-      450
+      524
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5589-CONT-PROPERTY_MANIFEST--github-comment-repository-id-manifest.md"
   },
   "github-comment-kind-manifest.md": {
     "blocks": [
-      475
+      549
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5587-CONT-PROPERTY_MANIFEST--github-comment-kind-manifest.md"
   },
   "github-comment-subject-number-manifest.md": {
     "blocks": [
-      454
+      528
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5590-CONT-PROPERTY_MANIFEST--github-comment-subject-number-manifest.md"
   },
   "github-comment-body-manifest.md": {
     "blocks": [
-      405
+      479
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5585-CONT-PROPERTY_MANIFEST--github-comment-body-manifest.md"
   },
   "github-check-run-model-manifest.md": {
     "blocks": [
-      327
+      401
     ],
     "template": "node_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5581-CONT-NODE_MANIFEST--github-check-run-model-manifest.md"
   },
   "github-check-run-id-manifest.md": {
     "blocks": [
-      384
+      458
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5580-CONT-PROPERTY_MANIFEST--github-check-run-id-manifest.md"
   },
   "github-check-run-repository-id-manifest.md": {
     "blocks": [
-      458
+      532
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5583-CONT-PROPERTY_MANIFEST--github-check-run-repository-id-manifest.md"
   },
   "github-check-run-commit-id-manifest.md": {
     "blocks": [
-      534
+      608
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5578-CONT-PROPERTY_MANIFEST--github-check-run-commit-id-manifest.md"
   },
   "github-check-run-name-manifest.md": {
     "blocks": [
-      408
+      482
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5582-CONT-PROPERTY_MANIFEST--github-check-run-name-manifest.md"
   },
   "github-check-run-status-manifest.md": {
     "blocks": [
-      407
+      481
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5584-CONT-PROPERTY_MANIFEST--github-check-run-status-manifest.md"
   },
   "github-check-run-conclusion-manifest.md": {
     "blocks": [
-      390
+      464
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5579-CONT-PROPERTY_MANIFEST--github-check-run-conclusion-manifest.md"
   },
   "github-issue-model-manifest.md": {
     "blocks": [
-      302
+      376
     ],
     "template": "node_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5593-CONT-NODE_MANIFEST--github-issue-model-manifest.md"
   },
   "github-issue-id-manifest.md": {
     "blocks": [
-      372
+      446
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5592-CONT-PROPERTY_MANIFEST--github-issue-id-manifest.md"
   },
   "github-issue-repository-id-manifest.md": {
     "blocks": [
-      442
+      516
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5595-CONT-PROPERTY_MANIFEST--github-issue-repository-id-manifest.md"
   },
   "github-issue-number-manifest.md": {
     "blocks": [
-      439
+      513
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5594-CONT-PROPERTY_MANIFEST--github-issue-number-manifest.md"
   },
   "github-issue-title-manifest.md": {
     "blocks": [
-      391
+      465
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5597-CONT-PROPERTY_MANIFEST--github-issue-title-manifest.md"
   },
   "github-issue-state-manifest.md": {
     "blocks": [
-      453
+      527
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5596-CONT-PROPERTY_MANIFEST--github-issue-state-manifest.md"
   },
   "github-issue-body-manifest.md": {
     "blocks": [
-      361
+      435
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5591-CONT-PROPERTY_MANIFEST--github-issue-body-manifest.md"
   },
   "github-release-model-manifest.md": {
     "blocks": [
-      334
+      408
     ],
     "template": "node_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5619-CONT-NODE_MANIFEST--github-release-model-manifest.md"
   },
   "github-release-id-manifest.md": {
     "blocks": [
-      378
+      452
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5618-CONT-PROPERTY_MANIFEST--github-release-id-manifest.md"
   },
   "github-release-repository-id-manifest.md": {
     "blocks": [
-      450
+      524
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5622-CONT-PROPERTY_MANIFEST--github-release-repository-id-manifest.md"
   },
   "github-release-tag-name-manifest.md": {
     "blocks": [
-      412
+      486
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5623-CONT-PROPERTY_MANIFEST--github-release-tag-name-manifest.md"
   },
   "github-release-title-manifest.md": {
     "blocks": [
-      374
+      448
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5624-CONT-PROPERTY_MANIFEST--github-release-title-manifest.md"
   },
   "github-release-draft-manifest.md": {
     "blocks": [
-      396
+      470
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5617-CONT-PROPERTY_MANIFEST--github-release-draft-manifest.md"
   },
   "github-release-prerelease-manifest.md": {
     "blocks": [
-      406
+      480
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5620-CONT-PROPERTY_MANIFEST--github-release-prerelease-manifest.md"
   },
   "github-release-published-at-manifest.md": {
     "blocks": [
-      433
+      507
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5621-CONT-PROPERTY_MANIFEST--github-release-published-at-manifest.md"
   },
   "github-release-asset-model-manifest.md": {
     "blocks": [
-      350
+      424
     ],
     "template": "node_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5612-CONT-NODE_MANIFEST--github-release-asset-model-manifest.md"
   },
   "github-release-asset-id-manifest.md": {
     "blocks": [
-      396
+      470
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5611-CONT-PROPERTY_MANIFEST--github-release-asset-id-manifest.md"
   },
   "github-release-asset-repository-id-manifest.md": {
     "blocks": [
-      474
+      548
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5615-CONT-PROPERTY_MANIFEST--github-release-asset-repository-id-manifest.md"
   },
   "github-release-asset-release-id-manifest.md": {
     "blocks": [
-      479
+      553
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5614-CONT-PROPERTY_MANIFEST--github-release-asset-release-id-manifest.md"
   },
   "github-release-asset-name-manifest.md": {
     "blocks": [
-      425
+      499
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5613-CONT-PROPERTY_MANIFEST--github-release-asset-name-manifest.md"
   },
   "github-release-asset-size-bytes-manifest.md": {
     "blocks": [
-      428
+      502
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5616-CONT-PROPERTY_MANIFEST--github-release-asset-size-bytes-manifest.md"
   },
   "github-release-asset-download-url-manifest.md": {
     "blocks": [
-      441
+      515
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5610-CONT-PROPERTY_MANIFEST--github-release-asset-download-url-manifest.md"
   },
   "github-workflow-run-model-manifest.md": {
     "blocks": [
-      357
+      431
     ],
     "template": "node_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5643-CONT-NODE_MANIFEST--github-workflow-run-model-manifest.md"
   },
   "github-workflow-run-id-manifest.md": {
     "blocks": [
-      393
+      467
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5642-CONT-PROPERTY_MANIFEST--github-workflow-run-id-manifest.md"
   },
   "github-workflow-run-repository-id-manifest.md": {
     "blocks": [
-      470
+      544
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5644-CONT-PROPERTY_MANIFEST--github-workflow-run-repository-id-manifest.md"
   },
   "github-workflow-run-commit-id-manifest.md": {
     "blocks": [
-      546
+      620
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5640-CONT-PROPERTY_MANIFEST--github-workflow-run-commit-id-manifest.md"
   },
   "github-workflow-run-workflow-id-manifest.md": {
     "blocks": [
-      473
+      547
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5646-CONT-PROPERTY_MANIFEST--github-workflow-run-workflow-id-manifest.md"
   },
   "github-workflow-run-attempt-manifest.md": {
     "blocks": [
-      467
+      541
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5639-CONT-PROPERTY_MANIFEST--github-workflow-run-attempt-manifest.md"
   },
   "github-workflow-run-status-manifest.md": {
     "blocks": [
-      422
+      496
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5645-CONT-PROPERTY_MANIFEST--github-workflow-run-status-manifest.md"
   },
   "github-workflow-run-conclusion-manifest.md": {
     "blocks": [
-      402
+      476
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5641-CONT-PROPERTY_MANIFEST--github-workflow-run-conclusion-manifest.md"
   },
   "github-workflow-artifact-model-manifest.md": {
     "blocks": [
-      366
+      440
     ],
     "template": "node_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5634-CONT-NODE_MANIFEST--github-workflow-artifact-model-manifest.md"
   },
   "github-workflow-artifact-id-manifest.md": {
     "blocks": [
-      408
+      482
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5633-CONT-PROPERTY_MANIFEST--github-workflow-artifact-id-manifest.md"
   },
   "github-workflow-artifact-repository-id-manifest.md": {
     "blocks": [
-      490
+      564
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5636-CONT-PROPERTY_MANIFEST--github-workflow-artifact-repository-id-manifest.md"
   },
   "github-workflow-artifact-workflow-run-id-manifest.md": {
     "blocks": [
-      505
+      579
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5638-CONT-PROPERTY_MANIFEST--github-workflow-artifact-workflow-run-id-manifest.md"
   },
   "github-workflow-artifact-name-manifest.md": {
     "blocks": [
-      446
+      520
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5635-CONT-PROPERTY_MANIFEST--github-workflow-artifact-name-manifest.md"
   },
   "github-workflow-artifact-size-bytes-manifest.md": {
     "blocks": [
-      444
+      518
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5637-CONT-PROPERTY_MANIFEST--github-workflow-artifact-size-bytes-manifest.md"
   },
   "github-workflow-artifact-expired-manifest.md": {
     "blocks": [
-      445
+      519
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5632-CONT-PROPERTY_MANIFEST--github-workflow-artifact-expired-manifest.md"
   },
   "derived-property-template-manifest.md": {
     "blocks": [
-      387
+      461
     ],
     "template": "manifest",
     "declaration_kind": "supporting",
@@ -2186,7 +2186,7 @@
   },
   "derived-relation-template-manifest.md": {
     "blocks": [
-      367
+      441
     ],
     "template": "manifest",
     "declaration_kind": "supporting",
@@ -2194,14 +2194,14 @@
   },
   "atom-revision-model-manifest.md": {
     "blocks": [
-      227
+      301
     ],
     "template": "node_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5478-CONT-NODE_MANIFEST--atom-revision-manifest.md"
   },
   "atom-summary-status-constraint-manifest.md": {
     "blocks": [
-      525
+      599
     ],
     "template": "constraint_manifest",
     "declaration_kind": "InstanceConstraint",
@@ -2209,7 +2209,7 @@
   },
   "atom-summary-population-constraint-manifest.md": {
     "blocks": [
-      489
+      563
     ],
     "template": "constraint_manifest",
     "declaration_kind": "PopulationConstraint",
@@ -2217,7 +2217,7 @@
   },
   "property-order-manifest.md": {
     "blocks": [
-      912
+      986
     ],
     "template": "manifest",
     "declaration_kind": "supporting",
@@ -2225,35 +2225,35 @@
   },
   "component-parent-property-manifest.md": {
     "blocks": [
-      384
+      458
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/PROJECT_STRUCTURE_C230/_ONT/CONT/AN-S-5505-CONT-PROPERTY_MANIFEST--component-parent-property.md"
   },
   "component-parameters-manifest.md": {
     "blocks": [
-      263
+      337
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/PROJECT_STRUCTURE_C230/_ONT/CONT/AN-S-5504-CONT-PROPERTY_MANIFEST--component-parameters-property.md"
   },
   "component-relations-manifest.md": {
     "blocks": [
-      318
+      392
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/PROJECT_STRUCTURE_C230/_ONT/CONT/AN-S-5507-CONT-PROPERTY_MANIFEST--component-relations-property.md"
   },
   "component-runtime-role-manifest.md": {
     "blocks": [
-      394
+      468
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/PROJECT_STRUCTURE_C230/_ONT/CONT/AN-S-5509-CONT-PROPERTY_MANIFEST--component-runtime-role-property.md"
   },
   "component-runtime-role-constraint-manifest.md": {
     "blocks": [
-      295
+      369
     ],
     "template": "constraint_manifest",
     "declaration_kind": "InstanceConstraint",
@@ -2261,7 +2261,7 @@
   },
   "component-endpoint-references-manifest.md": {
     "blocks": [
-      283
+      357
     ],
     "template": "manifest",
     "declaration_kind": "supporting",
@@ -2269,7 +2269,7 @@
   },
   "atom-revision-lifecycle-rules-manifest.md": {
     "blocks": [
-      1788
+      1862
     ],
     "template": "manifest",
     "declaration_kind": "supporting",
@@ -2277,7 +2277,7 @@
   },
   "atom-revision-replacement-manifest.md": {
     "blocks": [
-      1219
+      1293
     ],
     "template": "manifest",
     "declaration_kind": "supporting",
@@ -2285,7 +2285,7 @@
   },
   "lifecycle-manifest-base-manifest.md": {
     "blocks": [
-      1752
+      1798
     ],
     "template": "manifest",
     "declaration_kind": "supporting",
@@ -2293,21 +2293,21 @@
   },
   "spec-revision-lifecycle-manifest.md": {
     "blocks": [
-      406
+      480
     ],
     "template": "lifecycle_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CONSTRAINTS_WORKFLOWS_AND_LIFECYCLE_C235/_ONT/OCCU/AN-S-5717-OCCU-LIFECYCLE_MANIFEST--spec-revision-lifecycle-manifest.md"
   },
   "ticket-revision-lifecycle-manifest.md": {
     "blocks": [
-      1806
+      1880
     ],
     "template": "lifecycle_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CONSTRAINTS_WORKFLOWS_AND_LIFECYCLE_C235/_ONT/OCCU/AN-S-5739-OCCU-LIFECYCLE_MANIFEST--ticket-revision-lifecycle-manifest.md"
   },
   "ticket-filename-code-manifest.md": {
     "blocks": [
-      456
+      530
     ],
     "template": "manifest",
     "declaration_kind": "supporting",
@@ -2315,7 +2315,7 @@
   },
   "atom-parent-relations-constraint-manifest.md": {
     "blocks": [
-      622
+      696
     ],
     "template": "constraint_manifest",
     "declaration_kind": "InstanceConstraint",
@@ -2323,14 +2323,14 @@
   },
   "source-domain-axis-manifest.md": {
     "blocks": [
-      356
+      430
     ],
     "template": "axis_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5706-CONT-AXIS_MANIFEST--source-domain-axis-manifest.md"
   },
   "target-domain-axis-manifest.md": {
     "blocks": [
-      356
+      430
     ],
     "template": "axis_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5723-CONT-AXIS_MANIFEST--target-domain-axis-manifest.md"
@@ -2340,8 +2340,8 @@
     "declaration_kind": "supporting",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_AND_GRAPH_C227/_ONT/CONT/AN-S-5822-CONT-MODEL_MANIFEST--node-declarations.md",
     "blocks": [
-      215,
-      85
+      289,
+      159
     ]
   },
   "relation-declarations-manifest.md": {
@@ -2350,7 +2350,7 @@
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5823-CONT-MODEL_MANIFEST--relation-declarations.md",
     "blocks": [
       5104,
-      92
+      166
     ]
   },
   "property-declarations-manifest.md": {
@@ -2358,10 +2358,10 @@
     "declaration_kind": "supporting",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_AND_GRAPH_C227/_ONT/CONT/AN-S-5824-CONT-MODEL_MANIFEST--property-declarations.md",
     "blocks": [
-      1239,
-      282,
-      219,
-      84
+      1313,
+      356,
+      293,
+      158
     ]
   },
   "axis-declarations-manifest.md": {
@@ -2369,14 +2369,14 @@
     "declaration_kind": "Manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5825-CONT-MODEL_MANIFEST--axis-declarations.md",
     "blocks": [
-      237,
-      322,
-      333
+      311,
+      396,
+      407
     ]
   },
   "instance-domain-classification.md": {
     "blocks": [
-      881
+      955
     ],
     "template": "manifest",
     "declaration_kind": "supporting",
@@ -2384,7 +2384,7 @@
   },
   "lean-edsl-placement.md": {
     "blocks": [
-      125
+      199
     ],
     "template": "manifest",
     "declaration_kind": "supporting",
@@ -2392,7 +2392,7 @@
   },
   "relation-placement.md": {
     "blocks": [
-      93
+      167
     ],
     "template": "manifest",
     "declaration_kind": "supporting",
@@ -2400,28 +2400,28 @@
   },
   "atom-header-identity-manifest.md": {
     "blocks": [
-      220
+      294
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5830-CONT-PROPERTY_MANIFEST--atom-header-identity-manifest.md"
   },
   "atom-header-identity-node-kind-manifest.md": {
     "blocks": [
-      346
+      420
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5831-CONT-PROPERTY_MANIFEST--atom-header-identity-node-kind-manifest.md"
   },
   "atom-header-revision-updated-at-manifest.md": {
     "blocks": [
-      399
+      473
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5832-CONT-PROPERTY_MANIFEST--atom-header-revision-updated-at-manifest.md"
   },
   "atom-role-consistency-population-constraint-manifest.md": {
     "blocks": [
-      371
+      445
     ],
     "template": "constraint_manifest",
     "declaration_kind": "PopulationConstraint",
@@ -2429,28 +2429,28 @@
   },
   "atom-header-carrier-manifest.md": {
     "blocks": [
-      271
+      345
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5456-CONT-PROPERTY_MANIFEST--carrier-property-manifest.md"
   },
   "atom-header-carrier-file-manifest.md": {
     "blocks": [
-      238
+      312
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5453-CONT-PROPERTY_MANIFEST--file-property-manifest.md"
   },
   "atom-header-carrier-file-path-manifest.md": {
     "blocks": [
-      298
+      372
     ],
     "template": "derived_property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5455-CONT-DERIVED_PROPERTY_MANIFEST--path-property-manifest.md"
   },
   "atom-header-carrier-file-name-manifest.md": {
     "blocks": [
-      358
+      432
     ],
     "template": "derived_property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5454-CONT-DERIVED_PROPERTY_MANIFEST--name-property-manifest.md"

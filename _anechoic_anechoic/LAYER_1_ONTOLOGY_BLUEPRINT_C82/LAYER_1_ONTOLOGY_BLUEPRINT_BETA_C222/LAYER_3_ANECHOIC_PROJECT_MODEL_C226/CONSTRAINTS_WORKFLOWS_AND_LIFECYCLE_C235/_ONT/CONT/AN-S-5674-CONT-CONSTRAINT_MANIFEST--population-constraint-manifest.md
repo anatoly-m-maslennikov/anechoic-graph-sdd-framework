@@ -9,10 +9,11 @@ Context:
 Relations:
   IS_CONTAINED_BY: C235
   IS_REPLACEMENT_FOR:
+  - AN-S-5674@2
   - AN-S-5674@1
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -22,9 +23,13 @@ Population Constraint Manifest
 ## Formal Manifest
 
 ```lean
+namespace Anechoic.Model
+
 structure PopulationConstraint (Instance : Type) where
   name : String
   holds : List Instance → Prop
+
+end Anechoic.Model
 ```
 
 ### Meaning

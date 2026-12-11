@@ -9,10 +9,11 @@ Context:
 Relations:
   IS_CONTAINED_BY: C228
   IS_REPLACEMENT_FOR:
+  - AN-S-5668@2
   - AN-S-5668@1
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -27,7 +28,11 @@ The rule type defines what the Pattern applies to.
 ## Formal Manifest
 
 ```lean
+namespace Anechoic.Model
+
 structure PatternManifest (Rule : Type) where
   name : String
   rules : List Rule
+
+end Anechoic.Model
 ```

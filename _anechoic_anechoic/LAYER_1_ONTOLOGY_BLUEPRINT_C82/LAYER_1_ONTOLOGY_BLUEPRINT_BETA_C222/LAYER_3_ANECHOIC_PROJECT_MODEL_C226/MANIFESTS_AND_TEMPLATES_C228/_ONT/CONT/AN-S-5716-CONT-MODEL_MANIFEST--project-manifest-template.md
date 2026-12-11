@@ -14,12 +14,13 @@ Context:
 Relations:
   IS_CONTAINED_BY: C228
   IS_REPLACEMENT_FOR:
+  - AN-S-5716@4
   - AN-S-5716@1
   - AN-S-5716@2
   - AN-S-5716@3
 State:
   Status: active
-  Version: 4
+  Version: 5
 ---
 
 ## Summary
@@ -33,12 +34,15 @@ A Project Manifest is a Component Manifest for the Project root.
 ## Formal Manifest
 
 ```lean
-import Anechoic.Atoms.AN_S_5485
-import Anechoic.Atoms.AN_S_5709
-import Anechoic.Atoms.AN_S_5724
-import Anechoic.Atoms.AN_S_5795
-import Anechoic.Atoms.AN_S_5822
-import Anechoic.Atoms.AN_S_5823
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.model_manifest_atom_template_model_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_component_manifest_template_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_template_scope_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_RELATIONS_AND_AXES_C234.relation_manifest_is_narrower_than
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_manifest_node_declarations
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_RELATIONS_AND_AXES_C234.model_manifest_relation_declarations
+namespace Anechoic.Model
+open Anechoic.RelationModel
+
 def project_manifest_template : AtomTemplate where
   name := "Project Manifest"
   scope := .project
@@ -47,4 +51,6 @@ def project_manifest_template : AtomTemplate where
 
 def project_manifest_template_parent : ModelRelationFact :=
   ⟨project_manifest_template.ref.name, is_narrower_than, project_manifest_template.parent.name⟩
+
+end Anechoic.Model
 ```

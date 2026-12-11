@@ -9,11 +9,12 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5721@3
   - AN-S-5721@2
   - AN-S-5721@1
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -28,6 +29,8 @@ The group names are shared by the Atom families.
 ## Formal Manifest
 
 ```lean
+namespace Anechoic.Model
+
 -- AN-S-2125@13
 namespace Atom.Header.Revision
 
@@ -36,4 +39,6 @@ inductive StatusGroup where
   deriving DecidableEq
 
 end Atom.Header.Revision
+
+end Anechoic.Model
 ```

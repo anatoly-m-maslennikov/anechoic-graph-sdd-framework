@@ -13,12 +13,13 @@ Context:
 Relations:
   IS_CONTAINED_BY: C234
   IS_REPLACEMENT_FOR:
+  - AN-S-5706@4
   - AN-S-5706@1
   - AN-S-5706@2
   - AN-S-5706@3
 State:
   Status: active
-  Version: 4
+  Version: 5
 ---
 
 ## Summary
@@ -33,10 +34,13 @@ The other endpoint has its own domain in the same pair.
 ## Formal Manifest
 
 ```lean
-import Anechoic.Atoms.AN_S_5431
-import Anechoic.Atoms.AN_S_5530
-import Anechoic.Atoms.AN_S_5823
-import Anechoic.Atoms.AN_S_5825
+import LAYER_1_LEAN_EDSL_C224.model_manifest_anechoic_lean_edsl_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_general_manifest_template
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_RELATIONS_AND_AXES_C234.model_manifest_relation_declarations
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_RELATIONS_AND_AXES_C234.model_manifest_axis_declarations
+namespace Anechoic.Model
+open Anechoic.RelationModel
+
 def source_domain_axis : AxisManifest where
   name := "Source Domain"
   axes := { obligatoriness := "Mandatory", authority := "SSOT" }
@@ -45,4 +49,6 @@ def source_domain_axis : AxisManifest where
 
 def source_domain_parent : ModelRelationFact :=
   axis_model_parent source_domain_axis axis.parent_fact.source
+
+end Anechoic.Model
 ```

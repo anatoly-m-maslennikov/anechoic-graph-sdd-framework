@@ -13,11 +13,12 @@ Context:
 Relations:
   IS_CONTAINED_BY: C234
   IS_REPLACEMENT_FOR:
+  - AN-S-5665@3
   - AN-S-5665@1
   - AN-S-5665@2
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -32,12 +33,20 @@ It is an instance of Meta Axis and is itself Mandatory.
 ## Formal Manifest
 
 ```lean
-import Anechoic.Atoms.AN_S_5431
-import Anechoic.Atoms.AN_S_5530
-import Anechoic.Atoms.AN_S_5657
-import Anechoic.Atoms.AN_S_5823
-import Anechoic.Atoms.AN_S_5825
+import LAYER_1_LEAN_EDSL_C224.model_manifest_anechoic_lean_edsl_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_general_manifest_template
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_RELATIONS_AND_AXES_C234.model_manifest_meta_axis_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_RELATIONS_AND_AXES_C234.model_manifest_relation_declarations
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_RELATIONS_AND_AXES_C234.model_manifest_axis_declarations
+namespace Anechoic.Model
+open Anechoic.RelationModel
+
 def axis_obligatoriness_values : List String := ["Mandatory", "Optional"]
+
+end Anechoic.Model
+
+namespace Anechoic.Model
+open Anechoic.RelationModel
 
 def axis_obligatoriness : AxisManifest where
   name := "Obligatoriness"
@@ -47,4 +56,6 @@ def axis_obligatoriness : AxisManifest where
 
 def axis_obligatoriness_parent : ModelRelationFact :=
   axis_model_parent axis_obligatoriness meta_axis.parent_fact.source
+
+end Anechoic.Model
 ```

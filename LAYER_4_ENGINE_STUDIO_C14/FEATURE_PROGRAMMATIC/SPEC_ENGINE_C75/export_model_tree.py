@@ -16,6 +16,7 @@ def main():
     parser.add_argument("--json-output", type=Path, help="also write the complete tree as JSON")
     parser.add_argument("--constraints-output", type=Path, help="write a second Markdown tree with value constraints")
     parser.add_argument("--reports-dir", type=Path, help="write Model tree, Property, and Manifest reports")
+    parser.add_argument("--sources-dir", type=Path, help="export verified Manifest sources and imports to a new directory")
     args = parser.parse_args()
 
     project_root = Path(__file__).resolve().parents[3]
@@ -35,6 +36,8 @@ def main():
         verify = [sys.executable, "-B", engine / "verify.py", args.lean.resolve(), tree, "--blueprint", model]
         if args.reports_dir is not None:
             verify.extend(["--boilerplate-input", statements])
+        if args.sources_dir is not None:
+            verify.extend(["--sources-dir", args.sources_dir])
         subprocess.run(verify, stdout=sys.stderr, check=True)
         command = [sys.executable, "-B", engine / "render_model_tree.py", tree, "--structure", structure, "--blueprint", model]
         if args.json_output is not None:

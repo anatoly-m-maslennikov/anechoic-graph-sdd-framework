@@ -9,12 +9,13 @@ Context:
 Relations:
   IS_CONTAINED_BY: C232
   IS_REPLACEMENT_FOR:
+  - AN-S-5705@4
   - AN-S-5705@1
   - AN-S-5705@2
   - AN-S-5705@3
 State:
   Status: active
-  Version: 4
+  Version: 5
 ---
 
 ## Summary
@@ -28,14 +29,17 @@ These suffixes identify candidate source File types. The Project can admit sourc
 ## Formal Manifest
 
 ```lean
-import Anechoic.Atoms.AN_S_5650
-import Anechoic.Atoms.AN_S_5664
-import Anechoic.Atoms.AN_S_5668
-import Anechoic.Atoms.AN_S_5689
-import Anechoic.Atoms.AN_S_5696
-import Anechoic.Atoms.AN_S_5704
-import Anechoic.Atoms.AN_S_5749
-import Anechoic.Atoms.AN_S_5822
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.CARRIERS_C232.node_manifest_javascript_source_file_model_manifest
+import LAYER_2_ANECHOIC_ABSTRACT_MODEL_C225.model_manifest_node_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_pattern_manifest_template
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.CARRIERS_C232.node_manifest_python_source_file_model_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.CARRIERS_C232.node_manifest_rust_source_file_model_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.CARRIERS_C232.node_manifest_source_code_file_model_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.CARRIERS_C232.node_manifest_typescript_source_file_model_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_manifest_node_declarations
+namespace Anechoic.Model
+open Anechoic.RelationModel
+
 def source_code_file_suffixes : PatternManifest (String × NodeRef) where
   name := "Source Code File suffix hints"
   rules := [
@@ -50,4 +54,6 @@ def source_code_file_type_hint (suffix : String) : Option NodeRef :=
 
 def is_source_code_file_type (file_type : NodeRef) : Bool :=
   file_type == source_code_file.ref || source_code_file_suffixes.rules.any (fun entry => entry.2 == file_type)
+
+end Anechoic.Model
 ```

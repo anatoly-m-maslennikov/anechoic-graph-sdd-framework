@@ -13,12 +13,13 @@ Context:
 Relations:
   IS_CONTAINED_BY: C231
   IS_REPLACEMENT_FOR:
+  - AN-S-5612@4
   - AN-S-5612@1
   - AN-S-5612@2
   - AN-S-5612@3
 State:
   Status: active
-  Version: 4
+  Version: 5
 ---
 
 ## Summary
@@ -32,12 +33,15 @@ A GitHub Release Asset is a downloadable file attached to a GitHub Release. [Git
 ## Formal Manifest
 
 ```lean
-import Anechoic.Atoms.AN_S_5577
-import Anechoic.Atoms.AN_S_5664
-import Anechoic.Atoms.AN_S_5686
-import Anechoic.Atoms.AN_S_5795
-import Anechoic.Atoms.AN_S_5822
-import Anechoic.Atoms.AN_S_5823
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.REALIZATION_C231.node_manifest_github_artifact_model_manifest
+import LAYER_2_ANECHOIC_ABSTRACT_MODEL_C225.model_manifest_node_manifest
+import LAYER_2_ANECHOIC_ABSTRACT_MODEL_C225.model_manifest_property_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_RELATIONS_AND_AXES_C234.relation_manifest_is_narrower_than
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_manifest_node_declarations
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_RELATIONS_AND_AXES_C234.model_manifest_relation_declarations
+namespace Anechoic.Model
+open Anechoic.RelationModel
+
 def github_release_asset : Node where
   ref := ⟨github_artifact.ref.name ++ "//GitHub Release Asset"⟩
   properties := ["ID", "Repository ID", "Release ID", "Name", "Size Bytes", "Download URL"]
@@ -45,4 +49,6 @@ def github_release_asset : Node where
 
 def github_release_asset_parent : ModelRelationFact :=
   ⟨github_release_asset.ref.name, is_narrower_than, github_artifact.ref.name⟩
+
+end Anechoic.Model
 ```

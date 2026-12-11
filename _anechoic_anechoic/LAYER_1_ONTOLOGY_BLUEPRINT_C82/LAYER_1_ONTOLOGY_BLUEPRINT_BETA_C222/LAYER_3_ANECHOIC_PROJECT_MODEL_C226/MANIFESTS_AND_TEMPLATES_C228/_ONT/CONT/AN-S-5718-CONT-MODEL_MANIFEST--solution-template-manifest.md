@@ -13,12 +13,13 @@ Context:
 Relations:
   IS_CONTAINED_BY: C228
   IS_REPLACEMENT_FOR:
+  - AN-S-5718@4
   - AN-S-5718@1
   - AN-S-5718@2
   - AN-S-5718@3
 State:
   Status: active
-  Version: 4
+  Version: 5
 ---
 
 ## Summary
@@ -33,13 +34,16 @@ The Solution is a separate Spec Atom.
 ## Formal Manifest
 
 ```lean
-import Anechoic.Atoms.AN_S_5458
-import Anechoic.Atoms.AN_S_5485
-import Anechoic.Atoms.AN_S_5707
-import Anechoic.Atoms.AN_S_5724
-import Anechoic.Atoms.AN_S_5795
-import Anechoic.Atoms.AN_S_5822
-import Anechoic.Atoms.AN_S_5823
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.model_manifest_atom_family_format
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.model_manifest_atom_template_model_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.model_manifest_specification_atom_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_template_scope_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_RELATIONS_AND_AXES_C234.relation_manifest_is_narrower_than
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_manifest_node_declarations
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_RELATIONS_AND_AXES_C234.model_manifest_relation_declarations
+namespace Anechoic.Model
+open Anechoic.RelationModel
+
 def solution_template : AtomTemplate where
   name := "Solution"
   scope := .project
@@ -48,4 +52,6 @@ def solution_template : AtomTemplate where
 
 def solution_template_parent : ModelRelationFact :=
   ⟨solution_template.ref.name, is_narrower_than, solution_template.parent.name⟩
+
+end Anechoic.Model
 ```

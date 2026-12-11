@@ -13,13 +13,14 @@ Context:
 Relations:
   IS_CONTAINED_BY: C224
   IS_REPLACEMENT_FOR:
+  - AN-S-5431@5
   - AN-S-5431@4
   - AN-S-5431@3
   - AN-S-5431@1
   - AN-S-5431@2
 State:
   Status: active
-  Version: 5
+  Version: 6
 ---
 
 ## Summary
@@ -34,6 +35,7 @@ It belongs directly to the Anechoic Canonical Model.
 ## Formal Manifest
 
 ```lean
+import Lean
 import Std.Time.Format
 namespace Anechoic.RelationModel
 
@@ -43,6 +45,9 @@ structure Cardinality where
   deriving DecidableEq, Repr
 
 end Anechoic.RelationModel
+
+namespace Anechoic.Model
+open Anechoic.RelationModel
 
 inductive ValueRule (Format : Type) where
   | open_list
@@ -80,4 +85,10 @@ def RootProperties.admits (rule : RootProperties) (names : List String) : Bool :
   match rule with
   | .open_list required => required.all names.contains && decide names.Nodup
   | .closed_list required => names.isPerm required
+
+def cardinality_allows (cardinality : Cardinality) (count : Nat) : Bool :=
+  decide (cardinality.minimum ≤ count) &&
+    cardinality.maximum.all (fun maximum => decide (count ≤ maximum))
+
+end Anechoic.Model
 ```

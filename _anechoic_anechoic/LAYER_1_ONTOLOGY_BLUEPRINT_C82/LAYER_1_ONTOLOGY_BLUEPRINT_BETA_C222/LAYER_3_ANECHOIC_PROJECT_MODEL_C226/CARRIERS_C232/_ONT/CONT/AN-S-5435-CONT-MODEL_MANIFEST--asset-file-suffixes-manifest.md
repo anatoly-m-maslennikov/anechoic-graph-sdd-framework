@@ -9,12 +9,13 @@ Context:
 Relations:
   IS_CONTAINED_BY: C232
   IS_REPLACEMENT_FOR:
+  - AN-S-5435@4
   - AN-S-5435@1
   - AN-S-5435@2
   - AN-S-5435@3
 State:
   Status: active
-  Version: 4
+  Version: 5
 ---
 
 ## Summary
@@ -32,23 +33,26 @@ A Markdown suffix selects the Markdown family. Its content distinguishes the two
 ## Formal Manifest
 
 ```lean
-import Anechoic.Atoms.AN_S_5513
-import Anechoic.Atoms.AN_S_5531
-import Anechoic.Atoms.AN_S_5651
-import Anechoic.Atoms.AN_S_5652
-import Anechoic.Atoms.AN_S_5655
-import Anechoic.Atoms.AN_S_5663
-import Anechoic.Atoms.AN_S_5668
-import Anechoic.Atoms.AN_S_5669
-import Anechoic.Atoms.AN_S_5672
-import Anechoic.Atoms.AN_S_5673
-import Anechoic.Atoms.AN_S_5722
-import Anechoic.Atoms.AN_S_5746
-import Anechoic.Atoms.AN_S_5748
-import Anechoic.Atoms.AN_S_5754
-import Anechoic.Atoms.AN_S_5755
-import Anechoic.Atoms.AN_S_5756
-import Anechoic.Atoms.AN_S_5822
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.CARRIERS_C232.node_manifest_csv_model_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.CARRIERS_C232.node_manifest_gif_model_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.CARRIERS_C232.node_manifest_jpeg_model_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.CARRIERS_C232.node_manifest_json_model_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.CARRIERS_C232.node_manifest_markdown_model_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.CARRIERS_C232.node_manifest_ndjson_model_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_pattern_manifest_template
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.CARRIERS_C232.node_manifest_pdf_model_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.CARRIERS_C232.node_manifest_plain_text_model_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.CARRIERS_C232.node_manifest_png_model_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.CARRIERS_C232.node_manifest_svg_model_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.CARRIERS_C232.node_manifest_toml_model_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.CARRIERS_C232.node_manifest_tsv_model_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.CARRIERS_C232.node_manifest_xml_model_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.CARRIERS_C232.node_manifest_yaml_model_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.CARRIERS_C232.node_manifest_zip_model_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_manifest_node_declarations
+namespace Anechoic.Model
+open Anechoic.RelationModel
+
 def asset_file_suffixes : PatternManifest (String × NodeRef) where
   name := "Asset File suffix hints"
   rules := [
@@ -75,4 +79,6 @@ def asset_file_suffixes : PatternManifest (String × NodeRef) where
 
 def asset_file_type_hint (suffix : String) : Option NodeRef :=
   (asset_file_suffixes.rules.find? (fun entry => entry.1 == suffix.toLower)).map Prod.snd
+
+end Anechoic.Model
 ```

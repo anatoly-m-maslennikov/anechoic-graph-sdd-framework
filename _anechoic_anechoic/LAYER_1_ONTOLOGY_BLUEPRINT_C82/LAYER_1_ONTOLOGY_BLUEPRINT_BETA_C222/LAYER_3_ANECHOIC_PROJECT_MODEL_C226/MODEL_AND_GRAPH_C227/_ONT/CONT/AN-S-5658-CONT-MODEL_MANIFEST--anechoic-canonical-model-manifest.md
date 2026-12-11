@@ -9,11 +9,12 @@ Context:
 Relations:
   IS_CONTAINED_BY: C227
   IS_REPLACEMENT_FOR:
+  - AN-S-5658@3
   - AN-S-5658@1
   - AN-S-5658@2
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -31,8 +32,12 @@ The canonical root imports only the Anechoic Lean eDSL.
 ## Formal Manifest
 
 ```lean
-import Anechoic.Atoms.AN_S_5660
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_manifest_model_template_manifest
+namespace Anechoic.Model
+
 def anechoic_model : Model where
   name := "Anechoic Canonical Model"
   address := "Model"
+
+end Anechoic.Model
 ```

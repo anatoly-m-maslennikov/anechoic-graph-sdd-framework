@@ -13,12 +13,13 @@ Context:
 Relations:
   IS_CONTAINED_BY: C234
   IS_REPLACEMENT_FOR:
+  - AN-S-5790@4
   - AN-S-5790@1
   - AN-S-5790@2
   - AN-S-5790@3
 State:
   Status: active
-  Version: 4
+  Version: 5
 ---
 
 ## Summary
@@ -33,8 +34,11 @@ The target identifies the exact source content version.
 ## Formal Manifest
 
 ```lean
-import Anechoic.Atoms.AN_S_5794
-import Anechoic.Atoms.AN_S_5823
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_RELATIONS_AND_AXES_C234.relation_manifest_is_instantiation_of
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_RELATIONS_AND_AXES_C234.model_manifest_relation_declarations
+namespace Anechoic.RelationModel
+open Anechoic.Model
+
 def is_derived_from : Relation where
   name := "is_derived_from"
   endpoints := [
@@ -45,4 +49,6 @@ def is_derived_from : Relation where
 
 def is_derived_from_parent : ModelRelationFact :=
   relation_model_parent is_derived_from
+
+end Anechoic.RelationModel
 ```

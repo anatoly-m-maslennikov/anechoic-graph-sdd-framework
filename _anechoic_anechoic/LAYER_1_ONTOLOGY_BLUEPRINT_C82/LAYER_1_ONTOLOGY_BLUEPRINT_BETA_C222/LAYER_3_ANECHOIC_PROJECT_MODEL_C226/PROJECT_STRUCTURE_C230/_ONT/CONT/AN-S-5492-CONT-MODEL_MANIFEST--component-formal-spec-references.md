@@ -9,11 +9,12 @@ Context:
 Relations:
   IS_CONTAINED_BY: C230
   IS_REPLACEMENT_FOR:
+  - AN-S-5492@3
   - AN-S-5492@1
   - AN-S-5492@2
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -28,8 +29,11 @@ The Spec Atom keeps the section contents.
 ## Formal Manifest
 
 ```lean
-import Anechoic.Atoms.AN_S_5458
-import Anechoic.Atoms.AN_S_5476
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.model_manifest_atom_family_format
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.constraint_manifest_atom_revision_identity_population_constraint_manifest
+namespace Anechoic.Model
+open Anechoic.RelationModel
+
 inductive ComponentKind where
   | component | api_endpoint
   deriving DecidableEq
@@ -98,4 +102,6 @@ def derive_formal_spec_refs (identity : ComponentIdentity) (atoms : List Compone
   let contract ← component_spec_section_ref identity .contract atoms
   let solution ← component_spec_section_ref identity .solution atoms
   return { boundaries, contract, solution }
+
+end Anechoic.Model
 ```

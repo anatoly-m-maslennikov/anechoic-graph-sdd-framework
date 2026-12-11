@@ -9,10 +9,11 @@ Context:
 Relations:
   IS_CONTAINED_BY: C234
   IS_REPLACEMENT_FOR:
+  - AN-S-5823@2
   - AN-S-5823@1
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -26,8 +27,8 @@ Describe admitted endpoints, Relation facts, and their placement under Graph.
 ## Formal Manifest
 
 ```lean
-import Anechoic.Atoms.AN_S_5431
-import Anechoic.Atoms.AN_S_5694
+import LAYER_1_LEAN_EDSL_C224.model_manifest_anechoic_lean_edsl_manifest
+import LAYER_2_ANECHOIC_ABSTRACT_MODEL_C225.model_manifest_relation_manifest
 namespace Anechoic.RelationModel
 
 inductive EndpointLevel where
@@ -172,8 +173,13 @@ def counterpart_relation (name : String) (original : Relation)
 
 end Anechoic.RelationModel
 
+namespace Anechoic.Model
+open Anechoic.RelationModel
+
 structure ModelRelationFact where
   source : String
   relation : Relation
   target : String
+
+end Anechoic.Model
 ```

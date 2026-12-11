@@ -9,13 +9,14 @@ Context:
 Relations:
   IS_CONTAINED_BY: C235
   IS_REPLACEMENT_FOR:
+  - AN-S-5739@5
   - AN-S-5739@4
   - AN-S-5739@1
   - AN-S-5739@2
   - AN-S-5739@3
 State:
   Status: active
-  Version: 5
+  Version: 6
 ---
 
 ## Summary
@@ -33,11 +34,14 @@ Use the same Current group for Ticket transitions and uniqueness.
 ## Formal Manifest
 
 ```lean
-import Anechoic.Atoms.AN_S_5458
-import Anechoic.Atoms.AN_S_5480
-import Anechoic.Atoms.AN_S_5653
-import Anechoic.Atoms.AN_S_5730
-import Anechoic.Atoms.AN_S_5822
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.model_manifest_atom_family_format
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.constraint_manifest_atom_status_instance_constraint_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.CONSTRAINTS_WORKFLOWS_AND_LIFECYCLE_C235.model_manifest_lifecycle_manifest_base_types
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.model_manifest_ticket_atom_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_manifest_node_declarations
+namespace Anechoic.Model
+open Anechoic.RelationModel
+
 inductive TicketRevisionKind where
   | task | issue | asset
   deriving DecidableEq
@@ -74,4 +78,6 @@ def ticket_revision_lifecycle_for (custom_ticket_statuses : List String) : Lifec
 
 def ticket_revision_lifecycle : LifecycleManifest :=
   ticket_revision_lifecycle_for []
+
+end Anechoic.Model
 ```

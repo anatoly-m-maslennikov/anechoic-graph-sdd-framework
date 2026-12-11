@@ -9,12 +9,13 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5742@4
   - AN-S-5742@3
   - AN-S-5742@1
   - AN-S-5742@2
 State:
   Status: active
-  Version: 4
+  Version: 5
 ---
 
 ## Summary
@@ -29,9 +30,13 @@ Ticket outcomes also belong to Current.
 ## Formal Manifest
 
 ```lean
-import Anechoic.Atoms.AN_S_5721
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.model_manifest_status_group_manifest
+namespace Anechoic.Model
+
 -- AN-S-4914@6
 def ticket_status_groups : List (String × Atom.Header.Revision.StatusGroup) :=
   [("in_queue", .current), ("in_work", .current), ("done", .current),
    ("canceled", .current), ("resolved", .current)]
+
+end Anechoic.Model
 ```

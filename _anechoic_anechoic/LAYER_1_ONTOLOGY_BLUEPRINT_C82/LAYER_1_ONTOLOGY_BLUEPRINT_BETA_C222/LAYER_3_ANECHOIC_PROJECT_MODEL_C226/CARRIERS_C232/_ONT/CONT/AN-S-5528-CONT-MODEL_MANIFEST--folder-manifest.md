@@ -13,12 +13,13 @@ Context:
 Relations:
   IS_CONTAINED_BY: C232
   IS_REPLACEMENT_FOR:
+  - AN-S-5528@4
   - AN-S-5528@1
   - AN-S-5528@2
   - AN-S-5528@3
 State:
   Status: active
-  Version: 4
+  Version: 5
 ---
 
 ## Summary
@@ -33,9 +34,14 @@ It gives those entries a common path.
 ## Formal Manifest
 
 ```lean
-import Anechoic.Atoms.AN_S_5527
-import Anechoic.Atoms.AN_S_5789
-import Anechoic.Atoms.AN_S_5823
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.CARRIERS_C232.model_manifest_filesystem_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_RELATIONS_AND_AXES_C234.relation_manifest_is_contained_by
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_RELATIONS_AND_AXES_C234.model_manifest_relation_declarations
+namespace Anechoic.Model
+open Anechoic.RelationModel
+
 def folder_parent : ModelRelationFact :=
   ⟨"Carrier/Filesystem/Folder", is_contained_by, "Carrier/Filesystem"⟩
+
+end Anechoic.Model
 ```

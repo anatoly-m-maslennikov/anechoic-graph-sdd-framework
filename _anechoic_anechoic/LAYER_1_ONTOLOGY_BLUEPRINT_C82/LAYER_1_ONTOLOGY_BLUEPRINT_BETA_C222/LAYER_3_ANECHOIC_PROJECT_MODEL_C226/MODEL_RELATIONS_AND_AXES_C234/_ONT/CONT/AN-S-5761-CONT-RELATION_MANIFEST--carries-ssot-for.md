@@ -13,13 +13,14 @@ Context:
 Relations:
   IS_CONTAINED_BY: C234
   IS_REPLACEMENT_FOR:
+  - AN-S-5761@5
   - AN-S-5761@4
   - AN-S-5761@1
   - AN-S-5761@2
   - AN-S-5761@3
 State:
   Status: active
-  Version: 5
+  Version: 6
 ---
 
 ## Summary
@@ -34,10 +35,13 @@ An Atom binding identifies the exact revision.
 ## Formal Manifest
 
 ```lean
-import Anechoic.Atoms.AN_S_5834
-import Anechoic.Atoms.AN_S_5431
-import Anechoic.Atoms.AN_S_5794
-import Anechoic.Atoms.AN_S_5823
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.REALIZATION_C231.model_manifest_package_model_address_manifest
+import LAYER_1_LEAN_EDSL_C224.model_manifest_anechoic_lean_edsl_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_RELATIONS_AND_AXES_C234.relation_manifest_is_instantiation_of
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_RELATIONS_AND_AXES_C234.model_manifest_relation_declarations
+namespace Anechoic.RelationModel
+open Anechoic.Model
+
 def carries_ssot_for : Relation where
   name := "CARRIES_SSOT_FOR"
   endpoints := [
@@ -53,4 +57,6 @@ def carries_ssot_for : Relation where
 
 def carries_ssot_for_parent : ModelRelationFact :=
   relation_model_parent carries_ssot_for
+
+end Anechoic.RelationModel
 ```

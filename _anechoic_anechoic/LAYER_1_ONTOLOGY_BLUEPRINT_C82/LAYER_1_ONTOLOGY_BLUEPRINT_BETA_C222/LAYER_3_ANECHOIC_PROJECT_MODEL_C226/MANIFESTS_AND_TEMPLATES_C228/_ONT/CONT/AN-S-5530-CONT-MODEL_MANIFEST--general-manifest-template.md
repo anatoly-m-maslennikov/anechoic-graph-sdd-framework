@@ -9,12 +9,13 @@ Context:
 Relations:
   IS_CONTAINED_BY: C228
   IS_REPLACEMENT_FOR:
+  - AN-S-5530@4
   - AN-S-5530@1
   - AN-S-5530@2
   - AN-S-5530@3
 State:
   Status: active
-  Version: 4
+  Version: 5
 ---
 
 ## Summary
@@ -30,7 +31,10 @@ Model containment and parentage can connect any declared Model entries. The chil
 ## Formal Manifest
 
 ```lean
-import Anechoic.Atoms.AN_S_5823
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_RELATIONS_AND_AXES_C234.model_manifest_relation_declarations
+namespace Anechoic.Model
+open Anechoic.RelationModel
+
 structure ManifestAxes where
   authority : String
   ontology_level : String
@@ -49,4 +53,6 @@ def Manifest.parent_fact (manifest : Manifest) : ModelRelationFact :=
     | "IS_CHILD_OF" => model_parentage_separator
     | _ => "//"
   ⟨manifest.parent ++ separator ++ manifest.name, manifest.parent_relation, manifest.parent⟩
+
+end Anechoic.Model
 ```

@@ -13,12 +13,13 @@ Context:
 Relations:
   IS_CONTAINED_BY: C231
   IS_REPLACEMENT_FOR:
+  - AN-S-5572@4
   - AN-S-5572@1
   - AN-S-5572@2
   - AN-S-5572@3
 State:
   Status: active
-  Version: 4
+  Version: 5
 ---
 
 ## Summary
@@ -32,11 +33,14 @@ Head Commit ID identifies the commit resolved by HEAD when available.
 ## Formal Manifest
 
 ```lean
-import Anechoic.Atoms.AN_S_5431
-import Anechoic.Atoms.AN_S_5550
-import Anechoic.Atoms.AN_S_5574
-import Anechoic.Atoms.AN_S_5822
-import Anechoic.Atoms.AN_S_5824
+import LAYER_1_LEAN_EDSL_C224.model_manifest_anechoic_lean_edsl_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.REALIZATION_C231.model_manifest_git_object_id_format_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.REALIZATION_C231.node_manifest_git_worktree_model_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_manifest_node_declarations
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_manifest_property_declarations
+namespace Anechoic.Model
+open Anechoic.RelationModel
+
 namespace «Graph/Node//Artifact//Git Artifact//Git Worktree»
 
 def head_commit_id : PropertyManifest where
@@ -51,4 +55,6 @@ def head_commit_id : PropertyManifest where
   }
 
 end «Graph/Node//Artifact//Git Artifact//Git Worktree»
+
+end Anechoic.Model
 ```
