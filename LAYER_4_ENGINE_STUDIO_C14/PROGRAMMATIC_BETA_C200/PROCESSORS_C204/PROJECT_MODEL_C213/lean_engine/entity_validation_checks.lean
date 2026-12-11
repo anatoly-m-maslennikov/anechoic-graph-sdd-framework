@@ -68,7 +68,7 @@ private def fixture (sample : AtomFixture := {}) : Json :=
     (if sample.family == .project_config && !viewpoint_entries.isEmpty then
       #[occurrence "Project Config" #[] viewpoint_entries] else #[]) ++
     (if ticket.isEmpty then #[] else #[occurrence "Ticket" #[] ticket]) ++ sample.context_extra
-  let entries := entries ++ (if context.isEmpty then #[] else #[occurrence "Authoring" #[] context]) ++ sample.header_extra
+  let entries := entries ++ (if context.isEmpty then #[] else #[occurrence "Directive" #[] context]) ++ sample.header_extra
   .arr #[occurrence "Header" sample.header_values entries,
     occurrence "Content" #[] ((sample.summary.toArray.map fun value =>
       occurrence "Summary" #[value]) ++ sample.content_extra)]
@@ -172,7 +172,7 @@ private def expect_result (label : String) (result : Except String α)
     ("Text update time", specification, fixture { updated_at := some (.str "2026-01-01T00:00:00Z") }, none),
     ("Non-text update time", specification, fixture { updated_at := some (.num 0) }, some "Header.Revision.updated_at:"),
     ("Wrong Template", reviewed, fixture { reviewed_sample with template := some "another" },
-      some "Header.Authoring.Template:"),
+      some "Header.Directive.Template:"),
     ("Missing Template Property", reviewed, fixture { reviewed_sample with content_extra := #[] },
       some "Content.Review:"),
     ("Unapplied Template Property", specification, fixture { content_extra := reviewed_sample.content_extra },
@@ -190,7 +190,7 @@ private def expect_result (label : String) (result : Except String α)
   for (label, entity, input, expected) in cases do
     expect_result label (validate_entity_instance entity input) expected
   expect_result "Ticket Model requires a concrete Template"
-    (validate_model_entity (entity_model ticket_atom_family.1)) (some "Header.Authoring.Template:")
+    (validate_model_entity (entity_model ticket_atom_family.1)) (some "Header.Directive.Template:")
   expect_result "A Task with a known Model kind does not need a Template" (validate_entity_instance ticket
     (fixture { ticket_sample with template := none }))
   let customized : ModelEntity := {
@@ -214,7 +214,7 @@ private def expect_result (label : String) (result : Except String α)
       (if @decide _ admission then none else some "Header.Revision.version:")
   expect_result "Template outside its family" (validate_model_entity {
     entity_model ticket_atom_family.1 with template := some spec_template
-  }) (some "Header.Authoring.Template: unknown TKT Template")
+  }) (some "Header.Directive.Template: unknown TKT Template")
   expect_result "Unknown entity" (validate_model_entity (entity_model ⟨"Unknown"⟩))
     (some "Expected exactly one narrowing parent")
   let compiled_review := compile_property_rule review_property string_value_codec
@@ -323,7 +323,7 @@ private def expect_result (label : String) (result : Except String α)
   for model in [entity_model epic_template.ref, selected] do
     expect_result "Epic requires the declared Task parent throughout its ancestry"
       (validate_model_entity { model with parents := moved })
-      (some "Header.Authoring.Template: task does not have its declared Model parent")
+      (some "Header.Directive.Template: task does not have its declared Model parent")
     expect_result "Epic can inherit Task and can be selected from Ticket" (validate_model_entity model)
   expect_result "An unrelated Ticket branch still admits its Template alias"
     (validate_model_entity { ticket with parents := moved, template := some ⟨"PROBLEM", ticket.kind, []⟩ })
@@ -331,7 +331,7 @@ private def expect_result (label : String) (result : Except String α)
       { fact with target := task.kind.name } else fact
   expect_result "Moving a declared Template to another family preserves its parent obligation"
     (validate_model_entity { task with kind := decision_template.ref, parents := cross_family })
-    (some "Header.Authoring.Template: DECISION does not have its declared Model parent")
+    (some "Header.Directive.Template: DECISION does not have its declared Model parent")
   let model_templates := Stage2.model_templates.map (·.address)
   let declared := derived_property_manifest_parent
   for (address, parent) in [(declared.source ++ " Extension", declared.target),
@@ -341,7 +341,7 @@ private def expect_result (label : String) (result : Except String α)
       compiled_project_config_templates model_templates).toBaseIO
     match result with
     | .error (.userError message) =>
-      unless message == s!"{address}: Header.Authoring.Template: DECISION does not apply to {address}" do
+      unless message == s!"{address}: Header.Directive.Template: DECISION does not apply to {address}" do
         throw (IO.userError s!"Unexpected Model template descendant diagnostic: {message}")
     | _ => throw (IO.userError s!"Expected an unregistered Specification kind to fail: {address}")
   IO.println "PASS local names and declared Template parents across the effective ancestry"
@@ -431,16 +431,16 @@ private def expect_result (label : String) (result : Except String α)
     throw (IO.userError "An untemplated Specification must compile to Decision")
   let abstract_manifest := entity_model ⟨spec_manifest_parent.source⟩
   expect_result "Manifest group is abstract" (validate_model_entity abstract_manifest)
-    (some "Header.Authoring.Template:")
+    (some "Header.Directive.Template:")
   expect_result "Unregistered Specification Template" (validate_model_entity {
     entity_model spec_atom_family.1 with template := some ⟨"task", spec_atom_family.1, []⟩
-  }) (some "Header.Authoring.Template: unknown SPEC Template")
+  }) (some "Header.Directive.Template: unknown SPEC Template")
   expect_result "Decision legacy spelling" (validate_entity_instance default_model
     (fixture { template := some "decision" }))
   expect_result "Decision requires a Template" (validate_entity_instance default_model
-    (fixture { omit_template := true })) (some "Header.Authoring.Template:")
+    (fixture { omit_template := true })) (some "Header.Directive.Template:")
   expect_result "Decision requires a Viewpoint" (validate_entity_instance default_model
-    (fixture { omit_viewpoint := true })) (some "Header.Authoring.Specification.Viewpoint:")
+    (fixture { omit_viewpoint := true })) (some "Header.Directive.Specification.Viewpoint:")
   let mut comparisons := 0
   for selected in spec_templates do
     let model := entity_model selected.ref
@@ -452,7 +452,7 @@ private def expect_result (label : String) (result : Except String α)
         from_token.template.map (·.token) == entity.template.map (·.token) do
       throw (IO.userError s!"{selected.name}: selector and exact entity compiled differently")
     for provided in spec_templates do
-      let expected := if provided.ref == selected.ref then none else some "Header.Authoring.Template:"
+      let expected := if provided.ref == selected.ref then none else some "Header.Directive.Template:"
       let viewpoint := if [component_manifest_template.ref, project_manifest_template.ref,
           endpoint_manifest_template.ref].contains provided.ref then some (Json.str "SWE") else none
       expect_result s!"{selected.name} with {provided.token}"
@@ -461,18 +461,18 @@ private def expect_result (label : String) (result : Except String α)
     let assumed_tier : Int := if selected.ref == axiom_template.ref || selected.ref == solution_template.ref then 0 else 1
     expect_result s!"{selected.name} with missing Template" (validate_entity_instance model
       (fixture { tier := some (some (toJson assumed_tier)), omit_template := true }))
-      (some "Header.Authoring.Template:")
+      (some "Header.Directive.Template:")
   expect_result "Declared Template cannot select a sibling" (validate_model_entity {
     entity_model component_manifest_template.ref with
       template := some ⟨endpoint_manifest_template.token, spec_atom_family.1, []⟩
-  }) (some "Header.Authoring.Template:")
+  }) (some "Header.Directive.Template:")
   expect_result "The Beta Model refuses the Seed Template selector" (validate_model_entity {
     entity_model spec_atom_family.1 with
       template := some ⟨"component_seed_manifest", spec_atom_family.1, []⟩
-  }) (some "Header.Authoring.Template: unknown SPEC Template")
+  }) (some "Header.Directive.Template: unknown SPEC Template")
   expect_result "Two Template occurrences" (validate_entity_instance default_model (fixture {
     omit_template := true, context_extra := #[occurrence "Template" #[.str "DECISION"], occurrence "Template" #[.str "policy"]]
-  })) (some "Header.Authoring.Template: invalid Property occurrence count")
+  })) (some "Header.Directive.Template: invalid Property occurrence count")
   IO.println s!"PASS {spec_templates.length} Specification Templates and {comparisons} selector comparisons"
 
 #eval show IO Unit from do
@@ -486,11 +486,11 @@ private def expect_result (label : String) (result : Except String α)
       template := some "issue", status := .str "resolved", navigation_labels := #[occurrence "Label" #[.str "Regression"]] }))
   expect_result "Issue refuses Task Done" (validate_entity_instance issue
     (fixture { sample with template := some "issue", status := .str "done" })) (some "Header.Revision.status:")
-  expect_result "Asset is a group" (validate_model_entity asset) (some "Header.Authoring.Template:")
+  expect_result "Asset is a group" (validate_model_entity asset) (some "Header.Directive.Template:")
   for token in ["unknown", "asset", "DECISION", "workflow"] do
     expect_result s!"Unsupported Ticket Template {token}" (validate_model_entity {
       ticket with template := some ⟨token, ticket.kind, []⟩
-    }) (some "Header.Authoring.Template: unknown TKT Template")
+    }) (some "Header.Directive.Template: unknown TKT Template")
   let mut comparisons := 0
   for selected in ticket_templates do
     let model := entity_model selected.ref
@@ -503,13 +503,13 @@ private def expect_result (label : String) (result : Except String α)
       throw (IO.userError s!"{selected.name}: selector and exact entity compiled differently")
     let role := some (atom_role .ticket selected.ref)
     for provided in ticket_templates do
-      let expected := if provided.ref == selected.ref then none else some "Header.Authoring.Template:"
+      let expected := if provided.ref == selected.ref then none else some "Header.Directive.Template:"
       expect_result s!"{selected.name} with {provided.token}"
         (validate_entity_instance model (fixture { sample with role, template := some provided.token })) expected
       comparisons := comparisons + 1
     expect_result s!"{selected.name} without a Template"
       (validate_entity_instance model (fixture { sample with role }))
-      (if role == some "Task" then none else some "Header.Authoring.Template:")
+      (if role == some "Task" then none else some "Header.Directive.Template:")
   for (selected, alias) in [(problem_template, "PROBLEM"), (opportunity_template, "Opportunity")] do
     let model := { issue with template := some ⟨alias, issue.kind, []⟩ }
     let entity ← IO.ofExcept (validate_model_entity model)
@@ -519,13 +519,13 @@ private def expect_result (label : String) (result : Except String α)
       (validate_entity_instance model (fixture { sample with template := some alias }))
   expect_result "Issue group cannot select Epic" (validate_model_entity {
     issue with template := some ⟨epic_template.token, ticket.kind, []⟩
-  }) (some "Header.Authoring.Template:")
+  }) (some "Header.Directive.Template:")
   expect_result "Epic cannot select Task" (validate_model_entity {
     entity_model epic_template.ref with template := some ⟨task_template.token, ticket.kind, []⟩
-  }) (some "Header.Authoring.Template:")
+  }) (some "Header.Directive.Template:")
   expect_result "Asset group cannot select Task" (validate_model_entity {
     asset with template := some ⟨task_template.token, ticket.kind, []⟩
-  }) (some "Header.Authoring.Template:")
+  }) (some "Header.Directive.Template:")
   IO.println s!"PASS {ticket_templates.length} Ticket Templates and {comparisons} selector comparisons"
 
 #eval show IO Unit from do
@@ -545,7 +545,7 @@ private def expect_result (label : String) (result : Except String α)
   expect_result "Project Config inherits the Model Template"
     (validate_entity_instance selected_model (fixture { sample with template := some inherited.token }))
   expect_result "Selected Project Config Template is required on the instance"
-    (validate_entity_instance selected_model (fixture sample)) (some "Header.Authoring.Template:")
+    (validate_entity_instance selected_model (fixture sample)) (some "Header.Directive.Template:")
   expect_result "Omission honors a default declared by the Model" (do
     let default_model := { model with model_config_templates := [{ inherited with default := true }] }
     let default_entity ← validate_model_entity default_model
@@ -553,19 +553,19 @@ private def expect_result (label : String) (result : Except String α)
     validate_entity_instance default_model (fixture sample))
   expect_result "A request cannot supply its own undeclared Project Config Template"
     (validate_model_entity { model with model_config_templates := [], template := some request })
-    (some "Header.Authoring.Template: unknown PROJECT_CONFIG Template")
+    (some "Header.Directive.Template: unknown PROJECT_CONFIG Template")
   expect_result "Project Config does not inherit a Ticket Template"
     (validate_model_entity { model with model_config_templates := [task_template] })
-    (some "Header.Authoring.Template:")
+    (some "Header.Directive.Template:")
   expect_result "A Project Config Template cannot declare Project scope"
     (validate_model_entity { model with model_config_templates := [{ inherited with scope := .project }] })
-    (some "Header.Authoring.Template: invalid Model catalog")
+    (some "Header.Directive.Template: invalid Model catalog")
   expect_result "A duplicate Model Template is invalid"
     (validate_model_entity { model with model_config_templates := catalog ++ catalog })
-    (some "Header.Authoring.Template: invalid Model catalog")
+    (some "Header.Directive.Template: invalid Model catalog")
   expect_result "A Project Config Template needs its Model parent fact"
     (validate_model_entity { model with parents := compiled_atom_parents })
-    (some "Header.Authoring.Template:")
+    (some "Header.Directive.Template:")
   IO.println "PASS Project Config Template inheritance and refusal controls"
 
 #eval show IO Unit from do
@@ -577,7 +577,7 @@ private def expect_result (label : String) (result : Except String α)
   let subepic := occurrence "Label" #[.str "Subepic"]
   let sample : AtomFixture := { family := .ticket, status := .str "in_queue", template := some "task" }
   let epic_sample := { sample with template := some "epic" }
-  let refusal := some "Header.Authoring.Ticket.Label:"
+  let refusal := some "Header.Directive.Ticket.Label:"
   for (label, entity, input, expected) in [
     ("Task without Label", task, { sample with omit_label := true }, refusal),
     ("Epic without Label", epic, { epic_sample with omit_label := true }, refusal),
@@ -586,7 +586,7 @@ private def expect_result (label : String) (result : Except String α)
     ("Task with Subepic", task, { sample with navigation_labels := #[subepic] }, none),
     ("Epic with Subtask", epic, { epic_sample with navigation_labels := #[subtask] }, none),
     ("Issue with Label", issue, { sample with template := some "bug", navigation_labels := #[subtask] }, none),
-    ("Specification with Label", specification, { navigation_labels := #[subtask] }, some "Header.Authoring:"),
+    ("Specification with Label", specification, { navigation_labels := #[subtask] }, some "Header.Directive:"),
     ("Task with arbitrary Label", task, { sample with navigation_labels := #[occurrence "Label" #[.str "Version"]] }, none),
     ("Task with non-String Label", task, { sample with navigation_labels := #[occurrence "Label" #[toJson (4 : Nat)]] }, refusal),
     ("Task with two Labels", task, { sample with navigation_labels := #[subtask, subtask] }, refusal),
@@ -620,7 +620,7 @@ example : component_runtime_role_constraint.holds ("Process", some "Root Runtime
 example : ¬ component_runtime_role_constraint.holds ("In-Process", some "Root Runtime") := by
   simp [component_runtime_role_constraint]
 
-#guard Atom.Header.Authoring.Ticket.priority.cardinality == ⟨0, some 1⟩
+#guard Atom.Header.Directive.Ticket.priority.cardinality == ⟨0, some 1⟩
 #guard Atom.Header.Revision.status.cardinality == exactly 1
 #guard (node_manifest_validation.check { atom with authority := "local" }).isSome
 #guard (axis_manifest_validation.check {
@@ -908,7 +908,7 @@ private def ticket_revision_bound (scope : NodeRef) (name : String) (minimum max
     if fact.source == task_template.ref.name then { fact with target := ticket_issue_parent.source } else fact
   expect_result "A Template keeps its declared Model parent"
     (validate_model_entity { basis with parents := moved_task })
-    (some "Header.Authoring.Template: task does not have its declared Model parent")
+    (some "Header.Directive.Template: task does not have its declared Model parent")
   let nested_family := basis.parents.map fun fact =>
     if fact.source == ticket_atom_family.1.name then { fact with target := spec_atom_family.1.name } else fact
   expect_result "An Atom cannot inherit two Atom families"
@@ -924,37 +924,37 @@ private def ticket_revision_bound (scope : NodeRef) (name : String) (minimum max
   expect_result "Project Manifest refuses an Atom container" (validate_entity_instance project
     (fixture { manifest with parent_relations := #[atom_parent_occurrence "AN-S-1"] })) (some "Header.Relations:")
   expect_result "Project Manifest refuses a Tier other than one" (validate_entity_instance project
-    (fixture { manifest with tier := some (some (toJson (99 : Int))) })) (some "Header.Authoring.Specification.Tier:")
+    (fixture { manifest with tier := some (some (toJson (99 : Int))) })) (some "Header.Directive.Specification.Tier:")
   expect_result "Structure Manifest requires its Viewpoint" (validate_entity_instance project
-    (fixture { manifest with omit_viewpoint := true })) (some "Header.Authoring.Specification.Viewpoint:")
+    (fixture { manifest with omit_viewpoint := true })) (some "Header.Directive.Specification.Viewpoint:")
   expect_result "Structure Manifest refuses the ONT branch" (validate_entity_instance project
-    (fixture { manifest with viewpoint := some (.str "ONT") })) (some "Header.Authoring.Specification.Viewpoint:")
+    (fixture { manifest with viewpoint := some (.str "ONT") })) (some "Header.Directive.Specification.Viewpoint:")
   expect_result "Structure Manifest admits a SWE descendant" (validate_entity_instance project
     (fixture { manifest with viewpoint := some (.str "SWE//QA") }))
   expect_result "Component Manifest rejects a Tier other than one"
     (validate_entity_instance component (fixture { template := some "component_manifest", tier := some (some (toJson (0 : Int))) }))
-    (some "Header.Authoring.Specification.Tier:")
+    (some "Header.Directive.Specification.Tier:")
   let solution := entity_model solution_template.ref
   expect_result "Solution rejects a Tier other than zero"
     (validate_entity_instance solution (fixture { template := some "solution", tier := some (some (toJson (1 : Int))) }))
-    (some "Header.Authoring.Specification.Tier:")
+    (some "Header.Directive.Specification.Tier:")
   let decision := entity_model decision_template.ref
   expect_result "Specification Tier supports signed integer values"
     (validate_entity_instance decision (fixture { tier := some (some (toJson (-1 : Int))) }))
   expect_result "Viewpoint has a String format"
     (validate_entity_instance decision (fixture { viewpoint := some (toJson (2 : Nat)) }))
-    (some "Header.Authoring.Specification.Viewpoint:")
+    (some "Header.Directive.Specification.Viewpoint:")
   let ticket := entity_model task_template.ref
   expect_result "Tier is scoped to Specification"
     (validate_entity_instance ticket (fixture {
       family := .ticket, status := .str "in_work", template := some "task", tier := some (some (toJson (1 : Int)))
-    })) (some "Header.Authoring:")
+    })) (some "Header.Directive:")
   let workflow := entity_model workflow_template.ref
   let config : AtomFixture := { family := .project_config, status := .str "active", template := some "workflow" }
   expect_result "Workflow resolves from the compiled Project Model" (validate_entity_instance workflow (fixture config))
   expect_result "Workflow is unavailable without the Project Model declaration"
     (validate_entity_instance { workflow with model_config_templates := [] } (fixture config))
-    (some "Header.Authoring.Template:")
+    (some "Header.Directive.Template:")
   IO.println "PASS Tier, inherited Component rules, SWE Viewpoint, and Workflow controls"
 
 #eval show IO Unit from do
@@ -969,34 +969,34 @@ private def ticket_revision_bound (scope : NodeRef) (name : String) (minimum max
     (validate_entity_instance ticket (fixture { sample with ticket_fields := #[occurrence "Priority" #[toJson (2 : Int)]] }))
   expect_result "Ticket Priority refuses a String"
     (validate_entity_instance ticket (fixture { sample with ticket_fields := #[occurrence "Priority" #[.str "high"]] }))
-    (some "Header.Authoring.Ticket.Priority:")
+    (some "Header.Directive.Ticket.Priority:")
   expect_result "Ticket Target requires at least one ID"
     (validate_entity_instance ticket (fixture { sample with ticket_fields := #[occurrence "Target"] }))
-    (some "Header.Authoring.Ticket.Target:")
+    (some "Header.Directive.Ticket.Target:")
   expect_result "Ticket Target refuses an Endpoint ID in Component"
     (validate_entity_instance ticket (fixture { sample with
       ticket_fields := #[occurrence "Target" #[] #[occurrence "Component" #[.str "EP123"]]]
-    })) (some "Header.Authoring.Ticket.Target.Component:")
+    })) (some "Header.Directive.Ticket.Target.Component:")
   expect_result "Ticket Target refuses a Component ID in Endpoint"
     (validate_entity_instance ticket (fixture { sample with
       ticket_fields := #[occurrence "Target" #[] #[occurrence "Endpoint" #[.str "C21"]]]
-    })) (some "Header.Authoring.Ticket.Target.Endpoint:")
+    })) (some "Header.Directive.Ticket.Target.Endpoint:")
   expect_result "Ticket refuses the obsolete Scope Property"
     (validate_entity_instance ticket (fixture { sample with context_extra := #[occurrence "Scope" #[.str "C21"]] }))
-    (some "Header.Authoring.Scope:")
+    (some "Header.Directive.Scope:")
   let spec := entity_model decision_template.ref
   expect_result "Specification refuses Ticket context"
     (validate_entity_instance spec (fixture { ticket_fields := #[occurrence "Target" #[] #[component]] }))
-    (some "Header.Authoring:")
+    (some "Header.Directive:")
   let asset := entity_model work_report_template.ref
   let report := { sample with template := some "work_report", context_extra := #[occurrence "Asset"] }
   expect_result "Work Report admits Asset context" (validate_entity_instance asset (fixture report))
   expect_result "Work Report refuses Ticket context"
     (validate_entity_instance asset (fixture { report with ticket_fields := #[occurrence "Priority" #[toJson (2 : Int)]] }))
-    (some "Header.Authoring:")
+    (some "Header.Directive:")
   expect_result "Task refuses Asset context"
     (validate_entity_instance ticket (fixture { sample with context_extra := #[occurrence "Asset"] }))
-    (some "Header.Authoring:")
+    (some "Header.Directive:")
   expect_result "Project Config admits its own Viewpoint"
     (validate_entity_instance (entity_model workflow_template.ref)
       (fixture { family := .project_config, status := .str "active", template := some "workflow",
@@ -1208,7 +1208,7 @@ example : ¬ (current_atom_uniqueness ["needs_review"]).holds custom_current_sam
     (some "Header.Identity.Role:")
   expect_result "A mismatched Issue template cannot bypass the Task Archive rule"
     (validate_lifecycle_transition edge (entity_model issue_template.ref) (fixture { sample with role := some "Issue" }))
-    (some "Header.Authoring.Template:")
+    (some "Header.Directive.Template:")
   let duplicate_template := fixture { sample with
     template := some "issue"
     context_extra := #[occurrence "Template" #[.str "task"]] }

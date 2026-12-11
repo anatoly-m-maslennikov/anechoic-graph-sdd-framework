@@ -299,27 +299,27 @@ private def resolve_atom_template (family : AtomFamily) (entity : ModelEntity) (
     | some request =>
       match templates.find? (·.accepts request.name) with
       | some template => pure (some template)
-      | none => throw s!"Header.Authoring.Template: unknown {family.marker} Template {request.name}"
+      | none => throw s!"Header.Directive.Template: unknown {family.marker} Template {request.name}"
     | none => pure (nearest.or (default_atom_template family entity.model_config_templates))
   let some selected := selected
     | if entity.kind == project_config_atom_family.1 then return (none, entity.kind, lineage)
-      else throw s!"Header.Authoring.Template: {entity.kind.name} requires a concrete Template"
+      else throw s!"Header.Directive.Template: {entity.kind.name} requires a concrete Template"
   if nearest.any (fun template => template.ref == selected.ref) then
     return (some selected, entity.kind, lineage)
   let selected_lineage ← atom_kind_lineage entity.parents selected.ref
   unless selected_lineage.contains entity.kind.name do
-    throw s!"Header.Authoring.Template: {selected.token} does not apply to {entity.kind.name}"
+    throw s!"Header.Directive.Template: {selected.token} does not apply to {entity.kind.name}"
   return (some selected, selected.ref, selected_lineage)
 
 private def validate_config_template_catalog (entity : ModelEntity) : Except String Unit := do
   unless atom_template_catalog_valid .project_config entity.model_config_templates do
-    throw "Header.Authoring.Template: invalid Model catalog for Project Config"
+    throw "Header.Directive.Template: invalid Model catalog for Project Config"
   for template in entity.model_config_templates do
     let lineage ← (atom_kind_lineage entity.parents template.ref).mapError (fun issue =>
-      s!"Header.Authoring.Template: {issue}")
+      s!"Header.Directive.Template: {issue}")
     unless lineage.contains project_config_atom_family.1.name &&
         lineage.reverse[1]? == some template.parent.name do
-      throw s!"Header.Authoring.Template: {template.token} is outside its declared Project Config ancestry"
+      throw s!"Header.Directive.Template: {template.token} is outside its declared Project Config ancestry"
 
 private def compile_inherited_instance_rules (lineage : List String)
     (properties : List CompiledPropertyRule) (rules : List EntityInstanceRule) :
@@ -355,7 +355,7 @@ private def compile_model_entity (entity : ModelEntity) : Except String Compiled
   for (parent, child) in lineage.zip lineage.tail do
     if let some declared := templates.find? (fun candidate => candidate.ref.name == child) then
       unless declared.parent.name == parent do
-        throw s!"Header.Authoring.Template: {declared.token} does not have its declared Model parent"
+        throw s!"Header.Directive.Template: {declared.token} does not have its declared Model parent"
   unless decide (entity.properties.map (·.ref)).Nodup do
     throw "Duplicate Model Property declaration"
   let inherited := entity.properties.filter fun property =>
@@ -486,7 +486,7 @@ private def validate_acyclic_atom_references (input : Json) : Except String Unit
         if names_source then throw s!"{model_path path}: acyclic Relation names its own source"
 
 private def validate_instance_template (entity : CompiledEntity) (input : Json) : Except String Unit := do
-  let template ← instance_values input Atom.Header.Authoring.template.ref.path
+  let template ← instance_values input Atom.Header.Directive.template.ref.path
   let role := atom_role entity.family entity.kind
   let template_matches := match entity.template, template with
     | none, none => !atom_role_requires_template role
@@ -495,15 +495,15 @@ private def validate_instance_template (entity : CompiledEntity) (input : Json) 
     | some selected, some #[.str token] => selected.accepts token
     | _, _ => false
   unless template_matches do
-    throw "Header.Authoring.Template: does not match the compiled entity"
+    throw "Header.Directive.Template: does not match the compiled entity"
 
 private def validate_navigation_label (entity : CompiledEntity) (input : Json) : Except String Unit := do
-  let label ← match ← instance_values input Atom.Header.Authoring.Ticket.label.ref.path with
+  let label ← match ← instance_values input Atom.Header.Directive.Ticket.label.ref.path with
     | none => pure none
     | some #[.str label] => pure (some label)
-    | _ => throw "Header.Authoring.Ticket.Label: expected one String"
+    | _ => throw "Header.Directive.Ticket.Label: expected one String"
   unless ticket_navigation_label_admitted entity.family (entity.template.map (·.token)) label do
-    throw s!"Header.Authoring.Ticket.Label: {ticket_navigation_label_constraint.name}"
+    throw s!"Header.Directive.Ticket.Label: {ticket_navigation_label_constraint.name}"
 
 private def atom_parent_target (input : Json) (relation : Relation) : Except String (Option String) := do
   let path := Atom.Header.relations.ref.path ++ [relation.name]
@@ -561,8 +561,8 @@ private def validate_compiled_instance (entity : CompiledEntity) (input : Json)
     if (← instance_values input role.ref.path).isSome then
       present_roles := role.ref :: present_roles
   unless atom_context_roles_admitted entity.family entity.is_asset present_roles do
-    throw s!"Header.Authoring: {atom_context_role_constraint.name}"
-  let tier_ref := Atom.Header.Authoring.Specification.tier.ref
+    throw s!"Header.Directive: {atom_context_role_constraint.name}"
+  let tier_ref := Atom.Header.Directive.Specification.tier.ref
   let viewpoint_ref := (atom_context_viewpoint entity.family).ref
   let tier ← match ← instance_values input tier_ref.path with
     | none => pure none
@@ -577,11 +577,11 @@ private def validate_compiled_instance (entity : CompiledEntity) (input : Json)
   unless spec_viewpoint_admitted entity.family template_ref viewpoint do
     throw s!"{model_path viewpoint_ref.path}: {spec_header_metadata_constraint.name}"
   validate_navigation_label entity input
-  let target ← instance_values input Atom.Header.Authoring.Ticket.target.ref.path
-  let component ← instance_values input Atom.Header.Authoring.Ticket.Target.component.ref.path
-  let endpoint ← instance_values input Atom.Header.Authoring.Ticket.Target.endpoint.ref.path
+  let target ← instance_values input Atom.Header.Directive.Ticket.target.ref.path
+  let component ← instance_values input Atom.Header.Directive.Ticket.Target.component.ref.path
+  let endpoint ← instance_values input Atom.Header.Directive.Ticket.Target.endpoint.ref.path
   unless ticket_target_admitted target.isSome component.isSome endpoint.isSome do
-    throw s!"Header.Authoring.Ticket.Target: {ticket_target_constraint.name}"
+    throw s!"Header.Directive.Ticket.Target: {ticket_target_constraint.name}"
   for rule in entity.instance_rules do
     (rule.check input).mapError (fun issue => s!"{rule.scope.name}: {issue}")
 
@@ -611,15 +611,15 @@ def validate_lifecycle_transition (edge : LifecycleTransition) (entity : ModelEn
       validate_instance_identity compiled revision
       validate_instance_template compiled revision
       if compiled.family == .spec then
-        let viewpoint ← instance_values revision Atom.Header.Authoring.Specification.viewpoint.ref.path
+        let viewpoint ← instance_values revision Atom.Header.Directive.Specification.viewpoint.ref.path
         let some #[.str value] := viewpoint
-          | throw "Header.Authoring.Specification.Viewpoint: expected one String"
+          | throw "Header.Directive.Specification.Viewpoint: expected one String"
         unless spec_viewpoint_admitted .spec (compiled.template.map (·.ref)) (some value) do
-          throw "Header.Authoring.Specification.Viewpoint: does not match the compiled entity"
+          throw "Header.Directive.Specification.Viewpoint: does not match the compiled entity"
       if compiled.family == .ticket then
         validate_navigation_label compiled revision
         let some kind := compiled.template.bind ticket_revision_kind
-          | throw "Header.Authoring.Template: expected a Task, Issue or Asset"
+          | throw "Header.Directive.Template: expected a Task, Issue or Asset"
         check_ticket_direct_archive kind edge.to_status descendants
 
 def verify_compiled_entities (parents : List ModelRelationFact)

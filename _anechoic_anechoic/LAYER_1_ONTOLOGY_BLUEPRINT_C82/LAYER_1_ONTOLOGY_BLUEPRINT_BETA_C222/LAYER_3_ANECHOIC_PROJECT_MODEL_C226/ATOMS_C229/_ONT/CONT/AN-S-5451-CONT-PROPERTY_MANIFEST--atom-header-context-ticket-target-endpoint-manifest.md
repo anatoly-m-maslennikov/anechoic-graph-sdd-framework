@@ -3,7 +3,7 @@ Atom Family: SPEC
 Atom ID: AN-S-5451
 Concern:
   Subject: Endpoint
-  Path: Atom.Header.Authoring.Ticket.Target
+  Path: Atom.Header.Directive.Ticket.Target
   Relation: IS_PROPERTY_OF
 Context:
   Template: property_manifest
@@ -13,13 +13,14 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5451@5
   - AN-S-5451@4
   - AN-S-5451@1
   - AN-S-5451@2
   - AN-S-5451@3
 State:
   Status: active
-  Version: 5
+  Version: 6
 ---
 
 ## Summary
@@ -36,12 +37,12 @@ Endpoint is the ID of the Target API Endpoint.
 import Anechoic.Atoms.AN_S_5431
 import Anechoic.Atoms.AN_S_5452
 import Anechoic.Atoms.AN_S_5824
-namespace Atom.Header.Authoring.Ticket.Target
+namespace Atom.Header.Directive.Ticket.Target
 
 def endpoint : PropertyManifest where
   property := ⟨"Endpoint"⟩
-  subject := .owned (.property Atom.Header.Authoring.Ticket.target.ref)
-  after := some (Atom.Header.Authoring.Ticket.target.ref.child "Component")
+  subject := .owned (.property Atom.Header.Directive.Ticket.target.ref)
+  after := some (Atom.Header.Directive.Ticket.target.ref.child "Component")
   value := {
     format := String
     cardinality := exactly 1
@@ -51,5 +52,5 @@ def endpoint : PropertyManifest where
         (value.drop 2).toString.toList.all Char.isDigit) = true) (fun _ => inferInstance))
   }
 
-end Atom.Header.Authoring.Ticket.Target
+end Atom.Header.Directive.Ticket.Target
 ```

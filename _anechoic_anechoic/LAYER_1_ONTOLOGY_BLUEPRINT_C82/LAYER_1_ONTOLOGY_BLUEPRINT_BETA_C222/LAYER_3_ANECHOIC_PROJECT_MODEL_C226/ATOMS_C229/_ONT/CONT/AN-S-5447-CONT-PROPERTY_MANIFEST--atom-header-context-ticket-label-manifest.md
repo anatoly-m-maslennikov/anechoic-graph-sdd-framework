@@ -3,7 +3,7 @@ Atom Family: SPEC
 Atom ID: AN-S-5447
 Concern:
   Subject: Label
-  Path: Atom.Header.Authoring.Ticket
+  Path: Atom.Header.Directive.Ticket
   Relation: IS_PROPERTY_OF
 Context:
   Template: property_manifest
@@ -13,13 +13,14 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5447@5
   - AN-S-5447@4
   - AN-S-5447@1
   - AN-S-5447@2
   - AN-S-5447@3
 State:
   Status: active
-  Version: 5
+  Version: 6
 ---
 
 ## Summary
@@ -36,12 +37,12 @@ Label gives a Ticket a navigation value.
 import Anechoic.Atoms.AN_S_5431
 import Anechoic.Atoms.AN_S_5448
 import Anechoic.Atoms.AN_S_5824
-namespace Atom.Header.Authoring.Ticket
+namespace Atom.Header.Directive.Ticket
 
 def label : PropertyManifest where
   property := ⟨"Label"⟩
-  subject := .owned (.property Atom.Header.Authoring.ticket.ref)
+  subject := .owned (.property Atom.Header.Directive.ticket.ref)
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 
-end Atom.Header.Authoring.Ticket
+end Atom.Header.Directive.Ticket
 ```

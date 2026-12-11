@@ -13,6 +13,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5465@6
   - AN-S-5465@5
   - AN-S-5465@4
   - AN-S-5465@1
@@ -20,7 +21,7 @@ Relations:
   - AN-S-5465@3
 State:
   Status: active
-  Version: 6
+  Version: 7
 ---
 
 ## Summary
@@ -29,7 +30,7 @@ Atom.Header.Context Manifest
 
 ## Meaning
 
-Authoring groups the metadata supplied for an Atom’s role.
+Directive groups the metadata supplied for an Atom’s role.
 The Template is one of its Properties.
 
 ## Formal Manifest
@@ -40,8 +41,8 @@ import Anechoic.Atoms.AN_S_5469
 import Anechoic.Atoms.AN_S_5824
 namespace Atom.Header
 
-def authoring : PropertyManifest where
-  property := ⟨"Authoring"⟩
+def directive : PropertyManifest where
+  property := ⟨"Directive"⟩
   subject := .owned (.property Atom.header.ref)
   after := some (Atom.header.ref.child "Concern")
   value := { cardinality := exactly 0 }

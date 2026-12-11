@@ -3,7 +3,7 @@ Atom Family: SPEC
 Atom ID: AN-S-5446
 Concern:
   Subject: Viewpoint
-  Path: Atom.Header.Authoring.Specification
+  Path: Atom.Header.Directive.Specification
   Relation: IS_PROPERTY_OF
 Context:
   Template: property_manifest
@@ -13,13 +13,14 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5446@5
   - AN-S-5446@4
   - AN-S-5446@1
   - AN-S-5446@2
   - AN-S-5446@3
 State:
   Status: active
-  Version: 5
+  Version: 6
 ---
 
 ## Summary
@@ -36,13 +37,13 @@ Viewpoint identifies the Specification's perspective.
 import Anechoic.Atoms.AN_S_5431
 import Anechoic.Atoms.AN_S_5444
 import Anechoic.Atoms.AN_S_5824
-namespace Atom.Header.Authoring.Specification
+namespace Atom.Header.Directive.Specification
 
 def viewpoint : PropertyManifest where
   property := ⟨"Viewpoint"⟩
-  subject := .owned (.property Atom.Header.Authoring.specification.ref)
-  after := some (Atom.Header.Authoring.specification.ref.child "Tier")
+  subject := .owned (.property Atom.Header.Directive.specification.ref)
+  after := some (Atom.Header.Directive.specification.ref.child "Tier")
   value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
 
-end Atom.Header.Authoring.Specification
+end Atom.Header.Directive.Specification
 ```

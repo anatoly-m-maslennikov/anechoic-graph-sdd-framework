@@ -656,10 +656,10 @@ example : (⟨"Example", .project, ⟨"Family"⟩, "example", ["EXAMPLE"], false
 
 @@ATOM atom-relation-pattern-manifest.md#1@@
 
--- Atom.Header.Authoring Manifest
+-- Atom.Header.Directive Manifest
 @@ATOM atom-header-context-manifest.md#0@@
 
--- Atom.Header.Authoring.Template Manifest
+-- Atom.Header.Directive.Template Manifest
 @@ATOM atom-header-context-template-manifest.md#0@@
 
 @@ATOM atom-context-specification-manifest.md#0@@
@@ -739,13 +739,13 @@ example : (⟨"Example", .project, ⟨"Family"⟩, "example", ["EXAMPLE"], false
 -- Atom Revision Identity Population Constraint Manifest
 
 theorem tier_property_shape :
-    Atom.Header.Authoring.Specification.tier.value.format = Int ∧
-    Atom.Header.Authoring.Specification.tier.value.cardinality = exactly 1 := ⟨rfl, rfl⟩
+    Atom.Header.Directive.Specification.tier.value.format = Int ∧
+    Atom.Header.Directive.Specification.tier.value.cardinality = exactly 1 := ⟨rfl, rfl⟩
 
 
 theorem viewpoint_property_shape :
-    Atom.Header.Authoring.Specification.viewpoint.value.format = String ∧
-    Atom.Header.Authoring.Specification.viewpoint.value.cardinality = exactly 1 := ⟨rfl, rfl⟩
+    Atom.Header.Directive.Specification.viewpoint.value.format = String ∧
+    Atom.Header.Directive.Specification.viewpoint.value.cardinality = exactly 1 := ⟨rfl, rfl⟩
 
 -- Atom Parent Relations Instance Constraint Manifest
 @@ATOM atom-parent-relations-constraint-manifest.md#0@@
@@ -890,11 +890,11 @@ private def declared_atom_roots : List AtomRootProperty :=
   atom_root_property Atom.header,
   { atom_root_property Atom.content with occurrences := ⟨0, some 1⟩ }]) == some "Atom root Properties must each occur exactly once"
 
-example : Atom.Header.relations.after = some ⟨some atom.ref, ["Header", "Authoring"]⟩ := rfl
+example : Atom.Header.relations.after = some ⟨some atom.ref, ["Header", "Directive"]⟩ := rfl
 
-example : [Atom.Header.identity.after, Atom.Header.concern.after, Atom.Header.authoring.after,
+example : [Atom.Header.identity.after, Atom.Header.concern.after, Atom.Header.directive.after,
     Atom.Header.relations.after, Atom.Header.revision.after] =
-    [none, some Atom.Header.identity.ref, some Atom.Header.concern.ref, some Atom.Header.authoring.ref,
+    [none, some Atom.Header.identity.ref, some Atom.Header.concern.ref, some Atom.Header.directive.ref,
      some Atom.Header.relations.ref] := rfl
 
 
@@ -1022,9 +1022,9 @@ example : ¬ atom_status_constraint.holds (.spec, "in_queue") := by
   decide
 
 theorem atom_header_context_label_shape :
-    (Atom.Header.Authoring.Ticket.label.cardinality, Atom.Header.Authoring.Ticket.label.value.cardinality) =
+    (Atom.Header.Directive.Ticket.label.cardinality, Atom.Header.Directive.Ticket.label.value.cardinality) =
       (⟨0, some 1⟩, exactly 1) ∧
-    Atom.Header.Authoring.Ticket.label.value.format = String := ⟨rfl, rfl⟩
+    Atom.Header.Directive.Ticket.label.value.format = String := ⟨rfl, rfl⟩
 
 #guard ticket_navigation_label_admitted .ticket (some task_template.token) (some "Subtask")
 #guard ticket_navigation_label_admitted .ticket (some epic_template.token) (some "Subepic")
@@ -1203,14 +1203,14 @@ theorem atom_header_concern_cardinalities :
     (⟨0, some 1⟩, exactly 0) := rfl
 
 theorem atom_header_context_cardinalities :
-    (Atom.Header.authoring.cardinality, Atom.Header.authoring.value.cardinality) =
+    (Atom.Header.directive.cardinality, Atom.Header.directive.value.cardinality) =
     (⟨0, some 1⟩, exactly 0) := rfl
 
 theorem atom_relations_cardinalities :
     (Atom.Header.relations.cardinality, Atom.Header.relations.value.cardinality) =
     (exactly 1, exactly 0) := rfl
 
-theorem atom_relations_follow_context : Atom.Header.relations.after = some Atom.Header.authoring.ref := rfl
+theorem atom_relations_follow_context : Atom.Header.relations.after = some Atom.Header.directive.ref := rfl
 
 theorem atom_content_summary_shape :
     (Atom.Content.summary.cardinality, Atom.Content.summary.value.cardinality) = (⟨0, some 1⟩, exactly 1) ∧
@@ -1242,8 +1242,8 @@ theorem atom_header_concern_subject_shape :
     Atom.Header.Concern.subject.value.format = String := ⟨rfl, rfl⟩
 
 theorem atom_header_context_template_shape :
-    (Atom.Header.Authoring.template.cardinality, Atom.Header.Authoring.template.value.cardinality) = (⟨0, some 1⟩, exactly 1) ∧
-    Atom.Header.Authoring.template.value.format = String := ⟨rfl, rfl⟩
+    (Atom.Header.Directive.template.cardinality, Atom.Header.Directive.template.value.cardinality) = (⟨0, some 1⟩, exactly 1) ∧
+    Atom.Header.Directive.template.value.format = String := ⟨rfl, rfl⟩
 
 theorem atom_header_state_status_shape :
     (Atom.Header.Revision.status.cardinality, Atom.Header.Revision.status.value.cardinality) = (exactly 1, exactly 1) ∧

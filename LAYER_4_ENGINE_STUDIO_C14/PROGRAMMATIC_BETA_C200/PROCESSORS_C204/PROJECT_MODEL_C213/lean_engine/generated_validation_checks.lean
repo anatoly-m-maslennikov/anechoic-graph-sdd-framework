@@ -106,7 +106,7 @@ private def sample_input (selected : Selection) (seed : Nat) (generated : Array 
   let status := selected_status selected seed
   let template := selected.template.or (if selected.family == .spec then some decision_template else none)
   let context := template.toArray.map fun declared =>
-    property Atom.Header.Authoring.template #[.str declared.token]
+    property Atom.Header.Directive.template #[.str declared.token]
   let task_label := if selected.kind == epic_template.ref then "Subepic" else "Subtask"
   let header := #[
     field Atom.Header.identity.property.name #[] #[
@@ -124,12 +124,12 @@ private def sample_input (selected : Selection) (seed : Nat) (generated : Array 
       let viewpoint := if [component_manifest_template.ref, project_manifest_template.ref,
           endpoint_manifest_template.ref].contains selected.kind then
         "SWE" else "SPEC"
-      context.push (field "Specification" #[] #[property Atom.Header.Authoring.Specification.tier #[toJson tier],
-          property Atom.Header.Authoring.Specification.viewpoint #[.str viewpoint]])
+      context.push (field "Specification" #[] #[property Atom.Header.Directive.Specification.tier #[toJson tier],
+          property Atom.Header.Directive.Specification.viewpoint #[.str viewpoint]])
     else if selected.kind == task_template.ref || selected.kind == epic_template.ref then
-      context.push (field "Ticket" #[] #[property Atom.Header.Authoring.Ticket.label #[.str task_label]])
+      context.push (field "Ticket" #[] #[property Atom.Header.Directive.Ticket.label #[.str task_label]])
     else context
-  let header := if context.isEmpty then header else header.push (field Atom.Header.authoring.property.name #[] context)
+  let header := if context.isEmpty then header else header.push (field Atom.Header.directive.property.name #[] context)
   .arr #[
     field Atom.header.property.name #[] header,
     field Atom.content.property.name #[]
@@ -273,27 +273,27 @@ private def cases (selected : Selection) (seed : Nat) : List Case := Id.run do
           (.invalid "Header.Relations.IS_CHILD_OF: invalid Property occurrence count"),
         test "Atom is its own parent" (some own_parent) (.invalid "Header.Relations.IS_CHILD_OF:")]
   if selected.family == .spec then
-    let invalid_tier := under data ["Header", "Authoring", "Specification"] (fun rows =>
-      change_values rows Atom.Header.Authoring.Specification.tier.property.name #[.str "not an integer"])
-    let absent_tier := under data ["Header", "Authoring", "Specification"] (fun rows =>
+    let invalid_tier := under data ["Header", "Directive", "Specification"] (fun rows =>
+      change_values rows Atom.Header.Directive.Specification.tier.property.name #[.str "not an integer"])
+    let absent_tier := under data ["Header", "Directive", "Specification"] (fun rows =>
       rows.filter (fun row =>
-        (row.getArr?.toOption.getD #[])[0]? != some (.str Atom.Header.Authoring.Specification.tier.property.name)))
+        (row.getArr?.toOption.getD #[])[0]? != some (.str Atom.Header.Directive.Specification.tier.property.name)))
     generated := generated ++ [
-      test "Tier format" (some invalid_tier) (.invalid "Header.Authoring.Specification.Tier:"),
-      test "Tier is required" (some absent_tier) (.invalid "Header.Authoring.Specification.Tier:")
+      test "Tier format" (some invalid_tier) (.invalid "Header.Directive.Specification.Tier:"),
+      test "Tier is required" (some absent_tier) (.invalid "Header.Directive.Specification.Tier:")
     ]
   if selected.kind == axiom_template.ref || selected.kind == entry_manifest_template.ref then
-    let with_viewpoint := fun value : Json => under data ["Header", "Authoring", "Specification"] (fun rows =>
-      change_values rows Atom.Header.Authoring.Specification.viewpoint.property.name #[value])
+    let with_viewpoint := fun value : Json => under data ["Header", "Directive", "Specification"] (fun rows =>
+      change_values rows Atom.Header.Directive.Specification.viewpoint.property.name #[value])
     generated := generated ++ [
       test "declared Viewpoint" (some (with_viewpoint (.str "SPEC"))) .valid,
-      test "wrong Viewpoint" (some (with_viewpoint (.str "DES"))) (.invalid "Header.Authoring.Specification.Viewpoint:")
+      test "wrong Viewpoint" (some (with_viewpoint (.str "DES"))) (.invalid "Header.Directive.Specification.Viewpoint:")
     ]
   if selected.kind == task_template.ref || selected.kind == epic_template.ref then
     let custom_label := s!"Navigation {seed}"
-    let mutation := under data ["Header", "Authoring", "Ticket"] (fun rows =>
+    let mutation := under data ["Header", "Directive", "Ticket"] (fun rows =>
       (rows.filter fun entry => (entry.getArr?.toOption.getD #[])[0]? != some (.str "Label")).push
-        (property Atom.Header.Authoring.Ticket.label #[.str custom_label]))
+        (property Atom.Header.Directive.Ticket.label #[.str custom_label]))
     generated := generated ++ [test "open navigation label" (some mutation) .valid]
   if selected.template.isSome || selected.family == .spec then
     let parent := if selected.template.isNone then decision_template.ref else selected.kind
@@ -342,10 +342,10 @@ private def missing_templates : List Case :=
         none, .uncovered "The compiled Model has no declaration for this Template"⟩
 
 private def missing_properties : List Case :=
-  [["Header", "Authoring", "Specification", "Tier"], ["Header", "Authoring", "Specification", "Viewpoint"],
-   ["Header", "Authoring", "Project Config", "Viewpoint"], ["Header", "Authoring", "Ticket", "Priority"],
-   ["Header", "Authoring", "Ticket", "Target", "Component"],
-   ["Header", "Authoring", "Ticket", "Target", "Endpoint"]].filterMap fun path =>
+  [["Header", "Directive", "Specification", "Tier"], ["Header", "Directive", "Specification", "Viewpoint"],
+   ["Header", "Directive", "Project Config", "Viewpoint"], ["Header", "Directive", "Ticket", "Priority"],
+   ["Header", "Directive", "Ticket", "Target", "Component"],
+   ["Header", "Directive", "Ticket", "Target", "Endpoint"]].filterMap fun path =>
     if compiled_atom_properties.any (·.ref.path == path) then none
     else some ⟨s!"missing {String.intercalate "." path}", basis ⟨.spec, spec_atom_family.1, none⟩,
       Json.mkObj [("property", toJson path)], none,

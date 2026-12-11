@@ -9,13 +9,14 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5743@5
   - AN-S-5743@4
   - AN-S-5743@1
   - AN-S-5743@2
   - AN-S-5743@3
 State:
   Status: active
-  Version: 5
+  Version: 6
 ---
 
 ## Summary
@@ -35,8 +36,8 @@ def ticket_target_admitted (present component_present endpoint_present : Bool) :
 
 def ticket_target_constraint : InstanceConstraint (Bool × Bool × Bool) where
   name := "Target requires a Component ID or Endpoint ID"
-  properties := [Atom.Header.Authoring.Ticket.target, Atom.Header.Authoring.Ticket.Target.component,
-    Atom.Header.Authoring.Ticket.Target.endpoint]
+  properties := [Atom.Header.Directive.Ticket.target, Atom.Header.Directive.Ticket.Target.component,
+    Atom.Header.Directive.Ticket.Target.endpoint]
   holds := fun (present, component_present, endpoint_present) =>
     ticket_target_admitted present component_present endpoint_present = true
 ```
