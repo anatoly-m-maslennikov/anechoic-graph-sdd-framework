@@ -44,7 +44,9 @@ private def import_policy : List (System.FilePath × List Name) := [
   ("manifest_source_checks.lean", [`stage2_validation]),
   ("model_tree.lean", [`entity_validation, `stage2_validation]),
   ("entity_validation.lean", [`parent_relation_admission]),
-  ("entity_validation_checks.lean", [`model_ownership_checks]),
+  ("atom_validation_fixtures.lean", [`model_ownership_checks]),
+  ("entity_validation_checks.lean", [`atom_validation_fixtures]),
+  ("atom_property_matrix_checks.lean", [`atom_validation_fixtures]),
   ("generated_validation_checks.lean", [`model_ownership_checks]),
   ("model_ownership_checks.lean", [`model_tree, `entity_validation, `manifest_source_checks])
 ]

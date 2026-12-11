@@ -34,6 +34,7 @@ MODULES = (
     "entity_validation",
     "model_tree",
     "model_ownership_checks",
+    "atom_validation_fixtures",
 )
 ATOM_SLOT = re.compile(r"^@@ATOM ([^\n]+)@@\n", re.MULTILINE)
 ATOM_MODULE = re.compile(r"Anechoic\.Atoms\.AN_S_[0-9]+")
@@ -196,6 +197,7 @@ def _check_generated_imports(lean, source, reference, env):
 
 SUITES = (
     "entity_validation_checks.lean",
+    "atom_property_matrix_checks.lean",
     "generated_validation_checks.lean",
     "stage2_generated_checks.lean",
     "stage2_admission_checks.lean",
