@@ -53,7 +53,7 @@ done
 "$lean" --root="$scratch" "$scratch/c201_solution.lean"
 set -- "$@" "$scratch/c201_boundaries.lean" "$scratch/c201_contract.lean" "$scratch/c201_solution.lean"
 
-checks='EpicPromotionChecks RebuildRetirementChecks RouteChecks FileChecks DatabaseChecks CatalogBindingChecks PublicAdmissionChecks LoaderChecks AnalysisProjectionChecks WorkbenchResultState WorkbenchBindingChecks WorkbenchReplyChecks WorkbenchReplyBindingChecks MvpSqlChecks MvpExecutionChecks MvpWiring MvpProfileChecks'
+checks='EpicPromotionChecks RebuildRetirementChecks RouteChecks FileChecks DatabaseChecks CatalogBindingChecks PublicAdmissionChecks LoaderChecks AnalysisProjectionChecks WorkbenchResultState WorkbenchBindingChecks WorkbenchReplyChecks WorkbenchReplyBindingChecks MvpSqlChecks MvpExecutionChecks MvpWiring MvpProfileChecks InvokeToolBinding'
 for m in $checks; do
     "$lean" "$m.lean"
     set -- "$@" "$m.lean"
