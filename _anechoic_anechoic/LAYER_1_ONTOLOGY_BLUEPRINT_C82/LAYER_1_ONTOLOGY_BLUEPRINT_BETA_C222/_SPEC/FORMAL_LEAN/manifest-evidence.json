@@ -2426,5 +2426,33 @@
     "template": "constraint_manifest",
     "declaration_kind": "PopulationConstraint",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5833-CONT-CONSTRAINT_MANIFEST--atom-role-consistency-population-constraint-manifest.md"
+  },
+  "atom-header-carrier-manifest.md": {
+    "blocks": [
+      271
+    ],
+    "template": "property_manifest",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5456-CONT-PROPERTY_MANIFEST--carrier-property-manifest.md"
+  },
+  "atom-header-carrier-file-manifest.md": {
+    "blocks": [
+      238
+    ],
+    "template": "property_manifest",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5453-CONT-PROPERTY_MANIFEST--file-property-manifest.md"
+  },
+  "atom-header-carrier-file-path-manifest.md": {
+    "blocks": [
+      298
+    ],
+    "template": "derived_property_manifest",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5455-CONT-DERIVED_PROPERTY_MANIFEST--path-property-manifest.md"
+  },
+  "atom-header-carrier-file-name-manifest.md": {
+    "blocks": [
+      358
+    ],
+    "template": "derived_property_manifest",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5454-CONT-DERIVED_PROPERTY_MANIFEST--name-property-manifest.md"
   }
 }

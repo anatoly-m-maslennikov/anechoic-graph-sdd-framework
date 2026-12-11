@@ -636,6 +636,14 @@ example : (⟨"Example", .project, ⟨"Family"⟩, "example", ["EXAMPLE"], false
 
 #guard workflow_template.accepts "workflow"
 
+@@ATOM atom-header-carrier-manifest.md#0@@
+
+@@ATOM atom-header-carrier-file-manifest.md#0@@
+
+@@ATOM atom-header-carrier-file-path-manifest.md#0@@
+
+@@ATOM atom-header-carrier-file-name-manifest.md#0@@
+
 -- Atom.Header.Concern Manifest
 @@ATOM atom-header-concern-manifest.md#0@@
 
@@ -893,9 +901,16 @@ private def declared_atom_roots : List AtomRootProperty :=
 example : Atom.Header.relations.after = some ⟨some atom.ref, ["Header", "Directive"]⟩ := rfl
 
 example : [Atom.Header.identity.after, Atom.Header.concern.after, Atom.Header.directive.after,
-    Atom.Header.relations.after, Atom.Header.revision.after] =
+    Atom.Header.relations.after, Atom.Header.revision.after, Atom.Header.carrier.after] =
     [none, some Atom.Header.identity.ref, some Atom.Header.concern.ref, some Atom.Header.directive.ref,
-     some Atom.Header.relations.ref] := rfl
+     some Atom.Header.relations.ref, some Atom.Header.revision.ref] := rfl
+
+example : [Atom.Header.Carrier.File.path.ref.path, Atom.Header.Carrier.File.name.ref.path] =
+    [["Header", "Carrier", "File", "Path"], ["Header", "Carrier", "File", "Name"]] := rfl
+
+example : ([Atom.Header.carrier, Atom.Header.Carrier.file, Atom.Header.Carrier.File.path,
+    Atom.Header.Carrier.File.name].map fun property => property.value.authority) =
+    [none, none, some "Derived", some "Derived"] := rfl
 
 
 example : Anechoic.RelationModel.is_blocked_by.endpoints.map (·.target.reference_form) =

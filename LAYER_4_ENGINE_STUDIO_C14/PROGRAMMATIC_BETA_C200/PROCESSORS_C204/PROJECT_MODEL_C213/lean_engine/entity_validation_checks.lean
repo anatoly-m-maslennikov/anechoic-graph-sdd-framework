@@ -1005,6 +1005,11 @@ private def ticket_revision_bound (scope : NodeRef) (name : String) (minimum max
     (validate_entity_instance spec (fixture {
       header_extra := #[occurrence "Derived" #[] #[occurrence "Ref ID" #[.str "AN-S-1@1"]]]
     })) (some "Header.Derived: unknown Property")
+  for (field, value) in [("Name", "example.md"), ("Path", "project/example.md")] do
+    expect_result s!"Computed Carrier File {field} cannot be authored"
+      (validate_entity_instance spec (fixture {
+        header_extra := #[occurrence "Carrier" #[] #[occurrence "File" #[] #[occurrence field #[.str value]]]]
+      })) (some s!"Header.Carrier.File.{field}: Derived Property cannot be authored")
   let .arr fields := fixture {} | throw (IO.userError "Expected Atom fixture fields")
   expect_result "Derived Carrier cannot be authored"
     (validate_entity_instance spec (fixture {
