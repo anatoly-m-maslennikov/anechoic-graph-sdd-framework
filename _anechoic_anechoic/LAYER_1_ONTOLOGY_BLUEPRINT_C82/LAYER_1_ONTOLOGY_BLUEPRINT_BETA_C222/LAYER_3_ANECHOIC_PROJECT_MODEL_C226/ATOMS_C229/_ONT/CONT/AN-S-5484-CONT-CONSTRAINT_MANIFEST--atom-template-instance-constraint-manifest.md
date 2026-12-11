@@ -9,12 +9,13 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5484@4
   - AN-S-5484@1
   - AN-S-5484@2
   - AN-S-5484@3
 State:
   Status: active
-  Version: 4
+  Version: 5
 ---
 
 ## Summary
@@ -109,7 +110,7 @@ def atom_template_admitted (family : AtomFamily) (template : Option String)
 def atom_template_constraint (model_config_templates : List AtomTemplate := []) :
     InstanceConstraint (AtomFamily × Option String) where
   name := "Atom Template by Family"
-  properties := [Atom.Header.family, Atom.Header.Context.template]
+  properties := [Atom.Header.Identity.role, Atom.Header.Context.template]
   holds := fun (family, template) => atom_template_admitted family template model_config_templates = true
 ```
 

@@ -9,11 +9,12 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5719@3
   - AN-S-5719@1
   - AN-S-5719@2
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -30,6 +31,6 @@ Active is in Current.
 ```lean
 import Anechoic.Atoms.AN_S_5721
 -- AN-S-4913@7
-def specification_status_groups : List (String × Atom.Header.State.StatusGroup) :=
+def specification_status_groups : List (String × Atom.Header.Revision.StatusGroup) :=
   [("ready", .future), ("active", .current)]
 ```

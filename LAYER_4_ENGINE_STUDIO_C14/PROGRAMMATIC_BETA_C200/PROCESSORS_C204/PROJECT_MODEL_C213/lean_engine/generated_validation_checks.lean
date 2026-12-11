@@ -80,7 +80,7 @@ private def read_value (input : Json) : List String → Except String Json
 
 private def revision (seed : Nat) : Nat :=
   let candidate := 1 + seeded seed 17 % 10000
-  match Atom.Header.State.version.value.rule with
+  match Atom.Header.Revision.version.value.rule with
   | some (.predicate _ decision witness) =>
     if @decide _ (decision candidate) then candidate else witness.getD candidate
   | _ => candidate
@@ -93,12 +93,12 @@ private def selected_status (selected : Selection) (seed : Nat) : String :=
 private def revision_rule (scope : NodeRef) (status : String) (version : Nat) : EntityInstanceRule :=
   let declaration : InstanceConstraint (String × Nat) := {
     name := "Generated Status and Version constraint"
-    properties := [Atom.Header.State.status, Atom.Header.State.version]
+    properties := [Atom.Header.Revision.status, Atom.Header.Revision.version]
     holds := fun (actual_status, actual_version) => actual_status = status ∧ actual_version = version
   }
   compile_instance_rule scope declaration (fun input => do
-    let actual_status ← (← read_value input Atom.Header.State.status.ref.path).getStr?
-    let actual_version ← (← read_value input Atom.Header.State.version.ref.path).getNat?
+    let actual_status ← (← read_value input Atom.Header.Revision.status.ref.path).getStr?
+    let actual_version ← (← read_value input Atom.Header.Revision.version.ref.path).getNat?
     return (actual_status, actual_version))
     (fun value => inferInstanceAs (Decidable (value.1 = status ∧ value.2 = version)))
 
@@ -112,13 +112,15 @@ private def sample_input (selected : Selection) (seed : Nat) (generated : Array 
     else if selected.kind == epic_template.ref then #[property Atom.Header.Context.Ticket.label #[.str "Subepic"]]
     else #[]
   let header := #[
-    property Atom.Header.id #[.str s!"AN-{seed % 1000000 + 1}"],
-    property Atom.Header.family #[.str selected.family.marker],
+    field Atom.Header.identity.property.name #[] #[
+      property Atom.Header.Identity.node_kind #[.str "Atom"],
+      property Atom.Header.Identity.role #[.str (atom_role selected.family selected.kind)],
+      property Atom.Header.Identity.id #[.str s!"AN-{seed % 1000000 + 1}"]],
     field Atom.Header.relations.property.name #[] #[
       field is_contained_by.name #[.str s!"C{seed % 20 + 1}"]],
-    field Atom.Header.state.property.name #[] #[
-      property Atom.Header.State.status #[.str status],
-      property Atom.Header.State.version #[toJson (revision seed)]]
+    field Atom.Header.revision.property.name #[] #[
+      property Atom.Header.Revision.status #[.str status],
+      property Atom.Header.Revision.version #[toJson (revision seed)]]
     ]
   let context := if selected.family == .spec then
       let tier : Int := if selected.kind == solution_template.ref || selected.kind == axiom_template.ref then 0 else 1
@@ -199,8 +201,8 @@ private def cases (selected : Selection) (seed : Nat) : List Case := Id.run do
   }
   let invalid_authority := { compiled with authority := some "Unknown" }
   let conflicting_version : PropertyManifest := {
-    Atom.Header.State.version with
-    subject := .owned (.property ⟨some selected.kind, Atom.Header.state.ref.path⟩)
+    Atom.Header.Revision.version with
+    subject := .owned (.property ⟨some selected.kind, Atom.Header.revision.ref.path⟩)
     value := { format := Nat, cardinality := exactly 1, rule := some (.closed_list [0]) }
   }
   let inconsistent := compile_property_rule conflicting_version nat_value_codec
@@ -245,7 +247,7 @@ private def cases (selected : Selection) (seed : Nat) : List Case := Id.run do
       (Json.mkObj [("property", description), ("authority", .str "Unknown")]) s!"Content.{name}: Property value Authority",
     invalid_model "disjoint inherited Version rules" [inconsistent]
       (describe_property conflicting_version inconsistent.format [toJson (0 : Nat)])
-      "Header.State.Version: inherited value rules",
+      "Header.Revision.version: inherited value rules",
     ⟨label ++ ": omit Derived Property", derived_model, derived_description, some removed, .valid⟩,
     ⟨label ++ ": author Derived Property", derived_model, derived_description, some data,
       .invalid s!"Content.{name}: Derived Property cannot be authored"⟩
@@ -266,8 +268,8 @@ private def cases (selected : Selection) (seed : Nat) : List Case := Id.run do
         (.invalid "Header.Relations: expected one or two parent Relations"),
       test "missing Relations group" (some no_group) (.invalid "Header.Relations: invalid Property occurrence count")]
     if selected.kind == task_template.ref then
-      let own_parent := under (parents #[atom]) ["Header"] (fun rows =>
-        change_values rows Atom.Header.id.property.name #[.str parent_id])
+      let own_parent := under (parents #[atom]) Atom.Header.identity.ref.path (fun rows =>
+        change_values rows Atom.Header.Identity.id.property.name #[.str parent_id])
       generated := generated ++ [
         test "duplicate Atom parent key" (some (parents #[atom, atom]))
           (.invalid "Header.Relations.IS_CHILD_OF: invalid Property occurrence count"),
@@ -321,8 +323,8 @@ private def cases (selected : Selection) (seed : Nat) : List Case := Id.run do
       ("scope", .str selected.kind.name), ("upstream", .str ticket_atom_family.1.name),
       ("status", .str status), ("version", toJson version), ("property", description)]
     let incompatible := { joint with instance_rules := [inherited_rule, revision_rule selected.kind status (version + 1)] }
-    let mutated := under data ["Header", "State"] (fun rows =>
-      change_values rows Atom.Header.State.version.property.name #[toJson (version + 1)])
+    let mutated := under data Atom.Header.revision.ref.path (fun rows =>
+      change_values rows Atom.Header.Revision.version.property.name #[toJson (version + 1)])
     generated := generated ++ [
       ⟨label ++ ": compatible upstream and local constraints", joint, constraint_manifest, none, .valid⟩,
       ⟨label ++ ": disjoint upstream and local constraints", incompatible,

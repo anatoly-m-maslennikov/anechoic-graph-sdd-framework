@@ -13,12 +13,13 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5459@4
   - AN-S-5459@1
   - AN-S-5459@2
   - AN-S-5459@3
 State:
   Status: active
-  Version: 4
+  Version: 5
 ---
 
 ## Summary
@@ -27,28 +28,27 @@ Atom.Header.Atom Family Manifest
 
 ## Meaning
 
-Atom Family selects the rules for this Atom.
-Its source markers are SPEC, TKT, and PROJECT_CONFIG.
+Role distinguishes Specification, Project Config, Task, Issue, and Asset.
 
 ## Formal Manifest
 
 ```lean
 import Anechoic.Atoms.AN_S_5431
-import Anechoic.Atoms.AN_S_5458
-import Anechoic.Atoms.AN_S_5469
 import Anechoic.Atoms.AN_S_5824
-namespace Atom.Header
+import Anechoic.Atoms.AN_S_5830
+namespace Atom.Header.Identity
 
-def family : PropertyManifest where
-  property := ⟨"Atom Family"⟩
-  subject := .owned (.property Atom.header.ref)
+def role : PropertyManifest where
+  property := ⟨"Role"⟩
+  subject := .owned (.property Atom.Header.identity.ref)
+  after := some (Atom.Header.identity.ref.child "Node kind")
   cardinality := exactly 1
   value := {
-    format := AtomFamily
+    format := String
     cardinality := exactly 1
-    rule := some (.closed_list [.spec, .ticket, .project_config])
+    rule := some (.closed_list ["Specification", "Project Config", "Task", "Issue", "Asset"])
     authority := some "SSOT"
   }
 
-end Atom.Header
+end Atom.Header.Identity
 ```

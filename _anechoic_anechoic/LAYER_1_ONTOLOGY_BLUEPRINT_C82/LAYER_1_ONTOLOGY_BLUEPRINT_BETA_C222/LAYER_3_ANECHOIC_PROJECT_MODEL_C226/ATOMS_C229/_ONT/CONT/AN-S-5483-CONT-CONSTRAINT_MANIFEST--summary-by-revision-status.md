@@ -9,12 +9,13 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5483@4
   - AN-S-5483@1
   - AN-S-5483@2
   - AN-S-5483@3
 State:
   Status: active
-  Version: 4
+  Version: 5
 ---
 
 ## Summary
@@ -36,7 +37,7 @@ def atom_summary_status_admitted (status : String) (summary : Option String) : B
 
 def atom_summary_status_constraint : InstanceConstraint (String × Option String) where
   name := "Summary for a non-Draft revision"
-  properties := [Atom.Header.State.status, Atom.Content.summary]
+  properties := [Atom.Header.Revision.status, Atom.Content.summary]
   holds := fun (status, summary) => atom_summary_status_admitted status summary = true
 ```
 

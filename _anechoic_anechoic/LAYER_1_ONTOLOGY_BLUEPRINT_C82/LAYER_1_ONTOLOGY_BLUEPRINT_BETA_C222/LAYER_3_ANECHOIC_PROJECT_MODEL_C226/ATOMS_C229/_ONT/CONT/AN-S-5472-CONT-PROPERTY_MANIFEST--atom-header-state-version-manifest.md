@@ -13,12 +13,13 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5472@4
   - AN-S-5472@1
   - AN-S-5472@2
   - AN-S-5472@3
 State:
   Status: active
-  Version: 4
+  Version: 5
 ---
 
 ## Summary
@@ -36,12 +37,12 @@ An exact revision reference pairs Version with Atom ID.
 import Anechoic.Atoms.AN_S_5431
 import Anechoic.Atoms.AN_S_5470
 import Anechoic.Atoms.AN_S_5824
-namespace Atom.Header.State
+namespace Atom.Header.Revision
 
 def version : PropertyManifest where
-  property := ⟨"Version"⟩
-  subject := .owned (.property Atom.Header.state.ref)
-  after := some (Atom.Header.state.ref.child "Status")
+  property := ⟨"version"⟩
+  subject := .owned (.property Atom.Header.revision.ref)
+  after := some (Atom.Header.revision.ref.child "status")
   cardinality := exactly 1
   value := {
     format := Nat
@@ -50,5 +51,5 @@ def version : PropertyManifest where
     rule := some (.predicate (fun version => 1 ≤ version) (fun _ => inferInstance) (some 1))
   }
 
-end Atom.Header.State
+end Atom.Header.Revision
 ```

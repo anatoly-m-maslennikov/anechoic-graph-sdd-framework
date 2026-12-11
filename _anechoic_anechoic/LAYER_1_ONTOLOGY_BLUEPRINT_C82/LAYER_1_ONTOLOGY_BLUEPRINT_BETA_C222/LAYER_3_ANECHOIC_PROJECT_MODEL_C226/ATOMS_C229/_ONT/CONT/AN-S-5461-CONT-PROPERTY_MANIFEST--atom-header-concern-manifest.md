@@ -13,12 +13,13 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5461@4
   - AN-S-5461@1
   - AN-S-5461@2
   - AN-S-5461@3
 State:
   Status: active
-  Version: 4
+  Version: 5
 ---
 
 ## Summary
@@ -41,7 +42,7 @@ namespace Atom.Header
 def concern : PropertyManifest where
   property := ⟨"Concern"⟩
   subject := .owned (.property Atom.header.ref)
-  after := some (Atom.header.ref.child "Atom ID")
+  after := some (Atom.header.ref.child "Identity")
   value := { cardinality := exactly 0 }
 
 end Atom.Header

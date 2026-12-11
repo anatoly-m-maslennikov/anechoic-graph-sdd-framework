@@ -13,12 +13,13 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5471@4
   - AN-S-5471@1
   - AN-S-5471@2
   - AN-S-5471@3
 State:
   Status: active
-  Version: 4
+  Version: 5
 ---
 
 ## Summary
@@ -37,13 +38,13 @@ The Status Manifests assign values and groups by Atom family.
 import Anechoic.Atoms.AN_S_5431
 import Anechoic.Atoms.AN_S_5470
 import Anechoic.Atoms.AN_S_5824
-namespace Atom.Header.State
+namespace Atom.Header.Revision
 
 def status : PropertyManifest where
-  property := ⟨"Status"⟩
-  subject := .owned (.property Atom.Header.state.ref)
+  property := ⟨"status"⟩
+  subject := .owned (.property Atom.Header.revision.ref)
   cardinality := exactly 1
   value := { format := String, cardinality := exactly 1, rule := some .open_list }
 
-end Atom.Header.State
+end Atom.Header.Revision
 ```

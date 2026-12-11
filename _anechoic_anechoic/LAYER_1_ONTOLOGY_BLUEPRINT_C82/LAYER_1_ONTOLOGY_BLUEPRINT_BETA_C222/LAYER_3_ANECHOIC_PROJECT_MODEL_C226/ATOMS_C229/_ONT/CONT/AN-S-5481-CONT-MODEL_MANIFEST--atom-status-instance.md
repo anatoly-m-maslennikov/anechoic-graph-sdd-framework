@@ -9,12 +9,13 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5481@4
   - AN-S-5481@1
   - AN-S-5481@2
   - AN-S-5481@3
 State:
   Status: active
-  Version: 4
+  Version: 5
 ---
 
 ## Summary
@@ -32,10 +33,10 @@ It uses the format from the Status Property.
 import Anechoic.Atoms.AN_S_5431
 import Anechoic.Atoms.AN_S_5471
 import Anechoic.Atoms.AN_S_5824
-namespace Atom.Header.State
+namespace Atom.Header.Revision
 
 structure Status where
   value : status.value.format
 
-end Atom.Header.State
+end Atom.Header.Revision
 ```

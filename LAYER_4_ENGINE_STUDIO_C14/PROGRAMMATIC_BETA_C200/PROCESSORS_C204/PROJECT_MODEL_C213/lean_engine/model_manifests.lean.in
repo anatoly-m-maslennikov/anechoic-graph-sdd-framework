@@ -513,9 +513,13 @@ def atom_validation : Validation .model (List String × List AtomRootProperty) w
 @@ATOM atom-content-manifest.md#0@@
 
 -- Atom.Header.Atom ID Manifest
+@@ATOM atom-header-identity-manifest.md#0@@
+
+@@ATOM atom-header-identity-node-kind-manifest.md#0@@
+
 @@ATOM atom-header-atom-id-manifest.md#0@@
 
--- Atom.Header.State Manifest
+-- Atom.Header.Revision Manifest
 @@ATOM atom-header-state-manifest.md#0@@
 
 -- Atom Family Format Manifest
@@ -705,7 +709,7 @@ example : (⟨"Example", .project, ⟨"Family"⟩, "example", ["EXAMPLE"], false
 -- Atom.Content.Summary Manifest
 @@ATOM atom-content-summary-manifest.md#0@@
 
--- Atom.Header.State.Status Manifest
+-- Atom.Header.Revision.Status Manifest
 @@ATOM atom-header-state-status-manifest.md#0@@
 
 -- Atom Status Instance Manifest
@@ -726,8 +730,10 @@ example : (⟨"Example", .project, ⟨"Family"⟩, "example", ["EXAMPLE"], false
 -- Project Config Status Values Manifest
 @@ATOM project-config-status-values-manifest.md#0@@
 
--- Atom.Header.State.Version Manifest
+-- Atom.Header.Revision.Version Manifest
 @@ATOM atom-header-state-version-manifest.md#0@@
+
+@@ATOM atom-header-revision-updated-at-manifest.md#0@@
 
 
 
@@ -779,6 +785,17 @@ theorem viewpoint_property_shape :
 @@ATOM atom-summary-status-constraint-manifest.md#0@@
 
 @@ATOM atom-summary-population-constraint-manifest.md#0@@
+
+@@ATOM atom-role-consistency-population-constraint-manifest.md#0@@
+
+example : atom_role_consistency.holds [(⟨"AN-1", 1, .ticket, "draft"⟩, "Task"),
+    (⟨"AN-1", 2, .ticket, "in_queue"⟩, "Task")] := by
+  simp [atom_role_consistency, List.pairwise_cons]
+
+example : ¬ atom_role_consistency.holds [(⟨"AN-1", 1, .ticket, "draft"⟩, "Task"),
+    (⟨"AN-1", 2, .ticket, "in_queue"⟩, "Issue")] := by
+  simp [atom_role_consistency, List.pairwise_cons]
+
 
 example : atom_summary_consistency.holds
     [(⟨"AN-S-1", 1, .spec, "archived"⟩, some "Same"),
@@ -863,7 +880,7 @@ example : atom_summary_consistency.holds
 
 #guard (decide atom_relation_names.Nodup)
 
-example : Atom.Header.State.version.ref.path = ["Header", "State", "Version"] := by decide
+example : Atom.Header.Revision.version.ref.path = ["Header", "Revision", "version"] := by decide
 
 example : component_property_relations.map
     (fun fact => (fact.source, fact.relation.name, fact.target)) = [
@@ -892,7 +909,7 @@ private def declared_atom_roots : List AtomRootProperty :=
 
 example : Atom.Header.relations.after = some ⟨some atom.ref, ["Header", "Context"]⟩ := rfl
 
-example : Atom.Header.state.after = some Atom.Header.relations.ref := rfl
+example : Atom.Header.revision.after = some Atom.Header.relations.ref := rfl
 
 example : Anechoic.RelationModel.is_blocked_by.endpoints.map (·.target.reference_form) =
     [some "base_atom_id"] := rfl
@@ -991,11 +1008,11 @@ example : cardinality_allows Atom.content.value.cardinality 0 = true ∧
 example : (operator_parent.relation.name, operator_parent.target) = ("IS_NARROWER_THAN", "Actor") := rfl
 example : (ai_agent_parent.relation.name, ai_agent_parent.target) = ("IS_NARROWER_THAN", "Actor") := rfl
 
-example : Atom.Header.State.status.value.format = String := rfl
+example : Atom.Header.Revision.status.value.format = String := rfl
 
-example : Atom.Header.State.status.value.cardinality = exactly 1 := rfl
+example : Atom.Header.Revision.status.value.cardinality = exactly 1 := rfl
 
-example : ({ value := "active" } : Atom.Header.State.Status).value = "active" := rfl
+example : ({ value := "active" } : Atom.Header.Revision.Status).value = "active" := rfl
 
 example : specification_status_groups = [("ready", .future), ("active", .current)] := rfl
 
@@ -1007,7 +1024,7 @@ example : ¬ atom_status_constraint.holds (.project_config, "ready") := by
   change "ready" ∉ allowed_atom_statuses .project_config
   decide
 
-example : ("needs_review", Atom.Header.State.StatusGroup.current) ∈ atom_status_groups .ticket ["needs_review"] := by
+example : ("needs_review", Atom.Header.Revision.StatusGroup.current) ∈ atom_status_groups .ticket ["needs_review"] := by
   decide
 
 example : "ready" ∉ allowed_atom_statuses .ticket ["ready"] := by
@@ -1124,7 +1141,7 @@ example : ¬ (axis_assignment_validation axis_obligatoriness).check none := by
   change "Mandatory" ≠ "Optional"
   decide
 
-example : ¬ (property_values_validation Atom.Header.State.version).check [(0 : Nat)] := by
+example : ¬ (property_values_validation Atom.Header.Revision.version).check [(0 : Nat)] := by
   intro accepted
   have zero := accepted.2 (0 : Nat) (by simp)
   change 1 ≤ (0 : Nat) at zero
@@ -1200,10 +1217,10 @@ theorem atom_content_cardinalities :
     (exactly 1, exactly 0) := rfl
 
 theorem atom_header_state_cardinalities :
-    (Atom.Header.state.cardinality, Atom.Header.state.value.cardinality) =
+    (Atom.Header.revision.cardinality, Atom.Header.revision.value.cardinality) =
     (exactly 1, exactly 0) := rfl
 
-theorem atom_state_follows_relations : Atom.Header.state.after = some Atom.Header.relations.ref := rfl
+theorem atom_state_follows_relations : Atom.Header.revision.after = some Atom.Header.relations.ref := rfl
 
 theorem atom_header_concern_cardinalities :
     (Atom.Header.concern.cardinality, Atom.Header.concern.value.cardinality) =
@@ -1223,18 +1240,18 @@ theorem atom_content_summary_shape :
     (Atom.Content.summary.cardinality, Atom.Content.summary.value.cardinality) = (⟨0, some 1⟩, exactly 1) ∧
     Atom.Content.summary.value.format = String := ⟨rfl, rfl⟩
 
-theorem atom_header_atom_family_shape :
-    (Atom.Header.family.cardinality, Atom.Header.family.value.cardinality) = (exactly 1, exactly 1) ∧
-    Atom.Header.family.value.format = AtomFamily := ⟨rfl, rfl⟩
+theorem atom_header_role_shape :
+    (Atom.Header.Identity.role.cardinality, Atom.Header.Identity.role.value.cardinality) = (exactly 1, exactly 1) ∧
+    Atom.Header.Identity.role.value.format = String := ⟨rfl, rfl⟩
 
-theorem atom_families_are_closed :
-    Atom.Header.family.value.rule = some (.closed_list [.spec, .ticket, .project_config]) := rfl
+theorem atom_roles_are_closed :
+    Atom.Header.Identity.role.value.rule = some (.closed_list ["Specification", "Project Config", "Task", "Issue", "Asset"]) := rfl
 
 theorem atom_header_atom_id_shape :
-    (Atom.Header.id.cardinality, Atom.Header.id.value.cardinality) = (exactly 1, exactly 1) ∧
-    Atom.Header.id.value.format = String := ⟨rfl, rfl⟩
+    (Atom.Header.Identity.id.cardinality, Atom.Header.Identity.id.value.cardinality) = (exactly 1, exactly 1) ∧
+    Atom.Header.Identity.id.value.format = String := ⟨rfl, rfl⟩
 
-theorem atom_id_is_identity : Atom.Header.id.ref = atom_identity := rfl
+theorem atom_id_is_identity : Atom.Header.Identity.id.ref = atom_identity := rfl
 
 theorem atom_header_concern_path_shape :
     (Atom.Header.Concern.path.cardinality, Atom.Header.Concern.path.value.cardinality) = (⟨0, some 1⟩, exactly 1) ∧
@@ -1253,16 +1270,16 @@ theorem atom_header_context_template_shape :
     Atom.Header.Context.template.value.format = String := ⟨rfl, rfl⟩
 
 theorem atom_header_state_status_shape :
-    (Atom.Header.State.status.cardinality, Atom.Header.State.status.value.cardinality) = (exactly 1, exactly 1) ∧
-    Atom.Header.State.status.value.format = String := ⟨rfl, rfl⟩
+    (Atom.Header.Revision.status.cardinality, Atom.Header.Revision.status.value.cardinality) = (exactly 1, exactly 1) ∧
+    Atom.Header.Revision.status.value.format = String := ⟨rfl, rfl⟩
 
-theorem atom_status_accepts_declared_values : Atom.Header.State.status.value.rule = some .open_list := rfl
+theorem atom_status_accepts_declared_values : Atom.Header.Revision.status.value.rule = some .open_list := rfl
 
 theorem atom_header_state_version_shape :
-    (Atom.Header.State.version.cardinality, Atom.Header.State.version.value.cardinality) = (exactly 1, exactly 1) ∧
-    Atom.Header.State.version.value.format = Nat := ⟨rfl, rfl⟩
+    (Atom.Header.Revision.version.cardinality, Atom.Header.Revision.version.value.cardinality) = (exactly 1, exactly 1) ∧
+    Atom.Header.Revision.version.value.format = Nat := ⟨rfl, rfl⟩
 
-theorem atom_version_admits_one : (property_values_validation Atom.Header.State.version).check [(1 : Nat)] := by
+theorem atom_version_admits_one : (property_values_validation Atom.Header.Revision.version).check [(1 : Nat)] := by
   constructor
   · rfl
   · intro value member
@@ -1271,7 +1288,7 @@ theorem atom_version_admits_one : (property_values_validation Atom.Header.State.
     exact Nat.le_refl 1
 
 theorem atom_version_refuses_zero :
-    ¬ (property_values_validation Atom.Header.State.version).check [(0 : Nat)] := by
+    ¬ (property_values_validation Atom.Header.Revision.version).check [(0 : Nat)] := by
   intro accepted
   have zero := accepted.2 (0 : Nat) (by simp)
   change 1 ≤ (0 : Nat) at zero
@@ -1338,10 +1355,10 @@ theorem atom_family_markers_are_distinct :
     ([AtomFamily.spec, .ticket, .project_config].map AtomFamily.marker).Nodup := by decide
 
 theorem status_instance_keeps_value :
-    ∀ value : String, ({ value := value } : Atom.Header.State.Status).value = value := fun _ => rfl
+    ∀ value : String, ({ value := value } : Atom.Header.Revision.Status).value = value := fun _ => rfl
 
 theorem status_groups_are_distinct :
-    ([.current, .draft, .archived, .future] : List Atom.Header.State.StatusGroup).Nodup := by decide
+    ([.current, .draft, .archived, .future] : List Atom.Header.Revision.StatusGroup).Nodup := by decide
 
 theorem base_atom_status_groups_assign_each_status_once : (base_atom_status_groups.map Prod.fst).Nodup := by decide
 
@@ -1356,7 +1373,7 @@ theorem project_config_adds_only_active :
 theorem ticket_status_groups_assign_each_status_once : (ticket_status_groups.map Prod.fst).Nodup := by decide
 
 theorem ticket_queue_and_work_are_current :
-    [("in_queue", Atom.Header.State.StatusGroup.current), ("in_work", .current)].all
+    [("in_queue", Atom.Header.Revision.StatusGroup.current), ("in_work", .current)].all
       ticket_status_groups.contains = true := by decide
 
 theorem node_parent_is_graph :

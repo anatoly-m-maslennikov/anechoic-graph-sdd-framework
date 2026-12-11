@@ -20,6 +20,9 @@ private structure AtomFixture where
   version : Json := toJson (1 : Nat)
   id : Array Json := #[.str "AN-1"]
   include_id : Bool := true
+  node_kind : Json := .str "Atom"
+  role : Option String := none
+  updated_at : Option Json := none
   template : Option String := none
   tier : Option (Option Json) := none
   viewpoint : Option Json := none
@@ -34,12 +37,15 @@ private structure AtomFixture where
   content_extra : Array Json := #[]
 
 private def fixture (sample : AtomFixture := {}) : Json :=
-  let identity := if sample.include_id then #[occurrence "Atom ID" sample.id] else #[]
-  let entries := identity ++ #[
-    occurrence "Atom Family" #[.str sample.family.marker],
+  let kind := (ticket_templates.find? (fun template => sample.template.any template.accepts)).map (·.ref)
+  let role := sample.role.getD (atom_role sample.family (kind.getD task_template.ref))
+  let identity := #[occurrence "Node kind" #[sample.node_kind], occurrence "Role" #[.str role]] ++
+    (if sample.include_id then #[occurrence "Atom ID" sample.id] else #[])
+  let entries := #[
+    occurrence "Identity" #[] identity,
     occurrence "Relations" #[] (sample.parent_relations ++ sample.other_relations),
-    occurrence "State" #[] #[
-      occurrence "Status" #[sample.status], occurrence "Version" #[sample.version]]
+    occurrence "Revision" #[] (#[occurrence "status" #[sample.status], occurrence "version" #[sample.version]] ++
+      sample.updated_at.toArray.map (fun value => occurrence "updated_at" #[value]))
   ]
   let canonical_tier : Int := if sample.template == some "solution" || sample.template == some "axiom" then 0 else 1
   let default_tier := if sample.family == .spec then some (toJson canonical_tier) else none
@@ -63,21 +69,21 @@ private def entity_model (kind : NodeRef) : ModelEntity := {
   model_config_templates := compiled_project_config_templates
 }
 
-#guard (property_declaration_validation.check { Atom.Header.State.version with cardinality := ⟨0, some 2⟩ }).isSome
-#guard (property_declaration_validation.check { Atom.Header.State.version with cardinality := ⟨0, none⟩ }).isSome
-#guard (property_declaration_validation.check { Atom.Header.State.version with
+#guard (property_declaration_validation.check { Atom.Header.Revision.version with cardinality := ⟨0, some 2⟩ }).isSome
+#guard (property_declaration_validation.check { Atom.Header.Revision.version with cardinality := ⟨0, none⟩ }).isSome
+#guard (property_declaration_validation.check { Atom.Header.Revision.version with
   value := { format := Nat, cardinality := ⟨1, none⟩ } }).isNone
 #guard [PropertySubject.global, .owned (.node atom.ref), .owned (.property Atom.header.ref)].all fun subject =>
   ([⟨0, some 1⟩, exactly 0, exactly 1] : List Cardinality).all fun bounds =>
-    let property := { Atom.Header.State.version with subject, cardinality := bounds }
+    let property := { Atom.Header.Revision.version with subject, cardinality := bounds }
     (property_declaration_validation.check property).isNone &&
-      property.base.owner == subject && property.base.name == "Version"
+      property.base.owner == subject && property.base.name == "version"
 
-#guard [({ Atom.Header.State.version with property := ⟨" "⟩ } : PropertyManifest),
-    { Atom.Header.State.version with subject := .owned (.node ⟨" "⟩) },
-    { Atom.Header.State.version with subject := .owned (.property ⟨some atom.ref, []⟩) },
-    { Atom.Header.State.version with cardinality := ⟨2, some 1⟩ },
-    { Atom.Header.State.version with child_names := some (.closed_list ["A", "A"]) }].all fun property =>
+#guard [({ Atom.Header.Revision.version with property := ⟨" "⟩ } : PropertyManifest),
+    { Atom.Header.Revision.version with subject := .owned (.node ⟨" "⟩) },
+    { Atom.Header.Revision.version with subject := .owned (.property ⟨some atom.ref, []⟩) },
+    { Atom.Header.Revision.version with cardinality := ⟨2, some 1⟩ },
+    { Atom.Header.Revision.version with child_names := some (.closed_list ["A", "A"]) }].all fun property =>
   (property_declaration_validation.check property).isSome
 
 #guard atom_relation_names.contains is_blocked_by.name
@@ -137,11 +143,11 @@ private def expect_result (label : String) (result : Except String α)
     ("Project Config", config, fixture { family := .project_config, status := .str "active" }, none),
     ("Ticket Relation", ticket, fixture { ticket_sample with other_relations := #[relation] }, none),
     ("Applied Template", reviewed, fixture reviewed_sample, none),
-    ("Integer Status", specification, fixture { status := toJson (3 : Nat) }, some "Header.State.Status:"),
-    ("Status from another family", specification, fixture { status := .str "in_queue" }, some "Header.State.Status:"),
-    ("Project Config Ready", config, fixture { family := .project_config }, some "Header.State.Status:"),
-    ("Zero Version", specification, fixture { version := toJson (0 : Nat) }, some "Header.State.Version:"),
-    ("String Version", specification, fixture { version := .str "1" }, some "Header.State.Version:"),
+    ("Integer Status", specification, fixture { status := toJson (3 : Nat) }, some "Header.Revision.status:"),
+    ("Status from another family", specification, fixture { status := .str "in_queue" }, some "Header.Revision.status:"),
+    ("Project Config Ready", config, fixture { family := .project_config }, some "Header.Revision.status:"),
+    ("Zero Version", specification, fixture { version := toJson (0 : Nat) }, some "Header.Revision.version:"),
+    ("String Version", specification, fixture { version := .str "1" }, some "Header.Revision.version:"),
     ("Null Summary", specification, fixture { summary := some .null }, some "Content.Summary:"),
     ("Missing Summary after Draft", specification, fixture { summary := none }, some "Content.Summary:"),
     ("Draft omits Summary", specification, fixture { status := .str "draft", summary := none }, none),
@@ -149,9 +155,13 @@ private def expect_result (label : String) (result : Except String α)
       some "Content.Summary:"),
     ("Duplicate Summary", specification,
       fixture { content_extra := #[occurrence "Summary" #[.str "Again"]] }, some "Content.Summary:"),
-    ("Too many ID values", specification, fixture { id := #[.str "AN-1", .str "AN-2"] }, some "Header.Atom ID:"),
-    ("Missing ID value", specification, fixture { id := #[] }, some "Header.Atom ID:"),
-    ("Wrong Family", specification, fixture { family := .project_config }, some "Header.Atom Family:"),
+    ("Too many ID values", specification, fixture { id := #[.str "AN-1", .str "AN-2"] }, some "Header.Identity.Atom ID:"),
+    ("Missing ID value", specification, fixture { id := #[] }, some "Header.Identity.Atom ID:"),
+    ("Wrong Role", specification, fixture { role := some "Project Config" }, some "Header.Identity.Role:"),
+    ("Unknown Role", specification, fixture { role := some "Unknown" }, some "Header.Identity.Role:"),
+    ("Wrong Node kind", specification, fixture { node_kind := .str "Component" }, some "Header.Identity.Node kind:"),
+    ("Text update time", specification, fixture { updated_at := some (.str "2026-01-01T00:00:00Z") }, none),
+    ("Non-text update time", specification, fixture { updated_at := some (.num 0) }, some "Header.Revision.updated_at:"),
     ("Wrong Template", reviewed, fixture { reviewed_sample with template := some "another" },
       some "Header.Context.Template:"),
     ("Missing Template Property", reviewed, fixture { reviewed_sample with content_extra := #[] },
@@ -185,14 +195,14 @@ private def expect_result (label : String) (result : Except String α)
       let accepted := decide (status ∈ allowed_atom_statuses sample.family model.custom_ticket_statuses)
       expect_result s!"Status parity for {sample.family.marker}/{status}"
         (validate_entity_instance model (fixture { sample with status := .str status }))
-        (if accepted then none else some "Header.State.Status:")
+        (if accepted then none else some "Header.Revision.status:")
       differential := differential + 1
   for version in ([0, 1, 2, 3] : List Nat) do
-    let admission : Decidable (Atom.Header.State.version.allows version) :=
+    let admission : Decidable (Atom.Header.Revision.version.allows version) :=
       inferInstanceAs (Decidable (1 ≤ version))
     expect_result s!"Version parity for {version}"
       (validate_entity_instance specification (fixture { version := toJson version }))
-      (if @decide _ admission then none else some "Header.State.Version:")
+      (if @decide _ admission then none else some "Header.Revision.version:")
   expect_result "Template outside its family" (validate_model_entity {
     entity_model ticket_atom_family.1 with template := some spec_template
   }) (some "Header.Context.Template: unknown TKT Template")
@@ -213,14 +223,14 @@ private def expect_result (label : String) (result : Except String α)
       properties := [compile_property_rule wrong_format nat_value_codec] }
   }) (some "Content.Summary: conflicting")
   let wrong_bounds : PropertyManifest := {
-    Atom.Header.State.version with
-      subject := .owned (.property ⟨some spec_atom_family.1, Atom.Header.state.ref.path⟩)
+    Atom.Header.Revision.version with
+      subject := .owned (.property ⟨some spec_atom_family.1, Atom.Header.revision.ref.path⟩)
       cardinality := exactly 0
   }
   expect_result "Conflicting inherited cardinalities" (validate_model_entity {
     entity_model spec_atom_family.1 with template := some { spec_template with
       properties := [compile_property_rule wrong_bounds nat_value_codec] }
-  }) (some "Header.State.Version: conflicting")
+  }) (some "Header.Revision.version: conflicting")
   let orphan : PropertyManifest := {
     review_property with subject := .owned (.property ⟨some spec_atom_family.1, ["Missing"]⟩)
   }
@@ -235,7 +245,7 @@ private def expect_result (label : String) (result : Except String α)
   expect_result "Missing upstream identity" (validate_model_entity {
     entity_model spec_atom_family.1 with
       properties := compiled_atom_properties.filter (fun property => property.ref != atom_identity)
-  }) (some "Header.Atom ID: missing Property")
+  }) (some "Header.Identity.Atom ID: missing Property")
   let subtype : NodeRef := ⟨"Reviewed Specification"⟩
   let extra : PropertyManifest := {
     review_property with subject := .owned (.property ⟨some subtype, ["Content"]⟩)
@@ -330,14 +340,14 @@ private def expect_result (label : String) (result : Except String α)
 #eval show IO Unit from do
   let task := entity_model task_template.ref
   let sample : AtomFixture := { family := .ticket, status := .str "in_work", template := some "task" }
-  let id := Atom.Header.id
+  let id := Atom.Header.Identity.id
   let local_id := { id with
     subject := .owned (.property ⟨some task.kind, Atom.header.ref.path⟩),
     cardinality := ⟨0, some 1⟩, after := none }
   let local_rule := compile_property_rule local_id string_value_codec
   let replace (rule : CompiledPropertyRule) : ModelEntity :=
     { task with properties := rule :: task.properties.filter (fun property => property.ref != atom_identity) }
-  let missing := some "Header.Atom ID: missing Property required by the Atom Model"
+  let missing := some "Header.Identity.Atom ID: missing Property required by the Atom Model"
   expect_result "A Task-local Property cannot substitute for the Atom identity"
     (validate_model_entity (replace local_rule)) missing
   expect_result "A Task without an ID cannot use a Model that substitutes a local identity"
@@ -347,7 +357,7 @@ private def expect_result (label : String) (result : Except String α)
     (validate_entity_instance refined (fixture sample))
   expect_result "The inherited Atom ID remains mandatory after a Task refinement"
     (validate_entity_instance refined (fixture { sample with include_id := false }))
-    (some "Header.Atom ID: invalid Property occurrence count")
+    (some "Header.Identity.Atom ID: invalid Property occurrence count")
   let optional := { id with cardinality := ⟨0, some 1⟩ }
   let optional_value := { id with value := { id.value with cardinality := ⟨0, some 1⟩ } }
   let numeric := { id with value := { format := Nat, cardinality := exactly 1, authority := some "SSOT" } }
@@ -355,7 +365,7 @@ private def expect_result (label : String) (result : Except String α)
   for rule in [compile_property_rule optional string_value_codec, compile_property_rule optional_value string_value_codec,
       compile_property_rule numeric nat_value_codec, compile_property_rule derived string_value_codec] do
     expect_result "The Atom-owned identity keeps its declared format, bounds and Authority"
-      (validate_model_entity (replace rule)) (some "Header.Atom ID: does not match the Atom identity declaration")
+      (validate_model_entity (replace rule)) (some "Header.Identity.Atom ID: does not match the Atom identity declaration")
   let summary := Atom.Content.summary
   let local_summary := { summary with subject := .owned (.property ⟨some task.kind, Atom.content.ref.path⟩) }
   let substituted_summary := compile_property_rule local_summary string_value_codec ::
@@ -463,7 +473,7 @@ private def expect_result (label : String) (result : Except String α)
     (fixture { sample with
       template := some "issue", status := .str "resolved", navigation_labels := #[occurrence "Label" #[.str "Regression"]] }))
   expect_result "Issue refuses Task Done" (validate_entity_instance issue
-    (fixture { sample with template := some "issue", status := .str "done" })) (some "Header.State.Status:")
+    (fixture { sample with template := some "issue", status := .str "done" })) (some "Header.Revision.status:")
   expect_result "Asset is a group" (validate_model_entity asset) (some "Header.Context.Template:")
   for token in ["unknown", "asset", "DECISION", "workflow"] do
     expect_result s!"Unsupported Ticket Template {token}" (validate_model_entity {
@@ -479,13 +489,14 @@ private def expect_result (label : String) (result : Except String α)
     unless entity.kind == selected.ref && entity.template.map (·.token) == some selected.token &&
         from_token.kind == entity.kind && from_token.template.map (·.token) == entity.template.map (·.token) do
       throw (IO.userError s!"{selected.name}: selector and exact entity compiled differently")
+    let role := some (atom_role .ticket selected.ref)
     for provided in ticket_templates do
       let expected := if provided.ref == selected.ref then none else some "Header.Context.Template:"
       expect_result s!"{selected.name} with {provided.token}"
-        (validate_entity_instance model (fixture { sample with template := some provided.token })) expected
+        (validate_entity_instance model (fixture { sample with role, template := some provided.token })) expected
       comparisons := comparisons + 1
     expect_result s!"{selected.name} without a Template"
-      (validate_entity_instance model (fixture sample)) (some "Header.Context.Template:")
+      (validate_entity_instance model (fixture { sample with role })) (some "Header.Context.Template:")
   for (selected, alias) in [(problem_template, "PROBLEM"), (opportunity_template, "Opportunity")] do
     let model := { issue with template := some ⟨alias, issue.kind, []⟩ }
     let entity ← IO.ofExcept (validate_model_entity model)
@@ -597,7 +608,7 @@ example : ¬ component_runtime_role_constraint.holds ("In-Process", some "Root R
   simp [component_runtime_role_constraint]
 
 #guard Atom.Header.Context.Ticket.priority.cardinality == ⟨0, some 1⟩
-#guard Atom.Header.State.status.cardinality == exactly 1
+#guard Atom.Header.Revision.status.cardinality == exactly 1
 #guard (node_manifest_validation.check { atom with authority := "local" }).isSome
 #guard (axis_manifest_validation.check {
   authority_axis with axes := { obligatoriness := "sometimes", authority := "SSOT" }
@@ -609,7 +620,7 @@ example : ¬ component_runtime_role_constraint.holds ("In-Process", some "Root R
 
 #eval show IO Unit from do
   let basis := entity_model task_template.ref
-  let version := Atom.Header.State.version
+  let version := Atom.Header.Revision.version
   let invalid_authority : PropertyManifest := {
     version with value := { version.value with authority := some "Local" }
   }
@@ -617,10 +628,10 @@ example : ¬ component_runtime_role_constraint.holds ("In-Process", some "Root R
     if rule.ref == version.ref then compile_property_rule invalid_authority nat_value_codec else rule
   expect_result "Model rejects invalid Property Authority after compilation"
     (validate_model_entity { basis with properties := changed })
-    (some "Header.State.Version: Property value Authority")
+    (some "Header.Revision.version: Property value Authority")
   let override_version (rule : ValueRule Nat) : PropertyManifest := {
     version with
-    subject := .owned (.property ⟨some task_template.ref, ["Header", "State"]⟩)
+    subject := .owned (.property ⟨some task_template.ref, ["Header", "Revision"]⟩)
     value := { format := Nat, cardinality := exactly 1, rule := some rule }
   }
   let model_with_override (rule : ValueRule Nat) : ModelEntity :=
@@ -629,7 +640,7 @@ example : ¬ component_runtime_role_constraint.holds ("In-Process", some "Root R
   let impossible := model_with_override (.predicate (fun n => n = 0) (fun _ => inferInstance))
   expect_result "Model rejects inherited predicates with no common value"
     (validate_model_entity { impossible with value_witnesses := [(version.ref.path, toJson (1 : Nat))] })
-    (some "Header.State.Version: inherited value rules")
+    (some "Header.Revision.version: inherited value rules")
   let compatible := model_with_override (.predicate (fun n => n ≥ 3) (fun _ => inferInstance))
   let witnessed : ModelEntity := {
     compatible with value_witnesses := [(version.ref.path, toJson (3 : Nat))]
@@ -638,12 +649,12 @@ example : ¬ component_runtime_role_constraint.holds ("In-Process", some "Root R
   expect_result "Witness satisfies every inherited predicate"
     (validate_entity_instance witnessed (fixture { ticket_sample with version := toJson (3 : Nat) }))
   expect_result "Inherited predicate still applies to instances"
-    (validate_entity_instance witnessed (fixture ticket_sample)) (some "Header.State.Version:")
+    (validate_entity_instance witnessed (fixture ticket_sample)) (some "Header.Revision.version:")
   expect_result "Finite inherited rule provides its own witness"
     (validate_model_entity (model_with_override (.closed_list [3])))
   expect_result "Disjoint finite restriction is refused"
     (validate_model_entity (model_with_override (.closed_list [0])))
-    (some "Header.State.Version: inherited value rules")
+    (some "Header.Revision.version: inherited value rules")
   let task := basis
   let blocking := occurrence "IS_BLOCKED_BY" #[.str "AN-T-2"]
   let replacement := occurrence "IS_REPLACEMENT_FOR" #[.str "AN-T-3@1"]
@@ -824,15 +835,15 @@ private def fixture_value (input : Json) : List String → Except String Json
     | _ => throw "Malformed fixture occurrence"
 
 private def ticket_revision_input (input : Json) : Except String (String × Nat) := do
-  let status ← (← fixture_value input Atom.Header.State.status.ref.path).getStr?
-  let version ← (← fixture_value input Atom.Header.State.version.ref.path).getNat?
+  let status ← (← fixture_value input Atom.Header.Revision.status.ref.path).getStr?
+  let version ← (← fixture_value input Atom.Header.Revision.version.ref.path).getNat?
   return (status, version)
 
 private def ticket_revision_bound (scope : NodeRef) (name : String) (minimum maximum : Nat) :
     EntityInstanceRule :=
   let rule : InstanceConstraint (String × Nat) := {
     name
-    properties := [Atom.Header.State.status, Atom.Header.State.version]
+    properties := [Atom.Header.Revision.status, Atom.Header.Revision.version]
     holds := fun (status, version) => status = "in_work" ∧ minimum ≤ version ∧ version ≤ maximum
   }
   compile_instance_rule scope rule ticket_revision_input
@@ -859,7 +870,7 @@ private def ticket_revision_bound (scope : NodeRef) (name : String) (minimum max
     (validate_entity_instance { model with instance_rules := [upstream, disjoint] } .null)
     (some "Invalid Model instance witness")
   let foreign := {
-    upstream with properties := [Atom.Header.State.status.ref, ⟨some task_template.ref, ["Content", "Only Task"]⟩]
+    upstream with properties := [Atom.Header.Revision.status.ref, ⟨some task_template.ref, ["Content", "Only Task"]⟩]
   }
   expect_result "An upstream Instance Constraint cannot depend on a downstream Property"
     (validate_model_entity { model with instance_rules := [foreign] })
@@ -1175,8 +1186,11 @@ example : ¬ (current_atom_uniqueness ["needs_review"]).holds custom_current_sam
     expect_result s!"Direct Archive of {template.name} with unavailable descendants"
       (validate_lifecycle_transition edge (entity_model template.ref)
         (fixture { sample with template := some template.token }))
-  expect_result "A mismatched Issue template cannot bypass the Task Archive rule"
+  expect_result "A Task Role cannot be archived as an Issue"
     (validate_lifecycle_transition edge (entity_model issue_template.ref) (fixture sample))
+    (some "Header.Identity.Role:")
+  expect_result "A mismatched Issue template cannot bypass the Task Archive rule"
+    (validate_lifecycle_transition edge (entity_model issue_template.ref) (fixture { sample with role := some "Issue" }))
     (some "Header.Context.Template:")
   let duplicate_template := fixture { sample with
     template := some "issue"
@@ -1191,7 +1205,7 @@ example : ¬ (current_atom_uniqueness ["needs_review"]).holds custom_current_sam
   let some promotion := find_ticket_lifecycle_transition .task "draft" none (descendants := some [open_task])
     | throw (IO.userError "Descendants blocked Ticket promotion")
   expect_result "An Archive destination cannot be passed as a promotion"
-    (validate_lifecycle_transition promotion task (fixture sample)) (some "Header.State.Status:")
+    (validate_lifecycle_transition promotion task (fixture sample)) (some "Header.Revision.status:")
   let previous : AtomRevision := ⟨"AN-T-2", 1, .ticket, "in_work"⟩
   let successor : AtomRevision := ⟨"AN-T-2", 2, .ticket, "draft"⟩
   let targets ← IO.ofExcept (replacement_archival_targets promotion successor [] [previous, successor])
@@ -1208,7 +1222,7 @@ example : ¬ (current_atom_uniqueness ["needs_review"]).holds custom_current_sam
     (validate_lifecycle_transition edge specification (fixture { summary := none })) (some "Content.Summary:")
   expect_result "Draft exit validates the destination revision"
     (validate_lifecycle_transition edge specification (fixture { status := .str "draft" }))
-    (some "Header.State.Status:")
+    (some "Header.Revision.status:")
   let candidate : AtomRevision := ⟨"AN-1", 2, .spec, "draft"⟩
   let roster := existing_revisions .spec
   let linked : AtomRevision := ⟨"AN-2", 2, .spec, "draft"⟩
@@ -1236,16 +1250,16 @@ example : ¬ (current_atom_uniqueness ["needs_review"]).holds custom_current_sam
   expect_result "Tasks admit Done" (validate_entity_instance (entity_model task_template.ref)
     (fixture task_sample))
   expect_result "Resolved does not belong to Tasks" (validate_entity_instance (entity_model task_template.ref)
-    (fixture { task_sample with status := .str "resolved" })) (some "Header.State.Status:")
+    (fixture { task_sample with status := .str "resolved" })) (some "Header.Revision.status:")
   expect_result "Issues admit Resolved" (validate_entity_instance (entity_model bug_template.ref)
     (fixture { task_sample with status := .str "resolved", template := some "bug" }))
   expect_result "The former Ticket Active token is no longer canonical"
     (validate_entity_instance (entity_model task_template.ref) (fixture { task_sample with status := .str "active" }))
-    (some "Header.State.Status:")
+    (some "Header.Revision.status:")
   let review := fixture { task_sample with status := .str "needs_review" }
   let task_model := entity_model task_template.ref
   expect_result "The canonical Model refuses an undeclared Current Status"
-    (validate_entity_instance task_model review) (some "Header.State.Status:")
+    (validate_entity_instance task_model review) (some "Header.Revision.status:")
   expect_result "The effective Project Model admits its declared Current Status"
     (validate_entity_instance { task_model with custom_ticket_statuses := ["needs_review"] } review)
   for template in [work_report_template, analysis_report_template, spec_proposal_template] do

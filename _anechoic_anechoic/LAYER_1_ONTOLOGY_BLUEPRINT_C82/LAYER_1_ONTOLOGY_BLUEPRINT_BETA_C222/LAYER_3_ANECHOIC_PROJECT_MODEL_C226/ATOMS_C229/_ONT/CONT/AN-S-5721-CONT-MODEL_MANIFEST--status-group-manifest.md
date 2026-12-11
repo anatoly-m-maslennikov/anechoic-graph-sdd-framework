@@ -9,10 +9,11 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5721@2
   - AN-S-5721@1
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -28,11 +29,11 @@ The group names are shared by the Atom families.
 
 ```lean
 -- AN-S-2125@13
-namespace Atom.Header.State
+namespace Atom.Header.Revision
 
 inductive StatusGroup where
   | current | draft | archived | future
   deriving DecidableEq
 
-end Atom.Header.State
+end Atom.Header.Revision
 ```

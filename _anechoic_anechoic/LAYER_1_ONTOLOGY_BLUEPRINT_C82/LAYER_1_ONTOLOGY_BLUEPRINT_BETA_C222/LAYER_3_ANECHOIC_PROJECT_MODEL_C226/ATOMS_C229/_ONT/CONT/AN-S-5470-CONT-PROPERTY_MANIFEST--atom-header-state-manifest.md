@@ -13,12 +13,13 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5470@4
   - AN-S-5470@1
   - AN-S-5470@2
   - AN-S-5470@3
 State:
   Status: active
-  Version: 4
+  Version: 5
 ---
 
 ## Summary
@@ -27,7 +28,7 @@ Atom.Header.State Manifest
 
 ## Meaning
 
-State groups the Atom's lifecycle Properties.
+Revision groups status, version, and update metadata.
 Its nested Properties carry the values.
 
 ## Formal Manifest
@@ -38,8 +39,8 @@ import Anechoic.Atoms.AN_S_5469
 import Anechoic.Atoms.AN_S_5824
 namespace Atom.Header
 
-def state : PropertyManifest where
-  property := ⟨"State"⟩
+def revision : PropertyManifest where
+  property := ⟨"Revision"⟩
   subject := .owned (.property Atom.header.ref)
   after := some (Atom.header.ref.child "Relations")
   cardinality := exactly 1

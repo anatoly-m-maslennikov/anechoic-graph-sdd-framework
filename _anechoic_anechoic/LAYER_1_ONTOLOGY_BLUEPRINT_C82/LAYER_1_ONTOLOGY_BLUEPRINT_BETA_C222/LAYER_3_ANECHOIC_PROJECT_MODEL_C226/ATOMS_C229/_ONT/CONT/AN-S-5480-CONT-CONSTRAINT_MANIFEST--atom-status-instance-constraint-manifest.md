@@ -9,12 +9,13 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5480@4
   - AN-S-5480@1
   - AN-S-5480@2
   - AN-S-5480@3
 State:
   Status: active
-  Version: 4
+  Version: 5
 ---
 
 ## Summary
@@ -35,7 +36,7 @@ import Anechoic.Atoms.AN_S_5721
 import Anechoic.Atoms.AN_S_5742
 import Anechoic.Atoms.AN_S_5824
 def atom_status_groups (family : AtomFamily) (custom_ticket_statuses : List String := []) :
-    List (String × Atom.Header.State.StatusGroup) :=
+    List (String × Atom.Header.Revision.StatusGroup) :=
   base_atom_status_groups ++
     (match family with
      | .spec => specification_status_groups
@@ -56,7 +57,7 @@ def current_ticket_statuses (custom_ticket_statuses : List String := []) : List 
 def atom_status_constraint (custom_ticket_statuses : List String := []) :
     InstanceConstraint (AtomFamily × String) where
   name := "Atom Status by Family"
-  properties := [Atom.Header.family, Atom.Header.State.status]
+  properties := [Atom.Header.Identity.role, Atom.Header.Revision.status]
   holds := fun (family, status) => status ∈ allowed_atom_statuses family custom_ticket_statuses
 ```
 

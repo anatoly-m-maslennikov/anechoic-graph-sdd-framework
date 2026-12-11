@@ -13,12 +13,13 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5473@4
   - AN-S-5473@1
   - AN-S-5473@2
   - AN-S-5473@3
 State:
   Status: active
-  Version: 4
+  Version: 5
 ---
 
 ## Summary
@@ -28,7 +29,7 @@ Atom Manifest
 ## Meaning
 
 Header and Content are the two authored root Properties. Derived holds computed values.
-The Atom takes its identity from Header.Atom ID.
+The Atom takes its identity from Header.Identity.Atom ID.
 
 ## Formal Manifest
 
@@ -48,5 +49,5 @@ def atom_parent : ModelRelationFact :=
   ⟨atom.ref.name, is_narrower_than, node_parent.source⟩
 
 def atom_identity : PropertyRef :=
-  ⟨some atom.ref, ["Header", "Atom ID"]⟩
+  ⟨some atom.ref, ["Header", "Identity", "Atom ID"]⟩
 ```

@@ -386,11 +386,12 @@ private def compile_model_entity (entity : ModelEntity) : Except String Compiled
     throw issue
   let some identity := inherited.find? (·.ref == atom_identity)
     | throw s!"{model_path atom_identity.path}: missing Property required by the Atom Model"
-  let required := compile_property_rule Atom.Header.id string_value_codec
+  let required := compile_property_rule Atom.Header.Identity.id string_value_codec
   unless identity.occurrences == required.occurrences && identity.values == required.values &&
       identity.format == required.format && identity.authority == required.authority do
     throw s!"{model_path atom_identity.path}: does not match the Atom identity declaration"
-  for reference in Atom.Header.relations.ref :: atom_instance_constraint_properties do
+  for reference in [Atom.Header.Identity.node_kind.ref, Atom.Header.Identity.role.ref,
+      Atom.Header.relations.ref] ++ atom_instance_constraint_properties do
     unless (inherited ++ references).any (·.ref == reference) do
       throw s!"{model_path reference.path}: missing Property required by the Atom Model"
   let instance_rules ← compile_inherited_instance_rules lineage (inherited ++ additions) entity.instance_rules
@@ -445,14 +446,26 @@ private def instance_values (input : Json) : List String → Except String (Opti
       else instance_values occurrence.children rest
     | _ => throw s!"{label}: ambiguous Property occurrence"
 
-private def validate_instance_family (entity : CompiledEntity) (input : Json) : Except String Unit := do
-  let family ← instance_values input Atom.Header.family.ref.path
-  unless family == some #[.str entity.family.marker] do
-    throw "Header.Atom Family: does not match the compiled entity"
+def atom_role (family : AtomFamily) (kind : NodeRef) : String :=
+  match family with
+  | .spec => "Specification"
+  | .project_config => "Project Config"
+  | .ticket =>
+    match ticket_filename_code_at kind.name with
+    | some "A" => "Asset"
+    | some "I" => "Issue"
+    | _ => "Task"
+
+private def validate_instance_identity (entity : CompiledEntity) (input : Json) : Except String Unit := do
+  unless (← instance_values input Atom.Header.Identity.node_kind.ref.path) == some #[.str atom.ref.name] do
+    throw "Header.Identity.Node kind: expected Atom"
+  let role ← instance_values input Atom.Header.Identity.role.ref.path
+  unless role == some #[.str (atom_role entity.family entity.kind)] do
+    throw "Header.Identity.Role: does not match the compiled entity"
 
 private def validate_acyclic_atom_references (input : Json) : Except String Unit := do
-  let some #[.str source_id] ← instance_values input Atom.Header.id.ref.path | return ()
-  let version := (← instance_values input Atom.Header.State.version.ref.path).bind fun values =>
+  let some #[.str source_id] ← instance_values input Atom.Header.Identity.id.ref.path | return ()
+  let version := (← instance_values input Atom.Header.Revision.version.ref.path).bind fun values =>
     values[0]?.bind (fun value => value.getNat?.toOption)
   for relation in relation_catalog do
     unless relation.acyclic && relation.authority == "SSOT" do continue
@@ -500,7 +513,7 @@ private def validate_atom_parents (input : Json) (entity : CompiledEntity) (fact
     throw s!"Header.Relations: {component_manifest_container_constraint.name}"
   if let some reference := atom_id then
     let stable_id := if exact_atom_revision reference then (reference.splitOn "@").head! else reference
-    if is_child_of.acyclic && (← instance_values input Atom.Header.id.ref.path) == some #[.str stable_id] then
+    if is_child_of.acyclic && (← instance_values input Atom.Header.Identity.id.ref.path) == some #[.str stable_id] then
       throw "Header.Relations.IS_CHILD_OF: an Atom cannot be its own parent"
   if let some resolve := resolve_parent_kind then
     for (relation, target) in [(is_contained_by, component_id), (is_child_of, atom_id)] do
@@ -512,15 +525,15 @@ private def validate_atom_parents (input : Json) (entity : CompiledEntity) (fact
 private def validate_compiled_instance (entity : CompiledEntity) (input : Json)
     (facts : List ModelRelationFact := []) (resolve_parent_kind : Option ParentKindResolver := none) : Except String Unit := do
   validate_occurrences entity (entity.properties.length + 1) [] input
-  validate_instance_family entity input
+  validate_instance_identity entity input
   validate_acyclic_atom_references input
-  match ← instance_values input Atom.Header.State.status.ref.path with
+  match ← instance_values input Atom.Header.Revision.status.ref.path with
   | some #[.str status] =>
     let admission : Decidable
         ((atom_status_constraint entity.custom_ticket_statuses).holds (entity.family, status)) :=
       inferInstanceAs (Decidable (status ∈ allowed_atom_statuses entity.family entity.custom_ticket_statuses))
     unless @decide _ admission do
-      throw s!"Header.State.Status: {(atom_status_constraint entity.custom_ticket_statuses).name}"
+      throw s!"Header.Revision.status: {(atom_status_constraint entity.custom_ticket_statuses).name}"
     let summary ← match ← instance_values input Atom.Content.summary.ref.path with
       | none => pure none
       | some #[.str text] => pure (some text)
@@ -528,8 +541,8 @@ private def validate_compiled_instance (entity : CompiledEntity) (input : Json)
     unless atom_summary_status_admitted status summary do
       throw s!"Content.Summary: {atom_summary_status_constraint.name}"
     if entity.family == .ticket && !ticket_template_status_applicable entity.template status then
-      throw "Header.State.Status: the selected Ticket Template does not admit this Status"
-  | _ => throw "Header.State.Status: expected one Status"
+      throw "Header.Revision.status: the selected Ticket Template does not admit this Status"
+  | _ => throw "Header.Revision.status: expected one Status"
   validate_instance_template entity input
   let template_ref := entity.template.map (·.ref)
   validate_atom_parents input entity facts resolve_parent_kind
@@ -584,13 +597,13 @@ def validate_entity_instance (entity : ModelEntity) (input : Json)
 
 def validate_lifecycle_transition (edge : LifecycleTransition) (entity : ModelEntity)
     (revision : Json) (descendants : Option (List ArchiveDescendant) := none) : Except String Unit := do
-  unless (← instance_values revision Atom.Header.State.status.ref.path) == some #[.str edge.to_status] do
-    throw "Header.State.Status: does not match the lifecycle destination"
+  unless (← instance_values revision Atom.Header.Revision.status.ref.path) == some #[.str edge.to_status] do
+    throw "Header.Revision.status: does not match the lifecycle destination"
   if edge.validate_revision || edge.to_status == "archived" then
     let compiled ← validate_model_entity entity
     if edge.validate_revision then validate_compiled_instance compiled revision
     if edge.to_status == "archived" then
-      validate_instance_family compiled revision
+      validate_instance_identity compiled revision
       if compiled.family == .ticket then
         validate_instance_template compiled revision
         let some kind := compiled.template.bind ticket_revision_kind

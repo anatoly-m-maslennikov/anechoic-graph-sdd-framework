@@ -56,21 +56,21 @@
   },
   "atom-header-atom-family-manifest.md": {
     "blocks": [
-      347
+      450
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5459-CONT-PROPERTY_MANIFEST--atom-header-atom-family-manifest.md"
   },
   "atom-header-atom-id-manifest.md": {
     "blocks": [
-      311
+      340
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5460-CONT-PROPERTY_MANIFEST--atom-header-atom-id-manifest.md"
   },
   "atom-header-concern-manifest.md": {
     "blocks": [
-      241
+      242
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5461-CONT-PROPERTY_MANIFEST--atom-header-concern-manifest.md"
@@ -119,28 +119,28 @@
   },
   "atom-header-state-manifest.md": {
     "blocks": [
-      266
+      272
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5470-CONT-PROPERTY_MANIFEST--atom-header-state-manifest.md"
   },
   "atom-header-state-status-manifest.md": {
     "blocks": [
-      277
+      286
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5471-CONT-PROPERTY_MANIFEST--atom-header-state-status-manifest.md"
   },
   "atom-header-state-version-manifest.md": {
     "blocks": [
-      437
+      449
     ],
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5472-CONT-PROPERTY_MANIFEST--atom-header-state-version-manifest.md"
   },
   "atom-manifest.md": {
     "blocks": [
-      284
+      296
     ],
     "template": "node_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5473-CONT-NODE_MANIFEST--atom-manifest.md"
@@ -164,7 +164,7 @@
   },
   "atom-status-instance-constraint-manifest.md": {
     "blocks": [
-      1280
+      1293
     ],
     "template": "constraint_manifest",
     "declaration_kind": "InstanceConstraint",
@@ -172,7 +172,7 @@
   },
   "atom-status-instance-manifest.md": {
     "blocks": [
-      105
+      111
     ],
     "template": "manifest",
     "declaration_kind": "supporting",
@@ -180,7 +180,7 @@
   },
   "atom-template-instance-constraint-manifest.md": {
     "blocks": [
-      2804
+      2811
     ],
     "template": "constraint_manifest",
     "declaration_kind": "InstanceConstraint",
@@ -220,7 +220,7 @@
   },
   "base-status-values-manifest.md": {
     "blocks": [
-      266
+      269
     ],
     "template": "manifest",
     "declaration_kind": "supporting",
@@ -483,7 +483,7 @@
   },
   "project-config-status-values-manifest.md": {
     "blocks": [
-      124
+      127
     ],
     "template": "manifest",
     "declaration_kind": "supporting",
@@ -601,7 +601,7 @@
   },
   "spec-header-metadata-constraint-manifest.md": {
     "blocks": [
-      1873
+      1880
     ],
     "template": "constraint_manifest",
     "declaration_kind": "InstanceConstraint",
@@ -633,7 +633,7 @@
   },
   "specification-status-values-manifest.md": {
     "blocks": [
-      143
+      146
     ],
     "template": "manifest",
     "declaration_kind": "supporting",
@@ -641,7 +641,7 @@
   },
   "status-group-manifest.md": {
     "blocks": [
-      159
+      165
     ],
     "template": "manifest",
     "declaration_kind": "supporting",
@@ -711,7 +711,7 @@
   },
   "ticket-navigation-label-constraint-manifest.md": {
     "blocks": [
-      724
+      731
     ],
     "template": "constraint_manifest",
     "declaration_kind": "InstanceConstraint",
@@ -759,7 +759,7 @@
   },
   "ticket-status-values-manifest.md": {
     "blocks": [
-      212
+      215
     ],
     "template": "manifest",
     "declaration_kind": "supporting",
@@ -1262,7 +1262,7 @@
   },
   "atom-context-role-constraint-manifest.md": {
     "blocks": [
-      1119
+      1126
     ],
     "template": "constraint_manifest",
     "declaration_kind": "InstanceConstraint",
@@ -2250,7 +2250,7 @@
   },
   "atom-summary-status-constraint-manifest.md": {
     "blocks": [
-      522
+      525
     ],
     "template": "constraint_manifest",
     "declaration_kind": "InstanceConstraint",
@@ -2318,7 +2318,7 @@
   },
   "atom-revision-lifecycle-rules-manifest.md": {
     "blocks": [
-      1785
+      1788
     ],
     "template": "manifest",
     "declaration_kind": "supporting",
@@ -2446,5 +2446,34 @@
     "template": "manifest",
     "declaration_kind": "supporting",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5827-CONT-MODEL_MANIFEST--relation-placement.md"
+  },
+  "atom-header-identity-manifest.md": {
+    "blocks": [
+      220
+    ],
+    "template": "property_manifest",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5830-CONT-PROPERTY_MANIFEST--atom-header-identity-manifest.md"
+  },
+  "atom-header-identity-node-kind-manifest.md": {
+    "blocks": [
+      346
+    ],
+    "template": "property_manifest",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5831-CONT-PROPERTY_MANIFEST--atom-header-identity-node-kind-manifest.md"
+  },
+  "atom-header-revision-updated-at-manifest.md": {
+    "blocks": [
+      356
+    ],
+    "template": "property_manifest",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5832-CONT-PROPERTY_MANIFEST--atom-header-revision-updated-at-manifest.md"
+  },
+  "atom-role-consistency-population-constraint-manifest.md": {
+    "blocks": [
+      371
+    ],
+    "template": "constraint_manifest",
+    "declaration_kind": "PopulationConstraint",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5833-CONT-CONSTRAINT_MANIFEST--atom-role-consistency-population-constraint-manifest.md"
   }
 }

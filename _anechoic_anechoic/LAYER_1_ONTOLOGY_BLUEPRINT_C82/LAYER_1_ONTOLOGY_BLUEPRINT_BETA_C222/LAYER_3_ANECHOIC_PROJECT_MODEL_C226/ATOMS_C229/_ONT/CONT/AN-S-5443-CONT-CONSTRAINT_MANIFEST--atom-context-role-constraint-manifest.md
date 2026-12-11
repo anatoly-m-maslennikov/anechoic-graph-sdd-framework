@@ -9,12 +9,13 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5443@4
   - AN-S-5443@1
   - AN-S-5443@2
   - AN-S-5443@3
 State:
   Status: active
-  Version: 4
+  Version: 5
 ---
 
 ## Summary
@@ -48,7 +49,7 @@ def atom_context_roles_admitted (family : AtomFamily) (is_asset : Bool) (groups 
 
 def atom_context_role_constraint : InstanceConstraint (AtomFamily × Bool × List PropertyRef) where
   name := "Use only the Atom role's Context"
-  properties := [Atom.Header.family, Atom.Header.Context.template,
+  properties := [Atom.Header.Identity.role, Atom.Header.Context.template,
     Atom.Header.Context.specification, Atom.Header.Context.ticket, Atom.Header.Context.asset,
     Atom.Header.Context.project_config]
   holds := fun (family, is_asset, groups) => atom_context_roles_admitted family is_asset groups = true

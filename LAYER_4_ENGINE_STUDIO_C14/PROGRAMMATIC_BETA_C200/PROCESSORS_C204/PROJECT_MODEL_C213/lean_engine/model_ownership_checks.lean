@@ -176,7 +176,7 @@ private def resolve_property_owner (path : System.FilePath) (property : Name) (k
 
 run_cmd Elab.Command.liftTermElabM do
   for (parent, projection, kind) in [(``atom, ``Node.ref, "Node"),
-      (``Atom.Header.state, ``PropertyManifest.ref, "Property")] do
+      (``Atom.Header.revision, ``PropertyManifest.ref, "Property")] do
     let reference := mkApp (mkConst projection) (mkConst parent)
     let copy ← normalize_value reference
     let providers := #[(parent, copy)]
@@ -261,7 +261,7 @@ private def compile_property_term (name : Name) (allowed_values : Array Name) : 
     if belongs then
       let expression : TSyntax `term := ⟨(mkIdent extension).raw⟩
       extensions := extensions.push (← `(($expression).value))
-  if name == ``Atom.Header.State.status then
+  if name == ``Atom.Header.Revision.status then
     `(compile_property_rule $(mkIdent name) $(mkIdent codec)
       (fun family custom => allowed_atom_statuses family custom ++ [$extensions,*]))
   else
