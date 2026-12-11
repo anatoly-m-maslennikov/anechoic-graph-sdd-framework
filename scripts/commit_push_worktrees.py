@@ -94,7 +94,13 @@ def prepare_branches(entries, message, dry_run, failures):
             if "bare" not in entry:
                 failures.append(f"{path}: detached worktree requires a branch")
             continue
-        if "prunable" in entry or not path.is_dir():
+        if "prunable" in entry:
+            print(
+                f"{path}: stale worktree; branch will still be pushed",
+                file=sys.stderr,
+            )
+            branches[branch] = None
+        elif not path.is_dir():
             failures.append(
                 f"{path}: worktree unavailable; branch will still be pushed"
             )

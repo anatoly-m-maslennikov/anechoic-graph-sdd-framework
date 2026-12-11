@@ -68,15 +68,22 @@ class WorktreePushTests(unittest.TestCase):
         self.assertTrue(self.run_git(self.repo, "status", "--porcelain"))
         self.assertEqual(self.run_git(self.remote, "for-each-ref"), "")
 
-    def test_unavailable_worktree_pushes_branch_but_reports_failure(self):
+    def test_stale_worktree_pushes_branch_without_failure(self):
         shutil.rmtree(self.other)
         result = self.run_script()
-        self.assertEqual(result.returncode, 1)
-        self.assertIn("worktree unavailable", result.stderr)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("stale worktree", result.stderr)
         self.assertEqual(
             self.run_git(self.repo, "rev-parse", "other"),
             self.run_git(self.remote, "rev-parse", "refs/heads/other"),
         )
+
+    def test_locked_missing_worktree_reports_failure(self):
+        self.run_git(self.repo, "worktree", "lock", str(self.other))
+        shutil.rmtree(self.other)
+        result = self.run_script()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("worktree unavailable", result.stderr)
 
     def test_conflicted_branch_is_not_committed_or_pushed(self):
         self.run_git(self.repo, "checkout", "-b", "conflicting")
