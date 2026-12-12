@@ -88,3 +88,10 @@ Migrate the existing Beta root C222 under its name Ontology Blueprint Beta, with
 Migrate the beta ontology and its Lean engine in bounded increments. Automate repeatable inventory, source-reference checks and validation. Preserve C222 and the meaning of existing Model declarations. Generate artifacts from their authoritative sources.
 
 Verify the Lean suite, generated Model tree, and accepted and refused cases on the same candidate. Record uncovered cases and source differences. This scope does not include migration of the active Project Model, other Studio components, production deployment or release.
+
+### Ontology verification coverage
+
+- Require a valid instance for each concrete Template in the compiled Model. Check inherited Properties and Instance Constraints.
+- Change one rule at a time in test inputs. Run the same decision cases against the original and changed Models. Report the rule, the case that detects the change, and any change that preserves all case results.
+- Keep accepted and refused cases with expectations from Operator decisions. Cover required Properties, Relation endpoint domains, and lifecycle transitions. Keep Population Constraints separate.
+- Run the coverage checks with Lean and retain the report in the Epic worklog. Report unchecked rule families and any undetected changes.
