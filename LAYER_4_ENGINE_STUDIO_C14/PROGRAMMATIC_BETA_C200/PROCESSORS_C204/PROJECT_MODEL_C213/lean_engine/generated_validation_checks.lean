@@ -102,8 +102,9 @@ private def revision_rule (scope : NodeRef) (status : String) (version : Nat) : 
     return (actual_status, actual_version))
     (fun value => inferInstanceAs (Decidable (value.1 = status ∧ value.2 = version)))
 
-private def sample_input (selected : Selection) (seed : Nat) (generated : Array Json) : Json :=
-  let status := selected_status selected seed
+private def sample_input (selected : Selection) (seed : Nat) (generated : Array Json)
+    (status_override : Option String := none) : Json :=
+  let status := status_override.getD (selected_status selected seed)
   let template := selected.template.or (if selected.family == .spec then some decision_template else none)
   let context := template.toArray.map fun declared =>
     property Atom.Header.Directive.template #[.str declared.token]
@@ -371,6 +372,19 @@ private def env_nat (name : String) (fallback : IO Nat) : IO Nat := do
     return value
 
 #eval show IO Unit from do
+  let concrete := selections.filter (·.template.isSome)
+  let witnesses ← concrete.mapM fun selected => do
+    let status := if selected.family == .ticket then "in_queue" else "active"
+    let input := sample_input selected 0 #[] (some status)
+    let resolve (relation : Relation) (reference : String) :=
+      if relation.name == "IS_CONTAINED_BY" && reference == "C1" then some component.ref else none
+    if let .error issue := validate_entity_instance (basis selected) input (some resolve) then
+      throw (IO.userError s!"No valid witness for {selected.kind.name}: {issue}")
+    pure (Json.mkObj [("template", toJson selected.kind.name),
+      ("family", toJson selected.family.marker), ("input", input)])
+  unless !witnesses.isEmpty do
+    throw (IO.userError "No concrete Atom Templates were checked")
+  IO.println s!"PASS {witnesses.length} concrete Atom Template witnesses against the compiled Model"
   let seed ← env_nat "ANECHOIC_VALIDATION_SEED" random_seed
   let rounds ← env_nat "ANECHOIC_VALIDATION_ROUNDS" (pure 4)
   if rounds == 0 then throw (IO.userError "ANECHOIC_VALIDATION_ROUNDS must be positive")
@@ -378,7 +392,7 @@ private def env_nat (name : String) (fallback : IO Nat) : IO Nat := do
     selections.zipIdx.flatMap (fun (selected, index) => cases selected (seeded seed (round * selections.length + index))))
     ++ missing_templates ++ missing_properties
   let expected := Json.mkObj [("seed", toJson seed), ("rounds", toJson rounds),
-    ("cases", .arr (corpus.map Case.describe).toArray)]
+    ("template_witnesses", toJson witnesses), ("cases", .arr (corpus.map Case.describe).toArray)]
   if let some output ← IO.getEnv "ANECHOIC_VALIDATION_CORPUS" then
     IO.FS.writeFile output (expected.pretty ++ "\n")
   let mut valid_count := 0

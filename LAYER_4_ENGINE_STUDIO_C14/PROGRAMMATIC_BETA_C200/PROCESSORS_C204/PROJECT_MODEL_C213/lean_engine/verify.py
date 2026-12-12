@@ -204,6 +204,7 @@ SUITES = (
     "entity_validation_checks.lean",
     "atom_property_matrix_checks.lean",
     "generated_validation_checks.lean",
+    "ontology_decision_checks.lean",
     "stage2_generated_checks.lean",
     "stage2_admission_checks.lean",
     "stage2_overlay_checks.lean",
