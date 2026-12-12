@@ -17,11 +17,10 @@ relations:
   - AN-T-4215@6
   - AN-T-4215@7
   - AN-T-4215@8
-  - AN-T-4215@9
 state:
-  status: draft
-  version: 10
-  updated_at: '2026-12-10T16:13:49.338853+00:00'
+  status: archived
+  version: 9
+  updated_at: '2026-12-12T10:15:26.134296+00:00'
 ---
 ## Summary
 
@@ -79,19 +78,3 @@ Record the validation results, migration coverage, and rebuilt tree in the Epic 
 The complete set is authored, its expected Components and Entries each have an owner and exact references, and the linked Lean Specs compile. Record the inventory, MVP wiring, reuse and removals, review results, and open findings in the worklog.
 
 The Model to Lean stage 2 work includes local Model validation, Manifest migration, and rebuilding the Model tree. Runtime adoption, runtime qualification, promotion, and release remain separate.
-
-
-## Ontology Blueprint Beta and Lean Ontology Engine migration
-
-Migrate the existing Beta root C222 under its name Ontology Blueprint Beta, with Lean Ontology Engine as its compiler and validator. Inventory the beta Manifests and their source references. Map Model declarations, Properties, Relations, Axes, Constraints and templates to the Lean Model. Record missing and conflicting definitions.
-
-Migrate the beta ontology and its Lean engine in bounded increments. Automate repeatable inventory, source-reference checks and validation. Preserve C222 and the meaning of existing Model declarations. Generate artifacts from their authoritative sources.
-
-Verify the Lean suite, generated Model tree, and accepted and refused cases on the same candidate. Record uncovered cases and source differences. This scope does not include migration of the active Project Model, other Studio components, production deployment or release.
-
-### Ontology verification coverage
-
-- Require a valid instance for each concrete Template in the compiled Model. Check inherited Properties and Instance Constraints.
-- Change one rule at a time in test inputs. Run the same decision cases against the original and changed Models. Report the rule, the case that detects the change, and any change that preserves all case results.
-- Keep accepted and refused cases with expectations from Operator decisions. Cover required Properties, Relation endpoint domains, and lifecycle transitions. Keep Population Constraints separate.
-- Run the coverage checks with Lean and retain the report in the Epic worklog. Report unchecked rule families and any undetected changes.
