@@ -26,3 +26,37 @@ outcomes. Apply any change to a live route through its governing Spec.
 The timeout and rollback checks inspect mechanisms declared in the Solution.
 Cancellation and native DB abort remain admissible. Source-wide timeout and
 custom rollback enforcement requires bound implementation evidence.
+
+### Declared Behavior Policy
+
+Run `declared_behavior.py` with `--lean /path/to/lean`,
+`--repo /path/to/checkout`, one or more `--scope` repo-relative paths,
+and `--report /path/to/report.json`. With no `--base`, it inventories the
+selected Python source at `--candidate` (default HEAD). With `--base`,
+it exits 1 for a new recognized effect that Lean cannot admit. It retains
+inherited rows and their verdicts. Matching ignores line movement and
+preserves repeated calls and statement context. Candidate and base inputs
+are resolved to Git commits.
+
+The scanner covers direct, statically named copy, link, file-open and
+subprocess calls listed in the extractor. It handles simple module import
+aliases. It does not resolve indirect calls or prove execution, infer
+logical DB identity from a filename, or assess every language or effect.
+It preserves unresolved operands. Conditional imports, dynamic dispatch,
+retry and fallback semantics, Rust, TypeScript, SQL, and native behavior
+need separate evidence. An empty inventory does not establish conformance.
+
+Without `--authority`, no site can receive an allowed verdict. That
+option accepts a reviewed JSON array of bindings by exact file `path`
+and Python `scope` (qualified class/function name, or empty for module
+scope), with `revision` and `permissions`. Each permission declares
+`api`, `operation`, and `operands` exactly as extracted. Operands are
+canonical JSON literals stored as strings. The report records the
+authority file digest. The pilot takes the reviewed binding as input.
+It does not resolve or authenticate a Catalog revision. Do not add a
+permission based solely on a finding. This pilot is separate from
+configured Static and changes no runtime behavior.
+
+Run the extractor and Lean verdict controls with
+`LEAN=/path/to/lean python3 -m unittest -v test_declared_behavior.py`
+from this directory.

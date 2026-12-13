@@ -18,7 +18,7 @@ POLICY_MODULES = tuple(line.split()[1].replace(".", "/")
                        for line in (ROOT / "ContractPolicies.lean").read_text().splitlines()
                        if line.startswith("import Policies."))
 MODULES = (BACKEND, *POLICY_MODULES, "ContractPolicies", MANIFEST, SOLUTION, CHECKS,
-           "PilotGuarantees", IDEMPOTENCY, "IdempotencyCounterexample", "FixturePolicy", "ExtensionControl")
+           "Policies/DeclaredBehavior", "CheckDeclaredBehavior", "PilotGuarantees", IDEMPOTENCY, "IdempotencyCounterexample", "FixturePolicy", "ExtensionControl")
 READS = 'read_via_db_adapter_ro := ["Staged Model Manifests", "Staged Templates"]'
 MUTATIONS = [
     ("undeclared_call", MANIFEST,

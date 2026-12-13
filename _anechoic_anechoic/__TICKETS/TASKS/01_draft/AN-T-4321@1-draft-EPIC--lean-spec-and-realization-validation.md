@@ -48,6 +48,28 @@ Six proofs run against the actual C213 publication decision in the Model verifie
 The Model and Structure exports match the previous build.
 DB commit and public reply evidence remain open. Atom Lifecycle is the second pilot.
 
+## Declared Behavior Policy
+
+Check observable source effects against the bound Endpoint Contract and
+Component Boundaries. A new effect without exact authority fails the
+pilot diff check. Report unresolved targets or bindings for review.
+Keep a read-only inventory of existing effects and their source locations.
+Check existing callers and governing Specs before removing a finding.
+
+Start with database copies and additional file creation. Include direct
+process launches and explicit subprocess deadlines where the source
+extractor can resolve them. Expand to other effects and languages only
+with positive and negative controls. Keep unknown execution paths visible.
+The pilot is separate from configured Static until its coverage is reviewed.
+
+The Python pilot inventoried 42 candidate effects in 306 tracked C59
+and release-tool files. Lean admitted the authority-bound fixture export
+and rejected an added copy to a second destination. The C59 inventory
+located creation and linking of the query generation used by Selected
+Workbench. Its production authority and removal impact remain open.
+The pilot accepts an explicit reviewed authority input. Catalog binding,
+indirect effects, and further languages remain open.
+
 ## Acceptance
 
 Record the exact Spec revision, bound implementation, and evidence for each check. Report unresolved behavior as unverified. Check that every enabled database opens before bootstrap publication and that a failed open prevents publication.
