@@ -60,3 +60,19 @@ configured Static and changes no runtime behavior.
 Run the extractor and Lean verdict controls with
 `LEAN=/path/to/lean python3 -m unittest -v test_declared_behavior.py`
 from this directory.
+
+### Basic Endpoints and source ownership
+
+A Basic Endpoint has no sub-endpoints in the declared hierarchy. Its
+bound implementation includes all code it owns. For a parent Endpoint,
+exclude regions owned by its sub-endpoints. The call into a child stays
+with the caller and the child's implementation is checked separately.
+
+The pilot uses lexical regions in each Python file. Exact scope matching
+is the default. Set `include_nested: true` on a reviewed region to
+include its otherwise unbound lexical descendants. A more specific row
+always fences the outer region, even when the inner row has
+`permissions: null` pending authority review. Reports include the
+selected `binding_scope`. Supply explicit rows for separate files and
+non-nested functions. This heuristic does not infer Endpoint hierarchy
+or resolve shared helpers or calls.

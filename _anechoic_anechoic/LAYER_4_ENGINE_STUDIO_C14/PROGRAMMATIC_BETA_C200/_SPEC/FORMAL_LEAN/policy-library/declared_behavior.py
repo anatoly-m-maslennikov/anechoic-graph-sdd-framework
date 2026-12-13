@@ -220,10 +220,31 @@ def read_revision(repo, revision, paths):
     return paths, sites
 
 
+def source_binding(site, authority):
+    """Use the nearest reviewed region, stopping at a separately bound scope."""
+    scope = site.scope
+    while True:
+        binding = authority.get((site.path, scope))
+        if binding is not None:
+            if scope == site.scope or binding.get("include_nested", False):
+                return scope, binding
+            return None, None
+        if not scope:
+            return None, None
+        scope = scope.rpartition(".")[0]
+
+
+def lean_binding(site, authority):
+    _, binding = source_binding(site, authority)
+    if binding is None or binding["permissions"] is None:
+        return None
+    return {"revision": binding["revision"], "permissions": binding["permissions"]}
+
+
 def check_with_lean(lean, sites, authority):
     rows = [
         {"effect": {"api": site.api, "operation": site.operation, "operands": site.operands},
-         "binding": authority.get((site.path, site.scope))}
+         "binding": lean_binding(site, authority)}
         for site in sites
     ]
     with TemporaryDirectory(prefix="declared-behavior-") as directory:
@@ -255,7 +276,12 @@ def load_authority(path):
         key = (row["path"], row["scope"])
         if key in index or not isinstance(row["revision"], str) or not row["revision"].strip():
             raise ValueError(f"Expected one explicit authority binding for {key}")
-        index[key] = {"revision": row["revision"], "permissions": row["permissions"]}
+        include_nested = row.get("include_nested", False)
+        permissions = row["permissions"]
+        if type(include_nested) is not bool or (permissions is not None and not isinstance(permissions, list)):
+            raise ValueError(f"Invalid source-region binding for {key}")
+        index[key] = {"revision": row["revision"], "permissions": permissions,
+                      "include_nested": include_nested}
     return index, sha256(source).hexdigest()
 
 
@@ -267,10 +293,11 @@ def compare(sites, baseline, verdicts, authority):
         inherited = remaining[identity] > 0
         if inherited:
             remaining[identity] -= 1
-        binding = authority.get((site.path, site.scope))
+        binding_scope, binding = source_binding(site, authority)
         rows.append({
             **asdict(site), "verdict": verdict, "inherited": inherited,
             "authority_revision": binding["revision"] if binding else None,
+            "binding_scope": binding_scope,
         })
     return rows
 

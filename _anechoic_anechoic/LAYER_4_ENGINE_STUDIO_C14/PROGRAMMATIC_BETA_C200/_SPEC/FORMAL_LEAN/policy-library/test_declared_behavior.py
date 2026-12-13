@@ -40,6 +40,43 @@ def generation(path, mode):
         results = compare(scan("kernel.py", conditional), scan("kernel.py", prior), ["unbound"], {})
         self.assertFalse(results[0]["inherited"])
 
+    def test_source_regions_stop_at_child_bindings(self):
+        source = """from shutil import copyfile
+
+def basic():
+    def helper():
+        copyfile("db", "export")
+
+def parent():
+    copyfile("db", "parent")
+    def child():
+        copyfile("db", "child")
+        def helper():
+            copyfile("db", "child-helper")
+    def childlike():
+        copyfile("db", "still-parent")
+"""
+        sites = scan("kernel.py", source)
+        authority = {
+            ("kernel.py", "basic"): {
+                "revision": "basic@1", "permissions": [], "include_nested": True,
+            },
+            ("kernel.py", "parent"): {
+                "revision": "parent@1", "permissions": [], "include_nested": True,
+            },
+            ("kernel.py", "parent.child"): {
+                "revision": "child@1", "permissions": None,
+            },
+        }
+        results = compare(sites, [], ["unbound"] * len(sites), authority)
+        self.assertEqual(
+            [row["binding_scope"] for row in results],
+            ["basic", "parent", "parent.child", None, "parent"],
+        )
+        authority[("kernel.py", "parent.child")]["include_nested"] = True
+        results = compare(sites, [], ["unbound"] * len(sites), authority)
+        self.assertEqual(results[3]["binding_scope"], "parent.child")
+
     @unittest.skipUnless(os.environ.get("LEAN"), "set LEAN to the Lean executable")
     def test_lean_rejects_extra_db_copy_with_same_source(self):
         source = """from shutil import copyfile as copy
@@ -51,6 +88,12 @@ def publish(other):
     copy("project.db", other)
     run(["helper"], timeout=5)
 
+    def helper():
+        copy("project.db", "approved-export.db")
+
+    def child():
+        copy("project.db", "approved-export.db")
+
 def unbound():
     copy("project.db", "approved-export.db")
 """
@@ -59,10 +102,15 @@ def unbound():
         destination = json.dumps("approved-export.db")
         permission = {"api": "shutil.copyfile", "operation": "copy_file",
                       "operands": [source_path, destination]}
-        authority = {("kernel.py", "publish"): {"revision": "fixture@1", "permissions": [permission]}}
+        authority = {
+            ("kernel.py", "publish"): {
+                "revision": "fixture@1", "permissions": [permission], "include_nested": True,
+            },
+            ("kernel.py", "publish.child"): {"revision": "child@1", "permissions": None},
+        }
         self.assertEqual(check_with_lean(Path(os.environ["LEAN"]).resolve(), sites, authority),
                          ["allowed", "undeclared", "unresolved_operands", "undeclared",
-                          "undeclared", "unbound"])
+                          "undeclared", "allowed", "unbound", "unbound"])
 
 
 if __name__ == "__main__":

@@ -48,6 +48,19 @@ Six proofs run against the actual C213 publication decision in the Model verifie
 The Model and Structure exports match the previous build.
 DB commit and public reply evidence remain open. Atom Lifecycle is the second pilot.
 
+## Endpoint code ownership
+
+A Basic Endpoint has no sub-endpoints. Check all code owned by its
+implementation. For an Endpoint with sub-endpoints, check its own
+implementation after excluding the regions owned by those sub-endpoints.
+Calls into sub-endpoints stay with the calling Endpoint. A shared
+or unresolved helper requires its own binding or further evidence.
+
+Use reviewed source regions to apply this heuristic. Classify Basic
+Endpoints from the declared Endpoint hierarchy, independent of how
+the implementation arranges its functions. A lexical boundary can
+approximate ownership in the Python pilot.
+
 ## Declared Behavior Policy
 
 Check observable source effects against the bound Endpoint Contract and
