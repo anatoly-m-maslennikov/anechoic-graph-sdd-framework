@@ -33,7 +33,7 @@ for module in $foundation; do
 done
 printf '%s\n' 'PASS exact foundation import chain'
 
-modules="$foundation EnabledProjects DatabaseAuthority DataRoles FormalActivationInputs RuntimeReceipts Runtime Resources Processing FormalWorkHashes Intake FormalAttemptHistory FormalProcessorReceipts Services FileAuthority Manifest HashChecks RuntimeChecks"
+modules="$foundation EnabledProjects DatabaseAuthority DataRoles FormalActivationInputs RuntimeReceipts Runtime Resources Processing FormalWorkHashes Intake FormalAttemptHistory FormalProcessorReceipts Services FileAuthority Manifest MethodStandards HashChecks RuntimeChecks"
 checks='AtomModelChecks FormalQueueChronologyChecks FormalActivationChecks ResourceSettingsChecks ServingOwnership TopologyChecks BoundaryChecks IntakeChecks RuntimeChildChecks FormalProcessorChecks ProcessingChecks PipelineRootChecks ServiceChecks'
 for module in $modules; do
     source=$(printf '%s' "$module" | tr . /)

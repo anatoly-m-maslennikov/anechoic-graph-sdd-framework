@@ -375,6 +375,16 @@
     "declaration_kind": "supporting",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MANIFESTS_AND_TEMPLATES_C228/_ONT/CONT/AN-S-5715-CONT-MODEL_MANIFEST--policy-template-manifest.md"
   },
+  "spec-method-standard-template-manifest.md": {
+    "template": "manifest",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MANIFESTS_AND_TEMPLATES_C228/_ONT/CONT/AN-S-5835-CONT-MODEL_MANIFEST--method-standard-template-manifest.md"
+  },
+  "spec-behavior-policy-template-manifest.md": {
+    "template": "manifest",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MANIFESTS_AND_TEMPLATES_C228/_ONT/CONT/AN-S-5836-CONT-MODEL_MANIFEST--behavior-policy-template-manifest.md"
+  },
   "spec-solution-template-manifest.md": {
     "template": "manifest",
     "declaration_kind": "supporting",

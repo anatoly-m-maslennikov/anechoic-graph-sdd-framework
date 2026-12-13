@@ -89,6 +89,8 @@ def project_templates : List Template := structure_templates ++ [
   atom_template_at .project solution_template
     ["Purpose", "Formal Endpoints", FormalSpecSection.solution.heading] solution_template_parent,
   atom_template_at .project policy_template ["Policy", "Details"] policy_template_parent,
+  atom_template_at .project method_standard_template ["Purpose", "Formal Standard"] method_standard_template_parent,
+  atom_template_at .project behavior_policy_template ["Purpose", "Formal Policy"] behavior_policy_template_parent,
   atom_template_at .project axiom_template ["Axiom", "Example"] axiom_template_ownership]
 
 def ticket_templates : List Template := [

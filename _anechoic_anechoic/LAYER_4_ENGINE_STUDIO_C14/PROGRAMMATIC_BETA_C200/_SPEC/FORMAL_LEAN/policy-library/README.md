@@ -1,9 +1,15 @@
-# Lean Policy Library
+# Lean Behavior Policy Library
 
-A Policy Atom states a rule and its scope. The matching Lean policy
-module defines the check. The default Contract and Solution obligations
-use the shared engine. An Endpoint can include optional typed
-`Guarantees`, each with the evidence required by that policy's module.
+A Behavior Policy states what a Component or Endpoint must do or must
+never do. A Boundary, Contract, or Solution can reference a Behavior
+Policy. The matching Lean module defines the check. An Endpoint can
+declare optional typed `Guarantees` with evidence for its policies.
+
+A Method Standard governs how a Component and its descendants are
+written. It lives outside Boundaries, Contracts, and Solutions. Its
+checks can inspect both implementation source and formal Spec source.
+The [Beta rule migration](../README.md#programmatic-beta-rules) records
+the classification and enforcement scope.
 
 - `FormalSpecBackend.lean` defines typed calls, observations, reports, and
   the Solution graph evaluator.

@@ -53,3 +53,37 @@ first pilot. Use its verifier for the bound C213 decision checks.
 Run `python3 policy-library/verify.py /absolute/path/to/lean`. Add
 `--mutations --report-dir /path/to/new-directory` to retain positive
 and deliberately conflicting controls.
+
+
+## Programmatic Beta rules
+
+The Beta Model admits `method_standard` and `behavior_policy` as
+separate project Specification templates. Each requires Purpose and
+one fenced Lean block in its own formal section. The historical
+`policy` template stays readable for existing Atoms.
+
+[Method Standards](programmatic-beta-spec/MethodStandards.lean) register
+four source rules on Programmatic Beta. A standard applies to its
+owning Component and descendants, including shared libraries in that
+tree. The artifact and language scope below still applies.
+
+| Method Standard | Beta scope and source |
+| --- | --- |
+| Authored module size | Use the Python, JS, TS and Svelte counting rule in AN-S-5050@4. Existing Static enforcement stays on its configured scope. |
+| Formal Lean statement limit | The existing Beta Spec and Endpoint verifiers check the modules they enumerate. They read the 25-statement limit from the Method Standard. |
+| Use the official logging API | Applies to code that emits Studio technical logs. AN-S-5187 defines the record contract. Container routing, retention, and delivery in AN-S-4741@7 retain their behavioral obligations. A Beta source checker for API use is still open. |
+| No direct operation deadline | Applies to source that imposes elapsed operation deadlines. The accepted AN-S-5212@2 and C96 check govern configured timeout use in Current. They do not enforce this Beta source rule. Cadence, expiry, and resource-stop rules have separate meanings. |
+
+The [Behavior Policy Library](policy-library/README.md) retains error
+mapping, error status and delivery, confirmed success, complete
+control flow, declared effects and behavior, optional idempotency,
+no automatic retry, no application rollback, and no elapsed
+operation deadline. These checks express execution obligations.
+The separate Beta Endpoint rules for lifecycle, routes, and replies
+also remain behavioral. The source check for direct timeout calls and
+the Solution rule against elapsed deadlines each retain their own scope.
+
+The broader Static and QA Policy Atoms mix source evidence rules and
+behavioral evidence. Their revision history and configured checks stay
+with their existing owners. This Beta classification makes no change to
+Current runtime or enforcement.

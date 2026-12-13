@@ -1,4 +1,5 @@
 import Lean
+import MethodStandards
 
 open Lean
 
@@ -29,5 +30,6 @@ unsafe def main (paths : List String) : IO Unit := do
   let env ← importModules #[{ module := `Lean }] {} (loadExts := true)
   for path in paths do
     let count ← statementCount env path
-    if count > 25 then throw (IO.userError s!"{path}: {count} authored statements exceed cap 25")
+    let limit := Anechoic.Programmatic.formal_statement_limit
+    if count > limit then throw (IO.userError s!"{path}: {count} authored statements exceed cap {limit}")
     IO.println s!"{path}: {count} authored statements"

@@ -37,7 +37,7 @@ Build Realization validation bottom-up. Start with one real entry point and capt
 
 ## Lean Policy Library
 
-- Use the existing Policy Atom template for reusable rules. Keep one Lean module per Policy. Lean defines and checks the rules. Python prepares inputs, runs checks, and records evidence.
+- Use Method Standards for artifact rules inherited by a Component and its descendants. Use Behavior Policies for obligations referenced from formal Boundaries, Contracts, and Solutions. Each Behavior Policy can have its own Lean module. Python prepares inputs, runs checks, and records evidence.
 - Default to explicit error delivery, status derived from errors, confirmed success, complete Solution paths, and declared calls and effects. Use 400 and 500 for invalid input and internal error within the Beta HTTP scope.
 - End a failed invocation with one report. Prohibit automatic retries, fallback, custom undo, and elapsed operation deadlines. Preserve native DB transaction abort, cancellation, and independently confirmed effects.
 - Require an Endpoint that opts in to idempotency to declare equivalent requests and the relevant state, then prove that a repeated request preserves that state. Idempotency grants no replay.
@@ -47,6 +47,12 @@ The [C213 pilot](../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/_SPEC
 Six proofs run against the actual C213 publication decision in the Model verifier.
 The Model and Structure exports match the previous build.
 DB commit and public reply evidence remain open. Atom Lifecycle is the second pilot.
+
+The Programmatic Beta migration gives Method Standard and Behavior
+Policy separate Model templates. It maps four source rules to Method
+Standards and retains the execution rules in the Behavior Policy
+Library. The Beta verifiers read their existing Lean statement limit
+from the Method Standard. Configured Current gates keep their scope.
 
 ## Endpoint code ownership
 

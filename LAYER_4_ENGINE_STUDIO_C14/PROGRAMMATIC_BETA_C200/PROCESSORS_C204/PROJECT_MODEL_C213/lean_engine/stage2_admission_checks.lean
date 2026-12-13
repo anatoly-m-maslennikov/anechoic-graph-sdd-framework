@@ -53,10 +53,28 @@ private def check_exact_dependencies : IO Unit := do
   require "refuse two inputs at the same path"
     (!(admit_checked_manifests [parent, replacement]).isOk)
 
+private def check_rule_templates : IO Unit := do
+  let method := "## Summary\nModule form\n\n## Purpose\nCheck source.\n\n## Formal Standard\n\n```lean\ndef limit := 25\n```\n"
+  let behavior := "## Summary\nFailure delivery\n\n## Purpose\nCheck outcomes.\n\n## Formal Policy\n\n```lean\ndef sends_error := true\n```\n"
+  require "project Specifications admit a Method Standard"
+    ((build_diagnostics .spec .project "method_standard" (some "SWE") true method).isEmpty)
+  require "project Specifications admit a Behavior Policy"
+    ((build_diagnostics .spec .project "behavior_policy" (some "SWE") true behavior).isEmpty)
+  require "Method Standard rejects a Formal Policy section"
+    ((build_diagnostics .spec .project "method_standard" (some "SWE") true behavior).contains
+      ⟨"Formal Policy", .warning, "Undeclared section"⟩)
+  require "Behavior Policy rejects a Formal Standard section"
+    ((build_diagnostics .spec .project "behavior_policy" (some "SWE") true method).contains
+      ⟨"Formal Standard", .warning, "Undeclared section"⟩)
+  require "Model branch refuses a project Method Standard"
+    ((build_diagnostics .spec .model "method_standard" (some "ONT/CONT") true method).contains
+      ⟨"Template", .warning, "Template is not admitted in this scope"⟩)
+
 #eval show IO Unit from do
   let sizes ← IO.getRandomBytes 12
   for byte in sizes do
     check_chain (2 + byte.toNat % 8)
   check_source_diagnostics
   check_exact_dependencies
-  IO.println "PASS 41 Stage 2 Manifest admission controls"
+  check_rule_templates
+  IO.println "PASS Stage 2 Manifest admission and rule Template controls"
