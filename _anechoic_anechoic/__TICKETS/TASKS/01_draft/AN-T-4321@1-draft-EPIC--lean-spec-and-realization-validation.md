@@ -19,7 +19,9 @@ Lean Spec and Realization validation
 
 ## Objective
 
-Check Programmatic Beta against its formal Boundaries, Contracts, and Solutions. Reuse Spec Bind, the Realization Graph, and the existing test suites. Start with C201 startup.
+Check Programmatic Beta against its formal Boundaries, Contracts, and Solutions. Reuse Spec Bind, the Realization Graph, and the existing test suites.
+
+Pilot the shared Policy Library on the C213 Model Compiler first, then apply it to Atom Lifecycle (Beta C218 and Current C111). Keep the C201 startup qualification in scope.
 
 ## Build order
 
@@ -32,6 +34,14 @@ Build Realization validation bottom-up. Start with one real entry point and capt
 - **100% error handling.** Every reachable failure path has a declared outcome. Each failed invocation returns one explicit error and reports confirmed partial effects or an unknown outcome where applicable. Unverified failure paths block a pass.
 - **Zero automatic retries.** A failed or unknown attempt ends the invocation. A later attempt requires a new caller request.
 - **Zero custom rollbacks.** Do not add compensating code to reverse application effects. Native database transaction rollback and abort are allowed.
+
+## Lean Policy Library
+
+- Use the existing Policy Atom template for reusable rules. Keep one Lean module per Policy. Lean defines and checks the rules. Python prepares inputs, runs checks, and records evidence.
+- Default to explicit error delivery, status derived from errors, confirmed success, complete Solution paths, and declared calls and effects. Use 400 and 500 for invalid input and internal error within the Beta HTTP scope.
+- End a failed invocation with one report. Prohibit automatic retries, fallback, custom undo, and elapsed operation deadlines. Preserve native DB transaction abort, cancellation, and independently confirmed effects.
+- Require an Endpoint that opts in to idempotency to declare equivalent requests and the relevant state, then prove that a repeated request preserves that state. Idempotency grants no replay.
+- Compile the Specs against their Boundaries and the Contracts of the Endpoints they call. Verify the bound implementation separately. Retain a valid control and a deliberate contradiction for each checked Policy. Report unbound behavior as unverified.
 
 ## Acceptance
 
