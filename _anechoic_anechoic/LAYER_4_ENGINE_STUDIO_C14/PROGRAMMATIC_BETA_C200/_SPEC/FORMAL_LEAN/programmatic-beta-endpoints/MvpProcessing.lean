@@ -1,6 +1,7 @@
 import EngineRuntime
 import DbServer
 import Intake
+import ProjectModel
 
 namespace Anechoic.Programmatic.Endpoint
 
@@ -72,7 +73,9 @@ def mvpProcessorContract (spec : Contract) : Contract :=
       output := .record [("pending", .array (.record mvpTriggerFields []))] [] }
   | .engineRuntime, "dispatch_processor" =>
     { spec with input := { required := mvpTriggerFields }, output := .record mvpTriggerFields [] }
-  | .projectModel, "compileModelAndTemplates"
+  | .projectModel, "compileModelAndTemplates" =>
+    let builder := mvpTriggeredProcessor spec
+    { builder with output := modelSettlements builder.output }
   | .projectStructure, "compileStructure"
   | .architecture, "publishToBeGraph" => mvpTriggeredProcessor spec
   | _, _ => spec

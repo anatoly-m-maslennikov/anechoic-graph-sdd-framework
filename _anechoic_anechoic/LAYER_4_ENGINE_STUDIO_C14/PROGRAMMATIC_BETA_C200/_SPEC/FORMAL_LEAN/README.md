@@ -43,7 +43,7 @@ Run the Endpoint verifier from the Project checkout. It copies the
 C201 Manifest's Boundaries and Contract Lean blocks into temporary
 modules, then compiles the Tier 1 Solution against those modules.
 
-## Lean Policy Library
+## Lean Behavior Policy Library
 
 The [Policy Library](policy-library/) checks the Component and Endpoint
 Drafts. Lean owns the rules and proofs. The Python verifier assembles
@@ -82,6 +82,27 @@ operation deadline. These checks express execution obligations.
 The separate Beta Endpoint rules for lifecycle, routes, and replies
 also remain behavioral. The source check for direct timeout calls and
 the Solution rule against elapsed deadlines each retain their own scope.
+
+### Method Standard Drafts
+
+- [AN-S-5837@1-draft · Bound authored module size](../../01_draft/AN-S-5837@1-draft-SPEC-METHOD_STANDARD--bound-authored-module-size.md)
+- [AN-S-5838@1-draft · Bound authored Lean statements](../../01_draft/AN-S-5838@1-draft-SPEC-METHOD_STANDARD--bound-authored-lean-statements.md)
+- [AN-S-5839@1-draft · Use the official technical logging API](../../01_draft/AN-S-5839@1-draft-SPEC-METHOD_STANDARD--use-the-official-technical-logging-api.md)
+- [AN-S-5840@1-draft · Avoid direct elapsed operation deadlines](../../01_draft/AN-S-5840@1-draft-SPEC-METHOD_STANDARD--avoid-direct-elapsed-operation-deadlines.md)
+
+### Behavior Policy Drafts
+
+- [AN-S-5841@1-draft · Preserve native database transaction abort](../../01_draft/AN-S-5841@1-draft-SPEC-BEHAVIOR_POLICY--preserve-native-database-transaction-abort.md)
+- [AN-S-5842@1-draft · Complete every Solution branch](../../01_draft/AN-S-5842@1-draft-SPEC-BEHAVIOR_POLICY--complete-every-solution-branch.md)
+- [AN-S-5843@1-draft · Confirm effects before reporting success](../../01_draft/AN-S-5843@1-draft-SPEC-BEHAVIOR_POLICY--confirm-effects-before-reporting-success.md)
+- [AN-S-5844@1-draft · Keep observable behavior within its authority](../../01_draft/AN-S-5844@1-draft-SPEC-BEHAVIOR_POLICY--keep-observable-behavior-within-its-authority.md)
+- [AN-S-5845@1-draft · Declare calls and effects](../../01_draft/AN-S-5845@1-draft-SPEC-BEHAVIOR_POLICY--declare-calls-and-effects.md)
+- [AN-S-5846@1-draft · Deliver every failure to the caller](../../01_draft/AN-S-5846@1-draft-SPEC-BEHAVIOR_POLICY--deliver-every-failure-to-the-caller.md)
+- [AN-S-5847@1-draft · Classify invalid input and internal errors](../../01_draft/AN-S-5847@1-draft-SPEC-BEHAVIOR_POLICY--classify-invalid-input-and-internal-errors.md)
+- [AN-S-5848@1-draft · Derive status from errors](../../01_draft/AN-S-5848@1-draft-SPEC-BEHAVIOR_POLICY--derive-status-from-errors.md)
+- [AN-S-5849@1-draft · Prove any declared idempotency](../../01_draft/AN-S-5849@1-draft-SPEC-BEHAVIOR_POLICY--prove-any-declared-idempotency.md)
+- [AN-S-5850@1-draft · End failed invocations without retry or fallback](../../01_draft/AN-S-5850@1-draft-SPEC-BEHAVIOR_POLICY--end-failed-invocations-without-retry-or-fallback.md)
+- [AN-S-5851@1-draft · Settle operations without elapsed deadlines](../../01_draft/AN-S-5851@1-draft-SPEC-BEHAVIOR_POLICY--settle-operations-without-elapsed-deadlines.md)
 
 The broader Static and QA Policy Atoms mix source evidence rules and
 behavioral evidence. Their revision history and configured checks stay

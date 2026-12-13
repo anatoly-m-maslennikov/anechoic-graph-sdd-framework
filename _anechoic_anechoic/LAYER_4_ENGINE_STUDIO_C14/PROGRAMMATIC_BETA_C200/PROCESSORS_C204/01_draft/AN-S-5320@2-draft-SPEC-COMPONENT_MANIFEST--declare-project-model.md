@@ -18,7 +18,9 @@ Declare Project Model
 
 ## Purpose
 
-Compile Model Manifests and resolve Project Templates.
+Compile and validate the staged Project Model Manifests against the
+prebuilt Canonical Model. Resolve Project Templates and publish a
+validated result with the matching Last handled hashes.
 
 ## Component Identity
 
@@ -33,12 +35,6 @@ ComponentManifest(
 )
 ```
 
-## Component Boundaries
-
-```python
-{}
-```
-
 ## Formal Boundaries
 
 ```lean
@@ -46,7 +42,7 @@ import Manifest
 
 open Anechoic.Programmatic
 
-def componentBoundaries := (manifest .projectModel).allow
+def component_boundaries := (manifest .projectModel).allow
 ```
 
 ## Component Contract
@@ -56,7 +52,7 @@ import CompleteInventory
 
 open Anechoic.Programmatic.Endpoint
 
-def componentAPI := componentInventory .projectModel
+def component_api := componentInventory .projectModel
 ```
 
 ## Solution
@@ -66,13 +62,27 @@ import Manifest
 
 open Anechoic.Programmatic
 
-def componentSolution := (manifest .projectModel).solution
+def component_solution := (manifest .projectModel).solution
 ```
 
 ### Startup
 
 The Runtime Model trigger starts `compileModelAndTemplates`. A one-shot worker
-reads the current Model Manifests and exits after returning the build outcome.
+reads the current Model Manifests and Templates from staged tables
+through the DB Adapter in RO mode. Its RW scope covers the compiled
+Model, resolved Templates, and Last handled formal hashes.
+
+The [Model Engine Solution](../../_SPEC/FORMAL_LEAN/policy-library/ModelCompilerSolution.lean)
+defines the typed read, compile, and publish path. The Endpoint replies
+only after an explicit terminal outcome. It uses the
+[Behavior Policies](../../_SPEC/FORMAL_LEAN/policy-library/PilotGuarantees.lean)
+for error delivery, status, call and effect authority, real success,
+and failure settlement. It makes no idempotency claim.
+
+The inherited C200 Method Standards apply to C213 and its source.
+They remain outside the Boundaries, Contract, and Solution declarations.
+The [rule inventory](../../_SPEC/FORMAL_LEAN/README.md#programmatic-beta-rules)
+lists the Drafts and their evidence.
 
 ## Exact Spec references
 

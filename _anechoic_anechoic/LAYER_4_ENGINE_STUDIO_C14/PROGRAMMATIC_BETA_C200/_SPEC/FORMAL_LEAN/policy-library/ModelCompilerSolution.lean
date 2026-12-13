@@ -10,11 +10,6 @@ structure BuildBasis where
   staged_snapshot : String
   canonical_model_hash : String
 
-structure PublicationReceipt where
-  model_hash : String
-  templates_hash : String
-  commit_id : String
-
 abbrev StagedInputs := List String
 
 structure ValidatedCandidate where
@@ -22,13 +17,22 @@ structure ValidatedCandidate where
   templates_hash : String
   applied_hashes : List (String × String)
 
+-- The adapter must supply a confirmed commit for this exact build.
+structure PublicationReceipt (basis : BuildBasis) (candidate : ValidatedCandidate) where
+  committed_basis : BuildBasis
+  committed_candidate : ValidatedCandidate
+  commit_id : String
+  basis_matches : committed_basis = basis
+  candidate_matches : committed_candidate = candidate
+  commit_id_present : commit_id ≠ ""
+
 -- Each Endpoint reports its errors and warnings to the shared graph runner.
 -- Compile may return none for no Project input. All inputs refused is an error.
 -- Publish returns a receipt only after a confirmed transaction commit.
 inductive Endpoint : Type → Type where
   | read_staged (basis : BuildBasis) : Endpoint StagedInputs
   | compile (basis : BuildBasis) (staged : StagedInputs) : Endpoint (Option ValidatedCandidate)
-  | publish (basis : BuildBasis) (candidate : ValidatedCandidate) : Endpoint PublicationReceipt
+  | publish (basis : BuildBasis) (candidate : ValidatedCandidate) : Endpoint (PublicationReceipt basis candidate)
 
 def BuildError.classify : BuildError → ErrorClass
   | .invalid_input _ => .invalid_input

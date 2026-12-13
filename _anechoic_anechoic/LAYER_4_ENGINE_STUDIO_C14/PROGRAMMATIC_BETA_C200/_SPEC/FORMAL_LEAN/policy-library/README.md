@@ -17,7 +17,7 @@ the classification and enforcement scope.
 - `ContractPolicies.lean` declares the common proof obligations.
 - `ModelCompilerManifest.lean`, `ModelCompilerSolution.lean`, and
   `PilotGuarantees.lean` apply the policy library to the C213 pilot.
-- `verify.py` compiles the declarations and checks isolated contradictions
+- `verify.py` also compiles each C200 Behavior Policy Atom's Formal Policy block. It checks isolated contradictions
   with `--mutations`.
 
 The compiler decision proofs are in the C213 Lean Engine's normal verifier.
@@ -82,3 +82,20 @@ always fences the outer region, even when the inner row has
 selected `binding_scope`. Supply explicit rows for separate files and
 non-nested functions. This heuristic does not infer Endpoint hierarchy
 or resolve shared helpers or calls.
+
+
+### Model Engine
+
+C213's Model trigger reads the exact staged inputs through the DB
+Adapter and compiles them against the prebuilt Canonical Model. An
+empty Project input returns `no_project_input` without publication.
+A validated candidate needs a confirmed receipt for the exact staged
+basis, Model, Templates, and Last handled hashes. A failed compile or
+an unknown commit returns an error and ends the invocation.
+The [typed controls](ModelEngineChecks.lean) exercise those branches.
+
+The proofs constrain the Draft Solution. The C213 publication-decision
+checks bind the actual Lean compiler. The Beta route check covers the
+settlement payload. The typed Model Engine report defines diagnostics.
+DB commit, diagnostic projection, and reply delivery still need
+implementation evidence.

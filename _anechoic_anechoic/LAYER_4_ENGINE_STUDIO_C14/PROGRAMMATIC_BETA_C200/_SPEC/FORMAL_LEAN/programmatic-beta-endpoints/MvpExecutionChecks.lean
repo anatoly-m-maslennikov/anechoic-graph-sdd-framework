@@ -75,6 +75,17 @@ example :
     !inMvp activate_formal_basis = true := by decide
 
 example :
+    let noInput : Reply := .succeeded (.object [("settlement", .text "no_project_input")])
+    acceptsReply compileModelAndTemplates noInput &&
+    acceptsReply (mvpEndpointContract compileModelAndTemplates) noInput &&
+    !acceptsReply (mvpEndpointContract compileStructure) noInput &&
+    !acceptsReply compileModelAndTemplates
+      (.succeeded (.object [("settlement", .text "committed")])) &&
+    !acceptsReply (mvpEndpointContract compileModelAndTemplates)
+      (.succeeded (.object [("settlement", .text "no_project_input"),
+        ("tables_commit", .text "unexpected")])) := by decide
+
+example :
     let key : SectionKey := ⟨"AN-S-123", .identity⟩
     let first : MvpFormalSectionRow := ⟨⟨key, "sha-a", "2026-07-01"⟩, 1⟩
     let sameContent : MvpFormalSectionRow := ⟨⟨key, "sha-a", "2026-07-02"⟩, 2⟩

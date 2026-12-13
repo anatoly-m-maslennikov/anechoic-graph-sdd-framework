@@ -18,7 +18,7 @@ POLICY_MODULES = tuple(line.split()[1].replace(".", "/")
                        for line in (ROOT / "ContractPolicies.lean").read_text().splitlines()
                        if line.startswith("import Policies."))
 MODULES = (BACKEND, *POLICY_MODULES, "ContractPolicies", MANIFEST, SOLUTION, CHECKS,
-           "Policies/DeclaredBehavior", "CheckDeclaredBehavior", "PilotGuarantees", IDEMPOTENCY, "IdempotencyCounterexample", "FixturePolicy", "ExtensionControl")
+           "Policies/DeclaredBehavior", "CheckDeclaredBehavior", "PilotGuarantees", "ModelEngineChecks", IDEMPOTENCY, "IdempotencyCounterexample", "FixturePolicy", "ExtensionControl")
 READS = 'read_via_db_adapter_ro := ["Staged Model Manifests", "Staged Templates"]'
 MUTATIONS = [
     ("undeclared_call", MANIFEST,
@@ -115,12 +115,42 @@ def check_mutation(lean, receipt, mutation):
     return {"contradiction": name, "rejected_at": target, "log": f"runs/{name}/{module}.log"}
 
 
+def check_policy_atoms(lean, directory):
+    atoms = sorted((ROOT.parents[2] / "01_draft").glob("*-SPEC-BEHAVIOR_POLICY--*.md"))
+    if not atoms:
+        raise ValueError("Missing Programmatic Beta Behavior Policy Atoms")
+    marker = "\n## Formal Policy\n\n```lean\n"
+    covered = []
+    environment = {**os.environ, "LEAN_PATH": str(directory)}
+    for atom in atoms:
+        body = atom.read_text()
+        if body.count(marker) != 1:
+            raise ValueError(f"{atom}: expected one Formal Policy Lean block")
+        code, closing, after = body.split(marker, 1)[1].partition("\n```")
+        if not closing or after.strip():
+            raise ValueError(f"{atom}: expected a closed Lean block and end of Atom")
+        imports = [line for line in code.splitlines() if line.startswith("import Policies.")]
+        if len(imports) != 1:
+            raise ValueError(f"{atom}: expected one Behavior Policy module import")
+        covered.extend(imports)
+        path = directory / (atom.stem + ".lean")
+        path.write_text(code + "\n")
+        with (directory / (atom.stem + ".log")).open("w") as log:
+            subprocess.run([lean, "-DwarningAsError=true", path.name], cwd=directory,
+                           env=environment, stdout=log, stderr=subprocess.STDOUT, check=True)
+    expected = [f"import {module.replace('/', '.')}" for module in (*POLICY_MODULES, "Policies/DeclaredBehavior")]
+    if len(atoms) != len(expected) or sorted(covered) != sorted(expected):
+        raise ValueError("Expected one Behavior Policy Atom per Programmatic Beta policy module")
+    print(f"PASS {len(atoms)} Behavior Policy Atoms", flush=True)
+
+
 def verify(lean, root, mutations):
     receipt = root / "runs"
     receipt.mkdir()
     failed_module, failure = compile_case(lean, receipt / "baseline")
     if failed_module is not None:
         raise RuntimeError(f"{failed_module} failed to compile:\n{failure}")
+    check_policy_atoms(lean, receipt / "baseline")
     print("PASS Model Compiler guarantees, idempotency control, and independent policy extension", flush=True)
     if mutations:
         with ThreadPoolExecutor(max_workers=2) as pool:

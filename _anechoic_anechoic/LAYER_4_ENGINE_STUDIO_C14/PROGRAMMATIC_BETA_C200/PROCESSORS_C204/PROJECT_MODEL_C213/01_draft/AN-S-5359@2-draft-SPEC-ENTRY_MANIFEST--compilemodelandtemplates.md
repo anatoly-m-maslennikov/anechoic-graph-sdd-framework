@@ -30,6 +30,8 @@ def entryIdentity : EntryIdentity := ⟨.projectModel, "compileModelAndTemplates
 ## Purpose
 
 Publish the validated Project Model and its Templates.
+The Runtime's Model trigger starts the build. Return its outcome,
+warnings, and errors.
 
 ## Contract declaration
 
@@ -43,3 +45,22 @@ def entryContract : Contract := compileModelAndTemplates
 def entrySolution : Option (List Step) :=
   (processorEntries.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
 ```
+
+
+### Terminal outcomes
+
+- **Done with a commit.** Publish the exact validated Model, resolved
+  Templates, and Last handled hashes together. Reply after the adapter
+  confirms the commit for this invocation and candidate.
+- **Done with no Project input.** No active Project input is present.
+  Leave the published Model and Last handled hashes unchanged. Return
+  `no_project_input` without a commit receipt.
+- **Failed.** Return one failure report containing all reported errors,
+  including read, validation, or publication failures. Skipped invalid
+  Manifests produce source warnings. If all inputs are skipped, fail.
+  An unknown commit outcome remains unknown and ends the invocation.
+
+The [typed Solution](../../../_SPEC/FORMAL_LEAN/policy-library/ModelCompilerSolution.lean)
+keeps the empty and publication branches separate. Preserve warnings on
+either outcome. A build error never retries the request, reports a
+different Model as the result, or runs application undo.

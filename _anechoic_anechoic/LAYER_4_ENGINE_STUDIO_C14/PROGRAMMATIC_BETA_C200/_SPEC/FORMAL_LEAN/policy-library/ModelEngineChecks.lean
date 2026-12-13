@@ -1,0 +1,42 @@
+import PilotGuarantees
+
+open FormalSpec ModelCompiler
+
+private inductive Scenario where
+  | empty
+  | all_skipped
+  | read_failed
+  | commit_unknown
+  | committed
+  deriving DecidableEq
+
+private def basis : BuildBasis := ⟨"project", "staged-input", "canonical"⟩
+private def candidate : ValidatedCandidate := ⟨"model", "templates", [("manifest", "hash")]⟩
+
+private def observe (scenario : Scenario) :
+    {output : Type} → Endpoint output → Observation output BuildError ManifestWarning SideEffect
+  | _, .read_staged _ =>
+    if scenario = .read_failed then ⟨.error ⟨.read_failed "read trace", []⟩, [], []⟩
+    else ⟨.ok (if scenario = .empty then [] else ["manifest"]), [], []⟩
+  | _, .compile _ staged =>
+    if scenario = .all_skipped then
+      ⟨.error ⟨.compile_failed "all skipped", []⟩, [⟨"manifest", "invalid"⟩], []⟩
+    else ⟨.ok (if staged.isEmpty then none else some candidate), [], []⟩
+  | _, .publish invoked compiled =>
+    if scenario = .commit_unknown then
+      ⟨.error ⟨.outcome_unknown "commit trace", []⟩, [], []⟩
+    else ⟨.ok ⟨invoked, compiled, "commit", rfl, rfl, by decide⟩, [], []⟩
+
+private def execute (scenario : Scenario) : Execution BuildError ManifestWarning SideEffect :=
+  (rebuild_model basis .rebuild_model).run (observe scenario)
+
+#guard (execute .empty).reply.status == .done && (execute .empty).confirmed_effects.isEmpty
+#guard (execute .all_skipped).reply.status == .failed &&
+  (execute .all_skipped).reply.warnings.length == 1 && (execute .all_skipped).confirmed_effects.isEmpty
+#guard (execute .read_failed).reply.status == .failed && (execute .read_failed).confirmed_effects.isEmpty
+#guard (execute .commit_unknown).confirmed_effects.isEmpty &&
+  match (execute .commit_unknown).reply.errors with
+  | [.outcome_unknown "commit trace"] => true
+  | _ => false
+#guard (execute .committed).reply.status == .done &&
+  (execute .committed).confirmed_effects == [.write_new_model_to_db]

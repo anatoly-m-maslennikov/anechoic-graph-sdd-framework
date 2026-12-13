@@ -42,6 +42,13 @@ extract_lean_section() {
     }
 }
 
+for atom in "$project"/01_draft/*-SPEC-METHOD_STANDARD--*.md; do
+    name=$(basename "$atom" .md)
+    extract_lean_section "$atom" '## Formal Standard' "$scratch/$name.lean"
+    "$lean" --root="$scratch" -DwarningAsError=true "$scratch/$name.lean"
+    set -- "$@" "$scratch/$name.lean"
+done
+
 c201_manifest="$project/01_draft/AN-S-5308@2-draft-SPEC-COMPONENT_MANIFEST--declare-engine-runtime.md"
 c201_solution="$project/ENGINE_RUNTIME_C201/01_draft/AN-S-5417@1-draft-SPEC-DECISION--run-engine-runtime.md"
 extract_lean_section "$c201_manifest" '## Component Boundaries' "$scratch/c201_boundaries.lean"
@@ -52,6 +59,22 @@ for section in c201_boundaries c201_contract; do
 done
 "$lean" --root="$scratch" "$scratch/c201_solution.lean"
 set -- "$@" "$scratch/c201_boundaries.lean" "$scratch/c201_contract.lean" "$scratch/c201_solution.lean"
+
+c213_manifest="$project/PROCESSORS_C204/01_draft/AN-S-5320@2-draft-SPEC-COMPONENT_MANIFEST--declare-project-model.md"
+c213_endpoint="$project/PROCESSORS_C204/PROJECT_MODEL_C213/01_draft/AN-S-5359@2-draft-SPEC-ENTRY_MANIFEST--compilemodelandtemplates.md"
+extract_lean_section "$c213_manifest" '## Formal Boundaries' "$scratch/c213_boundaries.lean"
+extract_lean_section "$c213_manifest" '## Component Contract' "$scratch/c213_contract.lean"
+extract_lean_section "$c213_manifest" '## Solution' "$scratch/c213_solution.lean"
+extract_lean_section "$c213_endpoint" '## Identity' "$scratch/c213_endpoint_identity.lean"
+extract_lean_section "$c213_endpoint" '## Contract declaration' "$scratch/c213_endpoint_contract.lean"
+extract_lean_section "$c213_endpoint" '## Solution declaration' "$scratch/c213_endpoint_solution.lean"
+cat "$scratch/c213_endpoint_identity.lean" "$scratch/c213_endpoint_contract.lean" \
+    "$scratch/c213_endpoint_solution.lean" > "$scratch/c213_endpoint.lean"
+for section in c213_boundaries c213_contract c213_solution c213_endpoint; do
+    "$lean" --root="$scratch" -DwarningAsError=true "$scratch/$section.lean"
+    set -- "$@" "$scratch/$section.lean"
+done
+printf '%s\n' 'PASS C213 Model Engine and Endpoint Draft sections'
 
 checks='EpicPromotionChecks RebuildRetirementChecks RouteChecks FileChecks DatabaseChecks CatalogBindingChecks PublicAdmissionChecks LoaderChecks AnalysisProjectionChecks WorkbenchResultState WorkbenchBindingChecks WorkbenchReplyChecks WorkbenchReplyBindingChecks MvpSqlChecks MvpExecutionChecks MvpWiring MvpProfileChecks InvokeToolBinding'
 for m in $checks; do

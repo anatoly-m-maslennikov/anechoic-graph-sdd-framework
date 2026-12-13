@@ -54,6 +54,14 @@ Standards and retains the execution rules in the Behavior Policy
 Library. The Beta verifiers read their existing Lean statement limit
 from the Method Standard. Configured Current gates keep their scope.
 
+The rule inventory now has four C200 Method Standard Drafts and
+11 Behavior Policy Drafts. The C213 Draft binds them to the Model
+Engine. Its Endpoint distinguishes no Project input from a committed
+build. An empty Project input returns no commit receipt and changes
+no Last handled hashes. The qualified Solution tests exact commit
+receipt structure, all-skipped failure, read failure, and unknown
+commit. Runtime publication and caller delivery remain open.
+
 ## Endpoint code ownership
 
 A Basic Endpoint has no sub-endpoints. Check all code owned by its
