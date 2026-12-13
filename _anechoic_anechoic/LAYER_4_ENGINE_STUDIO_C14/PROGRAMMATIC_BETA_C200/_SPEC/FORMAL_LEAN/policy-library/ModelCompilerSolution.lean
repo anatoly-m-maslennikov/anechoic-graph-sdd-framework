@@ -1,0 +1,67 @@
+import ModelCompilerManifest
+
+namespace ModelCompiler
+
+open FormalSpec
+
+-- Runtime supplies this basis for the invocation.
+structure BuildBasis where
+  project : String
+  staged_snapshot : String
+  canonical_model_hash : String
+
+structure PublicationReceipt where
+  model_hash : String
+  templates_hash : String
+  commit_id : String
+
+abbrev StagedInputs := List String
+
+structure ValidatedCandidate where
+  model_hash : String
+  templates_hash : String
+  applied_hashes : List (String × String)
+
+-- Each Endpoint reports its errors and warnings to the shared graph runner.
+-- Compile may return none for no Project input. All inputs refused is an error.
+-- Publish returns a receipt only after a confirmed transaction commit.
+inductive Endpoint : Type → Type where
+  | read_staged (basis : BuildBasis) : Endpoint StagedInputs
+  | compile (basis : BuildBasis) (staged : StagedInputs) : Endpoint (Option ValidatedCandidate)
+  | publish (basis : BuildBasis) (candidate : ValidatedCandidate) : Endpoint PublicationReceipt
+
+def BuildError.classify : BuildError → ErrorClass
+  | .invalid_input _ => .invalid_input
+  | _ => .internal_error
+
+def Endpoint.capability : Endpoint output → Capability
+  | .read_staged _ => .read_staged
+  | .compile _ _ => .compile_model
+  | .publish _ _ => .publish_model
+
+def Endpoint.required_reads : Endpoint output → List String
+  | .read_staged _ => ["Staged Model Manifests", "Staged Templates"]
+  | _ => []
+
+def Endpoint.required_writes : Endpoint output → List String
+  | .publish _ _ => ["Compiled Model", "Resolved Templates", "Last applied formal hashes"]
+  | _ => []
+
+def Endpoint.mechanisms : Endpoint output → List OperationMechanism
+  | .publish _ _ => [.completion_event, .native_db_abort]
+  | _ => [.completion_event]
+
+def Endpoint.effects_on_success : Endpoint output → List SideEffect
+  | .publish _ _ => [.write_new_model_to_db]
+  | _ => []
+
+def rebuild_model (basis : BuildBasis) : RebuildCommand → Graph Endpoint SideEffect
+  | .rebuild_model =>
+    .call (.read_staged basis) fun staged =>
+      .call (.compile basis staged) fun
+        | none => .finish []
+        | some candidate =>
+          .call (.publish basis candidate) fun _ =>
+            .finish [.write_new_model_to_db]
+
+end ModelCompiler

@@ -41,6 +41,8 @@ private def import_policy : List (System.FilePath × List Name) := [
   ("stage2_model_publication.lean", [`stage2_manifest_admission]),
   ("stage2_project_model_build.lean", [`stage2_model_name_selection, `stage2_model_publication]),
   ("stage2_publication_checks.lean", [`stage2_model_publication]),
+  ("model_compiler_contract.lean", [`stage2_model_publication]),
+  ("model_compiler_binding_checks.lean", [`model_compiler_contract, `stage2_project_model_build]),
   ("manifest_source_checks.lean", [`stage2_validation]),
   ("model_tree.lean", [`entity_validation, `stage2_validation]),
   ("entity_validation.lean", [`parent_relation_admission]),

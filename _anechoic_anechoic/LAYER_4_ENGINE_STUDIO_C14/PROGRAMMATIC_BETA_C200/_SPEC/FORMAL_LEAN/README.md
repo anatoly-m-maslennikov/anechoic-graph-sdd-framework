@@ -42,3 +42,14 @@ Use `open` to refer to imported declarations by their short names.
 Run the Endpoint verifier from the Project checkout. It copies the
 C201 Manifest's Boundaries and Contract Lean blocks into temporary
 modules, then compiles the Tier 1 Solution against those modules.
+
+## Lean Policy Library
+
+The [Policy Library](policy-library/) checks the Component and Endpoint
+Drafts. Lean owns the rules and proofs. The Python verifier assembles
+modules, runs Lean, and retains diagnostics. The Model Compiler is the
+first pilot. Use its verifier for the bound C213 decision checks.
+
+Run `python3 policy-library/verify.py /absolute/path/to/lean`. Add
+`--mutations --report-dir /path/to/new-directory` to retain positive
+and deliberately conflicting controls.

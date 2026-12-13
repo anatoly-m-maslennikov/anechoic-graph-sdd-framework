@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-12-08T17:49:45.936027+00:00'
+  updated_at: '2026-12-13T12:55:49.722940+00:00'
 ---
 
 ## Summary
@@ -31,7 +31,7 @@ Build Realization validation bottom-up. Start with one real entry point and capt
 
 ## Failure rules
 
-- **100% error handling.** Every reachable failure path has a declared outcome. Each failed invocation returns one explicit error and reports confirmed partial effects or an unknown outcome where applicable. Unverified failure paths block a pass.
+- **100% error handling.** Every reachable failure path has a declared outcome. Each failed invocation returns one failure report containing its errors and any confirmed partial effects or unknown outcome. Unverified failure paths block a pass.
 - **Zero automatic retries.** A failed or unknown attempt ends the invocation. A later attempt requires a new caller request.
 - **Zero custom rollbacks.** Do not add compensating code to reverse application effects. Native database transaction rollback and abort are allowed.
 
@@ -42,6 +42,11 @@ Build Realization validation bottom-up. Start with one real entry point and capt
 - End a failed invocation with one report. Prohibit automatic retries, fallback, custom undo, and elapsed operation deadlines. Preserve native DB transaction abort, cancellation, and independently confirmed effects.
 - Require an Endpoint that opts in to idempotency to declare equivalent requests and the relevant state, then prove that a repeated request preserves that state. Idempotency grants no replay.
 - Compile the Specs against their Boundaries and the Contracts of the Endpoints they call. Verify the bound implementation separately. Retain a valid control and a deliberate contradiction for each checked Policy. Report unbound behavior as unverified.
+
+The [C213 pilot](../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/_SPEC/FORMAL_LEAN/policy-library/README.md) compiles ten Policy modules and rejects 14 deliberate contradictions.
+Six proofs run against the actual C213 publication decision in the Model verifier.
+The Model and Structure exports match the previous build.
+DB commit and public reply evidence remain open. Atom Lifecycle is the second pilot.
 
 ## Acceptance
 

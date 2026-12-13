@@ -31,6 +31,7 @@ MODULES = (
     "stage2_model_name_selection",
     "stage2_model_publication",
     "stage2_project_model_build",
+    "model_compiler_contract",
     "manifest_source_checks",
     "entity_validation",
     "model_tree",
@@ -211,6 +212,7 @@ SUITES = (
     "stage2_name_selection_checks.lean",
     "stage2_compiled_overlay_checks.lean",
     "stage2_publication_checks.lean",
+    "model_compiler_binding_checks.lean",
 )
 
 
