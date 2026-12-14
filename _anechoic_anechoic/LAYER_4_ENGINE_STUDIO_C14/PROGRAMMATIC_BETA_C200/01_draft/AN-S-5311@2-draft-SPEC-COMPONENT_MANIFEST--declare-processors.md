@@ -54,7 +54,7 @@ def componentBoundaries := (manifest .processors).allow
 
 ```lean
 import CompleteInventory
-import ContractCompatibility
+import ParentChildContracts
 import PipelineDataFlow
 
 open Anechoic.Programmatic.Endpoint

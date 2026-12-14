@@ -7,6 +7,10 @@ open FormalSpec ModelCompiler
 #guard rebuild_model.caller.permits "Engine Runtime" && rebuild_model.caller.permits "API Backend"
 #guard rebuild_model.side_effects.contains (.db "canon.ops_canon_attempts" .rw)
 
+theorem contract_effects_match_execution (binding : FormalSpec.Api.IpcBinding) :
+    (ModelCompiler.Contract.rebuild_model binding).side_effects.database_writes =
+      ModelCompiler.rebuild_model.side_effects := rfl
+
 private inductive Scenario where
   | empty
   | all_skipped

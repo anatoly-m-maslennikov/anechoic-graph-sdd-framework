@@ -152,16 +152,19 @@ declares the File Adapter permissions. Preserve the existing replies as
 the Canon comparison reference and review the reply change before binding
 the Draft to an actual caller.
 
-Check each admitted child Access against the limit declared by its direct
-parent in Project Structure. The limit covers imports, calls and exact DB
-RO and RW targets. A child limit gives the parent no direct Access.
+- **Isolated Contract.** Check one Endpoint Contract and its Access.
+  Multiple Endpoints in a Component may use the same Access declaration.
+- **Parent and child.** Check child Access against the direct parent's
+  declared limit in Project Structure. Compare imports, calls and exact
+  DB RO and RW targets. A limit grants the parent no direct Access.
+- **Siblings and peers.** Resolve each declared call to one Endpoint
+  and each declared import to one export. Require consumer Access and
+  provider admission. Check call request types, reply types, and the
+  caller's declaration of direct and delegated callee effects.
 
-Resolve each declared call to one Endpoint Contract. Check caller Access
-and callee admission, request and reply types, and the caller's declaration
-of the callee's possible effects, including delegated effects. Keep the
-catalog check independent of Solutions. The pilot limits cover C213 and
-C218. The checks for typed call declarations use isolated Contract fixtures
-until both sides of a real call use these declarations.
+The pilot parent limits and adapter import checks cover C213 and C218.
+Use Contract fixtures for nonempty typed call declarations until both
+sides of a real call use them.
 
 ## Endpoint code ownership
 

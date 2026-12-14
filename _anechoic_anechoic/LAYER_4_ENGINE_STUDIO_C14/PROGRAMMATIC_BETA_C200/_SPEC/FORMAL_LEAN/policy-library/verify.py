@@ -20,7 +20,8 @@ SOLUTION = "ModelCompilerSolution"
 CHECKS = "SpecConsistency"
 IDEMPOTENCY = "IdempotencyControl"
 ERROR_TRAIT = "BehaviorTraits/classify_invalid_input_and_internal_errors"
-CONSUMERS = ("EndpointContractChecks", "ContractCompatibilityChecks", "ModelCompilerRecords", SOLUTION, CHECKS, "CheckDeclaredBehavior", "PilotGuarantees",
+CONTRACT_CHECKS = ("IsolatedContractChecks", "ParentChildContractChecks", "PeerContractChecks")
+CONSUMERS = (*CONTRACT_CHECKS, "ModelCompilerRecords", SOLUTION, CHECKS, "CheckDeclaredBehavior", "PilotGuarantees",
              "ModelEngineChecks", IDEMPOTENCY, "IdempotencyCounterexample", "FixtureTrait", "ExtensionControl")
 
 
@@ -52,7 +53,8 @@ def compile_sources():
     return {BACKEND: (ROOT / f"{BACKEND}.lean").read_text(),
             **{name: traits[name] for name in ordered},
             "EndpointContracts": (ROOT / "EndpointContracts.lean").read_text(),
-            "ContractCompatibility": (ROOT / "ContractCompatibility.lean").read_text(),
+            "ParentChildContracts": (ROOT / "ParentChildContracts.lean").read_text(),
+            "PeerContracts": (ROOT / "PeerContracts.lean").read_text(),
             CONTRACT: model_contract(),
             MANIFEST: (ROOT / f"{MANIFEST}.lean").read_text(),
             **{name: (ROOT / f"{name}.lean").read_text() for name in CONSUMERS}}
@@ -62,13 +64,13 @@ READS = '  db.ro := ["atom_processor.mrt_atoms"]\n'
 MUTATIONS = [
     ("unrelated_public_trait_evidence", CONTRACT, ".classify_errors, .derive_status_from_errors",
      '⟨"classify_errors", ⟨fun _ => ULift.{1} Unit, ⟨()⟩⟩⟩, .derive_status_from_errors',
-     "EndpointContractChecks", "public_traits_use_expected_evidence"),
+     "IsolatedContractChecks", "public_traits_use_expected_evidence"),
     ("missing_public_callers", CONTRACT, "caller := .any_component", "caller := .only []",
-     "EndpointContractChecks", "public_caller_scope"),
+     "IsolatedContractChecks", "public_caller_scope"),
     ("read_as_side_effect", CONTRACT,
      ".from_access (.db .rw)", ".from_access (.db .ro)", CONTRACT, "WriteMode.ro"),
     ("omitted_contract_side_effect", CONTRACT,
-     ".from_access (.db .rw)", ".none", "EndpointContractChecks", "contract_effects_match_execution"),
+     ".from_access (.db .rw)", ".none", "ModelEngineChecks", "contract_effects_match_execution"),
     ("undeclared_read", SOLUTION,
      '[.db "atom_processor.mrt_atoms" .ro]', '[.db "atom_processor.mrt_atoms" .ro, .db "canon.mrt_project" .ro]',
      CHECKS, "solution_respects_db_scope"),
@@ -183,6 +185,7 @@ def verify(lean, root, mutations):
     if failed_module is not None:
         raise RuntimeError(f"{failed_module} failed to compile:\n{failure}")
     count = sum(name.startswith("BehaviorTraits/") for name in sources)
+    print("PASS isolated, parent–child, and peer Contract checks", flush=True)
     print(f"PASS {count} Behavior Trait Atoms, Model Compiler guarantees, and explicit adoption controls",
           flush=True)
     if mutations:

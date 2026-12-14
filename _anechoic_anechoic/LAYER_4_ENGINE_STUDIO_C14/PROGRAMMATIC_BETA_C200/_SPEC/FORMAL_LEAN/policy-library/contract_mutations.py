@@ -34,12 +34,13 @@ example : call_admitted { client with contract := {
     file_provider (.component "Client") call = true := rfl
 """
 
-BOOLEAN_CLAIMS = {
+ISOLATED_CLAIMS = {
     "read_without_adapter": 'Access.valid { db.ro := ["canon.model"] }',
     "write_without_adapter": 'Access.valid { db.rw := ["canon.model"] }',
     "write_using_read_adapter": 'Access.valid { imports := [.db_adapter .ro], db.rw := ["canon.model"] }',
     "unnamed_endpoint": '({ client.contract with input := .call "" }).valid',
     "whitespace_endpoint": '({ client.contract with input := .call " " }).valid',
+    "blank_module_name": 'Access.valid { imports := [.module " "] }',
     "db_effect_without_target": (
         '(show ApcContract { imports := [.db_adapter .rw] } from'
         ' { input := .call "write", output := Unit, side_effects := .from_access (.db .rw) }).valid'
@@ -50,6 +51,9 @@ BOOLEAN_CLAIMS = {
     ),
     "blank_ipc_address": '({ valid_ipc with binding.address_setting := " " }).valid',
     "blank_ipc_protocol": '({ valid_ipc with binding.message_protocol := "" }).valid',
+}
+
+PARENT_CHILD_CLAIMS = {
     "wrong_child": 'limit.admits parent_of "C3" provider.access',
     "wrong_direct_parent": 'limit.admits (fun _ => some "C9") provider.owner provider.access',
     "missing_direct_parent": 'limit.admits (fun _ => none) provider.owner provider.access',
@@ -69,6 +73,9 @@ BOOLEAN_CLAIMS = {
         '({ limit with ceiling.db := { ro := ["canon.model"] } }).admits'
         ' parent_of provider.owner provider.access'
     ),
+}
+
+PEER_CLAIMS = {
     "missing_callee": '(resolve_contract [client] target).isSome',
     "wrong_callee_owner": '(resolve_contract [client, provider] { target with owner := "C9" }).isSome',
     "ambiguous_callee": '(resolve_contract [client, provider, provider] target).isSome',
@@ -97,6 +104,31 @@ BOOLEAN_CLAIMS = {
         'call_admitted client { provider with contract := { provider.contract with'
         ' delegated_effects := [.write_files] } } (.component "Client") call'
     ),
+    "missing_import": (
+        'peer_imports_compatible [] (.component "Client") { imports := [.module "model"] }'
+    ),
+    "wrong_import_module": (
+        'peer_imports_compatible [module_export] (.component "Client") { imports := [.module "other"] }'
+    ),
+    "ambiguous_import": (
+        'peer_imports_compatible [module_export, { module_export with owner := "C9" }]'
+        ' (.component "Client") { imports := [.module "model"] }'
+    ),
+    "import_refuses_component": (
+        'peer_imports_compatible [module_export] (.component "Outside") { imports := [.module "model"] }'
+    ),
+    "external_importer": (
+        'peer_imports_compatible [{ module_export with callers := .only [.external "Client"] }]'
+        ' (.external "Client") { imports := [.module "model"] }'
+    ),
+    "missing_import_owner": (
+        'peer_imports_compatible [{ module_export with owner := "" }]'
+        ' (.component "Client") { imports := [.module "model"] }'
+    ),
+    "read_export_cannot_satisfy_write_import": (
+        'peer_imports_compatible [{ module_export with permission := .db_adapter .ro }]'
+        ' (.component "Client") { imports := [.db_adapter .rw] }'
+    ),
 }
 
 TYPED_CLAIMS = {
@@ -106,26 +138,29 @@ TYPED_CLAIMS = {
 
 
 def verify_contract_mutations(lean, root, baseline):
-    source = (baseline / "ContractCompatibilityChecks.lean").read_text() + FIXTURES
+    parent_fixture = (baseline / "ParentChildContractChecks.lean").read_text().split("\n", 1)[1]
+    source = ("import ParentChildContracts\n" + (baseline / "PeerContractChecks.lean").read_text()
+              + parent_fixture + FIXTURES)
     obligations = {}
+    groups = (("isolated", ISOLATED_CLAIMS), ("parent_child", PARENT_CHILD_CLAIMS), ("peer", PEER_CLAIMS))
     cases = [
-        (name, f"{claim} = true", "by native_decide", "evaluated that the proposition")
-        for name, claim in BOOLEAN_CLAIMS.items()
+        (group, name, f"{claim} = true", "by native_decide", "evaluated that the proposition")
+        for group, claims in groups for name, claim in claims.items()
     ] + [
-        (name, claim, "⟨rfl, rfl, rfl⟩", "type mismatch")
+        ("peer", name, claim, "⟨rfl, rfl, rfl⟩", "type mismatch")
         for name, claim in TYPED_CLAIMS.items()
     ] + [
-        ("duplicate_endpoint_identity", "(List.map ContractEntry.ref [provider, provider]).Nodup",
+        ("peer", "duplicate_endpoint_identity", "(List.map ContractEntry.ref [provider, provider]).Nodup",
          "by decide", "proved that the proposition"),
-        ("unresolved_principal", "call_compatible [client, provider] (fun _ => none) client call",
+        ("peer", "unresolved_principal", "call_compatible [client, provider] (fun _ => none) client call",
          "⟨rfl, rfl, rfl⟩", "has no constructors"),
-        ("external_principal_in_component_graph",
+        ("peer", "external_principal_in_component_graph",
          "call_compatible [client, provider] (fun _ => some (.external \"Client\")) client call",
          "⟨rfl, rfl, rfl⟩", "has no constructors"),
     ]
-    for name, claim, proof, expected in cases:
+    for group, name, claim, proof, expected in cases:
         source += f"\ntheorem {name} : {claim} :=\n"
-        obligations[source.count("\n") + 1] = (name, expected)
+        obligations[source.count("\n") + 1] = (group, name, expected)
         source += f"  {proof}\n"
 
     path = root / "ContractMutations.lean"
@@ -142,12 +177,14 @@ def verify_contract_mutations(lean, root, baseline):
     rows = {}
     for line, message in diagnostics:
         obligation = obligations.get(int(line))
-        if obligation is None or obligation[1] not in message.lower():
+        if obligation is None or obligation[2] not in message.lower():
             raise RuntimeError(f"Unexpected Lean diagnostic at line {line}: {message}. See {log}")
-        name, _ = obligation
-        rows[name] = {"case": name, "line": int(line), "diagnostic": message}
-    missing = {name for name, _, _, _ in cases} - rows.keys()
+        group, name, _ = obligation
+        rows[name] = {"group": group, "case": name, "line": int(line), "diagnostic": message}
+    missing = {name for _, name, _, _, _ in cases} - rows.keys()
     if result.returncode != 1 or missing:
         raise RuntimeError(f"Missing expected rejection for {sorted(missing)}. See {log}")
     (root / "contract-mutations.json").write_text(json.dumps(list(rows.values()), indent=2) + "\n")
-    print(f"CAUGHT {len(rows)} isolated Contract violations", flush=True)
+    for group, _ in groups:
+        count = sum(row["group"] == group for row in rows.values())
+        print(f"CAUGHT {count} {group} Contract violations", flush=True)

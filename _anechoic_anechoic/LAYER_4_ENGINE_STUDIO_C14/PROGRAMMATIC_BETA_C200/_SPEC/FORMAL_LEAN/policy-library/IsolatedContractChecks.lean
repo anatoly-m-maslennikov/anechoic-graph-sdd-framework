@@ -5,16 +5,12 @@ open FormalSpec FormalSpec.Api
 private def test_binding : IpcBinding :=
   ⟨.unix_domain_socket, "test_socket", "json_lines"⟩
 
-private def sibling : ImportContract ModelCompiler.Contract.access where
+private def status_contract : ImportContract ModelCompiler.Contract.access where
   module_name := "test"
   public_symbol := "read_status"
   input := .call "read_status"
   output := Bool
   side_effects := .none
-
-theorem contract_effects_match_execution (binding : IpcBinding) :
-    (ModelCompiler.Contract.rebuild_model binding).side_effects.database_writes =
-      ModelCompiler.rebuild_model.side_effects := rfl
 
 #guard (ModelCompiler.Contract.rebuild_model test_binding).valid
 #guard !(ModelCompiler.Contract.rebuild_model { test_binding with address_setting := "" }).valid
@@ -38,9 +34,9 @@ example : (ModelCompiler.Contract.rebuild_model test_binding).output :=
   .done [⟨"Manifest skipped", none⟩]
 example : (ModelCompiler.Contract.rebuild_model test_binding).output :=
   .failed ⟨.internal_error ⟨"publish_outcome_unknown", "Commit not confirmed"⟩ "trace", []⟩ []
-#guard sibling.toApcContract.valid
-#guard sibling.input.endpoint == "read_status"
-#guard sibling.side_effects.database_writes.isEmpty
+#guard status_contract.toApcContract.valid
+#guard status_contract.input.endpoint == "read_status"
+#guard status_contract.side_effects.database_writes.isEmpty
 #guard !(ModelCompiler.rebuild_model.side_effects.contains (.db "atom_processor.mrt_atoms" .rw))
 #guard !(Api.Access.valid { db := { rw := ["canon.mrt_model"] } })
 

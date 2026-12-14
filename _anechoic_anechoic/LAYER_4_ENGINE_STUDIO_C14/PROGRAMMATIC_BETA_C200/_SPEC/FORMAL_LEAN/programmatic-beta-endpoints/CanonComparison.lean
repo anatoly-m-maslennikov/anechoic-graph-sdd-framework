@@ -1,7 +1,7 @@
 import AtomLifecycleContract
 import ModelEngineContract
 import PipelineDataFlow
-import ContractHierarchyChecks
+import PilotParentChildChecks
 
 open Lean FormalSpec
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint

@@ -2,22 +2,6 @@ import EndpointContracts
 
 namespace FormalSpec.Api
 
-def Access.within (child ceiling : Access) : Bool :=
-  child.imports.all ceiling.imports.contains &&
-  child.calls.all ceiling.calls.contains &&
-  child.db.ro.all ceiling.db.ro.contains &&
-  child.db.rw.all ceiling.db.rw.contains
-
-structure ChildAccessLimit where
-  parent : String
-  child : String
-  ceiling : Access
-
-def ChildAccessLimit.admits (limit : ChildAccessLimit)
-    (parent_of : String → Option String) (child : String) (access : Access) : Bool :=
-  limit.child == child && parent_of child == some limit.parent &&
-  access.valid && limit.ceiling.valid && access.within limit.ceiling
-
 structure ContractEntry where
   owner : String
   access : Access
@@ -48,9 +32,24 @@ def call_compatible (catalog : List ContractEntry) (principal_of : String → Op
     call.request = destination.contract.input.parameters ∧ call.reply = destination.contract.output
   | _, _ => False
 
-def contracts_compatible (catalog : List ContractEntry) (principal_of : String → Option Caller) : Prop :=
+def peer_calls_compatible (catalog : List ContractEntry) (principal_of : String → Option Caller) : Prop :=
   (catalog.map ContractEntry.ref).Nodup ∧
   ∀ source ∈ catalog, source.contract.valid = true ∧
     ∀ call ∈ source.contract.calls, call_compatible catalog principal_of source call
+
+structure ImportExport where
+  owner : String
+  permission : ImportPermission
+  callers : CallerRule
+
+def import_admitted (exports : List ImportExport) (principal : Caller)
+    (permission : ImportPermission) : Bool :=
+  match exports.filter (fun entry => entry.permission == permission), principal with
+  | [entry], .component _ => entry.owner.toList.any (fun char => !char.isWhitespace) &&
+      entry.callers.permits principal
+  | _, _ => false
+
+def peer_imports_compatible (exports : List ImportExport) (principal : Caller) (access : Access) : Bool :=
+  access.valid && access.imports.all (import_admitted exports principal)
 
 end FormalSpec.Api

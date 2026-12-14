@@ -1,4 +1,4 @@
-import ContractCompatibility
+import PeerContracts
 
 open FormalSpec.Api
 
@@ -21,22 +21,6 @@ private def client : ContractEntry where
 
 private def principals (id : String) : Option Caller :=
   if id == "C1" then some (.component "Client") else none
-
-private def limit : ChildAccessLimit where
-  parent := "C0"
-  child := "C2"
-  ceiling := { imports := [.db_adapter .ro, .db_adapter .rw], db.rw := ["canon.model"] }
-
-private def parent_of (id : String) : Option String :=
-  if id == "C2" then some "C0" else none
-
-#guard limit.admits parent_of provider.owner provider.access
-#guard !limit.admits (fun _ => none) provider.owner provider.access &&
-  !limit.admits parent_of "C3" provider.access
-#guard !({ db := { rw := ["canon.foreign"] } } : Access).within limit.ceiling &&
-  !({ db := { ro := ["canon.model"] } } : Access).within limit.ceiling &&
-  !({ imports := [.file_adapter .rw] } : Access).within limit.ceiling &&
-  !({ calls := [target] } : Access).within limit.ceiling
 
 example : call_compatible [client, provider] principals client call := ⟨rfl, rfl, rfl⟩
 
@@ -63,7 +47,7 @@ example : ¬ call_compatible [client, provider] (fun _ => none) client call := b
   change ¬ False
   exact id
 
-example : contracts_compatible [client, provider] principals := by
+example : peer_calls_compatible [client, provider] principals := by
   refine ⟨by decide, ?_⟩
   intro entry member
   simp only [List.mem_cons, List.not_mem_nil, or_false] at member
@@ -87,3 +71,12 @@ example : True := by
     have : call_compatible [client, provider] principals client { call with reply := Nat } :=
       ⟨rfl, rfl, rfl⟩
   trivial
+
+private def module_export : ImportExport where
+  owner := "C2"
+  permission := .module "model"
+  callers := .only [.component "Client"]
+
+#guard peer_imports_compatible [module_export] (.component "Client") { imports := [.module "model"] }
+#guard !peer_imports_compatible [module_export] (.component "Outside") { imports := [.module "model"] } &&
+  !peer_imports_compatible [module_export, module_export] (.component "Client") { imports := [.module "model"] }

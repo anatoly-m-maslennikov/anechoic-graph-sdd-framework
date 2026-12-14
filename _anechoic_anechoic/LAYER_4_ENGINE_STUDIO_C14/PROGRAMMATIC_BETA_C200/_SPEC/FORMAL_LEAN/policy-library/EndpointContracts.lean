@@ -24,7 +24,10 @@ structure Access where
 
 def Access.valid (access : Access) : Bool :=
   (access.db.ro.isEmpty || access.imports.contains (.db_adapter .ro)) &&
-  (access.db.rw.isEmpty || access.imports.contains (.db_adapter .rw))
+  (access.db.rw.isEmpty || access.imports.contains (.db_adapter .rw)) &&
+  access.imports.all (fun permission => match permission with
+    | .module name => name.toList.any (fun char => !char.isWhitespace)
+    | _ => true)
 
 def Access.database_reads (access : Access) : List FormalSpec.Access :=
   access.db.ro.map (fun table => .db table .ro)

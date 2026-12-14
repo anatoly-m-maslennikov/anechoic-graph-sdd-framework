@@ -18,6 +18,19 @@ checks their imports, and compiles the Model Engine's explicit uses.
 - `verify.py` checks the Drafts, validates optional adoption, and can run
   deliberate contradictions with `--mutations`.
 
+## Contract checks
+
+- **Isolated.** Check one Endpoint Contract against its one Access
+  declaration. Endpoints in the same Component can share Access.
+- **Parent and child.** Check the child's imports, calls, and DB modes
+  and targets against the direct parent's declared limit.
+- **Peers.** Resolve declared calls to a unique Endpoint and declared
+  imports to a unique export. Check admission in both cases. Calls
+  also check request and reply types and direct and delegated effects.
+
+The mutation receipt labels each rejection by group. Pilot checks
+use the existing Canon adapter Contracts for import admission.
+
 The compiler decision proofs run in C213's Lean Engine verifier. They
 bind to the current publication decision. DB commit and runtime reply
 delivery still need implementation evidence.
