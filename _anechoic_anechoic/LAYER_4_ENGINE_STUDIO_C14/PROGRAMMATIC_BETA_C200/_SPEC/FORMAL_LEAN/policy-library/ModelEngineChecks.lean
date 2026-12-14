@@ -16,20 +16,20 @@ private def basis : BuildBasis := ⟨"project", "staged-input", "canonical"⟩
 private def candidate : ValidatedCandidate := ⟨"model", "templates", [("manifest", "hash")]⟩
 
 private def observe (scenario : Scenario) :
-    {output : Type} → Endpoint output → Observation output BuildError ManifestWarning SideEffect
+    {output : Type} → Endpoint output → Observation output (CallError BuildFailure) ManifestWarning SideEffect
   | _, .read_model_inputs _ =>
-    if scenario = .read_failed then ⟨.error ⟨.read_failed "read trace", []⟩, [], []⟩
+    if scenario = .read_failed then ⟨.error ⟨.internal_error .read_failed "read trace", []⟩, [], []⟩
     else ⟨.ok (if scenario = .empty then [] else ["manifest"]), [], []⟩
   | _, .compile _ staged =>
     if scenario = .all_skipped then
-      ⟨.error ⟨.compile_failed "all skipped", []⟩, [⟨"manifest", "invalid"⟩], []⟩
+      ⟨.error ⟨.internal_error .compile_failed "all skipped", []⟩, [⟨"manifest", "invalid"⟩], []⟩
     else ⟨.ok (if staged.isEmpty then none else some candidate), [], []⟩
   | _, .publish invoked compiled =>
     if scenario = .commit_unknown then
-      ⟨.error ⟨.outcome_unknown "commit trace", []⟩, [], []⟩
+      ⟨.error ⟨.internal_error .outcome_unknown "commit trace", []⟩, [], []⟩
     else ⟨.ok ⟨invoked, compiled, "commit", rfl, rfl, by decide⟩, [], []⟩
 
-private def execute (scenario : Scenario) : Execution BuildError ManifestWarning SideEffect :=
+private def execute (scenario : Scenario) : Execution (CallError BuildFailure) ManifestWarning SideEffect :=
   run_rebuild_model basis (observe scenario)
 
 #guard (execute .empty).reply.status == .done && (execute .empty).confirmed_effects.isEmpty
@@ -38,14 +38,14 @@ private def execute (scenario : Scenario) : Execution BuildError ManifestWarning
 #guard (execute .read_failed).reply.status == .failed && (execute .read_failed).confirmed_effects.isEmpty
 #guard (execute .commit_unknown).confirmed_effects.isEmpty &&
   match (execute .commit_unknown).reply.errors with
-  | [.outcome_unknown "commit trace"] => true
+  | [.internal_error .outcome_unknown "commit trace"] => true
   | _ => false
 #guard (execute .committed).reply.status == .done &&
   (execute .committed).confirmed_effects == [.write_new_model_to_db]
 #guard (attempt_result "attempt-1" (execute .all_skipped).reply).status == .failed &&
   match compile_issues "attempt-1" (execute .all_skipped).reply with
   | [⟨"attempt-1", .inl ⟨"manifest", "invalid"⟩⟩,
-     ⟨"attempt-1", .inr (.compile_failed "all skipped")⟩] => true
+     ⟨"attempt-1", .inr (.internal_error .compile_failed "all skipped")⟩] => true
   | _ => false
 #guard (attempt_result "attempt-2" (execute .commit_unknown).reply).status == .failed &&
   (compile_issues "attempt-2" (execute .commit_unknown).reply).isEmpty

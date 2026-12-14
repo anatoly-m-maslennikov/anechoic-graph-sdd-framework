@@ -31,21 +31,10 @@ theorem SolutionGuarantees.complete_control_flow
     (input : contract.input) : (solution input).has_terminal_on_every_branch :=
   (solution input).all_branches_have_a_terminal
 
-def compiler_error_policy : ErrorPolicy BuildError where
-  invalid_input := fun error => ∃ reason, error = .invalid_input reason
-  classify := BuildError.classify
-  invalid_http := by
-    intro error invalid
-    rcases invalid with ⟨reason, rfl⟩
-    exact input_error_policy reason
-  internal_http := by
-    intro error internal
-    exact internal_error_policy error (fun reason same => internal ⟨reason, same⟩)
-
 def model_compiler_guarantees (basis : BuildBasis) :
-    SolutionGuarantees rebuild_model_contract (rebuild_model basis) BuildError ManifestWarning where
+    SolutionGuarantees rebuild_model_contract (rebuild_model basis) (CallError BuildFailure) ManifestWarning where
   output_is_report := solution_uses_contract_output
-  errors := compiler_error_policy
+  errors := CallError.policy
   permits_call := fun {_} endpoint =>
     endpoint.capability ∈ boundaries.allowed_calls ∧
     (∀ table ∈ endpoint.required_reads, table ∈ boundaries.read_via_db_adapter_ro) ∧
@@ -57,7 +46,7 @@ def model_compiler_guarantees (basis : BuildBasis) :
     intro command
     cases command
     simp [rebuild_model, Graph.respects, Endpoint.capability, Endpoint.required_reads,
-      Endpoint.required_writes, Endpoint.effects_on_success, boundaries, rebuild_model_contract]
+      Endpoint.required_writes, Endpoint.effects_on_success, boundaries, rebuild_model_contract, reporting_contract]
     intro candidate
     cases candidate <;> simp [Graph.respects]
   respects_operation_mechanisms := by

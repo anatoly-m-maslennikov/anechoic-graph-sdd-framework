@@ -93,6 +93,8 @@ The Canon Processor can project the terminal report into
 records carry diagnostics and cannot establish a Model commit.
 
 The [proof bundle](PilotGuarantees.lean) selects the Behavior Traits.
+The error classification Trait owns the error type and report contract.
+The Model Engine supplies build failure causes and Manifest warnings.
 C213 inherits the four C200 [Method Standards](../README.md#method-standard-drafts).
 The [typed controls](ModelEngineChecks.lean) exercise the Model branches.
 The proofs check the Draft. DB writes and runtime reply delivery require

@@ -24,6 +24,9 @@ operation as internal_error. At a Beta HTTP boundary, map them to 400 and
 500 respectively. Preserve a trace for internal failures under the
 applicable logging and reply contract.
 
+The shared error type owns the two error classes. A Contract supplies
+only its domain-specific cause and warning types.
+
 ## Formal Trait
 
 ```lean
@@ -45,6 +48,37 @@ structure ErrorPolicy (Error : Type) where
   classify : Error → ErrorClass
   invalid_http : ∀ error, invalid_input error → (classify error).http = (400, "invalid_input")
   internal_http : ∀ error, ¬ invalid_input error → (classify error).http = (500, "internal_error")
+
+inductive CallError (Cause : Type) where
+  | invalid_input (diagnostic : String)
+  | internal_error (cause : Cause) (trace : String)
+
+def CallError.classify : CallError Cause → ErrorClass
+  | .invalid_input _ => .invalid_input
+  | .internal_error _ _ => .internal_error
+
+theorem CallError.invalid_input_http (diagnostic : String) :
+    (CallError.invalid_input (Cause := Cause) diagnostic).classify.http =
+      (400, "invalid_input") := rfl
+
+theorem CallError.internal_error_http (cause : Cause) (trace : String) :
+    (CallError.internal_error cause trace).classify.http = (500, "internal_error") := rfl
+
+def CallError.policy : ErrorPolicy (CallError Cause) where
+  invalid_input := fun error => ∃ diagnostic, error = .invalid_input diagnostic
+  classify := CallError.classify
+  invalid_http := by
+    intro error invalid
+    rcases invalid with ⟨diagnostic, rfl⟩
+    exact CallError.invalid_input_http diagnostic
+  internal_http := by
+    intro error internal
+    cases error with
+    | invalid_input diagnostic => exact False.elim (internal ⟨diagnostic, rfl⟩)
+    | internal_error cause trace => exact CallError.internal_error_http cause trace
+
+def reporting_contract (input cause warning : Type) (effects : List Effect) : ApiContract Effect :=
+  ⟨input, Report (CallError cause) warning, effects, []⟩
 
 -- An adopter can require a typed report with this error mapping.
 structure ContractGuarantees (contract : ApiContract Effect) (Error Warning : Type) where

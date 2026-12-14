@@ -36,10 +36,6 @@ inductive Endpoint : Type → Type where
   | compile (basis : BuildBasis) (staged : StagedInputs) : Endpoint (Option ValidatedCandidate)
   | publish (basis : BuildBasis) (candidate : ValidatedCandidate) : Endpoint (PublicationReceipt basis candidate)
 
-def BuildError.classify : BuildError → ErrorClass
-  | .invalid_input _ => .invalid_input
-  | _ => .internal_error
-
 def Endpoint.capability : Endpoint output → Capability
   | .read_model_inputs _ => .read_model_inputs
   | .compile _ _ => .compile_model
@@ -72,8 +68,8 @@ def rebuild_model (basis : BuildBasis) : RebuildCommand → Graph Endpoint SideE
 
 -- Use the adopted failure-delivery runner for the Model rebuild.
 def run_rebuild_model (basis : BuildBasis)
-    (perform : {output : Type} → Endpoint output → Observation output BuildError ManifestWarning SideEffect) :
-    Execution BuildError ManifestWarning SideEffect :=
+    (perform : {output : Type} → Endpoint output → Observation output (CallError BuildFailure) ManifestWarning SideEffect) :
+    Execution (CallError BuildFailure) ManifestWarning SideEffect :=
   (rebuild_model basis .rebuild_model).run perform
 
 end ModelCompiler

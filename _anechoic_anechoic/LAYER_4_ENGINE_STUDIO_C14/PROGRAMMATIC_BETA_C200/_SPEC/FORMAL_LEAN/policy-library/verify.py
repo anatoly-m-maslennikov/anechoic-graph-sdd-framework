@@ -17,6 +17,7 @@ MANIFEST = "ModelCompilerManifest"
 SOLUTION = "ModelCompilerSolution"
 CHECKS = "SpecConsistency"
 IDEMPOTENCY = "IdempotencyControl"
+ERROR_TRAIT = "BehaviorTraits/classify_invalid_input_and_internal_errors"
 CONSUMERS = (MANIFEST, SOLUTION, "ModelCompilerRecords", CHECKS, "CheckDeclaredBehavior", "PilotGuarantees",
              "ModelEngineChecks", IDEMPOTENCY, "IdempotencyCounterexample", "FixtureTrait", "ExtensionControl")
 
@@ -45,17 +46,17 @@ MUTATIONS = [
      CHECKS, "solution_respects_db_scope"),
     ("unadmitted_applied_hash_write", MANIFEST,
      ', "canon.ops_canon_applied"]', ']', CHECKS, "solution_respects_db_scope"),
-    ("undeclared_effect", MANIFEST, "side_effects := [.write_new_model_to_db]", "side_effects := []",
+    ("undeclared_effect", MANIFEST, "ManifestWarning [.write_new_model_to_db]", "ManifestWarning []",
      CHECKS, "solution_respects_contract_effects"),
     ("incompatible_endpoint_output", SOLUTION,
      "(staged : StagedInputs) : Endpoint (Option ValidatedCandidate)",
      "(staged : StagedInputs) : Endpoint (Option StagedInputs)", SOLUTION, "Application type mismatch"),
-    ("wrong_invalid_input_status", "BehaviorTraits/classify_invalid_input_and_internal_errors",
+    ("wrong_invalid_input_status", ERROR_TRAIT,
      '| .invalid_input => (400, "invalid_input")', '| .invalid_input => (500, "invalid_input")',
-     CHECKS, "input_error_policy"),
-    ("wrong_internal_error_code", "BehaviorTraits/classify_invalid_input_and_internal_errors",
+     ERROR_TRAIT, "CallError.invalid_input_http"),
+    ("wrong_internal_error_code", ERROR_TRAIT,
      '| .internal_error => (500, "internal_error")', '| .internal_error => (500, "invalid_input")',
-     CHECKS, "internal_error_policy"),
+     ERROR_TRAIT, "CallError.internal_error_http"),
     ("failed_with_zero_errors", "BehaviorTraits/derive_status_from_errors", "if report.errors.isEmpty then .done else .failed",
      "if report.errors.isEmpty then .failed else .done", "BehaviorTraits/derive_status_from_errors", "Report.failed_iff_errors"),
     ("unhandled_compile_outcome", SOLUTION, "        | none => .finish []\n", "",

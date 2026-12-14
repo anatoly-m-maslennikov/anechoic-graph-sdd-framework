@@ -1,5 +1,11 @@
 namespace FormalSpec
 
+structure DbBoundary (Capability : Type) where
+  caller : String
+  allowed_calls : List Capability
+  read_via_db_adapter_ro : List String
+  write_via_db_adapter_rw : List String
+
 -- A guarantee carries the selected trait's type and its evidence.
 structure Guarantee (Input : Type) where
   trait : Type → Type 1

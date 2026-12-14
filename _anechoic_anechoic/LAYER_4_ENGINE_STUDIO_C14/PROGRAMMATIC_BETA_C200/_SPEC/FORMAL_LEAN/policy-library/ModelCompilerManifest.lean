@@ -1,4 +1,4 @@
-import FormalSpecBackend
+import BehaviorTraits.classify_invalid_input_and_internal_errors
 
 namespace ModelCompiler
 
@@ -10,13 +10,7 @@ inductive Capability where
   | publish_model
   deriving DecidableEq
 
-structure Boundaries where
-  allowed_calls : List Capability
-  caller : String
-  read_via_db_adapter_ro : List String
-  write_via_db_adapter_rw : List String
-
-def boundaries : Boundaries where
+def boundaries : DbBoundary Capability where
   allowed_calls := [.read_model_inputs, .compile_model, .publish_model]
   caller := "Engine Runtime"
   read_via_db_adapter_ro := ["atom_processor.mrt_atoms"]
@@ -29,20 +23,17 @@ structure ManifestWarning where
   source : String
   diagnostic : String
 
-inductive BuildError where
-  | invalid_input (diagnostic : String)
-  | read_failed (trace : String)
-  | compile_failed (diagnostic : String)
-  | publish_failed (trace : String)
-  | outcome_unknown (trace : String)
+inductive BuildFailure where
+  | read_failed
+  | compile_failed
+  | publish_failed
+  | outcome_unknown
 
 inductive SideEffect where
   | write_new_model_to_db
   deriving DecidableEq
 
-def rebuild_model_contract : ApiContract SideEffect where
-  input := RebuildCommand
-  output := Report BuildError ManifestWarning
-  side_effects := [.write_new_model_to_db]
+def rebuild_model_contract : ApiContract SideEffect :=
+  reporting_contract RebuildCommand BuildFailure ManifestWarning [.write_new_model_to_db]
 
 end ModelCompiler

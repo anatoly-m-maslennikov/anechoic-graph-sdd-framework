@@ -27,13 +27,13 @@ theorem solution_respects_contract_effects (basis : BuildBasis) :
       (fun effect => effect ∈ rebuild_model_contract.side_effects) := by
   simp [rebuild_model, Graph.respects]
   intro candidate
-  cases candidate <;> simp [Graph.respects, rebuild_model_contract]
+  cases candidate <;> simp [Graph.respects, rebuild_model_contract, reporting_contract]
 
 theorem solution_uses_contract_input :
     rebuild_model_contract.input = RebuildCommand := rfl
 
 theorem solution_uses_contract_output :
-    rebuild_model_contract.output = Report BuildError ManifestWarning := rfl
+    rebuild_model_contract.output = Report (CallError BuildFailure) ManifestWarning := rfl
 
 theorem solution_requires_commit_evidence (basis : BuildBasis) :
     (rebuild_model basis .rebuild_model).has_effect_evidence
@@ -41,16 +41,6 @@ theorem solution_requires_commit_evidence (basis : BuildBasis) :
   simp [rebuild_model, Graph.has_effect_evidence, Endpoint.effects_on_success]
   intro candidate
   cases candidate <;> simp [Graph.has_effect_evidence]
-
-theorem input_error_policy (reason : String) :
-    (BuildError.invalid_input reason).classify.http = (400, "invalid_input") := rfl
-
-theorem internal_error_policy (error : BuildError)
-    (internal : ∀ reason, error ≠ .invalid_input reason) :
-    error.classify.http = (500, "internal_error") := by
-  cases error with
-  | invalid_input reason => exact False.elim (internal reason rfl)
-  | _ => rfl
 
 private inductive BuildProgress where
   | needs_read
