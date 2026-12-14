@@ -46,22 +46,12 @@ def SideEffects.database_writes : SideEffects access → List FormalSpec.Access
   | .from_access (.db .rw) => access.db.rw.map (fun table => .db table .rw)
   | .none | .from_access (.file .rw) => []
 
-def SideEffects.admits_db_receipts (effects : SideEffects access)
-    (receipts : List EffectReceipt) : Bool :=
-  (receipts.map (·.target)).eraseDups.length == receipts.length &&
-  receipts.all fun observed =>
-    !observed.receipt.trimAscii.isEmpty && effects.database_writes.contains (.db observed.target .rw)
-
 structure ApcContract (access : Access) where
   input : Request
   output : Type
   side_effects : SideEffects access
   traits : List (Trait output) := []
   caller : CallerRule := .only []
-  admit_reply : SideEffects access → output → Bool := fun _ _ => true
-
-def ApcContract.accepts_reply (contract : ApcContract access) : contract.output → Bool :=
-  contract.admit_reply contract.side_effects
 
 def ApcContract.valid (contract : ApcContract access) : Bool :=
   access.valid && !contract.input.endpoint.isEmpty &&

@@ -76,12 +76,9 @@ structure Warning where
   diagnostic : String
   source : Option String := none
 
-structure EffectReceipt where
-  target : String
-  receipt : String
-
-abbrev Reply (Error Warning : Type) :=
-  CallReply Error Warning EffectReceipt
+inductive Reply (Error Warning : Type) where
+  | done (warnings : List Warning)
+  | failed (errors : Errors Error) (warnings : List Warning)
 
 structure Trait (Output : Type) where
   name : String

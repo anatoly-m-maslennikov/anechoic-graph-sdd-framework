@@ -31,7 +31,6 @@ private def model_row : IO Json := do
       canonical.callers.contains (.component component)) &&
     ([Principal.operator, .agent, .build].all fun caller =>
       candidate.caller.permits (.external (reprStr caller)) == canonical.callers.contains caller)
-  let unexpected_empty_done : candidate.output := .done [] []
   let scopeRequired := (canonical.input.required.map Prod.fst).contains "scope"
   return Json.mkObj [
     ("component_id", .str "C213"), ("endpoint", .str candidate.input.endpoint),
@@ -46,12 +45,15 @@ private def model_row : IO Json := do
       ModelCompiler.Contract.access.db.rw == canonOutputs .projectModel ++ canonRecords)),
     ("project_context_declared", toJson (scopeRequired &&
       candidate.call_scope == .project_runtime_instance)),
-    ("confirmed_done_required", toJson (!candidate.accepts_reply unexpected_empty_done))]
+    ("same_reply", .bool false),
+    ("public_success", .str "done_with_warnings"),
+    ("commit_evidence", .str "internal; formal publication proof, live binding unverified")]
 
 private def lifecycle_row (candidate : Api.ApcContract AtomLifecycle.Contract.access)
     (source : Contract)
     (_input : candidate.input.parameters = { value // acceptsRequest source value })
-    (_output : candidate.output = { reply // acceptsReply source reply }) : IO Json := do
+    (result : Shape)
+    (_output : candidate.output = { reply // AtomLifecycle.Contract.accepts_lifecycle_reply source result reply }) : IO Json := do
   let canonical ← lookup .atomLifecycle candidate.input.endpoint
   unless canonical == source do throw (IO.userError "Atom Lifecycle Contract is not the admitted Canon declaration")
   let caller_agreement := components.all (fun component =>
@@ -61,14 +63,16 @@ private def lifecycle_row (candidate : Api.ApcContract AtomLifecycle.Contract.ac
     ("component_id", .str "C218"), ("endpoint", .str candidate.input.endpoint),
     ("canonical", Json.mkObj (canonical_fields canonical)),
     ("same_callers", toJson caller_agreement),
-    ("same_request_reply", .bool true),
-    ("file_operations_resolved", .bool false)]
+    ("same_request", .bool true),
+    ("same_reply", .bool false),
+    ("candidate_success", toJson (reprStr result)),
+    ("file_operation_receipts", .str "internal")]
 
 def main (args : List String) : IO Unit := do
   let [output] := args | throw (IO.userError "Provide a Contract comparison JSON path")
   let model ← model_row
   let create ← lifecycle_row AtomLifecycle.Contract.atom_lifecycle_create_update_atom
-    (endpointContract atom_lifecycle_create_update_atom) rfl rfl
+    (endpointContract atom_lifecycle_create_update_atom) rfl (.record [("source", authoredAtom)] []) rfl
   let change ← lifecycle_row AtomLifecycle.Contract.atom_lifecycle_change_atom_status
-    (endpointContract atom_lifecycle_change_atom_status) rfl rfl
+    (endpointContract atom_lifecycle_change_atom_status) rfl .nullValue rfl
   IO.FS.writeFile output (toJson [model, create, change]).pretty

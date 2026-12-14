@@ -37,6 +37,11 @@ ComponentManifest(
 
 ## Component Contract
 
+A publishing build returns `Done` only after the Model commit is confirmed.
+The no-Project-input outcome can complete without a publication. Success
+returns any warnings. Failure returns errors and any warnings. The DB
+commit receipt stays internal.
+
 ```lean
 import EndpointContracts
 import BehaviorTraits.classify_invalid_input_and_internal_errors
@@ -66,11 +71,6 @@ def rebuild_model (binding : IpcBinding) : IpcContract access where
   side_effects := .from_access (.db .rw)
   traits := [.classify_errors, .derive_status_from_errors]
   caller := .any_component
-  admit_reply := fun writes reply => match reply with
-    | .done effects _ =>
-      writes.admits_db_receipts effects &&
-        effects.any (·.target == "canon.ops_canon_attempts")
-    | .failed _ effects _ => writes.admits_db_receipts effects
 
 end ModelCompiler.Contract
 ```

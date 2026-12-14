@@ -141,6 +141,17 @@ candidates for the Contracts. Close them against the actual reply and
 effect evidence. The C213 IPC address setting and wire protocol still
 need a verified binding.
 
+For a C213 build that publishes a Model, verify the DB commit inside
+`rebuild_model` before returning `Done`. Its public success reply contains
+`Done` and any warnings. Keep the DB commit receipt internal. Preserve the
+declared no-Project-input outcome and verify both paths at the IPC binding.
+
+C218 declares each Endpoint's observable result and errors. The Tool
+keeps its file-operation choices and receipts internal. Its Access still
+declares the File Adapter permissions. Preserve the existing replies as
+the Canon comparison reference and review the reply change before binding
+the Draft to an actual caller.
+
 ## Endpoint code ownership
 
 A Basic Endpoint has no sub-endpoints. Check all code owned by its

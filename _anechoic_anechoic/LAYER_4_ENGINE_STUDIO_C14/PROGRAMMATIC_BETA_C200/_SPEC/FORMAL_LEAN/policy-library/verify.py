@@ -26,12 +26,14 @@ CONSUMERS = ("EndpointContractChecks", "ModelCompilerRecords", SOLUTION, CHECKS,
 def model_contract():
     atom, = (ROOT.parents[2] / "PROCESSORS_C204" / "01_draft").glob(
         "AN-S-5320@2-draft-SPEC-COMPONENT_MANIFEST--*.md")
-    marker = "\n## Component Contract\n\n```lean\n"
+    marker = "\n## Component Contract\n"
     source = atom.read_text()
     if source.count(marker) != 1:
         raise ValueError(f"{atom}: expected one Component Contract block")
-    code, closing, _ = source.split(marker, 1)[1].partition("\n```")
-    if not closing or not code.strip():
+    section = source.split(marker, 1)[1].split("\n## ", 1)[0]
+    _, opening, body = section.partition("\n```lean\n")
+    code, closing, _ = body.partition("\n```")
+    if not opening or not closing or not code.strip():
         raise ValueError(f"{atom}: expected a closed, nonempty Component Contract")
     return code + "\n"
 

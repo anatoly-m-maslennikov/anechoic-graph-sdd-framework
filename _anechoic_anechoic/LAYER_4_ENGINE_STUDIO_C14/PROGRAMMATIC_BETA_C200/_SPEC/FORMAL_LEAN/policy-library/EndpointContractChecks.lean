@@ -34,11 +34,10 @@ theorem public_caller_scope :
   (ModelCompiler.Contract.rebuild_model test_binding).caller.permits (.component "API Backend") &&
   !(ModelCompiler.Contract.rebuild_model test_binding).caller.permits (.external "operator")
 
-private def reply_check := (ModelCompiler.Contract.rebuild_model test_binding).accepts_reply
-#guard !reply_check (.done [] [])
-#guard !reply_check (.done [⟨"canon.ops_canon_attempts", ""⟩] [])
-#guard !reply_check (.done [⟨"foreign.table", "commit"⟩, ⟨"canon.ops_canon_attempts", "record"⟩] [])
-#guard reply_check (.done [⟨"canon.ops_canon_attempts", "record"⟩] [])
+example : (ModelCompiler.Contract.rebuild_model test_binding).output :=
+  .done [⟨"Manifest skipped", none⟩]
+example : (ModelCompiler.Contract.rebuild_model test_binding).output :=
+  .failed ⟨.internal_error ⟨"publish_outcome_unknown", "Commit not confirmed"⟩ "trace", []⟩ []
 #guard sibling.toApcContract.valid
 #guard sibling.input.endpoint == "read_status"
 #guard sibling.side_effects.database_writes.isEmpty
