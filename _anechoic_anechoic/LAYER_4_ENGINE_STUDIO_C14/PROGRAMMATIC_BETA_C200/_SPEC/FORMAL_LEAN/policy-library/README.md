@@ -78,16 +78,22 @@ or resolve shared helpers or calls.
 
 ### Model Engine
 
-C213's Model trigger reads the exact staged inputs through the DB
-Adapter and compiles them against the prebuilt Canonical Model. An
-empty Project input returns `no_project_input` without publication.
-A validated candidate needs a confirmed receipt for the exact staged
-basis, Model, Templates, and Last handled hashes. A failed compile or
-an unknown commit returns an error and ends the invocation.
-The [typed controls](ModelEngineChecks.lean) exercise those branches.
+C213's Model trigger reads the Model Manifests and Templates from
+`atom_processor.mrt_atoms` through the RO DB Adapter. The initial Atom
+projection uses the bootstrap basis, so this read can precede publication
+of a Project Model. Compilation uses the prebuilt Canonical Model. The Canon Processor publishes
+`canon.mrt_model`, `canon.mrt_resolved_templates`, and the Model build's
+`canon.ops_canon_applied` rows together through the RW DB Adapter.
 
-The proofs constrain the Draft Solution. The C213 publication-decision
-checks bind the actual Lean compiler. The Beta route check covers the
-settlement payload. The typed Model Engine report defines diagnostics.
-DB commit, diagnostic projection, and reply delivery still need
-implementation evidence.
+A candidate needs a confirmed commit receipt for the exact input basis and
+all three outputs. Empty Project input finishes without publication.
+Compile errors and unknown commits end the invocation with an error.
+The Canon Processor can project the terminal report into
+`canon.ops_canon_attempts` and `canon.ops_canon_compile_issues`. Those
+records carry diagnostics and cannot establish a Model commit.
+
+The [proof bundle](PilotGuarantees.lean) selects the Behavior Traits.
+C213 inherits the four C200 [Method Standards](../README.md#method-standard-drafts).
+The [typed controls](ModelEngineChecks.lean) exercise the Model branches.
+The proofs check the Draft. DB writes and runtime reply delivery require
+separate implementation evidence.

@@ -85,59 +85,28 @@ Source-of-truth files are the source layer. Loaders record parsed
 inputs and any necessary carrier evidence in `stg`. The Project DB
 starts at staging.
 
-The following are proposed physical table names for the Beta structure.
+[AN-T-4513](../../../../__TICKETS/TASKS/AN-T-3463-EPIC--move-dbt-style-data-pipelines-into-duckdb/ASSETS/01_draft/AN-T-4513@1-draft-SPEC_PROPOSAL--define-the-programmatic-beta-project-database-schema.md)
+defines the proposed physical table list. One schema identifies each Component
+owner. Table prefixes identify the data role.
 
-| Schema | Tables | Row writer |
-| --- | --- | --- |
-| `stg` | `atoms` | ANECHOIC Loader |
-| `stg` | `realization_files` | Implementation Loader |
-| `ontology` | `applicable_model`, `resolved_templates` | Model Processor |
-| `int` | `realization_nodes`, `realization_edges`, `realization_import_sites`, `realization_import_occurrences`, `realization_call_sites`, `realization_call_occurrences` | Realization Extractor |
-| `mrt` | `atoms`, `atom_graph_relations`, `issues_atoms` | Atom and Relation Projection |
-| `mrt` | `project_structure`, `components`, `endpoints` | Structure Processor |
-| `mrt` | `boundaries`, `contracts`, `solutions` | Formal Spec Processor |
-| `mrt` | `spec_code_findings`, `spec_code_evidence` | Spec-Code Validator |
-| `ops` | `ingestion_issues_atoms` | ANECHOIC Loader |
-| `ops` | `ingestion_issues_realization` | Implementation Loader |
-| `ops` | `model_applied`, `model_attempts` | Model Processor |
-| `ops` | `structure_applied`, `structure_attempts` | Structure Processor |
-| `ops` | `architecture_applied`, `architecture_attempts` | Formal Spec Processor |
-| `ops` | `workspace`, `query_log_records` | IWE Console Services |
+`stg_atoms` and issue tables have closed column lists. `mrt_atoms` has
+required columns and supports Model-derived extensions. Each table's
+Table DDL manifest defines its schema.
 
-### Fixed and extensible columns
+C213 reads Model Manifests and Templates through the RO DB Adapter from
+`atom_processor.mrt_atoms`. The Canon Processor publishes `canon.mrt_model`,
+`canon.mrt_resolved_templates`, and the Model build's
+`canon.ops_canon_applied` rows in one transaction through the RW DB Adapter.
+Engine Runtime compares `atom_processor.mrt_current_hashes` directly with
+`canon.ops_canon_applied`. Engine Runtime reads the Project Manifest
+through the RO File Adapter at startup before opening the Project DB.
+`canon.mrt_project` holds the identity published by the Structure builder.
 
-- `stg.atoms` has a closed column list. Its columns are `filename`,
-  `filepath`, `header` (JSON), and `content`. Its shape is independent
-  of the applicable Model.
-- Ingestion and other issue tables each have a closed column list
-  defined by the owning Table DDL manifest.
-- `mrt.atoms` has required columns and can add columns derived from
-  the applicable Model. Its required column list still needs a decision.
-
-The Table DDL template covers both forms. A closed list can change
-through a revision of its Table DDL manifest.
-
-Use views for these derived read surfaces.
-
-- `mrt.current_hashes` computes Current formal-section hashes.
-- `ops.last_handled` combines the three builder-owned applied tables.
-- `mrt.realization_nodes` and `mrt.realization_edges` expose the published
-  Realization Graph from the extractor's backing tables.
-
-Runtime reads Current and Last handled. Each builder writes its own
-Last handled table in the same transaction as successful publication.
-
-Use `BIZ` for business data with a declared producer. A new table must
-name that producer before it enters the installed catalog. Keep input
-read and parse failures in the loader's issue table. Put validation
-findings from admitted data in the validating Component's output.
-
-Engine Runtime reads the Project Manifest through the RO File Adapter
-at startup, before opening the Project DB. The target schema has no
-Project Manifest projection. The checked-in topology and startup
-receipts still carry the earlier names and Manifest publication path.
-The [write-owner rule](programmatic-beta-spec/DataRoles.lean) applies
-to the existing role catalog while the topology migration is pending.
+In the [Model Engine pilot](policy-library/), the Endpoint graph reads inputs,
+compiles them, and publishes a candidate. The Contract replies with errors
+and warnings. The Canon Processor owns attempts and diagnostics. C213
+inherits the C200 Method Standards and explicitly selects Behavior Traits
+in the [proof bundle](policy-library/PilotGuarantees.lean).
 
 ## Programmatic Beta rules
 

@@ -48,6 +48,9 @@ for module in $modules $checks StatementLimit; do
     source=$(printf '%s' "$module" | tr . /)
     set -- "$@" "$source.lean"
 done
+for module in ModelCompilerManifest ModelCompilerSolution ModelCompilerRecords SpecConsistency PilotGuarantees ModelEngineChecks; do
+    set -- "$@" "../policy-library/$module.lean"
+done
 "$lean" --run StatementLimit.lean "$@"
 
 awk 'BEGIN { for (i = 1; i <= 25; ++i) print "def cap" i " := " i }' > "$scratch/cap.lean"

@@ -62,7 +62,7 @@ private inductive BuildProgress where
 -- The observable success policy allows a no-op only after the compiler reports
 -- no Project input. A candidate requires a commit before returning success.
 private def completes_real_work : BuildProgress → Graph Endpoint SideEffect → Prop
-  | .needs_read, .call (.read_staged _) next =>
+  | .needs_read, .call (.read_model_inputs _) next =>
       ∀ staged, completes_real_work .needs_compile (next staged)
   | .needs_compile, .call (.compile _ _) next =>
       completes_real_work .no_project_input (next none) ∧

@@ -1,5 +1,5 @@
 import PilotGuarantees
-import BehaviorTraits.derive_status_from_errors
+import ModelCompilerRecords
 import BehaviorTraits.end_failed_invocations_without_retry_or_fallback
 
 open FormalSpec ModelCompiler
@@ -17,7 +17,7 @@ private def candidate : ValidatedCandidate := ⟨"model", "templates", [("manife
 
 private def observe (scenario : Scenario) :
     {output : Type} → Endpoint output → Observation output BuildError ManifestWarning SideEffect
-  | _, .read_staged _ =>
+  | _, .read_model_inputs _ =>
     if scenario = .read_failed then ⟨.error ⟨.read_failed "read trace", []⟩, [], []⟩
     else ⟨.ok (if scenario = .empty then [] else ["manifest"]), [], []⟩
   | _, .compile _ staged =>
@@ -42,3 +42,10 @@ private def execute (scenario : Scenario) : Execution BuildError ManifestWarning
   | _ => false
 #guard (execute .committed).reply.status == .done &&
   (execute .committed).confirmed_effects == [.write_new_model_to_db]
+#guard (attempt_result "attempt-1" (execute .all_skipped).reply).status == .failed &&
+  match compile_issues "attempt-1" (execute .all_skipped).reply with
+  | [⟨"attempt-1", .inl ⟨"manifest", "invalid"⟩⟩,
+     ⟨"attempt-1", .inr (.compile_failed "all skipped")⟩] => true
+  | _ => false
+#guard (attempt_result "attempt-2" (execute .commit_unknown).reply).status == .failed &&
+  (compile_issues "attempt-2" (execute .commit_unknown).reply).isEmpty

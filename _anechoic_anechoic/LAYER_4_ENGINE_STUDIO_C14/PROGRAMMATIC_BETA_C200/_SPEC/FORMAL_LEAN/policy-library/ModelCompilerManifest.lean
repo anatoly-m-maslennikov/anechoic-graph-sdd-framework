@@ -5,7 +5,7 @@ namespace ModelCompiler
 open FormalSpec
 
 inductive Capability where
-  | read_staged
+  | read_model_inputs
   | compile_model
   | publish_model
   deriving DecidableEq
@@ -17,10 +17,10 @@ structure Boundaries where
   write_via_db_adapter_rw : List String
 
 def boundaries : Boundaries where
-  allowed_calls := [.read_staged, .compile_model, .publish_model]
+  allowed_calls := [.read_model_inputs, .compile_model, .publish_model]
   caller := "Engine Runtime"
-  read_via_db_adapter_ro := ["Staged Model Manifests", "Staged Templates"]
-  write_via_db_adapter_rw := ["Compiled Model", "Resolved Templates", "Last applied formal hashes"]
+  read_via_db_adapter_ro := ["atom_processor.mrt_atoms"]
+  write_via_db_adapter_rw := ["canon.mrt_model", "canon.mrt_resolved_templates", "canon.ops_canon_applied"]
 
 inductive RebuildCommand where
   | rebuild_model

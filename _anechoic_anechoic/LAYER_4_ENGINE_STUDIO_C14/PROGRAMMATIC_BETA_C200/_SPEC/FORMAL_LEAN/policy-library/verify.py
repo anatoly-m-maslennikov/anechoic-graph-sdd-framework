@@ -17,7 +17,7 @@ MANIFEST = "ModelCompilerManifest"
 SOLUTION = "ModelCompilerSolution"
 CHECKS = "SpecConsistency"
 IDEMPOTENCY = "IdempotencyControl"
-CONSUMERS = (MANIFEST, SOLUTION, CHECKS, "CheckDeclaredBehavior", "PilotGuarantees",
+CONSUMERS = (MANIFEST, SOLUTION, "ModelCompilerRecords", CHECKS, "CheckDeclaredBehavior", "PilotGuarantees",
              "ModelEngineChecks", IDEMPOTENCY, "IdempotencyCounterexample", "FixtureTrait", "ExtensionControl")
 
 
@@ -36,13 +36,15 @@ def compile_sources():
             **{name: (ROOT / f"{name}.lean").read_text() for name in CONSUMERS}}
 
 
-READS = 'read_via_db_adapter_ro := ["Staged Model Manifests", "Staged Templates"]'
+READS = 'read_via_db_adapter_ro := ["atom_processor.mrt_atoms"]'
 MUTATIONS = [
     ("undeclared_call", MANIFEST,
-     "allowed_calls := [.read_staged, .compile_model, .publish_model]",
-     "allowed_calls := [.read_staged, .compile_model]", CHECKS, "solution_respects_boundary"),
-    ("read_outside_scope", MANIFEST, READS, 'read_via_db_adapter_ro := ["Staged Model Manifests"]',
+     "allowed_calls := [.read_model_inputs, .compile_model, .publish_model]",
+     "allowed_calls := [.read_model_inputs, .compile_model]", CHECKS, "solution_respects_boundary"),
+    ("read_outside_scope", MANIFEST, READS, 'read_via_db_adapter_ro := []',
      CHECKS, "solution_respects_db_scope"),
+    ("unadmitted_applied_hash_write", MANIFEST,
+     ', "canon.ops_canon_applied"]', ']', CHECKS, "solution_respects_db_scope"),
     ("undeclared_effect", MANIFEST, "side_effects := [.write_new_model_to_db]", "side_effects := []",
      CHECKS, "solution_respects_contract_effects"),
     ("incompatible_endpoint_output", SOLUTION,

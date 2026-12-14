@@ -32,7 +32,7 @@ structure PublicationReceipt (basis : BuildBasis) (candidate : ValidatedCandidat
 -- Compile may return none for no Project input. All inputs refused is an error.
 -- Publish returns a receipt only after a confirmed transaction commit.
 inductive Endpoint : Type → Type where
-  | read_staged (basis : BuildBasis) : Endpoint StagedInputs
+  | read_model_inputs (basis : BuildBasis) : Endpoint StagedInputs
   | compile (basis : BuildBasis) (staged : StagedInputs) : Endpoint (Option ValidatedCandidate)
   | publish (basis : BuildBasis) (candidate : ValidatedCandidate) : Endpoint (PublicationReceipt basis candidate)
 
@@ -41,16 +41,16 @@ def BuildError.classify : BuildError → ErrorClass
   | _ => .internal_error
 
 def Endpoint.capability : Endpoint output → Capability
-  | .read_staged _ => .read_staged
+  | .read_model_inputs _ => .read_model_inputs
   | .compile _ _ => .compile_model
   | .publish _ _ => .publish_model
 
 def Endpoint.required_reads : Endpoint output → List String
-  | .read_staged _ => ["Staged Model Manifests", "Staged Templates"]
+  | .read_model_inputs _ => ["atom_processor.mrt_atoms"]
   | _ => []
 
 def Endpoint.required_writes : Endpoint output → List String
-  | .publish _ _ => ["Compiled Model", "Resolved Templates", "Last applied formal hashes"]
+  | .publish _ _ => ["canon.mrt_model", "canon.mrt_resolved_templates", "canon.ops_canon_applied"]
   | _ => []
 
 def Endpoint.mechanisms : Endpoint output → List OperationMechanism
@@ -63,7 +63,7 @@ def Endpoint.effects_on_success : Endpoint output → List SideEffect
 
 def rebuild_model (basis : BuildBasis) : RebuildCommand → Graph Endpoint SideEffect
   | .rebuild_model =>
-    .call (.read_staged basis) fun staged =>
+    .call (.read_model_inputs basis) fun staged =>
       .call (.compile basis staged) fun
         | none => .finish []
         | some candidate =>
