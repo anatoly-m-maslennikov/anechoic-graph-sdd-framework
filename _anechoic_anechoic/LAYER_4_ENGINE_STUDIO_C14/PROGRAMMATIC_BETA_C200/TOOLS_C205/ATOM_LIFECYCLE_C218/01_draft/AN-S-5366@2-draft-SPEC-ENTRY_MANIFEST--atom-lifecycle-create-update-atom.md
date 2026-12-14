@@ -21,6 +21,7 @@ atom_lifecycle_create_update_atom
 ```lean
 import ServiceEntries
 import ErrorPolicy
+import AtomLifecycleContract
 
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 
@@ -34,7 +35,7 @@ Create or edit the requested Atom revision.
 ## Contract declaration
 
 ```lean
-def entryContract : Contract := atom_lifecycle_create_update_atom
+def entryContract := AtomLifecycle.Contract.atom_lifecycle_create_update_atom
 ```
 
 ## Solution declaration

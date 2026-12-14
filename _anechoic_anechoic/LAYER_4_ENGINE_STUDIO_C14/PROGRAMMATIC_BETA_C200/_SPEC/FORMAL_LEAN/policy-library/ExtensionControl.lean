@@ -12,12 +12,12 @@ def rejects_empty : RejectsEmptyCommand String where
     subst input
     rfl
 
-def plain_contract : ApiContract String where
+def plain_contract : ExecutionContract String where
   input := String
   output := Report String String
   side_effects := []
 
-def text_contract : ApiContract String :=
+def text_contract : ExecutionContract String :=
   { plain_contract with traits := [rejects_empty.guarantee] }
 
 #guard plain_contract.traits.isEmpty

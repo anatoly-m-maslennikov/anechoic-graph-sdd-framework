@@ -8,7 +8,7 @@ open FormalSpec ModelCompiler
 -- The Model Engine explicitly adopts these Solution traits.
 structure SolutionGuarantees
     {Endpoint : Type → Type} {Effect : Type}
-    (contract : ApiContract Effect) (solution : contract.input → Graph Endpoint Effect)
+    (contract : ExecutionContract Effect) (solution : contract.input → Graph Endpoint Effect)
     (Error Warning : Type) where
   output_is_reply : contract.output = CallReply Error Warning Effect
   errors : ErrorPolicy Error
@@ -45,7 +45,8 @@ def model_compiler_guarantees (basis : BuildBasis) :
     intro command
     cases command
     simp [build_model, Graph.respects, Endpoint.required_reads, Endpoint.effects_on_success,
-      rebuild_model, publication_effects]
+      rebuild_model, publication_effects, Contract.access, Api.Access.database_reads,
+      Api.SideEffects.database_writes]
     intro candidate
     cases candidate <;> simp [Graph.respects]
   respects_operation_mechanisms := by

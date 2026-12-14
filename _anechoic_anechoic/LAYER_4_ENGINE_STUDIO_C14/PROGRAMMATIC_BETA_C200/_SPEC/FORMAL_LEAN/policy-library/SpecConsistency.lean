@@ -6,13 +6,14 @@ open FormalSpec ModelCompiler
 
 theorem recorder_respects_contract (has_compile_issues : Bool) :
     ∀ write ∈ record_effects has_compile_issues, write ∈ rebuild_model.side_effects := by
-  cases has_compile_issues <;> simp [record_effects, rebuild_model]
+  cases has_compile_issues <;> simp [record_effects, rebuild_model, Contract.access, Api.SideEffects.database_writes]
 
 theorem solution_respects_db_scope (basis : BuildBasis) :
     (build_model basis .rebuild_model).respects
       (fun {_} call => ∀ read ∈ call.required_reads, read ∈ rebuild_model.access)
       (fun _ => True) := by
-  simp [build_model, Graph.respects, Endpoint.required_reads, rebuild_model]
+  simp [build_model, Graph.respects, Endpoint.required_reads, rebuild_model,
+    Contract.access, Api.Access.database_reads]
   intro candidate
   cases candidate <;> simp [Graph.respects]
 
@@ -22,7 +23,8 @@ theorem solution_respects_contract_effects (basis : BuildBasis) :
       (fun effect => effect ∈ rebuild_model.side_effects) := by
   simp [build_model, Graph.respects]
   intro candidate
-  cases candidate <;> simp [Graph.respects, rebuild_model, publication_effects]
+  cases candidate <;> simp [Graph.respects, rebuild_model, publication_effects,
+    Contract.access, Api.SideEffects.database_writes]
 
 theorem solution_uses_contract_input :
     rebuild_model.input = RebuildCommand := rfl

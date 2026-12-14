@@ -33,30 +33,40 @@ ComponentManifest(
 )
 ```
 
-## Component Boundaries
-
-```python
-{}
-```
-
-## Formal Boundaries
-
-```lean
-import Manifest
-
-open Anechoic.Programmatic
-
-def componentBoundaries := (manifest .atomLifecycle).allow
-```
-
 ## Component Contract
 
 ```lean
-import CompleteInventory
+import EndpointAdmission
+import EndpointContracts
 
-open Anechoic.Programmatic.Endpoint
+open FormalSpec FormalSpec.Api
+open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 
-def componentAPI := componentInventory .atomLifecycle
+namespace AtomLifecycle.Contract
+
+def access : Api.Access where
+  imports := [.db_adapter .ro, .file_adapter .ro, .file_adapter .rw]
+  calls := []
+
+def atom_lifecycle_create_update_atom : ApcContract access :=
+  let spec := endpointContract Anechoic.Programmatic.Endpoint.atom_lifecycle_create_update_atom
+  { input := .call spec.name { value // acceptsRequest spec value }
+    output := { reply // acceptsReply spec reply }
+    side_effects := .from_access (.file .rw)
+    caller := .only (spec.callers.filterMap fun
+      | .component component => some (displayName component)
+      | _ => none) }
+
+def atom_lifecycle_change_atom_status : ApcContract access :=
+  let spec := endpointContract Anechoic.Programmatic.Endpoint.atom_lifecycle_change_atom_status
+  { input := .call spec.name { value // acceptsRequest spec value }
+    output := { reply // acceptsReply spec reply }
+    side_effects := .from_access (.file .rw)
+    caller := .only (spec.callers.filterMap fun
+      | .component component => some (displayName component)
+      | _ => none) }
+
+end AtomLifecycle.Contract
 ```
 
 ## Solution

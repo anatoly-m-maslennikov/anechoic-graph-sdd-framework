@@ -21,6 +21,7 @@ rebuild_model
 ```lean
 import EndpointAdmission
 import ErrorPolicy
+import ModelEngineContract
 
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 
@@ -36,7 +37,7 @@ and errors after Canon records the build attempt and diagnostics.
 ## Contract declaration
 
 ```lean
-def entryContract : Contract := rebuild_model
+def entryContract := ModelCompiler.Contract.rebuild_model
 ```
 
 ## Solution declaration

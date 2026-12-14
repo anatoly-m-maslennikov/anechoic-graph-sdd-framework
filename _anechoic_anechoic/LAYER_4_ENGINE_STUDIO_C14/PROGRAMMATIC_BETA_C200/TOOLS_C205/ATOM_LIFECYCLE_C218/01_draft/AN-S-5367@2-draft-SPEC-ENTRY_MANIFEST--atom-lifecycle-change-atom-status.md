@@ -21,6 +21,7 @@ atom_lifecycle_change_atom_status
 ```lean
 import ServiceEntries
 import ErrorPolicy
+import AtomLifecycleContract
 
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 
@@ -34,7 +35,7 @@ Apply the admitted Atom status transition.
 ## Contract declaration
 
 ```lean
-def entryContract : Contract := atom_lifecycle_change_atom_status
+def entryContract := AtomLifecycle.Contract.atom_lifecycle_change_atom_status
 ```
 
 ## Solution declaration

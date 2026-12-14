@@ -19,13 +19,13 @@ Lean Spec and Realization validation
 
 ## Objective
 
-Check Programmatic Beta against its formal Boundaries, Contracts, and Solutions. Reuse Spec Bind, the Realization Graph, and the existing test suites.
+Check Programmatic Beta against its declared Access, Contracts, and Solutions. Reuse Spec Bind, the Realization Graph, and the existing test suites.
 
 Pilot the shared Policy Library on the C213 Model Compiler first, then apply it to Atom Lifecycle (Beta C218 and Current C111). Keep the C201 startup qualification in scope.
 
 ## Build order
 
-Build the formal libraries top-down. Start with the ANECHOIC Model, then the Project Model and Project Structure. Build the Formal Specs on that foundation in Boundary, Contract, and Solution order. Each library imports the declarations it needs from its predecessors.
+Build the formal libraries top-down. Start with the ANECHOIC Model, then the Project Model and Project Structure. Build the Formal Specs on that foundation. Declare Access and Endpoint Contracts first, then Solutions. Each library imports the declarations it needs from its predecessors.
 
 Build Realization validation bottom-up. Start with one real entry point and capture its calls, state changes, and effects. Bind that evidence to the exact formal claims and check it against the libraries. Expand coverage from the first slice.
 
@@ -37,11 +37,11 @@ Build Realization validation bottom-up. Start with one real entry point and capt
 
 ## Behavior Traits and Lean primitives
 
-- Use Method Standards for artifact rules inherited by a Component and its descendants. Use Behavior Traits for obligations referenced from formal Boundaries, Contracts, and Solutions. Author each Trait as a separate Atom. A Boundary, Contract, or Solution must adopt it explicitly within the owning Component's subtree. Python prepares inputs, runs checks, and records evidence.
+- Use Method Standards for artifact rules inherited by a Component and its descendants. Use Behavior Traits for obligations referenced from Contracts and Solutions. Author each Trait as a separate Atom. The Contract or Solution must adopt it explicitly within the owning Component's subtree. Python prepares inputs, runs checks, and records evidence.
 - Default to explicit error delivery, status derived from errors, confirmed success, complete Solution paths, and declared calls and effects. Use 400 and 500 for invalid input and internal error within the Beta HTTP scope.
 - End a failed invocation with one report. Prohibit automatic retries, fallback, custom undo, and elapsed operation deadlines. Preserve native DB transaction abort, cancellation, and independently confirmed effects.
 - Require an Endpoint that opts in to idempotency to declare equivalent requests and the relevant state, then prove that a repeated request preserves that state. Idempotency grants no replay.
-- Compile the Specs against their Boundaries and the Contracts of the Endpoints they call. Verify the bound implementation separately. Retain a valid control and a deliberate contradiction for each checked Policy. Report unbound behavior as unverified.
+- Compile the Specs against their Access and the Contracts of the Endpoints they call. Verify the bound implementation separately. Retain a valid control and a deliberate contradiction for each checked Policy. Report unbound behavior as unverified.
 
 The [C213 pilot](../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/_SPEC/FORMAL_LEAN/policy-library/README.md) compiles the Behavior Trait Atoms and rejects 14 deliberate contradictions.
 Six proofs run against the actual C213 publication decision in the Model verifier.
@@ -61,6 +61,29 @@ no Last handled hashes. The qualified Solution tests exact commit
 receipt structure, all-skipped failure, read failure, and unknown
 commit. Runtime publication and caller delivery remain open.
 
+## Component Access and Endpoint Contracts
+
+- Use one `access` declaration and one or more named Endpoint
+  declarations in each component's Formal Contract. Keep permitted
+  imports, outbound calls, and exact DB RO and RW scopes in Access.
+- Use the shared `ApcContract` and protocol-specific extensions for
+  IPC, imports, HTTP, and SOAP. An IPC binding declares the socket
+  transport and message protocol. The request names the Endpoint.
+- Declare reply and Behavior Traits in the Contract. Declare each
+  possible side effect explicitly and select its permitted scope from
+  Access. Preserve the existing Endpoint inventory and authority.
+- Start with C213 and verify that sibling Endpoints can share Access
+  without acquiring undeclared side effects. Check which existing
+  Behavior Traits apply at the Contract. Retain existing Solutions
+  and their checks while the Contract primitives are adopted.
+
+C213 adopts error classification and status derived from errors.
+C218 shares one Access declaration across its two admitted Atom
+Lifecycle Endpoints. Confirmed success and full failure delivery are
+candidates for the Contracts. Close them against the actual reply and
+effect evidence. The C213 IPC address setting and wire protocol still
+need a verified binding.
+
 ## Endpoint code ownership
 
 A Basic Endpoint has no sub-endpoints. Check all code owned by its
@@ -77,7 +100,7 @@ approximate ownership in the Python pilot.
 ## Declared Behavior Trait
 
 Check observable source effects against the bound Endpoint Contract and
-Component Boundaries. A new effect without exact authority fails the
+Component Access. A new effect without exact authority fails the
 pilot diff check. Report unresolved targets or bindings for review.
 Keep a read-only inventory of existing effects and their source locations.
 Check existing callers and governing Specs before removing a finding.

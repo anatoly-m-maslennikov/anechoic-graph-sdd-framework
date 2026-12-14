@@ -82,9 +82,13 @@ def classify_errors (cause : Type) : Guarantee Input where
   evidence := ⟨CallError.policy⟩
 
 -- An adopter can require a typed report with this error mapping.
-structure ContractGuarantees (contract : ApiContract Effect) (Error Warning : Type) where
+structure ContractGuarantees (contract : ExecutionContract Effect) (Error Warning : Type) where
   output_is_report : contract.output = Report Error Warning
   errors : ErrorPolicy Error
+
+def Api.Trait.classify_errors {Cause Warning : Type} : Api.Trait (Api.Reply (CallError Cause) Warning) where
+  name := "classify_errors"
+  guarantee := FormalSpec.classify_errors Cause
 
 end FormalSpec
 ```

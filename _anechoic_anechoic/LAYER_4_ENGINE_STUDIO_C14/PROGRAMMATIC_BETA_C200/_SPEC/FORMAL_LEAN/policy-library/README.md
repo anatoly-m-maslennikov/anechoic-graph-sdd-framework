@@ -1,10 +1,10 @@
 # Spec vs Code pilot
 
 A Behavior Trait states what a Component or Endpoint must do or must
-never do. A Boundary, Contract, or Solution can adopt Traits owned by
+never do. A Contract or Solution can adopt Traits owned by
 its Component or an ancestor. Availability does not impose the Trait.
 A Method Standard applies automatically to its Component and
-descendants, outside Boundaries, Contracts, and Solutions.
+descendants, outside Access, Contracts, and Solutions.
 
 The [Beta rule inventory](../README.md#programmatic-beta-rules) links
 each Draft Atom. Its Formal Trait block contains the authoritative
@@ -78,19 +78,31 @@ or resolve shared helpers or calls.
 
 ### Model Engine
 
-The Model Engine has one black-box Contract. It declares who can call
-`rebuild_model`, its input and reply, and the permitted database access
-and effects. The Solution defines how the Engine reads, compiles,
-publishes, and records the outcome.
+The C213 Component Draft declares one `access` and one
+`rebuild_model` Endpoint. Access lists the imported adapters, outbound
+calls, and the exact DB table permissions. The Contract names the
+request, declares its reply, and selects possible writes with
+`side_effects := .from_access (.db .rw)`. The Endpoint and the existing
+execution checks share that table scope.
 
-The Contract is named `rebuild_model`. A DB entry in `side_effects`
-declares the permitted write and its RW mode. `access` declares the RO
-input. Each permitted table and mode appears once in the Contract.
+`EndpointContracts.lean` defines `ApcContract`, its IPC, import, HTTP,
+and SOAP extensions, and the shared request, reply, and effect
+declarations. `IpcBinding` identifies the transport, address setting,
+and wire protocol. Trait Atoms can supply new typed declarations to
+the shared `traits` field. The C213 Draft takes its binding as a parameter
+until the running connection is specified and verified. It declares
+the call without a business payload.
 
-The Endpoint Contract declares the effects of each successful reply.
-`committed` confirms Model publication, applied hashes, and build records.
-`no_project_input` confirms only build records. The failure reply still
-needs a structured body to expose warnings and any confirmed effects.
+C218's Component Draft shares Access across its Create Update Atom
+and Change Atom Status Endpoints. Each uses the admitted request and
+reply predicates and projects the admitted caller list. The existing
+Endpoint inventory remains the source of route, payload, and caller
+authority. Its imported File Adapter provides the declared write effect.
+
+The existing C213 wire Contract still declares `committed` and
+`no_project_input` outcomes. Its failure format still needs a structured
+body for warnings and confirmed effects. Formal Contract adoption
+does not establish a deployed IPC route or replace wire verification.
 
 Any Component may call C213's Model rebuild Endpoint, including Engine
 Runtime and API Backend. The Endpoint reads the Model Manifests and Templates from
@@ -114,11 +126,15 @@ The reply preserves the build's errors, warnings, and confirmed effects.
 A failed or unknown recording adds an error to that reply. The recorded
 status describes the Model build before the recording step.
 
-The [proof bundle](PilotGuarantees.lean) selects the Behavior Traits.
-The Contract lists error classification and status in `traits`. Its
-output declares a Done reply with confirmed effects and warnings, or a
-Failed reply with errors, confirmed effects, and warnings. The Model
-Engine supplies build failure causes and Manifest warnings.
+The [proof bundle](PilotGuarantees.lean) checks the existing execution.
+The C213 Contract adopts error classification and status from errors.
+Failure delivery with warnings and confirmed effects is a candidate
+for explicit Contract adoption once the wire carries that reply.
+Confirmed success needs exact commit evidence. No retry or fallback,
+complete branch settlement, and native transaction abort remain
+checked at the Solution. Idempotency needs its own state and
+repetition proof.
+
 C213 inherits the four C200 [Method Standards](../README.md#method-standard-drafts).
 The [typed controls](ModelEngineChecks.lean) exercise the Model branches.
 The proofs check the Draft. DB writes and runtime reply delivery require

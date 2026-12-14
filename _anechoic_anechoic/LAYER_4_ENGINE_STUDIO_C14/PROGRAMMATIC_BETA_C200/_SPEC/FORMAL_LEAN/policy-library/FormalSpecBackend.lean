@@ -21,7 +21,7 @@ structure Guarantee (Input : Type) where
   trait : Type → Type 1
   evidence : trait Input
 
-structure ApiContract (Effect : Type) where
+structure ExecutionContract (Effect : Type) where
   side_effects : List Effect
   input : Type
   output : Type
@@ -50,6 +50,25 @@ def Errors.to_list (errors : Errors Error) : List Error := errors.first :: error
 inductive CallReply (Error Warning Effect : Type) where
   | done (effects : List Effect) (warnings : List Warning)
   | failed (errors : Errors Error) (effects : List Effect) (warnings : List Warning)
+
+namespace Api
+
+structure Failure where
+  code : String
+  diagnostic : String
+
+structure Warning where
+  diagnostic : String
+  source : Option String := none
+
+abbrev Reply (Error Warning : Type) :=
+  CallReply Error Warning String
+
+structure Trait (Output : Type) where
+  name : String
+  guarantee : Guarantee Output
+
+end Api
 
 structure Observation (Value Error Warning Effect : Type) where
   result : Except (Errors Error) Value

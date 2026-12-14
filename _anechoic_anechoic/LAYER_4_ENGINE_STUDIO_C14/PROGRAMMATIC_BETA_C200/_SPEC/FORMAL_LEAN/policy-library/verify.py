@@ -13,13 +13,27 @@ from behavior_traits import trait_sources
 
 ROOT = Path(__file__).resolve().parent
 BACKEND = "FormalSpecBackend"
+CONTRACT = "ModelEngineContract"
 MANIFEST = "ModelCompilerManifest"
 SOLUTION = "ModelCompilerSolution"
 CHECKS = "SpecConsistency"
 IDEMPOTENCY = "IdempotencyControl"
 ERROR_TRAIT = "BehaviorTraits/classify_invalid_input_and_internal_errors"
-CONSUMERS = (MANIFEST, "ModelCompilerRecords", SOLUTION, CHECKS, "CheckDeclaredBehavior", "PilotGuarantees",
+CONSUMERS = ("EndpointContractChecks", "ModelCompilerRecords", SOLUTION, CHECKS, "CheckDeclaredBehavior", "PilotGuarantees",
              "ModelEngineChecks", IDEMPOTENCY, "IdempotencyCounterexample", "FixtureTrait", "ExtensionControl")
+
+
+def model_contract():
+    atom, = (ROOT.parents[2] / "PROCESSORS_C204" / "01_draft").glob(
+        "AN-S-5320@2-draft-SPEC-COMPONENT_MANIFEST--*.md")
+    marker = "\n## Component Contract\n\n```lean\n"
+    source = atom.read_text()
+    if source.count(marker) != 1:
+        raise ValueError(f"{atom}: expected one Component Contract block")
+    code, closing, _ = source.split(marker, 1)[1].partition("\n```")
+    if not closing or not code.strip():
+        raise ValueError(f"{atom}: expected a closed, nonempty Component Contract")
+    return code + "\n"
 
 
 def compile_sources():
@@ -34,22 +48,30 @@ def compile_sources():
     ordered = TopologicalSorter(dependencies).static_order()
     return {BACKEND: (ROOT / f"{BACKEND}.lean").read_text(),
             **{name: traits[name] for name in ordered},
+            "EndpointContracts": (ROOT / "EndpointContracts.lean").read_text(),
+            CONTRACT: model_contract(),
+            MANIFEST: (ROOT / f"{MANIFEST}.lean").read_text(),
             **{name: (ROOT / f"{name}.lean").read_text() for name in CONSUMERS}}
 
 
-READS = 'access := [.db "atom_processor.mrt_atoms" .ro]'
+READS = '  db.ro := ["atom_processor.mrt_atoms"]\n'
 MUTATIONS = [
+    ("read_as_side_effect", CONTRACT,
+     ".from_access (.db .rw)", ".from_access (.db .ro)", CONTRACT, "WriteMode.ro"),
+    ("omitted_contract_side_effect", CONTRACT,
+     ".from_access (.db .rw)", ".none", "EndpointContractChecks", "contract_effects_match_execution"),
     ("undeclared_read", SOLUTION,
      '[.db "atom_processor.mrt_atoms" .ro]', '[.db "atom_processor.mrt_atoms" .ro, .db "canon.mrt_project" .ro]',
      CHECKS, "solution_respects_db_scope"),
-    ("read_outside_scope", MANIFEST, READS, 'access := []',
+    ("read_outside_scope", CONTRACT, READS, '',
      CHECKS, "solution_respects_db_scope"),
-    ("wrong_read_mode", MANIFEST, READS, 'access := [.db "atom_processor.mrt_atoms" .rw]',
+    ("wrong_read_mode", MANIFEST, "access := Contract.access.database_reads",
+     'access := [.db "atom_processor.mrt_atoms" .rw]',
      CHECKS, "solution_respects_db_scope"),
-    ("unadmitted_applied_hash_write", MANIFEST,
-     '    .db "canon.ops_canon_applied" .rw,\n', '', CHECKS, "solution_respects_contract_effects"),
-    ("unadmitted_compile_issue_write", MANIFEST,
-     ',\n    .db "canon.ops_canon_compile_issues" .rw]', ']', CHECKS, "recorder_respects_contract"),
+    ("unadmitted_applied_hash_write", CONTRACT,
+     '    "canon.ops_canon_applied",\n', '', CHECKS, "solution_respects_contract_effects"),
+    ("unadmitted_compile_issue_write", CONTRACT,
+     ',\n    "canon.ops_canon_compile_issues"', '', CHECKS, "recorder_respects_contract"),
     ("undeclared_record_effect", "ModelCompilerRecords",
      '.db "canon.ops_canon_compile_issues" .rw]', '.db "canon.ops_canon_compile_issues" .rw, .db "canon.mrt_project" .rw]',
      CHECKS, "recorder_respects_contract"),
@@ -108,6 +130,8 @@ def compile_case(lean, directory, sources, mutation=None):
     return None, ""
 
 def matches_obligation(directory, module, target, log):
+    if target == "WriteMode.ro":
+        return re.search(r": error(?:\([^)]*\))?:", log) is not None and target in log
     if target == "Application type mismatch":
         return target in log and "ValidatedCandidate" in log
     if target == "Missing cases":

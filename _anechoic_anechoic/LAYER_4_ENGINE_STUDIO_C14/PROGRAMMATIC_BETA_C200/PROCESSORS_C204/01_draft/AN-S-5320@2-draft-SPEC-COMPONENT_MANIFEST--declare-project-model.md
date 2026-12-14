@@ -35,24 +35,37 @@ ComponentManifest(
 )
 ```
 
-## Formal Boundaries
-
-```lean
-import Manifest
-
-open Anechoic.Programmatic
-
-def component_boundaries := (manifest .projectModel).allow
-```
-
 ## Component Contract
 
 ```lean
-import EndpointAdmission
+import EndpointContracts
+import BehaviorTraits.classify_invalid_input_and_internal_errors
+import BehaviorTraits.derive_status_from_errors
 
-open Anechoic.Programmatic.Endpoint
+open FormalSpec FormalSpec.Api
 
-def component_api := admittedComponentInventory .projectModel
+namespace ModelCompiler.Contract
+
+def access : Api.Access where
+  imports := [.db_adapter .ro, .db_adapter .rw]
+  calls := []
+  db.ro := ["atom_processor.mrt_atoms"]
+  db.rw := [
+    "canon.mrt_model",
+    "canon.mrt_resolved_templates",
+    "canon.ops_canon_applied",
+    "canon.ops_canon_attempts",
+    "canon.ops_canon_compile_issues"
+  ]
+
+def rebuild_model (binding : IpcBinding) : IpcContract access where
+  binding := binding
+  input := .call "rebuild_model"
+  output := Reply (CallError Failure) Warning
+  side_effects := .from_access (.db .rw)
+  traits := [.classify_errors, .derive_status_from_errors]
+
+end ModelCompiler.Contract
 ```
 
 ## Solution

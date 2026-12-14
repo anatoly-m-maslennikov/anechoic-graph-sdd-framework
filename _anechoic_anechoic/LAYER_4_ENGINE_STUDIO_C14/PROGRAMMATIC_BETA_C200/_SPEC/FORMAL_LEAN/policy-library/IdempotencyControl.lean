@@ -15,7 +15,7 @@ def replace_value : Idempotency Nat where
     intro initial first later same
     exact same.symm
 
-def replace_contract : ApiContract String where
+def replace_contract : ExecutionContract String where
   input := Nat
   output := Report Empty String
   side_effects := ["replace value"]

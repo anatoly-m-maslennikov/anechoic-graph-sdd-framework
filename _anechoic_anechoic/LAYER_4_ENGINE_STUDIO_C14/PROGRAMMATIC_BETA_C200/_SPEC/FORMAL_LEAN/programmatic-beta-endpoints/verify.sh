@@ -60,21 +60,38 @@ done
 "$lean" --root="$scratch" "$scratch/c201_solution.lean"
 set -- "$@" "$scratch/c201_boundaries.lean" "$scratch/c201_contract.lean" "$scratch/c201_solution.lean"
 
+check_entry_manifest() {
+    entry_source=$1
+    entry_module=$2
+    extract_lean_section "$entry_source" '## Identity' "$scratch/entry_identity.lean"
+    extract_lean_section "$entry_source" '## Contract declaration' "$scratch/entry_contract.lean"
+    extract_lean_section "$entry_source" '## Solution declaration' "$scratch/entry_solution.lean"
+    cat "$scratch/entry_identity.lean" "$scratch/entry_contract.lean" "$scratch/entry_solution.lean" \
+        > "$scratch/$entry_module.lean"
+    "$lean" --root="$scratch" -DwarningAsError=true "$scratch/$entry_module.lean"
+}
+
+python3 "$root/../policy-library/verify.py" "$lean" --report-dir "$scratch/contract-check"
+contract_modules="$scratch/contract-check/runs/baseline"
+export LEAN_PATH="$scratch:$contract_modules"
+
 c213_manifest="$project/PROCESSORS_C204/01_draft/AN-S-5320@2-draft-SPEC-COMPONENT_MANIFEST--declare-project-model.md"
 c213_endpoint="$project/PROCESSORS_C204/PROJECT_MODEL_C213/01_draft/AN-S-5359@2-draft-SPEC-ENTRY_MANIFEST--rebuild-model.md"
-extract_lean_section "$c213_manifest" '## Formal Boundaries' "$scratch/c213_boundaries.lean"
-extract_lean_section "$c213_manifest" '## Component Contract' "$scratch/c213_contract.lean"
 extract_lean_section "$c213_manifest" '## Solution' "$scratch/c213_solution.lean"
-extract_lean_section "$c213_endpoint" '## Identity' "$scratch/c213_endpoint_identity.lean"
-extract_lean_section "$c213_endpoint" '## Contract declaration' "$scratch/c213_endpoint_contract.lean"
-extract_lean_section "$c213_endpoint" '## Solution declaration' "$scratch/c213_endpoint_solution.lean"
-cat "$scratch/c213_endpoint_identity.lean" "$scratch/c213_endpoint_contract.lean" \
-    "$scratch/c213_endpoint_solution.lean" > "$scratch/c213_endpoint.lean"
-for section in c213_boundaries c213_contract c213_solution c213_endpoint; do
-    "$lean" --root="$scratch" -DwarningAsError=true "$scratch/$section.lean"
-    set -- "$@" "$scratch/$section.lean"
-done
-printf '%s\n' 'PASS C213 Model Engine and Endpoint Draft sections'
+"$lean" --root="$scratch" -DwarningAsError=true "$scratch/c213_solution.lean"
+check_entry_manifest "$c213_endpoint" c213_endpoint
+
+c218_manifest="$project/TOOLS_C205/01_draft/AN-S-5325@2-draft-SPEC-COMPONENT_MANIFEST--declare-atom-lifecycle.md"
+c218_entries="$project/TOOLS_C205/ATOM_LIFECYCLE_C218/01_draft"
+extract_lean_section "$c218_manifest" '## Component Contract' "$scratch/AtomLifecycleContract.lean"
+"$lean" --root="$scratch" -DwarningAsError=true -o "$scratch/AtomLifecycleContract.olean" "$scratch/AtomLifecycleContract.lean"
+"$lean" -DwarningAsError=true AtomLifecycleContractChecks.lean
+check_entry_manifest "$c218_entries/AN-S-5366@2-draft-SPEC-ENTRY_MANIFEST--atom-lifecycle-create-update-atom.md" c218_create_update
+check_entry_manifest "$c218_entries/AN-S-5367@2-draft-SPEC-ENTRY_MANIFEST--atom-lifecycle-change-atom-status.md" c218_change_status
+set -- "$@" "$contract_modules/ModelEngineContract.lean" "$scratch/c213_solution.lean" "$scratch/c213_endpoint.lean" \
+    "$scratch/AtomLifecycleContract.lean" "$scratch/c218_create_update.lean" "$scratch/c218_change_status.lean" \
+    AtomLifecycleContractChecks.lean "$root/../policy-library/EndpointContracts.lean"
+printf '%s\n' 'PASS C213 and C218 Component Contracts and Endpoint Drafts'
 
 checks='EpicPromotionChecks RebuildRetirementChecks RouteChecks FileChecks DatabaseChecks CatalogBindingChecks PublicAdmissionChecks LoaderChecks AnalysisProjectionChecks WorkbenchResultState WorkbenchBindingChecks WorkbenchReplyChecks WorkbenchReplyBindingChecks StorageSqlChecks PipelineExecutionChecks ComponentWiring EndpointAdmissionChecks InvokeToolBinding'
 for m in $checks; do

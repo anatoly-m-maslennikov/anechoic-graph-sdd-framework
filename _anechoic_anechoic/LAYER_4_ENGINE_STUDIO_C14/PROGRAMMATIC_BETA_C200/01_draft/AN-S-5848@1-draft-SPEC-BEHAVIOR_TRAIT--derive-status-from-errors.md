@@ -59,5 +59,9 @@ def Execution.to_reply (execution : Execution Error Warning Effect) : CallReply 
   | [] => .done execution.confirmed_effects execution.reply.warnings
   | first :: rest => .failed ⟨first, rest⟩ execution.confirmed_effects execution.reply.warnings
 
+def Api.Trait.derive_status_from_errors {Error Warning : Type} : Api.Trait (Api.Reply Error Warning) where
+  name := "derive_status_from_errors"
+  guarantee := FormalSpec.derive_status_from_errors Error Warning
+
 end FormalSpec
 ```
