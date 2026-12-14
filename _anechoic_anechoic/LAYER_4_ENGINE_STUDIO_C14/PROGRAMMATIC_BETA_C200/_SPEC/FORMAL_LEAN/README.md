@@ -55,6 +55,59 @@ Run `python3 policy-library/verify.py /absolute/path/to/lean`. Add
 and deliberately conflicting controls.
 
 
+## Project database schema and write ownership
+
+Use the data roles from AN-T-4179 in a separate DuckDB database for each
+Project. The installed catalog identifies each physical table by database
+and qualified name. It assigns one Component as the row writer. Only
+that Component may insert, replace, update, or delete rows. A reader
+uses the DB Adapter in RO mode.
+
+The DB Server executes SQL for the calling owner. Database Maintenance
+installs the schema and coordinates retention using the protected
+generation set. Each owner performs the resulting deletes for its own
+tables. Installing the schema grants DDL authority only.
+
+For the proposed Beta structure, assign the table families as follows.
+These are target names and ownership decisions for that structure.
+
+| Role | Target tables or table family | Row writer |
+| --- | --- | --- |
+| `src` | `atom_carriers`, when persistent carrier evidence is needed | ANECHOIC Loader |
+| `src` | `realization_sources`, when persistent source evidence is needed | Implementation Loader |
+| `stg` | `atoms` | ANECHOIC Loader |
+| `stg` | `realization_files` | Implementation Loader |
+| `ontology` | `applicable_model`, `resolved_templates` | Model Processor |
+| `int` | Realization nodes, import and call sites, occurrences, and graph backing tables | Realization Extractor |
+| `mrt` | Published Atoms, Relations, and Atom findings | Atom and Relation Projection |
+| `mrt` | Project Structure, Components, and standalone Endpoint identities | Structure Processor |
+| `mrt` | Compiled Boundaries, Contracts, and Solutions | Formal Spec Processor |
+| `mrt` | Published Realization Graph | Realization Extractor |
+| `mrt` | Spec-Code findings and evidence status | Spec-Code Validator |
+| `ops` | `ingestion_issues_atoms` | ANECHOIC Loader |
+| `ops` | `ingestion_issues_realization` | Implementation Loader |
+| `ops` | `model_applied`, `model_attempts` | Model Processor |
+| `ops` | `structure_applied`, `structure_attempts` | Structure Processor |
+| `ops` | `architecture_applied`, `architecture_attempts` | Formal Spec Processor |
+| `ops` | Persisted Console state and query log | IWE Console Services |
+
+Current formal-section hashes are a Data Projection. Runtime reads
+Current and Last handled. Each builder writes its own Last handled
+table in the same transaction as its successful publication. A single
+Last handled view can expose all three tables to Runtime.
+
+Use `BIZ` for business data with a declared producer. A new table must
+name that producer before it enters the installed catalog. Keep input
+read and parse failures in the loader's issue table. Put validation
+findings from admitted data in the validating Component's output.
+
+Engine Runtime reads the Project Manifest through the RO File Adapter
+at startup, before opening the Project DB. The target schema has no
+Project Manifest projection. The checked-in topology and startup
+receipts still carry the earlier names and Manifest publication path.
+The [write-owner rule](programmatic-beta-spec/DataRoles.lean) applies
+to the existing role catalog while the topology migration is pending.
+
 ## Programmatic Beta rules
 
 The Beta Model admits `method_standard` and `behavior_trait` as

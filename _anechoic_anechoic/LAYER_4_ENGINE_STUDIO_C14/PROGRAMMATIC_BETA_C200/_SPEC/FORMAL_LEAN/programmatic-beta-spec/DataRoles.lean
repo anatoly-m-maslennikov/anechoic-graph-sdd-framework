@@ -34,7 +34,7 @@ def roleAdmitsWrite (caller : Component) (action : DataAction) (role : DataRole)
   match action with
   | .read => false
   | .installSchema => caller == .processors
-  | .maintain => caller == .processors && canMaintain role
+  | .maintain => caller == sourceOwner role && canMaintain role
   | .publish => caller == sourceOwner role &&
     (match role with
     | .lastApplied owner | .processorDiagnostics owner =>
@@ -94,7 +94,7 @@ def roleScopedGrant (grant : DatabaseGrant) (catalog : DataRoleCatalog) (action 
   grant.writable.all (fun id => (find id).any (roleAdmitsWrite caller action ∘ (·.role)))
 
 /-- Role policy constrains the DB engine's generic observation.
-    Maintenance authority deletes rows; only their publisher can replace them. -/
+    Only the table owner may publish or delete rows. Schema installation is DDL. -/
 def fitsRoleInspection (action : DataAction) (inspection : SqlInspection) : Bool :=
   inspection.footprints.all fun footprint =>
     match action with
@@ -102,6 +102,13 @@ def fitsRoleInspection (action : DataAction) (inspection : SqlInspection) : Bool
     | .publish => [SqlKind.readOnly, .write, .schemaDefinition, .rowDelete].contains footprint.kind
     | .maintain => [SqlKind.readOnly, .rowDelete].contains footprint.kind
     | .installSchema => footprint.kind == .schemaDefinition
+
+theorem rowWriteRequiresOwner (caller : Component) (role : DataRole) (action : DataAction)
+    (rowWrite : action = .publish ∨ action = .maintain)
+    (admitted : roleAdmitsWrite caller action role = true) : caller = sourceOwner role := by
+  rcases rowWrite with rfl | rfl <;>
+    simp only [roleAdmitsWrite, Bool.and_eq_true, beq_iff_eq] at admitted <;>
+    exact admitted.1
 
 theorem uniqueRolePublisher (left right : Component) (role : DataRole)
     (a : roleAdmitsWrite left .publish role = true)
@@ -122,7 +129,9 @@ def verifiesRoleIssuance (catalog : DataRoleCatalog) (grant : DatabaseGrant)
   issued.grant == grant && issued.catalog == catalog && roleScopedGrant grant catalog issued.action
 
 example : roleAdmitsWrite .anechoicLoader .publish .implementationStage = false := by decide
-example : roleAdmitsWrite .processors .maintain .anechoicParseIssues = true := by decide
+example : roleAdmitsWrite .anechoicLoader .maintain .anechoicParseIssues = true ∧
+    roleAdmitsWrite .processors .maintain .anechoicParseIssues = false ∧
+    roleAdmitsWrite .implementationLoader .maintain .anechoicParseIssues = false := by decide
 example : roleAdmitsWrite .architecture .publish (.lastApplied .projectModel) = false := by decide
 example : roleAdmitsWrite .workbench .publish .workbenchState = true := by decide
 example : roleAdmitsWrite .workbench .publish .atomProjection = false := by decide

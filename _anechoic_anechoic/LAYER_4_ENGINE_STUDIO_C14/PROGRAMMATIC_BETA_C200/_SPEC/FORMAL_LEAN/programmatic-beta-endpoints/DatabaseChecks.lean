@@ -154,19 +154,24 @@ example :
         ⟨writeDb.call, opened.connection, [⟨.write, [], ["owned.output"]⟩]⟩) = true := by decide
 
 example :
-    let opened := openingFor writeOpening .rw
-    let base := dbAdmission .processors (.transaction "conn" "tx" [testSql "retention SQL"])
-      "maintain" ["retained"] ["retained"]
-    let scope := { base.call.request.scope with operation := "apply_retention" }
-    let request := { base.call.request with scope := scope }
-    let grant := { base.databaseGrant with authority := { base.databaseGrant.authority with scope := scope } }
-    let scopedInput := { base with call := { base.call with request := request }, databaseGrant := grant }
-    let admits action kind :=
+    let admits caller action kind :=
+      let openDb := dbAdmission caller (.openConnection .rw) "open"
+      let opened := openingFor openDb .rw
+      let base := dbAdmission caller (.transaction "conn" "tx" [testSql "retention SQL"])
+        "maintain" ["retained"] ["retained"]
+      let scope := { base.call.request.scope with operation := "apply_retention" }
+      let request := { base.call.request with scope := scope }
+      let grant := { base.databaseGrant with authority := { base.databaseGrant.authority with scope := scope } }
+      let scopedInput := { base with call := { base.call with request := request }, databaseGrant := grant }
       let call := withRoleAuthority scopedInput action [⟨"retained", .anechoicStage, false⟩]
-      admitsDbSql call writeOpening opened
+      admitsDbSql call openDb opened
         ⟨call.call, opened.connection, [⟨kind, ["retained"], ["retained"]⟩]⟩
-    admits .maintain .rowDelete = true ∧ admits .maintain .write = false ∧
-    admits .publish .rowDelete = false ∧ admits .read .rowDelete = false := by decide
+    admits .anechoicLoader .maintain .rowDelete = true ∧
+    admits .processors .maintain .rowDelete = false ∧
+    admits .implementationLoader .maintain .rowDelete = false ∧
+    admits .anechoicLoader .maintain .write = false ∧
+    admits .anechoicLoader .publish .rowDelete = false ∧
+    admits .anechoicLoader .read .rowDelete = false := by decide
 
 example :
     let openDb := dbAdmission .workbench (.openConnection .rw) "open"

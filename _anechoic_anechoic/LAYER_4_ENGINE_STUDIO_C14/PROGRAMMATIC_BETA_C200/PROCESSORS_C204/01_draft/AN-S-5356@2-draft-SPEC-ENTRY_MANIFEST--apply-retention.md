@@ -39,6 +39,9 @@ def entryContract : Contract := apply_retention
 
 ## Solution declaration
 
+Coordinate retention using the applicable policy and table owners.
+Each owner performs its own row deletes and confirms the outcome.
+
 ```lean
 def entrySolution : Option (List Step) :=
   (processorEntries.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)

@@ -39,6 +39,9 @@ def entryContract : Contract := cleanup_staging
 
 ## Solution declaration
 
+Recheck the protected generations at settlement. Each loader deletes
+its own eligible staging rows through the DB Adapter.
+
 ```lean
 def entrySolution : Option (List Step) :=
   (processorEntries.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)

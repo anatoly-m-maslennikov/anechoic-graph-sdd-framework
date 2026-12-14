@@ -16,12 +16,13 @@ def prepare_schema : Contract :=
       ("ingestion_issue_tables", .array boundTable)]) [])
     [success [.database], failure [.invalidBasis, .sql, .validation], uncertainty]
 
-/-- Cleanup applies removableStaging to the generation set protected at settlement. -/
+/-- Coordinate cleanup of unpinned generations. Each table owner deletes its own rows. -/
 def cleanup_staging : Contract :=
   contract .processors "cleanup_staging" .manageRetention .internal [.component .engineRuntime]
     { required := [("before_generation", .text), ("retained_generations", strings)] } (.record [("removed_generations", strings)] [])
     [success [.staging], failure [.sql, .invalidBasis], uncertainty]
 
+/-- Coordinate policy evaluation and require settlement from the affected table owners. -/
 def apply_retention : Contract :=
   contract .processors "apply_retention" .manageRetention .internal [.component .engineRuntime]
     { required := [("policy_pin", .text), ("tables", strings)] } (.record [("settled_tables", strings)] [])
