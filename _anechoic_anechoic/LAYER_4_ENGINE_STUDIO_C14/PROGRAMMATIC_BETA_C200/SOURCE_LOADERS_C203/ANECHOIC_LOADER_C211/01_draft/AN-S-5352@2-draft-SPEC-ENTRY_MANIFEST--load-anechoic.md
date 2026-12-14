@@ -19,7 +19,7 @@ load_anechoic
 ## Identity
 
 ```lean
-import MvpProfile
+import EndpointAdmission
 import ErrorPolicy
 
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
@@ -36,12 +36,12 @@ in `stg_ops_load_attempts`. Model validation belongs to the Atom Processor.
 ## Contract declaration
 
 ```lean
-def entryContract : Contract := mvpEndpointContract load_anechoic
+def entryContract : Contract := endpointContract load_anechoic
 ```
 
 ## Solution declaration
 
 ```lean
 def entrySolution : Option (List Step) :=
-  ((mvpComponentInventory .anechoicLoader).direct.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
+  ((admittedComponentInventory .anechoicLoader).direct.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
 ```

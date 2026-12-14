@@ -18,8 +18,8 @@ Declare Implementation Analysis
 
 ## Purpose
 
-In MVP, publish the As-Is graph in `realization_processor.mrt_realization`.
-Spec-Code conformance through Spec Bind follows MVP.
+Publish the As-Is graph in `realization_processor.mrt_realization`.
+Spec-Code conformance through Spec Bind is deferred.
 
 ## Component Identity
 
@@ -53,11 +53,11 @@ def componentBoundaries := (manifest .implementationAnalysis).allow
 ## Component Contract
 
 ```lean
-import MvpProfile
+import EndpointAdmission
 
 open Anechoic.Programmatic.Endpoint
 
-def componentAPI := mvpComponentInventory .implementationAnalysis
+def componentAPI := admittedComponentInventory .implementationAnalysis
 ```
 
 ## Solution

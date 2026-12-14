@@ -19,7 +19,7 @@ rebuild_model
 ## Identity
 
 ```lean
-import MvpProfile
+import EndpointAdmission
 import ErrorPolicy
 
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
@@ -43,7 +43,7 @@ def entryContract : Contract := rebuild_model
 
 ```lean
 def entrySolution : Option (List Step) :=
-  ((mvpComponentInventory .projectModel).direct.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
+  ((admittedComponentInventory .projectModel).direct.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
 ```
 
 

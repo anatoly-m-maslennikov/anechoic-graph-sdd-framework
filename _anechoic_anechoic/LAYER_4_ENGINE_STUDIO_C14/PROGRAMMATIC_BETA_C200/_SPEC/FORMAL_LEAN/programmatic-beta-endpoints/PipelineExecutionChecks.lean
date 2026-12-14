@@ -1,5 +1,5 @@
-import MvpProfile
-import MvpFileOutcome
+import EndpointAdmission
+import ToolFileOutcome
 import LifecycleChecks
 
 namespace Anechoic.Programmatic.Endpoint
@@ -7,26 +7,26 @@ namespace Anechoic.Programmatic.Endpoint
 open LifecycleCheck
 
 example :
-    let contracts := (dbServerEndpoints ++ dbAdapterEndpoints).map mvpEndpointContract
+    let contracts := (dbServerEndpoints ++ dbAdapterEndpoints).map endpointContract
     contracts.all validContract &&
     contracts.all (fun spec => spec.input.required.all fun field =>
       !["project", "runtime", "instance_id", "authority_ref", "credential_ref"].contains field.1) &&
     [Component.dbAdapter, .dbServer].all (fun component =>
-      (mvpComponentInventory component).direct.all fun entry => !entry.solution.contains .checkAdmittedGrant) =
+      (admittedComponentInventory component).direct.all fun entry => !entry.solution.contains .checkAdmittedGrant) =
       true := by decide
 
 example :
     let read := DatabaseOperation.query "handle" ⟨"SELECT 1", "parameters"⟩
     let write := DatabaseOperation.transaction "handle" "tx" [⟨"INSERT INTO t VALUES (1)", "parameters"⟩]
-    admitsMvpSql "handle" .ro read &&
-    !admitsMvpSql "handle" .rw read &&
-    admitsMvpSql "handle" .rw write &&
-    !admitsMvpSql "handle" .ro write &&
-    !admitsMvpSql "another-handle" .rw write = true := by decide
+    admitsSql "handle" .ro read &&
+    !admitsSql "handle" .rw read &&
+    admitsSql "handle" .rw write &&
+    !admitsSql "handle" .ro write &&
+    !admitsSql "another-handle" .rw write = true := by decide
 
 example :
-    let spec := mvpEndpointContract prepare_schema
-    let objects := mvpDataCatalog.map fun entry =>
+    let spec := endpointContract prepare_schema
+    let objects := dataCatalog.map fun entry =>
       (entry.qualifiedName, Value.text (if entry.isView then "view" else "table"))
     let success := fun rows => Reply.succeeded (.object [("settlement", .text "committed"),
       ("tables_commit", .text "catalog-commit"), ("objects", .object rows)])
@@ -34,43 +34,43 @@ example :
     acceptsReply spec (success objects) &&
     !acceptsReply spec (success (objects.drop 1)) &&
     !acceptsReply spec (success (objects ++ [("ops_workspace", .text "table")])) &&
-    (mvpEndpointContract find_pending_formal_work).input.optional.isEmpty = true := by decide
+    (endpointContract find_pending_formal_work).input.optional.isEmpty = true := by decide
 
 example :
     [.ok (some "same-input"), .ok (some "different-input"), .ok none, .error "unavailable"].map
-        (fun marker => (shouldStartMvpBuild .inputChange true "same-input" marker).toOption) =
+        (fun marker => (shouldStartBuild .inputChange true "same-input" marker).toOption) =
       [some false, some true, some true, none] ∧
-    (shouldStartMvpBuild .inputChange false "same-input" (.ok none)).toOption = some false ∧
-    (shouldStartMvpBuild .explicit true "same-input" (.ok (some "same-input"))).toOption = some true :=
+    (shouldStartBuild .inputChange false "same-input" (.ok none)).toOption = some false ∧
+    (shouldStartBuild .explicit true "same-input" (.ok (some "same-input"))).toOption = some true :=
   by decide
 
 example :
-    let spec := mvpEndpointContract atom_lifecycle_change_atom_status
+    let spec := endpointContract atom_lifecycle_change_atom_status
     let plan := [lifecycleMove moveExample, lifecycleMove laterMove]
     let exact := lifecycleCommit moveExample
     let later := lifecycleCommit laterMove
     let failed : ExplicitError := ⟨.io, "file_effect_failed", "The second mutation failed"⟩
     let unknown : ExplicitError := ⟨.outcomeUnknown, "file_effect_unknown", "Missing reply"⟩
-    acceptsMvpFileError spec moveCall plan [exact] failed &&
-    acceptsMvpFileError spec moveCall plan [exact] unknown &&
-    !acceptsMvpFileError spec moveCall plan [later] failed &&
-    !acceptsMvpFileError spec moveCall plan [exact, later] failed = true := by decide
+    acceptsFileError spec moveCall plan [exact] failed &&
+    acceptsFileError spec moveCall plan [exact] unknown &&
+    !acceptsFileError spec moveCall plan [later] failed &&
+    !acceptsFileError spec moveCall plan [exact, later] failed = true := by decide
 
 example :
-    let first : MvpFormalTrigger := ⟨"project", .structureIdentity⟩
+    let first : FormalTrigger := ⟨"project", .structureIdentity⟩
     let otherBuilder := { first with kind := .architecture }
     let otherProject := { first with project := "another" }
-    enqueueMvpFormalTrigger first [otherBuilder, first, otherProject] =
+    enqueueFormalTrigger first [otherBuilder, first, otherProject] =
       [otherBuilder, first, otherProject] ∧
-    enqueueMvpFormalTrigger first [otherBuilder, otherProject] =
+    enqueueFormalTrigger first [otherBuilder, otherProject] =
       [otherBuilder, otherProject, first] := by decide
 
 example :
     let scope := ("scope", Value.object [("project", .text "project"),
       ("runtime", .text "runtime"), ("instance_id", .text "instance")])
     let args := fun kind => Value.object [scope, ("kind", .text kind)]
-    let dispatch := mvpEndpointContract dispatch_processor
-    let builders := [compileModelAndTemplates, compileStructure, publishToBeGraph].map mvpEndpointContract
+    let dispatch := endpointContract dispatch_processor
+    let builders := [compileModelAndTemplates, compileStructure, publishToBeGraph].map endpointContract
     validContract dispatch && ["model", "structure", "architecture"].all (acceptsRequest dispatch ∘ args) &&
     !acceptsRequest dispatch (args "atom_projection") &&
     !acceptsRequest dispatch (.object [scope, ("kind", .text "model"), ("atom_id", .text "A")]) &&
@@ -78,7 +78,7 @@ example :
       validContract spec && acceptsRequest spec (.object [scope]) &&
       !acceptsRequest spec (.object [scope, ("input_key", .text "hash")]) &&
       (witness 32 spec.output).any (acceptsReply spec ∘ Reply.succeeded)) &&
-    !inMvp activate_formal_basis = true := by decide
+    !isAdmittedEndpoint activate_formal_basis = true := by decide
 
 example :
     let noInput := [("settlement", Value.text "no_project_input")]
@@ -86,10 +86,10 @@ example :
     acceptsReply compileModelAndTemplates (.succeeded (.object noInput)) &&
     acceptsReply rebuild_model (.succeeded (.object recorded)) &&
     !acceptsReply rebuild_model (.succeeded (.object noInput)) &&
-    !acceptsReply (mvpEndpointContract compileStructure) (.succeeded (.object noInput)) &&
+    !acceptsReply (endpointContract compileStructure) (.succeeded (.object noInput)) &&
     !acceptsReply compileModelAndTemplates
       (.succeeded (.object [("settlement", .text "committed")])) &&
-    !acceptsReply (mvpEndpointContract compileModelAndTemplates)
+    !acceptsReply (endpointContract compileModelAndTemplates)
       (.succeeded (.object (recorded ++ [("tables_commit", .text "unexpected")]))) := by decide
 
 example :
@@ -106,20 +106,20 @@ example :
 
 example :
     let key : SectionKey := ⟨"AN-S-123", .identity⟩
-    let first : MvpFormalSectionRow := ⟨⟨key, "sha-a", "2026-07-01"⟩, 1⟩
-    let sameContent : MvpFormalSectionRow := ⟨⟨key, "sha-a", "2026-07-02"⟩, 2⟩
-    let changed : MvpFormalSectionRow := ⟨⟨key, "sha-b", "2026-07-02"⟩, 2⟩
-    let trigger : MvpFormalTrigger := ⟨"project", .structureIdentity⟩
-    mvpSectionTrigger "project" .component key (some sameContent) (some first) = none ∧
-    mvpSectionTrigger "project" .component key (some changed) (some first) = some trigger ∧
-    mvpSectionTrigger "project" .component key none (some first) = some trigger ∧
-    mvpSectionTrigger "project" .component key (some first) none = some trigger ∧
-    mvpSectionTrigger "project" .component { key with atomId := "other" } (some changed) (some first) = none ∧
-    !inMvp materialize_current_hashes ∧ !inMvp publish_project_manifest ∧
-    mvpSectionBuilder .component .boundaries = some .architecture ∧
-    mvpSectionBuilder .endpoint .identity = some .structureIdentity ∧
-    mvpSectionBuilder .seed .identity = none ∧
-    mvpSectionBuilder .solution .solution = some .architecture ∧
-    mvpSectionBuilder .model .identity = some .model := by decide
+    let first : FormalSectionRow := ⟨⟨key, "sha-a", "2026-07-01"⟩, 1⟩
+    let sameContent : FormalSectionRow := ⟨⟨key, "sha-a", "2026-07-02"⟩, 2⟩
+    let changed : FormalSectionRow := ⟨⟨key, "sha-b", "2026-07-02"⟩, 2⟩
+    let trigger : FormalTrigger := ⟨"project", .structureIdentity⟩
+    sectionTrigger "project" .component key (some sameContent) (some first) = none ∧
+    sectionTrigger "project" .component key (some changed) (some first) = some trigger ∧
+    sectionTrigger "project" .component key none (some first) = some trigger ∧
+    sectionTrigger "project" .component key (some first) none = some trigger ∧
+    sectionTrigger "project" .component { key with atomId := "other" } (some changed) (some first) = none ∧
+    !isAdmittedEndpoint materialize_current_hashes ∧ !isAdmittedEndpoint publish_project_manifest ∧
+    sectionBuilder .component .boundaries = some .architecture ∧
+    sectionBuilder .endpoint .identity = some .structureIdentity ∧
+    sectionBuilder .seed .identity = none ∧
+    sectionBuilder .solution .solution = some .architecture ∧
+    sectionBuilder .model .identity = some .model := by decide
 
 end Anechoic.Programmatic.Endpoint

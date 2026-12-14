@@ -1,7 +1,7 @@
-import MvpProfile
+import EndpointAdmission
 import LoaderContracts
 import RuntimeSupervision
-import MvpDataFlow
+import PipelineDataFlow
 
 namespace Anechoic.Programmatic.Endpoint
 
@@ -12,7 +12,7 @@ structure RequiredCall where
   name : String
   deriving Repr
 
-def requiredMvpCalls : List RequiredCall := [
+def requiredCalls : List RequiredCall := [
   ⟨.mcp, .apiBackend, "tool_catalog"⟩, ⟨.mcp, .apiBackend, "invoke_tool"⟩,
   ⟨.iweConsole, .apiBackend, "route_workbench"⟩,
   ⟨.apiBackend, .atomLifecycle, "atom_lifecycle_create_update_atom"⟩,
@@ -51,24 +51,24 @@ def requiredMvpCalls : List RequiredCall := [
     .implementationAnalysis, .atomProjection, .workbench].flatMap fun caller =>
     [⟨caller, .dbAdapter, "open_read"⟩, ⟨caller, .dbAdapter, "read_sql"⟩])
 
-def mvpEdgeDeclared (edge : RequiredCall) : Bool :=
-  (mvpEndpoints.find? (fun endpoint => endpoint.owner == edge.provider && endpoint.name == edge.name)).any fun endpoint =>
+def edgeDeclared (edge : RequiredCall) : Bool :=
+  (admittedEndpoints.find? (fun endpoint => endpoint.owner == edge.provider && endpoint.name == edge.name)).any fun endpoint =>
     endpoint.callers.contains (.component edge.caller) &&
       permitsComponentEdge edge.caller edge.provider edge.name
 
-example : requiredMvpCalls.all mvpEdgeDeclared = true := by decide
+example : requiredCalls.all edgeDeclared = true := by decide
 
-example : mvpPipelineData.all (fun flow =>
-    mvpEndpoints.any (fun endpoint => endpoint.owner == flow.component && endpoint.name == flow.endpoint)) = true := by decide
+example : pipelineData.all (fun flow =>
+    admittedEndpoints.any (fun endpoint => endpoint.owner == flow.component && endpoint.name == flow.endpoint)) = true := by decide
 
-example : mvpPublicTools.length = 10 ∧ fitsMvpRegistry mvpPublicTools = true ∧
-    (bindToolFrontier mvpPublicTools).isSome = true := by decide
+example : publicTools.length = 10 ∧ fitsRegistry publicTools = true ∧
+    (bindToolFrontier publicTools).isSome = true := by decide
 
-example : fitsMvpScope (mvpPublicTools.filter (·.publicName != "view_run")) = true := by decide
+example : fitsAdmittedScope (publicTools.filter (·.publicName != "view_run")) = true := by decide
 
-example : !fitsMvpRegistry (mvpPublicTools.filter (·.publicName != "view_run")) &&
-    !fitsMvpRegistry (mvpPublicTools ++ [⟨"query_run", .workbench, ["query_run_saved"], none⟩]) &&
-    !fitsMvpRegistry (mvpPublicTools ++ [⟨"workspace_list", .workbench, ["workspace_list"], none⟩]) =
+example : !fitsRegistry (publicTools.filter (·.publicName != "view_run")) &&
+    !fitsRegistry (publicTools ++ [⟨"query_run", .workbench, ["query_run_saved"], none⟩]) &&
+    !fitsRegistry (publicTools ++ [⟨"workspace_list", .workbench, ["workspace_list"], none⟩]) =
       true := by decide
 
 example : (dbServerEndpoints.filter (·.work != .dbServerHealth)).all
@@ -80,7 +80,7 @@ example : runtimeHealthCalls.all (fun probe =>
     !permitsComponentEdge .apiBackend .dbServer "health" &&
     !permitsComponentEdge .apiBackend .mcp "health" &&
     !permitsPrincipal mcp_health .agent &&
-    !(mvpEndpointContract atom_lifecycle_change_atom_status).callers.contains (.component .engineRuntime) =
+    !(endpointContract atom_lifecycle_change_atom_status).callers.contains (.component .engineRuntime) =
       true := by decide
 
 example : parserScope .anechoic = .sourceFormat ∧ parserScope .implementation = .implementationSchema ∧

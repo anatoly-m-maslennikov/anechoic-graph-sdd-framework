@@ -1,4 +1,4 @@
-# MVP source references
+# Programmatic Beta source references
 
 Each row pins a commit, blob, path, and inspected lines.
 

@@ -83,7 +83,7 @@ The Model Engine has one black-box Contract. It declares who can call
 and effects. The Solution defines how the Engine reads, compiles,
 publishes, and records the outcome.
 
-The MVP Endpoint Contract declares the effects of each successful reply.
+The Endpoint Contract declares the effects of each successful reply.
 `committed` confirms Model publication, applied hashes, and build records.
 `no_project_input` confirms only build records. The failure reply still
 needs a structured body to expose warnings and any confirmed effects.

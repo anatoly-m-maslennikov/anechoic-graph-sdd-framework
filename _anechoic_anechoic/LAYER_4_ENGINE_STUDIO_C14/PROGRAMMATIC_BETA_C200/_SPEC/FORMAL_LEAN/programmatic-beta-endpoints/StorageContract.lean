@@ -2,11 +2,11 @@ import DbAdapter
 
 namespace Anechoic.Programmatic.Endpoint
 
-def isMvpStorage (spec : Contract) : Bool :=
+def isStorage (spec : Contract) : Bool :=
   [Component.dbAdapter, .dbServer].contains spec.owner
 
-def mvpStorageContract (spec : Contract) : Contract :=
-  if !isMvpStorage spec then spec else
+def storageContract (spec : Contract) : Contract :=
+  if !isStorage spec then spec else
     let omitted := ["project", "runtime", "instance_id", "target", "operation",
       "authority_ref", "credential_ref"]
     let handleCall := [read_sql.name, write_sql.name, execute_query.name].contains spec.name
@@ -20,7 +20,7 @@ def mvpStorageContract (spec : Contract) : Contract :=
     { spec with input := { spec.input with required }, output }
 
 /-- RO uses the query path. RW uses a DuckDB transaction so a lost reply has unknown effects. -/
-def admitsMvpSql (openedHandle : String) (mode : Mode) (operation : DatabaseOperation) : Bool :=
+def admitsSql (openedHandle : String) (mode : Mode) (operation : DatabaseOperation) : Bool :=
   !openedHandle.isEmpty &&
     match operation with
     | .query handle statement => mode == .ro && handle == openedHandle && validSqlCommand statement

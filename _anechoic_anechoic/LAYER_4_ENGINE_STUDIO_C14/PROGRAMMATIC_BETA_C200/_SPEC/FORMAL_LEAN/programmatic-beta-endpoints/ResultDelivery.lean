@@ -1,27 +1,27 @@
 import SchemaChecks
-import MvpStorage
-import MvpProcessing
+import StorageContract
+import FormalProcessing
 import WorkbenchViewState
 
 namespace Anechoic.Programmatic.Endpoint
 
-structure MvpSessionWorkspace where
+structure SessionWorkspace where
   sessionId : String
   workspace : WorkbenchWorkspaceState
 
-def endMvpWorkspaceSession (sessionId : String) (openWorkspaces : List MvpSessionWorkspace) :
-    List MvpSessionWorkspace :=
+def endWorkspaceSession (sessionId : String) (openWorkspaces : List SessionWorkspace) :
+    List SessionWorkspace :=
   openWorkspaces.filter (·.sessionId != sessionId)
 
-#guard (endMvpWorkspaceSession "closed"
+#guard (endWorkspaceSession "closed"
   [⟨"closed", workbenchWorkspaceFixture⟩, ⟨"other", workbenchWorkspaceFixture⟩]).map
     (·.sessionId) == ["other"]
 
 /-- Scope the three result readers without changing their full Beta declarations. -/
-def mvpResultReader (spec : Contract) : Bool :=
+def resultReader (spec : Contract) : Bool :=
   spec.owner == .workbench && [queryRun.name, queryPage.name, viewFetch.name].contains spec.name
 
-def mvpDeliveryInput (input : Input) : Input :=
+def deliveryInput (input : Input) : Input :=
   { input with
     optional := input.optional.map fun (name, shape) =>
       match name with
@@ -35,23 +35,23 @@ def mvpDeliveryInput (input : Input) : Input :=
       | "page_size" => (name, .number 100)
       | _ => (name, value) }
 
-def mvpInlinePage (added : List (String × Shape)) : Shape :=
+def inlinePage (added : List (String × Shape)) : Shape :=
   .record (pageFields ++ added ++ [("rows", .array (.array .json))])
     [("groups", .array (.ref "GridGroup"))]
 
-def mvpEndpointContract (spec : Contract) : Contract :=
-  if mvpResultReader spec then
+def endpointContract (spec : Contract) : Contract :=
+  if resultReader spec then
     { spec with
-      input := mvpDeliveryInput spec.input
-      output := mvpInlinePage (if spec.name == viewFetch.name then workView else [])
+      input := deliveryInput spec.input
+      output := inlinePage (if spec.name == viewFetch.name then workView else [])
       cases := spec.cases.filter fun branch => branch.kind != .partiallySucceeded }
   else if spec.owner == .atomLifecycle then
     { spec with callers := spec.callers.filter (· != .component .engineRuntime) }
-  else mvpProcessorContract (mvpStorageContract spec)
+  else processorContract (storageContract spec)
 
 /-- Use these defaults at the admitted call boundary before forwarding the request. -/
-def mvpDeliveryArguments (spec : Contract) (args : Value) : Value :=
-  match mvpResultReader spec, args with
+def deliveryArguments (spec : Contract) (args : Value) : Value :=
+  match resultReader spec, args with
   | true, .object fields =>
     let defaults := [("result_delivery", Value.text "inline"), ("result_format", .text "json_matrix")]
     .object (fields ++ defaults.filter (fun pair => !fields.any (fun supplied => supplied.1 == pair.1)))
@@ -61,7 +61,7 @@ inductive ConsolePane where
   | sqlEditor | diagnostics | graphExplorer
   deriving DecidableEq, Repr
 
-def admitsMvpConsolePane (pane : ConsolePane) : Bool :=
+def admitsConsolePane (pane : ConsolePane) : Bool :=
   [.sqlEditor, .diagnostics].contains pane
 
 end Anechoic.Programmatic.Endpoint

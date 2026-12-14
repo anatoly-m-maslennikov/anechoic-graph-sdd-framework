@@ -1,18 +1,18 @@
-import MvpDataCatalog
+import ProjectDataCatalog
 
 namespace Anechoic.Programmatic.Endpoint
 
-structure MvpDataFlow where
+structure PipelineDataFlow where
   component : Component
   endpoint : String
-  writer : Option MvpSchemaOwner
+  writer : Option SchemaOwner
   reads : List String
   writes : List String
 
 def canonRecords : List String :=
   ["canon.ops_canon_applied", "canon.ops_canon_attempts", "canon.ops_canon_compile_issues"]
 
-def mvpPipelineData : List MvpDataFlow :=
+def pipelineData : List PipelineDataFlow :=
   [⟨.engineRuntime, "find_pending_formal_work", none,
       ["atom_processor.mrt_current_hashes", "canon.ops_canon_applied"], []⟩,
    ⟨.anechoicLoader, "load_anechoic", some .anechoicLoader, [],
@@ -34,20 +34,20 @@ def mvpPipelineData : List MvpDataFlow :=
    ⟨.implementationAnalysis, "publish_as_is", some .realizationProcessor,
       ["implementation_loader.stg_realization", "canon.mrt_model", "canon.mrt_components",
        "canon.mrt_endpoints", "canon.mrt_formal_spec"],
-      (mvpDataCatalog.filter (·.owner == .realizationProcessor)).map (·.qualifiedName)⟩]
+      (dataCatalog.filter (·.owner == .realizationProcessor)).map (·.qualifiedName)⟩]
 
-def validMvpDataFlow (flow : MvpDataFlow) : Bool :=
-  flow.writes.all (fun table => flow.writer.isSome && mvpRowWriter table == flow.writer) &&
-    flow.reads.all (fun table => mvpDataCatalog.any fun entry =>
+def validDataFlow (flow : PipelineDataFlow) : Bool :=
+  flow.writes.all (fun table => flow.writer.isSome && rowWriter table == flow.writer) &&
+    flow.reads.all (fun table => dataCatalog.any fun entry =>
       entry.qualifiedName == table &&
         (!entry.name.startsWith "int_" || flow.writer == some entry.owner))
 
-def mvpBookmarkStorage : MvpDataFlow :=
+def bookmarkStorage : PipelineDataFlow :=
   ⟨.workbench, "bookmarks", some .iwe, ["iwe.bookmarks"], ["iwe.bookmarks"]⟩
 
-#guard mvpPipelineData.all validMvpDataFlow
-#guard validMvpDataFlow mvpBookmarkStorage
-#guard !validMvpDataFlow ⟨.engineRuntime, "find_pending_formal_work", none, [], ["canon.mrt_model"]⟩
-#guard !validMvpDataFlow ⟨.engineRuntime, "find_pending_formal_work", none, ["atom_processor.int_parsed_atoms"], []⟩
+#guard pipelineData.all validDataFlow
+#guard validDataFlow bookmarkStorage
+#guard !validDataFlow ⟨.engineRuntime, "find_pending_formal_work", none, [], ["canon.mrt_model"]⟩
+#guard !validDataFlow ⟨.engineRuntime, "find_pending_formal_work", none, ["atom_processor.int_parsed_atoms"], []⟩
 
 end Anechoic.Programmatic.Endpoint

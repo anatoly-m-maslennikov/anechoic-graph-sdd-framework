@@ -16,7 +16,7 @@ Source commit 7c2939f2b38b6a21eecd65332f5558cbd7c01361. Static inspection of the
    Blob 1eb5f7af3e38bfe1d495163dc729622721acb567.
    LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/gateway/workbench_web.py, lines 76–93, 170–173, 187–201 and 254–259.
 
-## MVP repair
+## Programmatic Beta repair
 
 Keep input classification at validation. Normalize an observed owner
 failure at the Backend and preserve its settlement and trace through

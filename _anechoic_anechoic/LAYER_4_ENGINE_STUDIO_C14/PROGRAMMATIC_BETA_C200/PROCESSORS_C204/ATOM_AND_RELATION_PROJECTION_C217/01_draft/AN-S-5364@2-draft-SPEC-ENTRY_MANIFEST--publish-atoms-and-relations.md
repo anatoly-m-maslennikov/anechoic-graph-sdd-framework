@@ -19,7 +19,7 @@ publish_atoms_and_relations
 ## Identity
 
 ```lean
-import MvpProfile
+import EndpointAdmission
 import ErrorPolicy
 
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
@@ -36,12 +36,12 @@ derived fields.
 ## Contract declaration
 
 ```lean
-def entryContract : Contract := mvpEndpointContract publish_atoms_and_relations
+def entryContract : Contract := endpointContract publish_atoms_and_relations
 ```
 
 ## Solution declaration
 
 ```lean
 def entrySolution : Option (List Step) :=
-  ((mvpComponentInventory .atomProjection).direct.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
+  ((admittedComponentInventory .atomProjection).direct.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
 ```

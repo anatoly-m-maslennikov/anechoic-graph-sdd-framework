@@ -3,7 +3,7 @@ import LifecycleFileOutcome
 namespace Anechoic.Programmatic.Endpoint
 
 /-- Confirmed mutations remain in place. Return one error and the exact confirmed prefix. -/
-def acceptsMvpFileError (spec : Contract) (call : LifecycleCall) (plan : List LifecycleStep)
+def acceptsFileError (spec : Contract) (call : LifecycleCall) (plan : List LifecycleStep)
     (confirmed : List CommittedLifecycleStep) (error : ExplicitError) : Bool :=
   call.matches spec && confirmed.length < plan.length &&
     (plan.take confirmed.length).all (fun step => step.admitted call spec) &&

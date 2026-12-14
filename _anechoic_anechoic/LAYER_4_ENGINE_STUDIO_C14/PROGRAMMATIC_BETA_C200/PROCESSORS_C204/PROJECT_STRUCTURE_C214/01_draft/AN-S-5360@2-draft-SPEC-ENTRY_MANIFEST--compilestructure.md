@@ -19,7 +19,7 @@ compileStructure
 ## Identity
 
 ```lean
-import MvpProfile
+import EndpointAdmission
 import ErrorPolicy
 
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
@@ -35,12 +35,12 @@ Publish `canon.mrt_project`, `canon.mrt_components`, and
 ## Contract declaration
 
 ```lean
-def entryContract : Contract := mvpEndpointContract compileStructure
+def entryContract : Contract := endpointContract compileStructure
 ```
 
 ## Solution declaration
 
 ```lean
 def entrySolution : Option (List Step) :=
-  ((mvpComponentInventory .projectStructure).direct.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
+  ((admittedComponentInventory .projectStructure).direct.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
 ```

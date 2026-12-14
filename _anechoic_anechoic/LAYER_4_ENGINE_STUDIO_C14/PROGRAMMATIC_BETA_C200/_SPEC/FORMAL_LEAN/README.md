@@ -1,10 +1,10 @@
 # Programmatic Beta Lean source
 
-Full Draft baseline seal before MVP refinement f95c5cc194829fd7909c137d1838ee24b5d2c8e118c0217610f793f6bf9baebd.
+Full Draft baseline seal before Endpoint admission refinement f95c5cc194829fd7909c137d1838ee24b5d2c8e118c0217610f793f6bf9baebd.
 
 Use Lean 4.31.0 to run both verify.sh scripts. The full inventory is
-the Draft design. The [MVP profile](programmatic-beta-endpoints/MvpProfile.lean)
-defines the first admission scope. See the [MVP](MVP.md) and
+the Draft design. The [Endpoint admission](programmatic-beta-endpoints/EndpointAdmission.lean)
+defines the first admission scope. See the [Runtime Spec](RUNTIME-SPEC.md) and
 [call errors](ERROR-CONTRACT.md).
 
 The stable namespace is `Anechoic.Programmatic`. API declarations
@@ -87,9 +87,9 @@ starts at staging.
 
 [AN-T-4513](../../../../__TICKETS/TASKS/AN-T-3463-EPIC--move-dbt-style-data-pipelines-into-duckdb/ASSETS/01_draft/AN-T-4513@1-draft-SPEC_PROPOSAL--define-the-programmatic-beta-project-database-schema.md)
 defines the proposed physical table list. One schema identifies each Component
-owner. Table prefixes identify the data role. The [MVP catalog](programmatic-beta-endpoints/MvpDataCatalog.lean)
+owner. Table prefixes identify the data role. The [Project database catalog](programmatic-beta-endpoints/ProjectDataCatalog.lean)
 checks the exact installed table and view set, and the
-[Endpoint bindings](programmatic-beta-endpoints/MvpDataFlow.lean) name the
+[Endpoint bindings](programmatic-beta-endpoints/PipelineDataFlow.lean) name the
 published inputs and outputs. The full Beta inventory retains its
 historical contracts for later reconciliation.
 

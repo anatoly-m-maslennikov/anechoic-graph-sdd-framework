@@ -53,11 +53,11 @@ def componentBoundaries := (manifest .projectStructure).allow
 ## Component Contract
 
 ```lean
-import MvpProfile
+import EndpointAdmission
 
 open Anechoic.Programmatic.Endpoint
 
-def componentAPI := mvpComponentInventory .projectStructure
+def componentAPI := admittedComponentInventory .projectStructure
 ```
 
 ## Solution

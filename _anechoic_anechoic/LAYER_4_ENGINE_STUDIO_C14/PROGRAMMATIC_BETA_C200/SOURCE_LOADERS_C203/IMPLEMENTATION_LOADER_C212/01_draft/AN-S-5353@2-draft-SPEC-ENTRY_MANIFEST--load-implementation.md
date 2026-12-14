@@ -19,7 +19,7 @@ load_implementation
 ## Identity
 
 ```lean
-import MvpProfile
+import EndpointAdmission
 import ErrorPolicy
 
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
@@ -35,12 +35,12 @@ Record format failures in `stg_ops_ingestion_issues_realization`.
 ## Contract declaration
 
 ```lean
-def entryContract : Contract := mvpEndpointContract load_implementation
+def entryContract : Contract := endpointContract load_implementation
 ```
 
 ## Solution declaration
 
 ```lean
 def entrySolution : Option (List Step) :=
-  ((mvpComponentInventory .implementationLoader).direct.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
+  ((admittedComponentInventory .implementationLoader).direct.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
 ```

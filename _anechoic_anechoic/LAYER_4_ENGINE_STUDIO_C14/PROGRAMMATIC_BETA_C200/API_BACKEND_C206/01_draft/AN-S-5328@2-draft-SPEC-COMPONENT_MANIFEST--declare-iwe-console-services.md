@@ -20,7 +20,7 @@ Declare IWE Console Services
 
 Own session-local Workspace and View state, queries, and retained Results.
 Persist SQL Bookmarks in `iwe.bookmarks`. Ending the session clears open
-tabs, the selected tab, and unsaved SQL. Project IWE Settings follow MVP.
+tabs, the selected tab, and unsaved SQL. Project IWE Settings are deferred.
 
 ## Component Identity
 
@@ -54,11 +54,11 @@ def componentBoundaries := (manifest .workbench).allow
 ## Component Contract
 
 ```lean
-import MvpProfile
+import EndpointAdmission
 
 open Anechoic.Programmatic.Endpoint
 
-def componentAPI := mvpComponentInventory .workbench
+def componentAPI := admittedComponentInventory .workbench
 ```
 
 ## Solution

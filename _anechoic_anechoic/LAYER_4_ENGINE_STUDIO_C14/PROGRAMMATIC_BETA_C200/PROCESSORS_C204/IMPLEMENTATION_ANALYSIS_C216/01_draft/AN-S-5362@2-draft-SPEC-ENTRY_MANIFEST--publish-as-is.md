@@ -19,7 +19,7 @@ publish_as_is
 ## Identity
 
 ```lean
-import MvpProfile
+import EndpointAdmission
 import ErrorPolicy
 
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
@@ -35,12 +35,12 @@ publish it in `realization_processor.mrt_realization`.
 ## Contract declaration
 
 ```lean
-def entryContract : Contract := mvpEndpointContract publish_as_is
+def entryContract : Contract := endpointContract publish_as_is
 ```
 
 ## Solution declaration
 
 ```lean
 def entrySolution : Option (List Step) :=
-  ((mvpComponentInventory .implementationAnalysis).direct.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
+  ((admittedComponentInventory .implementationAnalysis).direct.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
 ```

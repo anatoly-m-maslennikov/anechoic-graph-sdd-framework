@@ -1,4 +1,4 @@
-# Programmatic Beta MVP
+# Programmatic Beta Runtime Spec
 
 Use the new Rust DB Kernel and the two Beta Atom Lifecycle Tools through
 the existing Project launch, Backend HTTP, MCP, and IWE Console. Reuse
@@ -7,7 +7,7 @@ the existing owner processes where they fit. When Components share a
 process, account for that scope once using the global RAM, disk, and
 CPU settings.
 
-The [MVP profile](programmatic-beta-endpoints/MvpProfile.lean) admits
+The [Endpoint admission](programmatic-beta-endpoints/EndpointAdmission.lean) admits
 53 of the 85 Draft Endpoint declarations. It keeps both lifecycle
 Tools and the full source pipeline. Keep the other 32 declarations
 in Draft for later Beta work.
@@ -38,7 +38,7 @@ application Result identity and lifetime into IWE Console Services.
 Demonstrate a writer commit visible to an admitted read through the
 same server. Loader and Processor SQL goes through DB Adapter RW.
 Reuse Python rules behind that write boundary. A read-only copy beside
-a separate Project writer is not the MVP storage path.
+a separate Project writer is not the storage path.
 
 C115 stores data and executes SQL, including DDL and DuckDB
 transactions. Source, Model, Structure, projection, rebuild, and
@@ -86,7 +86,7 @@ Model is published. Return one explicit error on failure.
 Reuse the serving owner and one Rust watcher per Project. Engine
 Runtime can use DB Adapter RO and RW. Processors open their own RW
 handle to the same database.
-Database Maintenance installs the [MVP catalog](programmatic-beta-endpoints/MvpDataCatalog.lean)
+Database Maintenance installs the [Project database catalog](programmatic-beta-endpoints/ProjectDataCatalog.lean)
 from the owning Components' Table DDL and the Atom Processor's hash view
 declaration. Startup checks the exact catalog. Project Model writes
 the shipped bootstrap Model to its tables through DB Adapter RW. After the
@@ -116,7 +116,7 @@ it as Project readiness. Backend reads that state via `project_readiness`.
   call facts using that basis. It owns its own parse issues.
 - **Realization Processor** uses the implementation staging rows to
   publish the As-Is graph in `mrt_realization`. Retain source coordinates
-  and unresolved sites. Spec-Code conformance follows MVP.
+  and unresolved sites. Spec-Code conformance is deferred.
 
 Each owner writes its own tables. Canon uses one applied table, one
 attempt table, and one compile-issue table across its builders. Each
@@ -181,8 +181,7 @@ surface. MCP advertises and dispatches only the two Atom Lifecycle
 Tools, SQL Run, and SQL Page.
 Workspace and View operations remain on the Backend for the Console.
 Open tabs, the selected tab, and unsaved SQL are session-local. The Console
-persists named SQL as Bookmarks in `iwe.bookmarks`. Project IWE Settings
-follow MVP. Console and MCP share native DuckDB query logging.
+persists named SQL as Bookmarks in `iwe.bookmarks`. Project IWE Settings are deferred. Console and MCP share native DuckDB query logging.
 CodexHook supplies Project folder and session.
 
 The IWE Console uses one SQL editor in the default View for the
@@ -196,14 +195,14 @@ An admitted View Run clears the old Result first. Watcher-driven
 publication leaves retained Results on their original snapshot.
 An operator can Run again to query the latest published data.
 
-## Remove from the MVP surface
+## Excluded operations
 
 - Retire Kernel capture uploads, domain publication, basis/seal/commit
   calls, and Rust lifecycle-catalog routes when the scoped SQL paths
   replace them.
 - Retire the Kernel's private Run, Page and Result management routes
   once IWE Console Services owns those effects through SQL. Use the
-  MVP profile for the Beta operation variants, Backend dispatch,
+  Endpoint admission rules for the Beta operation variants, Backend dispatch,
   MCP catalog, Console actions and packaged OpenAPI.
 - Exclude query_template, legacy Atom lifecycle aliases, browser Codex
   session launch, embedded MCP App resources, and the Console graph
@@ -233,7 +232,7 @@ those checks to admitted SQL or the Project CLI before retiring the
 compatibility surface in Beta. The graph build entry also has internal
 consumers. Keep its parser and capture helpers.
 
-In the MVP, defer saved SQL and run-and-save, query history, Workspace
+Defer saved SQL and run-and-save, query history, Workspace
 and View listing, View creation and tab management, schema-backed
 autocomplete, Atom document browsing, the separate metadata discovery
 operation, Component rename, Spec Bind editing and comparison, and
@@ -291,9 +290,9 @@ same fields in its Tool error.
    If startup schedules automatically, check that it skips a previously
    started invocation with the same inputs.
 
-The [Lean call checks](programmatic-beta-endpoints/MvpWiring.lean)
-verify the declared edges. The [SQL checks](programmatic-beta-endpoints/MvpSqlChecks.lean)
+The [Lean call checks](programmatic-beta-endpoints/ComponentWiring.lean)
+verify the declared edges. The [SQL checks](programmatic-beta-endpoints/StorageSqlChecks.lean)
 verify the three operations and distinguish read and transaction
-outcomes. The [execution checks](programmatic-beta-endpoints/MvpExecutionChecks.lean)
+outcomes. The [execution checks](programmatic-beta-endpoints/PipelineExecutionChecks.lean)
 verify RO/RW, schema success, formal hash comparison, trigger
-coalescing, restart suppression, and partial file failure. Actual process, SQL, and file evidence belongs to the MVP build.
+coalescing, restart suppression, and partial file failure. Actual process, SQL, and file evidence belongs to the runtime build.

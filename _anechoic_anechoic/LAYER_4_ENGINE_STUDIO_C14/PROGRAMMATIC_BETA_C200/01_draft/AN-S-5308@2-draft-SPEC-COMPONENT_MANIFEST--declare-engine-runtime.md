@@ -64,12 +64,12 @@ outcome. A later request requires a separate invocation.
 
 ```lean
 import ErrorPolicy
-import MvpProfile
+import EndpointAdmission
 import RuntimeSupervision
 
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 
-def component_api := mvpComponentInventory .engineRuntime
+def component_api := admittedComponentInventory .engineRuntime
 
 abbrev c201_start_input := Unit
 

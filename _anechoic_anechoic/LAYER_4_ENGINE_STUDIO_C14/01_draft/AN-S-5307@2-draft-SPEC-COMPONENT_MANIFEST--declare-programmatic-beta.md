@@ -52,12 +52,12 @@ def componentBoundaries := (manifest .programmaticBeta).allow
 ## Component Contract
 
 ```lean
-import MvpProfile
+import EndpointAdmission
 
 open Anechoic.Programmatic.Endpoint
 
 def componentAPI := componentInventory .programmaticBeta
-def mvpAPI := mvpEndpoints
+def admitted_api := admittedEndpoints
 ```
 
 ## Solution

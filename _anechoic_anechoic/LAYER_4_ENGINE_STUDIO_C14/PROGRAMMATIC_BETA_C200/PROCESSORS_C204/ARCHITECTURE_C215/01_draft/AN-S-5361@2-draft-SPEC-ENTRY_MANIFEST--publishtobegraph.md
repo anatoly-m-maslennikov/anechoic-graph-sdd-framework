@@ -19,7 +19,7 @@ publishToBeGraph
 ## Identity
 
 ```lean
-import MvpProfile
+import EndpointAdmission
 import ErrorPolicy
 
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
@@ -35,12 +35,12 @@ Derive the To-Be graph from this table when conformance is introduced.
 ## Contract declaration
 
 ```lean
-def entryContract : Contract := mvpEndpointContract publishToBeGraph
+def entryContract : Contract := endpointContract publishToBeGraph
 ```
 
 ## Solution declaration
 
 ```lean
 def entrySolution : Option (List Step) :=
-  ((mvpComponentInventory .architecture).direct.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
+  ((admittedComponentInventory .architecture).direct.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
 ```

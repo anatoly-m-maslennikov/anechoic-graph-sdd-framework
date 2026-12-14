@@ -44,7 +44,7 @@ inductive c201_startup_step where
   | read_startup_file (input : RuntimeStartupRead)
   | start_and_probe_db_server
   | open_all_project_databases (calls : List (String × List RuntimeDatabaseStart))
-  | install_schema_and_bootstrap_model (project_root : String) (database_path : String) (objects : List MvpDataObject)
+  | install_schema_and_bootstrap_model (project_root : String) (database_path : String) (objects : List DataObject)
   | start_watcher_and_anechoic_loader (project_root : String)
   | start_and_probe_backend_then_mcp
   deriving DecidableEq, Repr
@@ -53,7 +53,7 @@ def db_adapter_calls : List Contract := [provision_database, open_read, read_sql
 def file_adapter_calls : List Contract := [open_file_read, read_file, find_files]
 def loader_calls : List Contract := [load_anechoic, load_implementation]
 def builder_calls : List Contract :=
-  [rebuild_model, mvpEndpointContract compileStructure, mvpEndpointContract publishToBeGraph]
+  [rebuild_model, endpointContract compileStructure, endpointContract publishToBeGraph]
 
 -- Advance only after the current step succeeds. Use File Adapter RO for global
 -- settings, enabled Project Manifest identities, and DB path checks.
@@ -73,7 +73,7 @@ def enabled_project_startup_steps (settings : GlobalProjectSettings) (databases 
   pure ((runtimeStartupReads settings).map c201_startup_step.read_startup_file ++
     [.start_and_probe_db_server, .open_all_project_databases calls] ++
     databases.map (fun project => .install_schema_and_bootstrap_model
-      project.project_root project.database_path mvpDataCatalog) ++
+      project.project_root project.database_path dataCatalog) ++
     databases.map (fun project => .start_watcher_and_anechoic_loader project.project_root) ++
     [.start_and_probe_backend_then_mcp])
 
@@ -112,8 +112,8 @@ example :
         .read_startup_file (.projectManifestIdentity "/b"),
         .start_and_probe_db_server, .open_all_project_databases
           [("/a", [.openAt "/a/data.db"]), ("/b", [.createAt "/b/data.db", .openAt "/b/data.db"])],
-        .install_schema_and_bootstrap_model "/a" "/a/data.db" mvpDataCatalog,
-        .install_schema_and_bootstrap_model "/b" "/b/data.db" mvpDataCatalog,
+        .install_schema_and_bootstrap_model "/a" "/a/data.db" dataCatalog,
+        .install_schema_and_bootstrap_model "/b" "/b/data.db" dataCatalog,
         .start_watcher_and_anechoic_loader "/a", .start_watcher_and_anechoic_loader "/b",
         .start_and_probe_backend_then_mcp] := by decide
 

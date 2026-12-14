@@ -1,4 +1,4 @@
-# MVP Entry inventory
+# Admitted Entry inventory
 
 The Lean declaration links the Contract and Solution for each Entry.
 The [Component inventory](programmatic-beta-endpoints/CompleteInventory.lean)

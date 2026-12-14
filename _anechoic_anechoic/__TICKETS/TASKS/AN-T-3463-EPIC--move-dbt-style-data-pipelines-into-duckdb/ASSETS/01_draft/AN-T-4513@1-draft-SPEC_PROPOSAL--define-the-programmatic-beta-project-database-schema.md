@@ -17,7 +17,7 @@ Define the Programmatic Beta Project database schema
 
 ## Proposed Spec
 
-Use one DuckDB database per Project. Each schema belongs to one Component, which owns writes to its tables. Database Maintenance installs the MVP catalog from the owners' Table DDL Manifests and the Atom Processor's hash view declaration. Startup requires the new catalog. A table prefix identifies its role.
+Use one DuckDB database per Project. Each schema belongs to one Component, which owns writes to its tables. Database Maintenance installs the Project database catalog from the owners' Table DDL Manifests and the Atom Processor's hash view declaration. Startup requires the new catalog. A table prefix identifies its role.
 
 - `stg_` holds loader output. `stg_ops_` holds loader ingestion issues.
 - `int_` holds intermediate data used inside the owning Component.
@@ -25,7 +25,7 @@ Use one DuckDB database per Project. Each schema belongs to one Component, which
 - `ops_` holds operational records.
 - `biz_` is reserved for derived business statistics. This proposal defines no `biz_` tables.
 
-| Owning Component | Schema | MVP tables and views |
+| Owning Component | Schema | Admitted tables and views |
 | --- | --- | --- |
 | ANECHOIC Loader | `anechoic_loader` | `stg_atoms`, `stg_ops_ingestion_issues_atoms`, `stg_ops_load_attempts` |
 | Implementation Loader | `implementation_loader` | `stg_realization`, `stg_ops_ingestion_issues_realization` |
@@ -52,7 +52,7 @@ Engine Runtime starts on the bootstrap Model and waits for the initial ANECHOIC 
 
 `mrt_realization` publishes one row per node with its outgoing relations. The node and edge intermediate tables remain in the Realization Processor schema.
 
-After MVP, `mrt_spec_vs_real_conformance` records one row per Spec check and Realization subject, with the verdict and evidence. It includes passing and failing checks. A check that could not run has a separate verdict and a reason.
+The deferred `mrt_spec_vs_real_conformance` table records one row per Spec check and Realization subject, with the verdict and evidence. It includes passing and failing checks. A check that could not run has a separate verdict and a reason.
 
 ### Console and MCP
 
