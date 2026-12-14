@@ -4,8 +4,8 @@ import BehaviorTraits.end_failed_invocations_without_retry_or_fallback
 
 open FormalSpec ModelCompiler
 
-#guard boundaries.caller.permits "Engine Runtime" && boundaries.caller.permits "API Backend"
-#guard boundaries.write_via_db_adapter_rw.contains "canon.ops_canon_attempts"
+#guard rebuild_model_contract.caller.permits "Engine Runtime" && rebuild_model_contract.caller.permits "API Backend"
+#guard rebuild_model_contract.write_via_db_adapter_rw.contains "canon.ops_canon_attempts"
 
 private inductive Scenario where
   | empty

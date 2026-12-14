@@ -32,21 +32,20 @@ theorem SolutionGuarantees.complete_control_flow
   (solution input).all_branches_have_a_terminal
 
 def model_compiler_guarantees (basis : BuildBasis) :
-    SolutionGuarantees rebuild_model_contract (rebuild_model basis) (CallError BuildFailure) ManifestWarning where
+    SolutionGuarantees rebuild_model_contract.toApiContract (rebuild_model basis) (CallError BuildFailure) ManifestWarning where
   output_is_report := solution_uses_contract_output
   errors := CallError.policy
   permits_call := fun {_} endpoint =>
-    endpoint.capability ∈ boundaries.allowed_calls ∧
-    (∀ table ∈ endpoint.required_reads, table ∈ boundaries.read_via_db_adapter_ro) ∧
-    (∀ table ∈ endpoint.required_writes, table ∈ boundaries.write_via_db_adapter_rw)
+    (∀ table ∈ endpoint.required_reads, table ∈ rebuild_model_contract.read_via_db_adapter_ro) ∧
+    (∀ table ∈ endpoint.required_writes, table ∈ rebuild_model_contract.write_via_db_adapter_rw)
   mechanisms := fun {_} endpoint => endpoint.mechanisms
   effects_on_success := fun {_} endpoint => endpoint.effects_on_success
   completed_work := required_model_completion
   respects_boundaries_and_effects := by
     intro command
     cases command
-    simp [rebuild_model, Graph.respects, Endpoint.capability, Endpoint.required_reads,
-      Endpoint.required_writes, Endpoint.effects_on_success, boundaries, rebuild_model_contract, reporting_contract]
+    simp [rebuild_model, Graph.respects, Endpoint.required_reads,
+      Endpoint.required_writes, Endpoint.effects_on_success, rebuild_model_contract, reporting_contract]
     intro candidate
     cases candidate <;> simp [Graph.respects]
   respects_operation_mechanisms := by

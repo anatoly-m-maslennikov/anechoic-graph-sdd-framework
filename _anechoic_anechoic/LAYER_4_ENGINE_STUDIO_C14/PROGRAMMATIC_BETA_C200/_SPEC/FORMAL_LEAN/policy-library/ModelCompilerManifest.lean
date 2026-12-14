@@ -4,20 +4,6 @@ namespace ModelCompiler
 
 open FormalSpec
 
-inductive Capability where
-  | read_model_inputs
-  | compile_model
-  | publish_model
-  | record_build_outcome
-  deriving DecidableEq
-
-def boundaries : DbBoundary Capability where
-  allowed_calls := [.read_model_inputs, .compile_model, .publish_model, .record_build_outcome]
-  caller := .any
-  read_via_db_adapter_ro := ["atom_processor.mrt_atoms"]
-  write_via_db_adapter_rw := ["canon.mrt_model", "canon.mrt_resolved_templates",
-    "canon.ops_canon_applied", "canon.ops_canon_attempts", "canon.ops_canon_compile_issues"]
-
 inductive RebuildCommand where
   | rebuild_model
 
@@ -38,7 +24,11 @@ inductive SideEffect where
   | write_build_records
   deriving DecidableEq
 
-def rebuild_model_contract : ApiContract SideEffect :=
-  reporting_contract RebuildCommand BuildFailure ManifestWarning [.write_new_model_to_db, .write_build_records]
+def rebuild_model_contract : DbApiContract SideEffect where
+  toApiContract := reporting_contract RebuildCommand BuildFailure ManifestWarning [.write_new_model_to_db, .write_build_records]
+  caller := .any
+  read_via_db_adapter_ro := ["atom_processor.mrt_atoms"]
+  write_via_db_adapter_rw := ["canon.mrt_model", "canon.mrt_resolved_templates",
+    "canon.ops_canon_applied", "canon.ops_canon_attempts", "canon.ops_canon_compile_issues"]
 
 end ModelCompiler

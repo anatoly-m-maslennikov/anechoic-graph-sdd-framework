@@ -35,11 +35,6 @@ inductive Endpoint : Type → Type where
   | compile (basis : BuildBasis) (staged : StagedInputs) : Endpoint (Option ValidatedCandidate)
   | publish (basis : BuildBasis) (candidate : ValidatedCandidate) : Endpoint (PublicationReceipt basis candidate)
 
-def Endpoint.capability : Endpoint output → Capability
-  | .read_model_inputs _ => .read_model_inputs
-  | .compile _ _ => .compile_model
-  | .publish _ _ => .publish_model
-
 def Endpoint.required_reads : Endpoint output → List String
   | .read_model_inputs _ => ["atom_processor.mrt_atoms"]
   | _ => []

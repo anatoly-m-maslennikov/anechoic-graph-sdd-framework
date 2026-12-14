@@ -5,25 +5,17 @@ import BehaviorTraits.confirm_effects_before_reporting_success
 open FormalSpec ModelCompiler
 
 theorem recorder_respects_contract :
-    Capability.record_build_outcome ∈ boundaries.allowed_calls ∧
-    (∀ table ∈ record_required_writes, table ∈ boundaries.write_via_db_adapter_rw) ∧
+    (∀ table ∈ record_required_writes, table ∈ rebuild_model_contract.write_via_db_adapter_rw) ∧
     SideEffect.write_build_records ∈ rebuild_model_contract.side_effects := by
-  simp [boundaries, record_required_writes, rebuild_model_contract, reporting_contract]
-
-theorem solution_respects_boundary (basis : BuildBasis) :
-    (rebuild_model basis .rebuild_model).respects
-      (fun {_} call => call.capability ∈ boundaries.allowed_calls) (fun _ => True) := by
-  simp [rebuild_model, Graph.respects, Endpoint.capability, boundaries]
-  intro candidate
-  cases candidate <;> simp [Graph.respects]
+  simp [record_required_writes, rebuild_model_contract, reporting_contract]
 
 theorem solution_respects_db_scope (basis : BuildBasis) :
     (rebuild_model basis .rebuild_model).respects
       (fun {_} call =>
-        (∀ table ∈ call.required_reads, table ∈ boundaries.read_via_db_adapter_ro) ∧
-        (∀ table ∈ call.required_writes, table ∈ boundaries.write_via_db_adapter_rw))
+        (∀ table ∈ call.required_reads, table ∈ rebuild_model_contract.read_via_db_adapter_ro) ∧
+        (∀ table ∈ call.required_writes, table ∈ rebuild_model_contract.write_via_db_adapter_rw))
       (fun _ => True) := by
-  simp [rebuild_model, Graph.respects, Endpoint.required_reads, Endpoint.required_writes, boundaries]
+  simp [rebuild_model, Graph.respects, Endpoint.required_reads, Endpoint.required_writes, rebuild_model_contract]
   intro candidate
   cases candidate <;> simp [Graph.respects]
 

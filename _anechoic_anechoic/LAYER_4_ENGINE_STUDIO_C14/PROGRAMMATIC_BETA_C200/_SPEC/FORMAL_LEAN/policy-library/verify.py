@@ -39,9 +39,9 @@ def compile_sources():
 
 READS = 'read_via_db_adapter_ro := ["atom_processor.mrt_atoms"]'
 MUTATIONS = [
-    ("undeclared_call", MANIFEST,
-     "allowed_calls := [.read_model_inputs, .compile_model, .publish_model, .record_build_outcome]",
-     "allowed_calls := [.read_model_inputs, .compile_model, .record_build_outcome]", CHECKS, "solution_respects_boundary"),
+    ("undeclared_read", SOLUTION,
+     '["atom_processor.mrt_atoms"]', '["atom_processor.mrt_atoms", "canon.mrt_project"]',
+     CHECKS, "solution_respects_db_scope"),
     ("read_outside_scope", MANIFEST, READS, 'read_via_db_adapter_ro := []',
      CHECKS, "solution_respects_db_scope"),
     ("unadmitted_applied_hash_write", MANIFEST,

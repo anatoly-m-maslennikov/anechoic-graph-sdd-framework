@@ -78,6 +78,11 @@ or resolve shared helpers or calls.
 
 ### Model Engine
 
+The Model Engine has one black-box Contract. It declares who can call
+`rebuild_model`, its input and reply, and the permitted database access
+and effects. The Solution defines how the Engine reads, compiles,
+publishes, and records the outcome.
+
 Any Component may call C213's Model rebuild Endpoint, including Engine
 Runtime and API Backend. The Endpoint reads the Model Manifests and Templates from
 `atom_processor.mrt_atoms` through the RO DB Adapter. The initial Atom

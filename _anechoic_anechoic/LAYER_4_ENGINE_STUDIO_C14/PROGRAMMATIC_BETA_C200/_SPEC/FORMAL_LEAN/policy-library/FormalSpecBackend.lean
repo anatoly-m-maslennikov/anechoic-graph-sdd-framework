@@ -8,12 +8,6 @@ def CallerScope.permits : CallerScope → String → Bool
   | .any, _ => true
   | .only components, caller => components.contains caller
 
-structure DbBoundary (Capability : Type) where
-  caller : CallerScope
-  allowed_calls : List Capability
-  read_via_db_adapter_ro : List String
-  write_via_db_adapter_rw : List String
-
 -- A guarantee carries the selected trait's type and its evidence.
 structure Guarantee (Input : Type) where
   trait : Type → Type 1
@@ -24,6 +18,11 @@ structure ApiContract (Effect : Type) where
   output : Type
   side_effects : List Effect
   guarantees : List (Guarantee input) := []
+
+structure DbApiContract (Effect : Type) extends ApiContract Effect where
+  caller : CallerScope
+  read_via_db_adapter_ro : List String
+  write_via_db_adapter_rw : List String
 
 inductive OperationMechanism where
   | completion_event
