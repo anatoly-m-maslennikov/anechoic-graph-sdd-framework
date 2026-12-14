@@ -53,10 +53,20 @@ def componentBoundaries := (manifest .tools).allow
 
 ```lean
 import CompleteInventory
+import ContractCompatibility
 
 open Anechoic.Programmatic.Endpoint
 
+namespace Tools.Contract
+
 def componentAPI := componentInventory .tools
+
+def atom_lifecycle_access_limit : FormalSpec.Api.ChildAccessLimit where
+  parent := "C205"
+  child := "C218"
+  ceiling := { imports := [.db_adapter .ro, .file_adapter .ro, .file_adapter .rw] }
+
+end Tools.Contract
 ```
 
 ## Solution

@@ -54,10 +54,24 @@ def componentBoundaries := (manifest .processors).allow
 
 ```lean
 import CompleteInventory
+import ContractCompatibility
+import PipelineDataFlow
 
 open Anechoic.Programmatic.Endpoint
 
+namespace Processors.Contract
+
 def componentAPI := componentInventory .processors
+
+def project_model_access_limit : FormalSpec.Api.ChildAccessLimit where
+  parent := "C204"
+  child := "C213"
+  ceiling := {
+    imports := [.db_adapter .ro, .db_adapter .rw]
+    db.ro := canonInputs .projectModel
+    db.rw := canonOutputs .projectModel ++ canonRecords }
+
+end Processors.Contract
 ```
 
 ## Solution

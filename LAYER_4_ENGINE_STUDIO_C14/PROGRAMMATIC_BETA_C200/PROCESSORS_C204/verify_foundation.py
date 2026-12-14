@@ -51,6 +51,14 @@ def compare_contracts(database, scratch, lean, model_basis, structure_basis):
         compiled_keys = [(row["component_id"], row["endpoint"]) for row in compiled]
         if len(compiled_keys) != len(set(compiled_keys)) or set(compiled_keys) != endpoints.keys():
             raise ValueError("Compiled Contracts do not match the published Endpoint identities")
+        parents = {
+            key: json.loads(raw)["parent"]
+            for key, raw in connection.execute(
+                "SELECT id, identity FROM canon.mrt_components WHERE basis = ?", [structure_basis],
+            ).fetchall()
+        }
+        if any(parents.get(row["component_id"]) != row["access_parent"] for row in compiled):
+            raise ValueError("The checked parent access limits do not match the published Structure")
 
         connection.execute("""
             CREATE TABLE canon.mrt_formal_spec (
@@ -85,8 +93,10 @@ def verify(model_path, lean=None):
 
     roster = [
         identity("FX-S-100@1", "project_manifest", id="C14", name="Foundation fixture"),
-        identity("FX-S-101@1", "component_manifest", id="C213", name="Project Model", parent="C14"),
-        identity("FX-S-102@1", "component_manifest", id="C218", name="Atom Lifecycle", parent="C14"),
+        identity("FX-S-101@1", "component_manifest", id="C213", name="Project Model", parent="C204"),
+        identity("FX-S-102@1", "component_manifest", id="C218", name="Atom Lifecycle", parent="C205"),
+        identity("FX-S-113@1", "component_manifest", id="C204", name="Processors", parent="C14"),
+        identity("FX-S-114@1", "component_manifest", id="C205", name="Tools", parent="C14"),
         identity("FX-S-103@1", "endpoint_manifest", id="EP1", name="rebuild_model", owner="C213"),
         identity("FX-S-104@1", "endpoint_manifest", id="EP2", name="atom_lifecycle_create_update_atom", owner="C218"),
         identity("FX-S-105@1", "endpoint_manifest", id="EP3", name="atom_lifecycle_change_atom_status", owner="C218"),

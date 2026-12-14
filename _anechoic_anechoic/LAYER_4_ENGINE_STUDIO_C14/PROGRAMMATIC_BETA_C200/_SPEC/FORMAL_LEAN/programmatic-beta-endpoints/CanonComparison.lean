@@ -1,6 +1,7 @@
 import AtomLifecycleContract
 import ModelEngineContract
 import PipelineDataFlow
+import ContractHierarchyChecks
 
 open Lean FormalSpec
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
@@ -46,6 +47,7 @@ private def model_row : IO Json := do
     ("project_context_declared", toJson (scopeRequired &&
       candidate.call_scope == .project_runtime_instance)),
     ("same_reply", .bool false),
+    ("access_parent", toJson Processors.Contract.project_model_access_limit.parent),
     ("public_success", .str "done_with_warnings"),
     ("commit_evidence", .str "internal; formal publication proof, live binding unverified")]
 
@@ -65,6 +67,7 @@ private def lifecycle_row (candidate : Api.ApcContract AtomLifecycle.Contract.ac
     ("same_callers", toJson caller_agreement),
     ("same_request", .bool true),
     ("same_reply", .bool false),
+    ("access_parent", toJson Tools.Contract.atom_lifecycle_access_limit.parent),
     ("candidate_success", toJson (reprStr result)),
     ("file_operation_receipts", .str "internal")]
 

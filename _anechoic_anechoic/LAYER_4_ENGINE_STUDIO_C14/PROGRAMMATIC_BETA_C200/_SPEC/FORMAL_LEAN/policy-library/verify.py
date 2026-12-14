@@ -19,7 +19,7 @@ SOLUTION = "ModelCompilerSolution"
 CHECKS = "SpecConsistency"
 IDEMPOTENCY = "IdempotencyControl"
 ERROR_TRAIT = "BehaviorTraits/classify_invalid_input_and_internal_errors"
-CONSUMERS = ("EndpointContractChecks", "ModelCompilerRecords", SOLUTION, CHECKS, "CheckDeclaredBehavior", "PilotGuarantees",
+CONSUMERS = ("EndpointContractChecks", "ContractCompatibilityChecks", "ModelCompilerRecords", SOLUTION, CHECKS, "CheckDeclaredBehavior", "PilotGuarantees",
              "ModelEngineChecks", IDEMPOTENCY, "IdempotencyCounterexample", "FixtureTrait", "ExtensionControl")
 
 
@@ -51,6 +51,7 @@ def compile_sources():
     return {BACKEND: (ROOT / f"{BACKEND}.lean").read_text(),
             **{name: traits[name] for name in ordered},
             "EndpointContracts": (ROOT / "EndpointContracts.lean").read_text(),
+            "ContractCompatibility": (ROOT / "ContractCompatibility.lean").read_text(),
             CONTRACT: model_contract(),
             MANIFEST: (ROOT / f"{MANIFEST}.lean").read_text(),
             **{name: (ROOT / f"{name}.lean").read_text() for name in CONSUMERS}}

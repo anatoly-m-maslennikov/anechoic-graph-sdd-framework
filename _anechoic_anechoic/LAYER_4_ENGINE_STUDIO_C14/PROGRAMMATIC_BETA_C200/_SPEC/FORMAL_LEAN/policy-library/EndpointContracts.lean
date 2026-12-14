@@ -12,9 +12,14 @@ structure DatabaseAccess where
   ro : List String := []
   rw : List String := []
 
+structure EndpointRef where
+  owner : String
+  name : String
+  deriving DecidableEq
+
 structure Access where
   imports : List ImportPermission := []
-  calls : List String := []
+  calls : List EndpointRef := []
   db : DatabaseAccess := {}
 
 def Access.valid (access : Access) : Bool :=
@@ -38,6 +43,11 @@ inductive EffectScope where
   | db (mode : WriteMode)
   | file (mode : WriteMode)
 
+inductive DeclaredEffect where
+  | write_db (table : String)
+  | write_files
+  deriving DecidableEq
+
 inductive SideEffects (access : Access) where
   | none
   | from_access (scope : EffectScope)
@@ -46,12 +56,24 @@ def SideEffects.database_writes : SideEffects access → List FormalSpec.Access
   | .from_access (.db .rw) => access.db.rw.map (fun table => .db table .rw)
   | .none | .from_access (.file .rw) => []
 
+def SideEffects.declared : SideEffects access → List DeclaredEffect
+  | .none => []
+  | .from_access (.db .rw) => access.db.rw.map .write_db
+  | .from_access (.file .rw) => [.write_files]
+
+structure CallDeclaration where
+  target : EndpointRef
+  request : Type
+  reply : Type
+
 structure ApcContract (access : Access) where
   input : Request
   output : Type
   side_effects : SideEffects access
   traits : List (Trait output) := []
   caller : CallerRule := .only []
+  calls : List CallDeclaration := []
+  delegated_effects : List DeclaredEffect := []
 
 def ApcContract.valid (contract : ApcContract access) : Bool :=
   access.valid && !contract.input.endpoint.isEmpty &&

@@ -90,11 +90,23 @@ c218_entries="$project/TOOLS_C205/ATOM_LIFECYCLE_C218/01_draft"
 extract_lean_section "$c218_manifest" '## Component Contract' "$scratch/AtomLifecycleContract.lean"
 "$lean" --root="$scratch" -DwarningAsError=true -o "$scratch/AtomLifecycleContract.olean" "$scratch/AtomLifecycleContract.lean"
 "$lean" -DwarningAsError=true AtomLifecycleContractChecks.lean
+for parent_contract in ProcessorsContract ToolsContract; do
+    case "$parent_contract" in
+        ProcessorsContract) parent_atom=AN-S-5311@2-draft-SPEC-COMPONENT_MANIFEST--declare-processors.md ;;
+        ToolsContract) parent_atom=AN-S-5312@2-draft-SPEC-COMPONENT_MANIFEST--declare-tools.md ;;
+    esac
+    extract_lean_section "$project/01_draft/$parent_atom" '## Component Contract' "$scratch/$parent_contract.lean"
+    "$lean" --root="$scratch" -DwarningAsError=true -o "$scratch/$parent_contract.olean" "$scratch/$parent_contract.lean"
+done
+"$lean" -DwarningAsError=true -o "$scratch/ContractHierarchyChecks.olean" ContractHierarchyChecks.lean
+printf '%s\n' 'PASS Pilot Component Access fits the declared parent limits'
 check_entry_manifest "$c218_entries/AN-S-5366@2-draft-SPEC-ENTRY_MANIFEST--atom-lifecycle-create-update-atom.md" c218_create_update
 check_entry_manifest "$c218_entries/AN-S-5367@2-draft-SPEC-ENTRY_MANIFEST--atom-lifecycle-change-atom-status.md" c218_change_status
 set -- "$@" "$contract_modules/ModelEngineContract.lean" "$scratch/c213_solution.lean" "$scratch/c213_endpoint.lean" \
     "$scratch/AtomLifecycleContract.lean" "$scratch/c218_create_update.lean" "$scratch/c218_change_status.lean" \
-    AtomLifecycleContractChecks.lean "$root/../policy-library/EndpointContracts.lean"
+    AtomLifecycleContractChecks.lean ContractHierarchyChecks.lean "$scratch/ProcessorsContract.lean" "$scratch/ToolsContract.lean" \
+    "$root/../policy-library/EndpointContracts.lean" "$root/../policy-library/ContractCompatibility.lean" \
+    "$root/../policy-library/ContractCompatibilityChecks.lean"
 printf '%s\n' 'PASS C213 and C218 Component Contracts and Endpoint Drafts'
 
 checks='EpicPromotionChecks RebuildRetirementChecks RouteChecks FileChecks DatabaseChecks CatalogBindingChecks PublicAdmissionChecks LoaderChecks AnalysisProjectionChecks WorkbenchResultState WorkbenchBindingChecks WorkbenchReplyChecks WorkbenchReplyBindingChecks StorageSqlChecks PipelineExecutionChecks ComponentWiring EndpointAdmissionChecks InvokeToolBinding'
