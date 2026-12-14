@@ -5,7 +5,7 @@ container:
   component: C200
 tier: 2
 context:
-  template: behavior_policy
+  template: behavior_trait
   viewpoint: SWE
 state:
   status: draft
@@ -23,10 +23,18 @@ A Solution may invoke only Endpoints allowed by its Boundary and may produce
 only effects declared by its Contract. Check each reachable declared branch
 and bind implementation evidence to the same authority.
 
-## Formal Policy
+## Formal Trait
 
 ```lean
-import Policies.DeclaredEffects
+import FormalSpecBackend
 
-#check @FormalSpec.Graph.respects
+namespace FormalSpec
+
+def Graph.respects (permits_call : {output : Type} → Endpoint output → Prop)
+    (permits_effect : Effect → Prop) : Graph Endpoint Effect → Prop
+  | .finish effects => ∀ effect ∈ effects, permits_effect effect
+  | .call endpoint next => permits_call endpoint ∧ ∀ output,
+      (next output).respects permits_call permits_effect
+
+end FormalSpec
 ```

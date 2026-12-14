@@ -1,39 +1,31 @@
-# Lean Behavior Policy Library
+# Spec vs Code pilot
 
-A Behavior Policy states what a Component or Endpoint must do or must
-never do. A Boundary, Contract, or Solution can reference a Behavior
-Policy. The matching Lean module defines the check. An Endpoint can
-declare optional typed `Guarantees` with evidence for its policies.
+A Behavior Trait states what a Component or Endpoint must do or must
+never do. A Boundary, Contract, or Solution can adopt Traits owned by
+its Component or an ancestor. Availability does not impose the Trait.
+A Method Standard applies automatically to its Component and
+descendants, outside Boundaries, Contracts, and Solutions.
 
-A Method Standard governs how a Component and its descendants are
-written. It lives outside Boundaries, Contracts, and Solutions. Its
-checks can inspect both implementation source and formal Spec source.
-The [Beta rule migration](../README.md#programmatic-beta-rules) records
-the classification and enforcement scope.
+The [Beta rule inventory](../README.md#programmatic-beta-rules) links
+each Draft Atom. Its Formal Trait block contains the authoritative
+Lean definition. The verifier extracts modules from the C200 Drafts,
+checks their imports, and compiles the Model Engine's explicit uses.
 
-- `FormalSpecBackend.lean` defines typed calls, observations, reports, and
-  the Solution graph evaluator.
-- `Policies/` has one module per policy. Each module imports the engine.
-- `ContractPolicies.lean` declares the common proof obligations.
-- `ModelCompilerManifest.lean`, `ModelCompilerSolution.lean`, and
-  `PilotGuarantees.lean` apply the policy library to the C213 pilot.
-- `verify.py` also compiles each C200 Behavior Policy Atom's Formal Policy block. It checks isolated contradictions
-  with `--mutations`.
+- `FormalSpecBackend.lean` supplies typed Contracts, graphs, observations,
+  reports, and a way to carry evidence for a selected Trait.
+- The failure-delivery Trait supplies the graph runner that C213 uses.
+  The Model Engine's proof bundle selects its applicable Traits.
+- `verify.py` checks the Drafts, validates optional adoption, and can run
+  deliberate contradictions with `--mutations`.
 
-The compiler decision proofs are in the C213 Lean Engine's normal verifier.
-They bind to the current publication decision. The executable build cases
-exercise the actual caller. The DB commit and the public runtime reply
-still require implementation bindings.
+The compiler decision proofs run in C213's Lean Engine verifier. They
+bind to the current publication decision. DB commit and runtime reply
+delivery still need implementation evidence.
 
-The Draft HTTP mapping applies to the Beta Contract. AN-S-5072 governs
-existing Programmatic failure delivery. AN-S-4803 governs Studio HTTP
-outcomes. Apply any change to a live route through its governing Spec.
+AN-S-5072 governs Current Programmatic failure delivery. AN-S-4803
+governs Studio HTTP outcomes. The Beta Traits have their own scope.
 
-The timeout and rollback checks inspect mechanisms declared in the Solution.
-Cancellation and native DB abort remain admissible. Source-wide timeout and
-custom rollback enforcement requires bound implementation evidence.
-
-### Declared Behavior Policy
+### Declared Behavior Trait
 
 Run `declared_behavior.py` with `--lean /path/to/lean`,
 `--repo /path/to/checkout`, one or more `--scope` repo-relative paths,

@@ -1,4 +1,4 @@
-import Policies.DeclaredBehavior
+import BehaviorTraits.keep_observable_behavior_within_its_authority
 
 open Lean FormalSpec.DeclaredBehavior
 

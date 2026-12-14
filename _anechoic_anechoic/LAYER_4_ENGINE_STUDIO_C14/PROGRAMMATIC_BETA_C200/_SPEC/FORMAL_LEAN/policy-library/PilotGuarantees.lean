@@ -1,6 +1,35 @@
 import SpecConsistency
+import BehaviorTraits.preserve_native_database_transaction_abort
+import BehaviorTraits.settle_operations_without_elapsed_deadlines
+import BehaviorTraits.complete_every_solution_branch
 
 open FormalSpec ModelCompiler
+
+-- The Model Engine explicitly adopts these Solution traits.
+structure SolutionGuarantees
+    {Endpoint : Type → Type} {Effect : Type}
+    (contract : ApiContract Effect) (solution : contract.input → Graph Endpoint Effect)
+    (Error Warning : Type) extends ContractGuarantees contract Error Warning where
+  permits_call : {output : Type} → Endpoint output → Prop
+  mechanisms : {output : Type} → Endpoint output → List OperationMechanism
+  effects_on_success : {output : Type} → Endpoint output → List Effect
+  completed_work : Graph Endpoint Effect → Prop
+  respects_boundaries_and_effects : ∀ input, (solution input).respects
+    (fun {_} call => permits_call call ∧
+      ∀ effect ∈ effects_on_success call, effect ∈ contract.side_effects)
+    (fun effect => effect ∈ contract.side_effects)
+  respects_operation_mechanisms : ∀ input, (solution input).respects
+    (fun {_} call => ∀ mechanism ∈ mechanisms call,
+      permits_without_application_rollback mechanism ∧ permits_without_elapsed_timeout mechanism)
+    (fun _ => True)
+  has_confirmed_effects : ∀ input, (solution input).has_effect_evidence
+    (fun {_} call => effects_on_success call) []
+  confirms_success : ∀ input, completed_work (solution input)
+
+theorem SolutionGuarantees.complete_control_flow
+    (_guarantees : SolutionGuarantees (Endpoint := Endpoint) contract solution Error Warning)
+    (input : contract.input) : (solution input).has_terminal_on_every_branch :=
+  (solution input).all_branches_have_a_terminal
 
 def compiler_error_policy : ErrorPolicy BuildError where
   invalid_input := fun error => ∃ reason, error = .invalid_input reason

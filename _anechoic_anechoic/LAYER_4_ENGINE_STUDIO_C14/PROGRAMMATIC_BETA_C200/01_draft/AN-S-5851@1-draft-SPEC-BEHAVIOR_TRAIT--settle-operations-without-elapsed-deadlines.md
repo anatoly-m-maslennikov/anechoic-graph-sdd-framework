@@ -5,7 +5,7 @@ container:
   component: C200
 tier: 2
 context:
-  template: behavior_policy
+  template: behavior_trait
   viewpoint: SWE
 state:
   status: draft
@@ -23,10 +23,15 @@ Do not end an operation merely because a time budget elapsed. Use a declared
 completion event or explicit cancellation. An expiry or resource stop
 follows its own authority and does not establish success or rollback.
 
-## Formal Policy
+## Formal Trait
 
 ```lean
-import Policies.OperationTimeout
+import FormalSpecBackend
 
-#check FormalSpec.permits_without_elapsed_timeout
+namespace FormalSpec
+
+def permits_without_elapsed_timeout (mechanism : OperationMechanism) : Prop :=
+  mechanism ≠ .elapsed_operation_deadline
+
+end FormalSpec
 ```

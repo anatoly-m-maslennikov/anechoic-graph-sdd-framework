@@ -3,10 +3,13 @@ import argparse
 import json
 import os
 from concurrent.futures import ThreadPoolExecutor
+from graphlib import TopologicalSorter
 from pathlib import Path
 import re
 import subprocess
 from tempfile import TemporaryDirectory
+
+from behavior_traits import trait_sources
 
 ROOT = Path(__file__).resolve().parent
 BACKEND = "FormalSpecBackend"
@@ -14,11 +17,25 @@ MANIFEST = "ModelCompilerManifest"
 SOLUTION = "ModelCompilerSolution"
 CHECKS = "SpecConsistency"
 IDEMPOTENCY = "IdempotencyControl"
-POLICY_MODULES = tuple(line.split()[1].replace(".", "/")
-                       for line in (ROOT / "ContractPolicies.lean").read_text().splitlines()
-                       if line.startswith("import Policies."))
-MODULES = (BACKEND, *POLICY_MODULES, "ContractPolicies", MANIFEST, SOLUTION, CHECKS,
-           "Policies/DeclaredBehavior", "CheckDeclaredBehavior", "PilotGuarantees", "ModelEngineChecks", IDEMPOTENCY, "IdempotencyCounterexample", "FixturePolicy", "ExtensionControl")
+CONSUMERS = (MANIFEST, SOLUTION, CHECKS, "CheckDeclaredBehavior", "PilotGuarantees",
+             "ModelEngineChecks", IDEMPOTENCY, "IdempotencyCounterexample", "FixtureTrait", "ExtensionControl")
+
+
+def compile_sources():
+    traits = trait_sources()
+    dependencies = {
+        name: [dep.replace(".", "/") for dep in re.findall(r"^import (BehaviorTraits\.\w+)$", code, re.M)]
+        for name, code in traits.items()
+    }
+    missing = {dep for imports in dependencies.values() for dep in imports} - traits.keys()
+    if missing:
+        raise ValueError(f"Missing Behavior Trait imports: {', '.join(sorted(missing))}")
+    ordered = TopologicalSorter(dependencies).static_order()
+    return {BACKEND: (ROOT / f"{BACKEND}.lean").read_text(),
+            **{name: traits[name] for name in ordered},
+            **{name: (ROOT / f"{name}.lean").read_text() for name in CONSUMERS}}
+
+
 READS = 'read_via_db_adapter_ro := ["Staged Model Manifests", "Staged Templates"]'
 MUTATIONS = [
     ("undeclared_call", MANIFEST,
@@ -31,14 +48,14 @@ MUTATIONS = [
     ("incompatible_endpoint_output", SOLUTION,
      "(staged : StagedInputs) : Endpoint (Option ValidatedCandidate)",
      "(staged : StagedInputs) : Endpoint (Option StagedInputs)", SOLUTION, "Application type mismatch"),
-    ("wrong_invalid_input_status", "Policies/ErrorMapping",
+    ("wrong_invalid_input_status", "BehaviorTraits/classify_invalid_input_and_internal_errors",
      '| .invalid_input => (400, "invalid_input")', '| .invalid_input => (500, "invalid_input")',
      CHECKS, "input_error_policy"),
-    ("wrong_internal_error_code", "Policies/ErrorMapping",
+    ("wrong_internal_error_code", "BehaviorTraits/classify_invalid_input_and_internal_errors",
      '| .internal_error => (500, "internal_error")', '| .internal_error => (500, "invalid_input")',
      CHECKS, "internal_error_policy"),
-    ("failed_with_zero_errors", "Policies/ErrorStatus", "if report.errors.isEmpty then .done else .failed",
-     "if report.errors.isEmpty then .failed else .done", "Policies/ErrorStatus", "Report.failed_iff_errors"),
+    ("failed_with_zero_errors", "BehaviorTraits/derive_status_from_errors", "if report.errors.isEmpty then .done else .failed",
+     "if report.errors.isEmpty then .failed else .done", "BehaviorTraits/derive_status_from_errors", "Report.failed_iff_errors"),
     ("unhandled_compile_outcome", SOLUTION, "        | none => .finish []\n", "",
      SOLUTION, "Missing cases"),
     ("done_without_commit", SOLUTION,
@@ -49,19 +66,18 @@ MUTATIONS = [
      "apply_request := fun state input => state + input", IDEMPOTENCY, "repeat_preserves_state"),
     ("bare_endpoint_wrong_reply", IDEMPOTENCY, "output := Report Empty String", "output := Nat",
      IDEMPOTENCY, "output_is_report"),
-    ("discard_reported_errors", BACKEND, "| .error errors => ⟨⟨errors.to_list, warnings⟩, effects⟩",
-     "| .error _ => ⟨⟨[], warnings⟩, effects⟩", "Policies/ErrorDelivery", "Graph.error_is_returned"),
+    ("discard_reported_errors", "BehaviorTraits/deliver_every_failure_to_the_caller", "| .error errors => ⟨⟨errors.to_list, warnings⟩, effects⟩",
+     "| .error _ => ⟨⟨[], warnings⟩, effects⟩", "BehaviorTraits/deliver_every_failure_to_the_caller", "Graph.error_is_returned"),
     ("elapsed_operation_deadline", SOLUTION, "[.completion_event, .native_db_abort]",
      "[.completion_event, .elapsed_operation_deadline]", "PilotGuarantees", "respects_operation_mechanisms"),
     ("custom_application_rollback", SOLUTION, "[.completion_event, .native_db_abort]",
      "[.completion_event, .application_compensation]", "PilotGuarantees", "respects_operation_mechanisms"),
 ]
 
-def compile_case(lean, directory, mutation=None):
+def compile_case(lean, directory, sources, mutation=None):
     directory.mkdir()
-    for module in MODULES:
+    for module, source in sources.items():
         name = f"{module}.lean"
-        source = (ROOT / name).read_text()
         if mutation and module == mutation[1]:
             _, _, old, new, _, _ = mutation
             if source.count(old) != 1:
@@ -71,7 +87,7 @@ def compile_case(lean, directory, mutation=None):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(source)
     environment = {**os.environ, "LEAN_PATH": str(directory)}
-    for module in MODULES:
+    for module in sources:
         result = subprocess.run([lean, "-DwarningAsError=true", "-o", f"{module}.olean", f"{module}.lean"],
                                 cwd=directory, env=environment, text=True, stdout=subprocess.PIPE,
                                 stderr=subprocess.STDOUT)
@@ -105,56 +121,29 @@ def matches_obligation(directory, module, target, log):
     return any(first <= int(line) < last for line in diagnostics)
 
 
-def check_mutation(lean, receipt, mutation):
+def check_mutation(lean, receipt, sources, mutation):
     name, _, _, _, rejected_module, target = mutation
     directory = receipt / name
-    module, log = compile_case(lean, directory, mutation)
+    module, log = compile_case(lean, directory, sources, mutation)
     if module != rejected_module or not matches_obligation(directory, module, target, log):
         raise RuntimeError(f"{name} did not fail at {target}: {log}")
     print(f"CAUGHT {name}: {target}", flush=True)
     return {"contradiction": name, "rejected_at": target, "log": f"runs/{name}/{module}.log"}
 
 
-def check_policy_atoms(lean, directory):
-    atoms = sorted((ROOT.parents[2] / "01_draft").glob("*-SPEC-BEHAVIOR_POLICY--*.md"))
-    if not atoms:
-        raise ValueError("Missing Programmatic Beta Behavior Policy Atoms")
-    marker = "\n## Formal Policy\n\n```lean\n"
-    covered = []
-    environment = {**os.environ, "LEAN_PATH": str(directory)}
-    for atom in atoms:
-        body = atom.read_text()
-        if body.count(marker) != 1:
-            raise ValueError(f"{atom}: expected one Formal Policy Lean block")
-        code, closing, after = body.split(marker, 1)[1].partition("\n```")
-        if not closing or after.strip():
-            raise ValueError(f"{atom}: expected a closed Lean block and end of Atom")
-        imports = [line for line in code.splitlines() if line.startswith("import Policies.")]
-        if len(imports) != 1:
-            raise ValueError(f"{atom}: expected one Behavior Policy module import")
-        covered.extend(imports)
-        path = directory / (atom.stem + ".lean")
-        path.write_text(code + "\n")
-        with (directory / (atom.stem + ".log")).open("w") as log:
-            subprocess.run([lean, "-DwarningAsError=true", path.name], cwd=directory,
-                           env=environment, stdout=log, stderr=subprocess.STDOUT, check=True)
-    expected = [f"import {module.replace('/', '.')}" for module in (*POLICY_MODULES, "Policies/DeclaredBehavior")]
-    if len(atoms) != len(expected) or sorted(covered) != sorted(expected):
-        raise ValueError("Expected one Behavior Policy Atom per Programmatic Beta policy module")
-    print(f"PASS {len(atoms)} Behavior Policy Atoms", flush=True)
-
-
 def verify(lean, root, mutations):
     receipt = root / "runs"
     receipt.mkdir()
-    failed_module, failure = compile_case(lean, receipt / "baseline")
+    sources = compile_sources()
+    failed_module, failure = compile_case(lean, receipt / "baseline", sources)
     if failed_module is not None:
         raise RuntimeError(f"{failed_module} failed to compile:\n{failure}")
-    check_policy_atoms(lean, receipt / "baseline")
-    print("PASS Model Compiler guarantees, idempotency control, and independent policy extension", flush=True)
+    count = sum(name.startswith("BehaviorTraits/") for name in sources)
+    print(f"PASS {count} Behavior Trait Atoms, Model Compiler guarantees, and explicit adoption controls",
+          flush=True)
     if mutations:
         with ThreadPoolExecutor(max_workers=2) as pool:
-            rows = list(pool.map(lambda mutation: check_mutation(lean, receipt, mutation), MUTATIONS))
+            rows = list(pool.map(lambda mutation: check_mutation(lean, receipt, sources, mutation), MUTATIONS))
         (root / "results.json").write_text(json.dumps(rows, indent=2) + "\n")
 
 

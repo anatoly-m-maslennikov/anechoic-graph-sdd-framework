@@ -1,4 +1,6 @@
 import ModelCompilerSolution
+import BehaviorTraits.declare_calls_and_effects
+import BehaviorTraits.confirm_effects_before_reporting_success
 
 open FormalSpec ModelCompiler
 

@@ -5,7 +5,7 @@ container:
   component: C200
 tier: 2
 context:
-  template: behavior_policy
+  template: behavior_trait
   viewpoint: SWE
 state:
   status: draft
@@ -23,10 +23,18 @@ Report success only after the declared work is confirmed. For a publication,
 require a commit receipt for the exact invocation and candidate. Allow an
 effect-free success only when the Contract explicitly admits that outcome.
 
-## Formal Policy
+## Formal Trait
 
 ```lean
-import Policies.ConfirmedSuccess
+import FormalSpecBackend
 
-#check @FormalSpec.Graph.has_effect_evidence
+namespace FormalSpec
+
+def Graph.has_effect_evidence (on_success : {output : Type} → Endpoint output → List Effect)
+    (observed : List Effect) : Graph Endpoint Effect → Prop
+  | .finish effects => ∀ effect ∈ effects, effect ∈ observed
+  | .call endpoint next => ∀ output,
+      (next output).has_effect_evidence on_success (observed ++ on_success endpoint)
+
+end FormalSpec
 ```

@@ -35,28 +35,27 @@ Build Realization validation bottom-up. Start with one real entry point and capt
 - **Zero automatic retries.** A failed or unknown attempt ends the invocation. A later attempt requires a new caller request.
 - **Zero custom rollbacks.** Do not add compensating code to reverse application effects. Native database transaction rollback and abort are allowed.
 
-## Lean Policy Library
+## Behavior Traits and Lean primitives
 
-- Use Method Standards for artifact rules inherited by a Component and its descendants. Use Behavior Policies for obligations referenced from formal Boundaries, Contracts, and Solutions. Each Behavior Policy can have its own Lean module. Python prepares inputs, runs checks, and records evidence.
+- Use Method Standards for artifact rules inherited by a Component and its descendants. Use Behavior Traits for obligations referenced from formal Boundaries, Contracts, and Solutions. Author each Trait as a separate Atom. A Boundary, Contract, or Solution must adopt it explicitly within the owning Component's subtree. Python prepares inputs, runs checks, and records evidence.
 - Default to explicit error delivery, status derived from errors, confirmed success, complete Solution paths, and declared calls and effects. Use 400 and 500 for invalid input and internal error within the Beta HTTP scope.
 - End a failed invocation with one report. Prohibit automatic retries, fallback, custom undo, and elapsed operation deadlines. Preserve native DB transaction abort, cancellation, and independently confirmed effects.
 - Require an Endpoint that opts in to idempotency to declare equivalent requests and the relevant state, then prove that a repeated request preserves that state. Idempotency grants no replay.
 - Compile the Specs against their Boundaries and the Contracts of the Endpoints they call. Verify the bound implementation separately. Retain a valid control and a deliberate contradiction for each checked Policy. Report unbound behavior as unverified.
 
-The [C213 pilot](../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/_SPEC/FORMAL_LEAN/policy-library/README.md) compiles ten Policy modules and rejects 14 deliberate contradictions.
+The [C213 pilot](../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/_SPEC/FORMAL_LEAN/policy-library/README.md) compiles the Behavior Trait Atoms and rejects 14 deliberate contradictions.
 Six proofs run against the actual C213 publication decision in the Model verifier.
 The Model and Structure exports match the previous build.
 DB commit and public reply evidence remain open. Atom Lifecycle is the second pilot.
 
 The Programmatic Beta migration gives Method Standard and Behavior
 Policy separate Model templates. It maps four source rules to Method
-Standards and retains the execution rules in the Behavior Policy
-Library. The Beta verifiers read their existing Lean statement limit
+Standards and retains the execution rules in Behavior Trait Atoms. The Beta verifiers read their existing Lean statement limit
 from the Method Standard. Configured Current gates keep their scope.
 
 The rule inventory now has four C200 Method Standard Drafts and
-11 Behavior Policy Drafts. The C213 Draft binds them to the Model
-Engine. Its Endpoint distinguishes no Project input from a committed
+11 Behavior Trait Drafts. The C213 Model Engine explicitly adopts
+its applicable Traits. Its Endpoint distinguishes no Project input from a committed
 build. An empty Project input returns no commit receipt and changes
 no Last handled hashes. The qualified Solution tests exact commit
 receipt structure, all-skipped failure, read failure, and unknown
@@ -75,7 +74,7 @@ Endpoints from the declared Endpoint hierarchy, independent of how
 the implementation arranges its functions. A lexical boundary can
 approximate ownership in the Python pilot.
 
-## Declared Behavior Policy
+## Declared Behavior Trait
 
 Check observable source effects against the bound Endpoint Contract and
 Component Boundaries. A new effect without exact authority fails the

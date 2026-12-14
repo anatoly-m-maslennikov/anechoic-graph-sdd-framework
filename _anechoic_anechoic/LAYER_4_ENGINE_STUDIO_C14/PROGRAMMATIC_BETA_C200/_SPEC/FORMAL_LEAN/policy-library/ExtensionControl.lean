@@ -1,5 +1,5 @@
-import ContractPolicies
-import FixturePolicy
+import FormalSpecBackend
+import FixtureTrait
 
 open FormalSpec
 
@@ -12,10 +12,13 @@ def rejects_empty : RejectsEmptyCommand String where
     subst input
     rfl
 
-def text_contract : ApiContract String where
+def plain_contract : ApiContract String where
   input := String
   output := Report String String
   side_effects := []
-  guarantees := [rejects_empty.guarantee]
 
+def text_contract : ApiContract String :=
+  { plain_contract with guarantees := [rejects_empty.guarantee] }
+
+#guard plain_contract.guarantees.isEmpty
 #guard text_contract.guarantees.length == 1

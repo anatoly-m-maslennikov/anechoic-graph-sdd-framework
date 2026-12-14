@@ -1,6 +1,6 @@
 import FormalSpecBackend
 
--- An independent fixture module for the policy extension check.
+-- An independent fixture module for the trait extension check.
 structure RejectsEmptyCommand (Input : Type) : Type 1 where
   render : Input → String
   admits : Input → Bool

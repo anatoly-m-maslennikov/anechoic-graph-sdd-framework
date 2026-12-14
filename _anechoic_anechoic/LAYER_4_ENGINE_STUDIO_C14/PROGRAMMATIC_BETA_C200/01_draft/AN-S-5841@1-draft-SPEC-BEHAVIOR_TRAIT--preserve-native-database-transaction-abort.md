@@ -5,7 +5,7 @@ container:
   component: C200
 tier: 2
 context:
-  template: behavior_policy
+  template: behavior_trait
   viewpoint: SWE
 state:
   status: draft
@@ -24,10 +24,15 @@ compensate for a failed invocation with application undo. Report confirmed
 partial effects and distinguish an unknown commit outcome from a known
 refusal.
 
-## Formal Policy
+## Formal Trait
 
 ```lean
-import Policies.ApplicationRollback
+import FormalSpecBackend
 
-#check FormalSpec.permits_without_application_rollback
+namespace FormalSpec
+
+def permits_without_application_rollback (mechanism : OperationMechanism) : Prop :=
+  mechanism ≠ .application_compensation
+
+end FormalSpec
 ```

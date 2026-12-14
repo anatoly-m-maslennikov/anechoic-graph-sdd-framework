@@ -75,7 +75,7 @@ Model, resolved Templates, and Last handled formal hashes.
 The [Model Engine Solution](../../_SPEC/FORMAL_LEAN/policy-library/ModelCompilerSolution.lean)
 defines the typed read, compile, and publish path. The Endpoint replies
 only after an explicit terminal outcome. It uses the
-[Behavior Policies](../../_SPEC/FORMAL_LEAN/policy-library/PilotGuarantees.lean)
+[Behavior Traits](../../_SPEC/FORMAL_LEAN/policy-library/PilotGuarantees.lean)
 for error delivery, status, call and effect authority, real success,
 and failure settlement. It makes no idempotency claim.
 

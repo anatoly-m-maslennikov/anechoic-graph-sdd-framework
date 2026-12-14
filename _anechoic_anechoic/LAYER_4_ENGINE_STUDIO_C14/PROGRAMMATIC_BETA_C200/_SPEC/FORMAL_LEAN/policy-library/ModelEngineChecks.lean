@@ -1,4 +1,6 @@
 import PilotGuarantees
+import BehaviorTraits.derive_status_from_errors
+import BehaviorTraits.end_failed_invocations_without_retry_or_fallback
 
 open FormalSpec ModelCompiler
 
@@ -28,7 +30,7 @@ private def observe (scenario : Scenario) :
     else ⟨.ok ⟨invoked, compiled, "commit", rfl, rfl, by decide⟩, [], []⟩
 
 private def execute (scenario : Scenario) : Execution BuildError ManifestWarning SideEffect :=
-  (rebuild_model basis .rebuild_model).run (observe scenario)
+  run_rebuild_model basis (observe scenario)
 
 #guard (execute .empty).reply.status == .done && (execute .empty).confirmed_effects.isEmpty
 #guard (execute .all_skipped).reply.status == .failed &&

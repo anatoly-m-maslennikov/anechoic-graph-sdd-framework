@@ -10,6 +10,8 @@ from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
 
+from behavior_traits import trait_sources
+
 
 ROOT = Path(__file__).resolve().parent
 COPY = {"shutil.copy", "shutil.copy2", "shutil.copyfile", "shutil.copytree"}
@@ -249,11 +251,13 @@ def check_with_lean(lean, sites, authority):
     ]
     with TemporaryDirectory(prefix="declared-behavior-") as directory:
         environment = {**os.environ, "LEAN_PATH": directory}
-        policies = Path(directory) / "Policies"
-        policies.mkdir()
-        subprocess.run([lean, "--root=" + str(ROOT), "-DwarningAsError=true", "-o",
-                        policies / "DeclaredBehavior.olean",
-                        ROOT / "Policies/DeclaredBehavior.lean"], env=environment, check=True)
+        slug = "keep-observable-behavior-within-its-authority"
+        module = "BehaviorTraits/" + slug.replace("-", "_")
+        source = Path(directory) / f"{module}.lean"
+        source.parent.mkdir()
+        source.write_text(trait_sources(slug)[module])
+        subprocess.run([lean, "--root=" + directory, "-DwarningAsError=true", "-o",
+                        source.with_suffix(".olean"), source], env=environment, check=True)
         process = subprocess.run(
             [lean, "-DwarningAsError=true", "--run", ROOT / "CheckDeclaredBehavior.lean"],
             env=environment, input=json.dumps(rows), text=True, stdout=subprocess.PIPE,

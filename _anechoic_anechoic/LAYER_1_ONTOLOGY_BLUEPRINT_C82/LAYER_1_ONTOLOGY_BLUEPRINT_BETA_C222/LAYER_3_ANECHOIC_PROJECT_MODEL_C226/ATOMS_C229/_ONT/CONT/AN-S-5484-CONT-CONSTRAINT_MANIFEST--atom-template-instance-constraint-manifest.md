@@ -9,6 +9,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5484@10
   - AN-S-5484@9
   - AN-S-5484@8
   - AN-S-5484@7
@@ -20,7 +21,7 @@ Relations:
   - AN-S-5484@3
 State:
   Status: active
-  Version: 10
+  Version: 11
 ---
 
 ## Summary
@@ -44,7 +45,7 @@ import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_ma
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_specification_manifest_group_manifest
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_policy_template_manifest
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_method_standard_template_manifest
-import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_behavior_policy_template_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_behavior_trait_template_manifest
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_project_manifest_template
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_solution_template_manifest
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_template_scope_manifest
@@ -73,7 +74,7 @@ def abstract_atom_kinds : List ModelRelationFact :=
 
 def spec_templates : List AtomTemplate :=
   [decision_template, component_manifest_template, project_manifest_template, endpoint_manifest_template,
-    solution_template, policy_template, method_standard_template, behavior_policy_template,
+    solution_template, policy_template, method_standard_template, behavior_trait_template,
     axiom_template, entry_manifest_template]
 
 def ticket_templates : List AtomTemplate :=

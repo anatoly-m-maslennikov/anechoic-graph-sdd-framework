@@ -380,10 +380,10 @@
     "declaration_kind": "supporting",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MANIFESTS_AND_TEMPLATES_C228/_ONT/CONT/AN-S-5835-CONT-MODEL_MANIFEST--method-standard-template-manifest.md"
   },
-  "spec-behavior-policy-template-manifest.md": {
+  "spec-behavior-trait-template-manifest.md": {
     "template": "manifest",
     "declaration_kind": "supporting",
-    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MANIFESTS_AND_TEMPLATES_C228/_ONT/CONT/AN-S-5836-CONT-MODEL_MANIFEST--behavior-policy-template-manifest.md"
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MANIFESTS_AND_TEMPLATES_C228/_ONT/CONT/AN-S-5836-CONT-MODEL_MANIFEST--behavior-trait-template-manifest.md"
   },
   "spec-solution-template-manifest.md": {
     "template": "manifest",

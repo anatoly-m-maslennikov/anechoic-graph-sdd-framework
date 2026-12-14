@@ -55,17 +55,20 @@ private def check_exact_dependencies : IO Unit := do
 
 private def check_rule_templates : IO Unit := do
   let method := "## Summary\nModule form\n\n## Purpose\nCheck source.\n\n## Formal Standard\n\n```lean\ndef limit := 25\n```\n"
-  let behavior := "## Summary\nFailure delivery\n\n## Purpose\nCheck outcomes.\n\n## Formal Policy\n\n```lean\ndef sends_error := true\n```\n"
+  let behavior := "## Summary\nFailure delivery\n\n## Purpose\nCheck outcomes.\n\n## Formal Trait\n\n```lean\ndef sends_error := true\n```\n"
   require "project Specifications admit a Method Standard"
     ((build_diagnostics .spec .project "method_standard" (some "SWE") true method).isEmpty)
-  require "project Specifications admit a Behavior Policy"
-    ((build_diagnostics .spec .project "behavior_policy" (some "SWE") true behavior).isEmpty)
-  require "Method Standard rejects a Formal Policy section"
+  require "project Specifications admit a Behavior Trait"
+    ((build_diagnostics .spec .project "behavior_trait" (some "SWE") true behavior).isEmpty)
+  require "Method Standard rejects a Formal Trait section"
     ((build_diagnostics .spec .project "method_standard" (some "SWE") true behavior).contains
-      ⟨"Formal Policy", .warning, "Undeclared section"⟩)
-  require "Behavior Policy rejects a Formal Standard section"
-    ((build_diagnostics .spec .project "behavior_policy" (some "SWE") true method).contains
+      ⟨"Formal Trait", .warning, "Undeclared section"⟩)
+  require "Behavior Trait rejects a Formal Standard section"
+    ((build_diagnostics .spec .project "behavior_trait" (some "SWE") true method).contains
       ⟨"Formal Standard", .warning, "Undeclared section"⟩)
+  require "Retired Behavior Policy selector is refused"
+    ((build_diagnostics .spec .project "behavior_policy" (some "SWE") true behavior).contains
+      ⟨"Template", .warning, "Template is not admitted in this scope"⟩)
   require "Model branch refuses a project Method Standard"
     ((build_diagnostics .spec .model "method_standard" (some "ONT/CONT") true method).contains
       ⟨"Template", .warning, "Template is not admitted in this scope"⟩)

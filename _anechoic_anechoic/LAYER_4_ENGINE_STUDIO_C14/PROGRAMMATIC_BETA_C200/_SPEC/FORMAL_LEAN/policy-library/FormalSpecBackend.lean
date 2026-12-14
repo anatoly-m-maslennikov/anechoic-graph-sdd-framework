@@ -1,9 +1,15 @@
 namespace FormalSpec
 
--- A guarantee carries the policy's Lean type and its evidence.
+-- A guarantee carries the selected trait's type and its evidence.
 structure Guarantee (Input : Type) where
-  policy : Type → Type 1
-  evidence : policy Input
+  trait : Type → Type 1
+  evidence : trait Input
+
+structure ApiContract (Effect : Type) where
+  input : Type
+  output : Type
+  side_effects : List Effect
+  guarantees : List (Guarantee input) := []
 
 inductive OperationMechanism where
   | completion_event
@@ -35,19 +41,5 @@ inductive Graph (Endpoint : Type → Type) (Effect : Type) where
 structure Execution (Error Warning Effect : Type) where
   reply : Report Error Warning
   confirmed_effects : List Effect
-
-def Graph.run (perform : {output : Type} → Endpoint output → Observation output Error Warning Effect)
-    (graph : Graph Endpoint Effect) (warnings : List Warning := [])
-    (prior_effects : List Effect := []) :
-    Execution Error Warning Effect :=
-  match graph with
-  | .finish effects => ⟨⟨[], warnings⟩, prior_effects ++ effects⟩
-  | .call endpoint next =>
-    let observed := perform endpoint
-    let warnings := warnings ++ observed.warnings
-    let effects := prior_effects ++ observed.confirmed_effects
-    match observed.result with
-    | .ok output => (next output).run perform warnings effects
-    | .error errors => ⟨⟨errors.to_list, warnings⟩, effects⟩
 
 end FormalSpec

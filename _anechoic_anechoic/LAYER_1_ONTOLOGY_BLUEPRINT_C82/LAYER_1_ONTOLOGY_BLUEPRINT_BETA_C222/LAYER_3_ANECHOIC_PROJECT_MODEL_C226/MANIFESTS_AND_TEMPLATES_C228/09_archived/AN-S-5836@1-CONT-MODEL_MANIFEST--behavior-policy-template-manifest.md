@@ -13,7 +13,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C228
 State:
-  Status: active
+  Status: archived
   Version: 1
 ---
 
