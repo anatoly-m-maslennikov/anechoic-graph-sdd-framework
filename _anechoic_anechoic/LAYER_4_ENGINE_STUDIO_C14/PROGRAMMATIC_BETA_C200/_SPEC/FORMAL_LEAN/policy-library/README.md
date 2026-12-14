@@ -83,6 +83,11 @@ The Model Engine has one black-box Contract. It declares who can call
 and effects. The Solution defines how the Engine reads, compiles,
 publishes, and records the outcome.
 
+The MVP Endpoint Contract declares the effects of each successful reply.
+`committed` confirms Model publication, applied hashes, and build records.
+`no_project_input` confirms only build records. The failure reply still
+needs a structured body to expose warnings and any confirmed effects.
+
 Any Component may call C213's Model rebuild Endpoint, including Engine
 Runtime and API Backend. The Endpoint reads the Model Manifests and Templates from
 `atom_processor.mrt_atoms` through the RO DB Adapter. The initial Atom

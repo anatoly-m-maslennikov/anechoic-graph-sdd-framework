@@ -107,9 +107,31 @@ def validCase (outcome : OutcomeCase) : Bool :=
   | .partiallySucceeded => !outcome.faults.isEmpty && !outcome.effects.isEmpty
   | .refused | .failed | .unknown => !outcome.faults.isEmpty && outcome.effects.isEmpty
 
+def validSuccessEffects (spec : Contract) : Bool :=
+  if spec.success_effects.isEmpty then true else
+    let settlement : Shape → Option String := fun shape => do
+      let .record required _ := shape | none
+      let (_, .literal tag) ← required.find? (·.1 == "settlement") | none
+      some tag
+    match spec.output, spec.success_effects.mapM (settlement ∘ SuccessEffectCase.output) with
+    | .alternatives outputs, some tags =>
+      uniqueNames tags && outputs.mapM settlement == some tags &&
+        (observedCase spec .succeeded).any (fun outcome =>
+          outcome.effects == (spec.success_effects.flatMap (·.effects)).eraseDups)
+    | _, _ => false
+
+def confirmedSuccessEffects (spec : Contract) (output : Value) : Option (List Effect) :=
+  if !conforms 32 spec.output output then none
+  else if spec.success_effects.isEmpty then (observedCase spec .succeeded).map (·.effects)
+  else if !validSuccessEffects spec then none
+  else
+    match spec.success_effects.filter (fun outcome => conforms 32 outcome.output output) with
+    | [outcome] => some outcome.effects
+    | _ => none
+
 def validContract (spec : Contract) : Bool :=
   permitsWork spec.owner spec.work && validDelegation spec && !spec.callers.isEmpty && validInput spec.input &&
-    validShape 32 spec.output && spec.cases.all validCase &&
+    validShape 32 spec.output && validSuccessEffects spec && spec.cases.all validCase &&
     spec.cases.any (fun branch => branch.kind == .succeeded) &&
     spec.cases.any (fun branch => branch.kind == .refused) &&
     (spec.cases.map (·.kind)).eraseDups.length == spec.cases.length

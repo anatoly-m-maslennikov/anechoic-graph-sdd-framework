@@ -52,7 +52,8 @@ def acceptsReply (spec : Contract) (reply : Reply) : Bool :=
   let kind := replyKind reply
   (observedCase spec kind).any fun branch =>
     match reply with
-    | .succeeded value => conforms 32 spec.output value && validWorkbenchReplyBody spec kind (some value) none
+    | .succeeded value => (confirmedSuccessEffects spec value).isSome &&
+        validWorkbenchReplyBody spec kind (some value) none
     | .refused error | .failed error | .unknown error => validError branch error
     | .failedWithValue value error => canCarryFailedValue spec && conforms 32 spec.output value &&
         validError branch error && validWorkbenchReplyBody spec kind (some value) (some error.fields)

@@ -93,6 +93,18 @@ example :
       (.succeeded (.object (recorded ++ [("tables_commit", .text "unexpected")]))) := by decide
 
 example :
+    let report := [("attempt_id", Value.text "attempt"), ("warnings", .array [])]
+    let committed : Value := .object (("settlement", Value.text "committed") ::
+      ("tables_commit", .text "model-commit") :: report)
+    let noInput : Value := .object (("settlement", Value.text "no_project_input") :: report)
+    let fileEffects := rebuild_model.success_effects.map (fun outcome => { outcome with effects := [.file] })
+    confirmedSuccessEffects rebuild_model committed == some [.derived, .appliedHash, .buildRecords] &&
+    confirmedSuccessEffects rebuild_model noInput == some [.buildRecords] &&
+    (confirmedSuccessEffects rebuild_model (.object [("settlement", .text "committed")])).isNone &&
+    !validContract { rebuild_model with success_effects := rebuild_model.success_effects.drop 1 } &&
+    !validContract { rebuild_model with success_effects := fileEffects } := by decide
+
+example :
     let key : SectionKey := ⟨"AN-S-123", .identity⟩
     let first : MvpFormalSectionRow := ⟨⟨key, "sha-a", "2026-07-01"⟩, 1⟩
     let sameContent : MvpFormalSectionRow := ⟨⟨key, "sha-a", "2026-07-02"⟩, 2⟩

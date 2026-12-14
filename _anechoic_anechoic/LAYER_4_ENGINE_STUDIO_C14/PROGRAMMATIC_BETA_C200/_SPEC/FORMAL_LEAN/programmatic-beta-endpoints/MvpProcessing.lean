@@ -83,12 +83,18 @@ def rebuild_model : Contract :=
   let builder := mvpTriggeredProcessor compileModelAndTemplates
   let report := [("attempt_id", Shape.text), ("warnings",
     .array (.record [("source", .text), ("diagnostic", .text)] []))]
+  let outcomes : List SuccessEffectCase :=
+    [⟨.record (("settlement", .literal "committed") :: ("tables_commit", digest) :: report) [],
+      [.derived, .appliedHash, .buildRecords]⟩,
+     ⟨.record (("settlement", .literal "no_project_input") :: report) [],
+      [.buildRecords]⟩]
   { builder with
     name := "rebuild_model"
     callers := components.map Principal.component
-    output := .alternatives [
-      .record (("settlement", .literal "committed") :: ("tables_commit", digest) :: report) [],
-      .record (("settlement", .literal "no_project_input") :: report) []] }
+    output := .alternatives (outcomes.map (·.output))
+    success_effects := outcomes
+    cases := builder.cases.map fun branch =>
+      if branch.kind == .succeeded then success ((outcomes.flatMap (·.effects)).eraseDups) else branch }
 
 def mvpProcessorContract (spec : Contract) : Contract :=
   match spec.owner, spec.name with

@@ -46,7 +46,7 @@ inductive Route where
 
 inductive Effect where
   | none | runtime | projectBinding | queue | serving | watcher | staging
-  | database | derived | appliedHash | diagnostics | file | result | savedSql
+  | database | derived | appliedHash | diagnostics | buildRecords | file | result | savedSql
   | workspace | graph | metadata | exportArtifact
   deriving DecidableEq, Repr
 
@@ -65,6 +65,11 @@ structure OutcomeCase where
   effects : List Effect := []
   deriving DecidableEq, Repr
 
+structure SuccessEffectCase where
+  output : Shape
+  effects : List Effect
+  deriving BEq, Repr
+
 structure Contract where
   owner : Component
   name : String
@@ -74,6 +79,7 @@ structure Contract where
   input : Input
   output : Shape
   cases : List OutcomeCase
+  success_effects : List SuccessEffectCase := []
   deriving BEq, Repr
 
 def observedCase (spec : Contract) (kind : ResultKind) : Option OutcomeCase :=
@@ -103,6 +109,6 @@ def contract (provider : Component) (name : String) (work : Work) (route : Route
       if branch.kind == .failed then { branch with faults := branch.faults ++ [.internalError] }
       else branch
   else cases ++ [failure [.internalError]]
-  ⟨provider, name, work, route, callers, input, output, admission :: withInternalError⟩
+  ⟨provider, name, work, route, callers, input, output, admission :: withInternalError, []⟩
 
 end Anechoic.Programmatic.Endpoint
