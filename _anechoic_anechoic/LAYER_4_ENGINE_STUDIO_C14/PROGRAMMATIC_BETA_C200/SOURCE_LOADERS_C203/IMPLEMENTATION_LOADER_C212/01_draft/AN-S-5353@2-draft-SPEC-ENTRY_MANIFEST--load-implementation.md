@@ -19,7 +19,7 @@ load_implementation
 ## Identity
 
 ```lean
-import PipelineEntries
+import MvpProfile
 import ErrorPolicy
 
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
@@ -29,17 +29,18 @@ def entryIdentity : EntryIdentity := ⟨.implementationLoader, "load_implementat
 
 ## Purpose
 
-Capture and stage code, imports, calls, and parse issues.
+Capture code, imports, and calls into `implementation_loader.stg_realization`.
+Record format failures in `stg_ops_ingestion_issues_realization`.
 
 ## Contract declaration
 
 ```lean
-def entryContract : Contract := load_implementation
+def entryContract : Contract := mvpEndpointContract load_implementation
 ```
 
 ## Solution declaration
 
 ```lean
 def entrySolution : Option (List Step) :=
-  (loaderEntries.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
+  ((mvpComponentInventory .implementationLoader).direct.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
 ```

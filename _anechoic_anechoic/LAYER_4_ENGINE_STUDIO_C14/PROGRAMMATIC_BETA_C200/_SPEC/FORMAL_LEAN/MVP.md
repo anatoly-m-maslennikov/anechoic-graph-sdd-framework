@@ -8,8 +8,8 @@ process, account for that scope once using the global RAM, disk, and
 CPU settings.
 
 The [MVP profile](programmatic-beta-endpoints/MvpProfile.lean) admits
-56 of the 85 Draft Endpoint declarations. It keeps both lifecycle
-Tools and the full source pipeline. Keep the other 29 declarations
+53 of the 85 Draft Endpoint declarations. It keeps both lifecycle
+Tools and the full source pipeline. Keep the other 32 declarations
 in Draft for later Beta work.
 
 ## Storage
@@ -23,7 +23,7 @@ C115 provides three data operations through one DB Adapter.
 | Execute SQL | Run a query on RO or an ordered SQL transaction on RW. Report results or one explicit error. A missing commit reply has unknown effect. |
 
 Both RO and RW are required. RW supports Loader staging, Processor
-schema and derived tables, and scoped IWE Console Services state.
+schema and derived tables, and IWE SQL Bookmarks.
 Every database served by C115 is accessible through the DB Adapter
 from any Project context. DuckDB enforces the opened handle's mode
 and its external-access settings. Drop Project-specific DB grants,
@@ -86,7 +86,9 @@ Model is published. Return one explicit error on failure.
 Reuse the serving owner and one Rust watcher per Project. Engine
 Runtime can use DB Adapter RO and RW. Processors open their own RW
 handle to the same database.
-The schema Processor installs the packaged schema. Project Model writes
+Database Maintenance installs the [MVP catalog](programmatic-beta-endpoints/MvpDataCatalog.lean)
+from the owning Components' Table DDL and the Atom Processor's hash view
+declaration. Startup checks the exact catalog. Project Model writes
 the shipped bootstrap Model to its tables through DB Adapter RW. After the
 bootstrap writes commit, Engine Runtime starts the shared watchers and the
 ANECHOIC Loaders.
@@ -96,49 +98,36 @@ calls Atom and Relation Projection. Projection returns the receipt for
 the first queryable Atoms after committing them. Engine Runtime records
 it as Project readiness. Backend reads that state via `project_readiness`.
 
-- **ANECHOIC Loader** reuses source discovery, capture and format parsing.
-  It commits ANECHOIC STG rows and format parse failures. Format parsing
-  is independent of the Project Model.
-- **Implementation Loader** reuses code capture and source parsers. It
-  starts after compatible Model, Structure, and Architecture publish.
-  It commits code, import and call facts, and its own parse failures.
-  Implementation Analysis owns verdicts.
-- **Processors** reuse the Python Model, Structure, Graph and Atom
-  projection rules. Read STG, build, check the output, and load the
-  tables through the DB Adapter. Each Processor publishes its
-  successful build with its Last handled hashes. When a build needs
-  upstream changes, use Model, Structure, then Architecture order.
-  Structure reads the committed Model. Architecture reads the committed
-  Model and Structure.
+- **ANECHOIC Loader** captures carrier formats without applying the Project
+  Model. It writes `stg_atoms` with `filename`, `filepath`, `header` (JSON),
+  and `content` (JSON). It writes format issues and load attempts to its
+  own ops tables. A load attempt starts at `started` and settles as
+  `done` or `failed` when the outcome is known.
+- **Atom Processor** validates against the applicable Model and publishes
+  one `mrt_atoms` row per revision, with relations and derived fields.
+- **Canon Processor** runs Model, Structure, and Formal Spec in dependency
+  order as needed. The main Model Endpoint is `rebuild_model` and any
+  Component may call it. Structure publishes `mrt_project`,
+  `mrt_components`, and `mrt_endpoints`. Formal Spec publishes
+  `mrt_formal_spec`. Derive the To-Be graph from that output when
+  conformance is introduced.
+- **Implementation Loader** starts after the applicable Model, Structure,
+  and Formal Spec are available. It stages source and extracts import and
+  call facts using that basis. It owns its own parse issues.
+- **Realization Processor** uses the implementation staging rows to
+  publish the As-Is graph in `mrt_realization`. Retain source coordinates
+  and unresolved sites. Spec-Code conformance follows MVP.
 
-Implementation Analysis publishes the **Realization Graph** as the
-As-Is graph. Reuse the C61 graph builder and existing SQL projection
-for Modules, Packages, Code Units, import occurrences, and call sites.
-Preserve source coordinates and unresolved sites. Expose the committed
-graph through SQL. Architecture publishes the separate To-Be graph.
-[Realization Graph SQL contract](../../../FEATURE_PROGRAMMATIC_C15/IWE_CONSOLE_C43/FEATURE_IMPORT_GRAPH_C61/_DES/AN-S-5171-DES--expose-the-realization-graph-in-workbench-sql.md).
+Each owner writes its own tables. Canon uses one applied table, one
+attempt table, and one compile-issue table across its builders. Each
+successful build publishes its data and Last handled hashes together.
 
-Architecture owns API Entry Identity and the formal Solutions of
-Component, Seed and Entry Manifests. Project Structure owns Component
-and Seed Identity. Project Model owns the Model Manifests.
-
-Processors own schema definition and bounded retention deletes. Each
-Loader owns inserts and updates for its STG and parse-issue tables.
-Each Processor owns publication of its derived roles. Workbench owns
-Workspace and retained Result state.
-
-For formal manifest updates, Engine Runtime produces three triggers.
-
-- **Model** for changes to Model and Template declarations.
-- **Structure** for changes to Component and Seed Manifest Identity.
-- **Architecture** for changes to Boundaries, API Contracts, and formal
-  Solutions.
-
-**Current** is a materialized SQL projection of formal sections in
-live Active Atoms. DuckDB recalculates the hashes when a new version
-is staged. **Last handled** is a writable table. Each builder updates
-only its own Last handled rows in the same transaction as a successful
-publication.
+Engine Runtime first waits for the bootstrap Atom projection. Then it
+reads the `mrt_current_hashes` SQL view and `ops_canon_applied`.
+Runtime queues one pending trigger per Project and changed builder.
+Model Manifest and Template changes trigger Model. Component and Endpoint
+Identity changes trigger Structure. Boundaries, Contracts, and Solution
+changes trigger Formal Spec. The Project Manifest comes from files.
 
 Within each Project, both use one row per Atom ID and formal section
 with `atom_id`, `section`, `hash`, `atom_version`, and `updated_at`.
@@ -191,6 +180,9 @@ IWE Console. The packaged OpenAPI describes the admitted Backend
 surface. MCP advertises and dispatches only the two Atom Lifecycle
 Tools, SQL Run, and SQL Page.
 Workspace and View operations remain on the Backend for the Console.
+Open tabs, the selected tab, and unsaved SQL are session-local. The Console
+persists named SQL as Bookmarks in `iwe.bookmarks`. Project IWE Settings
+follow MVP. Console and MCP share native DuckDB query logging.
 CodexHook supplies Project folder and session.
 
 The IWE Console uses one SQL editor in the default View for the

@@ -535,12 +535,12 @@
     },
     {
       "owner": "projectModel",
-      "name": "compileModelAndTemplates",
+      "name": "rebuild_model",
       "kind": "endpoint",
       "purpose": "Publish the validated Project Model and its Templates.",
       "group": null,
       "ref": "AN-S-5359@2-draft",
-      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/PROJECT_MODEL_C213/01_draft/AN-S-5359@2-draft-SPEC-ENTRY_MANIFEST--compilemodelandtemplates.md",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/PROJECT_MODEL_C213/01_draft/AN-S-5359@2-draft-SPEC-ENTRY_MANIFEST--rebuild-model.md",
       "owner_id": "C213"
     },
     {

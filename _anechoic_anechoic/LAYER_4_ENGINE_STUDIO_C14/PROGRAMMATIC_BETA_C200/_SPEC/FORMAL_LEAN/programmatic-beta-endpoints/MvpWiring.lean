@@ -1,6 +1,7 @@
 import MvpProfile
 import LoaderContracts
 import RuntimeSupervision
+import MvpDataFlow
 
 namespace Anechoic.Programmatic.Endpoint
 
@@ -29,7 +30,8 @@ def requiredMvpCalls : List RequiredCall := [
   ⟨.engineRuntime, .implementationLoader, "load_implementation"⟩,
   ⟨.anechoicLoader, .dbAdapter, "write_sql"⟩, ⟨.implementationLoader, .dbAdapter, "write_sql"⟩,
   ⟨.engineRuntime, .processors, "prepare_schema"⟩,
-  ⟨.engineRuntime, .projectModel, "compileModelAndTemplates"⟩,
+  ⟨.engineRuntime, .projectModel, "rebuild_model"⟩,
+  ⟨.apiBackend, .projectModel, "rebuild_model"⟩,
   ⟨.engineRuntime, .projectStructure, "compileStructure"⟩,
   ⟨.engineRuntime, .architecture, "publishToBeGraph"⟩,
   ⟨.engineRuntime, .atomProjection, "publish_atoms_and_relations"⟩,
@@ -40,8 +42,6 @@ def requiredMvpCalls : List RequiredCall := [
   ⟨.apiBackend, .engineRuntime, "project_readiness"⟩,
   ⟨.engineRuntime, .dbServer, "health"⟩, ⟨.engineRuntime, .apiBackend, "health"⟩,
   ⟨.engineRuntime, .mcp, "health"⟩,
-  ⟨.engineRuntime, .processors, "publish_project_manifest"⟩,
-  ⟨.engineRuntime, .processors, "materialize_current_hashes"⟩,
   ⟨.engineRuntime, .implementationAnalysis, "publish_as_is"⟩,
   ⟨.atomLifecycle, .dbAdapter, "open_read"⟩, ⟨.atomLifecycle, .fileAdapter, "open_file_write"⟩] ++
   ([Component.engineRuntime, .processors, .anechoicLoader, .implementationLoader, .projectModel,
@@ -52,11 +52,14 @@ def requiredMvpCalls : List RequiredCall := [
     [⟨caller, .dbAdapter, "open_read"⟩, ⟨caller, .dbAdapter, "read_sql"⟩])
 
 def mvpEdgeDeclared (edge : RequiredCall) : Bool :=
-  (findEndpoint edge.provider edge.name).any fun endpoint =>
-    inMvp endpoint && (mvpEndpointContract endpoint).callers.contains (.component edge.caller) &&
+  (mvpEndpoints.find? (fun endpoint => endpoint.owner == edge.provider && endpoint.name == edge.name)).any fun endpoint =>
+    endpoint.callers.contains (.component edge.caller) &&
       permitsComponentEdge edge.caller edge.provider edge.name
 
 example : requiredMvpCalls.all mvpEdgeDeclared = true := by decide
+
+example : mvpPipelineData.all (fun flow =>
+    mvpEndpoints.any (fun endpoint => endpoint.owner == flow.component && endpoint.name == flow.endpoint)) = true := by decide
 
 example : mvpPublicTools.length = 10 ∧ fitsMvpRegistry mvpPublicTools = true ∧
     (bindToolFrontier mvpPublicTools).isSome = true := by decide

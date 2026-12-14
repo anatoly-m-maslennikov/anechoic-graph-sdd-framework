@@ -1,8 +1,21 @@
 import SchemaChecks
 import MvpStorage
 import MvpProcessing
+import WorkbenchViewState
 
 namespace Anechoic.Programmatic.Endpoint
+
+structure MvpSessionWorkspace where
+  sessionId : String
+  workspace : WorkbenchWorkspaceState
+
+def endMvpWorkspaceSession (sessionId : String) (openWorkspaces : List MvpSessionWorkspace) :
+    List MvpSessionWorkspace :=
+  openWorkspaces.filter (·.sessionId != sessionId)
+
+#guard (endMvpWorkspaceSession "closed"
+  [⟨"closed", workbenchWorkspaceFixture⟩, ⟨"other", workbenchWorkspaceFixture⟩]).map
+    (·.sessionId) == ["other"]
 
 /-- Scope the three result readers without changing their full Beta declarations. -/
 def mvpResultReader (spec : Contract) : Bool :=

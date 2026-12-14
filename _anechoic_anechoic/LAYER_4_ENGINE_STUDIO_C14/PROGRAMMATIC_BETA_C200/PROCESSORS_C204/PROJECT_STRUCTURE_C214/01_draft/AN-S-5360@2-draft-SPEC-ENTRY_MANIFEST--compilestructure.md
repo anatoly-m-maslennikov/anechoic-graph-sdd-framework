@@ -19,7 +19,7 @@ compileStructure
 ## Identity
 
 ```lean
-import PipelineEntries
+import MvpProfile
 import ErrorPolicy
 
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
@@ -29,17 +29,18 @@ def entryIdentity : EntryIdentity := ⟨.projectStructure, "compileStructure", .
 
 ## Purpose
 
-Publish the Component and Seed identities.
+Publish `canon.mrt_project`, `canon.mrt_components`, and
+`canon.mrt_endpoints`. Canon records the build attempt and diagnostics.
 
 ## Contract declaration
 
 ```lean
-def entryContract : Contract := compileStructure
+def entryContract : Contract := mvpEndpointContract compileStructure
 ```
 
 ## Solution declaration
 
 ```lean
 def entrySolution : Option (List Step) :=
-  (processorEntries.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
+  ((mvpComponentInventory .projectStructure).direct.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
 ```

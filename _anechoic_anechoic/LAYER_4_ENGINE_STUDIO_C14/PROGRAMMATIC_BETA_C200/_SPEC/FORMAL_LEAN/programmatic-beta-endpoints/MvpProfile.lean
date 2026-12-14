@@ -9,7 +9,8 @@ def deferredMvpEndpoints : List (Component × String) :=
   [(.implementationAnalysis, "check_spec_bind"), (.atomProjection, "publish_audit"),
    (.componentLifecycle, "rename_component_directory"), (.specBindLifecycle, "edit_spec_bind"),
    (.apiBackend, "discover_tool_metadata"), (.engineRuntime, "request_data_rebuild"),
-   (.engineRuntime, "activate_formal_basis"),
+   (.engineRuntime, "activate_formal_basis"), (.engineRuntime, "reload_project_manifest"),
+   (.processors, "publish_project_manifest"), (.processors, "materialize_current_hashes"),
    (.workbench, "query_rebuild"), (.workbench, "query_check"), (.workbench, "view_check"),
    (.workbench, "query_run_saved"), (.workbench, "query_schema"), (.workbench, "workbench_status"),
    (.workbench, "iwe_console_atom_document"), (.workbench, "view_run_saved"),
@@ -30,6 +31,9 @@ def mvpEntry (entry : EndpointManifest) : EndpointManifest :=
     else if spec.owner == .processors && spec.name == prepare_schema.name then [.loadTables, .settleSql]
     else if spec.owner == .engineRuntime && spec.name == dispatch_processor.name then [.manageQueue, .dispatchToOwner]
     else if spec.owner == .engineRuntime && spec.name == find_pending_formal_work.name then [.readDataSnapshot]
+    else if [Component.projectModel, .projectStructure, .architecture].contains spec.owner then
+      [.bindExactScope, .readDataSnapshot, .validateInputs, .buildOutput, .inspectOutput,
+       .loadTables, .commitAppliedHashes, .recordBuildOutcome, .settleOwnerReply]
     else entry.solution
   let purpose :=
     if spec.owner == .engineRuntime && spec.name == dispatch_processor.name then
@@ -128,7 +132,7 @@ def validateMvpOwnerReply (selected : SelectedTool) (reply : ReceivedOwnerReply)
       | _ => some checked
     else some checked
 
-example : mvpEndpoints.length = 56 ∧ deferredMvpEndpoints.length = 29 ∧
+example : mvpEndpoints.length = 53 ∧ deferredMvpEndpoints.length = 32 ∧
     (components.flatMap (fun c => (mvpComponentInventory c).seeds)).length = 1 := by decide
 example : (mvpComponentInventory .workbench).groups.map (·.identity.name) =
     ["queries", "workspaces"] := by decide

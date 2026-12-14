@@ -48,11 +48,11 @@ def component_boundaries := (manifest .projectModel).allow
 ## Component Contract
 
 ```lean
-import CompleteInventory
+import MvpProfile
 
 open Anechoic.Programmatic.Endpoint
 
-def component_api := componentInventory .projectModel
+def component_api := mvpComponentInventory .projectModel
 ```
 
 ## Solution
@@ -67,10 +67,11 @@ def component_solution := (manifest .projectModel).solution
 
 ### Startup
 
-The Runtime Model trigger starts `compileModelAndTemplates`. A one-shot worker
-reads the current Model Manifests and Templates from staged tables
-through the DB Adapter in RO mode. Its RW scope covers the compiled
-Model, resolved Templates, and Last handled formal hashes.
+Engine Runtime or another Component calls `rebuild_model`. The worker reads
+active Model Manifests and Templates from `atom_processor.mrt_atoms`.
+Canon publishes `mrt_model`, `mrt_resolved_templates`, and Model's
+`ops_canon_applied` rows together. Canon records the attempt and diagnostic
+rows in a separate transaction before the reply.
 
 The [Model Engine Solution](../../_SPEC/FORMAL_LEAN/policy-library/ModelCompilerSolution.lean)
 defines the typed read, compile, and publish path. The Endpoint replies
@@ -86,5 +87,5 @@ lists the Drafts and their evidence.
 
 ## Exact Spec references
 
-- [AN-S-5359@2-draft](../PROJECT_MODEL_C213/01_draft/AN-S-5359@2-draft-SPEC-ENTRY_MANIFEST--compilemodelandtemplates.md) · compileModelAndTemplates
+- [AN-S-5359@2-draft](../PROJECT_MODEL_C213/01_draft/AN-S-5359@2-draft-SPEC-ENTRY_MANIFEST--rebuild-model.md) · rebuild_model
 - [AN-S-5416@2-draft](../PROJECT_MODEL_C213/01_draft/AN-S-5416@2-draft-SPEC-ENTRY_MANIFEST--bootstrap-model.md) · bootstrap_model

@@ -128,4 +128,31 @@ example :
               [("groups", .array [.object [("value", .text "x"), ("count", .integer 1)]])])))
         | _ => false)) = true := by decide
 
+example : components.all (fun caller =>
+    rebuild_model.callers.contains (.component caller) &&
+      permitsComponentEdge caller .projectModel rebuild_model.name) &&
+    !(mvpEndpoints.any fun endpoint => endpoint.name == "compileModelAndTemplates") &&
+    !inMvp check_spec_bind := by decide
+
+example :
+    let scope : RuntimeScope := ⟨"project-a", "runtime-a", "instance-a"⟩
+    let key : SectionKey := ⟨"AN-S-123", .identity⟩
+    let parsed : MvpFormalSectionRow := ⟨⟨key, "hash", "2026-12-14"⟩, 1⟩
+    (queue_formal_update { servingProject with foreground := none } scope .model key
+      (some parsed) none []).isEmpty &&
+    (queue_formal_update servingProject scope .model key (some parsed) (some parsed) []).isEmpty &&
+    queue_formal_update servingProject scope .model key (some parsed) none [] ==
+      [⟨"project-a", .model⟩] := by decide
+
+example : servingProject.config.any (fun boot =>
+    let connection : ConnectionBinding := ⟨"read-handle", boot.database, boot.scope.project,
+      boot.scope.runtime, boot.scope.instanceId, .engineRuntime, .ro⟩
+    let opened := { servingProject with
+      stage := .databaseOpen
+      databaseOpening := some ⟨boot.openingCall, connection⟩ }
+    let receipt : MvpSchemaCommit := ⟨boot.scope, boot.database, boot.dbInvocationId, "commit", mvpDataCatalog⟩
+    (settleMvpSchema opened receipt).any (·.stage == .schemaReady) &&
+      (settleMvpSchema opened { receipt with installed := mvpDataCatalog.drop 1 }).isNone &&
+      (settleMvpSchema opened { receipt with openingInvocationId := "other-open" }).isNone) := by decide
+
 end Anechoic.Programmatic.Endpoint

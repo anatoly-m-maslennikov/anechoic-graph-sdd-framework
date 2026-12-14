@@ -13,7 +13,8 @@ def adapterAction (provider : Component) (name : String) : Option Access :=
   | _, _ => none
 
 def permitsComponentEdge (caller provider : Component) (name : String) : Bool :=
-  if provider == .dbAdapter || provider == .fileAdapter then
+  if provider == .projectModel && name == "rebuild_model" then true
+  else if provider == .dbAdapter || provider == .fileAdapter then
     (adapterAction provider name).any (permitsCaller caller)
   else if caller == .mcp || caller == .iweConsole then
     publicToolProvider caller == some provider &&

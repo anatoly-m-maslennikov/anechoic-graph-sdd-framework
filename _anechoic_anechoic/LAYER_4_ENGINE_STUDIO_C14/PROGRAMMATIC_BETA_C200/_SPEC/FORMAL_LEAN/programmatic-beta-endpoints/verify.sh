@@ -21,7 +21,7 @@ for m in anechoic_model_types compiled_atom_model compiled_model_checks anechoic
 done
 
 cd "$root"
-modules='RebuildTargets RoutePolicy BetaShapes LifecycleFilePlan Processors EngineRuntime LoaderContracts DbServer AnechoicLoader ImplementationLoader ProjectModel ProjectStructure Architecture ImplementationAnalysis AtomProjection AtomRevisionPolicy AtomArchivePolicy EpicLifecyclePolicy AtomLifecycle ComponentLifecycle SpecBindLifecycle ApiBackend Mcp IweConsole DbAdapter FileAdapter FileRouting WorkbenchInputs WorkbenchShapes WorkbenchQuery WorkbenchWorkspace Inventory CurrentBindings SchemaChecks WorkbenchReplySemantics ReplyChecks RebuildDispatch LifecycleFileOutcome LifecycleFileBatch WorkbenchHandoff ServiceRouting CatalogBindings ServiceRoutingChecks OwnerHandoff EpicPromotion WorkbenchViewState ComponentContracts EntryManifest RuntimeEntries PipelineEntries ServiceEntries ConsoleEntries CompleteInventory ErrorPolicy MvpStorage MvpProcessing MvpFileOutcome MvpDelivery MvpProfile RuntimeSupervision LifecycleChecks'
+modules='RebuildTargets RoutePolicy BetaShapes LifecycleFilePlan Processors EngineRuntime LoaderContracts DbServer AnechoicLoader ImplementationLoader ProjectModel ProjectStructure Architecture ImplementationAnalysis AtomProjection AtomRevisionPolicy AtomArchivePolicy EpicLifecyclePolicy AtomLifecycle ComponentLifecycle SpecBindLifecycle ApiBackend Mcp IweConsole DbAdapter FileAdapter FileRouting WorkbenchInputs WorkbenchShapes WorkbenchQuery WorkbenchWorkspace Inventory CurrentBindings SchemaChecks WorkbenchReplySemantics ReplyChecks RebuildDispatch LifecycleFileOutcome LifecycleFileBatch WorkbenchHandoff ServiceRouting CatalogBindings ServiceRoutingChecks OwnerHandoff EpicPromotion WorkbenchViewState ComponentContracts EntryManifest RuntimeEntries PipelineEntries ServiceEntries ConsoleEntries CompleteInventory ErrorPolicy MvpStorage MvpDataCatalog MvpDataFlow MvpProcessing MvpFileOutcome MvpDelivery MvpProfile RuntimeSupervision LifecycleChecks'
 set --
 for m in $modules; do
     "$lean" -o "$scratch/$m.olean" "$m.lean"
@@ -61,7 +61,7 @@ done
 set -- "$@" "$scratch/c201_boundaries.lean" "$scratch/c201_contract.lean" "$scratch/c201_solution.lean"
 
 c213_manifest="$project/PROCESSORS_C204/01_draft/AN-S-5320@2-draft-SPEC-COMPONENT_MANIFEST--declare-project-model.md"
-c213_endpoint="$project/PROCESSORS_C204/PROJECT_MODEL_C213/01_draft/AN-S-5359@2-draft-SPEC-ENTRY_MANIFEST--compilemodelandtemplates.md"
+c213_endpoint="$project/PROCESSORS_C204/PROJECT_MODEL_C213/01_draft/AN-S-5359@2-draft-SPEC-ENTRY_MANIFEST--rebuild-model.md"
 extract_lean_section "$c213_manifest" '## Formal Boundaries' "$scratch/c213_boundaries.lean"
 extract_lean_section "$c213_manifest" '## Component Contract' "$scratch/c213_contract.lean"
 extract_lean_section "$c213_manifest" '## Solution' "$scratch/c213_solution.lean"

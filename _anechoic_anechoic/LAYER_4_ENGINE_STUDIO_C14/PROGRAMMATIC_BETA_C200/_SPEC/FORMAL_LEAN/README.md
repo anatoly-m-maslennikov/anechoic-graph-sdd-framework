@@ -87,7 +87,11 @@ starts at staging.
 
 [AN-T-4513](../../../../__TICKETS/TASKS/AN-T-3463-EPIC--move-dbt-style-data-pipelines-into-duckdb/ASSETS/01_draft/AN-T-4513@1-draft-SPEC_PROPOSAL--define-the-programmatic-beta-project-database-schema.md)
 defines the proposed physical table list. One schema identifies each Component
-owner. Table prefixes identify the data role.
+owner. Table prefixes identify the data role. The [MVP catalog](programmatic-beta-endpoints/MvpDataCatalog.lean)
+checks the exact installed table and view set, and the
+[Endpoint bindings](programmatic-beta-endpoints/MvpDataFlow.lean) name the
+published inputs and outputs. The full Beta inventory retains its
+historical contracts for later reconciliation.
 
 `stg_atoms` and issue tables have closed column lists. `mrt_atoms` has
 required columns and supports Model-derived extensions. Each table's

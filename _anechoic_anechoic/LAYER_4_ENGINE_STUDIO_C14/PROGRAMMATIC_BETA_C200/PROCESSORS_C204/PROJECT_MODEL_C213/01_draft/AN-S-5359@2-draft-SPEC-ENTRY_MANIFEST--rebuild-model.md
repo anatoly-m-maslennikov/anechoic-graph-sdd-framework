@@ -14,36 +14,36 @@ state:
 ---
 ## Summary
 
-compileModelAndTemplates
+rebuild_model
 
 ## Identity
 
 ```lean
-import PipelineEntries
+import MvpProfile
 import ErrorPolicy
 
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 
-def entryIdentity : EntryIdentity := ⟨.projectModel, "compileModelAndTemplates", .endpoint⟩
+def entryIdentity : EntryIdentity := ⟨.projectModel, "rebuild_model", .endpoint⟩
 ```
 
 ## Purpose
 
 Publish the validated Project Model and its Templates.
-The Runtime's Model trigger starts the build. Return its outcome,
-warnings, and errors.
+Any Component can call this Endpoint. Return its outcome, warnings,
+and errors after Canon records the build attempt and diagnostics.
 
 ## Contract declaration
 
 ```lean
-def entryContract : Contract := compileModelAndTemplates
+def entryContract : Contract := rebuild_model
 ```
 
 ## Solution declaration
 
 ```lean
 def entrySolution : Option (List Step) :=
-  (processorEntries.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
+  ((mvpComponentInventory .projectModel).direct.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
 ```
 
 

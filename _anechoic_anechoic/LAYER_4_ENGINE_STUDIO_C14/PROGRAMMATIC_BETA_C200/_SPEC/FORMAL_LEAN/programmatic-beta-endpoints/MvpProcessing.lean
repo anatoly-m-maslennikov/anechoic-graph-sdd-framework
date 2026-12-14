@@ -2,8 +2,26 @@ import EngineRuntime
 import DbServer
 import Intake
 import ProjectModel
+import MvpDataCatalog
 
 namespace Anechoic.Programmatic.Endpoint
+
+structure MvpSchemaCommit where
+  scope : RuntimeScope
+  database : DatabaseTarget
+  openingInvocationId : String
+  tablesCommit : String
+  installed : List MvpDataObject
+
+def settleMvpSchema (state : RuntimeState) (receipt : MvpSchemaCommit) : Option RuntimeState := do
+  let boot ← state.config
+  let opened ← state.databaseOpening
+  if state.stage == .databaseOpen && verifiesOpening boot.openingCall opened &&
+      receipt.scope == boot.scope && receipt.database == boot.database &&
+      receipt.openingInvocationId == opened.invocation.invocationId &&
+      !receipt.tablesCommit.isEmpty && acceptsMvpSchema receipt.installed then
+    some { state with stage := .schemaReady }
+  else none
 
 inductive MvpFormalKind where
   | model | structureIdentity | architecture
@@ -25,11 +43,15 @@ structure MvpFormalSectionRow extends HashRow where
   deriving DecidableEq, Repr
 
 def mvpSectionBuilder (manifest : ManifestKind) (part : Section) : Option MvpFormalKind :=
-  match defaultSectionOwner manifest part with
-  | some .projectModel => some .model
-  | some .projectStructure => some .structureIdentity
-  | some .architecture => some .architecture
-  | _ => none
+  match manifest, part with
+  | .seed, _ => none
+  | .endpoint, .identity => some .structureIdentity
+  | _, _ =>
+    match defaultSectionOwner manifest part with
+    | some .projectModel => some .model
+    | some .projectStructure => some .structureIdentity
+    | some .architecture => some .architecture
+    | _ => none
 
 /-- Compare matched section rows. An absent Current row represents a confirmed removal. -/
 def mvpSectionTrigger (project : String) (manifest : ManifestKind) (key : SectionKey)
@@ -40,12 +62,14 @@ def mvpSectionTrigger (project : String) (manifest : ManifestKind) (key : Sectio
   else none
 
 -- Builders read their full manifest set and record Last handled on successful commit.
-def queue_formal_update (project : String) (kind : ManifestKind) (key : SectionKey)
+def queue_formal_update (state : RuntimeState) (scope : RuntimeScope) (kind : ManifestKind) (key : SectionKey)
     (current last_handled : Option MvpFormalSectionRow) (pending : List MvpFormalTrigger) :
     List MvpFormalTrigger :=
-  match mvpSectionTrigger project kind key current last_handled with
-  | some signal => enqueueMvpFormalTrigger signal pending
-  | none => pending
+  if state.foregroundReadyFor scope then
+    match mvpSectionTrigger scope.project kind key current last_handled with
+    | some signal => enqueueMvpFormalTrigger signal pending
+    | none => pending
+  else pending
 
 def mvpTriggerFields : List (String × Shape) :=
   [runtimeScopeField, ("kind", .enum ["model", "structure", "architecture"])]
@@ -55,27 +79,30 @@ def mvpTriggeredProcessor (spec : Contract) : Contract :=
     input := { required := [runtimeScopeField] }
     output := .record [("settlement", .literal "committed")] [] }
 
+def rebuild_model : Contract :=
+  let builder := mvpTriggeredProcessor compileModelAndTemplates
+  let report := [("attempt_id", Shape.text), ("warnings",
+    .array (.record [("source", .text), ("diagnostic", .text)] []))]
+  { builder with
+    name := "rebuild_model"
+    callers := components.map Principal.component
+    output := .alternatives [
+      .record (("settlement", .literal "committed") :: ("tables_commit", digest) :: report) [],
+      .record (("settlement", .literal "no_project_input") :: report) []] }
+
 def mvpProcessorContract (spec : Contract) : Contract :=
   match spec.owner, spec.name with
   | .processors, "prepare_schema" =>
     { spec with
       input := { required := dbTargetFields ++ [("schema_version", .text), ("migration_basis", digest)] }
-      output := .record [("settlement", .literal "committed")] [] }
-  | .processors, "materialize_current_hashes" =>
-    let basis := [runtimeScopeField, ("anechoic_generation", digest)]
-    { spec with
-      input := { required := basis }
-      output := .record (basis ++ [("current_hashes", boundTable),
-        ("count", .u64), ("settlement", .literal "committed")]) [] }
+      output := mvpSchemaReceipt }
   | .engineRuntime, "find_pending_formal_work" =>
     { spec with
       input := { required := [runtimeScopeField] }
       output := .record [("pending", .array (.record mvpTriggerFields []))] [] }
   | .engineRuntime, "dispatch_processor" =>
     { spec with input := { required := mvpTriggerFields }, output := .record mvpTriggerFields [] }
-  | .projectModel, "compileModelAndTemplates" =>
-    let builder := mvpTriggeredProcessor spec
-    { builder with output := modelSettlements builder.output }
+  | .projectModel, "compileModelAndTemplates" => rebuild_model
   | .projectStructure, "compileStructure"
   | .architecture, "publishToBeGraph" => mvpTriggeredProcessor spec
   | _, _ => spec

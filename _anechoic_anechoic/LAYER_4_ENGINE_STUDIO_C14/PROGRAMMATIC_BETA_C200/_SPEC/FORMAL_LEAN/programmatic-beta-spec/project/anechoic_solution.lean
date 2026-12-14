@@ -56,6 +56,7 @@ inductive Step where
   | supervise | manageQueue | loadShippedModel | resolveActiveBasis | checkReceipts
   | subscribeWatcher | captureFiles | parseSource | parseImplementation | commitStaging
   | readStaged | validateInputs | buildOutput | inspectOutput | loadTables | commitAppliedHashes
+  | recordBuildOutcome
   | lookUpFiles | readLifecycleBasis | planFileEffects | verifyPreconditions | applyFileEffects | confirmReadBack
   | createDb | openDb | executeSql | settleSql | bindDatabaseHandle | dispatchSql
   | readMetadata | useToolRegistry | dispatchToOwner | settleOwnerReply | exportOpenApi

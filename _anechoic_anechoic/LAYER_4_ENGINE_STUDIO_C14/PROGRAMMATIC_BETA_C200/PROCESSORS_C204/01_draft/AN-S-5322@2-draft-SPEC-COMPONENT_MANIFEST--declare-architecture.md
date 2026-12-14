@@ -18,7 +18,9 @@ Declare Architecture
 
 ## Purpose
 
-Compile formal Boundaries, API Contracts, Solutions, and API Entry identities into the To-Be graph.
+Compile formal Boundaries, API Contracts, and Solutions into
+`canon.mrt_formal_spec`. Derive the To-Be graph from this output when
+Spec-Code conformance is introduced.
 
 ## Component Identity
 
@@ -52,11 +54,11 @@ def componentBoundaries := (manifest .architecture).allow
 ## Component Contract
 
 ```lean
-import CompleteInventory
+import MvpProfile
 
 open Anechoic.Programmatic.Endpoint
 
-def componentAPI := componentInventory .architecture
+def componentAPI := mvpComponentInventory .architecture
 ```
 
 ## Solution

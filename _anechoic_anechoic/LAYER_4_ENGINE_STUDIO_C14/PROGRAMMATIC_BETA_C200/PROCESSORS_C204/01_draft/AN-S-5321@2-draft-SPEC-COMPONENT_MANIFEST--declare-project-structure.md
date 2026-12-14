@@ -18,7 +18,8 @@ Declare Project Structure
 
 ## Purpose
 
-Publish Component and Component Seed identity and ancestry.
+Publish Project, Component, and API Endpoint identity in
+`canon.mrt_project`, `canon.mrt_components`, and `canon.mrt_endpoints`.
 
 ## Component Identity
 
@@ -52,11 +53,11 @@ def componentBoundaries := (manifest .projectStructure).allow
 ## Component Contract
 
 ```lean
-import CompleteInventory
+import MvpProfile
 
 open Anechoic.Programmatic.Endpoint
 
-def componentAPI := componentInventory .projectStructure
+def componentAPI := mvpComponentInventory .projectStructure
 ```
 
 ## Solution

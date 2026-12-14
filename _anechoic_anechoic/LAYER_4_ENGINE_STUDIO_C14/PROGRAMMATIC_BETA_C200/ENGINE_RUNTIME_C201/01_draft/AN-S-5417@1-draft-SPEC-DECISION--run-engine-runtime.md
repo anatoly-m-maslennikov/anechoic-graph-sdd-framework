@@ -44,7 +44,7 @@ inductive c201_startup_step where
   | read_startup_file (input : RuntimeStartupRead)
   | start_and_probe_db_server
   | open_all_project_databases (calls : List (String × List RuntimeDatabaseStart))
-  | install_schema_and_bootstrap_model (project_root : String) (database_path : String)
+  | install_schema_and_bootstrap_model (project_root : String) (database_path : String) (objects : List MvpDataObject)
   | start_watcher_and_anechoic_loader (project_root : String)
   | start_and_probe_backend_then_mcp
   deriving DecidableEq, Repr
@@ -53,13 +53,13 @@ def db_adapter_calls : List Contract := [provision_database, open_read, read_sql
 def file_adapter_calls : List Contract := [open_file_read, read_file, find_files]
 def loader_calls : List Contract := [load_anechoic, load_implementation]
 def builder_calls : List Contract :=
-  [compileModelAndTemplates, compileStructure, publishToBeGraph].map mvpEndpointContract
+  [rebuild_model, mvpEndpointContract compileStructure, mvpEndpointContract publishToBeGraph]
 
 -- Advance only after the current step succeeds. Use File Adapter RO for global
 -- settings, enabled Project Manifest identities, and DB path checks.
 -- After DB Server health succeeds, use the DB Adapter to create missing DBs
 -- and open all DBs at their configured paths. Stop startup on the first error.
--- After every Open succeeds, the schema Processor installs the schema and Project
+-- After every Open succeeds, the schema Processor installs the AN-T-4513 catalog and Project
 -- Model writes the shipped bootstrap Model to its tables via DB Adapter RW.
 -- Start the shared watchers and ANECHOIC Loaders once those writes commit.
 -- Start API Backend, then MCP. Check each service's health before using it.
@@ -73,7 +73,7 @@ def enabled_project_startup_steps (settings : GlobalProjectSettings) (databases 
   pure ((runtimeStartupReads settings).map c201_startup_step.read_startup_file ++
     [.start_and_probe_db_server, .open_all_project_databases calls] ++
     databases.map (fun project => .install_schema_and_bootstrap_model
-      project.project_root project.database_path) ++
+      project.project_root project.database_path mvpDataCatalog) ++
     databases.map (fun project => .start_watcher_and_anechoic_loader project.project_root) ++
     [.start_and_probe_backend_then_mcp])
 
@@ -82,6 +82,8 @@ def enabled_project_startup_steps (settings : GlobalProjectSettings) (databases 
 -- after committing the first queryable Atoms for that Project.
 -- Engine Runtime records that receipt in Project state. API Backend reads it
 -- through project_readiness for the same Project. GET /health checks the service.
+-- Compare Current and Last handled hashes after the bootstrap projection.
+-- Queue only changed builders, with Model, Structure, then Formal Spec order.
 def record_project_ready_from_atom_commit (state : RuntimeState)
     (staged : StagingReceipt) (request : AtomProjectionRequest) (commit : AtomProjectionCommit) :
     Option RuntimeState :=
@@ -110,8 +112,8 @@ example :
         .read_startup_file (.projectManifestIdentity "/b"),
         .start_and_probe_db_server, .open_all_project_databases
           [("/a", [.openAt "/a/data.db"]), ("/b", [.createAt "/b/data.db", .openAt "/b/data.db"])],
-        .install_schema_and_bootstrap_model "/a" "/a/data.db",
-        .install_schema_and_bootstrap_model "/b" "/b/data.db",
+        .install_schema_and_bootstrap_model "/a" "/a/data.db" mvpDataCatalog,
+        .install_schema_and_bootstrap_model "/b" "/b/data.db" mvpDataCatalog,
         .start_watcher_and_anechoic_loader "/a", .start_watcher_and_anechoic_loader "/b",
         .start_and_probe_backend_then_mcp] := by decide
 

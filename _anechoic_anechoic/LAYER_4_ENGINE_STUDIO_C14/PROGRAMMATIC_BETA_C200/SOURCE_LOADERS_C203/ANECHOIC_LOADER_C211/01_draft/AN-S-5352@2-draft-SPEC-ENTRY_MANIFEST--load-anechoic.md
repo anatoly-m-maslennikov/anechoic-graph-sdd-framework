@@ -19,7 +19,7 @@ load_anechoic
 ## Identity
 
 ```lean
-import PipelineEntries
+import MvpProfile
 import ErrorPolicy
 
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
@@ -29,17 +29,19 @@ def entryIdentity : EntryIdentity := ⟨.anechoicLoader, "load_anechoic", .endpo
 
 ## Purpose
 
-Capture and stage ANECHOIC source and format parse issues.
+Parse the carrier format into `anechoic_loader.stg_atoms`. Record format
+failures in `stg_ops_ingestion_issues_atoms` and started and terminal attempts
+in `stg_ops_load_attempts`. Model validation belongs to the Atom Processor.
 
 ## Contract declaration
 
 ```lean
-def entryContract : Contract := load_anechoic
+def entryContract : Contract := mvpEndpointContract load_anechoic
 ```
 
 ## Solution declaration
 
 ```lean
 def entrySolution : Option (List Step) :=
-  (loaderEntries.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
+  ((mvpComponentInventory .anechoicLoader).direct.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
 ```

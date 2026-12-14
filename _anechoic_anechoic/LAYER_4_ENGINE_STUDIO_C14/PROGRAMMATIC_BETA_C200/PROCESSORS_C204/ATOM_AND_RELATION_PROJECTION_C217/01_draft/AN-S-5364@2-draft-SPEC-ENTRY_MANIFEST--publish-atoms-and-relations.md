@@ -19,7 +19,7 @@ publish_atoms_and_relations
 ## Identity
 
 ```lean
-import PipelineEntries
+import MvpProfile
 import ErrorPolicy
 
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
@@ -29,17 +29,19 @@ def entryIdentity : EntryIdentity := ⟨.atomProjection, "publish_atoms_and_rela
 
 ## Purpose
 
-Publish queryable Atoms and Relations.
+Validate staged Atoms against the applicable Model. Publish one row per
+Atom revision in `atom_processor.mrt_atoms`, including its relations and
+derived fields.
 
 ## Contract declaration
 
 ```lean
-def entryContract : Contract := publish_atoms_and_relations
+def entryContract : Contract := mvpEndpointContract publish_atoms_and_relations
 ```
 
 ## Solution declaration
 
 ```lean
 def entrySolution : Option (List Step) :=
-  (processorEntries.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
+  ((mvpComponentInventory .atomProjection).direct.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
 ```

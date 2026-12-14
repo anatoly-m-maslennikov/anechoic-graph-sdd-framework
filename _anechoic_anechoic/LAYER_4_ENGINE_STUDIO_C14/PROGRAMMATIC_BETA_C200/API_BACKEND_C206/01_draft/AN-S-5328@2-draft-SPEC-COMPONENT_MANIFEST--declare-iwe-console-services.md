@@ -18,7 +18,9 @@ Declare IWE Console Services
 
 ## Purpose
 
-Own Workspace, query, View, and retained Result behavior.
+Own session-local Workspace and View state, queries, and retained Results.
+Persist SQL Bookmarks in `iwe.bookmarks`. Ending the session clears open
+tabs, the selected tab, and unsaved SQL. Project IWE Settings follow MVP.
 
 ## Component Identity
 
@@ -52,11 +54,11 @@ def componentBoundaries := (manifest .workbench).allow
 ## Component Contract
 
 ```lean
-import CompleteInventory
+import MvpProfile
 
 open Anechoic.Programmatic.Endpoint
 
-def componentAPI := componentInventory .workbench
+def componentAPI := mvpComponentInventory .workbench
 ```
 
 ## Solution

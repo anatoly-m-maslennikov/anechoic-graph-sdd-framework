@@ -19,7 +19,7 @@ publishToBeGraph
 ## Identity
 
 ```lean
-import PipelineEntries
+import MvpProfile
 import ErrorPolicy
 
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
@@ -29,17 +29,18 @@ def entryIdentity : EntryIdentity := ⟨.architecture, "publishToBeGraph", .endp
 
 ## Purpose
 
-Publish the architecture and formal to-be graph.
+Publish Boundaries, Contracts, and Solutions in `canon.mrt_formal_spec`.
+Derive the To-Be graph from this table when conformance is introduced.
 
 ## Contract declaration
 
 ```lean
-def entryContract : Contract := publishToBeGraph
+def entryContract : Contract := mvpEndpointContract publishToBeGraph
 ```
 
 ## Solution declaration
 
 ```lean
 def entrySolution : Option (List Step) :=
-  (processorEntries.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
+  ((mvpComponentInventory .architecture).direct.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
 ```

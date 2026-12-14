@@ -19,7 +19,7 @@ prepare_schema
 ## Identity
 
 ```lean
-import PipelineEntries
+import MvpProfile
 import ErrorPolicy
 
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
@@ -29,17 +29,18 @@ def entryIdentity : EntryIdentity := ⟨.processors, "prepare_schema", .endpoint
 
 ## Purpose
 
-Install the admitted Project database schema.
+Install the AN-T-4513 MVP catalog from owning Components' Table DDL
+Manifests. Return a commit receipt for exactly those tables and views.
 
 ## Contract declaration
 
 ```lean
-def entryContract : Contract := prepare_schema
+def entryContract : Contract := mvpEndpointContract prepare_schema
 ```
 
 ## Solution declaration
 
 ```lean
 def entrySolution : Option (List Step) :=
-  (processorEntries.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
+  ((mvpComponentInventory .processors).direct.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
 ```

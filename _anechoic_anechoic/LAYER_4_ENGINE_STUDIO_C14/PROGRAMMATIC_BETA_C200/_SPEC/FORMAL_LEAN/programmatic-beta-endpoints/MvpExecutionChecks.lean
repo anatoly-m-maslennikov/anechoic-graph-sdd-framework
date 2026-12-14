@@ -26,8 +26,14 @@ example :
 
 example :
     let spec := mvpEndpointContract prepare_schema
+    let objects := mvpDataCatalog.map fun entry =>
+      (entry.qualifiedName, Value.text (if entry.isView then "view" else "table"))
+    let success := fun rows => Reply.succeeded (.object [("settlement", .text "committed"),
+      ("tables_commit", .text "catalog-commit"), ("objects", .object rows)])
     validContract spec &&
-    acceptsReply spec (.succeeded (.object [("settlement", .text "committed")])) &&
+    acceptsReply spec (success objects) &&
+    !acceptsReply spec (success (objects.drop 1)) &&
+    !acceptsReply spec (success (objects ++ [("ops_workspace", .text "table")])) &&
     (mvpEndpointContract find_pending_formal_work).input.optional.isEmpty = true := by decide
 
 example :
@@ -71,19 +77,20 @@ example :
     builders.all (fun spec =>
       validContract spec && acceptsRequest spec (.object [scope]) &&
       !acceptsRequest spec (.object [scope, ("input_key", .text "hash")]) &&
-      acceptsReply spec (.succeeded (.object [("settlement", .text "committed")]))) &&
+      (witness 32 spec.output).any (acceptsReply spec ∘ Reply.succeeded)) &&
     !inMvp activate_formal_basis = true := by decide
 
 example :
-    let noInput : Reply := .succeeded (.object [("settlement", .text "no_project_input")])
-    acceptsReply compileModelAndTemplates noInput &&
-    acceptsReply (mvpEndpointContract compileModelAndTemplates) noInput &&
-    !acceptsReply (mvpEndpointContract compileStructure) noInput &&
+    let noInput := [("settlement", Value.text "no_project_input")]
+    let recorded := noInput ++ [("attempt_id", .text "attempt"), ("warnings", .array [])]
+    acceptsReply compileModelAndTemplates (.succeeded (.object noInput)) &&
+    acceptsReply rebuild_model (.succeeded (.object recorded)) &&
+    !acceptsReply rebuild_model (.succeeded (.object noInput)) &&
+    !acceptsReply (mvpEndpointContract compileStructure) (.succeeded (.object noInput)) &&
     !acceptsReply compileModelAndTemplates
       (.succeeded (.object [("settlement", .text "committed")])) &&
     !acceptsReply (mvpEndpointContract compileModelAndTemplates)
-      (.succeeded (.object [("settlement", .text "no_project_input"),
-        ("tables_commit", .text "unexpected")])) := by decide
+      (.succeeded (.object (recorded ++ [("tables_commit", .text "unexpected")]))) := by decide
 
 example :
     let key : SectionKey := ⟨"AN-S-123", .identity⟩
@@ -96,8 +103,10 @@ example :
     mvpSectionTrigger "project" .component key none (some first) = some trigger ∧
     mvpSectionTrigger "project" .component key (some first) none = some trigger ∧
     mvpSectionTrigger "project" .component { key with atomId := "other" } (some changed) (some first) = none ∧
-    validContract (mvpEndpointContract materialize_current_hashes) = true ∧
+    !inMvp materialize_current_hashes ∧ !inMvp publish_project_manifest ∧
     mvpSectionBuilder .component .boundaries = some .architecture ∧
+    mvpSectionBuilder .endpoint .identity = some .structureIdentity ∧
+    mvpSectionBuilder .seed .identity = none ∧
     mvpSectionBuilder .solution .solution = some .architecture ∧
     mvpSectionBuilder .model .identity = some .model := by decide
 

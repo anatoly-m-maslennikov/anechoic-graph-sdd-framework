@@ -19,7 +19,7 @@ publish_as_is
 ## Identity
 
 ```lean
-import PipelineEntries
+import MvpProfile
 import ErrorPolicy
 
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
@@ -29,17 +29,18 @@ def entryIdentity : EntryIdentity := ⟨.implementationAnalysis, "publish_as_is"
 
 ## Purpose
 
-Publish the implementation graph from staged code facts.
+Build the As-Is graph from `implementation_loader.stg_realization` and
+publish it in `realization_processor.mrt_realization`.
 
 ## Contract declaration
 
 ```lean
-def entryContract : Contract := publish_as_is
+def entryContract : Contract := mvpEndpointContract publish_as_is
 ```
 
 ## Solution declaration
 
 ```lean
 def entrySolution : Option (List Step) :=
-  (processorEntries.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
+  ((mvpComponentInventory .implementationAnalysis).direct.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
 ```
