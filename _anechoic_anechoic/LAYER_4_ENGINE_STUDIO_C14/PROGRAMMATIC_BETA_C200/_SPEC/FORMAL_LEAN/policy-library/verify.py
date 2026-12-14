@@ -45,7 +45,7 @@ MUTATIONS = [
     ("read_outside_scope", MANIFEST, READS, 'read_via_db_adapter_ro := []',
      CHECKS, "solution_respects_db_scope"),
     ("unadmitted_applied_hash_write", MANIFEST,
-     ', "canon.ops_canon_applied"]', ']', CHECKS, "solution_respects_db_scope"),
+     '"canon.ops_canon_applied", ', '', CHECKS, "solution_respects_db_scope"),
     ("undeclared_effect", MANIFEST, "ManifestWarning [.write_new_model_to_db]", "ManifestWarning []",
      CHECKS, "solution_respects_contract_effects"),
     ("incompatible_endpoint_output", SOLUTION,

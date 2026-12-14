@@ -1,7 +1,15 @@
 namespace FormalSpec
 
+inductive CallerScope where
+  | any
+  | only (components : List String)
+
+def CallerScope.permits : CallerScope → String → Bool
+  | .any, _ => true
+  | .only components, caller => components.contains caller
+
 structure DbBoundary (Capability : Type) where
-  caller : String
+  caller : CallerScope
   allowed_calls : List Capability
   read_via_db_adapter_ro : List String
   write_via_db_adapter_rw : List String

@@ -78,7 +78,8 @@ or resolve shared helpers or calls.
 
 ### Model Engine
 
-C213's Model trigger reads the Model Manifests and Templates from
+Any Component may call C213's Model rebuild Endpoint, including Engine
+Runtime and API Backend. The Endpoint reads the Model Manifests and Templates from
 `atom_processor.mrt_atoms` through the RO DB Adapter. The initial Atom
 projection uses the bootstrap basis, so this read can precede publication
 of a Project Model. Compilation uses the prebuilt Canonical Model. The Canon Processor publishes
@@ -91,6 +92,8 @@ Compile errors and unknown commits end the invocation with an error.
 The Canon Processor can project the terminal report into
 `canon.ops_canon_attempts` and `canon.ops_canon_compile_issues`. Those
 records carry diagnostics and cannot establish a Model commit.
+C213's RW Boundary includes `canon.ops_canon_attempts` for the Model
+invocation record. It retains the Canon Processor as the table's owner.
 
 The [proof bundle](PilotGuarantees.lean) selects the Behavior Traits.
 The error classification Trait owns the error type and report contract.

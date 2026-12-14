@@ -12,9 +12,10 @@ inductive Capability where
 
 def boundaries : DbBoundary Capability where
   allowed_calls := [.read_model_inputs, .compile_model, .publish_model]
-  caller := "Engine Runtime"
+  caller := .any
   read_via_db_adapter_ro := ["atom_processor.mrt_atoms"]
-  write_via_db_adapter_rw := ["canon.mrt_model", "canon.mrt_resolved_templates", "canon.ops_canon_applied"]
+  write_via_db_adapter_rw := ["canon.mrt_model", "canon.mrt_resolved_templates",
+    "canon.ops_canon_applied", "canon.ops_canon_attempts"]
 
 inductive RebuildCommand where
   | rebuild_model
