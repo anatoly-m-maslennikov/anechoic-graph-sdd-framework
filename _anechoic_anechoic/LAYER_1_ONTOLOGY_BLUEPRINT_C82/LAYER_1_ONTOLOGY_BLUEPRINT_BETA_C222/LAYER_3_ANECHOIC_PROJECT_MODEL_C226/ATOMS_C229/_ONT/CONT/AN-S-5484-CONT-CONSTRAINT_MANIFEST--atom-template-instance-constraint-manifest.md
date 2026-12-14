@@ -9,6 +9,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5484@11
   - AN-S-5484@10
   - AN-S-5484@9
   - AN-S-5484@8
@@ -21,7 +22,7 @@ Relations:
   - AN-S-5484@3
 State:
   Status: active
-  Version: 11
+  Version: 12
 ---
 
 ## Summary
@@ -41,6 +42,7 @@ import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_ma
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_component_manifest_template_manifest
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_decision_template_manifest
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_endpoint_manifest_template
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_table_ddl_template_manifest
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_entry_manifest_template_manifest
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_specification_manifest_group_manifest
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_policy_template_manifest
@@ -73,7 +75,7 @@ def abstract_atom_kinds : List ModelRelationFact :=
     ticket_atom_parent, ticket_asset_parent]
 
 def spec_templates : List AtomTemplate :=
-  [decision_template, component_manifest_template, project_manifest_template, endpoint_manifest_template,
+  [decision_template, component_manifest_template, project_manifest_template, endpoint_manifest_template, table_ddl_template,
     solution_template, policy_template, method_standard_template, behavior_trait_template,
     axiom_template, entry_manifest_template]
 

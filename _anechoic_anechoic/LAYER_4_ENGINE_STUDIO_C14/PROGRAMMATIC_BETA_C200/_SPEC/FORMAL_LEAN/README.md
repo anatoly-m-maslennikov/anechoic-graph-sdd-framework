@@ -55,6 +55,19 @@ Run `python3 policy-library/verify.py /absolute/path/to/lean`. Add
 and deliberately conflicting controls.
 
 
+## API Endpoint manifest languages
+
+The Endpoint Manifest uses Lean in its formal sections. It represents
+embedded SQL using the Lean `InlineSql` type, whose proof rejects CR and
+LF in the SQL text. Separate SQL blocks belong in the Table DDL subtype.
+
+`table_ddl` narrows `endpoint_manifest` in the SWE Structure branch.
+A Table DDL Atom declares its purpose and places its table creation,
+alteration, or removal SQL in one `Formal DDL` block. SQL can span lines
+within that block. Component ownership follows the Endpoint Manifest
+rule. The template validator checks the block language. SQL statement
+classification and execution are separate checks.
+
 ## Project database schema and write ownership
 
 Use the data roles from AN-T-4179 in a separate DuckDB database for each
@@ -90,6 +103,19 @@ The following are proposed physical table names for the Beta structure.
 | `ops` | `structure_applied`, `structure_attempts` | Structure Processor |
 | `ops` | `architecture_applied`, `architecture_attempts` | Formal Spec Processor |
 | `ops` | `workspace`, `query_log_records` | IWE Console Services |
+
+### Fixed and extensible columns
+
+- `stg.atoms` has a closed column list. Its columns are `filename`,
+  `filepath`, `header` (JSON), and `content`. Its shape is independent
+  of the applicable Model.
+- Ingestion and other issue tables each have a closed column list
+  defined by the owning Table DDL manifest.
+- `mrt.atoms` has required columns and can add columns derived from
+  the applicable Model. Its required column list still needs a decision.
+
+The Table DDL template covers both forms. A closed list can change
+through a revision of its Table DDL manifest.
 
 Use views for these derived read surfaces.
 

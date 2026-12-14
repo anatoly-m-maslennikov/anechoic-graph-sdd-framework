@@ -14,13 +14,14 @@ Context:
 Relations:
   IS_CONTAINED_BY: C228
   IS_REPLACEMENT_FOR:
+  - AN-S-5711@5
   - AN-S-5711@4
   - AN-S-5711@1
   - AN-S-5711@2
   - AN-S-5711@3
 State:
   Status: active
-  Version: 5
+  Version: 6
 ---
 
 ## Summary
@@ -30,7 +31,8 @@ Endpoint Manifest Template
 ## Meaning
 
 An Endpoint Manifest declares the interface and implementation of one API Endpoint.
-Its Spec Atom belongs to the owning Component.
+Its Spec Atom belongs to the owning Component and uses Lean.
+Express embedded SQL as an InlineSql value on one line.
 
 ## Formal Manifest
 
@@ -50,9 +52,14 @@ def endpoint_manifest_template : AtomTemplate where
   scope := .project
   parent := ⟨structure_manifest_parent.source⟩
   token := "endpoint_manifest"
+  formal_language := .lean
 
 def endpoint_manifest_template_parent : ModelRelationFact :=
   ⟨endpoint_manifest_template.ref.name, is_narrower_than, endpoint_manifest_template.parent.name⟩
+
+structure InlineSql where
+  text : String
+  single_line : text.toList.contains '\n' = false ∧ text.toList.contains '\r' = false
 
 end Anechoic.Model
 ```

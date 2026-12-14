@@ -73,7 +73,7 @@ private def read_sections (body : String) : List BodySection × Bool := Id.run d
   if let some (active, first_line) := opened then
     current := { current with blocks :=
       ⟨active.info, first_line, lines.length, active.indent⟩ :: current.blocks }
-  return ((current :: finished).reverse.drop 1, opened.isSome)
+  return ((current :: finished).reverse, opened.isSome)
 
 def has_formal_manifest_section (body : String) : Bool :=
   (read_sections body).1.any (·.heading == "Formal Manifest")
@@ -99,6 +99,8 @@ def content_diagnostics (template : Template) (is_draft : Bool)
     (policy : RevisionValidation) (body : String) : List Diagnostic := Id.run do
   let (sections, unterminated) := read_sections body
   let expected := "Summary" :: template.sections
+  let language := template.formal_language
+  let endpoint := template_in_branch (some ⟨template.address⟩) endpoint_manifest_template.ref
   let mut issues := []
   if unterminated then
     issues := [⟨"Content", policy.content, "Unterminated code fence"⟩]
@@ -112,11 +114,16 @@ def content_diagnostics (template : Template) (is_draft : Bool)
       issues := ⟨name, policy.content, "Repeated section"⟩ :: issues
     if (name.splitOn " ").contains "Formal" then
       for observed in found do
-        unless observed.blocks.map (·.info) == ["lean"] do
-          issues := ⟨name, policy.content, "Expected exactly one fenced Lean block"⟩ :: issues
-  for observed in sections do
+        unless observed.blocks.map (·.info) == [language.fence_tag] do
+          issues := ⟨name, policy.content, s!"Expected exactly one fenced {language.display_name} block"⟩ :: issues
+  for observed in sections.drop 1 do
     unless expected.contains observed.heading do
       issues := ⟨observed.heading, policy.content, "Undeclared section"⟩ :: issues
+  for observed in sections do
+    if endpoint && !(observed.heading.splitOn " ").contains "Formal" &&
+        observed.blocks.any (fun block => block.info != language.fence_tag) then
+      let location := if observed.heading.isEmpty then "Content" else observed.heading
+      issues := ⟨location, policy.content, s!"Expected {language.display_name} in every code fence"⟩ :: issues
   return issues.reverse
 
 def revision_diagnostics (family : AtomFamily) (scope : TemplateScope) (template_id : String)

@@ -5,7 +5,7 @@ open Anechoic.Model (ticket_atom_parent ticket_asset_parent work_report_template
   analysis_report_template spec_proposal_template ticket_filename_code task_template
   epic_template ticket_issue_parent ticket_filename_code_at question_template bug_template
   problem_template risk_template opportunity_template decision_template project_config_atom_parent
-  axiom_template anechoic_project_model endpoint_manifest_template)
+  axiom_template anechoic_project_model endpoint_manifest_template FormalLanguage)
 
 #guard (ticket_templates.map fun template => (template.id, template.parent)) ==
   [("task", ticket_atom_parent.source), ("issue", ticket_atom_parent.source),
@@ -85,9 +85,12 @@ open Anechoic.Model (ticket_atom_parent ticket_asset_parent work_report_template
 private def mix (seed salt : Nat) : Nat :=
   ((seed ^^^ salt) * 6364136223846793005 + 1442695040888963407) % 18446744073709551616
 
-private def render_section (seed : Nat) (name : String) : String :=
+private def render_section (seed : Nat) (name : String) (language : FormalLanguage := .lean) : String :=
   if (name.splitOn " ").contains "Formal" then
-    s!"## {name}\n\n~~~lean\n-- ## Hidden {seed}\ndef value_{seed} := {seed}\n~~~\n\n"
+    let code := match language with
+      | .lean => s!"def value_{seed} := {seed}"
+      | .sql => s!"CREATE TABLE value_{seed} (id INTEGER);"
+    s!"## {name}\n\n~~~{language.fence_tag}\n-- ## Hidden {seed}\n{code}\n~~~\n\n"
   else s!"## {name}\n\nText {seed}\n\n"
 
 private def require (name : String) (condition : Bool) : IO Unit :=
@@ -96,11 +99,12 @@ private def require (name : String) (condition : Bool) : IO Unit :=
 private def check_template (seed : Nat) (template : Template) : IO Nat := do
   let sections := "Summary" :: template.sections
   let shuffled := if seed % 2 == 0 then sections else sections.reverse
-  let compose (names : List String) := String.join (names.map (render_section seed))
+  let render := fun name => render_section seed name template.formal_language
+  let compose (names : List String) := String.join (names.map render)
   let valid := compose shuffled
   let check := content_diagnostics template false canonical_revision_validation
   require (template.id ++ " valid") (check valid).isEmpty
-  require (template.id ++ " unknown") (check (valid ++ render_section seed s!"Other {seed}") ==
+  require (template.id ++ " unknown") (check (valid ++ render s!"Other {seed}") ==
     [⟨s!"Other {seed}", .warning, "Undeclared section"⟩])
   let mut count := 2
   for name in sections do
@@ -109,7 +113,7 @@ private def check_template (seed : Nat) (template : Template) : IO Nat := do
       Diagnostic.mk name .error "Summary is required for the filename"
       else Diagnostic.mk name .warning "Missing section"
     require (template.id ++ " missing " ++ name) (check omitted == [expected])
-    require (template.id ++ " duplicate " ++ name) (check (valid ++ render_section seed name) ==
+    require (template.id ++ " duplicate " ++ name) (check (valid ++ render name) ==
       [⟨name, .warning, "Repeated section"⟩])
     count := count + 2
     if name == "Summary" then
@@ -117,7 +121,7 @@ private def check_template (seed : Nat) (template : Template) : IO Nat := do
         canonical_revision_validation omitted).isEmpty
       count := count + 1
     if (name.splitOn " ").contains "Formal" then
-      let warning := [⟨name, .warning, "Expected exactly one fenced Lean block"⟩]
+      let warning := [⟨name, .warning, s!"Expected exactly one fenced {template.formal_language.display_name} block"⟩]
       let formal_body := omitted ++ s!"## {name}\n\n"
       require (template.id ++ " no block " ++ name) (check formal_body == warning)
       require (template.id ++ " two blocks " ++ name)
@@ -151,6 +155,7 @@ private def check_viewpoint_branches (seed : Nat) : IO Unit := do
   let cases := [
     (.project, "component_manifest", ["SWE", "SPEC//SWE//QA", "SWE/SWD/SWA"], ["ONT/CONT", "SWE/Unknown", "SWEX"]),
     (.project, "endpoint_manifest", ["SWE/DevOps", "SWE/SWD/Internal API/IPC"], ["DOM/OCCU", "SWE///QA"]),
+    (.project, "table_ddl", ["SWE", "SWE/SWD"], ["ONT", "SPEC"]),
     (.project, "project_manifest", ["SWE", "SWE/SWD"], ["ONT", "SPEC"])] ++
     ("manifest" :: model_templates.map (·.id)).map fun id =>
       let (accepted, opposite) := if ["workflow_manifest", "lifecycle_manifest"].contains id then
@@ -159,7 +164,7 @@ private def check_viewpoint_branches (seed : Nat) : IO Unit := do
   for (scope, id, accepted, refused) in cases do
     let some template := lookup_template .spec scope id
       | throw (IO.userError s!"Missing Template {id}")
-    let body := String.join (("Summary" :: template.sections).map (render_section seed))
+    let body := String.join (("Summary" :: template.sections).map (fun name => render_section seed name template.formal_language))
     for family in (if scope == .model then [.spec, .project_config] else [.spec]) do
       let location := if family == .project_config then "Header.Directive.Project Config.Viewpoint"
         else "Header.Directive.Specification.Viewpoint"
@@ -174,7 +179,7 @@ private def check_viewpoint_branches (seed : Nat) : IO Unit := do
 private def check_fences (seed : Nat) : IO Nat := do
   let some template := (templates_for .spec .project).find? (·.id == "decision")
     | throw (IO.userError "Missing Decision Template")
-  let body := String.join (["Summary", "Decision", "Details"].map (render_section seed))
+  let body := String.join (["Summary", "Decision", "Details"].map (fun name => render_section seed name))
   let heading := s!"Other {seed}"
   let check := content_diagnostics template false canonical_revision_validation
   let hidden := s!"## {heading}\n"

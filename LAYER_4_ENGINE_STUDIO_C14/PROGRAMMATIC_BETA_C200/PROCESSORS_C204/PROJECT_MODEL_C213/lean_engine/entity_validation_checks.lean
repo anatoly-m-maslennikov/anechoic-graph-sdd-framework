@@ -383,8 +383,8 @@ private def expect_result (label : String) (result : Except String α)
       throw (IO.userError s!"{selected.name}: selector and exact entity compiled differently")
     for provided in spec_templates do
       let expected := if provided.ref == selected.ref then none else some "Header.Directive.Template:"
-      let viewpoint := if [component_manifest_template.ref, project_manifest_template.ref,
-          endpoint_manifest_template.ref].contains provided.ref then some (Json.str "SWE") else none
+      let viewpoint := if template_in_branch (some provided.ref) ⟨structure_manifest_parent.source⟩
+        then some (Json.str "SWE") else none
       expect_result s!"{selected.name} with {provided.token}"
         (validate_entity_instance model (fixture { template := some provided.token, viewpoint })) expected
       comparisons := comparisons + 1

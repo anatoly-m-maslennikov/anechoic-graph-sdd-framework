@@ -1,5 +1,6 @@
 import stage2_manifest_admission
 
+open Anechoic.Model (InlineSql endpoint_manifest_template table_ddl_template)
 open Anechoic.Model.Stage2
 
 private def require (name : String) (condition : Bool) : IO Unit :=
@@ -73,6 +74,43 @@ private def check_rule_templates : IO Unit := do
     ((build_diagnostics .spec .model "method_standard" (some "ONT/CONT") true method).contains
       ⟨"Template", .warning, "Template is not admitted in this scope"⟩)
 
+private def check_endpoint_languages : IO Unit := do
+  let title := "## Summary\nCreate a table\n\n## Purpose\nInstall the table.\n"
+  let formal_block := fun heading language text => s!"\n## {heading}\n\n~~~{language}\n{text}\n~~~\n"
+  let sql := formal_block "Formal DDL" "sql" "CREATE TABLE stg.atoms (\n  atom_id VARCHAR\n);"
+  let endpoint := title ++ formal_block "Formal Identity" "lean" "def endpoint_id := \"EP1\"" ++
+    formal_block "Formal Contract" "lean" "def input := Unit" ++
+    formal_block "Formal Solution" "lean" "def sql : InlineSql := ⟨\"SELECT 1\", by decide⟩"
+  let diagnostics := fun template body => build_diagnostics .spec .project template (some "SWE") true body
+  require "Table DDL narrows the Endpoint Manifest"
+    (table_ddl_template.parent == endpoint_manifest_template.ref)
+  require "Endpoint accepts Lean with inline SQL" ((diagnostics "endpoint_manifest" endpoint).isEmpty)
+  require "Table DDL accepts multiline SQL" ((diagnostics "table_ddl" (title ++ sql)).isEmpty)
+  require "Endpoint refuses an SQL formal block"
+    ((diagnostics "endpoint_manifest" (endpoint.replace "~~~lean" "~~~sql")).contains
+      ⟨"Formal Solution", .warning, "Expected exactly one fenced Lean block"⟩)
+  require "Table DDL refuses a Lean formal block"
+    ((diagnostics "table_ddl" (title ++ sql.replace "~~~sql" "~~~lean")).contains
+      ⟨"Formal DDL", .warning, "Expected exactly one fenced SQL block"⟩)
+  require "Endpoint refuses a separate SQL block in Purpose"
+    ((diagnostics "endpoint_manifest" (endpoint.replace "Install the table." "Install the table.\n~~~sql\nSELECT 1\n~~~")).contains
+      ⟨"Purpose", .warning, "Expected Lean in every code fence"⟩)
+
+example : InlineSql := ⟨"SELECT 1", by decide⟩
+example : ¬ ∃ sql : InlineSql, sql.text = "SELECT\n1" := by
+  intro found
+  rcases found with ⟨sql, same⟩
+  have impossible := sql.single_line.1
+  rw [same] at impossible
+  exact (by decide : ¬ ("SELECT\n1" : String).toList.contains '\n' = false) impossible
+
+example : ¬ ∃ sql : InlineSql, sql.text = "SELECT\r1" := by
+  intro found
+  rcases found with ⟨sql, same⟩
+  have impossible := sql.single_line.2
+  rw [same] at impossible
+  exact (by decide : ¬ ("SELECT\r1" : String).toList.contains '\r' = false) impossible
+
 #eval show IO Unit from do
   let sizes ← IO.getRandomBytes 12
   for byte in sizes do
@@ -80,4 +118,5 @@ private def check_rule_templates : IO Unit := do
   check_source_diagnostics
   check_exact_dependencies
   check_rule_templates
+  check_endpoint_languages
   IO.println "PASS Stage 2 Manifest admission and rule Template controls"

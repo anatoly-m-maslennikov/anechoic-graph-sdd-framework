@@ -370,6 +370,11 @@
     "declaration_kind": "supporting",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MANIFESTS_AND_TEMPLATES_C228/_ONT/CONT/AN-S-5714-CONT-MODEL_MANIFEST--specification-manifest-group-manifest.md"
   },
+  "table-ddl-template-manifest.md": {
+    "template": "manifest",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MANIFESTS_AND_TEMPLATES_C228/_ONT/CONT/AN-S-5852-CONT-MODEL_MANIFEST--table-ddl-template-manifest.md"
+  },
   "spec-policy-template-manifest.md": {
     "template": "manifest",
     "declaration_kind": "supporting",

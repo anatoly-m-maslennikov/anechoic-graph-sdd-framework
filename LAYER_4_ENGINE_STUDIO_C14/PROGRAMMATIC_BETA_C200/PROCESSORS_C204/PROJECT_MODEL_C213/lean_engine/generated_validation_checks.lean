@@ -124,8 +124,7 @@ private def sample_input (selected : Selection) (seed : Nat) (generated : Array 
     ]
   let context := if selected.family == .spec then
       let tier : Int := if selected.kind == solution_template.ref || selected.kind == axiom_template.ref then 0 else 1
-      let viewpoint := if [component_manifest_template.ref, project_manifest_template.ref,
-          endpoint_manifest_template.ref].contains selected.kind then
+      let viewpoint := if template_in_branch (some selected.kind) ⟨structure_manifest_parent.source⟩ then
         "SWE" else "SPEC"
       context.push (field "Specification" #[] #[property Atom.Header.Directive.Specification.tier #[toJson tier],
           property Atom.Header.Directive.Specification.viewpoint #[.str viewpoint]])

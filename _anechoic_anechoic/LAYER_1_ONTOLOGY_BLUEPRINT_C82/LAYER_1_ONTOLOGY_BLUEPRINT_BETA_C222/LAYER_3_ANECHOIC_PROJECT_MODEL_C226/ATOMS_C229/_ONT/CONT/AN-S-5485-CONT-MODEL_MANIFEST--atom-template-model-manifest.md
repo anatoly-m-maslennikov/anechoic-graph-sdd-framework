@@ -9,13 +9,14 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5485@5
   - AN-S-5485@4
   - AN-S-5485@1
   - AN-S-5485@2
   - AN-S-5485@3
 State:
   Status: active
-  Version: 5
+  Version: 6
 ---
 
 ## Summary
@@ -26,6 +27,7 @@ Atom Template Model Manifest
 
 An Atom Template names a concrete choice within an Atom family.
 The family sets which Templates it accepts and whether it has a default.
+Each Template selects one formal language for its formal sections.
 
 ## Formal Manifest
 
@@ -36,6 +38,18 @@ import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_manifest_n
 namespace Anechoic.Model
 open Anechoic.RelationModel
 
+inductive FormalLanguage where
+  | lean | sql
+  deriving DecidableEq, Repr
+
+def FormalLanguage.fence_tag : FormalLanguage → String
+  | .lean => "lean"
+  | .sql => "sql"
+
+def FormalLanguage.display_name : FormalLanguage → String
+  | .lean => "Lean"
+  | .sql => "SQL"
+
 structure AtomTemplate where
   name : String
   scope : TemplateScope
@@ -44,6 +58,7 @@ structure AtomTemplate where
   aliases : List String := []
   default : Bool := false
   allows_omission : Bool := false
+  formal_language : FormalLanguage := .lean
 
 def AtomTemplate.ref (template : AtomTemplate) : NodeRef :=
   ⟨template.parent.name ++ "//" ++ template.name⟩

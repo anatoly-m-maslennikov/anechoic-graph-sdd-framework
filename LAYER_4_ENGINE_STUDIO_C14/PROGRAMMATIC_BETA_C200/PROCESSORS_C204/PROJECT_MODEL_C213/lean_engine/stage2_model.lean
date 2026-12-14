@@ -20,6 +20,7 @@ structure Template where
   viewpoint_branch : Option ViewpointBranch := none
   control_flow : Option String := none
   governing_component_id : Option String := none
+  formal_language : FormalLanguage := .lean
   deriving DecidableEq, Repr
 
 def Template.filename_code (template : Template) : Option String :=
@@ -71,7 +72,8 @@ def model_templates : List Template :=
 
 private def atom_template_at (scope : TemplateScope) (template : AtomTemplate) (sections : List String)
     (placement : ModelRelationFact) : Template :=
-  template_at template.token.toLower scope sections template.name placement
+  { template_at template.token.toLower scope sections template.name placement with
+    formal_language := template.formal_language }
 
 def structure_templates : List Template :=
   let component := atom_template_at .project component_manifest_template
@@ -81,7 +83,8 @@ def structure_templates : List Template :=
    atom_template_at .project project_manifest_template component.sections project_manifest_template_parent,
    atom_template_at .project endpoint_manifest_template
     ["Purpose", "Formal Identity", FormalSpecSection.contract.heading,
-      FormalSpecSection.solution.heading] endpoint_manifest_template_parent].map
+      FormalSpecSection.solution.heading] endpoint_manifest_template_parent,
+   atom_template_at .project table_ddl_template ["Purpose", "Formal DDL"] table_ddl_template_parent].map
       fun template => { template with viewpoint_branch := some structure_viewpoint_branch }
 
 def project_templates : List Template := structure_templates ++ [
