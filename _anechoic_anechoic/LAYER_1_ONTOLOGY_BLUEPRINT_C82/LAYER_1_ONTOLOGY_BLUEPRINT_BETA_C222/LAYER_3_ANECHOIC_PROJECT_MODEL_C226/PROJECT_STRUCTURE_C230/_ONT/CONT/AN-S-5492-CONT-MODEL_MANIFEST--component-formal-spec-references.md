@@ -24,7 +24,7 @@ Component Formal Spec References
 ## Meaning
 
 has_formal_spec links a Component to the exact Active Spec revision and section for each role.
-The Spec Atom keeps the section contents.
+The Formal Contract contains Access. The Spec Atom keeps the section contents.
 
 ## Formal Manifest
 
@@ -44,11 +44,10 @@ structure ComponentIdentity where
   deriving DecidableEq
 
 inductive FormalSpecSection where
-  | boundaries | contract | solution
+  | contract | solution
   deriving DecidableEq
 
 def FormalSpecSection.heading : FormalSpecSection → String
-  | .boundaries => "Formal Boundaries"
   | .contract => "Formal Contract"
   | .solution => "Formal Solution"
 
@@ -69,7 +68,6 @@ structure ComponentSpecAtom where
   sections : List FormalSpecSection
 
 structure ComponentFormalSpecRefs where
-  boundaries : Option FormalSpecSectionRef := none
   contract : Option FormalSpecSectionRef := none
   solution : Option FormalSpecSectionRef := none
   deriving DecidableEq
@@ -81,11 +79,9 @@ inductive FormalSpecLookupError where
 private def component_spec_section_ref (identity : ComponentIdentity) (requested_section : FormalSpecSection)
     (atoms : List ComponentSpecAtom) : Except FormalSpecLookupError (Option FormalSpecSectionRef) := do
   let template := match identity.kind, requested_section with
-    | .api_endpoint, .boundaries => none
-    | .api_endpoint, _ => some ComponentSpecTemplate.endpoint_manifest
-    | .component, .solution => some .component_solution
-    | .component, _ => some .component_manifest
-  let some template := template | .ok none
+    | .api_endpoint, _ => ComponentSpecTemplate.endpoint_manifest
+    | .component, .solution => .component_solution
+    | .component, .contract => .component_manifest
   match atoms.filter (fun atom => atom.identity == identity && atom.template == template &&
       atom.revision.family == .spec && atom.revision.status == "active") with
   | [] => .ok none
@@ -98,10 +94,9 @@ private def component_spec_section_ref (identity : ComponentIdentity) (requested
 
 def derive_formal_spec_refs (identity : ComponentIdentity) (atoms : List ComponentSpecAtom) :
     Except FormalSpecLookupError ComponentFormalSpecRefs := do
-  let boundaries ← component_spec_section_ref identity .boundaries atoms
   let contract ← component_spec_section_ref identity .contract atoms
   let solution ← component_spec_section_ref identity .solution atoms
-  return { boundaries, contract, solution }
+  return { contract, solution }
 
 end Anechoic.Model
 ```

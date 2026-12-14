@@ -605,6 +605,12 @@ def verify_model_tree (facts : List ModelRelationFact) (manifests : List Manifes
     let annotated := tree
       |>.setObjVal! "constraint_bindings" (toJson (constraint_bindings.map binding_json))
       |>.setObjVal! "instantiation_bindings" (toJson (instantiations.map binding_json))
+      |>.setObjVal! "templates" (toJson (Stage2.template_catalog.map fun template =>
+        Json.mkObj [("id", toJson template.id), ("address", toJson template.address),
+          ("scope", toJson (match template.scope with
+            | .model => "model" | .project => "project" | .ticket => "ticket")),
+          ("sections", toJson template.sections),
+          ("formal_language", toJson template.formal_language.fence_tag)]))
     IO.FS.writeFile path (annotated.pretty ++ "\n")
   IO.println s!"PASS Stage 2 Model tree and {atom_schemas} inherited Atom schema checks"
 

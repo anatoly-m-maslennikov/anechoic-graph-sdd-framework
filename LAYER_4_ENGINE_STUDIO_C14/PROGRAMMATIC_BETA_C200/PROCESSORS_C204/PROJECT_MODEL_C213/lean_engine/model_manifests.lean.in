@@ -377,7 +377,7 @@ example : ¬ atom_revision_uniqueness.holds
 
 private def sample_component_manifest : ComponentSpecAtom :=
   ⟨⟨.component, "C1"⟩, .component_manifest, ⟨"AN-S-100", 3, .spec, "active"⟩,
-    [.boundaries, .contract]⟩
+    [.contract]⟩
 
 private def sample_component_solution : ComponentSpecAtom :=
   ⟨⟨.component, "C1"⟩, .component_solution, ⟨"AN-S-101", 2, .spec, "active"⟩, [.solution]⟩
@@ -389,8 +389,7 @@ private def sample_endpoint_manifest : ComponentSpecAtom :=
 example : derive_formal_spec_refs ⟨.component, "C1"⟩
     [{ sample_component_manifest with revision := ⟨"AN-S-100", 4, .spec, "ready"⟩ },
       sample_component_manifest, sample_component_solution, sample_endpoint_manifest] =
-    .ok { boundaries := some ⟨"AN-S-100", 3, .boundaries⟩
-          contract := some ⟨"AN-S-100", 3, .contract⟩
+    .ok { contract := some ⟨"AN-S-100", 3, .contract⟩
           solution := some ⟨"AN-S-101", 2, .solution⟩ } := rfl
 
 example : derive_formal_spec_refs ⟨.api_endpoint, "EP1"⟩
@@ -405,7 +404,7 @@ example : derive_formal_spec_refs ⟨.component, "C1"⟩
     [sample_component_manifest, sample_component_manifest] = .error .ambiguous := rfl
 
 example : derive_formal_spec_refs ⟨.component, "C1"⟩
-    [{ sample_component_manifest with sections := [.boundaries] }] =
+    [{ sample_component_manifest with sections := [] }] =
     .error .missing_section := rfl
 
 example : derive_formal_spec_refs ⟨.component, "C1"⟩

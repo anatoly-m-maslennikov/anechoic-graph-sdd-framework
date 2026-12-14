@@ -29,6 +29,48 @@ Build the formal libraries top-down. Start with the ANECHOIC Model, then the Pro
 
 Build Realization validation bottom-up. Start with one real entry point and capture its calls, state changes, and effects. Bind that evidence to the exact formal claims and check it against the libraries. Expand coverage from the first slice.
 
+## Verify the Model and Structure foundation
+
+1. Build and publish the Project Model from active Model Manifests.
+   Use the prebuilt Anechoic Canonical Model for admission. Publish
+   the compiled Model and resolved Templates through the existing
+   Project DB schema.
+2. Build and publish the Project Structure from active Component and
+   Endpoint Identity declarations. Validate it against the published
+   Project Model. Keep Boundaries, Contracts, and Solutions out of
+   the Structure input.
+3. Read the published Project Model and Structure as the foundation of
+   the Formal Spec Engine. Validate Endpoint Access, Contracts, and
+   Behavior Traits first. Then check Solutions against those accepted
+   Contracts. Verify the implementation against those Specifications
+   after both checks pass.
+   Compare each proposed Contract with the Canon Processor's resolved
+   Contract on the same Project Model and Structure. Match by owning
+   Component and Endpoint identity. Report missing or changed caller,
+   request, reply, effect, and Trait declarations before any Solution
+   or implementation comparison.
+4. Exercise the ordered handoff in a disposable DuckDB database. Use
+   the approved catalog and real compiler outputs. Verify successful
+   publication and explicit rejection of missing or inconsistent
+   inputs. Retain evidence of the exact input and output basis.
+
+### Disposable foundation result
+
+The Beta Model publishes the Formal Contract Template with embedded
+Access. The Lean verifier compiled 395 Manifest modules and exported
+26 resolved Templates. In disposable DuckDB, Structure read the
+published Model and resolved two Components and three Endpoint
+Identities. Seven invalid Structure inputs were refused. The Canon
+Contract readback used the same Model and Structure basis.
+
+The two C218 Contracts agree with Canon on callers, requests and
+replies. Their file effect declarations still lack the Endpoint-specific
+operation sets. C213 differs from Canon on admitted callers, Project
+scope and evidence for Done. The IPC binding remains open. Resolve
+these Contract differences before changing Solutions or binding new
+implementation behavior. Project DB adapter and Runtime integration
+remain outside the disposable evidence.
+
 ## Failure rules
 
 - **100% error handling.** Every reachable failure path has a declared outcome. Each failed invocation returns one failure report containing its errors and any confirmed partial effects or unknown outcome. Unverified failure paths block a pass.

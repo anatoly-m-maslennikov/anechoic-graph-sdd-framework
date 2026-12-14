@@ -1,7 +1,11 @@
 #!/bin/sh
 set -eu
 
-[ "$#" -eq 1 ] || { printf '%s\n' 'Usage: sh verify.sh /absolute/path/to/lean' >&2; exit 2; }
+case "$#" in
+    1|2) ;;
+    *) printf '%s\n' 'Usage: sh verify.sh /absolute/path/to/lean [/absolute/path/to/contract-comparison.json]' >&2; exit 2 ;;
+esac
+contract_comparison=${2-}
 lean=$1
 root=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 base="$root/../programmatic-beta-spec"
@@ -101,3 +105,7 @@ done
 "$lean" --run ContractChecks.lean
 "$lean" --run ErrorPolicyChecks.lean
 "$lean" --root="$base" --run "$base/StatementLimit.lean" "$@" ContractChecks.lean ErrorPolicyChecks.lean
+
+if [ -n "$contract_comparison" ]; then
+    "$lean" -DwarningAsError=true --run CanonComparison.lean "$contract_comparison"
+fi

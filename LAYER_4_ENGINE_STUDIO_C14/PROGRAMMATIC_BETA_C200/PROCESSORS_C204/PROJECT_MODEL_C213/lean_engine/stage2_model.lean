@@ -77,8 +77,7 @@ private def atom_template_at (scope : TemplateScope) (template : AtomTemplate) (
 
 def structure_templates : List Template :=
   let component := atom_template_at .project component_manifest_template
-    ["Purpose", "Formal Identity", FormalSpecSection.boundaries.heading,
-      FormalSpecSection.contract.heading] component_manifest_template_parent
+    ["Purpose", "Formal Identity", FormalSpecSection.contract.heading] component_manifest_template_parent
   [component,
    atom_template_at .project project_manifest_template component.sections project_manifest_template_parent,
    atom_template_at .project endpoint_manifest_template
