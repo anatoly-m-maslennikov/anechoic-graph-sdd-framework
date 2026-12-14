@@ -76,7 +76,7 @@ structure ApcContract (access : Access) where
   delegated_effects : List DeclaredEffect := []
 
 def ApcContract.valid (contract : ApcContract access) : Bool :=
-  access.valid && !contract.input.endpoint.isEmpty &&
+  access.valid && contract.input.endpoint.toList.any (fun char => !char.isWhitespace) &&
     (match contract.side_effects with
      | .none => true
      | .from_access (.db .rw) => !access.db.rw.isEmpty

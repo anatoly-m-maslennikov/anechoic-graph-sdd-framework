@@ -10,6 +10,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 
 from behavior_traits import trait_sources
+from contract_mutations import verify_contract_mutations
 
 ROOT = Path(__file__).resolve().parent
 BACKEND = "FormalSpecBackend"
@@ -185,6 +186,7 @@ def verify(lean, root, mutations):
     print(f"PASS {count} Behavior Trait Atoms, Model Compiler guarantees, and explicit adoption controls",
           flush=True)
     if mutations:
+        verify_contract_mutations(lean, root, receipt / "baseline")
         with ThreadPoolExecutor(max_workers=2) as pool:
             rows = list(pool.map(lambda mutation: check_mutation(lean, receipt, sources, mutation), MUTATIONS))
         (root / "results.json").write_text(json.dumps(rows, indent=2) + "\n")
