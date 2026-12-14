@@ -43,15 +43,11 @@ structure FormalSectionRow extends HashRow where
   deriving DecidableEq, Repr
 
 def sectionBuilder (manifest : ManifestKind) (part : Section) : Option FormalKind :=
-  match manifest, part with
-  | .seed, _ => none
-  | .endpoint, .identity => some .structureIdentity
-  | _, _ =>
-    match defaultSectionOwner manifest part with
-    | some .projectModel => some .model
-    | some .projectStructure => some .structureIdentity
-    | some .architecture => some .architecture
-    | _ => none
+  match defaultSectionOwner manifest part with
+  | some .projectModel => some .model
+  | some .projectStructure => some .structureIdentity
+  | some .architecture => some .architecture
+  | _ => none
 
 /-- Compare matched section rows. An absent Current row represents a confirmed removal. -/
 def sectionTrigger (project : String) (manifest : ManifestKind) (key : SectionKey)
@@ -75,9 +71,7 @@ def triggerFields : List (String × Shape) :=
   [runtimeScopeField, ("kind", .enum ["model", "structure", "architecture"])]
 
 def triggeredProcessor (spec : Contract) : Contract :=
-  { spec with
-    input := { required := [runtimeScopeField] }
-    output := .record [("settlement", .literal "committed")] [] }
+  { spec with input := { required := [runtimeScopeField] } }
 
 def rebuild_model : Contract :=
   let builder := triggeredProcessor compileModelAndTemplates

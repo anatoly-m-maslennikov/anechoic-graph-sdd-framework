@@ -58,6 +58,17 @@ def edgeDeclared (edge : RequiredCall) : Bool :=
 
 example : requiredCalls.all edgeDeclared = true := by decide
 
+example :
+    let canon : List Component := [.projectModel, .projectStructure, .architecture]
+    (pipelineData.filter (fun flow => canon.contains flow.component)).all (fun flow =>
+      edgeDeclared ⟨flow.component, .dbAdapter, "open_read"⟩ &&
+      edgeDeclared ⟨flow.component, .dbAdapter, "read_sql"⟩ &&
+      edgeDeclared ⟨flow.component, .dbAdapter, "open_write"⟩ &&
+      edgeDeclared ⟨flow.component, .dbAdapter, "write_sql"⟩ &&
+      !permitsComponentEdge flow.component .fileAdapter "open_file_read" &&
+      !permitsComponentEdge flow.component .dbServer "execute_query")
+    = true := by decide
+
 example : pipelineData.all (fun flow =>
     admittedEndpoints.any (fun endpoint => endpoint.owner == flow.component && endpoint.name == flow.endpoint)) = true := by decide
 

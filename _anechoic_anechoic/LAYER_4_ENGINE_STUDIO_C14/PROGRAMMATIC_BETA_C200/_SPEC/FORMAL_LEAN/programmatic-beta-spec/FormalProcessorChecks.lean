@@ -11,7 +11,7 @@ def stageJob (id : Nat) (work : FormalWork) (sections : List (SectionKey × Stri
 def stageQueue (job : FormalProcessorJob) : WorkQueue :=
   { scope := job.input.scope, processor := job.work.processor, inFlight := some job.invocation }
 
-def modelKey : SectionKey := ⟨"AN-S-model", .identity⟩
+def modelKey : SectionKey := ⟨"AN-S-model", .formalClaim⟩
 
 def stageModelJob : FormalProcessorJob := stageJob 1 (.model "manifests" "templates") [(modelKey, "model-hash")]
 
@@ -59,10 +59,10 @@ def stagePipeline : Option RuntimeState := do
   let state ← step installed admitted
     { formalBuild := .modelNext stageInput, activeBasis := some prior } (.commitModel model.receipt)
   let structureCommit ← committedStage state.formalBuild stageStructureJob
-    ⟨"structure-bundle", .structure "components" "seeds"⟩
+    ⟨"structure-bundle", .structure "project" "components" "endpoints"⟩
   let state ← step installed admitted state (.commitStructure structureCommit.receipt)
   let architecture ← committedStage state.formalBuild stageArchitectureJob
-    ⟨"architecture-bundle", .architecture "boundaries" "contracts" "solutions" "to-be" "validation"⟩
+    ⟨"architecture-bundle", .architecture "formal-spec"⟩
   step installed admitted state (.commitArchitecture architecture.receipt)
 
 example : stagePipeline.map (fun state => (state.formalBuild, state.activeBasis)) =
@@ -97,11 +97,13 @@ example : (formalSectionError (stageJob 3 (.structure "model-bundle" "identities
       some "Formal input has no declared Processor owner") := by decide
 
 example : (stageArchitectureJob.work.selectsSection .endpoint .contract = true) ∧
-    (stageArchitectureJob.work.selectsSection .endpoint .identity = true) ∧
+    (stageArchitectureJob.work.selectsSection .endpoint .identity = false) ∧
+    (stageStructureJob.work.selectsSection .endpoint .identity = true) ∧
+    (stageStructureJob.work.selectsSection .project .identity = true) ∧
     (stageArchitectureJob.work.selectsSection .solution .solution = true) ∧
-    (stageArchitectureJob.work.selectsSection .component .solution = true) ∧
+    (stageArchitectureJob.work.selectsSection .component .solution = false) ∧
     (stageArchitectureJob.work.selectsSection .otherAtom .boundaries = false) ∧
-    (stageStructureJob.work.selectsSection .seed .identity = true) ∧
+    (stageStructureJob.work.selectsSection .seed .identity = false) ∧
     (stageStructureJob.work.selectsSection .component .contract = false) := by decide
 
 example : committedStage (.modelNext stageInput) stageModelJob

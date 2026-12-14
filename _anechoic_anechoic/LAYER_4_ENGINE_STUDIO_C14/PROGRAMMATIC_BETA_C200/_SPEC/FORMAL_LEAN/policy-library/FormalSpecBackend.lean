@@ -53,6 +53,21 @@ inductive CallReply (Error Warning Effect : Type) where
 
 namespace Api
 
+inductive Caller where
+  | component (name : String)
+  | external (name : String)
+  deriving DecidableEq
+
+inductive CallerRule where
+  | any_component
+  | only (callers : List Caller)
+
+def CallerRule.permits (rule : CallerRule) (caller : Caller) : Bool :=
+  match rule, caller with
+  | .any_component, .component name => !name.trimAscii.isEmpty
+  | .any_component, .external _ => false
+  | .only callers, caller => callers.contains caller
+
 structure Failure where
   code : String
   diagnostic : String
@@ -61,8 +76,12 @@ structure Warning where
   diagnostic : String
   source : Option String := none
 
+structure EffectReceipt where
+  target : String
+  receipt : String
+
 abbrev Reply (Error Warning : Type) :=
-  CallReply Error Warning String
+  CallReply Error Warning EffectReceipt
 
 structure Trait (Output : Type) where
   name : String

@@ -3,7 +3,7 @@ import Intake
 namespace Anechoic.Programmatic
 
 private def projectScope : RuntimeScope := ⟨"project", "runtime", "instance"⟩
-private def modelKey : SectionKey := ⟨"model", .identity⟩
+private def modelKey : SectionKey := ⟨"model", .formalClaim⟩
 private def inputs : FormalQueuedInputs := ⟨"manifest", .model "model-set" "templates"⟩
 private def basis (value : String) : BuildBasis :=
   ⟨"project", .projectModel, ["stg-1"], [(modelKey, value)], [], some inputs⟩

@@ -56,6 +56,11 @@ def compile_sources():
 
 READS = '  db.ro := ["atom_processor.mrt_atoms"]\n'
 MUTATIONS = [
+    ("unrelated_public_trait_evidence", CONTRACT, ".classify_errors, .derive_status_from_errors",
+     '⟨"classify_errors", ⟨fun _ => ULift.{1} Unit, ⟨()⟩⟩⟩, .derive_status_from_errors',
+     "EndpointContractChecks", "public_traits_use_expected_evidence"),
+    ("missing_public_callers", CONTRACT, "caller := .any_component", "caller := .only []",
+     "EndpointContractChecks", "public_caller_scope"),
     ("read_as_side_effect", CONTRACT,
      ".from_access (.db .rw)", ".from_access (.db .ro)", CONTRACT, "WriteMode.ro"),
     ("omitted_contract_side_effect", CONTRACT,

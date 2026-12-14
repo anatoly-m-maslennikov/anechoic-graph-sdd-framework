@@ -34,7 +34,7 @@ example : compareHash (.unreadable "read") (some oldHash) = .failed "read" := by
 def claimKey : SectionKey := ⟨"AN-S-123", .formalClaim⟩
 
 example : hashSource id "t2" { activeIdentity with templateDefinesSection := false } =
-    some ⟨key1, "lean", "t2"⟩ := by decide
+    none := by decide
 example : (hashSource id "t2" { activeIdentity with key := claimKey } = none) ∧
     (compareHash .ignored (some ⟨claimKey, "previous", "t1"⟩) = .unchanged) ∧
     (hashSource id "t2" { activeIdentity with kind := .model, key := claimKey } =
@@ -45,14 +45,17 @@ example : compareHash (.malformed "invalid section") (some oldHash) =
 theorem nonModelClaimsHaveNoProcessor (kind : ManifestKind) (outsideModel : kind ≠ .model) :
     defaultSectionOwner kind .formalClaim = none := by cases kind <;> simp_all [defaultSectionOwner]
 
-example : defaultSectionOwner .project .identity = none := by decide
+example : defaultSectionOwner .project .identity = some .projectStructure := by decide
 example : defaultSectionOwner .otherManifest .contract = none := by decide
-example : defaultSectionOwner .seed .identity = some .projectStructure := by decide
+example : defaultSectionOwner .seed .identity = none := by decide
 example : (defaultSectionOwner .endpoint .contract = some .architecture) ∧
-    (defaultSectionOwner .component .boundaries = some .architecture) ∧
+    (defaultSectionOwner .component .boundaries = none) ∧
     (defaultSectionOwner .solution .solution = some .architecture) ∧
-    (defaultSectionOwner .component .solution = some .architecture) ∧
-    (defaultSectionOwner .solution .identity = none) := by decide
+    (defaultSectionOwner .component .solution = none) ∧
+    (defaultSectionOwner .solution .identity = none) ∧
+    (defaultSectionOwner .model .identity = none) ∧
+    (defaultSectionOwner .endpoint .identity = some .projectStructure) ∧
+    (defaultSectionOwner .project .contract = some .architecture) := by decide
 example :
     let source := { activeIdentity with
       kind := .endpoint

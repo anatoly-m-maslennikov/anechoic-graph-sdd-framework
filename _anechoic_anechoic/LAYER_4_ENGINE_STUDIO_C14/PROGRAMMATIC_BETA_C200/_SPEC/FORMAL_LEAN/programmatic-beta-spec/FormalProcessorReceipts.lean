@@ -53,16 +53,16 @@ def formalSectionError (job : FormalProcessorJob) (sectionKind : SectionKey → 
 
 inductive FormalTables where
   | model (compiledModel resolvedTemplates : String)
-  | structure (componentIdentities seedIdentities : String)
-  | architecture (boundaries contracts solutions toBe validation : String)
+  | structure (projectIdentity componentIdentities endpointIdentities : String)
+  | architecture (formalSpec : String)
   deriving DecidableEq, Repr
 
 def FormalTables.matches (tables : FormalTables) (work : FormalWork) : Bool :=
   match tables, work with
   | .model modelPin templates, .model .. => [modelPin, templates].all (fun pin => !pin.isEmpty)
-  | .structure components seeds, .structure .. => [components, seeds].all (fun pin => !pin.isEmpty)
-  | .architecture boundaries contracts solutions graph validation, .architecture .. =>
-    [boundaries, contracts, solutions, graph, validation].all (fun pin => !pin.isEmpty)
+  | .structure project components endpoints, .structure .. =>
+    [project, components, endpoints].all (fun pin => !pin.isEmpty)
+  | .architecture spec, .architecture .. => !spec.isEmpty
   | _, _ => false
 
 structure PreparedFormalOutput where
@@ -264,7 +264,7 @@ example :
 
 example :
     let key : SectionKey := ⟨"model", .formalClaim⟩
-    let other : SectionKey := ⟨"removed", .identity⟩
+    let other : SectionKey := ⟨"removed", .formalClaim⟩
     let old : BuildBasis :=
       ⟨"project", .projectModel, ["stg-1"], [(key, "applied")], [], some ⟨"manifest-1", .model "model-manifests" "templates"⟩⟩
     let previous : Publication :=
@@ -281,7 +281,7 @@ example :
     let scope : RuntimeScope := ⟨"project", "runtime", "instance"⟩
     let queue : WorkQueue := { scope := scope, processor := .projectModel, formalHistoryReady := true }
     let oldBasis : BuildBasis :=
-      ⟨"project", .projectModel, ["old-stg"], [(⟨"model", .identity⟩, "hash")], [],
+      ⟨"project", .projectModel, ["old-stg"], [(⟨"model", .formalClaim⟩, "hash")], [],
         some ⟨"old-manifest", .model "manifests" "templates"⟩⟩
     let freshBasis : BuildBasis :=
       { oldBasis with

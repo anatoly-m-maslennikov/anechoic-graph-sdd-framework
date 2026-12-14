@@ -131,12 +131,13 @@ example :
 example : components.all (fun caller =>
     rebuild_model.callers.contains (.component caller) &&
       permitsComponentEdge caller .projectModel rebuild_model.name) &&
+    sectionBuilder .model .identity == none &&
     !(admittedEndpoints.any fun endpoint => endpoint.name == "compileModelAndTemplates") &&
     !isAdmittedEndpoint check_spec_bind := by decide
 
 example :
     let scope : RuntimeScope := ⟨"project-a", "runtime-a", "instance-a"⟩
-    let key : SectionKey := ⟨"AN-S-123", .identity⟩
+    let key : SectionKey := ⟨"AN-S-123", .formalClaim⟩
     let parsed : FormalSectionRow := ⟨⟨key, "hash", "2026-12-14"⟩, 1⟩
     (queue_formal_update { servingProject with foreground := none } scope .model key
       (some parsed) none []).isEmpty &&

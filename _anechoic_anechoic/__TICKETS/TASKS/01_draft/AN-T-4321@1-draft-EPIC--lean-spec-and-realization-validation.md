@@ -65,11 +65,26 @@ Contract readback used the same Model and Structure basis.
 
 The two C218 Contracts agree with Canon on callers, requests and
 replies. Their file effect declarations still lack the Endpoint-specific
-operation sets. C213 differs from Canon on admitted callers, Project
-scope and evidence for Done. The IPC binding remains open. Resolve
-these Contract differences before changing Solutions or binding new
-implementation behavior. Project DB adapter and Runtime integration
-remain outside the disposable evidence.
+operation sets. That first C213 comparison found differences in
+caller admission, Project scope, and evidence for Done. The review
+below adds declaration checks for all three. Exact IPC and commit
+bindings remain open before changing Solutions or binding new
+implementation behavior.
+
+### Canon responsibility review
+
+- Project Model owns Model Manifests and resolved Templates. Project
+  Structure owns only Project, Component, and Endpoint Identity.
+  Formal Spec owns Access and Contracts, then Solutions. Retired Seed
+  and standalone Boundary sections do not trigger Beta builds.
+- The three builders use the DB Adapter and each writes its own
+  published tables. Shared Canon build records retain their builder
+  identity. The As-Is Publisher reads implementation staging, Model,
+  and Structure. Spec-versus-Real comparison owns the To-Be read.
+- Engine Runtime can request Structure and Formal Spec builds. The
+  Model rebuild preserves its approved Component caller scope,
+  including Runtime and API Backend. Actual IPC admission and commit
+  receipts require the real transport and DB bindings.
 
 ## Failure rules
 

@@ -93,6 +93,16 @@ example :
       (.succeeded (.object (recorded ++ [("tables_commit", .text "unexpected")]))) := by decide
 
 example :
+    let structureContract := endpointContract compileStructure
+    let spec := endpointContract publishToBeGraph
+    let bare := Reply.succeeded (.object [("settlement", .text "committed")])
+    !acceptsReply structureContract bare && !acceptsReply spec bare &&
+    structureContract.callers == [.component .engineRuntime] &&
+    spec.callers == [.component .engineRuntime] &&
+    ((observedCase spec .succeeded).map OutcomeCase.effects == some [.derived, .appliedHash, .buildRecords]) :=
+    by decide
+
+example :
     let report := [("attempt_id", Value.text "attempt"), ("warnings", .array [])]
     let committed : Value := .object (("settlement", Value.text "committed") ::
       ("tables_commit", .text "model-commit") :: report)
@@ -116,10 +126,11 @@ example :
     sectionTrigger "project" .component key (some first) none = some trigger ∧
     sectionTrigger "project" .component { key with atomId := "other" } (some changed) (some first) = none ∧
     !isAdmittedEndpoint materialize_current_hashes ∧ !isAdmittedEndpoint publish_project_manifest ∧
-    sectionBuilder .component .boundaries = some .architecture ∧
+    sectionBuilder .component .boundaries = none ∧
     sectionBuilder .endpoint .identity = some .structureIdentity ∧
     sectionBuilder .seed .identity = none ∧
     sectionBuilder .solution .solution = some .architecture ∧
-    sectionBuilder .model .identity = some .model := by decide
+    sectionBuilder .model .formalClaim = some .model ∧
+    sectionBuilder .project .identity = some .structureIdentity := by decide
 
 end Anechoic.Programmatic.Endpoint

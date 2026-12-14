@@ -7,8 +7,9 @@ def compileStructure : Contract :=
   contract .projectStructure "compileStructure" .compileStructure .internal [.component .engineRuntime]
     { required := formalDispatchFields ++ inputPins }
     (formalProcessorReceipt "project_structure" inputPins
-      [("component_identities", boundTable), ("seed_identities", boundTable)])
-    [success [.derived, .appliedHash], failure [.invalidBasis, .sourceRead, .validation, .sql], uncertainty]
+      [("project_identity", boundTable), ("component_identities", boundTable),
+       ("endpoint_identities", boundTable)])
+    [success [.derived, .appliedHash, .buildRecords], failure [.invalidBasis, .sourceRead, .validation, .sql], uncertainty]
 
 def projectStructureEndpoints : List Contract := [compileStructure]
 

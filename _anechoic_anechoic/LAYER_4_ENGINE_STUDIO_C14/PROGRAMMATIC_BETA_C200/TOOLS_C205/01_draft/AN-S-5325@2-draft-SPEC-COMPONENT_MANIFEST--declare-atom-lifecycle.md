@@ -54,7 +54,7 @@ def atom_lifecycle_create_update_atom : ApcContract access :=
     output := { reply // acceptsReply spec reply }
     side_effects := .from_access (.file .rw)
     caller := .only (spec.callers.filterMap fun
-      | .component component => some (displayName component)
+      | .component component => some (.component (displayName component))
       | _ => none) }
 
 def atom_lifecycle_change_atom_status : ApcContract access :=
@@ -63,7 +63,7 @@ def atom_lifecycle_change_atom_status : ApcContract access :=
     output := { reply // acceptsReply spec reply }
     side_effects := .from_access (.file .rw)
     caller := .only (spec.callers.filterMap fun
-      | .component component => some (displayName component)
+      | .component component => some (.component (displayName component))
       | _ => none) }
 
 end AtomLifecycle.Contract

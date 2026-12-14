@@ -1,5 +1,6 @@
 import AtomLifecycleContract
 import ModelEngineContract
+import PipelineDataFlow
 
 open Lean FormalSpec
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
@@ -26,26 +27,26 @@ private def model_row : IO Json := do
   let candidate := ModelCompiler.Contract.rebuild_model ⟨.unix_domain_socket, "", ""⟩
   let canonical ← lookup .projectModel candidate.input.endpoint
   let caller_agreement := components.all (fun component =>
-    candidate.caller.permits (displayName component) ==
+    candidate.caller.permits (.component (displayName component)) ==
       canonical.callers.contains (.component component)) &&
     ([Principal.operator, .agent, .build].all fun caller =>
-      candidate.caller.permits (reprStr caller) == canonical.callers.contains caller)
+      candidate.caller.permits (.external (reprStr caller)) == canonical.callers.contains caller)
   let unexpected_empty_done : candidate.output := .done [] []
-  let reply_has_unconfirmed_done := match unexpected_empty_done with
-    | .done [] [] => true
-    | _ => false
+  let scopeRequired := (canonical.input.required.map Prod.fst).contains "scope"
   return Json.mkObj [
     ("component_id", .str "C213"), ("endpoint", .str candidate.input.endpoint),
     ("canonical", Json.mkObj (canonical_fields canonical)),
     ("candidate", Json.mkObj [("transport", .str "IPC"),
-      ("binding_resolved", toJson (!candidate.binding.address_setting.isEmpty &&
-        !candidate.binding.message_protocol.isEmpty)),
+      ("binding_resolved", toJson candidate.valid),
       ("traits", toJson (candidate.traits.map (·.name))),
       ("declared_db_effects", toJson (candidate.side_effects.database_writes.map fun effect =>
         match effect with | .db table _ => table))]),
     ("same_callers", toJson caller_agreement),
-    ("canonical_request_scope_preserved", toJson (!((canonical.input.required.map Prod.fst).contains "scope"))),
-    ("confirmed_done_required", toJson (!reply_has_unconfirmed_done))]
+    ("same_db_access", toJson (ModelCompiler.Contract.access.db.ro == canonInputs .projectModel &&
+      ModelCompiler.Contract.access.db.rw == canonOutputs .projectModel ++ canonRecords)),
+    ("project_context_declared", toJson (scopeRequired &&
+      candidate.call_scope == .project_runtime_instance)),
+    ("confirmed_done_required", toJson (!candidate.accepts_reply unexpected_empty_done))]
 
 private def lifecycle_row (candidate : Api.ApcContract AtomLifecycle.Contract.access)
     (source : Contract)
@@ -54,7 +55,7 @@ private def lifecycle_row (candidate : Api.ApcContract AtomLifecycle.Contract.ac
   let canonical ← lookup .atomLifecycle candidate.input.endpoint
   unless canonical == source do throw (IO.userError "Atom Lifecycle Contract is not the admitted Canon declaration")
   let caller_agreement := components.all (fun component =>
-    candidate.caller.permits (displayName component) ==
+    candidate.caller.permits (.component (displayName component)) ==
       canonical.callers.contains (.component component))
   return Json.mkObj [
     ("component_id", .str "C218"), ("endpoint", .str candidate.input.endpoint),

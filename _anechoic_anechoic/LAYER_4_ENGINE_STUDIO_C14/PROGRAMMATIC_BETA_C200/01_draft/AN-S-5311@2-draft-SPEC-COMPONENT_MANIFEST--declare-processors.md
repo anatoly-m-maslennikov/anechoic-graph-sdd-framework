@@ -18,7 +18,8 @@ Declare Processors
 
 ## Purpose
 
-Maintain database schemas and publish validated Project data.
+Install the Project database schema and maintain staging and retention.
+Each child Processor owns its published data.
 
 ## Component Identity
 

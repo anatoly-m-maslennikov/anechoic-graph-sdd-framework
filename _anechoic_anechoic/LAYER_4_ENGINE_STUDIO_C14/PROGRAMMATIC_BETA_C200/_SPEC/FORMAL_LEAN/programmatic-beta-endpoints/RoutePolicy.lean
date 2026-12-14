@@ -91,8 +91,8 @@ def directEffectsFit (spec : Contract) : Bool :=
     | .processors => [.database, .staging, .derived]
     | .projectModel =>
       if spec.name == "rebuild_model" then [.derived, .appliedHash, .buildRecords] else [.derived, .appliedHash]
-    | .projectStructure => [.derived, .appliedHash]
-    | .architecture => [.derived, .appliedHash, .graph]
+    | .projectStructure => [.derived, .appliedHash, .buildRecords]
+    | .architecture => [.derived, .appliedHash, .buildRecords]
     | .implementationAnalysis => [.graph, .diagnostics]
     | .atomProjection => [.derived, .diagnostics]
     | .workbench => [.result, .savedSql, .workspace, .diagnostics]

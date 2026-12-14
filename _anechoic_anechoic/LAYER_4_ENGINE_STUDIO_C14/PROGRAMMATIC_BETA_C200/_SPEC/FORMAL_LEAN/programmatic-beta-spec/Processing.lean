@@ -33,19 +33,16 @@ structure HashRow where
 
 def defaultSectionOwner (kind : ManifestKind) (part : Section) : Option Component :=
   match kind, part with
-  | .model, _ => some .projectModel
-  | _, .formalClaim => none
-  | .component, .identity | .seed, .identity => some .projectStructure
-  | .component, .boundaries | .component, .contract | .component, .solution
-  | .seed, .boundaries | .seed, .contract | .seed, .solution
-  | .endpoint, .identity | .endpoint, .boundaries | .endpoint, .contract | .endpoint, .solution
-  | .solution, .solution => some .architecture
+  | .model, .formalClaim => some .projectModel
+  | .project, .identity | .component, .identity | .endpoint, .identity => some .projectStructure
+  | .component, .contract | .project, .contract | .endpoint, .contract
+  | .endpoint, .solution | .solution, .solution => some .architecture
   | _, _ => none
 
 /-- The Processor-owned SQL view supplies each staged typed section and the SQL hash and clock. -/
 def hashSource (sqlHash : String → String) (sqlNow : String) (source : FormalSource) : Option HashRow :=
   if source.active && (defaultSectionOwner source.kind source.key.part).isSome &&
-      (!([Section.formalClaim, .solution].contains source.key.part) || source.templateDefinesSection) then
+      source.templateDefinesSection then
     some ⟨source.key, sqlHash source.formalText, sqlNow⟩
   else none
 

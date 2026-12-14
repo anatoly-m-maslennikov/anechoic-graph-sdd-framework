@@ -18,9 +18,9 @@ Declare Architecture
 
 ## Purpose
 
-Compile formal Boundaries, API Contracts, and Solutions into
-`canon.mrt_formal_spec`. Derive the To-Be graph from this output when
-Spec-Code conformance is introduced.
+Compile Access, API Contracts, and Solutions against the published
+Model and Structure. Publish `canon.mrt_formal_spec`, the source
+for the To-Be graph.
 
 ## Component Identity
 

@@ -18,8 +18,9 @@ Declare Project Structure
 
 ## Purpose
 
-Publish Project, Component, and API Endpoint identity in
-`canon.mrt_project`, `canon.mrt_components`, and `canon.mrt_endpoints`.
+Compile Project, Component, and API Endpoint identities against the
+published Model and Templates. Publish them in `canon.mrt_project`,
+`canon.mrt_components`, and `canon.mrt_endpoints`.
 
 ## Component Identity
 

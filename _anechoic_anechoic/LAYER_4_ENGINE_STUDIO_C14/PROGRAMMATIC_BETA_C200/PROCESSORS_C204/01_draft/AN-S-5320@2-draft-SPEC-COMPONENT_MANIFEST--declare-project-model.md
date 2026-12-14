@@ -60,10 +60,17 @@ def access : Api.Access where
 
 def rebuild_model (binding : IpcBinding) : IpcContract access where
   binding := binding
+  call_scope := .project_runtime_instance
   input := .call "rebuild_model"
   output := Reply (CallError Failure) Warning
   side_effects := .from_access (.db .rw)
   traits := [.classify_errors, .derive_status_from_errors]
+  caller := .any_component
+  admit_reply := fun writes reply => match reply with
+    | .done effects _ =>
+      writes.admits_db_receipts effects &&
+        effects.any (·.target == "canon.ops_canon_attempts")
+    | .failed _ effects _ => writes.admits_db_receipts effects
 
 end ModelCompiler.Contract
 ```
