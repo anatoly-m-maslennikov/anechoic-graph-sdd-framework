@@ -1,4 +1,5 @@
 import BehaviorTraits.classify_invalid_input_and_internal_errors
+import BehaviorTraits.derive_status_from_errors
 
 namespace ModelCompiler
 
@@ -19,16 +20,17 @@ inductive BuildFailure where
   | record_outcome_failed
   | record_outcome_unknown
 
-inductive SideEffect where
-  | write_new_model_to_db
-  | write_build_records
-  deriving DecidableEq
-
-def rebuild_model_contract : DbApiContract SideEffect where
-  toApiContract := reporting_contract RebuildCommand BuildFailure ManifestWarning [.write_new_model_to_db, .write_build_records]
+def rebuild_model : ApiContract Access where
+  side_effects := [
+    .db "canon.mrt_model" .rw,
+    .db "canon.mrt_resolved_templates" .rw,
+    .db "canon.ops_canon_applied" .rw,
+    .db "canon.ops_canon_attempts" .rw,
+    .db "canon.ops_canon_compile_issues" .rw]
   caller := .any
-  read_via_db_adapter_ro := ["atom_processor.mrt_atoms"]
-  write_via_db_adapter_rw := ["canon.mrt_model", "canon.mrt_resolved_templates",
-    "canon.ops_canon_applied", "canon.ops_canon_attempts", "canon.ops_canon_compile_issues"]
+  access := [.db "atom_processor.mrt_atoms" .ro]
+  input := RebuildCommand
+  output := CallReply (CallError BuildFailure) ManifestWarning Access
+  traits := [classify_errors BuildFailure, derive_status_from_errors (CallError BuildFailure) ManifestWarning]
 
 end ModelCompiler

@@ -46,16 +46,18 @@ def RecordingError.to_call_error : RecordingError → CallError BuildFailure
   | .failed trace => .internal_error .record_outcome_failed trace
   | .outcome_unknown trace => .internal_error .record_outcome_unknown trace
 
-def record_required_writes : List String :=
-  ["canon.ops_canon_attempts", "canon.ops_canon_compile_issues"]
+def record_effects (has_compile_issues : Bool) : List Access :=
+  [.db "canon.ops_canon_attempts" .rw] ++
+    (if has_compile_issues then [.db "canon.ops_canon_compile_issues" .rw] else [])
 
 def record_build_outcome (attempt_id : String)
-    (build : Execution (CallError BuildFailure) ManifestWarning SideEffect)
+    (build : Execution (CallError BuildFailure) ManifestWarning Access)
     (persist : (records : BuildRecords) → Except RecordingError (RecordingReceipt records)) :
-    Execution (CallError BuildFailure) ManifestWarning SideEffect :=
+    Execution (CallError BuildFailure) ManifestWarning Access :=
   let records := ⟨attempt_result attempt_id build.reply, compile_issues attempt_id build.reply⟩
   match persist records with
-  | .ok _ => { build with confirmed_effects := build.confirmed_effects ++ [.write_build_records] }
+  | .ok _ => { build with
+      confirmed_effects := build.confirmed_effects ++ record_effects (!records.issues.isEmpty) }
   | .error error => { build with reply := { build.reply with errors := build.reply.errors ++ [error.to_call_error] } }
 
 end ModelCompiler

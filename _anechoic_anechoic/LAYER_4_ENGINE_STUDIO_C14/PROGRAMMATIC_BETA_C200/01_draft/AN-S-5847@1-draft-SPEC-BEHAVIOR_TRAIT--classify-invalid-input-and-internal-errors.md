@@ -24,8 +24,8 @@ operation as internal_error. At a Beta HTTP boundary, map them to 400 and
 500 respectively. Preserve a trace for internal failures under the
 applicable logging and reply contract.
 
-The shared error type owns the two error classes. A Contract supplies
-only its domain-specific cause and warning types.
+The shared error type owns the two error classes. A Contract selects
+the standard classification and supplies its domain-specific causes.
 
 ## Formal Trait
 
@@ -77,8 +77,9 @@ def CallError.policy : ErrorPolicy (CallError Cause) where
     | invalid_input diagnostic => exact False.elim (internal ⟨diagnostic, rfl⟩)
     | internal_error cause trace => exact CallError.internal_error_http cause trace
 
-def reporting_contract (input cause warning : Type) (effects : List Effect) : ApiContract Effect :=
-  ⟨input, Report (CallError cause) warning, effects, []⟩
+def classify_errors (cause : Type) : Guarantee Input where
+  trait := fun _ => ULift.{1} (ErrorPolicy (CallError cause))
+  evidence := ⟨CallError.policy⟩
 
 -- An adopter can require a typed report with this error mapping.
 structure ContractGuarantees (contract : ApiContract Effect) (Error Warning : Type) where

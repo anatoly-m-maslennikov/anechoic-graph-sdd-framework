@@ -49,5 +49,15 @@ theorem Report.done_iff_no_errors (report : Report Error Warning) :
   rcases report with ⟨errors, warnings⟩
   cases errors <;> simp [Report.status]
 
+def derive_status_from_errors (Error Warning : Type) : Guarantee Input where
+  trait := fun _ => ULift.{1} (PLift (∀ report : Report Error Warning,
+    report.status = .done ↔ report.errors = []))
+  evidence := ⟨⟨Report.done_iff_no_errors⟩⟩
+
+def Execution.to_reply (execution : Execution Error Warning Effect) : CallReply Error Warning Effect :=
+  match execution.reply.errors with
+  | [] => .done execution.confirmed_effects execution.reply.warnings
+  | first :: rest => .failed ⟨first, rest⟩ execution.confirmed_effects execution.reply.warnings
+
 end FormalSpec
 ```

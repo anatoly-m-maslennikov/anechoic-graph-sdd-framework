@@ -9,7 +9,9 @@ open FormalSpec ModelCompiler
 structure SolutionGuarantees
     {Endpoint : Type → Type} {Effect : Type}
     (contract : ApiContract Effect) (solution : contract.input → Graph Endpoint Effect)
-    (Error Warning : Type) extends ContractGuarantees contract Error Warning where
+    (Error Warning : Type) where
+  output_is_reply : contract.output = CallReply Error Warning Effect
+  errors : ErrorPolicy Error
   permits_call : {output : Type} → Endpoint output → Prop
   mechanisms : {output : Type} → Endpoint output → List OperationMechanism
   effects_on_success : {output : Type} → Endpoint output → List Effect
@@ -32,26 +34,24 @@ theorem SolutionGuarantees.complete_control_flow
   (solution input).all_branches_have_a_terminal
 
 def model_compiler_guarantees (basis : BuildBasis) :
-    SolutionGuarantees rebuild_model_contract.toApiContract (rebuild_model basis) (CallError BuildFailure) ManifestWarning where
-  output_is_report := solution_uses_contract_output
+    SolutionGuarantees rebuild_model (build_model basis) (CallError BuildFailure) ManifestWarning where
+  output_is_reply := solution_uses_contract_output
   errors := CallError.policy
-  permits_call := fun {_} endpoint =>
-    (∀ table ∈ endpoint.required_reads, table ∈ rebuild_model_contract.read_via_db_adapter_ro) ∧
-    (∀ table ∈ endpoint.required_writes, table ∈ rebuild_model_contract.write_via_db_adapter_rw)
+  permits_call := fun {_} endpoint => ∀ read ∈ endpoint.required_reads, read ∈ rebuild_model.access
   mechanisms := fun {_} endpoint => endpoint.mechanisms
   effects_on_success := fun {_} endpoint => endpoint.effects_on_success
   completed_work := required_model_completion
   respects_boundaries_and_effects := by
     intro command
     cases command
-    simp [rebuild_model, Graph.respects, Endpoint.required_reads,
-      Endpoint.required_writes, Endpoint.effects_on_success, rebuild_model_contract, reporting_contract]
+    simp [build_model, Graph.respects, Endpoint.required_reads, Endpoint.effects_on_success,
+      rebuild_model, publication_effects]
     intro candidate
     cases candidate <;> simp [Graph.respects]
   respects_operation_mechanisms := by
     intro command
     cases command
-    simp [rebuild_model, Graph.respects, Endpoint.mechanisms, permits_without_application_rollback,
+    simp [build_model, Graph.respects, Endpoint.mechanisms, permits_without_application_rollback,
       permits_without_elapsed_timeout]
     intro candidate
     cases candidate <;> simp [Graph.respects]
@@ -64,4 +64,4 @@ def model_compiler_guarantees (basis : BuildBasis) :
     cases command
     exact solution_success_is_real basis
 
-#guard rebuild_model_contract.guarantees.isEmpty
+#guard rebuild_model.traits.length == 2

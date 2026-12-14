@@ -37,21 +37,24 @@ def compile_sources():
             **{name: (ROOT / f"{name}.lean").read_text() for name in CONSUMERS}}
 
 
-READS = 'read_via_db_adapter_ro := ["atom_processor.mrt_atoms"]'
+READS = 'access := [.db "atom_processor.mrt_atoms" .ro]'
 MUTATIONS = [
     ("undeclared_read", SOLUTION,
-     '["atom_processor.mrt_atoms"]', '["atom_processor.mrt_atoms", "canon.mrt_project"]',
+     '[.db "atom_processor.mrt_atoms" .ro]', '[.db "atom_processor.mrt_atoms" .ro, .db "canon.mrt_project" .ro]',
      CHECKS, "solution_respects_db_scope"),
-    ("read_outside_scope", MANIFEST, READS, 'read_via_db_adapter_ro := []',
+    ("read_outside_scope", MANIFEST, READS, 'access := []',
+     CHECKS, "solution_respects_db_scope"),
+    ("wrong_read_mode", MANIFEST, READS, 'access := [.db "atom_processor.mrt_atoms" .rw]',
      CHECKS, "solution_respects_db_scope"),
     ("unadmitted_applied_hash_write", MANIFEST,
-     '"canon.ops_canon_applied", ', '', CHECKS, "solution_respects_db_scope"),
+     '    .db "canon.ops_canon_applied" .rw,\n', '', CHECKS, "solution_respects_contract_effects"),
     ("unadmitted_compile_issue_write", MANIFEST,
-     ', "canon.ops_canon_compile_issues"]', ']', CHECKS, "recorder_respects_contract"),
-    ("undeclared_record_effect", MANIFEST,
-     ', .write_build_records]', ']', CHECKS, "recorder_respects_contract"),
-    ("undeclared_effect", MANIFEST,
-     "ManifestWarning [.write_new_model_to_db, .write_build_records]", "ManifestWarning [.write_build_records]",
+     ',\n    .db "canon.ops_canon_compile_issues" .rw]', ']', CHECKS, "recorder_respects_contract"),
+    ("undeclared_record_effect", "ModelCompilerRecords",
+     '.db "canon.ops_canon_compile_issues" .rw]', '.db "canon.ops_canon_compile_issues" .rw, .db "canon.mrt_project" .rw]',
+     CHECKS, "recorder_respects_contract"),
+    ("undeclared_effect", SOLUTION,
+     ".finish publication_effects", '.finish (publication_effects ++ [.db "canon.mrt_project" .rw])',
      CHECKS, "solution_respects_contract_effects"),
     ("incompatible_endpoint_output", SOLUTION,
      "(staged : StagedInputs) : Endpoint (Option ValidatedCandidate)",
@@ -68,7 +71,7 @@ MUTATIONS = [
      SOLUTION, "Missing cases"),
     ("done_without_commit", SOLUTION,
      "        | some candidate =>\n          .call (.publish basis candidate) fun _ =>\n"
-     "            .finish [.write_new_model_to_db]",
+     "            .finish publication_effects",
      "        | some _ => .finish []", CHECKS, "solution_success_is_real"),
     ("false_idempotency", IDEMPOTENCY, "apply_request := fun _ input => input",
      "apply_request := fun state input => state + input", IDEMPOTENCY, "repeat_preserves_state"),

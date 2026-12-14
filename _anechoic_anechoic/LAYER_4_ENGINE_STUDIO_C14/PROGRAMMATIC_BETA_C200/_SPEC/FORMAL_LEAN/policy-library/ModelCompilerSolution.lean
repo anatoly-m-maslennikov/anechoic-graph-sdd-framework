@@ -35,36 +35,34 @@ inductive Endpoint : Type → Type where
   | compile (basis : BuildBasis) (staged : StagedInputs) : Endpoint (Option ValidatedCandidate)
   | publish (basis : BuildBasis) (candidate : ValidatedCandidate) : Endpoint (PublicationReceipt basis candidate)
 
-def Endpoint.required_reads : Endpoint output → List String
-  | .read_model_inputs _ => ["atom_processor.mrt_atoms"]
+def Endpoint.required_reads : Endpoint output → List Access
+  | .read_model_inputs _ => [.db "atom_processor.mrt_atoms" .ro]
   | _ => []
 
-def Endpoint.required_writes : Endpoint output → List String
-  | .publish _ _ => ["canon.mrt_model", "canon.mrt_resolved_templates", "canon.ops_canon_applied"]
-  | _ => []
+def publication_effects : List Access :=
+  [.db "canon.mrt_model" .rw, .db "canon.mrt_resolved_templates" .rw, .db "canon.ops_canon_applied" .rw]
 
 def Endpoint.mechanisms : Endpoint output → List OperationMechanism
   | .publish _ _ => [.completion_event, .native_db_abort]
   | _ => [.completion_event]
 
-def Endpoint.effects_on_success : Endpoint output → List SideEffect
-  | .publish _ _ => [.write_new_model_to_db]
+def Endpoint.effects_on_success : Endpoint output → List Access
+  | .publish _ _ => publication_effects
   | _ => []
 
-def rebuild_model (basis : BuildBasis) : RebuildCommand → Graph Endpoint SideEffect
+def build_model (basis : BuildBasis) : RebuildCommand → Graph Endpoint Access
   | .rebuild_model =>
     .call (.read_model_inputs basis) fun staged =>
       .call (.compile basis staged) fun
         | none => .finish []
         | some candidate =>
           .call (.publish basis candidate) fun _ =>
-            .finish [.write_new_model_to_db]
+            .finish publication_effects
 
 -- Run the build once. Record the terminal build result before replying.
 def run_rebuild_model (basis : BuildBasis) (attempt_id : String)
-    (perform : {output : Type} → Endpoint output → Observation output (CallError BuildFailure) ManifestWarning SideEffect)
-    (persist : (records : BuildRecords) → Except RecordingError (RecordingReceipt records)) :
-    Execution (CallError BuildFailure) ManifestWarning SideEffect :=
-  record_build_outcome attempt_id ((rebuild_model basis .rebuild_model).run perform) persist
+    (perform : {output : Type} → Endpoint output → Observation output (CallError BuildFailure) ManifestWarning Access)
+    (persist : (records : BuildRecords) → Except RecordingError (RecordingReceipt records)) : rebuild_model.output :=
+  (record_build_outcome attempt_id ((build_model basis .rebuild_model).run perform) persist).to_reply
 
 end ModelCompiler

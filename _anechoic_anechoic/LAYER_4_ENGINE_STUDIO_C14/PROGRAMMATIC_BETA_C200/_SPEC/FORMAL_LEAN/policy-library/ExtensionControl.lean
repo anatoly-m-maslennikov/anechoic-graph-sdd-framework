@@ -18,7 +18,7 @@ def plain_contract : ApiContract String where
   side_effects := []
 
 def text_contract : ApiContract String :=
-  { plain_contract with guarantees := [rejects_empty.guarantee] }
+  { plain_contract with traits := [rejects_empty.guarantee] }
 
-#guard plain_contract.guarantees.isEmpty
-#guard text_contract.guarantees.length == 1
+#guard plain_contract.traits.isEmpty
+#guard text_contract.traits.length == 1

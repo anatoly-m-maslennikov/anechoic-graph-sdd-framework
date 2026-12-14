@@ -19,7 +19,7 @@ def replace_contract : ApiContract String where
   input := Nat
   output := Report Empty String
   side_effects := ["replace value"]
-  guarantees := [replace_value.guarantee]
+  traits := [replace_value.guarantee]
 
 def replace_contract_guarantees : ContractGuarantees replace_contract Empty String where
   output_is_report := rfl

@@ -8,21 +8,26 @@ def CallerScope.permits : CallerScope → String → Bool
   | .any, _ => true
   | .only components, caller => components.contains caller
 
+inductive AccessMode where
+  | ro | rw
+  deriving DecidableEq
+
+inductive Access where
+  | db (table : String) (mode : AccessMode)
+  deriving DecidableEq
+
 -- A guarantee carries the selected trait's type and its evidence.
 structure Guarantee (Input : Type) where
   trait : Type → Type 1
   evidence : trait Input
 
 structure ApiContract (Effect : Type) where
+  side_effects : List Effect
   input : Type
   output : Type
-  side_effects : List Effect
-  guarantees : List (Guarantee input) := []
-
-structure DbApiContract (Effect : Type) extends ApiContract Effect where
-  caller : CallerScope
-  read_via_db_adapter_ro : List String
-  write_via_db_adapter_rw : List String
+  caller : CallerScope := .any
+  access : List Access := []
+  traits : List (Guarantee input) := []
 
 inductive OperationMechanism where
   | completion_event
@@ -41,6 +46,10 @@ structure Errors (Error : Type) where
   rest : List Error := []
 
 def Errors.to_list (errors : Errors Error) : List Error := errors.first :: errors.rest
+
+inductive CallReply (Error Warning Effect : Type) where
+  | done (effects : List Effect) (warnings : List Warning)
+  | failed (errors : Errors Error) (effects : List Effect) (warnings : List Warning)
 
 structure Observation (Value Error Warning Effect : Type) where
   result : Except (Errors Error) Value

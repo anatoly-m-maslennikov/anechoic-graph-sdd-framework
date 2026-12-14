@@ -83,6 +83,10 @@ The Model Engine has one black-box Contract. It declares who can call
 and effects. The Solution defines how the Engine reads, compiles,
 publishes, and records the outcome.
 
+The Contract is named `rebuild_model`. A DB entry in `side_effects`
+declares the permitted write and its RW mode. `access` declares the RO
+input. Each permitted table and mode appears once in the Contract.
+
 The Endpoint Contract declares the effects of each successful reply.
 `committed` confirms Model publication, applied hashes, and build records.
 `no_project_input` confirms only build records. The failure reply still
@@ -111,8 +115,10 @@ A failed or unknown recording adds an error to that reply. The recorded
 status describes the Model build before the recording step.
 
 The [proof bundle](PilotGuarantees.lean) selects the Behavior Traits.
-The error classification Trait owns the error type and report contract.
-The Model Engine supplies build failure causes and Manifest warnings.
+The Contract lists error classification and status in `traits`. Its
+output declares a Done reply with confirmed effects and warnings, or a
+Failed reply with errors, confirmed effects, and warnings. The Model
+Engine supplies build failure causes and Manifest warnings.
 C213 inherits the four C200 [Method Standards](../README.md#method-standard-drafts).
 The [typed controls](ModelEngineChecks.lean) exercise the Model branches.
 The proofs check the Draft. DB writes and runtime reply delivery require
