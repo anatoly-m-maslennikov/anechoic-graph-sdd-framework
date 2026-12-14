@@ -68,33 +68,38 @@ installs the schema and coordinates retention using the protected
 generation set. Each owner performs the resulting deletes for its own
 tables. Installing the schema grants DDL authority only.
 
-For the proposed Beta structure, assign the table families as follows.
-These are target names and ownership decisions for that structure.
+Source-of-truth files are the source layer. Loaders record parsed
+inputs and any necessary carrier evidence in `stg`. The Project DB
+starts at staging.
 
-| Role | Target tables or table family | Row writer |
+The following are proposed physical table names for the Beta structure.
+
+| Schema | Tables | Row writer |
 | --- | --- | --- |
-| `src` | `atom_carriers`, when persistent carrier evidence is needed | ANECHOIC Loader |
-| `src` | `realization_sources`, when persistent source evidence is needed | Implementation Loader |
 | `stg` | `atoms` | ANECHOIC Loader |
 | `stg` | `realization_files` | Implementation Loader |
 | `ontology` | `applicable_model`, `resolved_templates` | Model Processor |
-| `int` | Realization nodes, import and call sites, occurrences, and graph backing tables | Realization Extractor |
-| `mrt` | Published Atoms, Relations, and Atom findings | Atom and Relation Projection |
-| `mrt` | Project Structure, Components, and standalone Endpoint identities | Structure Processor |
-| `mrt` | Compiled Boundaries, Contracts, and Solutions | Formal Spec Processor |
-| `mrt` | Published Realization Graph | Realization Extractor |
-| `mrt` | Spec-Code findings and evidence status | Spec-Code Validator |
+| `int` | `realization_nodes`, `realization_edges`, `realization_import_sites`, `realization_import_occurrences`, `realization_call_sites`, `realization_call_occurrences` | Realization Extractor |
+| `mrt` | `atoms`, `atom_graph_relations`, `issues_atoms` | Atom and Relation Projection |
+| `mrt` | `project_structure`, `components`, `endpoints` | Structure Processor |
+| `mrt` | `boundaries`, `contracts`, `solutions` | Formal Spec Processor |
+| `mrt` | `spec_code_findings`, `spec_code_evidence` | Spec-Code Validator |
 | `ops` | `ingestion_issues_atoms` | ANECHOIC Loader |
 | `ops` | `ingestion_issues_realization` | Implementation Loader |
 | `ops` | `model_applied`, `model_attempts` | Model Processor |
 | `ops` | `structure_applied`, `structure_attempts` | Structure Processor |
 | `ops` | `architecture_applied`, `architecture_attempts` | Formal Spec Processor |
-| `ops` | Persisted Console state and query log | IWE Console Services |
+| `ops` | `workspace`, `query_log_records` | IWE Console Services |
 
-Current formal-section hashes are a Data Projection. Runtime reads
-Current and Last handled. Each builder writes its own Last handled
-table in the same transaction as its successful publication. A single
-Last handled view can expose all three tables to Runtime.
+Use views for these derived read surfaces.
+
+- `mrt.current_hashes` computes Current formal-section hashes.
+- `ops.last_handled` combines the three builder-owned applied tables.
+- `mrt.realization_nodes` and `mrt.realization_edges` expose the published
+  Realization Graph from the extractor's backing tables.
+
+Runtime reads Current and Last handled. Each builder writes its own
+Last handled table in the same transaction as successful publication.
 
 Use `BIZ` for business data with a declared producer. A new table must
 name that producer before it enters the installed catalog. Keep input
