@@ -4,6 +4,12 @@ import BehaviorTraits.confirm_effects_before_reporting_success
 
 open FormalSpec ModelCompiler
 
+theorem recorder_respects_contract :
+    Capability.record_build_outcome ∈ boundaries.allowed_calls ∧
+    (∀ table ∈ record_required_writes, table ∈ boundaries.write_via_db_adapter_rw) ∧
+    SideEffect.write_build_records ∈ rebuild_model_contract.side_effects := by
+  simp [boundaries, record_required_writes, rebuild_model_contract, reporting_contract]
+
 theorem solution_respects_boundary (basis : BuildBasis) :
     (rebuild_model basis .rebuild_model).respects
       (fun {_} call => call.capability ∈ boundaries.allowed_calls) (fun _ => True) := by

@@ -88,12 +88,17 @@ of a Project Model. Compilation uses the prebuilt Canonical Model. The Canon Pro
 
 A candidate needs a confirmed commit receipt for the exact input basis and
 all three outputs. Empty Project input finishes without publication.
-Compile errors and unknown commits end the invocation with an error.
-The Canon Processor can project the terminal report into
-`canon.ops_canon_attempts` and `canon.ops_canon_compile_issues`. Those
-records carry diagnostics and cannot establish a Model commit.
-C213's RW Boundary includes `canon.ops_canon_attempts` for the Model
-invocation record. It retains the Canon Processor as the table's owner.
+Compile errors and unknown commits terminate the build with an error.
+After the build terminates, the Canon Processor records the attempt and its
+compile diagnostics in one separate transaction on success or failure.
+The recorder writes `canon.ops_canon_attempts` and
+`canon.ops_canon_compile_issues` through the RW DB Adapter. Canon assigns
+the invocation's attempt ID and records the builder as Model. Its receipt
+confirms only those records.
+
+The reply preserves the build's errors, warnings, and confirmed effects.
+A failed or unknown recording adds an error to that reply. The recorded
+status describes the Model build before the recording step.
 
 The [proof bundle](PilotGuarantees.lean) selects the Behavior Traits.
 The error classification Trait owns the error type and report contract.

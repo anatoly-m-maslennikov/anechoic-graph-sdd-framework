@@ -1,5 +1,4 @@
-import ModelCompilerManifest
-import BehaviorTraits.classify_invalid_input_and_internal_errors
+import ModelCompilerRecords
 import BehaviorTraits.deliver_every_failure_to_the_caller
 
 namespace ModelCompiler
@@ -66,10 +65,11 @@ def rebuild_model (basis : BuildBasis) : RebuildCommand → Graph Endpoint SideE
           .call (.publish basis candidate) fun _ =>
             .finish [.write_new_model_to_db]
 
--- Use the adopted failure-delivery runner for the Model rebuild.
-def run_rebuild_model (basis : BuildBasis)
-    (perform : {output : Type} → Endpoint output → Observation output (CallError BuildFailure) ManifestWarning SideEffect) :
+-- Run the build once. Record the terminal build result before replying.
+def run_rebuild_model (basis : BuildBasis) (attempt_id : String)
+    (perform : {output : Type} → Endpoint output → Observation output (CallError BuildFailure) ManifestWarning SideEffect)
+    (persist : (records : BuildRecords) → Except RecordingError (RecordingReceipt records)) :
     Execution (CallError BuildFailure) ManifestWarning SideEffect :=
-  (rebuild_model basis .rebuild_model).run perform
+  record_build_outcome attempt_id ((rebuild_model basis .rebuild_model).run perform) persist
 
 end ModelCompiler

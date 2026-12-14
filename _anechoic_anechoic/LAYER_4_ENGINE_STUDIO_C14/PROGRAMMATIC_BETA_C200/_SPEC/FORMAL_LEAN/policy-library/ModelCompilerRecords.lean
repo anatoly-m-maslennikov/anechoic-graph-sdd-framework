@@ -28,4 +28,34 @@ def attempt_result (attempt_id : String)
     (reply : Report (CallError BuildFailure) ManifestWarning) : AttemptResult :=
   ⟨attempt_id, reply.status, reply.errors⟩
 
+structure BuildRecords where
+  attempt : AttemptResult
+  issues : List CompilationIssue
+
+structure RecordingReceipt (records : BuildRecords) where
+  committed_records : BuildRecords
+  records_match : committed_records = records
+  commit_id : String
+  commit_id_present : commit_id ≠ ""
+
+inductive RecordingError where
+  | failed (trace : String)
+  | outcome_unknown (trace : String)
+
+def RecordingError.to_call_error : RecordingError → CallError BuildFailure
+  | .failed trace => .internal_error .record_outcome_failed trace
+  | .outcome_unknown trace => .internal_error .record_outcome_unknown trace
+
+def record_required_writes : List String :=
+  ["canon.ops_canon_attempts", "canon.ops_canon_compile_issues"]
+
+def record_build_outcome (attempt_id : String)
+    (build : Execution (CallError BuildFailure) ManifestWarning SideEffect)
+    (persist : (records : BuildRecords) → Except RecordingError (RecordingReceipt records)) :
+    Execution (CallError BuildFailure) ManifestWarning SideEffect :=
+  let records := ⟨attempt_result attempt_id build.reply, compile_issues attempt_id build.reply⟩
+  match persist records with
+  | .ok _ => { build with confirmed_effects := build.confirmed_effects ++ [.write_build_records] }
+  | .error error => { build with reply := { build.reply with errors := build.reply.errors ++ [error.to_call_error] } }
+
 end ModelCompiler

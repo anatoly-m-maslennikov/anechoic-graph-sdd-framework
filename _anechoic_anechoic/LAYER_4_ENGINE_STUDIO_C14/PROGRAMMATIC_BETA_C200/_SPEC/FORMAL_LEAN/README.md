@@ -103,8 +103,9 @@ through the RO File Adapter at startup before opening the Project DB.
 `canon.mrt_project` holds the identity published by the Structure builder.
 
 In the [Model Engine pilot](policy-library/), the Endpoint graph reads inputs,
-compiles them, and publishes a candidate. The Contract replies with errors
-and warnings. The Canon Processor owns attempts and diagnostics. C213
+compiles them, and publishes a candidate. The Canon Processor records the
+terminal build outcome and compile diagnostics before the Contract replies.
+C213
 inherits the C200 Method Standards and explicitly selects Behavior Traits
 in the [proof bundle](policy-library/PilotGuarantees.lean).
 

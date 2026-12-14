@@ -18,7 +18,7 @@ SOLUTION = "ModelCompilerSolution"
 CHECKS = "SpecConsistency"
 IDEMPOTENCY = "IdempotencyControl"
 ERROR_TRAIT = "BehaviorTraits/classify_invalid_input_and_internal_errors"
-CONSUMERS = (MANIFEST, SOLUTION, "ModelCompilerRecords", CHECKS, "CheckDeclaredBehavior", "PilotGuarantees",
+CONSUMERS = (MANIFEST, "ModelCompilerRecords", SOLUTION, CHECKS, "CheckDeclaredBehavior", "PilotGuarantees",
              "ModelEngineChecks", IDEMPOTENCY, "IdempotencyCounterexample", "FixtureTrait", "ExtensionControl")
 
 
@@ -40,13 +40,18 @@ def compile_sources():
 READS = 'read_via_db_adapter_ro := ["atom_processor.mrt_atoms"]'
 MUTATIONS = [
     ("undeclared_call", MANIFEST,
-     "allowed_calls := [.read_model_inputs, .compile_model, .publish_model]",
-     "allowed_calls := [.read_model_inputs, .compile_model]", CHECKS, "solution_respects_boundary"),
+     "allowed_calls := [.read_model_inputs, .compile_model, .publish_model, .record_build_outcome]",
+     "allowed_calls := [.read_model_inputs, .compile_model, .record_build_outcome]", CHECKS, "solution_respects_boundary"),
     ("read_outside_scope", MANIFEST, READS, 'read_via_db_adapter_ro := []',
      CHECKS, "solution_respects_db_scope"),
     ("unadmitted_applied_hash_write", MANIFEST,
      '"canon.ops_canon_applied", ', '', CHECKS, "solution_respects_db_scope"),
-    ("undeclared_effect", MANIFEST, "ManifestWarning [.write_new_model_to_db]", "ManifestWarning []",
+    ("unadmitted_compile_issue_write", MANIFEST,
+     ', "canon.ops_canon_compile_issues"]', ']', CHECKS, "recorder_respects_contract"),
+    ("undeclared_record_effect", MANIFEST,
+     ', .write_build_records]', ']', CHECKS, "recorder_respects_contract"),
+    ("undeclared_effect", MANIFEST,
+     "ManifestWarning [.write_new_model_to_db, .write_build_records]", "ManifestWarning [.write_build_records]",
      CHECKS, "solution_respects_contract_effects"),
     ("incompatible_endpoint_output", SOLUTION,
      "(staged : StagedInputs) : Endpoint (Option ValidatedCandidate)",
