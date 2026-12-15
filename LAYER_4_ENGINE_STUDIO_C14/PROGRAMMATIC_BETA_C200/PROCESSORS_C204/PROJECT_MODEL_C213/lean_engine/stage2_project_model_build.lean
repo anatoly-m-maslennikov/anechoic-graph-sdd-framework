@@ -22,10 +22,9 @@ structure ActiveModelManifest where
   body : String
   project_parent : Option ManifestSource := none
 
-private structure PreparedManifest where
-  contribution : ModelContribution
-  imports : List Lean.Name
-  project_parent : Option ManifestSource
+private def manifest_dependencies (entry : ActiveModelManifest) (imports : List Lean.Name) :
+    ManifestDependencies :=
+  ⟨entry.source, entry.module_name, imports, entry.project_parent⟩
 
 private def standard_module (name : Lean.Name) : Bool :=
   [`Init, `Lean, `Std].contains name.getRoot
@@ -35,7 +34,7 @@ private def project_import_admitted : ModelLayer → Bool
   | .edsl => false
 
 private def prepare_manifest (layers : Std.HashMap Lean.Name ModelLayer) (entry : ActiveModelManifest) :
-    IO (Except (List ManifestWarning) PreparedManifest) := do
+    IO (Except (List ManifestWarning) (ManifestDependencies × ModelContribution)) := do
   let issues := build_diagnostics entry.family .model entry.template_id entry.viewpoint entry.header_valid entry.body
   if !issues.isEmpty then return .error (issues.map (manifest_diagnostic entry.source))
   if entry.family != .project_config then
@@ -61,26 +60,14 @@ private def prepare_manifest (layers : Std.HashMap Lean.Name ModelLayer) (entry 
         standard_module name || !(layers[name]?.any project_import_admitted)) then
       return .error [manifest_diagnostic entry.source
         ⟨"Formal Manifest", .error, s!"Import {target} is outside the admitted Model layer dependencies"⟩]
-    return .ok ⟨⟨entry.source, entry.module_name, .project, code, some entry.template_id⟩,
-      imports, entry.project_parent⟩
+    return .ok (manifest_dependencies entry imports,
+      ⟨entry.source, entry.module_name, .project, code, some entry.template_id⟩)
 
-private def waiting_on (entry : PreparedManifest) (pending accepted : List ModelContribution) :
-    List ManifestSource :=
-  pending.filterMap fun provider =>
-    if entry.project_parent == some provider.source ||
-        (entry.imports.contains provider.module_name &&
-          !accepted.any (·.module_name == provider.module_name)) then
-      some provider.source
-    else none
-
-private def unavailable_dependency (entry : PreparedManifest)
-    (roster : List ActiveModelManifest) (effective : List ModelContribution) : Option ManifestSource :=
-  let missing_parent := entry.project_parent.filter fun parent => !effective.any (·.source == parent)
-  missing_parent.orElse fun _ => roster.findSome? fun provider =>
-    if entry.imports.contains provider.module_name &&
-        !effective.any (·.module_name == provider.module_name) then
-      some provider.source
-    else none
+private def admission_warning (entry : ManifestDependencies) : ManifestAdmissionIssue → ManifestWarning
+  | .rejected issue => manifest_diagnostic entry.source ⟨"Formal Manifest", .error, issue⟩
+  | .unavailable_dependency provider => ⟨entry.source, .unavailable_dependency provider⟩
+  | .duplicate_module name provider => ⟨entry.source, .duplicate_module name provider⟩
+  | .dependency_cycle waiting => ⟨entry.source, .dependency_cycle waiting⟩
 
 private def check_model (compile_model : List ModelContribution → IO (Except ModelCompileError ProjectModelPin))
     (model : List ModelContribution) : IO (Except ModelCompileError ProjectModelPin) := do
@@ -107,12 +94,10 @@ def build_stage2_project_model (canonical_hash : String) (published : Option Pro
   if let some path := paths.find? (fun path => paths.count path > 1) then
     return ⟨.failed (.repeated_project_manifest_path path) (.canonical canonical_hash), []⟩
   if active.isEmpty then return decide_project_model_build canonical_hash published false [] baseline
-  let mut candidate := initial
-
   let layers := active.foldl (fun layers entry => layers.insert entry.module_name .project)
     ({} : Std.HashMap Lean.Name ModelLayer)
   let layers := canonical.foldl (fun layers entry => layers.insert entry.module_name entry.layer) layers
-  let mut pending : List PreparedManifest := []
+  let mut pending := []
   let mut warnings := #[]
   for entry in active.mergeSort (fun left right => left.source.path ≤ right.source.path) do
     if let some retained := canonical.find? (·.module_name == entry.module_name) then
@@ -121,39 +106,18 @@ def build_stage2_project_model (canonical_hash : String) (published : Option Pro
       match ← prepare_manifest layers entry with
       | .ok prepared => pending := prepared :: pending
       | .error issues => warnings := warnings ++ issues.toArray
-  pending := pending.reverse
-  let mut effective := canonical
-  let mut accepted : List ModelContribution := []
-  for _ in [:pending.length] do
-    if pending.isEmpty then break
-    let unfinished := pending.map (·.contribution)
-    let some entry := pending.find? (fun entry =>
-        accepted.any (·.module_name == entry.contribution.module_name) ||
-          (waiting_on entry unfinished accepted).isEmpty) | do
-      for blocked in pending do
-        warnings := warnings.push ⟨blocked.contribution.source, .dependency_cycle (waiting_on blocked unfinished accepted)⟩
-      break
-    let manifest := entry.contribution
-    pending := pending.filter (·.contribution.source != manifest.source)
-    if let some winner := accepted.find? (·.module_name == manifest.module_name) then
-      warnings := warnings.push ⟨manifest.source, .duplicate_module manifest.module_name winner.source⟩
-    else if let some dependency := unavailable_dependency entry active effective then
-      warnings := warnings.push ⟨manifest.source, .unavailable_dependency dependency⟩
-    else
-      let next := effective ++ [manifest]
-      match ← check_model compile_model next with
-      | .error (.manifest_rejected issue) =>
-        warnings := warnings.push (manifest_diagnostic manifest.source ⟨"Formal Manifest", .error, issue⟩)
-      | .error (.compiler_unavailable issue) =>
-        return decide_project_model_build canonical_hash published false warnings.toList
-          (.error (.compiler_unavailable issue))
-      | .ok pin =>
-        if pin.canonical_hash != canonical_hash then
-          return decide_project_model_build canonical_hash published false warnings.toList (.ok pin)
-        effective := next
-        accepted := manifest :: accepted
-        candidate := pin
-  return decide_project_model_build canonical_hash published (!active.isEmpty && accepted.isEmpty)
-    warnings.toList (.ok candidate)
+  let basis := canonical.map fun manifest => ⟨manifest.source, manifest.module_name, [], none⟩
+  let roster := active.map fun entry => manifest_dependencies entry []
+  let result ← apply_manifests basis roster pending.reverse (canonical, initial) fun (effective, _) _ manifest => do
+    let next := effective ++ [manifest]
+    match ← check_model compile_model next with
+    | .error (.manifest_rejected issue) => return .rejected issue
+    | .error (.compiler_unavailable issue) => return .stopped (.error (.compiler_unavailable issue))
+    | .ok pin =>
+      if pin.canonical_hash != canonical_hash then return .stopped (.ok pin)
+      return .accepted (next, pin)
+  let all_warnings := warnings.toList ++ result.skipped.map (fun (entry, issue) => admission_warning entry issue)
+  return decide_project_model_build canonical_hash published (result.stopped.isNone && result.accepted.isEmpty)
+    all_warnings (result.stopped.getD (.ok result.state.2))
 
 end Anechoic.Model.Stage2

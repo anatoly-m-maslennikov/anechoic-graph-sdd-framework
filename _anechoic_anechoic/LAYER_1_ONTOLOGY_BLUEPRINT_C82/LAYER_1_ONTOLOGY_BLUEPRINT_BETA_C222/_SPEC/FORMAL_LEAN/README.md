@@ -245,11 +245,12 @@ The Stage 2 template catalog in `stage2_model.lean` supplies the names, placemen
 In Beta, Ticket Assets use an `A` filename code, for example `AN-A-123@2-draft-WORK_REPORT--summary.md`. Tasks use `T` and Issues use `I`. The code applies to the filename marker. The Current carrier format uses the Atom ID verbatim as the marker and needs a paired migration before it can use this rule.
 
 The Canonical verifier compiles L1 and L2 first. A foundation failure
-stops the build. It then compiles L3 Manifests one at a time in import
-order. A rejected Manifest, cycle, or skipped dependency produces a
-source warning. Independent Manifests continue.
+stops the build. Canonical L3 and Project Config use the same Lean
+Manifest scheduler. It admits parents and imports first, tries each
+ready Manifest once, and records the source of every refusal.
+Independent Manifests continue after a rejection.
 
-The L3 Lean driver reports a compiled module, a Manifest rejection with
+The shared Lean driver reports a compiled module, a Manifest rejection with
 Lean diagnostics, or a compiler failure with its phase and diagnostic.
 Source read, import load, module write, and driver protocol failures stop
 the build before export. Earlier warnings remain visible.

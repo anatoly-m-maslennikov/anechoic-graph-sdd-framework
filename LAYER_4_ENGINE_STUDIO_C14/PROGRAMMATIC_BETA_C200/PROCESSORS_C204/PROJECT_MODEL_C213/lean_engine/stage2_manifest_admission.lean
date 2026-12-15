@@ -1,11 +1,7 @@
 import stage2_validation
+import manifest_build
 
 namespace Anechoic.Model.Stage2
-
-structure ManifestSource where
-  path : String
-  atom_ref : Option String
-  deriving BEq, Hashable, Repr
 
 inductive ManifestSkipReason where
   | diagnostic (issue : Diagnostic)

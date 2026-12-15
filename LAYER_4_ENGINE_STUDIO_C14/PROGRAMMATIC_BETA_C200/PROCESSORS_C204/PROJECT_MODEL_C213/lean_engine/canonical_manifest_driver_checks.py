@@ -6,15 +6,15 @@ from io import StringIO
 import json
 import os
 from pathlib import Path
-import sys
 from tempfile import TemporaryDirectory
 
 from verify import (
     LAYERS,
     ManifestCompilerFailure,
     _check_import_graph,
+    _compile_manifest_batch,
     _compile_manifests,
-    _compile_project_manifest,
+    _manifest_dependencies,
     _prepare_manifest_driver,
     prepare_sources,
 )
@@ -35,11 +35,16 @@ def check_driver(command, scratch):
     env = dict(os.environ, LEAN_PATH=str(scratch))
     runner = _prepare_manifest_driver(command, scratch, sources, env)
 
-    def compile_manifest(name, source, compiler=command):
+    def compile_manifest(name, source):
         path = Path(f"{name}.lean")
         if source is not None:
             (sources / path).write_text(source)
-        return _compile_project_manifest(compiler, runner, scratch, sources, env, name, path)
+        entry = {"dependencies": _manifest_dependencies(name, path, []), "file": path.as_posix(), "ready": True}
+        accepted, skipped, stopped = _compile_manifest_batch(command, runner, scratch, sources, env, [], [entry])
+        if stopped is not None:
+            raise ManifestCompilerFailure(Path(stopped["source"]), stopped["phase"], stopped["diagnostic"])
+        assert (accepted == [name]) != (name in skipped)
+        return skipped.get(name)
 
     assert compile_manifest("Good", "def good : Nat := 1\n") is None
     assert "Type mismatch" in compile_manifest("BadType", 'def bad : Nat := "invalid"\n')
@@ -49,9 +54,11 @@ def check_driver(command, scratch):
     require_failure("load_imports", lambda: compile_manifest("MissingDependency", "import Good.Missing\n"))
     (scratch / "Unwritable.olean").mkdir()
     require_failure("write_module", lambda: compile_manifest("Unwritable", "def unwritable := 1\n"))
-    require_failure("run_compiler", lambda: compile_manifest("Exit", None,
-                    [sys.executable, "-c", "raise SystemExit(1)"]))
-    require_failure("read_outcome", lambda: compile_manifest("NoOutcome", None, [sys.executable, "-c", "pass"]))
+    child = sources / "run_canonical_manifest.lean"
+    child.write_text("def main : IO UInt32 := pure 1\n")
+    require_failure("run_compiler", lambda: compile_manifest("Exit", None))
+    child.write_text("def main : IO Unit := pure ()\n")
+    require_failure("read_outcome", lambda: compile_manifest("NoOutcome", None))
     print("PASS typed Lean rejection, compiler failure phases, and missing compiler outcome")
 
 
@@ -76,6 +83,10 @@ def check_schedule(command, scratch, missing_source):
         dependent = f"{layer}.Dependent"
         paths[dependent] = Path(layer) / "Dependent.lean"
         records[dependent] = (paths[dependent], 3, [broken])
+        first, second = f"{layer}.CycleA", f"{layer}.CycleB"
+        records[first] = (Path(layer) / "CycleA.lean", 3, [second])
+        records[second] = (Path(layer) / "CycleB.lean", 3, [first])
+        paths.update({name: records[name][0] for name in (first, second)})
     (sources / paths[independent]).write_text("def independent := true\n")
     graph, rejected = _check_import_graph(records)
     warnings = StringIO()
@@ -88,6 +99,7 @@ def check_schedule(command, scratch, missing_source):
             retained = _compile_manifests(command, scratch, sources, env, graph, paths, records, rejected)
             assert retained == {independent}
             assert "imports skipped Manifests" in rejected[dependent]
+            assert "import cycle" in rejected[first] and "import cycle" in rejected[second]
     assert "Type mismatch" in warnings.getvalue()
 
 

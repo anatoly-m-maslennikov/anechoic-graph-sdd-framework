@@ -41,21 +41,10 @@ private def compile_manifest (root : System.FilePath) (entry : ModelContribution
   let receipt := root / s!"{module_name}.outcome.json"
   let runner := (← IO.currentDir) / "run_canonical_manifest.lean"
   IO.FS.writeFile source entry.code
-  let result ← run_lean root #["--run", runner.toString, module_name, source.toString,
-    destination.toString, receipt.toString]
-  if result.exitCode != 0 then
-    return .error (.compiler_unavailable (result.stdout ++ result.stderr))
-  let outcome ← IO.ofExcept (Lean.Json.parse (← IO.FS.readFile receipt))
-  let status ← IO.ofExcept (outcome.getObjValAs? String "status")
-  match status with
-  | "compiled" =>
-    if ← destination.pathExists then return .ok ()
-    else return .error (.compiler_unavailable "Canonical driver omitted the compiled module")
-  | "manifest_rejected" =>
-    return .error (.manifest_rejected (← IO.ofExcept (outcome.getObjValAs? String "diagnostic")))
-  | "compiler_failure" =>
-    return .error (.compiler_unavailable (← IO.ofExcept (outcome.getObjValAs? String "diagnostic")))
-  | _ => return .error (.compiler_unavailable s!"Unexpected Canonical compiler status {status}")
+  match ← compile_manifest_module (run_lean root) runner entry.module_name source destination receipt with
+  | .compiled => return .ok ()
+  | .manifest_rejected diagnostic => return .error (.manifest_rejected diagnostic)
+  | .compiler_failure phase diagnostic => return .error (.compiler_unavailable s!"{phase}: {diagnostic}")
 
 private def compile (model : List ModelContribution) : IO (Except ModelCompileError ProjectModelPin) :=
   IO.FS.withTempDir fun root => do
