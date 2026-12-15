@@ -518,7 +518,7 @@ theorem atom_header_role_shape :
     Atom.Header.Identity.role.value.format = String := ⟨rfl, rfl⟩
 
 theorem atom_roles_are_closed :
-    Atom.Header.Identity.role.value.rule = some (.closed_list ["Specification", "Project Config", "Task", "Issue", "Asset"]) := rfl
+    Atom.Header.Identity.role.value.rule = some (.closed_list atom_role_names) := rfl
 
 theorem atom_header_atom_id_shape :
     (Atom.Header.Identity.id.cardinality, Atom.Header.Identity.id.value.cardinality) = (exactly 1, exactly 1) ∧

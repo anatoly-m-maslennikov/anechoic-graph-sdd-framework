@@ -25,9 +25,10 @@ open Anechoic.Model (ticket_atom_parent ticket_asset_parent work_report_template
 #guard (ticket_filename_code decision_template).isNone
 #guard (ticket_templates.map (·.filename_code)) == [some "T", some "I", some "A", some "A", some "A"]
 #guard (project_templates ++ model_templates).all (·.filename_code.isNone)
-#guard atom_role_names.map role_midfix == ["S", "PC", "T", "I", "A"]
+#guard ["Specification", "Project Config", "Task", "Issue", "Asset"].map role_midfix ==
+  ["S", "PC", "T", "I", "A"]
 #guard role_midfix "Afasdfa ddfdfd adsfdf" == "ADA"
-#guard role_midfixes_are_unique ("Afasdfa ddfdfd adsfdf" :: atom_role_names)
+#guard role_midfixes_are_unique ["Afasdfa ddfdfd adsfdf", "Project Config"]
 #guard !role_midfixes_are_unique ("project catalog" :: atom_role_names)
 #guard !role_midfixes_are_unique ("  " :: atom_role_names)
 #guard

@@ -170,8 +170,11 @@ private def intersect_cardinality (left right : Cardinality) : Cardinality :=
 def atom_role (family : AtomFamily) (kind : NodeRef) : String :=
   match family with
   | .spec => "Specification"
-  | .project_config => "Project Config"
+  | .project_config => default_project_config_role
   | .ticket => (ticket_role_at kind.name).getD "Task"
+
+private def admitted_atom_roles (family : AtomFamily) (kind : NodeRef) : List String :=
+  if family == .project_config then project_config_atom_roles else [atom_role family kind]
 
 private def atom_role_nodes : List (NodeRef × AtomFamily) :=
   [spec_atom_family, project_config_atom_family, (task_template.ref, .ticket),
@@ -194,7 +197,7 @@ private def accepts_atom_role (target : Endpoint) (reference : String) : Bool :=
   let stable_id := (reference.splitOn "@").headD ""
   ((stable_id.splitOn "-")[1]?).any fun code =>
     atom_role_nodes.any fun (kind, family) =>
-      code == role_midfix (atom_role family kind) &&
+      (admitted_atom_roles family kind).any (fun role => code == role_midfix role) &&
         (target.allowed_types.isEmpty || target.allowed_types.any fun allowed =>
           atom_relation_endpoint_type allowed &&
             (allowed == atom.ref.name || allowed == atom_relation_source_path ||
@@ -461,12 +464,14 @@ private def instance_values (input : Json) : List String → Except String (Opti
       else instance_values occurrence.children rest
     | _ => throw s!"{label}: ambiguous Property occurrence"
 
-private def validate_instance_identity (entity : CompiledEntity) (input : Json) : Except String Unit := do
+private def validate_instance_identity (entity : CompiledEntity) (input : Json) : Except String String := do
   unless (← instance_values input Atom.Header.Identity.node_kind.ref.path) == some #[.str atom.ref.name] do
     throw "Header.Identity.Node kind: expected Atom"
-  let role ← instance_values input Atom.Header.Identity.role.ref.path
-  unless role == some #[.str (atom_role entity.family entity.kind)] do
-    throw "Header.Identity.Role: does not match the compiled entity"
+  let issue := "Header.Identity.Role: does not match the compiled entity"
+  let some #[.str role] ← instance_values input Atom.Header.Identity.role.ref.path | throw issue
+  unless (admitted_atom_roles entity.family entity.kind).contains role do
+    throw issue
+  return role
 
 private def validate_acyclic_atom_references (input : Json) : Except String Unit := do
   let some #[.str source_id] ← instance_values input Atom.Header.Identity.id.ref.path | return ()
@@ -555,8 +560,8 @@ private def validate_compiled_instance (entity : CompiledEntity) (input : Json)
     (facts : List ModelRelationFact := []) (resolve_parent_kind : Option ParentKindResolver := none)
     (resolve_relation_kind : Option RelationKindResolver := none) : Except String Unit := do
   validate_occurrences entity (entity.properties.length + 1) [] input
-  validate_instance_identity entity input
-  let abbreviation := role_midfix (atom_role entity.family entity.kind)
+  let role ← validate_instance_identity entity input
+  let abbreviation := role_midfix role
   let id_values ← instance_values input Atom.Header.Identity.id.ref.path
   let some #[.str id] := id_values | throw "Header.Identity.ID: expected one String"
   unless (id.splitOn "-")[1]? == some abbreviation do
@@ -636,7 +641,7 @@ def validate_lifecycle_transition (edge : LifecycleTransition) (entity : ModelEn
     let compiled ← validate_model_entity entity
     if edge.validate_revision then validate_compiled_instance compiled revision
     if edge.to_status == "archived" then
-      validate_instance_identity compiled revision
+      let _ ← validate_instance_identity compiled revision
       validate_instance_template compiled revision
       if compiled.family == .spec then
         let viewpoint ← instance_values revision Atom.Header.Directive.Specification.viewpoint.ref.path

@@ -8,9 +8,11 @@ Context:
     Viewpoint: ONT/CONT
 Relations:
   IS_CONTAINED_BY: C229
+  IS_REPLACEMENT_FOR:
+  - AN-S-5856@1
 State:
   Status: active
-  Version: 1
+  Version: 2
 ---
 
 ## Summary
@@ -19,15 +21,22 @@ Atom Role Manifest
 
 ## Meaning
 
-An Atom ID and filename use the uppercase initial of each word in the Atom Role name. The compiled Model rejects Role names that produce the same midfix.
+An Atom ID and filename use the uppercase initial of each word in the Atom Role name. The compiled Model rejects Role names that produce the same midfix. A Project Model can add Roles for Project Config. A Project Config Atom declares which Role it uses.
 
 ## Formal Manifest
 
 ```lean
 namespace Anechoic.Model
 
+def default_project_config_role : String := "Project Config"
+
+def additional_project_config_roles : List String := []
+
+def project_config_atom_roles : List String :=
+  default_project_config_role :: additional_project_config_roles
+
 def atom_role_names : List String :=
-  ["Specification", "Project Config", "Task", "Issue", "Asset"]
+  ["Specification"] ++ project_config_atom_roles ++ ["Task", "Issue", "Asset"]
 
 def role_midfix (name : String) : String :=
   String.ofList ((name.splitOn " ").filterMap (fun word => word.toList.head?.map Char.toUpper))

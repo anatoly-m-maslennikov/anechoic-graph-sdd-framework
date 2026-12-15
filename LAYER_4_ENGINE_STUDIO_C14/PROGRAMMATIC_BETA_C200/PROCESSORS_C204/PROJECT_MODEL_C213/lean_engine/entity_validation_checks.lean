@@ -702,6 +702,24 @@ example : ¬ component_runtime_role_constraint.holds ("In-Process", some "Root R
   expect_result "A Model cannot redeclare a catalog Relation as a Property"
     (validate_model_entity { task with properties := duplicate :: task.properties })
     (some "Header.Relations keys must come from the Relation catalog")
+  let config := entity_model project_config_atom_family.1
+  for role in additional_project_config_roles do
+    let code := role_midfix role
+    let id := s!"AN-{code}-101"
+    let sample : AtomFixture := { family := .project_config, status := .str "active", role := some role }
+    expect_result "Project Config accepts a Role declared by the effective Model"
+      (validate_entity_instance config (fixture sample))
+    expect_result "Project Config rejects an ID with the default Role's midfix for a different Role"
+      (validate_entity_instance config (fixture { sample with id := some #[.str "AN-PC-101"] }))
+      (some s!"Header.Identity.ID: expected Role abbreviation {code}")
+    expect_result "A Task cannot use a Role declared for Project Config"
+      (validate_entity_instance task (fixture { ticket_sample with role := some role, id := some #[.str id] }))
+      (some "Header.Identity.Role: does not match the compiled entity")
+    expect_result "Replacement accepts a revision reference with the extra Project Config midfix"
+      (validate_entity_instance task (relations_fixture "IS_REPLACEMENT_FOR" #[.str s!"{id}@1"]))
+    expect_result "A Ticket-only Relation rejects the extra Project Config midfix"
+      (validate_entity_instance task (relations_fixture "IS_BLOCKED_BY" #[.str id]))
+      (some "Header.Relations.IS_BLOCKED_BY:")
   let component := entity_model component_manifest_template.ref
   let component_sample : AtomFixture := { template := some component_manifest_template.token, viewpoint := some (.str "SWE") }
   expect_result "Component Manifest accepts Component container"
