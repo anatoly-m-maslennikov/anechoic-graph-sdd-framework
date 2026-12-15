@@ -10,6 +10,9 @@ The [Beta rule inventory](../README.md#programmatic-beta-rules) links
 each Draft Atom. Its Formal Trait block contains the authoritative
 Lean definition. The verifier extracts modules from the C200 Drafts,
 checks their imports, and compiles the Model Engine's explicit uses.
+It generates `BehaviorTraits.lean` with an import for each extracted
+Trait module. Specs can use `import BehaviorTraits` and `open FormalSpec`.
+Each Contract or Solution selects the Traits it adopts.
 
 - `FormalSpecBackend.lean` supplies typed Contracts, graphs, observations,
   reports, and a way to carry evidence for a selected Trait.

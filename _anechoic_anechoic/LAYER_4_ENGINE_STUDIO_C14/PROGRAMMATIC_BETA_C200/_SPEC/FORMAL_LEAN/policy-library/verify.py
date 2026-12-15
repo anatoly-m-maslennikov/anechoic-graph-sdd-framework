@@ -52,6 +52,7 @@ def compile_sources():
     ordered = TopologicalSorter(dependencies).static_order()
     return {BACKEND: (ROOT / f"{BACKEND}.lean").read_text(),
             **{name: traits[name] for name in ordered},
+            "BehaviorTraits": "".join(f"import {name.replace('/', '.')}\n" for name in sorted(traits)),
             "EndpointContracts": (ROOT / "EndpointContracts.lean").read_text(),
             "ParentChildContracts": (ROOT / "ParentChildContracts.lean").read_text(),
             "PeerContracts": (ROOT / "PeerContracts.lean").read_text(),

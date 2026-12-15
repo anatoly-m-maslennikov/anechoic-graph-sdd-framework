@@ -45,8 +45,7 @@ same attempt. The commit receipt stays internal.
 
 ```lean
 import EndpointContracts
-import BehaviorTraits.classify_invalid_input_and_internal_errors
-import BehaviorTraits.derive_status_from_errors
+import BehaviorTraits
 
 open FormalSpec FormalSpec.Api
 
