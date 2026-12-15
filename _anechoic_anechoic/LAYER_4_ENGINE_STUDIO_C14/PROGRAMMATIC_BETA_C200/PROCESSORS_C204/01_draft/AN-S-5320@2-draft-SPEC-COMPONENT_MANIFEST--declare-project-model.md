@@ -18,7 +18,7 @@ Declare Project Model
 
 ## Purpose
 
-Compile and validate the staged Project Model Manifests against the
+Compile and validate the Active Project Model Manifests against the
 prebuilt Canonical Model. Resolve Project Templates and publish a
 validated result with the matching Last handled hashes.
 
@@ -37,10 +37,11 @@ ComponentManifest(
 
 ## Component Contract
 
-A publishing build returns `Done` only after the Model commit is confirmed.
-The no-Project-input outcome can complete without a publication. Success
-returns any warnings. Failure returns errors and any warnings. The DB
-commit receipt stays internal.
+The reply status is `done` when the invocation ends. The result is
+`success` or `fail`. Failure includes errors. Either result can include
+warnings. Empty Active input can succeed without publication. A build
+that publishes can succeed only after its commit is confirmed for the
+same attempt. The commit receipt stays internal.
 
 ```lean
 import EndpointContracts

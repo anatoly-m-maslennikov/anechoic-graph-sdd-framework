@@ -50,16 +50,19 @@ def entrySolution : Option (List Step) :=
 
 ### Terminal outcomes
 
-- **Done with a commit.** Publish the exact validated Model, resolved
-  Templates, and Last handled hashes together. Reply after the adapter
-  confirms the commit for this invocation and candidate.
-- **Done with no Project input.** No active Project input is present.
-  Leave the published Model and Last handled hashes unchanged. Return
-  `no_project_input` without a commit receipt.
-- **Failed.** Return one failure report containing all reported errors,
+- **Success after publication.** Publish the exact validated Model,
+  resolved Templates, and Last handled hashes together. Verify the
+  adapter's commit receipt against the existing attempt ID and candidate.
+- **Success with no Project input.** The Active roster is empty.
+  Leave the published Model and Last handled hashes unchanged.
+- **Failure.** Return one failure report containing all reported errors,
   including read, validation, or publication failures. Skipped invalid
   Manifests produce source warnings. If all inputs are skipped, fail.
   An unknown commit outcome remains unknown and ends the invocation.
+
+Both results use status `done` and may include warnings. Keep commit
+receipts and the internal distinction between the success paths inside
+the Model Engine.
 
 The [typed Solution](../../../_SPEC/FORMAL_LEAN/policy-library/ModelCompilerSolution.lean)
 keeps the empty and publication branches separate. Preserve warnings on

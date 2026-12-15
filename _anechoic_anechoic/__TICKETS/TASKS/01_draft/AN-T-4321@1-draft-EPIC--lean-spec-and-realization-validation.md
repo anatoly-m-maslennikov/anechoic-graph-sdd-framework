@@ -141,10 +141,32 @@ candidates for the Contracts. Close them against the actual reply and
 effect evidence. The C213 IPC address setting and wire protocol still
 need a verified binding.
 
-For a C213 build that publishes a Model, verify the DB commit inside
-`rebuild_model` before returning `Done`. Its public success reply contains
-`Done` and any warnings. Keep the DB commit receipt internal. Preserve the
-declared no-Project-input outcome and verify both paths at the IPC binding.
+For C213, `done` means the invocation ended. The `result` is `success`
+or `fail`. Failure includes errors. Either result can include warnings.
+Publication and confirmed empty Active input share the same success
+reply. All-skipped Active input fails with diagnostics.
+
+Read and Compile cannot report writes. Publish confirms the exact
+candidate and basis for the existing attempt ID. Record can confirm
+only its own writes. Keep the DB commit receipt internal.
+
+Use the Relation Manifest's allowed source and target Nodes and the
+canonical Atom ID rules to validate Relation references. Compile
+dependencies first. For competing Manifests, take the first eligible
+one in processing order and warn about the others. Warn and skip
+import cycles and their dependents.
+
+C213 reads Active Manifests from `atom_processor.mrt_atoms` through
+the DB Adapter. Processors read published DB tables. Loaders and the
+staging-to-MRT path supply those tables. Canonical verification of
+packaged source is a separate build concern.
+
+Verify C213 from `mrt_atoms` to publication in a disposable DB. Invoke
+the real Model Engine, apply a valid override, and warn on a rejected
+override. Read back the Model and resolved Templates and verify the
+published identifier against that content. Include empty input and
+all-skipped inputs. The C213 build currently takes compiler and
+validation callbacks. The DB-backed entry point and evidence remain open.
 
 C218 declares each Endpoint's observable result and errors. The Tool
 keeps its file-operation choices and receipts internal. Its Access still

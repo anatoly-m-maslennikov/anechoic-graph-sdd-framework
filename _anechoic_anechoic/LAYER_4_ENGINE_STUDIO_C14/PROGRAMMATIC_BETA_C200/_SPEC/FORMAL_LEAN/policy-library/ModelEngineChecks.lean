@@ -19,22 +19,36 @@ private inductive Scenario where
   | committed
   deriving DecidableEq
 
-private def basis : BuildBasis := ⟨"project", "staged-input", "canonical"⟩
+private def basis : BuildBasis := ⟨"project", "active-input", "canonical"⟩
 private def candidate : ValidatedCandidate := ⟨"model", "templates", [("manifest", "hash")]⟩
 
 private def observe (scenario : Scenario) :
-    {output : Type} → Endpoint output → Observation output (CallError BuildFailure) ManifestWarning Access
+    {output : Type} → Endpoint output → StepResult output
   | _, .read_model_inputs _ =>
-    if scenario = .read_failed then ⟨.error ⟨.internal_error .read_failed "read trace", []⟩, [], []⟩
-    else ⟨.ok (if scenario = .empty then [] else ["manifest"]), [], []⟩
-  | _, .compile _ staged =>
-    if scenario = .all_skipped then
-      ⟨.error ⟨.internal_error .compile_failed "all skipped", []⟩, [⟨"manifest", "invalid"⟩], []⟩
-    else ⟨.ok (if staged.isEmpty then none else some candidate), [], []⟩
-  | _, .publish invoked compiled =>
+    if scenario = .read_failed then ⟨.error ⟨.internal_error .read_failed "read trace", []⟩, []⟩
+    else ⟨.ok (if scenario = .empty then [] else ["manifest"]), []⟩
+  | _, .compile _ active =>
+    if scenario = .all_skipped || active.isEmpty then
+      ⟨.error ⟨.internal_error .compile_failed "all skipped", []⟩, [⟨"manifest", "invalid"⟩]⟩
+    else ⟨.ok candidate, []⟩
+  | _, .publish attempt_id invoked compiled =>
     if scenario = .commit_unknown then
-      ⟨.error ⟨.internal_error .outcome_unknown "commit trace", []⟩, [], []⟩
-    else ⟨.ok ⟨invoked, compiled, "commit", rfl, rfl, by decide⟩, [], []⟩
+      ⟨.error ⟨.internal_error .outcome_unknown "commit trace", []⟩, []⟩
+    else ⟨.ok ⟨attempt_id, invoked, compiled, "commit", rfl, rfl, rfl, by decide⟩, []⟩
+
+example (receipt : PublicationReceipt "attempt-1" basis candidate) :
+    receipt.committed_attempt_id = "attempt-1" := by
+  fail_if_success
+    have : PublicationReceipt "attempt-2" basis candidate := receipt
+  exact receipt.attempt_matches
+
+example : True := by
+  fail_if_success
+    have : StepResult ValidatedCandidate := ⟨.ok none, []⟩
+  fail_if_success
+    have : StepResult ActiveInputs :=
+      { result := .ok [], warnings := [], confirmed_effects := publication_effects }
+  trivial
 
 private def commit_records (records : BuildRecords) :
     Except RecordingError (RecordingReceipt records) :=

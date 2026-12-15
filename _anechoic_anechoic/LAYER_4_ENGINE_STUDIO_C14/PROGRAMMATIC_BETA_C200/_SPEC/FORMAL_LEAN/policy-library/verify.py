@@ -90,8 +90,8 @@ MUTATIONS = [
      ".finish publication_effects", '.finish (publication_effects ++ [.db "canon.mrt_project" .rw])',
      CHECKS, "solution_respects_contract_effects"),
     ("incompatible_endpoint_output", SOLUTION,
-     "(staged : StagedInputs) : Endpoint (Option ValidatedCandidate)",
-     "(staged : StagedInputs) : Endpoint (Option StagedInputs)", SOLUTION, "Application type mismatch"),
+     "(active : ActiveInputs) : Endpoint ValidatedCandidate",
+     "(active : ActiveInputs) : Endpoint ActiveInputs", SOLUTION, "Application type mismatch"),
     ("wrong_invalid_input_status", ERROR_TRAIT,
      '| .invalid_input => (400, "invalid_input")', '| .invalid_input => (500, "invalid_input")',
      ERROR_TRAIT, "CallError.invalid_input_http"),
@@ -100,12 +100,16 @@ MUTATIONS = [
      ERROR_TRAIT, "CallError.internal_error_http"),
     ("failed_with_zero_errors", "BehaviorTraits/derive_status_from_errors", "if report.errors.isEmpty then .done else .failed",
      "if report.errors.isEmpty then .failed else .done", "BehaviorTraits/derive_status_from_errors", "Report.failed_iff_errors"),
-    ("unhandled_compile_outcome", SOLUTION, "        | none => .finish []\n", "",
+    ("unhandled_compile_outcome", SOLUTION, "      | [] => .finish []\n", "",
      SOLUTION, "Missing cases"),
     ("done_without_commit", SOLUTION,
-     "        | some candidate =>\n          .call (.publish basis candidate) fun _ =>\n"
+     "        .call (.compile basis (entry :: rest)) fun candidate =>\n"
+     "          .call (.publish attempt_id basis candidate) fun _ =>\n"
      "            .finish publication_effects",
-     "        | some _ => .finish []", CHECKS, "solution_success_is_real"),
+     "        .call (.compile basis (entry :: rest)) fun _ =>\n"
+     "          let _retained_attempt := attempt_id\n"
+     "          .finish []",
+     CHECKS, "solution_success_is_real"),
     ("false_idempotency", IDEMPOTENCY, "apply_request := fun _ input => input",
      "apply_request := fun state input => state + input", IDEMPOTENCY, "repeat_preserves_state"),
     ("bare_endpoint_wrong_reply", IDEMPOTENCY, "output := Report Empty String", "output := Nat",
@@ -146,7 +150,7 @@ def matches_obligation(directory, module, target, log):
     if target == "Application type mismatch":
         return target in log and "ValidatedCandidate" in log
     if target == "Missing cases":
-        return target in log and "none" in log
+        return target in log and "[]" in log
     if target == "repeat_preserves_state":
         return "Type mismatch" in log and "initial + first + later" in log
     if target == "output_is_report":

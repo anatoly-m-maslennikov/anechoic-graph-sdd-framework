@@ -76,9 +76,17 @@ structure Warning where
   diagnostic : String
   source : Option String := none
 
-inductive Reply (Error Warning : Type) where
-  | done (warnings : List Warning)
-  | failed (errors : Errors Error) (warnings : List Warning)
+inductive Completion where
+  | done
+
+inductive Result (Error : Type) where
+  | success
+  | fail (errors : Errors Error)
+
+structure Reply (Error Warning : Type) where
+  status : Completion := .done
+  result : Result Error
+  warnings : List Warning := []
 
 structure Trait (Output : Type) where
   name : String

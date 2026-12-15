@@ -33,8 +33,8 @@ theorem SolutionGuarantees.complete_control_flow
     (input : contract.input) : (solution input).has_terminal_on_every_branch :=
   (solution input).all_branches_have_a_terminal
 
-def model_compiler_guarantees (basis : BuildBasis) :
-    SolutionGuarantees rebuild_model (build_model basis) (CallError BuildFailure) ManifestWarning where
+def model_compiler_guarantees (basis : BuildBasis) (attempt_id : String) :
+    SolutionGuarantees rebuild_model (build_model basis attempt_id) (CallError BuildFailure) ManifestWarning where
   output_is_reply := solution_uses_contract_output
   errors := CallError.policy
   permits_call := fun {_} endpoint => ∀ read ∈ endpoint.required_reads, read ∈ rebuild_model.access
@@ -47,22 +47,22 @@ def model_compiler_guarantees (basis : BuildBasis) :
     simp [build_model, Graph.respects, Endpoint.required_reads, Endpoint.effects_on_success,
       rebuild_model, publication_effects, Contract.access, Api.Access.database_reads,
       Api.SideEffects.database_writes]
-    intro candidate
-    cases candidate <;> simp [Graph.respects]
+    intro active
+    cases active <;> simp [Graph.respects]
   respects_operation_mechanisms := by
     intro command
     cases command
     simp [build_model, Graph.respects, Endpoint.mechanisms, permits_without_application_rollback,
       permits_without_elapsed_timeout]
-    intro candidate
-    cases candidate <;> simp [Graph.respects]
+    intro active
+    cases active <;> simp [Graph.respects]
   has_confirmed_effects := by
     intro command
     cases command
-    exact solution_requires_commit_evidence basis
+    exact solution_requires_commit_evidence basis attempt_id
   confirms_success := by
     intro command
     cases command
-    exact solution_success_is_real basis
+    exact solution_success_is_real basis attempt_id
 
 #guard rebuild_model.traits.length == 2

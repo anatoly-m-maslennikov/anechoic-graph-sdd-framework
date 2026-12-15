@@ -31,9 +31,10 @@ theorem public_caller_scope :
   !(ModelCompiler.Contract.rebuild_model test_binding).caller.permits (.external "operator")
 
 example : (ModelCompiler.Contract.rebuild_model test_binding).output :=
-  .done [⟨"Manifest skipped", none⟩]
+  { result := .success, warnings := [⟨"Manifest skipped", none⟩] }
 example : (ModelCompiler.Contract.rebuild_model test_binding).output :=
-  .failed ⟨.internal_error ⟨"publish_outcome_unknown", "Commit not confirmed"⟩ "trace", []⟩ []
+  { result := .fail ⟨.internal_error ⟨"publish_outcome_unknown", "Commit not confirmed"⟩ "trace", []⟩
+    warnings := [⟨"Manifest skipped", none⟩] }
 #guard status_contract.toApcContract.valid
 #guard status_contract.input.endpoint == "read_status"
 #guard status_contract.side_effects.database_writes.isEmpty
