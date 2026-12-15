@@ -16,7 +16,8 @@ private def warning : ManifestWarning :=
   .failed .all_manifests_skipped (.project prior)
 #guard (decide_project_model_build "canonical" (some stale) false [] (.ok stale)).result ==
   .failed .canonical_basis_changed (.canonical "canonical")
-#guard (decide_project_model_build "canonical" (some prior) false [] (.error "foundation")).result ==
+#guard (decide_project_model_build "canonical" (some prior) false []
+    (.error (.manifest_rejected "foundation"))).result ==
   .failed (.canonical_validation_failed "foundation") (.project prior)
 #guard (decide_project_model_build "canonical" (some prior) false [] (.ok baseline)).result == .publish baseline
 #guard (decide_project_model_build "canonical" (some baseline) false [] (.ok baseline)).result == .unchanged baseline

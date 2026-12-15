@@ -23,19 +23,23 @@ private def required_imports (manifest : ModelContribution) : IO (List Lean.Name
   let (header, _, _) ← Lean.Parser.parseHeader (Lean.Parser.mkInputContext manifest.code manifest.source.path)
   return (Lean.Elab.headerToImports header (includeInit := false)).toList.map (·.module)
 
-private def compile (model : List ModelContribution) : IO (Except String ProjectModelPin) :=
+private def compile_error (result : IO.Process.Output) : ModelCompileError :=
+  let diagnostic := result.stdout ++ result.stderr
+  if result.exitCode == 1 then .manifest_rejected diagnostic else .compiler_unavailable diagnostic
+
+private def compile (model : List ModelContribution) : IO (Except ModelCompileError ProjectModelPin) :=
   IO.FS.withTempDir fun root => do
     let mut pending ← model.mapM fun manifest => do pure (manifest, ← required_imports manifest)
     for _ in [:model.length] do
       let some (entry, _) := pending.find? (fun (_, imports) =>
         !imports.any (fun dependency => pending.any (fun (candidate, _) => candidate.module_name == dependency)))
-        | return .error "Fixture compiler received an import cycle"
+        | return .error (.manifest_rejected "Fixture compiler received an import cycle")
       let result ← run_lean root entry.module_name.toString entry.code
-      if result.exitCode != 0 then return .error (result.stdout ++ result.stderr)
+      if result.exitCode != 0 then return .error (compile_error result)
       pending := pending.filter (fun (candidate, _) => candidate.module_name != entry.module_name)
     let imports := String.join (model.map fun item => s!"import {item.module_name}\n")
     let combined ← run_lean root "FixtureModel" imports
-    if combined.exitCode != 0 then return .error (combined.stdout ++ combined.stderr)
+    if combined.exitCode != 0 then return .error (compile_error combined)
     return .ok ⟨"canonical", toString (hash (model.map (·.code)))⟩
 
 private def base : ModelContribution :=
@@ -96,7 +100,8 @@ private def check_overrides : IO Unit := do
   let good := project "b-good.md" `Base "def canonical_value : Nat := 2"
   let duplicate := project "c-duplicate.md" `Base "def canonical_value : Nat := 3"
   let canonical := [base, consumer]
-  let baseline ← IO.ofExcept (← compile canonical)
+  let .ok baseline ← compile canonical
+    | throw (IO.userError "Expected the Canonical fixture to compile")
   let committed ← build_stage2_project_model "canonical" (some baseline) canonical [duplicate, bad, good] compile
   let .publish published := committed.result | throw (IO.userError "Expected the first valid whole Manifest override")
   require "a rejected replacement reports the affected canonical consumer"
@@ -154,8 +159,39 @@ private def check_import_layers : IO Unit := do
   require "a whole replacement can still satisfy both Project and destination layer imports"
     (override.warnings.isEmpty && match override.result with | .publish _ => true | _ => false)
 
+private def check_compiler_outage : IO Unit := do
+  let rejected := project "a-reject.md" `Rejected "def rejected : Nat := \"wrong type\""
+  let valid := project "b-valid.md" `Valid "def retained := 1"
+  let unavailable := project "c-unavailable.md" `Unavailable "def unavailable := true"
+  let later := project "d-later.md" `Later "def later := true"
+  let prior : ProjectModelPin := ⟨"canonical", "already-serving"⟩
+  let diagnostic := "Compiler disconnected before evaluating the candidate"
+  let attempts ← IO.mkRef ([] : List Lean.Name)
+  let validate := fun (model : List ModelContribution) => do
+    attempts.modify (· ++ (model.getLast?.map (·.module_name)).toList)
+    if model.any (·.module_name == unavailable.module_name) then
+      return .error (.compiler_unavailable diagnostic)
+    compile model
+  let outcome ← build_stage2_project_model "canonical" (some prior) [base]
+    [later, rejected, unavailable, valid] validate
+  require "compiler outage fails without publishing the previously accepted candidate"
+    (outcome.result == .failed (.compiler_unavailable diagnostic) (.project prior))
+  require "compiler outage stops further compilation and keeps earlier rejection warnings"
+    ((← attempts.get) == [`Base, `Rejected, `Valid, `Unavailable] &&
+      outcome.warnings.map (·.source) == [rejected.source])
+  let calls ← IO.mkRef 0
+  let launch_error := IO.userError "Cannot launch the compiler"
+  let baseline ← build_stage2_project_model "canonical" none [base] [valid] fun _ => do
+    calls.modify (· + 1)
+    throw launch_error
+  require "compiler IO errors during Canonical validation are typed outages"
+    (baseline.result == .failed (.compiler_unavailable launch_error.toString) (.canonical "canonical") &&
+      baseline.warnings.isEmpty && (← calls.get) == 1)
+
 #eval show IO Unit from do
   check_order_and_skips
   check_overrides
   check_import_layers
+  check_compiler_outage
   IO.println "PASS compiler-backed Project Model order, cycles, skips, overrides, import layers and publication"
+  IO.println "PASS typed compiler outages stop Canonical and Project validation without publication"

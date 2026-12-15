@@ -77,17 +77,22 @@ private def unavailable_dependency (entry : PreparedManifest)
       some provider.source
     else none
 
+private def check_model (compile_model : List ModelContribution → IO (Except ModelCompileError ProjectModelPin))
+    (model : List ModelContribution) : IO (Except ModelCompileError ProjectModelPin) := do
+  try compile_model model
+  catch error => return .error (.compiler_unavailable error.toString)
+
 -- The compiler checks the candidate with the effective Model and returns its content pin.
 -- The canonical base is validated before any Project extension is attempted.
 def build_stage2_project_model (canonical_hash : String) (published : Option ProjectModelPin)
     (canonical : List ModelContribution) (active : List ActiveModelManifest)
-    (compile_model : List ModelContribution → IO (Except String ProjectModelPin)) :
+    (compile_model : List ModelContribution → IO (Except ModelCompileError ProjectModelPin)) :
     IO ProjectModelBuildDecision := do
   unless (active.map (·.source.path)).Nodup do
     throw (IO.userError "Repeated Project-relative Manifest path")
   unless (canonical.map (·.module_name)).Nodup do
     throw (IO.userError "Repeated canonical Manifest module")
-  let baseline ← compile_model canonical
+  let baseline ← check_model compile_model canonical
   let .ok initial := baseline
     | return decide_project_model_build canonical_hash published false [] baseline
   let mut candidate := initial
@@ -123,9 +128,12 @@ def build_stage2_project_model (canonical_hash : String) (published : Option Pro
       warnings := warnings.push ⟨manifest.source, .unavailable_dependency dependency⟩
     else
       let next := effective.filter (·.module_name != manifest.module_name) ++ [manifest]
-      match ← compile_model next with
-      | .error issue =>
+      match ← check_model compile_model next with
+      | .error (.manifest_rejected issue) =>
         warnings := warnings.push (manifest_diagnostic manifest.source ⟨"Formal Manifest", .error, issue⟩)
+      | .error (.compiler_unavailable issue) =>
+        return decide_project_model_build canonical_hash published false warnings.toList
+          (.error (.compiler_unavailable issue))
       | .ok pin =>
         if pin.canonical_hash != canonical_hash then
           return decide_project_model_build canonical_hash published false warnings.toList (.ok pin)

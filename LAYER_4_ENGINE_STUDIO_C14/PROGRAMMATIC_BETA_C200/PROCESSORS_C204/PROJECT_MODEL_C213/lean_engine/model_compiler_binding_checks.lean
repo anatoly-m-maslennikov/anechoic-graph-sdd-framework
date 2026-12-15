@@ -12,11 +12,15 @@ private theorem serving_matches (canonical : String) (prior : Option ProjectMode
       simp [select_startup_model, served, same]
 
 theorem bound_all_skipped : all_skipped decide_project_model_build := by
-  intro canonical prior warnings validation
+  intro canonical prior warnings candidate
   simp [decide_project_model_build, serving_matches]
 
 theorem bound_validation_error : validation_error decide_project_model_build := by
   intro canonical prior warnings diagnostic
+  simp [decide_project_model_build, serving_matches]
+
+theorem bound_compiler_unavailable : compiler_unavailable decide_project_model_build := by
+  intro canonical prior skipped warnings diagnostic
   simp [decide_project_model_build, serving_matches]
 
 theorem bound_validated_candidate : validated_candidate decide_project_model_build := by

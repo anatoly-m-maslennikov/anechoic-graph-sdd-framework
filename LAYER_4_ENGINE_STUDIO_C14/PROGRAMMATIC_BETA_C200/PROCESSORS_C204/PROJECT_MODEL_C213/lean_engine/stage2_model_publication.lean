@@ -7,6 +7,10 @@ structure ProjectModelPin where
   model_hash : String
   deriving BEq, Repr
 
+inductive ModelCompileError where
+  | manifest_rejected (diagnostic : String)
+  | compiler_unavailable (diagnostic : String)
+
 inductive ServedModel where
   | canonical (hash : String)
   | project (pin : ProjectModelPin)
@@ -27,6 +31,7 @@ def select_startup_model (canonical_hash : String) (published : Option ProjectMo
 inductive ProjectModelBuildError where
   | all_manifests_skipped
   | canonical_validation_failed (diagnostic : String)
+  | compiler_unavailable (diagnostic : String)
   | canonical_basis_changed
   deriving BEq, Repr
 
@@ -42,16 +47,16 @@ structure ProjectModelBuildDecision where
 
 def decide_project_model_build (canonical_hash : String) (published : Option ProjectModelPin)
     (all_skipped : Bool) (warnings : List ManifestWarning)
-    (validation : Except String ProjectModelPin) : ProjectModelBuildDecision :=
+    (validation : Except ModelCompileError ProjectModelPin) : ProjectModelBuildDecision :=
   let serving := (select_startup_model canonical_hash published).serving
-  let result :=
-    if all_skipped then .failed .all_manifests_skipped serving
-    else match validation with
-      | .error issue => .failed (.canonical_validation_failed issue) serving
-      | .ok candidate =>
-        if candidate.canonical_hash != canonical_hash then .failed .canonical_basis_changed serving
-        else if published == some candidate then .unchanged candidate
-        else .publish candidate
+  let result := match validation with
+    | .error (.manifest_rejected issue) => .failed (.canonical_validation_failed issue) serving
+    | .error (.compiler_unavailable issue) => .failed (.compiler_unavailable issue) serving
+    | .ok candidate =>
+      if all_skipped then .failed .all_manifests_skipped serving
+      else if candidate.canonical_hash != canonical_hash then .failed .canonical_basis_changed serving
+      else if published == some candidate then .unchanged candidate
+      else .publish candidate
   ⟨result, warnings⟩
 
 end Anechoic.Model.Stage2

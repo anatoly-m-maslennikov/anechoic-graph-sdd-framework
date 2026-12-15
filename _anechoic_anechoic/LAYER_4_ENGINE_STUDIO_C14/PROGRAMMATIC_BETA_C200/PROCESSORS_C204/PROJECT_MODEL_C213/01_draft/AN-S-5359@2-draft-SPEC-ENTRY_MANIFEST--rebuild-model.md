@@ -58,9 +58,11 @@ def entrySolution : Option (List Step) :=
   in place. An empty Project roster selects the Canonical Model, so
   removing the last override can require publication.
 - **Failure.** Return one failure report containing all reported errors,
-  including read, validation, or publication failures. Skipped invalid
-  Manifests produce source warnings. If all inputs are skipped, fail.
-  An unknown commit outcome remains unknown and ends the invocation.
+  including read, compiler, validation, or publication failures. Skipped
+  invalid Manifests produce source warnings. If all inputs are skipped,
+  fail. A compiler outage ends the build with an internal error, keeps
+  the serving Model, and includes any earlier warnings. An unknown commit
+  outcome remains unknown and ends the invocation.
 
 Both results use status `done` and may include warnings. Keep commit
 receipts and the internal distinction between the success paths inside

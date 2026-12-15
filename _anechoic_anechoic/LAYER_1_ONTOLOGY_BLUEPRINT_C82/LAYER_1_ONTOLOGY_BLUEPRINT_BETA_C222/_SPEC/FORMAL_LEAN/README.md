@@ -258,9 +258,11 @@ also respect the destination layer when replacing a Canonical Manifest.
 Exact Project parents and imports are
 processed before their users. The builder tries each ready Manifest
 against the effective Model once. The first valid contribution to
-each module wins. A failed Manifest or a cycle produces a source
+each module wins. A rejected Manifest or a cycle produces a source
 warning. A rejected replacement leaves the accepted Canonical or
-Project Manifest in the Model.
+Project Manifest in the Model. A compiler outage or compiler I/O failure
+ends the build with a typed error, preserves earlier warnings, and keeps
+the serving Model.
 
 `stage2_model_publication.lean` compares the validated content pin with
 the published pin. Empty Project input selects the Canonical Model.
