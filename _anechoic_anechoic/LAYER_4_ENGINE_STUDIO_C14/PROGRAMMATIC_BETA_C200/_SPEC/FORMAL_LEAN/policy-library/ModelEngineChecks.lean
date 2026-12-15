@@ -1,8 +1,25 @@
 import PilotGuarantees
 import ModelCompilerRecords
 import BehaviorTraits.end_failed_invocations_without_retry_or_fallback
+import BehaviorTraits.use_declared_model
 
 open Anechoic.Programmatic FormalSpec ModelCompiler
+
+private def declared_value (model : Option Nat) (_ : Unit) : Option Nat := model
+
+example : uses_declared_model declared_value (fun model _ => model) := by
+  intro model key
+  rfl
+
+example : ¬ uses_declared_model declared_value (fun _ _ => some 2) := by
+  intro uses_model
+  have changed := uses_model (some 3) ()
+  simp [declared_value] at changed
+
+example : ¬ uses_declared_model declared_value (fun model _ => some (model.getD 2)) := by
+  intro uses_model
+  have missing := uses_model none ()
+  simp [declared_value] at missing
 
 #guard rebuild_model.caller.permits "Engine Runtime" && rebuild_model.caller.permits "API Backend"
 #guard rebuild_model.side_effects.contains (.db "canon.ops_canon_attempts" .rw)

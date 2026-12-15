@@ -135,6 +135,12 @@ only after an explicit terminal outcome. It uses the
 for error delivery, status, call and effect authority, real success,
 and failure settlement. It makes no idempotency claim.
 
+The Solution adopts [Use Declared Model](../../01_draft/AN-S-5860@1-draft-SPEC-BEHAVIOR_TRAIT--use-declared-model.md).
+Resolve Template schemas, status rules, Relation declarations, and
+Model-owned defaults from the admitted Model. Check implementation
+dependencies and exercise changed and missing declarations before
+claiming conformance.
+
 The inherited C200 Method Standards apply to C213 and its source.
 They remain outside the Boundaries, Contract, and Solution declarations.
 The [rule inventory](../../_SPEC/FORMAL_LEAN/README.md#programmatic-beta-rules)
