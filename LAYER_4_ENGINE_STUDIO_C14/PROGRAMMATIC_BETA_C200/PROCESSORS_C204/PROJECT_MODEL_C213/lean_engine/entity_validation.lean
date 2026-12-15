@@ -37,11 +37,11 @@ structure CompiledPropertyRule where
   authority : Option String
   declaration_issue : Option String
   has_value_rule : Bool
-  accepts : AtomFamily → List String → Json → Except String Unit
-  witness_candidates : AtomFamily → List String → List Json
+  accepts : AtomFamily → Json → Except String Unit
+  witness_candidates : AtomFamily → List Json
 
 def compile_property_rule (property : PropertyManifest) (codec : EntityValueCodec property.value.format)
-    (extensions : AtomFamily → List String → List property.value.format := fun _ _ => []) :
+    (extensions : AtomFamily → List property.value.format := fun _ => []) :
     CompiledPropertyRule where
   ref := property.ref
   owner := property.subject
@@ -51,18 +51,18 @@ def compile_property_rule (property : PropertyManifest) (codec : EntityValueCode
   authority := property.value.authority
   declaration_issue := property_declaration_validation.check property
   has_value_rule := property.value.rule.isSome
-  witness_candidates := fun family custom =>
+  witness_candidates := fun family =>
     match property.value.rule with
-    | some .open_list => (extensions family custom).map codec.encode
+    | some .open_list => (extensions family).map codec.encode
     | some (.closed_list values) => values.map codec.encode
     | some (.predicate _ _ witness) => witness.toList.map codec.encode
     | none => []
-  accepts := fun family custom value => do
+  accepts := fun family value => do
     let decoded ← codec.decode value
     let allowed :=
       match property.value.rule with
       | none => true
-      | some .open_list => (extensions family custom).any (fun entry => @decide _ (codec.equality decoded entry))
+      | some .open_list => (extensions family).any (fun entry => @decide _ (codec.equality decoded entry))
       | some (.closed_list values) => values.any (fun entry => @decide _ (codec.equality decoded entry))
       | some (.predicate _ decision _) => @decide _ (decision decoded)
     unless allowed do throw "Value violates its Property rule"
@@ -93,7 +93,6 @@ structure ModelEntity where
   properties : List CompiledPropertyRule
   template : Option EntityTemplate := none
   model_config_templates : List AtomTemplate := []
-  custom_ticket_statuses : List String := []
   value_witnesses : List (List String × Json) := []
   instance_rules : List EntityInstanceRule := []
   instance_witness : Option Json := none
@@ -108,7 +107,6 @@ structure CompiledEntity where
   is_asset : Bool
   template : Option AtomTemplate
   properties : List EffectiveProperty
-  custom_ticket_statuses : List String
   instance_rules : List EntityInstanceRule
 
 def model_parent_label (address relation : String) : String :=
@@ -181,7 +179,7 @@ private def atom_role_nodes : List (NodeRef × AtomFamily) :=
    (⟨ticket_issue_parent.source⟩, .ticket), (⟨ticket_asset_parent.source⟩, .ticket)]
 
 private def base_atom_id (reference : String) : Bool :=
-  ((compile_property_rule Atom.Header.Identity.id string_value_codec).accepts .spec [] (.str reference)).isOk
+  ((compile_property_rule Atom.Header.Identity.id string_value_codec).accepts .spec (.str reference)).isOk
 
 private def exact_atom_revision (reference : String) : Bool :=
   match reference.splitOn "@" with
@@ -301,9 +299,9 @@ private def validate_inherited_values (entity : ModelEntity) (family : AtomFamil
   if expects_value && !restricted.isEmpty && (required || restricted.length > 1) then
     let supplied := entity.value_witnesses.filterMap fun (path, value) =>
       if path == property.path then some value else none
-    let candidates := supplied ++ restricted.flatMap (fun rule => rule.witness_candidates family entity.custom_ticket_statuses)
+    let candidates := supplied ++ restricted.flatMap (fun rule => rule.witness_candidates family)
     unless candidates.any (fun value =>
-        property.rules.all (fun rule => (rule.accepts family entity.custom_ticket_statuses value).isOk)) do
+        property.rules.all (fun rule => (rule.accepts family value).isOk)) do
       throw s!"{model_path property.path}: inherited value rules have no verified common value"
 
 private def atom_family_bindings := [spec_atom_family, ticket_atom_family, project_config_atom_family]
@@ -355,7 +353,7 @@ private def compile_inherited_instance_rules (lineage : List String)
   return applied
 
 private def atom_instance_constraint_properties : List PropertyRef :=
-  ((atom_status_constraint []).properties ++ atom_summary_status_constraint.properties ++ atom_template_constraint.properties ++
+  (atom_status_constraint.properties ++ atom_summary_status_constraint.properties ++ atom_template_constraint.properties ++
     ticket_navigation_label_constraint.properties ++ atom_parent_relations_constraint.properties ++
     component_manifest_container_constraint.properties ++
     spec_header_metadata_constraint.properties ++ atom_context_role_constraint.properties ++
@@ -413,8 +411,7 @@ private def compile_model_entity (entity : ModelEntity) : Except String Compiled
     unless (inherited ++ references).any (·.ref == reference) do
       throw s!"{model_path reference.path}: missing Property required by the Atom Model"
   let instance_rules ← compile_inherited_instance_rules lineage (inherited ++ additions) entity.instance_rules
-  return ⟨kind, family, lineage.contains ticket_asset_parent.source, template, properties,
-    entity.custom_ticket_statuses, instance_rules⟩
+  return ⟨kind, family, lineage.contains ticket_asset_parent.source, template, properties, instance_rules⟩
 
 private structure PropertyOccurrence where
   label : String
@@ -448,7 +445,7 @@ private def validate_occurrences (entity : CompiledEntity) :
           unless cardinality_allows rule.values occurrence.values.size do
             throw s!"{child_path}: invalid value count"
           for value in occurrence.values do
-            (rule.accepts entity.family entity.custom_ticket_statuses value).mapError (fun issue =>
+            (rule.accepts entity.family value).mapError (fun issue =>
               s!"{child_path}: {issue}")
       for occurrence in matching do
         validate_occurrences entity fuel child.path occurrence.children
@@ -570,10 +567,10 @@ private def validate_compiled_instance (entity : CompiledEntity) (input : Json)
   match ← instance_values input Atom.Header.Revision.status.ref.path with
   | some #[.str status] =>
     let admission : Decidable
-        ((atom_status_constraint entity.custom_ticket_statuses).holds (entity.family, status)) :=
-      inferInstanceAs (Decidable (status ∈ allowed_atom_statuses entity.family entity.custom_ticket_statuses))
+        (atom_status_constraint.holds (entity.family, status)) :=
+      inferInstanceAs (Decidable (status ∈ allowed_atom_statuses entity.family))
     unless @decide _ admission do
-      throw s!"Header.Revision.status: {(atom_status_constraint entity.custom_ticket_statuses).name}"
+      throw s!"Header.Revision.status: {atom_status_constraint.name}"
     let summary ← match ← instance_values input Atom.Content.summary.ref.path with
       | none => pure none
       | some #[.str text] => pure (some text)
@@ -637,8 +634,10 @@ def validate_lifecycle_transition (edge : LifecycleTransition) (entity : ModelEn
     (revision : Json) (descendants : Option (List ArchiveDescendant) := none) : Except String Unit := do
   unless (← instance_values revision Atom.Header.Revision.status.ref.path) == some #[.str edge.to_status] do
     throw "Header.Revision.status: does not match the lifecycle destination"
+  let compiled ← validate_model_entity entity
+  unless atom_revision_status_move compiled.family edge do
+    throw "Header.Revision.status: a status move must go forward or stay within Current"
   if edge.validate_revision || edge.to_status == "archived" then
-    let compiled ← validate_model_entity entity
     if edge.validate_revision then validate_compiled_instance compiled revision
     if edge.to_status == "archived" then
       let _ ← validate_instance_identity compiled revision

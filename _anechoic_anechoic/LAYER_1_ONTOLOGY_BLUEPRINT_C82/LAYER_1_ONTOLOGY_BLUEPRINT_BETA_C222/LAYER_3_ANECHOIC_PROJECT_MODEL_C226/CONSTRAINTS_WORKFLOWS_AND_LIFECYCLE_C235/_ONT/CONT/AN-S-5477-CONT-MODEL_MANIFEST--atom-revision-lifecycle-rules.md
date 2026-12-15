@@ -9,6 +9,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C235
   IS_REPLACEMENT_FOR:
+  - AN-S-5477@6
   - AN-S-5477@5
   - AN-S-5477@4
   - AN-S-5477@3
@@ -16,7 +17,7 @@ Relations:
   - AN-S-5477@2
 State:
   Status: active
-  Version: 6
+  Version: 7
 ---
 
 ## Summary
@@ -25,28 +26,48 @@ Atom Revision Lifecycle Rules
 
 ## Meaning
 
-Draft revisions are editable and Current Assets can also be edited.
-Assets admit every Current Status. The Task branch determines when direct Archive checks descendants. Navigation labels have no effect.
+Draft revisions and Assets outside Complete and Archived are editable.
+Immutable revisions can move through permitted status changes. Rename
+an immutable revision's carrier only as part of a status change.
 
 ## Formal Manifest
 
 ```lean
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.model_manifest_atom_template_model_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.model_manifest_atom_family_format
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.constraint_manifest_atom_status_instance_constraint_manifest
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.CONSTRAINTS_WORKFLOWS_AND_LIFECYCLE_C235.model_manifest_lifecycle_manifest_base_types
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.model_manifest_status_group_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.model_manifest_ticket_status_values_manifest
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.model_manifest_ticket_filename_code_manifest
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.CONSTRAINTS_WORKFLOWS_AND_LIFECYCLE_C235.lifecycle_manifest_ticket_revision_lifecycle_manifest
 namespace Anechoic.Model
 open Anechoic.RelationModel
 
-def atom_revision_editable (group : Atom.Header.Revision.StatusGroup) (is_asset : Bool) : Bool :=
-  group == .draft || (is_asset && group == .current)
+def atom_revision_editable (family : AtomFamily) (is_asset : Bool) (status : String) : Bool :=
+  status == "draft" ||
+    (family == .ticket && is_asset && current_ticket_statuses.contains status &&
+      !ticket_complete_statuses.contains status)
+
+private def status_group_rank : Atom.Header.Revision.StatusGroup → Nat
+  | .draft => 0
+  | .future => 1
+  | .current => 2
+  | .archived => 3
+
+def atom_revision_status_move (family : AtomFamily) (edge : LifecycleTransition) : Bool :=
+  let group := fun status => ((atom_status_groups family).find? (·.1 == status)).map Prod.snd
+  match group edge.from_status, group edge.to_status with
+  | some source, some target =>
+      edge.from_status != edge.to_status &&
+        (status_group_rank source < status_group_rank target || (source == .current && target == .current))
+  | _, _ => false
 
 def ticket_revision_status_applicable (kind : TicketRevisionKind) (status : String) : Bool :=
   match kind with
   | .task => status != "resolved"
   | .issue => status != "done"
-  | .asset => true
+  | .asset => status != "resolved"
 
 def ticket_revision_kind (template : AtomTemplate) : Option TicketRevisionKind :=
   match ticket_role template with
@@ -66,9 +87,9 @@ def find_lifecycle_transition (lifecycle : LifecycleManifest) (from_status : Str
     edge.to_status == target && (to_status.isSome || edge.effect == .promote))
 
 def find_ticket_lifecycle_transition (kind : TicketRevisionKind) (from_status : String)
-    (to_status : Option String) (custom_ticket_statuses : List String := [])
+    (to_status : Option String)
     (descendants : Option (List ArchiveDescendant) := none) : Option LifecycleTransition := do
-  let edge ← find_lifecycle_transition (ticket_revision_lifecycle_for custom_ticket_statuses) from_status to_status
+  let edge ← find_lifecycle_transition ticket_revision_lifecycle from_status to_status
   guard (ticket_revision_status_applicable kind edge.from_status &&
     ticket_revision_status_applicable kind edge.to_status)
   (check_ticket_direct_archive kind edge.to_status descendants).toOption

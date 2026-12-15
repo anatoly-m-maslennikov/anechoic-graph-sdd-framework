@@ -263,11 +263,7 @@ private def compile_property_term (name : Name) (allowed_values : Array Name) : 
     if belongs then
       let expression : TSyntax `term := ⟨(mkIdent extension).raw⟩
       extensions := extensions.push (← `(($expression).value))
-  if name == ``Atom.Header.Revision.status then
-    `(compile_property_rule $(mkIdent name) $(mkIdent codec)
-      (fun family custom => allowed_atom_statuses family custom ++ [$extensions,*]))
-  else
-    `(compile_property_rule $(mkIdent name) $(mkIdent codec) (fun _ _ => [$extensions,*]))
+  `(compile_property_rule $(mkIdent name) $(mkIdent codec) (fun _ => [$extensions,*]))
 
 private def node_manifest_import_issue (base : String) (placement : Option (String × String))
     (actual extra_imports : List String) : Option String := do

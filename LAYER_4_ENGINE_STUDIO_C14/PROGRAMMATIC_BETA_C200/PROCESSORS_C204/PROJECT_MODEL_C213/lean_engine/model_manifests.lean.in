@@ -311,10 +311,10 @@ example : atom_status_constraint.holds (.project_config, "ready") := by
   change "ready" ∈ allowed_atom_statuses .project_config
   decide
 
-example : ("needs_review", Atom.Header.Revision.StatusGroup.current) ∈ atom_status_groups .ticket ["needs_review"] := by
+example : "needs_review" ∉ allowed_atom_statuses .ticket := by
   decide
 
-example : "ready" ∉ allowed_atom_statuses .ticket ["ready"] := by
+example : "ready" ∉ allowed_atom_statuses .ticket := by
   decide
 
 example : ¬ atom_status_constraint.holds (.spec, "in_queue") := by
@@ -546,7 +546,10 @@ theorem atom_header_state_status_shape :
     (Atom.Header.Revision.status.cardinality, Atom.Header.Revision.status.value.cardinality) = (exactly 1, exactly 1) ∧
     Atom.Header.Revision.status.value.format = String := ⟨rfl, rfl⟩
 
-theorem atom_status_accepts_declared_values : Atom.Header.Revision.status.value.rule = some .open_list := rfl
+theorem atom_status_accepts_declared_values :
+    Atom.Header.Revision.status.value.rule =
+      some (.closed_list ((base_atom_status_groups ++ specification_status_groups ++
+        project_config_status_groups ++ ticket_status_groups).map Prod.fst).eraseDups) := rfl
 
 theorem atom_header_state_version_shape :
     (Atom.Header.Revision.version.cardinality, Atom.Header.Revision.version.value.cardinality) = (exactly 1, exactly 1) ∧

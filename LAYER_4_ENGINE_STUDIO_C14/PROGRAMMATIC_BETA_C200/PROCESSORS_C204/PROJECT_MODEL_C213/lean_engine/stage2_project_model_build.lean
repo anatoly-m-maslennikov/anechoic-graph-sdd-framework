@@ -29,19 +29,63 @@ private structure PreparedManifest where
 private def standard_module (name : Lean.Name) : Bool :=
   [`Init, `Lean, `Std].contains name.getRoot
 
-private def project_import_admitted : ModelLayer → ModelLayer → Bool
-  | .abstract, .abstract | .project, .abstract | .project, .project => true
-  | _, _ => false
+private def project_import_admitted : ModelLayer → Bool
+  | .abstract | .project => true
+  | .edsl => false
 
-private def prepare_manifest (layers : Std.HashMap Lean.Name ModelLayer) (entry : ActiveModelManifest) :
+private partial def template_data : Lean.Syntax → Bool
+  | .atom .. | .ident .. => true
+  | .node _ kind args =>
+    [`null, `str, `num, `fieldIdx, `«term[_]», `Lean.Parser.Term.dotIdent,
+      `Lean.Parser.Term.proj, `Lean.Parser.Term.anonymousCtor, `Lean.Parser.Term.paren,
+      `Lean.Parser.Term.structInstFields, `Lean.Parser.Term.structInstField,
+      `Lean.Parser.Term.structInstLVal, `Lean.Parser.Term.structInstFieldDef].contains kind &&
+      args.all template_data
+  | .missing => false
+
+private def project_template_syntax (env : Lean.Environment) (input : Lean.Parser.InputContext)
+    (body : Lean.Parser.ModuleParserState) : Except String Unit := do
+  let mut state := body
+  let mut found := false
+  repeat
+    let (command, next, diagnostics) := Lean.Parser.parseCommand input { env, options := {} } state {}
+    if diagnostics.hasErrors then throw "Invalid Lean in the Project Template declaration"
+    if command.isOfKind `Lean.Parser.Command.eoi then break
+    state := next
+    if command.isOfKind `Lean.Parser.Command.open ||
+        command.isOfKind `Lean.Parser.Command.namespace ||
+        command.isOfKind `Lean.Parser.Command.end then
+      continue
+    let definition := command[1]
+    let signature := definition[2]
+    let annotation := signature[1][0][1]
+    let value := definition[3]
+    unless !found && command.isOfKind `Lean.Parser.Command.declaration &&
+        (command[0].getArgs.all (·.getNumArgs == 0)) &&
+        definition.isOfKind `Lean.Parser.Command.definition && signature[0].getNumArgs == 0 &&
+        annotation.isIdent && [`AtomTemplate, `Anechoic.Model.AtomTemplate].contains annotation.getId &&
+        value.isOfKind `Lean.Parser.Command.whereStructInst && value[2].getNumArgs == 0 &&
+        definition[4].getNumArgs == 0 do
+      throw "Project Config can add one AtomTemplate definition per Manifest in MVP"
+    unless template_data value[1] do
+      throw "Project Template fields must use data values or declared references"
+    found := true
+  unless found do throw "Project Config Manifest must declare an additional AtomTemplate"
+
+private def prepare_manifest (env : Lean.Environment)
+    (layers : Std.HashMap Lean.Name ModelLayer) (entry : ActiveModelManifest) :
     IO (Except (List ManifestWarning) PreparedManifest) := do
   let issues := build_diagnostics entry.family .model entry.template_id entry.viewpoint entry.header_valid entry.body
   if !issues.isEmpty then return .error (issues.map (manifest_diagnostic entry.source))
+  if entry.family != .project_config || !(["model_manifest", "manifest"].contains entry.template_id) then
+    return .error [manifest_diagnostic entry.source
+      ⟨"Formal Manifest", .error, "Project Config can add only Templates in MVP"⟩]
   match formal_lean_source entry.body "Formal Manifest" with
   | .error issue =>
     return .error [manifest_diagnostic entry.source ⟨"Formal Manifest", .error, issue⟩]
   | .ok code =>
-    let (header, _, messages) ← Lean.Parser.parseHeader (Lean.Parser.mkInputContext code entry.source.path)
+    let input := Lean.Parser.mkInputContext code entry.source.path
+    let (header, body, messages) ← Lean.Parser.parseHeader input
     if messages.hasErrors then
       let rendered ← messages.toList.mapM (m := BaseIO) Lean.Message.toString
       let diagnostic := String.intercalate "\n" rendered
@@ -52,12 +96,13 @@ private def prepare_manifest (layers : Std.HashMap Lean.Name ModelLayer) (entry 
         ⟨"Formal Manifest", .error, s!"Reserved Lean standard module {entry.module_name}"⟩]
     if !(decide imports.Nodup) then
       return .error [manifest_diagnostic entry.source ⟨"Formal Manifest", .error, "Duplicate Manifest import"⟩]
-    let layer := layers[entry.module_name]?.getD .project
     if let some target := imports.find? (fun name =>
-        standard_module name || !(layers[name]?.any (project_import_admitted layer))) then
+        standard_module name || !(layers[name]?.any project_import_admitted)) then
       return .error [manifest_diagnostic entry.source
         ⟨"Formal Manifest", .error, s!"Import {target} is outside the admitted Model layer dependencies"⟩]
-    return .ok ⟨⟨entry.source, entry.module_name, layer, code⟩, imports, entry.project_parent⟩
+    if let .error issue := project_template_syntax env input body then
+      return .error [manifest_diagnostic entry.source ⟨"Formal Manifest", .error, issue⟩]
+    return .ok ⟨⟨entry.source, entry.module_name, .project, code⟩, imports, entry.project_parent⟩
 
 private def waiting_on (entry : PreparedManifest) (pending accepted : List ModelContribution) :
     List ManifestSource :=
@@ -84,7 +129,8 @@ private def check_model (compile_model : List ModelContribution → IO (Except M
 
 -- The compiler checks the candidate with the effective Model and returns its content pin.
 -- The canonical base is validated before any Project extension is attempted.
-def build_stage2_project_model (canonical_hash : String) (published : Option ProjectModelPin)
+def build_stage2_project_model (parser_env : Lean.Environment)
+    (canonical_hash : String) (published : Option ProjectModelPin)
     (canonical : List ModelContribution) (active : List ActiveModelManifest)
     (compile_model : List ModelContribution → IO (Except ModelCompileError ProjectModelPin)) :
     IO ProjectModelBuildDecision := do
@@ -98,6 +144,7 @@ def build_stage2_project_model (canonical_hash : String) (published : Option Pro
   let mut candidate := initial
   if candidate.canonical_hash != canonical_hash then
     return decide_project_model_build canonical_hash published false [] baseline
+  if active.isEmpty then return decide_project_model_build canonical_hash published false [] baseline
 
   let layers := active.foldl (fun layers entry => layers.insert entry.module_name .project)
     ({} : Std.HashMap Lean.Name ModelLayer)
@@ -105,9 +152,12 @@ def build_stage2_project_model (canonical_hash : String) (published : Option Pro
   let mut pending : List PreparedManifest := []
   let mut warnings := #[]
   for entry in active.mergeSort (fun left right => left.source.path ≤ right.source.path) do
-    match ← prepare_manifest layers entry with
-    | .ok prepared => pending := prepared :: pending
-    | .error issues => warnings := warnings ++ issues.toArray
+    if let some retained := canonical.find? (·.module_name == entry.module_name) then
+      warnings := warnings.push ⟨entry.source, .duplicate_module entry.module_name retained.source⟩
+    else
+      match ← prepare_manifest parser_env layers entry with
+      | .ok prepared => pending := prepared :: pending
+      | .error issues => warnings := warnings ++ issues.toArray
   pending := pending.reverse
   let mut effective := canonical
   let mut accepted : List ModelContribution := []
@@ -127,7 +177,7 @@ def build_stage2_project_model (canonical_hash : String) (published : Option Pro
     else if let some dependency := unavailable_dependency entry active effective then
       warnings := warnings.push ⟨manifest.source, .unavailable_dependency dependency⟩
     else
-      let next := effective.filter (·.module_name != manifest.module_name) ++ [manifest]
+      let next := effective ++ [manifest]
       match ← check_model compile_model next with
       | .error (.manifest_rejected issue) =>
         warnings := warnings.push (manifest_diagnostic manifest.source ⟨"Formal Manifest", .error, issue⟩)

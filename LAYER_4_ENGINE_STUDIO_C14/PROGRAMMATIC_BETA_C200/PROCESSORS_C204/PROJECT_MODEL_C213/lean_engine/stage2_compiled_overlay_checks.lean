@@ -12,11 +12,17 @@ private def project (file : String) (name : Lean.Name) (code : String)
     (parent : Option ManifestSource := none) : ActiveModelManifest :=
   ⟨⟨file, none⟩, name, .project_config, "model_manifest", some "ONT/CONT", true, formal_body name.toString code, parent⟩
 
+private def template_code (name token : String) : String :=
+  s!"def {name} : Anechoic.Model.AtomTemplate where\n  name := {repr name}\n  scope := .project_config\n" ++
+    s!"  parent := Anechoic.Model.project_config_atom_family.1\n  token := {token}"
+
 private def run_lean (root : System.FilePath) (name code : String) : IO IO.Process.Output := do
   let lean ← IO.appPath
+  let search_path ← IO.getEnv "LEAN_PATH"
   IO.FS.writeFile (root / s!"{name}.lean") code
   IO.Process.output {
-    cmd := lean.toString, cwd := some root, env := #[("LEAN_PATH", some root.toString)],
+    cmd := lean.toString, cwd := some root,
+    env := #[("LEAN_PATH", some (System.SearchPath.separator.toString.intercalate (root.toString :: search_path.toList)))],
     args := #["-DwarningAsError=true", "-o", s!"{name}.olean", s!"{name}.lean"] }
 
 private def required_imports (manifest : ModelContribution) : IO (List Lean.Name) := do
@@ -43,22 +49,25 @@ private def compile (model : List ModelContribution) : IO (Except ModelCompileEr
     return .ok ⟨"canonical", toString (hash (model.map (·.code)))⟩
 
 private def base : ModelContribution :=
-  ⟨⟨"canonical/Base.md", none⟩, `Base, .project, "def canonical_value : Nat := 1"⟩
+  ⟨⟨"canonical/Base.md", none⟩, `Base, .project, "import model_manifests\ndef canonical_value : String := \"base\""⟩
 
-private def check_order_and_skips : IO Unit := do
-  let provider := project "z-provider.md" `Provider "import Base\ndef supplied : Nat := canonical_value"
-  let child := project "b-child.md" `Child "import Provider\ndef consumed : Nat := supplied"
-  let grandchild := project "a-grandchild.md" `Grandchild "def nested : Nat := 1" (some child.source)
-  let broken := project "c-broken.md" `Broken "def invalid : Nat := \"wrong type\""
-  let skipped := project "d-dependent.md" `Dependent "import Broken\ndef after_broken := 1"
+private def check_order_and_skips (parser_env : Lean.Environment) : IO Unit := do
+  let provider := project "z-provider.md" `Provider ("import Base\n" ++ template_code "supplied" "canonical_value")
+  let child := project "b-child.md" `Child ("import Provider\n" ++ template_code "consumed" "supplied.name")
+  let grandchild := project "a-grandchild.md" `Grandchild
+    ("import Base\n" ++ template_code "nested" "\"nested\"") (some child.source)
+  let broken := project "c-broken.md" `Broken ("import Base\n" ++ template_code "invalid" "123")
+  let skipped := project "d-dependent.md" `Dependent ("import Broken\n" ++ template_code "after_broken" "\"after_broken\"")
   let legacy := { project "e-legacy.md" `Legacy "" with body := "## Summary\nLegacy\n\n## Claim\nOld.\n" }
   let bad_header := { project "f-header.md" `Header "def forbidden := 1" with header_valid := false }
   let wrong_viewpoint := { project "g-view.md" `View "def forbidden := 1" with viewpoint := some "SWE/QA" }
-  let first_cycle := project "h-cycle.md" `CycleA "import CycleB\ndef a := 1"
-  let second_cycle := project "i-cycle.md" `CycleB "import CycleA\ndef b := 1"
-  let cycle_user := project "j-cycle-user.md" `CycleUser "import CycleA\ndef blocked := 1"
-  let independent := project "k-independent.md" `Independent "def independent := 1"
-  let conflicting := project "l-conflict.md" `Conflict "def independent := true"
+  let first_cycle := project "h-cycle.md" `CycleA ("import CycleB\n" ++ template_code "a" "\"cycle_a\"")
+  let second_cycle := project "i-cycle.md" `CycleB ("import CycleA\n" ++ template_code "b" "\"cycle_b\"")
+  let cycle_user := project "j-cycle-user.md" `CycleUser ("import CycleA\n" ++ template_code "blocked" "\"blocked\"")
+  let independent := project "k-independent.md" `Independent
+    ("import Base\n" ++ template_code "independent" "\"independent\"")
+  let conflicting := project "l-conflict.md" `Conflict
+    ("import Base\n" ++ template_code "independent" "\"conflicting\"")
   let old_parent := { grandchild with
     source := ⟨"old-parent.md", none⟩
     module_name := `OldParent
@@ -69,7 +78,7 @@ private def check_order_and_skips : IO Unit := do
     compile model
   let roster := [grandchild, child, broken, skipped, legacy, bad_header, wrong_viewpoint,
     first_cycle, second_cycle, cycle_user, independent, conflicting, provider, old_parent]
-  let outcome ← build_stage2_project_model "canonical" none [base] roster.reverse validate
+  let outcome ← build_stage2_project_model parser_env "canonical" none [base] roster.reverse validate
   require "imports and exact parents precede consumers, and ready branches continue"
     ((← attempts.get) == [`Base, `Broken, `Independent, `Conflict, `Provider, `Child, `Grandchild])
   require "valid Model publishes with every skip reported"
@@ -93,46 +102,61 @@ private def check_order_and_skips : IO Unit := do
       | .diagnostic issue => (issue.message.splitOn "already contains").length > 1
       | _ => false)
 
-private def check_overrides : IO Unit := do
+private def check_template_additions (parser_env : Lean.Environment) : IO Unit := do
   let consumer : ModelContribution := ⟨⟨"canonical/Consumer.md", none⟩, `Consumer, .project,
-    "import Base\ndef required : Nat := canonical_value"⟩
-  let bad := project "a-bad.md" `Base "def canonical_value : String := \"wrong type\""
-  let good := project "b-good.md" `Base "def canonical_value : Nat := 2"
-  let duplicate := project "c-duplicate.md" `Base "def canonical_value : Nat := 3"
+    "import Base\ndef required : String := canonical_value"⟩
+  let override := project "a-override.md" `Base ("import Consumer\n" ++ template_code "replacement" "\"replacement\"")
+  let non_template := project "b-non-template.md" `Other "import Base\ndef forbidden : String := canonical_value"
+  let good := project "c-good.md" `Additional ("import Base\n" ++ template_code "additional" "\"additional\"")
+  let duplicate := project "d-duplicate.md" `Additional ("import Base\n" ++ template_code "other" "\"other\"")
+  let mixed := project "e-two-declarations.md" `Mixed
+    ("import Base\n" ++ template_code "mixed" "\"mixed\"" ++ "\ndef forbidden : Nat := 1")
+  let wrong_manifest := { good with
+    source := ⟨"f-wrong-manifest.md", none⟩
+    module_name := `WrongManifest
+    template_id := "property_manifest" }
+  let executable := project "g-executable-field.md" `Executable
+    ("import Base\n" ++ template_code "executable" "by exact \"executable\"")
   let canonical := [base, consumer]
   let .ok baseline ← compile canonical
     | throw (IO.userError "Expected the Canonical fixture to compile")
-  let committed ← build_stage2_project_model "canonical" (some baseline) canonical [duplicate, bad, good] compile
-  let .publish published := committed.result | throw (IO.userError "Expected the first valid whole Manifest override")
-  require "a rejected replacement reports the affected canonical consumer"
-    (committed.warnings.any fun warning => warning.source == bad.source &&
-      match warning.reason with
-      | .diagnostic issue => (issue.message.splitOn "Type mismatch").length > 1
-      | _ => false)
+  let committed ← build_stage2_project_model parser_env "canonical" (some baseline) canonical
+    [duplicate, wrong_manifest, mixed, executable, override, non_template, good] compile
+  let .publish published := committed.result | throw (IO.userError "Expected a fresh Project Config Template")
+  require "a canonical module cannot be replaced with a Template"
+    (committed.warnings.contains ⟨override.source, .duplicate_module `Base base.source⟩)
+  require "non-Template and mixed declarations have source warnings"
+    ([non_template, mixed, wrong_manifest, executable].all fun entry =>
+      committed.warnings.any (·.source == entry.source))
   require "a second valid declaration is skipped"
-    (committed.warnings.contains ⟨duplicate.source, .duplicate_module `Base good.source⟩)
-  let cleared ← build_stage2_project_model "canonical" (some published) canonical [] compile
-  require "removing the last override returns the canonical content for publication"
+    (committed.warnings.contains ⟨duplicate.source, .duplicate_module `Additional good.source⟩)
+  let .ok expected ← compile (canonical ++ [⟨good.source, good.module_name, .project,
+      "import Base\n" ++ template_code "additional" "\"additional\"" ++ "\n"⟩])
+    | throw (IO.userError "Expected only the accepted Template addition")
+  require "the published Model retains the canonical modules and only the first permitted Template" (published == expected)
+  let cleared ← build_stage2_project_model parser_env "canonical" (some published) canonical [] compile
+  require "removing the last addition returns the canonical content for publication"
     (cleared.result == .publish baseline && cleared.warnings.isEmpty)
-  let unchanged ← build_stage2_project_model "canonical" (some baseline) canonical [] compile
+  let unchanged ← build_stage2_project_model parser_env "canonical" (some baseline) canonical [] compile
   require "the same canonical content requires no publication" (unchanged.result == .unchanged baseline)
-  let all_failed ← build_stage2_project_model "canonical" (some published) canonical [bad] compile
+  let all_failed ← build_stage2_project_model parser_env "canonical" (some published) canonical [non_template] compile
   require "all supplied but invalid retains the previous Model and fails"
     (all_failed.result == .failed .all_manifests_skipped (.project published) &&
       all_failed.warnings.length == 1)
-  let failure ← build_stage2_project_model "canonical" (some published) [consumer] [good] compile
+  let failure ← build_stage2_project_model parser_env "canonical" (some published) [consumer] [good] compile
   require "a failed canonical base stops before Project Manifests"
     (failure.warnings.isEmpty && match failure.result with
       | .failed (.canonical_validation_failed _) (.project serving) => serving == published
       | _ => false)
 
-private def check_import_layers : IO Unit := do
+private def check_import_layers (parser_env : Lean.Environment) : IO Unit := do
   let edsl : ModelContribution := ⟨⟨"canonical/Primitive.md", none⟩, `Primitive, .edsl,
     "import Lean\ndef primitive : Nat := 1"⟩
   let higher : ModelContribution := ⟨⟨"canonical/Abstract.md", none⟩, `Abstract, .abstract,
-    "import Primitive\ndef abstract_value : Nat := primitive"⟩
-  let uses_abstract := project "allowed.md" `Allowed "import Abstract\ndef result := abstract_value"
-  let uses_project := project "peer.md" `Peer "import Allowed\ndef peer_result := result"
+    "import Primitive\ndef abstract_value : String := toString primitive"⟩
+  let uses_abstract := project "allowed.md" `Allowed
+    ("import Abstract\nimport Base\n" ++ template_code "result" "abstract_value")
+  let uses_project := project "peer.md" `Peer ("import Allowed\n" ++ template_code "peer_result" "result.name")
   let uses_edsl := project "edsl.md" `Disallowed "import Primitive\ndef forbidden := primitive"
   let uses_std := project "standard.md" `UsesLean "import Lean\ndef forbidden := true"
   let uses_unknown := project "unknown.md" `Unknown "import Missing\ndef forbidden := true"
@@ -145,7 +169,7 @@ private def check_import_layers : IO Unit := do
   let validate := fun (model : List ModelContribution) => do
     attempted.modify (· ++ (model.getLast?.map (·.module_name)).toList)
     compile model
-  let outcome ← build_stage2_project_model "canonical" none [edsl, higher, base]
+  let outcome ← build_stage2_project_model parser_env "canonical" none [edsl, higher, base]
     (bad ++ [uses_project, uses_abstract]) validate
   require "only admitted L2 and L3 imports reach compilation"
     ((← attempted.get) == [`Base, `Allowed, `Peer])
@@ -154,16 +178,18 @@ private def check_import_layers : IO Unit := do
   require "the independently admitted Project Model publishes"
     (match outcome.result with | .publish _ => true | _ => false)
   let abstract_override := project "replacement.md" `Abstract "def abstract_value : Nat := 2"
-  let override ← build_stage2_project_model "canonical" none [edsl, higher, base]
+  let override ← build_stage2_project_model parser_env "canonical" none [edsl, higher, base]
     [abstract_override, uses_abstract] compile
-  require "a whole replacement can still satisfy both Project and destination layer imports"
-    (override.warnings.isEmpty && match override.result with | .publish _ => true | _ => false)
+  require "a canonical abstract layer replacement is refused while a valid addition publishes"
+    (override.warnings.contains ⟨abstract_override.source, .duplicate_module `Abstract higher.source⟩ &&
+      match override.result with | .publish _ => true | _ => false)
 
-private def check_compiler_outage : IO Unit := do
-  let rejected := project "a-reject.md" `Rejected "def rejected : Nat := \"wrong type\""
-  let valid := project "b-valid.md" `Valid "def retained := 1"
-  let unavailable := project "c-unavailable.md" `Unavailable "def unavailable := true"
-  let later := project "d-later.md" `Later "def later := true"
+private def check_compiler_outage (parser_env : Lean.Environment) : IO Unit := do
+  let rejected := project "a-reject.md" `Rejected ("import Base\n" ++ template_code "rejected" "true")
+  let valid := project "b-valid.md" `Valid ("import Base\n" ++ template_code "retained" "\"retained\"")
+  let unavailable := project "c-unavailable.md" `Unavailable
+    ("import Base\n" ++ template_code "unavailable" "\"unavailable\"")
+  let later := project "d-later.md" `Later ("import Base\n" ++ template_code "later" "\"later\"")
   let prior : ProjectModelPin := ⟨"canonical", "already-serving"⟩
   let diagnostic := "Compiler disconnected before evaluating the candidate"
   let attempts ← IO.mkRef ([] : List Lean.Name)
@@ -172,7 +198,7 @@ private def check_compiler_outage : IO Unit := do
     if model.any (·.module_name == unavailable.module_name) then
       return .error (.compiler_unavailable diagnostic)
     compile model
-  let outcome ← build_stage2_project_model "canonical" (some prior) [base]
+  let outcome ← build_stage2_project_model parser_env "canonical" (some prior) [base]
     [later, rejected, unavailable, valid] validate
   require "compiler outage fails without publishing the previously accepted candidate"
     (outcome.result == .failed (.compiler_unavailable diagnostic) (.project prior))
@@ -181,17 +207,18 @@ private def check_compiler_outage : IO Unit := do
       outcome.warnings.map (·.source) == [rejected.source])
   let calls ← IO.mkRef 0
   let launch_error := IO.userError "Cannot launch the compiler"
-  let baseline ← build_stage2_project_model "canonical" none [base] [valid] fun _ => do
+  let baseline ← build_stage2_project_model parser_env "canonical" none [base] [valid] fun _ => do
     calls.modify (· + 1)
     throw launch_error
   require "compiler IO errors during Canonical validation are typed outages"
     (baseline.result == .failed (.compiler_unavailable launch_error.toString) (.canonical "canonical") &&
       baseline.warnings.isEmpty && (← calls.get) == 1)
 
-#eval show IO Unit from do
-  check_order_and_skips
-  check_overrides
-  check_import_layers
-  check_compiler_outage
-  IO.println "PASS compiler-backed Project Model order, cycles, skips, overrides, import layers and publication"
+run_cmd do
+  let parser_env ← Lean.getEnv
+  check_order_and_skips parser_env
+  check_template_additions parser_env
+  check_import_layers parser_env
+  check_compiler_outage parser_env
+  IO.println "PASS compiler-backed Project Model order, cycles, skips, template-only additions, import layers and publication"
   IO.println "PASS typed compiler outages stop Canonical and Project validation without publication"

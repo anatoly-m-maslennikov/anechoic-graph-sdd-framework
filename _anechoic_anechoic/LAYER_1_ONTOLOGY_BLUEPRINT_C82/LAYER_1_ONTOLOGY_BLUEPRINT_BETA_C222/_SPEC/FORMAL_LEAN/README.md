@@ -228,7 +228,7 @@ The optional constraints tree shows each declared Property and Axis cardinality,
 
 ## Template scope
 
-Model covers templates for ontology declarations such as Node, Property, Relation, and Axis. Project covers the Project root and the built-in Spec Atom templates. Ticket covers the Task and Issue templates. Project Config uses the same Model-scope templates as Specification. A Project Model uses `model_manifest` with family `project_config`.
+Model covers templates for ontology declarations such as Node, Property, Relation, and Axis. Project covers the Project root and the built-in Spec Atom templates. Ticket covers the Task and Issue templates. In MVP, Project Config uses `model_manifest` to add Atom Templates to the Project Model.
 
 Structure Manifest groups Component and Endpoint Manifests. They require `SWE` or a declared SWE subviewpoint. The selector `manifest` selects Model Manifest.
 
@@ -259,24 +259,23 @@ The Canonical package contains only retained Manifests and their import
 graph. The build fails if no L3 Manifest survives or the retained Model
 fails the full Lean checks.
 
-`stage2_project_model_build.lean` checks the Active Project roster and
-reads the Lean import headers. Project Manifests use the L3 import rule and
-also respect the destination layer when replacing a Canonical Manifest.
-Exact Project parents and imports are
-processed before their users. The builder tries each ready Manifest
-against the effective Model once. The first valid contribution to
-each module wins. A rejected Manifest or a cycle produces a source
-warning. A rejected replacement leaves the accepted Canonical or
-Project Manifest in the Model. A compiler outage or compiler I/O failure
-ends the build with a typed error, preserves earlier warnings, and keeps
-the serving Model.
+`stage2_project_model_build.lean` checks the Active Project Config
+roster against the Canonical Model. In MVP, each contribution adds one
+`AtomTemplate` in a fresh module. A template uses a Lean `def … where`
+with data fields and references. Project imports use the L3 rule.
+
+The builder processes exact parents and imports before their consumers.
+It tries each ready Manifest once and retains the first valid addition
+to each Project module. A refused Manifest, duplicate module, or
+dependency cycle produces a source warning. A compiler outage ends the
+build with a typed error and preserves the serving Model.
 
 `stage2_model_publication.lean` compares the validated content pin with
 the published pin. Empty Project input selects the Canonical Model.
 An all-skipped nonempty Project roster fails with its warnings.
 The compiler-backed suite exercises import order, cycles, combined
-Lean conflicts, whole-Manifest replacement and removal of the last
-Project override.
+Lean conflicts, refusal of Canonical replacements, and removal of the
+last Project Template.
 
 The tree has two required roots, **Anechoic Canonical Model** and `<Project name> Structure`. The optional `<Project name> Model` root appears when the Project declares a Model. Root IDs and kinds are stable.
 

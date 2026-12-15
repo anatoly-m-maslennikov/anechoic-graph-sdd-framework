@@ -22,7 +22,7 @@ open Lean Anechoic.RelationModel Anechoic.ManifestChecks Anechoic.AtomValidation
   (property_declaration_validation.check property).isSome
 
 #guard
-  let accepts := (compile_property_rule Atom.Header.Identity.id string_value_codec).accepts .spec []
+  let accepts := (compile_property_rule Atom.Header.Identity.id string_value_codec).accepts .spec
   (accepts (.str "AN-ADA-123")).isOk &&
     !(accepts (.str "AN-ada-123")).isOk &&
     !(accepts (.str "AN--123")).isOk
@@ -129,15 +129,11 @@ private def expect_result (label : String) (result : Except String α)
     (validate_model_entity (entity_model ticket_atom_family.1)) (some "Header.Directive.Template:")
   expect_result "A Task with a known Model kind does not need a Template" (validate_entity_instance ticket
     (fixture { ticket_sample with template := none }))
-  let customized : ModelEntity := {
-    entity_model ticket_atom_family.1 with
-      template := some ⟨"task", ticket_atom_family.1, []⟩, custom_ticket_statuses := ["review", "ready"]
-  }
   let mut differential := 0
   for (model, sample) in [(specification, ({} : AtomFixture)), (ticket, ticket_sample),
-      (config, { family := .project_config }), (customized, ticket_sample)] do
+      (config, { family := .project_config })] do
     for status in ["active", "draft", "ready", "archived", "in_queue", "done", "review", "unknown"] do
-      let accepted := decide (status ∈ allowed_atom_statuses sample.family model.custom_ticket_statuses)
+      let accepted := decide (status ∈ allowed_atom_statuses sample.family)
       expect_result s!"Status parity for {sample.family.marker}/{status}"
         (validate_entity_instance model (fixture { sample with status := .str status }))
         (if accepted then none else some "Header.Revision.status:")
@@ -212,7 +208,7 @@ private def expect_result (label : String) (result : Except String α)
   let review_value : AllowedValue open_review := ⟨"Accepted", rfl⟩
   let restricted : ModelEntity := {
     entity_model spec_atom_family.1 with template := some { spec_template with
-      properties := [compile_property_rule open_review string_value_codec (fun _ _ => [review_value.value])] }
+      properties := [compile_property_rule open_review string_value_codec (fun _ => [review_value.value])] }
   }
   expect_result "Declared open-list value" (validate_entity_instance restricted (fixture reviewed_sample))
   expect_result "Undeclared open-list value" (validate_entity_instance restricted (fixture {
@@ -1028,8 +1024,8 @@ private def ticket_revision_bound (scope : NodeRef) (name : String) (minimum max
       (event_fields, "Happened At"), (event_fields, "Inserted At")] do
     let some field := fields.find? (·.ref.path == [name])
       | throw (IO.userError s!"Missing {name} timestamp")
-    expect_result name (field.accepts .spec [] (.str "2026-12-09T12:00:00Z"))
-    expect_result name (field.accepts .spec [] (.str "yesterday")) (some "Value violates")
+    expect_result name (field.accepts .spec (.str "2026-12-09T12:00:00Z"))
+    expect_result name (field.accepts .spec (.str "yesterday")) (some "Value violates")
   IO.println "PASS optional Session Context and Event Record timestamp controls"
 
 #guard decide (classify_package ["src"] 1 = programmatic_package.ref)
@@ -1079,13 +1075,13 @@ private def ticket_revision_bound (scope : NodeRef) (name : String) (minimum max
   let some object_id := commit_fields.find? (·.ref.path == ["Object ID"])
     | throw (IO.userError "Git Commit has no Object ID")
   expect_result "Git accepts a full SHA-1 ID"
-    (object_id.accepts .spec [] (.str (String.ofList (List.replicate 40 'a'))))
+    (object_id.accepts .spec (.str (String.ofList (List.replicate 40 'a'))))
   expect_result "Git accepts a full SHA-256 ID"
-    (object_id.accepts .spec [] (.str (String.ofList (List.replicate 64 'a'))))
+    (object_id.accepts .spec (.str (String.ofList (List.replicate 64 'a'))))
   expect_result "Git rejects an abbreviated object ID"
-    (object_id.accepts .spec [] (.str "caf81ebab0")) (some "Value violates")
+    (object_id.accepts .spec (.str "caf81ebab0")) (some "Value violates")
   expect_result "Git rejects a non-hexadecimal object ID"
-    (object_id.accepts .spec [] (.str (String.ofList (List.replicate 40 'g')))) (some "Value violates")
+    (object_id.accepts .spec (.str (String.ofList (List.replicate 40 'g')))) (some "Value violates")
   let some parents := commit_fields.find? (·.ref.path == ["Parent IDs"])
     | throw (IO.userError "Git Commit has no Parent IDs")
   unless cardinality_allows parents.values 0 && cardinality_allows parents.values 2 do
@@ -1093,14 +1089,14 @@ private def ticket_revision_bound (scope : NodeRef) (name : String) (minimum max
   let pulls := compiled_atom_properties.filter (·.ref.node == some github_pull_request.ref)
   let some draft := pulls.find? (·.ref.path == ["Draft"])
     | throw (IO.userError "GitHub Pull Request has no Draft flag")
-  expect_result "GitHub Draft accepts a Boolean" (draft.accepts .spec [] (.bool true))
-  unless (draft.accepts .spec [] (.str "true")).isOk == false do
+  expect_result "GitHub Draft accepts a Boolean" (draft.accepts .spec (.bool true))
+  unless (draft.accepts .spec (.str "true")).isOk == false do
     throw (IO.userError "GitHub Draft must reject strings")
   let some number := pulls.find? (·.ref.path == ["Number"])
     | throw (IO.userError "GitHub Pull Request has no Number")
-  expect_result "GitHub accepts a positive pull request number" (number.accepts .spec [] (toJson (1 : Nat)))
+  expect_result "GitHub accepts a positive pull request number" (number.accepts .spec (toJson (1 : Nat)))
   expect_result "GitHub rejects a zero pull request number"
-    (number.accepts .spec [] (toJson (0 : Nat))) (some "Value violates")
+    (number.accepts .spec (toJson (0 : Nat))) (some "Value violates")
   IO.println "PASS Git object IDs, root and merge parents, and GitHub number and Boolean controls"
 
 private def existing_revisions (family : AtomFamily) : List AtomRevision :=
@@ -1135,9 +1131,9 @@ private def existing_revisions (family : AtomFamily) : List AtomRevision :=
 #guard (find_ticket_lifecycle_transition .task "done" (some "in_work")).any (·.effect == .change_status)
 #guard (find_ticket_lifecycle_transition .issue "canceled" (some "resolved")).isSome
 #guard (find_ticket_lifecycle_transition .task "in_work" none).isNone
-#guard ["in_queue", "in_work", "done", "resolved", "canceled"].all fun target =>
+#guard ["in_queue", "in_work", "done", "canceled"].all fun target =>
   (find_ticket_lifecycle_transition .asset "draft" (some target)).any (·.effect == .promote) &&
-  ["in_queue", "in_work", "done", "resolved", "canceled"].all (fun source =>
+  ["in_queue", "in_work", "done", "canceled"].all (fun source =>
     source == target ||
       (find_ticket_lifecycle_transition .asset source (some target)).any (·.effect == .change_status))
 #guard [TicketRevisionKind.task, .issue, .asset].all fun kind =>
@@ -1145,29 +1141,32 @@ private def existing_revisions (family : AtomFamily) : List AtomRevision :=
     !ticket_revision_status_applicable kind source ||
       (find_ticket_lifecycle_transition kind source (some "archived") (descendants := some [])).any (·.effect == .change_status))
 #guard (find_ticket_lifecycle_transition .asset "archived" (some "in_work")).isNone
+#guard (find_ticket_lifecycle_transition .asset "draft" (some "resolved")).isNone
+#guard (find_ticket_lifecycle_transition .asset "done" (some "resolved")).isNone
 #guard (find_ticket_lifecycle_transition .task "draft" (some "needs_review")).isNone
-#guard (find_ticket_lifecycle_transition .task "draft" (some "needs_review") ["needs_review"]).any
-  (·.effect == .promote)
-#guard (ticket_revision_lifecycle_for ["needs_review"]).transitions.all fun edge =>
+#guard ticket_revision_lifecycle.transitions.all fun edge =>
   edge.effect != .promote || edge.validate_revision
-#guard (find_ticket_lifecycle_transition .issue "needs_review" (some "resolved") ["needs_review"]).any
-  (·.effect == .change_status)
-#guard (find_ticket_lifecycle_transition .asset "needs_review" (some "archived") ["needs_review"]).isSome
-#guard (lifecycle_manifest_validation.check
-  (ticket_revision_lifecycle_for ["needs_review", "needs_review", "in_queue", "ready"])).isNone
-#guard (lifecycle_manifest_validation.check (ticket_revision_lifecycle_for [" "])).isSome
+#guard ["done", "canceled", "resolved"].all fun status =>
+  ticket_complete_statuses.contains status && current_ticket_statuses.contains status
 
-private def custom_current_sample : List AtomRevision :=
-  [⟨"AN-T-1", 1, .ticket, "in_work"⟩, ⟨"AN-T-1", 2, .ticket, "needs_review"⟩]
+private def complete_current_sample : List AtomRevision :=
+  [⟨"AN-T-1", 1, .ticket, "in_work"⟩, ⟨"AN-T-1", 2, .ticket, "done"⟩]
 
-example : ¬ (current_atom_uniqueness ["needs_review"]).holds custom_current_sample := by
-  change ¬ (custom_current_sample.filterMap (fun revision =>
-    current_atom_identity_key revision ["needs_review"])).Nodup
+example : ¬ current_atom_uniqueness.holds complete_current_sample := by
+  change ¬ (complete_current_sample.filterMap current_atom_identity_key).Nodup
   decide
 
-#guard atom_revision_editable .draft false && atom_revision_editable .current true &&
-  !atom_revision_editable .current false && !atom_revision_editable .future true &&
-  !atom_revision_editable .archived true
+#guard [.spec, .ticket, AtomFamily.project_config].all fun family => atom_revision_editable family false "draft"
+#guard ["draft", "in_queue", "in_work"].all (atom_revision_editable .ticket true)
+#guard ["done", "resolved", "canceled", "archived", "needs_review"].all fun status =>
+  !atom_revision_editable .ticket true status
+#guard !atom_revision_editable .ticket false "in_work" &&
+  !atom_revision_editable .spec false "ready" && !atom_revision_editable .project_config false "active"
+#guard spec_revision_lifecycle.transitions.all (atom_revision_status_move .spec) &&
+  project_config_revision_lifecycle.transitions.all (atom_revision_status_move .project_config) &&
+  ticket_revision_lifecycle.transitions.all (atom_revision_status_move .ticket)
+#guard !atom_revision_status_move .spec ⟨"active", "ready", .change_status, false⟩ &&
+  !atom_revision_status_move .ticket ⟨"archived", "in_work", .change_status, false⟩
 
 #eval show IO Unit from do
   let archive := some "archived"
@@ -1202,9 +1201,9 @@ example : ¬ (current_atom_uniqueness ["needs_review"]).holds custom_current_sam
       expect_result s!"Task Archive {name}, label {repr label}"
         (validate_lifecycle_transition edge task (fixture { sample with navigation_labels := labels }) descendants)
         expected
-  for source in ["draft", "in_queue", "in_work", "done", "canceled", "needs_review"] do
-    unless (find_ticket_lifecycle_transition .task source archive ["needs_review"] (some [open_task])).isNone &&
-        (find_ticket_lifecycle_transition .task source archive ["needs_review"] (some [])).isSome do
+  for source in ["draft", "in_queue", "in_work", "done", "canceled"] do
+    unless (find_ticket_lifecycle_transition .task source archive (some [open_task])).isNone &&
+        (find_ticket_lifecycle_transition .task source archive (some [])).isSome do
       throw (IO.userError s!"Incorrect Task Archive from {source}")
   for (kind, template) in [(TicketRevisionKind.issue, issue_template), (.asset, work_report_template)] do
     unless (find_ticket_lifecycle_transition kind "in_work" archive).isSome do
@@ -1249,6 +1248,9 @@ example : ¬ (current_atom_uniqueness ["needs_review"]).holds custom_current_sam
   expect_result "Draft exit validates the destination revision"
     (validate_lifecycle_transition edge specification (fixture { status := .str "draft" }))
     (some "Header.Revision.status:")
+  expect_result "A supplied edge cannot return from Current to Future"
+    (validate_lifecycle_transition ⟨"active", "ready", .change_status, false⟩ specification (fixture {}))
+    (some "Header.Revision.status: a status move must go forward")
   let config := entity_model project_config_atom_family.1
   for transition in project_config_revision_lifecycle.transitions do
     let sample : AtomFixture := { family := .project_config, status := .str transition.to_status }
@@ -1310,15 +1312,17 @@ example : ¬ (current_atom_uniqueness ["needs_review"]).holds custom_current_sam
     (some "Header.Revision.status:")
   let review := fixture { task_sample with status := .str "needs_review" }
   let task_model := entity_model task_template.ref
-  expect_result "The canonical Model refuses an undeclared Current Status"
+  expect_result "MVP refuses an undeclared Current Status"
     (validate_entity_instance task_model review) (some "Header.Revision.status:")
-  expect_result "The effective Project Model admits its declared Current Status"
-    (validate_entity_instance { task_model with custom_ticket_statuses := ["needs_review"] } review)
   for template in [work_report_template, analysis_report_template, spec_proposal_template] do
-    for status in ["in_queue", "in_work", "done", "resolved", "canceled"] do
+    for status in ["in_queue", "in_work", "done", "canceled"] do
       expect_result s!"{template.name} admits {status}"
         (validate_entity_instance (entity_model template.ref) (fixture { task_sample with
           template := some template.token, status := .str status, context_extra := #[occurrence "Asset"] }))
+    expect_result s!"{template.name} refuses Resolved"
+      (validate_entity_instance (entity_model template.ref) (fixture { task_sample with
+        template := some template.token, status := .str "resolved", context_extra := #[occurrence "Asset"] }))
+      (some "Header.Revision.status:")
   IO.println "PASS Lifecycle Manifest declarations, transitions, validation, and replacement"
 
 end Anechoic.Model

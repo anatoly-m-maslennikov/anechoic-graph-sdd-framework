@@ -9,6 +9,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C235
   IS_REPLACEMENT_FOR:
+  - AN-S-5739@6
   - AN-S-5739@5
   - AN-S-5739@4
   - AN-S-5739@1
@@ -16,7 +17,7 @@ Relations:
   - AN-S-5739@3
 State:
   Status: active
-  Version: 6
+  Version: 7
 ---
 
 ## Summary
@@ -26,7 +27,7 @@ Ticket Revision Lifecycle Manifest
 ## Meaning
 
 Ticket revisions enter Current from Draft after the destination revision passes validation.
-They can move between applicable Current Statuses.
+They can move between applicable Current statuses, including reopening from Complete.
 Direct Archive ends the lifecycle even when there is no successor.
 Follow is_parent_of from the selected Task through every descendant Atom, including non-Task Atoms. Every live descendant Task must be Done or Canceled.
 Use the same Current group for Ticket transitions and uniqueness.
@@ -64,20 +65,17 @@ def check_ticket_direct_archive (kind : TicketRevisionKind) (destination : Strin
     unless descendant_tasks_finished children do
       throw "Task Archive requires every live descendant Task to be Done or Canceled"
 
-def ticket_revision_lifecycle_for (custom_ticket_statuses : List String) : LifecycleManifest where
+def ticket_revision_lifecycle : LifecycleManifest where
   subject := ticket_atom_family.1.name
-  statuses := allowed_atom_statuses .ticket custom_ticket_statuses
+  statuses := allowed_atom_statuses .ticket
   initial_status := "draft"
   default_promotion_status := some "in_queue"
   transitions :=
-    let current := current_ticket_statuses custom_ticket_statuses
+    let current := current_ticket_statuses
     (current.map fun target => ⟨"draft", target, .promote, true⟩) ++
       (current.flatMap fun source =>
         (current.filter (· != source)).map fun target => ⟨source, target, .change_status, false⟩) ++
       (("draft" :: current).map fun source => ⟨source, "archived", .change_status, false⟩)
-
-def ticket_revision_lifecycle : LifecycleManifest :=
-  ticket_revision_lifecycle_for []
 
 end Anechoic.Model
 ```

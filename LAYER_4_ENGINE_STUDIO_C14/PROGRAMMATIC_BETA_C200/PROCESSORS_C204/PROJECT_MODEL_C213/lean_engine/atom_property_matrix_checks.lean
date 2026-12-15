@@ -156,7 +156,7 @@ private def relation_case (sample : Sample) (compiled : CompiledEntity) (name : 
     return result "omission accepted, authorship rejected" 2
   let candidates := ["C1", "AN-S-999", "AN-T-999", "AN-C-999", "AN-S-999@1", "AN-T-999@1", "AN-C-999@1"]
   let some witness := candidates.find? fun ref =>
-    property.rules.all fun rule => (rule.accepts compiled.family [] (.str ref)).isOk
+    property.rules.all fun rule => (rule.accepts compiled.family (.str ref)).isOk
     | throw (IO.userError s!"{sample.role}/{key}: no candidate relation reference meets its rule")
   let relation := occurrence name #[.str witness]
   valid s!"{key}/valid reference" sample (put sample.input path relation)

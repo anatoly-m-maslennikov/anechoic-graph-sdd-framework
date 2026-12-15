@@ -9,6 +9,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5480@6
   - AN-S-5480@5
   - AN-S-5480@4
   - AN-S-5480@1
@@ -16,7 +17,7 @@ Relations:
   - AN-S-5480@3
 State:
   Status: active
-  Version: 6
+  Version: 7
 ---
 
 ## Summary
@@ -39,30 +40,24 @@ import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_manifest_p
 namespace Anechoic.Model
 open Anechoic.RelationModel
 
-def atom_status_groups (family : AtomFamily) (custom_ticket_statuses : List String := []) :
+def atom_status_groups (family : AtomFamily) :
     List (String × Atom.Header.Revision.StatusGroup) :=
   base_atom_status_groups ++
     (match family with
      | .spec => specification_status_groups
-     | .ticket =>
-         custom_ticket_statuses.foldl (fun groups status =>
-           if reserved_custom_ticket_statuses.contains status || groups.any (fun entry => entry.1 == status) then
-             groups
-           else groups ++ [(status, .current)]) ticket_status_groups
+     | .ticket => ticket_status_groups
      | .project_config => project_config_status_groups)
 
-def allowed_atom_statuses (family : AtomFamily) (custom_ticket_statuses : List String := []) :
-    List String :=
-  (atom_status_groups family custom_ticket_statuses).map Prod.fst
+def allowed_atom_statuses (family : AtomFamily) : List String :=
+  (atom_status_groups family).map Prod.fst
 
-def current_ticket_statuses (custom_ticket_statuses : List String := []) : List String :=
-  ((atom_status_groups .ticket custom_ticket_statuses).filter (fun entry => entry.2 == .current)).map Prod.fst
+def current_ticket_statuses : List String :=
+  ((atom_status_groups .ticket).filter (fun entry => entry.2 == .current)).map Prod.fst
 
-def atom_status_constraint (custom_ticket_statuses : List String := []) :
-    InstanceConstraint (AtomFamily × String) where
+def atom_status_constraint : InstanceConstraint (AtomFamily × String) where
   name := "Atom Status by Family"
   properties := [Atom.Header.Identity.role, Atom.Header.Revision.status]
-  holds := fun (family, status) => status ∈ allowed_atom_statuses family custom_ticket_statuses
+  holds := fun (family, status) => status ∈ allowed_atom_statuses family
 
 end Anechoic.Model
 ```

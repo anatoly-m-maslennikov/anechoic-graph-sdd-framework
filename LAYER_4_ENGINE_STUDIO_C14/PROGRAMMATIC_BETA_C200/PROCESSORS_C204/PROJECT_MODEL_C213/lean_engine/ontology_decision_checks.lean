@@ -63,8 +63,8 @@ private def spec_cases (lifecycle : LifecycleManifest) : List Case :=
     if rule.ref == Atom.Header.Identity.id.ref then { rule with occurrences := ⟨0, some 1⟩ } else rule }
   let version_zero := { model with properties := model.properties.map fun rule =>
     if rule.ref == Atom.Header.Revision.version.ref then
-      { rule with accepts := fun family statuses value =>
-        if value == toJson (0 : Nat) then .ok () else rule.accepts family statuses value }
+      { rule with accepts := fun family value =>
+        if value == toJson (0 : Nat) then .ok () else rule.accepts family value }
     else rule }
   let reversed := is_contained_by.endpoints.map fun pair => { pair with source := pair.target, target := pair.source }
   let widened_domains := { is_contained_by with endpoints := is_contained_by.endpoints ++ reversed }
