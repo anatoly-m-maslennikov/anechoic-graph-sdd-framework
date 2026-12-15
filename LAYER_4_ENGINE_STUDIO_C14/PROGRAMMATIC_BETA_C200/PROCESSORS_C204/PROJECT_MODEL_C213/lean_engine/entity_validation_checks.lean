@@ -1144,7 +1144,7 @@ private def existing_revisions (family : AtomFamily) : List AtomRevision :=
 #guard spec_revision_lifecycle.initial_status == "draft" && ticket_revision_lifecycle.initial_status == "draft"
 #guard (lifecycle_manifest_validation.check spec_revision_lifecycle).isNone
 #guard (lifecycle_manifest_validation.check project_config_revision_lifecycle).isNone
-#guard project_config_revision_lifecycle.subject == project_config_atom_family.1.name &&
+#guard project_config_revision_lifecycle.subject == project_config_atom_parent.source &&
   project_config_revision_lifecycle.statuses == allowed_atom_statuses .project_config &&
   project_config_revision_lifecycle.initial_status == spec_revision_lifecycle.initial_status &&
   project_config_revision_lifecycle.transitions == spec_revision_lifecycle.transitions
@@ -1152,36 +1152,35 @@ private def existing_revisions (family : AtomFamily) : List AtomRevision :=
   (find_lifecycle_transition project_config_revision_lifecycle "archived" (some "draft")).isNone
 #guard (lifecycle_manifest_validation.check ticket_revision_lifecycle).isNone
 #guard (lifecycle_manifest_validation.check { spec_revision_lifecycle with
-  transitions := ⟨"active", "future", .change_status, false⟩ :: spec_revision_lifecycle.transitions }).isSome
+  transitions := ⟨"active", "future", false⟩ :: spec_revision_lifecycle.transitions }).isSome
 #guard (lifecycle_manifest_validation.check { ticket_revision_lifecycle with
-  default_promotion_status := some "archived" }).isSome
+  default_draft_destination := some "archived" }).isSome
 #guard (find_lifecycle_transition spec_revision_lifecycle "archived" (some "draft")).isNone
 #guard (find_lifecycle_transition spec_revision_lifecycle "active" (some "ready")).isNone
-#guard (find_lifecycle_transition spec_revision_lifecycle "draft" (some "archived")).any (·.validate_revision)
+#guard (find_lifecycle_transition spec_revision_lifecycle "draft" (some "archived")).isSome
+#guard (find_lifecycle_transition spec_revision_lifecycle "ready" (some "archived")).isSome
 #guard (find_lifecycle_transition spec_revision_lifecycle "active" (some "archived")).isSome
 #guard (find_ticket_lifecycle_transition .task "draft" none).any (·.to_status == "in_queue")
-#guard (find_ticket_lifecycle_transition .issue "draft" (some "resolved")).any (·.effect == .promote)
-#guard (find_ticket_lifecycle_transition .task "draft" (some "done")).any (·.effect == .promote)
+#guard (find_ticket_lifecycle_transition .issue "draft" (some "resolved")).any (·.archive_replaced_revisions)
+#guard (find_ticket_lifecycle_transition .task "draft" (some "done")).any (·.archive_replaced_revisions)
 #guard (find_ticket_lifecycle_transition .task "draft" (some "resolved")).isNone
 #guard (find_ticket_lifecycle_transition .issue "in_work" (some "done")).isNone
-#guard (find_ticket_lifecycle_transition .task "done" (some "in_work")).any (·.effect == .change_status)
+#guard (find_ticket_lifecycle_transition .task "done" (some "in_work")).any (fun edge => !edge.archive_replaced_revisions)
 #guard (find_ticket_lifecycle_transition .issue "canceled" (some "resolved")).isSome
 #guard (find_ticket_lifecycle_transition .task "in_work" none).isNone
 #guard ["in_queue", "in_work", "done", "canceled"].all fun target =>
-  (find_ticket_lifecycle_transition .asset "draft" (some target)).any (·.effect == .promote) &&
+  (find_ticket_lifecycle_transition .asset "draft" (some target)).any (·.archive_replaced_revisions) &&
   ["in_queue", "in_work", "done", "canceled"].all (fun source =>
     source == target ||
-      (find_ticket_lifecycle_transition .asset source (some target)).any (·.effect == .change_status))
+      (find_ticket_lifecycle_transition .asset source (some target)).any (fun edge => !edge.archive_replaced_revisions))
 #guard [TicketRevisionKind.task, .issue, .asset].all fun kind =>
   ["draft", "in_queue", "in_work", "done", "resolved", "canceled"].all (fun source =>
     !ticket_revision_status_applicable kind source ||
-      (find_ticket_lifecycle_transition kind source (some "archived") (descendants := some [])).any (·.effect == .change_status))
+      (find_ticket_lifecycle_transition kind source (some "archived") (descendants := some [])).any (fun edge => !edge.archive_replaced_revisions))
 #guard (find_ticket_lifecycle_transition .asset "archived" (some "in_work")).isNone
 #guard (find_ticket_lifecycle_transition .asset "draft" (some "resolved")).isNone
 #guard (find_ticket_lifecycle_transition .asset "done" (some "resolved")).isNone
 #guard (find_ticket_lifecycle_transition .task "draft" (some "needs_review")).isNone
-#guard ticket_revision_lifecycle.transitions.all fun edge =>
-  edge.effect != .promote || edge.validate_revision
 #guard ["done", "canceled", "resolved"].all fun status =>
   ticket_complete_statuses.contains status && current_ticket_statuses.contains status
 
@@ -1193,16 +1192,67 @@ example : ¬ current_atom_uniqueness.holds complete_current_sample := by
   decide
 
 #guard [.spec, .ticket, AtomFamily.project_config].all fun family => atom_revision_editable family false "draft"
-#guard ["draft", "in_queue", "in_work"].all (atom_revision_editable .ticket true)
-#guard ["done", "resolved", "canceled", "archived", "needs_review"].all fun status =>
+#guard ["draft", "in_queue", "in_work", "done", "canceled"].all (atom_revision_editable .ticket true)
+#guard ["resolved", "archived", "needs_review"].all fun status =>
   !atom_revision_editable .ticket true status
 #guard !atom_revision_editable .ticket false "in_work" &&
   !atom_revision_editable .spec false "ready" && !atom_revision_editable .project_config false "active"
 #guard spec_revision_lifecycle.transitions.all (atom_revision_status_move .spec) &&
   project_config_revision_lifecycle.transitions.all (atom_revision_status_move .project_config) &&
   ticket_revision_lifecycle.transitions.all (atom_revision_status_move .ticket)
-#guard !atom_revision_status_move .spec ⟨"active", "ready", .change_status, false⟩ &&
-  !atom_revision_status_move .ticket ⟨"archived", "in_work", .change_status, false⟩
+#guard !atom_revision_status_move .spec ⟨"active", "ready", false⟩ &&
+  !atom_revision_status_move .ticket ⟨"archived", "in_work", false⟩
+
+#guard [spec_revision_lifecycle, project_config_revision_lifecycle].all fun lifecycle =>
+  lifecycle.initial_status == "draft" &&
+  ["draft", "ready", "active", "archived"].all fun source =>
+    ["draft", "ready", "active", "archived"].all fun target =>
+      (find_lifecycle_transition lifecycle source (some target)).isSome ==
+        (source != target && ((source == "draft" && ["ready", "active", "archived"].contains target) ||
+          (source == "ready" && ["active", "archived"].contains target) ||
+          (source == "active" && target == "archived")))
+
+#guard [(TicketRevisionKind.task, "done"), (.issue, "resolved"), (.asset, "done")].all fun (kind, terminal) =>
+  let current := ["in_queue", "in_work", terminal, "canceled"]
+  let statuses := ["draft", "archived", "done", "resolved", "canceled", "in_queue", "in_work"]
+  statuses.all fun source =>
+    statuses.all fun target =>
+      (find_ticket_lifecycle_transition kind source (some target) (some [])).isSome ==
+        (source != target && (source == "draft" || current.contains source) &&
+          (target == "archived" || current.contains target))
+
+#eval show IO Unit from do
+  let spec := entity_model spec_atom_family.1
+  let source : AtomRevision := ⟨"AN-S-100", 1, .spec, "ready"⟩
+  let current : LifecyclePopulationEntry := ⟨source, some "Summary", "Specification"⟩
+  let other : LifecyclePopulationEntry := ⟨⟨"AN-S-200", 1, .spec, "active"⟩, some "Other", "Specification"⟩
+  let archive : LifecycleTransition := ⟨"ready", "archived", false⟩
+  let destination := fixture { status := .str "archived", omit_viewpoint := true }
+  let refused_formal := fun (_ : Json) => .error "Formal source refused"
+  let archive_with := fun population =>
+    validate_lifecycle_transition archive spec destination source population refused_formal
+  expect_result "Ready Archive checks the population without validating the destination schema"
+    (archive_with [current, other])
+  let draft := { source with status := "draft" }
+  expect_result "Draft Archive validates formal content"
+    (validate_lifecycle_transition ⟨"draft", "archived", false⟩ spec (fixture { status := .str "archived" })
+      draft [{ current with revision := draft }] refused_formal) (some "Formal source refused")
+  expect_result "Any Archive refuses a duplicate revision in the population"
+    (archive_with [current, other, other]) (some atom_revision_uniqueness.name)
+  expect_result "Any Archive refuses a separate Current uniqueness collision"
+    (archive_with [current, other, { other with revision.version := 2 }]) (some current_atom_uniqueness.name)
+  expect_result "Any Archive refuses a population Role conflict"
+    (archive_with [current, { current with revision.version := 2, revision.status := "archived", role := "Issue" }])
+    (some atom_role_consistency.name)
+  expect_result "Any Archive refuses a population Summary conflict"
+    (archive_with [current, { current with revision.version := 2, revision.status := "archived", summary := some "Changed" }])
+    (some atom_summary_consistency.name)
+  let activate : LifecycleTransition := ⟨"ready", "active", true⟩
+  let old_current := { current with revision.version := 2, revision.status := "active" }
+  expect_result "Population is checked after replacement archival"
+    (validate_lifecycle_transition activate spec (fixture { status := .str "active" }) source
+      [current, old_current] refused_formal)
+  IO.println "PASS population constraints on direct Archive and transitions with replacement archival"
 
 #eval show IO Unit from do
   let archive := some "archived"
@@ -1228,14 +1278,14 @@ example : ¬ current_atom_uniqueness.holds complete_current_sample := by
   expect_result "The unfinished child Task declares its Atom parent" (validate_entity_instance task child)
   let nested_parent := fixture { sample with id := some #[.str parent_id], parent_relations := #[atom_parent_occurrence "AN-T-4214"] }
   expect_result "A nested parent Task with a known unfinished child cannot be archived"
-    (validate_lifecycle_transition edge task nested_parent (some [open_task])) unfinished
+    (validate_transition_revision edge task nested_parent (some [open_task])) unfinished
   for (name, descendants, expected) in cases do
     let admitted := find_ticket_lifecycle_transition .task "in_work" archive (descendants := descendants)
     unless admitted.isSome == expected.isNone do throw (IO.userError s!"Incorrect Task Archive lookup for {name}")
     for label in ([none, some "Epic", some "Subtask", some "Milestone"] : List (Option String)) do
       let labels := label.toArray.map fun value => occurrence "Label" #[.str value]
       expect_result s!"Task Archive {name}, label {repr label}"
-        (validate_lifecycle_transition edge task (fixture { sample with navigation_labels := labels }) descendants)
+        (validate_transition_revision edge task (fixture { sample with navigation_labels := labels }) descendants)
         expected
   for source in ["draft", "in_queue", "in_work", "done", "canceled"] do
     unless (find_ticket_lifecycle_transition .task source archive (some [open_task])).isNone &&
@@ -1245,28 +1295,19 @@ example : ¬ current_atom_uniqueness.holds complete_current_sample := by
     unless (find_ticket_lifecycle_transition kind "in_work" archive).isSome do
       throw (IO.userError s!"Direct Archive refused for {template.name}")
     expect_result s!"Direct Archive of {template.name} with unavailable descendants"
-      (validate_lifecycle_transition edge (entity_model template.ref)
+      (validate_transition_revision edge (entity_model template.ref)
         (fixture { sample with template := some template.token }))
-  expect_result "A Task Role cannot be archived as an Issue"
-    (validate_lifecycle_transition edge (entity_model issue_template.ref) (fixture sample))
-    (some "Header.Identity.Role:")
-  expect_result "A mismatched Issue template cannot bypass the Task Archive rule"
-    (validate_lifecycle_transition edge (entity_model issue_template.ref) (fixture { sample with role := some "Issue" }))
-    (some "Header.Directive.Template:")
-  let duplicate_template := fixture { sample with
-    template := some "issue"
-    context_extra := #[occurrence "Template" #[.str "task"]] }
-  expect_result "Two Template selectors cannot exempt a Task from the Archive rule"
-    (validate_lifecycle_transition edge (entity_model issue_template.ref) duplicate_template)
-    (some "Template: ambiguous Property occurrence")
+  expect_result "A Current Task can archive without revalidating its Summary"
+    (validate_transition_revision edge task (fixture { sample with summary := none }) (some []))
   let some draft_archive := find_ticket_lifecycle_transition .task "draft" archive (descendants := some [])
     | throw (IO.userError "A leaf Task can be archived from Draft")
-  expect_result "Direct Archive of a Draft leaf permits an omitted Summary"
-    (validate_lifecycle_transition draft_archive task (fixture { sample with summary := none }) (some []))
+  expect_result "Direct Archive from Draft validates the destination Summary"
+    (validate_transition_revision draft_archive task (fixture { sample with summary := none }) (some []))
+    (some "Content.Summary:")
   let some promotion := find_ticket_lifecycle_transition .task "draft" none (descendants := some [open_task])
     | throw (IO.userError "Descendants blocked Ticket promotion")
   expect_result "An Archive destination cannot be passed as a promotion"
-    (validate_lifecycle_transition promotion task (fixture sample)) (some "Header.Revision.status:")
+    (validate_transition_revision promotion task (fixture sample)) (some "Header.Revision.status:")
   let previous : AtomRevision := ⟨"AN-T-2", 1, .ticket, "in_work"⟩
   let successor : AtomRevision := ⟨"AN-T-2", 2, .ticket, "draft"⟩
   let targets ← IO.ofExcept (replacement_archival_targets promotion successor [] [previous, successor])
@@ -1278,23 +1319,23 @@ example : ¬ current_atom_uniqueness.holds complete_current_sample := by
   let some edge := find_lifecycle_transition spec_revision_lifecycle "draft" (some "ready")
     | throw (IO.userError "Spec Draft to Ready transition is missing")
   expect_result "Draft exit uses the compiled Atom validator"
-    (validate_lifecycle_transition edge specification (fixture {}))
+    (validate_transition_revision edge specification (fixture {}))
   expect_result "Draft exit refuses a missing mandatory Property"
-    (validate_lifecycle_transition edge specification (fixture { summary := none })) (some "Content.Summary:")
+    (validate_transition_revision edge specification (fixture { summary := none })) (some "Content.Summary:")
   expect_result "Draft exit validates the destination revision"
-    (validate_lifecycle_transition edge specification (fixture { status := .str "draft" }))
+    (validate_transition_revision edge specification (fixture { status := .str "draft" }))
     (some "Header.Revision.status:")
   expect_result "A supplied edge cannot return from Current to Future"
-    (validate_lifecycle_transition ⟨"active", "ready", .change_status, false⟩ specification (fixture {}))
+    (validate_transition_revision ⟨"active", "ready", false⟩ specification (fixture {}))
     (some "Header.Revision.status: a status move must go forward")
   let config := entity_model project_config_atom_family.1
   for transition in project_config_revision_lifecycle.transitions do
     let sample : AtomFixture := { family := .project_config, status := .str transition.to_status }
     expect_result s!"Project Config accepts {transition.from_status} → {transition.to_status}"
-      (validate_lifecycle_transition transition config (fixture sample))
-    if transition.validate_revision then
+      (validate_transition_revision transition config (fixture sample))
+    if transition.from_status == "draft" then
       expect_result s!"Project Config refuses missing Summary on {transition.from_status} → {transition.to_status}"
-        (validate_lifecycle_transition transition config (fixture { sample with summary := none }))
+        (validate_transition_revision transition config (fixture { sample with summary := none }))
         (some "Content.Summary:")
   IO.println "PASS Project Config uses Specification transitions and validates Draft exits"
   let ticket : AtomFixture := { family := .ticket, status := .str "in_queue" }
@@ -1305,13 +1346,13 @@ example : ¬ current_atom_uniqueness.holds complete_current_sample := by
       | throw (IO.userError s!"{template.name}: Draft promotion is missing")
     let sample := { ticket with template := some template.token }
     expect_result s!"Draft promotion accepts a complete {template.name}"
-      (validate_lifecycle_transition promotion model (fixture sample))
+      (validate_transition_revision promotion model (fixture sample))
     let (missing, diagnostic) := if kind == .task then
         ({ sample with omit_label := true }, "Header.Directive.Ticket.Label:")
       else
         ({ sample with omit_template := true }, "Header.Directive.Template:")
     expect_result s!"Draft promotion refuses a missing required {template.name} field"
-      (validate_lifecycle_transition promotion model (fixture missing)) (some diagnostic)
+      (validate_transition_revision promotion model (fixture missing)) (some diagnostic)
   IO.println "PASS Ticket Draft promotions validate Task Label and Issue and Asset Templates"
   let candidate : AtomRevision := ⟨"AN-1", 2, .spec, "draft"⟩
   let roster := existing_revisions .spec
@@ -1331,9 +1372,9 @@ example : ¬ current_atom_uniqueness.holds complete_current_sample := by
     let links := [("AN-2", 2), ("AN-1", 1)]
     let targets ← IO.ofExcept (replacement_archival_targets edge promoted links (existing_revisions family))
     let expected := [("AN-1", 3), ("AN-1", 4), ("AN-1", 5), ("AN-1", 6), ("AN-2", 2)]
-    unless targets == (if edge.effect == .promote then expected else []) do
+    unless targets == (if edge.to_status != "archived" && (edge.from_status == "draft" || edge.from_status == "ready") then expected else []) do
       throw (IO.userError s!"Wrong replacement targets for {repr edge}")
-    unless replacement_links_after_promotion links targets ==
+    unless replacement_links_after_transition links targets ==
         links ++ targets.filter (fun ref => !links.contains ref) do
       throw (IO.userError s!"Wrong replacement links for {repr edge}")
   let task_sample : AtomFixture := { family := .ticket, status := .str "done", template := some "task" }

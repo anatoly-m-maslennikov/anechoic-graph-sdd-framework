@@ -668,29 +668,95 @@ def validate_entity_instance (entity : ModelEntity) (input : Json)
   let compiled ← validate_model_entity entity
   validate_compiled_instance compiled input entity.parents resolve_parent_kind resolve_relation_kind
 
-def validate_lifecycle_transition (edge : LifecycleTransition) (entity : ModelEntity)
+def validate_transition_revision (edge : LifecycleTransition) (entity : ModelEntity)
     (revision : Json) (descendants : Option (List ArchiveDescendant) := none) : Except String Unit := do
   unless (← instance_values revision Atom.Header.Revision.status.ref.path) == some #[.str edge.to_status] do
     throw "Header.Revision.status: does not match the lifecycle destination"
-  let compiled ← validate_model_entity entity
-  unless atom_revision_status_move compiled.family edge do
+  let lineage ← atom_kind_lineage entity.parents entity.kind
+  let [(_, family)] := atom_family_bindings.filter (fun (ref, _) => lineage.contains ref.name)
+    | throw s!"{entity.kind.name}: expected exactly one Atom family in its Model ancestry"
+  unless atom_revision_status_move family edge do
     throw "Header.Revision.status: a status move must go forward or stay within Current"
-  if edge.validate_revision || edge.to_status == "archived" then
-    if edge.validate_revision then validate_compiled_instance compiled revision
-    if edge.to_status == "archived" then
-      let _ ← validate_instance_identity compiled revision
-      validate_instance_template compiled revision
-      if compiled.family == .spec then
-        let viewpoint ← instance_values revision Atom.Header.Directive.Specification.viewpoint.ref.path
-        let some #[.str value] := viewpoint
-          | throw "Header.Directive.Specification.Viewpoint: expected one String"
-        unless spec_viewpoint_admitted .spec (compiled.template.map (·.ref)) (some value) do
-          throw "Header.Directive.Specification.Viewpoint: does not match the compiled entity"
-      if compiled.family == .ticket then
-        validate_navigation_label compiled revision
-        let some kind := compiled.template.bind ticket_revision_kind
-          | throw "Header.Directive.Template: expected a Task, Issue or Asset"
-        check_ticket_direct_archive kind edge.to_status descendants
+  let lifecycle := match family with
+    | .spec => spec_revision_lifecycle
+    | .ticket => ticket_revision_lifecycle
+    | .project_config => project_config_revision_lifecycle
+  unless find_lifecycle_transition lifecycle edge.from_status (some edge.to_status) == some edge do
+    throw "Header.Revision.status: transition does not match the declared lifecycle"
+  if edge.from_status == lifecycle.initial_status then
+    validate_entity_instance entity revision
+  if family == .ticket then
+    let (template, _, _) ← resolve_atom_template family entity lineage
+    let some kind := template.bind ticket_revision_kind
+      | throw "Header.Directive.Template: expected a Task, Issue or Asset"
+    unless ticket_revision_status_applicable kind edge.from_status &&
+        ticket_revision_status_applicable kind edge.to_status do
+      throw "Header.Revision.status: status does not apply to the Ticket role"
+    check_ticket_direct_archive kind edge.to_status descendants
+
+structure LifecyclePopulationEntry where
+  revision : AtomRevision
+  summary : Option String
+  role : String
+
+private def validate_transition_population (population : List LifecyclePopulationEntry) :
+    Except String Unit := do
+  let revisions := population.map (·.revision)
+  let roles := population.map fun item => (item.revision, item.role)
+  let summaries := population.map fun item => (item.revision, item.summary)
+  let summary_agreement : DecidableRel (α := AtomRevision × Option String)
+      (fun (left, left_summary) (right, right_summary) =>
+      AtomRevision.atom_id left = AtomRevision.atom_id right →
+        match left_summary, right_summary with
+        | some first, some second => first = second
+        | _, _ => True) := fun left right =>
+    match left, right with
+    | (left, some first), (right, some second) =>
+      inferInstanceAs (Decidable (left.atom_id = right.atom_id → first = second))
+    | (_, none), _ => isTrue (fun _ => trivial)
+    | (_, some _), (_, none) => isTrue (fun _ => trivial)
+  unless @decide (atom_revision_uniqueness.holds revisions) (by unfold atom_revision_uniqueness; infer_instance) do
+    throw atom_revision_uniqueness.name
+  unless @decide (current_atom_uniqueness.holds revisions) (by unfold current_atom_uniqueness; infer_instance) do
+    throw current_atom_uniqueness.name
+  unless @decide (atom_role_consistency.holds roles) (by unfold atom_role_consistency; infer_instance) do
+    throw atom_role_consistency.name
+  let summary_check : Decidable (atom_summary_consistency.holds summaries) :=
+    @List.instDecidablePairwise _ _ summary_agreement summaries
+  unless @decide _ summary_check do
+    throw atom_summary_consistency.name
+
+def validate_lifecycle_transition (edge : LifecycleTransition) (entity : ModelEntity)
+    (revision : Json) (source : AtomRevision) (population : List LifecyclePopulationEntry)
+    (validate_formal : Json → Except String Unit)
+    (replacement_links : List (String × Nat) := []) (descendants : Option (List ArchiveDescendant) := none) :
+    Except String Unit := do
+  validate_transition_revision edge entity revision descendants
+  let lineage ← atom_kind_lineage entity.parents entity.kind
+  let [(_, family)] := atom_family_bindings.filter (fun (ref, _) => lineage.contains ref.name)
+    | throw s!"{entity.kind.name}: expected exactly one Atom family in its Model ancestry"
+  let (_, kind, _) ← resolve_atom_template family entity lineage
+  let reference := exact_revision_ref source
+  let [entry] := population.filter (fun row => exact_revision_ref row.revision == reference)
+    | throw "Lifecycle source must identify one population revision"
+  unless source.family == family && entry.revision.family == family && source.status == edge.from_status &&
+      entry.revision.status == source.status && (admitted_atom_roles family kind).contains entry.role do
+    throw "Lifecycle source does not match its declared family, role and status"
+  unless (← instance_values revision Atom.Header.Identity.id.ref.path) == some #[.str source.atom_id] &&
+      (← instance_values revision Atom.Header.Revision.version.ref.path) == some #[toJson source.version] &&
+      (← instance_values revision Atom.Header.Identity.role.ref.path) == some #[.str entry.role] do
+    throw "Lifecycle destination does not match the source Atom ID, Version and Role"
+  unless (← instance_values revision Atom.Content.summary.ref.path) ==
+      entry.summary.map (fun summary => #[.str summary]) do
+    throw "Lifecycle destination does not preserve the source Summary"
+  if edge.from_status == "draft" then validate_formal revision
+  let archived ← replacement_archival_targets edge source replacement_links (population.map (·.revision))
+  let after := population.map fun entry =>
+    let ref := exact_revision_ref entry.revision
+    if ref == reference then { entry with revision.status := edge.to_status }
+    else if archived.contains ref then { entry with revision.status := "archived" }
+    else entry
+  validate_transition_population after
 
 def verify_compiled_entities (parents : List ModelRelationFact)
     (properties : List CompiledPropertyRule) (model_config_templates : List AtomTemplate)

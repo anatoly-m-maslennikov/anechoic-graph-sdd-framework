@@ -69,7 +69,7 @@ private def spec_cases (lifecycle : LifecycleManifest) : List Case :=
   let reversed := is_contained_by.endpoints.map fun pair => { pair with source := pair.target, target := pair.source }
   let widened_domains := { is_contained_by with endpoints := is_contained_by.endpoints ++ reversed }
   let backwards := { spec_revision_lifecycle with
-    transitions := ⟨"active", "ready", .change_status, false⟩ :: spec_revision_lifecycle.transitions }
+    transitions := ⟨"active", "ready", false⟩ :: spec_revision_lifecycle.transitions }
   let mutations ← [
     detect "Make Atom ID optional" properties (property_cases optional_id),
     detect "Allow Version 0" properties (property_cases version_zero),
