@@ -1,11 +1,7 @@
 import project.anechoic_boundaries
+import DatabaseFailure
 
 namespace Anechoic.Programmatic
-
-structure DatabaseTarget where
-  name : String
-  storageId : String
-  deriving DecidableEq, Repr
 
 /-- The parameter pin binds the ordered DB values and their types, including null. -/
 structure SqlCommand where

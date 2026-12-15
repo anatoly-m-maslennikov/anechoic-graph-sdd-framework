@@ -51,6 +51,13 @@ def componentBoundaries := (manifest .dbAdapter).allow
 
 ## Component Contract
 
+The DB Adapter returns the shared [database failure type](../_SPEC/FORMAL_LEAN/programmatic-beta-spec/DatabaseFailure.lean).
+The failure carries the database identity, qualified table name,
+observed structure difference, or transaction ID as applicable.
+Use a table-specific case only when the operation or database reply
+identifies that table. Report a commit outcome as unknown when the
+transaction was dispatched and its commit reply is missing.
+
 ```lean
 import CompleteInventory
 

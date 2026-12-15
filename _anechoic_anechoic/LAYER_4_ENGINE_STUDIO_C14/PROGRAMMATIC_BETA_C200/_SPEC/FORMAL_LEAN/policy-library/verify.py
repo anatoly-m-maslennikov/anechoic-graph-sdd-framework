@@ -50,7 +50,8 @@ def compile_sources():
     if missing:
         raise ValueError(f"Missing Behavior Trait imports: {', '.join(sorted(missing))}")
     ordered = TopologicalSorter(dependencies).static_order()
-    return {BACKEND: (ROOT / f"{BACKEND}.lean").read_text(),
+    return {"DatabaseFailure": (ROOT.parent / "programmatic-beta-spec/DatabaseFailure.lean").read_text(),
+            BACKEND: (ROOT / f"{BACKEND}.lean").read_text(),
             **{name: traits[name] for name in ordered},
             "BehaviorTraits": "".join(f"import {name.replace('/', '.')}\n" for name in sorted(traits)),
             "EndpointContracts": (ROOT / "EndpointContracts.lean").read_text(),

@@ -20,7 +20,7 @@ open_read
 
 ```lean
 import RuntimeEntries
-import ErrorPolicy
+import StorageContract
 
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 
@@ -35,6 +35,7 @@ Give an admitted DB client a read-only handle.
 
 ```lean
 def entryContract : Contract := open_read
+def entryAcceptsError := accepts_db_adapter_error entryContract
 ```
 
 ## Solution declaration

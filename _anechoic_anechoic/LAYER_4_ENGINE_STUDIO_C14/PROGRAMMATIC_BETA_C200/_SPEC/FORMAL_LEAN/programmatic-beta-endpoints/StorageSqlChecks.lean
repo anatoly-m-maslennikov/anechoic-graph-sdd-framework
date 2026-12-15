@@ -1,5 +1,5 @@
 import ReplyChecks
-import DbAdapter
+import StorageContract
 
 namespace Anechoic.Programmatic.Endpoint
 
@@ -61,5 +61,35 @@ example : acceptsSqlReply readCall readCall .queried (.succeeded readValue) = tr
     acceptsSqlReply txCall txCall .committed (.succeeded (txValue "write" "other")) = false ∧
     acceptsSqlReply txCall txCall .missingReply (.unknown lost) = true ∧
     acceptsSqlReply readCall readCall .missingReply (.unknown lost) = false := by decide
+
+private def db_error (failure : DatabaseFailure) : ExplicitError :=
+  ExplicitError.database failure "database trace"
+
+#guard
+    accepts_db_adapter_error read_sql readCall
+      (.failed (db_error (.database_unavailable ⟨"db", "storage"⟩))) &&
+    !accepts_db_adapter_error read_sql readCall
+      (.failed (db_error (.database_unavailable ⟨"db", "other-storage"⟩))) &&
+    accepts_db_adapter_error read_sql readCall
+      (.failed (db_error (.table_read_failed ⟨"atom_processor", "mrt_atoms"⟩))) &&
+    !accepts_db_adapter_error read_sql readCall
+      (.failed (db_error (.table_read_failed ⟨"", "mrt_atoms"⟩))) &&
+    accepts_db_adapter_error read_sql readCall
+      (.failed (db_error (.unexpected_table_structure ⟨"atom_processor", "mrt_atoms"⟩
+        ⟨"atom_id: VARCHAR", "atom_id: BIGINT"⟩))) &&
+    !accepts_db_adapter_error read_sql readCall
+      (.failed (db_error (.unexpected_table_structure ⟨"atom_processor", "mrt_atoms"⟩
+        ⟨"atom_id: VARCHAR", "atom_id: VARCHAR"⟩)))
+
+#guard
+    accepts_db_adapter_error write_sql txCall
+      (.failed (db_error (.table_write_failed ⟨"canon", "mrt_model"⟩ "tx"))) &&
+    !accepts_db_adapter_error write_sql txCall
+      (.failed (db_error (.table_write_failed ⟨"canon", "mrt_model"⟩ "other"))) &&
+    accepts_db_adapter_error write_sql txCall (.unknown (db_error (.commit_outcome_unknown "tx"))) &&
+    !accepts_db_adapter_error write_sql txCall (.unknown (db_error (.commit_outcome_unknown "other"))) &&
+    !accepts_db_adapter_error write_sql txCall (.failed (db_error (.commit_outcome_unknown "tx"))) &&
+    !accepts_db_adapter_error write_sql txCall (.unknown lost) &&
+    !accepts_db_adapter_error read_sql txCall (.unknown (db_error (.commit_outcome_unknown "tx")))
 
 end Anechoic.Programmatic.Endpoint

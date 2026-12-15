@@ -20,7 +20,7 @@ read_sql
 
 ```lean
 import RuntimeEntries
-import ErrorPolicy
+import StorageContract
 
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 
@@ -33,8 +33,13 @@ Run one scoped read through the DB Adapter.
 
 ## Contract declaration
 
+Use `database_unavailable` for an inaccessible database, `table_read_failed`
+for a failed read with a known table, and `unexpected_table_structure`
+when the observed structure differs from the declared expectation.
+
 ```lean
 def entryContract : Contract := read_sql
+def entryAcceptsError := accepts_db_adapter_error entryContract
 ```
 
 ## Solution declaration

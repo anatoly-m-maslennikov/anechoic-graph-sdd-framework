@@ -20,7 +20,7 @@ write_sql
 
 ```lean
 import RuntimeEntries
-import ErrorPolicy
+import StorageContract
 
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 
@@ -33,8 +33,13 @@ Run an owned ordered write batch through the DB Adapter.
 
 ## Contract declaration
 
+Use `table_write_failed` when the database confirms the write failed
+and identifies the table. A missing commit reply after dispatch yields
+`commit_outcome_unknown` with the submitted transaction ID.
+
 ```lean
 def entryContract : Contract := write_sql
+def entryAcceptsError := accepts_db_adapter_error entryContract
 ```
 
 ## Solution declaration

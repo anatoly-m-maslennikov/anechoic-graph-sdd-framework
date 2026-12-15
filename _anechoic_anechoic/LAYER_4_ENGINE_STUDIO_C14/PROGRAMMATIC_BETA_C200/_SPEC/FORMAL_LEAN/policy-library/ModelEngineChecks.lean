@@ -2,7 +2,7 @@ import PilotGuarantees
 import ModelCompilerRecords
 import BehaviorTraits.end_failed_invocations_without_retry_or_fallback
 
-open FormalSpec ModelCompiler
+open Anechoic.Programmatic FormalSpec ModelCompiler
 
 #guard rebuild_model.caller.permits "Engine Runtime" && rebuild_model.caller.permits "API Backend"
 #guard rebuild_model.side_effects.contains (.db "canon.ops_canon_attempts" .rw)
@@ -15,8 +15,8 @@ private inductive Scenario where
   | empty
   | cleared
   | all_skipped
-  | read_failed
-  | commit_unknown
+  | read_failure (failure : DatabaseFailure)
+  | write_failure (failure : DatabaseFailure)
   | committed
   deriving DecidableEq
 
@@ -26,16 +26,17 @@ private def candidate : ValidatedCandidate := ⟨"model", "templates", [("manife
 private def observe (scenario : Scenario) :
     {output : Type} → Endpoint output → StepResult output
   | _, .read_model_inputs _ =>
-    if scenario = .read_failed then ⟨.error ⟨.internal_error .read_failed "read trace", []⟩, []⟩
-    else ⟨.ok (if scenario = .empty || scenario = .cleared then [] else ["manifest"]), []⟩
+    match scenario with
+    | .read_failure failure => ⟨.error ⟨.internal_error (.database failure) "read trace", []⟩, []⟩
+    | _ => ⟨.ok (if scenario = .empty || scenario = .cleared then [] else ["manifest"]), []⟩
   | _, .compile _ _ =>
     if scenario = .all_skipped then
       ⟨.error ⟨.internal_error .compile_failed "all skipped", []⟩, [⟨"manifest", "invalid"⟩]⟩
     else ⟨.ok candidate, []⟩
   | _, .publish attempt_id invoked compiled =>
-    if scenario = .commit_unknown then
-      ⟨.error ⟨.internal_error .outcome_unknown "commit trace", []⟩, []⟩
-    else ⟨.ok ⟨attempt_id, invoked, compiled, "commit", rfl, rfl, rfl, by decide⟩, []⟩
+    match scenario with
+    | .write_failure failure => ⟨.error ⟨.internal_error (.database failure) "commit trace", []⟩, []⟩
+    | _ => ⟨.ok ⟨attempt_id, invoked, compiled, "commit", rfl, rfl, rfl, by decide⟩, []⟩
 
 example (receipt : PublicationReceipt "attempt-1" basis candidate) :
     receipt.committed_attempt_id = "attempt-1" := by
@@ -68,12 +69,17 @@ private def execute (scenario : Scenario) : rebuild_model.output :=
 #guard match execute .all_skipped with
   | .failed ⟨.internal_error .compile_failed "all skipped", []⟩ effects [_] => effects == record_effects true
   | _ => false
-#guard match execute .read_failed with
-  | .failed ⟨.internal_error .read_failed "read trace", []⟩ effects [] => effects == record_effects false
+private def reports_db_failure (scenario : Scenario) (expected : DatabaseFailure) (expected_trace : String) : Bool :=
+  match execute scenario with
+  | .failed ⟨.internal_error (.database actual) trace, []⟩ effects [] =>
+    actual == expected && trace == expected_trace && effects == record_effects false
   | _ => false
-#guard match execute .commit_unknown with
-  | .failed ⟨.internal_error .outcome_unknown "commit trace", []⟩ effects [] => effects == record_effects false
-  | _ => false
+
+#guard ([.database_unavailable ⟨"project", "project-storage"⟩, .table_read_failed ⟨"atom_processor", "mrt_atoms"⟩,
+    .unexpected_table_structure ⟨"atom_processor", "mrt_atoms"⟩ ⟨"atom_id: VARCHAR", "atom_id: BIGINT"⟩] :
+      List DatabaseFailure).all (fun failure => reports_db_failure (.read_failure failure) failure "read trace")
+#guard ([.table_write_failed ⟨"canon", "mrt_model"⟩ "publish-tx", .commit_outcome_unknown "publish-tx"] :
+      List DatabaseFailure).all (fun failure => reports_db_failure (.write_failure failure) failure "commit trace")
 #guard match execute .committed with
   | .done effects [] => effects == publication_effects ++ record_effects false
   | _ => false
@@ -92,9 +98,9 @@ private def check_failed_rows (records : BuildRecords) :
 
 #guard
   let run := run_rebuild_model basis "attempt-4" (observe .committed)
-    (fun _ => .error (.outcome_unknown "receipt lost"))
+    (fun _ => .error (.database (.commit_outcome_unknown "recorder-tx") "receipt lost"))
   match run with
-  | .failed ⟨.internal_error .record_outcome_unknown "receipt lost", []⟩ effects [] =>
+  | .failed ⟨.internal_error (.database (.commit_outcome_unknown "recorder-tx")) "receipt lost", []⟩ effects [] =>
       effects == publication_effects
   | _ => false
 

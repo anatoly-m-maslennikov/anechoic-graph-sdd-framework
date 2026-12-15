@@ -11,31 +11,34 @@ def open_read : Contract :=
   contract .dbAdapter "open_read" .adaptDatabase .library (dbCallers .dbRead)
     { required := dbCallFields ++ [("credential_ref", .text)] }
     (.record [("invocation_id", .text), ("handle", .text), ("mode", .literal "RO")] [])
-    [success, failure [.missing, .io]]
+    [success, { failure [.missing, .io] with database_failures := [.database_unavailable] }]
 
 def open_write : Contract :=
   contract .dbAdapter "open_write" .adaptDatabase .library (dbCallers .dbWrite)
     { required := dbCallFields ++ [("credential_ref", .text)] }
     (.record [("invocation_id", .text), ("handle", .text), ("mode", .literal "RW")] [])
-    [success, failure [.missing, .io]]
+    [success, { failure [.missing, .io] with database_failures := [.database_unavailable] }]
 
 def read_sql : Contract :=
   contract .dbAdapter "read_sql" .adaptDatabase .library (dbCallers .dbRead)
     { required := dbCallFields ++ [("handle", .text), ("statement", sqlStatement)] }
     queryReplyShape
-    [success, failure [.sql, .io]]
+    [success, { failure [.sql, .io] with database_failures :=
+      [.database_unavailable, .table_read_failed, .unexpected_table_structure] }]
 
 def write_sql : Contract :=
   contract .dbAdapter "write_sql" .adaptDatabase .library (dbCallers .dbWrite)
     { required := dbCallFields ++ [("handle", .text), ("transaction_id", .text),
         ("statements", .array sqlStatement)] }
     transactionReplyShape
-    [success [.database], failure [.sql, .io], uncertainty]
+    [success [.database], { failure [.sql, .io] with database_failures :=
+      [.database_unavailable, .unexpected_table_structure, .table_write_failed] },
+      { kind := .unknown, database_failures := [.commit_outcome_unknown] }]
 
 def provision_database : Contract :=
   contract .dbAdapter "provision_database" .adaptDatabase .library (dbCallers .dbProvision)
     { required := dbCallFields ++ [("credential_ref", .text)] } create_database.output
-    [success [.database], failure [.io, .conflict], uncertainty]
+    [success [.database], { failure [.io, .conflict] with database_failures := [.database_unavailable] }, uncertainty]
 
 def dbAdapterEndpoints : List Contract := [open_read, open_write, read_sql, write_sql, provision_database]
 

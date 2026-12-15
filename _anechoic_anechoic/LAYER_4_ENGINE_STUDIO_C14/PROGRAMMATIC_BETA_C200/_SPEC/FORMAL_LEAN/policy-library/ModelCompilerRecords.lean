@@ -3,7 +3,7 @@ import BehaviorTraits.derive_status_from_errors
 
 namespace ModelCompiler
 
-open FormalSpec
+open Anechoic.Programmatic FormalSpec
 
 structure CompilationIssue where
   attempt_id : String
@@ -40,11 +40,11 @@ structure RecordingReceipt (records : BuildRecords) where
 
 inductive RecordingError where
   | failed (trace : String)
-  | outcome_unknown (trace : String)
+  | database (failure : DatabaseFailure) (trace : String)
 
 def RecordingError.to_call_error : RecordingError → CallError BuildFailure
   | .failed trace => .internal_error .record_outcome_failed trace
-  | .outcome_unknown trace => .internal_error .record_outcome_unknown trace
+  | .database failure trace => .internal_error (.database failure) trace
 
 def record_effects (has_compile_issues : Bool) : List Access :=
   [.db "canon.ops_canon_attempts" .rw] ++

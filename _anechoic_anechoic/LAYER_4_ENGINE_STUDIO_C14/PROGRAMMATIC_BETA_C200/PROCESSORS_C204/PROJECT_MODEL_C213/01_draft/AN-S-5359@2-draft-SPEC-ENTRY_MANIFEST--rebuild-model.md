@@ -61,8 +61,10 @@ def entrySolution : Option (List Step) :=
   including read, compiler, validation, or publication failures. Skipped
   invalid Manifests produce source warnings. If all inputs are skipped,
   fail. A compiler outage ends the build with an internal error, keeps
-  the serving Model, and includes any earlier warnings. An unknown commit
-  outcome remains unknown and ends the invocation.
+  the serving Model, and includes any earlier warnings. Forward a typed
+  database failure with its trace. A `commit_outcome_unknown` error keeps
+  its transaction ID and ends the invocation with the effects already
+  confirmed.
 
 Both results use status `done` and may include warnings. Keep commit
 receipts and the internal distinction between the success paths inside

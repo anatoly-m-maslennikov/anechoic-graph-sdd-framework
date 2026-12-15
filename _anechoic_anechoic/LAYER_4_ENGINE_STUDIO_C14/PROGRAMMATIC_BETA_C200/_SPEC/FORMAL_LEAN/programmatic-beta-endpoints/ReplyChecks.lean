@@ -30,7 +30,15 @@ def Reply.payload : Reply → Option Value
   | _ => none
 
 def validError (branch : OutcomeCase) (error : ExplicitError) : Bool :=
-  branch.faults.contains error.fault && !error.code.isEmpty && !error.message.isEmpty
+  !error.code.isEmpty && !error.message.isEmpty &&
+    match error.fault with
+    | .database failure =>
+      failure.valid && error.code == failure.kind.code &&
+        databaseFailureSettlement failure.kind == branch.kind && branch.database_failures.contains failure.kind
+    | fault => branch.faults.contains fault
+
+def ExplicitError.database (failure : DatabaseFailure) (message : String) : ExplicitError :=
+  ⟨.database failure, failure.kind.code, message⟩
 
 def ExplicitError.fields (error : ExplicitError) : Fault × String × String :=
   (error.fault, error.code, error.message)
@@ -62,8 +70,18 @@ def acceptsReply (spec : Contract) (reply : Reply) : Bool :=
         value.all (conforms 32 (partialBodyShape spec)) && validError branch error &&
         validWorkbenchReplyBody spec kind value (some error.fields)
 
+private def databaseWitness : DatabaseFailureKind → DatabaseFailure
+  | .database_unavailable => .database_unavailable ⟨"database", "storage"⟩
+  | .table_read_failed => .table_read_failed ⟨"schema", "table"⟩
+  | .unexpected_table_structure => .unexpected_table_structure ⟨"schema", "table"⟩ ⟨"expected", "observed"⟩
+  | .table_write_failed => .table_write_failed ⟨"schema", "table"⟩ "transaction"
+  | .commit_outcome_unknown => .commit_outcome_unknown "transaction"
+
 def shapeCase (spec : Contract) (branch : OutcomeCase) : Option Reply :=
   let diagnostic := branch.faults.head?.map fun fault => ⟨fault, "test_case", "Bounded contract witness"⟩
+  let diagnostic := diagnostic.orElse fun _ =>
+    branch.database_failures.head?.map fun kind =>
+      ExplicitError.database (databaseWitness kind) "Bounded database failure witness"
   let embedded := workbenchErrorWitness spec branch.kind |>.map fun (body, fault, code, message) =>
     (body, ExplicitError.mk fault code message)
   match branch.kind with

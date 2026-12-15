@@ -20,7 +20,7 @@ provision_database
 
 ```lean
 import RuntimeEntries
-import ErrorPolicy
+import StorageContract
 
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 
@@ -35,6 +35,7 @@ Forward authorized database creation to the DB Server.
 
 ```lean
 def entryContract : Contract := provision_database
+def entryAcceptsError := accepts_db_adapter_error entryContract
 ```
 
 ## Solution declaration

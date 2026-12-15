@@ -1,4 +1,5 @@
 import DbAdapter
+import ErrorPolicy
 
 namespace Anechoic.Programmatic.Endpoint
 
@@ -18,6 +19,18 @@ def storageContract (spec : Contract) : Contract :=
           [("invocation_id", .text), ("connection_id", .text), ("mode", dbMode)]) []
       else spec.output
     { spec with input := { spec.input with required }, output }
+
+def accepts_db_adapter_error (spec : Contract) (call : DatabaseCall) (reply : Reply) : Bool :=
+  spec.owner == .dbAdapter && spec.name == (dbRoutes call.operation).1.name &&
+  acceptsReply (storageContract spec) reply &&
+    reply.error.any fun error =>
+      match error.fault with
+      | .database (.database_unavailable database) => database == call.database
+      | .database (.table_write_failed _ transaction_id) | .database (.commit_outcome_unknown transaction_id) =>
+        match call.operation with
+        | .transaction _ submitted _ => transaction_id == submitted
+        | _ => false
+      | _ => true
 
 /-- RO uses the query path. RW uses a DuckDB transaction so a lost reply has unknown effects. -/
 def admitsSql (openedHandle : String) (mode : Mode) (operation : DatabaseOperation) : Bool :=

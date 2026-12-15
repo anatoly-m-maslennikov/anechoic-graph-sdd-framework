@@ -25,6 +25,9 @@ for module in $foundation; do
     if [ "$module" = project.anechoic_model ]; then
         expected=$(printf '%s\n' 'import anechoic_model' 'import project.compiled_model')
     fi
+    if [ "$module" = project.anechoic_contract ]; then
+        expected=$(printf '%s\n' "import $previous" 'import DatabaseFailure')
+    fi
     if [ "$imports" != "$expected" ]; then
         printf '%s must use these imports:\n%s\n' "$module" "$expected" >&2
         exit 1
@@ -33,7 +36,7 @@ for module in $foundation; do
 done
 printf '%s\n' 'PASS exact foundation import chain'
 
-modules="$foundation EnabledProjects DatabaseAuthority DataRoles FormalActivationInputs RuntimeReceipts Runtime Resources Processing FormalWorkHashes Intake FormalAttemptHistory FormalProcessorReceipts Services FileAuthority Manifest MethodStandards HashChecks RuntimeChecks"
+modules="DatabaseFailure $foundation EnabledProjects DatabaseAuthority DataRoles FormalActivationInputs RuntimeReceipts Runtime Resources Processing FormalWorkHashes Intake FormalAttemptHistory FormalProcessorReceipts Services FileAuthority Manifest MethodStandards HashChecks RuntimeChecks"
 checks='AtomModelChecks FormalQueueChronologyChecks FormalActivationChecks ResourceSettingsChecks ServingOwnership TopologyChecks BoundaryChecks IntakeChecks RuntimeChildChecks FormalProcessorChecks ProcessingChecks PipelineRootChecks ServiceChecks'
 for module in $modules; do
     source=$(printf '%s' "$module" | tr . /)

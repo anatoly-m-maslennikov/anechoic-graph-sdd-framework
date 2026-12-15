@@ -20,7 +20,7 @@ open_write
 
 ```lean
 import RuntimeEntries
-import ErrorPolicy
+import StorageContract
 
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 
@@ -35,6 +35,7 @@ Give an admitted DB client a read/write handle.
 
 ```lean
 def entryContract : Contract := open_write
+def entryAcceptsError := accepts_db_adapter_error entryContract
 ```
 
 ## Solution declaration

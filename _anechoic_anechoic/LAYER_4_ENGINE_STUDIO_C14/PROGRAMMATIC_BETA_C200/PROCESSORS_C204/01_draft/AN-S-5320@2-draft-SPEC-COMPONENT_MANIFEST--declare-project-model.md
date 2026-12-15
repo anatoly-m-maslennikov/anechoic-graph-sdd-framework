@@ -44,13 +44,28 @@ only when the effective Model differs from the published Model. A
 publication succeeds after the commit is confirmed for the same
 attempt. The commit receipt stays internal.
 
+Database failures retain the C209 case, its database, table, or
+transaction identity, and the trace. Use a structure mismatch when an
+existing Model input check finds a difference from the declared table.
+Report an unknown commit outcome with its transaction ID, preserve
+confirmed effects, and end the invocation.
+
 ```lean
+import DatabaseFailure
 import EndpointContracts
 import BehaviorTraits
 
-open FormalSpec FormalSpec.Api
+open Anechoic.Programmatic FormalSpec FormalSpec.Api
 
-namespace ModelCompiler.Contract
+namespace ModelCompiler
+
+inductive BuildFailure where
+  | database (failure : DatabaseFailure)
+  | compile_failed
+  | publish_failed
+  | record_outcome_failed
+
+namespace Contract
 
 def access : Api.Access where
   imports := [.db_adapter .ro, .db_adapter .rw]
@@ -68,12 +83,13 @@ def rebuild_model (binding : IpcBinding) : IpcContract access where
   binding := binding
   call_scope := .project_runtime_instance
   input := .call "rebuild_model"
-  output := Reply (CallError Failure) Warning
+  output := Reply (CallError BuildFailure) Warning
   side_effects := .from_access (.db .rw)
   traits := [.classify_errors, .derive_status_from_errors]
   caller := .any_component
 
-end ModelCompiler.Contract
+end Contract
+end ModelCompiler
 ```
 
 ## Solution

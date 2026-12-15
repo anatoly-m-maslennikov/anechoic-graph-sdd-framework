@@ -19,7 +19,8 @@ private def status_contract : ImportContract ModelCompiler.Contract.access where
 example (binding : IpcBinding) :
     (ModelCompiler.Contract.rebuild_model binding).input.parameters = Unit := rfl
 example :
-    (ModelCompiler.Contract.rebuild_model test_binding).output = Api.Reply (CallError Failure) Warning := rfl
+    (ModelCompiler.Contract.rebuild_model test_binding).output =
+      Api.Reply (CallError ModelCompiler.BuildFailure) Warning := rfl
 theorem public_traits_use_expected_evidence :
     (ModelCompiler.Contract.rebuild_model test_binding).traits =
     [Trait.classify_errors, Trait.derive_status_from_errors] := rfl
@@ -33,7 +34,7 @@ theorem public_caller_scope :
 example : (ModelCompiler.Contract.rebuild_model test_binding).output :=
   { result := .success, warnings := [⟨"Manifest skipped", none⟩] }
 example : (ModelCompiler.Contract.rebuild_model test_binding).output :=
-  { result := .fail ⟨.internal_error ⟨"publish_outcome_unknown", "Commit not confirmed"⟩ "trace", []⟩
+  { result := .fail ⟨.internal_error (.database (.commit_outcome_unknown "tx")) "trace", []⟩
     warnings := [⟨"Manifest skipped", none⟩] }
 #guard status_contract.toApcContract.valid
 #guard status_contract.input.endpoint == "read_status"

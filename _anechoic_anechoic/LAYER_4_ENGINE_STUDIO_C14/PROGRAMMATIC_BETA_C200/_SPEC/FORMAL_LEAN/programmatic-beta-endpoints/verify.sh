@@ -19,14 +19,14 @@ export LEAN_PATH="$scratch"
 
 cd "$base"
 shasum -a 256 -c SHA256SUMS >/dev/null
-for m in anechoic_model_types compiled_atom_model compiled_model_checks anechoic_model project.compiled_model project.anechoic_model project.anechoic_structure project.anechoic_boundaries project.anechoic_contract project.anechoic_solution EnabledProjects DatabaseAuthority DataRoles FormalActivationInputs RuntimeReceipts Runtime Processing FormalWorkHashes Intake FormalAttemptHistory FormalProcessorReceipts Services FileAuthority Manifest MethodStandards; do
+for m in DatabaseFailure anechoic_model_types compiled_atom_model compiled_model_checks anechoic_model project.compiled_model project.anechoic_model project.anechoic_structure project.anechoic_boundaries project.anechoic_contract project.anechoic_solution EnabledProjects DatabaseAuthority DataRoles FormalActivationInputs RuntimeReceipts Runtime Processing FormalWorkHashes Intake FormalAttemptHistory FormalProcessorReceipts Services FileAuthority Manifest MethodStandards; do
     source=$(printf '%s' "$m" | tr . /)
     "$lean" -o "$scratch/$source.olean" "$source.lean"
 done
 
 cd "$root"
 modules='RebuildTargets RoutePolicy BetaShapes LifecycleFilePlan Processors EngineRuntime LoaderContracts DbServer AnechoicLoader ImplementationLoader ProjectModel ProjectStructure Architecture ImplementationAnalysis AtomProjection AtomRevisionPolicy AtomArchivePolicy EpicLifecyclePolicy AtomLifecycle ComponentLifecycle SpecBindLifecycle ApiBackend Mcp IweConsole DbAdapter FileAdapter FileRouting WorkbenchInputs WorkbenchShapes WorkbenchQuery WorkbenchWorkspace Inventory CurrentBindings SchemaChecks WorkbenchReplySemantics ReplyChecks RebuildDispatch LifecycleFileOutcome LifecycleFileBatch WorkbenchHandoff ServiceRouting CatalogBindings ServiceRoutingChecks OwnerHandoff EpicPromotion WorkbenchViewState ComponentContracts EntryManifest RuntimeEntries PipelineEntries ServiceEntries ConsoleEntries CompleteInventory ErrorPolicy StorageContract ProjectDataCatalog PipelineDataFlow FormalProcessing ToolFileOutcome ResultDelivery EndpointAdmission RuntimeSupervision LifecycleChecks'
-set --
+set -- "$base/DatabaseFailure.lean"
 for m in $modules; do
     "$lean" -o "$scratch/$m.olean" "$m.lean"
     set -- "$@" "$m.lean"
@@ -78,6 +78,16 @@ check_entry_manifest() {
 python3 "$root/../policy-library/verify.py" "$lean" --report-dir "$scratch/contract-check"
 contract_modules="$scratch/contract-check/runs/baseline"
 export LEAN_PATH="$scratch:$contract_modules"
+
+c209_manifest="$project/01_draft/AN-S-5316@2-draft-SPEC-COMPONENT_MANIFEST--declare-db-adapter.md"
+extract_lean_section "$c209_manifest" '## Component Contract' "$scratch/c209_contract.lean"
+"$lean" --root="$scratch" -DwarningAsError=true "$scratch/c209_contract.lean"
+for entry in "$project"/DB_ADAPTER_C209/01_draft/AN-S-534[2-6]@2-draft-SPEC-ENTRY_MANIFEST--*.md; do
+    module="c209_${entry##*--}"
+    check_entry_manifest "$entry" "${module%.md}"
+    set -- "$@" "$scratch/${module%.md}.lean"
+done
+set -- "$@" "$scratch/c209_contract.lean"
 
 c213_manifest="$project/PROCESSORS_C204/01_draft/AN-S-5320@2-draft-SPEC-COMPONENT_MANIFEST--declare-project-model.md"
 c213_endpoint="$project/PROCESSORS_C204/PROJECT_MODEL_C213/01_draft/AN-S-5359@2-draft-SPEC-ENTRY_MANIFEST--rebuild-model.md"

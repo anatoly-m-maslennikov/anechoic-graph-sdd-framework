@@ -102,10 +102,13 @@ def acceptsRequest (spec : Contract) (value : Value) : Bool :=
     else true
 
 def validCase (outcome : OutcomeCase) : Bool :=
+  let has_failures := !outcome.faults.isEmpty || !outcome.database_failures.isEmpty
+  (outcome.faults.all fun | .database _ => false | _ => true) &&
+  (outcome.database_failures.all fun kind => databaseFailureSettlement kind == outcome.kind) &&
   match outcome.kind with
-  | .succeeded => outcome.faults.isEmpty
-  | .partiallySucceeded => !outcome.faults.isEmpty && !outcome.effects.isEmpty
-  | .refused | .failed | .unknown => !outcome.faults.isEmpty && outcome.effects.isEmpty
+  | .succeeded => !has_failures
+  | .partiallySucceeded => has_failures && !outcome.effects.isEmpty
+  | .refused | .failed | .unknown => has_failures && outcome.effects.isEmpty
 
 def validSuccessEffects (spec : Contract) : Bool :=
   if spec.success_effects.isEmpty then true else

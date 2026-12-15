@@ -24,6 +24,8 @@ def classifyError (stage : FailureStage) (outcome : ResultKind) (fault : Fault) 
     if outcome != .succeeded then some (.declaredCondition fault) else none
   | .sourceRead | .validation | .sql | .io | .cleanup | .delivery | .outcomeUnknown | .internalError =>
     if [.failed, .partiallySucceeded, .unknown].contains outcome then some .internalError else none
+  | .database failure =>
+    if failure.valid && databaseFailureSettlement failure.kind == outcome then some .internalError else none
 
 structure FailureContext where
   owner : Component
@@ -53,6 +55,7 @@ structure SharedFailure where
   category : FailureClass
   settlement : ResultKind
   envelope : ErrorEnvelope
+  database_failure : Option DatabaseFailure := none
   deriving DecidableEq, Repr
 
 def Reply.error : Reply → Option ExplicitError
@@ -71,11 +74,13 @@ def sharedFailure (spec : Contract) (context : FailureContext) (stage : FailureS
     let category ← classifyError stage settlement error.fault
     match category with
     | .invalidInput =>
-      some ⟨category, settlement, ⟨400, "invalid_input", "Invalid input", none⟩⟩
+      some ⟨category, settlement, ⟨400, "invalid_input", "Invalid input", none⟩, none⟩
     | .internalError =>
       let receipt ← trace
+      let database_failure := match error.fault with | .database failure => some failure | _ => none
       if acceptsTrace context receipt then
-        some ⟨category, settlement, ⟨500, "internal_error", "Internal error", some receipt.traceId⟩⟩
+        some ⟨category, settlement, ⟨500, "internal_error", "Internal error", some receipt.traceId⟩,
+          database_failure⟩
       else none
     | .declaredCondition _ => none
 

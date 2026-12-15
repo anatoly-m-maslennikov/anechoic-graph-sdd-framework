@@ -1,4 +1,5 @@
 import project.anechoic_boundaries
+import DatabaseFailure
 
 namespace Anechoic.Programmatic
 
@@ -54,15 +55,21 @@ inductive ResultKind where
   | succeeded | refused | failed | partiallySucceeded | unknown
   deriving DecidableEq, Repr
 
+def databaseFailureSettlement : DatabaseFailureKind → ResultKind
+  | .commit_outcome_unknown => .unknown
+  | _ => .failed
+
 inductive Fault where
   | invalidInput | grantDenied | unready | invalidBasis | missing | conflict
   | sourceRead | validation | sql | io | cleanup | delivery | outcomeUnknown | internalError
+  | database (failure : DatabaseFailure)
   deriving DecidableEq, Repr
 
 structure OutcomeCase where
   kind : ResultKind
   faults : List Fault := []
   effects : List Effect := []
+  database_failures : List DatabaseFailureKind := []
   deriving DecidableEq, Repr
 
 structure SuccessEffectCase where
@@ -85,16 +92,16 @@ structure Contract where
 def observedCase (spec : Contract) (kind : ResultKind) : Option OutcomeCase :=
   spec.cases.find? fun outcome => outcome.kind == kind
 
-def success (effects : List Effect := []) : OutcomeCase := ⟨.succeeded, [], effects⟩
+def success (effects : List Effect := []) : OutcomeCase := ⟨.succeeded, [], effects, []⟩
 
-def refusal (faults : List Fault) : OutcomeCase := ⟨.refused, faults, []⟩
+def refusal (faults : List Fault) : OutcomeCase := ⟨.refused, faults, [], []⟩
 
-def failure (faults : List Fault) : OutcomeCase := ⟨.failed, faults, []⟩
+def failure (faults : List Fault) : OutcomeCase := ⟨.failed, faults, [], []⟩
 
 def partialResult (faults : List Fault) (effects : List Effect) : OutcomeCase :=
-  ⟨.partiallySucceeded, faults, effects⟩
+  ⟨.partiallySucceeded, faults, effects, []⟩
 
-def uncertainty : OutcomeCase := ⟨.unknown, [.outcomeUnknown], []⟩
+def uncertainty : OutcomeCase := ⟨.unknown, [.outcomeUnknown], [], []⟩
 
 def baseRefusal : OutcomeCase := refusal [.invalidInput, .grantDenied, .unready]
 

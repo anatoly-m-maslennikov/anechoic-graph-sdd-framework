@@ -66,6 +66,15 @@ example : (sharedFailure execute_query (contextFor execute_query) .running
     (some (traceFor execute_query))).any
       (fun error => error.envelope.status == 500 && error.settlement == .unknown) = true := by decide
 
+#guard
+    let cause := DatabaseFailure.commit_outcome_unknown "tx"
+    let trace := traceFor write_sql
+    (sharedFailure write_sql (contextFor write_sql) .running
+      (.unknown (ExplicitError.database cause "commit receipt unavailable")) (some trace)).any
+        (fun error => error.envelope.status == 500 && error.envelope.code == "internal_error" &&
+          error.envelope.traceId == some trace.traceId && error.settlement == .unknown &&
+          error.database_failure == some cause)
+
 example : (sharedFailure queryRebuild (contextFor queryRebuild) .running
     (.partiallySucceeded none ⟨.io, "refresh_failed", "refresh failed"⟩)
     (some (traceFor queryRebuild))).any
@@ -74,7 +83,7 @@ example : (sharedFailure queryRebuild (contextFor queryRebuild) .running
 
 example :
     let failure := SharedFailure.mk .internalError .failed
-      ⟨500, "internal_error", "Internal error", some "a9db7fb20633ce62"⟩
+      ⟨500, "internal_error", "Internal error", some "a9db7fb20633ce62"⟩ none
     (presentFailure invoke_tool.route failure).httpStatus = some 500 ∧
     (presentFailure mcp_call_tool.route failure).httpStatus = none ∧
     (presentFailure mcp_call_tool.route failure).mcpToolError = true ∧
@@ -86,7 +95,7 @@ example :
 
 example :
     let failure := SharedFailure.mk .invalidInput .refused
-      ⟨400, "invalid_input", "Invalid input", none⟩
+      ⟨400, "invalid_input", "Invalid input", none⟩ none
     (presentFailure invoke_tool.route failure).httpStatus = some 400 ∧
     (presentFailure open_file_write.route failure).error.status = 400 ∧
     (presentFailure mcp_call_tool.route failure).error.status = 400 ∧
