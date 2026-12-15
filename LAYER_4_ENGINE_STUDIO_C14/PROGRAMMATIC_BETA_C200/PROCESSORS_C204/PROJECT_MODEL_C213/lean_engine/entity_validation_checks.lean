@@ -71,7 +71,7 @@ private def expect_result (label : String) (result : Except String α)
   let reviewed_sample : AtomFixture := {
     template := some solution_template.token, content_extra := #[occurrence "Review" #[.str "Accepted"]]
   }
-  let relation := occurrence "IS_BLOCKED_BY" #[.str "AN-T-2"]
+  let relation := occurrence "IS_BLOCKED_BY" #[.str "AN-T-002"]
   let cases := [
     ("Specification", specification, fixture {}, none),
     ("Ticket", ticket, fixture ticket_sample, none),
@@ -611,9 +611,9 @@ example : ¬ component_runtime_role_constraint.holds ("In-Process", some "Root R
     (validate_model_entity (model_with_override (.closed_list [0])))
     (some "Header.Revision.version: inherited value rules")
   let task := basis
-  let blocking := occurrence "IS_BLOCKED_BY" #[.str "AN-T-2"]
-  let replacement := occurrence "IS_REPLACEMENT_FOR" #[.str "AN-T-3@1"]
-  let derived := occurrence "blocks" #[.str "AN-T-2"]
+  let blocking := occurrence "IS_BLOCKED_BY" #[.str "AN-T-002"]
+  let replacement := occurrence "IS_REPLACEMENT_FOR" #[.str "AN-T-003@1"]
+  let derived := occurrence "blocks" #[.str "AN-T-002"]
   expect_result "SSOT Relation remains authorable"
     (validate_entity_instance task (fixture { ticket_sample with other_relations := #[blocking] }))
   expect_result "Derived Relation is refused in authored data"
@@ -643,26 +643,34 @@ example : ¬ component_runtime_role_constraint.holds ("In-Process", some "Root R
   expect_result "An exact replacement may name another revision of the source Atom"
     (validate_entity_instance task (local_refs "IS_REPLACEMENT_FOR" ["AN-T-4215@1", "AN-T-4215@3-draft"]))
   expect_result "Replacement requires the exact predecessor revision"
-    (validate_entity_instance task (relations_fixture "IS_REPLACEMENT_FOR" #[.str "AN-T-3"]))
+    (validate_entity_instance task (relations_fixture "IS_REPLACEMENT_FOR" #[.str "AN-T-003"]))
     (some "Header.Relations.IS_REPLACEMENT_FOR:")
   expect_result "An exact Draft can be a predecessor"
-    (validate_entity_instance task (relations_fixture "IS_REPLACEMENT_FOR" #[.str "AN-T-3@1-draft"]))
+    (validate_entity_instance task (relations_fixture "IS_REPLACEMENT_FOR" #[.str "AN-T-003@1-draft"]))
   expect_result "Unknown Relation name is rejected"
-    (validate_entity_instance task (relations_fixture "UNDECLARED" #[.str "AN-T-2"]))
+    (validate_entity_instance task (relations_fixture "UNDECLARED" #[.str "AN-T-002"]))
     (some "Header.Relations.UNDECLARED: unknown Property")
   expect_result "Reference rejects a nested Property"
-    (validate_entity_instance task (relations_fixture "IS_BLOCKED_BY" #[.str "AN-T-2"]
+    (validate_entity_instance task (relations_fixture "IS_BLOCKED_BY" #[.str "AN-T-002"]
       #[occurrence "Note" #[.str "Text"]]))
     (some "Header.Relations.IS_BLOCKED_BY.Note: unknown Property")
-  for invalid in [toJson (2 : Nat), Json.mkObj [("id", .str "AN-T-2")],
-      .str "plain text", .str "AN-T-2@1"] do
+  for invalid in [toJson (2 : Nat), Json.mkObj [("id", .str "AN-T-002")],
+      .str "plain text", .str "AN-T-002@1", .str "AN-T-2", .str "bad?-T-001",
+      .str "AN-S-100", .str "AN-PC-100", .str "AN-X-100"] do
     expect_result "Blocking Relation requires a base Atom ID reference"
       (validate_entity_instance task (relations_fixture "IS_BLOCKED_BY" #[invalid]))
       (some "Header.Relations.IS_BLOCKED_BY:")
   expect_result "Blocking Relation permits multiple references"
-    (validate_entity_instance task (relations_fixture "IS_BLOCKED_BY" #[.str "AN-T-2", .str "AN-T-3"]))
+    (validate_entity_instance task (relations_fixture "IS_BLOCKED_BY" #[.str "AN-T-002", .str "AN-T-003"]))
+  expect_result "Blocking Relation permits the Issue and Asset Roles within Ticket"
+    (validate_entity_instance task (relations_fixture "IS_BLOCKED_BY" #[.str "AN-I-002", .str "AN-A-003"]))
+  expect_result "An exact revision requires a canonical Atom ID"
+    (validate_entity_instance task (relations_fixture "IS_REPLACEMENT_FOR" #[.str "bad?-T-001@1"]))
+    (some "Header.Relations.IS_REPLACEMENT_FOR:")
+  expect_result "An exact revision of a Project Config has the canonical Role code"
+    (validate_entity_instance task (relations_fixture "IS_REPLACEMENT_FOR" #[.str "AN-PC-100@1"]))
   expect_result "Work Report Relation is unavailable to a Task source"
-    (validate_entity_instance task (relations_fixture "IS_WORK_REPORT_FOR" #[.str "AN-T-2"]))
+    (validate_entity_instance task (relations_fixture "IS_WORK_REPORT_FOR" #[.str "AN-T-002"]))
     (some "Header.Relations.IS_WORK_REPORT_FOR: unknown Property")
   let report := entity_model work_report_template.ref
   let report_fixture (values : Array Json) := fixture {
@@ -671,10 +679,13 @@ example : ¬ component_runtime_role_constraint.holds ("In-Process", some "Root R
     other_relations := #[occurrence "IS_WORK_REPORT_FOR" values]
   }
   expect_result "Another Relation gets a reference field from the catalog"
-    (validate_entity_instance report (report_fixture #[.str "AN-T-2"]))
+    (validate_entity_instance report (report_fixture #[.str "AN-T-002"]))
   expect_result "Work Report target count comes from the catalog"
-    (validate_entity_instance report (report_fixture #[.str "AN-T-2", .str "AN-T-3"]))
+    (validate_entity_instance report (report_fixture #[.str "AN-T-002", .str "AN-T-003"]))
     (some "Header.Relations.IS_WORK_REPORT_FOR: invalid value count")
+  expect_result "Work Reports target Tasks and reject Issues"
+    (validate_entity_instance report (report_fixture #[.str "AN-I-002"]))
+    (some "Header.Relations.IS_WORK_REPORT_FOR:")
   let relation_property : PropertyManifest := {
     property := ⟨"IS_BLOCKED_BY"⟩
     subject := .owned (.property Atom.Header.relations.ref)
@@ -724,6 +735,22 @@ example : ¬ component_runtime_role_constraint.holds ("In-Process", some "Root R
   expect_result "A broader Task classifier cannot use its narrower classifier as a parent"
     (resolved task component_type (some epic_template.ref))
     (some "Header.Relations.IS_CHILD_OF: refused endpoint types")
+  let answer := fixture {
+    template := some solution_template.token
+    other_relations := #[occurrence "ANSWERS" #[.str "AN-S-101"]] }
+  let solution := entity_model solution_template.ref
+  let resolved_answer (target : Option NodeRef) :=
+    validate_entity_instance solution answer (resolve_relation_kind := some fun relation reference =>
+      if relation.name == is_contained_by.name && reference == "C1" then component_type
+      else if relation.name == "ANSWERS" && reference == "AN-S-101" then target
+      else none)
+  expect_result "Answers admits a resolved Component Manifest"
+    (resolved_answer (some component_manifest_template.ref))
+  expect_result "Answers refuses a resolved Decision with the same Atom Role"
+    (resolved_answer (some decision_template.ref))
+    (some "Header.Relations.ANSWERS: refused endpoint types")
+  expect_result "A supplied resolver must resolve a declared Relation target"
+    (resolved_answer none) (some "Header.Relations.ANSWERS: unresolved target")
   expect_result "Additional Relation keys do not count toward the parent bound"
     (validate_entity_instance task (fixture {
       ticket_sample with parent_relations := #[atom, comp], other_relations := #[blocking, replacement] }))
@@ -864,7 +891,7 @@ private def ticket_revision_bound (scope : NodeRef) (name : String) (minimum max
   let manifest : AtomFixture := { template := some "project_manifest", viewpoint := some (.str "SWE") }
   expect_result "Project Manifest inherits its Component requirements" (validate_entity_instance project (fixture manifest))
   expect_result "Project Manifest refuses an Atom container" (validate_entity_instance project
-    (fixture { manifest with parent_relations := #[atom_parent_occurrence "AN-S-1"] })) (some "Header.Relations:")
+    (fixture { manifest with parent_relations := #[atom_parent_occurrence "AN-S-001"] })) (some "Header.Relations:")
   expect_result "Project Manifest refuses a Tier other than one" (validate_entity_instance project
     (fixture { manifest with tier := some (some (toJson (99 : Int))) })) (some "Header.Directive.Specification.Tier:")
   expect_result "Structure Manifest requires its Viewpoint" (validate_entity_instance project

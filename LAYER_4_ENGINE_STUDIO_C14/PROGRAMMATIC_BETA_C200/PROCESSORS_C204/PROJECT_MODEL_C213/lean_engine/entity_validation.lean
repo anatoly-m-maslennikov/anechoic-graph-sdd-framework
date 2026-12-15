@@ -167,15 +167,22 @@ private def intersect_cardinality (left right : Cardinality) : Cardinality :=
     | none, maximum | maximum, none => maximum
     | some left, some right => some (min left right)⟩
 
+def atom_role (family : AtomFamily) (kind : NodeRef) : String :=
+  match family with
+  | .spec => "Specification"
+  | .project_config => "Project Config"
+  | .ticket =>
+    match ticket_filename_code_at kind.name with
+    | some "A" => "Asset"
+    | some "I" => "Issue"
+    | _ => "Task"
+
+private def atom_role_nodes : List (NodeRef × AtomFamily) :=
+  [spec_atom_family, project_config_atom_family, (task_template.ref, .ticket),
+   (⟨ticket_issue_parent.source⟩, .ticket), (⟨ticket_asset_parent.source⟩, .ticket)]
+
 private def base_atom_id (reference : String) : Bool :=
-  ((compile_property_rule Atom.Header.Identity.id string_value_codec).accepts .spec [] (.str reference)).isOk ||
-  match (reference.splitOn "-").reverse with
-  | number :: family :: project_parts =>
-    !project_parts.isEmpty && project_parts.all (fun part => !part.isEmpty) &&
-      !reference.toList.any (fun char => char.isWhitespace || char == '@') &&
-      ["S", "T", "C", "P"].contains family &&
-      !number.isEmpty && number.toList.all Char.isDigit
-  | _ => false
+  ((compile_property_rule Atom.Header.Identity.id string_value_codec).accepts .spec [] (.str reference)).isOk
 
 private def exact_atom_revision (reference : String) : Bool :=
   match reference.splitOn "@" with
@@ -187,15 +194,26 @@ private def exact_atom_revision (reference : String) : Bool :=
     | _ => false
   | _ => false
 
+private def accepts_atom_role (target : Endpoint) (reference : String) : Bool :=
+  let stable_id := (reference.splitOn "@").headD ""
+  ((stable_id.splitOn "-")[1]?).any fun code =>
+    atom_role_nodes.any fun (kind, family) =>
+      code == role_abbreviation (atom_role family kind) &&
+        (target.allowed_types.isEmpty || target.allowed_types.any fun allowed =>
+          atom_relation_endpoint_type allowed &&
+            (allowed == atom.ref.name || allowed == atom_relation_source_path ||
+              allowed == kind.name || allowed.startsWith (kind.name ++ "//") ||
+              kind.name.startsWith (allowed ++ "//")))
+
 private def accepts_target_reference (target : Endpoint) (reference : String) : Bool :=
   !reference.trimAscii.isEmpty && reference.trimAscii.toString == reference &&
     match target.reference_form with
-    | some "base_atom_id" => base_atom_id reference
-    | some "exact_atom_revision" => exact_atom_revision reference
+    | some "base_atom_id" => base_atom_id reference && accepts_atom_role target reference
+    | some "exact_atom_revision" => exact_atom_revision reference && accepts_atom_role target reference
     | _ =>
       if target.level == .instances && !target.allowed_types.isEmpty &&
           target.allowed_types.all atom_relation_endpoint_type then
-        base_atom_id reference || exact_atom_revision reference
+        (base_atom_id reference || exact_atom_revision reference) && accepts_atom_role target reference
       else true
 
 private def compile_relation_reference (lineage : List String) (relation : Relation)
@@ -447,16 +465,6 @@ private def instance_values (input : Json) : List String → Except String (Opti
       else instance_values occurrence.children rest
     | _ => throw s!"{label}: ambiguous Property occurrence"
 
-def atom_role (family : AtomFamily) (kind : NodeRef) : String :=
-  match family with
-  | .spec => "Specification"
-  | .project_config => "Project Config"
-  | .ticket =>
-    match ticket_filename_code_at kind.name with
-    | some "A" => "Asset"
-    | some "I" => "Issue"
-    | _ => "Task"
-
 private def validate_instance_identity (entity : CompiledEntity) (input : Json) : Except String Unit := do
   unless (← instance_values input Atom.Header.Identity.node_kind.ref.path) == some #[.str atom.ref.name] do
     throw "Header.Identity.Node kind: expected Atom"
@@ -512,7 +520,9 @@ private def atom_parent_target (input : Json) (relation : Relation) : Except Str
   let #[value] := values | throw s!"{model_path path}: expected one target"
   return some (← value.getStr?)
 
-abbrev ParentKindResolver := Relation → String → Option NodeRef
+abbrev RelationKindResolver := Relation → String → Option NodeRef
+
+abbrev ParentKindResolver := RelationKindResolver
 
 private def validate_atom_parents (input : Json) (entity : CompiledEntity) (facts : List ModelRelationFact)
     (resolve_parent_kind : Option ParentKindResolver) : Except String Unit := do
@@ -533,8 +543,21 @@ private def validate_atom_parents (input : Json) (entity : CompiledEntity) (fact
         unless admits_parent_relation facts relation entity.kind kind do
           throw s!"Header.Relations.{relation.name}: refused endpoint types {entity.kind.name} and {kind.name}"
 
+private def validate_resolved_relations (entity : CompiledEntity) (input : Json)
+    (facts : List ModelRelationFact) (resolve : RelationKindResolver) : Except String Unit := do
+  for relation in relation_catalog do
+    if [is_contained_by.name, is_child_of.name].contains relation.name then continue
+    let path := Atom.Header.relations.ref.path ++ [relation.name]
+    if let some values ← instance_values input path then
+      for value in values do
+        let reference ← value.getStr?
+        let some target := resolve relation reference | throw s!"{model_path path}: unresolved target {reference}"
+        unless admits_instance_relation facts relation entity.kind target do
+          throw s!"{model_path path}: refused endpoint types {entity.kind.name} and {target.name}"
+
 private def validate_compiled_instance (entity : CompiledEntity) (input : Json)
-    (facts : List ModelRelationFact := []) (resolve_parent_kind : Option ParentKindResolver := none) : Except String Unit := do
+    (facts : List ModelRelationFact := []) (resolve_parent_kind : Option ParentKindResolver := none)
+    (resolve_relation_kind : Option RelationKindResolver := none) : Except String Unit := do
   validate_occurrences entity (entity.properties.length + 1) [] input
   validate_instance_identity entity input
   let abbreviation := role_abbreviation (atom_role entity.family entity.kind)
@@ -561,7 +584,9 @@ private def validate_compiled_instance (entity : CompiledEntity) (input : Json)
   | _ => throw "Header.Revision.status: expected one Status"
   validate_instance_template entity input
   let template_ref := entity.template.map (·.ref)
-  validate_atom_parents input entity facts resolve_parent_kind
+  validate_atom_parents input entity facts (resolve_parent_kind.or resolve_relation_kind)
+  if let some resolve := resolve_relation_kind then
+    validate_resolved_relations entity input facts resolve
   let mut present_roles := []
   for role in atom_context_roles do
     if (← instance_values input role.ref.path).isSome then
@@ -602,9 +627,10 @@ def validate_model_entity (entity : ModelEntity) : Except String CompiledEntity 
   return compiled
 
 def validate_entity_instance (entity : ModelEntity) (input : Json)
-    (resolve_parent_kind : Option ParentKindResolver := none) : Except String Unit := do
+    (resolve_parent_kind : Option ParentKindResolver := none)
+    (resolve_relation_kind : Option RelationKindResolver := none) : Except String Unit := do
   let compiled ← validate_model_entity entity
-  validate_compiled_instance compiled input entity.parents resolve_parent_kind
+  validate_compiled_instance compiled input entity.parents resolve_parent_kind resolve_relation_kind
 
 def validate_lifecycle_transition (edge : LifecycleTransition) (entity : ModelEntity)
     (revision : Json) (descendants : Option (List ArchiveDescendant) := none) : Except String Unit := do

@@ -25,6 +25,18 @@ private def classifier_ancestry (facts : List ModelRelationFact) (kind : NodeRef
     | _ => return none
   return none
 
+private def admits_instance_classifier (endpoint : Endpoint) (lineage : List String) : Bool :=
+  [EndpointLevel.instances, .model_entities_or_instances].contains endpoint.level &&
+    (endpoint.allowed_types.isEmpty || endpoint.allowed_types.any lineage.contains)
+
+/-- An actual Relation instance must match both endpoints of the same declared pair. -/
+def admits_instance_relation (facts : List ModelRelationFact) (relation : Relation)
+    (source_kind target_kind : NodeRef) : Bool := Id.run do
+  let some source := classifier_ancestry facts source_kind | return false
+  let some target := classifier_ancestry facts target_kind | return false
+  return relation.endpoints.any fun pair =>
+    admits_instance_classifier pair.source source && admits_instance_classifier pair.target target
+
 /-- Check the Relation between two Structure instances using their resolved Model classifiers. -/
 def admits_parent_relation (facts : List ModelRelationFact) (relation : Relation)
     (source_kind target_kind : NodeRef) : Bool := Id.run do
