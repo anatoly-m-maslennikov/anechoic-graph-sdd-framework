@@ -161,7 +161,8 @@ the DB Adapter. Processors read published DB tables. Loaders and the
 staging-to-MRT path supply those tables. Canonical verification of
 packaged source is a separate build concern.
 
-Verify C213 from `mrt_atoms` to publication in a disposable DB. Invoke
+The C213 DB binding and its end-to-end verification are deferred.
+When this work resumes, verify C213 from `mrt_atoms` to publication in a disposable DB. Invoke
 the real Model Engine, apply a valid override, and warn on a rejected
 override. Read back the Model and resolved Templates and verify the
 published identifier against that content. Include empty input and
