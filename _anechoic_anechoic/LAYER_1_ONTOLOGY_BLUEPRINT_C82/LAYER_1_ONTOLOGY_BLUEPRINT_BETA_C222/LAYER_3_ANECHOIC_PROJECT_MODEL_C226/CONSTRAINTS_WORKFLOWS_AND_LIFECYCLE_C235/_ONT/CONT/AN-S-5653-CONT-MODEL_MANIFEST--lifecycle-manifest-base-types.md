@@ -9,12 +9,13 @@ Context:
 Relations:
   IS_CONTAINED_BY: C235
   IS_REPLACEMENT_FOR:
+  - AN-S-5653@4
   - AN-S-5653@3
   - AN-S-5653@1
   - AN-S-5653@2
 State:
   Status: active
-  Version: 4
+  Version: 5
 ---
 
 ## Summary
@@ -29,7 +30,7 @@ The Model validator checks the declaration before use.
 ## Formal Manifest
 
 ```lean
-import LAYER_1_LEAN_EDSL_C224.validation_manifest_validation_manifest
+import LAYER_2_ANECHOIC_ABSTRACT_MODEL_C225.validation_manifest_validation_manifest
 namespace Anechoic.Model
 
 inductive LifecycleEffect where

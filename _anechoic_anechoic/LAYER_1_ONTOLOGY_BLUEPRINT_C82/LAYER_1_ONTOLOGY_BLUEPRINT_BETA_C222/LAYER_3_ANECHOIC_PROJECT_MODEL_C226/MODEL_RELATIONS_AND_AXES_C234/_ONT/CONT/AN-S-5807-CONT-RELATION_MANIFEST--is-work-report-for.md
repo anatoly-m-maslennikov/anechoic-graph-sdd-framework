@@ -13,13 +13,14 @@ Context:
 Relations:
   IS_CONTAINED_BY: C234
   IS_REPLACEMENT_FOR:
+  - AN-S-5807@5
   - AN-S-5807@4
   - AN-S-5807@1
   - AN-S-5807@2
   - AN-S-5807@3
 State:
   Status: active
-  Version: 5
+  Version: 6
 ---
 
 ## Summary
@@ -34,7 +35,6 @@ Name exactly one Task by its stable Atom ID.
 ## Formal Manifest
 
 ```lean
-import LAYER_1_LEAN_EDSL_C224.model_manifest_anechoic_lean_edsl_manifest
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_RELATIONS_AND_AXES_C234.relation_manifest_is_instantiation_of
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_RELATIONS_AND_AXES_C234.model_manifest_relation_declarations
 namespace Anechoic.RelationModel

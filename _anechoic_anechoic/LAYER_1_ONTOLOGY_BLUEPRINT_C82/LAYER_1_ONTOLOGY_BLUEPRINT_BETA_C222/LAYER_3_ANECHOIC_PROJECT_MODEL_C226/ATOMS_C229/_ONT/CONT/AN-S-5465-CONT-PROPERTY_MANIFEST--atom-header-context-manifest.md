@@ -13,6 +13,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5465@8
   - AN-S-5465@7
   - AN-S-5465@6
   - AN-S-5465@5
@@ -22,7 +23,7 @@ Relations:
   - AN-S-5465@3
 State:
   Status: active
-  Version: 8
+  Version: 9
 ---
 
 ## Summary
@@ -37,7 +38,6 @@ The Template is one of its Properties.
 ## Formal Manifest
 
 ```lean
-import LAYER_1_LEAN_EDSL_C224.model_manifest_anechoic_lean_edsl_manifest
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.property_manifest_atom_header_manifest
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_manifest_property_declarations
 namespace Anechoic.Model

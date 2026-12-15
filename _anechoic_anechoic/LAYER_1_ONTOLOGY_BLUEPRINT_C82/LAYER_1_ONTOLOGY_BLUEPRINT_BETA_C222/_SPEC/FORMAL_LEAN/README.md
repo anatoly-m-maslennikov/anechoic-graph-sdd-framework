@@ -51,7 +51,6 @@ directory contains the source bindings used to verify those Atoms.
     - [Database](../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CARRIERS_C232/_ONT/CONT/AN-S-5515-CONT-MODEL_MANIFEST--database-manifest.md)
       - [Database Record](../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CARRIERS_C232/_ONT/CONT/AN-S-5516-CONT-MODEL_MANIFEST--database-record-manifest.md)
   - [Anechoic Lean eDSL](../../LAYER_1_LEAN_EDSL_C224/_ONT/CONT/AN-S-5431-CONT-MODEL_MANIFEST--anechoic-lean-edsl-manifest.md)
-    - [Validation](../../LAYER_1_LEAN_EDSL_C224/_ONT/CONT/AN-S-5752-CONT-VALIDATION_MANIFEST--validation-manifest.md)
     - [Template Scope](../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MANIFESTS_AND_TEMPLATES_C228/_ONT/CONT/AN-S-5724-CONT-MODEL_MANIFEST--template-scope-manifest.md)
     - [Pattern Manifest Template](../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MANIFESTS_AND_TEMPLATES_C228/_ONT/CONT/AN-S-5668-CONT-MODEL_MANIFEST--pattern-manifest-template.md)
       - [Manifest Validation Pattern](../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MANIFESTS_AND_TEMPLATES_C228/_ONT/CONT/AN-S-5654-CONT-MODEL_MANIFEST--manifest-validation-pattern-manifest.md)
@@ -144,15 +143,19 @@ directory contains the source bindings used to verify those Atoms.
 
 The Metamodel builds in three ordered Components.
 
-1. [Lean eDSL](../../LAYER_1_LEAN_EDSL_C224/_ONT/CONT/) owns the Lean declaration primitives and shared validation machinery.
-2. [Anechoic Abstract Model](../../LAYER_2_ANECHOIC_ABSTRACT_MODEL_C225/_ONT/CONT/) imports the eDSL and defines Node, Property, Relation, and Axis.
-3. [Anechoic Project Model](../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/) imports the four base entities and defines Model and Manifest forms, Graph placements, and concrete Axes.
+1. [Lean eDSL](../../LAYER_1_LEAN_EDSL_C224/_ONT/CONT/) owns the Lean declaration primitives.
+2. [Anechoic Abstract Model](../../LAYER_2_ANECHOIC_ABSTRACT_MODEL_C225/_ONT/CONT/) defines Node, Property, Relation, Axis, and [Validation](../../LAYER_2_ANECHOIC_ABSTRACT_MODEL_C225/_ONT/CONT/AN-S-5752-CONT-VALIDATION_MANIFEST--validation-manifest.md).
+3. [Anechoic Project Model](../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/) defines Model and Manifest forms, Graph placements, and concrete Axes using L2 and L3 declarations.
 
 Node and Axis have open root Property lists. Relation has exactly Name, Source, and Target. Property has exactly Name, Owner, Value Format, and Value Cardinality.
 
 The [Lean Ontology Engine](../../../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/PROJECT_MODEL_C213/lean_engine/) belongs to Programmatic Beta's Project Model Processor (C213). It extracts each Active Formal Manifest into a separate `<template>_<summary>.lean` file under its L1, L2, or L3 Component path and compiles the files in dependency order.
 
 Lean imports use the generated Component path and filename without the extension. The compiler derives these names from the Template and Summary. It refuses path collisions, cycles, illegal layer edges, and unresolved imports. Lean checks the exact imports against each elaborated declaration and its direct Model parent. Atom IDs remain carrier metadata.
+
+Only L1 Manifests directly import Lean standard libraries. L2 Manifests import L1 or
+L2. L3 Manifests import L2 or L3. A dependency on an L1 primitive is available to
+L3 through the allowed import graph.
 
 The shared Engine modules import the compiled Manifest modules for whole-Model validation and the Model tree export. They do not contain copies of the authored blocks. Use `--sources-dir` to retain the files and their named import graph.
 
@@ -250,7 +253,9 @@ graph. The build fails if no L3 Manifest survives or the retained Model
 fails the full Lean checks.
 
 `stage2_project_model_build.lean` checks the Active Project roster and
-reads the Lean import headers. Exact Project parents and imports are
+reads the Lean import headers. Project Manifests use the L3 import rule and
+also respect the destination layer when replacing a Canonical Manifest.
+Exact Project parents and imports are
 processed before their users. The builder tries each ready Manifest
 against the effective Model once. The first valid contribution to
 each module wins. A failed Manifest or a cycle produces a source

@@ -39,7 +39,7 @@ private def compile (model : List ModelContribution) : IO (Except String Project
     return .ok ⟨"canonical", toString (hash (model.map (·.code)))⟩
 
 private def base : ModelContribution :=
-  ⟨⟨"canonical/Base.md", none⟩, `Base, "def canonical_value : Nat := 1"⟩
+  ⟨⟨"canonical/Base.md", none⟩, `Base, .project, "def canonical_value : Nat := 1"⟩
 
 private def check_order_and_skips : IO Unit := do
   let provider := project "z-provider.md" `Provider "import Base\ndef supplied : Nat := canonical_value"
@@ -90,7 +90,7 @@ private def check_order_and_skips : IO Unit := do
       | _ => false)
 
 private def check_overrides : IO Unit := do
-  let consumer : ModelContribution := ⟨⟨"canonical/Consumer.md", none⟩, `Consumer,
+  let consumer : ModelContribution := ⟨⟨"canonical/Consumer.md", none⟩, `Consumer, .project,
     "import Base\ndef required : Nat := canonical_value"⟩
   let bad := project "a-bad.md" `Base "def canonical_value : String := \"wrong type\""
   let good := project "b-good.md" `Base "def canonical_value : Nat := 2"
@@ -121,7 +121,41 @@ private def check_overrides : IO Unit := do
       | .failed (.canonical_validation_failed _) (.project serving) => serving == published
       | _ => false)
 
+private def check_import_layers : IO Unit := do
+  let edsl : ModelContribution := ⟨⟨"canonical/Primitive.md", none⟩, `Primitive, .edsl,
+    "import Lean\ndef primitive : Nat := 1"⟩
+  let higher : ModelContribution := ⟨⟨"canonical/Abstract.md", none⟩, `Abstract, .abstract,
+    "import Primitive\ndef abstract_value : Nat := primitive"⟩
+  let uses_abstract := project "allowed.md" `Allowed "import Abstract\ndef result := abstract_value"
+  let uses_project := project "peer.md" `Peer "import Allowed\ndef peer_result := result"
+  let uses_edsl := project "edsl.md" `Disallowed "import Primitive\ndef forbidden := primitive"
+  let uses_std := project "standard.md" `UsesLean "import Lean\ndef forbidden := true"
+  let uses_unknown := project "unknown.md" `Unknown "import Missing\ndef forbidden := true"
+  let reserved := project "reserved.md" `Lean.Local "def forbidden := true"
+  let duplicate := project "duplicate.md" `Duplicate
+    "import Abstract\nimport Abstract\ndef forbidden := abstract_value"
+  let changes_layer := project "layer.md" `Abstract "import Base\ndef abstract_value := canonical_value"
+  let bad := [uses_edsl, uses_std, uses_unknown, reserved, duplicate, changes_layer]
+  let attempted ← IO.mkRef ([] : List Lean.Name)
+  let validate := fun (model : List ModelContribution) => do
+    attempted.modify (· ++ (model.getLast?.map (·.module_name)).toList)
+    compile model
+  let outcome ← build_stage2_project_model "canonical" none [edsl, higher, base]
+    (bad ++ [uses_project, uses_abstract]) validate
+  require "only admitted L2 and L3 imports reach compilation"
+    ((← attempted.get) == [`Base, `Allowed, `Peer])
+  require "all import refusals carry their source warnings"
+    ((outcome.warnings.map (·.source)).isPerm (bad.map (·.source)))
+  require "the independently admitted Project Model publishes"
+    (match outcome.result with | .publish _ => true | _ => false)
+  let abstract_override := project "replacement.md" `Abstract "def abstract_value : Nat := 2"
+  let override ← build_stage2_project_model "canonical" none [edsl, higher, base]
+    [abstract_override, uses_abstract] compile
+  require "a whole replacement can still satisfy both Project and destination layer imports"
+    (override.warnings.isEmpty && match override.result with | .publish _ => true | _ => false)
+
 #eval show IO Unit from do
   check_order_and_skips
   check_overrides
-  IO.println "PASS compiler-backed Project Model order, cycles, skips, overrides and publication"
+  check_import_layers
+  IO.println "PASS compiler-backed Project Model order, cycles, skips, overrides, import layers and publication"

@@ -13,13 +13,14 @@ Context:
 Relations:
   IS_CONTAINED_BY: C231
   IS_REPLACEMENT_FOR:
+  - AN-S-5631@5
   - AN-S-5631@4
   - AN-S-5631@1
   - AN-S-5631@2
   - AN-S-5631@3
 State:
   Status: active
-  Version: 5
+  Version: 6
 ---
 
 ## Summary
@@ -33,7 +34,6 @@ State is the reported Review state.
 ## Formal Manifest
 
 ```lean
-import LAYER_1_LEAN_EDSL_C224.model_manifest_anechoic_lean_edsl_manifest
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.REALIZATION_C231.node_manifest_github_review_model_manifest
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_manifest_node_declarations
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_manifest_property_declarations

@@ -13,6 +13,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C233
   IS_REPLACEMENT_FOR:
+  - AN-S-5522@6
   - AN-S-5522@5
   - AN-S-5522@4
   - AN-S-5522@1
@@ -20,7 +21,7 @@ Relations:
   - AN-S-5522@3
 State:
   Status: active
-  Version: 6
+  Version: 7
 ---
 
 ## Summary
@@ -34,7 +35,6 @@ Inserted At records when the database accepted the row.
 ## Formal Manifest
 
 ```lean
-import LAYER_1_LEAN_EDSL_C224.model_manifest_anechoic_lean_edsl_manifest
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ACTORS_AND_SESSIONS_C233.node_manifest_event_record_model_manifest
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_manifest_node_declarations
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_manifest_property_declarations

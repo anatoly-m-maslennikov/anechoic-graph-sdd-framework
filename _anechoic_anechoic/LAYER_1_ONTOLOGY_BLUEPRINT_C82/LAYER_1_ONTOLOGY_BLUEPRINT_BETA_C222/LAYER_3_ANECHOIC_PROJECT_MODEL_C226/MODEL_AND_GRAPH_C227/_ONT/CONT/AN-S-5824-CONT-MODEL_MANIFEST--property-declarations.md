@@ -9,10 +9,11 @@ Context:
 Relations:
   IS_CONTAINED_BY: C227
   IS_REPLACEMENT_FOR:
+  - AN-S-5824@2
   - AN-S-5824@1
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -26,7 +27,6 @@ Declare named Properties and their Model rules. A parent Property can supply the
 ## Formal Manifest
 
 ```lean
-import LAYER_1_LEAN_EDSL_C224.model_manifest_anechoic_lean_edsl_manifest
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_manifest_graph_manifest
 import LAYER_2_ANECHOIC_ABSTRACT_MODEL_C225.model_manifest_node_manifest
 import LAYER_2_ANECHOIC_ABSTRACT_MODEL_C225.model_manifest_property_manifest

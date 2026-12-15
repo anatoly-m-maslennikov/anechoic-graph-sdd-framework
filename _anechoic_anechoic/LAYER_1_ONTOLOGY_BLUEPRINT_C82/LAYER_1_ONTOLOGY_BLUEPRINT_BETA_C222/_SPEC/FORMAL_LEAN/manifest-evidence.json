@@ -494,7 +494,7 @@
   },
   "validation-manifest.md": {
     "template": "validation_manifest",
-    "carrier": "../../LAYER_1_LEAN_EDSL_C224/_ONT/CONT/AN-S-5752-CONT-VALIDATION_MANIFEST--validation-manifest.md"
+    "carrier": "../../LAYER_2_ANECHOIC_ABSTRACT_MODEL_C225/_ONT/CONT/AN-S-5752-CONT-VALIDATION_MANIFEST--validation-manifest.md"
   },
   "viewpoint-axis-manifest.md": {
     "template": "axis_manifest",

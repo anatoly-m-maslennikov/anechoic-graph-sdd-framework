@@ -2,9 +2,13 @@ import stage2_model_publication
 
 namespace Anechoic.Model.Stage2
 
+inductive ModelLayer where
+  | edsl | abstract | project
+
 structure ModelContribution where
   source : ManifestSource
   module_name : Lean.Name
+  layer : ModelLayer
   code : String
 
 structure ActiveModelManifest where
@@ -22,7 +26,14 @@ private structure PreparedManifest where
   imports : List Lean.Name
   project_parent : Option ManifestSource
 
-private def prepare_manifest (entry : ActiveModelManifest) :
+private def standard_module (name : Lean.Name) : Bool :=
+  [`Init, `Lean, `Std].contains name.getRoot
+
+private def project_import_admitted : ModelLayer → ModelLayer → Bool
+  | .abstract, .abstract | .project, .abstract | .project, .project => true
+  | _, _ => false
+
+private def prepare_manifest (layers : Std.HashMap Lean.Name ModelLayer) (entry : ActiveModelManifest) :
     IO (Except (List ManifestWarning) PreparedManifest) := do
   let issues := build_diagnostics entry.family .model entry.template_id entry.viewpoint entry.header_valid entry.body
   if !issues.isEmpty then return .error (issues.map (manifest_diagnostic entry.source))
@@ -36,7 +47,17 @@ private def prepare_manifest (entry : ActiveModelManifest) :
       let diagnostic := String.intercalate "\n" rendered
       return .error [manifest_diagnostic entry.source ⟨"Formal Manifest", .error, diagnostic⟩]
     let imports := (Lean.Elab.headerToImports header (includeInit := false)).toList.map (·.module)
-    return .ok ⟨⟨entry.source, entry.module_name, code⟩, imports, entry.project_parent⟩
+    if standard_module entry.module_name then
+      return .error [manifest_diagnostic entry.source
+        ⟨"Formal Manifest", .error, s!"Reserved Lean standard module {entry.module_name}"⟩]
+    if !(decide imports.Nodup) then
+      return .error [manifest_diagnostic entry.source ⟨"Formal Manifest", .error, "Duplicate Manifest import"⟩]
+    let layer := layers[entry.module_name]?.getD .project
+    if let some target := imports.find? (fun name =>
+        standard_module name || !(layers[name]?.any (project_import_admitted layer))) then
+      return .error [manifest_diagnostic entry.source
+        ⟨"Formal Manifest", .error, s!"Import {target} is outside the admitted Model layer dependencies"⟩]
+    return .ok ⟨⟨entry.source, entry.module_name, layer, code⟩, imports, entry.project_parent⟩
 
 private def waiting_on (entry : PreparedManifest) (pending accepted : List ModelContribution) :
     List ManifestSource :=
@@ -73,10 +94,13 @@ def build_stage2_project_model (canonical_hash : String) (published : Option Pro
   if candidate.canonical_hash != canonical_hash then
     return decide_project_model_build canonical_hash published false [] baseline
 
+  let layers := active.foldl (fun layers entry => layers.insert entry.module_name .project)
+    ({} : Std.HashMap Lean.Name ModelLayer)
+  let layers := canonical.foldl (fun layers entry => layers.insert entry.module_name entry.layer) layers
   let mut pending : List PreparedManifest := []
   let mut warnings := #[]
   for entry in active.mergeSort (fun left right => left.source.path ≤ right.source.path) do
-    match ← prepare_manifest entry with
+    match ← prepare_manifest layers entry with
     | .ok prepared => pending := prepared :: pending
     | .error issues => warnings := warnings ++ issues.toArray
   pending := pending.reverse

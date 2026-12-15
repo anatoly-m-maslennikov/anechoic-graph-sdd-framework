@@ -273,7 +273,7 @@ private def node_manifest_import_issue (base : String) (placement : Option (Stri
     (actual extra_imports : List String) : Option String := do
   let required := base :: (placement.toList.flatMap fun (parent, relation) => [parent, relation])
   if placement.isNone && !extra_imports.isEmpty then
-    return "the canonical root imports only the eDSL"
+    return "the canonical root uses only metamodel declarations"
   if !(decide extra_imports.Nodup) then
     return "duplicate additional import"
   if let some dependency := extra_imports.find? required.contains then
@@ -515,10 +515,15 @@ private def check_manifest_imports (origins : Array BlockOrigin)
     (properties : Array (BlockOrigin × Name)) :
     Elab.Command.CommandElabM Unit := do
   let (owners, imports) ← direct_manifest_imports origins
+  let edsl := (origins.filter (·.group_name == `lean_edsl)).toList.map
+    (fun origin => manifest_import_path origin.manifest)
   let rows := (origins.map fun origin =>
     let path := manifest_import_path origin.manifest
     let explicit := if origin.template == "node_manifest" then ["property-manifest.md"] else []
-    (path, origin.module_import, origin.declared_imports, explicit ++ imports[path]?.getD [])).toList.eraseDups
+    let providers := imports[path]?.getD []
+    let direct := if [`lean_edsl, `anechoic_abstract_model].contains origin.group_name then providers
+      else providers.filter (!edsl.contains ·)
+    (path, origin.module_import, origin.declared_imports, explicit ++ direct)).toList.eraseDups
   let metadata := Syntax.mkStrLit (toJson rows).compress
   let placements ← placement_facts.mapM fun (path, name) => do
     let key := Syntax.mkStrLit (manifest_import_path path)
@@ -631,9 +636,9 @@ private def check_node_dependencies (owners : Std.HashMap Name String) (authored
   logInfo m!"PASS Manifest imports for {targets.size} Node, classifier, and root Manifests"
 
 private def base_declaration_owners : List (Name × List Name) := [
-  (`lean_edsl, [``Cardinality, ``Validation, ``ValueDeclaration, ``RootProperties]),
+  (`lean_edsl, [``Cardinality, ``ValueDeclaration, ``RootProperties]),
   (`anechoic_abstract_model, [``Anechoic.AbstractModel.Node, ``Anechoic.AbstractModel.Property,
-    ``Anechoic.AbstractModel.Relation, ``Anechoic.AbstractModel.Axis]),
+    ``Anechoic.AbstractModel.Relation, ``Anechoic.AbstractModel.Axis, ``Validation]),
   (`project_kinds, [``Node, ``Property, ``Relation, ``AxisManifest]),
   (`anechoic_project_model, [``Manifest, ``Model, ``ProjectModel])
 ]
@@ -665,8 +670,10 @@ run_cmd do
   require_layer_ownership env origins
   let abstract_sources := (origins.filter (·.group_name == `anechoic_abstract_model)).toList.map
     fun origin => manifest_import_path origin.manifest
-  unless abstract_sources.isPerm ["node-manifest.md", "relation-manifest.md", "property-manifest.md", "axis-manifest.md"] do
-    throwError "L2 must assemble only the four base Manifests"
+  unless abstract_sources.isPerm
+      ["node-manifest.md", "relation-manifest.md", "property-manifest.md", "axis-manifest.md",
+        "validation-manifest.md"] do
+    throwError "L2 must assemble Node, Relation, Property, Axis, and Validation"
   let mut base_names : List Name := []
   for (module_name, _) in metamodel_sources do
     let some index := env.getModuleIdx? module_name

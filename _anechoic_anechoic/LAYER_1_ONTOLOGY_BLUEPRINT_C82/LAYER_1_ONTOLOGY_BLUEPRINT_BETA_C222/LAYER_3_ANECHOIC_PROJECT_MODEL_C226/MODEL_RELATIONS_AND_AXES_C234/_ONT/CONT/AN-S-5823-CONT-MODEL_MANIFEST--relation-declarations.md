@@ -9,11 +9,12 @@ Context:
 Relations:
   IS_CONTAINED_BY: C234
   IS_REPLACEMENT_FOR:
+  - AN-S-5823@3
   - AN-S-5823@2
   - AN-S-5823@1
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -27,7 +28,6 @@ Describe admitted endpoints, Relation facts, and their placement under Graph.
 ## Formal Manifest
 
 ```lean
-import LAYER_1_LEAN_EDSL_C224.model_manifest_anechoic_lean_edsl_manifest
 import LAYER_2_ANECHOIC_ABSTRACT_MODEL_C225.model_manifest_relation_manifest
 namespace Anechoic.RelationModel
 

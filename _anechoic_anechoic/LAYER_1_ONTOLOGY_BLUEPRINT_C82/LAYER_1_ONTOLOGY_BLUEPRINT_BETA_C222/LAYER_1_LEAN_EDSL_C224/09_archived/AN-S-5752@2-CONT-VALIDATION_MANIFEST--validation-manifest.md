@@ -11,7 +11,7 @@ Relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5752@1
 State:
-  Status: active
+  Status: archived
   Version: 2
 ---
 

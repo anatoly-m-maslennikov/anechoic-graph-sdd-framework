@@ -43,7 +43,7 @@ LAYERS = (
     "LAYER_2_ANECHOIC_ABSTRACT_MODEL_C225",
     "LAYER_3_ANECHOIC_PROJECT_MODEL_C226",
 )
-ALLOWED_ATOM_IMPORT_LAYERS = ((), (1, 2), (1, 2, 3))
+ALLOWED_ATOM_IMPORT_LAYERS = ((), (1, 2), (2, 3))
 
 
 def _read_atom_formal(carrier):

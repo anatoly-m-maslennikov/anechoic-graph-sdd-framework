@@ -7,10 +7,13 @@ tier: 1
 context:
   template: component_manifest
   viewpoint: SPEC
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-5424@1
 state:
   status: active
-  version: 1
-  updated_at: '2026-12-10T17:13:15.069668+00:00'
+  version: 2
+  updated_at: '2026-12-15T12:46:42.914349+00:00'
 ---
 ## Summary
 
@@ -18,7 +21,7 @@ Declare Lean eDSL
 
 ## Purpose
 
-Define the shared Lean declaration primitives and validation machinery.
+Define the shared Lean declaration primitives.
 
 ## Component Identity
 
