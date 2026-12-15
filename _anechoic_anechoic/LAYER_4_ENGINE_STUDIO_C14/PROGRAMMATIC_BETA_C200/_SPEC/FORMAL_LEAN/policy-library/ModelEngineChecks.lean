@@ -13,22 +13,23 @@ theorem contract_effects_match_execution (binding : FormalSpec.Api.IpcBinding) :
 
 private inductive Scenario where
   | empty
+  | cleared
   | all_skipped
   | read_failed
   | commit_unknown
   | committed
   deriving DecidableEq
 
-private def basis : BuildBasis := ⟨"project", "active-input", "canonical"⟩
+private def basis : BuildBasis := ⟨"project", "active-input", "canonical", none⟩
 private def candidate : ValidatedCandidate := ⟨"model", "templates", [("manifest", "hash")]⟩
 
 private def observe (scenario : Scenario) :
     {output : Type} → Endpoint output → StepResult output
   | _, .read_model_inputs _ =>
     if scenario = .read_failed then ⟨.error ⟨.internal_error .read_failed "read trace", []⟩, []⟩
-    else ⟨.ok (if scenario = .empty then [] else ["manifest"]), []⟩
-  | _, .compile _ active =>
-    if scenario = .all_skipped || active.isEmpty then
+    else ⟨.ok (if scenario = .empty || scenario = .cleared then [] else ["manifest"]), []⟩
+  | _, .compile _ _ =>
+    if scenario = .all_skipped then
       ⟨.error ⟨.internal_error .compile_failed "all skipped", []⟩, [⟨"manifest", "invalid"⟩]⟩
     else ⟨.ok candidate, []⟩
   | _, .publish attempt_id invoked compiled =>
@@ -55,10 +56,14 @@ private def commit_records (records : BuildRecords) :
   .ok ⟨records, rfl, "records-commit", by decide⟩
 
 private def execute (scenario : Scenario) : rebuild_model.output :=
-  run_rebuild_model basis "attempt-1" (observe scenario) commit_records
+  let input := if scenario = .empty then { basis with published := some candidate } else basis
+  run_rebuild_model input "attempt-1" (observe scenario) commit_records
 
 #guard match execute .empty with
   | .done effects [] => effects == record_effects false
+  | _ => false
+#guard match execute .cleared with
+  | .done effects [] => effects == publication_effects ++ record_effects false
   | _ => false
 #guard match execute .all_skipped with
   | .failed ⟨.internal_error .compile_failed "all skipped", []⟩ effects [_] => effects == record_effects true

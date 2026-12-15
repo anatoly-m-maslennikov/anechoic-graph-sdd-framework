@@ -240,17 +240,24 @@ The Stage 2 template catalog in `stage2_model.lean` supplies the names, placemen
 
 In Beta, Ticket Assets use an `A` filename code, for example `AN-A-123@2-draft-WORK_REPORT--summary.md`. Tasks use `T` and Issues use `I`. The code applies to the filename marker. The Current carrier format uses the Atom ID verbatim as the marker and needs a paired migration before it can use this rule.
 
-`stage2_manifest_admission.lean` takes the checked Active Project Manifest roster and its exact dependency refs. It omits invalid Manifests and their dependents and reports the cause for each omission.
+The canonical verifier compiles the L1 and L2 modules first. It then
+compiles the L3 modules one at a time in the order of the explicit
+Lean imports. The packaged canonical Model must verify in full.
 
-`stage2_model_overlay.lean` replaces whole canonical contributions by qualified name. It checks the dependencies of remaining canonical Manifests, omits overrides that break them, and rechecks the affected Project and canonical dependencies.
+`stage2_project_model_build.lean` checks the Active Project roster and
+reads the Lean import headers. Exact Project parents and imports are
+processed before their users. The builder tries each ready Manifest
+against the effective Model once. The first valid contribution to
+each module wins. A failed Manifest or a cycle produces a source
+warning. A rejected replacement leaves the accepted Canonical or
+Project Manifest in the Model.
 
-`stage2_model_name_selection.lean` checks Project prerequisites and selects the earliest compatible set in Project-relative path order. A selected source keeps its exact prerequisites. Each duplicate warning identifies the selected and skipped sources.
-
-`stage2_model_publication.lean` checks the startup Model selection and build outcome against the running canonical Model. It takes the combined Model validation result from the compiler and preserves the Manifest warnings in the build decision.
-
-The compiled overlay suite verifies removed and incompatible declarations with isolated Lean module builds. It also checks that two individually compiled Manifests cannot publish when their combined compilation fails.
-
-`stage2_project_model_build.lean` checks the complete Active roster, sends each eligible Formal Manifest to the compiler, and validates the combined overlay before deciding whether it can publish. The source reader and compiler supply the input identities and compilation results.
+`stage2_model_publication.lean` compares the validated content pin with
+the published pin. Empty Project input selects the Canonical Model.
+An all-skipped nonempty Project roster fails with its warnings.
+The compiler-backed suite exercises import order, cycles, combined
+Lean conflicts, whole-Manifest replacement and removal of the last
+Project override.
 
 The tree has two required roots, **Anechoic Canonical Model** and `<Project name> Structure`. The optional `<Project name> Model` root appears when the Project declares a Model. Root IDs and kinds are stable.
 

@@ -53,8 +53,10 @@ def entrySolution : Option (List Step) :=
 - **Success after publication.** Publish the exact validated Model,
   resolved Templates, and Last handled hashes together. Verify the
   adapter's commit receipt against the existing attempt ID and candidate.
-- **Success with no Project input.** The Active roster is empty.
-  Leave the published Model and Last handled hashes unchanged.
+- **Success with the same Model.** Compare the validated Model with
+  the published Model. If the content matches, leave the publication
+  in place. An empty Project roster selects the Canonical Model, so
+  removing the last override can require publication.
 - **Failure.** Return one failure report containing all reported errors,
   including read, validation, or publication failures. Skipped invalid
   Manifests produce source warnings. If all inputs are skipped, fail.
@@ -65,6 +67,6 @@ receipts and the internal distinction between the success paths inside
 the Model Engine.
 
 The [typed Solution](../../../_SPEC/FORMAL_LEAN/policy-library/ModelCompilerSolution.lean)
-keeps the empty and publication branches separate. Preserve warnings on
+checks content before publication. Preserve warnings on
 either outcome. A build error never retries the request, reports a
 different Model as the result, or runs application undo.

@@ -39,9 +39,10 @@ ComponentManifest(
 
 The reply status is `done` when the invocation ends. The result is
 `success` or `fail`. Failure includes errors. Either result can include
-warnings. Empty Active input can succeed without publication. A build
-that publishes can succeed only after its commit is confirmed for the
-same attempt. The commit receipt stays internal.
+warnings. Empty Project input produces the Canonical Model. Publish
+only when the effective Model differs from the published Model. A
+publication succeeds after the commit is confirmed for the same
+attempt. The commit receipt stays internal.
 
 ```lean
 import EndpointContracts
@@ -89,6 +90,10 @@ def component_solution := (manifest .projectModel).solution
 
 Engine Runtime or another Component calls `rebuild_model`. The worker reads
 active Model Manifests and Templates from `atom_processor.mrt_atoms`.
+Compile L1 and L2 as the base. Compile L3 Manifests one at a time in
+parent and import order. Skip invalid Manifests and collect warnings.
+The first valid contribution to each module wins. If the Project
+supplied Manifests and none were accepted, return a build error.
 Canon publishes `mrt_model`, `mrt_resolved_templates`, and Model's
 `ops_canon_applied` rows together. Canon records the attempt and diagnostic
 rows in a separate transaction before the reply.

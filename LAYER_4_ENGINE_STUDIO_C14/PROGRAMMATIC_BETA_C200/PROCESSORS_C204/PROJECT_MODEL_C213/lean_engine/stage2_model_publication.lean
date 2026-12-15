@@ -31,7 +31,7 @@ inductive ProjectModelBuildError where
   deriving BEq, Repr
 
 inductive ProjectModelBuildResult where
-  | no_project_input
+  | unchanged (candidate : ProjectModelPin)
   | failed (error : ProjectModelBuildError) (serving : ServedModel)
   | publish (candidate : ProjectModelPin)
   deriving BEq, Repr
@@ -40,26 +40,18 @@ structure ProjectModelBuildDecision where
   result : ProjectModelBuildResult
   warnings : List ManifestWarning
 
-def settle_without_project_contributions (canonical_hash : String) (published : Option ProjectModelPin)
-    (warnings : List ManifestWarning) : ProjectModelBuildDecision :=
-  let serving := (select_startup_model canonical_hash published).serving
-  ⟨if warnings.isEmpty then .no_project_input else .failed .all_manifests_skipped serving, warnings⟩
-
--- The compiler and canonical validator supply the final candidate pin. This
--- decision grants publication only on the canonical basis still in use.
 def decide_project_model_build (canonical_hash : String) (published : Option ProjectModelPin)
-    (admission : ManifestAdmission) (canonical_validation : Except String ProjectModelPin) :
-    ProjectModelBuildDecision :=
-  if admission.retained.isEmpty then
-    settle_without_project_contributions canonical_hash published admission.warnings
-  else
-    let serving := (select_startup_model canonical_hash published).serving
-    let result :=
-      match canonical_validation with
-      | .error diagnostic => .failed (.canonical_validation_failed diagnostic) serving
+    (all_skipped : Bool) (warnings : List ManifestWarning)
+    (validation : Except String ProjectModelPin) : ProjectModelBuildDecision :=
+  let serving := (select_startup_model canonical_hash published).serving
+  let result :=
+    if all_skipped then .failed .all_manifests_skipped serving
+    else match validation with
+      | .error issue => .failed (.canonical_validation_failed issue) serving
       | .ok candidate =>
-        if candidate.canonical_hash == canonical_hash then .publish candidate
-        else .failed .canonical_basis_changed serving
-    ⟨result, admission.warnings⟩
+        if candidate.canonical_hash != canonical_hash then .failed .canonical_basis_changed serving
+        else if published == some candidate then .unchanged candidate
+        else .publish candidate
+  ⟨result, warnings⟩
 
 end Anechoic.Model.Stage2

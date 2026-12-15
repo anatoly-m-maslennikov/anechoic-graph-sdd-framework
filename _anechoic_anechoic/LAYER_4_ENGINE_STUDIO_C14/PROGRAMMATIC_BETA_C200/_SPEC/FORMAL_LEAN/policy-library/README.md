@@ -129,8 +129,10 @@ of a Project Model. Compilation uses the prebuilt Canonical Model. The Canon Pro
 `canon.ops_canon_applied` rows together through the RW DB Adapter.
 
 A candidate needs a confirmed commit receipt for the exact input basis and
-all three outputs. Empty Project input finishes without publication.
-Compile errors and unknown commits terminate the build with an error.
+all three outputs. Empty Project input selects the Canonical Model.
+Publish once if the validated content differs from the published
+content. Skip invalid Project Manifests with warnings. Failure of the
+base, an all-skipped Project build, or an unknown commit ends the build.
 After the build terminates, the Canon Processor records the attempt and its
 compile diagnostics in one separate transaction on success or failure.
 The recorder writes `canon.ops_canon_attempts` and

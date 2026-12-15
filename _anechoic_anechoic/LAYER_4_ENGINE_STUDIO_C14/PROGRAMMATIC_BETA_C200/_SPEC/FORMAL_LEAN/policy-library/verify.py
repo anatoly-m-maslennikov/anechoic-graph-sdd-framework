@@ -101,13 +101,14 @@ MUTATIONS = [
      ERROR_TRAIT, "CallError.internal_error_http"),
     ("failed_with_zero_errors", "BehaviorTraits/derive_status_from_errors", "if report.errors.isEmpty then .done else .failed",
      "if report.errors.isEmpty then .failed else .done", "BehaviorTraits/derive_status_from_errors", "Report.failed_iff_errors"),
-    ("unhandled_compile_outcome", SOLUTION, "      | [] => .finish []\n", "",
-     SOLUTION, "Missing cases"),
+    ("skip_compilation_for_empty_input", SOLUTION,
+     ".call (.compile basis active) fun candidate =>",
+     "if active.isEmpty then .finish [] else .call (.compile basis active) fun candidate =>",
+     CHECKS, "solution_success_is_real"),
     ("done_without_commit", SOLUTION,
-     "        .call (.compile basis (entry :: rest)) fun candidate =>\n"
-     "          .call (.publish attempt_id basis candidate) fun _ =>\n"
-     "            .finish publication_effects",
-     "        .call (.compile basis (entry :: rest)) fun _ =>\n"
+     "else .call (.publish attempt_id basis candidate) fun _ =>\n"
+     "          .finish publication_effects",
+     "else\n"
      "          let _retained_attempt := attempt_id\n"
      "          .finish []",
      CHECKS, "solution_success_is_real"),

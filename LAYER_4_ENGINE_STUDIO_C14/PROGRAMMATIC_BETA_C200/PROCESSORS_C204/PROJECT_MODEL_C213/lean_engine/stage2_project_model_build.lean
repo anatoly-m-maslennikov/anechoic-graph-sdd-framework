@@ -1,49 +1,114 @@
-import stage2_model_name_selection
 import stage2_model_publication
 
 namespace Anechoic.Model.Stage2
 
+structure ModelContribution where
+  source : ManifestSource
+  module_name : Lean.Name
+  code : String
+
 structure ActiveModelManifest where
   source : ManifestSource
+  module_name : Lean.Name
   family : AtomFamily
   template_id : String
   viewpoint : Option String
   header_valid : Bool
   body : String
+  project_parent : Option ManifestSource := none
 
-private def check_active_manifest (entry : ActiveModelManifest)
-    (compile : ManifestSource → String → IO (Except Diagnostic (ProjectContribution Value))) :
-    IO (CheckedManifest × Option (ProjectContribution Value)) := do
+private structure PreparedManifest where
+  contribution : ModelContribution
+  imports : List Lean.Name
+  project_parent : Option ManifestSource
+
+private def prepare_manifest (entry : ActiveModelManifest) :
+    IO (Except (List ManifestWarning) PreparedManifest) := do
   let issues := build_diagnostics entry.family .model entry.template_id entry.viewpoint entry.header_valid entry.body
-  if !issues.isEmpty then return (⟨entry.source, [], issues⟩, none)
-  let code ← IO.ofExcept (formal_lean_source entry.body "Formal Manifest")
-  match ← compile entry.source code with
-  | .error issue => return (⟨entry.source, [], [issue]⟩, none)
-  | .ok result =>
-    unless result.contribution.source == entry.source do
-      throw (IO.userError s!"Compiler returned a different Manifest source for {entry.source.path}")
-    return (⟨entry.source, result.project_dependencies, []⟩, some result)
+  if !issues.isEmpty then return .error (issues.map (manifest_diagnostic entry.source))
+  match formal_lean_source entry.body "Formal Manifest" with
+  | .error issue =>
+    return .error [manifest_diagnostic entry.source ⟨"Formal Manifest", .error, issue⟩]
+  | .ok code =>
+    let (header, _, messages) ← Lean.Parser.parseHeader (Lean.Parser.mkInputContext code entry.source.path)
+    if messages.hasErrors then
+      let rendered ← messages.toList.mapM (m := BaseIO) Lean.Message.toString
+      let diagnostic := String.intercalate "\n" rendered
+      return .error [manifest_diagnostic entry.source ⟨"Formal Manifest", .error, diagnostic⟩]
+    let imports := (Lean.Elab.headerToImports header (includeInit := false)).toList.map (·.module)
+    return .ok ⟨⟨entry.source, entry.module_name, code⟩, imports, entry.project_parent⟩
 
--- The source reader supplies the complete Active roster. The compiler owns
--- resolved dependency identities and combined canonical validation.
+private def waiting_on (entry : PreparedManifest) (pending accepted : List ModelContribution) :
+    List ManifestSource :=
+  pending.filterMap fun provider =>
+    if entry.project_parent == some provider.source ||
+        (entry.imports.contains provider.module_name &&
+          !accepted.any (·.module_name == provider.module_name)) then
+      some provider.source
+    else none
+
+private def unavailable_dependency (entry : PreparedManifest)
+    (roster : List ActiveModelManifest) (effective : List ModelContribution) : Option ManifestSource :=
+  let missing_parent := entry.project_parent.filter fun parent => !effective.any (·.source == parent)
+  missing_parent.orElse fun _ => roster.findSome? fun provider =>
+    if entry.imports.contains provider.module_name &&
+        !effective.any (·.module_name == provider.module_name) then
+      some provider.source
+    else none
+
+-- The compiler checks the candidate with the effective Model and returns its content pin.
+-- The canonical base is validated before any Project extension is attempted.
 def build_stage2_project_model (canonical_hash : String) (published : Option ProjectModelPin)
-    (canonical : List (ModelContribution Value)) (dependencies : List (CanonicalDependency Value))
-    (active : List ActiveModelManifest)
-    (compile : ManifestSource → String → IO (Except Diagnostic (ProjectContribution Value)))
-    (validate_combined : List (ModelContribution Value) → IO (Except String ProjectModelPin)) :
+    (canonical : List ModelContribution) (active : List ActiveModelManifest)
+    (compile_model : List ModelContribution → IO (Except String ProjectModelPin)) :
     IO ProjectModelBuildDecision := do
   unless (active.map (·.source.path)).Nodup do
     throw (IO.userError "Repeated Project-relative Manifest path")
-  let checked ← active.mapM fun entry => check_active_manifest entry compile
-  let admitted ← IO.ofExcept (admit_checked_manifests (checked.map (·.1)))
-  let live := Std.HashSet.ofList admitted.retained
-  let project := (checked.filterMap (·.2)).filter (fun entry => live.contains entry.contribution.source)
-  let overlay ← IO.ofExcept (compose_named_model_overlay canonical dependencies project)
-  let admission := { overlay.admission with warnings := admitted.warnings ++ overlay.admission.warnings }
-  if admission.retained.isEmpty then
-    pure (settle_without_project_contributions canonical_hash published admission.warnings)
-  else
-    let validation ← validate_combined overlay.effective
-    pure (decide_project_model_build canonical_hash published admission validation)
+  unless (canonical.map (·.module_name)).Nodup do
+    throw (IO.userError "Repeated canonical Manifest module")
+  let baseline ← compile_model canonical
+  let .ok initial := baseline
+    | return decide_project_model_build canonical_hash published false [] baseline
+  let mut candidate := initial
+  if candidate.canonical_hash != canonical_hash then
+    return decide_project_model_build canonical_hash published false [] baseline
+
+  let mut pending : List PreparedManifest := []
+  let mut warnings := #[]
+  for entry in active.mergeSort (fun left right => left.source.path ≤ right.source.path) do
+    match ← prepare_manifest entry with
+    | .ok prepared => pending := prepared :: pending
+    | .error issues => warnings := warnings ++ issues.toArray
+  pending := pending.reverse
+  let mut effective := canonical
+  let mut accepted : List ModelContribution := []
+  for _ in [:pending.length] do
+    if pending.isEmpty then break
+    let unfinished := pending.map (·.contribution)
+    let some entry := pending.find? (fun entry =>
+        accepted.any (·.module_name == entry.contribution.module_name) ||
+          (waiting_on entry unfinished accepted).isEmpty) | do
+      for blocked in pending do
+        warnings := warnings.push ⟨blocked.contribution.source, .dependency_cycle (waiting_on blocked unfinished accepted)⟩
+      break
+    let manifest := entry.contribution
+    pending := pending.filter (·.contribution.source != manifest.source)
+    if let some winner := accepted.find? (·.module_name == manifest.module_name) then
+      warnings := warnings.push ⟨manifest.source, .duplicate_module manifest.module_name winner.source⟩
+    else if let some dependency := unavailable_dependency entry active effective then
+      warnings := warnings.push ⟨manifest.source, .unavailable_dependency dependency⟩
+    else
+      let next := effective.filter (·.module_name != manifest.module_name) ++ [manifest]
+      match ← compile_model next with
+      | .error issue =>
+        warnings := warnings.push (manifest_diagnostic manifest.source ⟨"Formal Manifest", .error, issue⟩)
+      | .ok pin =>
+        if pin.canonical_hash != canonical_hash then
+          return decide_project_model_build canonical_hash published false warnings.toList (.ok pin)
+        effective := next
+        accepted := manifest :: accepted
+        candidate := pin
+  return decide_project_model_build canonical_hash published (!active.isEmpty && accepted.isEmpty)
+    warnings.toList (.ok candidate)
 
 end Anechoic.Model.Stage2

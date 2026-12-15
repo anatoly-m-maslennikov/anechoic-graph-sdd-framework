@@ -5,18 +5,20 @@ namespace ModelCompiler
 
 open FormalSpec
 
+structure ValidatedCandidate where
+  model_hash : String
+  templates_hash : String
+  applied_hashes : List (String × String)
+  deriving BEq
+
 -- Runtime supplies this basis for the invocation.
 structure BuildBasis where
   project : String
   active_input_hash : String
   canonical_model_hash : String
+  published : Option ValidatedCandidate := none
 
 abbrev ActiveInputs := List String
-
-structure ValidatedCandidate where
-  model_hash : String
-  templates_hash : String
-  applied_hashes : List (String × String)
 
 -- The adapter must supply a confirmed commit for this exact build.
 structure PublicationReceipt (attempt_id : String) (basis : BuildBasis) (candidate : ValidatedCandidate) where
@@ -33,8 +35,7 @@ structure StepResult (output : Type) where
   result : Except (Errors (CallError BuildFailure)) output
   warnings : List ManifestWarning
 
--- Only an empty Active roster completes without publishing. Compile must
--- fail if a nonempty roster yields no candidate.
+-- Compile validates the effective Model even when no Project Manifests are active.
 inductive Endpoint : Type → Type where
   | read_model_inputs (basis : BuildBasis) : Endpoint ActiveInputs
   | compile (basis : BuildBasis) (active : ActiveInputs) : Endpoint ValidatedCandidate
@@ -58,12 +59,11 @@ def Endpoint.effects_on_success : Endpoint output → List Access
 
 def build_model (basis : BuildBasis) (attempt_id : String) : RebuildCommand → Graph Endpoint Access
   | .rebuild_model =>
-    .call (.read_model_inputs basis) fun
-      | [] => .finish []
-      | entry :: rest =>
-        .call (.compile basis (entry :: rest)) fun candidate =>
-          .call (.publish attempt_id basis candidate) fun _ =>
-            .finish publication_effects
+    .call (.read_model_inputs basis) fun active =>
+      .call (.compile basis active) fun candidate =>
+        if basis.published == some candidate then .finish []
+        else .call (.publish attempt_id basis candidate) fun _ =>
+          .finish publication_effects
 
 -- Run the build once. Record the terminal build result before replying.
 def run_rebuild_model (basis : BuildBasis) (attempt_id : String)

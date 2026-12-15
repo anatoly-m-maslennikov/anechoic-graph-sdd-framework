@@ -27,8 +27,6 @@ MODULES = (
     "stage2_model",
     "stage2_validation",
     "stage2_manifest_admission",
-    "stage2_model_overlay",
-    "stage2_model_name_selection",
     "stage2_model_publication",
     "stage2_project_model_build",
     "model_compiler_contract",
@@ -191,13 +189,18 @@ def _compile_module(command, scratch, sources, env, path):
 
 
 def _compile_manifests(command, scratch, sources, env, graph, paths):
-    order = TopologicalSorter(graph)
-    order.prepare()
+    baseline = {name for name, path in paths.items() if path.parts[0] in LAYERS[:2]}
+    base = TopologicalSorter({name: imports for name, imports in graph.items() if name in baseline})
+    base.prepare()
     with ThreadPoolExecutor(max_workers=3) as pool:
-        while order.is_active():
-            ready = order.get_ready()
+        while base.is_active():
+            ready = base.get_ready()
             list(pool.map(lambda name: _compile_module(command, scratch, sources, env, paths[name]), ready))
-            order.done(*ready)
+            base.done(*ready)
+    project = {name: [dep for dep in imports if dep not in baseline]
+               for name, imports in graph.items() if name not in baseline}
+    for name in TopologicalSorter(project).static_order():
+        _compile_module(command, scratch, sources, env, paths[name])
     print(f"PASS {len(paths)} independently compiled Manifest modules", flush=True)
 
 
@@ -208,8 +211,6 @@ SUITES = (
     "ontology_decision_checks.lean",
     "stage2_generated_checks.lean",
     "stage2_admission_checks.lean",
-    "stage2_overlay_checks.lean",
-    "stage2_name_selection_checks.lean",
     "stage2_compiled_overlay_checks.lean",
     "stage2_publication_checks.lean",
     "model_compiler_binding_checks.lean",
