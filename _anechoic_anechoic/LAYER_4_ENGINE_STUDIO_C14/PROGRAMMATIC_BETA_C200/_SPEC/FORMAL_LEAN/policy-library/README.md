@@ -2,7 +2,8 @@
 
 A Behavior Trait states what a Component or Endpoint must do or must
 never do. A Contract or Solution can adopt Traits owned by
-its Component or an ancestor. Availability does not impose the Trait.
+its Component or an ancestor. Every API Endpoint Contract requires
+Typed Errors. Other Traits require explicit adoption.
 A Method Standard applies automatically to its Component and
 descendants, outside Access, Contracts, and Solutions.
 

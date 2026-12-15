@@ -19,7 +19,8 @@ Typed Errors
 
 ## Purpose
 
-Declare each recognized failure as a named case with the evidence that
+Every Programmatic Beta API Endpoint uses Typed Errors. Declare each
+recognized failure as a named case with the evidence that
 case requires. Preserve the case and its evidence through error wrapping.
 Use the endpoint's existing classification and settlement rules.
 
@@ -51,9 +52,22 @@ def CallError.typed_errors : TypedErrors (Cause × String) (CallError Cause) whe
   decode := CallError.typed_cause
   preserves_cause := fun (cause, trace) => CallError.preserves_internal_cause cause trace
 
-def Api.Trait.typed_errors {Cause Warning : Type} : Api.Trait (Api.Reply (CallError Cause) Warning) where
-  name := "typed_errors"
-  guarantee := FormalSpec.typed_errors (CallError.typed_errors (Cause := Cause))
+structure Api.TypedErrorOutput (Output : Type) where
+  Cause : Type
+  mapping : TypedErrors Cause Output
+  witness : Cause
+
+def Api.Reply.typed_errors {Error Warning : Type} (sample : Error) :
+    Api.TypedErrorOutput (Api.Reply Error Warning) where
+  Cause := Errors Error × List Warning
+  mapping := {
+    encode := fun (errors, warnings) => { result := .fail errors, warnings }
+    decode := fun reply =>
+      match reply.result with
+      | .success => none
+      | .fail errors => some (errors, reply.warnings)
+    preserves_cause := fun (_, _) => rfl }
+  witness := (⟨sample, []⟩, [])
 
 end FormalSpec
 ```

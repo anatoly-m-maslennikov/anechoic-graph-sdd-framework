@@ -13,15 +13,22 @@ private def badInput : Reply := .refused ⟨.invalidInput, "legacy", "private in
 
 private def subsystemFailure : Reply := .failed ⟨.internalError, "private", "private exception"⟩
 
+def checksTypedErrors (spec : Contract) : Bool :=
+  spec.cases.all fun branch =>
+    let errors := declaredErrorWitnesses branch
+    (errors.isEmpty == (branch.kind == .succeeded)) && errors.all (validError branch)
+
 def checksErrorContract (spec : Contract) : Bool :=
   let context := contextFor spec
   let trace := traceFor spec
-  declaresCommonErrors spec && !acceptsRequest spec (.boolean false) &&
+  checksTypedErrors spec && declaresCommonErrors spec && !acceptsRequest spec (.boolean false) &&
     (sharedFailure spec context .validating badInput none).any
-      (fun error => error.envelope.status == 400 && error.envelope.code == "invalid_input" &&
+      (fun error => some error.cause == badInput.error &&
+        error.envelope.status == 400 && error.envelope.code == "invalid_input" &&
         error.envelope.traceId.isNone && error.settlement == .refused) &&
     (sharedFailure spec context .running subsystemFailure (some trace)).any
-      (fun error => error.envelope.status == 500 && error.envelope.code == "internal_error" &&
+      (fun error => some error.cause == subsystemFailure.error &&
+        error.envelope.status == 500 && error.envelope.code == "internal_error" &&
         error.envelope.traceId == some trace.traceId && error.envelope.message == "Internal error" &&
         error.settlement == .failed) &&
     (sharedFailure spec context .running badInput none).isNone &&
@@ -33,6 +40,8 @@ def checksErrorSolution (entry : EndpointManifest) : Bool :=
   entry.onFailure .internalError == [.recordTrace, .preserveConfirmedEffects, .returnError]
 
 #guard endpointManifests.all checksErrorSolution
+
+#guard !checksTypedErrors { invoke_tool with cases := [{ kind := .failed }] }
 
 #guard allComponentContracts.all (fun component =>
   component.direct.all checksErrorContract &&
@@ -59,7 +68,8 @@ example :
 
 example : (sharedFailure load_anechoic (contextFor load_anechoic) .running
     (.failed ⟨.sourceRead, "permission", "private fixture path"⟩)
-    (some (traceFor load_anechoic))).map (·.envelope.status) = some 500 := by decide
+    (some (traceFor load_anechoic))).map (fun error => (error.envelope.status, error.cause)) =
+      some (500, ⟨.sourceRead, "permission", "private fixture path"⟩) := by decide
 
 example : (sharedFailure execute_query (contextFor execute_query) .running
     (.unknown ⟨.outcomeUnknown, "lost", "commit receipt unavailable"⟩)
@@ -83,7 +93,8 @@ example : (sharedFailure queryRebuild (contextFor queryRebuild) .running
 
 example :
     let failure := SharedFailure.mk .internalError .failed
-      ⟨500, "internal_error", "Internal error", some "a9db7fb20633ce62"⟩ none
+      ⟨500, "internal_error", "Internal error", some "a9db7fb20633ce62"⟩
+      ⟨.internalError, "private", "private exception"⟩
     (presentFailure invoke_tool.route failure).httpStatus = some 500 ∧
     (presentFailure mcp_call_tool.route failure).httpStatus = none ∧
     (presentFailure mcp_call_tool.route failure).mcpToolError = true ∧
@@ -95,7 +106,7 @@ example :
 
 example :
     let failure := SharedFailure.mk .invalidInput .refused
-      ⟨400, "invalid_input", "Invalid input", none⟩ none
+      ⟨400, "invalid_input", "Invalid input", none⟩ ⟨.invalidInput, "legacy", "private input details"⟩
     (presentFailure invoke_tool.route failure).httpStatus = some 400 ∧
     (presentFailure open_file_write.route failure).error.status = 400 ∧
     (presentFailure mcp_call_tool.route failure).error.status = 400 ∧

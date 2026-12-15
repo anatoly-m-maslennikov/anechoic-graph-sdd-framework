@@ -1,4 +1,4 @@
-import FormalSpecBackend
+import BehaviorTraits.typed_errors
 
 namespace FormalSpec.Api
 
@@ -72,6 +72,7 @@ structure CallDeclaration where
 structure ApcContract (access : Access) where
   input : Request
   output : Type
+  typed_errors : TypedErrorOutput output
   side_effects : SideEffects access
   traits : List (Trait output) := []
   caller : CallerRule := .only []

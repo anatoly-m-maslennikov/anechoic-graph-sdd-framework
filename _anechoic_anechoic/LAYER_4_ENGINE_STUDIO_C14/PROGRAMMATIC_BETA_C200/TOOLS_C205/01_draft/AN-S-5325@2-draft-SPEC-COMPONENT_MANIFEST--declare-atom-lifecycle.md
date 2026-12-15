@@ -61,10 +61,23 @@ def accepts_lifecycle_reply (spec : Contract) (result : Shape) (reply : Reply) :
     | .partiallySucceeded none error => validError branch error
     | .failedWithValue .. | .partiallySucceeded (some _) _ => false
 
+def typed_lifecycle_errors {accepted : Reply → Bool}
+    (sample : { error : ExplicitError // accepted (.failed error) }) :
+    Api.TypedErrorOutput { reply // accepted reply } where
+  Cause := { error : ExplicitError // accepted (.failed error) }
+  mapping := {
+    encode := fun ⟨error, admitted⟩ => ⟨.failed error, admitted⟩
+    decode := fun
+      | ⟨.failed error, admitted⟩ => some ⟨error, admitted⟩
+      | _ => none
+    preserves_cause := fun ⟨_, _⟩ => rfl }
+  witness := sample
+
 def atom_lifecycle_create_update_atom : ApcContract access :=
   let spec := endpointContract Anechoic.Programmatic.Endpoint.atom_lifecycle_create_update_atom
   { input := .call spec.name { value // acceptsRequest spec value }
     output := { reply // accepts_lifecycle_reply spec (.record [("source", authoredAtom)] []) reply }
+    typed_errors := typed_lifecycle_errors ⟨⟨.internalError, "internal_error", "trace"⟩, by native_decide⟩
     side_effects := .from_access (.file .rw)
     caller := .only (spec.callers.filterMap fun
       | .component component => some (.component (displayName component))
@@ -74,6 +87,7 @@ def atom_lifecycle_change_atom_status : ApcContract access :=
   let spec := endpointContract Anechoic.Programmatic.Endpoint.atom_lifecycle_change_atom_status
   { input := .call spec.name { value // acceptsRequest spec value }
     output := { reply // accepts_lifecycle_reply spec .nullValue reply }
+    typed_errors := typed_lifecycle_errors ⟨⟨.internalError, "internal_error", "trace"⟩, by native_decide⟩
     side_effects := .from_access (.file .rw)
     caller := .only (spec.callers.filterMap fun
       | .component component => some (.component (displayName component))

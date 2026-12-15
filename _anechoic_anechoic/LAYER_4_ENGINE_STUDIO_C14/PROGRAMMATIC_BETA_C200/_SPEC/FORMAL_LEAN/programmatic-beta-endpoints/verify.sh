@@ -24,6 +24,10 @@ for m in DatabaseFailure anechoic_model_types compiled_atom_model compiled_model
     "$lean" -o "$scratch/$source.olean" "$source.lean"
 done
 
+python3 "$root/../policy-library/verify.py" "$lean" --report-dir "$scratch/contract-check"
+contract_modules="$scratch/contract-check/runs/baseline"
+export LEAN_PATH="$scratch:$contract_modules"
+
 cd "$root"
 modules='RebuildTargets RoutePolicy BetaShapes LifecycleFilePlan Processors EngineRuntime LoaderContracts DbServer AnechoicLoader ImplementationLoader ProjectModel ProjectStructure Architecture ImplementationAnalysis AtomProjection AtomRevisionPolicy AtomArchivePolicy EpicLifecyclePolicy AtomLifecycle ComponentLifecycle SpecBindLifecycle ApiBackend Mcp IweConsole DbAdapter FileAdapter FileRouting WorkbenchInputs WorkbenchShapes WorkbenchQuery WorkbenchWorkspace Inventory CurrentBindings SchemaChecks WorkbenchReplySemantics ReplyChecks RebuildDispatch LifecycleFileOutcome LifecycleFileBatch WorkbenchHandoff ServiceRouting CatalogBindings ServiceRoutingChecks OwnerHandoff EpicPromotion WorkbenchViewState ComponentContracts EntryManifest RuntimeEntries PipelineEntries ServiceEntries ConsoleEntries CompleteInventory ErrorPolicy StorageContract ProjectDataCatalog PipelineDataFlow FormalProcessing ToolFileOutcome ResultDelivery EndpointAdmission RuntimeSupervision LifecycleChecks'
 set -- "$base/DatabaseFailure.lean"
@@ -74,10 +78,6 @@ check_entry_manifest() {
         > "$scratch/$entry_module.lean"
     "$lean" --root="$scratch" -DwarningAsError=true "$scratch/$entry_module.lean"
 }
-
-python3 "$root/../policy-library/verify.py" "$lean" --report-dir "$scratch/contract-check"
-contract_modules="$scratch/contract-check/runs/baseline"
-export LEAN_PATH="$scratch:$contract_modules"
 
 c209_manifest="$project/01_draft/AN-S-5316@2-draft-SPEC-COMPONENT_MANIFEST--declare-db-adapter.md"
 extract_lean_section "$c209_manifest" '## Component Contract' "$scratch/c209_contract.lean"

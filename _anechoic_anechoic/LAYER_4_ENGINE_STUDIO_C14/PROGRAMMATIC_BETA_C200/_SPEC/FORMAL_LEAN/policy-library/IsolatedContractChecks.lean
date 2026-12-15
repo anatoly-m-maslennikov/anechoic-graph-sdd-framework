@@ -9,7 +9,8 @@ private def status_contract : ImportContract ModelCompiler.Contract.access where
   module_name := "test"
   public_symbol := "read_status"
   input := .call "read_status"
-  output := Bool
+  output := Api.Reply (CallError Unit) Bool
+  typed_errors := Api.Reply.typed_errors (CallError.invalid_input (Cause := Unit) "Invalid request")
   side_effects := .none
 
 #guard (ModelCompiler.Contract.rebuild_model test_binding).valid
@@ -23,7 +24,7 @@ example :
       Api.Reply (CallError ModelCompiler.BuildFailure) Warning := rfl
 theorem public_traits_use_expected_evidence :
     (ModelCompiler.Contract.rebuild_model test_binding).traits =
-    [Trait.classify_errors, Trait.derive_status_from_errors, Trait.typed_errors] := rfl
+    [Trait.classify_errors, Trait.derive_status_from_errors] := rfl
 #guard (ModelCompiler.Contract.rebuild_model test_binding).call_scope == .project_runtime_instance
 theorem public_caller_scope :
     (ModelCompiler.Contract.rebuild_model test_binding).caller = .any_component := rfl
@@ -43,4 +44,4 @@ example : (ModelCompiler.Contract.rebuild_model test_binding).output :=
 #guard !(Api.Access.valid { db := { rw := ["canon.mrt_model"] } })
 
 example : List (Trait (Api.Reply (CallError Nat) Bool)) :=
-  [.classify_errors, .derive_status_from_errors, .typed_errors]
+  [.classify_errors, .derive_status_from_errors]

@@ -64,6 +64,9 @@ def compile_sources():
 
 READS = '  db.ro := ["atom_processor.mrt_atoms"]\n'
 MUTATIONS = [
+    ("missing_typed_errors", CONTRACT,
+     '  typed_errors := Reply.typed_errors (.invalid_input "Invalid rebuild request")\n', '',
+     CONTRACT, "missing_typed_errors"),
     ("typed_error_drops_trace", "BehaviorTraits/typed_errors",
      "| .internal_error cause trace => some (cause, trace)",
      '| .internal_error cause _ => some (cause, "")',
@@ -152,6 +155,8 @@ def compile_case(lean, directory, sources, mutation=None):
     return None, ""
 
 def matches_obligation(directory, module, target, log):
+    if target == "missing_typed_errors":
+        return re.search(r": error(?:\([^)]*\))?:.*missing.*typed_errors", log, re.I) is not None
     if target == "WriteMode.ro":
         return re.search(r": error(?:\([^)]*\))?:", log) is not None and target in log
     if target == "Application type mismatch":

@@ -3,12 +3,15 @@ import PeerContracts
 open FormalSpec.Api
 
 private def target : EndpointRef := ⟨"C2", "write"⟩
-private def call : CallDeclaration := ⟨target, Nat, Bool⟩
+private abbrev PeerReply := Reply (FormalSpec.CallError Unit) Bool
+private def peer_errors : TypedErrorOutput PeerReply :=
+  Reply.typed_errors (FormalSpec.CallError.invalid_input (Cause := Unit) "Invalid request")
+private def call : CallDeclaration := ⟨target, Nat, PeerReply⟩
 private def provider : ContractEntry where
   owner := "C2"
   access := { imports := [.db_adapter .rw], db.rw := ["canon.model"] }
   contract := {
-    input := .call target.name Nat, output := Bool
+    input := .call target.name Nat, output := PeerReply, typed_errors := peer_errors
     side_effects := .from_access (.db .rw)
     caller := .only [.component "Client"] }
 
@@ -16,7 +19,7 @@ private def client : ContractEntry where
   owner := "C1"
   access := { calls := [target] }
   contract := {
-    input := .call "rebuild", output := Bool, side_effects := .none
+    input := .call "rebuild", output := PeerReply, typed_errors := peer_errors, side_effects := .none
     calls := [call], delegated_effects := [.write_db "canon.model"] }
 
 private def principals (id : String) : Option Caller :=
@@ -29,7 +32,7 @@ example : call_compatible [client, provider] principals client call := ⟨rfl, r
 #guard !call_admitted client provider (.component "Outside") call &&
   !call_admitted client provider (.external "Client") call
 #guard !call_admitted { client with access := {}, contract := {
-    input := .call "rebuild", output := Bool, side_effects := .none,
+    input := .call "rebuild", output := PeerReply, typed_errors := peer_errors, side_effects := .none,
     calls := [call], delegated_effects := [.write_db "canon.model"] } } provider (.component "Client") call
 #guard !call_admitted { client with contract := { client.contract with delegated_effects := [] } }
     provider (.component "Client") call

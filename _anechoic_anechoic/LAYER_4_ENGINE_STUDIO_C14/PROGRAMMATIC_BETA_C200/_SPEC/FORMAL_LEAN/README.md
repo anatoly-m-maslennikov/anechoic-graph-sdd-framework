@@ -136,9 +136,10 @@ The Behavior Trait Atoms declare error
 mapping, error status and delivery, confirmed success, complete
 control flow, declared effects and behavior, optional idempotency,
 no automatic retry, no application rollback, and no elapsed
-operation deadline. Each Trait is available to its owning
-Component and descendants. It applies only where a Boundary,
-Contract, or Solution explicitly adopts it. The verifier extracts
+operation deadline. Typed Errors applies to every API Endpoint Contract.
+Each other Trait is available to its owning Component and descendants
+and applies where a Boundary, Contract, or Solution explicitly adopts it.
+The verifier extracts
 the Lean modules from the C200 Draft Atoms.
 The separate Beta Endpoint rules for lifecycle, routes, and replies
 also remain behavioral. The source check for direct timeout calls and

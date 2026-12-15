@@ -9,7 +9,8 @@ import subprocess
 FIXTURES = """
 private def valid_ipc : IpcContract {} where
   input := .call "test"
-  output := Unit
+  output := PeerReply
+  typed_errors := peer_errors
   side_effects := .none
   binding := ⟨.unix_domain_socket, "TEST_SOCKET", "json_lines"⟩
   call_scope := .process
@@ -18,14 +19,14 @@ private def ungranted_client : ContractEntry where
   owner := client.owner
   access := {}
   contract := {
-    input := client.contract.input, output := client.contract.output,
+    input := client.contract.input, output := client.contract.output, typed_errors := client.contract.typed_errors,
     side_effects := .none, calls := [call], delegated_effects := [.write_db "canon.model"] }
 
 private def file_provider : ContractEntry where
   owner := provider.owner
   access := { imports := [.file_adapter .rw] }
   contract := {
-    input := provider.contract.input, output := provider.contract.output,
+    input := provider.contract.input, output := provider.contract.output, typed_errors := provider.contract.typed_errors,
     side_effects := .from_access (.file .rw), caller := provider.contract.caller }
 
 example : valid_ipc.valid = true := by native_decide
@@ -43,11 +44,13 @@ ISOLATED_CLAIMS = {
     "blank_module_name": 'Access.valid { imports := [.module " "] }',
     "db_effect_without_target": (
         '(show ApcContract { imports := [.db_adapter .rw] } from'
-        ' { input := .call "write", output := Unit, side_effects := .from_access (.db .rw) }).valid'
+        ' { input := .call "write", output := PeerReply, typed_errors := peer_errors,'
+        ' side_effects := .from_access (.db .rw) }).valid'
     ),
     "file_effect_with_read_access": (
         '(show ApcContract { imports := [.file_adapter .ro] } from'
-        ' { input := .call "write", output := Unit, side_effects := .from_access (.file .rw) }).valid'
+        ' { input := .call "write", output := PeerReply, typed_errors := peer_errors,'
+        ' side_effects := .from_access (.file .rw) }).valid'
     ),
     "blank_ipc_address": '({ valid_ipc with binding.address_setting := " " }).valid',
     "blank_ipc_protocol": '({ valid_ipc with binding.message_protocol := "" }).valid',

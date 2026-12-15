@@ -77,11 +77,13 @@ private def databaseWitness : DatabaseFailureKind → DatabaseFailure
   | .table_write_failed => .table_write_failed ⟨"schema", "table"⟩ "transaction"
   | .commit_outcome_unknown => .commit_outcome_unknown "transaction"
 
+def declaredErrorWitnesses (branch : OutcomeCase) : List ExplicitError :=
+  branch.faults.map (fun fault => ⟨fault, "test_case", "Bounded contract witness"⟩) ++
+    branch.database_failures.map (fun kind =>
+      ExplicitError.database (databaseWitness kind) "Bounded database failure witness")
+
 def shapeCase (spec : Contract) (branch : OutcomeCase) : Option Reply :=
-  let diagnostic := branch.faults.head?.map fun fault => ⟨fault, "test_case", "Bounded contract witness"⟩
-  let diagnostic := diagnostic.orElse fun _ =>
-    branch.database_failures.head?.map fun kind =>
-      ExplicitError.database (databaseWitness kind) "Bounded database failure witness"
+  let diagnostic := (declaredErrorWitnesses branch).head?
   let embedded := workbenchErrorWitness spec branch.kind |>.map fun (body, fault, code, message) =>
     (body, ExplicitError.mk fault code message)
   match branch.kind with

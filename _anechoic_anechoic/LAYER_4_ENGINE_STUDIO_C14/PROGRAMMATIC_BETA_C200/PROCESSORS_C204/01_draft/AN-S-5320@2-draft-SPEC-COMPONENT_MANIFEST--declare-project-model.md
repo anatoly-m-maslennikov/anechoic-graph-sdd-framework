@@ -84,8 +84,9 @@ def rebuild_model (binding : IpcBinding) : IpcContract access where
   call_scope := .project_runtime_instance
   input := .call "rebuild_model"
   output := Reply (CallError BuildFailure) Warning
+  typed_errors := Reply.typed_errors (.invalid_input "Invalid rebuild request")
   side_effects := .from_access (.db .rw)
-  traits := [.classify_errors, .derive_status_from_errors, .typed_errors]
+  traits := [.classify_errors, .derive_status_from_errors]
   caller := .any_component
 
 end Contract

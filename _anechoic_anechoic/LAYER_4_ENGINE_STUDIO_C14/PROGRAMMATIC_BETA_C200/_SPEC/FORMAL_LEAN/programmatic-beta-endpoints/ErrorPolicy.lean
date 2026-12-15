@@ -1,4 +1,5 @@
 import EntryManifest
+import BehaviorTraits.typed_errors
 
 namespace Anechoic.Programmatic.Endpoint
 
@@ -55,8 +56,19 @@ structure SharedFailure where
   category : FailureClass
   settlement : ResultKind
   envelope : ErrorEnvelope
-  database_failure : Option DatabaseFailure := none
+  cause : ExplicitError
   deriving DecidableEq, Repr
+
+def SharedFailure.database_failure (error : SharedFailure) : Option DatabaseFailure :=
+  match error.cause.fault with
+  | .database cause => some cause
+  | _ => none
+
+def SharedFailure.typed_errors (category : FailureClass) (settlement : ResultKind)
+    (envelope : ErrorEnvelope) : FormalSpec.TypedErrors ExplicitError SharedFailure where
+  encode := fun cause => ⟨category, settlement, envelope, cause⟩
+  decode := fun error => some error.cause
+  preserves_cause := fun _ => rfl
 
 def Reply.error : Reply → Option ExplicitError
   | .succeeded _ => none
@@ -74,13 +86,12 @@ def sharedFailure (spec : Contract) (context : FailureContext) (stage : FailureS
     let category ← classifyError stage settlement error.fault
     match category with
     | .invalidInput =>
-      some ⟨category, settlement, ⟨400, "invalid_input", "Invalid input", none⟩, none⟩
+      some ((SharedFailure.typed_errors category settlement ⟨400, "invalid_input", "Invalid input", none⟩).encode error)
     | .internalError =>
       let receipt ← trace
-      let database_failure := match error.fault with | .database failure => some failure | _ => none
       if acceptsTrace context receipt then
-        some ⟨category, settlement, ⟨500, "internal_error", "Internal error", some receipt.traceId⟩,
-          database_failure⟩
+        let envelope : ErrorEnvelope := ⟨500, "internal_error", "Internal error", some receipt.traceId⟩
+        some ((SharedFailure.typed_errors category settlement envelope).encode error)
       else none
     | .declaredCondition _ => none
 
