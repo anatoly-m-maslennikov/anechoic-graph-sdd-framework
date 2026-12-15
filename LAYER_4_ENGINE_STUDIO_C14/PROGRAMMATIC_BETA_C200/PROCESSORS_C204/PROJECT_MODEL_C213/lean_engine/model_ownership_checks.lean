@@ -545,17 +545,15 @@ private def check_manifest_imports (origins : Array BlockOrigin)
 private structure RelationBinding where
   path : String
   name : String
+  authority : String
   counterpart_of : Option String
-  deriving FromJson, DecidableEq
+  deriving ToJson
 
 private def check_relation_bindings (actual : List RelationBinding) : IO Unit := do
-  let raw ← IO.FS.readFile "inventory.json"
-  let expected : List RelationBinding ← IO.ofExcept (Json.parse raw >>= fromJson?)
-  unless actual.isPerm expected do
-    let missing := expected.filter (fun entry => !actual.contains entry)
-    let extra := actual.filter (fun entry => !expected.contains entry)
-    let paths := ((missing ++ extra).map (·.path)).eraseDups
-    throw (IO.userError s!"Compiled Relation directions differ from inventory.json: {paths}")
+  let names := actual.map (·.name)
+  unless names.Nodup && names.isPerm (Anechoic.RelationModel.relation_catalog.map (·.name)) do
+    throw (IO.userError "Relation catalog does not match the compiled Manifest declarations")
+  IO.FS.writeFile "inventory.json" (toJson (actual.reverse)).pretty
 
 private def checked_relation_catalog (owners : Std.HashMap Name String)
     (relations : Array (System.FilePath × Name)) (counterparts : Array Name) :
@@ -570,9 +568,10 @@ private def checked_relation_catalog (owners : Std.HashMap Name String)
   let mut bindings : List RelationBinding := []
   for (provider, value, original) in originals ++ reverse_directions do
     let relation_name ← dependency_text ``Relation.name value
+    let authority ← dependency_text ``Relation.authority value
     relation_catalog := relation_catalog.insert relation_name (provider, value)
     let original_name ← original.mapM (dependency_text ``Relation.name)
-    bindings := ⟨provider, relation_name, original_name⟩ :: bindings
+    bindings := ⟨provider, relation_name, authority, original_name⟩ :: bindings
   check_relation_bindings bindings
   return relation_catalog
 

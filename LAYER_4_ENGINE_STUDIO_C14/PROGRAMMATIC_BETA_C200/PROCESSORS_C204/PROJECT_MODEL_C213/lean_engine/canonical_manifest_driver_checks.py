@@ -3,6 +3,7 @@
 import argparse
 from contextlib import redirect_stderr
 from io import StringIO
+import json
 import os
 from pathlib import Path
 import sys
@@ -15,6 +16,7 @@ from verify import (
     _compile_manifests,
     _compile_project_manifest,
     _prepare_manifest_driver,
+    prepare_sources,
 )
 
 
@@ -89,12 +91,48 @@ def check_schedule(command, scratch, missing_source):
     assert "Type mismatch" in warnings.getvalue()
 
 
+def check_discovery(scratch):
+    blueprint = scratch / "_SPEC" / "FORMAL_LEAN"
+    blueprint.mkdir(parents=True)
+    for layer in LAYERS:
+        (scratch / layer).mkdir()
+    ontology = scratch / LAYERS[2] / "_ONT" / "CONT"
+    ontology.mkdir(parents=True)
+
+    def carrier(name, status, template="node_manifest"):
+        path = ontology / f"{name}.md"
+        path.write_text(
+            f"---\nContext:\n  Template: {template}\nState:\n  Status: {status}\n---\n"
+            f"\n## Summary\n\n{name}\n\n## Formal Manifest\n\n```lean\n"
+            f"def {name} := true\n```\n"
+        )
+        return path
+
+    active = carrier("new_node", "active")
+    carrier("old_node", "archived")
+    carrier("future_node", "ready")
+    carrier("new_relation", "active", "relation_manifest")
+    (blueprint / "manifest-evidence.json").write_text(json.dumps({
+        "missing.md": {"template": "node_manifest", "carrier": "missing.md"},
+    }))
+    (blueprint / "inventory.json").write_text("[]")
+    sources = scratch / "sources"
+    sources.mkdir()
+    catalogs, manifests, graph, rejected = prepare_sources(blueprint, sources)
+    assert set(manifests) == set(graph) and len(manifests) == 2 and not rejected
+    assert active in {entry[0] for entry in manifests.values()}
+    assert set(catalogs[Path(".")]) == {"new-node.md"}
+    assert set(catalogs[Path("relations")]) == {"new_relation.md"}
+    print("PASS discovery includes unindexed Active Node and Relation Manifests and excludes inactive carriers")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("lean", type=Path)
     command = [parser.parse_args().lean.absolute(), "-DwarningAsError=true", "-Dlinter.unusedVariables=true"]
     with TemporaryDirectory() as directory:
         scratch = Path(directory)
+        check_discovery((scratch / "discovery").resolve())
         check_driver(command, scratch / "driver")
         check_schedule(command, scratch / "rejected", missing_source=False)
         check_schedule(command, scratch / "unavailable", missing_source=True)

@@ -120,10 +120,13 @@ def component_solution := (manifest .projectModel).solution
 
 Engine Runtime or another Component calls `rebuild_model`. The worker reads
 active Model Manifests and Templates from `atom_processor.mrt_atoms`.
-Compile L1 and L2 as the base. Compile L3 Manifests one at a time in
-parent and import order. Skip invalid Manifests and collect warnings.
+Compile the Canonical Model before applying Project Config. Compile
+Project contributions one at a time in parent and import order. Skip
+invalid Manifests and collect warnings.
 The first valid contribution to each module wins. If the Project
 supplied Manifests and none were accepted, return a build error.
+On a failed Project build, select the validated Canonical Model and
+report the failure.
 Canon publishes `mrt_model`, `mrt_resolved_templates`, and Model's
 `ops_canon_applied` rows together. Canon records the attempt and diagnostic
 rows in a separate transaction before the reply.

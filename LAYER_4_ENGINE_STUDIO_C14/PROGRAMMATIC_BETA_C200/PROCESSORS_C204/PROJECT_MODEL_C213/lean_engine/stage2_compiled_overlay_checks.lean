@@ -140,9 +140,12 @@ private def check_template_additions (parser_env : Lean.Environment) : IO Unit :
   let unchanged ← build_stage2_project_model parser_env "canonical" (some baseline) canonical [] compile
   require "the same canonical content requires no publication" (unchanged.result == .unchanged baseline)
   let all_failed ← build_stage2_project_model parser_env "canonical" (some published) canonical [non_template] compile
-  require "all supplied but invalid retains the previous Model and fails"
-    (all_failed.result == .failed .all_manifests_skipped (.project published) &&
+  require "all supplied but invalid selects Canonical and fails"
+    (all_failed.result == .failed .all_manifests_skipped (.canonical "canonical") &&
       all_failed.warnings.length == 1)
+  let repeated ← build_stage2_project_model parser_env "canonical" (some published) canonical [good, good] compile
+  require "repeated Project paths select the already validated Canonical Model"
+    (repeated.result == .failed (.repeated_project_manifest_path good.source.path) (.canonical "canonical"))
   let failure ← build_stage2_project_model parser_env "canonical" (some published) [consumer] [good] compile
   require "a failed canonical base stops before Project Manifests"
     (failure.warnings.isEmpty && match failure.result with
@@ -200,8 +203,8 @@ private def check_compiler_outage (parser_env : Lean.Environment) : IO Unit := d
     compile model
   let outcome ← build_stage2_project_model parser_env "canonical" (some prior) [base]
     [later, rejected, unavailable, valid] validate
-  require "compiler outage fails without publishing the previously accepted candidate"
-    (outcome.result == .failed (.compiler_unavailable diagnostic) (.project prior))
+  require "Project compiler outage selects Canonical without publishing the candidate"
+    (outcome.result == .failed (.compiler_unavailable diagnostic) (.canonical "canonical"))
   require "compiler outage stops further compilation and keeps earlier rejection warnings"
     ((← attempts.get) == [`Base, `Rejected, `Valid, `Unavailable] &&
       outcome.warnings.map (·.source) == [rejected.source])

@@ -2,11 +2,25 @@ import project_kinds
 
 namespace Anechoic.RelationModel
 
-open Anechoic.Model
+open Anechoic.Model Lean
 
-def relation_catalog : List Relation := [
-@RELATION_ENTRIES@
-]
+run_cmd do
+  let env ← getEnv
+  let mut terms : Array (TSyntax `term) := #[]
+  for imported in env.header.imports do
+    let provider := imported.module
+    if [`Init, `project_kinds].contains provider then continue
+    let some index := env.getModuleIdx? provider
+      | throwError "Missing Relation Manifest module {provider}"
+    let declarations := env.header.moduleData[index]!.constants.filter fun constant =>
+      constant.type.isConstOf ``Relation || constant.type.isConstOf ``RelationCounterpart
+    let #[declaration] := declarations
+      | throwError "{provider}: expected one Relation or RelationCounterpart declaration"
+    let name := mkIdent declaration.name
+    let term ← if declaration.type.isConstOf ``Relation then pure ⟨name.raw⟩
+      else `(RelationCounterpart.source $name)
+    terms := terms.push term
+  Elab.Command.elabCommand (← `(def $(mkIdent `relation_catalog) : List Relation := [$terms,*]))
 
 example (reverse : RelationCounterpart) :
     reverse.model_id = (relation_model_parent reverse.original).source := rfl

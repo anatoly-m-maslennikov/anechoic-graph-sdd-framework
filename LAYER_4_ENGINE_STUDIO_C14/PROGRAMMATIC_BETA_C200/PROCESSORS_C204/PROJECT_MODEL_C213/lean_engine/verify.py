@@ -44,6 +44,7 @@ LAYERS = (
     "LAYER_3_ANECHOIC_PROJECT_MODEL_C226",
 )
 ALLOWED_ATOM_IMPORT_LAYERS = ((), (1, 2), (2, 3))
+RELATION_TEMPLATES = {"relation_manifest", "derived_relation_manifest"}
 
 
 class ManifestCompilerFailure(ValueError):
@@ -105,7 +106,7 @@ def _manifest_module_path(carrier, blueprint_root):
     if not template or not slug:
         raise ValueError(f"{carrier}: expected a Template and a Summary that can name a Lean module")
     component = carrier.relative_to(blueprint_root).parents[2]
-    return component / f"{template[1]}_{slug}.lean"
+    return component / f"{template[1]}_{slug}.lean", template[1]
 
 
 def _engine_templates():
@@ -120,53 +121,97 @@ def _engine_templates():
     return templates, imports
 
 
+def _carrier_annotations(blueprint):
+    annotations = {}
+    for directory in (blueprint, blueprint / "relations"):
+        path = directory / "manifest-evidence.json"
+        if not path.is_file():
+            continue
+        for name, evidence in json.loads(path.read_text()).items():
+            carrier = (directory / evidence["carrier"]).resolve()
+            if carrier in annotations:
+                raise ValueError(f"{carrier}: multiple Manifest annotations")
+            annotations[carrier] = name, evidence
+    return annotations
+
+
+def _active_carriers(blueprint_root):
+    def fail_discovery(error):
+        raise error
+
+    for layer, name in enumerate(LAYERS, 1):
+        for folder, directories, files in (blueprint_root / name).walk(on_error=fail_discovery):
+            directories[:] = sorted(child for child in directories if not child.startswith("."))
+            if folder.parent.name != "_ONT":
+                continue
+            for filename in sorted(files):
+                path = folder / filename
+                if path.suffix != ".md":
+                    continue
+                if path.is_symlink():
+                    raise ValueError(f"{path}: expected a regular Ontology Atom carrier")
+                prefix, *parts = path.read_bytes().split(b"---\n", 2)
+                status = re.search(rb"^  Status: ([a-z_]+)$", parts[0], re.MULTILINE) if len(parts) == 2 else None
+                if prefix or status is None:
+                    raise ValueError(f"{path}: missing Atom Header or revision Status")
+                if status[1] == b"active":
+                    yield path, layer
+
+
 def prepare_sources(blueprint, source_root):
     blueprint_root = blueprint.parents[1].resolve()
     atoms = source_root / "atoms"
     atoms.mkdir()
     manifests = {}
     paths = {}
-    catalogs = {}
+    catalogs = {Path("."): {}, Path("relations"): {}}
     rejected = {}
-    for folder in (Path("."), Path("relations")):
+    annotations = _carrier_annotations(blueprint)
+    for folder in catalogs:
         (source_root / folder).mkdir(exist_ok=True)
-        catalog_path = folder / "manifest-evidence.json"
-        catalog = json.loads((blueprint / catalog_path).read_text())
-        catalogs[folder] = catalog
-        for evidence in catalog.values():
-            carrier = (blueprint / folder / evidence["carrier"]).resolve()
-            path = _manifest_module_path(carrier, blueprint_root)
-            layer = LAYERS.index(path.parts[0]) + 1
-            module_parts = path.with_suffix("").parts
-            if any(not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", part) for part in module_parts):
-                raise ValueError(f"{carrier}: component path is not a Lean module name: {path}")
-            module = ".".join(module_parts)
-            if module.casefold() in paths:
-                raise ValueError(f"Manifest Lean path collision at {path}")
-            paths[module.casefold()] = path
-            try:
-                imports, code = _read_atom_formal(carrier)
-            except ValueError as error:
-                if layer < 3:
-                    raise
-                rejected[module] = f"invalid Formal Manifest: {error}"
-                imports = []
-            else:
-                target = source_root / path
-                target.parent.mkdir(parents=True, exist_ok=True)
-                target.write_bytes(code)
-            manifests[module] = carrier, layer, imports
-            local = atoms / path.with_suffix(".md")
-            local.parent.mkdir(parents=True, exist_ok=True)
-            local.symlink_to(carrier)
-            evidence["carrier"] = os.path.relpath(local, source_root / folder)
-            evidence["module"] = module
-            evidence["source_file"] = path.as_posix()
+    for carrier, layer in _active_carriers(blueprint_root):
+        path, template = _manifest_module_path(carrier, blueprint_root)
+        folder = Path("relations") if template in RELATION_TEMPLATES else Path(".")
+        module_parts = path.with_suffix("").parts
+        if any(not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", part) for part in module_parts):
+            raise ValueError(f"{carrier}: component path is not a Lean module name: {path}")
+        module = ".".join(module_parts)
+        if module.casefold() in paths:
+            raise ValueError(f"Manifest Lean path collision at {path}")
+        paths[module.casefold()] = path
+        slug = path.stem.removeprefix(template + "_")
+        label = slug if folder.name == "relations" else slug.replace("_", "-")
+        name, evidence = annotations.get(carrier, (f"{label}.md", {"template": template}))
+        allowed_templates = {template, "manifest"} if template == "model_manifest" else {template}
+        if evidence["template"] not in allowed_templates:
+            raise ValueError(f"{carrier}: Manifest annotation disagrees with the Atom Template")
+        if name in catalogs[folder]:
+            raise ValueError(f"{carrier}: duplicate Manifest evidence path {folder / name}")
+        try:
+            imports, code = _read_atom_formal(carrier)
+        except ValueError as error:
+            if layer < 3:
+                raise
+            rejected[module] = f"invalid Formal Manifest: {error}"
+            imports = []
+        else:
+            target = source_root / path
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(code)
+        manifests[module] = carrier, layer, imports
+        local = atoms / path.with_suffix(".md")
+        local.parent.mkdir(parents=True, exist_ok=True)
+        local.symlink_to(carrier)
+        catalogs[folder][name] = evidence | {
+            "carrier": os.path.relpath(local, source_root / folder),
+            "module": module,
+            "source_file": path.as_posix(),
+        }
     graph, import_errors = _check_import_graph(manifests)
     return catalogs, manifests, graph, rejected | import_errors
 
 
-def _assemble_package(blueprint, source_root, catalogs, accepted):
+def _assemble_package(source_root, catalogs, accepted):
     templates, explicit_imports = _engine_templates()
     bootstrap = {}
     for group in ("project_kinds", "anechoic_project_model"):
@@ -197,15 +242,6 @@ def _assemble_package(blueprint, source_root, catalogs, accepted):
                 engine_imports[group].append(module)
             retained[name] = evidence | {"group": group}
         (source_root / folder / "manifest-evidence.json").write_text(json.dumps(retained))
-    relation_sources = {f"relations/{name}" for name, evidence in catalogs[Path("relations")].items()
-                        if evidence["module"] not in accepted}
-    inventory = json.loads((blueprint / "inventory.json").read_text())
-    inventory = [entry for entry in inventory if entry["path"] not in relation_sources]
-    (source_root / "inventory.json").write_text(json.dumps(inventory))
-    expressions = [Path(entry["path"]).stem + (".source" if entry["counterpart_of"] else "")
-                   for entry in inventory]
-    templates["relation_catalog"] = templates["relation_catalog"].replace(
-        "@RELATION_ENTRIES@", ",\n".join(f"  {expression}" for expression in expressions))
     (source_root / "engine-imports.json").write_text(json.dumps({
         name: providers + explicit_imports[name] for name, providers in engine_imports.items()
     }))
@@ -365,7 +401,7 @@ def verify(blueprint: Path, lean: Path, output: Path | None, boilerplate_input: 
         subprocess.run([lean, "--version"], check=True, cwd=sources, env=env)
         command = [lean, "-DwarningAsError=true", "-Dlinter.unusedVariables=true"]
         accepted = _compile_manifests(command, scratch, sources, env, graph, paths, manifests, rejected)
-        _assemble_package(blueprint, sources, catalogs, accepted)
+        _assemble_package(sources, catalogs, accepted)
         for module in MODULES:
             _compile_module(command, scratch, sources, env, Path(f"{module}.lean"))
         for suite in SUITES:

@@ -134,17 +134,21 @@ def build_stage2_project_model (parser_env : Lean.Environment)
     (canonical : List ModelContribution) (active : List ActiveModelManifest)
     (compile_model : List ModelContribution → IO (Except ModelCompileError ProjectModelPin)) :
     IO ProjectModelBuildDecision := do
-  unless (active.map (·.source.path)).Nodup do
-    throw (IO.userError "Repeated Project-relative Manifest path")
   unless (canonical.map (·.module_name)).Nodup do
     throw (IO.userError "Repeated canonical Manifest module")
   let baseline ← check_model compile_model canonical
-  let .ok initial := baseline
-    | return decide_project_model_build canonical_hash published false [] baseline
-  let mut candidate := initial
-  if candidate.canonical_hash != canonical_hash then
-    return decide_project_model_build canonical_hash published false [] baseline
+  let serving := (select_startup_model canonical_hash published).serving
+  let initial ← match baseline with
+    | .error (.manifest_rejected issue) => return ⟨.failed (.canonical_validation_failed issue) serving, []⟩
+    | .error (.compiler_unavailable issue) => return ⟨.failed (.compiler_unavailable issue) serving, []⟩
+    | .ok candidate => pure candidate
+  if initial.canonical_hash != canonical_hash then
+    return ⟨.failed .canonical_basis_changed serving, []⟩
+  let paths := active.map (·.source.path)
+  if let some path := paths.find? (fun path => paths.count path > 1) then
+    return ⟨.failed (.repeated_project_manifest_path path) (.canonical canonical_hash), []⟩
   if active.isEmpty then return decide_project_model_build canonical_hash published false [] baseline
+  let mut candidate := initial
 
   let layers := active.foldl (fun layers entry => layers.insert entry.module_name .project)
     ({} : Std.HashMap Lean.Name ModelLayer)

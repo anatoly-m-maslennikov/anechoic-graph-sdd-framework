@@ -13,12 +13,12 @@ private def warning : ManifestWarning :=
 #guard (select_startup_model "canonical" (some stale)).rebuild_after_canonical_change
 #guard (select_startup_model "canonical" (some stale)).serving == .canonical "canonical"
 #guard (decide_project_model_build "canonical" (some prior) true [warning] (.ok baseline)).result ==
-  .failed .all_manifests_skipped (.project prior)
+  .failed .all_manifests_skipped (.canonical "canonical")
 #guard (decide_project_model_build "canonical" (some stale) false [] (.ok stale)).result ==
   .failed .canonical_basis_changed (.canonical "canonical")
 #guard (decide_project_model_build "canonical" (some prior) false []
     (.error (.manifest_rejected "foundation"))).result ==
-  .failed (.canonical_validation_failed "foundation") (.project prior)
+  .failed (.canonical_validation_failed "foundation") (.canonical "canonical")
 #guard (decide_project_model_build "canonical" (some prior) false [] (.ok baseline)).result == .publish baseline
 #guard (decide_project_model_build "canonical" (some baseline) false [] (.ok baseline)).result == .unchanged baseline
 #guard (decide_project_model_build "canonical" none false [warning] (.ok baseline)).warnings == [warning]

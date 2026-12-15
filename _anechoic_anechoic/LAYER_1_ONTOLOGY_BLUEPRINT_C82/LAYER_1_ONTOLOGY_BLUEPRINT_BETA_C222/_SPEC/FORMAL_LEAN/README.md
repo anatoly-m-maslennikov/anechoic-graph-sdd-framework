@@ -259,16 +259,17 @@ The Canonical package contains only retained Manifests and their import
 graph. The build fails if no L3 Manifest survives or the retained Model
 fails the full Lean checks.
 
-`stage2_project_model_build.lean` checks the Active Project Config
-roster against the Canonical Model. In MVP, each contribution adds one
+`stage2_project_model_build.lean` compiles the Canonical Model first,
+then checks the Active Project Config roster against it. Each MVP contribution adds one
 `AtomTemplate` in a fresh module. A template uses a Lean `def … where`
 with data fields and references. Project imports use the L3 rule.
 
 The builder processes exact parents and imports before their consumers.
 It tries each ready Manifest once and retains the first valid addition
 to each Project module. A refused Manifest, duplicate module, or
-dependency cycle produces a source warning. A compiler outage ends the
-build with a typed error and preserves the serving Model.
+dependency cycle produces a source warning. A failed Project build
+reports a typed error and selects the validated Canonical Model. A
+Canonical build failure stops before evaluating Project Config.
 
 `stage2_model_publication.lean` compares the validated content pin with
 the published pin. Empty Project input selects the Canonical Model.
@@ -279,7 +280,12 @@ last Project Template.
 
 The tree has two required roots, **Anechoic Canonical Model** and `<Project name> Structure`. The optional `<Project name> Model` root appears when the Project declares a Model. Root IDs and kinds are stable.
 
-The Markdown Manifests use the Stage 2 body format. The evidence catalogs at `manifest-evidence.json` and `relations/manifest-evidence.json` identify source templates. The Engine copies each entire Lean fence verbatim. Lean uses ordinary imports and compiled source locations to validate declaration ownership.
+The Markdown Manifests use the Stage 2 body format. The Canonical build
+discovers Active Manifest carriers in the Ontology layers and copies
+each Lean fence verbatim. It emits evidence indexes for accepted
+Manifests and builds the Relation catalog from their compiled declarations.
+Existing evidence annotations retain legacy names and specific validation
+metadata. Discovery enumerates the carriers directly.
 
 ## Review formal boilerplate
 

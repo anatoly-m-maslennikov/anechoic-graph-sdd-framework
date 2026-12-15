@@ -30,6 +30,7 @@ def select_startup_model (canonical_hash : String) (published : Option ProjectMo
 
 inductive ProjectModelBuildError where
   | all_manifests_skipped
+  | repeated_project_manifest_path (path : String)
   | canonical_validation_failed (diagnostic : String)
   | compiler_unavailable (diagnostic : String)
   | canonical_basis_changed
@@ -48,7 +49,7 @@ structure ProjectModelBuildDecision where
 def decide_project_model_build (canonical_hash : String) (published : Option ProjectModelPin)
     (all_skipped : Bool) (warnings : List ManifestWarning)
     (validation : Except ModelCompileError ProjectModelPin) : ProjectModelBuildDecision :=
-  let serving := (select_startup_model canonical_hash published).serving
+  let serving := ServedModel.canonical canonical_hash
   let result := match validation with
     | .error (.manifest_rejected issue) => .failed (.canonical_validation_failed issue) serving
     | .error (.compiler_unavailable issue) => .failed (.compiler_unavailable issue) serving
