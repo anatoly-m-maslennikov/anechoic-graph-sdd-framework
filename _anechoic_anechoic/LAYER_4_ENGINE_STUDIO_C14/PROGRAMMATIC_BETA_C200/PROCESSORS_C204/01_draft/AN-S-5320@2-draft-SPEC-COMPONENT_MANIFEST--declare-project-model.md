@@ -120,9 +120,16 @@ def component_solution := (manifest .projectModel).solution
 
 Engine Runtime or another Component calls `rebuild_model`. The worker reads
 active Model Manifests and Templates from `atom_processor.mrt_atoms`.
-Compile the Canonical Model before applying Project Config. Compile
-Project contributions one at a time in parent and import order. Skip
-invalid Manifests and collect warnings.
+Compile Canonical L1 and L2 in one foundation pass. Add Canonical L3
+Manifests to that foundation one at a time in parent and import order.
+Keep each addition that passes validation with the accepted Model.
+Skip invalid Manifests and collect warnings. The surviving Model is
+the full Canonical Model.
+
+Start with the full Canonical Model. Add Project Config Manifests one
+at a time using the same compiler, checks, and diagnostics. The
+surviving Model is the full Project Model.
+
 Project Config may add a Template to any Atom family. Validate its
 declared family, ancestry, and selectors in the compiled Model before
 publishing it.
