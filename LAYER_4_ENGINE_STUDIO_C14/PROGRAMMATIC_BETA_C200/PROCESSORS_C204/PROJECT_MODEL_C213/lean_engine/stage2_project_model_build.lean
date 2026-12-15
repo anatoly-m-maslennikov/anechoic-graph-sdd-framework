@@ -10,6 +10,7 @@ structure ModelContribution where
   module_name : Lean.Name
   layer : ModelLayer
   code : String
+  project_config : Bool := false
 
 structure ActiveModelManifest where
   source : ManifestSource
@@ -77,7 +78,8 @@ private def prepare_manifest (env : Lean.Environment)
     IO (Except (List ManifestWarning) PreparedManifest) := do
   let issues := build_diagnostics entry.family .model entry.template_id entry.viewpoint entry.header_valid entry.body
   if !issues.isEmpty then return .error (issues.map (manifest_diagnostic entry.source))
-  if entry.family != .project_config || !(["model_manifest", "manifest"].contains entry.template_id) then
+  let template := lookup_template entry.family .model entry.template_id
+  if entry.family != .project_config || !template.any (·.address == model_manifest_parent.source) then
     return .error [manifest_diagnostic entry.source
       ⟨"Formal Manifest", .error, "Project Config can add only Templates in MVP"⟩]
   match formal_lean_source entry.body "Formal Manifest" with
@@ -102,7 +104,7 @@ private def prepare_manifest (env : Lean.Environment)
         ⟨"Formal Manifest", .error, s!"Import {target} is outside the admitted Model layer dependencies"⟩]
     if let .error issue := project_template_syntax env input body then
       return .error [manifest_diagnostic entry.source ⟨"Formal Manifest", .error, issue⟩]
-    return .ok ⟨⟨entry.source, entry.module_name, .project, code⟩, imports, entry.project_parent⟩
+    return .ok ⟨⟨entry.source, entry.module_name, .project, code, true⟩, imports, entry.project_parent⟩
 
 private def waiting_on (entry : PreparedManifest) (pending accepted : List ModelContribution) :
     List ManifestSource :=
@@ -127,7 +129,7 @@ private def check_model (compile_model : List ModelContribution → IO (Except M
   try compile_model model
   catch error => return .error (.compiler_unavailable error.toString)
 
--- The compiler checks the candidate with the effective Model and returns its content pin.
+-- The compiler checks the elaborated Project Templates against the effective Model before returning its pin.
 -- The canonical base is validated before any Project extension is attempted.
 def build_stage2_project_model (parser_env : Lean.Environment)
     (canonical_hash : String) (published : Option ProjectModelPin)

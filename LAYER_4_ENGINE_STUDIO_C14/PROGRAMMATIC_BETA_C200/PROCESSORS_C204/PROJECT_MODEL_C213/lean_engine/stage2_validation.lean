@@ -128,10 +128,10 @@ def content_diagnostics (template : Template) (is_draft : Bool)
 
 def revision_diagnostics (family : AtomFamily) (scope : TemplateScope) (template_id : String)
     (viewpoint : Option String) (policy : RevisionValidation)
-    (header_valid is_draft : Bool) (body : String) : List Diagnostic :=
+    (header_valid is_draft : Bool) (body : String) (additions : List AtomTemplate := []) : List Diagnostic :=
   let header_issues :=
     if header_valid then [] else [⟨"Header", policy.header, "Invalid Header"⟩]
-  match lookup_template family scope template_id with
+  match lookup_template family scope template_id additions with
   | none => header_issues ++ [⟨"Template", policy.header, "Template is not admitted in this scope"⟩]
   | some template =>
     let viewpoint_path := String.intercalate "." (atom_context_viewpoint family).ref.path

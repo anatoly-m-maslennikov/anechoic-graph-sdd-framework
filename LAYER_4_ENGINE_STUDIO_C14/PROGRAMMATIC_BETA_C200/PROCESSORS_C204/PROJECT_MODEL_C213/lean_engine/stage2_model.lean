@@ -4,9 +4,7 @@ namespace Anechoic.Model.Stage2
 
 open Anechoic.RelationModel (is_narrower_than)
 
-inductive TemplateScope where
-  | model | project | ticket
-  deriving DecidableEq, Repr
+abbrev TemplateScope := Anechoic.Model.TemplateScope
 
 structure Template where
   id : String
@@ -104,15 +102,24 @@ def ticket_templates : List Template := [
 
 def template_catalog : List Template := model_templates ++ project_templates ++ ticket_templates
 
-def templates_for (family : AtomFamily) (scope : TemplateScope) : List Template :=
-  match family, scope with
-  | .spec, .model | .project_config, .model => model_templates
-  | .spec, .project => project_templates
-  | .ticket, .ticket => ticket_templates
-  | _, _ => []
+def project_template_view (template : AtomTemplate) : Template :=
+  { template_at template.token template.scope template.sections template.name
+      ⟨template.ref.name, is_narrower_than, template.parent.name⟩ with
+    aliases := template.aliases, formal_language := template.formal_language }
 
-def lookup_template (family : AtomFamily) (scope : TemplateScope) (id : String) : Option Template :=
-  (templates_for family scope).find? (fun template => template.id == id || template.aliases.contains id)
+def templates_for (family : AtomFamily) (scope : TemplateScope)
+    (additions : List AtomTemplate := []) : List Template :=
+  let canonical := match family, scope with
+    | .spec, .model | .project_config, .model => model_templates
+    | .spec, .project => project_templates
+    | .ticket, .ticket => ticket_templates
+    | _, _ => []
+  canonical ++ (if scope == family.template_scope then
+    (additions.filter (·.scope == scope)).map project_template_view else [])
+
+def lookup_template (family : AtomFamily) (scope : TemplateScope) (id : String)
+    (additions : List AtomTemplate := []) : Option Template :=
+  (templates_for family scope additions).find? (fun template => template.id == id || template.aliases.contains id)
 
 abbrev ModelConstraint (Subject : Type) := Validation .model Subject
 

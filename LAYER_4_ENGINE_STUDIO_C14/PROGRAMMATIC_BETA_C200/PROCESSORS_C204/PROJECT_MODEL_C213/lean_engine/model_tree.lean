@@ -162,7 +162,7 @@ private def template_instance_domain (template : Stage2.Template) : InstanceDoma
   match template.scope with
   | .project => .spec
   | .ticket => .ticket
-  | .model => .generic
+  | .model | .project_config => .generic
 
 private def relation_endpoint_fields (edges : List ModelTreeEdge)
     (templates : Std.HashMap String Stage2.Template) (axes : List AxisManifest) (originals : List Relation)
@@ -276,6 +276,7 @@ def model_tree (roots : List ModelTreeRoot) (edges : List ModelTreeEdge)
         | .model => ("model_manifest_template", "Model Manifest Template")
         | .project => ("spec_atom_template", "Spec Atom Template")
         | .ticket => ("ticket_atom_template", "Ticket Atom Template")
+        | .project_config => ("project_config_atom_template", "Project Config Atom Template")
       [("kind", Json.str kind), ("kind_label", Json.str label), ("template_id", Json.str template.id)] ++
         template.filename_code.toList.map (fun code => ("filename_code", .str code)) ++
         template.governing_component_id.toList.map (fun id => ("governing_component_id", .str id)) ++
@@ -561,14 +562,16 @@ def verify_model_tree (facts : List ModelRelationFact) (manifests : List Manifes
     (nodes : List Node) (properties : List PropertyManifest) (compiled_properties : List CompiledPropertyRule)
     (axes : List AxisManifest)
     (relations : List (Relation × ModelRelationFact)) (counterparts : List RelationCounterpart)
-    (compatibility_templates : List AtomTemplate) (constraint_bindings : List ModelRelationFact) : IO Unit := do
+    (compatibility_templates : List AtomTemplate) (constraint_bindings : List ModelRelationFact)
+    (additions : List AtomTemplate := []) : IO Unit := do
   let parent_facts := facts ++ manifests.map Manifest.parent_fact
   for fact in parent_facts do
     unless [is_contained_by, is_child_of, is_narrower_than, is_instantiation_of].any
         (·.same_ssot_definition fact.relation) do
       throw (IO.userError s!"{fact.source}: expected a canonical Model parent Relation")
   IO.ofExcept (verify_axis_membership parent_facts axes)
-  let direct_edges ← IO.ofExcept (template_edges parent_facts Stage2.template_catalog compatibility_templates axes)
+  let catalog := Stage2.template_catalog ++ additions.map Stage2.project_template_view
+  let direct_edges ← IO.ofExcept (template_edges parent_facts catalog compatibility_templates axes)
   let relation_edges ← IO.ofExcept (relations.mapM (fun (relation, fact) => relation_declaration_edge relation fact))
   let instantiations ← IO.ofExcept (instantiation_bindings nodes properties
     (parent_facts.filter (·.relation.name == is_instantiation_of.name) ++ relations.map Prod.snd))
@@ -588,7 +591,7 @@ def verify_model_tree (facts : List ModelRelationFact) (manifests : List Manifes
     (axis_at_parent axes fact).map (fun axis => (fact.source, axis))
   let axis_values := model_axis_values axis_parents manifests nodes properties originals
   let value_constraints := model_value_constraints compiled_properties axis_parents
-  let templates := Std.HashMap.ofList (Stage2.template_catalog.map (fun template => (template.address, template)))
+  let templates := Std.HashMap.ofList (catalog.map (fun template => (template.address, template)))
   let roots := model_roots.map fun root => (⟨root.kind, root.model.name⟩ : Stage2.RootDeclaration)
   IO.ofExcept (Stage2.validate_roots anechoic_project.project_name anechoic_project.project_model.isSome roots)
   let endpoints ← IO.ofExcept (relation_endpoint_fields direct_edges templates axes originals pairing)
@@ -605,10 +608,11 @@ def verify_model_tree (facts : List ModelRelationFact) (manifests : List Manifes
     let annotated := tree
       |>.setObjVal! "constraint_bindings" (toJson (constraint_bindings.map binding_json))
       |>.setObjVal! "instantiation_bindings" (toJson (instantiations.map binding_json))
-      |>.setObjVal! "templates" (toJson (Stage2.template_catalog.map fun template =>
+      |>.setObjVal! "templates" (toJson (catalog.map fun template =>
         Json.mkObj [("id", toJson template.id), ("address", toJson template.address),
           ("scope", toJson (match template.scope with
-            | .model => "model" | .project => "project" | .ticket => "ticket")),
+            | .model => "model" | .project => "project" | .ticket => "ticket"
+            | .project_config => "project_config")),
           ("sections", toJson template.sections),
           ("formal_language", toJson template.formal_language.fence_tag)]))
     IO.FS.writeFile path (annotated.pretty ++ "\n")

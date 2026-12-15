@@ -263,6 +263,10 @@ fails the full Lean checks.
 then checks the Active Project Config roster against it. Each MVP contribution adds one
 `AtomTemplate` in a fresh module. A template uses a Lean `def … where`
 with data fields and references. Project imports use the L3 rule.
+The contribution may target Specification, Ticket, or Project Config
+atoms. Its declared scope must match its Model ancestry. Selectors and
+aliases may be reused across families. Within a family, each must be
+unique. Publication keeps existing Model identities and family defaults.
 
 The builder processes exact parents and imports before their consumers.
 It tries each ready Manifest once and retains the first valid addition

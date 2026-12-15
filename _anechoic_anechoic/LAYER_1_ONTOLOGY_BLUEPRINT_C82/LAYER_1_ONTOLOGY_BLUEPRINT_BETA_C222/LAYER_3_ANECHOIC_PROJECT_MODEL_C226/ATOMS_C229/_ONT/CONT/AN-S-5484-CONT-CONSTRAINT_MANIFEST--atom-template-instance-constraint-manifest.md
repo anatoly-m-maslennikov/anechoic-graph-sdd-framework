@@ -9,6 +9,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5484@12
   - AN-S-5484@11
   - AN-S-5484@10
   - AN-S-5484@9
@@ -22,7 +23,7 @@ Relations:
   - AN-S-5484@3
 State:
   Status: active
-  Version: 12
+  Version: 13
 ---
 
 ## Summary
@@ -93,17 +94,18 @@ def AtomFamily.template_scope : AtomFamily → TemplateScope
 
 def atom_templates (family : AtomFamily) (model_config_templates : List AtomTemplate := []) :
     List AtomTemplate :=
-  match family with
-  | .spec => spec_templates
-  | .ticket => ticket_templates
-  | .project_config => model_config_templates
+  let canonical := match family with
+    | .spec => spec_templates
+    | .ticket => ticket_templates
+    | .project_config => []
+  canonical ++ model_config_templates.filter (·.scope == family.template_scope)
 
 def default_atom_template (family : AtomFamily) (model_config_templates : List AtomTemplate := []) :
     Option AtomTemplate :=
   match family with
   | .spec => some default_spec_template
   | .ticket => none
-  | .project_config => model_config_templates.find? (·.default)
+  | .project_config => (atom_templates family model_config_templates).find? (·.default)
 
 def atom_template_catalog_valid (family : AtomFamily) (model_config_templates : List AtomTemplate := []) : Bool :=
   let templates := atom_templates family model_config_templates
@@ -138,4 +140,5 @@ end Anechoic.Model
 ### Meaning
 
 Specification, Issue, and Asset require a declared Template. A Task with a known Model kind can omit it.
-Project Config inherits its Templates from the compiled Model.
+Project Config can add Templates to any Atom family in the Project Model.
+The compiled Model resolves each Template in its declared family.

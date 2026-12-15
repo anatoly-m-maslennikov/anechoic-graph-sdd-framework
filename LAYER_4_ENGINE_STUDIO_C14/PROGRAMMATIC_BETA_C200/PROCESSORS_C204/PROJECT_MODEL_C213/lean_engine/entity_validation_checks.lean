@@ -500,7 +500,7 @@ private def expect_result (label : String) (result : Except String α)
     (some "Header.Directive.Template:")
   expect_result "A Project Config Template cannot declare Project scope"
     (validate_model_entity { model with model_config_templates := [{ inherited with scope := .project }] })
-    (some "Header.Directive.Template: invalid Model catalog")
+    (some "Header.Directive.Template:")
   expect_result "A duplicate Model Template is invalid"
     (validate_model_entity { model with model_config_templates := catalog ++ catalog })
     (some "Header.Directive.Template: invalid Model catalog")
@@ -508,6 +508,42 @@ private def expect_result (label : String) (result : Except String α)
     (validate_model_entity { model with parents := compiled_atom_parents })
     (some "Header.Directive.Template:")
   IO.println "PASS Project Config Template inheritance and refusal controls"
+
+#eval show IO Unit from do
+  let additions : List AtomTemplate := [
+    { name := "Project Review", scope := .project, parent := spec_atom_family.1,
+      token := "project_review", sections := ["Decision"] },
+    { name := "Project Task", scope := .ticket, parent := task_template.ref,
+      token := "project_task", aliases := ["local_task"], sections := ["Task"] },
+    { name := "Project Settings", scope := .project_config, parent := project_config_atom_family.1,
+      token := "project_settings", sections := ["Settings"] }]
+  let parents ← IO.ofExcept
+    (validate_project_template_additions compiled_atom_parents compiled_project_config_templates additions)
+  let catalog := compiled_project_config_templates ++ additions
+  for (family, template) in ([.spec, .ticket, .project_config] : List AtomFamily).zip additions do
+    let model := { entity_model template.parent with
+      parents, model_config_templates := catalog, template := some ⟨template.token, template.parent, []⟩ }
+    let resolved ← IO.ofExcept (validate_model_entity model)
+    unless resolved.kind == template.ref && resolved.family == family do
+      throw (IO.userError s!"Wrong Atom family or Template identity: {template.token}")
+    let body := "## Summary\n\nA Test Atom\n\n## " ++ template.sections.head! ++ "\n\nExample\n"
+    unless (Stage2.revision_diagnostics family template.scope template.token none
+        Stage2.canonical_revision_validation true false body additions).isEmpty do
+      throw (IO.userError s!"Model Template sections were refused: {template.token}")
+    unless (Stage2.revision_diagnostics family template.scope template.token none
+        Stage2.canonical_revision_validation true false "## Summary\n\nA Test Atom\n" additions).any
+          (·.location == template.sections.head!) do
+      throw (IO.userError s!"Model Template sections were ignored: {template.token}")
+  let some task := additions[1]? | throw (IO.userError "Expected the Project Task Template fixture")
+  let task_model := { entity_model task.parent with
+    parents, model_config_templates := catalog, template := some ⟨"local_task", task.parent, []⟩ }
+  let task_sample : AtomFixture := { family := .ticket, status := .str "done", template := some "local_task" }
+  expect_result "Added Task inherits its Role and accepts Done"
+    (validate_entity_instance task_model (fixture task_sample))
+  expect_result "Added Task still requires its Label"
+    (validate_entity_instance task_model (fixture { task_sample with omit_label := true }))
+    (some "Header.Directive.Ticket.Label:")
+  IO.println "PASS Model Template additions supply family identity, body sections, aliases, and Ticket Role checks"
 
 #eval show IO Unit from do
   let task := entity_model task_template.ref
@@ -543,7 +579,7 @@ private def expect_result (label : String) (result : Except String α)
 
 #guard spec_templates.all (·.scope == .project)
 #guard (ticket_templates.map (·.scope)) == List.replicate 11 .ticket
-#guard !atom_template_catalog_valid .project_config [task_template]
+#guard !atom_template_catalog_valid .ticket [task_template]
 #guard (manifest_validation_rules_issue
   (manifest_validation_pattern.rules.map fun rule =>
     if rule.kind == ``Project then { rule with scope := .model } else rule)).isSome

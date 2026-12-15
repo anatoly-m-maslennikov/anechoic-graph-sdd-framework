@@ -9,6 +9,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5735@11
   - AN-S-5735@10
   - AN-S-5735@9
   - AN-S-5735@8
@@ -21,7 +22,7 @@ Relations:
   - AN-S-5735@3
 State:
   Status: active
-  Version: 11
+  Version: 12
 ---
 
 ## Summary
@@ -43,16 +44,15 @@ import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_manifest_p
 namespace Anechoic.Model
 open Anechoic.RelationModel
 
-def ticket_navigation_label_admitted (family : AtomFamily) (template label : Option String) : Bool :=
+def ticket_role_label_admitted (family : AtomFamily) (role label : Option String) : Bool :=
   match label with
-  | none =>
-    !(family == .ticket && template.any fun token =>
-      ticket_templates.any fun selected => selected.accepts token && ticket_role selected == some "Task")
+  | none => !(family == .ticket && role == some "Task")
   | some text =>
-    family == .ticket && template.any fun token =>
-      ticket_templates.any fun selected =>
-        selected.accepts token && (ticket_role selected).any (fun role =>
-          role == "Issue" || (role == "Task" && !text.trimAscii.isEmpty))
+    family == .ticket && (role == some "Issue" || (role == some "Task" && !text.trimAscii.isEmpty))
+
+def ticket_navigation_label_admitted (family : AtomFamily) (template label : Option String) : Bool :=
+  let role := template.bind (fun token => (ticket_templates.find? (·.accepts token)).bind ticket_role)
+  ticket_role_label_admitted family role label
 
 def ticket_navigation_label_constraint : InstanceConstraint (AtomFamily × Option String × Option String) where
   name := "Navigation Label by Ticket Template"

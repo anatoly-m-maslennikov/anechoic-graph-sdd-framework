@@ -9,6 +9,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5485@6
   - AN-S-5485@5
   - AN-S-5485@4
   - AN-S-5485@1
@@ -16,7 +17,7 @@ Relations:
   - AN-S-5485@3
 State:
   Status: active
-  Version: 6
+  Version: 7
 ---
 
 ## Summary
@@ -59,6 +60,7 @@ structure AtomTemplate where
   default : Bool := false
   allows_omission : Bool := false
   formal_language : FormalLanguage := .lean
+  sections : List String := []
 
 def AtomTemplate.ref (template : AtomTemplate) : NodeRef :=
   ⟨template.parent.name ++ "//" ++ template.name⟩

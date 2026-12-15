@@ -327,15 +327,54 @@ private def resolve_atom_template (family : AtomFamily) (entity : ModelEntity) (
     throw s!"Header.Directive.Template: {selected.token} does not apply to {entity.kind.name}"
   return (some selected, selected.ref, selected_lineage)
 
-private def validate_config_template_catalog (entity : ModelEntity) : Except String Unit := do
-  unless atom_template_catalog_valid .project_config entity.model_config_templates do
-    throw "Header.Directive.Template: invalid Model catalog for Project Config"
-  for template in entity.model_config_templates do
-    let lineage ← (atom_kind_lineage entity.parents template.ref).mapError (fun issue =>
+def validate_model_template_catalog (parents : List ModelRelationFact)
+    (templates : List AtomTemplate) : Except String Unit := do
+  for (_, family) in atom_family_bindings do
+    unless atom_template_catalog_valid family templates do
+      throw s!"Header.Directive.Template: invalid Model catalog for {family.marker}"
+  for template in templates do
+    let lineage ← (atom_kind_lineage parents template.ref).mapError (fun issue =>
       s!"Header.Directive.Template: {issue}")
-    unless lineage.contains project_config_atom_family.1.name &&
-        lineage.reverse[1]? == some template.parent.name do
-      throw s!"Header.Directive.Template: {template.token} is outside its declared Project Config ancestry"
+    let families := atom_family_bindings.filter (fun (ref, _) => lineage.contains ref.name)
+    unless families.any (fun (_, family) => family.template_scope == template.scope) &&
+        families.length == 1 && lineage.reverse[1]? == some template.parent.name do
+      throw s!"Header.Directive.Template: {template.token} is outside its declared Atom family ancestry"
+    if template.scope == .ticket && (ticket_role template).isNone then
+      throw s!"Header.Directive.Template: {template.token} requires Task, Issue, or Asset ancestry"
+
+def project_template_parents (parents : List ModelRelationFact) (templates : List AtomTemplate) :
+    Except String (List ModelRelationFact) := do
+  for template in templates do
+    if parents.any (·.source == template.ref.name) then
+      throw s!"Header.Directive.Template: {template.token} already has a Model identity"
+    if !(decide template.sections.Nodup) || template.sections.any (fun name =>
+        name == Atom.Content.summary.property.name || name.trimAscii.isEmpty ||
+          name != name.trimAscii.toString || name.contains '\n') then
+      throw s!"Header.Directive.Template: {template.token} has invalid body sections"
+  return parents ++ templates.map (fun template => ⟨template.ref.name, is_narrower_than, template.parent.name⟩)
+
+def validate_project_template_additions (parents : List ModelRelationFact)
+    (canonical_templates additions : List AtomTemplate) : Except String (List ModelRelationFact) := do
+  let combined ← project_template_parents parents additions
+  validate_model_template_catalog combined (canonical_templates ++ additions)
+  return combined
+
+def check_compiled_project_templates (modules : List Name)
+    (parents canonical_templates : Name) : Elab.Command.CommandElabM Unit := do
+  let env ← getEnv
+  let mut templates : Array (TSyntax `term) := #[]
+  for module_name in modules do
+    let some index := env.getModuleIdx? module_name
+      | throwError "Missing Project Config module {module_name}"
+    let definitions := env.header.moduleData[index]!.constants.filter fun declaration =>
+      declaration.type.isConstOf ``AtomTemplate
+    let #[definition] := definitions
+      | throwError "{module_name}: expected one compiled AtomTemplate"
+    templates := templates.push ⟨(mkIdent definition.name).raw⟩
+  Elab.Command.elabCommand (← `(#eval (show IO Unit from do
+    let _ ← IO.ofExcept (validate_project_template_additions
+      $(mkIdent parents) $(mkIdent canonical_templates) [$templates,*])
+    pure ())))
 
 private def compile_inherited_instance_rules (lineage : List String)
     (properties : List CompiledPropertyRule) (rules : List EntityInstanceRule) :
@@ -364,10 +403,9 @@ private def compile_model_entity (entity : ModelEntity) : Except String Compiled
   let lineage ← atom_kind_lineage entity.parents entity.kind
   let [(_, family)] := atom_family_bindings.filter (fun (ref, _) => lineage.contains ref.name)
     | throw s!"{entity.kind.name}: expected exactly one Atom family in its Model ancestry"
-  if family == .project_config then validate_config_template_catalog entity
+  validate_model_template_catalog entity.parents entity.model_config_templates
   let (template, kind, lineage) ← resolve_atom_template family entity lineage
-  let templates := spec_templates ++ ticket_templates ++
-    (if family == .project_config then entity.model_config_templates else [])
+  let templates := spec_templates ++ ticket_templates ++ entity.model_config_templates
   for (parent, child) in lineage.zip lineage.tail do
     if let some declared := templates.find? (fun candidate => candidate.ref.name == child) then
       unless declared.parent.name == parent do
@@ -509,7 +547,7 @@ private def validate_navigation_label (entity : CompiledEntity) (input : Json) :
     | none => pure none
     | some #[.str label] => pure (some label)
     | _ => throw "Header.Directive.Ticket.Label: expected one String"
-  unless ticket_navigation_label_admitted entity.family (entity.template.map (·.token)) label do
+  unless ticket_role_label_admitted entity.family (entity.template.bind ticket_role) label do
     throw s!"Header.Directive.Ticket.Label: {ticket_navigation_label_constraint.name}"
 
 private def atom_parent_target (input : Json) (relation : Relation) : Except String (Option String) := do

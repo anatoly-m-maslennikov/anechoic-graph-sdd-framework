@@ -62,7 +62,7 @@ def atom_validation : Validation .model (List String × List AtomRootProperty) w
       (root_properties.all fun property => property.values == exactly 0)
       "Atom root Properties must hold zero direct values"
 
-example : (⟨"Example", .project, ⟨"Family"⟩, "example", ["EXAMPLE"], false, false, .lean⟩ : AtomTemplate).accepts
+example : (⟨"Example", .project, ⟨"Family"⟩, "example", ["EXAMPLE"], false, false, .lean, []⟩ : AtomTemplate).accepts
     "EXAMPLE" = true := rfl
 
 -- Endpoint Manifest Template

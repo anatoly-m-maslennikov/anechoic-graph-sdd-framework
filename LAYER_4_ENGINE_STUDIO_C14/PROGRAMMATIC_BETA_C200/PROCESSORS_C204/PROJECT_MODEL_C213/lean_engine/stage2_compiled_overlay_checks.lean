@@ -12,9 +12,10 @@ private def project (file : String) (name : Lean.Name) (code : String)
     (parent : Option ManifestSource := none) : ActiveModelManifest :=
   ⟨⟨file, none⟩, name, .project_config, "model_manifest", some "ONT/CONT", true, formal_body name.toString code, parent⟩
 
-private def template_code (name token : String) : String :=
-  s!"def {name} : Anechoic.Model.AtomTemplate where\n  name := {repr name}\n  scope := .project_config\n" ++
-    s!"  parent := Anechoic.Model.project_config_atom_family.1\n  token := {token}"
+private def template_code (name token : String) (scope := "project_config")
+    (parent := "project_config_atom_family.1") : String :=
+  s!"def {name} : Anechoic.Model.AtomTemplate where\n  name := {repr name}\n  scope := .{scope}\n" ++
+    s!"  parent := Anechoic.Model.{parent}\n  token := {token}"
 
 private def run_lean (root : System.FilePath) (name code : String) : IO IO.Process.Output := do
   let lean ← IO.appPath
@@ -44,12 +45,18 @@ private def compile (model : List ModelContribution) : IO (Except ModelCompileEr
       if result.exitCode != 0 then return .error (compile_error result)
       pending := pending.filter (fun (candidate, _) => candidate.module_name != entry.module_name)
     let imports := String.join (model.map fun item => s!"import {item.module_name}\n")
-    let combined ← run_lean root "FixtureModel" imports
+    let additions := model.filterMap fun item =>
+      if item.project_config then some (toString item.module_name) else none
+    let checks := if additions.isEmpty then "" else
+      let modules := String.intercalate ", " (additions.map ("`" ++ ·))
+      s!"import model_ownership_checks\nrun_cmd Anechoic.Model.check_compiled_project_templates [{modules}] " ++
+        "`Anechoic.ManifestChecks.compiled_atom_parents `Anechoic.ManifestChecks.compiled_project_config_templates\n"
+    let combined ← run_lean root "FixtureModel" (imports ++ checks)
     if combined.exitCode != 0 then return .error (compile_error combined)
     return .ok ⟨"canonical", toString (hash (model.map (·.code)))⟩
 
 private def base : ModelContribution :=
-  ⟨⟨"canonical/Base.md", none⟩, `Base, .project, "import model_manifests\ndef canonical_value : String := \"base\""⟩
+  ⟨⟨"canonical/Base.md", none⟩, `Base, .project, "import model_manifests\ndef canonical_value : String := \"base\"", false⟩
 
 private def check_order_and_skips (parser_env : Lean.Environment) : IO Unit := do
   let provider := project "z-provider.md" `Provider ("import Base\n" ++ template_code "supplied" "canonical_value")
@@ -104,7 +111,7 @@ private def check_order_and_skips (parser_env : Lean.Environment) : IO Unit := d
 
 private def check_template_additions (parser_env : Lean.Environment) : IO Unit := do
   let consumer : ModelContribution := ⟨⟨"canonical/Consumer.md", none⟩, `Consumer, .project,
-    "import Base\ndef required : String := canonical_value"⟩
+    "import Base\ndef required : String := canonical_value", false⟩
   let override := project "a-override.md" `Base ("import Consumer\n" ++ template_code "replacement" "\"replacement\"")
   let non_template := project "b-non-template.md" `Other "import Base\ndef forbidden : String := canonical_value"
   let good := project "c-good.md" `Additional ("import Base\n" ++ template_code "additional" "\"additional\"")
@@ -131,7 +138,7 @@ private def check_template_additions (parser_env : Lean.Environment) : IO Unit :
   require "a second valid declaration is skipped"
     (committed.warnings.contains ⟨duplicate.source, .duplicate_module `Additional good.source⟩)
   let .ok expected ← compile (canonical ++ [⟨good.source, good.module_name, .project,
-      "import Base\n" ++ template_code "additional" "\"additional\"" ++ "\n"⟩])
+      "import Base\n" ++ template_code "additional" "\"additional\"" ++ "\n", true⟩])
     | throw (IO.userError "Expected only the accepted Template addition")
   require "the published Model retains the canonical modules and only the first permitted Template" (published == expected)
   let cleared ← build_stage2_project_model parser_env "canonical" (some published) canonical [] compile
@@ -154,9 +161,9 @@ private def check_template_additions (parser_env : Lean.Environment) : IO Unit :
 
 private def check_import_layers (parser_env : Lean.Environment) : IO Unit := do
   let edsl : ModelContribution := ⟨⟨"canonical/Primitive.md", none⟩, `Primitive, .edsl,
-    "import Lean\ndef primitive : Nat := 1"⟩
+    "import Lean\ndef primitive : Nat := 1", false⟩
   let higher : ModelContribution := ⟨⟨"canonical/Abstract.md", none⟩, `Abstract, .abstract,
-    "import Primitive\ndef abstract_value : String := toString primitive"⟩
+    "import Primitive\ndef abstract_value : String := toString primitive", false⟩
   let uses_abstract := project "allowed.md" `Allowed
     ("import Abstract\nimport Base\n" ++ template_code "result" "abstract_value")
   let uses_project := project "peer.md" `Peer ("import Allowed\n" ++ template_code "peer_result" "result.name")
@@ -217,11 +224,30 @@ private def check_compiler_outage (parser_env : Lean.Environment) : IO Unit := d
     (baseline.result == .failed (.compiler_unavailable launch_error.toString) (.canonical "canonical") &&
       baseline.warnings.isEmpty && (← calls.get) == 1)
 
+private def check_atom_families (parser_env : Lean.Environment) : IO Unit := do
+  let fixture := fun (file : String) (module_name : Lean.Name) (token scope parent : String) =>
+    project file module_name
+      ("import Base\n" ++ template_code module_name.toString (reprStr token) scope parent ++
+        "\n  sections := [\"Notes\"]")
+  let spec := fixture "a-spec.md" `ProjectDecision "project_review" "project" "spec_atom_family.1"
+  let ticket := fixture "b-ticket.md" `ProjectTask "project_review" "ticket" "task_template.ref"
+  let config := fixture "c-config.md" `ProjectConfig "project_review" "project_config" "project_config_atom_family.1"
+  let shadow := fixture "d-shadow.md" `ShadowTicket "task" "ticket" "task_template.ref"
+  let wrong_scope := fixture "e-family.md" `WrongFamily "wrong_family" "ticket" "spec_atom_family.1"
+  let result ← build_stage2_project_model parser_env "canonical" none [base]
+    [wrong_scope, shadow, config, ticket, spec] compile
+  require "one Token can name different additions in three families"
+    (match result.result with | .publish _ => true | _ => false)
+  require "the checked compiler rejects collisions and scope mismatches"
+    ((result.warnings.map (·.source)) == [shadow.source, wrong_scope.source])
+  IO.println "PASS compiled Project Config Template additions in all Atom families"
+
 run_cmd do
   let parser_env ← Lean.getEnv
   check_order_and_skips parser_env
   check_template_additions parser_env
   check_import_layers parser_env
   check_compiler_outage parser_env
+  check_atom_families parser_env
   IO.println "PASS compiler-backed Project Model order, cycles, skips, template-only additions, import layers and publication"
   IO.println "PASS typed compiler outages stop Canonical and Project validation without publication"

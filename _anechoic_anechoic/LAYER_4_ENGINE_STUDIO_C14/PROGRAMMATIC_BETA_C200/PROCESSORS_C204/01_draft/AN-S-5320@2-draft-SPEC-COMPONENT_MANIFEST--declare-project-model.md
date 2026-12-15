@@ -123,6 +123,9 @@ active Model Manifests and Templates from `atom_processor.mrt_atoms`.
 Compile the Canonical Model before applying Project Config. Compile
 Project contributions one at a time in parent and import order. Skip
 invalid Manifests and collect warnings.
+Project Config may add a Template to any Atom family. Validate its
+declared family, ancestry, and selectors in the compiled Model before
+publishing it.
 The first valid contribution to each module wins. If the Project
 supplied Manifests and none were accepted, return a build error.
 On a failed Project build, select the validated Canonical Model and
