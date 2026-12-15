@@ -19,6 +19,7 @@ provision_database
 ## Identity
 
 ```lean
+import DbAdapterContract
 import RuntimeEntries
 import StorageContract
 
@@ -34,8 +35,8 @@ Forward authorized database creation to the DB Server.
 ## Contract declaration
 
 ```lean
-def entryContract : Contract := provision_database
-def entryAcceptsError := accepts_db_adapter_error entryContract
+def entryContract (binding : Anechoic.LocalDatabase.LocalBinding) :=
+  Anechoic.DbAdapter.provision_database binding
 ```
 
 ## Solution declaration

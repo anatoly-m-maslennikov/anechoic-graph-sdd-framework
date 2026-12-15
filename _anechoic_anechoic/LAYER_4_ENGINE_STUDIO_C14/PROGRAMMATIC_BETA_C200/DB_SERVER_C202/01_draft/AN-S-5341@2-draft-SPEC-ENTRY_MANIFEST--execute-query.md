@@ -19,6 +19,7 @@ execute_query
 ## Identity
 
 ```lean
+import DbServerContract
 import RuntimeEntries
 import ErrorPolicy
 
@@ -34,7 +35,8 @@ Execute admitted SQL and return the database outcome.
 ## Contract declaration
 
 ```lean
-def entryContract : Contract := execute_query
+def entryContract (binding : Anechoic.LocalDatabase.LocalBinding) (mode : FormalSpec.AccessMode) :=
+  Anechoic.DbServer.execute_query binding mode
 ```
 
 ## Solution declaration

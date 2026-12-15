@@ -19,6 +19,7 @@ open_write
 ## Identity
 
 ```lean
+import DbAdapterContract
 import RuntimeEntries
 import StorageContract
 
@@ -34,8 +35,8 @@ Give an admitted DB client a read/write handle.
 ## Contract declaration
 
 ```lean
-def entryContract : Contract := open_write
-def entryAcceptsError := accepts_db_adapter_error entryContract
+def entryContract (binding : Anechoic.LocalDatabase.LocalBinding) :=
+  Anechoic.DbAdapter.open_write binding
 ```
 
 ## Solution declaration

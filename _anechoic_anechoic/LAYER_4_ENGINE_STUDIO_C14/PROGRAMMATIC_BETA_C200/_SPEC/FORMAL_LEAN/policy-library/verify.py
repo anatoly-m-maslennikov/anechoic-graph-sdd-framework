@@ -25,9 +25,8 @@ CONSUMERS = (*CONTRACT_CHECKS, "ModelCompilerRecords", SOLUTION, CHECKS, "CheckD
              "ModelEngineChecks", IDEMPOTENCY, "IdempotencyCounterexample", "FixtureTrait", "ExtensionControl")
 
 
-def model_contract():
-    atom, = (ROOT.parents[2] / "PROCESSORS_C204" / "01_draft").glob(
-        "AN-S-5320@2-draft-SPEC-COMPONENT_MANIFEST--*.md")
+def component_contract(folder, pattern):
+    atom, = (ROOT.parents[2] / folder / "01_draft").glob(pattern)
     marker = "\n## Component Contract\n"
     source = atom.read_text()
     if source.count(marker) != 1:
@@ -57,7 +56,11 @@ def compile_sources():
             "EndpointContracts": (ROOT / "EndpointContracts.lean").read_text(),
             "ParentChildContracts": (ROOT / "ParentChildContracts.lean").read_text(),
             "PeerContracts": (ROOT / "PeerContracts.lean").read_text(),
-            CONTRACT: model_contract(),
+            CONTRACT: component_contract("PROCESSORS_C204", "AN-S-5320@2-draft-SPEC-COMPONENT_MANIFEST--*.md"),
+            "LocalDatabase": (ROOT / "LocalDatabase.lean").read_text(),
+            "DbServerContract": component_contract(".", "AN-S-5309@2-draft-SPEC-COMPONENT_MANIFEST--*.md"),
+            "DbAdapterContract": component_contract(".", "AN-S-5316@2-draft-SPEC-COMPONENT_MANIFEST--*.md"),
+            "LocalDatabaseContractChecks": (ROOT / "LocalDatabaseContractChecks.lean").read_text(),
             MANIFEST: (ROOT / f"{MANIFEST}.lean").read_text(),
             **{name: (ROOT / f"{name}.lean").read_text() for name in CONSUMERS}}
 
@@ -210,6 +213,7 @@ def verify(lean, root, mutations):
         raise RuntimeError(f"{failed_module} failed to compile:\n{failure}")
     count = sum(name.startswith("BehaviorTraits/") for name in sources)
     print("PASS isolated, parent–child, and peer Contract checks", flush=True)
+    print("PASS local DB Server and DB Adapter Contract checks", flush=True)
     print(f"PASS {count} Behavior Trait Atoms, Model Compiler guarantees, and explicit adoption controls",
           flush=True)
     if mutations:

@@ -18,7 +18,8 @@ Declare DB Adapter
 
 ## Purpose
 
-Apply scoped RO and RW database grants.
+Give Components one Python interface for local database access in
+explicit RO and RW modes.
 
 ## Component Identity
 
@@ -51,29 +52,50 @@ def componentBoundaries := (manifest .dbAdapter).allow
 
 ## Component Contract
 
-The DB Adapter adopts [Typed Errors](AN-S-5857@1-draft-SPEC-BEHAVIOR_TRAIT--typed-errors.md)
-with the shared [database failure type](../_SPEC/FORMAL_LEAN/programmatic-beta-spec/DatabaseFailure.lean).
-The failure carries the database identity, qualified table name,
-observed structure difference, or transaction ID as applicable.
-Use a table-specific case only when the operation or database reply
-identifies that table. Report a commit outcome as unknown when the
-transaction was dispatched and its commit reply is missing.
+Engine Runtime calls `provision_database`. Components can open any
+server database by path in RO or RW mode. `read_sql` takes an RO
+connection. `write_sql` takes an RW connection and an ordered
+transaction with a caller-supplied ID.
+
+The Adapter forwards each admitted request once to the matching DB Server
+Endpoint. It preserves the server's returned rows, confirmed receipt
+or typed error. Use a table-specific failure only when the operation
+or database reply identifies that table. A missing reply after a
+dispatched transaction keeps the transaction ID and an unknown
+outcome. Each invocation ends after its single attempt. DuckDB owns
+transaction rollback.
 
 ```lean
-import CompleteInventory
-import BehaviorTraits.typed_errors
+import DbServerContract
 
-open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
+namespace Anechoic.DbAdapter
 
-def componentAPI := componentInventory .dbAdapter
+open FormalSpec FormalSpec.Api Anechoic.LocalDatabase
 
-def database_errors : FormalSpec.TypedErrors (DatabaseFailure × String) ExplicitError where
-  encode := fun (cause, message) => ExplicitError.database cause message
-  decode := fun error =>
-    match error.fault with
-    | .database cause => some (cause, error.message)
-    | _ => none
-  preserves_cause := fun (_, _) => rfl
+def access : Api.Access where
+  calls := [⟨"C202", "create_database"⟩, ⟨"C202", "open_database"⟩, ⟨"C202", "execute_query"⟩]
+
+def provision_database (binding : LocalBinding) : ImportContract access :=
+  import_endpoint access (.only [.component "Engine Runtime"]) "FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.write"
+    "provision_database" DatabasePath CreatedDatabase (DbServer.create_database binding)
+
+def open_read (binding : LocalBinding) : ImportContract access :=
+  import_endpoint access .any_component "FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.read"
+    "open_read" DatabasePath (Connection .ro) (DbServer.open_database binding .ro)
+
+def open_write (binding : LocalBinding) : ImportContract access :=
+  import_endpoint access .any_component "FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.write"
+    "open_write" DatabasePath (Connection .rw) (DbServer.open_database binding .rw)
+
+def read_sql (binding : LocalBinding) : ImportContract access :=
+  import_endpoint access .any_component "FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.read"
+    "read_sql" ReadRequest QueryRows (DbServer.execute_query binding .ro)
+
+def write_sql (binding : LocalBinding) : ImportContract access :=
+  import_endpoint access .any_component "FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.write"
+    "write_sql" TransactionRequest CommitReceipt (DbServer.execute_query binding .rw)
+
+end Anechoic.DbAdapter
 ```
 
 ## Solution

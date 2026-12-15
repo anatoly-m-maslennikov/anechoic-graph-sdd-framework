@@ -19,6 +19,7 @@ open_read
 ## Identity
 
 ```lean
+import DbAdapterContract
 import RuntimeEntries
 import StorageContract
 
@@ -34,8 +35,8 @@ Give an admitted DB client a read-only handle.
 ## Contract declaration
 
 ```lean
-def entryContract : Contract := open_read
-def entryAcceptsError := accepts_db_adapter_error entryContract
+def entryContract (binding : Anechoic.LocalDatabase.LocalBinding) :=
+  Anechoic.DbAdapter.open_read binding
 ```
 
 ## Solution declaration

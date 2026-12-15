@@ -79,15 +79,19 @@ check_entry_manifest() {
     "$lean" --root="$scratch" -DwarningAsError=true "$scratch/$entry_module.lean"
 }
 
-c209_manifest="$project/01_draft/AN-S-5316@2-draft-SPEC-COMPONENT_MANIFEST--declare-db-adapter.md"
-extract_lean_section "$c209_manifest" '## Component Contract' "$scratch/c209_contract.lean"
-"$lean" --root="$scratch" -DwarningAsError=true "$scratch/c209_contract.lean"
+for entry in "$project"/DB_SERVER_C202/01_draft/AN-S-53[34][019]@2-draft-SPEC-ENTRY_MANIFEST--*.md \
+    "$project"/DB_SERVER_C202/01_draft/AN-S-5418@1-draft-SPEC-ENTRY_MANIFEST--health.md; do
+    module="c202_${entry##*--}"
+    check_entry_manifest "$entry" "${module%.md}"
+    set -- "$@" "$scratch/${module%.md}.lean"
+done
 for entry in "$project"/DB_ADAPTER_C209/01_draft/AN-S-534[2-6]@2-draft-SPEC-ENTRY_MANIFEST--*.md; do
     module="c209_${entry##*--}"
     check_entry_manifest "$entry" "${module%.md}"
     set -- "$@" "$scratch/${module%.md}.lean"
 done
-set -- "$@" "$scratch/c209_contract.lean"
+set -- "$@" "$contract_modules/LocalDatabase.lean" "$contract_modules/DbServerContract.lean" \
+    "$contract_modules/DbAdapterContract.lean"
 
 c213_manifest="$project/PROCESSORS_C204/01_draft/AN-S-5320@2-draft-SPEC-COMPONENT_MANIFEST--declare-project-model.md"
 c213_endpoint="$project/PROCESSORS_C204/PROJECT_MODEL_C213/01_draft/AN-S-5359@2-draft-SPEC-ENTRY_MANIFEST--rebuild-model.md"
@@ -118,7 +122,8 @@ set -- "$@" "$contract_modules/ModelEngineContract.lean" "$scratch/c213_solution
     "$scratch/AtomLifecycleContract.lean" "$scratch/c218_create_update.lean" "$scratch/c218_change_status.lean" \
     AtomLifecycleContractChecks.lean PilotParentChildChecks.lean PilotPeerChecks.lean \
     "$scratch/ProcessorsContract.lean" "$scratch/ToolsContract.lean" \
-    "$root/../policy-library/EndpointContracts.lean" "$root/../policy-library/ParentChildContracts.lean" \
+    "$root/../policy-library/FormalSpecBackend.lean" "$root/../policy-library/EndpointContracts.lean" \
+    "$root/../policy-library/ParentChildContracts.lean" \
     "$root/../policy-library/PeerContracts.lean" "$root/../policy-library/IsolatedContractChecks.lean" \
     "$root/../policy-library/ParentChildContractChecks.lean" "$root/../policy-library/PeerContractChecks.lean" \
     "$root/../policy-library/ReplyTraitChecks.lean"

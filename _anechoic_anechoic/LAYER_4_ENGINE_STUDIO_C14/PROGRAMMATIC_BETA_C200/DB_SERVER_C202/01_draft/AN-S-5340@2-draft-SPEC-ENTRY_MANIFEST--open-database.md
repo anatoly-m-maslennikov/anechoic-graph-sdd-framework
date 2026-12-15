@@ -19,6 +19,7 @@ open_database
 ## Identity
 
 ```lean
+import DbServerContract
 import RuntimeEntries
 import ErrorPolicy
 
@@ -34,7 +35,8 @@ Open the admitted database with the selected access mode.
 ## Contract declaration
 
 ```lean
-def entryContract : Contract := open_database
+def entryContract (binding : Anechoic.LocalDatabase.LocalBinding) (mode : FormalSpec.AccessMode) :=
+  Anechoic.DbServer.open_database binding mode
 ```
 
 ## Solution declaration

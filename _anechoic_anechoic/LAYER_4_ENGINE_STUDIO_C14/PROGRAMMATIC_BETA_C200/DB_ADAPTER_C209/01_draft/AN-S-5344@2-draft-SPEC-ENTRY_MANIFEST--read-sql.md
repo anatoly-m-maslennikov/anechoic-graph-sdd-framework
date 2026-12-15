@@ -19,6 +19,7 @@ read_sql
 ## Identity
 
 ```lean
+import DbAdapterContract
 import RuntimeEntries
 import StorageContract
 
@@ -38,8 +39,8 @@ for a failed read with a known table, and `unexpected_table_structure`
 when the observed structure differs from the declared expectation.
 
 ```lean
-def entryContract : Contract := read_sql
-def entryAcceptsError := accepts_db_adapter_error entryContract
+def entryContract (binding : Anechoic.LocalDatabase.LocalBinding) :=
+  Anechoic.DbAdapter.read_sql binding
 ```
 
 ## Solution declaration

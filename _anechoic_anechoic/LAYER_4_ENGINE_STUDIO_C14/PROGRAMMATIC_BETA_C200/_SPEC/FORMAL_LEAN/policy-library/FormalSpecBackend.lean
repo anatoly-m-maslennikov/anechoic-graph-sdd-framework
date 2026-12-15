@@ -12,6 +12,11 @@ inductive AccessMode where
   | ro | rw
   deriving DecidableEq
 
+inductive DatabaseRequestEffect where
+  | create_database
+  | commit_transaction
+  deriving DecidableEq
+
 inductive Access where
   | db (table : String) (mode : AccessMode)
   deriving DecidableEq

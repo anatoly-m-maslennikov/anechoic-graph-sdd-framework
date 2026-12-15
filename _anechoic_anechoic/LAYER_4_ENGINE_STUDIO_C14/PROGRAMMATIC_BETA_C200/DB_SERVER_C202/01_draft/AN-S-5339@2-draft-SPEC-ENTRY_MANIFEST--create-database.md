@@ -19,6 +19,7 @@ create_database
 ## Identity
 
 ```lean
+import DbServerContract
 import RuntimeEntries
 import ErrorPolicy
 
@@ -34,7 +35,8 @@ Provision a new database at the admitted target.
 ## Contract declaration
 
 ```lean
-def entryContract : Contract := create_database
+def entryContract (binding : Anechoic.LocalDatabase.LocalBinding) :=
+  Anechoic.DbServer.create_database binding
 ```
 
 ## Solution declaration

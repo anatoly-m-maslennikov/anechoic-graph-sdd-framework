@@ -19,6 +19,7 @@ health
 ## Identity
 
 ```lean
+import DbServerContract
 import RuntimeEntries
 import ErrorPolicy
 
@@ -34,7 +35,8 @@ Report DB Server readiness to Engine Runtime.
 ## Contract declaration
 
 ```lean
-def entryContract : Contract := db_server_health
+def entryContract (binding : Anechoic.LocalDatabase.LocalBinding) :=
+  Anechoic.DbServer.health binding
 ```
 
 ## Solution declaration

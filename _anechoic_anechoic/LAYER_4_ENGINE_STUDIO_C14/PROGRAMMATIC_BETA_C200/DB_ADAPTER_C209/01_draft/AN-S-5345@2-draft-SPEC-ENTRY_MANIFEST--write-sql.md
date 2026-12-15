@@ -19,6 +19,7 @@ write_sql
 ## Identity
 
 ```lean
+import DbAdapterContract
 import RuntimeEntries
 import StorageContract
 
@@ -38,8 +39,8 @@ and identifies the table. A missing commit reply after dispatch yields
 `commit_outcome_unknown` with the submitted transaction ID.
 
 ```lean
-def entryContract : Contract := write_sql
-def entryAcceptsError := accepts_db_adapter_error entryContract
+def entryContract (binding : Anechoic.LocalDatabase.LocalBinding) :=
+  Anechoic.DbAdapter.write_sql binding
 ```
 
 ## Solution declaration

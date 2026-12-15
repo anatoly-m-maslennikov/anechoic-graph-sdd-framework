@@ -11,6 +11,7 @@ inductive ImportPermission where
 structure DatabaseAccess where
   ro : List String := []
   rw : List String := []
+  request_effects : List DatabaseRequestEffect := []
 
 structure EndpointRef where
   owner : String
@@ -48,21 +49,24 @@ inductive EffectScope where
 
 inductive DeclaredEffect where
   | write_db (table : String)
+  | database_request (effect : DatabaseRequestEffect)
   | write_files
   deriving DecidableEq
 
 inductive SideEffects (access : Access) where
   | none
   | from_access (scope : EffectScope)
+  | database_request (effect : DatabaseRequestEffect)
 
 def SideEffects.database_writes : SideEffects access → List FormalSpec.Access
   | .from_access (.db .rw) => access.db.rw.map (fun table => .db table .rw)
-  | .none | .from_access (.file .rw) => []
+  | .none | .from_access (.file .rw) | .database_request _ => []
 
 def SideEffects.declared : SideEffects access → List DeclaredEffect
   | .none => []
   | .from_access (.db .rw) => access.db.rw.map .write_db
   | .from_access (.file .rw) => [.write_files]
+  | .database_request effect => [.database_request effect]
 
 structure CallDeclaration where
   target : EndpointRef
@@ -84,7 +88,8 @@ def ApcContract.valid (contract : ApcContract access) : Bool :=
     (match contract.side_effects with
      | .none => true
      | .from_access (.db .rw) => !access.db.rw.isEmpty
-     | .from_access (.file .rw) => access.imports.contains (.file_adapter .rw))
+     | .from_access (.file .rw) => access.imports.contains (.file_adapter .rw)
+     | .database_request effect => access.db.request_effects.contains effect)
 
 inductive IpcTransport where
   | unix_domain_socket

@@ -51,13 +51,59 @@ def componentBoundaries := (manifest .dbServer).allow
 
 ## Component Contract
 
+The Rust DB Server runs as a local process and serves a Unix socket.
+Engine Runtime probes readiness. The Python DB Adapter calls the database
+Endpoints. The server accepts more than one database path.
+
+`create_database` creates an empty database at the requested path and
+fails if that path already exists. `open_database` opens an existing
+database in the requested RO or RW mode and returns a connection for
+that path and server instance. The server enforces the connection mode.
+
+`execute_query` takes one read-only SQL statement and its parameters
+in RO mode. In RW mode it takes a nonempty, ordered batch of SQL
+statements. A successful write returns a receipt after DuckDB confirms
+commit. A native abort leaves the transaction unapplied. Loss of a
+dispatched create or write reply leaves the outcome unknown.
+
+`health` reports whether this server instance can accept database
+requests. The server can report readiness before opening a database.
+
 ```lean
-import CompleteInventory
+import LocalDatabase
 
-open Anechoic.Programmatic.Endpoint
+namespace Anechoic.DbServer
 
-def componentAPI := componentInventory .dbServer
+open FormalSpec FormalSpec.Api Anechoic.LocalDatabase
+
+def access : Api.Access where
+  db.request_effects := [.create_database, .commit_transaction]
+
+def health (binding : LocalBinding) : IpcContract access :=
+  ipc_endpoint access binding (.only [.component "Engine Runtime"]) "health" Unit StartupHealth
+
+def create_database (binding : LocalBinding) : IpcContract access :=
+  ipc_endpoint access binding (.only [.component "DB Adapter"]) "create_database" DatabasePath CreatedDatabase
+    (.database_request .create_database)
+
+def open_database (binding : LocalBinding) (mode : AccessMode) : IpcContract access :=
+  ipc_endpoint access binding (.only [.component "DB Adapter"]) "open_database" DatabasePath (Connection mode)
+
+def execute_query (binding : LocalBinding) (mode : AccessMode) : IpcContract access :=
+  let (request, reply) := sql_signature mode
+  ipc_endpoint access binding (.only [.component "DB Adapter"]) "execute_query" request reply
+    (match mode with | .ro => .none | .rw => .database_request .commit_transaction)
+
+end Anechoic.DbServer
 ```
+
+DuckDB validates and executes the supplied SQL. The server owns database
+connections and transaction settlement. Callers own Project schema and
+workflows and submit their database changes as SQL.
+
+Invalid requests return `invalid_input`. Failures of admitted operations
+return `internal_error` with a typed cause and trace. Each terminal
+reply corresponds to the request that produced it.
 
 ## Solution
 
