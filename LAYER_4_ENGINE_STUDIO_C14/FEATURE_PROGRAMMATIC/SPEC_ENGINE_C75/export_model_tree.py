@@ -45,7 +45,7 @@ def main():
         if args.constraints_output is not None:
             command.extend(["--constraints-output", args.constraints_output])
         if args.reports_dir is not None:
-            command.extend(["--reports-dir", args.reports_dir])
+            command.extend(["--reports-dir", args.reports_dir, "--manifest-statements", statements])
         subprocess.run(command, check=True)
         if args.reports_dir is not None:
             subprocess.run([sys.executable, "-B", engine / "formal_boilerplate.py", tree, statements,

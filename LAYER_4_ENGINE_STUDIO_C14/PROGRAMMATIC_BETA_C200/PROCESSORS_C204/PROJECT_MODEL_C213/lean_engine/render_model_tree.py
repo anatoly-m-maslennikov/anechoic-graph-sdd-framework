@@ -215,7 +215,7 @@ def _property_reports(tree, output):
         (output / filename).write_text("\n".join(lines), encoding="utf-8")
 
 
-def _manifest_report(model_root, output):
+def _manifest_report(model_root, output, retained):
     lines = [
         "# Lean Ontology Engine Manifest inventory",
         "",
@@ -228,6 +228,9 @@ def _manifest_report(model_root, output):
     for directory in (model_root, model_root / "relations"):
         entries = json.loads((directory / "manifest-evidence.json").read_text(encoding="utf-8"))
         for name in sorted(entries):
+            key = (directory / name).relative_to(model_root).as_posix()
+            if retained is not None and key not in retained:
+                continue
             source = (directory / entries[name]["carrier"]).resolve()
             text = source.read_text(encoding="utf-8")
             header = text.split("\n---\n", 1)[0] if text.startswith("---\n") else ""
@@ -253,6 +256,7 @@ def main():
     parser.add_argument("--constraints-output", type=Path, help="write a second Markdown tree with value constraints")
     parser.add_argument("--reports-dir", type=Path, help="write Model tree, Property, and Manifest reports")
     parser.add_argument("--blueprint", type=Path, help="Ontology Blueprint FORMAL_LEAN directory for the Manifest report")
+    parser.add_argument("--manifest-statements", type=Path, help="limit the Manifest report to verified sources")
     args = parser.parse_args()
     if args.reports_dir is not None and args.blueprint is None:
         parser.error("--reports-dir requires --blueprint")
@@ -268,7 +272,11 @@ def main():
         args.reports_dir.mkdir(parents=True, exist_ok=True)
         (args.reports_dir / "model-tree.md").write_text(markdown, encoding="utf-8")
         _property_reports(tree, args.reports_dir)
-        _manifest_report(args.blueprint.resolve(), args.reports_dir)
+        retained = None
+        if args.manifest_statements is not None:
+            statements = json.loads(args.manifest_statements.read_text(encoding="utf-8"))
+            retained = {name for name, _ in statements["manifests"]}
+        _manifest_report(args.blueprint.resolve(), args.reports_dir, retained)
     print(markdown, end="")
 
 

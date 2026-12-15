@@ -240,9 +240,14 @@ The Stage 2 template catalog in `stage2_model.lean` supplies the names, placemen
 
 In Beta, Ticket Assets use an `A` filename code, for example `AN-A-123@2-draft-WORK_REPORT--summary.md`. Tasks use `T` and Issues use `I`. The code applies to the filename marker. The Current carrier format uses the Atom ID verbatim as the marker and needs a paired migration before it can use this rule.
 
-The canonical verifier compiles the L1 and L2 modules first. It then
-compiles the L3 modules one at a time in the order of the explicit
-Lean imports. The packaged canonical Model must verify in full.
+The Canonical verifier compiles L1 and L2 first. A foundation failure
+stops the build. It then compiles L3 Manifests one at a time in import
+order. A rejected Manifest, cycle, or skipped dependency produces a
+source warning. Independent Manifests continue.
+
+The Canonical package contains only retained Manifests and their import
+graph. The build fails if no L3 Manifest survives or the retained Model
+fails the full Lean checks.
 
 `stage2_project_model_build.lean` checks the Active Project roster and
 reads the Lean import headers. Exact Project parents and imports are

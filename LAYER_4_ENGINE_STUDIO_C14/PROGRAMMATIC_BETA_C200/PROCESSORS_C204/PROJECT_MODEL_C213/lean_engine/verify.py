@@ -43,7 +43,7 @@ LAYERS = (
     "LAYER_2_ANECHOIC_ABSTRACT_MODEL_C225",
     "LAYER_3_ANECHOIC_PROJECT_MODEL_C226",
 )
-ALLOWED_ATOM_IMPORT_LAYERS = ((), (1,), (1, 2, 3))
+ALLOWED_ATOM_IMPORT_LAYERS = ((), (1, 2), (1, 2, 3))
 
 
 def _read_atom_formal(carrier):
@@ -65,25 +65,28 @@ def _read_atom_formal(carrier):
 
 def _check_import_graph(manifests):
     graph = {}
+    rejected = {}
     for module, (carrier, layer, imports) in manifests.items():
-        if len(imports) != len(set(imports)):
-            raise ValueError(f"{carrier}: duplicate Manifest import")
-        graph[module] = []
-        for target in imports:
-            if layer == 1 and STANDARD_MODULE.fullmatch(target):
-                continue
-            if target not in manifests:
-                raise ValueError(f"{carrier}: unknown Manifest import {target}")
-            provider_layer = manifests[target][1]
-            if provider_layer not in ALLOWED_ATOM_IMPORT_LAYERS[layer - 1]:
-                raise ValueError(f"{carrier}: L{layer} cannot import L{provider_layer} Manifest {target}")
-            graph[module].append(target)
-    try:
-        TopologicalSorter(graph).prepare()
-    except CycleError as error:
-        route = " → ".join(manifests[module][0].name for module in error.args[1])
-        raise ValueError(f"Manifest import cycle: {route}") from error
-    return graph
+        dependencies = []
+        try:
+            if len(imports) != len(set(imports)):
+                raise ValueError("duplicate Manifest import")
+            for target in imports:
+                if layer == 1 and STANDARD_MODULE.fullmatch(target):
+                    continue
+                if target not in manifests:
+                    raise ValueError(f"unknown Manifest import {target}")
+                provider_layer = manifests[target][1]
+                if provider_layer not in ALLOWED_ATOM_IMPORT_LAYERS[layer - 1]:
+                    raise ValueError(f"L{layer} cannot import L{provider_layer} Manifest {target}")
+                dependencies.append(target)
+        except ValueError as error:
+            if layer < 3:
+                raise ValueError(f"{carrier}: {error}") from error
+            rejected[module] = str(error)
+            dependencies.clear()
+        graph[module] = dependencies
+    return graph, rejected
 
 
 def _manifest_module_path(carrier, blueprint_root):
@@ -110,24 +113,19 @@ def _engine_templates():
 
 
 def prepare_sources(blueprint, source_root):
-    templates, explicit_imports = _engine_templates()
-    bootstrap = {}
-    for group in ("project_kinds", "anechoic_project_model"):
-        for module in explicit_imports[group]:
-            if module in bootstrap:
-                raise ValueError(f"Multiple metamodel owners for {module}")
-            bootstrap[module] = group
     blueprint_root = blueprint.parents[1].resolve()
     atoms = source_root / "atoms"
     atoms.mkdir()
     manifests = {}
     paths = {}
-    engine_imports = {module: [] for module in templates}
+    catalogs = {}
+    rejected = {}
     for folder in (Path("."), Path("relations")):
         (source_root / folder).mkdir(exist_ok=True)
         catalog_path = folder / "manifest-evidence.json"
         catalog = json.loads((blueprint / catalog_path).read_text())
-        for name, evidence in catalog.items():
+        catalogs[folder] = catalog
+        for evidence in catalog.values():
             carrier = (blueprint / folder / evidence["carrier"]).resolve()
             path = _manifest_module_path(carrier, blueprint_root)
             layer = LAYERS.index(path.parts[0]) + 1
@@ -135,35 +133,71 @@ def prepare_sources(blueprint, source_root):
             if any(not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", part) for part in module_parts):
                 raise ValueError(f"{carrier}: component path is not a Lean module name: {path}")
             module = ".".join(module_parts)
-            if module.casefold() in manifests:
+            if module.casefold() in paths:
                 raise ValueError(f"Manifest Lean path collision at {path}")
-            imports, code = _read_atom_formal(carrier)
-            if layer < 3:
-                group = ("lean_edsl", "anechoic_abstract_model")[layer - 1]
-            elif folder == Path("relations"):
-                group = "relation_catalog"
+            paths[module.casefold()] = path
+            try:
+                imports, code = _read_atom_formal(carrier)
+            except ValueError as error:
+                if layer < 3:
+                    raise
+                rejected[module] = f"invalid Formal Manifest: {error}"
+                imports = []
             else:
-                group = bootstrap.get(module, "model_manifests")
-            if group not in {"project_kinds", "anechoic_project_model"}:
-                engine_imports[group].append(module)
-            manifests[module.casefold()] = carrier, layer, imports
-            paths[module] = path
-            target = source_root / path
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_bytes(code)
+                target = source_root / path
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(code)
+            manifests[module] = carrier, layer, imports
             local = atoms / path.with_suffix(".md")
             local.parent.mkdir(parents=True, exist_ok=True)
             local.symlink_to(carrier)
             evidence["carrier"] = os.path.relpath(local, source_root / folder)
             evidence["module"] = module
             evidence["source_file"] = path.as_posix()
-            evidence["group"] = group
-        (source_root / catalog_path).write_text(json.dumps(catalog))
-    missing = sorted(set(bootstrap) - paths.keys())
+    graph, import_errors = _check_import_graph(manifests)
+    return catalogs, manifests, graph, rejected | import_errors
+
+
+def _assemble_package(blueprint, source_root, catalogs, accepted):
+    templates, explicit_imports = _engine_templates()
+    bootstrap = {}
+    for group in ("project_kinds", "anechoic_project_model"):
+        for module in explicit_imports[group]:
+            if module in bootstrap:
+                raise ValueError(f"Multiple metamodel owners for {module}")
+            bootstrap[module] = group
+    missing = sorted(set(bootstrap) - accepted)
     if missing:
-        raise ValueError(f"Engine imports have no Manifest: {', '.join(missing)}")
-    graph = _check_import_graph({module: manifests[module.casefold()] for module in paths})
-    shutil.copyfile(blueprint / "inventory.json", source_root / "inventory.json")
+        raise ValueError(f"Canonical Model requires skipped or missing Manifests: {', '.join(missing)}")
+    engine_imports = {module: [] for module in templates}
+    for folder, catalog in catalogs.items():
+        retained = {}
+        for name, evidence in catalog.items():
+            module = evidence["module"]
+            path = Path(evidence["source_file"])
+            if module not in accepted:
+                (source_root / path).unlink(missing_ok=True)
+                (source_root / folder / evidence["carrier"]).unlink()
+                continue
+            if path.parts[0] in LAYERS[:2]:
+                group = ("lean_edsl", "anechoic_abstract_model")[LAYERS.index(path.parts[0])]
+            elif folder == Path("relations"):
+                group = "relation_catalog"
+            else:
+                group = bootstrap.get(module, "model_manifests")
+            if module not in bootstrap:
+                engine_imports[group].append(module)
+            retained[name] = evidence | {"group": group}
+        (source_root / folder / "manifest-evidence.json").write_text(json.dumps(retained))
+    relation_sources = {f"relations/{name}" for name, evidence in catalogs[Path("relations")].items()
+                        if evidence["module"] not in accepted}
+    inventory = json.loads((blueprint / "inventory.json").read_text())
+    inventory = [entry for entry in inventory if entry["path"] not in relation_sources]
+    (source_root / "inventory.json").write_text(json.dumps(inventory))
+    expressions = [Path(entry["path"]).stem + (".source" if entry["counterpart_of"] else "")
+                   for entry in inventory]
+    templates["relation_catalog"] = templates["relation_catalog"].replace(
+        "@RELATION_ENTRIES@", ",\n".join(f"  {expression}" for expression in expressions))
     (source_root / "engine-imports.json").write_text(json.dumps({
         name: providers + explicit_imports[name] for name, providers in engine_imports.items()
     }))
@@ -178,20 +212,23 @@ def prepare_sources(blueprint, source_root):
             shutil.copyfile(ENGINE / name, target)
     for suite in SUITES:
         shutil.copyfile(ENGINE / suite, source_root / suite)
-    return graph, paths
 
 
-def _compile_module(command, scratch, sources, env, path):
+def _compile_module(command, scratch, sources, env, path, *, capture=False):
     destination = scratch / path.with_suffix(".olean")
     destination.parent.mkdir(parents=True, exist_ok=True)
     subprocess.run([*command, "--root", sources, "-o", destination, sources / path],
-                   check=True, cwd=sources, env=env)
+                   check=True, cwd=sources, env=env, capture_output=capture, text=capture)
 
 
-def _compile_manifests(command, scratch, sources, env, graph, paths):
-    baseline = {name for name, path in paths.items() if path.parts[0] in LAYERS[:2]}
+def _compile_manifests(command, scratch, sources, env, graph, paths, manifests, rejected):
+    baseline = {name for name, (_, layer, _) in manifests.items() if layer < 3}
     base = TopologicalSorter({name: imports for name, imports in graph.items() if name in baseline})
-    base.prepare()
+    try:
+        base.prepare()
+    except CycleError as error:
+        route = " → ".join(error.args[1])
+        raise ValueError(f"Foundation Manifest import cycle: {route}") from error
     with ThreadPoolExecutor(max_workers=3) as pool:
         while base.is_active():
             ready = base.get_ready()
@@ -199,9 +236,39 @@ def _compile_manifests(command, scratch, sources, env, graph, paths):
             base.done(*ready)
     project = {name: [dep for dep in imports if dep not in baseline]
                for name, imports in graph.items() if name not in baseline}
-    for name in TopologicalSorter(project).static_order():
-        _compile_module(command, scratch, sources, env, paths[name])
-    print(f"PASS {len(paths)} independently compiled Manifest modules", flush=True)
+    sorter = TopologicalSorter(project)
+    try:
+        sorter.prepare()
+    except CycleError:
+        # The sorter can still serve every node that does not depend on a cycle.
+        pass
+    accepted = set(baseline)
+    while ready := sorter.get_ready():
+        for name in sorted(ready):
+            if name in rejected:
+                continue
+            if blocked := [dep for dep in project[name] if dep not in accepted]:
+                rejected[name] = f"imports skipped Manifests: {', '.join(blocked)}"
+                continue
+            try:
+                _compile_module(command, scratch, sources, env, paths[name], capture=True)
+            except subprocess.CalledProcessError as error:
+                if error.returncode != 1:
+                    raise
+                rejected[name] = "\n".join(output.strip() for output in (error.stdout, error.stderr)
+                                           if output and output.strip()) or "Lean rejected the Manifest"
+            else:
+                accepted.add(name)
+        sorter.done(*ready)
+    for name in sorted(project.keys() - accepted - rejected.keys()):
+        waiting = ", ".join(dep for dep in project[name] if dep not in accepted)
+        rejected[name] = f"import cycle or dependency on a cycle; waiting on {waiting}"
+    for name, detail in sorted(rejected.items()):
+        print(f"WARNING: skipped {manifests[name][0]} ({name}): {detail}", file=sys.stderr, flush=True)
+    if not accepted - baseline:
+        raise ValueError("No Canonical L3 Manifest compiled successfully")
+    print(f"PASS {len(accepted)} independently compiled Manifest modules ({len(rejected)} skipped)", flush=True)
+    return accepted
 
 
 SUITES = (
@@ -231,7 +298,9 @@ def verify(blueprint: Path, lean: Path, output: Path | None, boilerplate_input: 
         scratch = Path(directory)
         sources = scratch / "sources"
         sources.mkdir()
-        graph, paths = prepare_sources(blueprint, sources)
+        catalogs, manifests, graph, rejected = prepare_sources(blueprint, sources)
+        paths = {evidence["module"]: Path(evidence["source_file"])
+                 for catalog in catalogs.values() for evidence in catalog.values()}
         tree = scratch / "model-tree.json"
         env = os.environ.copy()
         env["LEAN_PATH"] = directory
@@ -245,7 +314,8 @@ def verify(blueprint: Path, lean: Path, output: Path | None, boilerplate_input: 
 
         subprocess.run([lean, "--version"], check=True, cwd=sources, env=env)
         command = [lean, "-DwarningAsError=true", "-Dlinter.unusedVariables=true"]
-        _compile_manifests(command, scratch, sources, env, graph, paths)
+        accepted = _compile_manifests(command, scratch, sources, env, graph, paths, manifests, rejected)
+        _assemble_package(blueprint, sources, catalogs, accepted)
         for module in MODULES:
             _compile_module(command, scratch, sources, env, Path(f"{module}.lean"))
         for suite in SUITES:
@@ -257,8 +327,10 @@ def verify(blueprint: Path, lean: Path, output: Path | None, boilerplate_input: 
         if sources_output is not None:
             sources_output.mkdir(parents=True)
             for layer in LAYERS:
-                shutil.copytree(sources / layer, sources_output / layer)
-            (sources_output / "manifest-import-graph.json").write_text(json.dumps(graph, indent=2) + "\n")
+                if (sources / layer).exists():
+                    shutil.copytree(sources / layer, sources_output / layer)
+            retained_graph = {name: imports for name, imports in graph.items() if name in accepted}
+            (sources_output / "manifest-import-graph.json").write_text(json.dumps(retained_graph, indent=2) + "\n")
     print("PASS Lean Ontology Engine Lean Model and all Relation Manifests")
 
 

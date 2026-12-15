@@ -70,10 +70,13 @@ def detect(tree, source):
 def write_reports(tree, source, blueprint, output):
     report = detect(tree, source)
     carriers = {}
+    retained = {name for name, _ in source["manifests"]}
     for directory in (blueprint, blueprint / "relations"):
         catalog = json.loads((directory / "manifest-evidence.json").read_text())
         for name, evidence in catalog.items():
-            carriers[(directory / name).relative_to(blueprint).as_posix()] = (directory / evidence["carrier"]).resolve()
+            key = (directory / name).relative_to(blueprint).as_posix()
+            if key in retained:
+                carriers[key] = (directory / evidence["carrier"]).resolve()
     report["sources"] = {name: str(path) for name, path in sorted(carriers.items())}
     (output / "formal-boilerplate.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
 
