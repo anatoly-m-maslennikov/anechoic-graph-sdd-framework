@@ -259,14 +259,17 @@ The Canonical package contains only retained Manifests and their import
 graph. The build fails if no L3 Manifest survives or the retained Model
 fails the full Lean checks.
 
-`stage2_project_model_build.lean` compiles the Canonical Model first,
-then checks the Active Project Config roster against it. Each MVP contribution adds one
-`AtomTemplate` in a fresh module. A template uses a Lean `def … where`
-with data fields and references. Project imports use the L3 rule.
-The contribution may target Specification, Ticket, or Project Config
-atoms. Its declared scope must match its Model ancestry. Selectors and
-aliases may be reused across families. Within a family, each must be
-unique. Publication keeps existing Model identities and family defaults.
+`stage2_project_model_build.lean` validates the Canonical Model first,
+then evaluates Active Project Config Manifests in fresh modules.
+Project Config may add any Canonical Model Manifest kind. Project
+imports use the L3 rule. The compiler receives the source Template of
+each addition and checks the resulting Model.
+
+The Project addition fixtures exercise Atom Templates for Specification,
+Ticket, and Project Config atoms using the Canonical Lean compiler
+driver. Template scope must match Model ancestry. Selectors and aliases
+are unique within each family. Publication keeps existing Model
+identities and family defaults.
 
 The builder processes exact parents and imports before their consumers.
 It tries each ready Manifest once and retains the first valid addition

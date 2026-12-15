@@ -130,9 +130,10 @@ Start with the full Canonical Model. Add Project Config Manifests one
 at a time using the same compiler, checks, and diagnostics. The
 surviving Model is the full Project Model.
 
-Project Config may add a Template to any Atom family. Validate its
-declared family, ancestry, and selectors in the compiled Model before
-publishing it.
+Project Config may add any Manifest kind admitted by the Canonical
+Model. An added Template can target any Atom family. Validate each
+Manifest against its declared Template and the effective Model. Keep
+the identities and declarations already accepted.
 The first valid contribution to each module wins. If the Project
 supplied Manifests and none were accepted, return a build error.
 On a failed Project build, select the validated Canonical Model and
