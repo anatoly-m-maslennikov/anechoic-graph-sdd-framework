@@ -51,7 +51,8 @@ def componentBoundaries := (manifest .dbAdapter).allow
 
 ## Component Contract
 
-The DB Adapter returns the shared [database failure type](../_SPEC/FORMAL_LEAN/programmatic-beta-spec/DatabaseFailure.lean).
+The DB Adapter adopts [Typed Errors](AN-S-5857@1-draft-SPEC-BEHAVIOR_TRAIT--typed-errors.md)
+with the shared [database failure type](../_SPEC/FORMAL_LEAN/programmatic-beta-spec/DatabaseFailure.lean).
 The failure carries the database identity, qualified table name,
 observed structure difference, or transaction ID as applicable.
 Use a table-specific case only when the operation or database reply
@@ -60,10 +61,19 @@ transaction was dispatched and its commit reply is missing.
 
 ```lean
 import CompleteInventory
+import BehaviorTraits.typed_errors
 
-open Anechoic.Programmatic.Endpoint
+open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 
 def componentAPI := componentInventory .dbAdapter
+
+def database_errors : FormalSpec.TypedErrors (DatabaseFailure × String) ExplicitError where
+  encode := fun (cause, message) => ExplicitError.database cause message
+  decode := fun error =>
+    match error.fault with
+    | .database cause => some (cause, error.message)
+    | _ => none
+  preserves_cause := fun (_, _) => rfl
 ```
 
 ## Solution

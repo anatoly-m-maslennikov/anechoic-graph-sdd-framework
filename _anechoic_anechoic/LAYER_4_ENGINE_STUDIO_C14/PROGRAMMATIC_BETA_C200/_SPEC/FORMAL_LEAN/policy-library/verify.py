@@ -64,6 +64,10 @@ def compile_sources():
 
 READS = '  db.ro := ["atom_processor.mrt_atoms"]\n'
 MUTATIONS = [
+    ("typed_error_drops_trace", "BehaviorTraits/typed_errors",
+     "| .internal_error cause trace => some (cause, trace)",
+     '| .internal_error cause _ => some (cause, "")',
+     "BehaviorTraits/typed_errors", "CallError.preserves_internal_cause"),
     ("unrelated_public_trait_evidence", CONTRACT, ".classify_errors, .derive_status_from_errors",
      '⟨"classify_errors", ⟨fun _ => ULift.{1} Unit, ⟨()⟩⟩⟩, .derive_status_from_errors',
      "IsolatedContractChecks", "public_traits_use_expected_evidence"),

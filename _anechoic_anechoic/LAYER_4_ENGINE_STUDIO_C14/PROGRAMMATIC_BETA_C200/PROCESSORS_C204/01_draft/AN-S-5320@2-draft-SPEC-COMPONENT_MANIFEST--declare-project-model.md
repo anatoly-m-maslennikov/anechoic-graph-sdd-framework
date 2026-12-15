@@ -85,7 +85,7 @@ def rebuild_model (binding : IpcBinding) : IpcContract access where
   input := .call "rebuild_model"
   output := Reply (CallError BuildFailure) Warning
   side_effects := .from_access (.db .rw)
-  traits := [.classify_errors, .derive_status_from_errors]
+  traits := [.classify_errors, .derive_status_from_errors, .typed_errors]
   caller := .any_component
 
 end Contract
