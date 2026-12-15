@@ -86,7 +86,9 @@ private def expect_result (label : String) (result : Except String α)
     ("Applied Template", reviewed, fixture reviewed_sample, none),
     ("Integer Status", specification, fixture { status := toJson (3 : Nat) }, some "Header.Revision.status:"),
     ("Status from another family", specification, fixture { status := .str "in_queue" }, some "Header.Revision.status:"),
-    ("Project Config Ready", config, fixture { family := .project_config }, some "Header.Revision.status:"),
+    ("Project Config Ready", config, fixture { family := .project_config }, none),
+    ("Project Config rejects Ticket Status", config,
+      fixture { family := .project_config, status := .str "in_queue" }, some "Header.Revision.status:"),
     ("Zero Version", specification, fixture { version := toJson (0 : Nat) }, some "Header.Revision.version:"),
     ("String Version", specification, fixture { version := .str "1" }, some "Header.Revision.version:"),
     ("Null Summary", specification, fixture { summary := some .null }, some "Content.Summary:"),
@@ -1109,6 +1111,13 @@ private def existing_revisions (family : AtomFamily) : List AtomRevision :=
 
 #guard spec_revision_lifecycle.initial_status == "draft" && ticket_revision_lifecycle.initial_status == "draft"
 #guard (lifecycle_manifest_validation.check spec_revision_lifecycle).isNone
+#guard (lifecycle_manifest_validation.check project_config_revision_lifecycle).isNone
+#guard project_config_revision_lifecycle.subject == project_config_atom_family.1.name &&
+  project_config_revision_lifecycle.statuses == allowed_atom_statuses .project_config &&
+  project_config_revision_lifecycle.initial_status == spec_revision_lifecycle.initial_status &&
+  project_config_revision_lifecycle.transitions == spec_revision_lifecycle.transitions
+#guard (find_lifecycle_transition project_config_revision_lifecycle "active" (some "ready")).isNone &&
+  (find_lifecycle_transition project_config_revision_lifecycle "archived" (some "draft")).isNone
 #guard (lifecycle_manifest_validation.check ticket_revision_lifecycle).isNone
 #guard (lifecycle_manifest_validation.check { spec_revision_lifecycle with
   transitions := ⟨"active", "future", .change_status, false⟩ :: spec_revision_lifecycle.transitions }).isSome
@@ -1240,6 +1249,16 @@ example : ¬ (current_atom_uniqueness ["needs_review"]).holds custom_current_sam
   expect_result "Draft exit validates the destination revision"
     (validate_lifecycle_transition edge specification (fixture { status := .str "draft" }))
     (some "Header.Revision.status:")
+  let config := entity_model project_config_atom_family.1
+  for transition in project_config_revision_lifecycle.transitions do
+    let sample : AtomFixture := { family := .project_config, status := .str transition.to_status }
+    expect_result s!"Project Config accepts {transition.from_status} → {transition.to_status}"
+      (validate_lifecycle_transition transition config (fixture sample))
+    if transition.validate_revision then
+      expect_result s!"Project Config refuses missing Summary on {transition.from_status} → {transition.to_status}"
+        (validate_lifecycle_transition transition config (fixture { sample with summary := none }))
+        (some "Content.Summary:")
+  IO.println "PASS Project Config uses Specification transitions and validates Draft exits"
   let ticket : AtomFixture := { family := .ticket, status := .str "in_queue" }
   for (kind, template) in [(TicketRevisionKind.task, task_template), (.issue, issue_template),
       (.asset, work_report_template)] do

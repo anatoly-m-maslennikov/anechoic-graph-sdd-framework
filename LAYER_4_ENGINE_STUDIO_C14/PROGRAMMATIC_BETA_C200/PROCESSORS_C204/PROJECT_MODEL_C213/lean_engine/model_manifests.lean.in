@@ -307,8 +307,8 @@ example : atom_status_constraint.holds (.project_config, "active") := by
   change "active" ∈ allowed_atom_statuses .project_config
   decide
 
-example : ¬ atom_status_constraint.holds (.project_config, "ready") := by
-  change "ready" ∉ allowed_atom_statuses .project_config
+example : atom_status_constraint.holds (.project_config, "ready") := by
+  change "ready" ∈ allowed_atom_statuses .project_config
   decide
 
 example : ("needs_review", Atom.Header.Revision.StatusGroup.current) ∈ atom_status_groups .ticket ["needs_review"] := by
@@ -640,8 +640,8 @@ theorem base_statuses_exhaust_base_groups :
 
 theorem project_config_status_groups_assign_each_status_once : (project_config_status_groups.map Prod.fst).Nodup := by decide
 
-theorem project_config_adds_only_active :
-    project_config_status_groups = [("active", .current)] := rfl
+theorem project_config_shares_specification_status_groups :
+    project_config_status_groups = specification_status_groups := rfl
 
 theorem ticket_status_groups_assign_each_status_once : (ticket_status_groups.map Prod.fst).Nodup := by decide
 
