@@ -1,0 +1,105 @@
+"""Run fault controls for the Canonical Manifest verifier with the pinned Lean."""
+
+import argparse
+from contextlib import redirect_stderr
+from io import StringIO
+import os
+from pathlib import Path
+import sys
+from tempfile import TemporaryDirectory
+
+from verify import (
+    LAYERS,
+    ManifestCompilerFailure,
+    _check_import_graph,
+    _compile_manifests,
+    _compile_project_manifest,
+    _prepare_manifest_driver,
+)
+
+
+def require_failure(expected_phase, compile_manifest):
+    try:
+        compile_manifest()
+    except ManifestCompilerFailure as error:
+        assert error.phase == expected_phase, error
+    else:
+        raise AssertionError(f"Expected compiler failure during {expected_phase}")
+
+
+def check_driver(command, scratch):
+    sources = scratch / "sources"
+    sources.mkdir(parents=True)
+    env = dict(os.environ, LEAN_PATH=str(scratch))
+    runner = _prepare_manifest_driver(command, scratch, sources, env)
+
+    def compile_manifest(name, source, compiler=command):
+        path = Path(f"{name}.lean")
+        if source is not None:
+            (sources / path).write_text(source)
+        return _compile_project_manifest(compiler, runner, scratch, sources, env, name, path)
+
+    assert compile_manifest("Good", "def good : Nat := 1\n") is None
+    assert "Type mismatch" in compile_manifest("BadType", 'def bad : Nat := "invalid"\n')
+    assert "unexpected end of input" in compile_manifest("BadHeader", "import\n")
+    assert "unused" in compile_manifest("BadLint", "def bad (unused : Nat) := 1\n")
+    require_failure("read_source", lambda: compile_manifest("Missing", None))
+    require_failure("load_imports", lambda: compile_manifest("MissingDependency", "import Good.Missing\n"))
+    (scratch / "Unwritable.olean").mkdir()
+    require_failure("write_module", lambda: compile_manifest("Unwritable", "def unwritable := 1\n"))
+    require_failure("run_compiler", lambda: compile_manifest("Exit", None,
+                    [sys.executable, "-c", "raise SystemExit(1)"]))
+    require_failure("read_outcome", lambda: compile_manifest("NoOutcome", None, [sys.executable, "-c", "pass"]))
+    print("PASS typed Lean rejection, compiler failure phases, and missing compiler outcome")
+
+
+def check_schedule(command, scratch, missing_source):
+    sources = scratch / "sources"
+    sources.mkdir(parents=True)
+    env = dict(os.environ, LEAN_PATH=str(scratch))
+    layer = LAYERS[2]
+    broken = f"{layer}.Broken"
+    independent = f"{layer}.Independent"
+    paths = {
+        broken: Path(layer) / "Broken.lean",
+        independent: Path(layer) / "Independent.lean",
+    }
+    records = {name: (path, 3, []) for name, path in paths.items()}
+    (sources / layer).mkdir()
+    (sources / paths[broken]).write_text('def broken : Nat := "invalid"\n')
+    if missing_source:
+        paths[f"{layer}.EarlyFailure"] = Path(layer) / "EarlyFailure.lean"
+        records[f"{layer}.EarlyFailure"] = (paths[f"{layer}.EarlyFailure"], 3, [])
+    else:
+        dependent = f"{layer}.Dependent"
+        paths[dependent] = Path(layer) / "Dependent.lean"
+        records[dependent] = (paths[dependent], 3, [broken])
+    (sources / paths[independent]).write_text("def independent := true\n")
+    graph, rejected = _check_import_graph(records)
+    warnings = StringIO()
+    with redirect_stderr(warnings):
+        if missing_source:
+            require_failure("read_source", lambda: _compile_manifests(
+                command, scratch, sources, env, graph, paths, records, rejected))
+            assert not (scratch / paths[independent].with_suffix(".olean")).exists()
+        else:
+            retained = _compile_manifests(command, scratch, sources, env, graph, paths, records, rejected)
+            assert retained == {independent}
+            assert "imports skipped Manifests" in rejected[dependent]
+    assert "Type mismatch" in warnings.getvalue()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("lean", type=Path)
+    command = [parser.parse_args().lean.absolute(), "-DwarningAsError=true", "-Dlinter.unusedVariables=true"]
+    with TemporaryDirectory() as directory:
+        scratch = Path(directory)
+        check_driver(command, scratch / "driver")
+        check_schedule(command, scratch / "rejected", missing_source=False)
+        check_schedule(command, scratch / "unavailable", missing_source=True)
+    print("PASS Canonical compilation retains independent Manifests after rejection and stops on compiler failure")
+
+
+if __name__ == "__main__":
+    main()

@@ -248,6 +248,12 @@ stops the build. It then compiles L3 Manifests one at a time in import
 order. A rejected Manifest, cycle, or skipped dependency produces a
 source warning. Independent Manifests continue.
 
+The L3 Lean driver reports a compiled module, a Manifest rejection with
+Lean diagnostics, or a compiler failure with its phase and diagnostic.
+Source read, import load, module write, and driver protocol failures stop
+the build before export. Earlier warnings remain visible.
+`canonical_manifest_driver_checks.py` verifies these failure cases with Lean.
+
 The Canonical package contains only retained Manifests and their import
 graph. The build fails if no L3 Manifest survives or the retained Model
 fails the full Lean checks.

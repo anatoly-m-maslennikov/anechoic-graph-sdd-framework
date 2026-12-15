@@ -46,6 +46,14 @@ LAYERS = (
 ALLOWED_ATOM_IMPORT_LAYERS = ((), (1, 2), (2, 3))
 
 
+class ManifestCompilerFailure(ValueError):
+    def __init__(self, source: Path, phase: str, diagnostic: str):
+        self.source = source
+        self.phase = phase
+        self.diagnostic = diagnostic
+        super().__init__(f"{source}: compiler failure during {phase}: {diagnostic}")
+
+
 def _read_atom_formal(carrier):
     prefix, header, body = carrier.read_bytes().split(b"---\n", 2)
     if prefix or not re.search(rb"^  Status: active$", header, re.MULTILINE):
@@ -214,11 +222,54 @@ def _assemble_package(blueprint, source_root, catalogs, accepted):
         shutil.copyfile(ENGINE / suite, source_root / suite)
 
 
-def _compile_module(command, scratch, sources, env, path, *, capture=False):
+def _compile_module(command, scratch, sources, env, path):
     destination = scratch / path.with_suffix(".olean")
     destination.parent.mkdir(parents=True, exist_ok=True)
     subprocess.run([*command, "--root", sources, "-o", destination, sources / path],
-                   check=True, cwd=sources, env=env, capture_output=capture, text=capture)
+                   check=True, cwd=sources, env=env)
+
+
+def _prepare_manifest_driver(command, scratch, sources, env):
+    driver = Path("canonical_manifest_driver.lean")
+    shutil.copyfile(ENGINE / driver, sources / driver)
+    _compile_module(command, scratch, sources, env, driver)
+    runner = sources / "run_canonical_manifest.lean"
+    runner.write_text("import canonical_manifest_driver\n")
+    return runner
+
+
+def _compile_project_manifest(command, runner, scratch, sources, env, module, path) -> str | None:
+    source = sources / path
+    destination = scratch / path.with_suffix(".olean")
+    outcome = destination.with_suffix(".outcome.json")
+    try:
+        destination.parent.mkdir(parents=True, exist_ok=True)
+    except OSError as error:
+        raise ManifestCompilerFailure(source, "write_module", str(error)) from error
+    try:
+        result = subprocess.run([*command, "--run", runner, module, source, destination, outcome],
+                                cwd=sources, env=env, capture_output=True, text=True)
+    except OSError as error:
+        raise ManifestCompilerFailure(source, "run_compiler", str(error)) from error
+    if result.returncode:
+        diagnostic = "\n".join(stream.strip() for stream in (result.stdout, result.stderr) if stream.strip())
+        raise ManifestCompilerFailure(source, "run_compiler",
+                                      f"Lean exited {result.returncode}\n{diagnostic}".rstrip())
+    try:
+        receipt = json.loads(outcome.read_text())
+    except (OSError, ValueError) as error:
+        raise ManifestCompilerFailure(source, "read_outcome", str(error)) from error
+    match receipt:
+        case {"status": "compiled"} if destination.is_file() and destination.stat().st_size > 0:
+            return None
+        case {"status": "manifest_rejected", "diagnostic": str(diagnostic)} if (
+            diagnostic.strip() and not destination.exists()
+        ):
+            return diagnostic.rstrip()
+        case {"status": "compiler_failure", "phase": str(phase), "diagnostic": str(diagnostic)}:
+            raise ManifestCompilerFailure(source, phase, diagnostic.rstrip())
+        case _:
+            raise ManifestCompilerFailure(source, "read_outcome", "Invalid Lean outcome or missing compiled module")
 
 
 def _compile_manifests(command, scratch, sources, env, graph, paths, manifests, rejected):
@@ -236,35 +287,34 @@ def _compile_manifests(command, scratch, sources, env, graph, paths, manifests, 
             base.done(*ready)
     project = {name: [dep for dep in imports if dep not in baseline]
                for name, imports in graph.items() if name not in baseline}
-    sorter = TopologicalSorter(project)
     try:
-        sorter.prepare()
-    except CycleError:
-        # The sorter can still serve every node that does not depend on a cycle.
-        pass
-    accepted = set(baseline)
-    while ready := sorter.get_ready():
-        for name in sorted(ready):
-            if name in rejected:
-                continue
-            if blocked := [dep for dep in project[name] if dep not in accepted]:
-                rejected[name] = f"imports skipped Manifests: {', '.join(blocked)}"
-                continue
-            try:
-                _compile_module(command, scratch, sources, env, paths[name], capture=True)
-            except subprocess.CalledProcessError as error:
-                if error.returncode != 1:
-                    raise
-                rejected[name] = "\n".join(output.strip() for output in (error.stdout, error.stderr)
-                                           if output and output.strip()) or "Lean rejected the Manifest"
-            else:
-                accepted.add(name)
-        sorter.done(*ready)
-    for name in sorted(project.keys() - accepted - rejected.keys()):
-        waiting = ", ".join(dep for dep in project[name] if dep not in accepted)
-        rejected[name] = f"import cycle or dependency on a cycle; waiting on {waiting}"
-    for name, detail in sorted(rejected.items()):
-        print(f"WARNING: skipped {manifests[name][0]} ({name}): {detail}", file=sys.stderr, flush=True)
+        runner = _prepare_manifest_driver(command, scratch, sources, env) if project else None
+        sorter = TopologicalSorter(project)
+        try:
+            sorter.prepare()
+        except CycleError:
+            # Independent branches can still compile.
+            pass
+        accepted = set(baseline)
+        while ready := sorter.get_ready():
+            for name in sorted(ready):
+                if name in rejected:
+                    continue
+                if blocked := [dep for dep in project[name] if dep not in accepted]:
+                    rejected[name] = f"imports skipped Manifests: {', '.join(blocked)}"
+                    continue
+                diagnostic = _compile_project_manifest(command, runner, scratch, sources, env, name, paths[name])
+                if diagnostic is not None:
+                    rejected[name] = diagnostic
+                else:
+                    accepted.add(name)
+            sorter.done(*ready)
+        for name in sorted(project.keys() - accepted - rejected.keys()):
+            waiting = ", ".join(dep for dep in project[name] if dep not in accepted)
+            rejected[name] = f"import cycle or dependency on a cycle; waiting on {waiting}"
+    finally:
+        for name, detail in sorted(rejected.items()):
+            print(f"WARNING: skipped {manifests[name][0]} ({name}): {detail}", file=sys.stderr, flush=True)
     if not accepted - baseline:
         raise ValueError("No Canonical L3 Manifest compiled successfully")
     print(f"PASS {len(accepted)} independently compiled Manifest modules ({len(rejected)} skipped)", flush=True)
