@@ -42,7 +42,7 @@ structure AtomFixture where
 def fixture (sample : AtomFixture := {}) : Json :=
   let kind := (ticket_templates.find? (fun template => sample.template.any template.accepts)).map (·.ref)
   let role := sample.role.getD (atom_role sample.family (kind.getD task_template.ref))
-  let abbreviation := role_abbreviation role
+  let abbreviation := role_midfix role
   let id := sample.id.getD #[.str s!"AN-{abbreviation}-100"]
   let identity := #[occurrence "Node kind" #[sample.node_kind], occurrence "Role" #[.str role]] ++
     (if sample.include_id then #[occurrence Atom.Header.Identity.id.property.name id] else #[])

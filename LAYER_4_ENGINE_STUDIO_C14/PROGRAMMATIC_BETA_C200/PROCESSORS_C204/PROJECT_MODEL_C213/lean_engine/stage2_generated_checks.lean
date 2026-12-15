@@ -5,7 +5,8 @@ open Anechoic.Model (ticket_atom_parent ticket_asset_parent work_report_template
   analysis_report_template spec_proposal_template ticket_filename_code task_template
   epic_template ticket_issue_parent ticket_filename_code_at question_template bug_template
   problem_template risk_template opportunity_template decision_template project_config_atom_parent
-  axiom_template anechoic_project_model endpoint_manifest_template FormalLanguage)
+  axiom_template anechoic_project_model endpoint_manifest_template FormalLanguage
+  atom_role_names role_midfix role_midfixes_are_unique)
 
 #guard (ticket_templates.map fun template => (template.id, template.parent)) ==
   [("task", ticket_atom_parent.source), ("issue", ticket_atom_parent.source),
@@ -24,6 +25,11 @@ open Anechoic.Model (ticket_atom_parent ticket_asset_parent work_report_template
 #guard (ticket_filename_code decision_template).isNone
 #guard (ticket_templates.map (·.filename_code)) == [some "T", some "I", some "A", some "A", some "A"]
 #guard (project_templates ++ model_templates).all (·.filename_code.isNone)
+#guard atom_role_names.map role_midfix == ["S", "PC", "T", "I", "A"]
+#guard role_midfix "Afasdfa ddfdfd adsfdf" == "ADA"
+#guard role_midfixes_are_unique ("Afasdfa ddfdfd adsfdf" :: atom_role_names)
+#guard !role_midfixes_are_unique ("project catalog" :: atom_role_names)
+#guard !role_midfixes_are_unique ("  " :: atom_role_names)
 #guard
   let expected := fun (ids : List String) (flow viewpoint owner : String) =>
     ids.map fun id => (id, some flow, some viewpoint, some owner)

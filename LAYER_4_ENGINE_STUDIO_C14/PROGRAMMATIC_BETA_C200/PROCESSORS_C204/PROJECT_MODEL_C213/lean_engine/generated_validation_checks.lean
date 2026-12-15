@@ -110,7 +110,7 @@ private def sample_input (selected : Selection) (seed : Nat) (generated : Array 
     property Atom.Header.Directive.template #[.str declared.token]
   let task_label := if selected.kind == epic_template.ref then "Subepic" else "Subtask"
   let role := atom_role selected.family selected.kind
-  let abbreviation := role_abbreviation role
+  let abbreviation := role_midfix role
   let header := #[
     field Atom.Header.identity.property.name #[] #[
       property Atom.Header.Identity.node_kind #[.str "Atom"],

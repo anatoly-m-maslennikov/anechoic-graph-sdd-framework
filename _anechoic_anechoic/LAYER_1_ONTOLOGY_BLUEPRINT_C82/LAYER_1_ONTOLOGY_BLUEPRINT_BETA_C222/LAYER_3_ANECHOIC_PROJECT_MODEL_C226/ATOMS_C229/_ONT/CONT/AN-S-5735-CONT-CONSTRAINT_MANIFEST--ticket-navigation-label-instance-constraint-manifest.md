@@ -9,6 +9,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5735@10
   - AN-S-5735@9
   - AN-S-5735@8
   - AN-S-5735@7
@@ -20,7 +21,7 @@ Relations:
   - AN-S-5735@3
 State:
   Status: active
-  Version: 10
+  Version: 11
 ---
 
 ## Summary
@@ -46,12 +47,12 @@ def ticket_navigation_label_admitted (family : AtomFamily) (template label : Opt
   match label with
   | none =>
     !(family == .ticket && template.any fun token =>
-      ticket_templates.any fun selected => selected.accepts token && ticket_filename_code selected == some "T")
+      ticket_templates.any fun selected => selected.accepts token && ticket_role selected == some "Task")
   | some text =>
     family == .ticket && template.any fun token =>
       ticket_templates.any fun selected =>
-        selected.accepts token && (ticket_filename_code selected).any (fun code =>
-          code == "I" || (code == "T" && !text.trimAscii.isEmpty))
+        selected.accepts token && (ticket_role selected).any (fun role =>
+          role == "Issue" || (role == "Task" && !text.trimAscii.isEmpty))
 
 def ticket_navigation_label_constraint : InstanceConstraint (AtomFamily × Option String × Option String) where
   name := "Navigation Label by Ticket Template"

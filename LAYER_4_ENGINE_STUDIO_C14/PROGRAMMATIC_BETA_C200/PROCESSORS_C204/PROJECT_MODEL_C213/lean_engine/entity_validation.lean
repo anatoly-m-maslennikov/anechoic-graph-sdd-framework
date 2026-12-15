@@ -171,11 +171,7 @@ def atom_role (family : AtomFamily) (kind : NodeRef) : String :=
   match family with
   | .spec => "Specification"
   | .project_config => "Project Config"
-  | .ticket =>
-    match ticket_filename_code_at kind.name with
-    | some "A" => "Asset"
-    | some "I" => "Issue"
-    | _ => "Task"
+  | .ticket => (ticket_role_at kind.name).getD "Task"
 
 private def atom_role_nodes : List (NodeRef × AtomFamily) :=
   [spec_atom_family, project_config_atom_family, (task_template.ref, .ticket),
@@ -198,7 +194,7 @@ private def accepts_atom_role (target : Endpoint) (reference : String) : Bool :=
   let stable_id := (reference.splitOn "@").headD ""
   ((stable_id.splitOn "-")[1]?).any fun code =>
     atom_role_nodes.any fun (kind, family) =>
-      code == role_abbreviation (atom_role family kind) &&
+      code == role_midfix (atom_role family kind) &&
         (target.allowed_types.isEmpty || target.allowed_types.any fun allowed =>
           atom_relation_endpoint_type allowed &&
             (allowed == atom.ref.name || allowed == atom_relation_source_path ||
@@ -560,7 +556,7 @@ private def validate_compiled_instance (entity : CompiledEntity) (input : Json)
     (resolve_relation_kind : Option RelationKindResolver := none) : Except String Unit := do
   validate_occurrences entity (entity.properties.length + 1) [] input
   validate_instance_identity entity input
-  let abbreviation := role_abbreviation (atom_role entity.family entity.kind)
+  let abbreviation := role_midfix (atom_role entity.family entity.kind)
   let id_values ← instance_values input Atom.Header.Identity.id.ref.path
   let some #[.str id] := id_values | throw "Header.Identity.ID: expected one String"
   unless (id.splitOn "-")[1]? == some abbreviation do

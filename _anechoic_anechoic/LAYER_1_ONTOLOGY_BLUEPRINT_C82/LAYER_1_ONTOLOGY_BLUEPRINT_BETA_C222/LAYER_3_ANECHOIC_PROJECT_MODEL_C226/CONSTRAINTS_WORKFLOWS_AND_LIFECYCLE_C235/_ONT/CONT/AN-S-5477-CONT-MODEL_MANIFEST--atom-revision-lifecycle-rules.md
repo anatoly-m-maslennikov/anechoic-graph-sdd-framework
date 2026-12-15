@@ -9,13 +9,14 @@ Context:
 Relations:
   IS_CONTAINED_BY: C235
   IS_REPLACEMENT_FOR:
+  - AN-S-5477@5
   - AN-S-5477@4
   - AN-S-5477@3
   - AN-S-5477@1
   - AN-S-5477@2
 State:
   Status: active
-  Version: 5
+  Version: 6
 ---
 
 ## Summary
@@ -48,10 +49,10 @@ def ticket_revision_status_applicable (kind : TicketRevisionKind) (status : Stri
   | .asset => true
 
 def ticket_revision_kind (template : AtomTemplate) : Option TicketRevisionKind :=
-  match ticket_filename_code template with
-  | some "T" => some .task
-  | some "I" => some .issue
-  | some "A" => some .asset
+  match ticket_role template with
+  | some "Task" => some .task
+  | some "Issue" => some .issue
+  | some "Asset" => some .asset
   | _ => none
 
 def ticket_template_status_applicable (template : Option AtomTemplate) (status : String) : Bool :=

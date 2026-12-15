@@ -184,10 +184,11 @@ private def validate_semantic_values (sample : Sample) : IO Unit := do
   let with_id := fun value => put sample.input id.ref.path (occurrence id.property.name #[.str value])
   for number in ["123", "1234"] do
     valid "ID with the declared Role code" sample (with_id s!"XY-{code}-{number}")
-  for value in [" ", s!"X-{code}-123", s!"xy-{code}-123", "XY-XYZ-123",
+  for value in [" ", s!"X-{code}-123", s!"xy-{code}-123",
       s!"XY-{code}-12", s!"XY-{code}-12A", s!"XY-{code}-123@2"] do
     invalid "Malformed ID" sample (with_id value) "Header.Identity.ID: Value violates its Property rule"
-  invalid "ID with another Role code" sample (with_id "XY-Z-123") "Header.Identity.ID: expected Role abbreviation"
+  for value in ["XY-Z-123", "XY-XYZ-123"] do
+    invalid "ID with another Role code" sample (with_id value) "Header.Identity.ID: expected Role abbreviation"
   let wrong_role := if sample.role == "Task" then "Issue" else "Task"
   for (path, value) in [
       (["Header", "Identity", "Node kind"], .str "Component"),

@@ -21,6 +21,12 @@ open Lean Anechoic.RelationModel Anechoic.ManifestChecks Anechoic.AtomValidation
     { Atom.Header.Revision.version with child_names := some (.closed_list ["A", "A"]) }].all fun property =>
   (property_declaration_validation.check property).isSome
 
+#guard
+  let accepts := (compile_property_rule Atom.Header.Identity.id string_value_codec).accepts .spec []
+  (accepts (.str "AN-ADA-123")).isOk &&
+    !(accepts (.str "AN-ada-123")).isOk &&
+    !(accepts (.str "AN--123")).isOk
+
 #guard atom_relation_names.contains is_blocked_by.name
 #guard !(atom_relation_names.contains "UNKNOWN_RELATION")
 #guard Component.relations.child_names == some (.closed_list [has_formal_spec.name, has_endpoints.name])

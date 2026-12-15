@@ -1457,5 +1457,10 @@
     "template": "model_manifest",
     "declaration_kind": "supporting",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5834-CONT-MODEL_MANIFEST--package-model-address-manifest.md"
+  },
+  "atom-role-manifest.md": {
+    "template": "manifest",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5856-CONT-MODEL_MANIFEST--atom-role-manifest.md"
   }
 }

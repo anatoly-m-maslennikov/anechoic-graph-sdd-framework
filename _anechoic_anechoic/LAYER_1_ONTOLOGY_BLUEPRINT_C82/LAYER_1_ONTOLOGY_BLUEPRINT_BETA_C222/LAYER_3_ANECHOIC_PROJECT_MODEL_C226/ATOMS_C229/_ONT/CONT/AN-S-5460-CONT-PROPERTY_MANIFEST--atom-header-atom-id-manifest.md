@@ -13,6 +13,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5460@7
   - AN-S-5460@6
   - AN-S-5460@5
   - AN-S-5460@4
@@ -21,7 +22,7 @@ Relations:
   - AN-S-5460@3
 State:
   Status: active
-  Version: 7
+  Version: 8
 ---
 
 ## Summary
@@ -30,7 +31,7 @@ Atom.Header.Atom ID Manifest
 
 ## Meaning
 
-ID identifies the Atom across Versions. Its segments contain two uppercase letters, one or two uppercase letters, and at least three decimal digits, separated by hyphens.
+ID identifies the Atom across Versions. Its segments are a two-letter uppercase Project prefix, the Role code, and at least three decimal digits. Hyphens separate the segments.
 A reference to a specific revision pairs Atom ID with Version.
 
 ## Formal Manifest
@@ -39,6 +40,7 @@ A reference to a specific revision pairs Atom ID with Version.
 import LAYER_1_LEAN_EDSL_C224.model_manifest_anechoic_lean_edsl_manifest
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_manifest_property_declarations
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.property_manifest_atom_header_identity_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.model_manifest_atom_role_manifest
 namespace Anechoic.Model
 open Anechoic.RelationModel
 
@@ -58,7 +60,7 @@ def id : PropertyManifest where
         match value.splitOn "-" with
         | [project_code, code, number] =>
           project_code.length == 2 && project_code.toList.all uppercase &&
-            (code.length == 1 || code.length == 2) && code.toList.all uppercase &&
+            role_midfix_has_format code &&
             number.length ≥ 3 && number.toList.all Char.isDigit
         | _ => false) = true) (fun _ => inferInstance) (some "AN-S-100"))
   }
