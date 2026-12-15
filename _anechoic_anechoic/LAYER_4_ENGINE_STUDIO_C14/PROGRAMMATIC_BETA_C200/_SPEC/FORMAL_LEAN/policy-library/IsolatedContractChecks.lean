@@ -24,7 +24,8 @@ example :
       Api.Reply (CallError ModelCompiler.BuildFailure) Warning := rfl
 theorem public_traits_use_expected_evidence :
     (ModelCompiler.Contract.rebuild_model test_binding).traits =
-    [Trait.classify_errors, Trait.derive_status_from_errors] := rfl
+    [Trait.classify_errors, Trait.derive_status_from_errors, Trait.reply_correlation,
+      Trait.preserve_settlement ModelCompiler.Contract.is_unknown_commit] := rfl
 #guard (ModelCompiler.Contract.rebuild_model test_binding).call_scope == .project_runtime_instance
 theorem public_caller_scope :
     (ModelCompiler.Contract.rebuild_model test_binding).caller = .any_component := rfl

@@ -20,7 +20,7 @@ SOLUTION = "ModelCompilerSolution"
 CHECKS = "SpecConsistency"
 IDEMPOTENCY = "IdempotencyControl"
 ERROR_TRAIT = "BehaviorTraits/classify_invalid_input_and_internal_errors"
-CONTRACT_CHECKS = ("IsolatedContractChecks", "ParentChildContractChecks", "PeerContractChecks")
+CONTRACT_CHECKS = ("IsolatedContractChecks", "ParentChildContractChecks", "PeerContractChecks", "ReplyTraitChecks")
 CONSUMERS = (*CONTRACT_CHECKS, "ModelCompilerRecords", SOLUTION, CHECKS, "CheckDeclaredBehavior", "PilotGuarantees",
              "ModelEngineChecks", IDEMPOTENCY, "IdempotencyCounterexample", "FixtureTrait", "ExtensionControl")
 
@@ -64,6 +64,14 @@ def compile_sources():
 
 READS = '  db.ro := ["atom_processor.mrt_atoms"]\n'
 MUTATIONS = [
+    ("reply_for_another_invocation", "BehaviorTraits/reply_correlation",
+     'expected != "" && reply.invocation_id == expected',
+     'expected != "" && !reply.invocation_id.isEmpty',
+     "BehaviorTraits/reply_correlation", "ReplyObservation.matches_iff"),
+    ("unknown_commit_reported_as_failure", "BehaviorTraits/deliver_every_failure_to_the_caller",
+     "if errors.to_list.any is_unknown then .unknown else .failed",
+     "if errors.to_list.any is_unknown then .failed else .unknown",
+     "ReplyTraitChecks", "unknown_commit_preserves_settlement"),
     ("missing_typed_errors", CONTRACT,
      '  typed_errors := Reply.typed_errors (.invalid_input "Invalid rebuild request")\n', '',
      CONTRACT, "missing_typed_errors"),

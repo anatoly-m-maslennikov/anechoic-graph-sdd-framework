@@ -120,7 +120,8 @@ set -- "$@" "$contract_modules/ModelEngineContract.lean" "$scratch/c213_solution
     "$scratch/ProcessorsContract.lean" "$scratch/ToolsContract.lean" \
     "$root/../policy-library/EndpointContracts.lean" "$root/../policy-library/ParentChildContracts.lean" \
     "$root/../policy-library/PeerContracts.lean" "$root/../policy-library/IsolatedContractChecks.lean" \
-    "$root/../policy-library/ParentChildContractChecks.lean" "$root/../policy-library/PeerContractChecks.lean"
+    "$root/../policy-library/ParentChildContractChecks.lean" "$root/../policy-library/PeerContractChecks.lean" \
+    "$root/../policy-library/ReplyTraitChecks.lean"
 printf '%s\n' 'PASS C213 and C218 Component Contracts and Endpoint Drafts'
 
 checks='EpicPromotionChecks RebuildRetirementChecks RouteChecks FileChecks DatabaseChecks CatalogBindingChecks PublicAdmissionChecks LoaderChecks AnalysisProjectionChecks WorkbenchResultState WorkbenchBindingChecks WorkbenchReplyChecks WorkbenchReplyBindingChecks StorageSqlChecks PipelineExecutionChecks ComponentWiring EndpointAdmissionChecks InvokeToolBinding'

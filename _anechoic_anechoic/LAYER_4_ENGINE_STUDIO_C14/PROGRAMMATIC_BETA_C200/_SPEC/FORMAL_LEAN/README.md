@@ -166,6 +166,7 @@ the Solution rule against elapsed deadlines each retain their own scope.
 - [AN-S-5850@1-draft · End failed invocations without retry or fallback](../../01_draft/AN-S-5850@1-draft-SPEC-BEHAVIOR_TRAIT--end-failed-invocations-without-retry-or-fallback.md)
 - [AN-S-5851@1-draft · Settle operations without elapsed deadlines](../../01_draft/AN-S-5851@1-draft-SPEC-BEHAVIOR_TRAIT--settle-operations-without-elapsed-deadlines.md)
 - [AN-S-5857@1-draft · Typed Errors](../../01_draft/AN-S-5857@1-draft-SPEC-BEHAVIOR_TRAIT--typed-errors.md)
+- [AN-S-5858@1-draft · Reply Correlation](../../01_draft/AN-S-5858@1-draft-SPEC-BEHAVIOR_TRAIT--reply-correlation.md)
 
 The broader Static and QA Policy Atoms mix source evidence rules and
 behavioral evidence. Their revision history and configured checks stay

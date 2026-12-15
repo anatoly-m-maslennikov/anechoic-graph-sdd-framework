@@ -50,6 +50,10 @@ existing Model input check finds a difference from the declared table.
 Report an unknown commit outcome with its transaction ID, preserve
 confirmed effects, and end the invocation.
 
+For an admitted build, bind the reply to its existing attempt ID using
+the observed IPC exchange. Preserve the observed settlement when
+forwarding that reply.
+
 ```lean
 import DatabaseFailure
 import EndpointContracts
@@ -66,6 +70,14 @@ inductive BuildFailure where
   | record_outcome_failed
 
 namespace Contract
+
+def is_unknown_commit : CallError BuildFailure → Bool
+  | .internal_error (.database (.commit_outcome_unknown _)) _ => true
+  | _ => false
+
+def accepts_rebuild_reply (attempt_id : String) (settlement : Settlement)
+    (observed : ReplyObservation (Reply (CallError BuildFailure) Warning)) : Bool :=
+  observed.matches attempt_id && observed.output.preserves_settlement is_unknown_commit settlement
 
 def access : Api.Access where
   imports := [.db_adapter .ro, .db_adapter .rw]
@@ -86,7 +98,8 @@ def rebuild_model (binding : IpcBinding) : IpcContract access where
   output := Reply (CallError BuildFailure) Warning
   typed_errors := Reply.typed_errors (.invalid_input "Invalid rebuild request")
   side_effects := .from_access (.db .rw)
-  traits := [.classify_errors, .derive_status_from_errors]
+  traits := [.classify_errors, .derive_status_from_errors, .reply_correlation,
+    .preserve_settlement is_unknown_commit]
   caller := .any_component
 
 end Contract
