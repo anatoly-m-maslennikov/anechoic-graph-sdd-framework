@@ -9,6 +9,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C235
   IS_REPLACEMENT_FOR:
+  - AN-S-5653@12
   - AN-S-5653@11
   - AN-S-5653@10
   - AN-S-5653@9
@@ -22,7 +23,7 @@ Relations:
   - AN-S-5653@2
 State:
   Status: active
-  Version: 12
+  Version: 13
 ---
 
 ## Summary
@@ -32,14 +33,13 @@ Lifecycle Manifest base types
 ## Meaning
 
 An Atom Revision is the artifact governed by the lifecycle.
-The Atom declares its Family, Role, and allowed Statuses. The lifecycle declares the initial group and permitted group transitions for revisions of Atoms with the selected Roles.
+The Atom declares its Family, Role, and allowed Statuses. Each lifecycle declares its initial group and group transitions for one Atom Role.
 The Model validator checks the declaration before use. A transition resolves through group membership and excludes moves to the same Status.
 
 ## Formal Manifest
 
 ```lean
 import LAYER_2_ANECHOIC_ABSTRACT_MODEL_C225.model_manifest_node_manifest
-import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.model_manifest_atom_family_format
 import LAYER_2_ANECHOIC_ABSTRACT_MODEL_C225.validation_manifest_validation_manifest
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.model_manifest_atom_role_manifest
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.constraint_manifest_atom_status_instance_constraint_manifest
@@ -67,31 +67,27 @@ def LifecycleGroupTransition.matches (rule : LifecycleGroupTransition)
 
 structure LifecycleManifest where
   artifact : NodeRef
-  atom_roles : List String
+  atom_role : String
   initial_group : Atom.Header.Revision.StatusGroup
   transitions : List LifecycleGroupTransition
 
 def lifecycle_manifest_validation : Validation .model LifecycleManifest where
   check := fun lifecycle =>
-    let families := atom_roles_by_family.filter fun (_, roles) => roles.any lifecycle.atom_roles.contains
-    let status_pairs : List (List (Atom.Header.Revision.StatusGroup × Atom.Header.Revision.StatusGroup)) :=
-      families.map fun (family, _) =>
-        let statuses := atom_status_groups family
-        statuses.flatMap fun (source, source_group) =>
-          statuses.filterMap fun (target, target_group) =>
-            if source == target then none else some (source_group, target_group)
+    let statuses := atom_status_groups_for_role lifecycle.atom_role
+    let status_pairs := statuses.flatMap fun (source, source_group) =>
+      statuses.filterMap fun (target, target_group) =>
+        if source == target then none else some (source_group, target_group)
     Validation.require (lifecycle.artifact == atom_revision.ref)
       "The artifact governed by this lifecycle must be an Atom Revision" <|>
-    Validation.require (!lifecycle.atom_roles.isEmpty && decide lifecycle.atom_roles.Nodup &&
-      lifecycle.atom_roles.all atom_role_names.contains)
-      "A lifecycle must declare one or more distinct Atom Roles from the Model" <|>
-    Validation.require (lifecycle.initial_group == .editing && families.all fun (family, _) =>
-      (atom_statuses_in_group family lifecycle.initial_group).length == 1)
-      "The initial group must be Editing and identify exactly one Status per Atom family" <|>
-    Validation.require (status_pairs.all fun pairs => lifecycle.transitions.all fun rule =>
-      pairs.any fun (source, target) => rule.matches source target)
-      "Each group transition must match a pair of distinct Statuses for each applicable Atom family" <|>
-    Validation.require (status_pairs.all fun pairs => pairs.all fun (source, target) =>
+    Validation.require (atom_role_names.contains lifecycle.atom_role)
+      "A lifecycle must declare one Atom Role from the Model" <|>
+    Validation.require (lifecycle.initial_group == .editing &&
+      (statuses.filter (fun (_, group) => group.is_within lifecycle.initial_group)).length == 1)
+      "The initial group must be Editing and identify exactly one Status for the Atom Role" <|>
+    Validation.require (lifecycle.transitions.all fun rule =>
+      status_pairs.any fun (source, target) => rule.matches source target)
+      "Each group transition must match a pair of distinct Statuses for the Atom Role" <|>
+    Validation.require (status_pairs.all fun (source, target) =>
       match lifecycle.transitions.filter (fun rule => rule.matches source target) with
       | [] => true
       | [_] => source.allows_move target

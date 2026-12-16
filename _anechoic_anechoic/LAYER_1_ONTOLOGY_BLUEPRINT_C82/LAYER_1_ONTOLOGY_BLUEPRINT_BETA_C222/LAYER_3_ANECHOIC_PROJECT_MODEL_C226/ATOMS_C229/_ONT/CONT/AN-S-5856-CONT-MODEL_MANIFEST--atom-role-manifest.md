@@ -9,12 +9,13 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5856@4
   - AN-S-5856@3
   - AN-S-5856@2
   - AN-S-5856@1
 State:
   Status: active
-  Version: 4
+  Version: 5
 ---
 
 ## Summary
@@ -33,7 +34,21 @@ namespace Anechoic.Model
 
 def specification_atom_role : String := "Specification"
 
-def ticket_atom_roles : List String := ["Task", "Issue", "Asset"]
+inductive TicketAtomRole where
+  | task | issue | asset
+  deriving DecidableEq
+
+def TicketAtomRole.all : List TicketAtomRole := [.task, .issue, .asset]
+
+def TicketAtomRole.role_name : TicketAtomRole → String
+  | .task => "Task"
+  | .issue => "Issue"
+  | .asset => "Asset"
+
+def TicketAtomRole.of_role_name (role : String) : Option TicketAtomRole :=
+  TicketAtomRole.all.find? (·.role_name == role)
+
+def ticket_atom_roles : List String := TicketAtomRole.all.map TicketAtomRole.role_name
 
 def default_project_config_role : String := "Project Config"
 
@@ -47,6 +62,9 @@ def atom_roles_by_family : List (AtomFamily × List String) := [
   (.project_config, project_config_atom_roles),
   (.ticket, ticket_atom_roles)
 ]
+
+def atom_role_family (role : String) : Option AtomFamily :=
+  (atom_roles_by_family.find? (fun (_, roles) => roles.contains role)).map Prod.fst
 
 def atom_role_names : List String :=
   atom_roles_by_family.flatMap Prod.snd

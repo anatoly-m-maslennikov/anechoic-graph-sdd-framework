@@ -9,6 +9,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5480@9
   - AN-S-5480@8
   - AN-S-5480@7
   - AN-S-5480@6
@@ -19,7 +20,7 @@ Relations:
   - AN-S-5480@3
 State:
   Status: active
-  Version: 9
+  Version: 10
 ---
 
 ## Summary
@@ -30,6 +31,7 @@ Atom Status Instance Constraint Manifest
 
 ```lean
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.model_manifest_atom_family_format
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.model_manifest_atom_role_manifest
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.property_manifest_atom_header_atom_family_manifest
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.property_manifest_atom_header_state_status_manifest
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.model_manifest_base_status_values_manifest
@@ -67,16 +69,20 @@ def atom_statuses_in_group (family : AtomFamily) (group : Atom.Header.Revision.S
 def current_ticket_statuses : List String :=
   atom_statuses_in_group .ticket .current
 
-inductive TicketAtomRole where
-  | task | issue | asset
-  deriving DecidableEq
-
 def ticket_role_allows_status (role : TicketAtomRole) (status : String) : Bool :=
   let completion_status := match role with
     | .task | .asset => "done"
     | .issue => "resolved"
   (allowed_atom_statuses .ticket).contains status &&
     (!atom_status_in_group .ticket status .complete || status == "canceled" || status == completion_status)
+
+def atom_status_groups_for_role (role : String) : List (String × Atom.Header.Revision.StatusGroup) :=
+  match atom_role_family role with
+  | none => []
+  | some .ticket =>
+    (atom_status_groups .ticket).filter fun (status, _) =>
+      (TicketAtomRole.of_role_name role).any (fun ticket_role => ticket_role_allows_status ticket_role status)
+  | some family => atom_status_groups family
 
 def atom_status_constraint : InstanceConstraint (AtomFamily × String) where
   name := "Atom Status by Family"

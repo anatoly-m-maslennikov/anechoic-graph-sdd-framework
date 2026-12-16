@@ -9,13 +9,14 @@ Context:
 Relations:
   IS_CONTAINED_BY: C235
   IS_REPLACEMENT_FOR:
+  - AN-S-5859@5
   - AN-S-5859@4
   - AN-S-5859@3
   - AN-S-5859@2
   - AN-S-5859@1
 State:
   Status: active
-  Version: 5
+  Version: 6
 ---
 
 ## Summary
@@ -36,7 +37,7 @@ import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.CONSTRAINTS_WORKFLOWS_AND_LIFECYCLE_C
 namespace Anechoic.Model
 
 def project_config_revision_lifecycle : LifecycleManifest :=
-  { specification_atom_revision_lifecycle with atom_roles := project_config_atom_roles }
+  { specification_atom_revision_lifecycle with atom_role := default_project_config_role }
 
 end Anechoic.Model
 ```

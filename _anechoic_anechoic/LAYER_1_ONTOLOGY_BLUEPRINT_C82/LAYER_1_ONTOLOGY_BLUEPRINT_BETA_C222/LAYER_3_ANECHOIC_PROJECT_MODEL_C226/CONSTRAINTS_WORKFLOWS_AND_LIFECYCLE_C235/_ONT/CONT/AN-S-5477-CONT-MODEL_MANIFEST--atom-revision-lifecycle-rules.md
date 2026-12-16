@@ -9,6 +9,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C235
   IS_REPLACEMENT_FOR:
+  - AN-S-5477@14
   - AN-S-5477@13
   - AN-S-5477@12
   - AN-S-5477@11
@@ -24,7 +25,7 @@ Relations:
   - AN-S-5477@2
 State:
   Status: active
-  Version: 14
+  Version: 15
 ---
 
 ## Summary
@@ -49,7 +50,7 @@ import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.constraint_manifest_atom_s
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.CONSTRAINTS_WORKFLOWS_AND_LIFECYCLE_C235.model_manifest_lifecycle_manifest_base_types
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.model_manifest_status_group_manifest
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.model_manifest_ticket_filename_code_manifest
-import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.CONSTRAINTS_WORKFLOWS_AND_LIFECYCLE_C235.lifecycle_manifest_ticket_revision_lifecycle_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.model_manifest_atom_role_manifest
 namespace Anechoic.Model
 open Anechoic.RelationModel
 
@@ -75,30 +76,27 @@ def atom_revision_status_move (family : AtomFamily) (edge : LifecycleTransition)
   | _, _ => false
 
 def ticket_atom_role (template : AtomTemplate) : Option TicketAtomRole :=
-  match ticket_role template with
-  | some "Task" => some .task
-  | some "Issue" => some .issue
-  | some "Asset" => some .asset
-  | _ => none
+  (ticket_role template).bind TicketAtomRole.of_role_name
 
 def ticket_template_status_applicable (template : Option AtomTemplate) (status : String) : Bool :=
   !atom_status_in_group .ticket status .complete ||
     (template.bind ticket_atom_role).any (fun role => ticket_role_allows_status role status)
 
-def find_lifecycle_transition (lifecycle : LifecycleManifest) (family : AtomFamily)
+def ticket_atom_revision_transitions : List LifecycleGroupTransition := [
+  { from_group := .editing, to_group := .current, archive_replaced_revisions := true },
+  { from_group := .current, to_group := .current },
+  { from_group := .editing, to_group := .archived },
+  { from_group := .current, to_group := .archived }
+]
+
+def find_lifecycle_transition (lifecycle : LifecycleManifest)
     (from_status to_status : String) : Option LifecycleTransition := do
   guard (from_status != to_status)
-  let source ← atom_status_group family from_status
-  let target ← atom_status_group family to_status
+  let statuses := atom_status_groups_for_role lifecycle.atom_role
+  let source ← (statuses.find? (·.1 == from_status)).map Prod.snd
+  let target ← (statuses.find? (·.1 == to_status)).map Prod.snd
   let [rule] := lifecycle.transitions.filter (fun rule => rule.matches source target) | none
   return { from_status, to_status, archive_replaced_revisions := rule.archive_replaced_revisions }
-
-def find_ticket_lifecycle_transition (kind : TicketAtomRole) (from_status : String)
-    (to_status : String) : Option LifecycleTransition := do
-  let edge ← find_lifecycle_transition ticket_revision_lifecycle .ticket from_status to_status
-  guard (ticket_role_allows_status kind edge.from_status &&
-    ticket_role_allows_status kind edge.to_status)
-  return edge
 
 end Anechoic.Model
 ```

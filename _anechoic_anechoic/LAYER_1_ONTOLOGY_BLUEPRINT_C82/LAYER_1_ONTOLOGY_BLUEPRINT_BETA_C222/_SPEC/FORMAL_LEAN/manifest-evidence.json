@@ -1367,9 +1367,17 @@
     "template": "lifecycle_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CONSTRAINTS_WORKFLOWS_AND_LIFECYCLE_C235/_ONT/OCCU/AN-S-5859-OCCU-LIFECYCLE_MANIFEST--project-config-revision-lifecycle-manifest.md"
   },
-  "ticket-revision-lifecycle-manifest.md": {
+  "task-atom-revision-lifecycle-manifest.md": {
     "template": "lifecycle_manifest",
-    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CONSTRAINTS_WORKFLOWS_AND_LIFECYCLE_C235/_ONT/OCCU/AN-S-5739-OCCU-LIFECYCLE_MANIFEST--ticket-revision-lifecycle-manifest.md"
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CONSTRAINTS_WORKFLOWS_AND_LIFECYCLE_C235/_ONT/OCCU/AN-S-5739-OCCU-LIFECYCLE_MANIFEST--task-atom-revision-lifecycle-manifest.md"
+  },
+  "issue-atom-revision-lifecycle-manifest.md": {
+    "template": "lifecycle_manifest",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CONSTRAINTS_WORKFLOWS_AND_LIFECYCLE_C235/_ONT/OCCU/AN-S-5861-OCCU-LIFECYCLE_MANIFEST--issue-atom-revision-lifecycle-manifest.md"
+  },
+  "asset-atom-revision-lifecycle-manifest.md": {
+    "template": "lifecycle_manifest",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CONSTRAINTS_WORKFLOWS_AND_LIFECYCLE_C235/_ONT/OCCU/AN-S-5862-OCCU-LIFECYCLE_MANIFEST--asset-atom-revision-lifecycle-manifest.md"
   },
   "ticket-filename-code-manifest.md": {
     "template": "manifest",

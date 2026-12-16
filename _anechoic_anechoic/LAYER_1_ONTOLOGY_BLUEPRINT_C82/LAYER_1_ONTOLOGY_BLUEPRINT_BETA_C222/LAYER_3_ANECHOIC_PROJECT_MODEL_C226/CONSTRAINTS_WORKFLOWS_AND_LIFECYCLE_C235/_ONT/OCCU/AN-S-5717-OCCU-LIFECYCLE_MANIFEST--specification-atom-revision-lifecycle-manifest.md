@@ -9,6 +9,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C235
   IS_REPLACEMENT_FOR:
+  - AN-S-5717@11
   - AN-S-5717@10
   - AN-S-5717@9
   - AN-S-5717@8
@@ -21,7 +22,7 @@ Relations:
   - AN-S-5717@3
 State:
   Status: active
-  Version: 11
+  Version: 12
 ---
 
 ## Summary
@@ -46,7 +47,7 @@ open Anechoic.RelationModel
 
 def specification_atom_revision_lifecycle : LifecycleManifest where
   artifact := atom_revision.ref
-  atom_roles := [specification_atom_role]
+  atom_role := specification_atom_role
   initial_group := .editing
   transitions := [
     { from_group := .editing, to_group := .ready_for_activation, archive_replaced_revisions := true },

@@ -24,7 +24,7 @@ Relations:
   - AN-S-5739@2
   - AN-S-5739@3
 State:
-  Status: active
+  Status: archived
   Version: 15
 ---
 

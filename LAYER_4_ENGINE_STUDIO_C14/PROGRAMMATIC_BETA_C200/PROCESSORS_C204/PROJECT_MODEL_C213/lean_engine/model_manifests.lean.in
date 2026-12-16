@@ -94,6 +94,30 @@ example : (⟨"Example", .project, ⟨"Family"⟩, "example", ["EXAMPLE"], false
 
 #guard workflow_template.accepts "workflow"
 
+open Lean in
+run_cmd do
+  let env ← getEnv
+  let mut declarations : Array (TSyntax `term) := #[]
+  for imported in env.header.imports do
+    if let some index := env.getModuleIdx? imported.module then
+      for declaration in env.header.moduleData[index]!.constants do
+        if declaration.type.isConstOf ``LifecycleManifest then
+          declarations := declarations.push ⟨(mkIdent declaration.name).raw⟩
+  Elab.Command.elabCommand (← `(def $(mkIdent `atom_revision_lifecycles) :
+    List LifecycleManifest := [$declarations,*]))
+
+#guard (atom_revision_lifecycles.map (·.atom_role)).isPerm atom_role_names
+
+def find_atom_revision_lifecycle (role : String) : Option LifecycleManifest :=
+  match atom_revision_lifecycles.filter (·.atom_role == role) with
+  | [lifecycle] => some lifecycle
+  | _ => none
+
+def find_ticket_lifecycle_transition (role : TicketAtomRole) (from_status to_status : String) :
+    Option LifecycleTransition := do
+  let lifecycle ← find_atom_revision_lifecycle role.role_name
+  find_lifecycle_transition lifecycle from_status to_status
+
 -- Allowed Atom Relation names
 
 -- Header.Relations
