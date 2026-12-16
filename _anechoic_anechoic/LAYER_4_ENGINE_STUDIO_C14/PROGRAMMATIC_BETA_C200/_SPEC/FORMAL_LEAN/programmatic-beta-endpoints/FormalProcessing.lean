@@ -73,23 +73,6 @@ def triggerFields : List (String × Shape) :=
 def triggeredProcessor (spec : Contract) : Contract :=
   { spec with input := { required := [runtimeScopeField] } }
 
-def build_model : Contract :=
-  let builder := triggeredProcessor compileModelAndTemplates
-  let report := [("attempt_id", Shape.text), ("warnings",
-    .array (.record [("source", .text), ("diagnostic", .text)] []))]
-  let outcomes : List SuccessEffectCase :=
-    [⟨.record (("settlement", .literal "committed") :: ("tables_commit", digest) :: report) [],
-      [.derived, .appliedHash, .buildRecords]⟩,
-     ⟨.record (("settlement", .literal "no_project_input") :: report) [],
-      [.buildRecords]⟩]
-  { builder with
-    name := "build_model"
-    callers := components.map Principal.component
-    output := .alternatives (outcomes.map (·.output))
-    success_effects := outcomes
-    cases := builder.cases.map fun branch =>
-      if branch.kind == .succeeded then success ((outcomes.flatMap (·.effects)).eraseDups) else branch }
-
 def processorContract (spec : Contract) : Contract :=
   match spec.owner, spec.name with
   | .processors, "prepare_schema" =>

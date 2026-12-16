@@ -92,7 +92,6 @@ def build_stage2_project_model (canonical_hash : String) (serving : ServedModel)
   let paths := active.map (·.source.path)
   if let some path := paths.find? (fun path => paths.count path > 1) then
     return ⟨.failed (.repeated_project_manifest_path path) (.canonical canonical_hash), []⟩
-  if active.isEmpty then return decide_project_model_build canonical_hash false [] baseline
   let layers := active.foldl (fun layers entry => layers.insert entry.module_name .project)
     ({} : Std.HashMap Lean.Name ModelLayer)
   let layers := canonical.foldl (fun layers entry => layers.insert entry.module_name entry.layer) layers
@@ -116,7 +115,8 @@ def build_stage2_project_model (canonical_hash : String) (serving : ServedModel)
       if pin.canonical_hash != canonical_hash then return .stopped (.ok pin)
       return .accepted (next, pin)
   let all_warnings := warnings.toList ++ result.skipped.map (fun (entry, issue) => admission_warning entry issue)
-  return decide_project_model_build canonical_hash (result.stopped.isNone && result.accepted.isEmpty)
+  return decide_project_model_build canonical_hash
+    (!active.isEmpty && result.stopped.isNone && result.accepted.isEmpty)
     all_warnings (result.stopped.getD (.ok result.state.2))
 
 end Anechoic.Model.Stage2

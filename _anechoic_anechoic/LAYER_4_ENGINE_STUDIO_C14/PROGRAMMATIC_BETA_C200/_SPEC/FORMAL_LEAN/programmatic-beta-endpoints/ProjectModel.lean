@@ -2,18 +2,23 @@ import Processors
 
 namespace Anechoic.Programmatic.Endpoint
 
-/-- A validated build commits; an empty Project input has no publication effect. -/
-def modelSettlements (committed : Shape) : Shape :=
-  .alternatives [committed, .record [("settlement", .literal "no_project_input")] []]
-
-/-- The Model Manifest set pins the entity, relation, and Occurrent declarations. -/
 def compileModelAndTemplates : Contract :=
   let sourcePins : List (String × Shape) := [("model_manifest_set", digest), ("template_set", digest)]
   contract .projectModel "compileModelAndTemplates" .compileModelAndTemplates .internal [.component .engineRuntime]
     { required := formalDispatchFields ++ sourcePins }
-    (modelSettlements (formalProcessorReceipt "project_model" sourcePins
-      [("compiled_model", boundTable), ("resolved_templates", boundTable)]))
+    (formalProcessorReceipt "project_model" sourcePins
+      [("compiled_model", boundTable), ("resolved_templates", boundTable)])
     [success [.derived, .appliedHash], failure [.invalidBasis, .sourceRead, .validation, .sql], uncertainty]
+
+def build_model : Contract :=
+  { compileModelAndTemplates with
+    name := "build_model"
+    callers := components.map Principal.component
+    input := { required := [runtimeScopeField] }
+    output := .record [("attempt_id", .text), ("warnings",
+      .array (.record [("source", .text), ("diagnostic", .text)] []))] []
+    cases := compileModelAndTemplates.cases.map fun branch =>
+      if branch.kind == .succeeded then success [.derived, .appliedHash, .buildRecords] else branch }
 
 def projectModelEndpoints : List Contract := [compileModelAndTemplates]
 

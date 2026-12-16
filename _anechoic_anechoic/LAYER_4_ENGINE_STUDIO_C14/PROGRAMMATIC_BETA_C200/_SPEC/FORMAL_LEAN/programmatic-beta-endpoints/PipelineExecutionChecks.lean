@@ -81,16 +81,13 @@ example :
     !isAdmittedEndpoint activate_formal_basis = true := by decide
 
 example :
-    let noInput := [("settlement", Value.text "no_project_input")]
-    let recorded := noInput ++ [("attempt_id", .text "attempt"), ("warnings", .array [])]
-    acceptsReply compileModelAndTemplates (.succeeded (.object noInput)) &&
-    acceptsReply build_model (.succeeded (.object recorded)) &&
-    !acceptsReply build_model (.succeeded (.object noInput)) &&
-    !acceptsReply (endpointContract compileStructure) (.succeeded (.object noInput)) &&
-    !acceptsReply compileModelAndTemplates
-      (.succeeded (.object [("settlement", .text "committed")])) &&
-    !acceptsReply (endpointContract compileModelAndTemplates)
-      (.succeeded (.object (recorded ++ [("tables_commit", .text "unexpected")]))) := by decide
+    let spec := endpointContract compileModelAndTemplates
+    let report := [("attempt_id", Value.text "attempt"), ("warnings", .array [])]
+    acceptsReply spec (.succeeded (.object report)) &&
+    !acceptsReply spec (.succeeded (.object (("settlement", .text "no_project_input") :: report))) &&
+    !acceptsReply (endpointContract compileStructure)
+      (.succeeded (.object [("settlement", .text "no_project_input")])) &&
+    !acceptsReply spec (.succeeded (.object (("tables_commit", .text "internal") :: report))) := by decide
 
 example :
     let structureContract := endpointContract compileStructure
@@ -104,15 +101,8 @@ example :
 
 example :
     let report := [("attempt_id", Value.text "attempt"), ("warnings", .array [])]
-    let committed : Value := .object (("settlement", Value.text "committed") ::
-      ("tables_commit", .text "model-commit") :: report)
-    let noInput : Value := .object (("settlement", Value.text "no_project_input") :: report)
-    let fileEffects := build_model.success_effects.map (fun outcome => { outcome with effects := [.file] })
-    confirmedSuccessEffects build_model committed == some [.derived, .appliedHash, .buildRecords] &&
-    confirmedSuccessEffects build_model noInput == some [.buildRecords] &&
-    (confirmedSuccessEffects build_model (.object [("settlement", .text "committed")])).isNone &&
-    !validContract { build_model with success_effects := build_model.success_effects.drop 1 } &&
-    !validContract { build_model with success_effects := fileEffects } := by decide
+    confirmedSuccessEffects build_model (.object report) == some [.derived, .appliedHash, .buildRecords] &&
+    (confirmedSuccessEffects build_model (.object [])).isNone := by decide
 
 example :
     let key : SectionKey := ⟨"AN-S-123", .identity⟩

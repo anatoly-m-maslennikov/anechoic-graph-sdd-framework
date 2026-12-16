@@ -7,6 +7,8 @@ def digest : Shape := .text
 def scopeFields : List (String × Shape) :=
   [("project", .text), ("runtime", .text), ("instance_id", .text)]
 
+def runtimeScopeField : String × Shape := ("scope", .record scopeFields [])
+
 def generationFields : List (String × Shape) :=
   [("generation", digest), ("coverage", strings)]
 

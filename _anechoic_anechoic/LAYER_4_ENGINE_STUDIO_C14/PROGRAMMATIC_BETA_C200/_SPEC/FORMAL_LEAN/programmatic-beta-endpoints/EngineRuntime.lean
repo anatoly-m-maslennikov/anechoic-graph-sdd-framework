@@ -3,8 +3,6 @@ import RebuildTargets
 
 namespace Anechoic.Programmatic.Endpoint
 
-def runtimeScopeField : String × Shape := ("scope", .record scopeFields [])
-
 def bootstrapReceipt : Shape := .record
   [runtimeScopeField, ("publisher", .literal "atom_projection"),
    ("framework_version", .text), ("bootstrap_model_sha256", digest),

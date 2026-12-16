@@ -97,7 +97,7 @@ def verify(model_path, lean=None):
         identity("FX-S-102@1", "component_manifest", id="C218", name="Atom Revision Lifecycle Tools", parent="C205"),
         identity("FX-S-113@1", "component_manifest", id="C204", name="Processors", parent="C14"),
         identity("FX-S-114@1", "component_manifest", id="C205", name="Tools", parent="C14"),
-        identity("FX-S-103@1", "endpoint_manifest", id="EP1", name="rebuild_model", owner="C213"),
+        identity("FX-S-103@1", "endpoint_manifest", id="EP1", name="build_model", owner="C213"),
         identity("FX-S-104@1", "endpoint_manifest", id="EP2", name="atom_lifecycle_create_update_atom", owner="C218"),
         identity("FX-S-105@1", "endpoint_manifest", id="EP3", name="atom_lifecycle_change_atom_status", owner="C218"),
         {

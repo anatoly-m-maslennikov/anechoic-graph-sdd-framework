@@ -124,6 +124,8 @@ Manifests and Templates from `atom_processor.mrt_atoms`.
 Start with the full Canonical Model. Add Project Config Manifests one
 at a time using the same compiler, checks, and diagnostics. The
 surviving Model is the full Project Model.
+An empty Project Config roster produces the Canonical Model through
+the same build and publication flow.
 
 Project Config may add any Manifest kind admitted by the Canonical
 Model. An added Template can target any Atom family. Validate each
