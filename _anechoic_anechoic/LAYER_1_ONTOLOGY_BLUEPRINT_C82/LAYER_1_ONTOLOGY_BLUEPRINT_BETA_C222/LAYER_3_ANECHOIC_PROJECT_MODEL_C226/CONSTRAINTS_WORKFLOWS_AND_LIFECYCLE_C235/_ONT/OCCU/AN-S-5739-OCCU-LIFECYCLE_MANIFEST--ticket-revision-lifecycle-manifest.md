@@ -9,6 +9,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C235
   IS_REPLACEMENT_FOR:
+  - AN-S-5739@10
   - AN-S-5739@9
   - AN-S-5739@8
   - AN-S-5739@7
@@ -20,7 +21,7 @@ Relations:
   - AN-S-5739@3
 State:
   Status: active
-  Version: 10
+  Version: 11
 ---
 
 ## Summary
@@ -56,10 +57,12 @@ def ticket_revision_lifecycle : LifecycleManifest where
   initial_status := "draft"
   transitions :=
     let current := current_ticket_statuses
-    (current.map fun target => { from_status := "draft", to_status := target, archive_replaced_revisions := true }) ++
-      (current.flatMap fun source =>
-        (current.filter (· != source)).map fun target => { from_status := source, to_status := target }) ++
-      (("draft" :: current).map fun source => { from_status := source, to_status := "archived" })
+    List.flatten [
+      LifecycleTransition.between (from_statuses := ["draft"]) (to_statuses := current)
+        (archive_replaced_revisions := true),
+      LifecycleTransition.between (from_statuses := current) (to_statuses := current),
+      LifecycleTransition.between (from_statuses := "draft" :: current) (to_statuses := ["archived"])
+    ]
 
 end Anechoic.Model
 ```

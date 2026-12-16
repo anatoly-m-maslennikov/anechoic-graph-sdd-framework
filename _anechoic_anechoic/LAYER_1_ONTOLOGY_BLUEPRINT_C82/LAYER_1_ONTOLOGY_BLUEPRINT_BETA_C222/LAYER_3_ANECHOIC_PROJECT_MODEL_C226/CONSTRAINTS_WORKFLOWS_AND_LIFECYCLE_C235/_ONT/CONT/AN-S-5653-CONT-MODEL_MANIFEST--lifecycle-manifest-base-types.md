@@ -9,6 +9,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C235
   IS_REPLACEMENT_FOR:
+  - AN-S-5653@7
   - AN-S-5653@6
   - AN-S-5653@5
   - AN-S-5653@4
@@ -17,7 +18,7 @@ Relations:
   - AN-S-5653@2
 State:
   Status: active
-  Version: 7
+  Version: 8
 ---
 
 ## Summary
@@ -27,7 +28,7 @@ Lifecycle Manifest base types
 ## Meaning
 
 A lifecycle declares its initial Status, permitted transitions, and any replacement archival.
-The Model validator checks the declaration before use.
+The Model validator checks the declaration before use. A transition between status lists excludes moves to the same status.
 
 ## Formal Manifest
 
@@ -40,6 +41,13 @@ structure LifecycleTransition where
   to_status : String
   archive_replaced_revisions : Bool := false
   deriving DecidableEq, Repr
+
+def LifecycleTransition.between (from_statuses to_statuses : List String)
+    (archive_replaced_revisions : Bool := false) : List LifecycleTransition :=
+  from_statuses.flatMap fun from_status =>
+    to_statuses.filterMap fun to_status =>
+      if from_status == to_status then none
+      else some { from_status, to_status, archive_replaced_revisions }
 
 structure LifecycleManifest where
   subject : String
