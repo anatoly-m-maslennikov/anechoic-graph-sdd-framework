@@ -63,6 +63,11 @@ The starting map is C200 Programmatic Beta with these owners. Verify the map aga
 
 For each mapped source region, identify its owning Component and, where applicable, its Endpoint by ID. Record the exported handler, callers, access, side effects, Contract, Solution, and verification evidence.
 
+Deliver all formal source blocks to the owning Component packages. Copy
+the authored bodies byte for byte and compile their imports directly.
+Record the source revision, section, digest, and delivered file. Keep
+Lean, Python carrier declarations, and SQL in their authored languages.
+
 Reuse the Realization Graph and Spec Bind checks from [AN-T-4321](AN-T-4321@1-draft-EPIC--lean-spec-and-realization-validation.md).
 
 Use a Component for a distinct responsibility with its own boundary. Use an Endpoint for a callable capability of that Component. A Basic Endpoint owns its full implementation. An Endpoint with sub-endpoints owns its own logic and calls. Each sub-endpoint owns its source region.
@@ -96,5 +101,6 @@ Read back staging rows, issues, and attempt outcomes. Check the same committed s
 ## Definition of Done
 
 - Each v0.6 Component and Endpoint in scope has a verified declaration and an exact source binding or an explicit implementation gap. Every bound region has an owner. Lean, source checks, and execution controls provide evidence for the claimed behavior.
+- The Component package delivery accounts for each formal block and verifies imports against the delivered sources.
 - The C211 decision records the source and fixture evidence for reuse or a fresh implementation. The selected loader passes the shared fixture set and writes only its declared staging and operational records.
 - Record evidence against each stage. The MVP is complete when the local builder chain and the subsequent MCP lifecycle flow pass. Verify the remaining Studio scope separately.

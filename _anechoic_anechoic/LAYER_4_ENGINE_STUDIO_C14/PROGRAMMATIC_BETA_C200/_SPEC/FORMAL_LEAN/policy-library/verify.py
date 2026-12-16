@@ -11,6 +11,7 @@ from tempfile import TemporaryDirectory
 
 from behavior_traits import trait_sources
 from contract_mutations import verify_contract_mutations
+from formal_delivery import section_bytes
 
 ROOT = Path(__file__).resolve().parent
 BACKEND = "FormalSpecBackend"
@@ -27,16 +28,7 @@ CONSUMERS = (*CONTRACT_CHECKS, "ModelCompilerRecords", SOLUTION, CHECKS, "CheckD
 
 def component_contract(folder, pattern):
     atom, = (ROOT.parents[2] / folder / "01_draft").glob(pattern)
-    marker = "\n## Component Contract\n"
-    source = atom.read_text()
-    if source.count(marker) != 1:
-        raise ValueError(f"{atom}: expected one Component Contract block")
-    section = source.split(marker, 1)[1].split("\n## ", 1)[0]
-    _, opening, body = section.partition("\n```lean\n")
-    code, closing, _ = body.partition("\n```")
-    if not opening or not closing or not code.strip():
-        raise ValueError(f"{atom}: expected a closed, nonempty Component Contract")
-    return code + "\n"
+    return section_bytes(atom, "Component Contract", "lean").decode()
 
 
 def compile_sources():
