@@ -19,10 +19,10 @@ compileStructure
 ## Identity
 
 ```lean
-import EndpointAdmission
-import ErrorPolicy
+import C214
 
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
+open FormalSpec.Api CanonBuilder StructureBuilder
 
 def entryIdentity : EntryIdentity := ⟨.projectStructure, "compileStructure", .endpoint⟩
 ```
@@ -36,12 +36,36 @@ The reply includes warnings for skipped identities and their dependents.
 ## Contract declaration
 
 ```lean
-def entryContract : Contract := endpointContract compileStructure
+def entryContract (binding : IpcBinding) : IpcContract StructureBuilder.access where
+  binding := binding
+  call_scope := .project_runtime_instance
+  input := .call "compileStructure"
+  output := BuildReply
+  typed_errors := FormalSpec.Api.Reply.typed_errors (.invalid_input "Invalid Structure build request")
+  side_effects := .from_access (.db .rw)
+  traits := [.derive_status_from_errors, .reply_correlation, .preserve_settlement is_unknown_commit]
+  caller := .only [.component "Engine Runtime"]
 ```
 
 ## Solution declaration
 
 ```lean
-def entrySolution : Option (List Step) :=
-  ((admittedComponentInventory .projectStructure).direct.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
+@[solution_function]
+def compileStructure (invocation : Invocation StructureBuilder.Basis) :
+    BuildSolution invocation StructureBuilder.Candidate where
+  publication :=
+    read_inputs fun inputs =>
+      compile_inputs inputs fun identities =>
+        commit_publication_and_applied_hashes identities StructureBuilder.access
+  complete := fun outcome persist =>
+    reply (record_build_outcome invocation outcome persist)
 ```
+
+Read the committed Model, resolved Templates, and active identities.
+Compile valid Project, Component, and Endpoint identities. Report skipped
+identities and their dependents as warnings. With no usable Project,
+publish empty identity sets and the warnings.
+
+Commit the accepted identities and Last handled hashes together. Record
+the attempt and diagnostics before replying. If a step fails, end that
+build path and preserve its errors, warnings, and known effects.

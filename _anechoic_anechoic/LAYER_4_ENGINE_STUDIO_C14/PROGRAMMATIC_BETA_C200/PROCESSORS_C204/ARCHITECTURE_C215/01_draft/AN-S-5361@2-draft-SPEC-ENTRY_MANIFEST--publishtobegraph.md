@@ -19,10 +19,10 @@ publishToBeGraph
 ## Identity
 
 ```lean
-import EndpointAdmission
-import ErrorPolicy
+import C215
 
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
+open FormalSpec.Api CanonBuilder FormalSpecBuilder
 
 def entryIdentity : EntryIdentity := ⟨.architecture, "publishToBeGraph", .endpoint⟩
 ```
@@ -36,12 +36,36 @@ Report warnings for the skipped Endpoint Specs and their dependents.
 ## Contract declaration
 
 ```lean
-def entryContract : Contract := endpointContract publishToBeGraph
+def entryContract (binding : IpcBinding) : IpcContract FormalSpecBuilder.access where
+  binding := binding
+  call_scope := .project_runtime_instance
+  input := .call "publishToBeGraph"
+  output := BuildReply
+  typed_errors := FormalSpec.Api.Reply.typed_errors (.invalid_input "Invalid Formal Spec build request")
+  side_effects := .from_access (.db .rw)
+  traits := [.derive_status_from_errors, .reply_correlation, .preserve_settlement is_unknown_commit]
+  caller := .only [.component "Engine Runtime"]
 ```
 
 ## Solution declaration
 
 ```lean
-def entrySolution : Option (List Step) :=
-  ((admittedComponentInventory .architecture).direct.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
+@[solution_function]
+def publishToBeGraph (invocation : Invocation FormalSpecBuilder.Basis) :
+    BuildSolution invocation FormalSpecBuilder.Candidate where
+  publication :=
+    read_inputs fun inputs =>
+      compile_inputs inputs fun checked_specs =>
+        commit_publication_and_applied_hashes checked_specs FormalSpecBuilder.access
+  complete := fun outcome persist =>
+    reply (record_build_outcome invocation outcome persist)
 ```
+
+Read the committed Model and Structure with the active Formal Spec
+declarations. Check each declaration and its calls. Report rejected
+Specs and their dependents as warnings. Publish the checked set, which
+can be empty.
+
+Commit the Formal Spec and Last handled hashes together. Record the
+attempt and diagnostics before replying. If a step fails, end that
+build path and preserve its errors, warnings, and known effects.

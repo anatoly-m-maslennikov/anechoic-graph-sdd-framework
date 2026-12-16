@@ -131,6 +131,13 @@ extract_lean_section "$c213_manifest" '## Solution' "$scratch/c213_solution.lean
 "$lean" --root="$scratch" -DwarningAsError=true "$scratch/c213_solution.lean"
 check_entry_manifest "$c213_endpoint" c213_endpoint
 check_entry_manifest "$project/PROCESSORS_C204/PROJECT_MODEL_C213/01_draft/AN-S-5416@2-draft-SPEC-ENTRY_MANIFEST--bootstrap-model.md" c213_bootstrap seed
+for module in CanonBuilder C214 C215; do
+    "$lean" -DwarningAsError=true -o "$scratch/$module.olean" "$module.lean"
+    set -- "$@" "$module.lean"
+done
+check_entry_manifest "$project/PROCESSORS_C204/PROJECT_STRUCTURE_C214/01_draft/AN-S-5360@2-draft-SPEC-ENTRY_MANIFEST--compilestructure.md" c214_endpoint component_endpoint
+check_entry_manifest "$project/PROCESSORS_C204/ARCHITECTURE_C215/01_draft/AN-S-5361@2-draft-SPEC-ENTRY_MANIFEST--publishtobegraph.md" c215_endpoint component_endpoint
+set -- "$@" "$scratch/c214_endpoint.lean" "$scratch/c215_endpoint.lean"
 
 c218_manifest="$project/TOOLS_C205/01_draft/AN-S-5325@2-draft-SPEC-COMPONENT_MANIFEST--declare-atom-revision-lifecycle-tools.md"
 c218_entries="$project/TOOLS_C205/ATOM_REVISION_LIFECYCLE_TOOLS_C218/01_draft"
@@ -186,6 +193,8 @@ for m in $checks; do
 done
 "$lean" --run ContractChecks.lean
 "$lean" --run ErrorPolicyChecks.lean
+"$lean" -DwarningAsError=true CanonBuilderChecks.lean
+set -- "$@" CanonBuilderChecks.lean
 "$lean" --root="$base" --run "$base/StatementLimit.lean" "$@" ContractChecks.lean ErrorPolicyChecks.lean
 
 if [ -n "$contract_comparison" ]; then
