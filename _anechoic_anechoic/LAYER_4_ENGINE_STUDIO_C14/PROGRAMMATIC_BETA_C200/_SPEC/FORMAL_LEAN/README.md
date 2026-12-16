@@ -39,42 +39,9 @@ unique across statuses. The descriptor preserves the legacy C75 data.
 
 Use `open` to refer to imported declarations by their short names.
 
-## Deliver formal sources to Component packages
-
-Run the Endpoint verifier with a fourth argument to retain the delivery
-directory. The arguments are the Lean executable, the comparison report
-path, the verified C213 Model package, and a new delivery directory.
-The first three arguments continue to work for disposable verification.
-
-[The delivery tool](policy-library/formal_delivery.py) uses
-[the Beta registration](REGISTRATION.json) to route Component and Endpoint
-Atoms to their owners. Each Component gets a `formal_spec` directory in
-the same relative package path as its source code. Traits, Standards,
-and Table DDL keep their declared owner.
-
-Fenced bodies are copied byte for byte. An Endpoint's Identity, Contract,
-and Solution blocks form one Lean module in that order because the blocks
-share the Identity imports and scope. The C213 typed Solution and its two
-support modules are also delivered byte for byte to C213. Existing authored
-imports resolve against the delivered modules. The generated Trait index
-contains only imports.
-
-`formal-sources.json` links each delivered file to exact carrier sections
-and SHA-256 digests. With compilation enabled, `lean-path.txt` lists
-the Component roots and bundled compiled dependencies. Use it for normal
-Lean imports. The verifier uses the delivered C213, C218, and adapter
-Contracts in the existing cross-Component proofs.
-
-Import a Component's shared interface when a check needs several of its
-Endpoints. For example, `import C218` exposes both Atom Lifecycle
-Contracts. Legacy Endpoint Atoms use the same top-level names, including
-`entryContract`, so Lean checks those individual modules in separate
-environments. The delivery tool preserves these names.
-
-Delivery preserves registered Draft and Active authority. Python identity
-and legacy boundary blocks are carried as source metadata. Table DDL is
-delivered as SQL. The Lean verifier checks Lean modules. Execution and
-runtime conformance retain their separate verification.
+Run the Endpoint verifier from the Project checkout. It copies the
+C201 Manifest's Boundaries and Contract Lean blocks into temporary
+modules, then compiles the Tier 1 Solution against those modules.
 
 ## Spec vs Code and Behavior Traits
 
