@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-12-16T14:35:57Z'
+  updated_at: '2026-12-16T14:46:53Z'
 ---
 
 ## Summary
@@ -19,9 +19,21 @@ Rebuild Engine Studio for v0.6
 
 ## Task
 
-Map the Programmatic Beta Studio from the compiled Model, Project Structure, and Formal Specs. Use that map to rebuild Studio in vertical slices. Start with the ANECHOIC Loader. Compare extracting it from Current with a small new implementation under the same Contract.
+Map Programmatic Beta Studio from the compiled Model, Project Structure, and Formal Specs. Rebuild Studio in the three stages below. Stage 1 is the v0.6 MVP.
 
 ## Decomposition
+
+### Delivery stages
+
+1. **MVP.** Finish the DB Server and DB Adapter from the existing database work. Add the ANECHOIC Loader, Atom Revision Lifecycle Tools, Backend API, and MCP. Include the Engine Runtime startup, shared watcher, and File Adapter access needed by this slice. Start on the prebuilt Canonical Model.
+
+   In a local disposable Project, create or open the database and stage the initial carriers. Use MCP through the Backend to create and edit a Draft and change its Status. Verify the exact file changes and their staged rows after the watcher delivers them. Check that a refused call reports one error and leaves the files unchanged.
+
+   Verify the Catalog inputs required by the lifecycle tools and document how MVP startup supplies them. Project Model, Structure, and Formal Spec builds begin in Stage 2.
+
+2. **Model, Structure, and Formal Spec.** Add C213 Project Model, C214 Project Structure, and C215 Formal Spec processing in that order. Verify the required inputs from the load path, the exact published outputs, and the handoff between processors. Check that the running components use the published results.
+
+3. **Remaining Beta Studio.** Bring in the Components and Endpoints outside the first two stages, including the remaining projection and analysis work, Implementation Loader, Component and Spec Bind tools, and IWE Console.
 
 ### Map Beta Studio from declarations to code
 
@@ -45,7 +57,7 @@ Apply authored size standards to those regions. Keep private helpers with their 
 
 Check the Contract first for inputs, outcomes, and effects. Check the Solution for branches, calls, and error delivery. Reference the compiled Model for Model rules. Record gaps, overlaps, undeclared effects, unresolved calls, and Current code the v0.6 slice can retire.
 
-### Deliver the ANECHOIC Loader as the first slice
+### Select the ANECHOIC Loader implementation for the MVP
 
 Use C211's [load_anechoic Contract](../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/SOURCE_LOADERS_C203/ANECHOIC_LOADER_C211/01_draft/AN-S-5352@2-draft-SPEC-ENTRY_MANIFEST--load-anechoic.md) and the [proposed Beta catalog](../AN-T-3463-EPIC--move-dbt-style-data-pipelines-into-duckdb/ASSETS/01_draft/AN-T-4513@1-draft-SPEC_PROPOSAL--define-the-programmatic-beta-project-database-schema.md) as the comparison basis. Resolve differences between the Contract, Solution, and Table DDL before implementation.
 
@@ -71,4 +83,4 @@ Read back staging rows, issues, and attempt outcomes. Check the same committed s
 
 - Each v0.6 Component and Endpoint in scope has a verified declaration and an exact source binding or an explicit implementation gap. Every bound region has an owner. Lean, source checks, and execution controls provide evidence for the claimed behavior.
 - The C211 decision records the source and fixture evidence for reuse or a fresh implementation. The selected loader passes the shared fixture set and writes only its declared staging and operational records.
-- The first local Studio slice shows Runtime startup, a source change through C211, and the resulting staged input read by C217. Record what remains for later slices.
+- Record evidence against each stage. The MVP is complete when the Stage 1 local flow passes. Verify the Stage 2 processor chain and the remaining Stage 3 scope separately.
