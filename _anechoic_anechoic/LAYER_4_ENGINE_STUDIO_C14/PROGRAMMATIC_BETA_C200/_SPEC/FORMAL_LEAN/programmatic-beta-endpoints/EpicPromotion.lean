@@ -19,15 +19,12 @@ structure CompleteEpicDiscovery where
   trees : List CompanionTree
   deriving DecidableEq, Repr
 
-def exactEpicPromotion (arguments : Value) : Option (AtomRef × Status) := do
+def exactEpicPromotion (arguments : Value) : Option (AtomRef × String) := do
   let atomId ← workbenchText arguments "atom_id"
   let some (.integer version) := workbenchField arguments "version" | none
   let requested ← workbenchText arguments "target_status"
-  let target ← match requested with
-    | "in_queue" => some Status.inQueue
-    | _ => none
-  if atomId.isEmpty || !validVersion version.toNat then none
-  else some (⟨atomId, version.toNat⟩, target)
+  if requested != "in_queue" || atomId.isEmpty || !validVersion version.toNat then none
+  else some (⟨atomId, version.toNat⟩, requested)
 
 /-- The Tool resolves these paths during guarded preflight. The archive
     choice uses the admitted Version allocation policy. -/
@@ -45,8 +42,8 @@ def prepareEpicPromotion (call : LifecycleCall) (args : Value)
   let (requested, target) ← exactEpicPromotion args
   let spec := atom_lifecycle_change_atom_status
   if !(call.matchesRequest spec args) || found.call != call || found.guard.isEmpty ||
-      found.source.ref != requested || found.source.family != .ticket ||
-      found.source.status != .draft || !(found.epics.contains requested) then none
+      found.source.ref != requested || found.source.kind != .atom .ticket ||
+      found.source.status != "draft" || !(found.epics.contains requested) then none
   else
     let incoming := { found.source with status := target }
     let (_, predecessors) ← planCurrentChange found.source incoming found.replacements found.revisions

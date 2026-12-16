@@ -15,7 +15,7 @@ State:
 
 ## Summary
 
-Import formal Lean without copies
+DRY for ontology-studio
 
 ## Policy
 

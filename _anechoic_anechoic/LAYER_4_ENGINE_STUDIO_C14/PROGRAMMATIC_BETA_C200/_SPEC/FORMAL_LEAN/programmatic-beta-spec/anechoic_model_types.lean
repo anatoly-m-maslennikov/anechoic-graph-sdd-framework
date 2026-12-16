@@ -1,4 +1,5 @@
 import Lean
+import LAYER_1_LEAN_EDSL_C224.model_manifest_anechoic_lean_edsl_manifest
 
 namespace Anechoic.Programmatic.Endpoint
 
@@ -36,24 +37,14 @@ structure PropertyRefinement where
   property_path : String
   required_value : String
 
-structure Cardinality where
-  minimum : Nat
-  maximum : Option Nat
-
-def exactly (count : Nat) : Cardinality :=
-  ⟨count, some count⟩
-
-def Cardinality.accepts (rule : Cardinality) (count : Nat) : Bool :=
-  decide (rule.minimum ≤ count) && rule.maximum.all (fun maximum => decide (count ≤ maximum))
-
 structure RelationTargetConstraint where
   relation_name : String
   source_entity : String
   target_entities : List String
-  targets_per_source : Cardinality
+  targets_per_source : Anechoic.RelationModel.Cardinality
 
 def RelationTargetConstraint.accepts (rule : RelationTargetConstraint) (targets : List String) : Bool :=
-  rule.targets_per_source.accepts targets.length && targets.all rule.target_entities.contains
+  Anechoic.Model.cardinality_allows rule.targets_per_source targets.length && targets.all rule.target_entities.contains
 
 inductive DeclarationKind where
   | node | property | relation

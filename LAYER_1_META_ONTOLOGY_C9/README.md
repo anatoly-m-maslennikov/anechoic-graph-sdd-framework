@@ -13,7 +13,7 @@ Each directory contains only Lean source files. The folder names and
 module names match the authored imports. `.lean-build/` holds the
 compiled Lean objects and the Manifest import graph.
 
-[Import formal Lean without copies](../_anechoic_anechoic/LAYER_1_ONTOLOGY_BLUEPRINT_C82/LAYER_1_ONTOLOGY_BLUEPRINT_BETA_C222/01_draft/AN-S-5864@1-draft-SWE-POLICY--import-formal-lean-without-copies.md) defines the zero-copy check for delivery and consumers.
+[DRY for ontology-studio](../_anechoic_anechoic/LAYER_1_ONTOLOGY_BLUEPRINT_C82/LAYER_1_ONTOLOGY_BLUEPRINT_BETA_C222/01_draft/AN-S-5864@1-draft-SWE-POLICY--dry-for-ontology-studio.md) defines the zero-copy check for delivery and consumers.
 
 ## Build the package
 

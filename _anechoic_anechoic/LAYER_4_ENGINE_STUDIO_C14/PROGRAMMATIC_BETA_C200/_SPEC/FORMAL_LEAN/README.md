@@ -26,16 +26,21 @@ with `python3 generate_compiled_model.py path/to/model.json project/compiled_mod
 from the Component Spec package. The generator requires a matching Lean
 implementation when a custom instance check changes.
 
-The [Atom Manifests](programmatic-beta-spec/compiled_atom_model.lean)
-declare Atom's root properties and identity, Specification's family
-refinement, the Version Property's minimum value, and container
-cardinality on the relation.
+Build the [C9 Lean package](../../../../../LAYER_1_META_ONTOLOGY_C9/README.md)
+before running Studio verification. Both verifiers import the compiled
+Ontology modules from C9 by default. They also accept the path to a
+verified compiled Ontology package.
+
+The [Studio Atom representation](programmatic-beta-spec/compiled_atom_model.lean)
+imports Ontology's Atom family, root Properties, Version rule, and
+Cardinality. The legacy C75 descriptor checks retain its field names
+and containment shape as migration evidence.
 
 The [Project Model](programmatic-beta-spec/project/anechoic_model.lean)
-declares status membership and separate population constraints. SPEC
-Atom IDs are unique separately in Ready and Active. Ticket Atom IDs share
-one limit across In Queue and Active. Each Atom ID and Version pair is
-unique across statuses. The descriptor preserves the legacy C75 data.
+uses Ontology status groups when selecting revisions. The Current
+authoring interface maps legacy Ticket `active` to open work and
+selects Ready Spec and Config revisions for promotion. Its legacy
+selection and uniqueness checks still exercise that interface.
 
 Use `open` to refer to imported declarations by their short names.
 

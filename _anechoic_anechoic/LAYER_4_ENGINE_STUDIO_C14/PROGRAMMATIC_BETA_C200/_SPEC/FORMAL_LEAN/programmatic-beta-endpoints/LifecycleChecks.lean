@@ -131,7 +131,7 @@ def noopEvidence : DraftNoopEvidence :=
   let carrier : PathBinding := ⟨"repo", "drafts/AN-S-1@2-draft-SPEC--example.md", "root-scope"⟩
   let original : DraftNoopImage := ⟨carrier, "AN-S-1@2-draft-SPEC--example.md", "previous", "header", "body"⟩
   let readBack := lifecycleReadFor call [⟨carrier.canonicalPath, .present "sealed-bytes"⟩]
-  ⟨call, ⟨⟨"AN-S-1", 2⟩, .spec, .draft⟩, true, "sealed-bytes", original, original,
+  ⟨call, ⟨⟨"AN-S-1", 2⟩, .atom .spec, "draft"⟩, true, "sealed-bytes", original, original,
     readBack, { readBack with ordinal := 2 }⟩
 
 def noopReply (updatedAt : String) (effects : List Value := []) : Reply :=

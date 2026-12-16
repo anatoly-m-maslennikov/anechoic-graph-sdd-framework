@@ -2,12 +2,14 @@ import AtomRevisionPolicy
 
 namespace Anechoic.Programmatic.Endpoint.AtomPolicy
 
-def terminalTaskStatus (status : Status) : Bool := status == .done || status == .canceled
+def terminalTaskStatus (status : String) : Bool :=
+  Anechoic.Model.atom_status_in_group .ticket status .complete &&
+    Anechoic.Model.ticket_role_allows_status .task status
 
 structure EpicChild where
-  family : AtomFamily
+  kind : CarrierKind
   ref : AtomRef
-  status : Status
+  status : String
   containerAtomId : String
   pathWithinCompanion : String
   direct : Bool
@@ -24,11 +26,11 @@ structure EpicClosurePlan where
 
 /-- Selected descendants include each Task's Current revision or its admitted Draft-only revision. -/
 def epicArchiveAllowed (selectedDescendantTasks : List Revision) : Bool :=
-  selectedDescendantTasks.all (fun task => task.family == .ticket && terminalTaskStatus task.status)
+  selectedDescendantTasks.all (fun task => task.kind == .atom .ticket && terminalTaskStatus task.status)
 
 def planEpicClosure (target : EpicClosure) (selectedDescendantTasks : List Revision) : EpicClosurePlan :=
   ⟨target, (selectedDescendantTasks.filter fun task =>
-    task.family == .ticket && !terminalTaskStatus task.status).map (·.ref)⟩
+    task.kind == .atom .ticket && !terminalTaskStatus task.status).map (·.ref)⟩
 
 def inheritEpicChild (predecessor successor : AtomRef) (child : EpicChild) : EpicChild :=
   if child.direct && child.containerAtomId == predecessor.atomId then
@@ -70,28 +72,28 @@ theorem nestedChildKeepsContainer (predecessor successor : AtomRef) (child : Epi
     (nested : child.direct = false) : inheritEpicChild predecessor successor child = child := by
   simp [inheritEpicChild, nested]
 
-example : epicArchiveAllowed [⟨⟨"task", 1⟩, .ticket, .draft⟩] = false := by decide
+example : epicArchiveAllowed [⟨⟨"task", 1⟩, .atom .ticket, "draft"⟩] = false := by decide
 
 example : epicArchiveAllowed
-    [⟨⟨"task", 1⟩, .ticket, .done⟩, ⟨⟨"nested", 7⟩, .ticket, .canceled⟩] = true := by decide
+    [⟨⟨"task", 1⟩, .atom .ticket, "done"⟩, ⟨⟨"nested", 7⟩, .atom .ticket, "canceled"⟩] = true := by decide
 
-example : planEpicClosure .done [⟨⟨"task", 1⟩, .ticket, .done⟩,
-    ⟨⟨"nested", 3⟩, .ticket, .draft⟩, ⟨⟨"asset", 7⟩, .asset, .active⟩] =
+example : planEpicClosure .done [⟨⟨"task", 1⟩, .atom .ticket, "done"⟩,
+    ⟨⟨"nested", 3⟩, .atom .ticket, "draft"⟩, ⟨⟨"asset", 7⟩, .asset, "active"⟩] =
     ⟨.done, [⟨"nested", 3⟩]⟩ := by decide
 
 example : planCompanionInheritance ⟨"A", 2⟩
-    [⟨⟨"A", 1⟩, [⟨.asset, ⟨"asset", 3⟩, .archived, "A", "asset", true⟩]⟩]
+    [⟨⟨"A", 1⟩, [⟨.asset, ⟨"asset", 3⟩, "archived", "A", "asset", true⟩]⟩]
     (·.pathWithinCompanion) (fun _ => true) =
     some ⟨⟨"A", 2⟩, [⟨"A", 1⟩],
-      [(⟨"A", 1⟩, ⟨.asset, ⟨"asset", 3⟩, .archived, "A", "asset", true⟩)]⟩ := by decide
+      [(⟨"A", 1⟩, ⟨.asset, ⟨"asset", 3⟩, "archived", "A", "asset", true⟩)]⟩ := by decide
 
 example : planCompanionInheritance ⟨"B", 1⟩
-    [⟨⟨"A", 1⟩, [⟨.ticket, ⟨"child", 1⟩, .active, "A", "child", true⟩]⟩]
+    [⟨⟨"A", 1⟩, [⟨.atom .ticket, ⟨"child", 1⟩, "active", "A", "child", true⟩]⟩]
     (·.pathWithinCompanion) (fun _ => false) = none := by decide
 
 example : planCompanionInheritance ⟨"B", 1⟩
-    [⟨⟨"A", 1⟩, [⟨.ticket, ⟨"child", 1⟩, .active, "A", "child", true⟩]⟩,
-     ⟨⟨"C", 1⟩, [⟨.ticket, ⟨"other", 1⟩, .active, "C", "child", true⟩]⟩]
+    [⟨⟨"A", 1⟩, [⟨.atom .ticket, ⟨"child", 1⟩, "active", "A", "child", true⟩]⟩,
+     ⟨⟨"C", 1⟩, [⟨.atom .ticket, ⟨"other", 1⟩, "active", "C", "child", true⟩]⟩]
     (·.pathWithinCompanion) (fun _ => true) = none := by decide
 
 end Anechoic.Programmatic.Endpoint.AtomPolicy

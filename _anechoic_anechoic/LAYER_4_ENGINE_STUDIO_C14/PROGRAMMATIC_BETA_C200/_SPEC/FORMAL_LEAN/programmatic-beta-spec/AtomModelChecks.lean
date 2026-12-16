@@ -50,43 +50,47 @@ private def binding_at (suffix : String) : Except String Json := do
   !atom_containment.accepts ["Graph"]
 
 #guard (do
-    let status ← (← binding_at ("." ++ atom_current_status_group.status_property)).getObjVal? "arguments"
+    let status ← (← binding_at ".Header.State.Status").getObjVal? "arguments"
     let group_names ← status.getObjValAs? (List String) "status_group_names"
-    pure (group_names.contains atom_current_status_group.name)
+    pure (group_names.contains "Current")
   : Except String Bool).toOption == some true
 
 example :
-    atom_current_status_group.members .spec = [.ready, .active] ∧
-    atom_current_status_group.members .ticket = [.inQueue, .active] ∧
-    atom_current_status_group.members .project_config = [.ready, .active] := by decide
+    current_selection_admits ⟨⟨"A", 1⟩, .atom .spec, "ready"⟩ &&
+    current_selection_admits ⟨⟨"A", 1⟩, .atom .project_config, "active"⟩ &&
+    current_selection_admits ⟨⟨"A", 1⟩, .atom .ticket, "in_queue"⟩ &&
+    current_selection_admits ⟨⟨"A", 1⟩, .atom .ticket, "active"⟩ &&
+    current_selection_admits ⟨⟨"A", 1⟩, .atom .ticket, "in_work"⟩ &&
+    !current_selection_admits ⟨⟨"A", 1⟩, .atom .ticket, "resolved"⟩ &&
+    !current_selection_admits ⟨⟨"A", 1⟩, .asset, "active"⟩ := by decide
 
 #guard (do
-    let version ← (← binding_at ("." ++ atom_version_property.property_path)).getObjVal? "arguments"
+    let version ← (← binding_at ".Header.State.Version").getObjVal? "arguments"
     let minimum ← version.getObjValAs? Nat "minimum_value"
-    pure (minimum == atom_version_property.minimum_value)
+    pure (ontologyVersionAdmitted minimum && !ontologyVersionAdmitted (minimum - 1))
   : Except String Bool).toOption == some true
 
-example : atom_version_property.accepts 0 = false ∧
-    atom_version_property.accepts 1 = true := by decide
+example : ontologyVersionAdmitted 0 = false ∧
+    ontologyVersionAdmitted 1 = true := by decide
 
 example :
-    spec_atom_ids_unique_by_status [⟨⟨"AN-S-123", 1⟩, .spec, .active⟩,
-      ⟨⟨"AN-S-123", 2⟩, .spec, .ready⟩] = true ∧
-    spec_atom_ids_unique_by_status [⟨⟨"AN-S-123", 1⟩, .spec, .ready⟩,
-      ⟨⟨"AN-S-123", 2⟩, .spec, .ready⟩] = false ∧
-    spec_atom_ids_unique_by_status [⟨⟨"AN-S-123", 1⟩, .spec, .active⟩,
-      ⟨⟨"AN-S-123", 2⟩, .spec, .active⟩] = false := by decide
+    spec_atom_ids_unique_by_status [⟨⟨"AN-S-123", 1⟩, .atom .spec, "active"⟩,
+      ⟨⟨"AN-S-123", 2⟩, .atom .spec, "ready"⟩] = true ∧
+    spec_atom_ids_unique_by_status [⟨⟨"AN-S-123", 1⟩, .atom .spec, "ready"⟩,
+      ⟨⟨"AN-S-123", 2⟩, .atom .spec, "ready"⟩] = false ∧
+    spec_atom_ids_unique_by_status [⟨⟨"AN-S-123", 1⟩, .atom .spec, "active"⟩,
+      ⟨⟨"AN-S-123", 2⟩, .atom .spec, "active"⟩] = false := by decide
 
 example :
-    other_current_atom_ids_unique [⟨⟨"AN-T-123", 1⟩, .ticket, .inQueue⟩,
-      ⟨⟨"AN-T-123", 2⟩, .ticket, .active⟩] = false ∧
-    other_current_atom_ids_unique [⟨⟨"AN-C-123", 1⟩, .project_config, .active⟩,
-      ⟨⟨"AN-C-123", 2⟩, .project_config, .ready⟩] = false := by decide
+    other_current_atom_ids_unique [⟨⟨"AN-T-123", 1⟩, .atom .ticket, "in_queue"⟩,
+      ⟨⟨"AN-T-123", 2⟩, .atom .ticket, "active"⟩] = false ∧
+    other_current_atom_ids_unique [⟨⟨"AN-C-123", 1⟩, .atom .project_config, "active"⟩,
+      ⟨⟨"AN-C-123", 2⟩, .atom .project_config, "ready"⟩] = false := by decide
 
 example :
-    atom_revision_refs_unique [⟨⟨"AN-S-123", 1⟩, .spec, .draft⟩,
-      ⟨⟨"AN-S-123", 1⟩, .spec, .archived⟩] = false ∧
-    atom_revision_refs_unique [⟨⟨"AN-S-123", 1⟩, .spec, .draft⟩,
-      ⟨⟨"AN-S-123", 2⟩, .spec, .archived⟩] = true := by decide
+    atom_revision_refs_unique [⟨⟨"AN-S-123", 1⟩, .atom .spec, "draft"⟩,
+      ⟨⟨"AN-S-123", 1⟩, .atom .spec, "archived"⟩] = false ∧
+    atom_revision_refs_unique [⟨⟨"AN-S-123", 1⟩, .atom .spec, "draft"⟩,
+      ⟨⟨"AN-S-123", 2⟩, .atom .spec, "archived"⟩] = true := by decide
 
 end Anechoic.Programmatic.Model

@@ -737,25 +737,20 @@ private def validate_transition_population (population : List LifecyclePopulatio
   let revisions := population.map (·.revision)
   let roles := population.map fun item => (item.revision, item.role)
   let summaries := population.map fun item => (item.revision, item.summary)
-  let summary_agreement : DecidableRel (α := AtomRevision × Option String)
-      (fun (left, left_summary) (right, right_summary) =>
-      AtomRevision.atom_id left = AtomRevision.atom_id right →
-        match left_summary, right_summary with
-        | some first, some second => first = second
-        | _, _ => True) := fun left right =>
-    match left, right with
-    | (left, some first), (right, some second) =>
-      inferInstanceAs (Decidable (left.atom_id = right.atom_id → first = second))
-    | (_, none), _ => isTrue (fun _ => trivial)
-    | (_, some _), (_, none) => isTrue (fun _ => trivial)
   unless @decide (atom_revision_uniqueness.holds revisions) (by unfold atom_revision_uniqueness; infer_instance) do
     throw atom_revision_uniqueness.name
   unless @decide (current_atom_uniqueness.holds revisions) (by unfold current_atom_uniqueness; infer_instance) do
     throw current_atom_uniqueness.name
   unless @decide (atom_role_consistency.holds roles) (by unfold atom_role_consistency; infer_instance) do
     throw atom_role_consistency.name
-  let summary_check : Decidable (atom_summary_consistency.holds summaries) :=
-    @List.instDecidablePairwise _ _ summary_agreement summaries
+  let summary_check : Decidable (atom_summary_consistency.holds summaries) := by
+    unfold atom_summary_consistency
+    refine @List.instDecidablePairwise _ _ ?_ summaries
+    intro left right
+    obtain ⟨left, _ | leftSummary⟩ := left
+    all_goals obtain ⟨right, _ | rightSummary⟩ := right
+    all_goals dsimp
+    all_goals infer_instance
   unless @decide _ summary_check do
     throw atom_summary_consistency.name
 

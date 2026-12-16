@@ -4,10 +4,10 @@ namespace Anechoic.Programmatic.Endpoint
 open AtomPolicy
 
 private def scope : Scope := ⟨"p", "r", "i"⟩
-private def old : Revision := ⟨⟨"E", 1⟩, .ticket, .active⟩
-private def draft : Revision := ⟨⟨"E", 2⟩, .ticket, .draft⟩
-private def related : Revision := ⟨⟨"F", 3⟩, .ticket, .inQueue⟩
-private def child : EpicChild := ⟨.ticket, ⟨"task", 4⟩, .active, "F", "children/task.md", true⟩
+private def old : Revision := ⟨⟨"E", 1⟩, .atom .ticket, "active"⟩
+private def draft : Revision := ⟨⟨"E", 2⟩, .atom .ticket, "draft"⟩
+private def related : Revision := ⟨⟨"F", 3⟩, .atom .ticket, "in_queue"⟩
+private def child : EpicChild := ⟨.atom .ticket, ⟨"task", 4⟩, "active", "F", "children/task.md", true⟩
 private def args : Value := .object
   [("atom_id", .text "E"), ("version", .integer 2), ("target_status", .text "in_queue")]
 private def call : LifecycleCall :=

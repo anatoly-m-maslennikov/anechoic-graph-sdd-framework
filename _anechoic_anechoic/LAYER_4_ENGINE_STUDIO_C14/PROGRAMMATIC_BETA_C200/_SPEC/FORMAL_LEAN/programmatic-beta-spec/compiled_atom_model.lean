@@ -1,13 +1,15 @@
 import anechoic_model_types
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.model_manifest_atom_family_format
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.node_manifest_atom_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.property_manifest_atom_header_state_version_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_manifest_property_declarations
 
 namespace Anechoic.Programmatic.Endpoint.AtomPolicy
 
-inductive AtomFamily where
-  | spec | ticket | project_config | asset
-  deriving DecidableEq, Repr
-
-inductive Status where
-  | draft | ready | inQueue | active | done | canceled | archived | other
+/-- Current carrier discovery distinguishes an Asset companion from an Atom family. -/
+inductive CarrierKind where
+  | atom (family : Anechoic.Model.AtomFamily)
+  | asset
   deriving DecidableEq, Repr
 
 structure AtomRef where
@@ -17,40 +19,35 @@ structure AtomRef where
 
 structure Revision where
   ref : AtomRef
-  family : AtomFamily
-  status : Status
+  kind : CarrierKind
+  status : String
   deriving DecidableEq, Repr
 
 end Anechoic.Programmatic.Endpoint.AtomPolicy
 
 namespace Anechoic.Programmatic.Model
 
-open Anechoic.Programmatic.Endpoint.AtomPolicy
-
 def atom_manifest : PrimaryEntityManifest where
-  root_properties := ["Header", "Content"]
+  root_properties := Anechoic.Model.atom.properties
   identity := ["Header.Atom ID"]
 
 def specification_manifest : PropertyRefinement where
-  base_entity := "Atom"
+  base_entity := Anechoic.Model.atom.ref.name
   property_path := "Header.Atom Family"
-  required_value := "SPEC"
+  required_value := Anechoic.Model.AtomFamily.marker .spec
 
-structure AtomVersionPropertyManifest where
-  property_path : String
-  minimum_value : Nat
-
-def atom_version_property : AtomVersionPropertyManifest where
-  property_path := "Header.State.Version"
-  minimum_value := 1
-
-def AtomVersionPropertyManifest.accepts (manifest : AtomVersionPropertyManifest) (value : Nat) : Bool :=
-  decide (manifest.minimum_value ≤ value)
+def ontologyVersionAdmitted (version : Nat) : Bool :=
+  let rule : Option (Anechoic.Model.ValueRule Nat) := Anechoic.Model.Atom.Header.Revision.version.value.rule
+  match rule with
+  | some (.predicate accepts decision _) => @decide (accepts version) (decision version)
+  | some (.closed_list values) => values.contains version
+  | some .open_list => false
+  | none => true
 
 def atom_containment : RelationTargetConstraint where
   relation_name := "IS_CONTAINED_BY"
   source_entity := "Atom"
   target_entities := ["Component", "Atom"]
-  targets_per_source := exactly 1
+  targets_per_source := Anechoic.Model.exactly 1
 
 end Anechoic.Programmatic.Model

@@ -41,7 +41,7 @@ def exactDraftReference (ref : AtomPolicy.AtomRef) : String := s!"{ref.atomId}@{
 def editDraftAdmitted (requested : AtomRef) (selected : Revision) (typedDraft : Bool)
     (actualUpdatedAt : String) (expectedUpdatedAt : Option String) : Bool :=
   requested == selected.ref && validVersion requested.version &&
-    selected.status == .draft && typedDraft && expectedUpdatedAt.all (· == actualUpdatedAt)
+    selected.status == "draft" && typedDraft && expectedUpdatedAt.all (· == actualUpdatedAt)
 
 def editedUpdatedAt (contentChanged : Bool) (previous proposed : String) : String :=
   if contentChanged then proposed else previous
@@ -66,8 +66,8 @@ example : selectAuthoringMode (some (.draft ⟨"A", 2⟩)) false true (some "pre
 example : selectAuthoringMode (some (.nonDraft ⟨"A", 2⟩)) false true none = none := by decide
 example : selectAuthoringMode (some (.draft ⟨"A", 2⟩)) true true none = none := by decide
 example : selectAuthoringMode none false false (some "previous") = none := by decide
-example : editDraftAdmitted ⟨"A", 2⟩ ⟨⟨"A", 2⟩, .spec, .draft⟩ true "new" (some "stale") = false := by decide
-example : editDraftAdmitted ⟨"A", 2⟩ ⟨⟨"A", 2⟩, .spec, .draft⟩ false "old" none = false := by decide
+example : editDraftAdmitted ⟨"A", 2⟩ ⟨⟨"A", 2⟩, .atom .spec, "draft"⟩ true "new" (some "stale") = false := by decide
+example : editDraftAdmitted ⟨"A", 2⟩ ⟨⟨"A", 2⟩, .atom .spec, "draft"⟩ false "old" none = false := by decide
 example : editedUpdatedAt false "old" "new" = "old" := by decide
 
 end Anechoic.Programmatic.Endpoint

@@ -6,16 +6,22 @@ case "$#" in
     *) printf '%s\n' 'Usage: sh verify.sh LEAN [CONTRACT_COMPARISON_JSON [VERIFIED_C213_PACKAGE]]' >&2; exit 2 ;;
 esac
 contract_comparison=${2-}
-c213_package=${3-}
 lean=$1
 root=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 base="$root/../programmatic-beta-spec"
 project="$root/../../.."
+repo=$(git -C "$root" rev-parse --show-toplevel)
+c213_package=${3:-"$repo/LAYER_1_META_ONTOLOGY_C9/.lean-build"}
+if [ ! -f "$c213_package/C213.olean" ]; then
+    printf '%s\n' "Build the C9 Lean package before verification: $c213_package" >&2
+    exit 1
+fi
+c213_package=$(CDPATH='' cd -- "$c213_package" && pwd)
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
 export PATH="$(dirname -- "$lean"):$PATH"
 mkdir "$scratch/project"
-export LEAN_PATH="$scratch"
+export LEAN_PATH="$scratch:$c213_package"
 "$lean" --version
 
 cd "$base"
@@ -27,7 +33,7 @@ done
 
 python3 "$root/../policy-library/verify.py" "$lean" --report-dir "$scratch/contract-check"
 contract_modules="$scratch/contract-check/runs/baseline"
-export LEAN_PATH="$scratch:$contract_modules"
+export LEAN_PATH="$scratch:$contract_modules:$c213_package"
 
 cd "$root"
 modules='RebuildTargets RoutePolicy BetaShapes LifecycleFilePlan Processors EngineRuntime LoaderContracts DbServer AnechoicLoader ImplementationLoader ProjectModel ProjectStructure Architecture ImplementationAnalysis AtomProjection AtomRevisionPolicy AtomArchivePolicy EpicLifecyclePolicy AtomLifecycle ComponentLifecycle SpecBindLifecycle ApiBackend Mcp IweConsole DbAdapter FileAdapter FileRouting WorkbenchInputs WorkbenchShapes WorkbenchQuery WorkbenchWorkspace Inventory CurrentBindings SchemaChecks WorkbenchReplySemantics ReplyChecks RebuildDispatch LifecycleFileOutcome LifecycleFileBatch WorkbenchHandoff ServiceRouting CatalogBindings ServiceRoutingChecks OwnerHandoff EpicPromotion WorkbenchViewState ComponentContracts EntryManifest RuntimeEntries PipelineEntries ServiceEntries ConsoleEntries CompleteInventory ErrorPolicy StorageContract ProjectDataCatalog PipelineDataFlow FormalProcessing ToolFileOutcome ResultDelivery EndpointAdmission RuntimeSupervision LifecycleChecks'
@@ -114,15 +120,8 @@ check_entry_manifest "$project/PROCESSORS_C204/PROJECT_MODEL_C213/01_draft/AN-S-
 
 c218_manifest="$project/TOOLS_C205/01_draft/AN-S-5325@2-draft-SPEC-COMPONENT_MANIFEST--declare-atom-revision-lifecycle-tools.md"
 c218_entries="$project/TOOLS_C205/ATOM_REVISION_LIFECYCLE_TOOLS_C218/01_draft"
-repo=$(git -C "$root" rev-parse --show-toplevel)
 engine="$repo/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/PROJECT_MODEL_C213/lean_engine"
 policy="$repo/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/ARTIFACTS_LIFECYCLE_TOOLS/ATOM_LIFECYCLE_TOOLS/CHANGE_ATOM_STATUS/beta_lifecycle_policy.json"
-if [ -z "$c213_package" ]; then
-    blueprint="$repo/_anechoic_anechoic/LAYER_1_ONTOLOGY_BLUEPRINT_C82/LAYER_1_ONTOLOGY_BLUEPRINT_BETA_C222/_SPEC/FORMAL_LEAN"
-    c213_package="$scratch/model-package"
-    python3 "$engine/verify.py" "$lean" --blueprint "$blueprint" --package-dir "$c213_package"
-fi
-export LEAN_PATH="$LEAN_PATH:$c213_package"
 "$lean" --run "$engine/export_lifecycle_policy.lean" --check "$policy"
 printf '%s\n' 'PASS Current lifecycle policy matches the compiled C213 Model'
 "$lean" --root="$root" -o "$scratch/C200.olean" "$root/C200.lean"

@@ -1,17 +1,24 @@
 #!/bin/sh
 set -eu
 
-if [ "$#" -ne 1 ]; then
-    printf '%s\n' 'Usage: sh verify.sh /absolute/path/to/lean' >&2
+if [ "$#" -lt 1 ] || [ "$#" -gt 2 ]; then
+    printf '%s\n' 'Usage: sh verify.sh LEAN [VERIFIED_C213_PACKAGE]' >&2
     exit 2
 fi
 
 lean=$1
 root=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
+repo=$(git -C "$root" rev-parse --show-toplevel)
+c213_package=${2:-"$repo/LAYER_1_META_ONTOLOGY_C9/.lean-build"}
+if [ ! -f "$c213_package/C213.olean" ]; then
+    printf '%s\n' "Build the C9 Lean package before verification: $c213_package" >&2
+    exit 1
+fi
+c213_package=$(CDPATH='' cd -- "$c213_package" && pwd)
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
 mkdir "$scratch/project"
-export LEAN_PATH="$scratch"
+export LEAN_PATH="$scratch:$c213_package"
 export PATH="$(dirname -- "$lean"):$PATH"
 cd "$root"
 "$lean" --version
@@ -22,9 +29,23 @@ for module in $foundation; do
     source=$(printf '%s' "$module" | tr . /)
     imports=$(awk '$1 == "import" { print }' "$source.lean")
     expected="import $previous"
-    if [ "$module" = project.anechoic_model ]; then
-        expected=$(printf '%s\n' 'import anechoic_model' 'import project.compiled_model')
-    fi
+    case "$module" in
+        anechoic_model_types)
+            expected=$(printf '%s\n' 'import Lean' \
+                'import LAYER_1_LEAN_EDSL_C224.model_manifest_anechoic_lean_edsl_manifest')
+            ;;
+        compiled_atom_model)
+            expected=$(printf '%s\n' "$expected" \
+                'import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.model_manifest_atom_family_format' \
+                'import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.node_manifest_atom_manifest' \
+                'import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.property_manifest_atom_header_state_version_manifest' \
+                'import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_manifest_property_declarations')
+            ;;
+        project.anechoic_model)
+            expected=$(printf '%s\n' 'import anechoic_model' 'import project.compiled_model' \
+                'import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.constraint_manifest_atom_status_instance_constraint_manifest')
+            ;;
+    esac
     if [ "$module" = project.anechoic_contract ]; then
         expected=$(printf '%s\n' "import $previous" 'import DatabaseFailure')
     fi

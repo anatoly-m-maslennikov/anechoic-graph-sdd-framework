@@ -9,7 +9,7 @@ inductive SourceSelector where
   deriving DecidableEq, Repr
 
 def validVersion (version : Nat) : Bool :=
-  atom_version_property.accepts version && version <= 18446744073709551615
+  ontologyVersionAdmitted version && version <= 18446744073709551615
 
 def selectOne (choose : Revision → Bool) (revisions : List Revision) : Option Revision :=
   match revisions.filter choose with
@@ -20,16 +20,16 @@ def selectAuthoringSource (selector : SourceSelector) (revisions : List Revision
   selectOne (fun revision =>
     match selector with
     | .active atomId => revision.ref.atomId == atomId &&
-        (revision.status == .active || (revision.family == .ticket && atom_current_status_group.contains revision))
-    | .nonDraft ref => revision.ref == ref && revision.status != .draft
-    | .draft ref => revision.ref == ref && revision.status == .draft) revisions
+        (revision.status == "active" || (revision.kind == .atom .ticket && current_selection_admits revision))
+    | .nonDraft ref => revision.ref == ref && revision.status != "draft"
+    | .draft ref => revision.ref == ref && revision.status == "draft") revisions
 
 def selectStatusSource (atomId : String) (version : Option Nat) (revisions : List Revision) :
     Option Revision :=
   selectOne (fun revision => revision.ref.atomId == atomId &&
     match version with
     | some exact => revision.ref.version == exact
-    | none => revision.status == .active || atom_current_status_group.contains revision) revisions
+    | none => revision.status == "active" || current_selection_admits revision) revisions
 
 def nextRevision (versions : List Nat) : Nat := versions.foldr max 0 + 1
 
@@ -59,9 +59,9 @@ def allocateRevision (atomId : String) (revisions : List Revision) : Option Nat 
 def currentPredecessors (source incoming : Revision) (resolvedAuthored : List AtomRef)
     (revisions : List Revision) : List Revision :=
   let competes_for_status := fun revision =>
-    atom_current_status_group.contains revision &&
-      (incoming.family != .spec || revision.status == incoming.status)
-  if atom_current_status_group.contains incoming && !competes_for_status source then
+    current_selection_admits revision &&
+      (incoming.kind != .atom .spec || revision.status == incoming.status)
+  if current_selection_admits incoming && !competes_for_status source then
     revisions.filter fun prior => prior.ref != source.ref && competes_for_status prior &&
       (prior.ref.atomId == incoming.ref.atomId || resolvedAuthored.contains prior.ref)
   else []
@@ -71,9 +71,9 @@ def planCurrentChange (source incoming : Revision) (resolvedAuthored : List Atom
     (revisions : List Revision) : Option (List Revision × List AtomRef) :=
   let predecessors := (currentPredecessors source incoming resolvedAuthored revisions).map (·.ref)
   let planned := incoming :: (revisions.filter (fun row => row.ref != source.ref)).map (fun row =>
-    if predecessors.contains row.ref then { row with status := .archived } else row)
-  if atom_current_status_group.contains incoming && source.ref == incoming.ref && validVersion source.ref.version &&
-     source.family == incoming.family &&
+    if predecessors.contains row.ref then { row with status := "archived" } else row)
+  if current_selection_admits incoming && source.ref == incoming.ref && validVersion source.ref.version &&
+     source.kind == incoming.kind &&
      (selectStatusSource source.ref.atomId (some source.ref.version) revisions) == some source &&
      atom_revision_refs_unique planned && spec_atom_ids_unique_by_status planned &&
      other_current_atom_ids_unique planned &&
@@ -81,40 +81,40 @@ def planCurrentChange (source incoming : Revision) (resolvedAuthored : List Atom
     some (planned, predecessors)
   else none
 
-example : selectAuthoringSource (.nonDraft ⟨"A", 2⟩) [⟨⟨"A", 2⟩, .spec, .draft⟩] = none := by decide
+example : selectAuthoringSource (.nonDraft ⟨"A", 2⟩) [⟨⟨"A", 2⟩, .atom .spec, "draft"⟩] = none := by decide
 
-example : selectStatusSource "A" none [⟨⟨"A", 2⟩, .spec, .ready⟩] =
-    some ⟨⟨"A", 2⟩, .spec, .ready⟩ := by decide
+example : selectStatusSource "A" none [⟨⟨"A", 2⟩, .atom .spec, "ready"⟩] =
+    some ⟨⟨"A", 2⟩, .atom .spec, "ready"⟩ := by decide
 
 example : selectStatusSource "A" none
-    [⟨⟨"A", 1⟩, .spec, .active⟩, ⟨⟨"A", 2⟩, .spec, .ready⟩] = none := by decide
+    [⟨⟨"A", 1⟩, .atom .spec, "active"⟩, ⟨⟨"A", 2⟩, .atom .spec, "ready"⟩] = none := by decide
 
 example : allocateRevision "A"
-    [⟨⟨"A", 1⟩, .spec, .active⟩, ⟨⟨"A", 8⟩, .spec, .archived⟩,
-     ⟨⟨"B", 12⟩, .spec, .draft⟩] = some 9 := by decide
+    [⟨⟨"A", 1⟩, .atom .spec, "active"⟩, ⟨⟨"A", 8⟩, .atom .spec, "archived"⟩,
+     ⟨⟨"B", 12⟩, .atom .spec, "draft"⟩] = some 9 := by decide
 
-example : allocateRevision "A" [⟨⟨"A", 18446744073709551615⟩, .spec, .draft⟩] = none := by decide
+example : allocateRevision "A" [⟨⟨"A", 18446744073709551615⟩, .atom .spec, "draft"⟩] = none := by decide
 
-example : planCurrentChange ⟨⟨"A", 2⟩, .spec, .draft⟩ ⟨⟨"A", 2⟩, .spec, .ready⟩
+example : planCurrentChange ⟨⟨"A", 2⟩, .atom .spec, "draft"⟩ ⟨⟨"A", 2⟩, .atom .spec, "ready"⟩
     [⟨"A", 1⟩, ⟨"B", 1⟩]
-    [⟨⟨"A", 2⟩, .spec, .draft⟩, ⟨⟨"A", 1⟩, .spec, .active⟩, ⟨⟨"B", 1⟩, .spec, .active⟩] =
-    some ([⟨⟨"A", 2⟩, .spec, .ready⟩, ⟨⟨"A", 1⟩, .spec, .active⟩,
-     ⟨⟨"B", 1⟩, .spec, .active⟩], []) := by decide
+    [⟨⟨"A", 2⟩, .atom .spec, "draft"⟩, ⟨⟨"A", 1⟩, .atom .spec, "active"⟩, ⟨⟨"B", 1⟩, .atom .spec, "active"⟩] =
+    some ([⟨⟨"A", 2⟩, .atom .spec, "ready"⟩, ⟨⟨"A", 1⟩, .atom .spec, "active"⟩,
+     ⟨⟨"B", 1⟩, .atom .spec, "active"⟩], []) := by decide
 
-example : planCurrentChange ⟨⟨"A", 2⟩, .spec, .ready⟩ ⟨⟨"A", 2⟩, .spec, .active⟩
+example : planCurrentChange ⟨⟨"A", 2⟩, .atom .spec, "ready"⟩ ⟨⟨"A", 2⟩, .atom .spec, "active"⟩
     [⟨"B", 1⟩]
-    [⟨⟨"A", 2⟩, .spec, .ready⟩, ⟨⟨"A", 1⟩, .spec, .active⟩, ⟨⟨"B", 1⟩, .spec, .active⟩] =
-    some ([⟨⟨"A", 2⟩, .spec, .active⟩, ⟨⟨"A", 1⟩, .spec, .archived⟩,
-     ⟨⟨"B", 1⟩, .spec, .archived⟩], [⟨"A", 1⟩, ⟨"B", 1⟩]) := by decide
+    [⟨⟨"A", 2⟩, .atom .spec, "ready"⟩, ⟨⟨"A", 1⟩, .atom .spec, "active"⟩, ⟨⟨"B", 1⟩, .atom .spec, "active"⟩] =
+    some ([⟨⟨"A", 2⟩, .atom .spec, "active"⟩, ⟨⟨"A", 1⟩, .atom .spec, "archived"⟩,
+     ⟨⟨"B", 1⟩, .atom .spec, "archived"⟩], [⟨"A", 1⟩, ⟨"B", 1⟩]) := by decide
 
-example : planCurrentChange ⟨⟨"A", 2⟩, .ticket, .inQueue⟩ ⟨⟨"A", 2⟩, .ticket, .active⟩
-    [⟨"B", 1⟩] [⟨⟨"A", 2⟩, .ticket, .inQueue⟩, ⟨⟨"B", 1⟩, .ticket, .active⟩] =
-    some ([⟨⟨"A", 2⟩, .ticket, .active⟩, ⟨⟨"B", 1⟩, .ticket, .active⟩], []) := by decide
+example : planCurrentChange ⟨⟨"A", 2⟩, .atom .ticket, "in_queue"⟩ ⟨⟨"A", 2⟩, .atom .ticket, "active"⟩
+    [⟨"B", 1⟩] [⟨⟨"A", 2⟩, .atom .ticket, "in_queue"⟩, ⟨⟨"B", 1⟩, .atom .ticket, "active"⟩] =
+    some ([⟨⟨"A", 2⟩, .atom .ticket, "active"⟩, ⟨⟨"B", 1⟩, .atom .ticket, "active"⟩], []) := by decide
 
-example : planCurrentChange ⟨⟨"A", 2⟩, .spec, .draft⟩ ⟨⟨"B", 2⟩, .spec, .ready⟩
-    [] [⟨⟨"A", 2⟩, .spec, .draft⟩] = none ∧
-  planCurrentChange ⟨⟨"A", 2⟩, .spec, .draft⟩ ⟨⟨"A", 2⟩, .spec, .ready⟩
-    [⟨"B", 1⟩] [⟨⟨"A", 2⟩, .spec, .draft⟩, ⟨⟨"B", 1⟩, .spec, .ready⟩] =
-    some ([⟨⟨"A", 2⟩, .spec, .ready⟩, ⟨⟨"B", 1⟩, .spec, .archived⟩], [⟨"B", 1⟩]) := by decide
+example : planCurrentChange ⟨⟨"A", 2⟩, .atom .spec, "draft"⟩ ⟨⟨"B", 2⟩, .atom .spec, "ready"⟩
+    [] [⟨⟨"A", 2⟩, .atom .spec, "draft"⟩] = none ∧
+  planCurrentChange ⟨⟨"A", 2⟩, .atom .spec, "draft"⟩ ⟨⟨"A", 2⟩, .atom .spec, "ready"⟩
+    [⟨"B", 1⟩] [⟨⟨"A", 2⟩, .atom .spec, "draft"⟩, ⟨⟨"B", 1⟩, .atom .spec, "ready"⟩] =
+    some ([⟨⟨"A", 2⟩, .atom .spec, "ready"⟩, ⟨⟨"B", 1⟩, .atom .spec, "archived"⟩], [⟨"B", 1⟩]) := by decide
 
 end Anechoic.Programmatic.Endpoint.AtomPolicy
