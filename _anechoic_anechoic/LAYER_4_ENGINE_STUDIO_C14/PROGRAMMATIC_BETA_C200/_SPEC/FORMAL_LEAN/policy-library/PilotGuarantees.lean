@@ -46,13 +46,15 @@ def model_compiler_guarantees (basis : BuildBasis) (attempt_id : String) :
   respects_boundaries_and_effects := by
     intro command
     cases command
-    simp [build_model, Graph.respects, Endpoint.required_reads, Endpoint.effects_on_success,
+    simp [build_model, rebuild_model_solution, read_model_inputs, compile_model,
+      commit_model_templates_and_applied_hashes, Graph.respects, Endpoint.required_reads, Endpoint.effects_on_success,
       rebuild_model, publication_effects, Contract.access, Api.Access.database_reads,
       Api.SideEffects.database_writes]
   respects_operation_mechanisms := by
     intro command
     cases command
-    simp [build_model, Graph.respects, Endpoint.mechanisms, permits_without_application_rollback,
+    simp [build_model, rebuild_model_solution, read_model_inputs, compile_model,
+      commit_model_templates_and_applied_hashes, Graph.respects, Endpoint.mechanisms, permits_without_application_rollback,
       permits_without_elapsed_timeout, permits_builder_mechanism]
   has_confirmed_effects := by
     intro command

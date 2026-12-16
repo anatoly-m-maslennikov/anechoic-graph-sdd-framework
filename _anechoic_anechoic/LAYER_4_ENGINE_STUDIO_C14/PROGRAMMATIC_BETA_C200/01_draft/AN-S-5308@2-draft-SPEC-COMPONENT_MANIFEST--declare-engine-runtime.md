@@ -52,9 +52,9 @@ def file_adapter_access : List Access := [.fileRead, .fileFind]
 
 Start Engine Runtime with no Project or database arguments.
 
-Start the shared services and each enabled Project. Open every enabled
-Project database, creating any missing databases, before publishing the
-bootstrap Model. API Backend reads Project readiness through
+Start the shared services. Admit each enabled Project through its
+Project Manifest. Open each admitted Project database, creating it
+when needed, before publishing the bootstrap Model. API Backend reads Project readiness through
 `project_readiness` after Atom and Relation Projection commits the
 first queryable Atoms. Return one explicit error for a failed invocation.
 

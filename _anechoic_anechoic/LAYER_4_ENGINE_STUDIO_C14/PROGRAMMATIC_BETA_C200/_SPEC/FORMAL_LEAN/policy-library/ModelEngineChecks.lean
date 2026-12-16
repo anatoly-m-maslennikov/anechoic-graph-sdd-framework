@@ -81,13 +81,12 @@ private def check_failed_rows (records : BuildRecords) :
   | .failed _ effects _ => effects == record_effects true
   | _ => false
 
-#guard
-  let run := run_rebuild_model basis "attempt-4" (observe .committed)
-    (fun _ => .error (.database (.commit_outcome_unknown "recorder-tx") "receipt lost"))
-  match run with
-  | .failed ⟨.internal_error (.database (.commit_outcome_unknown "recorder-tx")) "receipt lost", []⟩ effects [] =>
-      effects == publication_effects
-  | _ => false
+theorem solution_records_before_reply :
+    (match run_rebuild_model basis "attempt-4" (observe .committed)
+        (fun _ => .error (.database (.commit_outcome_unknown "recorder-tx") "receipt lost")) with
+     | .failed ⟨.internal_error (.database (.commit_outcome_unknown "recorder-tx")) "receipt lost", []⟩ effects [] =>
+         effects == publication_effects
+     | _ => false) = true := by native_decide
 
 #guard
   let run := run_rebuild_model basis "attempt-5" (observe .all_skipped)

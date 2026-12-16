@@ -39,8 +39,8 @@ ComponentManifest(
 
 The reply status is `done` when the invocation ends. The result is
 `success` or `fail`. Failure includes errors. Either result can include
-warnings. Empty Project input produces the Canonical Model. Each
-successful build commits the Model, Templates, and Last handled hashes
+warnings. The command runs within the Runtime instance admitted through
+the Project Manifest. Each successful build commits the Model, Templates, and Last handled hashes
 together. Success requires a confirmed commit for the same attempt,
 input basis, and candidate. The commit receipt stays internal.
 
@@ -109,22 +109,17 @@ end ModelCompiler
 ## Solution
 
 ```lean
-import Manifest
+import ModelCompilerSolution
 
-open Anechoic.Programmatic
-
-def component_solution := (manifest .projectModel).solution
+def component_solution := ModelCompiler.rebuild_model_solution
 ```
 
 ### Startup
 
-Engine Runtime or another Component calls `rebuild_model`. The worker reads
-active Model Manifests and Templates from `atom_processor.mrt_atoms`.
-Compile Canonical L1 and L2 in one foundation pass. Add Canonical L3
-Manifests to that foundation one at a time in parent and import order.
-Keep each addition that passes validation with the accepted Model.
-Skip invalid Manifests and collect warnings. The surviving Model is
-the full Canonical Model.
+Engine Runtime opens the Project through its Project Manifest and
+installs the prebuilt Canonical Model during bootstrap.
+An admitted `rebuild_model` call reads the Project's Active Model
+Manifests and Templates from `atom_processor.mrt_atoms`.
 
 Start with the full Canonical Model. Add Project Config Manifests one
 at a time using the same compiler, checks, and diagnostics. The
@@ -149,8 +144,8 @@ The builder processes the invocation's inputs through validation and
 publication.
 
 The [Model Engine Solution](../../_SPEC/FORMAL_LEAN/policy-library/ModelCompilerSolution.lean)
-defines the typed read, compile, and publish path. The Endpoint replies
-only after an explicit terminal outcome. It uses the
+defines the read, compile, commit, record, and reply steps in order.
+A read, compile, or commit failure goes to attempt recording and reply. It uses the
 [Behavior Traits](../../_SPEC/FORMAL_LEAN/policy-library/PilotGuarantees.lean)
 for error delivery, status, call and effect authority, real success,
 and failure settlement. It makes no idempotency claim.

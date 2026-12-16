@@ -21,7 +21,8 @@ Run Engine Runtime
 
 ### Prose Claim
 
-Engine Runtime is the single entry point for enabled Projects and shared services.
+Engine Runtime starts the shared services. Each enabled Project enters
+Runtime through its Project Manifest.
 
 ### Formal Claim
 

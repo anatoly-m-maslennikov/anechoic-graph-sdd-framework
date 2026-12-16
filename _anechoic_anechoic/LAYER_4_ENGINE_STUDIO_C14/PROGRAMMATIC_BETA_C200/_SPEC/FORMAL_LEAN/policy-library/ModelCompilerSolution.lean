@@ -36,7 +36,6 @@ structure StepResult (output : Type) where
   result : Except (Errors (CallError BuildFailure)) output
   warnings : List ManifestWarning
 
--- Compile validates the effective Model even when no Project Manifests are active.
 inductive Endpoint : Type → Type where
   | read_model_inputs (basis : BuildBasis) : Endpoint (ActiveInputs basis)
   | compile (basis : BuildBasis) (active : ActiveInputs basis) : Endpoint ValidatedCandidate
@@ -58,20 +57,51 @@ def Endpoint.effects_on_success : Endpoint output → List Access
   | .publish _ _ _ => publication_effects
   | _ => []
 
-def build_model (basis : BuildBasis) (attempt_id : String) : RebuildCommand → Graph Endpoint Access
-  | .rebuild_model =>
-    .call (.read_model_inputs basis) fun active =>
-      .call (.compile basis active) fun candidate =>
-        .call (.publish attempt_id basis candidate) fun _ =>
-          .finish publication_effects
+def read_model_inputs (basis : BuildBasis)
+    (next : ActiveInputs basis → Graph Endpoint Access) : Graph Endpoint Access :=
+  .call (.read_model_inputs basis) next
 
--- Run the build once. Record the terminal build result before replying.
+def compile_model (basis : BuildBasis) (active : ActiveInputs basis)
+    (next : ValidatedCandidate → Graph Endpoint Access) : Graph Endpoint Access :=
+  .call (.compile basis active) next
+
+def commit_model_templates_and_applied_hashes (attempt_id : String) (basis : BuildBasis)
+    (candidate : ValidatedCandidate) : Graph Endpoint Access :=
+  .call (.publish attempt_id basis candidate) fun _ =>
+    .finish publication_effects
+
+abbrev BuildExecution := Execution (CallError BuildFailure) ManifestWarning Access
+
+abbrev PersistBuildRecords :=
+  (records : BuildRecords) → Except RecordingError (RecordingReceipt records)
+
+def reply (recorded : BuildExecution) : rebuild_model.output :=
+  recorded.to_reply
+
+structure RebuildSolution where
+  publication : Graph Endpoint Access
+  complete : BuildExecution → PersistBuildRecords → rebuild_model.output
+
+def rebuild_model_solution (basis : BuildBasis) (attempt_id : String) : RebuildSolution where
+  publication :=
+    read_model_inputs basis fun active =>
+      compile_model basis active fun candidate =>
+        commit_model_templates_and_applied_hashes attempt_id basis candidate
+  complete := fun outcome persist =>
+    let recorded := record_build_outcome attempt_id outcome persist
+    reply recorded
+
+def build_model (basis : BuildBasis) (attempt_id : String) : RebuildCommand → Graph Endpoint Access
+  | .rebuild_model => (rebuild_model_solution basis attempt_id).publication
+
 def run_rebuild_model (basis : BuildBasis) (attempt_id : String)
     (perform : {output : Type} → Endpoint output → StepResult output)
-    (persist : (records : BuildRecords) → Except RecordingError (RecordingReceipt records)) : rebuild_model.output :=
+    (persist : PersistBuildRecords) : rebuild_model.output :=
   let observe := fun {output : Type} (endpoint : Endpoint output) =>
     let step := perform endpoint
     (⟨step.result, step.warnings, []⟩ : Observation output (CallError BuildFailure) ManifestWarning Access)
-  (record_build_outcome attempt_id ((build_model basis attempt_id .rebuild_model).run observe) persist).to_reply
+  let solution := rebuild_model_solution basis attempt_id
+  let outcome := solution.publication.run observe
+  solution.complete outcome persist
 
 end ModelCompiler

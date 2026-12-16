@@ -120,17 +120,24 @@ MUTATIONS = [
      ERROR_TRAIT, "CallError.internal_error_http"),
     ("failed_with_zero_errors", "BehaviorTraits/derive_status_from_errors", "if report.errors.isEmpty then .done else .failed",
      "if report.errors.isEmpty then .failed else .done", "BehaviorTraits/derive_status_from_errors", "Report.failed_iff_errors"),
-    ("skip_compilation_for_empty_input", SOLUTION,
-     ".call (.compile basis active) fun candidate =>",
-     "if active.manifests.isEmpty then .finish [] else .call (.compile basis active) fun candidate =>",
+    ("skip_compilation", SOLUTION,
+     "compile_model basis active fun candidate =>\n"
+     "        commit_model_templates_and_applied_hashes attempt_id basis candidate",
+     "let _retained_inputs := active\n"
+     "      .finish []",
      CHECKS, "solution_success_is_real"),
     ("done_without_commit", SOLUTION,
      ".call (.publish attempt_id basis candidate) fun _ =>\n"
-     "          .finish publication_effects",
-     "let _retained_attempt := attempt_id\n"
-     "        let _retained_candidate := candidate\n"
-     "        .finish []",
+     "    .finish publication_effects",
+     "let _retained_inputs := (attempt_id, basis, candidate)\n"
+     "  .finish []",
      CHECKS, "solution_success_is_real"),
+    ("reply_without_recording", SOLUTION,
+     "complete := fun outcome persist =>\n"
+     "    let recorded := record_build_outcome attempt_id outcome persist\n"
+     "    reply recorded",
+     "complete := fun outcome _ => reply outcome",
+     "ModelEngineChecks", "solution_records_before_reply"),
     ("false_idempotency", IDEMPOTENCY, "apply_request := fun _ input => input",
      "apply_request := fun state input => state + input", IDEMPOTENCY, "repeat_preserves_state"),
     ("bare_endpoint_wrong_reply", IDEMPOTENCY, "output := Report Empty String", "output := Nat",

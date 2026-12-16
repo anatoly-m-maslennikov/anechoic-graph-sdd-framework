@@ -30,7 +30,7 @@ def entryIdentity : EntryIdentity := ⟨.projectModel, "rebuild_model", .endpoin
 
 ## Purpose
 
-Publish the validated Project Model and its Templates.
+Publish the validated Model and Templates for the admitted Project Runtime.
 Any Component can call this Endpoint. Return its outcome, warnings,
 and errors after Canon records the build attempt and diagnostics.
 
@@ -43,7 +43,7 @@ def entryContract := ModelCompiler.Contract.rebuild_model
 ## Solution declaration
 
 ```lean
-def entrySolution := ModelCompiler.run_rebuild_model
+def entrySolution := ModelCompiler.rebuild_model_solution
 ```
 
 
@@ -51,12 +51,11 @@ def entrySolution := ModelCompiler.run_rebuild_model
 
 - **Success.** Publish the validated Model, resolved Templates, and
   Last handled hashes in one transaction. Verify the commit receipt
-  against the attempt ID, input basis, and candidate. An empty Project
-  roster publishes the Canonical Model.
+  against the attempt ID, input basis, and candidate.
 - **Failure.** Return one failure report containing all reported errors,
   including read, compiler, validation, or publication failures. Skipped
-  invalid Manifests produce source warnings. If all inputs are skipped,
-  fail. A compiler outage ends the build with an internal error
+  invalid Manifests produce source warnings. If every supplied
+  Project Config Manifest is skipped, fail. A compiler outage ends the build with an internal error
   and includes any earlier warnings. If Project compilation fails after
   Canonical validation, select the validated Canonical Model for serving.
   A failure while validating the Canonical basis keeps the startup
