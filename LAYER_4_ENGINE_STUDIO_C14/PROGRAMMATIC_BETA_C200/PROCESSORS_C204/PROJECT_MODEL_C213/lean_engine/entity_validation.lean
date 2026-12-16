@@ -673,10 +673,11 @@ private def transition_basis (entity : ModelEntity) :
   let lineage ← atom_kind_lineage entity.parents entity.kind
   let [(_, family)] := atom_family_bindings.filter (fun (ref, _) => lineage.contains ref.name)
     | throw s!"{entity.kind.name}: expected exactly one Atom family in its Model ancestry"
-  let lifecycle := match family with
-    | .spec => specification_atom_revision_lifecycle
-    | .ticket => ticket_revision_lifecycle
-    | .project_config => project_config_revision_lifecycle
+  let lifecycles := [
+    specification_atom_revision_lifecycle, ticket_revision_lifecycle, project_config_revision_lifecycle
+  ]
+  let [lifecycle] := lifecycles.filter (·.atom_revision_family == family)
+    | throw s!"{entity.kind.name}: expected exactly one lifecycle for {family.marker} Atom revisions"
   return (lineage, family, lifecycle)
 
 private def check_transition_revision (edge : LifecycleTransition) (entity : ModelEntity)

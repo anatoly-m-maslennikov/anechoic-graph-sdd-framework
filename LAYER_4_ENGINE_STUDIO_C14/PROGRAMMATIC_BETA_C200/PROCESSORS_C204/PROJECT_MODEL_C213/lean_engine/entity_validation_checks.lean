@@ -1147,7 +1147,9 @@ private def existing_revisions (family : AtomFamily) : List AtomRevision :=
 #guard specification_atom_revision_lifecycle.initial_status == "draft" && ticket_revision_lifecycle.initial_status == "draft"
 #guard (lifecycle_manifest_validation.check specification_atom_revision_lifecycle).isNone
 #guard (lifecycle_manifest_validation.check project_config_revision_lifecycle).isNone
-#guard project_config_revision_lifecycle.subject == project_config_atom_parent.source &&
+#guard specification_atom_revision_lifecycle.atom_revision_family == .spec &&
+  ticket_revision_lifecycle.atom_revision_family == .ticket
+#guard project_config_revision_lifecycle.atom_revision_family == .project_config &&
   project_config_revision_lifecycle.statuses == allowed_atom_statuses .project_config &&
   project_config_revision_lifecycle.initial_status == specification_atom_revision_lifecycle.initial_status &&
   project_config_revision_lifecycle.transitions == specification_atom_revision_lifecycle.transitions

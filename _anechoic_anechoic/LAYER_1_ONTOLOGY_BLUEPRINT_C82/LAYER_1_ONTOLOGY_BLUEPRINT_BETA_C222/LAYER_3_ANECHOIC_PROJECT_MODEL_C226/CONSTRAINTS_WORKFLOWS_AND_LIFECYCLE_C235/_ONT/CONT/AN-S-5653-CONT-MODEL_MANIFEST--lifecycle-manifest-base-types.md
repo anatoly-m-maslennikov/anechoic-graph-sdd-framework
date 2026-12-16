@@ -9,6 +9,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C235
   IS_REPLACEMENT_FOR:
+  - AN-S-5653@8
   - AN-S-5653@7
   - AN-S-5653@6
   - AN-S-5653@5
@@ -18,7 +19,7 @@ Relations:
   - AN-S-5653@2
 State:
   Status: active
-  Version: 8
+  Version: 9
 ---
 
 ## Summary
@@ -27,13 +28,14 @@ Lifecycle Manifest base types
 
 ## Meaning
 
-A lifecycle declares its initial Status, permitted transitions, and any replacement archival.
+An Atom revision lifecycle declares its Atom family, initial Status, permitted transitions, and any replacement archival.
 The Model validator checks the declaration before use. A transition between status lists excludes moves to the same status.
 
 ## Formal Manifest
 
 ```lean
 import LAYER_2_ANECHOIC_ABSTRACT_MODEL_C225.validation_manifest_validation_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.model_manifest_atom_family_format
 namespace Anechoic.Model
 
 structure LifecycleTransition where
@@ -50,14 +52,13 @@ def LifecycleTransition.between (from_statuses to_statuses : List String)
       else some { from_status, to_status, archive_replaced_revisions }
 
 structure LifecycleManifest where
-  subject : String
+  atom_revision_family : AtomFamily
   statuses : List String
   initial_status : String
   transitions : List LifecycleTransition
 
 def lifecycle_manifest_validation : Validation .model LifecycleManifest where
   check := fun lifecycle =>
-    Validation.require (!lifecycle.subject.trimAscii.isEmpty) "Lifecycle subject must not be blank" <|>
     Validation.require (decide lifecycle.statuses.Nodup && lifecycle.statuses.all (fun status =>
       !status.trimAscii.isEmpty)) "Lifecycle Status names must be distinct and nonblank" <|>
     Validation.require (lifecycle.statuses.contains lifecycle.initial_status)
