@@ -674,7 +674,7 @@ private def transition_basis (entity : ModelEntity) :
   let [(_, family)] := atom_family_bindings.filter (fun (ref, _) => lineage.contains ref.name)
     | throw s!"{entity.kind.name}: expected exactly one Atom family in its Model ancestry"
   let lifecycle := match family with
-    | .spec => spec_revision_lifecycle
+    | .spec => specification_atom_revision_lifecycle
     | .ticket => ticket_revision_lifecycle
     | .project_config => project_config_revision_lifecycle
   return (lineage, family, lifecycle)

@@ -1144,23 +1144,23 @@ private def existing_revisions (family : AtomFamily) : List AtomRevision :=
    ⟨"AN-1", 5, family, "done"⟩, ⟨"AN-1", 6, family, "canceled"⟩,
    ⟨"AN-2", 1, family, "in_work"⟩, ⟨"AN-2", 2, family, "draft"⟩]
 
-#guard spec_revision_lifecycle.initial_status == "draft" && ticket_revision_lifecycle.initial_status == "draft"
-#guard (lifecycle_manifest_validation.check spec_revision_lifecycle).isNone
+#guard specification_atom_revision_lifecycle.initial_status == "draft" && ticket_revision_lifecycle.initial_status == "draft"
+#guard (lifecycle_manifest_validation.check specification_atom_revision_lifecycle).isNone
 #guard (lifecycle_manifest_validation.check project_config_revision_lifecycle).isNone
 #guard project_config_revision_lifecycle.subject == project_config_atom_parent.source &&
   project_config_revision_lifecycle.statuses == allowed_atom_statuses .project_config &&
-  project_config_revision_lifecycle.initial_status == spec_revision_lifecycle.initial_status &&
-  project_config_revision_lifecycle.transitions == spec_revision_lifecycle.transitions
+  project_config_revision_lifecycle.initial_status == specification_atom_revision_lifecycle.initial_status &&
+  project_config_revision_lifecycle.transitions == specification_atom_revision_lifecycle.transitions
 #guard (find_lifecycle_transition project_config_revision_lifecycle "active" "ready").isNone &&
   (find_lifecycle_transition project_config_revision_lifecycle "archived" "draft").isNone
 #guard (lifecycle_manifest_validation.check ticket_revision_lifecycle).isNone
-#guard (lifecycle_manifest_validation.check { spec_revision_lifecycle with
-  transitions := ⟨"active", "future", false⟩ :: spec_revision_lifecycle.transitions }).isSome
-#guard (find_lifecycle_transition spec_revision_lifecycle "archived" "draft").isNone
-#guard (find_lifecycle_transition spec_revision_lifecycle "active" "ready").isNone
-#guard (find_lifecycle_transition spec_revision_lifecycle "draft" "archived").isSome
-#guard (find_lifecycle_transition spec_revision_lifecycle "ready" "archived").isSome
-#guard (find_lifecycle_transition spec_revision_lifecycle "active" "archived").isSome
+#guard (lifecycle_manifest_validation.check { specification_atom_revision_lifecycle with
+  transitions := ⟨"active", "future", false⟩ :: specification_atom_revision_lifecycle.transitions }).isSome
+#guard (find_lifecycle_transition specification_atom_revision_lifecycle "archived" "draft").isNone
+#guard (find_lifecycle_transition specification_atom_revision_lifecycle "active" "ready").isNone
+#guard (find_lifecycle_transition specification_atom_revision_lifecycle "draft" "archived").isSome
+#guard (find_lifecycle_transition specification_atom_revision_lifecycle "ready" "archived").isSome
+#guard (find_lifecycle_transition specification_atom_revision_lifecycle "active" "archived").isSome
 #guard atom_revision_ref_id ⟨"AN-S-100", 3, .spec, "draft"⟩ == "AN-S-100@3-draft"
 #guard atom_revision_filename ⟨"AN-S-100", 3, .spec, "ready"⟩ "-CONT-SPEC--example" ==
   "AN-S-100@3-CONT-SPEC--example.md"
@@ -1204,13 +1204,13 @@ example : ¬ current_atom_uniqueness.holds complete_current_sample := by
   !atom_revision_editable .ticket true status
 #guard !atom_revision_editable .ticket false "in_work" &&
   !atom_revision_editable .spec false "ready" && !atom_revision_editable .project_config false "active"
-#guard spec_revision_lifecycle.transitions.all (atom_revision_status_move .spec) &&
+#guard specification_atom_revision_lifecycle.transitions.all (atom_revision_status_move .spec) &&
   project_config_revision_lifecycle.transitions.all (atom_revision_status_move .project_config) &&
   ticket_revision_lifecycle.transitions.all (atom_revision_status_move .ticket)
 #guard !atom_revision_status_move .spec ⟨"active", "ready", false⟩ &&
   !atom_revision_status_move .ticket ⟨"archived", "in_work", false⟩
 
-#guard [spec_revision_lifecycle, project_config_revision_lifecycle].all fun lifecycle =>
+#guard [specification_atom_revision_lifecycle, project_config_revision_lifecycle].all fun lifecycle =>
   lifecycle.initial_status == "draft" &&
   ["draft", "ready", "active", "archived"].all fun source =>
     ["draft", "ready", "active", "archived"].all fun target =>
@@ -1316,7 +1316,7 @@ example : ¬ current_atom_uniqueness.holds complete_current_sample := by
 
 #eval show IO Unit from do
   let specification := entity_model spec_atom_family.1
-  let some edge := find_lifecycle_transition spec_revision_lifecycle "draft" "ready"
+  let some edge := find_lifecycle_transition specification_atom_revision_lifecycle "draft" "ready"
     | throw (IO.userError "Spec Draft to Ready transition is missing")
   expect_result "Draft exit uses the compiled Atom validator"
     (validate_transition_revision edge specification (fixture {}))
@@ -1366,8 +1366,8 @@ example : ¬ current_atom_uniqueness.holds complete_current_sample := by
     (plan [] (⟨"AN-1", 3, .spec, "archived"⟩ :: roster)) (some "Ambiguous replacement revision")
   expect_result "Self replacement is refused"
     (plan [("AN-1", 2)] roster) (some "A revision cannot replace itself")
-  for edge in spec_revision_lifecycle.transitions ++ ticket_revision_lifecycle.transitions do
-    let family := if spec_revision_lifecycle.transitions.contains edge then .spec else AtomFamily.ticket
+  for edge in specification_atom_revision_lifecycle.transitions ++ ticket_revision_lifecycle.transitions do
+    let family := if specification_atom_revision_lifecycle.transitions.contains edge then .spec else AtomFamily.ticket
     let promoted : AtomRevision := ⟨"AN-1", 2, family, edge.from_status⟩
     let links := [("AN-2", 2), ("AN-1", 1)]
     let targets ← IO.ofExcept (replacement_archival_targets edge promoted links (existing_revisions family))

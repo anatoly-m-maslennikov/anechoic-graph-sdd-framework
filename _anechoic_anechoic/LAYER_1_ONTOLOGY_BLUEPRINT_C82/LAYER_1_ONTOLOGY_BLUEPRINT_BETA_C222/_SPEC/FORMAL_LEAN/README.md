@@ -119,7 +119,7 @@ directory contains the source bindings used to verify those Atoms.
   - [Content](../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5438-CONT-PROPERTY_MANIFEST--atom-content-manifest.md)
     - [Summary](../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5439-CONT-PROPERTY_MANIFEST--atom-content-summary-manifest.md)
 - [Lifecycle Manifest base types](../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CONSTRAINTS_WORKFLOWS_AND_LIFECYCLE_C235/_ONT/CONT/AN-S-5653-CONT-MODEL_MANIFEST--lifecycle-manifest-base-types.md)
-  - [Spec Revision Lifecycle](../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CONSTRAINTS_WORKFLOWS_AND_LIFECYCLE_C235/_ONT/OCCU/AN-S-5717-OCCU-LIFECYCLE_MANIFEST--spec-revision-lifecycle-manifest.md)
+  - [Specification Atom Revision Lifecycle](../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CONSTRAINTS_WORKFLOWS_AND_LIFECYCLE_C235/_ONT/OCCU/AN-S-5717-OCCU-LIFECYCLE_MANIFEST--specification-atom-revision-lifecycle-manifest.md)
   - [Project Config Revision Lifecycle](../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CONSTRAINTS_WORKFLOWS_AND_LIFECYCLE_C235/_ONT/OCCU/AN-S-5859-OCCU-LIFECYCLE_MANIFEST--project-config-revision-lifecycle-manifest.md)
   - [Ticket Revision Lifecycle](../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CONSTRAINTS_WORKFLOWS_AND_LIFECYCLE_C235/_ONT/OCCU/AN-S-5739-OCCU-LIFECYCLE_MANIFEST--ticket-revision-lifecycle-manifest.md)
   - [Shared edit and transition rules](../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CONSTRAINTS_WORKFLOWS_AND_LIFECYCLE_C235/_ONT/CONT/AN-S-5477-CONT-MODEL_MANIFEST--atom-revision-lifecycle-rules.md)

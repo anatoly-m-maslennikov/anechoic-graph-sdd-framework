@@ -56,7 +56,7 @@ private def spec_cases (lifecycle : LifecycleManifest) : List Case :=
   let model := entity_model decision_template.ref
   let properties := property_cases model
   let parents := parent_cases is_contained_by
-  let spec := spec_cases spec_revision_lifecycle
+  let spec := spec_cases specification_atom_revision_lifecycle
   let decisions := properties ++ parents ++ spec
   require_cases decisions
   let optional_id := { model with properties := model.properties.map fun rule =>
@@ -68,8 +68,8 @@ private def spec_cases (lifecycle : LifecycleManifest) : List Case :=
     else rule }
   let reversed := is_contained_by.endpoints.map fun pair => { pair with source := pair.target, target := pair.source }
   let widened_domains := { is_contained_by with endpoints := is_contained_by.endpoints ++ reversed }
-  let backwards := { spec_revision_lifecycle with
-    transitions := ⟨"active", "ready", false⟩ :: spec_revision_lifecycle.transitions }
+  let backwards := { specification_atom_revision_lifecycle with
+    transitions := ⟨"active", "ready", false⟩ :: specification_atom_revision_lifecycle.transitions }
   let mutations ← [
     detect "Make Atom ID optional" properties (property_cases optional_id),
     detect "Allow Version 0" properties (property_cases version_zero),

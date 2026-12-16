@@ -9,10 +9,11 @@ Context:
 Relations:
   IS_CONTAINED_BY: C235
   IS_REPLACEMENT_FOR:
+  - AN-S-5859@2
   - AN-S-5859@1
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -30,13 +31,13 @@ same transitions.
 ```lean
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.model_manifest_project_config_atom_manifest
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.CONSTRAINTS_WORKFLOWS_AND_LIFECYCLE_C235.model_manifest_lifecycle_manifest_base_types
-import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.CONSTRAINTS_WORKFLOWS_AND_LIFECYCLE_C235.lifecycle_manifest_spec_revision_lifecycle_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.CONSTRAINTS_WORKFLOWS_AND_LIFECYCLE_C235.lifecycle_manifest_specification_atom_revision_lifecycle_manifest
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_RELATIONS_AND_AXES_C234.model_manifest_relation_declarations
 namespace Anechoic.Model
 open Anechoic.RelationModel
 
 def project_config_revision_lifecycle : LifecycleManifest :=
-  { spec_revision_lifecycle with subject := project_config_atom_parent.source }
+  { specification_atom_revision_lifecycle with subject := project_config_atom_parent.source }
 
 end Anechoic.Model
 ```
