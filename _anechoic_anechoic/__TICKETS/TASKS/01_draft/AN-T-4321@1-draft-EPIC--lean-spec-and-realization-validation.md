@@ -195,6 +195,93 @@ The pilot parent limits and adapter import checks cover C213 and C218.
 Use Contract fixtures for nonempty typed call declarations until both
 sides of a real call use them.
 
+## Atom Revision Lifecycle Tools pilot
+
+### Formal Spec and Endpoint map
+
+Keep the C218 Component and its two Endpoint identities. Use
+AN-S-5325@2-draft, AN-S-5366@2-draft and AN-S-5367@2-draft as the
+starting declarations. Review and compile the Contract before its
+Solution, then bind each to the realization.
+
+- `atom_lifecycle_create_update_atom` accepts a revision write request.
+  Map the admitted create, revise, copy and edit cases to the requested
+  identity effect and the affected revision. Confirm the exact admitted
+  cases from the Contract and Model.
+- `atom_lifecycle_change_atom_status` accepts a revision selection and
+  an explicit destination. Map the resulting revision and any related
+  effects to the compiled Lifecycle decision.
+
+Pin the compiled Model and Structure. Reference the Model's Atom and
+revision declarations, its five Role-specific Lifecycle Manifests and
+its Population Constraints. Resolve allowed values, transitions and
+validation obligations through those declarations. Keep them in the
+Model as the single source of truth.
+
+Declare tool-specific Access, requests, typed replies and observable
+effects in the Contract. Use the Solution to show how each Endpoint
+resolves the revision, applies the Model decision and checks the
+resulting file effects. Bind success and failure delivery to evidence.
+Reuse the shared Behavior Traits where applicable.
+
+Bind each Endpoint to its actual exported handler and source region.
+Inventory the Backend and MCP registrations that expose it. Keep C218
+and Current C111 bindings explicit. Report unmapped declarations,
+extra registered commands and compatibility translations. Require
+source or route evidence before attributing a Current handler to Beta.
+
+### Automated comparison with the existing Tools
+
+Reuse the Realization Graph, Spec Bind, the C96 extractor and the
+existing functional runners. Run the comparison against a pinned
+implementation before repair. Use source locations and failing cases
+to focus any manual inspection.
+
+1. **Code to Lean.** Compare small deterministic decisions with the
+   Model and Endpoint Spec when their translation can be validated.
+   Retain the source mapping and the translation assumptions.
+2. **Code to AST.** Compare extracted registrations, parameter shapes,
+   calls, branches, handlers and effect sites with the Endpoint and
+   Access declarations. Follow resolvable aliases and dispatch paths.
+   Record dynamic or ambiguous targets as unverified.
+3. **AST to Lean.** Feed typed facts with source locations into Lean.
+   Check resolved reachability, required calls, reply delivery, failure
+   paths and effect order against the Contract and Solution. Check the
+   fact translation with accepted and rejected controls.
+4. **Formal Spec to tests.** Generate accepted and refused requests
+   and stateful sequences from the compiled Model and Contracts.
+   Invoke the bound Tools in disposable Projects. Use the Model as
+   the expected-state oracle and independently read back the carriers.
+   Compare the reply, exact revision, changed paths and related effects.
+5. **Runtime traces to Solution.** Observe actual dispatch, reply and
+   file effects on the routes in scope. Use fault controls for missing
+   or reordered effects, interrupted writes and failed readback.
+   Check reported partial and unknown outcomes against the evidence.
+
+Apply AN-T-4323, AN-T-4324, AN-T-4326 through AN-T-4328, and the
+failure controls in AN-T-4492 and AN-T-4493 to this pilot. Exercise
+every declared request case and Role lifecycle edge in the generated
+matrix. Cover identity allocation and preservation, replacement
+effects, readback, and invalid or stale revision selections.
+
+Inspect the Current compatibility translator as one input to the
+comparison. It contains status inference for an omitted promotion
+target and separate Asset commands. Trace their registrations and
+test reachability before reporting them as C218 mismatches.
+
+### Pilot acceptance
+
+Retain a coverage and discrepancy report keyed by Endpoint and claim.
+Record the Model and Spec revisions, source commit, route, source
+location or failing case, and expected and observed outcomes. Use
+separate verdicts for demonstrated matches, mismatches and unverified
+claims. Include bounded sequence coverage and the counterexamples
+that show each comparison detects a relevant drift.
+
+Retain the original comparison when a repair lands. Route confirmed
+Model, Spec, realization and checker gaps to their respective owners.
+Require an exact rerun before marking a mismatch resolved.
+
 ## Endpoint code ownership
 
 A Basic Endpoint has no sub-endpoints. Check all code owned by its
