@@ -37,9 +37,9 @@ private def selections : List Selection :=
     let concrete := (atom_templates family compiled_project_config_templates).map fun template =>
       ⟨family, template.ref, some template⟩
     match family with
-    | .spec => ⟨family, spec_atom_family.1, none⟩ :: concrete
+    | .spec => ⟨family, spec_atom_family.node_ref, none⟩ :: concrete
     | .ticket => concrete
-    | .project_config => ⟨family, project_config_atom_family.1, none⟩ :: concrete
+    | .project_config => ⟨family, project_config_atom_family.node_ref, none⟩ :: concrete
 
 private def seeded (seed salt : Nat) : Nat :=
   let mixed := (seed + salt) * 6364136223846793005 + 1442695040888963407
@@ -326,11 +326,11 @@ private def cases (selected : Selection) (seed : Nat) : List Case := Id.run do
   if selected.kind == task_template.ref || selected.kind == epic_template.ref then
     let status := selected_status selected seed
     let version := revision seed
-    let inherited_rule := revision_rule ticket_atom_family.1 status version
+    let inherited_rule := revision_rule ticket_atom_family.node_ref status version
     let local_rule := revision_rule selected.kind status version
     let joint := { model with instance_rules := [inherited_rule, local_rule], instance_witness := some data }
     let constraint_manifest := Json.mkObj [
-      ("scope", .str selected.kind.name), ("upstream", .str ticket_atom_family.1.name),
+      ("scope", .str selected.kind.name), ("upstream", .str ticket_atom_family.node_ref.name),
       ("status", .str status), ("version", toJson version), ("property", description)]
     let incompatible := { joint with instance_rules := [inherited_rule, revision_rule selected.kind status (version + 1)] }
     let mutated := under data Atom.Header.revision.ref.path (fun rows =>
@@ -341,13 +341,13 @@ private def cases (selected : Selection) (seed : Nat) : List Case := Id.run do
         Json.mkObj [("constraint", constraint_manifest), ("local_version", toJson (version + 1))], none,
         .invalid "Invalid Model instance witness"⟩,
       ⟨label ++ ": inherited Instance Constraint", joint, constraint_manifest, some mutated,
-        .invalid (ticket_atom_family.1.name ++ ": " ++ inherited_rule.name)⟩
+        .invalid (ticket_atom_family.node_ref.name ++ ": " ++ inherited_rule.name)⟩
     ]
   return generated
 
 private def missing_templates : List Case :=
-  [(AtomFamily.spec, spec_atom_family.1, "axiom"), (.spec, spec_atom_family.1, "entry_manifest"),
-    (.ticket, ticket_atom_family.1, "work_report"), (.project_config, project_config_atom_family.1, "workflow")]
+  [(AtomFamily.spec, spec_atom_family.node_ref, "axiom"), (.spec, spec_atom_family.node_ref, "entry_manifest"),
+    (.ticket, ticket_atom_family.node_ref, "work_report"), (.project_config, project_config_atom_family.node_ref, "workflow")]
     |>.filterMap fun (family, kind, token) =>
       if atom_template_admitted family (some token) compiled_project_config_templates then none
       else some ⟨s!"legacy {token}", basis ⟨family, kind, none⟩, Json.mkObj [("template", .str token)],
@@ -359,7 +359,7 @@ private def missing_properties : List Case :=
    ["Header", "Directive", "Ticket", "Target", "Component"],
    ["Header", "Directive", "Ticket", "Target", "Endpoint"]].filterMap fun path =>
     if compiled_atom_properties.any (·.ref.path == path) then none
-    else some ⟨s!"missing {String.intercalate "." path}", basis ⟨.spec, spec_atom_family.1, none⟩,
+    else some ⟨s!"missing {String.intercalate "." path}", basis ⟨.spec, spec_atom_family.node_ref, none⟩,
       Json.mkObj [("property", toJson path)], none,
       .uncovered "The compiled Model has no Property declaration at this path"⟩
 

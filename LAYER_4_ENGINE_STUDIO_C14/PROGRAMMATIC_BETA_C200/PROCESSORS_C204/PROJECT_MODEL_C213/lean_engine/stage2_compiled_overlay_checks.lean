@@ -13,7 +13,7 @@ private def project (file : String) (name : Lean.Name) (code : String)
   ⟨⟨file, none⟩, name, .project_config, "model_manifest", some "ONT/CONT", true, formal_body name.toString code, parent⟩
 
 private def template_code (name token : String) (scope := "project_config")
-    (parent := "project_config_atom_family.1") : String :=
+    (parent := "project_config_atom_family.node_ref") : String :=
   s!"def {name} : Anechoic.Model.AtomTemplate where\n  name := {repr name}\n  scope := .{scope}\n" ++
     s!"  parent := Anechoic.Model.{parent}\n  token := {token}"
 
@@ -251,11 +251,11 @@ private def check_atom_families : IO Unit := do
     project file module_name
       ("import Base\n" ++ template_code module_name.toString (reprStr token) scope parent ++
         "\n  sections := [\"Notes\"]")
-  let spec := fixture "a-spec.md" `ProjectDecision "project_review" "project" "spec_atom_family.1"
+  let spec := fixture "a-spec.md" `ProjectDecision "project_review" "project" "spec_atom_family.node_ref"
   let ticket := fixture "b-ticket.md" `ProjectTask "project_review" "ticket" "task_template.ref"
-  let config := fixture "c-config.md" `ProjectConfig "project_review" "project_config" "project_config_atom_family.1"
+  let config := fixture "c-config.md" `ProjectConfig "project_review" "project_config" "project_config_atom_family.node_ref"
   let shadow := fixture "d-shadow.md" `ShadowTicket "task" "ticket" "task_template.ref"
-  let wrong_scope := fixture "e-family.md" `WrongFamily "wrong_family" "ticket" "spec_atom_family.1"
+  let wrong_scope := fixture "e-family.md" `WrongFamily "wrong_family" "ticket" "spec_atom_family.node_ref"
   let result ← build_stage2_project_model "canonical" none [base]
     [wrong_scope, shadow, config, ticket, spec] compile
   require "one Token can name different additions in three families"

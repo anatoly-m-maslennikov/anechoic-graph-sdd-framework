@@ -13,13 +13,14 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5730@5
   - AN-S-5730@4
   - AN-S-5730@1
   - AN-S-5730@2
   - AN-S-5730@3
 State:
   Status: active
-  Version: 5
+  Version: 6
 ---
 
 ## Summary
@@ -46,8 +47,9 @@ open Anechoic.RelationModel
 def ticket_atom_parent : ModelRelationFact :=
   ⟨"Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Ticket", is_narrower_than, atom.ref.name⟩
 
-def ticket_atom_family : NodeRef × AtomFamily :=
-  (⟨ticket_atom_parent.source⟩, .ticket)
+def ticket_atom_family : AtomFamilyBinding where
+  node_ref := ⟨ticket_atom_parent.source⟩
+  family := .ticket
 
 end Anechoic.Model
 ```

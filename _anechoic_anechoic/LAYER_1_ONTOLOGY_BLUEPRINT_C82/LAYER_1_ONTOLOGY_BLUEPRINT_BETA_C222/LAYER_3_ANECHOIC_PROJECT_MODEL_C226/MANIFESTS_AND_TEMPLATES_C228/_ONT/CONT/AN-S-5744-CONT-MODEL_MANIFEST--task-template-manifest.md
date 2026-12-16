@@ -13,13 +13,14 @@ Context:
 Relations:
   IS_CONTAINED_BY: C228
   IS_REPLACEMENT_FOR:
+  - AN-S-5744@5
   - AN-S-5744@4
   - AN-S-5744@1
   - AN-S-5744@2
   - AN-S-5744@3
 State:
   Status: active
-  Version: 5
+  Version: 6
 ---
 
 ## Summary
@@ -47,7 +48,7 @@ open Anechoic.RelationModel
 def task_template : AtomTemplate where
   name := "Task"
   scope := .ticket
-  parent := ticket_atom_family.1
+  parent := ticket_atom_family.node_ref
   token := "task"
 
 def task_template_parent : ModelRelationFact :=

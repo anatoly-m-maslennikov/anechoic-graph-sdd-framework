@@ -13,13 +13,14 @@ Context:
 Relations:
   IS_CONTAINED_BY: C228
   IS_REPLACEMENT_FOR:
+  - AN-S-5718@5
   - AN-S-5718@4
   - AN-S-5718@1
   - AN-S-5718@2
   - AN-S-5718@3
 State:
   Status: active
-  Version: 5
+  Version: 6
 ---
 
 ## Summary
@@ -47,7 +48,7 @@ open Anechoic.RelationModel
 def solution_template : AtomTemplate where
   name := "Solution"
   scope := .project
-  parent := spec_atom_family.1
+  parent := spec_atom_family.node_ref
   token := "solution"
 
 def solution_template_parent : ModelRelationFact :=

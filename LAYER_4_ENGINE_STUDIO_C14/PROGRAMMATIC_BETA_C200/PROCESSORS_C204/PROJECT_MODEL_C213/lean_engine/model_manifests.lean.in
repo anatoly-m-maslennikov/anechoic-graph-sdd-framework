@@ -68,7 +68,7 @@ example : (⟨"Example", .project, ⟨"Family"⟩, "example", ["EXAMPLE"], false
 -- Endpoint Manifest Template
 
 -- Specification Template catalog
-#guard spec_manifest_parent.target == spec_atom_family.1.name
+#guard spec_manifest_parent.target == spec_atom_family.node_ref.name
 #guard decision_template.accepts "DECISION"
 #guard component_manifest_template.accepts "component_manifest"
 #guard endpoint_manifest_template.accepts "endpoint_manifest"
@@ -77,7 +77,7 @@ example : (⟨"Example", .project, ⟨"Family"⟩, "example", ["EXAMPLE"], false
 #guard !policy_template.accepts "POLICY"
 
 -- Ticket Template checks
-#guard ticket_issue_parent.target == ticket_atom_family.1.name
+#guard ticket_issue_parent.target == ticket_atom_family.node_ref.name
 #guard task_template.accepts "task"
 #guard epic_template.accepts "epic"
 #guard question_template.accepts "question"
@@ -493,17 +493,17 @@ theorem meta_axis_has_model_parent :
 theorem spec_atom_binding_valid :
     (spec_atom_parent.relation.name, spec_atom_parent.target) =
       (is_narrower_than.name, atom.ref.name) ∧
-    spec_atom_family = (⟨spec_atom_parent.source⟩, .spec) := ⟨rfl, rfl⟩
+    spec_atom_family = { node_ref := ⟨spec_atom_parent.source⟩, family := .spec } := ⟨rfl, rfl⟩
 
 theorem ticket_atom_binding_valid :
     (ticket_atom_parent.relation.name, ticket_atom_parent.target) =
       (is_narrower_than.name, atom.ref.name) ∧
-    ticket_atom_family = (⟨ticket_atom_parent.source⟩, .ticket) := ⟨rfl, rfl⟩
+    ticket_atom_family = { node_ref := ⟨ticket_atom_parent.source⟩, family := .ticket } := ⟨rfl, rfl⟩
 
 theorem project_config_atom_binding_valid :
     (project_config_atom_parent.relation.name, project_config_atom_parent.target) =
       (is_narrower_than.name, atom.ref.name) ∧
-    project_config_atom_family = (⟨project_config_atom_parent.source⟩, .project_config) := ⟨rfl, rfl⟩
+    project_config_atom_family = { node_ref := ⟨project_config_atom_parent.source⟩, family := .project_config } := ⟨rfl, rfl⟩
 
 theorem atom_header_cardinalities :
     (Atom.header.cardinality, Atom.header.value.cardinality) =

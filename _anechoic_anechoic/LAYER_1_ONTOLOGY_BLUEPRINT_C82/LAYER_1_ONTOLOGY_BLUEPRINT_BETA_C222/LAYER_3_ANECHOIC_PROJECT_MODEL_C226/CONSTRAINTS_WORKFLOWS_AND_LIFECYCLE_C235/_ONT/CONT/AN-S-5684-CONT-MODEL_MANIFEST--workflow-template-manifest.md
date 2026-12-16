@@ -9,13 +9,14 @@ Context:
 Relations:
   IS_CONTAINED_BY: C235
   IS_REPLACEMENT_FOR:
+  - AN-S-5684@5
   - AN-S-5684@4
   - AN-S-5684@1
   - AN-S-5684@2
   - AN-S-5684@3
 State:
   Status: active
-  Version: 5
+  Version: 6
 ---
 
 ## Summary
@@ -43,7 +44,7 @@ open Anechoic.RelationModel
 def workflow_template : AtomTemplate where
   name := "Workflow"
   scope := .project_config
-  parent := project_config_atom_family.1
+  parent := project_config_atom_family.node_ref
   token := "workflow"
 
 def workflow_template_parent : ModelRelationFact :=

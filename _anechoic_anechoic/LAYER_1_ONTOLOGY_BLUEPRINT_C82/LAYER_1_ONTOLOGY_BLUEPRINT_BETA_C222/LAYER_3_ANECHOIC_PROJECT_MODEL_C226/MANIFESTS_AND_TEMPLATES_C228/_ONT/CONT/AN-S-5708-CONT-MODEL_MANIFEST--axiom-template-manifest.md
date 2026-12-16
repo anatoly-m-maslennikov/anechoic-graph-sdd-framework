@@ -13,13 +13,14 @@ Context:
 Relations:
   IS_CONTAINED_BY: C228
   IS_REPLACEMENT_FOR:
+  - AN-S-5708@5
   - AN-S-5708@4
   - AN-S-5708@1
   - AN-S-5708@2
   - AN-S-5708@3
 State:
   Status: active
-  Version: 5
+  Version: 6
 ---
 
 ## Summary
@@ -51,7 +52,7 @@ open Anechoic.RelationModel
 def axiom_template : AtomTemplate where
   name := "Axiom"
   scope := .project
-  parent := spec_atom_family.1
+  parent := spec_atom_family.node_ref
   token := "axiom"
   allows_omission := true
 

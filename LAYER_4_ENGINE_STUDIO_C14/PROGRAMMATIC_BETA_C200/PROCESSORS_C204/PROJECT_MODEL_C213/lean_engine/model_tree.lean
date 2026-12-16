@@ -196,14 +196,14 @@ private def domain_test_parents : Std.HashMap String (String × String) :=
 
 private def test_domain := instance_endpoint_domain domain_test_parents (fun _ => none)
 
-#guard ["Deep Ticket", "Stored near Ticket", spec_atom_family.1.name, package.ref.name,
-    project_config_atom_family.1.name, spec_atom_family.1.name ++ "//Unresolved"].map test_domain ==
+#guard ["Deep Ticket", "Stored near Ticket", spec_atom_family.node_ref.name, package.ref.name,
+    project_config_atom_family.node_ref.name, spec_atom_family.node_ref.name ++ "//Unresolved"].map test_domain ==
   [.ticket, .generic, .spec, .realization, .generic, .generic]
 
-#guard (⟨.model_entities_or_instances, [project_config_atom_family.1.name], none⟩ : Endpoint).possible_domains
+#guard (⟨.model_entities_or_instances, [project_config_atom_family.node_ref.name], none⟩ : Endpoint).possible_domains
   test_domain == ["Model", "Instance"]
 
-#guard (⟨.instances, [ticket_atom_family.1.name, package.ref.name, "Unknown"], none⟩ : Endpoint).possible_domains
+#guard (⟨.instances, [ticket_atom_family.node_ref.name, package.ref.name, "Unknown"], none⟩ : Endpoint).possible_domains
   test_domain == ["Instance", "Realization", "Ticket"]
 
 #guard is_instance_of.endpoints.map (fun pair =>

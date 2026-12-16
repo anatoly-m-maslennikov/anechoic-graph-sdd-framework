@@ -9,10 +9,11 @@ Context:
 Relations:
   IS_CONTAINED_BY: C234
   IS_REPLACEMENT_FOR:
+  - AN-S-5828@2
   - AN-S-5828@1
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -47,8 +48,8 @@ def instance_endpoint_domain (parents : Std.HashMap String (String × String))
     if current == realization.ref.name then return .realization
     if inherits_family then
       if let some domain := template_domain current then return domain
-      if current == spec_atom_family.1.name then return .spec
-      if current == ticket_atom_family.1.name then return .ticket
+      if current == spec_atom_family.node_ref.name then return .spec
+      if current == ticket_atom_family.node_ref.name then return .ticket
     unless [is_narrower_than.name, is_contained_by.name, is_child_of.name].contains relation do
       return .generic
     inherits_family := inherits_family && relation == is_narrower_than.name

@@ -13,10 +13,11 @@ Context:
 Relations:
   IS_CONTAINED_BY: C228
   IS_REPLACEMENT_FOR:
+  - AN-S-5836@2
   - AN-S-5836@1
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -44,7 +45,7 @@ open Anechoic.RelationModel
 def behavior_trait_template : AtomTemplate where
   name := "Behavior Trait"
   scope := .project
-  parent := spec_atom_family.1
+  parent := spec_atom_family.node_ref
   token := "behavior_trait"
 
 def behavior_trait_template_parent : ModelRelationFact :=

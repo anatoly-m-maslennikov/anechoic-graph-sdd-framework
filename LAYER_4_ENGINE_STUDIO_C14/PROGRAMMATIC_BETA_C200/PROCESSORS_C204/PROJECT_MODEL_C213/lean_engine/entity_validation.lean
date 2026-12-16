@@ -175,9 +175,13 @@ def atom_role (family : AtomFamily) (kind : NodeRef) : String :=
 private def admitted_atom_roles (family : AtomFamily) (kind : NodeRef) : List String :=
   if family == .project_config then project_config_atom_roles else [atom_role family kind]
 
-private def atom_role_nodes : List (NodeRef × AtomFamily) :=
-  [spec_atom_family, project_config_atom_family, (task_template.ref, .ticket),
-   (⟨ticket_issue_parent.source⟩, .ticket), (⟨ticket_asset_parent.source⟩, .ticket)]
+private def atom_role_nodes : List AtomFamilyBinding := [
+  spec_atom_family,
+  project_config_atom_family,
+  { node_ref := task_template.ref, family := .ticket },
+  { node_ref := ⟨ticket_issue_parent.source⟩, family := .ticket },
+  { node_ref := ⟨ticket_asset_parent.source⟩, family := .ticket }
+]
 
 private def base_atom_id (reference : String) : Bool :=
   ((compile_property_rule Atom.Header.Identity.id string_value_codec).accepts .spec (.str reference)).isOk
@@ -195,8 +199,9 @@ private def exact_atom_revision (reference : String) : Bool :=
 private def accepts_atom_role (target : Endpoint) (reference : String) : Bool :=
   let stable_id := (reference.splitOn "@").headD ""
   ((stable_id.splitOn "-")[1]?).any fun code =>
-    atom_role_nodes.any fun (kind, family) =>
-      (admitted_atom_roles family kind).any (fun role => code == role_midfix role) &&
+    atom_role_nodes.any fun binding =>
+      let kind := binding.node_ref
+      (admitted_atom_roles binding.family kind).any (fun role => code == role_midfix role) &&
         (target.allowed_types.isEmpty || target.allowed_types.any fun allowed =>
           atom_relation_endpoint_type allowed &&
             (allowed == atom.ref.name || allowed == atom_relation_source_path ||
@@ -320,7 +325,7 @@ private def resolve_atom_template (family : AtomFamily) (entity : ModelEntity) (
       | none => throw s!"Header.Directive.Template: unknown {family.marker} Template {request.name}"
     | none => pure (nearest.or (default_atom_template family entity.model_config_templates))
   let some selected := selected
-    | if entity.kind == project_config_atom_family.1 then return (none, entity.kind, lineage)
+    | if entity.kind == project_config_atom_family.node_ref then return (none, entity.kind, lineage)
       else throw s!"Header.Directive.Template: {entity.kind.name} requires a concrete Template"
   if nearest.any (fun template => template.ref == selected.ref) then
     return (some selected, entity.kind, lineage)
@@ -331,14 +336,14 @@ private def resolve_atom_template (family : AtomFamily) (entity : ModelEntity) (
 
 def validate_model_template_catalog (parents : List ModelRelationFact)
     (templates : List AtomTemplate) : Except String Unit := do
-  for (_, family) in atom_family_bindings do
-    unless atom_template_catalog_valid family templates do
-      throw s!"Header.Directive.Template: invalid Model catalog for {family.marker}"
+  for binding in atom_family_bindings do
+    unless atom_template_catalog_valid binding.family templates do
+      throw s!"Header.Directive.Template: invalid Model catalog for {binding.family.marker}"
   for template in templates do
     let lineage ← (atom_kind_lineage parents template.ref).mapError (fun issue =>
       s!"Header.Directive.Template: {issue}")
-    let families := atom_family_bindings.filter (fun (ref, _) => lineage.contains ref.name)
-    unless families.any (fun (_, family) => family.template_scope == template.scope) &&
+    let families := atom_family_bindings.filter (fun binding => lineage.contains binding.node_ref.name)
+    unless families.any (fun binding => binding.family.template_scope == template.scope) &&
         families.length == 1 && lineage.reverse[1]? == some template.parent.name do
       throw s!"Header.Directive.Template: {template.token} is outside its declared Atom family ancestry"
     if template.scope == .ticket && (ticket_role template).isNone then
@@ -403,8 +408,9 @@ private def atom_instance_constraint_properties : List PropertyRef :=
 
 private def compile_model_entity (entity : ModelEntity) : Except String CompiledEntity := do
   let lineage ← atom_kind_lineage entity.parents entity.kind
-  let [(_, family)] := atom_family_bindings.filter (fun (ref, _) => lineage.contains ref.name)
+  let [binding] := atom_family_bindings.filter (fun binding => lineage.contains binding.node_ref.name)
     | throw s!"{entity.kind.name}: expected exactly one Atom family in its Model ancestry"
+  let family := binding.family
   validate_model_template_catalog entity.parents entity.model_config_templates
   let (template, kind, lineage) ← resolve_atom_template family entity lineage
   let templates := spec_templates ++ ticket_templates ++ entity.model_config_templates
@@ -685,8 +691,9 @@ def validate_entity_instance (entity : ModelEntity) (input : Json)
 private def transition_basis (entity : ModelEntity) (revision : Json) :
     Except String (AtomFamily × LifecycleManifest) := do
   let lineage ← atom_kind_lineage entity.parents entity.kind
-  let [(_, family)] := atom_family_bindings.filter (fun (ref, _) => lineage.contains ref.name)
+  let [binding] := atom_family_bindings.filter (fun binding => lineage.contains binding.node_ref.name)
     | throw s!"{entity.kind.name}: expected exactly one Atom family in its Model ancestry"
+  let family := binding.family
   let (_, kind, _) ← resolve_atom_template family entity lineage
   let role ← validate_atom_role family kind revision
   let some lifecycle := find_atom_revision_lifecycle role
@@ -796,7 +803,7 @@ def verify_compiled_entities (parents : List ModelRelationFact)
   let mut count := 0
   for kind in candidates do
     if let .ok lineage := atom_kind_lineage parents kind then
-      if atom_family_bindings.any (fun (ref, _) => lineage.contains ref.name) then
+      if atom_family_bindings.any (fun binding => lineage.contains binding.node_ref.name) then
         match validate_model_entity { kind, parents, properties, model_config_templates } with
         | .ok _ => count := count + 1
         | .error issue => throw (IO.userError s!"{kind.name}: {issue}")

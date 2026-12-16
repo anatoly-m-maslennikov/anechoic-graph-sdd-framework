@@ -12,9 +12,11 @@ Context:
     Viewpoint: ONT/CONT
 Relations:
   IS_CONTAINED_BY: C228
+  IS_REPLACEMENT_FOR:
+  - AN-S-5835@1
 State:
   Status: active
-  Version: 1
+  Version: 2
 ---
 
 ## Summary
@@ -42,7 +44,7 @@ open Anechoic.RelationModel
 def method_standard_template : AtomTemplate where
   name := "Method Standard"
   scope := .project
-  parent := spec_atom_family.1
+  parent := spec_atom_family.node_ref
   token := "method_standard"
 
 def method_standard_template_parent : ModelRelationFact :=

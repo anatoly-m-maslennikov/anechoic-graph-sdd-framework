@@ -9,13 +9,14 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5458@5
   - AN-S-5458@4
   - AN-S-5458@3
   - AN-S-5458@2
   - AN-S-5458@1
 State:
   Status: active
-  Version: 5
+  Version: 6
 ---
 
 ## Summary
@@ -30,6 +31,7 @@ It maps family values to source markers.
 ## Formal Manifest
 
 ```lean
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_manifest_node_declarations
 namespace Anechoic.Model
 
 inductive AtomFamily where
@@ -40,6 +42,10 @@ def AtomFamily.marker : AtomFamily → String
   | .spec => "SPEC"
   | .ticket => "TKT"
   | .project_config => "PROJECT_CONFIG"
+
+structure AtomFamilyBinding where
+  node_ref : NodeRef
+  family : AtomFamily
 
 end Anechoic.Model
 ```

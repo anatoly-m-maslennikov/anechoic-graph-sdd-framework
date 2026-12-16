@@ -13,13 +13,14 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5677@5
   - AN-S-5677@4
   - AN-S-5677@1
   - AN-S-5677@2
   - AN-S-5677@3
 State:
   Status: active
-  Version: 5
+  Version: 6
 ---
 
 ## Summary
@@ -47,8 +48,9 @@ open Anechoic.RelationModel
 def project_config_atom_parent : ModelRelationFact :=
   ⟨"Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Project Config", is_narrower_than, atom.ref.name⟩
 
-def project_config_atom_family : NodeRef × AtomFamily :=
-  (⟨project_config_atom_parent.source⟩, .project_config)
+def project_config_atom_family : AtomFamilyBinding where
+  node_ref := ⟨project_config_atom_parent.source⟩
+  family := .project_config
 
 end Anechoic.Model
 ```
