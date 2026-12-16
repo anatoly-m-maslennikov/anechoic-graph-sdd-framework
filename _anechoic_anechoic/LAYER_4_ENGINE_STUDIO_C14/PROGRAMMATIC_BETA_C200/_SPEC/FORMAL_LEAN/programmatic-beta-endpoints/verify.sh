@@ -110,6 +110,7 @@ c213_endpoint="$project/PROCESSORS_C204/PROJECT_MODEL_C213/01_draft/AN-S-5359@2-
 extract_lean_section "$c213_manifest" '## Solution' "$scratch/c213_solution.lean"
 "$lean" --root="$scratch" -DwarningAsError=true "$scratch/c213_solution.lean"
 check_entry_manifest "$c213_endpoint" c213_endpoint
+check_entry_manifest "$project/PROCESSORS_C204/PROJECT_MODEL_C213/01_draft/AN-S-5416@2-draft-SPEC-ENTRY_MANIFEST--bootstrap-model.md" c213_bootstrap
 
 c218_manifest="$project/TOOLS_C205/01_draft/AN-S-5325@2-draft-SPEC-COMPONENT_MANIFEST--declare-atom-revision-lifecycle-tools.md"
 c218_entries="$project/TOOLS_C205/ATOM_REVISION_LIFECYCLE_TOOLS_C218/01_draft"
@@ -148,7 +149,8 @@ printf '%s\n' 'PASS Pilot peer calls and adapter import admission'
 check_entry_manifest "$c218_entries/AN-S-5366@2-draft-SPEC-ENTRY_MANIFEST--atom-lifecycle-create-update-atom.md" c218_create_update
 check_entry_manifest "$c218_entries/AN-S-5367@2-draft-SPEC-ENTRY_MANIFEST--atom-lifecycle-change-atom-status.md" c218_change_status
 check_component_imports "$scratch/c218_create_update.lean" "$scratch/c218_change_status.lean"
-set -- "$@" "$contract_modules/ModelEngineContract.lean" "$scratch/c213_solution.lean" "$scratch/c213_endpoint.lean" \
+set -- "$@" "$contract_modules/ModelEngineContract.lean" "$scratch/c213_solution.lean" \
+    "$scratch/c213_endpoint.lean" "$scratch/c213_bootstrap.lean" \
     "$scratch/AtomLifecycleContract.lean" "$scratch/AtomLifecycleSolution.lean" \
     "$scratch/c218_create_update.lean" "$scratch/c218_change_status.lean" \
     AtomLifecycleContractChecks.lean PilotParentChildChecks.lean PilotPeerChecks.lean \
@@ -157,7 +159,10 @@ set -- "$@" "$contract_modules/ModelEngineContract.lean" "$scratch/c213_solution
     "$root/../policy-library/ParentChildContracts.lean" \
     "$root/../policy-library/PeerContracts.lean" "$root/../policy-library/IsolatedContractChecks.lean" \
     "$root/../policy-library/ParentChildContractChecks.lean" "$root/../policy-library/PeerContractChecks.lean" \
-    "$root/../policy-library/ReplyTraitChecks.lean"
+    "$root/../policy-library/ReplyTraitChecks.lean" \
+    "$root/../policy-library/ModelCompilerSolution.lean" "$root/../policy-library/ModelCompilerRecords.lean" \
+    "$root/../policy-library/SpecConsistency.lean" "$root/../policy-library/PilotGuarantees.lean" \
+    "$root/../policy-library/ModelEngineFixtures.lean" "$root/../policy-library/ModelEngineChecks.lean"
 printf '%s\n' 'PASS C213 and C218 Component Contracts and Endpoint Drafts'
 
 checks='EpicPromotionChecks RebuildRetirementChecks RouteChecks FileChecks DatabaseChecks CatalogBindingChecks PublicAdmissionChecks LoaderChecks AnalysisProjectionChecks WorkbenchResultState WorkbenchBindingChecks WorkbenchReplyChecks WorkbenchReplyBindingChecks StorageSqlChecks PipelineExecutionChecks ComponentWiring EndpointAdmissionChecks InvokeToolBinding'

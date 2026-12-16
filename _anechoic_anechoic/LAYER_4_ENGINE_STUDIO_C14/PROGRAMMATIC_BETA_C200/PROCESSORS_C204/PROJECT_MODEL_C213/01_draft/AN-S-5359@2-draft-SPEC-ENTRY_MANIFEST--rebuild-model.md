@@ -21,7 +21,7 @@ rebuild_model
 ```lean
 import EndpointAdmission
 import ErrorPolicy
-import ModelEngineContract
+import ModelCompilerSolution
 
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 
@@ -43,8 +43,7 @@ def entryContract := ModelCompiler.Contract.rebuild_model
 ## Solution declaration
 
 ```lean
-def entrySolution : Option (List Step) :=
-  ((admittedComponentInventory .projectModel).direct.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
+def entrySolution := ModelCompiler.run_rebuild_model
 ```
 
 
@@ -53,10 +52,11 @@ def entrySolution : Option (List Step) :=
 - **Success after publication.** Publish the exact validated Model,
   resolved Templates, and Last handled hashes together. Verify the
   adapter's commit receipt against the existing attempt ID and candidate.
-- **Success with the same Model.** Compare the validated Model with
-  the published Model. If the content matches, leave the publication
-  in place. An empty Project roster selects the Canonical Model, so
-  removing the last override can require publication.
+- **Success with the same Model and Templates.** Keep both publications
+  in place. If the Last handled hashes changed, confirm a commit for
+  those hashes before reporting success. An empty Project roster
+  selects the Canonical Model, so removing the last addition can require
+  publication.
 - **Failure.** Return one failure report containing all reported errors,
   including read, compiler, validation, or publication failures. Skipped
   invalid Manifests produce source warnings. If all inputs are skipped,

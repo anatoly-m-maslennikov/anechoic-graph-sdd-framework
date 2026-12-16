@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 2
-  updated_at: '2026-12-05T10:44:36.186734+00:00'
+  updated_at: '2026-12-16T15:02:52Z'
 ---
 ## Summary
 
@@ -40,9 +40,10 @@ ComponentManifest(
 The reply status is `done` when the invocation ends. The result is
 `success` or `fail`. Failure includes errors. Either result can include
 warnings. Empty Project input produces the Canonical Model. Publish
-only when the effective Model differs from the published Model. A
-publication succeeds after the commit is confirmed for the same
-attempt. The commit receipt stays internal.
+the Model and Templates when either output changes. If only the Last
+handled hashes change, commit those hashes and keep both outputs in
+place. Either write requires a confirmed commit for the same attempt
+and write scope. The commit receipt stays internal.
 
 Database failures retain the C209 case, its database, table, or
 transaction identity, and the trace. Use a structure mismatch when an
@@ -138,9 +139,11 @@ The first valid contribution to each module wins. If the Project
 supplied Manifests and none were accepted, return a build error.
 On a failed Project build, select the validated Canonical Model and
 report the failure.
-Canon publishes `mrt_model`, `mrt_resolved_templates`, and Model's
-`ops_canon_applied` rows together. Canon records the attempt and diagnostic
-rows in a separate transaction before the reply.
+When the Model or Templates change, Canon publishes `mrt_model`,
+`mrt_resolved_templates`, and the Model builder's `ops_canon_applied` rows
+together. When only the hashes change, Canon writes only its Model
+rows in `ops_canon_applied`. Canon records the attempt and diagnostics
+in a separate transaction before the reply.
 
 The [Model Engine Solution](../../_SPEC/FORMAL_LEAN/policy-library/ModelCompilerSolution.lean)
 defines the typed read, compile, and publish path. The Endpoint replies

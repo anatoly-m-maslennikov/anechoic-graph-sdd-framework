@@ -45,16 +45,18 @@ def model_compiler_guarantees (basis : BuildBasis) (attempt_id : String) :
     intro command
     cases command
     simp [build_model, Graph.respects, Endpoint.required_reads, Endpoint.effects_on_success,
-      rebuild_model, publication_effects, Contract.access, Api.Access.database_reads,
-      Api.SideEffects.database_writes]
-    intro _
-    split <;> simp [Graph.respects]
+      rebuild_model, Contract.access, Api.Access.database_reads]
+    intro _ candidate
+    split
+    · simp [Graph.respects]
+    · simp only [Graph.respects, List.not_mem_nil, false_implies, implies_true, true_and]
+      exact ⟨publication_scope_respects_contract _, fun _ => publication_scope_respects_contract _⟩
   respects_operation_mechanisms := by
     intro command
     cases command
     simp [build_model, Graph.respects, Endpoint.mechanisms, permits_without_application_rollback,
       permits_without_elapsed_timeout]
-    intro _
+    intro _ candidate
     split <;> simp [Graph.respects]
   has_confirmed_effects := by
     intro command

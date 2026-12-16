@@ -1,9 +1,9 @@
 import PilotGuarantees
-import ModelCompilerRecords
+import ModelEngineFixtures
 import BehaviorTraits.end_failed_invocations_without_retry_or_fallback
 import BehaviorTraits.use_declared_model
 
-open Anechoic.Programmatic FormalSpec ModelCompiler
+open Anechoic.Programmatic FormalSpec ModelCompiler ModelEngineFixtures
 
 private def declared_value (model : Option Nat) (_ : Unit) : Option Nat := model
 
@@ -28,54 +28,25 @@ theorem contract_effects_match_execution (binding : FormalSpec.Api.IpcBinding) :
     (ModelCompiler.Contract.rebuild_model binding).side_effects.database_writes =
       ModelCompiler.rebuild_model.side_effects := rfl
 
-private inductive Scenario where
-  | empty
-  | cleared
-  | all_skipped
-  | read_failure (failure : DatabaseFailure)
-  | write_failure (failure : DatabaseFailure)
-  | committed
-  deriving DecidableEq
-
-private def basis : BuildBasis := ⟨"project", "active-input", "canonical", none⟩
-private def candidate : ValidatedCandidate := ⟨"model", "templates", [("manifest", "hash")]⟩
-
-private def observe (scenario : Scenario) :
-    {output : Type} → Endpoint output → StepResult output
-  | _, .read_model_inputs _ =>
-    match scenario with
-    | .read_failure failure => ⟨.error ⟨.internal_error (.database failure) "read trace", []⟩, []⟩
-    | _ => ⟨.ok (if scenario = .empty || scenario = .cleared then [] else ["manifest"]), []⟩
-  | _, .compile _ _ =>
-    if scenario = .all_skipped then
-      ⟨.error ⟨.internal_error .compile_failed "all skipped", []⟩, [⟨"manifest", "invalid"⟩]⟩
-    else ⟨.ok candidate, []⟩
-  | _, .publish attempt_id invoked compiled =>
-    match scenario with
-    | .write_failure failure => ⟨.error ⟨.internal_error (.database failure) "commit trace", []⟩, []⟩
-    | _ => ⟨.ok ⟨attempt_id, invoked, compiled, "commit", rfl, rfl, rfl, by decide⟩, []⟩
-
-example (receipt : PublicationReceipt "attempt-1" basis candidate) :
+example (receipt : PublicationReceipt "attempt-1" basis candidate .hashes_only) :
     receipt.committed_attempt_id = "attempt-1" := by
   fail_if_success
-    have : PublicationReceipt "attempt-2" basis candidate := receipt
+    have : PublicationReceipt "attempt-2" basis candidate .hashes_only := receipt
+  fail_if_success
+    have : PublicationReceipt "attempt-1" basis candidate .model_and_hashes := receipt
   exact receipt.attempt_matches
 
 example : True := by
   fail_if_success
     have : StepResult ValidatedCandidate := ⟨.ok none, []⟩
   fail_if_success
-    have : StepResult ActiveInputs :=
-      { result := .ok [], warnings := [], confirmed_effects := publication_effects }
+    have : ActiveInputs { basis with active_input_hash := "different" } :=
+      (⟨[], basis.active_input_hash, rfl⟩ : ActiveInputs basis)
+  fail_if_success
+    have : StepResult (ActiveInputs basis) :=
+      { result := .ok ⟨[], basis.active_input_hash, rfl⟩, warnings := [],
+        confirmed_effects := publication_effects }
   trivial
-
-private def commit_records (records : BuildRecords) :
-    Except RecordingError (RecordingReceipt records) :=
-  .ok ⟨records, rfl, "records-commit", by decide⟩
-
-private def execute (scenario : Scenario) : rebuild_model.output :=
-  let input := if scenario = .empty then { basis with published := some candidate } else basis
-  run_rebuild_model input "attempt-1" (observe scenario) commit_records
 
 #guard match execute .empty with
   | .done effects [] => effects == record_effects false
@@ -99,6 +70,20 @@ private def reports_db_failure (scenario : Scenario) (expected : DatabaseFailure
       List DatabaseFailure).all (fun failure => reports_db_failure (.write_failure failure) failure "commit trace")
 #guard match execute .committed with
   | .done effects [] => effects == publication_effects ++ record_effects false
+  | _ => false
+
+theorem changed_hashes_commit_only_hashes :
+    hashes_changed.publication_scope candidate = some .hashes_only := by rfl
+
+#guard match run_rebuild_model hashes_changed "attempt-1" (observe .committed) commit_records with
+  | .done effects [] => effects == applied_hash_effects ++ record_effects false
+  | _ => false
+
+#guard
+  let failure := DatabaseFailure.commit_outcome_unknown "hashes-tx"
+  match run_rebuild_model hashes_changed "attempt-1" (observe (.write_failure failure)) commit_records with
+  | .failed ⟨.internal_error (.database actual) "commit trace", []⟩ effects [] =>
+      actual == failure && effects == record_effects false
   | _ => false
 
 private def check_failed_rows (records : BuildRecords) :

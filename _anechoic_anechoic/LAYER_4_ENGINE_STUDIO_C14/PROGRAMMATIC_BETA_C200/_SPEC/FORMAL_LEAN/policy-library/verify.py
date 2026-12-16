@@ -22,7 +22,7 @@ IDEMPOTENCY = "IdempotencyControl"
 ERROR_TRAIT = "BehaviorTraits/classify_invalid_input_and_internal_errors"
 CONTRACT_CHECKS = ("IsolatedContractChecks", "ParentChildContractChecks", "PeerContractChecks", "ReplyTraitChecks")
 CONSUMERS = (*CONTRACT_CHECKS, "ModelCompilerRecords", SOLUTION, CHECKS, "CheckDeclaredBehavior", "PilotGuarantees",
-             "ModelEngineChecks", IDEMPOTENCY, "IdempotencyCounterexample", "FixtureTrait", "ExtensionControl")
+             "ModelEngineFixtures", "ModelEngineChecks", IDEMPOTENCY, "IdempotencyCounterexample", "FixtureTrait", "ExtensionControl")
 
 
 def component_contract(folder, pattern):
@@ -100,18 +100,18 @@ MUTATIONS = [
      'access := [.db "atom_processor.mrt_atoms" .rw]',
      CHECKS, "solution_respects_db_scope"),
     ("unadmitted_applied_hash_write", CONTRACT,
-     '    "canon.ops_canon_applied",\n', '', CHECKS, "solution_respects_contract_effects"),
+     '    "canon.ops_canon_applied",\n', '', CHECKS, "publication_scope_respects_contract"),
     ("unadmitted_compile_issue_write", CONTRACT,
      ',\n    "canon.ops_canon_compile_issues"', '', CHECKS, "recorder_respects_contract"),
     ("undeclared_record_effect", "ModelCompilerRecords",
      '.db "canon.ops_canon_compile_issues" .rw]', '.db "canon.ops_canon_compile_issues" .rw, .db "canon.mrt_project" .rw]',
      CHECKS, "recorder_respects_contract"),
     ("undeclared_effect", SOLUTION,
-     ".finish publication_effects", '.finish (publication_effects ++ [.db "canon.mrt_project" .rw])',
+     ".finish scope.effects", '.finish (scope.effects ++ [.db "canon.mrt_project" .rw])',
      CHECKS, "solution_respects_contract_effects"),
     ("incompatible_endpoint_output", SOLUTION,
-     "(active : ActiveInputs) : Endpoint ValidatedCandidate",
-     "(active : ActiveInputs) : Endpoint ActiveInputs", SOLUTION, "Application type mismatch"),
+     "(active : ActiveInputs basis) : Endpoint ValidatedCandidate",
+     "(active : ActiveInputs basis) : Endpoint (ActiveInputs basis)", SOLUTION, "Application type mismatch"),
     ("wrong_invalid_input_status", ERROR_TRAIT,
      '| .invalid_input => (400, "invalid_input")', '| .invalid_input => (500, "invalid_input")',
      ERROR_TRAIT, "CallError.invalid_input_http"),
@@ -122,15 +122,19 @@ MUTATIONS = [
      "if report.errors.isEmpty then .failed else .done", "BehaviorTraits/derive_status_from_errors", "Report.failed_iff_errors"),
     ("skip_compilation_for_empty_input", SOLUTION,
      ".call (.compile basis active) fun candidate =>",
-     "if active.isEmpty then .finish [] else .call (.compile basis active) fun candidate =>",
+     "if active.manifests.isEmpty then .finish [] else .call (.compile basis active) fun candidate =>",
      CHECKS, "solution_success_is_real"),
     ("done_without_commit", SOLUTION,
-     "else .call (.publish attempt_id basis candidate) fun _ =>\n"
-     "          .finish publication_effects",
-     "else\n"
+     "| some scope => .call (.publish attempt_id basis candidate scope) fun _ =>\n"
+     "          .finish scope.effects",
+     "| some _ =>\n"
      "          let _retained_attempt := attempt_id\n"
      "          .finish []",
      CHECKS, "solution_success_is_real"),
+    ("rewrite_model_for_hash_change", SOLUTION,
+     "    some .hashes_only\n  else some .model_and_hashes",
+     "    some .model_and_hashes\n  else some .model_and_hashes",
+     "ModelEngineChecks", "changed_hashes_commit_only_hashes"),
     ("false_idempotency", IDEMPOTENCY, "apply_request := fun _ input => input",
      "apply_request := fun state input => state + input", IDEMPOTENCY, "repeat_preserves_state"),
     ("bare_endpoint_wrong_reply", IDEMPOTENCY, "output := Report Empty String", "output := Nat",

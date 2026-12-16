@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-12-16T14:54:27Z'
+  updated_at: '2026-12-16T15:02:52Z'
 ---
 
 ## Summary
@@ -19,27 +19,27 @@ Rebuild Engine Studio for v0.6
 
 ## Task
 
-Map Programmatic Beta Studio from the compiled Model, Project Structure, and Formal Specs. Rebuild Studio in the three stages below. Stage 1 is the v0.6 MVP.
+Map Programmatic Beta Studio from the compiled Model, Project Structure, and Formal Specs. Stage 1 is the v0.6 MVP.
 
 ## Decomposition
 
 ### Delivery stages
 
-1. **MVP.** Finish the DB Server and DB Adapter from the existing database work. Add the ANECHOIC Loader, Atom Revision Lifecycle Tools, Backend API, and MCP. Include the Engine Runtime startup, shared watcher, and File Adapter access needed by this slice. Start on the prebuilt Canonical Model.
+1. **MVP.** Finish the DB Server and DB Adapter from the existing database work. Start on the prebuilt Canonical Model, then wire the ANECHOIC Loader and the initial Atom projection. Add the Model, Structure, and Formal Spec builders in that order. Verify their published outputs before wiring the Atom Revision Lifecycle Tools, Backend API, and MCP.
 
-   In a local disposable Project, create or open the database and stage the initial carriers. Use MCP through the Backend to create and edit a Draft and change its Status. Verify the exact file changes and their staged rows after the watcher delivers them. Check that a refused call reports one error and leaves the files unchanged.
+   Include Engine Runtime startup, the shared watcher, and File Adapter access needed by this slice. In a local disposable Project, create or open the database, stage the initial carriers, and verify the builder handoff. Use MCP through the Backend to create and edit a Draft and change its Status. Verify the file changes, staged rows, and refusal with unchanged files.
 
-   Verify the Catalog inputs required by the lifecycle tools and document how MVP startup supplies them. Project Model, Structure, and Formal Spec builds begin in Stage 2.
+2. **Remaining Beta Studio.** Bring in the Components and Endpoints outside the MVP, including the remaining projection and analysis work, Implementation Loader, Component and Spec Bind tools, and IWE Console.
 
-2. **Model, Structure, and Formal Spec.** Add C213 Project Model, C214 Project Structure, and C215 Formal Spec processing in that order. Verify the required inputs from the load path, the exact published outputs, and the handoff between processors. Check that the running components use the published results.
-
-3. **Remaining Beta Studio.** Bring in the Components and Endpoints outside the first two stages, including the remaining projection and analysis work, Implementation Loader, Component and Spec Bind tools, and IWE Console.
-
-### Stage 2 starts with the Model Engine
+### Finalize the Model Engine formal Spec pilot
 
 Use [C213's Component Draft](../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/01_draft/AN-S-5320@2-draft-SPEC-COMPONENT_MANIFEST--declare-project-model.md) and [the `rebuild_model` Endpoint](../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/PROJECT_MODEL_C213/01_draft/AN-S-5359@2-draft-SPEC-ENTRY_MANIFEST--rebuild-model.md) as the review basis.
 
-Verify the Lean compiler and trace the Endpoint from published Atom rows through compilation to the published Model and resolved Templates. Identify the exact Atom input and DB Adapter bindings the Stage 2 processor needs. Keep the prebuilt Canonical Model as the Stage 1 startup basis.
+Complete the C213 Access, Endpoint Contract, typed Solution, and applicable Behavior Trait proofs. Check the bootstrap handoff, read, compile, publish, record, and reply paths in Lean. Keep runtime wiring and disposable database qualification as implementation work after this Spec check.
+
+Use the typed Endpoint reply as the pilot target. The older Canon comparison still exposes commit details. Verify the wire shape against the pilot Contract when the Runtime transport is bound.
+
+Lean verified the bootstrap and rebuild declarations, snapshot and commit scope, and terminal outcome controls. Eight targeted contradictions were rejected. If only the Last handled hashes change, the verified Solution commits those hashes without rewriting the Model or Templates.
 
 C213 reads `atom_processor.mrt_atoms`, which C217 initially publishes from staged Atoms using the bootstrap Model. Verify that input handoff before binding C213. The Current DB Adapter has no C213 read or write handle. Bind the required model input read and publication through C209.
 
@@ -97,4 +97,4 @@ Read back staging rows, issues, and attempt outcomes. Check the same committed s
 
 - Each v0.6 Component and Endpoint in scope has a verified declaration and an exact source binding or an explicit implementation gap. Every bound region has an owner. Lean, source checks, and execution controls provide evidence for the claimed behavior.
 - The C211 decision records the source and fixture evidence for reuse or a fresh implementation. The selected loader passes the shared fixture set and writes only its declared staging and operational records.
-- Record evidence against each stage. The MVP is complete when the Stage 1 local flow passes. Verify the Stage 2 processor chain and the remaining Stage 3 scope separately.
+- Record evidence against each stage. The MVP is complete when the local builder chain and the subsequent MCP lifecycle flow pass. Verify the remaining Studio scope separately.
