@@ -65,6 +65,8 @@ For each mapped source region, identify its owning Component and, where applicab
 
 Reuse the Realization Graph and Spec Bind checks from [AN-T-4321](AN-T-4321@1-draft-EPIC--lean-spec-and-realization-validation.md).
 
+Report a Realization site bound to an Endpoint with a skipped Formal Spec as unverified. Retain its source coordinates, Endpoint ID and reason on the exact comparison basis. Keep verified denials as violations. This comparison remains outside the MVP.
+
 Use a Component for a distinct responsibility with its own boundary. Use an Endpoint for a callable capability of that Component. A Basic Endpoint owns its full implementation. An Endpoint with sub-endpoints owns its own logic and calls. Each sub-endpoint owns its source region.
 
 Apply authored size standards to those regions. Keep private helpers with their owner. Apply inherited Method Standards, governing Policies, and the Behavior Traits adopted by each Contract or Solution.

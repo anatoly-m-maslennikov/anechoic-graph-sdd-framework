@@ -19,10 +19,11 @@ Derive status from errors
 
 ## Purpose
 
-Report Failed when the invocation has at least one error and Done when it
-has none. Either report can contain warnings. The conclusion that a Done
-report represents real work follows from the separate confirmed-success
-rule.
+An execution report derives Failed from a nonempty error list
+and Done from an empty one. In an API reply with separate completion and
+result, Done denotes completion and the result is success or fail.
+Either result can include warnings. The confirmed-success rule governs
+what evidence supports success.
 
 ## Formal Trait
 

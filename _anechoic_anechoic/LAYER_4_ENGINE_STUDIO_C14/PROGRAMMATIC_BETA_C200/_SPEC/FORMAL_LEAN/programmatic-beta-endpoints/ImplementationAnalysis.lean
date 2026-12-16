@@ -60,15 +60,22 @@ inductive AsIsSite where
 
 inductive AccessFinding where
   | evaluated (site : AsIsSite) (admitted : Bool)
+  | unverified (site : AsIsSite) (endpointId : String)
   | unresolved (site : AsIsSite)
   deriving DecidableEq, Repr
 
+inductive AccessEvidence where
+  | governed (admitted : Bool)
+  | skippedFormalSpec (endpointId : String)
+  | unresolved
+
 /-- The selected policy uses the to-be graph, the Spec Bind set, and a site in the as-is publication. -/
-def evaluateAccess (resolve : String → String → String → AsIsSite → Option Bool)
+def evaluateAccess (resolve : String → String → String → AsIsSite → AccessEvidence)
     (request : ComparisonRequest) (site : AsIsSite) : AccessFinding :=
   match resolve request.basis.formal.architecturePin request.specBindPin request.asIsGeneration site with
-  | some admitted => .evaluated site admitted
-  | none => .unresolved site
+  | .governed admitted => .evaluated site admitted
+  | .skippedFormalSpec endpointId => .unverified site endpointId
+  | .unresolved => .unresolved site
 
 structure ComparisonCommit where
   request : ComparisonRequest
@@ -136,7 +143,9 @@ def check_spec_bind : Contract :=
   contract .implementationAnalysis "check_spec_bind" .checkSpecBindings .internal [.component .engineRuntime]
     { required := comparisonRequestFields }
     (.record (comparisonRequestFields ++ analysisPublicationFields ++
-      [("findings", .array errorRecord), ("unresolved", strings)]) [])
+      [("findings", .array errorRecord), ("unresolved", strings),
+       ("unverified", .array (.record [("path", .text), ("occurrence", .text), ("endpoint_id", .text),
+         ("reason", .literal "formal_spec_skipped")] []))]) [])
     [success [.graph, .diagnostics], failure [.invalidBasis, .sourceRead, .validation, .sql], uncertainty]
 
 def implementationAnalysisEndpoints : List Contract := [publish_as_is, check_spec_bind]

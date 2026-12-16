@@ -1,5 +1,6 @@
 import CompleteInventory
 import ErrorPolicy
+import ResultDelivery
 
 namespace Anechoic.Programmatic.Endpoint
 
@@ -57,6 +58,14 @@ def checksErrorSolution (entry : EndpointManifest) : Bool :=
 
 example : (sharedFailure invoke_tool (contextFor invoke_tool) .validating subsystemFailure
     (some (traceFor invoke_tool))).map (·.envelope.status) = some 500 := by decide
+
+example :
+    [compileModelAndTemplates, compileStructure, publishToBeGraph].all (fun builder =>
+      let spec := endpointContract builder
+      let relabeledInput := Reply.failed ⟨.invalidInput, "invalid_input", "Malformed request"⟩
+      checksErrorContract spec &&
+        !(observedCase spec .failed).any (fun branch => branch.faults.contains .validation) &&
+        (sharedFailure spec (contextFor spec) .running relabeledInput (some (traceFor spec))).isNone) := by decide
 
 example :
     let context := contextFor invoke_tool

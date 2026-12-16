@@ -77,12 +77,23 @@ example :
 
 example :
     let policy := fun (toBe specBind asIs : String) (site : AsIsSite) =>
-      if toBe == "to-be" && specBind == "bind" && asIs == "committed-as-is" &&
-          site == .importSite "src/new" "known" then some false else none
+      if toBe != "to-be" || specBind != "bind" || asIs != "committed-as-is" then
+        AccessEvidence.unresolved
+      else match site with
+        | .importSite "src/new" "known" => .governed false
+        | .callSite "src/new" "allowed" => .governed true
+        | .callSite "src/new" "skipped" => .skippedFormalSpec "EP2"
+        | _ => .unresolved
     evaluateAccess policy comparison (.importSite "src/new" "known") =
       .evaluated (.importSite "src/new" "known") false ∧
+    evaluateAccess policy comparison (.callSite "src/new" "allowed") =
+      .evaluated (.callSite "src/new" "allowed") true ∧
+    evaluateAccess policy comparison (.callSite "src/new" "skipped") =
+      .unverified (.callSite "src/new" "skipped") "EP2" ∧
     evaluateAccess policy comparison (.callSite "src/new" "unresolved") =
-      .unresolved (.callSite "src/new" "unresolved") := by decide
+      .unresolved (.callSite "src/new" "unresolved") ∧
+    evaluateAccess policy { comparison with specBindPin := "wrong-basis" } (.callSite "src/new" "skipped") =
+      .unresolved (.callSite "src/new" "skipped") := by decide
 
 example :
     let replaced : GraphKey := ⟨.asIs, "moved import"⟩

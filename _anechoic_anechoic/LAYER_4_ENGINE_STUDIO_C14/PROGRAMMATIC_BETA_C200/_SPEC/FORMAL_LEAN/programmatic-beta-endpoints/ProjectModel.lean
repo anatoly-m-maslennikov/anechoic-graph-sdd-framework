@@ -18,7 +18,8 @@ def build_model : Contract :=
     output := .record [("attempt_id", .text), ("warnings",
       .array (.record [("source", .text), ("diagnostic", .text)] []))] []
     cases := compileModelAndTemplates.cases.map fun branch =>
-      if branch.kind == .succeeded then success [.derived, .appliedHash, .buildRecords] else branch }
+      if branch.kind == .succeeded then success [.derived, .appliedHash, .buildRecords]
+      else { branch with faults := branch.faults.filter (· != .validation) } }
 
 def projectModelEndpoints : List Contract := [compileModelAndTemplates]
 

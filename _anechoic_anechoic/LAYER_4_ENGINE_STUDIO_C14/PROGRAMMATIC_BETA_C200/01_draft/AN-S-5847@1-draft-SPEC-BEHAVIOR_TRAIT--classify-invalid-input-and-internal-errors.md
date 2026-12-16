@@ -24,6 +24,11 @@ operation as internal_error. At a Beta HTTP boundary, map them to 400 and
 500 respectively. Preserve a trace for internal failures under the
 applicable logging and reply contract.
 
+Report a malformed build request as invalid input. When the builder skips
+an invalid Manifest under its Contract, report a warning for that
+Manifest. Report an operational compiler, filesystem, or database
+failure as an internal error and preserve the actual settlement.
+
 The shared error type owns the two error classes. A Contract selects
 the standard classification and supplies its domain-specific causes.
 
