@@ -1,13 +1,10 @@
 """Preserve the established in-place body edit for Current Ticket Assets."""
 
 from datetime import datetime, timezone
-import re
 
 from ..ATOM_FILE_READER.atom_file_reader__pub import summary_line
 from ..ATOM_FILE_WRITER.atom_file_writer__pub import FileChange
-
-
-_ASSETS = {"analysis_report", "work_report", "work_log", "spec_proposal"}
+from ..CHANGE_ATOM_STATUS.status_policy import is_current_asset_editable
 
 
 def edit_ticket_asset(
@@ -32,11 +29,7 @@ def edit_ticket_asset(
         header = source.header
         state = header["state"]
         template = header["context"].get("template")
-        if (
-            header["atom_family"] != "TKT"
-            or re.sub(r"[ -]", "_", template).lower() not in _ASSETS
-            or state["status"] in {"draft", "archived"}
-        ):
+        if not is_current_asset_editable(source):
             raise ValueError("Edit requires a Current Ticket Asset")
         if summary_line(content) != summary_line(source.content):
             raise ValueError("Revise the Asset to change its Summary")

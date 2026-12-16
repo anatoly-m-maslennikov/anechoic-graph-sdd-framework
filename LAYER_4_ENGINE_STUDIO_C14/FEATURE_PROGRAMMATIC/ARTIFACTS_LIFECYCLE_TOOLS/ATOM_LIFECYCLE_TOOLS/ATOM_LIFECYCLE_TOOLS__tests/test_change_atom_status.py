@@ -66,7 +66,7 @@ def _change(project, atom_id, target, **args):
     )
 
 
-def test_spec_ready_then_active_replaces_only_on_activation(project):
+def test_spec_ready_archives_same_id_revisions_before_activation(project):
     reader, _, _ = project
     active = seed(project, "AN-S-1", 1, "active", "Topic")
     stale_ready = seed(project, "AN-S-1", 2, "ready", "Topic")
@@ -77,23 +77,60 @@ def test_spec_ready_then_active_replaces_only_on_activation(project):
     ready = _change(project, "AN-S-1", "ready", version=3)
     assert [effect["ref_id"] for effect in ready["effects"]] == [
         "AN-S-1@3",
+        "AN-S-1@1",
         "AN-S-1@2",
     ]
-    assert active.exists() and not draft.exists()
+    assert not active.exists() and not draft.exists()
     assert reader.read(stale_ready).header["state"]["version"] == 3
 
     result = _change(project, "AN-S-1@3", "active")
     assert result["saved"]["ref_id"] == "AN-S-1@3"
     assert result["saved"]["updated_at"] == TIME
     assert result["saved"]["content"] == original_content
-    assert result["effects"][1]["status"] == "archived"
-    assert result["effects"][1]["from_ref"] == "AN-S-1@1"
+    assert len(result["effects"]) == 1
     assert reader.read(active).header["state"]["version"] == 3
+
+
+@pytest.mark.parametrize(
+    ("template", "source_status", "target", "stored_status"),
+    [
+        ("task", "draft", "in_work", "active"),
+        ("task", "done", "in_work", "active"),
+        ("task", "draft", "done", "done"),
+        ("problem", "draft", "resolved", "resolved"),
+        ("analysis_report", "active", "done", "complete"),
+    ],
+)
+def test_beta_move_reaches_the_verified_carrier(
+    project, template, source_status, target, stored_status
+):
+    reader, _, _ = project
+    fields = {**TASK, "context": {"template": template}}
+    source = seed(project, "AN-T-8", 1, source_status, "Topic", fields)
+    reference = "AN-T-8@1" + ("-draft" if source_status == "draft" else "")
+    result = _change(project, reference, target)
+    saved = reader.read(reader.root / result["saved"]["path"])
+    assert saved.header["atom_id"] == "AN-T-8"
+    assert saved.header["state"] == {
+        "status": stored_status,
+        "version": 1,
+        "updated_at": TIME,
+    }
+    if saved.path != source:
+        assert not source.exists()
+
+
+def test_task_cannot_be_resolved_like_an_issue(project):
+    source = seed(project, "AN-T-8", 1, "draft", "Topic", TASK)
+    before = source.read_bytes()
+    with pytest.raises(ValueError, match="Transition draft → resolved"):
+        _change(project, "AN-T-8@1-draft", "resolved")
+    assert source.read_bytes() == before
 
 
 def test_activation_archives_exact_draft_and_same_id_active(project):
     seed(project, "AN-S-1", 1, "active", "Topic")
-    seed(project, "AN-S-1", 2, "draft", "Early draft")
+    seed(project, "AN-S-1", 2, "draft", "Topic")
     seed(project, "AN-S-1", 3, "draft", "Topic", replaces=("AN-S-1@2-draft",))
     result = _change(project, "AN-S-1@3-draft", "active")
     assert result["saved"]["ref_id"] == "AN-S-1@3"
@@ -131,17 +168,23 @@ def test_ticket_replacement_at_first_publication(project, target):
         assert advanced["saved"]["ref_id"] == "AN-T-1@2"
 
 
-def test_archive_retry_uses_free_version_even_with_different_filename(project):
-    seed(project, "AN-S-1", 1, "draft", "Topic")
-    seed(project, "AN-S-1", 1, "archived", "Topic")
-    seed(project, "AN-S-1", 2, "archived", "Different Summary")
-    result = _change(project, "AN-S-1@1-draft", "archived")
-    assert result["saved"]["from_ref"] == "AN-S-1@1-draft"
-    assert result["saved"]["ref_id"] == "AN-S-1@3"
-    assert result["saved"]["updated_at"] == TIME
+@pytest.mark.parametrize("previous_status", ["active", "archived"])
+def test_conflicting_same_id_summary_refuses_publication(
+    project, previous_status
+):
+    previous = seed(project, "AN-S-1", 1, previous_status, "Old Summary")
+    draft = seed(project, "AN-S-1", 2, "draft", "New Summary")
+    previous_bytes, draft_bytes = previous.read_bytes(), draft.read_bytes()
+
+    with pytest.raises(ValueError, match="Conflicting Summaries for Atom"):
+        _change(project, "AN-S-1@2-draft", "active")
+
+    assert previous.read_bytes() == previous_bytes
+    assert draft.read_bytes() == draft_bytes
 
 
-def test_epic_rejects_archive_then_cancels_unfinished_descendants(project):
+@pytest.mark.parametrize("target", ["archived", "done", "canceled"])
+def test_epic_status_preserves_descendants(project, target):
     reader, _, _ = project
     epic = seed(project, "AN-T-1", 1, "active", "Epic", EPIC)
     owner = ("AN-T-1", epic, EPIC)
@@ -162,37 +205,35 @@ def test_epic_rejects_archive_then_cancels_unfinished_descendants(project):
     )
     attachment = epic.with_suffix("") / "notes.bin"
     attachment.write_bytes(b"User data")
-    with pytest.raises(ValueError, match="nonterminal descendant"):
-        _change(project, "AN-T-1", "archived")
-    assert all(
-        path.exists()
-        for path in (epic, sub_epic, fresh, completed, attachment)
-    )
-
-    result = _change(project, "AN-T-1", "done")
+    original = {
+        path.name: path.read_bytes() for path in (sub_epic, fresh, completed)
+    }
+    result = _change(project, "AN-T-1", target)
     states = {
         effect["atom_id"]: effect["status"]
         for effect in result["effects"]
         if "atom_id" in effect
     }
     assert states == {
-        "AN-T-1": "done",
-        "AN-T-2": "canceled",
-        "AN-T-3": "canceled",
+        "AN-T-1": target,
+        "AN-T-2": "active",
+        "AN-T-3": "draft",
         "AN-T-4": "done",
     }
+    for effect in result["effects"][1:]:
+        if "atom_id" in effect:
+            moved = reader.root / effect["path"]
+            assert moved.read_bytes() == original[moved.name]
     saved_epic = reader.root / result["saved"]["path"]
     assert (
         saved_epic.with_suffix("") / "notes.bin"
     ).read_bytes() == b"User data"
-    reopened = _change(project, "AN-T-1", "active")
-    assert all(effect["kind"] != "canceled" for effect in reopened["effects"])
 
 
-def test_renamed_epic_transfers_children_and_rebinds_direct_containers(
+def test_replacement_epic_moves_children_and_preserves_containers(
     project,
 ):
-    epic = seed(project, "AN-T-1", 1, "active", "Old Epic", EPIC)
+    epic = seed(project, "AN-T-1", 1, "active", "Epic", EPIC)
     child = seed(
         project,
         "AN-T-2",
@@ -211,13 +252,20 @@ def test_renamed_epic_transfers_children_and_rebinds_direct_containers(
         TASK,
         owner=("AN-T-2", child, TASK),
     )
+    relocated = {**EPIC, "context": {"template": "epic", "label": "Sub-epic"}}
     seed(
-        project, "AN-T-1", 2, "draft", "New Epic", EPIC, replaces=("AN-T-1@1",)
+        project,
+        "AN-T-1",
+        2,
+        "draft",
+        "Epic",
+        relocated,
+        replaces=("AN-T-1@1",),
     )
     result = _change(project, "AN-T-1@2-draft", "active")
-    assert result["saved"]["ref_id"] == "AN-T-4@1"
+    assert result["saved"]["ref_id"] == "AN-T-1@2"
     moved = {effect["atom_id"]: effect for effect in result["effects"]}
-    assert moved["AN-T-2"]["header"]["container"] == {"atom": "AN-T-4"}
+    assert moved["AN-T-2"]["header"]["container"] == {"atom": "AN-T-1"}
     assert moved["AN-T-3"]["header"]["container"] == {"atom": "AN-T-2"}
     assert Path(moved["AN-T-2"]["path"]).is_relative_to(
         Path(result["saved"]["path"]).with_suffix("")

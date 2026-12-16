@@ -9,7 +9,6 @@ from ..ATOM_FILE_READER.atom_file_reader__pub import (
 )
 from ..ATOM_FILE_WRITER.atom_file_writer__pub import (
     AtomFileWriter,
-    DestinationCollision,
 )
 from ..ATOM_FILE_WRITER.project_mount_grant import require_project_grant
 from .companion import companion_effects
@@ -18,10 +17,9 @@ from .replacement import (
     Revisions,
     archive_destination,
     predecessors,
-    promoted_header,
 )
 from .status_policy import (
-    check_promotion,
+    changed_header,
     check_transition,
     is_epic,
     status,
@@ -83,55 +81,32 @@ def change_atom_status(
         source = _source(
             reader, database, revisions, reference, version, read_mode
         )
-        check_transition(source, target_status)
-        return revisions, source
+        return revisions, source, check_transition(source, target_status)
 
     def preflight():
-        revisions, source = prepare()
+        revisions, source, move = prepare()
         for effect in _plan(
             reader,
             writer,
             database,
             revisions,
             source,
-            target_status,
+            move,
             validate=False,
         ):
             writer.effect_path(effect.source)
             writer.effect_path(effect.destination)
 
     with writer.guard(preflight):
-        revisions, source = prepare()
-        return _execute(
-            reader, writer, database, revisions, source, target_status
-        )
+        revisions, source, move = prepare()
+        return _execute(reader, writer, database, revisions, source, move)
 
 
-def _execute(reader, writer, database, revisions, source, target):
-    rejected = {}
-    while True:
-        effects = _plan(reader, writer, database, revisions, source, target)
-        try:
-            with writer.changes(effect.change() for effect in effects):
-                verified = [effect.verify(reader) for effect in effects]
-        except DestinationCollision as error:
-            collision = next(
-                (
-                    item
-                    for item in effects
-                    if item.destination == reader.root / error.path
-                ),
-                None,
-            )
-            if collision is None or collision.kind != "archived":
-                raise
-            version = collision.header["state"]["version"]
-            rejected.setdefault(collision.header["atom_id"], set()).add(
-                version
-            )
-            revisions = Revisions(reader, rejected)
-        else:
-            return {"saved": verified[0], "effects": verified}
+def _execute(reader, writer, database, revisions, source, move):
+    effects = _plan(reader, writer, database, revisions, source, move)
+    with writer.changes(effect.change() for effect in effects):
+        verified = [effect.verify(reader) for effect in effects]
+    return {"saved": verified[0], "effects": verified}
 
 
 def _source(reader, database, revisions, reference, version, read_mode):
@@ -150,9 +125,8 @@ def _source(reader, database, revisions, reference, version, read_mode):
     return source
 
 
-def _plan(
-    reader, writer, database, revisions, source, target, *, validate=True
-):
+def _plan(reader, writer, database, revisions, source, move, *, validate=True):
+    target = move.carrier_status
     location = _owner(
         reader,
         database,
@@ -160,6 +134,8 @@ def _plan(
         physical_child=source.path if target == "archived" else None,
     )
     title = summary_line(source.content)
+    if validate and move.archive_replaced_revisions:
+        revisions.require_consistent_summary(source, title)
     if target == "archived":
         header, destination = archive_destination(
             writer, revisions, source, location, title
@@ -173,40 +149,26 @@ def _plan(
                 source,
                 destination,
                 header,
-                transition=target,
             ),
         ]
-    promotion = check_promotion(source, target)
-    if validate:
-        validator = _validator(database, source.header)
-        if promotion:
-            validator(source.header, source.content)
-    if promotion:
+    if move.validate_revision:
         expected = writer.destination(source.header, title, *location)
         if source.path.name != expected.name:
             raise ValueError(
                 f"Filename disagrees with authored Header and Summary: {source.path}"
             )
-    replaced = predecessors(reader, revisions, source, target)
-    header = promoted_header(reader, source, target, replaced, title)
-    if validate:
-        validator(header, source.content)
+    replaced = (
+        predecessors(reader, revisions, source)
+        if move.archive_replaced_revisions
+        else []
+    )
+    header = changed_header(source.header, target)
+    if validate and move.validate_revision:
+        _validator(database, header)(header, source.content)
     destination = writer.destination(header, title, *location)
     effects = [carrier_effect(source, destination, header, "saved")]
-    transition = (
-        target if promotion or target in {"done", "canceled"} else None
-    )
     effects.extend(
-        companion_effects(
-            reader,
-            writer,
-            source,
-            destination,
-            header,
-            transition=transition,
-            database=database,
-            validate=validate,
-        )
+        companion_effects(reader, writer, source, destination, header)
     )
     for prior in replaced:
         effects.extend(
@@ -250,7 +212,6 @@ def _replacement_effects(
                 prior,
                 archived,
                 previous,
-                transition="archived",
             )
         )
     return effects

@@ -1,22 +1,19 @@
 """Resolve and account for exact revisions affected by a promotion."""
 
 from ..ATOM_FILE_READER.atom_file_reader__pub import summary_line
-
 from .status_policy import (
     changed_header,
     is_current,
-    publishing,
     status,
     version,
 )
 
 
 class Revisions:
-    def __init__(self, reader, rejected=None):
+    def __init__(self, reader):
         self.reader = reader
         self.entries = {}
         self.reserved = {}
-        self.rejected = {} if rejected is None else rejected
 
     def for_id(self, atom_id):
         if atom_id not in self.entries:
@@ -70,36 +67,34 @@ class Revisions:
 
     def occupied_versions(self, carrier):
         atom_id = carrier.header["atom_id"]
-        return (
-            {
-                item.ref.version or version(self.reader.read_revision(item))
-                for item in self.for_id(atom_id)
-                if item.path != carrier.path
-            }
-            | self.reserved.get(atom_id, set())
-            | self.rejected.get(atom_id, set())
-        )
+        return {
+            item.ref.version or version(self.reader.read_revision(item))
+            for item in self.for_id(atom_id)
+            if item.path != carrier.path
+        } | self.reserved.get(atom_id, set())
 
     def reserve(self, atom_id, version):
         self.reserved.setdefault(atom_id, set()).add(version)
 
+    def require_consistent_summary(self, source, title):
+        atom_id = source.header["atom_id"]
+        for name in self.for_id(atom_id):
+            if name.path == source.path:
+                continue
+            revision = self.reader.read(name.path)
+            existing = summary_line(revision.content, required=False)
+            if existing is not None and existing != title:
+                raise ValueError(f"Conflicting Summaries for Atom {atom_id}")
 
-def predecessors(reader, revisions, source, target):
+
+def predecessors(reader, revisions, source):
     atom_id = source.header["atom_id"]
-    if target == "ready":
-        ready = _one(
-            (
-                item
-                for item in revisions.published(atom_id)
-                if status(item) == "ready"
-            ),
-            f"Ready {atom_id}",
-        )
-        return [reader.read(ready.path)] if ready else []
-    if not publishing(source, target):
-        return []
-    current = revisions.current(atom_id)
-    selected = {current.path: current} if current else {}
+    selected = {
+        name.path: revision
+        for name in revisions.for_id(atom_id)
+        if name.path != source.path
+        if status(revision := reader.read_revision(name)) != "archived"
+    }
     references = source.header.get("relations", {}).get(
         "IS_REPLACEMENT_FOR", []
     )
@@ -114,53 +109,17 @@ def predecessors(reader, revisions, source, target):
     return [reader.read(item.path) for item in selected.values()]
 
 
-def promoted_header(reader, source, target, replaced, title):
-    if publishing(source, target):
-        own_id = source.header["atom_id"]
-        baseline = next(
-            (
-                item
-                for item in replaced
-                if item.header["atom_id"] == own_id and is_current(item)
-            ),
-            None,
-        )
-        if baseline is None:
-            baseline = max(
-                (
-                    item
-                    for item in replaced
-                    if item.header["atom_id"] == own_id
-                ),
-                key=version,
-                default=None,
-            )
-        if baseline is not None and summary_line(baseline.content) != title:
-            marker = own_id.rsplit("-", 2)[1]
-            return changed_header(
-                source.header,
-                target,
-                atom_id=reader.next_id(marker),
-                version=1,
-            )
-    return changed_header(source.header, target)
-
-
 def archive_destination(writer, revisions, carrier, location, title):
-    occupied = revisions.occupied_versions(carrier)
     atom_id = carrier.header["atom_id"]
-    initial = version(carrier)
-    for candidate in range(initial, initial + 101):
-        if candidate in occupied:
-            continue
-        header = changed_header(carrier.header, "archived", version=candidate)
-        destination = writer.destination(header, title, *location)
-        if not writer.occupied(destination):
-            revisions.reserve(atom_id, candidate)
-            return header, destination
-    raise FileExistsError(
-        f"Archive Version retries exhausted for {atom_id}@{initial}"
-    )
+    current_version = version(carrier)
+    if current_version in revisions.occupied_versions(carrier):
+        raise FileExistsError(
+            f"Occupied lifecycle revision: {atom_id}@{current_version}"
+        )
+    header = changed_header(carrier.header, "archived")
+    destination = writer.destination(header, title, *location)
+    revisions.reserve(atom_id, current_version)
+    return header, destination
 
 
 def _one(items, name):

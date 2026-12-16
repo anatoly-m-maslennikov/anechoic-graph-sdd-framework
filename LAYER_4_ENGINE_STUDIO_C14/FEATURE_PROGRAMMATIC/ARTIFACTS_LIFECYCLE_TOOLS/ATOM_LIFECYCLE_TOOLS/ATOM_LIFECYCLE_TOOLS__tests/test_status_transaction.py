@@ -22,6 +22,7 @@ from FEATURE_PROGRAMMATIC.ARTIFACTS_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS.ATOM_FI
 )
 from FEATURE_PROGRAMMATIC.ARTIFACTS_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS__tests.test_change_atom_status import (
     _change,
+    COMPONENT,
     EPIC,
     project as project,
     seed,
@@ -128,11 +129,12 @@ def test_project_write_lock_refuses_a_link_to_another_project(tmp_path):
         assert lock.stat().st_nlink == 1
 
 
-def test_collision_during_archive_write_retries_after_rollback(
+def test_collision_during_archive_write_refuses_after_rollback(
     project, monkeypatch
 ):
     reader, _, _ = project
     source = seed(project, "AN-S-1", 1, "draft", "Subject")
+    original = source.read_bytes()
     link = transaction._link
     attempts = []
 
@@ -144,10 +146,13 @@ def test_collision_during_archive_write_retries_after_rollback(
         return link(source_dir, source_name, target_dir, target_name)
 
     monkeypatch.setattr(transaction, "_link", race)
-    result = _change(project, "AN-S-1@1-draft", "archived")
+    with pytest.raises(
+        FileExistsError, match="Occupied lifecycle destination"
+    ):
+        _change(project, "AN-S-1@1-draft", "archived")
     assert len(attempts) == 1
-    assert result["saved"]["ref_id"] == "AN-S-1@2"
-    assert (reader.root / result["saved"]["path"]).exists()
+    assert source.read_bytes() == original
+    assert not list((reader.root / COMPONENT / "09_archived").glob("*.md"))
 
 
 def test_archives_draft_child_under_unpublished_epic(project):
@@ -170,7 +175,7 @@ def test_archives_draft_child_under_unpublished_epic(project):
     assert not child.exists() and epic.exists()
 
 
-def test_publishing_epic_checks_child_and_defers_child_replacement(project):
+def test_publishing_epic_preserves_children_and_defers_replacement(project):
     epic = seed(project, "AN-T-1", 1, "draft", "Draft Epic", EPIC)
     owner = ("AN-T-1", epic, EPIC)
     seed(project, "AN-T-2", 1, "draft", "New child", TASK, owner=owner)
@@ -188,7 +193,7 @@ def test_publishing_epic_checks_child_and_defers_child_replacement(project):
     result = _change(project, "AN-T-1@1-draft", "in_queue")
     assert {item["atom_id"]: item["status"] for item in result["effects"]} == {
         "AN-T-1": "in_queue",
-        "AN-T-2": "in_queue",
+        "AN-T-2": "draft",
         "AN-T-4": "draft",
     }
     assert old.exists()
@@ -206,25 +211,18 @@ def test_archive_allocation_uses_versioned_filenames_without_reading_headers(
     assert not source.exists()
 
 
-def test_archive_retries_stop_after_100_version_increases(
-    project, monkeypatch
-):
-    _, writer, _ = project
+def test_archive_refuses_occupied_revision_with_different_filename(project):
     source = seed(project, "AN-S-1", 1, "draft", "Subject")
-    occupied = writer.occupied
-    checked = []
+    occupied = seed(project, "AN-S-1", 1, "archived", "Different Summary")
+    original, existing = source.read_bytes(), occupied.read_bytes()
 
-    def reject_archive(path):
-        path = Path(path)
-        if path.parent.name == "09_archived":
-            checked.append(path)
-            return True
-        return occupied(path)
-
-    monkeypatch.setattr(writer, "occupied", reject_archive)
-    with pytest.raises(FileExistsError, match="retries exhausted"):
+    with pytest.raises(
+        FileExistsError, match="Occupied lifecycle revision: AN-S-1@1"
+    ):
         _change(project, "AN-S-1@1-draft", "archived")
-    assert len(checked) == 101 and source.exists()
+
+    assert source.read_bytes() == original
+    assert occupied.read_bytes() == existing
 
 
 def test_source_edited_after_staging_is_preserved(project, monkeypatch):

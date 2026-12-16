@@ -1,17 +1,80 @@
-"""Status rules for native SPEC and Ticket carriers."""
+"""Use compiled lifecycle decisions with Current's carrier spelling."""
 
+from dataclasses import dataclass
+from functools import cache
+import json
+from pathlib import Path
 import re
 
-PUBLISHED_TICKET = {"in_queue", "active"}
-TERMINAL_TICKET = {"done", "canceled", "resolved", "complete"}
-PLANNING_TEMPLATES = {"task", "epic"}
-ASSET_TEMPLATES = {
+
+_TASK_TEMPLATES = {"task", "epic"}
+_ISSUE_TEMPLATES = {"problem", "question", "code_spec_mismatch", "opportunity"}
+_ASSET_TEMPLATES = {
     "analysis_report",
     "work_report",
     "work_log",
     "spec_proposal",
 }
-_SPEC_TRANSITIONS = {"draft": {"ready", "active"}, "ready": {"active"}}
+
+
+@dataclass(frozen=True)
+class StatusMove:
+    carrier_status: str
+    archive_replaced_revisions: bool
+    validate_revision: bool
+
+
+@cache
+def _compiled_roles():
+    source = Path(__file__).with_name("beta_lifecycle_policy.json")
+    try:
+        policy = json.loads(source.read_text(encoding="utf-8"))
+        roles = policy["roles"]
+    except (OSError, KeyError, TypeError, ValueError) as error:
+        raise RuntimeError(
+            "Compiled Beta lifecycle policy is unavailable"
+        ) from error
+    if not isinstance(roles, dict) or not roles:
+        raise RuntimeError("Compiled Beta lifecycle policy is invalid")
+    return roles
+
+
+def _role_policy(role):
+    policy = _compiled_roles().get(role)
+    if not isinstance(policy, dict):
+        raise RuntimeError(f"Compiled Beta lifecycle policy lacks Role {role}")
+    return policy
+
+
+def _role(header):
+    family = header["atom_family"]
+    if family == "SPEC":
+        return "Specification"
+    if family == "PROJECT_CONFIG":
+        return "Project Config"
+    if family == "TKT":
+        template = header.get("context", {}).get("template")
+        token = (
+            re.sub(r"[ -]", "_", template.lower())
+            if isinstance(template, str)
+            else None
+        )
+        if token in _TASK_TEMPLATES:
+            return "Task"
+        if token in _ISSUE_TEMPLATES:
+            return "Issue"
+        if token in _ASSET_TEMPLATES:
+            return "Asset"
+    raise ValueError("Native carrier has no recognized Atom Role")
+
+
+def _model_status(role, token):
+    # The Current carrier and its catalog still spell In Work as active.
+    if role in {"Task", "Issue", "Asset"} and token == "active":
+        return "in_work"
+    if role == "Asset" and token == "complete":
+        return "done"
+    return token
 
 
 def status(carrier):
@@ -34,75 +97,50 @@ def is_epic(header):
     }
 
 
-def is_planning(header):
+def is_current(carrier):
+    role = _role(carrier.header)
     return (
-        header["atom_family"] == "TKT"
-        and header.get("context", {}).get("template") in PLANNING_TEMPLATES
+        _model_status(role, status(carrier))
+        in _role_policy(role)["current_statuses"]
     )
 
 
-def is_current(carrier):
-    if carrier.header["atom_family"] == "SPEC":
-        return status(carrier) == "active"
-    return status(carrier) not in {"draft", "archived"}
-
-
-def publishing(source, target):
-    if source.header["atom_family"] == "SPEC":
-        return target == "active"
-    return status(source) == "draft" and target in PUBLISHED_TICKET
-
-
-def check_promotion(source, target):
-    return publishing(source, target) or (status(source), target) in {
-        ("draft", "ready"),
-        ("in_queue", "active"),
-    }
+def is_current_asset_editable(carrier):
+    role = _role(carrier.header)
+    current = _model_status(role, status(carrier))
+    return (
+        role == "Asset"
+        and current in _role_policy(role)["current_statuses"]
+        and current in _role_policy(role)["editable_statuses"]
+    )
 
 
 def check_transition(source, target):
+    role = _role(source.header)
     current = status(source)
-    if target == "archived" and current != "archived":
-        return
-    if source.header["atom_family"] == "SPEC":
-        allowed = _SPEC_TRANSITIONS.get(current, set())
-    else:
-        allowed = _ticket_transitions(source, current)
-    if target not in allowed:
+    moves = _role_policy(role)["moves"]
+    move = moves.get(_model_status(role, current), {}).get(
+        _model_status(role, target)
+    )
+    if move is None:
         raise ValueError(f"Transition {current} → {target} is unavailable")
+    carrier_status = target
+    if role in {"Task", "Issue", "Asset"} and target == "in_work":
+        carrier_status = "active"
+    if role == "Asset" and target == "done":
+        carrier_status = "complete"
+    return StatusMove(
+        carrier_status,
+        move["archive_replaced_revisions"],
+        move["validate_revision"],
+    )
 
 
-def _ticket_transitions(source, current):
-    if current == "draft":
-        return PUBLISHED_TICKET
-    if current == "in_queue":
-        return {"active"}
-    if current in TERMINAL_TICKET:
-        return {"active"} if is_planning(source.header) else set()
-    if current != "active":
-        return set()
-    if is_planning(source.header):
-        return {"done", "canceled"}
-    template = re.sub(
-        r"[ -]", "_", source.header["context"]["template"]
-    ).lower()
-    if template in ASSET_TEMPLATES:
-        if "component" in source.header["container"]:
-            return {"complete"}
-        return set()
-    return {"resolved", "canceled"}
-
-
-def changed_header(header, target, *, version=None, atom_id=None, owner=None):
+def changed_header(header, target, *, owner=None):
     result = {**header}
-    if atom_id is not None:
-        result["atom_id"] = atom_id
     if owner is not None:
         result["container"] = {"atom": owner}
-    state = {**header["state"], "status": target}
-    if version is not None:
-        state["version"] = version
-    result["state"] = state
+    result["state"] = {**header["state"], "status": target}
     return result
 
 

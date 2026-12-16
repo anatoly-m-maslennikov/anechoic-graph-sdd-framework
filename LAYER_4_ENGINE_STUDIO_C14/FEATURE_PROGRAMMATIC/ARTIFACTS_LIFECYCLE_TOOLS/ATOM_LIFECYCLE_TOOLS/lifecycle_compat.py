@@ -37,13 +37,9 @@ def translate(name, arguments):
     target = arguments.get("targetStatus")
     if name == "atom_lifecycle_archive":
         target = "archived"
-    elif name == "atom_lifecycle_promote_draft" and target is None:
-        target = "in_queue" if "-T-" in reference else "active"
     if not isinstance(target, str):
         raise ValueError("A target Status is required")
     target = _token(target)
-    if target == "backlog":
-        target = "in_queue"
     return CHANGE, {"atom_id": reference, "target_status": target}
 
 

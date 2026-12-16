@@ -44,8 +44,8 @@ _TOOLS = {
         {"target": {}, "changes": {}},
     ),
     "atom_lifecycle_promote_draft": (
-        "Publish an exact Draft revision. Finalize a SPEC Draft with targetStatus ready.",
-        {"target": {}, "targetStatus": {}},
+        "Publish an exact Draft revision to the explicit targetStatus. Finalize a SPEC Draft with targetStatus ready.",
+        {"target": {}, "targetStatus": {"type": "string", "minLength": 1}},
     ),
     "atom_lifecycle_update": (
         "Create a Draft revision or save an exact Draft in place.",
@@ -179,6 +179,11 @@ def tool_descriptors():
                 "type": "object",
                 "properties": fields,
                 "additionalProperties": True,
+                **(
+                    {"required": ["target", "targetStatus"]}
+                    if name == "atom_lifecycle_promote_draft"
+                    else {}
+                ),
             },
         )
         for name, (description, fields) in _TOOLS.items()

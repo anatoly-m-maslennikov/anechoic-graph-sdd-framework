@@ -1,3 +1,5 @@
+import pytest
+
 from FEATURE_PROGRAMMATIC.ARTIFACTS_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS.lifecycle_compat import (
     CHANGE,
     CREATE,
@@ -55,8 +57,26 @@ def test_existing_editor_preserves_exact_selector_and_relation_removal():
     }
 
 
-def test_existing_promotion_uses_new_ticket_vocabulary():
+@pytest.mark.parametrize("reference", ["AN-T-4@2-draft", "AN-S-4@2-draft"])
+def test_promotion_requires_explicit_destination(reference):
+    with pytest.raises(ValueError, match="A target Status is required"):
+        translate(
+            "atom_lifecycle_promote_draft", {"target": {"ref_id": reference}}
+        )
+
+
+@pytest.mark.parametrize("status", ["in_work", "backlog", "ready"])
+def test_promotion_preserves_explicit_destination(status):
     assert translate(
         "atom_lifecycle_promote_draft",
-        {"target": {"ref_id": "AN-T-4@2-draft", "version": 2}},
-    ) == (CHANGE, {"atom_id": "AN-T-4@2-draft", "target_status": "in_queue"})
+        {
+            "target": {"ref_id": "AN-T-4@2-draft", "version": 2},
+            "targetStatus": status,
+        },
+    ) == (CHANGE, {"atom_id": "AN-T-4@2-draft", "target_status": status})
+
+
+def test_archive_selects_archived_destination():
+    assert translate(
+        "atom_lifecycle_archive", {"target": {"ref_id": "AN-S-4@2"}}
+    ) == (CHANGE, {"atom_id": "AN-S-4@2", "target_status": "archived"})

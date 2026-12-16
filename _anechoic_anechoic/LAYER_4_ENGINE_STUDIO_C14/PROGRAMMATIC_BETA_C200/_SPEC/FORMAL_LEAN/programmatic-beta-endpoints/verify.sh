@@ -113,14 +113,17 @@ check_entry_manifest "$c213_endpoint" c213_endpoint
 
 c218_manifest="$project/TOOLS_C205/01_draft/AN-S-5325@2-draft-SPEC-COMPONENT_MANIFEST--declare-atom-revision-lifecycle-tools.md"
 c218_entries="$project/TOOLS_C205/ATOM_REVISION_LIFECYCLE_TOOLS_C218/01_draft"
+repo=$(git -C "$root" rev-parse --show-toplevel)
+engine="$repo/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/PROJECT_MODEL_C213/lean_engine"
+policy="$repo/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/ARTIFACTS_LIFECYCLE_TOOLS/ATOM_LIFECYCLE_TOOLS/CHANGE_ATOM_STATUS/beta_lifecycle_policy.json"
 if [ -z "$c213_package" ]; then
-    repo=$(git -C "$root" rev-parse --show-toplevel)
-    engine="$repo/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/PROJECT_MODEL_C213/lean_engine"
     blueprint="$repo/_anechoic_anechoic/LAYER_1_ONTOLOGY_BLUEPRINT_C82/LAYER_1_ONTOLOGY_BLUEPRINT_BETA_C222/_SPEC/FORMAL_LEAN"
     c213_package="$scratch/model-package"
     python3 "$engine/verify.py" "$lean" --blueprint "$blueprint" --package-dir "$c213_package"
 fi
 export LEAN_PATH="$LEAN_PATH:$c213_package"
+"$lean" --run "$engine/export_lifecycle_policy.lean" --check "$policy"
+printf '%s\n' 'PASS Current lifecycle policy matches the compiled C213 Model'
 "$lean" --root="$root" -o "$scratch/C200.olean" "$root/C200.lean"
 extract_lean_section "$c218_manifest" '## Component Contract' "$scratch/AtomLifecycleContract.lean"
 check_component_imports "$scratch/AtomLifecycleContract.lean"

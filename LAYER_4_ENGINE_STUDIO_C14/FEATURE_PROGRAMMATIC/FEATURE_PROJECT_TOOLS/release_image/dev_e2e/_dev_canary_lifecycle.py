@@ -156,13 +156,11 @@ async def _ticket(call, prefix):
     published = await call(
         "atom_lifecycle_promote_draft",
         target=_target(ref),
-        targetStatus="backlog",
+        targetStatus="in_queue",
     )
     if published:
         artifact = published["artifact"]
-        stage = artifact["status"].lower().replace(" ", "_")
-        next_status = {"backlog": "in_queue", "in_queue": "active"}[stage]
-        await _change_status(call, artifact["atom_id"], next_status)
+        await _change_status(call, artifact["atom_id"], "active")
 
 
 async def _direct_ticket(call):
@@ -260,7 +258,7 @@ async def _spec_ready_edit(call, current):
     if not revision:
         return
     draft = revision["savedDraft"]
-    body = _AXIOM.replace("Canary Axiom", "Canary Revised Axiom")
+    body = _AXIOM + "\nRevised through a Draft.\n"
     await call(
         "atom_lifecycle_update",
         target=_target(draft["ref_id"], draft["version"]),
@@ -268,7 +266,7 @@ async def _spec_ready_edit(call, current):
     )
     ready = await call(
         "atom_lifecycle_promote_draft",
-        case="A newer Ready Spec preserves the Active revision",
+        case="A newer Ready Spec archives the previous revision",
         target=_target(draft["ref_id"], draft["version"]),
         targetStatus="ready",
     )
@@ -277,8 +275,8 @@ async def _spec_ready_edit(call, current):
     staged = ready["artifact"]
     await call(
         "iwe_console_atom_document",
-        ref_id=current,
-        expected={"status": "active", "version": 1, "body": _AXIOM},
+        ref_id=f"{current}@1",
+        expected={"status": "archived", "version": 1, "body": _AXIOM},
     )
     await call(
         "iwe_console_atom_document",
@@ -292,7 +290,7 @@ async def _spec_ready_edit(call, current):
     edited_body = body + "\nEdited through a Draft.\n"
     staged = await _replace_ready(call, staged, edited_body)
     if staged:
-        await _activate_renamed_spec(call, current, staged, edited_body)
+        await _activate_ready_spec(call, current, staged, edited_body)
 
 
 async def _replace_ready(call, staged, body):
@@ -326,19 +324,20 @@ async def _replace_ready(call, staged, body):
         return result["artifact"]
 
 
-async def _activate_renamed_spec(call, current, staged, body):
+async def _activate_ready_spec(call, current, staged, body):
     activated = await call(
         "atom_lifecycle_change_status",
-        case="A renamed Ready Spec receives a new ID at activation",
+        case="Activating a Ready Spec preserves its revision",
         target=_target(staged["ref_id"], staged["version"]),
         targetStatus="active",
     )
     if activated:
         active = activated["artifact"]
-        if active["atom_id"] == current or active["version"] != 1:
-            raise RuntimeError(
-                "Renamed SPEC activation must create a new Atom"
-            )
+        if (
+            active["atom_id"] != current
+            or active["version"] != staged["version"]
+        ):
+            raise RuntimeError("Spec activation changed the selected revision")
         await call(
             "iwe_console_atom_document",
             ref_id=active["ref_id"],

@@ -1,0 +1,213 @@
+{"roles":
+ {"Task":
+  {"statuses":
+   {"in_work": "open",
+    "in_queue": "open",
+    "draft": "editing",
+    "done": "complete",
+    "canceled": "complete",
+    "archived": "archived"},
+   "moves":
+   {"in_work":
+    {"in_queue":
+     {"validate_revision": false, "archive_replaced_revisions": false},
+     "done": {"validate_revision": false, "archive_replaced_revisions": false},
+     "canceled":
+     {"validate_revision": false, "archive_replaced_revisions": false},
+     "archived":
+     {"validate_revision": false, "archive_replaced_revisions": false}},
+    "in_queue":
+    {"in_work":
+     {"validate_revision": false, "archive_replaced_revisions": false},
+     "done": {"validate_revision": false, "archive_replaced_revisions": false},
+     "canceled":
+     {"validate_revision": false, "archive_replaced_revisions": false},
+     "archived":
+     {"validate_revision": false, "archive_replaced_revisions": false}},
+    "draft":
+    {"in_work": {"validate_revision": true, "archive_replaced_revisions": true},
+     "in_queue":
+     {"validate_revision": true, "archive_replaced_revisions": true},
+     "done": {"validate_revision": true, "archive_replaced_revisions": true},
+     "canceled":
+     {"validate_revision": true, "archive_replaced_revisions": true},
+     "archived":
+     {"validate_revision": false, "archive_replaced_revisions": false}},
+    "done":
+    {"in_work":
+     {"validate_revision": false, "archive_replaced_revisions": false},
+     "in_queue":
+     {"validate_revision": false, "archive_replaced_revisions": false},
+     "canceled":
+     {"validate_revision": false, "archive_replaced_revisions": false},
+     "archived":
+     {"validate_revision": false, "archive_replaced_revisions": false}},
+    "canceled":
+    {"in_work":
+     {"validate_revision": false, "archive_replaced_revisions": false},
+     "in_queue":
+     {"validate_revision": false, "archive_replaced_revisions": false},
+     "done": {"validate_revision": false, "archive_replaced_revisions": false},
+     "archived":
+     {"validate_revision": false, "archive_replaced_revisions": false}},
+    "archived": {}},
+   "editable_statuses": ["draft"],
+   "current_statuses": ["in_queue", "in_work", "done", "canceled"]},
+  "Specification":
+  {"statuses":
+   {"ready": "ready_for_activation",
+    "draft": "editing",
+    "archived": "archived",
+    "active": "current"},
+   "moves":
+   {"ready":
+    {"archived":
+     {"validate_revision": false, "archive_replaced_revisions": false},
+     "active":
+     {"validate_revision": false, "archive_replaced_revisions": true}},
+    "draft":
+    {"ready": {"validate_revision": true, "archive_replaced_revisions": true},
+     "archived":
+     {"validate_revision": false, "archive_replaced_revisions": false},
+     "active": {"validate_revision": true, "archive_replaced_revisions": true}},
+    "archived": {},
+    "active":
+    {"archived":
+     {"validate_revision": false, "archive_replaced_revisions": false}}},
+   "editable_statuses": ["draft"],
+   "current_statuses": ["active"]},
+  "Project Config":
+  {"statuses":
+   {"ready": "ready_for_activation",
+    "draft": "editing",
+    "archived": "archived",
+    "active": "current"},
+   "moves":
+   {"ready":
+    {"archived":
+     {"validate_revision": false, "archive_replaced_revisions": false},
+     "active":
+     {"validate_revision": false, "archive_replaced_revisions": true}},
+    "draft":
+    {"ready": {"validate_revision": true, "archive_replaced_revisions": true},
+     "archived":
+     {"validate_revision": false, "archive_replaced_revisions": false},
+     "active": {"validate_revision": true, "archive_replaced_revisions": true}},
+    "archived": {},
+    "active":
+    {"archived":
+     {"validate_revision": false, "archive_replaced_revisions": false}}},
+   "editable_statuses": ["draft"],
+   "current_statuses": ["active"]},
+  "Issue":
+  {"statuses":
+   {"resolved": "complete",
+    "in_work": "open",
+    "in_queue": "open",
+    "draft": "editing",
+    "canceled": "complete",
+    "archived": "archived"},
+   "moves":
+   {"resolved":
+    {"in_work":
+     {"validate_revision": false, "archive_replaced_revisions": false},
+     "in_queue":
+     {"validate_revision": false, "archive_replaced_revisions": false},
+     "canceled":
+     {"validate_revision": false, "archive_replaced_revisions": false},
+     "archived":
+     {"validate_revision": false, "archive_replaced_revisions": false}},
+    "in_work":
+    {"resolved":
+     {"validate_revision": false, "archive_replaced_revisions": false},
+     "in_queue":
+     {"validate_revision": false, "archive_replaced_revisions": false},
+     "canceled":
+     {"validate_revision": false, "archive_replaced_revisions": false},
+     "archived":
+     {"validate_revision": false, "archive_replaced_revisions": false}},
+    "in_queue":
+    {"resolved":
+     {"validate_revision": false, "archive_replaced_revisions": false},
+     "in_work":
+     {"validate_revision": false, "archive_replaced_revisions": false},
+     "canceled":
+     {"validate_revision": false, "archive_replaced_revisions": false},
+     "archived":
+     {"validate_revision": false, "archive_replaced_revisions": false}},
+    "draft":
+    {"resolved":
+     {"validate_revision": true, "archive_replaced_revisions": true},
+     "in_work": {"validate_revision": true, "archive_replaced_revisions": true},
+     "in_queue":
+     {"validate_revision": true, "archive_replaced_revisions": true},
+     "canceled":
+     {"validate_revision": true, "archive_replaced_revisions": true},
+     "archived":
+     {"validate_revision": false, "archive_replaced_revisions": false}},
+    "canceled":
+    {"resolved":
+     {"validate_revision": false, "archive_replaced_revisions": false},
+     "in_work":
+     {"validate_revision": false, "archive_replaced_revisions": false},
+     "in_queue":
+     {"validate_revision": false, "archive_replaced_revisions": false},
+     "archived":
+     {"validate_revision": false, "archive_replaced_revisions": false}},
+    "archived": {}},
+   "editable_statuses": ["draft"],
+   "current_statuses": ["in_queue", "in_work", "canceled", "resolved"]},
+  "Asset":
+  {"statuses":
+   {"in_work": "open",
+    "in_queue": "open",
+    "draft": "editing",
+    "done": "complete",
+    "canceled": "complete",
+    "archived": "archived"},
+   "moves":
+   {"in_work":
+    {"in_queue":
+     {"validate_revision": false, "archive_replaced_revisions": false},
+     "done": {"validate_revision": false, "archive_replaced_revisions": false},
+     "canceled":
+     {"validate_revision": false, "archive_replaced_revisions": false},
+     "archived":
+     {"validate_revision": false, "archive_replaced_revisions": false}},
+    "in_queue":
+    {"in_work":
+     {"validate_revision": false, "archive_replaced_revisions": false},
+     "done": {"validate_revision": false, "archive_replaced_revisions": false},
+     "canceled":
+     {"validate_revision": false, "archive_replaced_revisions": false},
+     "archived":
+     {"validate_revision": false, "archive_replaced_revisions": false}},
+    "draft":
+    {"in_work": {"validate_revision": true, "archive_replaced_revisions": true},
+     "in_queue":
+     {"validate_revision": true, "archive_replaced_revisions": true},
+     "done": {"validate_revision": true, "archive_replaced_revisions": true},
+     "canceled":
+     {"validate_revision": true, "archive_replaced_revisions": true},
+     "archived":
+     {"validate_revision": false, "archive_replaced_revisions": false}},
+    "done":
+    {"in_work":
+     {"validate_revision": false, "archive_replaced_revisions": false},
+     "in_queue":
+     {"validate_revision": false, "archive_replaced_revisions": false},
+     "canceled":
+     {"validate_revision": false, "archive_replaced_revisions": false},
+     "archived":
+     {"validate_revision": false, "archive_replaced_revisions": false}},
+    "canceled":
+    {"in_work":
+     {"validate_revision": false, "archive_replaced_revisions": false},
+     "in_queue":
+     {"validate_revision": false, "archive_replaced_revisions": false},
+     "done": {"validate_revision": false, "archive_replaced_revisions": false},
+     "archived":
+     {"validate_revision": false, "archive_replaced_revisions": false}},
+    "archived": {}},
+   "editable_statuses": ["draft", "in_queue", "in_work", "done", "canceled"],
+   "current_statuses": ["in_queue", "in_work", "done", "canceled"]}}}

@@ -23,16 +23,30 @@ Perform guarded Atom lifecycle changes
 
 ### Prose Claim
 
-Apply the rules in AN-T-4172. Get current Template schemas, transitions, and Structure from a pinned Project catalog through the Programmatic L0 Database Read-only Adapter. Database mode can resolve a source from indexed facts. Read its actual Header and Content under the write guard. Use file lookup if the projection cannot establish the exact revision.
+Get Current Template schemas and Structure from the admitted Project
+catalog through the Database Read-only Adapter. Database mode can
+resolve a source from indexed facts. Read its actual Header and Content
+under the write guard. Use file lookup if the projection cannot
+establish the exact revision.
 
 Create a new Draft at Version 1 when there is no input ID. A Revision keeps the ID, uses the next occupied Version, and names its exact source under IS_REPLACEMENT_FOR. A Copy uses a new ID and inherits authored Relations. An edit requires an exact Draft reference and keeps its ID and Version. Check the expected Updated At when the caller supplies it. Change Updated At only when an edit changes the Draft.
 
 Use filenames to allocate IDs and Versions. Read Headers only when a matching filename omits its Version. Hold the Project write guard across selection, allocation, publication, and readback.
 
-Apply a Status transition only when the Project Model admits it. Preserve Version and Updated At on ordinary Status moves. Validate the Header and filename before publication. On publication, archive the eligible predecessors, including an existing Active or Current revision of the same ID. A Summary change can allocate a new ID at Version 1. A historical replacement does not cause an identity change by itself.
+Resolve the Atom Role and Status move using the checked policy exported
+from the compiled C213 Canonical Model. Require an explicit promotion
+destination. Translate Current carrier tokens at the storage boundary.
+Preserve Atom ID, Version, Content and Updated At on a Status move.
+Apply the Model's revision-validation and replacement flags before
+writing. Archive the selected predecessors with their existing identities.
 
-Use an Epic's actual companion folder for Tasks. Reject direct Epic archival while its tree has a nonterminal descendant. On Done or Canceled, cancel unfinished descendant Tasks at every depth. When replacement gives an Epic a new ID, move the children and update their direct Container references.
+Move companion files with their parent and preserve descendant Statuses.
+An unfinished descendant does not block parent archival.
 
-Retry Archive filename conflicts at the next free Version, up to 100 Version increases. Return both references. Report other collisions explicitly. Stage related writes and companion moves together. Verify changed carriers before committing. Restore the original files after a failed write or readback. Recover interrupted writes under the next Project guard.
+Return a collision error without reallocating the revision or replaying
+the operation. Stage related writes and companion moves together.
+Verify changed carriers before committing. The existing File Writer
+restores staged files on failure and recovers interrupted writes under
+the next Project guard.
 
 The Backend routes lifecycle requests directly to the Tools. C75 validates a candidate formal declaration before its file write. A source receipt confirms saved files. A publication receipt separately confirms that the projection can answer queries for those files.

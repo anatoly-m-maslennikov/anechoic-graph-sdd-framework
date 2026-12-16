@@ -23,7 +23,7 @@ def summary_heading_end(content):
     return headings[0] if headings else None
 
 
-def summary_line(content):
+def summary_line(content, *, required=True):
     start = summary_heading_end(content)
     if start is not None:
         for line in content.splitlines()[start:]:
@@ -31,4 +31,6 @@ def summary_line(content):
                 if not re.match(r"^[ \t]*#", line):
                     return line.strip()
                 break
-    raise ValueError("A carrier requires a nonempty Summary")
+    if required:
+        raise ValueError("A carrier requires a nonempty Summary")
+    return None
