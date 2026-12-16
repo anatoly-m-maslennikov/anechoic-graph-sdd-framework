@@ -686,7 +686,7 @@ private def check_transition_revision (edge : LifecycleTransition) (entity : Mod
     throw "Header.Revision.status: does not match the lifecycle destination"
   unless atom_revision_status_move family edge do
     throw "Header.Revision.status: a status move must go forward or stay within Current"
-  unless find_lifecycle_transition lifecycle edge.from_status (some edge.to_status) == some edge do
+  unless find_lifecycle_transition lifecycle edge.from_status edge.to_status == some edge do
     throw "Header.Revision.status: transition does not match the declared lifecycle"
   if edge.from_status == lifecycle.initial_status then
     validate_entity_instance entity revision

@@ -45,7 +45,7 @@ private def parent_cases (containment : Relation) : List Case :=
 
 private def spec_cases (lifecycle : LifecycleManifest) : List Case :=
   let admits (from_status to_status : String) :=
-    (find_lifecycle_transition lifecycle from_status (some to_status)).isSome
+    (find_lifecycle_transition lifecycle from_status to_status).isSome
   [⟨"Draft Specification can move to Ready", true, admits "draft" "ready"⟩,
    ⟨"Ready Specification can move to Active", true, admits "ready" "active"⟩,
    ⟨"Draft Specification can move directly to Active", true, admits "draft" "active"⟩,

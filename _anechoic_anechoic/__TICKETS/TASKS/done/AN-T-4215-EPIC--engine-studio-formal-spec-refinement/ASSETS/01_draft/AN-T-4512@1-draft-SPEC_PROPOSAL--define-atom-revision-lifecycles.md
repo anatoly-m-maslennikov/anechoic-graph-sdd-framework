@@ -50,7 +50,7 @@ Transitions with replacement archival archive every other non-Archived revision 
 Within the Ticket family, the filename code is `T` for Task, `A` for Asset, and `I` for Issue. The Template branch determines the code. An Epic is a Task label. The code is separate from the Atom ID and Version.
 
 - Create every new Ticket revision in `draft`.
-- When a Ticket moves from Draft to Current, use `in_queue` if the caller omits the destination. The caller can explicitly choose any Current Status applicable to the revision.
+- When a Ticket moves from Draft to Current, the caller must name an applicable Current Status.
 - Apply the replacement rule when a Ticket enters Current from Draft. Moving between Current statuses changes the existing revision's Status.
 - Use `in_queue` and `in_work` as the working statuses. `in_work` is the new name for the former Ticket `active` status.
 - Tasks and Assets use In Queue, In Work, Done, and Canceled as Current statuses. Issues use In Queue, In Work, Resolved, and Canceled. Done, Resolved, and Canceled form the applicable Complete subgroup. A revision can move between distinct Current statuses that apply to its role.
@@ -82,7 +82,7 @@ When the effective Project Model adds a Ticket Status to Current and retains the
 
 Check every declared Spec edge and refusal of reverse edges and exits from Archived. Refuse a Draft transition when a mandatory Property is missing. For each transition with replacement archival, check archival and exact replacement links for both same-ID and explicitly linked revisions, including an incomplete Draft. Include an unlinked revision of a different ID and an already Archived revision. Check the Derived filename change, rejection of authored edits outside Draft, and duplicate population keys. Check Ticket moves across applicable Current statuses and reject duplicate IDs across them. Reject duplicate Atom ID and Version pairs even across families or statuses.
 
-Check that each new Ticket revision starts in Draft. Refuse direct creation in a Current Status. Check that the default destination from Draft is In Queue and that any applicable Current Status can be selected. Refuse Resolved for a Task or Asset and Done for an Issue. Verify exact replacement over Done, Resolved, or Canceled revisions.
+Check that each new Ticket revision starts in Draft. Refuse direct creation in a Current Status. Require an explicit destination from Draft and verify that any applicable Current Status can be selected. Refuse Resolved for a Task or Asset and Done for an Issue. Verify exact replacement over Done, Resolved, or Canceled revisions.
 
 Check that Draft revisions can be edited, that Current Assets can be edited, and that other Current revisions and all Archived revisions refuse edits. Check that a permitted Status change can rename the file while preserving authored content and `updated_at`.
 

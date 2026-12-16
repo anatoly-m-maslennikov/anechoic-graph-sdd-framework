@@ -9,6 +9,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C235
   IS_REPLACEMENT_FOR:
+  - AN-S-5477@9
   - AN-S-5477@8
   - AN-S-5477@7
   - AN-S-5477@6
@@ -19,7 +20,7 @@ Relations:
   - AN-S-5477@2
 State:
   Status: active
-  Version: 9
+  Version: 10
 ---
 
 ## Summary
@@ -91,13 +92,11 @@ def ticket_template_status_applicable (template : Option AtomTemplate) (status :
     (template.bind ticket_revision_kind).any (fun kind => ticket_revision_status_applicable kind status)
 
 def find_lifecycle_transition (lifecycle : LifecycleManifest) (from_status : String)
-    (to_status : Option String) : Option LifecycleTransition := do
-  let target ← to_status.or (lifecycle.default_draft_destination.filter fun _ =>
-    from_status == lifecycle.initial_status)
-  lifecycle.transitions.find? (fun edge => edge.from_status == from_status && edge.to_status == target)
+    (to_status : String) : Option LifecycleTransition :=
+  lifecycle.transitions.find? (fun edge => edge.from_status == from_status && edge.to_status == to_status)
 
 def find_ticket_lifecycle_transition (kind : TicketRevisionKind) (from_status : String)
-    (to_status : Option String) : Option LifecycleTransition := do
+    (to_status : String) : Option LifecycleTransition := do
   let edge ← find_lifecycle_transition ticket_revision_lifecycle from_status to_status
   guard (ticket_revision_status_applicable kind edge.from_status &&
     ticket_revision_status_applicable kind edge.to_status)

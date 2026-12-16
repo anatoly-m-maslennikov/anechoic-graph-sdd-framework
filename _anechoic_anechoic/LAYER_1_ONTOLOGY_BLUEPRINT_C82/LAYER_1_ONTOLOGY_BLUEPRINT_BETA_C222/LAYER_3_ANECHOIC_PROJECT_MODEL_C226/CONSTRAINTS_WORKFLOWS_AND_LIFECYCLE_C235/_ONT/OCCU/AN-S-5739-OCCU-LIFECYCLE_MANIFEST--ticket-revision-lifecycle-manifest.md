@@ -9,6 +9,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C235
   IS_REPLACEMENT_FOR:
+  - AN-S-5739@9
   - AN-S-5739@8
   - AN-S-5739@7
   - AN-S-5739@6
@@ -19,7 +20,7 @@ Relations:
   - AN-S-5739@3
 State:
   Status: active
-  Version: 9
+  Version: 10
 ---
 
 ## Summary
@@ -28,7 +29,7 @@ Ticket Revision Lifecycle Manifest
 
 ## Meaning
 
-Ticket revisions start in Draft. The default destination from Draft is In Queue.
+Ticket revisions start in Draft. Each status move names its destination.
 They can move between applicable Current statuses, including reopening from Complete.
 Direct Archive ends the lifecycle even when there is no successor.
 A Task can move to Archived while its descendants are unfinished. The move leaves their statuses unchanged.
@@ -53,7 +54,6 @@ def ticket_revision_lifecycle : LifecycleManifest where
   subject := ticket_atom_parent.source
   statuses := allowed_atom_statuses .ticket
   initial_status := "draft"
-  default_draft_destination := some "in_queue"
   transitions :=
     let current := current_ticket_statuses
     (current.map fun target => { from_status := "draft", to_status := target, archive_replaced_revisions := true }) ++

@@ -9,6 +9,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C235
   IS_REPLACEMENT_FOR:
+  - AN-S-5653@6
   - AN-S-5653@5
   - AN-S-5653@4
   - AN-S-5653@3
@@ -16,7 +17,7 @@ Relations:
   - AN-S-5653@2
 State:
   Status: active
-  Version: 6
+  Version: 7
 ---
 
 ## Summary
@@ -45,7 +46,6 @@ structure LifecycleManifest where
   statuses : List String
   initial_status : String
   transitions : List LifecycleTransition
-  default_draft_destination : Option String := none
 
 def lifecycle_manifest_validation : Validation .model LifecycleManifest where
   check := fun lifecycle =>
@@ -58,11 +58,7 @@ def lifecycle_manifest_validation : Validation .model LifecycleManifest where
       edge.from_status != edge.to_status && lifecycle.statuses.contains edge.from_status &&
       lifecycle.statuses.contains edge.to_status)) "Transitions must use distinct declared Statuses" <|>
     Validation.require (decide (lifecycle.transitions.map (fun edge =>
-      (edge.from_status, edge.to_status))).Nodup) "A Status transition can be declared only once" <|>
-    Validation.require (lifecycle.default_draft_destination.all (fun target =>
-      lifecycle.transitions.any (fun edge =>
-        edge.from_status == lifecycle.initial_status && edge.to_status == target && edge.archive_replaced_revisions)))
-      "The default destination must have a declared transition from the initial Status that archives replaced revisions"
+      (edge.from_status, edge.to_status))).Nodup) "A Status transition can be declared only once"
 
 end Anechoic.Model
 ```
