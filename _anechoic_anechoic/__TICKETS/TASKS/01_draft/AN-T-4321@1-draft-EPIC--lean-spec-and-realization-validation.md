@@ -21,7 +21,7 @@ Lean Spec and Realization validation
 
 Check Programmatic Beta against its declared Access, Contracts, and Solutions. Reuse Spec Bind, the Realization Graph, and the existing test suites.
 
-Pilot the shared Policy Library on the C213 Model Compiler first, then apply it to Atom Lifecycle (Beta C218 and Current C111). Keep the C201 startup qualification in scope.
+Pilot the shared Policy Library on the C213 Model Compiler first, then apply it to Atom Revision Lifecycle Tools (Beta C218). Compare the Current C111 realization where it is bound. Keep the C201 startup qualification in scope.
 
 ## Build order
 
@@ -222,13 +222,30 @@ Declare tool-specific Access, requests, typed replies and observable
 effects in the Contract. Use the Solution to show how each Endpoint
 resolves the revision, applies the Model decision and checks the
 resulting file effects. Bind success and failure delivery to evidence.
-Reuse the shared Behavior Traits where applicable.
 
 Bind each Endpoint to its actual exported handler and source region.
 Inventory the Backend and MCP registrations that expose it. Keep C218
 and Current C111 bindings explicit. Report unmapped declarations,
 extra registered commands and compatibility translations. Require
 source or route evidence before attributing a Current handler to Beta.
+
+### Behavior Traits
+
+Use Atom Revision Lifecycle Tools as the C218 Component name. Preserve
+its Component ID and both registered Endpoint names.
+
+Review the existing Traits before proposing new ones. Apply a Trait to
+each Endpoint Contract or Solution where it expresses an observable
+obligation or supplies a useful check. Reuse the existing typed errors
+and the applicable checks for delivery, declared access and effects,
+confirmed success, and the admitted Model. Record the adoption site and
+the evidence each check requires. A passing formal control alone does
+not qualify a Current route.
+
+Review the remaining obligations after that comparison. Propose a new
+Trait only for a reusable obligation with an observable predicate and
+accepted and rejected controls. Keep lifecycle rules in the Model and
+Endpoint-specific behavior in the Contract or Solution.
 
 ### Automated comparison with the existing Tools
 
