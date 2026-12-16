@@ -9,6 +9,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C235
   IS_REPLACEMENT_FOR:
+  - AN-S-5739@12
   - AN-S-5739@11
   - AN-S-5739@10
   - AN-S-5739@9
@@ -22,7 +23,7 @@ Relations:
   - AN-S-5739@3
 State:
   Status: active
-  Version: 12
+  Version: 13
 ---
 
 ## Summary
@@ -31,7 +32,7 @@ Ticket Revision Lifecycle Manifest
 
 ## Meaning
 
-Ticket revisions start in Draft. Each status move names its destination.
+Revisions of Task, Issue, and Asset Atoms start in Draft. Each status move names its destination.
 They can move between applicable Current statuses, including reopening from Complete.
 Direct Archive ends the lifecycle even when there is no successor.
 A Task can move to Archived while its descendants are unfinished. The move leaves their statuses unchanged.
@@ -40,6 +41,7 @@ Use the same Current group for Ticket transitions and uniqueness.
 ## Formal Manifest
 
 ```lean
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.model_manifest_atom_role_manifest
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.model_manifest_atom_family_format
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.constraint_manifest_atom_status_instance_constraint_manifest
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.CONSTRAINTS_WORKFLOWS_AND_LIFECYCLE_C235.model_manifest_lifecycle_manifest_base_types
@@ -50,7 +52,7 @@ inductive TicketRevisionKind where
   deriving DecidableEq
 
 def ticket_revision_lifecycle : LifecycleManifest where
-  atom_revision_family := .ticket
+  atom_roles := ticket_atom_roles
   statuses := allowed_atom_statuses .ticket
   initial_status := "draft"
   transitions :=

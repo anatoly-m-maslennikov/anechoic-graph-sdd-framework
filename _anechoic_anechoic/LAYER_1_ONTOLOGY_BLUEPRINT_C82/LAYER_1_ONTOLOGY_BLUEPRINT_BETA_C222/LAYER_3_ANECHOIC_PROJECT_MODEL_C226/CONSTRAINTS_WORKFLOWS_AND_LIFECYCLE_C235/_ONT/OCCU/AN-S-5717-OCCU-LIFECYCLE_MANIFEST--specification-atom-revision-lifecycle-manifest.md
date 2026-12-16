@@ -9,6 +9,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C235
   IS_REPLACEMENT_FOR:
+  - AN-S-5717@8
   - AN-S-5717@7
   - AN-S-5717@6
   - AN-S-5717@5
@@ -18,7 +19,7 @@ Relations:
   - AN-S-5717@3
 State:
   Status: active
-  Version: 8
+  Version: 9
 ---
 
 ## Summary
@@ -33,13 +34,14 @@ Ready is Future and Active is Current. Draft, Ready, and Active can each move to
 ## Formal Manifest
 
 ```lean
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.model_manifest_atom_role_manifest
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.model_manifest_atom_family_format
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.constraint_manifest_atom_status_instance_constraint_manifest
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.CONSTRAINTS_WORKFLOWS_AND_LIFECYCLE_C235.model_manifest_lifecycle_manifest_base_types
 namespace Anechoic.Model
 
 def specification_atom_revision_lifecycle : LifecycleManifest where
-  atom_revision_family := .spec
+  atom_roles := [specification_atom_role]
   statuses := allowed_atom_statuses .spec
   initial_status := "draft"
   transitions := [

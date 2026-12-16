@@ -1147,9 +1147,11 @@ private def existing_revisions (family : AtomFamily) : List AtomRevision :=
 #guard specification_atom_revision_lifecycle.initial_status == "draft" && ticket_revision_lifecycle.initial_status == "draft"
 #guard (lifecycle_manifest_validation.check specification_atom_revision_lifecycle).isNone
 #guard (lifecycle_manifest_validation.check project_config_revision_lifecycle).isNone
-#guard specification_atom_revision_lifecycle.atom_revision_family == .spec &&
-  ticket_revision_lifecycle.atom_revision_family == .ticket
-#guard project_config_revision_lifecycle.atom_revision_family == .project_config &&
+#guard (specification_atom_revision_lifecycle.atom_roles ++ project_config_revision_lifecycle.atom_roles ++
+  ticket_revision_lifecycle.atom_roles).isPerm atom_role_names
+#guard (lifecycle_manifest_validation.check { specification_atom_revision_lifecycle with
+  atom_roles := ["Unknown"] }).isSome
+#guard project_config_revision_lifecycle.atom_roles == project_config_atom_roles &&
   project_config_revision_lifecycle.statuses == allowed_atom_statuses .project_config &&
   project_config_revision_lifecycle.initial_status == specification_atom_revision_lifecycle.initial_status &&
   project_config_revision_lifecycle.transitions == specification_atom_revision_lifecycle.transitions
@@ -1301,6 +1303,10 @@ example : ¬ current_atom_uniqueness.holds complete_current_sample := by
         (fixture { sample with template := some template.token }))
   expect_result "A Current Task can archive without revalidating its Summary"
     (validate_transition_revision edge task (fixture { sample with summary := none }))
+  for role in [specification_atom_role, "Issue"] do
+    expect_result s!"A Current Task cannot transition as {role}"
+      (validate_transition_revision edge task (fixture { sample with role := some role }))
+      (some "Header.Identity.Role:")
   let some draft_archive := find_ticket_lifecycle_transition .task "draft" archive
     | throw (IO.userError "A leaf Task can be archived from Draft")
   expect_result "Direct Archive from Draft validates the destination Summary"

@@ -167,7 +167,7 @@ private def intersect_cardinality (left right : Cardinality) : Cardinality :=
 
 def atom_role (family : AtomFamily) (kind : NodeRef) : String :=
   match family with
-  | .spec => "Specification"
+  | .spec => specification_atom_role
   | .project_config => default_project_config_role
   | .ticket => (ticket_role_at kind.name).getD "Task"
 
@@ -499,14 +499,18 @@ private def instance_values (input : Json) : List String → Except String (Opti
       else instance_values occurrence.children rest
     | _ => throw s!"{label}: ambiguous Property occurrence"
 
+private def validate_atom_role (family : AtomFamily) (kind : NodeRef) (input : Json) :
+    Except String String := do
+  let issue := "Header.Identity.Role: does not match the compiled entity"
+  let some #[.str role] ← instance_values input Atom.Header.Identity.role.ref.path | throw issue
+  unless (admitted_atom_roles family kind).contains role do
+    throw issue
+  return role
+
 private def validate_instance_identity (entity : CompiledEntity) (input : Json) : Except String String := do
   unless (← instance_values input Atom.Header.Identity.node_kind.ref.path) == some #[.str atom.ref.name] do
     throw "Header.Identity.Node kind: expected Atom"
-  let issue := "Header.Identity.Role: does not match the compiled entity"
-  let some #[.str role] ← instance_values input Atom.Header.Identity.role.ref.path | throw issue
-  unless (admitted_atom_roles entity.family entity.kind).contains role do
-    throw issue
-  return role
+  validate_atom_role entity.family entity.kind input
 
 private def validate_acyclic_atom_references (input : Json) : Except String Unit := do
   let some #[.str source_id] ← instance_values input Atom.Header.Identity.id.ref.path | return ()
@@ -668,20 +672,22 @@ def validate_entity_instance (entity : ModelEntity) (input : Json)
   let compiled ← validate_model_entity entity
   validate_compiled_instance compiled input entity.parents resolve_parent_kind resolve_relation_kind
 
-private def transition_basis (entity : ModelEntity) :
-    Except String (List String × AtomFamily × LifecycleManifest) := do
+private def transition_basis (entity : ModelEntity) (revision : Json) :
+    Except String (AtomFamily × Option AtomTemplate × String × LifecycleManifest) := do
   let lineage ← atom_kind_lineage entity.parents entity.kind
   let [(_, family)] := atom_family_bindings.filter (fun (ref, _) => lineage.contains ref.name)
     | throw s!"{entity.kind.name}: expected exactly one Atom family in its Model ancestry"
+  let (template, kind, _) ← resolve_atom_template family entity lineage
+  let role ← validate_atom_role family kind revision
   let lifecycles := [
     specification_atom_revision_lifecycle, ticket_revision_lifecycle, project_config_revision_lifecycle
   ]
-  let [lifecycle] := lifecycles.filter (·.atom_revision_family == family)
-    | throw s!"{entity.kind.name}: expected exactly one lifecycle for {family.marker} Atom revisions"
-  return (lineage, family, lifecycle)
+  let [lifecycle] := lifecycles.filter (·.atom_roles.contains role)
+    | throw s!"{entity.kind.name}: expected exactly one Atom revision lifecycle for Role {role}"
+  return (family, template, role, lifecycle)
 
 private def check_transition_revision (edge : LifecycleTransition) (entity : ModelEntity)
-    (revision : Json) (lineage : List String) (family : AtomFamily) (lifecycle : LifecycleManifest) :
+    (revision : Json) (family : AtomFamily) (template : Option AtomTemplate) (lifecycle : LifecycleManifest) :
     Except String Unit := do
   unless (← instance_values revision Atom.Header.Revision.status.ref.path) == some #[.str edge.to_status] do
     throw "Header.Revision.status: does not match the lifecycle destination"
@@ -692,7 +698,6 @@ private def check_transition_revision (edge : LifecycleTransition) (entity : Mod
   if edge.from_status == lifecycle.initial_status then
     validate_entity_instance entity revision
   if family == .ticket then
-    let (template, _, _) ← resolve_atom_template family entity lineage
     let some kind := template.bind ticket_revision_kind
       | throw "Header.Directive.Template: expected a Task, Issue or Asset"
     unless ticket_revision_status_applicable kind edge.from_status &&
@@ -701,8 +706,8 @@ private def check_transition_revision (edge : LifecycleTransition) (entity : Mod
 
 def validate_transition_revision (edge : LifecycleTransition) (entity : ModelEntity)
     (revision : Json) : Except String Unit := do
-  let (lineage, family, lifecycle) ← transition_basis entity
-  check_transition_revision edge entity revision lineage family lifecycle
+  let (family, template, _, lifecycle) ← transition_basis entity revision
+  check_transition_revision edge entity revision family template lifecycle
 
 private def clear_occurrence_value (input : Json) : List String → Except String Json
   | [] => pure input
@@ -751,24 +756,22 @@ def validate_lifecycle_transition (edge : LifecycleTransition) (entity : ModelEn
     (revision source_revision : Json) (source : AtomRevision) (population : List LifecyclePopulationEntry)
     (validate_formal : Json → Except String Unit)
     (replacement_links : List (String × Nat) := []) : Except String Unit := do
-  let (lineage, family, lifecycle) ← transition_basis entity
-  check_transition_revision edge entity revision lineage family lifecycle
+  let (family, template, role, lifecycle) ← transition_basis entity revision
+  check_transition_revision edge entity revision family template lifecycle
   let status := Atom.Header.Revision.status.ref.path
   unless (← instance_values source_revision status) == some #[.str edge.from_status] do
     throw "Header.Revision.status: does not match the lifecycle source"
   unless (← clear_occurrence_value source_revision status) == (← clear_occurrence_value revision status) do
     throw "A status move must preserve the other authored fields"
-  let (_, kind, _) ← resolve_atom_template family entity lineage
   let reference := exact_revision_ref source
   let [entry] := population.filter (fun row => exact_revision_ref row.revision == reference)
     | throw "Lifecycle source must identify one population revision"
   unless source.family == family && entry.revision.family == family && source.status == edge.from_status &&
-      entry.revision.status == source.status && (admitted_atom_roles family kind).contains entry.role do
+      entry.revision.status == source.status && entry.role == role do
     throw "Lifecycle source does not match its declared family, role and status"
   unless (← instance_values revision Atom.Header.Identity.id.ref.path) == some #[.str source.atom_id] &&
-      (← instance_values revision Atom.Header.Revision.version.ref.path) == some #[toJson source.version] &&
-      (← instance_values revision Atom.Header.Identity.role.ref.path) == some #[.str entry.role] do
-    throw "Lifecycle destination does not match the source Atom ID, Version and Role"
+      (← instance_values revision Atom.Header.Revision.version.ref.path) == some #[toJson source.version] do
+    throw "Lifecycle destination does not match the source Atom ID and Version"
   unless (← instance_values revision Atom.Content.summary.ref.path) ==
       entry.summary.map (fun summary => #[.str summary]) do
     throw "Lifecycle destination does not preserve the source Summary"

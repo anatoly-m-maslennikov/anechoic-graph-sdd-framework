@@ -9,10 +9,11 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5856@2
   - AN-S-5856@1
 State:
   Status: active
-  Version: 2
+  Version: 3
 ---
 
 ## Summary
@@ -28,6 +29,10 @@ An Atom ID and filename use the uppercase initial of each word in the Atom Role 
 ```lean
 namespace Anechoic.Model
 
+def specification_atom_role : String := "Specification"
+
+def ticket_atom_roles : List String := ["Task", "Issue", "Asset"]
+
 def default_project_config_role : String := "Project Config"
 
 def additional_project_config_roles : List String := []
@@ -36,7 +41,7 @@ def project_config_atom_roles : List String :=
   default_project_config_role :: additional_project_config_roles
 
 def atom_role_names : List String :=
-  ["Specification"] ++ project_config_atom_roles ++ ["Task", "Issue", "Asset"]
+  [specification_atom_role] ++ project_config_atom_roles ++ ticket_atom_roles
 
 def role_midfix (name : String) : String :=
   String.ofList ((name.splitOn " ").filterMap (fun word => word.toList.head?.map Char.toUpper))
