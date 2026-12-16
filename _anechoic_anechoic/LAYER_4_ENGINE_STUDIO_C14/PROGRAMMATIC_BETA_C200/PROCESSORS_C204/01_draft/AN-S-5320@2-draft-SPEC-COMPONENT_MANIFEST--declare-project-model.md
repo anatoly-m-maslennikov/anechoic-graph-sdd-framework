@@ -75,7 +75,7 @@ def is_unknown_commit : CallError BuildFailure → Bool
   | .internal_error (.database (.commit_outcome_unknown _)) _ => true
   | _ => false
 
-def accepts_rebuild_reply (attempt_id : String) (settlement : Settlement)
+def accepts_build_reply (attempt_id : String) (settlement : Settlement)
     (observed : ReplyObservation (Reply (CallError BuildFailure) Warning)) : Bool :=
   observed.matches attempt_id && observed.output.preserves_settlement is_unknown_commit settlement
 
@@ -91,12 +91,12 @@ def access : Api.Access where
     "canon.ops_canon_compile_issues"
   ]
 
-def rebuild_model (binding : IpcBinding) : IpcContract access where
+def build_model (binding : IpcBinding) : IpcContract access where
   binding := binding
   call_scope := .project_runtime_instance
-  input := .call "rebuild_model"
+  input := .call "build_model"
   output := Reply (CallError BuildFailure) Warning
-  typed_errors := Reply.typed_errors (.invalid_input "Invalid rebuild request")
+  typed_errors := Reply.typed_errors (.invalid_input "Invalid build request")
   side_effects := .from_access (.db .rw)
   traits := [.classify_errors, .derive_status_from_errors, .reply_correlation,
     .preserve_settlement is_unknown_commit]
@@ -111,14 +111,14 @@ end ModelCompiler
 ```lean
 import ModelCompilerSolution
 
-def component_solution := ModelCompiler.rebuild_model_solution
+def component_solution := ModelCompiler.Solution.build_model
 ```
 
 ### Startup
 
 Engine Runtime opens the Project through its Project Manifest and
 installs the prebuilt Canonical Model during bootstrap.
-An admitted `rebuild_model` call reads the Project's Active Model
+An admitted `build_model` call reads the Project's Active Model
 Manifests and Templates from `atom_processor.mrt_atoms`.
 
 Start with the full Canonical Model. Add Project Config Manifests one
@@ -163,5 +163,5 @@ lists the Drafts and their evidence.
 
 ## Exact Spec references
 
-- [AN-S-5359@2-draft](../PROJECT_MODEL_C213/01_draft/AN-S-5359@2-draft-SPEC-ENTRY_MANIFEST--rebuild-model.md) · rebuild_model
+- [AN-S-5359@2-draft](../PROJECT_MODEL_C213/01_draft/AN-S-5359@2-draft-SPEC-ENTRY_MANIFEST--build-model.md) · build_model
 - [AN-S-5416@2-draft](../PROJECT_MODEL_C213/01_draft/AN-S-5416@2-draft-SPEC-ENTRY_MANIFEST--bootstrap-model.md) · bootstrap_model

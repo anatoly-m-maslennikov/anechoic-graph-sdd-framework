@@ -73,7 +73,7 @@ def triggerFields : List (String × Shape) :=
 def triggeredProcessor (spec : Contract) : Contract :=
   { spec with input := { required := [runtimeScopeField] } }
 
-def rebuild_model : Contract :=
+def build_model : Contract :=
   let builder := triggeredProcessor compileModelAndTemplates
   let report := [("attempt_id", Shape.text), ("warnings",
     .array (.record [("source", .text), ("diagnostic", .text)] []))]
@@ -83,7 +83,7 @@ def rebuild_model : Contract :=
      ⟨.record (("settlement", .literal "no_project_input") :: report) [],
       [.buildRecords]⟩]
   { builder with
-    name := "rebuild_model"
+    name := "build_model"
     callers := components.map Principal.component
     output := .alternatives (outcomes.map (·.output))
     success_effects := outcomes
@@ -102,7 +102,7 @@ def processorContract (spec : Contract) : Contract :=
       output := .record [("pending", .array (.record triggerFields []))] [] }
   | .engineRuntime, "dispatch_processor" =>
     { spec with input := { required := triggerFields }, output := .record triggerFields [] }
-  | .projectModel, "compileModelAndTemplates" => rebuild_model
+  | .projectModel, "compileModelAndTemplates" => build_model
   | .projectStructure, "compileStructure"
   | .architecture, "publishToBeGraph" => triggeredProcessor spec
   | _, _ => spec

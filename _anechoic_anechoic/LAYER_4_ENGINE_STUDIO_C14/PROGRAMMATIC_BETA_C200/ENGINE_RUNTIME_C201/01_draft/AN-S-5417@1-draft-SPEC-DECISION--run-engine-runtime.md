@@ -54,7 +54,7 @@ def db_adapter_calls : List Contract := [provision_database, open_read, read_sql
 def file_adapter_calls : List Contract := [open_file_read, read_file, find_files]
 def loader_calls : List Contract := [load_anechoic, load_implementation]
 def builder_calls : List Contract :=
-  [rebuild_model, endpointContract compileStructure, endpointContract publishToBeGraph]
+  [build_model, endpointContract compileStructure, endpointContract publishToBeGraph]
 
 -- Advance only after the current step succeeds. Use File Adapter RO for global
 -- settings, enabled Project Manifest identities, and DB path checks.

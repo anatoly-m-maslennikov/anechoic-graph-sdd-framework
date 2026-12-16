@@ -25,7 +25,7 @@ private def canonical_fields (contract : Contract) : List (String × Json) :=
    ("outcome_effects", toJson (reprStr contract.cases))]
 
 private def model_row : IO Json := do
-  let candidate := ModelCompiler.Contract.rebuild_model ⟨.unix_domain_socket, "", ""⟩
+  let candidate := ModelCompiler.Contract.build_model ⟨.unix_domain_socket, "", ""⟩
   let canonical ← lookup .projectModel candidate.input.endpoint
   let caller_agreement := components.all (fun component =>
     candidate.caller.permits (.component (displayName component)) ==

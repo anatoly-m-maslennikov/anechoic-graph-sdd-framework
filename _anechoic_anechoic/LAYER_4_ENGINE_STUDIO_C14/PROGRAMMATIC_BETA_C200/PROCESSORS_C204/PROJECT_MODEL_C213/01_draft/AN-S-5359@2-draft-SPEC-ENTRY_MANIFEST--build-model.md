@@ -14,7 +14,7 @@ state:
 ---
 ## Summary
 
-rebuild_model
+build_model
 
 ## Identity
 
@@ -25,7 +25,7 @@ import ModelCompilerSolution
 
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 
-def entryIdentity : EntryIdentity := ⟨.projectModel, "rebuild_model", .endpoint⟩
+def entryIdentity : EntryIdentity := ⟨.projectModel, "build_model", .endpoint⟩
 ```
 
 ## Purpose
@@ -37,13 +37,16 @@ and errors after Canon records the build attempt and diagnostics.
 ## Contract declaration
 
 ```lean
-def entryContract := ModelCompiler.Contract.rebuild_model
+def entryContract := ModelCompiler.Contract.build_model
 ```
 
 ## Solution declaration
 
 ```lean
-def entrySolution := ModelCompiler.rebuild_model_solution
+def entrySolution := ModelCompiler.Solution.build_model
+run_cmd do
+  FormalSpec.check_solution_binding ``entrySolution
+    (entryContract ⟨.unix_domain_socket, "", ""⟩).input.endpoint
 ```
 
 

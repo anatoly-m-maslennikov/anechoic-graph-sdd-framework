@@ -17,12 +17,12 @@ private def uncertain : Reply (CallError BuildFailure) Warning :=
 theorem unknown_commit_preserves_settlement :
     uncertain.settlement Contract.is_unknown_commit = .unknown := by decide
 
-#guard Contract.accepts_rebuild_reply "attempt-1" .succeeded ⟨"attempt-1", succeeded⟩
-#guard !Contract.accepts_rebuild_reply "attempt-1" .succeeded ⟨"attempt-2", succeeded⟩
-#guard !Contract.accepts_rebuild_reply "" .succeeded ⟨"", succeeded⟩
-#guard Contract.accepts_rebuild_reply "attempt-1" .failed ⟨"attempt-1", failed⟩
-#guard !Contract.accepts_rebuild_reply "attempt-1" .failed ⟨"attempt-2", failed⟩
-#guard Contract.accepts_rebuild_reply "attempt-1" .unknown ⟨"attempt-1", uncertain⟩
-#guard !Contract.accepts_rebuild_reply "attempt-1" .failed ⟨"attempt-1", uncertain⟩
-#guard !Contract.accepts_rebuild_reply "attempt-1" .succeeded ⟨"attempt-1", uncertain⟩
-#guard !Contract.accepts_rebuild_reply "attempt-1" .unknown ⟨"attempt-1", failed⟩
+#guard Contract.accepts_build_reply "attempt-1" .succeeded ⟨"attempt-1", succeeded⟩
+#guard !Contract.accepts_build_reply "attempt-1" .succeeded ⟨"attempt-2", succeeded⟩
+#guard !Contract.accepts_build_reply "" .succeeded ⟨"", succeeded⟩
+#guard Contract.accepts_build_reply "attempt-1" .failed ⟨"attempt-1", failed⟩
+#guard !Contract.accepts_build_reply "attempt-1" .failed ⟨"attempt-2", failed⟩
+#guard Contract.accepts_build_reply "attempt-1" .unknown ⟨"attempt-1", uncertain⟩
+#guard !Contract.accepts_build_reply "attempt-1" .failed ⟨"attempt-1", uncertain⟩
+#guard !Contract.accepts_build_reply "attempt-1" .succeeded ⟨"attempt-1", uncertain⟩
+#guard !Contract.accepts_build_reply "attempt-1" .unknown ⟨"attempt-1", failed⟩

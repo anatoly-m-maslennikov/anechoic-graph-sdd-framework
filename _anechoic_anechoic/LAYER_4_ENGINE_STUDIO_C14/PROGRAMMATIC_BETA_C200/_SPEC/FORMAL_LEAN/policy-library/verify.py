@@ -21,7 +21,7 @@ CHECKS = "SpecConsistency"
 IDEMPOTENCY = "IdempotencyControl"
 ERROR_TRAIT = "BehaviorTraits/classify_invalid_input_and_internal_errors"
 CONTRACT_CHECKS = ("IsolatedContractChecks", "ParentChildContractChecks", "PeerContractChecks", "ReplyTraitChecks")
-CONSUMERS = (*CONTRACT_CHECKS, "ModelCompilerRecords", SOLUTION, CHECKS, "CheckDeclaredBehavior", "PilotGuarantees",
+CONSUMERS = ("ModelCompilerRecords", SOLUTION, CHECKS, *CONTRACT_CHECKS, "CheckDeclaredBehavior", "PilotGuarantees",
              "ModelEngineFixtures", "ModelEngineChecks", IDEMPOTENCY, "IdempotencyCounterexample", "FixtureTrait", "ExtensionControl")
 
 
@@ -62,6 +62,7 @@ def compile_sources():
             "DbAdapterContract": component_contract(".", "AN-S-5316@2-draft-SPEC-COMPONENT_MANIFEST--*.md"),
             "LocalDatabaseContractChecks": (ROOT / "LocalDatabaseContractChecks.lean").read_text(),
             MANIFEST: (ROOT / f"{MANIFEST}.lean").read_text(),
+            "SolutionEntry": (ROOT / "SolutionEntry.lean").read_text(),
             **{name: (ROOT / f"{name}.lean").read_text() for name in CONSUMERS}}
 
 
@@ -76,8 +77,13 @@ MUTATIONS = [
      "if errors.to_list.any is_unknown then .failed else .unknown",
      "ReplyTraitChecks", "unknown_commit_preserves_settlement"),
     ("missing_typed_errors", CONTRACT,
-     '  typed_errors := Reply.typed_errors (.invalid_input "Invalid rebuild request")\n', '',
+     '  typed_errors := Reply.typed_errors (.invalid_input "Invalid build request")\n', '',
      CONTRACT, "missing_typed_errors"),
+    ("missing_main_solution_annotation", SOLUTION,
+     "@[main_solution]\n", "", CHECKS, "is missing the main_solution annotation"),
+    ("solution_name_disagrees_with_call", CONTRACT,
+     '  input := .call "build_model"\n', '  input := .call "rebuild_model"\n',
+     CHECKS, "must match Contract call"),
     ("typed_error_drops_trace", "BehaviorTraits/typed_errors",
      "| .internal_error cause trace => some (cause, trace)",
      '| .internal_error cause _ => some (cause, "")',
@@ -191,6 +197,8 @@ def matches_obligation(directory, module, target, log):
         return "Type mismatch" in log and "initial + first + later" in log
     if target == "output_is_report":
         return "replace_contract.output" in log and "Report Empty String" in log
+    if target in {"is missing the main_solution annotation", "must match Contract call"}:
+        return target in log and "Solution.build_model" in log
 
     lines = (directory / f"{module}.lean").read_text().splitlines()
     if target == "respects_operation_mechanisms":

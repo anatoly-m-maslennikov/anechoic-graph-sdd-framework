@@ -25,7 +25,7 @@ private def adapter_exports : List ImportExport :=
 
 private def pilot_contracts : List ContractEntry := [
   ⟨"C213", ModelCompiler.Contract.access,
-    (ModelCompiler.Contract.rebuild_model ⟨.unix_domain_socket, "", ""⟩).toApcContract⟩,
+    (ModelCompiler.Contract.build_model ⟨.unix_domain_socket, "", ""⟩).toApcContract⟩,
   ⟨"C218", AtomLifecycle.Contract.access, AtomLifecycle.Contract.atom_lifecycle_create_update_atom⟩,
   ⟨"C218", AtomLifecycle.Contract.access, AtomLifecycle.Contract.atom_lifecycle_change_atom_status⟩]
 

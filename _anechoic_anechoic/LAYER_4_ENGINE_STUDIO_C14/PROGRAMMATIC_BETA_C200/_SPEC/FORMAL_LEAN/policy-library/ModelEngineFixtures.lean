@@ -36,7 +36,7 @@ def commit_records (records : BuildRecords) :
     Except RecordingError (RecordingReceipt records) :=
   .ok ⟨records, rfl, "records-commit", by decide⟩
 
-def execute (scenario : Scenario) : rebuild_model.output :=
-  run_rebuild_model basis "attempt-1" (observe scenario) commit_records
+def execute (scenario : Scenario) : execution_contract.output :=
+  run_build_model basis "attempt-1" (observe scenario) commit_records
 
 end ModelEngineFixtures

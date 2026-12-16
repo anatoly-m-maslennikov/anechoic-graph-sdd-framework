@@ -129,8 +129,8 @@ example :
         | _ => false)) = true := by decide
 
 example : components.all (fun caller =>
-    rebuild_model.callers.contains (.component caller) &&
-      permitsComponentEdge caller .projectModel rebuild_model.name) &&
+    build_model.callers.contains (.component caller) &&
+      permitsComponentEdge caller .projectModel build_model.name) &&
     sectionBuilder .model .identity == none &&
     !(admittedEndpoints.any fun endpoint => endpoint.name == "compileModelAndTemplates") &&
     !isAdmittedEndpoint check_spec_bind := by decide

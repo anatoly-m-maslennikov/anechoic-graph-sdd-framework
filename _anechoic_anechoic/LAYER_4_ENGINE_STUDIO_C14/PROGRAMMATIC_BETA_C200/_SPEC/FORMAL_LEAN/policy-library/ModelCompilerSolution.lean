@@ -1,4 +1,5 @@
 import ModelCompilerRecords
+import SolutionEntry
 import BehaviorTraits.deliver_every_failure_to_the_caller
 
 namespace ModelCompiler
@@ -75,14 +76,17 @@ abbrev BuildExecution := Execution (CallError BuildFailure) ManifestWarning Acce
 abbrev PersistBuildRecords :=
   (records : BuildRecords) → Except RecordingError (RecordingReceipt records)
 
-def reply (recorded : BuildExecution) : rebuild_model.output :=
+def reply (recorded : BuildExecution) : execution_contract.output :=
   recorded.to_reply
 
-structure RebuildSolution where
+structure BuildModelSolution where
   publication : Graph Endpoint Access
-  complete : BuildExecution → PersistBuildRecords → rebuild_model.output
+  complete : BuildExecution → PersistBuildRecords → execution_contract.output
 
-def rebuild_model_solution (basis : BuildBasis) (attempt_id : String) : RebuildSolution where
+namespace Solution
+
+@[main_solution]
+def build_model (basis : BuildBasis) (attempt_id : String) : BuildModelSolution where
   publication :=
     read_model_inputs basis fun active =>
       compile_model basis active fun candidate =>
@@ -91,16 +95,18 @@ def rebuild_model_solution (basis : BuildBasis) (attempt_id : String) : RebuildS
     let recorded := record_build_outcome attempt_id outcome persist
     reply recorded
 
-def build_model (basis : BuildBasis) (attempt_id : String) : RebuildCommand → Graph Endpoint Access
-  | .rebuild_model => (rebuild_model_solution basis attempt_id).publication
+end Solution
 
-def run_rebuild_model (basis : BuildBasis) (attempt_id : String)
+def publication_graph (basis : BuildBasis) (attempt_id : String) : BuildModelCommand → Graph Endpoint Access
+  | .build_model => (Solution.build_model basis attempt_id).publication
+
+def run_build_model (basis : BuildBasis) (attempt_id : String)
     (perform : {output : Type} → Endpoint output → StepResult output)
-    (persist : PersistBuildRecords) : rebuild_model.output :=
+    (persist : PersistBuildRecords) : execution_contract.output :=
   let observe := fun {output : Type} (endpoint : Endpoint output) =>
     let step := perform endpoint
     (⟨step.result, step.warnings, []⟩ : Observation output (CallError BuildFailure) ManifestWarning Access)
-  let solution := rebuild_model_solution basis attempt_id
+  let solution := Solution.build_model basis attempt_id
   let outcome := solution.publication.run observe
   solution.complete outcome persist
 

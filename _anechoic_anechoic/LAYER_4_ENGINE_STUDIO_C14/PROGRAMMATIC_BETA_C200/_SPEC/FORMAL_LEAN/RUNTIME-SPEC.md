@@ -106,7 +106,7 @@ it as Project readiness. Backend reads that state via `project_readiness`.
 - **Atom Processor** validates against the applicable Model and publishes
   one `mrt_atoms` row per revision, with relations and derived fields.
 - **Canon Processor** runs Model, Structure, and Formal Spec in dependency
-  order as needed. The main Model Endpoint is `rebuild_model` and any
+  order as needed. The main Model Endpoint is `build_model` and any
   Component may call it. Structure publishes `mrt_project`,
   `mrt_components`, and `mrt_endpoints`. Formal Spec publishes
   `mrt_formal_spec`. Derive the To-Be graph from that output when

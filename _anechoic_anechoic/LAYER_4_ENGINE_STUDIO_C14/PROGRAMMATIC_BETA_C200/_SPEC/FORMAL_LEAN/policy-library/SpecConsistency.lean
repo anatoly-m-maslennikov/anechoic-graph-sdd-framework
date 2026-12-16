@@ -4,36 +4,40 @@ import BehaviorTraits.confirm_effects_before_reporting_success
 
 open FormalSpec ModelCompiler
 
+run_cmd do
+  check_main_solution ``Solution.build_model
+    (Contract.build_model ⟨.unix_domain_socket, "", ""⟩).input.endpoint
+
 theorem recorder_respects_contract (has_compile_issues : Bool) :
-    ∀ write ∈ record_effects has_compile_issues, write ∈ rebuild_model.side_effects := by
-  cases has_compile_issues <;> simp [record_effects, rebuild_model, Contract.access, Api.SideEffects.database_writes]
+    ∀ write ∈ record_effects has_compile_issues, write ∈ execution_contract.side_effects := by
+  cases has_compile_issues <;> simp [record_effects, execution_contract, Contract.access, Api.SideEffects.database_writes]
 
 theorem solution_respects_db_scope (basis : BuildBasis) (attempt_id : String) :
-    (build_model basis attempt_id .rebuild_model).respects
-      (fun {_} call => ∀ read ∈ call.required_reads, read ∈ rebuild_model.access)
+    (publication_graph basis attempt_id .build_model).respects
+      (fun {_} call => ∀ read ∈ call.required_reads, read ∈ execution_contract.access)
       (fun _ => True) := by
-  simp [build_model, rebuild_model_solution, read_model_inputs, compile_model,
-    commit_model_templates_and_applied_hashes, Graph.respects, Endpoint.required_reads, rebuild_model,
+  simp [publication_graph, Solution.build_model, read_model_inputs, compile_model,
+    commit_model_templates_and_applied_hashes, Graph.respects, Endpoint.required_reads, execution_contract,
     Contract.access, Api.Access.database_reads]
 
 theorem solution_respects_contract_effects (basis : BuildBasis) (attempt_id : String) :
-    (build_model basis attempt_id .rebuild_model).respects
+    (publication_graph basis attempt_id .build_model).respects
       (fun {_} (_ : Endpoint _) => True)
-      (fun effect => effect ∈ rebuild_model.side_effects) := by
-  simp [build_model, rebuild_model_solution, read_model_inputs, compile_model,
-    commit_model_templates_and_applied_hashes, Graph.respects, publication_effects, rebuild_model,
+      (fun effect => effect ∈ execution_contract.side_effects) := by
+  simp [publication_graph, Solution.build_model, read_model_inputs, compile_model,
+    commit_model_templates_and_applied_hashes, Graph.respects, publication_effects, execution_contract,
     Contract.access, Api.SideEffects.database_writes]
 
 theorem solution_uses_contract_input :
-    rebuild_model.input = RebuildCommand := rfl
+    execution_contract.input = BuildModelCommand := rfl
 
 theorem solution_uses_contract_output :
-    rebuild_model.output = CallReply (CallError BuildFailure) ManifestWarning Access := rfl
+    execution_contract.output = CallReply (CallError BuildFailure) ManifestWarning Access := rfl
 
 theorem solution_requires_commit_evidence (basis : BuildBasis) (attempt_id : String) :
-    (build_model basis attempt_id .rebuild_model).has_effect_evidence
+    (publication_graph basis attempt_id .build_model).has_effect_evidence
       (fun {_} call => call.effects_on_success) [] := by
-  simp [build_model, rebuild_model_solution, read_model_inputs, compile_model,
+  simp [publication_graph, Solution.build_model, read_model_inputs, compile_model,
     commit_model_templates_and_applied_hashes, Graph.has_effect_evidence, Endpoint.effects_on_success]
 
 private inductive BuildProgress where
@@ -56,6 +60,6 @@ def required_model_completion : Graph Endpoint Access → Prop :=
   completes_real_work .needs_read
 
 theorem solution_success_is_real (basis : BuildBasis) (attempt_id : String) :
-    required_model_completion (build_model basis attempt_id .rebuild_model) := by
-  simp [required_model_completion, build_model, rebuild_model_solution, read_model_inputs,
+    required_model_completion (publication_graph basis attempt_id .build_model) := by
+  simp [required_model_completion, publication_graph, Solution.build_model, read_model_inputs,
     compile_model, commit_model_templates_and_applied_hashes, completes_real_work]

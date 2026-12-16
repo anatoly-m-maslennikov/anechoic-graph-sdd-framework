@@ -96,11 +96,15 @@ or resolve shared helpers or calls.
 ### Model Engine
 
 The C213 Component Draft declares one `access` and one
-`rebuild_model` Endpoint. Access lists the imported adapters, outbound
+`build_model` Endpoint. Access lists the imported adapters, outbound
 calls, and the exact DB table permissions. The Contract names the
 request, declares its reply, and selects possible writes with
 `side_effects := .from_access (.db .rw)`. The Endpoint and the existing
 execution checks share that table scope.
+
+The Solution marks its main declaration with `@[main_solution]`.
+Lean checks that the Endpoint binds directly to that declaration and
+that its name matches the Contract call.
 
 `EndpointContracts.lean` defines `ApcContract`, its IPC, import, HTTP,
 and SOAP extensions, and the shared request, reply, and effect

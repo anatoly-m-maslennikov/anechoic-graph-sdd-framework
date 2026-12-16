@@ -21,12 +21,12 @@ example : ¬ uses_declared_model declared_value (fun model _ => some (model.getD
   have missing := uses_model none ()
   simp [declared_value] at missing
 
-#guard rebuild_model.caller.permits "Engine Runtime" && rebuild_model.caller.permits "API Backend"
-#guard rebuild_model.side_effects.contains (.db "canon.ops_canon_attempts" .rw)
+#guard execution_contract.caller.permits "Engine Runtime" && execution_contract.caller.permits "API Backend"
+#guard execution_contract.side_effects.contains (.db "canon.ops_canon_attempts" .rw)
 
 theorem contract_effects_match_execution (binding : FormalSpec.Api.IpcBinding) :
-    (ModelCompiler.Contract.rebuild_model binding).side_effects.database_writes =
-      ModelCompiler.rebuild_model.side_effects := rfl
+    (ModelCompiler.Contract.build_model binding).side_effects.database_writes =
+      ModelCompiler.execution_contract.side_effects := rfl
 
 example (receipt : PublicationReceipt "attempt-1" basis candidate) :
     receipt.committed_attempt_id = "attempt-1" := by
@@ -77,19 +77,19 @@ private def check_failed_rows (records : BuildRecords) :
      ⟨"attempt-3", .inr (.internal_error .compile_failed "all skipped")⟩] => commit_records records
   | _, _ => .error (.failed "wrong rows")
 
-#guard match run_rebuild_model basis "attempt-3" (observe .all_skipped) check_failed_rows with
+#guard match run_build_model basis "attempt-3" (observe .all_skipped) check_failed_rows with
   | .failed _ effects _ => effects == record_effects true
   | _ => false
 
 theorem solution_records_before_reply :
-    (match run_rebuild_model basis "attempt-4" (observe .committed)
+    (match run_build_model basis "attempt-4" (observe .committed)
         (fun _ => .error (.database (.commit_outcome_unknown "recorder-tx") "receipt lost")) with
      | .failed ⟨.internal_error (.database (.commit_outcome_unknown "recorder-tx")) "receipt lost", []⟩ effects [] =>
          effects == publication_effects
      | _ => false) = true := by native_decide
 
 #guard
-  let run := run_rebuild_model basis "attempt-5" (observe .all_skipped)
+  let run := run_build_model basis "attempt-5" (observe .all_skipped)
     (fun _ => .error (.failed "cannot record"))
   match run with
   | .failed ⟨.internal_error .compile_failed "all skipped",

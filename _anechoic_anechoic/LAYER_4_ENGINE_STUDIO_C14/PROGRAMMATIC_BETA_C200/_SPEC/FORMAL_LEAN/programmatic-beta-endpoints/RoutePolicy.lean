@@ -13,7 +13,7 @@ def adapterAction (provider : Component) (name : String) : Option Access :=
   | _, _ => none
 
 def permitsComponentEdge (caller provider : Component) (name : String) : Bool :=
-  if provider == .projectModel && name == "rebuild_model" then true
+  if provider == .projectModel && name == "build_model" then true
   else if provider == .dbAdapter || provider == .fileAdapter then
     (adapterAction provider name).any (permitsCaller caller)
   else if caller == .mcp || caller == .iweConsole then
@@ -90,7 +90,7 @@ def directEffectsFit (spec : Contract) : Bool :=
     | .engineRuntime => [.runtime, .projectBinding, .queue, .serving, .watcher]
     | .processors => [.database, .staging, .derived]
     | .projectModel =>
-      if spec.name == "rebuild_model" then [.derived, .appliedHash, .buildRecords] else [.derived, .appliedHash]
+      if spec.name == "build_model" then [.derived, .appliedHash, .buildRecords] else [.derived, .appliedHash]
     | .projectStructure => [.derived, .appliedHash, .buildRecords]
     | .architecture => [.derived, .appliedHash, .buildRecords]
     | .implementationAnalysis => [.graph, .diagnostics]

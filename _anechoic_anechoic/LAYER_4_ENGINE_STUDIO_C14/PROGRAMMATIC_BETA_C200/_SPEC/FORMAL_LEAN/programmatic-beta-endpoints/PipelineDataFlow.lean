@@ -38,7 +38,7 @@ def pipelineData : List PipelineDataFlow :=
       ["anechoic_loader.stg_atoms", "canon.mrt_model", "canon.mrt_resolved_templates"],
       ["atom_processor.int_parsed_atoms", "atom_processor.int_parsed_atom_relations",
        "atom_processor.ops_parse_atom_issues", "atom_processor.mrt_atoms"]⟩,
-   ⟨.projectModel, "rebuild_model", some .canon, ["atom_processor.mrt_atoms"],
+   ⟨.projectModel, "build_model", some .canon, ["atom_processor.mrt_atoms"],
       canonOutputs .projectModel ++ canonRecords⟩,
    ⟨.projectStructure, "compileStructure", some .canon, ["atom_processor.mrt_atoms", "canon.mrt_model", "canon.mrt_resolved_templates"],
       canonOutputs .projectStructure ++ canonRecords⟩,
@@ -65,7 +65,7 @@ def bookmarkStorage : PipelineDataFlow :=
   ⟨.workbench, "bookmarks", some .iwe, ["iwe.bookmarks"], ["iwe.bookmarks"]⟩
 
 #guard pipelineData.all validDataFlow
-#guard !(validDataFlow ⟨.projectModel, "rebuild_model", some .canon,
+#guard !(validDataFlow ⟨.projectModel, "build_model", some .canon,
     canonInputs .projectModel ++ ["canon.mrt_formal_spec"], canonOutputs .projectModel ++ canonRecords⟩) &&
   !(validDataFlow ⟨.projectStructure, "compileStructure", some .canon,
     canonInputs .projectStructure, ["canon.mrt_formal_spec"] ++ canonRecords⟩) &&

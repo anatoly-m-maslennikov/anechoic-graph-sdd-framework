@@ -36,24 +36,24 @@ theorem SolutionGuarantees.complete_control_flow
   (solution input).all_branches_have_a_terminal
 
 def model_compiler_guarantees (basis : BuildBasis) (attempt_id : String) :
-    SolutionGuarantees rebuild_model (build_model basis attempt_id) (CallError BuildFailure) ManifestWarning where
+    SolutionGuarantees execution_contract (publication_graph basis attempt_id) (CallError BuildFailure) ManifestWarning where
   output_is_reply := solution_uses_contract_output
   errors := CallError.policy
-  permits_call := fun {_} endpoint => ∀ read ∈ endpoint.required_reads, read ∈ rebuild_model.access
+  permits_call := fun {_} endpoint => ∀ read ∈ endpoint.required_reads, read ∈ execution_contract.access
   mechanisms := fun {_} endpoint => endpoint.mechanisms
   effects_on_success := fun {_} endpoint => endpoint.effects_on_success
   completed_work := required_model_completion
   respects_boundaries_and_effects := by
     intro command
     cases command
-    simp [build_model, rebuild_model_solution, read_model_inputs, compile_model,
+    simp [publication_graph, Solution.build_model, read_model_inputs, compile_model,
       commit_model_templates_and_applied_hashes, Graph.respects, Endpoint.required_reads, Endpoint.effects_on_success,
-      rebuild_model, publication_effects, Contract.access, Api.Access.database_reads,
+      execution_contract, publication_effects, Contract.access, Api.Access.database_reads,
       Api.SideEffects.database_writes]
   respects_operation_mechanisms := by
     intro command
     cases command
-    simp [build_model, rebuild_model_solution, read_model_inputs, compile_model,
+    simp [publication_graph, Solution.build_model, read_model_inputs, compile_model,
       commit_model_templates_and_applied_hashes, Graph.respects, Endpoint.mechanisms, permits_without_application_rollback,
       permits_without_elapsed_timeout, permits_builder_mechanism]
   has_confirmed_effects := by
@@ -65,4 +65,4 @@ def model_compiler_guarantees (basis : BuildBasis) (attempt_id : String) :
     cases command
     exact solution_success_is_real basis attempt_id
 
-#guard rebuild_model.traits.length == 3
+#guard execution_contract.traits.length == 3
