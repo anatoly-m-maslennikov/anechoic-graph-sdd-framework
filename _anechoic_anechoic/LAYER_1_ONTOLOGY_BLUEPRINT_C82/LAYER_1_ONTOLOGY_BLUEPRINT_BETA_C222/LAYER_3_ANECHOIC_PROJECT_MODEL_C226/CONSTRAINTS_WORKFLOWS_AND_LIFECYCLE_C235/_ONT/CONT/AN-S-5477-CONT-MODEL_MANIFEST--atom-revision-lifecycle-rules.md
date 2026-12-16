@@ -9,6 +9,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C235
   IS_REPLACEMENT_FOR:
+  - AN-S-5477@13
   - AN-S-5477@12
   - AN-S-5477@11
   - AN-S-5477@10
@@ -23,7 +24,7 @@ Relations:
   - AN-S-5477@2
 State:
   Status: active
-  Version: 13
+  Version: 14
 ---
 
 ## Summary
@@ -41,6 +42,8 @@ Every transition preserves authored fields other than Status and checks the resu
 ```lean
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.model_manifest_atom_template_model_manifest
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.constraint_manifest_atom_revision_identity_population_constraint_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.derived_property_manifest_ref_id_property_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_manifest_property_declarations
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.model_manifest_atom_family_format
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.constraint_manifest_atom_status_instance_constraint_manifest
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.CONSTRAINTS_WORKFLOWS_AND_LIFECYCLE_C235.model_manifest_lifecycle_manifest_base_types
@@ -56,8 +59,8 @@ def atom_revision_editable (family : AtomFamily) (is_asset : Bool) (status : Str
       ticket_role_allows_status .asset status)
 
 def atom_revision_ref_id (revision : AtomRevision) : String :=
-  let ref := s!"{revision.atom_id}@{revision.version}"
-  if atom_status_in_group revision.family revision.status .editing then ref ++ "-draft" else ref
+  let formula := Atom.Header.Revision.ref_id.formula.get (by decide)
+  formula.evaluate revision
 
 def atom_revision_filename (revision : AtomRevision) (suffix : String) : String :=
   atom_revision_ref_id revision ++ suffix ++ ".md"

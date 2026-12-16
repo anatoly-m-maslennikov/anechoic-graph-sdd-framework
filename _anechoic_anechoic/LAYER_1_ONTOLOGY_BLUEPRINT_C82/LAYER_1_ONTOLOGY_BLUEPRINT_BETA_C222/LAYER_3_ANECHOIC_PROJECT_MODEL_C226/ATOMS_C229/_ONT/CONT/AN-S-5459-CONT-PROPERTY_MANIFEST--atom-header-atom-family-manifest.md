@@ -13,6 +13,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5459@9
   - AN-S-5459@8
   - AN-S-5459@7
   - AN-S-5459@6
@@ -23,7 +24,7 @@ Relations:
   - AN-S-5459@3
 State:
   Status: active
-  Version: 9
+  Version: 10
 ---
 
 ## Summary
@@ -47,6 +48,7 @@ namespace Atom.Header.Identity
 
 def role : PropertyManifest where
   property := ⟨"Role"⟩
+  authority := "SSOT"
   subject := .owned (.property Atom.Header.identity.ref)
   after := some (Atom.Header.identity.ref.child "Node kind")
   cardinality := exactly 1
@@ -54,7 +56,6 @@ def role : PropertyManifest where
     format := String
     cardinality := exactly 1
     rule := some (.closed_list atom_role_names)
-    authority := some "SSOT"
   }
 
 end Atom.Header.Identity

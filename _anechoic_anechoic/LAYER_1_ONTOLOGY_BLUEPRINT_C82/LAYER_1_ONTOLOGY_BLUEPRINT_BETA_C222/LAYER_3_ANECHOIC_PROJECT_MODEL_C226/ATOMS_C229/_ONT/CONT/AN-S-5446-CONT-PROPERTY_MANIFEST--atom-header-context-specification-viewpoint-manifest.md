@@ -13,6 +13,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5446@8
   - AN-S-5446@7
   - AN-S-5446@6
   - AN-S-5446@5
@@ -22,7 +23,7 @@ Relations:
   - AN-S-5446@3
 State:
   Status: active
-  Version: 8
+  Version: 9
 ---
 
 ## Summary
@@ -45,9 +46,10 @@ namespace Atom.Header.Directive.Specification
 
 def viewpoint : PropertyManifest where
   property := ⟨"Viewpoint"⟩
+  authority := "SSOT"
   subject := .owned (.property Atom.Header.Directive.specification.ref)
   after := some (Atom.Header.Directive.specification.ref.child "Tier")
-  value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
+  value := { format := String, cardinality := exactly 1 }
 
 end Atom.Header.Directive.Specification
 

@@ -13,6 +13,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5438@6
   - AN-S-5438@5
   - AN-S-5438@4
   - AN-S-5438@1
@@ -20,7 +21,7 @@ Relations:
   - AN-S-5438@3
 State:
   Status: active
-  Version: 6
+  Version: 7
 ---
 
 ## Summary
@@ -45,6 +46,7 @@ namespace Atom
 
 def content : PropertyManifest where
   property := ⟨"Content"⟩
+  authority := "SSOT"
   subject := .owned (.node atom.ref)
   after := some ⟨some atom.ref, ["Header"]⟩
   cardinality := exactly 1

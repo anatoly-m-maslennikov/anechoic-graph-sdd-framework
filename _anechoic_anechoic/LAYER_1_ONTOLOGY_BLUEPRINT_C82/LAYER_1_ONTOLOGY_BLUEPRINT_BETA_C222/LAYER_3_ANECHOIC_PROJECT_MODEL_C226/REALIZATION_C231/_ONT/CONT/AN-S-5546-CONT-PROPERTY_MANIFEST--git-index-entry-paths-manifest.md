@@ -13,6 +13,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C231
   IS_REPLACEMENT_FOR:
+  - AN-S-5546@6
   - AN-S-5546@5
   - AN-S-5546@4
   - AN-S-5546@1
@@ -20,7 +21,7 @@ Relations:
   - AN-S-5546@3
 State:
   Status: active
-  Version: 6
+  Version: 7
 ---
 
 ## Summary
@@ -44,10 +45,11 @@ namespace «Graph/Node//Artifact//Git Artifact//Git Index»
 
 def entry_paths : PropertyManifest where
   property := ⟨"Entry Paths"⟩
+  authority := "SSOT"
   subject := .owned (.node git_index.ref)
   after := some ⟨some git_index.ref, ["Worktree Path"]⟩
   cardinality := exactly 1
-  value := { format := String, cardinality := ⟨0, none⟩, authority := some "SSOT" }
+  value := { format := String, cardinality := ⟨0, none⟩ }
 
 end «Graph/Node//Artifact//Git Artifact//Git Index»
 

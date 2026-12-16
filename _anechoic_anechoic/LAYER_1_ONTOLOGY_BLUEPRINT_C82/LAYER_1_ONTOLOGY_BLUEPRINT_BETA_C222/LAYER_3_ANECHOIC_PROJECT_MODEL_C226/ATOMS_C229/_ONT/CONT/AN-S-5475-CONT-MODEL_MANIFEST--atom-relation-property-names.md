@@ -9,6 +9,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5475@6
   - AN-S-5475@5
   - AN-S-5475@4
   - AN-S-5475@1
@@ -16,7 +17,7 @@ Relations:
   - AN-S-5475@3
 State:
   Status: active
-  Version: 6
+  Version: 7
 ---
 
 ## Summary
@@ -25,8 +26,8 @@ Atom Relation Property Names
 
 ## Meaning
 
-A key in Atom.Header.Relations names a Relation in the catalog.
-Its values are references to targets. The catalog supplies the admitted endpoints and Authority.
+Authored Atom Relations reference targets through SSOT Relations in the catalog.
+The catalog also defines Derived Relations for database projections.
 
 ## Formal Manifest
 
@@ -60,7 +61,8 @@ open Anechoic.RelationModel
 def atom_relation_property (relation : Relation) (targets : Cardinality) : PropertyManifest where
   property := ⟨relation.name⟩
   subject := .owned (.property Atom.Header.relations.ref)
-  value := { format := String, cardinality := targets, authority := some relation.authority }
+  authority := relation.authority
+  value := { format := String, cardinality := targets }
 
 end Anechoic.Model
 ```

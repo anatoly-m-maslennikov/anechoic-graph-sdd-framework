@@ -152,7 +152,7 @@ private def describe_property (declaration : PropertyManifest) (format : Name)
     ("path", toJson declaration.ref.path), ("scope", toJson (declaration.ref.node.map (·.name))),
     ("occurrences", describe_bounds declaration.cardinality),
     ("value_cardinality", describe_bounds declaration.value.cardinality),
-    ("format", toJson format.toString), ("authority", toJson declaration.value.authority),
+    ("format", toJson format.toString), ("authority", toJson declaration.authority),
     ("allowed_values", toJson allowed_values)]
 
 private def cases (selected : Selection) (seed : Nat) : List Case := Id.run do
@@ -168,9 +168,10 @@ private def cases (selected : Selection) (seed : Nat) : List Case := Id.run do
       let decl : PropertyManifest := {
         property := ⟨name⟩
         subject := owner
+        authority := "SSOT"
         cardinality := bounds
         value := { format := Nat, cardinality := exactly count,
-                   rule := some (.closed_list [number]), authority := some "SSOT" }
+                   rule := some (.closed_list [number]) }
       }
       let allowed := toJson number
       (decl, Array.replicate count allowed, compile_property_rule decl nat_value_codec, allowed, Json.str "invalid")
@@ -179,9 +180,10 @@ private def cases (selected : Selection) (seed : Nat) : List Case := Id.run do
       let decl : PropertyManifest := {
         property := ⟨name⟩
         subject := owner
+        authority := "SSOT"
         cardinality := bounds
         value := { format := String, cardinality := exactly count,
-                   rule := some (.closed_list [word]), authority := some "SSOT" }
+                   rule := some (.closed_list [word]) }
       }
       let allowed := Json.str word
       (decl, Array.replicate count allowed, compile_property_rule decl string_value_codec, allowed, toJson (42 : Nat))
@@ -199,7 +201,7 @@ private def cases (selected : Selection) (seed : Nat) : List Case := Id.run do
   let orphan : PropertyManifest := {
     decl with subject := .owned (.property ⟨some selected.kind, ["Missing Parent"]⟩)
   }
-  let invalid_authority := { compiled with authority := some "Unknown" }
+  let invalid_authority := { compiled with authority := "Unknown" }
   let conflicting_version : PropertyManifest := {
     Atom.Header.Revision.version with
     subject := .owned (.property ⟨some selected.kind, Atom.Header.revision.ref.path⟩)
@@ -209,10 +211,18 @@ private def cases (selected : Selection) (seed : Nat) : List Case := Id.run do
   let invalid_model := fun title rules manifest error =>
     (⟨label ++ ": " ++ title, { source with properties := source.properties ++ rules },
       manifest, none, .invalid error⟩ : Case)
-  let derived := { compiled with authority := some "Derived" }
+  let derived_decl := {
+    decl with
+    authority := "Derived"
+    formula := some { input := decl.value.format, evaluate := fun value => value }
+  }
+  let derived := {
+    compiled with
+    authority := derived_decl.authority
+    declaration_issue := property_declaration_validation.check derived_decl
+  }
   let derived_model := { source with properties := source.properties ++ [derived] }
-  let derived_description := describe_property
-    { decl with value := { decl.value with authority := some "Derived" } } compiled.format [allowed]
+  let derived_description := describe_property derived_decl compiled.format [allowed]
   let rejected_value := match allowed with
     | .str word => .str (word ++ "-refused")
     | _ => toJson ((allowed.getNat?.toOption.getD 0) + 1)
@@ -244,7 +254,7 @@ private def cases (selected : Selection) (seed : Nat) : List Case := Id.run do
     invalid_model "missing Property owner" [{ compiled with ref := orphan.ref, owner := orphan.subject }]
       (describe_property orphan compiled.format [allowed]) s!"Missing Parent.{name}: unknown Property owner",
     invalid_model "invalid Authority" [invalid_authority]
-      (Json.mkObj [("property", description), ("authority", .str "Unknown")]) s!"Content.{name}: Property value Authority",
+      (Json.mkObj [("property", description), ("authority", .str "Unknown")]) s!"Content.{name}: Property Authority",
     invalid_model "disjoint inherited Version rules" [inconsistent]
       (describe_property conflicting_version inconsistent.format [toJson (0 : Nat)])
       "Header.Revision.version: inherited value rules",

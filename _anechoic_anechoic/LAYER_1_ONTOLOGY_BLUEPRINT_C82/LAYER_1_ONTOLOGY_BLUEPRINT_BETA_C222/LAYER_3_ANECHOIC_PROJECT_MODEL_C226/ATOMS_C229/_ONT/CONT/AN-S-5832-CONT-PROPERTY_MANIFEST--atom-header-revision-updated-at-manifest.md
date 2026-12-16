@@ -9,12 +9,13 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5832@4
   - AN-S-5832@3
   - AN-S-5832@2
   - AN-S-5832@1
 State:
   Status: active
-  Version: 4
+  Version: 5
 ---
 
 ## Summary
@@ -37,13 +38,13 @@ namespace Atom.Header.Revision
 
 def updated_at : PropertyManifest where
   property := ⟨"updated_at"⟩
+  authority := "SSOT"
   subject := .owned (.property Atom.Header.revision.ref)
   after := some (Atom.Header.revision.ref.child "version")
   cardinality := ⟨0, some 1⟩
   value := {
     format := String
     cardinality := exactly 1
-    authority := some "SSOT"
     rule := some zoned_iso8601
   }
 

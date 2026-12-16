@@ -9,11 +9,12 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5830@3
   - AN-S-5830@2
   - AN-S-5830@1
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -36,6 +37,7 @@ namespace Atom.Header
 
 def identity : PropertyManifest where
   property := ⟨"Identity"⟩
+  authority := "SSOT"
   subject := .owned (.property Atom.header.ref)
   cardinality := exactly 1
   value := { cardinality := exactly 0 }

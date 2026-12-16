@@ -13,6 +13,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C231
   IS_REPLACEMENT_FOR:
+  - AN-S-5617@6
   - AN-S-5617@5
   - AN-S-5617@4
   - AN-S-5617@1
@@ -20,7 +21,7 @@ Relations:
   - AN-S-5617@3
 State:
   Status: active
-  Version: 6
+  Version: 7
 ---
 
 ## Summary
@@ -44,10 +45,11 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Release»
 
 def draft : PropertyManifest where
   property := ⟨"Draft"⟩
+  authority := "SSOT"
   subject := .owned (.node github_release.ref)
   after := some ⟨some github_release.ref, ["Title"]⟩
   cardinality := exactly 1
-  value := { format := Bool, cardinality := exactly 1, authority := some "SSOT" }
+  value := { format := Bool, cardinality := exactly 1 }
 
 end «Graph/Node//Artifact//GitHub Artifact//GitHub Release»
 

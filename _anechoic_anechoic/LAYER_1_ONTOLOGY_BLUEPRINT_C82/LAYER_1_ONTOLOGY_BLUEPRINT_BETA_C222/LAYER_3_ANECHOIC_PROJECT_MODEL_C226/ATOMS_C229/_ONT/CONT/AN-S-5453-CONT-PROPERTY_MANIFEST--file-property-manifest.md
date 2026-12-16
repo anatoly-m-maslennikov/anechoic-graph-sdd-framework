@@ -13,6 +13,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5453@8
   - AN-S-5453@7
   - AN-S-5453@6
   - AN-S-5453@5
@@ -22,7 +23,7 @@ Relations:
   - AN-S-5453@3
 State:
   Status: active
-  Version: 8
+  Version: 9
 ---
 
 ## Summary
@@ -45,6 +46,7 @@ namespace Atom.Header.Carrier
 
 def file : PropertyManifest where
   property := ⟨"File"⟩
+  authority := "SSOT"
   subject := .owned (.property Atom.Header.carrier.ref)
   cardinality := ⟨0, some 1⟩
   value := { cardinality := exactly 0 }

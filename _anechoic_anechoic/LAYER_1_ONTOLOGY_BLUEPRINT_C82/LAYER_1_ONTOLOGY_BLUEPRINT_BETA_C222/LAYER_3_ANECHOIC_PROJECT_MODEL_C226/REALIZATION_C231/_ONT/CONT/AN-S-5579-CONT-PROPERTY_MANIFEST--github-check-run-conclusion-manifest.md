@@ -13,6 +13,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C231
   IS_REPLACEMENT_FOR:
+  - AN-S-5579@6
   - AN-S-5579@5
   - AN-S-5579@4
   - AN-S-5579@1
@@ -20,7 +21,7 @@ Relations:
   - AN-S-5579@3
 State:
   Status: active
-  Version: 6
+  Version: 7
 ---
 
 ## Summary
@@ -44,9 +45,10 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Check Run»
 
 def conclusion : PropertyManifest where
   property := ⟨"Conclusion"⟩
+  authority := "SSOT"
   subject := .owned (.node github_check_run.ref)
   after := some ⟨some github_check_run.ref, ["Status"]⟩
-  value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
+  value := { format := String, cardinality := exactly 1 }
 
 end «Graph/Node//Artifact//GitHub Artifact//GitHub Check Run»
 

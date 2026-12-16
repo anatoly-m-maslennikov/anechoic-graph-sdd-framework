@@ -190,14 +190,15 @@ def _property_reports(tree, output):
             "Includes direct Properties, nested Properties, and Properties inherited through narrowing.",
             "Instance rules can restrict inherited Properties to specific Atom families or roles.",
             "",
-            "Only an explicit Value Authority places a Property in the SSOT or Derived list.",
+            "Each Property declares Authority as SSOT or Derived.",
             "",
         ]
         for node, declarations in properties:
             lines += [f"## {node['label']}", "", f"`{node['id']}`", ""]
             found = False
             for path, (prop, owner) in declarations:
-                authority = prop.get("axes", {}).get("Value Authority")
+                axes = prop.get("axes", {})
+                authority = axes.get("Authority", axes.get("Value Authority"))
                 if ssot_only and authority != "SSOT":
                     continue
                 found = True

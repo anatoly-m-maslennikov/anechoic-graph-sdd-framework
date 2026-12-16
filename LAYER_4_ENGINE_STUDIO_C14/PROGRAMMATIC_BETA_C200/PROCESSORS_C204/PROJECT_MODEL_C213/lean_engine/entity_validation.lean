@@ -34,7 +34,7 @@ structure CompiledPropertyRule where
   occurrences : Cardinality
   values : Cardinality
   format : Name
-  authority : Option String
+  authority : String
   declaration_issue : Option String
   has_value_rule : Bool
   accepts : AtomFamily → Json → Except String Unit
@@ -48,7 +48,7 @@ def compile_property_rule (property : PropertyManifest) (codec : EntityValueCode
   occurrences := property.cardinality
   values := property.value.cardinality
   format := codec.name
-  authority := property.value.authority
+  authority := property.authority
   declaration_issue := property_declaration_validation.check property
   has_value_rule := property.value.rule.isSome
   witness_candidates := fun family =>
@@ -108,6 +108,7 @@ structure CompiledEntity where
   template : Option AtomTemplate
   properties : List EffectiveProperty
   instance_rules : List EntityInstanceRule
+  projected_relations : List String
 
 def model_parent_label (address relation : String) : String :=
   let separator := if relation == is_instantiation_of.name then "///"
@@ -228,15 +229,16 @@ private def compile_relation_reference (lineage : List String) (relation : Relat
     return reference }
   compile_property_rule property codec
 
-private def relation_reference_rules (lineage : List String) : List CompiledPropertyRule :=
+private def applicable_atom_relations (lineage : List String) : List (Relation × List Endpoint) :=
   relation_catalog.filterMap fun relation =>
     let targets := relation.endpoints.filterMap fun pair =>
       if pair.source.level != .model_entities &&
           (pair.source.allowed_types.isEmpty || pair.source.allowed_types.any lineage.contains ||
             pair.source.allowed_types.contains atom_relation_source_path) then some pair.target
       else none
-    if !targets.isEmpty && Atom.Header.relations.child_names == some .relation_catalog && atom_relation_names.contains relation.name then
-      some (compile_relation_reference lineage relation targets)
+    if !targets.isEmpty && Atom.Header.relations.child_names == some .relation_catalog &&
+        atom_relation_names.contains relation.name then
+      some (relation, targets)
     else none
 
 private def model_path (path : List String) : String := String.intercalate "." path
@@ -254,8 +256,8 @@ private def merge_properties (lineage : List String) (entries : List CompiledPro
     let parent := path.dropLast
     if let some issue := entry.declaration_issue then
       throw s!"{model_path path}: {issue}"
-    unless entry.authority.all authority_values.contains do
-      throw s!"{model_path path}: Property value Authority must be SSOT or Derived"
+    unless authority_values.contains entry.authority do
+      throw s!"{model_path path}: Property Authority must be SSOT or Derived"
     unless (named_property_validation entry.owner (path.getLastD "") entry.occurrences).isNone &&
         (property_cardinality_validation.check entry.values).isNone do
       throw s!"{model_path path}: invalid compiled Property declaration"
@@ -275,7 +277,7 @@ private def merge_properties (lineage : List String) (entries : List CompiledPro
           (property_cardinality_validation.check bounds.1).isNone &&
           (property_cardinality_validation.check bounds.2).isNone do
         throw s!"{model_path path}: conflicting inherited Property rules"
-      let authorities := (entry :: previous.rules).filterMap (·.authority)
+      let authorities := (entry :: previous.rules).map (·.authority)
       unless authorities.eraseDups.length ≤ 1 do
         throw s!"{model_path path}: conflicting inherited Property Authority"
       effective := effective.map fun property =>
@@ -294,7 +296,7 @@ private def validate_inherited_values (entity : ModelEntity) (family : AtomFamil
     let unavoidable := properties.all fun ancestor =>
       !ancestor.path.isPrefixOf property.path ||
         (ancestor.rules.any (fun rule => rule.occurrences.minimum > 0) &&
-          !ancestor.rules.any (·.authority == some "Derived"))
+          !ancestor.rules.any (·.authority == "Derived"))
     if unavoidable then throw s!"{model_path property.path}: a required authored Property cannot hold an Empty value"
   if expects_value && !restricted.isEmpty && (required || restricted.length > 1) then
     let supplied := entity.value_witnesses.filterMap fun (path, value) =>
@@ -426,7 +428,11 @@ private def compile_model_entity (entity : ModelEntity) : Except String Compiled
   if declarations.any (fun property =>
       property.ref.path.length > relation_path.length && property.ref.path.take relation_path.length == relation_path) then
     throw "Header.Relations keys must come from the Relation catalog"
-  let references := if declarations.any (·.ref.path == relation_path) then relation_reference_rules lineage else []
+  let relations := if declarations.any (·.ref.path == relation_path) then applicable_atom_relations lineage else []
+  let references := relations.filterMap fun (relation, targets) =>
+    if relation.authority == "SSOT" then some (compile_relation_reference lineage relation targets) else none
+  let projected_relations := relations.filterMap fun (relation, _) =>
+    if relation.authority == "Derived" then some relation.name else none
   let properties ← merge_properties lineage (declarations ++ references)
   for property in properties do
     validate_inherited_values entity family properties property
@@ -435,7 +441,7 @@ private def compile_model_entity (entity : ModelEntity) : Except String Compiled
       (intersect_cardinality bounds.1 rule.occurrences, intersect_cardinality bounds.2 rule.values))
       (⟨0, none⟩, ⟨0, none⟩)
     { label := property.path.getLastD "", occurrences := bounds.1, values := bounds.2,
-      derived := property.rules.any (·.authority == some "Derived") : AtomRootProperty }
+      derived := property.rules.any (·.authority == "Derived") : AtomRootProperty }
   if let some issue := atom_validation.check (roots.map (·.label), roots) then
     throw issue
   let some identity := inherited.find? (·.ref == atom_identity)
@@ -449,7 +455,8 @@ private def compile_model_entity (entity : ModelEntity) : Except String Compiled
     unless (inherited ++ references).any (·.ref == reference) do
       throw s!"{model_path reference.path}: missing Property required by the Atom Model"
   let instance_rules ← compile_inherited_instance_rules lineage (inherited ++ additions) entity.instance_rules
-  return ⟨kind, family, lineage.contains ticket_asset_parent.source, template, properties, instance_rules⟩
+  return ⟨kind, family, lineage.contains ticket_asset_parent.source, template, properties, instance_rules,
+    projected_relations⟩
 
 private structure PropertyOccurrence where
   label : String
@@ -469,11 +476,14 @@ private def validate_occurrences (entity : CompiledEntity) :
     let children := entity.properties.filter fun property => property.path.dropLast == path
     for occurrence in occurrences do
       unless children.any (fun property => property.path.getLastD "" == occurrence.label) do
-        throw s!"{model_path (path ++ [occurrence.label])}: unknown Property"
+        let occurrence_path := model_path (path ++ [occurrence.label])
+        if path == Atom.Header.relations.ref.path && entity.projected_relations.contains occurrence.label then
+          throw s!"{occurrence_path}: Derived Relation cannot be authored"
+        throw s!"{occurrence_path}: unknown Property"
     for child in children do
       let child_path := model_path child.path
       let matching := occurrences.filter fun occurrence => occurrence.label == child.path.getLastD ""
-      if child.rules.any (fun rule => rule.authority == some "Derived") then
+      if child.rules.any (fun rule => rule.authority == "Derived") then
         unless matching.isEmpty do throw s!"{child_path}: Derived Property cannot be authored"
         continue
       for rule in child.rules do

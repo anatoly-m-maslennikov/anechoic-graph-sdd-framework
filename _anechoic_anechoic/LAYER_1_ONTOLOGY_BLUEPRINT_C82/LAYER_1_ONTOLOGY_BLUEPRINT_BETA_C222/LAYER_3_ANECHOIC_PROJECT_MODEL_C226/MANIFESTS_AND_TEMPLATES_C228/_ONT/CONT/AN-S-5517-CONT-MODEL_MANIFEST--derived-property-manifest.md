@@ -14,6 +14,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C228
   IS_REPLACEMENT_FOR:
+  - AN-S-5517@6
   - AN-S-5517@5
   - AN-S-5517@4
   - AN-S-5517@1
@@ -21,7 +22,7 @@ Relations:
   - AN-S-5517@3
 State:
   Status: active
-  Version: 6
+  Version: 7
 ---
 
 ## Summary
@@ -30,8 +31,8 @@ Derived Property Manifest
 
 ## Meaning
 
-A Derived Property Manifest declares a Property whose value authority is Derived.
-The Property declaration supplies its direct owner, format, and cardinalities.
+A Derived Property Manifest owns one Property with Authority Derived.
+It declares the direct owner, format, cardinalities, and a formula that produces a value of the declared format.
 
 ## Formal Manifest
 
@@ -48,7 +49,7 @@ def derived_property_manifest_parent : ModelRelationFact :=
     property_manifest_template_parent.source⟩
 
 def property_manifest_template_id (property : PropertyManifest) : String :=
-  if property.value.authority == some "Derived" then "derived_property_manifest"
+  if property.authority == "Derived" then "derived_property_manifest"
   else "property_manifest"
 
 end Anechoic.Model

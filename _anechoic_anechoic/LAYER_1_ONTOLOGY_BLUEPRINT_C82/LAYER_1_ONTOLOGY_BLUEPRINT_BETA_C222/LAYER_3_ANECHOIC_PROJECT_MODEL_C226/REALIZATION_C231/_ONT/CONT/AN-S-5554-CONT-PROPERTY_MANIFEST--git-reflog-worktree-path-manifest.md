@@ -13,6 +13,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C231
   IS_REPLACEMENT_FOR:
+  - AN-S-5554@6
   - AN-S-5554@5
   - AN-S-5554@4
   - AN-S-5554@1
@@ -20,7 +21,7 @@ Relations:
   - AN-S-5554@3
 State:
   Status: active
-  Version: 6
+  Version: 7
 ---
 
 ## Summary
@@ -44,9 +45,10 @@ namespace «Graph/Node//Artifact//Git Artifact//Git Reflog»
 
 def worktree_path : PropertyManifest where
   property := ⟨"Worktree Path"⟩
+  authority := "SSOT"
   subject := .owned (.node git_reflog.ref)
   after := some ⟨some git_reflog.ref, ["Ref Name"]⟩
-  value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
+  value := { format := String, cardinality := exactly 1 }
 
 end «Graph/Node//Artifact//Git Artifact//Git Reflog»
 

@@ -13,6 +13,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C233
   IS_REPLACEMENT_FOR:
+  - AN-S-5520@7
   - AN-S-5520@6
   - AN-S-5520@5
   - AN-S-5520@4
@@ -21,7 +22,7 @@ Relations:
   - AN-S-5520@3
 State:
   Status: active
-  Version: 7
+  Version: 8
 ---
 
 ## Summary
@@ -45,13 +46,13 @@ namespace «Graph/Node//Artifact//SSOT//Recorded//Event Record»
 
 def happened_at : PropertyManifest where
   property := ⟨"Happened At"⟩
+  authority := "SSOT"
   subject := .owned (.node event_record.ref)
   after := some ⟨some event_record.ref, ["ID"]⟩
   cardinality := exactly 1
   value := {
     format := String
     cardinality := exactly 1
-    authority := some "SSOT"
     rule := some zoned_iso8601
   }
 

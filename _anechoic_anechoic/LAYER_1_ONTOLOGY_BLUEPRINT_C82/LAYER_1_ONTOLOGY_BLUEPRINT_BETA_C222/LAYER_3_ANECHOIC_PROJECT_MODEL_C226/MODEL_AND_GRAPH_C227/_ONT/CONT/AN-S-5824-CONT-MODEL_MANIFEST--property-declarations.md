@@ -9,11 +9,12 @@ Context:
 Relations:
   IS_CONTAINED_BY: C227
   IS_REPLACEMENT_FOR:
+  - AN-S-5824@3
   - AN-S-5824@2
   - AN-S-5824@1
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -64,11 +65,17 @@ inductive ChildPropertyNames where
   | closed_list (names : List String)
   deriving DecidableEq
 
+structure PropertyFormula (Output : Type) where
+  input : Type
+  evaluate : input → Output
+
 structure PropertyManifest where
   property : Property
+  authority : String
   subject : PropertySubject
   cardinality : Cardinality := ⟨0, some 1⟩
   value : ValueDeclaration
+  formula : Option (PropertyFormula value.format) := none
   after : Option PropertyRef := none
   child_names : Option ChildPropertyNames := none
 

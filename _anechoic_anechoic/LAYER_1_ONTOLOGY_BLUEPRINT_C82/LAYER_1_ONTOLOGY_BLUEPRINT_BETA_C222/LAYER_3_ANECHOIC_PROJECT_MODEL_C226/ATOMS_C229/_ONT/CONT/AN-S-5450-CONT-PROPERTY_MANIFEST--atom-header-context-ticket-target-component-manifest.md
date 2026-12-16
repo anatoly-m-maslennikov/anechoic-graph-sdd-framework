@@ -13,6 +13,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5450@8
   - AN-S-5450@7
   - AN-S-5450@6
   - AN-S-5450@5
@@ -22,7 +23,7 @@ Relations:
   - AN-S-5450@3
 State:
   Status: active
-  Version: 8
+  Version: 9
 ---
 
 ## Summary
@@ -45,11 +46,11 @@ namespace Atom.Header.Directive.Ticket.Target
 
 def component : PropertyManifest where
   property := ⟨"Component"⟩
+  authority := "SSOT"
   subject := .owned (.property Atom.Header.Directive.Ticket.target.ref)
   value := {
     format := String
     cardinality := exactly 1
-    authority := some "SSOT"
     rule := some (.predicate (fun value =>
       (value.startsWith "C" && value.length > 1 &&
         (value.drop 1).toString.toList.all Char.isDigit) = true) (fun _ => inferInstance))

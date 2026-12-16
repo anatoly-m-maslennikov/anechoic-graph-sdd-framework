@@ -13,6 +13,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C231
   IS_REPLACEMENT_FOR:
+  - AN-S-5627@7
   - AN-S-5627@6
   - AN-S-5627@5
   - AN-S-5627@4
@@ -21,7 +22,7 @@ Relations:
   - AN-S-5627@3
 State:
   Status: active
-  Version: 7
+  Version: 8
 ---
 
 ## Summary
@@ -45,12 +46,12 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Review»
 
 def id : PropertyManifest where
   property := ⟨"ID"⟩
+  authority := "SSOT"
   subject := .owned (.node github_review.ref)
   cardinality := exactly 1
   value := {
     format := Nat
     cardinality := exactly 1
-    authority := some "SSOT"
     rule := some positive_nat
   }
 

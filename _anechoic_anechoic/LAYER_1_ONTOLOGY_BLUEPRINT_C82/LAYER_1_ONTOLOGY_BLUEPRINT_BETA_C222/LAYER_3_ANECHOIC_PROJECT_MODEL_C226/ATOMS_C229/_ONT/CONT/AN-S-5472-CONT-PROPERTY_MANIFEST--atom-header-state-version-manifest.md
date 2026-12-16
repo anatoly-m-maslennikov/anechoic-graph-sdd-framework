@@ -13,6 +13,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5472@7
   - AN-S-5472@6
   - AN-S-5472@5
   - AN-S-5472@4
@@ -21,7 +22,7 @@ Relations:
   - AN-S-5472@3
 State:
   Status: active
-  Version: 7
+  Version: 8
 ---
 
 ## Summary
@@ -45,12 +46,12 @@ namespace Atom.Header.Revision
 
 def version : PropertyManifest where
   property := ⟨"version"⟩
+  authority := "SSOT"
   subject := .owned (.property Atom.Header.revision.ref)
   after := some (Atom.Header.revision.ref.child "status")
   cardinality := exactly 1
   value := {
     format := Nat
-    authority := some "SSOT"
     cardinality := exactly 1
     rule := some (.predicate (fun version => 1 ≤ version) (fun _ => inferInstance) (some 1))
   }

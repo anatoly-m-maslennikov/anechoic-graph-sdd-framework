@@ -13,6 +13,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C233
   IS_REPLACEMENT_FOR:
+  - AN-S-5697@7
   - AN-S-5697@6
   - AN-S-5697@5
   - AN-S-5697@4
@@ -21,7 +22,7 @@ Relations:
   - AN-S-5697@3
 State:
   Status: active
-  Version: 7
+  Version: 8
 ---
 
 ## Summary
@@ -45,12 +46,12 @@ namespace «Graph/Node//Ephemeral//Session Context»
 
 def created_at : PropertyManifest where
   property := ⟨"Created At"⟩
+  authority := "SSOT"
   subject := .owned (.node session_context.ref)
   after := some ⟨some session_context.ref, ["Harness"]⟩
   value := {
     format := String
     cardinality := exactly 1
-    authority := some "SSOT"
     rule := some zoned_iso8601
   }
 

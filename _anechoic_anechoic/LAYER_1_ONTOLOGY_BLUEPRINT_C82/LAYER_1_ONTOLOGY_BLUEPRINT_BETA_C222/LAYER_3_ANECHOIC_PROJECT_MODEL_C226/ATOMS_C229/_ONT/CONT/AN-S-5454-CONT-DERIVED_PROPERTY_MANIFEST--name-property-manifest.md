@@ -13,6 +13,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5454@8
   - AN-S-5454@7
   - AN-S-5454@6
   - AN-S-5454@5
@@ -22,7 +23,7 @@ Relations:
   - AN-S-5454@3
 State:
   Status: active
-  Version: 8
+  Version: 9
 ---
 
 ## Summary
@@ -45,10 +46,15 @@ namespace Atom.Header.Carrier.File
 
 def name : PropertyManifest where
   property := ⟨"Name"⟩
+  authority := "Derived"
   subject := .owned (.property Atom.Header.Carrier.file.ref)
   after := some (Atom.Header.Carrier.file.ref.child "Path")
   cardinality := exactly 1
-  value := { format := String, cardinality := exactly 1, authority := some "Derived" }
+  value := { format := String, cardinality := exactly 1 }
+  formula := some {
+    input := { carrier_path : System.FilePath // carrier_path.fileName.isSome }
+    evaluate := fun carrier_path => carrier_path.val.fileName.get carrier_path.property
+  }
 
 end Atom.Header.Carrier.File
 

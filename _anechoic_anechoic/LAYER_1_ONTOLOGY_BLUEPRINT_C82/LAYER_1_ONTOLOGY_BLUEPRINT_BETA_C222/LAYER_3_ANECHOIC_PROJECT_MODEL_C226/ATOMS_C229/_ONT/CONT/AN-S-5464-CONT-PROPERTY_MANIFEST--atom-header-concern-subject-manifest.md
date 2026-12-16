@@ -13,6 +13,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5464@6
   - AN-S-5464@5
   - AN-S-5464@4
   - AN-S-5464@1
@@ -20,7 +21,7 @@ Relations:
   - AN-S-5464@3
 State:
   Status: active
-  Version: 6
+  Version: 7
 ---
 
 ## Summary
@@ -44,8 +45,9 @@ namespace Atom.Header.Concern
 
 def subject : PropertyManifest where
   property := ⟨"Subject"⟩
+  authority := "SSOT"
   subject := .owned (.property Atom.Header.concern.ref)
-  value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
+  value := { format := String, cardinality := exactly 1 }
 
 end Atom.Header.Concern
 

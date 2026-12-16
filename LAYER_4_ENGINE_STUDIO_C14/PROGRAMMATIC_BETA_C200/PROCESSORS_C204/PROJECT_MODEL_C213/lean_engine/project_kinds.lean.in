@@ -99,8 +99,10 @@ def property_declaration_validation : Validation .model PropertyManifest where
       | _ => true)
       "Allowed child Property names must be distinct and nonblank" <|>
     property_cardinality_validation.check property.value.cardinality <|>
-    Validation.require (property.value.authority.all authority_values.contains)
-      "Property value Authority must be SSOT or Derived"
+    Validation.require (authority_values.contains property.authority)
+      "Property Authority must be SSOT or Derived" <|>
+    Validation.require (property.formula.isSome == (property.authority == "Derived"))
+      "A Property must declare a formula exactly when its Authority is Derived"
 
 def allowed_value_validation {property : PropertyManifest} :
     Validation .model (AllowedValue property) where

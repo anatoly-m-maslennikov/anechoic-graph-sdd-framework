@@ -13,6 +13,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5448@8
   - AN-S-5448@7
   - AN-S-5448@6
   - AN-S-5448@5
@@ -22,7 +23,7 @@ Relations:
   - AN-S-5448@3
 State:
   Status: active
-  Version: 8
+  Version: 9
 ---
 
 ## Summary
@@ -45,6 +46,7 @@ namespace Atom.Header.Directive
 
 def ticket : PropertyManifest where
   property := ⟨"Ticket"⟩
+  authority := "SSOT"
   subject := .owned (.property Atom.Header.directive.ref)
   after := some (Atom.Header.directive.ref.child "Specification")
   value := { cardinality := exactly 0 }

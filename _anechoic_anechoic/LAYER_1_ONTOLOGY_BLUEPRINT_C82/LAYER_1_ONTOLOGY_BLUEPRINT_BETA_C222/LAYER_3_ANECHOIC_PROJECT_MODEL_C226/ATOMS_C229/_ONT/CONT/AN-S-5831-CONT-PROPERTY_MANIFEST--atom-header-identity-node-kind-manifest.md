@@ -9,11 +9,12 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5831@3
   - AN-S-5831@2
   - AN-S-5831@1
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -36,13 +37,13 @@ namespace Atom.Header.Identity
 
 def node_kind : PropertyManifest where
   property := ⟨"Node kind"⟩
+  authority := "SSOT"
   subject := .owned (.property Atom.Header.identity.ref)
   cardinality := exactly 1
   value := {
     format := String
     cardinality := exactly 1
     rule := some (.closed_list ["Atom"])
-    authority := some "SSOT"
   }
 
 end Atom.Header.Identity

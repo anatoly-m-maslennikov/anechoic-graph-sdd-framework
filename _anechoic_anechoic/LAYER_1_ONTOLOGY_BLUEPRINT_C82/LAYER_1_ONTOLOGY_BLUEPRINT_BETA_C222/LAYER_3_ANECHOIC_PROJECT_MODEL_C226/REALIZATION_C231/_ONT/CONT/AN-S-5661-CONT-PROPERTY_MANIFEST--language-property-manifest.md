@@ -13,6 +13,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C231
   IS_REPLACEMENT_FOR:
+  - AN-S-5661@6
   - AN-S-5661@5
   - AN-S-5661@4
   - AN-S-5661@1
@@ -20,7 +21,7 @@ Relations:
   - AN-S-5661@3
 State:
   Status: active
-  Version: 6
+  Version: 7
 ---
 
 ## Summary
@@ -44,8 +45,9 @@ namespace «Graph/Node//Artifact//SSOT//Realization/Content Artifacts/Module»
 
 def language : PropertyManifest where
   property := ⟨"Language"⟩
+  authority := "SSOT"
   subject := .owned (.node module_node.ref)
-  value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
+  value := { format := String, cardinality := exactly 1 }
 
 end «Graph/Node//Artifact//SSOT//Realization/Content Artifacts/Module»
 

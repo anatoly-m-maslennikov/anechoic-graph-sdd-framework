@@ -13,6 +13,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C231
   IS_REPLACEMENT_FOR:
+  - AN-S-5544@6
   - AN-S-5544@5
   - AN-S-5544@4
   - AN-S-5544@1
@@ -20,7 +21,7 @@ Relations:
   - AN-S-5544@3
 State:
   Status: active
-  Version: 6
+  Version: 7
 ---
 
 ## Summary
@@ -45,13 +46,13 @@ namespace «Graph/Node//Artifact//Git Artifact//Git Commit»
 
 def parent_ids : PropertyManifest where
   property := ⟨"Parent IDs"⟩
+  authority := "SSOT"
   subject := .owned (.node git_commit.ref)
   after := some ⟨some git_commit.ref, ["Tree ID"]⟩
   cardinality := exactly 1
   value := {
     format := String
     cardinality := ⟨0, none⟩
-    authority := some "SSOT"
     rule := some (.predicate (fun value => is_git_object_id value = true) (fun _ => inferInstance))
   }
 

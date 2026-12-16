@@ -13,6 +13,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C231
   IS_REPLACEMENT_FOR:
+  - AN-S-5624@6
   - AN-S-5624@5
   - AN-S-5624@4
   - AN-S-5624@1
@@ -20,7 +21,7 @@ Relations:
   - AN-S-5624@3
 State:
   Status: active
-  Version: 6
+  Version: 7
 ---
 
 ## Summary
@@ -44,9 +45,10 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Release»
 
 def title : PropertyManifest where
   property := ⟨"Title"⟩
+  authority := "SSOT"
   subject := .owned (.node github_release.ref)
   after := some ⟨some github_release.ref, ["Tag Name"]⟩
-  value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
+  value := { format := String, cardinality := exactly 1 }
 
 end «Graph/Node//Artifact//GitHub Artifact//GitHub Release»
 

@@ -13,6 +13,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5468@7
   - AN-S-5468@5
   - AN-S-5468@4
   - AN-S-5468@1
@@ -20,7 +21,7 @@ Relations:
   - AN-S-5468@3
 State:
   Status: active
-  Version: 6
+  Version: 8
 ---
 
 ## Summary
@@ -38,6 +39,9 @@ The Atom filename uses the Ref ID as its revision prefix.
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.property_manifest_atom_header_state_manifest
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.property_manifest_atom_header_revision_updated_at_manifest
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_manifest_property_declarations
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.constraint_manifest_atom_revision_identity_population_constraint_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.constraint_manifest_atom_status_instance_constraint_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.model_manifest_status_group_manifest
 namespace Anechoic.Model
 open Anechoic.RelationModel
 
@@ -45,10 +49,17 @@ namespace Atom.Header.Revision
 
 def ref_id : PropertyManifest where
   property := ⟨"Ref ID"⟩
+  authority := "Derived"
   subject := .owned (.property Atom.Header.revision.ref)
   after := some updated_at.ref
   cardinality := exactly 1
-  value := { format := String, cardinality := exactly 1, authority := some "Derived" }
+  value := { format := String, cardinality := exactly 1 }
+  formula := some {
+    input := AtomRevision
+    evaluate := fun revision =>
+      let ref := s!"{revision.atom_id}@{revision.version}"
+      if atom_status_in_group revision.family revision.status .editing then ref ++ "-draft" else ref
+  }
 
 end Atom.Header.Revision
 

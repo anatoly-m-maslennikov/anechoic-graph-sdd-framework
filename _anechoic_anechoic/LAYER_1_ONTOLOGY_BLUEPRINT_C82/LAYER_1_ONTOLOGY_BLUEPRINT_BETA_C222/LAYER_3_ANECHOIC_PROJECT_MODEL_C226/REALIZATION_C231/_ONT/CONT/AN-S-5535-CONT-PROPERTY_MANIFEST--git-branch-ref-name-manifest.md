@@ -13,6 +13,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C231
   IS_REPLACEMENT_FOR:
+  - AN-S-5535@6
   - AN-S-5535@5
   - AN-S-5535@4
   - AN-S-5535@1
@@ -20,7 +21,7 @@ Relations:
   - AN-S-5535@3
 State:
   Status: active
-  Version: 6
+  Version: 7
 ---
 
 ## Summary
@@ -44,10 +45,11 @@ namespace «Graph/Node//Artifact//Git Artifact//Git Branch»
 
 def ref_name : PropertyManifest where
   property := ⟨"Ref Name"⟩
+  authority := "SSOT"
   subject := .owned (.node git_branch.ref)
   after := some ⟨some git_branch.ref, ["Repository Location"]⟩
   cardinality := exactly 1
-  value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
+  value := { format := String, cardinality := exactly 1 }
 
 end «Graph/Node//Artifact//Git Artifact//Git Branch»
 

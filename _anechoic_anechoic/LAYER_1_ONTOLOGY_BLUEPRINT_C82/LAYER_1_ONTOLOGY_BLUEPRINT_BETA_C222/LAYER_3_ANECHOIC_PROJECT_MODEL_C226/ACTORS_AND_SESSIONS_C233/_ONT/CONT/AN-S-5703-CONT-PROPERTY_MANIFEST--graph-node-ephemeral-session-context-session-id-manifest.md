@@ -13,6 +13,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C233
   IS_REPLACEMENT_FOR:
+  - AN-S-5703@6
   - AN-S-5703@5
   - AN-S-5703@4
   - AN-S-5703@1
@@ -20,7 +21,7 @@ Relations:
   - AN-S-5703@3
 State:
   Status: active
-  Version: 6
+  Version: 7
 ---
 
 ## Summary
@@ -44,8 +45,9 @@ namespace «Graph/Node//Ephemeral//Session Context»
 
 def session_id : PropertyManifest where
   property := ⟨"Session ID"⟩
+  authority := "SSOT"
   subject := .owned (.node session_context.ref)
-  value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
+  value := { format := String, cardinality := exactly 1 }
 
 end «Graph/Node//Ephemeral//Session Context»
 

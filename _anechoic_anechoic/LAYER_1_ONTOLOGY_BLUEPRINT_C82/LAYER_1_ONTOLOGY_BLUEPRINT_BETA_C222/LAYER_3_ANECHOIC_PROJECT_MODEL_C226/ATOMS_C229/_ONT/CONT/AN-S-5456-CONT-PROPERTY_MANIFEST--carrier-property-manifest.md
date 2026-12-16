@@ -13,6 +13,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5456@8
   - AN-S-5456@7
   - AN-S-5456@6
   - AN-S-5456@5
@@ -22,7 +23,7 @@ Relations:
   - AN-S-5456@3
 State:
   Status: active
-  Version: 8
+  Version: 9
 ---
 
 ## Summary
@@ -45,6 +46,7 @@ namespace Atom.Header
 
 def carrier : PropertyManifest where
   property := ⟨"Carrier"⟩
+  authority := "SSOT"
   subject := .owned (.property Atom.header.ref)
   after := some (Atom.header.ref.child "Revision")
   cardinality := ⟨0, some 1⟩

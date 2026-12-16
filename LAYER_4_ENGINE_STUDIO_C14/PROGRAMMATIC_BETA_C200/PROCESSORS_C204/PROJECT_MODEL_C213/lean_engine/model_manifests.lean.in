@@ -46,7 +46,7 @@ structure AtomRootProperty where
 
 def atom_root_property (property : PropertyManifest) : AtomRootProperty :=
   ⟨property.property.name, property.cardinality, property.value.cardinality,
-    property.value.authority == some "Derived"⟩
+    property.authority == "Derived"⟩
 
 def atom_validation : Validation .model (List String × List AtomRootProperty) where
   check := fun (labels, root_properties) =>
@@ -196,8 +196,8 @@ example : [Atom.Header.Carrier.File.path.ref.path, Atom.Header.Carrier.File.name
     [["Header", "Carrier", "File", "Path"], ["Header", "Carrier", "File", "Name"]] := rfl
 
 example : ([Atom.Header.carrier, Atom.Header.Carrier.file, Atom.Header.Carrier.File.path,
-    Atom.Header.Carrier.File.name].map fun property => property.value.authority) =
-    [none, none, some "Derived", some "Derived"] := rfl
+    Atom.Header.Carrier.File.name].map fun property => property.authority) =
+    ["SSOT", "SSOT", "Derived", "Derived"] := rfl
 
 example : Anechoic.RelationModel.is_blocked_by.endpoints.map (·.target.reference_form) =
     [some "base_atom_id"] := rfl

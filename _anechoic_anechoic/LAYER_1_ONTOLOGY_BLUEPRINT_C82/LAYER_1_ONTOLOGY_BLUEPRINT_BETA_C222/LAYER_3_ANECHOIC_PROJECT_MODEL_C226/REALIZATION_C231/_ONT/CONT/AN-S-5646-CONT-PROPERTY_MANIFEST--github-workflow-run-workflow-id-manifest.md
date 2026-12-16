@@ -13,6 +13,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C231
   IS_REPLACEMENT_FOR:
+  - AN-S-5646@7
   - AN-S-5646@6
   - AN-S-5646@5
   - AN-S-5646@4
@@ -21,7 +22,7 @@ Relations:
   - AN-S-5646@3
 State:
   Status: active
-  Version: 7
+  Version: 8
 ---
 
 ## Summary
@@ -45,13 +46,13 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Workflow Run»
 
 def workflow_id : PropertyManifest where
   property := ⟨"Workflow ID"⟩
+  authority := "SSOT"
   subject := .owned (.node github_workflow_run.ref)
   after := some ⟨some github_workflow_run.ref, ["Commit ID"]⟩
   cardinality := exactly 1
   value := {
     format := Nat
     cardinality := exactly 1
-    authority := some "SSOT"
     rule := some positive_nat
   }
 

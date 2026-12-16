@@ -13,6 +13,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C230
   IS_REPLACEMENT_FOR:
+  - AN-S-5507@6
   - AN-S-5507@5
   - AN-S-5507@4
   - AN-S-5507@1
@@ -20,7 +21,7 @@ Relations:
   - AN-S-5507@3
 State:
   Status: active
-  Version: 6
+  Version: 7
 ---
 
 ## Summary
@@ -47,6 +48,7 @@ namespace Component
 
 def relations : PropertyManifest where
   property := ⟨"Relations"⟩
+  authority := "SSOT"
   subject := .owned (.node component.ref)
   after := some ⟨some component.ref, ["Parameters"]⟩
   child_names := some (.closed_list [has_formal_spec.name, has_endpoints.name])

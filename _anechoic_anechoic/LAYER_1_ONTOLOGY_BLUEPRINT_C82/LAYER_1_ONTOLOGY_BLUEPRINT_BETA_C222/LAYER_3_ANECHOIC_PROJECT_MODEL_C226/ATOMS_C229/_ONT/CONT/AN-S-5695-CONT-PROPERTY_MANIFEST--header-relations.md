@@ -13,6 +13,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5695@9
   - AN-S-5695@8
   - AN-S-5695@7
   - AN-S-5695@6
@@ -23,7 +24,7 @@ Relations:
   - AN-S-5695@3
 State:
   Status: active
-  Version: 9
+  Version: 10
 ---
 
 ## Summary
@@ -49,6 +50,7 @@ namespace Atom.Header
 
 def relations : PropertyManifest where
   property := ⟨"Relations"⟩
+  authority := "SSOT"
   subject := .owned (.property Atom.header.ref)
   after := some (Atom.header.ref.child "Directive")
   cardinality := exactly 1

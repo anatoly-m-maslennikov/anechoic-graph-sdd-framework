@@ -13,6 +13,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C231
   IS_REPLACEMENT_FOR:
+  - AN-S-5606@7
   - AN-S-5606@6
   - AN-S-5606@5
   - AN-S-5606@4
@@ -21,7 +22,7 @@ Relations:
   - AN-S-5606@3
 State:
   Status: active
-  Version: 7
+  Version: 8
 ---
 
 ## Summary
@@ -45,13 +46,13 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Pull Request»
 
 def number : PropertyManifest where
   property := ⟨"Number"⟩
+  authority := "SSOT"
   subject := .owned (.node github_pull_request.ref)
   after := some ⟨some github_pull_request.ref, ["Repository ID"]⟩
   cardinality := exactly 1
   value := {
     format := Nat
     cardinality := exactly 1
-    authority := some "SSOT"
     rule := some positive_nat
   }
 

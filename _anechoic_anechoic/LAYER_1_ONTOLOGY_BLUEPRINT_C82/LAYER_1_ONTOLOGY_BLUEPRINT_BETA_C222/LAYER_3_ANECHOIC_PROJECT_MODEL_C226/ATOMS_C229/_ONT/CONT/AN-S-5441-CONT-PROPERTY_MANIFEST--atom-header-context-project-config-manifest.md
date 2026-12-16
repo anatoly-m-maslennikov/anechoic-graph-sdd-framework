@@ -13,6 +13,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5441@8
   - AN-S-5441@7
   - AN-S-5441@6
   - AN-S-5441@5
@@ -22,7 +23,7 @@ Relations:
   - AN-S-5441@3
 State:
   Status: active
-  Version: 8
+  Version: 9
 ---
 
 ## Summary
@@ -45,6 +46,7 @@ namespace Atom.Header.Directive
 
 def project_config : PropertyManifest where
   property := ⟨"Project Config"⟩
+  authority := "SSOT"
   subject := .owned (.property Atom.Header.directive.ref)
   after := some (Atom.Header.directive.ref.child "Asset")
   value := { cardinality := exactly 0 }

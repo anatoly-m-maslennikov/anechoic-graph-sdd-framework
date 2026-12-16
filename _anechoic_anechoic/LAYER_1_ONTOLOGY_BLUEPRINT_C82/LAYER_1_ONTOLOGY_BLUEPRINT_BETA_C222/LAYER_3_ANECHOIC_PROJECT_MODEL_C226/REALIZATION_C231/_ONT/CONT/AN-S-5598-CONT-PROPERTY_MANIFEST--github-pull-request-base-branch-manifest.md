@@ -13,6 +13,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C231
   IS_REPLACEMENT_FOR:
+  - AN-S-5598@6
   - AN-S-5598@5
   - AN-S-5598@4
   - AN-S-5598@1
@@ -20,7 +21,7 @@ Relations:
   - AN-S-5598@3
 State:
   Status: active
-  Version: 6
+  Version: 7
 ---
 
 ## Summary
@@ -44,10 +45,11 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Pull Request»
 
 def base_branch : PropertyManifest where
   property := ⟨"Base Branch"⟩
+  authority := "SSOT"
   subject := .owned (.node github_pull_request.ref)
   after := some ⟨some github_pull_request.ref, ["Draft"]⟩
   cardinality := exactly 1
-  value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
+  value := { format := String, cardinality := exactly 1 }
 
 end «Graph/Node//Artifact//GitHub Artifact//GitHub Pull Request»
 

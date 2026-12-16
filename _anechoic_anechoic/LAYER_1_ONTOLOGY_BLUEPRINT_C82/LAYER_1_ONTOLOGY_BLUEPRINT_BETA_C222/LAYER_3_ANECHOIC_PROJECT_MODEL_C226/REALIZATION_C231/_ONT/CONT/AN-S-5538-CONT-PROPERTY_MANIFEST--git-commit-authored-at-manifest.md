@@ -13,6 +13,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C231
   IS_REPLACEMENT_FOR:
+  - AN-S-5538@7
   - AN-S-5538@6
   - AN-S-5538@5
   - AN-S-5538@4
@@ -21,7 +22,7 @@ Relations:
   - AN-S-5538@3
 State:
   Status: active
-  Version: 7
+  Version: 8
 ---
 
 ## Summary
@@ -45,13 +46,13 @@ namespace «Graph/Node//Artifact//Git Artifact//Git Commit»
 
 def authored_at : PropertyManifest where
   property := ⟨"Authored At"⟩
+  authority := "SSOT"
   subject := .owned (.node git_commit.ref)
   after := some ⟨some git_commit.ref, ["Committer"]⟩
   cardinality := exactly 1
   value := {
     format := String
     cardinality := exactly 1
-    authority := some "SSOT"
     rule := some zoned_iso8601
   }
 

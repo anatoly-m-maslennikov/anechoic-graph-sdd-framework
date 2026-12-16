@@ -13,6 +13,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C233
   IS_REPLACEMENT_FOR:
+  - AN-S-5702@6
   - AN-S-5702@5
   - AN-S-5702@4
   - AN-S-5702@1
@@ -20,7 +21,7 @@ Relations:
   - AN-S-5702@3
 State:
   Status: active
-  Version: 6
+  Version: 7
 ---
 
 ## Summary
@@ -44,9 +45,10 @@ namespace «Graph/Node//Ephemeral//Session Context»
 
 def project_folder : PropertyManifest where
   property := ⟨"Project Folder"⟩
+  authority := "SSOT"
   subject := .owned (.node session_context.ref)
   after := some ⟨some session_context.ref, ["Session ID"]⟩
-  value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
+  value := { format := String, cardinality := exactly 1 }
 
 end «Graph/Node//Ephemeral//Session Context»
 

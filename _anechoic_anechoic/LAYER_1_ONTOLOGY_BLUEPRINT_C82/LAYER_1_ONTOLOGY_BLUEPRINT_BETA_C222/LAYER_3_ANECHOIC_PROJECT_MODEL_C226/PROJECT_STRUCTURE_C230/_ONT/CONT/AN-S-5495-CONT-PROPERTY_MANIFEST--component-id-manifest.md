@@ -13,6 +13,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C230
   IS_REPLACEMENT_FOR:
+  - AN-S-5495@6
   - AN-S-5495@5
   - AN-S-5495@4
   - AN-S-5495@1
@@ -20,7 +21,7 @@ Relations:
   - AN-S-5495@3
 State:
   Status: active
-  Version: 6
+  Version: 7
 ---
 
 ## Summary
@@ -44,12 +45,12 @@ namespace Component
 
 def id : PropertyManifest where
   property := ⟨"ID"⟩
+  authority := "SSOT"
   subject := .owned (.node component.ref)
   cardinality := exactly 1
   value := {
     format := String
     cardinality := exactly 1
-    authority := some "SSOT"
     rule := some (.predicate (fun (text : String) => text.trimAscii.isEmpty = false) (fun _ => inferInstance))
   }
 

@@ -13,6 +13,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5451@8
   - AN-S-5451@7
   - AN-S-5451@6
   - AN-S-5451@5
@@ -22,7 +23,7 @@ Relations:
   - AN-S-5451@3
 State:
   Status: active
-  Version: 8
+  Version: 9
 ---
 
 ## Summary
@@ -45,12 +46,12 @@ namespace Atom.Header.Directive.Ticket.Target
 
 def endpoint : PropertyManifest where
   property := ⟨"Endpoint"⟩
+  authority := "SSOT"
   subject := .owned (.property Atom.Header.Directive.Ticket.target.ref)
   after := some (Atom.Header.Directive.Ticket.target.ref.child "Component")
   value := {
     format := String
     cardinality := exactly 1
-    authority := some "SSOT"
     rule := some (.predicate (fun value =>
       (value.startsWith "EP" && value.length > 2 &&
         (value.drop 2).toString.toList.all Char.isDigit) = true) (fun _ => inferInstance))

@@ -13,6 +13,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C231
   IS_REPLACEMENT_FOR:
+  - AN-S-5557@6
   - AN-S-5557@5
   - AN-S-5557@4
   - AN-S-5557@1
@@ -20,7 +21,7 @@ Relations:
   - AN-S-5557@3
 State:
   Status: active
-  Version: 6
+  Version: 7
 ---
 
 ## Summary
@@ -44,10 +45,11 @@ namespace «Graph/Node//Artifact//Git Artifact//Git Remote-tracking Ref»
 
 def ref_name : PropertyManifest where
   property := ⟨"Ref Name"⟩
+  authority := "SSOT"
   subject := .owned (.node git_remote_tracking_ref.ref)
   after := some ⟨some git_remote_tracking_ref.ref, ["Remote Name"]⟩
   cardinality := exactly 1
-  value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
+  value := { format := String, cardinality := exactly 1 }
 
 end «Graph/Node//Artifact//Git Artifact//Git Remote-tracking Ref»
 

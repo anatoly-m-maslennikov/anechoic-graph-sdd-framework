@@ -13,6 +13,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C231
   IS_REPLACEMENT_FOR:
+  - AN-S-5570@6
   - AN-S-5570@5
   - AN-S-5570@4
   - AN-S-5570@1
@@ -20,7 +21,7 @@ Relations:
   - AN-S-5570@3
 State:
   Status: active
-  Version: 6
+  Version: 7
 ---
 
 ## Summary
@@ -45,12 +46,12 @@ namespace «Graph/Node//Artifact//Git Artifact//Git Tag»
 
 def tag_object_id : PropertyManifest where
   property := ⟨"Tag Object ID"⟩
+  authority := "SSOT"
   subject := .owned (.node git_tag.ref)
   after := some ⟨some git_tag.ref, ["Target Object ID"]⟩
   value := {
     format := String
     cardinality := exactly 1
-    authority := some "SSOT"
     rule := some (.predicate (fun value => is_git_object_id value = true) (fun _ => inferInstance))
   }
 

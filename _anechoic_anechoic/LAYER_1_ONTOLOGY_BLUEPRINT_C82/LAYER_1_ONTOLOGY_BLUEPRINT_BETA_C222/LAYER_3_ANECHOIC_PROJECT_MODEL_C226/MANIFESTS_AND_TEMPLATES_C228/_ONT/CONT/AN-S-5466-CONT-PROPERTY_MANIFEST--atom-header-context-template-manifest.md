@@ -13,6 +13,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C228
   IS_REPLACEMENT_FOR:
+  - AN-S-5466@8
   - AN-S-5466@7
   - AN-S-5466@6
   - AN-S-5466@5
@@ -22,7 +23,7 @@ Relations:
   - AN-S-5466@3
 State:
   Status: active
-  Version: 8
+  Version: 9
 ---
 
 ## Summary
@@ -46,8 +47,9 @@ namespace Atom.Header.Directive
 
 def template : PropertyManifest where
   property := ⟨"Template"⟩
+  authority := "SSOT"
   subject := .owned (.property Atom.Header.directive.ref)
-  value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
+  value := { format := String, cardinality := exactly 1 }
 
 end Atom.Header.Directive
 

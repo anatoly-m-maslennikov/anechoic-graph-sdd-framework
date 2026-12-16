@@ -13,6 +13,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C230
   IS_REPLACEMENT_FOR:
+  - AN-S-5498@6
   - AN-S-5498@5
   - AN-S-5498@4
   - AN-S-5498@1
@@ -20,7 +21,7 @@ Relations:
   - AN-S-5498@3
 State:
   Status: active
-  Version: 6
+  Version: 7
 ---
 
 ## Summary
@@ -43,9 +44,10 @@ namespace Component.Parameters
 
 def layer : PropertyManifest where
   property := ⟨"Layer"⟩
+  authority := "SSOT"
   subject := .owned (.property Component.parameters.ref)
   after := some (Component.parameters.ref.child "Ordering")
-  value := { format := Int, cardinality := exactly 1, authority := some "SSOT" }
+  value := { format := Int, cardinality := exactly 1 }
 
 end Component.Parameters
 

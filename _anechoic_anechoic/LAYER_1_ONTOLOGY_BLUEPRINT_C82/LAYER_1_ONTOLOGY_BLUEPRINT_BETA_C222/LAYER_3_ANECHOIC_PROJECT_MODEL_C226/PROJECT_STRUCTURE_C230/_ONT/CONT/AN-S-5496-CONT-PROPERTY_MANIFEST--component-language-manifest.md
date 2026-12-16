@@ -13,6 +13,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C230
   IS_REPLACEMENT_FOR:
+  - AN-S-5496@6
   - AN-S-5496@5
   - AN-S-5496@4
   - AN-S-5496@1
@@ -20,7 +21,7 @@ Relations:
   - AN-S-5496@3
 State:
   Status: active
-  Version: 6
+  Version: 7
 ---
 
 ## Summary
@@ -44,9 +45,10 @@ namespace Component.Parameters
 
 def language : PropertyManifest where
   property := ⟨"Language"⟩
+  authority := "SSOT"
   subject := .owned (.property Component.parameters.ref)
   after := some (Component.parameters.ref.child "Runtime Role")
-  value := { format := String, cardinality := ⟨1, none⟩, authority := some "SSOT" }
+  value := { format := String, cardinality := ⟨1, none⟩ }
 
 end Component.Parameters
 

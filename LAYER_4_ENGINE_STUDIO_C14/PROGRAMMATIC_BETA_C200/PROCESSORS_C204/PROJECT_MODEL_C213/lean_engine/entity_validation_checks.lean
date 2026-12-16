@@ -27,6 +27,18 @@ open Lean Anechoic.RelationModel Anechoic.ManifestChecks Anechoic.AtomValidation
     !(accepts (.str "AN-ada-123")).isOk &&
     !(accepts (.str "AN--123")).isOk
 
+#guard (property_declaration_validation.check
+  { Atom.Header.Revision.ref_id with formula := none }).isSome
+#guard (property_declaration_validation.check
+  { Atom.Header.Revision.version with formula := some { input := Nat, evaluate := fun n => n } }).isSome
+#guard let carrier_path : System.FilePath := "atoms/AN-S-100.md"
+  let path_formula := Atom.Header.Carrier.File.path.formula.get (by decide)
+  let name_formula := Atom.Header.Carrier.File.name.formula.get (by decide)
+  if has_name : carrier_path.fileName.isSome then
+    let path : String := path_formula.evaluate carrier_path
+    let name : String := name_formula.evaluate ⟨carrier_path, has_name⟩
+    path == "atoms/AN-S-100.md" && name == "AN-S-100.md"
+  else false
 #guard atom_relation_names.contains is_blocked_by.name
 #guard !(atom_relation_names.contains "UNKNOWN_RELATION")
 #guard Component.relations.child_names == some (.closed_list [has_formal_spec.name, has_endpoints.name])
@@ -48,6 +60,7 @@ open Lean Anechoic.RelationModel Anechoic.ManifestChecks Anechoic.AtomValidation
 
 private def review_property : PropertyManifest where
   property := ⟨"Review"⟩
+  authority := "SSOT"
   subject := .owned (.property ⟨some spec_atom_family.1, ["Content"]⟩)
   cardinality := exactly 1
   value := { format := String, cardinality := exactly 1 }
@@ -158,6 +171,7 @@ private def expect_result (label : String) (result : Except String α)
     Atom.Content.summary with
       subject := .owned (.property ⟨some spec_atom_family.1, ["Content"]⟩)
       value := { format := Nat, cardinality := exactly 1 }
+      formula := none
   }
   expect_result "Conflicting inherited format" (validate_model_entity {
     entity_model spec_atom_family.1 with template := some { spec_template with
@@ -301,8 +315,9 @@ private def expect_result (label : String) (result : Except String α)
     (some "Header.Identity.ID: invalid Property occurrence count")
   let optional := { id with cardinality := ⟨0, some 1⟩ }
   let optional_value := { id with value := { id.value with cardinality := ⟨0, some 1⟩ } }
-  let numeric := { id with value := { format := Nat, cardinality := exactly 1, authority := some "SSOT" } }
-  let derived := { id with value := { id.value with authority := some "Derived" } }
+  let numeric := { id with value := { format := Nat, cardinality := exactly 1 }, formula := none }
+  let derived := { id with authority := "Derived", formula := some {
+    input := String, evaluate := fun value => value } }
   for rule in [compile_property_rule optional string_value_codec, compile_property_rule optional_value string_value_codec,
       compile_property_rule numeric nat_value_codec, compile_property_rule derived string_value_codec] do
     expect_result "The Atom-owned identity keeps its declared format, bounds and Authority"
@@ -320,8 +335,8 @@ private def expect_result (label : String) (result : Except String α)
   let task := entity_model task_template.ref
   let sample : AtomFixture := { family := .ticket, status := .str "in_work", template := some "task" }
   let slot : PropertyManifest := {
-    property := ⟨"Empty Slot"⟩, subject := .owned (.property ⟨some task.kind, Atom.content.ref.path⟩),
-    cardinality := exactly 1, value := { format := Empty, cardinality := exactly 1, authority := some "SSOT" } }
+    property := ⟨"Empty Slot"⟩, authority := "SSOT", subject := .owned (.property ⟨some task.kind, Atom.content.ref.path⟩),
+    cardinality := exactly 1, value := { format := Empty, cardinality := exactly 1 } }
   let extra (rules : List CompiledPropertyRule) : ModelEntity := { task with properties := rules ++ task.properties }
   expect_result "An unavoidable authored Empty value cannot be supplied"
     (validate_model_entity (extra [compile_property_rule slot empty_value_codec]))
@@ -341,12 +356,14 @@ private def expect_result (label : String) (result : Except String α)
       compile_property_rule narrowed_group empty_value_codec, compile_property_rule nested empty_value_codec] ++ epic.properties })
     (some "Content.Group.Empty Slot: a required authored Property cannot hold an Empty value")
   let derived_group := { group with
-    cardinality := exactly 1, value := { group.value with authority := some "Derived" } }
+    cardinality := exactly 1, authority := "Derived", formula := some {
+      input := Empty, evaluate := Empty.elim } }
   expect_result "An authored instance can omit a mandatory Derived ancestor"
     (validate_entity_instance (extra [compile_property_rule derived_group empty_value_codec,
       compile_property_rule nested empty_value_codec]) (fixture sample))
   let optional := { slot with cardinality := ⟨0, some 1⟩ }
-  let derived := { slot with value := { slot.value with authority := some "Derived" } }
+  let derived := { slot with authority := "Derived", formula := some {
+    input := Empty, evaluate := Empty.elim } }
   for rule in [compile_property_rule optional empty_value_codec, compile_property_rule derived empty_value_codec] do
     expect_result "An authored instance can omit an optional or Derived Empty value"
       (validate_entity_instance (extra [rule]) (fixture sample))
@@ -617,13 +634,13 @@ example : ¬ component_runtime_role_constraint.holds ("In-Process", some "Root R
   let basis := entity_model task_template.ref
   let version := Atom.Header.Revision.version
   let invalid_authority : PropertyManifest := {
-    version with value := { version.value with authority := some "Local" }
+    version with authority := "Local"
   }
   let changed := basis.properties.map fun rule =>
     if rule.ref == version.ref then compile_property_rule invalid_authority nat_value_codec else rule
   expect_result "Model rejects invalid Property Authority after compilation"
     (validate_model_entity { basis with properties := changed })
-    (some "Header.Revision.version: Property value Authority")
+    (some "Header.Revision.version: Property Authority")
   let override_version (rule : ValueRule Nat) : PropertyManifest := {
     version with
     subject := .owned (.property ⟨some task_template.ref, ["Header", "Revision"]⟩)
@@ -658,7 +675,7 @@ example : ¬ component_runtime_role_constraint.holds ("In-Process", some "Root R
     (validate_entity_instance task (fixture { ticket_sample with other_relations := #[blocking] }))
   expect_result "Derived Relation is refused in authored data"
     (validate_entity_instance task (fixture { ticket_sample with other_relations := #[derived] }))
-    (some "Header.Relations.blocks: Derived Property cannot be authored")
+    (some "Header.Relations.blocks: Derived Relation cannot be authored")
   let relations_with (entries : Array Json) :=
     fixture { ticket_sample with other_relations := entries }
   expect_result "A parent Relation suffices without additional Relation keys"
@@ -728,6 +745,7 @@ example : ¬ component_runtime_role_constraint.holds ("In-Process", some "Root R
     (some "Header.Relations.IS_WORK_REPORT_FOR:")
   let relation_property : PropertyManifest := {
     property := ⟨"IS_BLOCKED_BY"⟩
+    authority := "SSOT"
     subject := .owned (.property Atom.Header.relations.ref)
     cardinality := ⟨0, some 1⟩
     value := { format := String, cardinality := exactly 1 }
@@ -838,7 +856,7 @@ example : ¬ component_runtime_role_constraint.holds ("In-Process", some "Root R
       (parent_result #[atom_parent_occurrence target]) (some "Header.Relations.IS_CHILD_OF:")
   expect_result "An Atom cannot author the Derived hierarchy direction"
     (parent_result #[comp, occurrence is_parent_of.name #[.str "AN-T-4320"]])
-    (some "Header.Relations.is_parent_of: Derived Property cannot be authored")
+    (some "Header.Relations.is_parent_of: Derived Relation cannot be authored")
   expect_result "An Atom cannot author Component-to-Atom containment"
     (parent_result #[comp, occurrence contains.name #[.str "AN-T-4320"]])
     (some "Header.Relations.contains:")
@@ -917,12 +935,14 @@ private def ticket_revision_bound (scope : NodeRef) (name : String) (minimum max
     (some "Upstream Version bound: no Property in its Model scope")
   let downstream_owner : PropertyManifest := {
     property := ⟨"Task Section"⟩
+    authority := "SSOT"
     subject := .owned (.property ⟨some task_template.ref, ["Content"]⟩)
     cardinality := ⟨0, some 1⟩
     value := { cardinality := exactly 0 }
   }
   let upstream_nested : PropertyManifest := {
     property := ⟨"Upstream Field"⟩
+    authority := "SSOT"
     subject := .owned (.property ⟨some ticket_atom_family.1, ["Content", "Task Section"]⟩)
     cardinality := exactly 1
     value := { format := String, cardinality := exactly 1 }

@@ -13,6 +13,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5449@8
   - AN-S-5449@7
   - AN-S-5449@6
   - AN-S-5449@5
@@ -22,7 +23,7 @@ Relations:
   - AN-S-5449@3
 State:
   Status: active
-  Version: 8
+  Version: 9
 ---
 
 ## Summary
@@ -45,9 +46,10 @@ namespace Atom.Header.Directive.Ticket
 
 def priority : PropertyManifest where
   property := ⟨"Priority"⟩
+  authority := "SSOT"
   subject := .owned (.property Atom.Header.Directive.ticket.ref)
   after := some (Atom.Header.Directive.ticket.ref.child "Label")
-  value := { format := Int, cardinality := exactly 1, authority := some "SSOT" }
+  value := { format := Int, cardinality := exactly 1 }
 
 end Atom.Header.Directive.Ticket
 

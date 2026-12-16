@@ -13,6 +13,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5439@6
   - AN-S-5439@5
   - AN-S-5439@4
   - AN-S-5439@1
@@ -20,7 +21,7 @@ Relations:
   - AN-S-5439@3
 State:
   Status: active
-  Version: 6
+  Version: 7
 ---
 
 ## Summary
@@ -44,8 +45,9 @@ namespace Atom.Content
 
 def summary : PropertyManifest where
   property := ⟨"Summary"⟩
+  authority := "SSOT"
   subject := .owned (.property Atom.content.ref)
-  value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
+  value := { format := String, cardinality := exactly 1 }
 
 end Atom.Content
 

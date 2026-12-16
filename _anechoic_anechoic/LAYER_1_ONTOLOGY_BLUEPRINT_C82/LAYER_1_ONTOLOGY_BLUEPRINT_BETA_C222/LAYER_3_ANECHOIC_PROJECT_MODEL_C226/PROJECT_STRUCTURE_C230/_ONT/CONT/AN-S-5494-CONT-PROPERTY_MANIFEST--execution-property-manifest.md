@@ -13,6 +13,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C230
   IS_REPLACEMENT_FOR:
+  - AN-S-5494@6
   - AN-S-5494@5
   - AN-S-5494@4
   - AN-S-5494@1
@@ -20,7 +21,7 @@ Relations:
   - AN-S-5494@3
 State:
   Status: active
-  Version: 6
+  Version: 7
 ---
 
 ## Summary
@@ -43,13 +44,13 @@ namespace Component.Parameters
 
 def execution : PropertyManifest where
   property := ⟨"Execution"⟩
+  authority := "SSOT"
   subject := .owned (.property Component.parameters.ref)
   after := some (Component.parameters.ref.child "Layer")
   cardinality := exactly 1
   value := {
     format := String
     cardinality := exactly 1
-    authority := some "SSOT"
     rule := some (.closed_list ["In-Process", "Process"])
   }
 

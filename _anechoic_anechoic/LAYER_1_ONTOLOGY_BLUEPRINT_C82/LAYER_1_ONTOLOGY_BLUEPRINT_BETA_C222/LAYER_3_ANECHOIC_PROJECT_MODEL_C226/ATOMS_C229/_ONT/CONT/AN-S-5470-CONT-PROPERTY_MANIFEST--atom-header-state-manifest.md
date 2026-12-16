@@ -13,6 +13,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5470@7
   - AN-S-5470@6
   - AN-S-5470@5
   - AN-S-5470@4
@@ -21,7 +22,7 @@ Relations:
   - AN-S-5470@3
 State:
   Status: active
-  Version: 7
+  Version: 8
 ---
 
 ## Summary
@@ -45,6 +46,7 @@ namespace Atom.Header
 
 def revision : PropertyManifest where
   property := ⟨"Revision"⟩
+  authority := "SSOT"
   subject := .owned (.property Atom.header.ref)
   after := some (Atom.header.ref.child "Relations")
   cardinality := exactly 1

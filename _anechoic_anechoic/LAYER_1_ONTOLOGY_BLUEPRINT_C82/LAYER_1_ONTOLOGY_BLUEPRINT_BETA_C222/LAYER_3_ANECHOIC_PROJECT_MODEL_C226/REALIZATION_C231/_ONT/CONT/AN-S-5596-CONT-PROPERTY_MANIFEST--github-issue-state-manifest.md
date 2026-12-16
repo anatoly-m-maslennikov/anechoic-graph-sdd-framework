@@ -13,6 +13,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C231
   IS_REPLACEMENT_FOR:
+  - AN-S-5596@6
   - AN-S-5596@5
   - AN-S-5596@4
   - AN-S-5596@1
@@ -20,7 +21,7 @@ Relations:
   - AN-S-5596@3
 State:
   Status: active
-  Version: 6
+  Version: 7
 ---
 
 ## Summary
@@ -44,13 +45,13 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Issue»
 
 def state : PropertyManifest where
   property := ⟨"State"⟩
+  authority := "SSOT"
   subject := .owned (.node github_issue.ref)
   after := some ⟨some github_issue.ref, ["Title"]⟩
   cardinality := exactly 1
   value := {
     format := String
     cardinality := exactly 1
-    authority := some "SSOT"
     rule := some (.closed_list ["open", "closed"])
   }
 

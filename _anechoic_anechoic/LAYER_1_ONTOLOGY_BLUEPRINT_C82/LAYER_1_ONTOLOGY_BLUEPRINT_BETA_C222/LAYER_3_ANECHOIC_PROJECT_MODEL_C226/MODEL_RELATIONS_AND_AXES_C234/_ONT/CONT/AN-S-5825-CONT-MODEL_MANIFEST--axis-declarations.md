@@ -9,11 +9,12 @@ Context:
 Relations:
   IS_CONTAINED_BY: C234
   IS_REPLACEMENT_FOR:
+  - AN-S-5825@3
   - AN-S-5825@2
   - AN-S-5825@1
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -58,7 +59,6 @@ def AxisManifest.value (axis : AxisManifest) : ValueDeclaration where
   format := String
   rule := axis.rule
   cardinality := exactly 1
-  authority := some axis.axes.authority
 
 end Anechoic.Model
 

@@ -13,6 +13,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C231
   IS_REPLACEMENT_FOR:
+  - AN-S-5563@6
   - AN-S-5563@5
   - AN-S-5563@4
   - AN-S-5563@1
@@ -20,7 +21,7 @@ Relations:
   - AN-S-5563@3
 State:
   Status: active
-  Version: 6
+  Version: 7
 ---
 
 ## Summary
@@ -44,9 +45,10 @@ namespace «Graph/Node//Artifact//Git Artifact//Git Stash»
 
 def message : PropertyManifest where
   property := ⟨"Message"⟩
+  authority := "SSOT"
   subject := .owned (.node git_stash.ref)
   after := some ⟨some git_stash.ref, ["Commit ID"]⟩
-  value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
+  value := { format := String, cardinality := exactly 1 }
 
 end «Graph/Node//Artifact//Git Artifact//Git Stash»
 

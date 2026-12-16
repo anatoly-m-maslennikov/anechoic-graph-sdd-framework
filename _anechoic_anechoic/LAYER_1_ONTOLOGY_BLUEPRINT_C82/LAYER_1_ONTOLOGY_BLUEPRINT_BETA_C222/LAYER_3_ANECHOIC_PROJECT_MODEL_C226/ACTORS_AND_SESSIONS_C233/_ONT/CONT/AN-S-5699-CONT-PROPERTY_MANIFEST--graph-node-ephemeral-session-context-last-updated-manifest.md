@@ -13,6 +13,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C233
   IS_REPLACEMENT_FOR:
+  - AN-S-5699@7
   - AN-S-5699@6
   - AN-S-5699@5
   - AN-S-5699@4
@@ -21,7 +22,7 @@ Relations:
   - AN-S-5699@3
 State:
   Status: active
-  Version: 7
+  Version: 8
 ---
 
 ## Summary
@@ -45,12 +46,12 @@ namespace «Graph/Node//Ephemeral//Session Context»
 
 def last_updated : PropertyManifest where
   property := ⟨"Last Updated"⟩
+  authority := "SSOT"
   subject := .owned (.node session_context.ref)
   after := some ⟨some session_context.ref, ["Created At"]⟩
   value := {
     format := String
     cardinality := exactly 1
-    authority := some "SSOT"
     rule := some zoned_iso8601
   }
 

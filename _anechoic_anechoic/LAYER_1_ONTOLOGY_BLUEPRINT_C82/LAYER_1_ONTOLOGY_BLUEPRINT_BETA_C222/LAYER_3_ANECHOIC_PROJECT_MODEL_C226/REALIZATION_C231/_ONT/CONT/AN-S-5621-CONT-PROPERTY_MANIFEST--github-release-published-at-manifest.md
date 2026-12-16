@@ -13,6 +13,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C231
   IS_REPLACEMENT_FOR:
+  - AN-S-5621@7
   - AN-S-5621@6
   - AN-S-5621@5
   - AN-S-5621@4
@@ -21,7 +22,7 @@ Relations:
   - AN-S-5621@3
 State:
   Status: active
-  Version: 7
+  Version: 8
 ---
 
 ## Summary
@@ -45,12 +46,12 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Release»
 
 def published_at : PropertyManifest where
   property := ⟨"Published At"⟩
+  authority := "SSOT"
   subject := .owned (.node github_release.ref)
   after := some ⟨some github_release.ref, ["Prerelease"]⟩
   value := {
     format := String
     cardinality := exactly 1
-    authority := some "SSOT"
     rule := some zoned_iso8601
   }
 

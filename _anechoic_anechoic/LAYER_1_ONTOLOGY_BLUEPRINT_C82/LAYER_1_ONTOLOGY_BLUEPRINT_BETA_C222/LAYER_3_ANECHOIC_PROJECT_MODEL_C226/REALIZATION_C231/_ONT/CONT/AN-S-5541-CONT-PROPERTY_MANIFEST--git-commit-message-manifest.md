@@ -13,6 +13,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C231
   IS_REPLACEMENT_FOR:
+  - AN-S-5541@6
   - AN-S-5541@5
   - AN-S-5541@4
   - AN-S-5541@1
@@ -20,7 +21,7 @@ Relations:
   - AN-S-5541@3
 State:
   Status: active
-  Version: 6
+  Version: 7
 ---
 
 ## Summary
@@ -44,10 +45,11 @@ namespace «Graph/Node//Artifact//Git Artifact//Git Commit»
 
 def message : PropertyManifest where
   property := ⟨"Message"⟩
+  authority := "SSOT"
   subject := .owned (.node git_commit.ref)
   after := some ⟨some git_commit.ref, ["Committed At"]⟩
   cardinality := exactly 1
-  value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
+  value := { format := String, cardinality := exactly 1 }
 
 end «Graph/Node//Artifact//Git Artifact//Git Commit»
 

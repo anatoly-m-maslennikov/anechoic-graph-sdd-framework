@@ -13,6 +13,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5471@8
   - AN-S-5471@7
   - AN-S-5471@6
   - AN-S-5471@5
@@ -22,7 +23,7 @@ Relations:
   - AN-S-5471@3
 State:
   Status: active
-  Version: 8
+  Version: 9
 ---
 
 ## Summary
@@ -51,6 +52,7 @@ namespace Atom.Header.Revision
 
 def status : PropertyManifest where
   property := ⟨"status"⟩
+  authority := "SSOT"
   subject := .owned (.property Atom.Header.revision.ref)
   cardinality := exactly 1
   value := {

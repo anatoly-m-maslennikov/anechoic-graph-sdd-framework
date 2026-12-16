@@ -13,6 +13,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5447@8
   - AN-S-5447@7
   - AN-S-5447@6
   - AN-S-5447@5
@@ -22,7 +23,7 @@ Relations:
   - AN-S-5447@3
 State:
   Status: active
-  Version: 8
+  Version: 9
 ---
 
 ## Summary
@@ -45,8 +46,9 @@ namespace Atom.Header.Directive.Ticket
 
 def label : PropertyManifest where
   property := ⟨"Label"⟩
+  authority := "SSOT"
   subject := .owned (.property Atom.Header.Directive.ticket.ref)
-  value := { format := String, cardinality := exactly 1, authority := some "SSOT" }
+  value := { format := String, cardinality := exactly 1 }
 
 end Atom.Header.Directive.Ticket
 

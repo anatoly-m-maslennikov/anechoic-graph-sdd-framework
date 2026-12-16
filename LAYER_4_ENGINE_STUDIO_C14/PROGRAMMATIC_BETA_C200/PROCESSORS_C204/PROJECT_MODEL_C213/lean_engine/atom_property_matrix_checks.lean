@@ -102,7 +102,7 @@ private def structure_case (sample : Sample) (declaration : CompiledPropertyRule
   let name := path.getLastD ""
   let result := fun outcome probes => Json.mkObj [
     ("role", .str sample.role), ("property", .str key), ("outcome", .str outcome), ("probes", toJson (probes : Nat))]
-  if declaration.authority == some "Derived" then
+  if declaration.authority == "Derived" then
     valid s!"{key}/computed value omitted" sample sample.input
     invalid s!"{key}/computed value supplied" sample
       (put sample.input path (occurrence name #[.str "file.md"])) s!"{key}: Derived Property"
@@ -144,16 +144,16 @@ private def relation_case (sample : Sample) (compiled : CompiledEntity) (name : 
   let key := String.intercalate "." path
   let result := fun outcome probes => Json.mkObj [
     ("role", .str sample.role), ("property", .str key), ("outcome", .str outcome), ("probes", toJson (probes : Nat))]
+  if compiled.projected_relations.contains name then
+    valid s!"{key}/computed relation omitted" sample sample.input
+    invalid s!"{key}/computed relation supplied" sample (put sample.input path (occurrence name #[.str "AN-T-999"]))
+      s!"{key}: Derived Relation"
+    return result "omission accepted, authorship rejected" 2
   let some property := compiled.properties.find? (·.path == path) |
     valid s!"{key}/inapplicable relation omitted" sample sample.input
     invalid s!"{key}/inapplicable relation supplied" sample (put sample.input path (occurrence name #[.str "AN-T-999"]))
       s!"{key}: unknown Property"
     return result "inapplicable and rejected" 2
-  if property.rules.any (·.authority == some "Derived") then
-    valid s!"{key}/computed relation omitted" sample sample.input
-    invalid s!"{key}/computed relation supplied" sample (put sample.input path (occurrence name #[.str "AN-T-999"]))
-      s!"{key}: Derived Property"
-    return result "omission accepted, authorship rejected" 2
   let candidates := ["C1", "AN-S-999", "AN-T-999", "AN-C-999", "AN-S-999@1", "AN-T-999@1", "AN-C-999@1"]
   let some witness := candidates.find? fun ref =>
     property.rules.all fun rule => (rule.accepts compiled.family (.str ref)).isOk

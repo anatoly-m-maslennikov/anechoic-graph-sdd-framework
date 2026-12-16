@@ -13,6 +13,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C231
   IS_REPLACEMENT_FOR:
+  - AN-S-5750@6
   - AN-S-5750@5
   - AN-S-5750@4
   - AN-S-5750@1
@@ -20,7 +21,7 @@ Relations:
   - AN-S-5750@3
 State:
   Status: active
-  Version: 6
+  Version: 7
 ---
 
 ## Summary
@@ -44,12 +45,12 @@ namespace «Graph/Node//Artifact//SSOT//Realization/Content Artifacts/Module/Uni
 
 def form : PropertyManifest where
   property := ⟨"Form"⟩
+  authority := "SSOT"
   subject := .owned (.node unit.ref)
   cardinality := exactly 1
   value := {
     format := String
     cardinality := exactly 1
-    authority := some "SSOT"
     rule := some (.closed_list ["class", "function", "method"])
   }
 

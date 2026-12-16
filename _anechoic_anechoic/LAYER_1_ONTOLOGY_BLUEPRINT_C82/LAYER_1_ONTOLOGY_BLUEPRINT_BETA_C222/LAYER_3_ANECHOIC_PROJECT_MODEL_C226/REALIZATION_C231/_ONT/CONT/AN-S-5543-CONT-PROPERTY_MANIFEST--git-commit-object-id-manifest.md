@@ -13,6 +13,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C231
   IS_REPLACEMENT_FOR:
+  - AN-S-5543@6
   - AN-S-5543@5
   - AN-S-5543@4
   - AN-S-5543@1
@@ -20,7 +21,7 @@ Relations:
   - AN-S-5543@3
 State:
   Status: active
-  Version: 6
+  Version: 7
 ---
 
 ## Summary
@@ -45,12 +46,12 @@ namespace «Graph/Node//Artifact//Git Artifact//Git Commit»
 
 def object_id : PropertyManifest where
   property := ⟨"Object ID"⟩
+  authority := "SSOT"
   subject := .owned (.node git_commit.ref)
   cardinality := exactly 1
   value := {
     format := String
     cardinality := exactly 1
-    authority := some "SSOT"
     rule := some (.predicate (fun value => is_git_object_id value = true) (fun _ => inferInstance))
   }
 

@@ -518,8 +518,8 @@ private def model_axis_values (axis_parents : List (String × AxisManifest)) (ma
       (manifest.parent_fact.source, [("Authority", manifest.axes.authority),
         ("Ontology Level", manifest.axes.ontology_level)])) ++
     (nodes.map fun node => (node.ref.name, [("Authority", node.authority)])) ++
-    (properties.filterMap fun property => property.value.authority.map fun authority =>
-      (property_address property.ref, [("Value Authority", authority)])) ++
+    (properties.map fun property =>
+      (property_address property.ref, [("Authority", property.authority)])) ++
     (axis_parents.map fun (id, axis) =>
       (id, [("Authority", axis.axes.authority), ("Obligatoriness", axis.axes.obligatoriness)])) ++
     (relations.map fun relation => (relation_model_id relation, relation_axis_values relation)))

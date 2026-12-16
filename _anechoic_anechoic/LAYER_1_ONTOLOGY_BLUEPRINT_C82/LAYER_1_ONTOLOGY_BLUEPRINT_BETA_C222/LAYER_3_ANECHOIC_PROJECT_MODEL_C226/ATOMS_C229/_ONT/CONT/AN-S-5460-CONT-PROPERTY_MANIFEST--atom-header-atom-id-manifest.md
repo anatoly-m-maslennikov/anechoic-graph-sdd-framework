@@ -13,6 +13,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5460@9
   - AN-S-5460@8
   - AN-S-5460@7
   - AN-S-5460@6
@@ -23,7 +24,7 @@ Relations:
   - AN-S-5460@3
 State:
   Status: active
-  Version: 9
+  Version: 10
 ---
 
 ## Summary
@@ -48,12 +49,12 @@ namespace Atom.Header.Identity
 
 def id : PropertyManifest where
   property := ⟨"ID"⟩
+  authority := "SSOT"
   subject := .owned (.property Atom.Header.identity.ref)
   after := some (Atom.Header.identity.ref.child "Role")
   cardinality := exactly 1
   value := {
     format := String
-    authority := some "SSOT"
     cardinality := exactly 1
     rule := some (.predicate (fun value =>
       (let uppercase := fun (char : Char) => 'A' ≤ char && char ≤ 'Z'

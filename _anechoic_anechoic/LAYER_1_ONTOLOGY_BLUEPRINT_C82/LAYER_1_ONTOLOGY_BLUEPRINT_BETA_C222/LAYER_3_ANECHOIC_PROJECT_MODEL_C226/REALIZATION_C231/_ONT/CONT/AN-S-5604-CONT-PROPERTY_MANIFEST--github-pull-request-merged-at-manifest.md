@@ -13,6 +13,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C231
   IS_REPLACEMENT_FOR:
+  - AN-S-5604@7
   - AN-S-5604@6
   - AN-S-5604@5
   - AN-S-5604@4
@@ -21,7 +22,7 @@ Relations:
   - AN-S-5604@3
 State:
   Status: active
-  Version: 7
+  Version: 8
 ---
 
 ## Summary
@@ -45,12 +46,12 @@ namespace «Graph/Node//Artifact//GitHub Artifact//GitHub Pull Request»
 
 def merged_at : PropertyManifest where
   property := ⟨"Merged At"⟩
+  authority := "SSOT"
   subject := .owned (.node github_pull_request.ref)
   after := some ⟨some github_pull_request.ref, ["Head Commit ID"]⟩
   value := {
     format := String
     cardinality := exactly 1
-    authority := some "SSOT"
     rule := some zoned_iso8601
   }
 
