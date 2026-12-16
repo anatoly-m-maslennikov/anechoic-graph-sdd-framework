@@ -1,0 +1,74 @@
+---
+atom_family: TKT
+atom_id: AN-T-4514
+container:
+  component: C14
+priority: 2
+context:
+  template: task
+  label: Epic
+state:
+  status: draft
+  version: 1
+  updated_at: '2026-12-16T14:35:57Z'
+---
+
+## Summary
+
+Rebuild Engine Studio for v0.6
+
+## Task
+
+Map the Programmatic Beta Studio from the compiled Model, Project Structure, and Formal Specs. Use that map to rebuild Studio in vertical slices. Start with the ANECHOIC Loader. Compare extracting it from Current with a small new implementation under the same Contract.
+
+## Decomposition
+
+### Map Beta Studio from declarations to code
+
+Use the [Beta formal inventory](../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/_SPEC/FORMAL_LEAN/README.md) as the starting point. Pin the exact Model, Structure, Spec revisions, and source commit. Derive the Component and API Endpoint inventory from the declarations. Record Draft and Active status.
+
+The starting map is C200 Programmatic Beta with these owners. Verify the map against the formal inventory before changing it.
+
+- C201 Engine Runtime owns bootstrap, service startup and supervision, and scheduling.
+- C202 DB Server owns database create, open, SQL execution, and health. C209 DB Adapter and C210 File Adapter expose the shared RO and RW modes. Map catalog installation and maintenance to their declared owner.
+- C203 Source Loaders contains C211 ANECHOIC Loader and C212 Implementation Loader. They share the watcher and stage their inputs independently.
+- C204 Processors contains C213 Project Model, C214 Project Structure, C215 Architecture, C216 Implementation Analysis, and C217 Atom and Relation Projection. Map the work to each processor's published inputs and outputs.
+- C205 Tools contains C218 Atom Revision Lifecycle Tools, C219 Component Lifecycle, and C220 Spec Bind Lifecycle. C206 API Backend contains C221 IWE Console Services. C207 MCP and C208 IWE Console use the Backend.
+
+For each mapped source region, identify its owning Component and, where applicable, its Endpoint by ID. Record the exported handler, callers, access, side effects, Contract, Solution, and verification evidence.
+
+Reuse the Realization Graph and Spec Bind checks from [AN-T-4321](AN-T-4321@1-draft-EPIC--lean-spec-and-realization-validation.md).
+
+Use a Component for a distinct responsibility with its own boundary. Use an Endpoint for a callable capability of that Component. A Basic Endpoint owns its full implementation. An Endpoint with sub-endpoints owns its own logic and calls. Each sub-endpoint owns its source region.
+
+Apply authored size standards to those regions. Keep private helpers with their owner. Apply inherited Method Standards, governing Policies, and the Behavior Traits adopted by each Contract or Solution.
+
+Check the Contract first for inputs, outcomes, and effects. Check the Solution for branches, calls, and error delivery. Reference the compiled Model for Model rules. Record gaps, overlaps, undeclared effects, unresolved calls, and Current code the v0.6 slice can retire.
+
+### Deliver the ANECHOIC Loader as the first slice
+
+Use C211's [load_anechoic Contract](../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/SOURCE_LOADERS_C203/ANECHOIC_LOADER_C211/01_draft/AN-S-5352@2-draft-SPEC-ENTRY_MANIFEST--load-anechoic.md) and the [proposed Beta catalog](../AN-T-3463-EPIC--move-dbt-style-data-pipelines-into-duckdb/ASSETS/01_draft/AN-T-4513@1-draft-SPEC_PROPOSAL--define-the-programmatic-beta-project-database-schema.md) as the comparison basis. Resolve differences between the Contract, Solution, and Table DDL before implementation.
+
+The catalog names `anechoic_loader.stg_ops_ingestion_issues_atoms`. C211 has Draft Table DDL for staged Atoms and load attempts. Supply the exact ingestion-issue Table DDL before the staging test.
+
+After bootstrap, consume events from the shared watcher and run initial and incremental capture. Parse the carrier format and stage filename, filepath, header JSON, and content JSON through the RW DB Adapter. Write ingestion issues and attempt outcomes to C211's own tables.
+
+C217 validates Atoms against the Model and publishes the Atom projection. C202 executes the SQL.
+
+Compare two implementations on the same fixtures.
+
+1. **Extract existing code.** Inspect C30's [Rust carrier parser and event source](../../../../LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/atom_ingest/src/atom_ingest__shared.rs) and C59's [path-delta staging](../../../../LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/kernel_runtime/atom_staging.py). Keep the parts that fit the C211 Contract.
+
+   The C59 staging function currently takes a Model hash and writes containment and admission fields. The C30 standalone path opens a separate capture database.
+
+2. **Build a narrow loader.** Use the shared watcher, a format parser, and the DB Adapter. Reuse individual parser or watcher modules where they fit. Choose this path if extracting the kernel code keeps unnecessary dependencies or requires more work to isolate and verify.
+
+Use a disposable Project and the real Beta staging catalog to select the path. Test an initial load, create, edit, move, delete, malformed format, parseable content that violates the Model, and database failure.
+
+Read back staging rows, issues, and attempt outcomes. Check the same committed state after a full scan and the equivalent incremental sequence. On failure, deliver the declared error and record only confirmed effects.
+
+## Definition of Done
+
+- Each v0.6 Component and Endpoint in scope has a verified declaration and an exact source binding or an explicit implementation gap. Every bound region has an owner. Lean, source checks, and execution controls provide evidence for the claimed behavior.
+- The C211 decision records the source and fixture evidence for reuse or a fresh implementation. The selected loader passes the shared fixture set and writes only its declared staging and operational records.
+- The first local Studio slice shows Runtime startup, a source change through C211, and the resulting staged input read by C217. Record what remains for later slices.
