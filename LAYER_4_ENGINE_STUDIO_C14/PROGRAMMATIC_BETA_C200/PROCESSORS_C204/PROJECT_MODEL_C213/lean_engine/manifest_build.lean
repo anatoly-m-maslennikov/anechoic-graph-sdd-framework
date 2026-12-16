@@ -125,4 +125,45 @@ def compile_manifest_module (run : Array String → IO IO.Process.Output)
   try decode_outcome (← IO.ofExcept (Json.parse (← IO.FS.readFile receipt))) destination
   catch error => return .compiler_failure "read_outcome" error.toString
 
+structure EffectiveManifestImports where
+  modules : Array Import
+  loaded : Lean.ImportState
+
+def extend_manifest_imports (basis : Option EffectiveManifestImports) (modules : List Name) :
+    IO (ManifestStep EffectiveManifestImports (String × String)) := do
+  let additions : Array Import := modules.toArray.map fun name => { module := name }
+  let effective := (basis.map (·.modules)).getD #[] ++ additions
+  try
+    Lean.withImporting do
+      let action := Lean.importModulesCore additions
+      let (_, loaded) ← match basis with
+        | none => action.run
+        | some previous => action.run previous.loaded
+      let _ ← Lean.finalizeImport loaded effective {} 0 false false
+      return .accepted ⟨effective, loaded⟩
+  catch error =>
+    let detail := error.toString
+    if detail.startsWith "import " && (detail.splitOn " failed, environment already contains ").length > 1 then
+      return .rejected detail
+    return .stopped ("load_effective_model", detail)
+
+def compile_manifest_addition (run : Array String → IO IO.Process.Output) (runner : System.FilePath)
+    (basis : Option EffectiveManifestImports) (module_name : Name)
+    (source destination receipt : System.FilePath) :
+    IO (ManifestStep EffectiveManifestImports (String × String)) := do
+  match ← compile_manifest_module run runner module_name source destination receipt with
+  | .manifest_rejected issue => return .rejected issue
+  | .compiler_failure phase issue => return .stopped (phase, issue)
+  | .compiled =>
+    let result ← extend_manifest_imports basis [module_name]
+    if let .accepted _ := result then return result
+    try
+      let object := destination.toString
+      let outputs : List System.FilePath :=
+        [destination, ⟨object ++ ".private"⟩, ⟨object ++ ".server"⟩, destination.withExtension "ir"]
+      for path in outputs do
+        if ← path.pathExists then IO.FS.removeFile path
+    catch error => return .stopped ("write_module", error.toString)
+    return result
+
 end Anechoic.Model.Stage2

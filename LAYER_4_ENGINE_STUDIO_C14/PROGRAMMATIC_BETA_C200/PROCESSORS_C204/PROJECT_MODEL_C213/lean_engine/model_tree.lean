@@ -500,7 +500,7 @@ private def relation_reverses (originals : List Relation) (counterparts : List R
     if names.contains counterpart.name || reverses.contains counterpart.model_id then
       throw s!"{counterpart.name}: expected one distinct reverse name per Relation"
     names := names.insert counterpart.name
-    reverses := reverses.insert counterpart.model_id counterpart
+    reverses := reverses.insert counterpart.model_id { counterpart with original }
   return reverses
 
 #guard (relation_reverses [contains_recursively] [is_recursively_contained_by]).isOk

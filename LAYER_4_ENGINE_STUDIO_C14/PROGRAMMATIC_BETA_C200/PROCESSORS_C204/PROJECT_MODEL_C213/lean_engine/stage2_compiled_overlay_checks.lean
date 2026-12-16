@@ -33,28 +33,36 @@ private def compile_error (result : IO.Process.Output) : ModelCompileError :=
   let diagnostic := result.stdout ++ result.stderr
   if result.exitCode == 1 then .manifest_rejected diagnostic else .compiler_unavailable diagnostic
 
-private def compile_manifest (root : System.FilePath) (entry : ModelContribution) :
-    IO (Except ModelCompileError Unit) := do
+private def compile_manifest (root : System.FilePath) (entry : ModelContribution)
+    (basis : Option EffectiveManifestImports) :
+    IO (Except ModelCompileError EffectiveManifestImports) := do
   let module_name := entry.module_name.toString
   let source := root / s!"{module_name}.lean"
   let destination := root / s!"{module_name}.olean"
   let receipt := root / s!"{module_name}.outcome.json"
   let runner := (← IO.currentDir) / "run_canonical_manifest.lean"
   IO.FS.writeFile source entry.code
-  match ← compile_manifest_module (run_lean root) runner entry.module_name source destination receipt with
-  | .compiled => return .ok ()
-  | .manifest_rejected diagnostic => return .error (.manifest_rejected diagnostic)
-  | .compiler_failure phase diagnostic => return .error (.compiler_unavailable s!"{phase}: {diagnostic}")
+  match ← compile_manifest_addition (run_lean root) runner basis entry.module_name source destination receipt with
+  | .accepted effective => return .ok effective
+  | .rejected diagnostic => return .error (.manifest_rejected diagnostic)
+  | .stopped (phase, diagnostic) => return .error (.compiler_unavailable s!"{phase}: {diagnostic}")
 
 private def compile (model : List ModelContribution) : IO (Except ModelCompileError ProjectModelPin) :=
   IO.FS.withTempDir fun root => do
-    let mut pending ← model.mapM fun manifest => do pure (manifest, ← required_imports manifest)
-    for _ in [:model.length] do
-      let some (entry, _) := pending.find? (fun (_, imports) =>
-        !imports.any (fun dependency => pending.any (fun (candidate, _) => candidate.module_name == dependency)))
-        | return .error (.manifest_rejected "Fixture compiler received an import cycle")
-      if let .error error ← compile_manifest root entry then return .error error
-      pending := pending.filter (fun (candidate, _) => candidate.module_name != entry.module_name)
+    let paths ← Lean.searchPathRef.get
+    Lean.searchPathRef.set (root :: paths)
+    try
+      let mut pending ← model.mapM fun manifest => do pure (manifest, ← required_imports manifest)
+      let mut effective := none
+      for _ in [:model.length] do
+        let some (entry, _) := pending.find? (fun (_, imports) =>
+          !imports.any (fun dependency => pending.any (fun (candidate, _) => candidate.module_name == dependency)))
+          | return .error (.manifest_rejected "Fixture compiler received an import cycle")
+        match ← compile_manifest root entry effective with
+        | .ok next => effective := some next
+        | .error error => return .error error
+        pending := pending.filter (fun (candidate, _) => candidate.module_name != entry.module_name)
+    finally Lean.searchPathRef.set paths
     let imports := String.join (model.map fun item => s!"import {item.module_name}\n")
     let additions := model.filterMap fun item =>
       item.template_id.map (fun _ => item.module_name.toString)

@@ -23,6 +23,7 @@ structure AtomFixture where
   node_kind : Json := .str "Atom"
   role : Option String := none
   updated_at : Option Json := none
+  revision_extra : Array Json := #[]
   template : Option String := none
   omit_template : Bool := false
   omit_viewpoint : Bool := false
@@ -50,7 +51,7 @@ def fixture (sample : AtomFixture := {}) : Json :=
     occurrence "Identity" #[] identity,
     occurrence "Relations" #[] (sample.parent_relations ++ sample.other_relations),
     occurrence "Revision" #[] (#[occurrence "status" #[sample.status], occurrence "version" #[sample.version]] ++
-      sample.updated_at.toArray.map (fun value => occurrence "updated_at" #[value]))
+      sample.updated_at.toArray.map (fun value => occurrence "updated_at" #[value]) ++ sample.revision_extra)
   ]
   let canonical_tier : Int := if sample.template == some "solution" || sample.template == some "axiom" then 0 else 1
   let default_tier := if sample.family == .spec then some (toJson canonical_tier) else none

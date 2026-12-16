@@ -87,6 +87,17 @@ def check_schedule(command, scratch, missing_source):
         records[first] = (Path(layer) / "CycleA.lean", 3, [second])
         records[second] = (Path(layer) / "CycleB.lean", 3, [first])
         paths.update({name: records[name][0] for name in (first, second)})
+        conflict = f"{layer}.LateConflict"
+        after = f"{layer}.Next"
+        consumer = f"{layer}.UsesConflict"
+        for name, code, imports in [
+            (conflict, "def independent := false\n", []),
+            (after, f"import {independent}\ndef next := independent\n", [independent]),
+            (consumer, f"import {conflict}\ndef uses_conflict := independent\n", [conflict]),
+        ]:
+            paths[name] = Path(*name.split(".")).with_suffix(".lean")
+            records[name] = paths[name], 3, imports
+            (sources / paths[name]).write_text(code)
     (sources / paths[independent]).write_text("def independent := true\n")
     graph, rejected = _check_import_graph(records)
     warnings = StringIO()
@@ -97,7 +108,10 @@ def check_schedule(command, scratch, missing_source):
             assert not (scratch / paths[independent].with_suffix(".olean")).exists()
         else:
             retained = _compile_manifests(command, scratch, sources, env, graph, paths, records, rejected)
-            assert retained == {independent}
+            assert retained == {independent, after}
+            assert "environment already contains 'independent'" in rejected[conflict]
+            assert not (scratch / paths[conflict].with_suffix(".olean")).exists()
+            assert "imports skipped Manifests" in rejected[consumer]
             assert "imports skipped Manifests" in rejected[dependent]
             assert "import cycle" in rejected[first] and "import cycle" in rejected[second]
     assert "Type mismatch" in warnings.getvalue()

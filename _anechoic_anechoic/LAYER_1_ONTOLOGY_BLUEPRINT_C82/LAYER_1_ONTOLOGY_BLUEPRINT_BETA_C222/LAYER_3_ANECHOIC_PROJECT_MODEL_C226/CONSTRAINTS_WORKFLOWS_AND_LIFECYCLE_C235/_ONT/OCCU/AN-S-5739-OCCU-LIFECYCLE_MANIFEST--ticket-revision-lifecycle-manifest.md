@@ -9,6 +9,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C235
   IS_REPLACEMENT_FOR:
+  - AN-S-5739@8
   - AN-S-5739@7
   - AN-S-5739@6
   - AN-S-5739@5
@@ -18,7 +19,7 @@ Relations:
   - AN-S-5739@3
 State:
   Status: active
-  Version: 8
+  Version: 9
 ---
 
 ## Summary
@@ -30,7 +31,7 @@ Ticket Revision Lifecycle Manifest
 Ticket revisions start in Draft. The default destination from Draft is In Queue.
 They can move between applicable Current statuses, including reopening from Complete.
 Direct Archive ends the lifecycle even when there is no successor.
-Follow is_parent_of from the selected Task through every descendant Atom, including non-Task Atoms. Every live descendant Task must be Done or Canceled.
+A Task can move to Archived while its descendants are unfinished. The move leaves their statuses unchanged.
 Use the same Current group for Ticket transitions and uniqueness.
 
 ## Formal Manifest
@@ -47,24 +48,6 @@ open Anechoic.RelationModel
 inductive TicketRevisionKind where
   | task | issue | asset
   deriving DecidableEq
-
-inductive ArchiveDescendant where
-  | task (status : String) (children : List ArchiveDescendant)
-  | other (children : List ArchiveDescendant)
-
-def descendant_tasks_finished : List ArchiveDescendant → Bool
-  | [] => true
-  | .task status children :: siblings =>
-    (status == "done" || status == "canceled" || status == "archived") &&
-      descendant_tasks_finished children && descendant_tasks_finished siblings
-  | .other children :: siblings => descendant_tasks_finished children && descendant_tasks_finished siblings
-
-def check_ticket_direct_archive (kind : TicketRevisionKind) (destination : String)
-    (descendants : Option (List ArchiveDescendant)) : Except String Unit := do
-  if kind == .task && destination == "archived" then
-    let some children := descendants | throw "Task Archive requires the complete descendant tree"
-    unless descendant_tasks_finished children do
-      throw "Task Archive requires every live descendant Task to be Done or Canceled"
 
 def ticket_revision_lifecycle : LifecycleManifest where
   subject := ticket_atom_parent.source

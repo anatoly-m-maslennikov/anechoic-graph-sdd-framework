@@ -13,13 +13,14 @@ Context:
 Relations:
   IS_CONTAINED_BY: C234
   IS_REPLACEMENT_FOR:
+  - AN-S-5486@5
   - AN-S-5486@4
   - AN-S-5486@3
   - AN-S-5486@1
   - AN-S-5486@2
 State:
   Status: active
-  Version: 5
+  Version: 6
 ---
 
 ## Summary
@@ -38,6 +39,7 @@ import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_ma
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_RELATIONS_AND_AXES_C234.model_manifest_relation_declarations
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_RELATIONS_AND_AXES_C234.model_manifest_axis_declarations
 namespace Anechoic.RelationModel
+open Anechoic.Model
 
 def authority_values : List String := ["SSOT", "Derived"]
 

@@ -95,27 +95,75 @@ private def check_template (source : BlockOrigin) (kind : Option Name) :
   if let some issue := source_declaration_issue source.template source.declaration_kind kind then
     throwError "{source.manifest}: {issue}"
 
-private def command_kinds (path : System.FilePath) (code : String) :
-    Elab.Command.CommandElabM (List Name) := do
+private def manifest_commands (path : System.FilePath) (code : String) :
+    Elab.Command.CommandElabM (List Syntax) := do
   let env ← getEnv
   let options ← getOptions
   let input := Parser.mkInputContext code path.toString
   let mut state : Parser.ModuleParserState := {}
-  let mut kinds := #[]
+  let mut commands := #[]
   repeat
     let (command, next, messages) := Parser.parseCommand input { env, options } state {}
     if messages.hasErrors then
-      throwError "{path}: could not parse Property Manifest commands"
-    if command.isOfKind `Lean.Parser.Command.eoi then
-      break
+      throwError "{path}: could not parse Manifest commands"
+    if command.isOfKind `Lean.Parser.Command.eoi then break
     state := next
-    if command.isOfKind `Lean.Parser.Command.declaration then
-      kinds := kinds.push command[1].getKind
-    else unless command.isOfKind `Lean.Parser.Command.namespace ||
-        command.isOfKind `Lean.Parser.Command.end ||
-        command.isOfKind `Lean.Parser.Command.open do
-      kinds := kinds.push command.getKind
-  return kinds.toList
+    commands := commands.push command
+  return commands.toList
+
+private def command_kinds (commands : List Syntax) : List Name :=
+  commands.filterMap fun command =>
+    if command.isOfKind `Lean.Parser.Command.declaration then some command[1].getKind
+    else if [`Lean.Parser.Command.namespace, `Lean.Parser.Command.end,
+        `Lean.Parser.Command.open].contains command.getKind then none
+    else some command.getKind
+
+private def enclosing_namespaces : Name → List Name
+  | .anonymous => [.anonymous]
+  | name@(.str parent _) | name@(.num parent _) => name :: enclosing_namespaces parent
+
+private def declaration_scopes (commands : List Syntax) : List (List String) := Id.run do
+  let mut scopes : List (Name × List Name) := [(.anonymous, [])]
+  let mut declarations := []
+  for command in commands do
+    let (current, opened) := scopes.head!
+    match command.getKind with
+    | `Lean.Parser.Command.namespace =>
+      scopes := (current ++ command[1].getId, opened) :: scopes
+    | `Lean.Parser.Command.section =>
+      scopes := (current, opened) :: scopes
+    | `Lean.Parser.Command.end =>
+      scopes := scopes.tail
+    | `Lean.Parser.Command.open =>
+      if command[1].isOfKind `Lean.Parser.Command.openSimple then
+        let names := command[1][0].getArgs.toList.map Syntax.getId
+        let candidates := (enclosing_namespaces current).flatMap fun parent =>
+          names.map (parent ++ ·)
+        scopes := (current, candidates ++ opened) :: scopes.tail
+    | `Lean.Parser.Command.declaration =>
+      declarations := ((enclosing_namespaces current ++ opened).map Name.toString) :: declarations
+    | _ => pure ()
+  return declarations.reverse
+
+private def parent_namespace_issue (namespaces : List String) (scopes : List (List String)) : Option String :=
+  if scopes.all (fun scope => namespaces.any scope.contains) then none
+  else some s!"open the wider parent namespace {namespaces} before declaring the Manifest"
+
+#guard (parent_namespace_issue ["Anechoic.Model.Atom"] [["Anechoic.Model.Atom", "Anechoic.Model"]]).isNone
+#guard (parent_namespace_issue ["Anechoic.Model.Atom"] [["Anechoic.Model"]]).isSome
+#guard (parent_namespace_issue ["Anechoic.Model.Atom"] [["Anechoic.Model.Atom"], ["Anechoic.Model"]]).isSome
+
+run_cmd do
+  let parent := ["Model.Parent"]
+  for (source, valid) in [
+    ("open Model.Parent\ndef child := 1", true),
+    ("namespace Model.Parent\ndef child := 1\nend Model.Parent", true),
+    ("def child := Model.Parent.value\nopen Model.Parent", false),
+    ("section\nopen Model.Parent\nend\ndef child := 1", false),
+    ("-- open Model.Parent\ndef child := 1", false)] do
+    let commands ← manifest_commands "parent-open-fixture.lean" source
+    unless (parent_namespace_issue parent (declaration_scopes commands)).isNone == valid do
+      throwError "Incorrect wider parent namespace check for {source}"
 
 private def check_property_commands (path : System.FilePath) :
     Elab.Command.CommandElabM Unit := do
@@ -123,7 +171,8 @@ private def check_property_commands (path : System.FilePath) :
   let carrier := (path.parent.getD ".") / evidence.carrier
   let text ← IO.FS.readFile carrier
   let source ← IO.ofExcept (Stage2.formal_lean_source text "Formal Manifest")
-  if let some issue := property_manifest_validation.check (← command_kinds path (manifest_code_and_imports source).1) then
+  let commands ← manifest_commands path (manifest_code_and_imports source).1
+  if let some issue := property_manifest_validation.check (command_kinds commands) then
     throwError "{path}: {issue}"
 
 private def check_property_namespace (origin : BlockOrigin) (decl_name : Name) :
@@ -416,8 +465,10 @@ private def direct_manifest_imports (origins : Array BlockOrigin) :
   return (owners, imports)
 
 private def wider_manifest_imports (placements property_placements : List (String × String × String))
-    (direct : List (String × List String)) : Except String (List (String × List String)) := do
+    (direct : List (String × List String)) :
+    Except String (List (String × List String) × Std.HashMap String String) := do
   let mut imports : Std.HashMap String (List String) := {}
+  let mut parents : Std.HashMap String String := {}
   for (key, providers) in direct do
     imports := imports.insert key providers
   let mut placement_owners : Std.HashMap String String := ({} : Std.HashMap String String).insert "Model" "model-manifest.md"
@@ -432,9 +483,10 @@ private def wider_manifest_imports (placements property_placements : List (Strin
     if let some provider := placement_owners[parent]? then
       if provider != path then
         imports := imports.insert path (provider :: imports[path]?.getD [])
+        parents := parents.insert path provider
     else
       throw s!"{path}: no formal Manifest owns wider parent {parent}"
-  return direct.map fun (path, _) => (path, (imports[path]?.getD []).eraseDups)
+  return (direct.map (fun (path, _) => (path, (imports[path]?.getD []).eraseDups)), parents)
 
 private def manifest_import_issue (expected actual : List String) : Option String :=
   if !actual.Nodup then some "repeated Manifest import"
@@ -479,13 +531,17 @@ private def emit_boilerplate_input (raw : Option String)
 private def check_manifest_import_lists (metadata : String)
     (placements property_placements : List (String × String × String)) (statements : Option String) :
     IO Unit := do
-  let rows : List (String × String × List String × List String) ←
+  let rows : List (String × String × List String × List String × List String × List (List String)) ←
     IO.ofExcept (Json.parse metadata >>= fromJson?)
-  let required ← IO.ofExcept (wider_manifest_imports placements property_placements
-    (rows.map fun (path, _, _, direct) => (path, direct)))
+  let (required, parents) ← IO.ofExcept (wider_manifest_imports placements property_placements
+    (rows.map fun (path, _, _, direct, _, _) => (path, direct)))
   let mut headers : Std.HashMap String (String × List String) := {}
   let mut paths : Std.HashMap String String := {}
-  for (path, module_import, imports, _) in rows do
+  let mut parent_namespaces : Std.HashMap String (List String) := {}
+  let mut declaration_namespaces : Std.HashMap String (List (List String)) := {}
+  for (path, module_import, imports, _, namespaces, scopes) in rows do
+    parent_namespaces := parent_namespaces.insert path namespaces
+    declaration_namespaces := declaration_namespaces.insert path scopes
     if let some previous := paths[module_import]? then
       unless previous == path do
         throw (IO.userError s!"{path}: Manifest module {module_import} also names {previous}")
@@ -501,6 +557,11 @@ private def check_manifest_import_lists (metadata : String)
       pure name
     if let some issue := manifest_import_issue expected actual then
       issues := s!"{path}: {issue}" :: issues
+    if let some parent := parents[path]? then
+      let namespaces := parent_namespaces[parent]?.getD []
+      let scopes := declaration_namespaces[path]?.getD []
+      if let some issue := parent_namespace_issue namespaces scopes then
+        issues := s!"{path}: {issue} from {parent}" :: issues
   unless issues.isEmpty do
     throw (IO.userError (String.intercalate "\n" issues.reverse))
   emit_boilerplate_input statements (placements ++ property_placements)
@@ -513,14 +574,27 @@ private def check_manifest_imports (origins : Array BlockOrigin)
   let (owners, imports) ← direct_manifest_imports origins
   let edsl := (origins.filter (·.group_name == `lean_edsl)).toList.map
     (fun origin => manifest_import_path origin.manifest)
-  let rows := (origins.map fun origin =>
+  let env ← getEnv
+  let rows ← origins.toList.mapM fun origin => do
     let path := manifest_import_path origin.manifest
     let explicit := if origin.template == "node_manifest" then ["property-manifest.md"] else []
     let providers := imports[path]?.getD []
     let direct := if [`lean_edsl, `anechoic_abstract_model].contains origin.group_name then providers
       else providers.filter (!edsl.contains ·)
-    (path, origin.module_import, origin.declared_imports, explicit ++ direct)).toList.eraseDups
-  let metadata := Syntax.mkStrLit (toJson rows).compress
+    let some index := env.getModuleIdx? origin.module_name
+      | throwError "{path}: missing compiled Manifest module"
+    let declarations := env.header.moduleData[index]!.constants.toList.filter fun decl =>
+      owners[decl.name]? == some path
+    let canonical := declarations.filter fun decl => (declared_template decl.type).isSome
+    let namespaces := ((if canonical.isEmpty then declarations else canonical).map fun decl =>
+      (privateToUserName decl.name).getPrefix.toString).eraseDups
+    let evidence ← manifest_evidence origin.manifest
+    let carrier := origin.manifest.parent.getD "." / evidence.carrier
+    let text ← IO.FS.readFile carrier
+    let code ← IO.ofExcept (Stage2.formal_lean_source text "Formal Manifest")
+    let scopes := declaration_scopes (← manifest_commands origin.manifest (manifest_code_and_imports code).1)
+    return (path, origin.module_import, origin.declared_imports, explicit ++ direct, namespaces, scopes)
+  let metadata := Syntax.mkStrLit (toJson rows.eraseDups).compress
   let placements ← placement_facts.mapM fun (path, name) => do
     let key := Syntax.mkStrLit (manifest_import_path path)
     let fact := mkIdent name
@@ -559,6 +633,7 @@ private def checked_relation_catalog (owners : Std.HashMap Name String)
     (relations : Array (System.FilePath × Name)) (counterparts : Array Name) :
     MetaM (Std.HashMap String (String × Expr)) := do
   let mut relation_catalog : Std.HashMap String (String × Expr) := {}
+  let mut original_values : Std.HashMap String Expr := {}
   let originals : Array (String × Expr × Option Expr) := relations.map fun (path, name) =>
     (manifest_import_path path, mkConst name, none)
   let reverse_directions : Array (String × Expr × Option Expr) := counterparts.map fun name =>
@@ -570,10 +645,28 @@ private def checked_relation_catalog (owners : Std.HashMap Name String)
     let relation_name ← dependency_text ``Relation.name value
     let authority ← dependency_text ``Relation.authority value
     relation_catalog := relation_catalog.insert relation_name (provider, value)
-    let original_name ← original.mapM (dependency_text ``Relation.name)
+    let original_name ← original.mapM fun embedded => do
+      let name ← dependency_text ``Relation.name embedded
+      let some canonical := original_values[name]?
+        | throwError "{provider}: counterpart {relation_name} names an undeclared original {name}"
+      unless ← Meta.isDefEq embedded canonical do
+        throwError "{provider}: counterpart {relation_name} must reverse the declared original {name}"
+      pure name
+    if original.isNone then original_values := original_values.insert relation_name value
     bindings := ⟨provider, relation_name, authority, original_name⟩ :: bindings
   check_relation_bindings bindings
   return relation_catalog
+
+private def stale_contains_for_check : RelationCounterpart :=
+  { contains with original := { is_contained_by with acyclic := !is_contained_by.acyclic } }
+
+run_cmd Elab.Command.liftTermElabM do
+  let invalid := checked_relation_catalog {} #[("fixture.md", ``is_contained_by)] #[``stale_contains_for_check]
+  let issue ← try pure (some (← invalid)) catch error => do
+    let detail ← error.toMessageData.toString
+    unless (detail.splitOn "must reverse the declared original").length > 1 do throw error
+    pure none
+  unless issue.isNone do throwError "A Counterpart accepted different metadata from its original"
 
 private def check_node_dependencies (owners : Std.HashMap Name String) (authored_unowned : Std.HashSet Name)
     (origins : Array BlockOrigin)

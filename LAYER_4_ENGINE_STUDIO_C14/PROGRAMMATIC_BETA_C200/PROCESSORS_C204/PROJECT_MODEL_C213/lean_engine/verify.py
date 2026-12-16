@@ -339,7 +339,7 @@ def _compile_manifests(command, scratch, sources, env, graph, paths, manifests, 
     if not accepted:
         raise ValueError("No Canonical L3 Manifest compiled successfully")
     baseline.update(accepted)
-    print(f"PASS {len(baseline)} independently compiled Manifest modules ({len(rejected)} skipped)", flush=True)
+    print(f"PASS {len(baseline)} admitted Manifest modules ({len(rejected)} skipped)", flush=True)
     return baseline
 
 

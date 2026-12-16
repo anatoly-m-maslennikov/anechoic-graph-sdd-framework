@@ -32,17 +32,25 @@ def main (args : List String) : IO Unit := do
   let roster := batch.entries.map (·.dependencies)
   let candidates := batch.entries.filterMap fun entry =>
     if entry.ready then some (entry.dependencies, entry.file) else none
-  let result ← apply_manifests batch.basis roster candidates () fun _ entry file => do
-    let source := sources / file
-    let destination := (System.FilePath.mk scratch / file).withExtension "olean"
-    let receipt := destination.withExtension "outcome.json"
-    match ← compile_manifest_module run (sources / "run_canonical_manifest.lean") entry.module_name
-        source destination receipt with
-    | .compiled => return .accepted ()
-    | .manifest_rejected diagnostic => return .rejected diagnostic
-    | .compiler_failure phase diagnostic => return .stopped <| Json.mkObj [
-        ("source", toJson source.toString), ("phase", toJson phase), ("diagnostic", toJson diagnostic)]
-  IO.FS.writeFile response (Json.mkObj [
-    ("accepted", toJson (result.accepted.map (·.module_name))),
-    ("skipped", toJson (result.skipped.map fun (entry, issue) => report_skip entry issue)),
-    ("stopped", toJson result.stopped)]).compress
+  let write_result := fun (accepted skipped : List Json) (stopped : Option Json) =>
+    IO.FS.writeFile response (Json.mkObj [
+      ("accepted", toJson accepted), ("skipped", toJson skipped), ("stopped", toJson stopped)]).compress
+  let failure := fun (source phase diagnostic : String) => Json.mkObj [
+    ("source", toJson source), ("phase", toJson phase), ("diagnostic", toJson diagnostic)]
+  match ← extend_manifest_imports none (batch.basis.map (·.module_name)) with
+  | .rejected issue =>
+    write_result [] [] (some (failure "Canonical foundation" "load_effective_model" issue))
+  | .stopped (phase, issue) =>
+    write_result [] [] (some (failure "Canonical foundation" phase issue))
+  | .accepted basis =>
+    let result ← apply_manifests batch.basis roster candidates basis fun effective entry file => do
+      let source := sources / file
+      let destination := (System.FilePath.mk scratch / file).withExtension "olean"
+      let receipt := destination.withExtension "outcome.json"
+      match ← compile_manifest_addition run (sources / "run_canonical_manifest.lean") (some effective)
+          entry.module_name source destination receipt with
+      | .accepted next => return .accepted next
+      | .rejected issue => return .rejected issue
+      | .stopped (phase, issue) => return .stopped (failure source.toString phase issue)
+    write_result (result.accepted.map (fun entry => toJson entry.module_name))
+      (result.skipped.map fun (entry, issue) => report_skip entry issue) result.stopped
