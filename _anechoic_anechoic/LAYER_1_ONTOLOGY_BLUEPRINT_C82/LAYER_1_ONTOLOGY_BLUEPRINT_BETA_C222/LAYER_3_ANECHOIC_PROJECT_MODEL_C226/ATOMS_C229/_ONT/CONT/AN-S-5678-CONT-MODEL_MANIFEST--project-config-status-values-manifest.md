@@ -9,6 +9,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5678@6
   - AN-S-5678@5
   - AN-S-5678@4
   - AN-S-5678@3
@@ -16,7 +17,7 @@ Relations:
   - AN-S-5678@2
 State:
   Status: active
-  Version: 6
+  Version: 7
 ---
 
 ## Summary
@@ -26,7 +27,7 @@ Project Config Status Values Manifest
 ## Meaning
 
 Project Config shares the Specification Status groups.
-Ready is Future and Active is Current.
+Ready belongs to Preparation through Ready for Activation. Active belongs directly to Current.
 
 ## Formal Manifest
 

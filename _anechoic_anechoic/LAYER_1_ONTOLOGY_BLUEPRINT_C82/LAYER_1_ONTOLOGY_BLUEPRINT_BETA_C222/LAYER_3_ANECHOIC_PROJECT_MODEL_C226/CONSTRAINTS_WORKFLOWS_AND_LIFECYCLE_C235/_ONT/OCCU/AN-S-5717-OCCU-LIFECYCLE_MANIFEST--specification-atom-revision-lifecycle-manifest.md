@@ -9,6 +9,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C235
   IS_REPLACEMENT_FOR:
+  - AN-S-5717@10
   - AN-S-5717@9
   - AN-S-5717@8
   - AN-S-5717@7
@@ -20,7 +21,7 @@ Relations:
   - AN-S-5717@3
 State:
   Status: active
-  Version: 10
+  Version: 11
 ---
 
 ## Summary
@@ -30,7 +31,7 @@ Specification Atom Revision Lifecycle Manifest
 ## Meaning
 
 Specification Atom revisions start in Draft and move forward.
-Ready is Future and Active is Current. Draft, Ready, and Active can each move to Archived.
+Ready belongs to Preparation, and Active belongs to Current. A revision can move to Archived from either group.
 
 ## Formal Manifest
 
@@ -39,18 +40,20 @@ import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.model_manifest_atom_role_m
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.node_manifest_atom_revision_manifest
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_manifest_node_declarations
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.CONSTRAINTS_WORKFLOWS_AND_LIFECYCLE_C235.model_manifest_lifecycle_manifest_base_types
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.model_manifest_status_group_manifest
 namespace Anechoic.Model
 open Anechoic.RelationModel
 
 def specification_atom_revision_lifecycle : LifecycleManifest where
   artifact := atom_revision.ref
   atom_roles := [specification_atom_role]
-  initial_status := "draft"
+  initial_group := .editing
   transitions := [
-    { from_status := "draft", to_status := "ready", archive_replaced_revisions := true },
-    { from_status := "draft", to_status := "active", archive_replaced_revisions := true },
-    { from_status := "ready", to_status := "active", archive_replaced_revisions := true }
-  ] ++ (["draft", "ready", "active"].map fun source => { from_status := source, to_status := "archived" })
+    { from_group := .editing, to_group := .ready_for_activation, archive_replaced_revisions := true },
+    { from_group := .preparation, to_group := .current, archive_replaced_revisions := true },
+    { from_group := .preparation, to_group := .archived },
+    { from_group := .current, to_group := .archived }
+  ]
 
 end Anechoic.Model
 ```

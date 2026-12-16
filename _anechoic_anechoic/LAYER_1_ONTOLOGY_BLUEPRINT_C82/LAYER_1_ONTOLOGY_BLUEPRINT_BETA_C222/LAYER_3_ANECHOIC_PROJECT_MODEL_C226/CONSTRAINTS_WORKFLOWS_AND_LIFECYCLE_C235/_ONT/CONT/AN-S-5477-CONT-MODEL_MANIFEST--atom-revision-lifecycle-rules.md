@@ -9,6 +9,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C235
   IS_REPLACEMENT_FOR:
+  - AN-S-5477@11
   - AN-S-5477@10
   - AN-S-5477@9
   - AN-S-5477@8
@@ -21,7 +22,7 @@ Relations:
   - AN-S-5477@2
 State:
   Status: active
-  Version: 11
+  Version: 12
 ---
 
 ## Summary
@@ -49,30 +50,20 @@ namespace Anechoic.Model
 open Anechoic.RelationModel
 
 def atom_revision_editable (family : AtomFamily) (is_asset : Bool) (status : String) : Bool :=
-  status == "draft" ||
+  atom_status_in_group family status .editing ||
     (family == .ticket && is_asset && current_ticket_statuses.contains status &&
       ticket_role_allows_status .asset status)
 
 def atom_revision_ref_id (revision : AtomRevision) : String :=
   let ref := s!"{revision.atom_id}@{revision.version}"
-  if (atom_status_groups revision.family).any (fun (status, group) =>
-      status == revision.status && group == .draft) then ref ++ "-draft" else ref
+  if atom_status_in_group revision.family revision.status .editing then ref ++ "-draft" else ref
 
 def atom_revision_filename (revision : AtomRevision) (suffix : String) : String :=
   atom_revision_ref_id revision ++ suffix ++ ".md"
 
-private def status_group_rank : Atom.Header.Revision.StatusGroup → Nat
-  | .draft => 0
-  | .future => 1
-  | .current => 2
-  | .archived => 3
-
 def atom_revision_status_move (family : AtomFamily) (edge : LifecycleTransition) : Bool :=
-  let group := fun status => ((atom_status_groups family).find? (·.1 == status)).map Prod.snd
-  match group edge.from_status, group edge.to_status with
-  | some source, some target =>
-      edge.from_status != edge.to_status &&
-        (status_group_rank source < status_group_rank target || (source == .current && target == .current))
+  match atom_status_group family edge.from_status, atom_status_group family edge.to_status with
+  | some source, some target => edge.from_status != edge.to_status && source.allows_move target
   | _, _ => false
 
 def ticket_atom_role (template : AtomTemplate) : Option TicketAtomRole :=
@@ -83,16 +74,20 @@ def ticket_atom_role (template : AtomTemplate) : Option TicketAtomRole :=
   | _ => none
 
 def ticket_template_status_applicable (template : Option AtomTemplate) (status : String) : Bool :=
-  (status != "done" && status != "resolved") ||
-    (template.bind ticket_atom_role).any (fun kind => ticket_role_allows_status kind status)
+  !atom_status_in_group .ticket status .complete ||
+    (template.bind ticket_atom_role).any (fun role => ticket_role_allows_status role status)
 
-def find_lifecycle_transition (lifecycle : LifecycleManifest) (from_status : String)
-    (to_status : String) : Option LifecycleTransition :=
-  lifecycle.transitions.find? (fun edge => edge.from_status == from_status && edge.to_status == to_status)
+def find_lifecycle_transition (lifecycle : LifecycleManifest) (family : AtomFamily)
+    (from_status to_status : String) : Option LifecycleTransition := do
+  guard (from_status != to_status)
+  let source ← atom_status_group family from_status
+  let target ← atom_status_group family to_status
+  let [rule] := lifecycle.transitions.filter (fun rule => rule.matches source target) | none
+  return { from_status, to_status, archive_replaced_revisions := rule.archive_replaced_revisions }
 
 def find_ticket_lifecycle_transition (kind : TicketAtomRole) (from_status : String)
     (to_status : String) : Option LifecycleTransition := do
-  let edge ← find_lifecycle_transition ticket_revision_lifecycle from_status to_status
+  let edge ← find_lifecycle_transition ticket_revision_lifecycle .ticket from_status to_status
   guard (ticket_role_allows_status kind edge.from_status &&
     ticket_role_allows_status kind edge.to_status)
   return edge

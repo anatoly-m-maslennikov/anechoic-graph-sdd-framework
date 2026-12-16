@@ -301,7 +301,7 @@ example : Atom.Header.Revision.status.value.cardinality = exactly 1 := rfl
 
 example : ({ value := "active" } : Atom.Header.Revision.Status).value = "active" := rfl
 
-example : specification_status_groups = [("ready", .future), ("active", .current)] := rfl
+example : specification_status_groups = [("ready", .ready_for_activation), ("active", .current)] := rfl
 
 example : atom_status_constraint.holds (.project_config, "active") := by
   change "active" ∈ allowed_atom_statuses .project_config
@@ -634,12 +634,12 @@ theorem status_instance_keeps_value :
     ∀ value : String, ({ value := value } : Atom.Header.Revision.Status).value = value := fun _ => rfl
 
 theorem status_groups_are_distinct :
-    ([.current, .draft, .archived, .future] : List Atom.Header.Revision.StatusGroup).Nodup := by decide
+    ([.preparation, .editing, .ready_for_activation, .current, .open, .complete, .archived] : List Atom.Header.Revision.StatusGroup).Nodup := by decide
 
 theorem base_atom_status_groups_assign_each_status_once : (base_atom_status_groups.map Prod.fst).Nodup := by decide
 
 theorem base_statuses_exhaust_base_groups :
-    base_atom_status_groups = [("draft", .draft), ("archived", .archived)] := rfl
+    base_atom_status_groups = [("draft", .editing), ("archived", .archived)] := rfl
 
 theorem project_config_status_groups_assign_each_status_once : (project_config_status_groups.map Prod.fst).Nodup := by decide
 
@@ -649,8 +649,11 @@ theorem project_config_shares_specification_status_groups :
 theorem ticket_status_groups_assign_each_status_once : (ticket_status_groups.map Prod.fst).Nodup := by decide
 
 theorem ticket_queue_and_work_are_current :
-    [("in_queue", Atom.Header.Revision.StatusGroup.current), ("in_work", .current)].all
-      ticket_status_groups.contains = true := by decide
+    ["in_queue", "in_work"].all (fun status => atom_status_in_group .ticket status .current) = true := by decide
+
+theorem each_atom_status_has_one_direct_group :
+    [AtomFamily.spec, .ticket, .project_config].all
+      (fun family => decide ((atom_status_groups family).map Prod.fst).Nodup) = true := by decide
 
 theorem node_parent_is_graph :
     (node_parent.relation.name, node_parent.target) = (is_contained_by.name, graph.name) := rfl
