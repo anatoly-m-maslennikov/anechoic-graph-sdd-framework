@@ -46,7 +46,8 @@ before replying.
 ```lean
 open Anechoic.Model
 
-def entrySolution (entity : ModelEntity) (mode : AuthoringMode) :
+@[solution_function]
+def atom_lifecycle_create_update_atom (entity : ModelEntity) (mode : AuthoringMode) :
     Except FormalSpec.Api.Failure (AuthoringMode × CompiledEntity × List Step) := do
   let schema ← (validate_model_entity entity).mapError fun diagnostic => ⟨"invalid_model_entity", diagnostic⟩
   let some entry := toolEntries.find? (fun candidate => candidate.identity == entryIdentity)

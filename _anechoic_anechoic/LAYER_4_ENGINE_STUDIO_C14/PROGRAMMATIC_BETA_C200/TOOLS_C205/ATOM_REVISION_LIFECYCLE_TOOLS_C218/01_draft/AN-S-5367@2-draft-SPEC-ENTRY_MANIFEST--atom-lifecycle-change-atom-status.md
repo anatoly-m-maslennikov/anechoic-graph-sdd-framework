@@ -45,7 +45,8 @@ related file effects. Check the observed effects before replying.
 ```lean
 open Anechoic.Model Anechoic.RelationModel
 
-def entrySolution (role to_status : String) (entity : ModelEntity)
+@[solution_function]
+def atom_lifecycle_change_atom_status (role to_status : String) (entity : ModelEntity)
     (source : AtomRevision) (before candidate : Lean.Json) (population : List LifecyclePopulationEntry)
     (validate_formal : Lean.Json → Except String Unit) (replacement_links : List (String × Nat)) :
     Except FormalSpec.Api.Failure (LifecycleTransition × List Step) := do

@@ -5,7 +5,7 @@ import BehaviorTraits.confirm_effects_before_reporting_success
 open FormalSpec ModelCompiler
 
 run_cmd do
-  check_main_solution ``Solution.build_model
+  check_solution_function ``Solution.build_model
     (Contract.build_model ⟨.unix_domain_socket, "", ""⟩).input.endpoint
 
 theorem recorder_respects_contract (has_compile_issues : Bool) :

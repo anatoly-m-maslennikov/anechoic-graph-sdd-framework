@@ -46,6 +46,7 @@ def entryContract (binding : Anechoic.LocalDatabase.LocalBinding) :=
 ## Solution declaration
 
 ```lean
-def entrySolution : Option (List Step) :=
+@[solution_function]
+def write_sql : Option (List Step) :=
   (storageEntries.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
 ```

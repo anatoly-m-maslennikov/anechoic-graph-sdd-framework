@@ -44,9 +44,6 @@ def entryContract := ModelCompiler.Contract.build_model
 
 ```lean
 def entrySolution := ModelCompiler.Solution.build_model
-run_cmd do
-  FormalSpec.check_solution_binding ``entrySolution
-    (entryContract ⟨.unix_domain_socket, "", ""⟩).input.endpoint
 ```
 
 

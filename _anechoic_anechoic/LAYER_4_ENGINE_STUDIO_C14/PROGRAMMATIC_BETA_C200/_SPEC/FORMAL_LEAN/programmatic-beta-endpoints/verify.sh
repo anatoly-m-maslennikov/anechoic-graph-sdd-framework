@@ -89,11 +89,25 @@ set -- "$@" "$scratch/c201_boundaries.lean" "$scratch/c201_contract.lean" "$scra
 check_entry_manifest() {
     entry_source=$1
     entry_module=$2
+    entry_kind=${3:-endpoint}
     extract_lean_section "$entry_source" '## Identity' "$scratch/entry_identity.lean"
     extract_lean_section "$entry_source" '## Contract declaration' "$scratch/entry_contract.lean"
-    extract_lean_section "$entry_source" '## Solution declaration' "$scratch/entry_solution.lean"
-    cat "$scratch/entry_identity.lean" "$scratch/entry_contract.lean" "$scratch/entry_solution.lean" \
-        > "$scratch/$entry_module.lean"
+    {
+        printf '%s\n' 'import SolutionEntry'
+        cat "$scratch/entry_identity.lean" "$scratch/entry_contract.lean"
+        if awk '$0 == "## Solution declaration" { found = 1 } END { exit !found }' "$entry_source"; then
+            extract_lean_section "$entry_source" '## Solution declaration' "$scratch/entry_solution.lean"
+            cat "$scratch/entry_solution.lean"
+            if [ "$entry_kind" != seed ]; then
+                printf '\n%s\n' 'run_cmd FormalSpec.check_endpoint_solution ``entryContract'
+            fi
+        else
+            : > "$scratch/entry_solution.lean"
+        fi
+    } > "$scratch/$entry_module.lean"
+    if [ "$entry_kind" = component_endpoint ]; then
+        check_component_imports "$scratch/entry_identity.lean" "$scratch/entry_contract.lean" "$scratch/entry_solution.lean"
+    fi
     "$lean" --root="$scratch" -DwarningAsError=true "$scratch/$entry_module.lean"
 }
 
@@ -116,7 +130,7 @@ c213_endpoint="$project/PROCESSORS_C204/PROJECT_MODEL_C213/01_draft/AN-S-5359@2-
 extract_lean_section "$c213_manifest" '## Solution' "$scratch/c213_solution.lean"
 "$lean" --root="$scratch" -DwarningAsError=true "$scratch/c213_solution.lean"
 check_entry_manifest "$c213_endpoint" c213_endpoint
-check_entry_manifest "$project/PROCESSORS_C204/PROJECT_MODEL_C213/01_draft/AN-S-5416@2-draft-SPEC-ENTRY_MANIFEST--bootstrap-model.md" c213_bootstrap
+check_entry_manifest "$project/PROCESSORS_C204/PROJECT_MODEL_C213/01_draft/AN-S-5416@2-draft-SPEC-ENTRY_MANIFEST--bootstrap-model.md" c213_bootstrap seed
 
 c218_manifest="$project/TOOLS_C205/01_draft/AN-S-5325@2-draft-SPEC-COMPONENT_MANIFEST--declare-atom-revision-lifecycle-tools.md"
 c218_entries="$project/TOOLS_C205/ATOM_REVISION_LIFECYCLE_TOOLS_C218/01_draft"
@@ -145,9 +159,8 @@ done
 printf '%s\n' 'PASS Pilot Component Access fits the declared parent limits'
 "$lean" -DwarningAsError=true PilotPeerChecks.lean
 printf '%s\n' 'PASS Pilot peer calls and adapter import admission'
-check_entry_manifest "$c218_entries/AN-S-5366@2-draft-SPEC-ENTRY_MANIFEST--atom-lifecycle-create-update-atom.md" c218_create_update
-check_entry_manifest "$c218_entries/AN-S-5367@2-draft-SPEC-ENTRY_MANIFEST--atom-lifecycle-change-atom-status.md" c218_change_status
-check_component_imports "$scratch/c218_create_update.lean" "$scratch/c218_change_status.lean"
+check_entry_manifest "$c218_entries/AN-S-5366@2-draft-SPEC-ENTRY_MANIFEST--atom-lifecycle-create-update-atom.md" c218_create_update component_endpoint
+check_entry_manifest "$c218_entries/AN-S-5367@2-draft-SPEC-ENTRY_MANIFEST--atom-lifecycle-change-atom-status.md" c218_change_status component_endpoint
 set -- "$@" "$contract_modules/ModelEngineContract.lean" "$scratch/c213_solution.lean" \
     "$scratch/c213_endpoint.lean" "$scratch/c213_bootstrap.lean" \
     "$scratch/AtomLifecycleContract.lean" "$scratch/AtomLifecycleSolution.lean" \

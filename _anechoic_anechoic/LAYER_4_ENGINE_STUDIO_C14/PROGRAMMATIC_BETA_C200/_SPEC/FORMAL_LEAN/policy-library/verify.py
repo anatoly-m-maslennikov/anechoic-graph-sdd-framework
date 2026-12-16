@@ -79,8 +79,8 @@ MUTATIONS = [
     ("missing_typed_errors", CONTRACT,
      '  typed_errors := Reply.typed_errors (.invalid_input "Invalid build request")\n', '',
      CONTRACT, "missing_typed_errors"),
-    ("missing_main_solution_annotation", SOLUTION,
-     "@[main_solution]\n", "", CHECKS, "is missing the main_solution annotation"),
+    ("missing_solution_function_annotation", SOLUTION,
+     "@[solution_function]\n", "", CHECKS, "is missing the solution_function annotation"),
     ("solution_name_disagrees_with_call", CONTRACT,
      '  input := .call "build_model"\n', '  input := .call "rebuild_model"\n',
      CHECKS, "must match Contract call"),
@@ -197,7 +197,7 @@ def matches_obligation(directory, module, target, log):
         return "Type mismatch" in log and "initial + first + later" in log
     if target == "output_is_report":
         return "replace_contract.output" in log and "Report Empty String" in log
-    if target in {"is missing the main_solution annotation", "must match Contract call"}:
+    if target in {"is missing the solution_function annotation", "must match Contract call"}:
         return target in log and "Solution.build_model" in log
 
     lines = (directory / f"{module}.lean").read_text().splitlines()

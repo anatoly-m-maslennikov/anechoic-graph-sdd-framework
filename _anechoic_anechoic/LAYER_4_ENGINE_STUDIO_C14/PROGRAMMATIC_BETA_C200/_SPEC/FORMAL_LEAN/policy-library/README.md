@@ -102,9 +102,10 @@ request, declares its reply, and selects possible writes with
 `side_effects := .from_access (.db .rw)`. The Endpoint and the existing
 execution checks share that table scope.
 
-The Solution marks its main declaration with `@[main_solution]`.
-Lean checks that the Endpoint binds directly to that declaration and
-that its name matches the Contract call.
+The Endpoint's Solution function carries the `@[solution_function]`
+annotation. The Endpoint verifier checks each Solution declaration against
+the Contract's call name or, for an Import Contract, its public symbol.
+The declaration may define that function or bind directly to it.
 
 `EndpointContracts.lean` defines `ApcContract`, its IPC, import, HTTP,
 and SOAP extensions, and the shared request, reply, and effect
