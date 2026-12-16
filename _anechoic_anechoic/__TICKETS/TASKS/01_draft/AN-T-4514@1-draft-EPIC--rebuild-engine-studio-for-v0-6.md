@@ -41,7 +41,13 @@ Use [C213's Component Draft](../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BET
 
 Verify the Lean compiler and trace the Endpoint from published Atom rows through compilation to the published Model and resolved Templates. Identify the exact Atom input and DB Adapter bindings the Stage 2 processor needs. Keep the prebuilt Canonical Model as the Stage 1 startup basis.
 
+C213 reads `atom_processor.mrt_atoms`, which C217 initially publishes from staged Atoms using the bootstrap Model. Verify that input handoff before binding C213. The Current DB Adapter has no C213 read or write handle. Bind the required model input read and publication through C209.
+
+Pin the required published Atom columns and the mapping from one DB snapshot to C213's `ActiveModelManifest` inputs. Include exact revision and source, the module name, Template, Active status, Header validity, Viewpoint, body, and any declared parent dependency.
+
 Exercise valid and rejected Project Manifests, empty input, all-skipped input, and failed publication in a disposable Project database. Check the Model, Templates, Last handled hashes, attempt record, diagnostics, and caller reply against the same build. Use that verified publication as the input to the Structure processor.
+
+Include a valid formal change that produces the same Model and Templates. Verify that Runtime treats the input as handled after success.
 
 ### Map Beta Studio from declarations to code
 

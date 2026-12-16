@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 2
-  updated_at: '2026-12-05T10:44:36.186734+00:00'
+  updated_at: '2026-12-16T14:54:27Z'
 ---
 ## Summary
 
@@ -60,11 +60,15 @@ def entrySolution : Option (List Step) :=
 - **Failure.** Return one failure report containing all reported errors,
   including read, compiler, validation, or publication failures. Skipped
   invalid Manifests produce source warnings. If all inputs are skipped,
-  fail. A compiler outage ends the build with an internal error, keeps
-  the serving Model, and includes any earlier warnings. Forward a typed
-  database failure with its trace. A `commit_outcome_unknown` error keeps
-  its transaction ID and ends the invocation with the effects already
-  confirmed.
+  fail. A compiler outage ends the build with an internal error
+  and includes any earlier warnings. If Project compilation fails after
+  Canonical validation, select the validated Canonical Model for serving.
+  A failure while validating the Canonical basis keeps the startup
+  selection. In either case, the failed compilation leaves the published
+  tables unchanged.
+- **Database failure.** Forward the typed error with its trace.
+  A `commit_outcome_unknown` error keeps its transaction ID and ends the
+  invocation with the effects already confirmed.
 
 Both results use status `done` and may include warnings. Keep commit
 receipts and the internal distinction between the success paths inside
