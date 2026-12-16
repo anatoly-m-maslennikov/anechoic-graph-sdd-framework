@@ -19,28 +19,35 @@ MANIFEST = "ModelCompilerManifest"
 SOLUTION = "ModelCompilerSolution"
 CHECKS = "SpecConsistency"
 IDEMPOTENCY = "IdempotencyControl"
-ERROR_TRAIT = "BehaviorTraits/classify_invalid_input_and_internal_errors"
+ERROR_POLICY = "Policies/classify_invalid_input_and_internal_errors"
 CONTRACT_CHECKS = ("IsolatedContractChecks", "ParentChildContractChecks", "PeerContractChecks", "ReplyTraitChecks")
 CONSUMERS = ("SolutionEntryChecks", "ModelCompilerRecords", SOLUTION, CHECKS, *CONTRACT_CHECKS, "CheckDeclaredBehavior", "PilotGuarantees",
              "ModelEngineFixtures", "ModelEngineChecks", IDEMPOTENCY, "IdempotencyCounterexample", "FixtureTrait", "ExtensionControl")
 
 
-def component_contract(folder, pattern):
-    atom, = (ROOT.parents[2] / folder / "01_draft").glob(pattern)
-    marker = "\n## Component Contract\n"
+def lean_section(atom, heading):
+    marker = f"\n## {heading}\n"
     source = atom.read_text()
     if source.count(marker) != 1:
-        raise ValueError(f"{atom}: expected one Component Contract block")
+        raise ValueError(f"{atom}: expected one {heading} section")
     section = source.split(marker, 1)[1].split("\n## ", 1)[0]
     _, opening, body = section.partition("\n```lean\n")
     code, closing, _ = body.partition("\n```")
     if not opening or not closing or not code.strip():
-        raise ValueError(f"{atom}: expected a closed, nonempty Component Contract")
+        raise ValueError(f"{atom}: expected a closed, nonempty Lean block in {heading}")
     return code + "\n"
+
+
+def component_contract(folder, pattern):
+    atom, = (ROOT.parents[2] / folder / "01_draft").glob(pattern)
+    return lean_section(atom, "Component Contract")
 
 
 def compile_sources():
     traits = trait_sources()
+    atom, = (ROOT.parents[2] / "01_draft").glob(
+        "AN-S-5847@*-draft-SWE-POLICY--classify-invalid-input-and-internal-errors.md"
+    )
     dependencies = {
         name: [dep.replace(".", "/") for dep in re.findall(r"^import (BehaviorTraits\.\w+)$", code, re.M)]
         for name, code in traits.items()
@@ -51,6 +58,7 @@ def compile_sources():
     ordered = TopologicalSorter(dependencies).static_order()
     return {"DatabaseFailure": (ROOT.parent / "programmatic-beta-spec/DatabaseFailure.lean").read_text(),
             BACKEND: (ROOT / f"{BACKEND}.lean").read_text(),
+            ERROR_POLICY: lean_section(atom, "Details"),
             **{name: traits[name] for name in ordered},
             "BehaviorTraits": "".join(f"import {name.replace('/', '.')}\n" for name in sorted(traits)),
             "EndpointContracts": (ROOT / "EndpointContracts.lean").read_text(),
@@ -88,8 +96,8 @@ MUTATIONS = [
      "| .internal_error cause trace => some (cause, trace)",
      '| .internal_error cause _ => some (cause, "")',
      "BehaviorTraits/typed_errors", "CallError.preserves_internal_cause"),
-    ("unrelated_public_trait_evidence", CONTRACT, ".classify_errors, .derive_status_from_errors",
-     '⟨"classify_errors", ⟨fun _ => ULift.{1} Unit, ⟨()⟩⟩⟩, .derive_status_from_errors',
+    ("unrelated_public_trait_evidence", CONTRACT, "traits := [.derive_status_from_errors, .reply_correlation",
+     'traits := [⟨"derive_status_from_errors", ⟨fun _ => ULift.{1} Unit, ⟨()⟩⟩⟩, .reply_correlation',
      "IsolatedContractChecks", "public_traits_use_expected_evidence"),
     ("missing_public_callers", CONTRACT, "caller := .any_component", "caller := .only []",
      "IsolatedContractChecks", "public_caller_scope"),
@@ -118,12 +126,12 @@ MUTATIONS = [
     ("incompatible_endpoint_output", SOLUTION,
      "(active : ActiveInputs basis) : Endpoint ValidatedCandidate",
      "(active : ActiveInputs basis) : Endpoint (ActiveInputs basis)", SOLUTION, "Application type mismatch"),
-    ("wrong_invalid_input_status", ERROR_TRAIT,
+    ("wrong_invalid_input_status", ERROR_POLICY,
      '| .invalid_input => (400, "invalid_input")', '| .invalid_input => (500, "invalid_input")',
-     ERROR_TRAIT, "CallError.invalid_input_http"),
-    ("wrong_internal_error_code", ERROR_TRAIT,
+     ERROR_POLICY, "CallError.invalid_input_http"),
+    ("wrong_internal_error_code", ERROR_POLICY,
      '| .internal_error => (500, "internal_error")', '| .internal_error => (500, "invalid_input")',
-     ERROR_TRAIT, "CallError.internal_error_http"),
+     ERROR_POLICY, "CallError.internal_error_http"),
     ("failed_with_zero_errors", "BehaviorTraits/derive_status_from_errors", "if report.errors.isEmpty then .done else .failed",
      "if report.errors.isEmpty then .failed else .done", "BehaviorTraits/derive_status_from_errors", "Report.failed_iff_errors"),
     ("skip_compilation", SOLUTION,
@@ -235,7 +243,7 @@ def verify(lean, root, mutations):
     count = sum(name.startswith("BehaviorTraits/") for name in sources)
     print("PASS isolated, parent–child, and peer Contract checks", flush=True)
     print("PASS local DB Server and DB Adapter Contract checks", flush=True)
-    print(f"PASS {count} Behavior Trait Atoms, Model Compiler guarantees, and explicit adoption controls",
+    print(f"PASS Error Classification Policy, {count} Behavior Trait Atoms, and Model Compiler guarantees",
           flush=True)
     if mutations:
         verify_contract_mutations(lean, root, receipt / "baseline")

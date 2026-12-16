@@ -137,8 +137,8 @@ tree. The artifact and language scope below still applies.
 | Use the official logging API | Applies to code that emits Studio technical logs. AN-S-5187 defines the record contract. Container routing, retention, and delivery in AN-S-4741@7 retain their behavioral obligations. A Beta source checker for API use is still open. |
 | No direct operation deadline | Applies to source that imposes elapsed operation deadlines. The accepted AN-S-5212@2 and C96 check govern configured timeout use in Current. They do not enforce this Beta source rule. Cadence, expiry, and resource-stop rules have separate meanings. |
 
-The Behavior Trait Atoms declare error
-mapping, error status and delivery, confirmed success, complete
+The Error Classification Policy applies to Programmatic Beta endpoints.
+The Behavior Trait Atoms declare error status and delivery, confirmed success, complete
 control flow, declared effects and behavior, optional idempotency,
 no automatic retry, no application rollback, and no elapsed
 operation deadline. Typed Errors applies to every API Endpoint Contract.
@@ -157,6 +157,10 @@ the Solution rule against elapsed deadlines each retain their own scope.
 - [AN-S-5839@1-draft · Use the official technical logging API](../../01_draft/AN-S-5839@1-draft-SPEC-METHOD_STANDARD--use-the-official-technical-logging-api.md)
 - [AN-S-5840@1-draft · Avoid direct elapsed operation deadlines](../../01_draft/AN-S-5840@1-draft-SPEC-METHOD_STANDARD--avoid-direct-elapsed-operation-deadlines.md)
 
+### Policy Drafts
+
+- [AN-S-5847@1-draft · Classify invalid input and internal errors](../../01_draft/AN-S-5847@1-draft-SWE-POLICY--classify-invalid-input-and-internal-errors.md)
+
 ### Behavior Trait Drafts
 
 - [AN-S-5841@1-draft · Preserve native database transaction abort](../../01_draft/AN-S-5841@1-draft-SPEC-BEHAVIOR_TRAIT--preserve-native-database-transaction-abort.md)
@@ -165,7 +169,6 @@ the Solution rule against elapsed deadlines each retain their own scope.
 - [AN-S-5844@1-draft · Keep observable behavior within its authority](../../01_draft/AN-S-5844@1-draft-SPEC-BEHAVIOR_TRAIT--keep-observable-behavior-within-its-authority.md)
 - [AN-S-5845@1-draft · Declare calls and effects](../../01_draft/AN-S-5845@1-draft-SPEC-BEHAVIOR_TRAIT--declare-calls-and-effects.md)
 - [AN-S-5846@1-draft · Deliver every failure to the caller](../../01_draft/AN-S-5846@1-draft-SPEC-BEHAVIOR_TRAIT--deliver-every-failure-to-the-caller.md)
-- [AN-S-5847@1-draft · Classify invalid input and internal errors](../../01_draft/AN-S-5847@1-draft-SPEC-BEHAVIOR_TRAIT--classify-invalid-input-and-internal-errors.md)
 - [AN-S-5848@1-draft · Derive status from errors](../../01_draft/AN-S-5848@1-draft-SPEC-BEHAVIOR_TRAIT--derive-status-from-errors.md)
 - [AN-S-5849@1-draft · Prove any declared idempotency](../../01_draft/AN-S-5849@1-draft-SPEC-BEHAVIOR_TRAIT--prove-any-declared-idempotency.md)
 - [AN-S-5850@1-draft · End failed invocations without retry or fallback](../../01_draft/AN-S-5850@1-draft-SPEC-BEHAVIOR_TRAIT--end-failed-invocations-without-retry-or-fallback.md)

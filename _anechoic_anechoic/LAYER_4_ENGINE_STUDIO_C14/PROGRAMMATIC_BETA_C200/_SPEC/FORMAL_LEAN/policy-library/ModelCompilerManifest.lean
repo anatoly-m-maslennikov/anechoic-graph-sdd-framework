@@ -17,7 +17,7 @@ def execution_contract : ExecutionContract Access where
   access := Contract.access.database_reads
   input := BuildModelCommand
   output := CallReply (CallError BuildFailure) ManifestWarning Access
-  traits := [classify_errors BuildFailure, derive_status_from_errors (CallError BuildFailure) ManifestWarning,
+  traits := [derive_status_from_errors (CallError BuildFailure) ManifestWarning,
     typed_errors (CallError.typed_errors (Cause := BuildFailure))]
 
 end ModelCompiler

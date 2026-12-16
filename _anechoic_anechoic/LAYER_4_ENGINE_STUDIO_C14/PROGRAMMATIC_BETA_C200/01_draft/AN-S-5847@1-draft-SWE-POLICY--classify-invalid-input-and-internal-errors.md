@@ -1,38 +1,38 @@
 ---
-atom_family: SPEC
-atom_id: AN-S-5847
-container:
-  component: C200
-tier: 2
-context:
-  template: behavior_trait
-  viewpoint: SWE
-state:
-  status: draft
-  version: 1
-  updated_at: '2026-12-13T16:08:09.048156+00:00'
+Atom Family: SPEC
+Atom ID: AN-S-5847
+Context:
+  Template: policy
+  Specification:
+    Tier: 2
+    Viewpoint: SWE
+Relations:
+  IS_CONTAINED_BY: C200
+State:
+  Status: draft
+  Version: 1
 ---
 
 ## Summary
 
 Classify invalid input and internal errors
 
-## Purpose
+## Policy
 
-Report invalid caller input as invalid_input and a failure of the admitted
-operation as internal_error. At a Beta HTTP boundary, map them to 400 and
-500 respectively. Preserve a trace for internal failures under the
-applicable logging and reply contract.
+Apply this Policy to Programmatic Beta endpoints. Report invalid caller
+input as `invalid_input` and an operational failure as `internal_error`.
+Use HTTP 400 and 500 respectively at HTTP boundaries. Preserve the error
+class on other transports and include a trace for internal failures.
+
+## Details
 
 Report a malformed build request as invalid input. When the builder skips
 an invalid Manifest under its Contract, report a warning for that
 Manifest. Report an operational compiler, filesystem, or database
 failure as an internal error and preserve the actual settlement.
 
-The shared error type owns the two error classes. A Contract selects
-the standard classification and supplies its domain-specific causes.
-
-## Formal Trait
+The shared error type owns the two error classes. Endpoint Contracts
+supply their domain-specific causes.
 
 ```lean
 import FormalSpecBackend
@@ -82,18 +82,9 @@ def CallError.policy : ErrorPolicy (CallError Cause) where
     | invalid_input diagnostic => exact False.elim (internal ⟨diagnostic, rfl⟩)
     | internal_error cause trace => exact CallError.internal_error_http cause trace
 
-def classify_errors (cause : Type) : Guarantee Input where
-  trait := fun _ => ULift.{1} (ErrorPolicy (CallError cause))
-  evidence := ⟨CallError.policy⟩
-
--- An adopter can require a typed report with this error mapping.
 structure ContractGuarantees (contract : ExecutionContract Effect) (Error Warning : Type) where
   output_is_report : contract.output = Report Error Warning
   errors : ErrorPolicy Error
-
-def Api.Trait.classify_errors {Cause Warning : Type} : Api.Trait (Api.Reply (CallError Cause) Warning) where
-  name := "classify_errors"
-  guarantee := FormalSpec.classify_errors Cause
 
 end FormalSpec
 ```

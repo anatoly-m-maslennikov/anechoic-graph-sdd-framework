@@ -15,6 +15,11 @@ It generates `BehaviorTraits.lean` with an import for each extracted
 Trait module. Specs can use `import BehaviorTraits` and `open FormalSpec`.
 Each Contract or Solution selects the Traits it adopts.
 
+The Error Classification Policy applies to Beta endpoints by scope.
+The verifier extracts its Lean block into the named module under `Policies`.
+The common Endpoint error normalizer imports it to obtain the HTTP status
+and error code.
+
 - `FormalSpecBackend.lean` supplies typed Contracts, graphs, observations,
   reports, and a way to carry evidence for a selected Trait.
 - The failure-delivery Trait supplies the graph runner that C213 uses.

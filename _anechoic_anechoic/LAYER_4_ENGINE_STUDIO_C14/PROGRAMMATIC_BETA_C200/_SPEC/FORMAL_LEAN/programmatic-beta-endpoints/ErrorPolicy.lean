@@ -1,4 +1,5 @@
 import EntryManifest
+import Policies.classify_invalid_input_and_internal_errors
 import BehaviorTraits.typed_errors
 
 namespace Anechoic.Programmatic.Endpoint
@@ -86,11 +87,13 @@ def sharedFailure (spec : Contract) (context : FailureContext) (stage : FailureS
     let category ← classifyError stage settlement error.fault
     match category with
     | .invalidInput =>
-      some ((SharedFailure.typed_errors category settlement ⟨400, "invalid_input", "Invalid input", none⟩).encode error)
+      let (status, code) := FormalSpec.ErrorClass.invalid_input.http
+      some ((SharedFailure.typed_errors category settlement ⟨status, code, "Invalid input", none⟩).encode error)
     | .internalError =>
       let receipt ← trace
       if acceptsTrace context receipt then
-        let envelope : ErrorEnvelope := ⟨500, "internal_error", "Internal error", some receipt.traceId⟩
+        let (status, code) := FormalSpec.ErrorClass.internal_error.http
+        let envelope : ErrorEnvelope := ⟨status, code, "Internal error", some receipt.traceId⟩
         some ((SharedFailure.typed_errors category settlement envelope).encode error)
       else none
     | .declaredCondition _ => none

@@ -65,4 +65,4 @@ def model_compiler_guarantees (basis : BuildBasis) (attempt_id : String) :
     cases command
     exact solution_success_is_real basis attempt_id
 
-#guard execution_contract.traits.length == 3
+#guard execution_contract.traits.length == 2

@@ -27,7 +27,7 @@ Use the endpoint's existing classification and settlement rules.
 ## Formal Trait
 
 ```lean
-import BehaviorTraits.classify_invalid_input_and_internal_errors
+import Policies.classify_invalid_input_and_internal_errors
 
 namespace FormalSpec
 

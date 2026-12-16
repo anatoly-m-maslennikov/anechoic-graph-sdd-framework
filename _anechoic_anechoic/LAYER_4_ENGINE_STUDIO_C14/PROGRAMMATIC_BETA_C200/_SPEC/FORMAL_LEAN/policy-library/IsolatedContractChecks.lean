@@ -24,7 +24,7 @@ example :
       Api.Reply (CallError ModelCompiler.BuildFailure) Warning := rfl
 theorem public_traits_use_expected_evidence :
     (ModelCompiler.Contract.build_model test_binding).traits =
-    [Trait.classify_errors, Trait.derive_status_from_errors, Trait.reply_correlation,
+    [Trait.derive_status_from_errors, Trait.reply_correlation,
       Trait.preserve_settlement ModelCompiler.Contract.is_unknown_commit] := rfl
 #guard (ModelCompiler.Contract.build_model test_binding).call_scope == .project_runtime_instance
 theorem public_caller_scope :
@@ -43,6 +43,3 @@ example : (ModelCompiler.Contract.build_model test_binding).output :=
 #guard status_contract.side_effects.database_writes.isEmpty
 #guard !(ModelCompiler.execution_contract.side_effects.contains (.db "atom_processor.mrt_atoms" .rw))
 #guard !(Api.Access.valid { db := { rw := ["canon.mrt_model"] } })
-
-example : List (Trait (Api.Reply (CallError Nat) Bool)) :=
-  [.classify_errors, .derive_status_from_errors]

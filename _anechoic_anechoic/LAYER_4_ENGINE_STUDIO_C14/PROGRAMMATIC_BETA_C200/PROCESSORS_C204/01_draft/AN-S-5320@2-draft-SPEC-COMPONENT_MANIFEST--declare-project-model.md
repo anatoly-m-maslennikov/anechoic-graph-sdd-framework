@@ -98,7 +98,7 @@ def build_model (binding : IpcBinding) : IpcContract access where
   output := Reply (CallError BuildFailure) Warning
   typed_errors := Reply.typed_errors (.invalid_input "Invalid build request")
   side_effects := .from_access (.db .rw)
-  traits := [.classify_errors, .derive_status_from_errors, .reply_correlation,
+  traits := [.derive_status_from_errors, .reply_correlation,
     .preserve_settlement is_unknown_commit]
   caller := .any_component
 

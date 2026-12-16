@@ -1,5 +1,5 @@
 import BehaviorTraits.prove_any_declared_idempotency
-import BehaviorTraits.classify_invalid_input_and_internal_errors
+import Policies.classify_invalid_input_and_internal_errors
 
 open FormalSpec
 
