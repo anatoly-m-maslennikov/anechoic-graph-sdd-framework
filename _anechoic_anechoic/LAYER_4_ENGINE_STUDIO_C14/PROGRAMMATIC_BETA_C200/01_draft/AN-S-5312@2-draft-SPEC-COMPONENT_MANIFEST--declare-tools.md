@@ -81,6 +81,6 @@ def componentSolution := (manifest .tools).solution
 
 ## Exact Spec references
 
-- [AN-S-5325@2-draft](../TOOLS_C205/01_draft/AN-S-5325@2-draft-SPEC-COMPONENT_MANIFEST--declare-atom-lifecycle.md) · Atom Lifecycle
+- [AN-S-5325@2-draft](../TOOLS_C205/01_draft/AN-S-5325@2-draft-SPEC-COMPONENT_MANIFEST--declare-atom-revision-lifecycle-tools.md) · Atom Revision Lifecycle Tools
 - [AN-S-5326@2-draft](../TOOLS_C205/01_draft/AN-S-5326@2-draft-SPEC-COMPONENT_MANIFEST--declare-component-lifecycle.md) · Component Lifecycle
 - [AN-S-5327@2-draft](../TOOLS_C205/01_draft/AN-S-5327@2-draft-SPEC-COMPONENT_MANIFEST--declare-spec-bind-lifecycle.md) · Spec Bind Lifecycle

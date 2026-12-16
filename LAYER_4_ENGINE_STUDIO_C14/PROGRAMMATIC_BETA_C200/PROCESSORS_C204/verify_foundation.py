@@ -94,7 +94,7 @@ def verify(model_path, lean=None):
     roster = [
         identity("FX-S-100@1", "project_manifest", id="C14", name="Foundation fixture"),
         identity("FX-S-101@1", "component_manifest", id="C213", name="Project Model", parent="C204"),
-        identity("FX-S-102@1", "component_manifest", id="C218", name="Atom Lifecycle", parent="C205"),
+        identity("FX-S-102@1", "component_manifest", id="C218", name="Atom Revision Lifecycle Tools", parent="C205"),
         identity("FX-S-113@1", "component_manifest", id="C204", name="Processors", parent="C14"),
         identity("FX-S-114@1", "component_manifest", id="C205", name="Tools", parent="C14"),
         identity("FX-S-103@1", "endpoint_manifest", id="EP1", name="rebuild_model", owner="C213"),

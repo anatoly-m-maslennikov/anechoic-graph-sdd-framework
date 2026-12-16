@@ -33,6 +33,7 @@ MODULES = (
     "model_compiler_contract",
     "manifest_source_checks",
     "entity_validation",
+    "C213",
     "model_tree",
     "model_ownership_checks",
     "atom_validation_fixtures",
@@ -357,9 +358,11 @@ SUITES = (
 
 
 def verify(blueprint: Path, lean: Path, output: Path | None, boilerplate_input: Path | None = None,
-           sources_output: Path | None = None) -> None:
+           sources_output: Path | None = None, package_output: Path | None = None) -> None:
     if sources_output is not None and sources_output.exists():
         raise ValueError(f"Manifest export directory already exists: {sources_output}")
+    if package_output is not None and package_output.exists():
+        raise ValueError(f"Model package export directory already exists: {package_output}")
     for root in (blueprint, ENGINE):
         for line in (root / "SHA256SUMS").read_text().splitlines():
             expected, name = line.split("  ", 1)
@@ -403,6 +406,8 @@ def verify(blueprint: Path, lean: Path, output: Path | None, boilerplate_input: 
                     shutil.copytree(sources / layer, sources_output / layer)
             retained_graph = {name: imports for name, imports in graph.items() if name in accepted}
             (sources_output / "manifest-import-graph.json").write_text(json.dumps(retained_graph, indent=2) + "\n")
+        if package_output is not None:
+            shutil.copytree(scratch, package_output, ignore=shutil.ignore_patterns("sources", "*.json"))
     print("PASS Lean Ontology Engine Lean Model and all Relation Manifests")
 
 
@@ -413,11 +418,13 @@ def main() -> int:
     parser.add_argument("--blueprint", type=Path, required=True, help="Ontology Blueprint FORMAL_LEAN directory")
     parser.add_argument("--boilerplate-input", type=Path, help="write parsed statements and compiled Manifest placement")
     parser.add_argument("--sources-dir", type=Path, help="export verified Manifest sources and imports to a new directory")
+    parser.add_argument("--package-dir", type=Path, help="export the verified compiled Model to a new directory")
     args = parser.parse_args()
     try:
         verify(args.blueprint.resolve(), args.lean.absolute(), args.output.absolute() if args.output is not None else None,
                args.boilerplate_input.absolute() if args.boilerplate_input is not None else None,
-               args.sources_dir.absolute() if args.sources_dir is not None else None)
+               args.sources_dir.absolute() if args.sources_dir is not None else None,
+               args.package_dir.absolute() if args.package_dir is not None else None)
     except subprocess.CalledProcessError as error:
         return error.returncode if error.returncode > 0 else 128 - error.returncode
     except (OSError, ValueError) as error:

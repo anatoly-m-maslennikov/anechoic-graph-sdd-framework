@@ -14,11 +14,12 @@ state:
 ---
 ## Summary
 
-Declare Atom Lifecycle
+Declare Atom Revision Lifecycle Tools
 
 ## Purpose
 
-Apply an admitted Atom lifecycle change to its files.
+Create or update an Atom revision, or change its Status, through the
+admitted Model and File Adapter.
 
 ## Component Identity
 
@@ -28,7 +29,7 @@ from anechoic.model import ComponentManifest
 ComponentManifest(
     component_id='C218',
     layer=3,
-    name='Atom Lifecycle',
+    name='Atom Revision Lifecycle Tools',
     viewpoint_whitelist=['SPEC'],
 )
 ```
@@ -39,10 +40,10 @@ Create or Update returns the resulting Atom. Change Status acknowledges
 the requested status change. The caller receives an explicit error
 on refusal, failure, partial success, or unknown outcome. File operations
 and their receipts are internal to the Tool.
+Both Endpoints correlate the reply with the existing invocation.
 
 ```lean
-import EndpointAdmission
-import EndpointContracts
+import C200
 
 open FormalSpec FormalSpec.Api
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
@@ -79,6 +80,7 @@ def atom_lifecycle_create_update_atom : ApcContract access :=
     output := { reply // accepts_lifecycle_reply spec (.record [("source", authoredAtom)] []) reply }
     typed_errors := typed_lifecycle_errors ⟨⟨.internalError, "internal_error", "trace"⟩, by native_decide⟩
     side_effects := .from_access (.file .rw)
+    traits := [.reply_correlation]
     caller := .only (spec.callers.filterMap fun
       | .component component => some (.component (displayName component))
       | _ => none) }
@@ -89,6 +91,7 @@ def atom_lifecycle_change_atom_status : ApcContract access :=
     output := { reply // accepts_lifecycle_reply spec .nullValue reply }
     typed_errors := typed_lifecycle_errors ⟨⟨.internalError, "internal_error", "trace"⟩, by native_decide⟩
     side_effects := .from_access (.file .rw)
+    traits := [.reply_correlation]
     caller := .only (spec.callers.filterMap fun
       | .component component => some (.component (displayName component))
       | _ => none) }
@@ -98,12 +101,45 @@ end AtomLifecycle.Contract
 
 ## Solution
 
-```lean
-import Manifest
+Resolve rules from the admitted compiled Model before planning file effects.
+A missing declaration produces a typed failure. File settlement uses the
+existing scoped readback, exact invocation, and failure checks. A confirmed
+no-op uses readback without a write.
 
-open Anechoic.Programmatic
+```lean
+import C200
+import C213
+
+open FormalSpec Anechoic.Programmatic
 
 def componentSolution := (manifest .atomLifecycle).solution
+
+namespace AtomLifecycle.Solution
+
+open Anechoic.Model Anechoic.RelationModel
+
+def resolve_status_move (role from_status to_status : String) :
+    Except Api.Failure LifecycleTransition :=
+  match find_atom_revision_lifecycle role with
+  | none => .error ⟨"unresolved_model_rule", "The admitted Model has no unique lifecycle for this Role."⟩
+  | some lifecycle =>
+    match find_lifecycle_transition lifecycle from_status to_status with
+    | none => .error ⟨"invalid_input", "The admitted Model refuses this Status move."⟩
+    | some move => .ok move
+
+theorem status_move_uses_declared_model (from_status : String) :
+    uses_declared_model
+      (fun lifecycle_role target => (find_atom_revision_lifecycle lifecycle_role).bind
+        (fun lifecycle => find_lifecycle_transition lifecycle from_status target))
+      (fun lifecycle_role target => (resolve_status_move lifecycle_role from_status target).toOption) := by
+  intro lifecycle_role target
+  cases source : find_atom_revision_lifecycle lifecycle_role with
+  | none => simp [resolve_status_move, source, Except.toOption]
+  | some lifecycle =>
+    cases move : find_lifecycle_transition lifecycle from_status target <;>
+      simp [resolve_status_move, source, move, Except.toOption]
+
+end AtomLifecycle.Solution
 ```
 
 ### Startup
@@ -113,5 +149,5 @@ A one-shot worker uses that request and returns the Tool outcome to its caller.
 
 ## Exact Spec references
 
-- [AN-S-5366@2-draft](../ATOM_LIFECYCLE_C218/01_draft/AN-S-5366@2-draft-SPEC-ENTRY_MANIFEST--atom-lifecycle-create-update-atom.md) · atom_lifecycle_create_update_atom
-- [AN-S-5367@2-draft](../ATOM_LIFECYCLE_C218/01_draft/AN-S-5367@2-draft-SPEC-ENTRY_MANIFEST--atom-lifecycle-change-atom-status.md) · atom_lifecycle_change_atom_status
+- [AN-S-5366@2-draft](../ATOM_REVISION_LIFECYCLE_TOOLS_C218/01_draft/AN-S-5366@2-draft-SPEC-ENTRY_MANIFEST--atom-lifecycle-create-update-atom.md) · atom_lifecycle_create_update_atom
+- [AN-S-5367@2-draft](../ATOM_REVISION_LIFECYCLE_TOOLS_C218/01_draft/AN-S-5367@2-draft-SPEC-ENTRY_MANIFEST--atom-lifecycle-change-atom-status.md) · atom_lifecycle_change_atom_status

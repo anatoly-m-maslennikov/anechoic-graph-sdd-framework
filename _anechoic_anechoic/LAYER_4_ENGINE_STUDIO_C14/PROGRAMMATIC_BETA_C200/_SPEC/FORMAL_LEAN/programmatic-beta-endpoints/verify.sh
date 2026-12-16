@@ -2,10 +2,11 @@
 set -eu
 
 case "$#" in
-    1|2) ;;
-    *) printf '%s\n' 'Usage: sh verify.sh /absolute/path/to/lean [/absolute/path/to/contract-comparison.json]' >&2; exit 2 ;;
+    1|2|3) ;;
+    *) printf '%s\n' 'Usage: sh verify.sh LEAN [CONTRACT_COMPARISON_JSON [VERIFIED_C213_PACKAGE]]' >&2; exit 2 ;;
 esac
 contract_comparison=${2-}
+c213_package=${3-}
 lean=$1
 root=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 base="$root/../programmatic-beta-spec"
@@ -48,6 +49,17 @@ extract_lean_section() {
         printf 'Missing Lean block in %s (%s)\n' "$1" "$2" >&2
         return 1
     }
+}
+
+check_component_imports() {
+    awk '
+        /^[[:space:]]*((public|meta)[[:space:]]+)*import[[:space:]]/ &&
+            $0 !~ /^import C[0-9][0-9][0-9][[:space:]]*$/ {
+            print FILENAME ":" FNR ": expected a component ID import" > "/dev/stderr"
+            invalid = 1
+        }
+        END { exit invalid }
+    ' "$@"
 }
 
 for atom in "$project"/01_draft/*-SPEC-METHOD_STANDARD--*.md; do
@@ -99,10 +111,24 @@ extract_lean_section "$c213_manifest" '## Solution' "$scratch/c213_solution.lean
 "$lean" --root="$scratch" -DwarningAsError=true "$scratch/c213_solution.lean"
 check_entry_manifest "$c213_endpoint" c213_endpoint
 
-c218_manifest="$project/TOOLS_C205/01_draft/AN-S-5325@2-draft-SPEC-COMPONENT_MANIFEST--declare-atom-lifecycle.md"
-c218_entries="$project/TOOLS_C205/ATOM_LIFECYCLE_C218/01_draft"
+c218_manifest="$project/TOOLS_C205/01_draft/AN-S-5325@2-draft-SPEC-COMPONENT_MANIFEST--declare-atom-revision-lifecycle-tools.md"
+c218_entries="$project/TOOLS_C205/ATOM_REVISION_LIFECYCLE_TOOLS_C218/01_draft"
+if [ -z "$c213_package" ]; then
+    repo=$(git -C "$root" rev-parse --show-toplevel)
+    engine="$repo/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/PROJECT_MODEL_C213/lean_engine"
+    blueprint="$repo/_anechoic_anechoic/LAYER_1_ONTOLOGY_BLUEPRINT_C82/LAYER_1_ONTOLOGY_BLUEPRINT_BETA_C222/_SPEC/FORMAL_LEAN"
+    c213_package="$scratch/model-package"
+    python3 "$engine/verify.py" "$lean" --blueprint "$blueprint" --package-dir "$c213_package"
+fi
+export LEAN_PATH="$LEAN_PATH:$c213_package"
+"$lean" --root="$root" -o "$scratch/C200.olean" "$root/C200.lean"
 extract_lean_section "$c218_manifest" '## Component Contract' "$scratch/AtomLifecycleContract.lean"
+check_component_imports "$scratch/AtomLifecycleContract.lean"
 "$lean" --root="$scratch" -DwarningAsError=true -o "$scratch/AtomLifecycleContract.olean" "$scratch/AtomLifecycleContract.lean"
+extract_lean_section "$c218_manifest" '## Solution' "$scratch/AtomLifecycleSolution.lean"
+check_component_imports "$scratch/AtomLifecycleSolution.lean"
+"$lean" --root="$scratch" -DwarningAsError=true -o "$scratch/AtomLifecycleSolution.olean" "$scratch/AtomLifecycleSolution.lean"
+"$lean" --root="$root" -o "$scratch/C218.olean" "$root/C218.lean"
 "$lean" -DwarningAsError=true AtomLifecycleContractChecks.lean
 for parent_contract in ProcessorsContract ToolsContract; do
     case "$parent_contract" in
@@ -118,8 +144,10 @@ printf '%s\n' 'PASS Pilot Component Access fits the declared parent limits'
 printf '%s\n' 'PASS Pilot peer calls and adapter import admission'
 check_entry_manifest "$c218_entries/AN-S-5366@2-draft-SPEC-ENTRY_MANIFEST--atom-lifecycle-create-update-atom.md" c218_create_update
 check_entry_manifest "$c218_entries/AN-S-5367@2-draft-SPEC-ENTRY_MANIFEST--atom-lifecycle-change-atom-status.md" c218_change_status
+check_component_imports "$scratch/c218_create_update.lean" "$scratch/c218_change_status.lean"
 set -- "$@" "$contract_modules/ModelEngineContract.lean" "$scratch/c213_solution.lean" "$scratch/c213_endpoint.lean" \
-    "$scratch/AtomLifecycleContract.lean" "$scratch/c218_create_update.lean" "$scratch/c218_change_status.lean" \
+    "$scratch/AtomLifecycleContract.lean" "$scratch/AtomLifecycleSolution.lean" \
+    "$scratch/c218_create_update.lean" "$scratch/c218_change_status.lean" \
     AtomLifecycleContractChecks.lean PilotParentChildChecks.lean PilotPeerChecks.lean \
     "$scratch/ProcessorsContract.lean" "$scratch/ToolsContract.lean" \
     "$root/../policy-library/FormalSpecBackend.lean" "$root/../policy-library/EndpointContracts.lean" \

@@ -174,8 +174,10 @@ example :
     binding.receipt, noopReply "previous"⟩
   let changedArgs := { selected with request := { request with arguments := .object [] } }
   let changedExchange := { selected with request := { request with exchangeId := "another-exchange" } }
+  let emptyExchange := { selected with request := { request with exchangeId := "" } }
   let changedScope := { selected with binding := { binding with scope := { binding.scope with project := "other" } } }
   (forwardDraftNoopReply selected response noopEvidence).isSome = true ∧
+    (validateOwnerReplyEnvelope emptyExchange { response with exchangeId := "" }).isNone = true ∧
     [changedArgs, changedExchange, changedScope].all (fun selection =>
       (forwardDraftNoopReply selection response noopEvidence).isNone) = true := by decide
 

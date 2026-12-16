@@ -55,7 +55,7 @@ def displayName : Component → String
   | .architecture => "Architecture"
   | .implementationAnalysis => "Implementation Analysis"
   | .atomProjection => "Atom and Relation Projection"
-  | .atomLifecycle => "Atom Lifecycle"
+  | .atomLifecycle => "Atom Revision Lifecycle Tools"
   | .componentLifecycle => "Component Lifecycle"
   | .specBindLifecycle => "Spec Bind Lifecycle"
   | .workbench => "IWE Console Services"

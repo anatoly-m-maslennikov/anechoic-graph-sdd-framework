@@ -1,3 +1,4 @@
+import BehaviorTraits.reply_correlation
 import ReplyChecks
 
 namespace Anechoic.Programmatic.Endpoint
@@ -158,10 +159,15 @@ structure ReceivedOwnerReply where
   deriving Repr
 
 private def matchesOwnerReplyEnvelope (selected : SelectedTool) (response : ReceivedOwnerReply) : Bool :=
+  let replyMatches :=
+    if selected.owner.owner == .atomLifecycle then
+      (show FormalSpec.Api.ReplyObservation Reply from
+        ⟨response.exchangeId, response.reply⟩).matches selected.request.exchangeId
+    else response.exchangeId == selected.request.exchangeId
   (selected.foregroundReady ||
       (isWorkbenchStatus selected.owner && workbenchHealthRequested selected.request.arguments)) &&
       response.provider == selected.owner.owner && response.endpoint == selected.owner.name &&
-      response.exchangeId == selected.request.exchangeId &&
+      replyMatches &&
       response.project == selected.binding.receipt && acceptsReply selected.owner response.reply &&
       matchesWorkbenchReplyRequest selected.owner selected.request.arguments response.reply.payload &&
       response.reply.payload.all (fun body =>

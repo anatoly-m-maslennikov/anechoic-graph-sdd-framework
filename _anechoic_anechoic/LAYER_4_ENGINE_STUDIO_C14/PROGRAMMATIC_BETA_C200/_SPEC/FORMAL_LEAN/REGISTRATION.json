@@ -183,12 +183,12 @@
     },
     {
       "key": "atomLifecycle",
-      "name": "Atom Lifecycle",
+      "name": "Atom Revision Lifecycle Tools",
       "component_id": "C218",
       "parent": "C205",
       "layer": 3,
-      "folder": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/TOOLS_C205/ATOM_LIFECYCLE_C218",
-      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/TOOLS_C205/01_draft/AN-S-5325@2-draft-SPEC-COMPONENT_MANIFEST--declare-atom-lifecycle.md",
+      "folder": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/TOOLS_C205/ATOM_REVISION_LIFECYCLE_TOOLS_C218",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/TOOLS_C205/01_draft/AN-S-5325@2-draft-SPEC-COMPONENT_MANIFEST--declare-atom-revision-lifecycle-tools.md",
       "ref": "AN-S-5325@2-draft"
     },
     {
@@ -610,7 +610,7 @@
       "purpose": "Create or edit the requested Atom revision.",
       "group": null,
       "ref": "AN-S-5366@2-draft",
-      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/TOOLS_C205/ATOM_LIFECYCLE_C218/01_draft/AN-S-5366@2-draft-SPEC-ENTRY_MANIFEST--atom-lifecycle-create-update-atom.md",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/TOOLS_C205/ATOM_REVISION_LIFECYCLE_TOOLS_C218/01_draft/AN-S-5366@2-draft-SPEC-ENTRY_MANIFEST--atom-lifecycle-create-update-atom.md",
       "owner_id": "C218"
     },
     {
@@ -620,7 +620,7 @@
       "purpose": "Apply the admitted Atom status transition.",
       "group": null,
       "ref": "AN-S-5367@2-draft",
-      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/TOOLS_C205/ATOM_LIFECYCLE_C218/01_draft/AN-S-5367@2-draft-SPEC-ENTRY_MANIFEST--atom-lifecycle-change-atom-status.md",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/TOOLS_C205/ATOM_REVISION_LIFECYCLE_TOOLS_C218/01_draft/AN-S-5367@2-draft-SPEC-ENTRY_MANIFEST--atom-lifecycle-change-atom-status.md",
       "owner_id": "C218"
     },
     {

@@ -218,10 +218,18 @@ its Population Constraints. Resolve allowed values, transitions and
 validation obligations through those declarations. Keep them in the
 Model as the single source of truth.
 
+Use Component IDs in authored cross-Component Lean imports. Resolve
+each ID to the owning Component's public Lean module. Component names,
+folder paths, and Atom references are source metadata.
+
 Declare tool-specific Access, requests, typed replies and observable
 effects in the Contract. Use the Solution to show how each Endpoint
 resolves the revision, applies the Model decision and checks the
 resulting file effects. Bind success and failure delivery to evidence.
+Model each Solution as conditional paths that call declared Endpoints
+or perform local actions. A Basic Endpoint has no descendant Endpoints.
+Include its observable actions and branches in Lean. Use short prose
+for intent and source notes that help readers understand the Solution.
 
 Bind each Endpoint to its actual exported handler and source region.
 Inventory the Backend and MCP registrations that expose it. Keep C218
@@ -246,6 +254,13 @@ Review the remaining obligations after that comparison. Propose a new
 Trait only for a reusable obligation with an observable predicate and
 accepted and rejected controls. Keep lifecycle rules in the Model and
 Endpoint-specific behavior in the Contract or Solution.
+
+Both C218 Contracts retain Typed Errors and adopt Reply Correlation
+using the existing exchange ID. The Solutions use the compiled C213
+Model to resolve the entity schema and check Status moves. Reuse the
+existing file settlement checks for scoped effects and error delivery.
+This slice needs no new Trait. Bring any missing reusable obligation
+back with the bound realization evidence.
 
 ### Automated comparison with the existing Tools
 
