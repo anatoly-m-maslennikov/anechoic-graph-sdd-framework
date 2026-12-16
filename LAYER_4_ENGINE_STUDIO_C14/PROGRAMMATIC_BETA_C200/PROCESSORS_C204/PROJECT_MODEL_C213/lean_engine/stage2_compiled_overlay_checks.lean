@@ -107,7 +107,7 @@ private def check_order_and_skips : IO Unit := do
     compile model
   let roster := [grandchild, child, broken, skipped, legacy, bad_header, wrong_viewpoint,
     first_cycle, second_cycle, cycle_user, independent, conflicting, provider, old_parent]
-  let outcome ← build_stage2_project_model "canonical" none [base] roster.reverse validate
+  let outcome ← build_stage2_project_model "canonical" (.canonical "canonical") [base] roster.reverse validate
   require "imports and exact parents precede consumers, and ready branches continue"
     ((← attempts.get) == [`Base, `Broken, `Independent, `Conflict, `Provider, `Child, `Grandchild])
   require "valid Model publishes with every skip reported"
@@ -143,7 +143,7 @@ private def check_template_additions : IO Unit := do
   let canonical := [base, consumer]
   let .ok baseline ← compile canonical
     | throw (IO.userError "Expected the Canonical fixture to compile")
-  let committed ← build_stage2_project_model "canonical" (some baseline) canonical
+  let committed ← build_stage2_project_model "canonical" (.project baseline) canonical
     [duplicate, derived, override, invalid, good] compile
   let .publish published := committed.result | throw (IO.userError "Expected a fresh Project Config Template")
   require "a canonical module cannot be replaced with a Template"
@@ -162,20 +162,21 @@ private def check_template_additions : IO Unit := do
     | throw (IO.userError "Expected the accepted Template additions")
   require "the Canonical compiler accepts a Template field defined in Lean"
     (published == expected && committed.warnings.length == 3)
-  let cleared ← build_stage2_project_model "canonical" (some published) canonical [] compile
+  let cleared ← build_stage2_project_model "canonical" (.project published) canonical [] compile
   require "removing the last addition returns the canonical content for publication"
     (cleared.result == .publish baseline && cleared.warnings.isEmpty)
-  let unchanged ← build_stage2_project_model "canonical" (some baseline) canonical [] compile
-  require "the same canonical content requires no publication" (unchanged.result == .unchanged baseline)
-  let all_failed ← build_stage2_project_model "canonical" (some published) canonical [invalid] compile
+  let same_content ← build_stage2_project_model "canonical" (.project baseline) canonical [] compile
+  require "the triggered build publishes even if the serving Model matches"
+    (same_content.result == .publish baseline)
+  let all_failed ← build_stage2_project_model "canonical" (.project published) canonical [invalid] compile
   require "all supplied but invalid selects Canonical and fails"
     (all_failed.result == .failed .all_manifests_skipped (.canonical "canonical") &&
       all_failed.warnings.length == 1)
-  let repeated ← build_stage2_project_model "canonical" (some published) canonical [good, good] compile
+  let repeated ← build_stage2_project_model "canonical" (.project published) canonical [good, good] compile
   require "repeated Project paths select the already validated Canonical Model"
     (repeated.result == .failed (.repeated_project_manifest_path good.source.path) (.canonical "canonical"))
   let invalid_base := { base with code := "import model_manifests\n" ++ template_code "invalid_base" "123" }
-  let failure ← build_stage2_project_model "canonical" (some published) [invalid_base] [good] compile
+  let failure ← build_stage2_project_model "canonical" (.project published) [invalid_base] [good] compile
   require "a failed canonical base stops before Project Manifests"
     (failure.warnings.isEmpty && match failure.result with
       | .failed (.canonical_validation_failed _) (.project serving) => serving == published
@@ -201,7 +202,7 @@ private def check_import_layers : IO Unit := do
   let validate := fun (model : List ModelContribution) => do
     attempted.modify (· ++ (model.getLast?.map (·.module_name)).toList)
     compile model
-  let outcome ← build_stage2_project_model "canonical" none [edsl, higher, base]
+  let outcome ← build_stage2_project_model "canonical" (.canonical "canonical") [edsl, higher, base]
     (bad ++ [uses_project, uses_abstract]) validate
   require "only admitted L2 and L3 imports reach compilation"
     ((← attempted.get) == [`Base, `Allowed, `Peer])
@@ -210,7 +211,7 @@ private def check_import_layers : IO Unit := do
   require "the independently admitted Project Model publishes"
     (match outcome.result with | .publish _ => true | _ => false)
   let abstract_override := project "replacement.md" `Abstract blocked
-  let override ← build_stage2_project_model "canonical" none [edsl, higher, base]
+  let override ← build_stage2_project_model "canonical" (.canonical "canonical") [edsl, higher, base]
     [abstract_override, uses_abstract] compile
   require "a canonical abstract layer replacement is refused while a valid addition publishes"
     (override.warnings.contains ⟨abstract_override.source, .duplicate_module `Abstract higher.source⟩ &&
@@ -230,7 +231,7 @@ private def check_compiler_outage : IO Unit := do
     if model.any (·.module_name == unavailable.module_name) then
       return .error (.compiler_unavailable diagnostic)
     compile model
-  let outcome ← build_stage2_project_model "canonical" (some prior) [base]
+  let outcome ← build_stage2_project_model "canonical" (.project prior) [base]
     [later, rejected, unavailable, valid] validate
   require "Project compiler outage selects Canonical without publishing the candidate"
     (outcome.result == .failed (.compiler_unavailable diagnostic) (.canonical "canonical"))
@@ -239,7 +240,7 @@ private def check_compiler_outage : IO Unit := do
       outcome.warnings.map (·.source) == [rejected.source])
   let calls ← IO.mkRef 0
   let launch_error := IO.userError "Cannot launch the compiler"
-  let baseline ← build_stage2_project_model "canonical" none [base] [valid] fun _ => do
+  let baseline ← build_stage2_project_model "canonical" (.canonical "canonical") [base] [valid] fun _ => do
     calls.modify (· + 1)
     throw launch_error
   require "compiler IO errors during Canonical validation are typed outages"
@@ -256,7 +257,7 @@ private def check_atom_families : IO Unit := do
   let config := fixture "c-config.md" `ProjectConfig "project_review" "project_config" "project_config_atom_family.node_ref"
   let shadow := fixture "d-shadow.md" `ShadowTicket "task" "ticket" "task_template.ref"
   let wrong_scope := fixture "e-family.md" `WrongFamily "wrong_family" "ticket" "spec_atom_family.node_ref"
-  let result ← build_stage2_project_model "canonical" none [base]
+  let result ← build_stage2_project_model "canonical" (.canonical "canonical") [base]
     [wrong_scope, shadow, config, ticket, spec] compile
   require "one Token can name different additions in three families"
     (match result.result with | .publish _ => true | _ => false)

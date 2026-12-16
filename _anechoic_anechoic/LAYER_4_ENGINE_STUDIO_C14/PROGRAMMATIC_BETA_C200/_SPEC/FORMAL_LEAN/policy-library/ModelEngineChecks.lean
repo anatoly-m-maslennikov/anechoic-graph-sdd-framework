@@ -28,12 +28,12 @@ theorem contract_effects_match_execution (binding : FormalSpec.Api.IpcBinding) :
     (ModelCompiler.Contract.rebuild_model binding).side_effects.database_writes =
       ModelCompiler.rebuild_model.side_effects := rfl
 
-example (receipt : PublicationReceipt "attempt-1" basis candidate .hashes_only) :
+example (receipt : PublicationReceipt "attempt-1" basis candidate) :
     receipt.committed_attempt_id = "attempt-1" := by
   fail_if_success
-    have : PublicationReceipt "attempt-2" basis candidate .hashes_only := receipt
+    have : PublicationReceipt "attempt-2" basis candidate := receipt
   fail_if_success
-    have : PublicationReceipt "attempt-1" basis candidate .model_and_hashes := receipt
+    have : PublicationReceipt "attempt-1" basis { candidate with model_hash := "different" } := receipt
   exact receipt.attempt_matches
 
 example : True := by
@@ -49,9 +49,6 @@ example : True := by
   trivial
 
 #guard match execute .empty with
-  | .done effects [] => effects == record_effects false
-  | _ => false
-#guard match execute .cleared with
   | .done effects [] => effects == publication_effects ++ record_effects false
   | _ => false
 #guard match execute .all_skipped with
@@ -70,20 +67,6 @@ private def reports_db_failure (scenario : Scenario) (expected : DatabaseFailure
       List DatabaseFailure).all (fun failure => reports_db_failure (.write_failure failure) failure "commit trace")
 #guard match execute .committed with
   | .done effects [] => effects == publication_effects ++ record_effects false
-  | _ => false
-
-theorem changed_hashes_commit_only_hashes :
-    hashes_changed.publication_scope candidate = some .hashes_only := by rfl
-
-#guard match run_rebuild_model hashes_changed "attempt-1" (observe .committed) commit_records with
-  | .done effects [] => effects == applied_hash_effects ++ record_effects false
-  | _ => false
-
-#guard
-  let failure := DatabaseFailure.commit_outcome_unknown "hashes-tx"
-  match run_rebuild_model hashes_changed "attempt-1" (observe (.write_failure failure)) commit_records with
-  | .failed ⟨.internal_error (.database actual) "commit trace", []⟩ effects [] =>
-      actual == failure && effects == record_effects false
   | _ => false
 
 private def check_failed_rows (records : BuildRecords) :

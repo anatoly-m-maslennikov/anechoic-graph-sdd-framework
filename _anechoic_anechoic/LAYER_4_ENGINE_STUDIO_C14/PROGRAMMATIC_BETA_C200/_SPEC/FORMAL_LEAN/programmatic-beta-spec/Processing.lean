@@ -124,8 +124,7 @@ def validUpdate (sectionOwner : SectionKey → Option Component)
   match delta with
   | .apply row =>
     sectionOwner row.key == some basis.processor &&
-      basis.sectionHashes.contains (row.key, row.hash) &&
-      !previous.any (fun prior => prior.key == row.key && prior.hash == row.hash)
+      basis.sectionHashes.contains (row.key, row.hash)
   | .remove key =>
     sectionOwner key == some basis.processor && basis.confirmedRemovals.contains key &&
       previous.any (fun prior => prior.key == key)

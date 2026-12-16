@@ -37,7 +37,6 @@ inductive ProjectModelBuildError where
   deriving BEq, Repr
 
 inductive ProjectModelBuildResult where
-  | unchanged (candidate : ProjectModelPin)
   | failed (error : ProjectModelBuildError) (serving : ServedModel)
   | publish (candidate : ProjectModelPin)
   deriving BEq, Repr
@@ -46,7 +45,7 @@ structure ProjectModelBuildDecision where
   result : ProjectModelBuildResult
   warnings : List ManifestWarning
 
-def decide_project_model_build (canonical_hash : String) (published : Option ProjectModelPin)
+def decide_project_model_build (canonical_hash : String)
     (all_skipped : Bool) (warnings : List ManifestWarning)
     (validation : Except ModelCompileError ProjectModelPin) : ProjectModelBuildDecision :=
   let serving := ServedModel.canonical canonical_hash
@@ -56,7 +55,6 @@ def decide_project_model_build (canonical_hash : String) (published : Option Pro
     | .ok candidate =>
       if all_skipped then .failed .all_manifests_skipped serving
       else if candidate.canonical_hash != canonical_hash then .failed .canonical_basis_changed serving
-      else if published == some candidate then .unchanged candidate
       else .publish candidate
   ⟨result, warnings⟩
 

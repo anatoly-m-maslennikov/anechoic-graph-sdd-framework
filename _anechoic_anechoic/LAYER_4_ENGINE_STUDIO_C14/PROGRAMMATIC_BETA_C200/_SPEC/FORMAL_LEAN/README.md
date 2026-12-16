@@ -168,6 +168,7 @@ the Solution rule against elapsed deadlines each retain their own scope.
 - [AN-S-5857@1-draft · Typed Errors](../../01_draft/AN-S-5857@1-draft-SPEC-BEHAVIOR_TRAIT--typed-errors.md)
 - [AN-S-5858@1-draft · Reply Correlation](../../01_draft/AN-S-5858@1-draft-SPEC-BEHAVIOR_TRAIT--reply-correlation.md)
 - [AN-S-5860@1-draft · Use Declared Model](../../01_draft/AN-S-5860@1-draft-SPEC-BEHAVIOR_TRAIT--use-declared-model.md)
+- [AN-S-5863@1-draft · Build on Runtime triggers](../../01_draft/AN-S-5863@1-draft-SPEC-BEHAVIOR_TRAIT--build-on-runtime-triggers.md)
 
 The broader Static and QA Policy Atoms mix source evidence rules and
 behavioral evidence. Their revision history and configured checks stay

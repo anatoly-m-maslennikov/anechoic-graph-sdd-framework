@@ -100,14 +100,14 @@ MUTATIONS = [
      'access := [.db "atom_processor.mrt_atoms" .rw]',
      CHECKS, "solution_respects_db_scope"),
     ("unadmitted_applied_hash_write", CONTRACT,
-     '    "canon.ops_canon_applied",\n', '', CHECKS, "publication_scope_respects_contract"),
+     '    "canon.ops_canon_applied",\n', '', CHECKS, "solution_respects_contract_effects"),
     ("unadmitted_compile_issue_write", CONTRACT,
      ',\n    "canon.ops_canon_compile_issues"', '', CHECKS, "recorder_respects_contract"),
     ("undeclared_record_effect", "ModelCompilerRecords",
      '.db "canon.ops_canon_compile_issues" .rw]', '.db "canon.ops_canon_compile_issues" .rw, .db "canon.mrt_project" .rw]',
      CHECKS, "recorder_respects_contract"),
     ("undeclared_effect", SOLUTION,
-     ".finish scope.effects", '.finish (scope.effects ++ [.db "canon.mrt_project" .rw])',
+     ".finish publication_effects", '.finish (publication_effects ++ [.db "canon.mrt_project" .rw])',
      CHECKS, "solution_respects_contract_effects"),
     ("incompatible_endpoint_output", SOLUTION,
      "(active : ActiveInputs basis) : Endpoint ValidatedCandidate",
@@ -125,16 +125,12 @@ MUTATIONS = [
      "if active.manifests.isEmpty then .finish [] else .call (.compile basis active) fun candidate =>",
      CHECKS, "solution_success_is_real"),
     ("done_without_commit", SOLUTION,
-     "| some scope => .call (.publish attempt_id basis candidate scope) fun _ =>\n"
-     "          .finish scope.effects",
-     "| some _ =>\n"
-     "          let _retained_attempt := attempt_id\n"
-     "          .finish []",
+     ".call (.publish attempt_id basis candidate) fun _ =>\n"
+     "          .finish publication_effects",
+     "let _retained_attempt := attempt_id\n"
+     "        let _retained_candidate := candidate\n"
+     "        .finish []",
      CHECKS, "solution_success_is_real"),
-    ("rewrite_model_for_hash_change", SOLUTION,
-     "    some .hashes_only\n  else some .model_and_hashes",
-     "    some .model_and_hashes\n  else some .model_and_hashes",
-     "ModelEngineChecks", "changed_hashes_commit_only_hashes"),
     ("false_idempotency", IDEMPOTENCY, "apply_request := fun _ input => input",
      "apply_request := fun state input => state + input", IDEMPOTENCY, "repeat_preserves_state"),
     ("bare_endpoint_wrong_reply", IDEMPOTENCY, "output := Report Empty String", "output := Nat",
@@ -145,6 +141,12 @@ MUTATIONS = [
      "[.completion_event, .elapsed_operation_deadline]", "PilotGuarantees", "respects_operation_mechanisms"),
     ("custom_application_rollback", SOLUTION, "[.completion_event, .native_db_abort]",
      "[.completion_event, .application_compensation]", "PilotGuarantees", "respects_operation_mechanisms"),
+    ("compare_previous_publication", SOLUTION, "[.completion_event, .native_db_abort]",
+     "[.completion_event, .native_db_abort, .compare_previous_publication]",
+     "PilotGuarantees", "respects_operation_mechanisms"),
+    ("compare_current_state", SOLUTION, "[.completion_event, .native_db_abort]",
+     "[.completion_event, .native_db_abort, .compare_current_state]",
+     "PilotGuarantees", "respects_operation_mechanisms"),
 ]
 
 def compile_case(lean, directory, sources, mutation=None):

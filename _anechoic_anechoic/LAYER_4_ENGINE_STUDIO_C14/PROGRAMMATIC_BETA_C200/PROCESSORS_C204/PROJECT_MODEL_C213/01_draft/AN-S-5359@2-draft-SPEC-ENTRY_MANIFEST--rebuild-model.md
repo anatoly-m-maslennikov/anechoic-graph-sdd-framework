@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 2
-  updated_at: '2026-12-16T14:54:27Z'
+  updated_at: '2026-12-16T16:49:59Z'
 ---
 ## Summary
 
@@ -49,14 +49,10 @@ def entrySolution := ModelCompiler.run_rebuild_model
 
 ### Terminal outcomes
 
-- **Success after publication.** Publish the exact validated Model,
-  resolved Templates, and Last handled hashes together. Verify the
-  adapter's commit receipt against the existing attempt ID and candidate.
-- **Success with the same Model and Templates.** Keep both publications
-  in place. If the Last handled hashes changed, confirm a commit for
-  those hashes before reporting success. An empty Project roster
-  selects the Canonical Model, so removing the last addition can require
-  publication.
+- **Success.** Publish the validated Model, resolved Templates, and
+  Last handled hashes in one transaction. Verify the commit receipt
+  against the attempt ID, input basis, and candidate. An empty Project
+  roster publishes the Canonical Model.
 - **Failure.** Return one failure report containing all reported errors,
   including read, compiler, validation, or publication failures. Skipped
   invalid Manifests produce source warnings. If all inputs are skipped,
@@ -70,11 +66,10 @@ def entrySolution := ModelCompiler.run_rebuild_model
   A `commit_outcome_unknown` error keeps its transaction ID and ends the
   invocation with the effects already confirmed.
 
-Both results use status `done` and may include warnings. Keep commit
-receipts and the internal distinction between the success paths inside
-the Model Engine.
+Both results use status `done` and may include warnings. Keep the commit
+receipt inside the Model Engine.
 
 The [typed Solution](../../../_SPEC/FORMAL_LEAN/policy-library/ModelCompilerSolution.lean)
-checks content before publication. Preserve warnings on
+validates the build before publication. Preserve warnings on
 either outcome. A build error never retries the request, reports a
 different Model as the result, or runs application undo.

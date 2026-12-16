@@ -129,13 +129,14 @@ of a Project Model. Compilation uses the prebuilt Canonical Model. The Canon Pro
 `canon.mrt_model`, `canon.mrt_resolved_templates`, and the Model build's
 `canon.ops_canon_applied` rows together through the RW DB Adapter.
 
-A write needs a confirmed commit receipt for the exact attempt, input
-basis, candidate, and write scope. Empty Project input selects the
-Canonical Model. Publish all three outputs when the Model or Templates
-change. Commit only the Last handled hashes when both outputs match and
-the hashes change. Skip invalid Project Manifests with warnings. Failure
-of the base, an all-skipped Project build, or an unknown commit ends the
-build.
+A successful build needs one confirmed commit for its attempt, input
+basis, and candidate. It publishes the Model, Templates, and Last handled
+hashes together. Empty Project input publishes the Canonical Model.
+Engine Runtime owns change detection. The builder processes each admitted
+invocation under [Build on Runtime triggers](../../../01_draft/AN-S-5863@1-draft-SPEC-BEHAVIOR_TRAIT--build-on-runtime-triggers.md).
+
+Skip invalid Project Manifests with warnings. Failure of the base, an
+all-skipped Project build, or an unknown commit ends the build.
 After the build terminates, the Canon Processor records the attempt and its
 compile diagnostics in one separate transaction on success or failure.
 The recorder writes `canon.ops_canon_attempts` and

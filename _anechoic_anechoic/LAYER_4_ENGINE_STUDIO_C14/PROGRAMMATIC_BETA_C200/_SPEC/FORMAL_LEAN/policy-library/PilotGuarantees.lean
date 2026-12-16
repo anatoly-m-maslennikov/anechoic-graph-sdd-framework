@@ -2,6 +2,7 @@ import SpecConsistency
 import BehaviorTraits.preserve_native_database_transaction_abort
 import BehaviorTraits.settle_operations_without_elapsed_deadlines
 import BehaviorTraits.complete_every_solution_branch
+import BehaviorTraits.build_on_runtime_triggers
 
 open FormalSpec ModelCompiler
 
@@ -22,7 +23,8 @@ structure SolutionGuarantees
     (fun effect => effect ∈ contract.side_effects)
   respects_operation_mechanisms : ∀ input, (solution input).respects
     (fun {_} call => ∀ mechanism ∈ mechanisms call,
-      permits_without_application_rollback mechanism ∧ permits_without_elapsed_timeout mechanism)
+      permits_without_application_rollback mechanism ∧ permits_without_elapsed_timeout mechanism ∧
+        permits_builder_mechanism mechanism)
     (fun _ => True)
   has_confirmed_effects : ∀ input, (solution input).has_effect_evidence
     (fun {_} call => effects_on_success call) []
@@ -45,19 +47,13 @@ def model_compiler_guarantees (basis : BuildBasis) (attempt_id : String) :
     intro command
     cases command
     simp [build_model, Graph.respects, Endpoint.required_reads, Endpoint.effects_on_success,
-      rebuild_model, Contract.access, Api.Access.database_reads]
-    intro _ candidate
-    split
-    · simp [Graph.respects]
-    · simp only [Graph.respects, List.not_mem_nil, false_implies, implies_true, true_and]
-      exact ⟨publication_scope_respects_contract _, fun _ => publication_scope_respects_contract _⟩
+      rebuild_model, publication_effects, Contract.access, Api.Access.database_reads,
+      Api.SideEffects.database_writes]
   respects_operation_mechanisms := by
     intro command
     cases command
     simp [build_model, Graph.respects, Endpoint.mechanisms, permits_without_application_rollback,
-      permits_without_elapsed_timeout]
-    intro _ candidate
-    split <;> simp [Graph.respects]
+      permits_without_elapsed_timeout, permits_builder_mechanism]
   has_confirmed_effects := by
     intro command
     cases command

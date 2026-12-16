@@ -40,6 +40,8 @@ inductive OperationMechanism where
   | native_db_abort
   | application_compensation
   | elapsed_operation_deadline
+  | compare_previous_publication
+  | compare_current_state
   deriving DecidableEq
 
 structure Report (Error Warning : Type) where

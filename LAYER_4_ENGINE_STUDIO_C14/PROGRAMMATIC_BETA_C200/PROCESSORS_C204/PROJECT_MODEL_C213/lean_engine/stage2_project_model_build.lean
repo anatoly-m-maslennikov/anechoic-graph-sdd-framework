@@ -76,14 +76,13 @@ private def check_model (compile_model : List ModelContribution → IO (Except M
 
 -- One compiler validates the effective Model and the declared source Template of each Manifest.
 -- The canonical base is validated before any Project extension is attempted.
-def build_stage2_project_model (canonical_hash : String) (published : Option ProjectModelPin)
+def build_stage2_project_model (canonical_hash : String) (serving : ServedModel)
     (canonical : List ModelContribution) (active : List ActiveModelManifest)
     (compile_model : List ModelContribution → IO (Except ModelCompileError ProjectModelPin)) :
     IO ProjectModelBuildDecision := do
   unless (canonical.map (·.module_name)).Nodup do
     throw (IO.userError "Repeated canonical Manifest module")
   let baseline ← check_model compile_model canonical
-  let serving := (select_startup_model canonical_hash published).serving
   let initial ← match baseline with
     | .error (.manifest_rejected issue) => return ⟨.failed (.canonical_validation_failed issue) serving, []⟩
     | .error (.compiler_unavailable issue) => return ⟨.failed (.compiler_unavailable issue) serving, []⟩
@@ -93,7 +92,7 @@ def build_stage2_project_model (canonical_hash : String) (published : Option Pro
   let paths := active.map (·.source.path)
   if let some path := paths.find? (fun path => paths.count path > 1) then
     return ⟨.failed (.repeated_project_manifest_path path) (.canonical canonical_hash), []⟩
-  if active.isEmpty then return decide_project_model_build canonical_hash published false [] baseline
+  if active.isEmpty then return decide_project_model_build canonical_hash false [] baseline
   let layers := active.foldl (fun layers entry => layers.insert entry.module_name .project)
     ({} : Std.HashMap Lean.Name ModelLayer)
   let layers := canonical.foldl (fun layers entry => layers.insert entry.module_name entry.layer) layers
@@ -117,7 +116,7 @@ def build_stage2_project_model (canonical_hash : String) (published : Option Pro
       if pin.canonical_hash != canonical_hash then return .stopped (.ok pin)
       return .accepted (next, pin)
   let all_warnings := warnings.toList ++ result.skipped.map (fun (entry, issue) => admission_warning entry issue)
-  return decide_project_model_build canonical_hash published (result.stopped.isNone && result.accepted.isEmpty)
+  return decide_project_model_build canonical_hash (result.stopped.isNone && result.accepted.isEmpty)
     all_warnings (result.stopped.getD (.ok result.state.2))
 
 end Anechoic.Model.Stage2

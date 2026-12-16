@@ -82,7 +82,7 @@ example : commitBuild sectionOwner installed newBasis (.ok "new") "applied-t"
   .refused installed "Build output or formal inputs are invalid" := by decide
 
 example : commitBuild sectionOwner installed oldBasis (.ok "new") "applied-t" [.apply oldHash] .committed =
-  .refused installed "Build output or formal inputs are invalid" := by decide
+  .committed ⟨some oldBasis, some "new", [{ oldHash with updatedAt := "applied-t" }], some "project"⟩ := by decide
 
 example : (commitBuild sectionOwner installed { oldBasis with project := "another-project" }
     (.ok "new") "applied-t" [] .committed =

@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-12-13T12:55:49.722940+00:00'
+  updated_at: '2026-12-16T16:49:59Z'
 ---
 
 ## Summary
@@ -110,13 +110,10 @@ Policy separate Model templates. It maps four source rules to Method
 Standards and retains the execution rules in Behavior Trait Atoms. The Beta verifiers read their existing Lean statement limit
 from the Method Standard. Configured Current gates keep their scope.
 
-The rule inventory now has four C200 Method Standard Drafts and
-11 Behavior Trait Drafts. The C213 Model Engine explicitly adopts
-its applicable Traits. Its Endpoint distinguishes no Project input from a committed
-build. An empty Project input returns no commit receipt and changes
-no Last handled hashes. The qualified Solution tests exact commit
-receipt structure, all-skipped failure, read failure, and unknown
-commit. Runtime publication and caller delivery remain open.
+The C213 Model Engine adopts the applicable C200 Method Standards and
+Behavior Traits. The Solution tests commit receipts, all-skipped
+failure, read failure, and unknown commit. Runtime publication and
+caller delivery remain open.
 
 ## Component Access and Endpoint Contracts
 
@@ -143,10 +140,9 @@ need a verified binding.
 
 For C213, `done` means the invocation ended. The `result` is `success`
 or `fail`. Failure includes errors. Either result can include warnings.
-A build returns success after a confirmed publication or after finding
-the same Model already published. Empty Project input produces the
-Canonical Model. A nonempty Project roster whose Manifests are all
-skipped fails with diagnostics.
+A build returns success after a confirmed publication. Empty Project
+input publishes the Canonical Model. A nonempty Project roster whose
+Manifests are all skipped fails with diagnostics.
 
 Read and Compile cannot report writes. Publish confirms the exact
 candidate and basis for the existing attempt ID. Record can confirm
@@ -160,8 +156,9 @@ Try each ready Manifest against the accepted Model. Keep the first
 valid contribution to each module and warn about later candidates.
 Skip invalid Manifests and import cycles. A rejected whole-Manifest
 override leaves the accepted Model in place. Return each warning with
-the build result. Publish the final Model once if its content differs
-from the published Model.
+the build result. Publish the final Model, its Templates, and the Last
+handled hashes in one transaction. Runtime owns change detection under
+[Build on Runtime triggers](../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/01_draft/AN-S-5863@1-draft-SPEC-BEHAVIOR_TRAIT--build-on-runtime-triggers.md).
 
 C213 reads Active Manifests from `atom_processor.mrt_atoms` through
 the DB Adapter. Processors read published DB tables. Loaders and the

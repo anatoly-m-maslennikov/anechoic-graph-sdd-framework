@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 2
-  updated_at: '2026-12-16T15:02:52Z'
+  updated_at: '2026-12-16T16:49:59Z'
 ---
 ## Summary
 
@@ -39,11 +39,10 @@ ComponentManifest(
 
 The reply status is `done` when the invocation ends. The result is
 `success` or `fail`. Failure includes errors. Either result can include
-warnings. Empty Project input produces the Canonical Model. Publish
-the Model and Templates when either output changes. If only the Last
-handled hashes change, commit those hashes and keep both outputs in
-place. Either write requires a confirmed commit for the same attempt
-and write scope. The commit receipt stays internal.
+warnings. Empty Project input produces the Canonical Model. Each
+successful build commits the Model, Templates, and Last handled hashes
+together. Success requires a confirmed commit for the same attempt,
+input basis, and candidate. The commit receipt stays internal.
 
 Database failures retain the C209 case, its database, table, or
 transaction identity, and the trace. Use a structure mismatch when an
@@ -139,11 +138,15 @@ The first valid contribution to each module wins. If the Project
 supplied Manifests and none were accepted, return a build error.
 On a failed Project build, select the validated Canonical Model and
 report the failure.
-When the Model or Templates change, Canon publishes `mrt_model`,
+After validation succeeds, Canon publishes `mrt_model`,
 `mrt_resolved_templates`, and the Model builder's `ops_canon_applied` rows
-together. When only the hashes change, Canon writes only its Model
-rows in `ops_canon_applied`. Canon records the attempt and diagnostics
-in a separate transaction before the reply.
+in one transaction. Canon records the attempt and diagnostics in a
+separate transaction before the reply.
+
+The Solution adopts [Build on Runtime triggers](../../01_draft/AN-S-5863@1-draft-SPEC-BEHAVIOR_TRAIT--build-on-runtime-triggers.md).
+Runtime owns change detection and supplies the startup Model selection.
+The builder processes the invocation's inputs through validation and
+publication.
 
 The [Model Engine Solution](../../_SPEC/FORMAL_LEAN/policy-library/ModelCompilerSolution.lean)
 defines the typed read, compile, and publish path. The Endpoint replies

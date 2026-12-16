@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-12-16T15:02:52Z'
+  updated_at: '2026-12-16T16:49:59Z'
 ---
 
 ## Summary
@@ -39,7 +39,7 @@ Complete the C213 Access, Endpoint Contract, typed Solution, and applicable Beha
 
 Use the typed Endpoint reply as the pilot target. The older Canon comparison still exposes commit details. Verify the wire shape against the pilot Contract when the Runtime transport is bound.
 
-Lean verified the bootstrap and rebuild declarations, snapshot and commit scope, and terminal outcome controls. Eight targeted contradictions were rejected. If only the Last handled hashes change, the verified Solution commits those hashes without rewriting the Model or Templates.
+Engine Runtime owns change detection and triggers the builders. Apply [Build on Runtime triggers](../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/01_draft/AN-S-5863@1-draft-SPEC-BEHAVIOR_TRAIT--build-on-runtime-triggers.md) to their Solutions. C213 commits the Model, Templates, and Last handled hashes together after a successful build.
 
 C213 reads `atom_processor.mrt_atoms`, which C217 initially publishes from staged Atoms using the bootstrap Model. Verify that input handoff before binding C213. The Current DB Adapter has no C213 read or write handle. Bind the required model input read and publication through C209.
 
@@ -47,7 +47,7 @@ Pin the required published Atom columns and the mapping from one DB snapshot to 
 
 Exercise valid and rejected Project Manifests, empty input, all-skipped input, and failed publication in a disposable Project database. Check the Model, Templates, Last handled hashes, attempt record, diagnostics, and caller reply against the same build. Use that verified publication as the input to the Structure processor.
 
-Include a valid formal change that produces the same Model and Templates. Verify that Runtime treats the input as handled after success.
+Include a valid formal change that produces the same Model and Templates. Check that the triggered build follows the same publication path and that Runtime treats the input as handled after success.
 
 ### Map Beta Studio from declarations to code
 
