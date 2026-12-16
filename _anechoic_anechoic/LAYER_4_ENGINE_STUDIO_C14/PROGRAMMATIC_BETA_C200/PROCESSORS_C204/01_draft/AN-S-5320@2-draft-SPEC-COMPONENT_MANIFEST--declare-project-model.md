@@ -131,8 +131,12 @@ Project Config may add any Manifest kind admitted by the Canonical
 Model. An added Template can target any Atom family. Validate each
 Manifest against its declared Template and the effective Model. Keep
 the identities and declarations already accepted.
-The first valid contribution to each module wins. If the Project
-supplied Manifests and none were accepted, return a build error.
+The first valid contribution to each module wins. Skip rejected Manifests
+and report warnings. If every Project Config Manifest is skipped,
+publish the validated Canonical Model with those warnings. Exclude
+ambiguous Project source paths with warnings.
+Reject a malformed build request as `invalid_input` (HTTP 400).
+Report compiler and database failures as `internal_error` (HTTP 500).
 On a failed Project build, select the validated Canonical Model and
 report the failure.
 After validation succeeds, Canon publishes `mrt_model`,

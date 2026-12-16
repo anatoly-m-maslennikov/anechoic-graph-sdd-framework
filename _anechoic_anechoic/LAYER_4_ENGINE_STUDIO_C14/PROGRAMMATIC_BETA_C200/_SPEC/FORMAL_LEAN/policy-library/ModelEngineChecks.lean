@@ -52,7 +52,7 @@ example : True := by
   | .done effects [] => effects == publication_effects ++ record_effects false
   | _ => false
 #guard match execute .all_skipped with
-  | .failed ⟨.internal_error .compile_failed "all skipped", []⟩ effects [_] => effects == record_effects true
+  | .done effects [⟨"manifest", "invalid"⟩] => effects == publication_effects ++ record_effects true
   | _ => false
 private def reports_db_failure (scenario : Scenario) (expected : DatabaseFailure) (expected_trace : String) : Bool :=
   match execute scenario with
@@ -72,12 +72,12 @@ private def reports_db_failure (scenario : Scenario) (expected : DatabaseFailure
 private def check_failed_rows (records : BuildRecords) :
     Except RecordingError (RecordingReceipt records) :=
   match records.attempt, records.issues with
-  | ⟨"attempt-3", .failed, [.internal_error .compile_failed "all skipped"]⟩,
+  | ⟨"attempt-3", .failed, [.internal_error .compile_failed "compiler unavailable"]⟩,
     [⟨"attempt-3", .inl ⟨"manifest", "invalid"⟩⟩,
-     ⟨"attempt-3", .inr (.internal_error .compile_failed "all skipped")⟩] => commit_records records
+     ⟨"attempt-3", .inr (.internal_error .compile_failed "compiler unavailable")⟩] => commit_records records
   | _, _ => .error (.failed "wrong rows")
 
-#guard match run_build_model basis "attempt-3" (observe .all_skipped) check_failed_rows with
+#guard match run_build_model basis "attempt-3" (observe .compiler_failure) check_failed_rows with
   | .failed _ effects _ => effects == record_effects true
   | _ => false
 
@@ -89,9 +89,9 @@ theorem solution_records_before_reply :
      | _ => false) = true := by native_decide
 
 #guard
-  let run := run_build_model basis "attempt-5" (observe .all_skipped)
+  let run := run_build_model basis "attempt-5" (observe .compiler_failure)
     (fun _ => .error (.failed "cannot record"))
   match run with
-  | .failed ⟨.internal_error .compile_failed "all skipped",
+  | .failed ⟨.internal_error .compile_failed "compiler unavailable",
       [.internal_error .record_outcome_failed "cannot record"]⟩ [] [_] => true
   | _ => false

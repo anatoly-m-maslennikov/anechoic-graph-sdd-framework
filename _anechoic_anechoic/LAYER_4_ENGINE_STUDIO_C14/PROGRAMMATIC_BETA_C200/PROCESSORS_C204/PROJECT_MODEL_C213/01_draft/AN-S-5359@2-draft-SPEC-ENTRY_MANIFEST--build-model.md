@@ -52,10 +52,11 @@ def entrySolution := ModelCompiler.Solution.build_model
 - **Success.** Publish the validated Model, resolved Templates, and
   Last handled hashes in one transaction. Verify the commit receipt
   against the attempt ID, input basis, and candidate.
+  If every Project Config Manifest is skipped, publish the Canonical Model
+  with the source warnings.
 - **Failure.** Return one failure report containing all reported errors,
-  including read, compiler, validation, or publication failures. Skipped
-  invalid Manifests produce source warnings. If every supplied
-  Project Config Manifest is skipped, fail. A compiler outage ends the build with an internal error
+  including read, compiler, Canonical validation, or publication failures.
+  A compiler outage ends the build with an internal error
   and includes any earlier warnings. If Project compilation fails after
   Canonical validation, select the validated Canonical Model for serving.
   A failure while validating the Canonical basis keeps the startup

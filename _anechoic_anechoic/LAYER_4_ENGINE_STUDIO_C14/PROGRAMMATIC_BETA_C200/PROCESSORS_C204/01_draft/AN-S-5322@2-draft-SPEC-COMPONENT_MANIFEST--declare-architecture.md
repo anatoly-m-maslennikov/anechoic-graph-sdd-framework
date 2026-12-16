@@ -22,6 +22,12 @@ Compile Access, API Contracts, and Solutions against the published
 Model and Structure. Publish `canon.mrt_formal_spec`, the source
 for the To-Be graph.
 
+Report rejected declarations as warnings. Skip the affected Endpoint
+Specs and the Specs whose declared calls require a skipped Endpoint.
+Publish the checked subset, which can be empty.
+Reject a malformed build request as `invalid_input` (HTTP 400).
+Report compiler and database failures as `internal_error` (HTTP 500).
+
 ## Component Identity
 
 ```python

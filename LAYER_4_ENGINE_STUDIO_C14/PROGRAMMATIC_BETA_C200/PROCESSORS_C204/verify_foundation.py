@@ -11,6 +11,9 @@ from tempfile import TemporaryDirectory
 import duckdb
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "PROJECT_STRUCTURE_C214"))
+sys.path.insert(0, str(Path(__file__).resolve().parent / "ARCHITECTURE_C215"))
+from formal_spec_engine import compile_formal_specs
+from formal_spec_fixture import LeanFixture, declare_endpoint
 from structure_engine import compile_structure
 
 
@@ -62,25 +65,65 @@ def compare_contracts(database, scratch, lean, model_basis, structure_basis):
         if any(parents.get(row["component_id"]) != row["access_parent"] for row in compiled):
             raise ValueError("The checked parent access limits do not match the published Structure")
 
+        return [{**row, "endpoint_id": endpoints[key]} for key, row in zip(compiled_keys, compiled, strict=True)]
+
+
+def publish_formal_specs(database, scratch, lean, model_basis, structure_basis):
+    policy = Path(__file__).resolve().parents[3] / "_anechoic_anechoic" / (
+        "LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/_SPEC/FORMAL_LEAN/policy-library"
+    )
+    compiler = LeanFixture(lean, scratch / "project-spec-compiler", policy)
+    with duckdb.connect(str(database)) as connection:
+        (actual_model_basis, model_json), = connection.execute("SELECT basis, model FROM canon.mrt_model").fetchall()
+        (actual_structure_basis, project_json), = connection.execute("SELECT basis, identity FROM canon.mrt_project").fetchall()
+        model, project = json.loads(model_json), json.loads(project_json)
+        components = {
+            identifier: json.loads(raw)
+            for identifier, raw in connection.execute(
+                "SELECT id, identity FROM canon.mrt_components WHERE basis = ?", [structure_basis],
+            ).fetchall()
+        }
+        endpoints = {
+            identifier: json.loads(raw)
+            for identifier, raw in connection.execute(
+                "SELECT id, identity FROM canon.mrt_endpoints WHERE basis = ?", [structure_basis],
+            ).fetchall()
+        }
+        assert actual_model_basis == model_basis == digest(model_json)
+        assert actual_structure_basis == structure_basis == digest(document([model_basis, project, components, endpoints]))
+        declarations = [json.loads(raw) for (raw,) in connection.execute(
+            "SELECT manifest FROM atom_processor.mrt_atoms ORDER BY source",
+        ).fetchall()]
+        specs, warnings = compile_formal_specs(
+            model, project, components, endpoints, declarations, compiler.check_endpoint, compiler.check_call,
+        )
+        assert set(specs) == {"EP1"}
+        assert {warning["endpoint_id"] for warning in warnings} == {"EP2", "EP3"}
+        assert "has no matching Contract Endpoint" in next(
+            warning["diagnostic"] for warning in warnings if warning["endpoint_id"] == "EP2"
+        )
+        assert "Unavailable Formal Spec" in next(
+            warning["diagnostic"] for warning in warnings if warning["endpoint_id"] == "EP3"
+        )
+        connection.execute("BEGIN TRANSACTION")
         connection.execute("""
             CREATE TABLE canon.mrt_formal_spec (
                 endpoint_id VARCHAR PRIMARY KEY, model_basis VARCHAR NOT NULL,
-                structure_basis VARCHAR NOT NULL, contract JSON NOT NULL
+                structure_basis VARCHAR NOT NULL, spec JSON NOT NULL
             )
         """)
-        connection.executemany("INSERT INTO canon.mrt_formal_spec VALUES (?, ?, ?, ?)", [
-            (endpoints[key], model_basis, structure_basis, document(row["canonical"]))
-            for key, row in zip(compiled_keys, compiled, strict=True)
-        ])
-        reference_rows = connection.execute("""
-            SELECT endpoint_id, contract FROM canon.mrt_formal_spec
-            WHERE model_basis = ? AND structure_basis = ?
-        """, [model_basis, structure_basis]).fetchall()
-        reference = {identifier: json.loads(contract) for identifier, contract in reference_rows}
-        return [
-            {**row, "endpoint_id": endpoints[key], "canonical": reference[endpoints[key]]}
-            for key, row in zip(compiled_keys, compiled, strict=True)
-        ]
+        if specs:
+            connection.executemany("INSERT INTO canon.mrt_formal_spec VALUES (?, ?, ?, ?)", [
+                (identifier, model_basis, structure_basis, document(spec))
+                for identifier, spec in specs.items()
+            ])
+        connection.execute("COMMIT")
+        published = {identifier: json.loads(raw) for identifier, raw in connection.execute(
+            "SELECT endpoint_id, spec FROM canon.mrt_formal_spec WHERE model_basis = ? AND structure_basis = ?",
+            [model_basis, structure_basis],
+        ).fetchall()}
+        assert published == specs
+        return published, warnings
 
 
 def verify(model_path, lean=None):
@@ -99,9 +142,12 @@ def verify(model_path, lean=None):
         identity("FX-S-102@1", "component_manifest", id="C218", name="Atom Revision Lifecycle Tools", parent="C205"),
         identity("FX-S-113@1", "component_manifest", id="C204", name="Processors", parent="C14"),
         identity("FX-S-114@1", "component_manifest", id="C205", name="Tools", parent="C14"),
-        identity("FX-S-103@1", "endpoint_manifest", id="EP1", name="build_model", owner="C213"),
-        identity("FX-S-104@1", "endpoint_manifest", id="EP2", name="atom_lifecycle_create_update_atom", owner="C218"),
-        identity("FX-S-105@1", "endpoint_manifest", id="EP3", name="atom_lifecycle_change_atom_status", owner="C218"),
+        {**identity("FX-S-103@1", "endpoint_manifest", id="EP1", name="build_model", owner="C213"),
+         **declare_endpoint("build_model")},
+        {**identity("FX-S-104@1", "endpoint_manifest", id="EP2", name="atom_lifecycle_create_update_atom", owner="C218"),
+         **declare_endpoint("atom_lifecycle_create_update_atom", wrong_solution=True)},
+        {**identity("FX-S-105@1", "endpoint_manifest", id="EP3", name="atom_lifecycle_change_atom_status", owner="C218"),
+         **declare_endpoint("atom_lifecycle_change_atom_status", ("C218", "atom_lifecycle_create_update_atom"))},
         identity("FX-S-120@1", "component_manifest", id="C220", name="Missing Layer", parent="C14",
                  parameters={"ordering": "Ordered", "execution": "In-Process"}),
         identity("FX-S-121@1", "component_manifest", id="C221", name="Child", parent="C220"),
@@ -214,8 +260,12 @@ def verify(model_path, lean=None):
                 (key, structure_hash) for key in sorted(endpoints)
             ]
         contract_comparison = None
+        formal_specs, formal_spec_warnings = None, None
         if lean is not None:
             contract_comparison = compare_contracts(
+                database, Path(directory), lean, model_hash, structure_hash,
+            )
+            formal_specs, formal_spec_warnings = publish_formal_specs(
                 database, Path(directory), lean, model_hash, structure_hash,
             )
     return {
@@ -228,6 +278,8 @@ def verify(model_path, lean=None):
         "warnings": warnings,
         "warning_controls": warning_controls,
         "contract_comparison": contract_comparison,
+        "formal_specs": formal_specs,
+        "formal_spec_warnings": formal_spec_warnings,
     }
 
 

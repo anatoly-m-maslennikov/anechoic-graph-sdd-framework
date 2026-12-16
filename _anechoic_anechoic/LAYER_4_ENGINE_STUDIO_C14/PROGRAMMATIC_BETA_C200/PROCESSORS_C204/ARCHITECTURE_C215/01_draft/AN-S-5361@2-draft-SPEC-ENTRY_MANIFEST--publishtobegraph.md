@@ -31,6 +31,7 @@ def entryIdentity : EntryIdentity := ⟨.architecture, "publishToBeGraph", .endp
 
 Publish Boundaries, Contracts, and Solutions in `canon.mrt_formal_spec`.
 Derive the To-Be graph from this table when conformance is introduced.
+Report warnings for the skipped Endpoint Specs and their dependents.
 
 ## Contract declaration
 

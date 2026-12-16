@@ -100,6 +100,13 @@ example :
     by decide
 
 example :
+    let spec := endpointContract publishToBeGraph
+    (observedCase spec .refused).any (fun outcome => outcome.faults.contains .invalidInput) &&
+    (observedCase spec .failed).any (fun outcome =>
+      outcome.faults.contains .internalError &&
+      !outcome.faults.contains .invalidInput && !outcome.faults.contains .validation) := by decide
+
+example :
     let report := [("attempt_id", Value.text "attempt"), ("warnings", .array [])]
     confirmedSuccessEffects build_model (.object report) == some [.derived, .appliedHash, .buildRecords] &&
     (confirmedSuccessEffects build_model (.object [])).isNone := by decide

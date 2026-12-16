@@ -3,16 +3,12 @@ import stage2_project_model_build
 
 open Anechoic.Model.Stage2 CompilerPilot
 
-theorem bound_all_skipped : all_skipped decide_project_model_build := by
-  intro canonical warnings candidate
-  simp [decide_project_model_build]
-
 theorem bound_validation_error : validation_error decide_project_model_build := by
   intro canonical warnings diagnostic
   simp [decide_project_model_build]
 
 theorem bound_compiler_unavailable : compiler_unavailable decide_project_model_build := by
-  intro canonical skipped warnings diagnostic
+  intro canonical warnings diagnostic
   simp [decide_project_model_build]
 
 theorem bound_validated_candidate : validated_candidate decide_project_model_build := by
@@ -24,7 +20,7 @@ theorem bound_stale_candidate : stale_candidate decide_project_model_build := by
   simp [decide_project_model_build, stale]
 
 theorem bound_warnings_preserved : warnings_preserved decide_project_model_build := by
-  intro canonical all_skipped warnings validation
+  intro canonical warnings validation
   rfl
 
 #check build_stage2_project_model

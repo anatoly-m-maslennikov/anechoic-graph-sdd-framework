@@ -168,13 +168,12 @@ private def check_template_additions : IO Unit := do
   let same_content ← build_stage2_project_model "canonical" (.project baseline) canonical [] compile
   require "the triggered build publishes even if the serving Model matches"
     (same_content.result == .publish baseline)
-  let all_failed ← build_stage2_project_model "canonical" (.project published) canonical [invalid] compile
-  require "all supplied but invalid selects Canonical and fails"
-    (all_failed.result == .failed .all_manifests_skipped (.canonical "canonical") &&
-      all_failed.warnings.length == 1)
+  let all_skipped ← build_stage2_project_model "canonical" (.project published) canonical [invalid] compile
+  require "all supplied but invalid publishes Canonical with warnings"
+    (all_skipped.result == .publish baseline && all_skipped.warnings.length == 1)
   let repeated ← build_stage2_project_model "canonical" (.project published) canonical [good, good] compile
-  require "repeated Project paths select the already validated Canonical Model"
-    (repeated.result == .failed (.repeated_project_manifest_path good.source.path) (.canonical "canonical"))
+  require "repeated Project paths are excluded with a source warning"
+    (repeated.result == .publish baseline && repeated.warnings.map (·.source) == [good.source])
   let invalid_base := { base with code := "import model_manifests\n" ++ template_code "invalid_base" "123" }
   let failure ← build_stage2_project_model "canonical" (.project published) [invalid_base] [good] compile
   require "a failed canonical base stops before Project Manifests"

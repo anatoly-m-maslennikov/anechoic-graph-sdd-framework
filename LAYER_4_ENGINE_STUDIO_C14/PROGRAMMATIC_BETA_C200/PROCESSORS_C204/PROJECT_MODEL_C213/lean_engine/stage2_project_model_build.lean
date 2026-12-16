@@ -89,15 +89,19 @@ def build_stage2_project_model (canonical_hash : String) (serving : ServedModel)
     | .ok candidate => pure candidate
   if initial.canonical_hash != canonical_hash then
     return ⟨.failed .canonical_basis_changed serving, []⟩
-  let paths := active.map (·.source.path)
-  if let some path := paths.find? (fun path => paths.count path > 1) then
-    return ⟨.failed (.repeated_project_manifest_path path) (.canonical canonical_hash), []⟩
-  let layers := active.foldl (fun layers entry => layers.insert entry.module_name .project)
+  let counts := active.foldl (fun counts entry =>
+    counts.insert entry.source.path ((counts[entry.source.path]?.getD 0) + 1))
+    ({} : Std.HashMap String Nat)
+  let unique := active.filter (fun entry => counts[entry.source.path]? == some 1)
+  let layers := unique.foldl (fun layers entry => layers.insert entry.module_name .project)
     ({} : Std.HashMap Lean.Name ModelLayer)
   let layers := canonical.foldl (fun layers entry => layers.insert entry.module_name entry.layer) layers
   let mut pending := []
-  let mut warnings := #[]
-  for entry in active.mergeSort (fun left right => left.source.path ≤ right.source.path) do
+  let mut warnings := (active.filterMap fun entry =>
+    if counts[entry.source.path]? == some 1 then none
+    else some (manifest_diagnostic entry.source
+      ⟨"Formal Manifest", .warning, "Ambiguous Project Manifest source path"⟩)).eraseDups.toArray
+  for entry in unique.mergeSort (fun left right => left.source.path ≤ right.source.path) do
     if let some retained := canonical.find? (·.module_name == entry.module_name) then
       warnings := warnings.push ⟨entry.source, .duplicate_module entry.module_name retained.source⟩
     else
@@ -105,7 +109,7 @@ def build_stage2_project_model (canonical_hash : String) (serving : ServedModel)
       | .ok prepared => pending := prepared :: pending
       | .error issues => warnings := warnings ++ issues.toArray
   let basis := canonical.map fun manifest => ⟨manifest.source, manifest.module_name, [], none⟩
-  let roster := active.map fun entry => manifest_dependencies entry []
+  let roster := unique.map fun entry => manifest_dependencies entry []
   let result ← apply_manifests basis roster pending.reverse (canonical, initial) fun (effective, _) _ manifest => do
     let next := effective ++ [manifest]
     match ← check_model compile_model next with
@@ -115,8 +119,7 @@ def build_stage2_project_model (canonical_hash : String) (serving : ServedModel)
       if pin.canonical_hash != canonical_hash then return .stopped (.ok pin)
       return .accepted (next, pin)
   let all_warnings := warnings.toList ++ result.skipped.map (fun (entry, issue) => admission_warning entry issue)
-  return decide_project_model_build canonical_hash
-    (!active.isEmpty && result.stopped.isNone && result.accepted.isEmpty)
-    all_warnings (result.stopped.getD (.ok result.state.2))
+  return decide_project_model_build canonical_hash all_warnings
+    (result.stopped.getD (.ok result.state.2))
 
 end Anechoic.Model.Stage2

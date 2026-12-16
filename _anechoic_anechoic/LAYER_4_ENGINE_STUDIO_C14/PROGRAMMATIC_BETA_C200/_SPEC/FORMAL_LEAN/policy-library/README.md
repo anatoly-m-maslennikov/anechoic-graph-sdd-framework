@@ -143,8 +143,9 @@ hashes together. Empty Project input publishes the Canonical Model.
 Engine Runtime owns change detection. The builder processes each admitted
 invocation under [Build on Runtime triggers](../../../01_draft/AN-S-5863@1-draft-SPEC-BEHAVIOR_TRAIT--build-on-runtime-triggers.md).
 
-Skip invalid Project Manifests with warnings. Failure of the base, an
-all-skipped Project build, or an unknown commit ends the build.
+Skip invalid Project Manifests with warnings. If all are skipped, publish
+the validated Canonical Model with those warnings. Failure of the base
+or an unknown commit ends the build with an error.
 After the build terminates, the Canon Processor records the attempt and its
 compile diagnostics in one separate transaction on success or failure.
 The recorder writes `canon.ops_canon_attempts` and

@@ -7,8 +7,9 @@ def publishToBeGraph : Contract :=
   contract .architecture "publishToBeGraph" .publishToBeGraph .internal [.component .engineRuntime]
     { required := formalDispatchFields ++ inputPins }
     (formalProcessorReceipt "architecture" inputPins
-      [("formal_spec", boundTable)])
-    [success [.derived, .appliedHash, .buildRecords], failure [.invalidBasis, .sourceRead, .validation, .sql], uncertainty]
+      [("formal_spec", boundTable),
+       ("warnings", .array (.record [("source", .text), ("diagnostic", .text)] []))])
+    [success [.derived, .appliedHash, .buildRecords], failure [.invalidBasis, .sourceRead, .sql], uncertainty]
 
 def architectureEndpoints : List Contract := [publishToBeGraph]
 

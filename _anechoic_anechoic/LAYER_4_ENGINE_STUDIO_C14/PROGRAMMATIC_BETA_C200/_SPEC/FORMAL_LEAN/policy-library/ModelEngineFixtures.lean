@@ -7,6 +7,7 @@ namespace ModelEngineFixtures
 inductive Scenario where
   | empty
   | all_skipped
+  | compiler_failure
   | read_failure (failure : DatabaseFailure)
   | write_failure (failure : DatabaseFailure)
   | committed
@@ -24,9 +25,12 @@ def observe (scenario : Scenario) :
       let manifests := if scenario = .empty then [] else ["manifest"]
       ⟨.ok ⟨manifests, invoked.active_input_hash, rfl⟩, []⟩
   | _, .compile _ _ =>
-    if scenario = .all_skipped then
-      ⟨.error ⟨.internal_error .compile_failed "all skipped", []⟩, [⟨"manifest", "invalid"⟩]⟩
-    else ⟨.ok candidate, []⟩
+    match scenario with
+    | .empty => ⟨.ok ⟨"canonical", "canonical-templates", []⟩, []⟩
+    | .all_skipped => ⟨.ok ⟨"canonical", "canonical-templates", []⟩, [⟨"manifest", "invalid"⟩]⟩
+    | .compiler_failure =>
+      ⟨.error ⟨.internal_error .compile_failed "compiler unavailable", []⟩, [⟨"manifest", "invalid"⟩]⟩
+    | _ => ⟨.ok candidate, []⟩
   | _, .publish attempt_id invoked compiled =>
     match scenario with
     | .write_failure failure => ⟨.error ⟨.internal_error (.database failure) "commit trace", []⟩, []⟩
