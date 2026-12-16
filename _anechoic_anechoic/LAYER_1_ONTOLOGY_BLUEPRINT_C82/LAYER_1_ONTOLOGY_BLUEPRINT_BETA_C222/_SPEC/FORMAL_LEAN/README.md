@@ -160,8 +160,9 @@ Only L1 Manifests directly import Lean standard libraries. L2 Manifests import L
 L2. L3 Manifests import L2 or L3. A dependency on an L1 primitive is available to
 L3 through the allowed import graph.
 
-The shared Engine modules import the compiled Manifest modules for whole-Model validation and the Model tree export. They do not contain copies of the authored blocks. The [C9 formal Lean package](../../../../../LAYER_1_META_ONTOLOGY_C9/README.md) receives
-these sources, their import graph, and the compiled modules for direct Lean imports.
+The shared Engine modules import the compiled Manifest modules for whole-Model validation and the Model tree export. The [C9 delivery](../../../../../LAYER_1_META_ONTOLOGY_C9/README.md)
+places the extracted Lean files directly in the three layer directories.
+The compiled modules and import graph go in C9's `.lean-build` directory.
 
 The verifier checks direct imports and matches each Formal Manifest declaration to one compiled source location. In the Model and Relation source directories, a Formal Manifest heading identifies a source under any Markdown filename.
 

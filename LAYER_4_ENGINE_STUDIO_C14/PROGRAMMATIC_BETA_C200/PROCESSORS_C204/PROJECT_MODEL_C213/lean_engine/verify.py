@@ -357,12 +357,46 @@ SUITES = (
 )
 
 
+def _export_manifest_sources(sources, destination):
+    for layer in LAYERS:
+        for source in sorted((sources / layer).rglob("*.lean")):
+            target = destination / source.relative_to(sources)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(source, target)
+
+
+def _check_delivery_directory(destination):
+    if not destination.is_dir():
+        raise ValueError(f"Ontology delivery requires an existing Component directory: {destination}")
+    for name in (*LAYERS, ".lean-build"):
+        path = destination / name
+        if path.exists() or path.is_symlink():
+            raise ValueError(f"Ontology delivery path already exists: {path}")
+
+
+def export_ontology_delivery(sources, compiled, destination, retained_graph):
+    _check_delivery_directory(destination)
+    with tempfile.TemporaryDirectory(dir=destination, prefix=".delivery-") as directory:
+        stage = Path(directory)
+        _export_manifest_sources(sources, stage)
+        build = stage / ".lean-build"
+        shutil.copytree(compiled, build, ignore=shutil.ignore_patterns("sources", "*.json"))
+        (build / "manifest-import-graph.json").write_text(json.dumps(retained_graph, indent=2) + "\n")
+        _check_delivery_directory(destination)
+        for name in (*LAYERS, ".lean-build"):
+            if (stage / name).exists():
+                (stage / name).rename(destination / name)
+
+
 def verify(blueprint: Path, lean: Path, output: Path | None, boilerplate_input: Path | None = None,
-           sources_output: Path | None = None, package_output: Path | None = None) -> None:
+           sources_output: Path | None = None, package_output: Path | None = None,
+           delivery_output: Path | None = None) -> None:
     if sources_output is not None and sources_output.exists():
         raise ValueError(f"Manifest export directory already exists: {sources_output}")
     if package_output is not None and package_output.exists():
         raise ValueError(f"Model package export directory already exists: {package_output}")
+    if delivery_output is not None:
+        _check_delivery_directory(delivery_output)
     for root in (blueprint, ENGINE):
         for line in (root / "SHA256SUMS").read_text().splitlines():
             expected, name = line.split("  ", 1)
@@ -399,15 +433,15 @@ def verify(blueprint: Path, lean: Path, output: Path | None, boilerplate_input: 
             shutil.move(tree, output)
         if boilerplate_input is not None:
             shutil.move(scratch / "formal-statements.json", boilerplate_input)
+        retained_graph = {name: imports for name, imports in graph.items() if name in accepted}
         if sources_output is not None:
             sources_output.mkdir(parents=True)
-            for layer in LAYERS:
-                if (sources / layer).exists():
-                    shutil.copytree(sources / layer, sources_output / layer)
-            retained_graph = {name: imports for name, imports in graph.items() if name in accepted}
+            _export_manifest_sources(sources, sources_output)
             (sources_output / "manifest-import-graph.json").write_text(json.dumps(retained_graph, indent=2) + "\n")
         if package_output is not None:
             shutil.copytree(scratch, package_output, ignore=shutil.ignore_patterns("sources", "*.json"))
+        if delivery_output is not None:
+            export_ontology_delivery(sources, scratch, delivery_output, retained_graph)
     print("PASS Lean Ontology Engine Lean Model and all Relation Manifests")
 
 
@@ -419,12 +453,14 @@ def main() -> int:
     parser.add_argument("--boilerplate-input", type=Path, help="write parsed statements and compiled Manifest placement")
     parser.add_argument("--sources-dir", type=Path, help="export verified Manifest sources and imports to a new directory")
     parser.add_argument("--package-dir", type=Path, help="export the verified compiled Model to a new directory")
+    parser.add_argument("--delivery-dir", type=Path, help="deliver the Lean layers into an existing Component directory")
     args = parser.parse_args()
     try:
         verify(args.blueprint.resolve(), args.lean.absolute(), args.output.absolute() if args.output is not None else None,
                args.boilerplate_input.absolute() if args.boilerplate_input is not None else None,
                args.sources_dir.absolute() if args.sources_dir is not None else None,
-               args.package_dir.absolute() if args.package_dir is not None else None)
+               args.package_dir.absolute() if args.package_dir is not None else None,
+               args.delivery_dir.absolute() if args.delivery_dir is not None else None)
     except subprocess.CalledProcessError as error:
         return error.returncode if error.returncode > 0 else 128 - error.returncode
     except (OSError, ValueError) as error:
