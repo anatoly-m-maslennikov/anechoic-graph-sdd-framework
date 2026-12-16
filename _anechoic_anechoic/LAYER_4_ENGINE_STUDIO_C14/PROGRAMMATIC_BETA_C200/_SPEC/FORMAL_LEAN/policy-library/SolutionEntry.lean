@@ -10,48 +10,64 @@ initialize solution_function_attribute : TagAttribute ←
 
 def check_solution_function (solution : Name) (endpoint : String) : CommandElabM Unit := do
   unless solution.getString! == endpoint do
-    throwError "Solution function {solution} must match Contract call {endpoint}"
+    throwError "Solution function {solution} must match Contract Endpoint {endpoint}"
   let .defnInfo _ ← getConstInfo solution
     | throwError "{solution} must be a Solution function definition"
   unless solution_function_attribute.hasTag (← getEnv) solution do
     throwError "Solution function {solution} is missing the solution_function annotation"
 
-def check_solution_binding (binding : Name) (endpoint : String) : CommandElabM Unit := do
+private def solution_binding (binding : Name) : CommandElabM Name := do
   let .defnInfo definition ← getConstInfo binding
     | throwError "{binding} must define a Solution binding"
   let .const solution _ := definition.value
     | throwError "{binding} must bind directly to the Solution function"
-  check_solution_function solution endpoint
+  return solution
 
-private def endpoint_name (contract : Name) : MetaM String := do
+private def endpoint_name? (contract : Name) : MetaM (Option String) := do
   let value ← mkConstWithFreshMVarLevels contract
   forallTelescopeReducing (← inferType value) fun arguments result => do
-    let value := mkAppN value arguments
-    let name ← match result.getAppFn with
-      | .const ``Api.ImportContract _ => mkAppM ``Api.ImportContract.public_symbol #[value]
-      | .const protocol _ =>
-        let contract ← match protocol with
-          | ``Api.ApcContract => pure value
-          | ``Api.IpcContract => mkAppM ``Api.IpcContract.toApcContract #[value]
-          | ``Api.HttpContract => mkAppM ``Api.HttpContract.toApcContract #[value]
-          | ``Api.SoapContract => mkAppM ``Api.SoapContract.toApcContract #[value]
-          | _ => throwError "{protocol} is not an Endpoint Contract"
-        let request ← mkAppM ``Api.ApcContract.input #[contract]
-        mkAppM ``Api.Request.endpoint #[request]
-      | _ => throwError "{contract} must return an Endpoint Contract"
+    let .const structure_name _ := result.getAppFn | return none
+    let some projections := getPathToBaseStructure? (← getEnv) ``Api.ApcContract structure_name
+      | return none
+    let base ← projections.foldlM (fun value project => mkAppM project #[value]) (mkAppN value arguments)
+    let request ← mkAppM ``Api.ApcContract.input #[base]
+    let name ← mkAppM ``Api.Request.endpoint #[request]
     let .lit (.strVal endpoint) ← whnf name
-      | throwError "{contract} must declare a fixed call name or import symbol"
-    return endpoint
+      | throwError "{contract} must declare a fixed Endpoint name"
+    return some endpoint
 
-def check_endpoint_solution (contract : Name) : CommandElabM Unit := do
-  let endpoint ← liftTermElabM (endpoint_name contract)
+private def is_contract_declaration (name : Name) : Bool :=
+  name == `entryContract || match name.getPrefix with
+    | .str _ "Contract" => true
+    | _ => false
+
+def check_endpoint_solutions : CommandElabM Unit := do
   let env ← getEnv
-  if env.contains `entrySolution && (env.getModuleIdxFor? `entrySolution).isNone then
-    check_solution_binding `entrySolution endpoint
-  else
-    let solution := Name.mkSimple endpoint
-    unless env.contains solution && (env.getModuleIdxFor? solution).isNone do
-      throwError "formal Solution must define {endpoint} or bind it as entrySolution"
+  let local_declarations := env.constants.map₂.toList
+  let definitions := local_declarations.filterMap fun (name, info) =>
+    match info with
+    | .defnInfo _ => some name
+    | _ => none
+  let contracts := definitions.filter is_contract_declaration
+  let endpoints ← liftTermElabM (show MetaM _ from contracts.filterMapM endpoint_name?)
+  if endpoints.isEmpty then
+    throwError "formal Solution requires at least one Endpoint Contract"
+  unless endpoints.eraseDups == endpoints do
+    throwError "formal Contract declares a duplicate Endpoint name"
+  let tagged := local_declarations.map Prod.fst |>.filter (solution_function_attribute.hasTag env)
+  let bound ← if definitions.contains `entrySolution then
+    pure [← solution_binding `entrySolution]
+  else pure []
+  let solutions := (tagged ++ bound).eraseDups
+  for solution in solutions do
+    let endpoint := solution.getString!
+    unless endpoints.contains endpoint do
+      throwError "Solution function {solution} has no matching Contract Endpoint"
     check_solution_function solution endpoint
+  for endpoint in endpoints do
+    match solutions.filter (fun solution => solution.getString! == endpoint) with
+    | [] => throwError "Contract Endpoint {endpoint} requires a definition marked @[solution_function]"
+    | [_] => pure ()
+    | _ => throwError "Contract Endpoint {endpoint} has more than one Solution function"
 
 end FormalSpec

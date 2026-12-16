@@ -99,7 +99,7 @@ check_entry_manifest() {
             extract_lean_section "$entry_source" '## Solution declaration' "$scratch/entry_solution.lean"
             cat "$scratch/entry_solution.lean"
             if [ "$entry_kind" != seed ]; then
-                printf '\n%s\n' 'run_cmd FormalSpec.check_endpoint_solution ``entryContract'
+                printf '\n%s\n' 'run_cmd FormalSpec.check_endpoint_solutions'
             fi
         else
             : > "$scratch/entry_solution.lean"
@@ -173,6 +173,7 @@ set -- "$@" "$contract_modules/ModelEngineContract.lean" "$scratch/c213_solution
     "$root/../policy-library/ParentChildContractChecks.lean" "$root/../policy-library/PeerContractChecks.lean" \
     "$root/../policy-library/ReplyTraitChecks.lean" \
     "$root/../policy-library/SolutionEntry.lean" \
+    "$root/../policy-library/SolutionEntryChecks.lean" \
     "$root/../policy-library/ModelCompilerSolution.lean" "$root/../policy-library/ModelCompilerRecords.lean" \
     "$root/../policy-library/SpecConsistency.lean" "$root/../policy-library/PilotGuarantees.lean" \
     "$root/../policy-library/ModelEngineFixtures.lean" "$root/../policy-library/ModelEngineChecks.lean"

@@ -21,7 +21,7 @@ CHECKS = "SpecConsistency"
 IDEMPOTENCY = "IdempotencyControl"
 ERROR_TRAIT = "BehaviorTraits/classify_invalid_input_and_internal_errors"
 CONTRACT_CHECKS = ("IsolatedContractChecks", "ParentChildContractChecks", "PeerContractChecks", "ReplyTraitChecks")
-CONSUMERS = ("ModelCompilerRecords", SOLUTION, CHECKS, *CONTRACT_CHECKS, "CheckDeclaredBehavior", "PilotGuarantees",
+CONSUMERS = ("SolutionEntryChecks", "ModelCompilerRecords", SOLUTION, CHECKS, *CONTRACT_CHECKS, "CheckDeclaredBehavior", "PilotGuarantees",
              "ModelEngineFixtures", "ModelEngineChecks", IDEMPOTENCY, "IdempotencyCounterexample", "FixtureTrait", "ExtensionControl")
 
 
@@ -83,7 +83,7 @@ MUTATIONS = [
      "@[solution_function]\n", "", CHECKS, "is missing the solution_function annotation"),
     ("solution_name_disagrees_with_call", CONTRACT,
      '  input := .call "build_model"\n', '  input := .call "rebuild_model"\n',
-     CHECKS, "must match Contract call"),
+     CHECKS, "must match Contract Endpoint"),
     ("typed_error_drops_trace", "BehaviorTraits/typed_errors",
      "| .internal_error cause trace => some (cause, trace)",
      '| .internal_error cause _ => some (cause, "")',
@@ -197,7 +197,7 @@ def matches_obligation(directory, module, target, log):
         return "Type mismatch" in log and "initial + first + later" in log
     if target == "output_is_report":
         return "replace_contract.output" in log and "Report Empty String" in log
-    if target in {"is missing the solution_function annotation", "must match Contract call"}:
+    if target in {"is missing the solution_function annotation", "must match Contract Endpoint"}:
         return target in log and "Solution.build_model" in log
 
     lines = (directory / f"{module}.lean").read_text().splitlines()

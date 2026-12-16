@@ -102,10 +102,13 @@ request, declares its reply, and selects possible writes with
 `side_effects := .from_access (.db .rw)`. The Endpoint and the existing
 execution checks share that table scope.
 
-The Endpoint's Solution function carries the `@[solution_function]`
-annotation. The Endpoint verifier checks each Solution declaration against
-the Contract's call name or, for an Import Contract, its public symbol.
-The declaration may define that function or bind directly to it.
+An Endpoint's Solution function carries `@[solution_function]`.
+The verifier matches each annotated function with the Endpoint name in
+the shared Contract, regardless of protocol. A Contract and Solution
+section can cover multiple Endpoints. Declare them in a `Contract`
+namespace, with one matching function per Endpoint. A standalone
+Endpoint Manifest can use its existing `entryContract` binding.
+Endpoints can also have a Contract alone.
 
 `EndpointContracts.lean` defines `ApcContract`, its IPC, import, HTTP,
 and SOAP extensions, and the shared request, reply, and effect
