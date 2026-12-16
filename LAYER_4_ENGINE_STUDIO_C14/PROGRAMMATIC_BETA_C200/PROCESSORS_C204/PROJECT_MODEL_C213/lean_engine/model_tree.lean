@@ -533,6 +533,26 @@ private def model_value_constraints (properties : List CompiledPropertyRule)
       let codec : EntityValueCodec axis.value.format := string_value_codec
       (id, value_constraints_json axis.cardinality codec.name axis.value.cardinality)))
 
+private def component_parameter_profiles (properties : List CompiledPropertyRule) : Json := Id.run do
+  let values (ref : PropertyRef) :=
+    ((properties.find? (·.ref == ref)).toList.flatMap (·.witness_candidates .spec)).filterMap
+      (fun value => value.getStr?.toOption)
+  let roles := none :: (values Component.Parameters.runtime_role.ref).map some
+  let mut profiles := #[]
+  for ordering in values Component.Parameters.ordering.ref do
+    for has_layer in [false, true] do
+      if !component_layer_admitted ordering (if has_layer then some 0 else none) then continue
+      for execution in values Component.Parameters.execution.ref do
+        for role in roles do
+          let valid_role := @decide (component_runtime_role_constraint.holds (execution, role)) (by
+            unfold component_runtime_role_constraint
+            dsimp
+            infer_instance)
+          if valid_role then
+            profiles := profiles.push (Json.mkObj [("ordering", toJson ordering), ("has_layer", toJson has_layer),
+              ("execution", toJson execution), ("runtime_role", toJson role)])
+  return .arr profiles
+
 private def instantiation_bindings (nodes : List Node) (properties : List PropertyManifest)
     (placements : List ModelRelationFact) : Except String (List ModelRelationFact) := do
   let declarations :=
@@ -608,6 +628,7 @@ def verify_model_tree (facts : List ModelRelationFact) (manifests : List Manifes
     let annotated := tree
       |>.setObjVal! "constraint_bindings" (toJson (constraint_bindings.map binding_json))
       |>.setObjVal! "instantiation_bindings" (toJson (instantiations.map binding_json))
+      |>.setObjVal! "component_parameter_profiles" (component_parameter_profiles compiled_properties)
       |>.setObjVal! "templates" (toJson (catalog.map fun template =>
         Json.mkObj [("id", toJson template.id), ("address", toJson template.address),
           ("scope", toJson (match template.scope with

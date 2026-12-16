@@ -8,8 +8,9 @@ def compileStructure : Contract :=
     { required := formalDispatchFields ++ inputPins }
     (formalProcessorReceipt "project_structure" inputPins
       [("project_identity", boundTable), ("component_identities", boundTable),
-       ("endpoint_identities", boundTable)])
-    [success [.derived, .appliedHash, .buildRecords], failure [.invalidBasis, .sourceRead, .validation, .sql], uncertainty]
+       ("endpoint_identities", boundTable),
+       ("warnings", .array (.record [("source", .text), ("diagnostic", .text)] []))])
+    [success [.derived, .appliedHash, .buildRecords], failure [.invalidBasis, .sourceRead, .sql], uncertainty]
 
 def projectStructureEndpoints : List Contract := [compileStructure]
 

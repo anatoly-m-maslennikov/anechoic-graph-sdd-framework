@@ -23,6 +23,8 @@ def document(value):
 
 
 def identity(source, template, **fields):
+    if template == "component_manifest":
+        fields.setdefault("parameters", {"ordering": "Unordered", "execution": "In-Process"})
     return {"source": source, "template": template, "status": "active", "identity": fields}
 
 
@@ -100,6 +102,11 @@ def verify(model_path, lean=None):
         identity("FX-S-103@1", "endpoint_manifest", id="EP1", name="build_model", owner="C213"),
         identity("FX-S-104@1", "endpoint_manifest", id="EP2", name="atom_lifecycle_create_update_atom", owner="C218"),
         identity("FX-S-105@1", "endpoint_manifest", id="EP3", name="atom_lifecycle_change_atom_status", owner="C218"),
+        identity("FX-S-120@1", "component_manifest", id="C220", name="Missing Layer", parent="C14",
+                 parameters={"ordering": "Ordered", "execution": "In-Process"}),
+        identity("FX-S-121@1", "component_manifest", id="C221", name="Child", parent="C220"),
+        identity("FX-S-122@1", "component_manifest", id="C222", name="Grandchild", parent="C221"),
+        identity("FX-S-123@1", "endpoint_manifest", id="EP20", name="Skipped Endpoint", owner="C222"),
         {
             **identity("FX-S-106@1", "endpoint_manifest", id="EP4", name="draft_only", owner="C999"),
             "status": "draft",
@@ -146,7 +153,13 @@ def verify(model_path, lean=None):
             active = [json.loads(row[0]) for row in connection.execute(
                 "SELECT manifest FROM atom_processor.mrt_atoms ORDER BY source",
             ).fetchall()]
-            project, components, endpoints = compile_structure(resolved_model, active)
+            project, components, endpoints, warnings = compile_structure(resolved_model, active)
+            assert project is not None
+            assert set(components) == {"C204", "C205", "C213", "C218"}
+            assert set(endpoints) == {"EP1", "EP2", "EP3"}
+            assert {warning["source"] for warning in warnings} == {
+                "FX-S-120@1", "FX-S-121@1", "FX-S-122@1", "FX-S-123@1",
+            }
             structure_hash = digest(document([basis, project, components, endpoints]))
             connection.execute("BEGIN TRANSACTION")
             connection.execute("INSERT INTO canon.mrt_project VALUES (?, ?)", [structure_hash, document(project)])
@@ -161,29 +174,38 @@ def verify(model_path, lean=None):
             connection.execute("COMMIT")
 
             controls = (
-                ("missing Project Model template", {**resolved_model, "templates": []}, active),
+                ("missing Project Model template", {**resolved_model, "templates": []}, active, "FX-S-100@1"),
                 ("unknown component parent", resolved_model,
-                 [*active, identity("FX-S-107@1", "component_manifest", id="C215", name="Orphan", parent="C999")]),
+                 [*active, identity("FX-S-107@1", "component_manifest", id="C215", name="Orphan", parent="C999")],
+                 "FX-S-107@1"),
                 ("component parent cycle", resolved_model,
-                 [*active, identity("FX-S-108@1", "component_manifest", id="C216", name="Cycle", parent="C216")]),
+                 [*active, identity("FX-S-108@1", "component_manifest", id="C216", name="Cycle", parent="C216")],
+                 "FX-S-108@1"),
                 ("unknown Endpoint owner", resolved_model,
-                 [*active, identity("FX-S-109@1", "endpoint_manifest", id="EP5", name="Wrong owner", owner="C999")]),
+                 [*active, identity("FX-S-109@1", "endpoint_manifest", id="EP5", name="Wrong owner", owner="C999")],
+                 "FX-S-109@1"),
                 ("missing Endpoint owner", resolved_model,
-                 [*active, identity("FX-S-112@1", "endpoint_manifest", id="EP7", name="Missing owner")]),
+                 [*active, identity("FX-S-112@1", "endpoint_manifest", id="EP7", name="Missing owner")], "FX-S-112@1"),
                 ("duplicate Endpoint identity", resolved_model,
-                 [*active, identity("FX-S-110@1", "endpoint_manifest", id="EP1", name="Duplicate", owner="C213")]),
+                 [*active, identity("FX-S-110@1", "endpoint_manifest", id="EP1", name="Duplicate", owner="C213")],
+                 "FX-S-110@1"),
                 ("Contract content passed as Identity", resolved_model,
                  [*active, identity("FX-S-111@1", "endpoint_manifest", id="EP6", name="Mixed",
-                                    owner="C213", contract="not an Identity field")]),
+                                    owner="C213", contract="not an Identity field")], "FX-S-111@1"),
             )
-            refused = []
-            for label, candidate_model, candidate_roster in controls:
-                try:
-                    compile_structure(candidate_model, candidate_roster)
-                except ValueError as failure:
-                    refused.append({"case": label, "error": str(failure)})
+            warning_controls = []
+            for label, candidate_model, candidate_roster, source in controls:
+                candidate_project, candidate_components, candidate_endpoints, messages = compile_structure(
+                    candidate_model, candidate_roster,
+                )
+                diagnostic, = (warning for warning in messages if warning["source"] == source)
+                if label == "missing Project Model template":
+                    assert (candidate_project, candidate_components, candidate_endpoints) == (None, {}, {})
                 else:
-                    raise AssertionError(f"Accepted invalid Structure: {label}")
+                    assert (candidate_project, candidate_components, candidate_endpoints) == (
+                        project, components, endpoints,
+                    ), label
+                warning_controls.append({"case": label, **diagnostic})
 
         with duckdb.connect(str(database), read_only=True) as reader:
             assert reader.execute("SELECT basis FROM canon.mrt_model").fetchall() == [(model_hash,)]
@@ -203,7 +225,8 @@ def verify(model_path, lean=None):
         "components": components,
         "endpoints": endpoints,
         "templates": len(templates),
-        "refusals": refused,
+        "warnings": warnings,
+        "warning_controls": warning_controls,
         "contract_comparison": contract_comparison,
     }
 

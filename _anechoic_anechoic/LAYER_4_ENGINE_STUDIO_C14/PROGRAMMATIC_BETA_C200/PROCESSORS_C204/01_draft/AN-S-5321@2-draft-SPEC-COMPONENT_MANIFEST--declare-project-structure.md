@@ -22,6 +22,11 @@ Compile Project, Component, and API Endpoint identities against the
 published Model and Templates. Publish them in `canon.mrt_project`,
 `canon.mrt_components`, and `canon.mrt_endpoints`.
 
+Report Identity validation findings as warnings. Skip invalid identities
+and warn for each dependent Component or Endpoint that loses its parent
+or owner. Publish the valid Structure. With no single usable Project,
+publish empty identity sets and the warnings.
+
 ## Component Identity
 
 ```python

@@ -31,6 +31,7 @@ def entryIdentity : EntryIdentity := ⟨.projectStructure, "compileStructure", .
 
 Publish `canon.mrt_project`, `canon.mrt_components`, and
 `canon.mrt_endpoints`. Canon records the build attempt and diagnostics.
+The reply includes warnings for skipped identities and their dependents.
 
 ## Contract declaration
 

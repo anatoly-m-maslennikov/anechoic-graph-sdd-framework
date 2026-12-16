@@ -1,14 +1,13 @@
-"""Build Project Structure from resolved identity declarations and a published Model."""
+"""Build Project Structure from resolved Identity declarations and a published Model."""
+
+from collections import defaultdict
 
 
-def _index(rows, title):
-    index = {}
-    for row in rows:
-        identifier = row["id"]
-        if not isinstance(identifier, str) or not identifier.strip() or identifier in index:
-            raise ValueError(f"Missing or repeated {title} ID: {identifier}")
-        index[identifier] = row
-    return index
+IDENTITY_FIELDS = {
+    "project_manifest": {"id", "name", "parameters"},
+    "component_manifest": {"id", "name", "parent", "parameters"},
+    "endpoint_manifest": {"id", "name", "owner"},
+}
 
 
 def _stable_id(identifier, prefix):
@@ -16,63 +15,145 @@ def _stable_id(identifier, prefix):
     return suffix != identifier and suffix.isascii() and suffix.isdecimal()
 
 
-def compile_structure(model, declarations):
-    """Read only the Identity of each Active Manifest in the admitted roster."""
-    templates = _index(model["templates"], "Model Template")
-    grouped = {"project_manifest": [], "component_manifest": [], "endpoint_manifest": []}
-    identity_fields = {
-        "project_manifest": {"id", "name", "parameters"},
-        "component_manifest": {"id", "name", "parent", "parameters"},
-        "endpoint_manifest": {"id", "name", "owner"},
-    }
-    for declaration in declarations:
-        if declaration["status"] != "active":
+def _parameter_issue(parameters, rules, profiles):
+    if not rules or not profiles:
+        return "Published Model has no Component Parameters rules"
+    if not isinstance(parameters, dict):
+        return "Expected a Component Parameters object"
+    if unknown := parameters.keys() - rules.keys():
+        return f"Unknown Component Parameters: {', '.join(sorted(unknown))}"
+    for name, rule in rules.items():
+        if name not in parameters:
+            if rule["cardinality"]["minimum"]:
+                return f"Missing Component Parameter: {name}"
             continue
-        template = declaration["template"]
-        if template not in grouped:
-            continue
-        rule = templates.get(template)
-        if rule is None or rule["scope"] != "project" or "Formal Identity" not in rule["sections"]:
-            raise ValueError(f"Published Model does not admit {template} Identity")
-        identity = declaration["identity"]
-        required = identity_fields[template] - {"parameters"}
-        if not isinstance(identity, dict) or not all(
-            isinstance(identity.get(field), str) and identity[field].strip() for field in required
+        value = parameters[name]
+        bounds = rule["value_cardinality"]
+        maximum = bounds["maximum"]
+        values = value if maximum != 1 and isinstance(value, list) else [value]
+        value_type = {"String": str, "Int": int}.get(rule["value_format"])
+        if (
+            len(values) < bounds["minimum"]
+            or (maximum is not None and len(values) > maximum)
+            or any(type(item) is not value_type for item in values)
         ):
-            raise ValueError(f"Incomplete Identity at {declaration['source']}")
-        if identity.keys() - identity_fields[template]:
-            raise ValueError(f"Unexpected Identity fields at {declaration['source']}")
-        grouped[template].append({**identity, "source": declaration["source"]})
+            return f"Invalid value for Component Parameter: {name}"
+    profile = {
+        "ordering": parameters.get("ordering"),
+        "has_layer": "layer" in parameters,
+        "execution": parameters.get("execution"),
+        "runtime_role": parameters.get("runtime_role"),
+    }
+    if profile not in profiles:
+        return "Parameters violate the Model's Ordering/Layer or Execution/Runtime Role rule"
+    return None
 
-    projects = grouped["project_manifest"]
-    if len(projects) != 1:
-        raise ValueError("Structure requires one Active Project Manifest")
-    project = projects[0]
-    components = _index(grouped["component_manifest"], "Component")
-    endpoints = _index(grouped["endpoint_manifest"], "Endpoint")
-    root = project["id"]
-    if not isinstance(root, str) or root in components or not _stable_id(root, "C"):
-        raise ValueError(f"Invalid or repeated Project Component ID: {root}")
+
+def _identity_issue(identity, template, rules, profiles):
+    fields = IDENTITY_FIELDS[template]
+    if not isinstance(identity, dict) or not all(
+        isinstance(identity.get(field), str) and identity[field].strip()
+        for field in fields - {"parameters"}
+    ):
+        return "Incomplete Identity"
+    if identity.keys() - fields:
+        return "Unexpected Identity fields"
+    prefix = "EP" if template == "endpoint_manifest" else "C"
+    if not _stable_id(identity["id"], prefix):
+        return f"Invalid Identity ID: {identity['id']}"
+    if template == "component_manifest" or "parameters" in identity:
+        return _parameter_issue(identity.get("parameters"), rules, profiles)
+    return None
+
+
+def _reachable_components(root, components):
+    children = defaultdict(list)
     for identifier, component in components.items():
-        if not _stable_id(identifier, "C"):
-            raise ValueError(f"Invalid Component ID: {identifier}")
-        seen = {identifier}
-        parent = component["parent"]
-        while parent != root:
-            if parent in seen:
-                raise ValueError(f"Component parent cycle: {identifier}")
-            seen.add(parent)
-            if parent not in components:
-                raise ValueError(f"Unknown Component parent: {parent}")
-            parent = components[parent]["parent"]
-    endpoint_keys = set()
-    for identifier, endpoint in endpoints.items():
-        if not _stable_id(identifier, "EP"):
-            raise ValueError(f"Invalid Endpoint ID: {identifier}")
-        if endpoint["owner"] != root and endpoint["owner"] not in components:
-            raise ValueError(f"Unknown Endpoint owner: {endpoint['owner']}")
-        key = (endpoint["owner"], endpoint["name"])
-        if key in endpoint_keys:
-            raise ValueError(f"Repeated Endpoint name for {endpoint['owner']}: {endpoint['name']}")
-        endpoint_keys.add(key)
-    return project, components, endpoints
+        children[component["parent"]].append(identifier)
+    reachable = set()
+    pending = [root] if root is not None else []
+    while pending:
+        parent = pending.pop()
+        for child in children[parent]:
+            reachable.add(child)
+            pending.append(child)
+    return reachable
+
+
+def compile_structure(model, declarations):
+    """Return the usable Project, Components, Endpoints, and source warnings."""
+    templates = defaultdict(list)
+    for template in model.get("templates", []):
+        templates[template["id"]].append(template)
+    rules = {
+        row["label"].lower().replace(" ", "_"): row["value_constraints"]
+        for row in model.get("nodes", [])
+        if row.get("parent") == "Component.Parameters" and "value_constraints" in row
+    }
+    profiles = model.get("component_parameter_profiles", [])
+    groups = {template: [] for template in IDENTITY_FIELDS}
+    warnings = []
+
+    def warn(source, diagnostic):
+        warnings.append({"source": source, "diagnostic": diagnostic})
+
+    for declaration in declarations:
+        if not isinstance(declaration, dict):
+            warn("structure", "Expected an Identity declaration")
+            continue
+        if declaration.get("status") != "active":
+            continue
+        template = declaration.get("template")
+        if not isinstance(template, str):
+            warn("structure", "Expected a Template name")
+            continue
+        if template not in groups:
+            continue
+        source = declaration.get("source")
+        if not isinstance(source, str) or not source.strip():
+            warn("structure", f"Missing source for {template} Identity")
+            continue
+        matches = templates[template]
+        if len(matches) != 1 or matches[0]["scope"] != "project" or "Formal Identity" not in matches[0]["sections"]:
+            warn(source, f"Published Model does not admit {template} Identity")
+            continue
+        identity = declaration.get("identity")
+        if issue := _identity_issue(identity, template, rules, profiles):
+            warn(source, issue)
+            continue
+        groups[template].append({**identity, "source": source})
+
+    projects = groups["project_manifest"]
+    project = projects[0] if len(projects) == 1 else None
+    if project is None:
+        for candidate in projects:
+            warn(candidate["source"], "More than one usable Active Project Manifest")
+        if not projects:
+            warn("project_manifest", "No usable Active Project Manifest")
+    root = project["id"] if project is not None else None
+
+    components = {}
+    for component in groups["component_manifest"]:
+        identifier = component["id"]
+        if identifier == root or identifier in components:
+            warn(component["source"], f"Repeated Component ID: {identifier}")
+            continue
+        components[identifier] = component
+    reachable = _reachable_components(root, components)
+    for identifier, component in list(components.items()):
+        if identifier not in reachable:
+            warn(component["source"], f"Parent {component['parent']} does not lead to the Project")
+            del components[identifier]
+
+    endpoints = {}
+    endpoint_names = set()
+    for endpoint in groups["endpoint_manifest"]:
+        identifier, owner, name = (endpoint[field] for field in ("id", "owner", "name"))
+        if owner != root and owner not in components:
+            warn(endpoint["source"], f"Unavailable Endpoint owner: {owner}")
+        elif identifier in endpoints or (owner, name) in endpoint_names:
+            warn(endpoint["source"], f"Repeated Endpoint ID or name: {identifier} ({owner}.{name})")
+        else:
+            endpoints[identifier] = endpoint
+            endpoint_names.add((owner, name))
+    return project, components, endpoints, warnings
