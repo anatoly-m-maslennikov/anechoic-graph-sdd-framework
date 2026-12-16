@@ -9,6 +9,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5480@7
   - AN-S-5480@6
   - AN-S-5480@5
   - AN-S-5480@4
@@ -17,7 +18,7 @@ Relations:
   - AN-S-5480@3
 State:
   Status: active
-  Version: 7
+  Version: 8
 ---
 
 ## Summary
@@ -54,6 +55,16 @@ def allowed_atom_statuses (family : AtomFamily) : List String :=
 def current_ticket_statuses : List String :=
   ((atom_status_groups .ticket).filter (fun entry => entry.2 == .current)).map Prod.fst
 
+inductive TicketAtomRole where
+  | task | issue | asset
+  deriving DecidableEq
+
+def ticket_role_allows_status (role : TicketAtomRole) (status : String) : Bool :=
+  match role with
+  | .task => status != "resolved"
+  | .issue => status != "done"
+  | .asset => status != "resolved"
+
 def atom_status_constraint : InstanceConstraint (AtomFamily × String) where
   name := "Atom Status by Family"
   properties := [Atom.Header.Identity.role, Atom.Header.Revision.status]
@@ -65,4 +76,4 @@ end Anechoic.Model
 ### Meaning
 
 An Atom's Status must be one of its family's allowed values.
-The check combines the base values with the applicable family Manifest.
+The check combines the base values with the applicable family Manifest. A Ticket's Role also determines which completion Status it can use.

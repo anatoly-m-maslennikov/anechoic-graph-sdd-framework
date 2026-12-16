@@ -9,11 +9,12 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5856@3
   - AN-S-5856@2
   - AN-S-5856@1
 State:
   Status: active
-  Version: 3
+  Version: 4
 ---
 
 ## Summary
@@ -27,6 +28,7 @@ An Atom ID and filename use the uppercase initial of each word in the Atom Role 
 ## Formal Manifest
 
 ```lean
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.model_manifest_atom_family_format
 namespace Anechoic.Model
 
 def specification_atom_role : String := "Specification"
@@ -40,8 +42,14 @@ def additional_project_config_roles : List String := []
 def project_config_atom_roles : List String :=
   default_project_config_role :: additional_project_config_roles
 
+def atom_roles_by_family : List (AtomFamily × List String) := [
+  (.spec, [specification_atom_role]),
+  (.project_config, project_config_atom_roles),
+  (.ticket, ticket_atom_roles)
+]
+
 def atom_role_names : List String :=
-  [specification_atom_role] ++ project_config_atom_roles ++ ticket_atom_roles
+  atom_roles_by_family.flatMap Prod.snd
 
 def role_midfix (name : String) : String :=
   String.ofList ((name.splitOn " ").filterMap (fun word => word.toList.head?.map Char.toUpper))

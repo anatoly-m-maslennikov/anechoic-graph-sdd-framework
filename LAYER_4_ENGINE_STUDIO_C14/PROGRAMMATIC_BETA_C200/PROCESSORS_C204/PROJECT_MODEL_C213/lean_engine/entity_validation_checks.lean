@@ -1152,9 +1152,14 @@ private def existing_revisions (family : AtomFamily) : List AtomRevision :=
 #guard (lifecycle_manifest_validation.check { specification_atom_revision_lifecycle with
   atom_roles := ["Unknown"] }).isSome
 #guard project_config_revision_lifecycle.atom_roles == project_config_atom_roles &&
-  project_config_revision_lifecycle.statuses == allowed_atom_statuses .project_config &&
   project_config_revision_lifecycle.initial_status == specification_atom_revision_lifecycle.initial_status &&
   project_config_revision_lifecycle.transitions == specification_atom_revision_lifecycle.transitions
+#guard [specification_atom_revision_lifecycle, ticket_revision_lifecycle, project_config_revision_lifecycle].all
+  (·.artifact == atom_revision.ref)
+#guard (lifecycle_manifest_validation.check
+  { specification_atom_revision_lifecycle with artifact := atom.ref }).isSome
+#guard (lifecycle_manifest_validation.check
+  { specification_atom_revision_lifecycle with initial_status := "in_queue" }).isSome
 #guard (find_lifecycle_transition project_config_revision_lifecycle "active" "ready").isNone &&
   (find_lifecycle_transition project_config_revision_lifecycle "archived" "draft").isNone
 #guard (lifecycle_manifest_validation.check ticket_revision_lifecycle).isNone
@@ -1184,9 +1189,9 @@ private def existing_revisions (family : AtomFamily) : List AtomRevision :=
   ["in_queue", "in_work", "done", "canceled"].all (fun source =>
     source == target ||
       (find_ticket_lifecycle_transition .asset source target).any (fun edge => !edge.archive_replaced_revisions))
-#guard [TicketRevisionKind.task, .issue, .asset].all fun kind =>
+#guard [TicketAtomRole.task, .issue, .asset].all fun kind =>
   ["draft", "in_queue", "in_work", "done", "resolved", "canceled"].all (fun source =>
-    !ticket_revision_status_applicable kind source ||
+    !ticket_role_allows_status kind source ||
       (find_ticket_lifecycle_transition kind source "archived").any (fun edge => !edge.archive_replaced_revisions))
 #guard (find_ticket_lifecycle_transition .asset "archived" "in_work").isNone
 #guard (find_ticket_lifecycle_transition .asset "draft" "resolved").isNone
@@ -1223,7 +1228,7 @@ example : ¬ current_atom_uniqueness.holds complete_current_sample := by
           (source == "ready" && ["active", "archived"].contains target) ||
           (source == "active" && target == "archived")))
 
-#guard [(TicketRevisionKind.task, "done"), (.issue, "resolved"), (.asset, "done")].all fun (kind, terminal) =>
+#guard [(TicketAtomRole.task, "done"), (.issue, "resolved"), (.asset, "done")].all fun (kind, terminal) =>
   let current := ["in_queue", "in_work", terminal, "canceled"]
   let statuses := ["draft", "archived", "done", "resolved", "canceled", "in_queue", "in_work"]
   statuses.all fun source =>
@@ -1295,7 +1300,7 @@ example : ¬ current_atom_uniqueness.holds complete_current_sample := by
     (validate_lifecycle_transition edge task (fixture { parent_fixture with content_extra :=
       #[occurrence "Task" #[.str "Unrelated edit"]] }) source parent population formal)
     (some "A status move must preserve the other authored fields")
-  for (kind, template) in [(TicketRevisionKind.issue, issue_template), (.asset, work_report_template)] do
+  for (kind, template) in [(TicketAtomRole.issue, issue_template), (.asset, work_report_template)] do
     unless (find_ticket_lifecycle_transition kind "in_work" archive).isSome do
       throw (IO.userError s!"Direct Archive refused for {template.name}")
     expect_result s!"Direct Archive of {template.name}"
@@ -1347,7 +1352,7 @@ example : ¬ current_atom_uniqueness.holds complete_current_sample := by
         (some "Content.Summary:")
   IO.println "PASS Project Config uses Specification transitions and validates Draft exits"
   let ticket : AtomFixture := { family := .ticket, status := .str "in_queue" }
-  for (kind, template) in [(TicketRevisionKind.task, task_template), (.issue, issue_template),
+  for (kind, template) in [(TicketAtomRole.task, task_template), (.issue, issue_template),
       (.asset, work_report_template)] do
     let model := entity_model template.ref
     let some promotion := find_ticket_lifecycle_transition kind "draft" "in_queue"

@@ -682,7 +682,8 @@ private def transition_basis (entity : ModelEntity) (revision : Json) :
   let lifecycles := [
     specification_atom_revision_lifecycle, ticket_revision_lifecycle, project_config_revision_lifecycle
   ]
-  let [lifecycle] := lifecycles.filter (·.atom_roles.contains role)
+  let [lifecycle] := lifecycles.filter fun lifecycle =>
+    lifecycle.artifact == atom_revision.ref && lifecycle.atom_roles.contains role
     | throw s!"{entity.kind.name}: expected exactly one Atom revision lifecycle for Role {role}"
   return (family, template, role, lifecycle)
 
@@ -698,10 +699,10 @@ private def check_transition_revision (edge : LifecycleTransition) (entity : Mod
   if edge.from_status == lifecycle.initial_status then
     validate_entity_instance entity revision
   if family == .ticket then
-    let some kind := template.bind ticket_revision_kind
+    let some kind := template.bind ticket_atom_role
       | throw "Header.Directive.Template: expected a Task, Issue or Asset"
-    unless ticket_revision_status_applicable kind edge.from_status &&
-        ticket_revision_status_applicable kind edge.to_status do
+    unless ticket_role_allows_status kind edge.from_status &&
+        ticket_role_allows_status kind edge.to_status do
       throw "Header.Revision.status: status does not apply to the Ticket role"
 
 def validate_transition_revision (edge : LifecycleTransition) (entity : ModelEntity)

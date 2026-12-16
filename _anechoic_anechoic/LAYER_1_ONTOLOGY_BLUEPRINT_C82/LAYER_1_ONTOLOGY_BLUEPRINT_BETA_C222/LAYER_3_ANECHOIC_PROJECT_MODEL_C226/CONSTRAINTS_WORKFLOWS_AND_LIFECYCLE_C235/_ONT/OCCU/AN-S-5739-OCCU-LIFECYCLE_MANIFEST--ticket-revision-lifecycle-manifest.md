@@ -9,6 +9,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C235
   IS_REPLACEMENT_FOR:
+  - AN-S-5739@13
   - AN-S-5739@12
   - AN-S-5739@11
   - AN-S-5739@10
@@ -23,7 +24,7 @@ Relations:
   - AN-S-5739@3
 State:
   Status: active
-  Version: 13
+  Version: 14
 ---
 
 ## Summary
@@ -42,18 +43,16 @@ Use the same Current group for Ticket transitions and uniqueness.
 
 ```lean
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.model_manifest_atom_role_manifest
-import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.model_manifest_atom_family_format
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.node_manifest_atom_revision_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_manifest_node_declarations
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.constraint_manifest_atom_status_instance_constraint_manifest
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.CONSTRAINTS_WORKFLOWS_AND_LIFECYCLE_C235.model_manifest_lifecycle_manifest_base_types
 namespace Anechoic.Model
-
-inductive TicketRevisionKind where
-  | task | issue | asset
-  deriving DecidableEq
+open Anechoic.RelationModel
 
 def ticket_revision_lifecycle : LifecycleManifest where
+  artifact := atom_revision.ref
   atom_roles := ticket_atom_roles
-  statuses := allowed_atom_statuses .ticket
   initial_status := "draft"
   transitions :=
     let current := current_ticket_statuses
