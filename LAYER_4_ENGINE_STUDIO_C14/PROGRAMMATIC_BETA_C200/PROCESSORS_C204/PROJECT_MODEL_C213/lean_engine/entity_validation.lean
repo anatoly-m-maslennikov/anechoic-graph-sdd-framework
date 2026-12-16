@@ -696,7 +696,7 @@ private def check_transition_revision (edge : LifecycleTransition) (entity : Mod
     throw "Header.Revision.status: a status move must go forward or stay within Current"
   unless find_lifecycle_transition lifecycle family edge.from_status edge.to_status == some edge do
     throw "Header.Revision.status: transition does not match the declared lifecycle"
-  if atom_status_in_group family edge.from_status lifecycle.initial_group then
+  if transition_requires_revision_validation family edge then
     validate_entity_instance entity revision
   if family == .ticket then
     let some kind := template.bind ticket_atom_role
@@ -776,7 +776,7 @@ def validate_lifecycle_transition (edge : LifecycleTransition) (entity : ModelEn
   unless (← instance_values revision Atom.Content.summary.ref.path) ==
       entry.summary.map (fun summary => #[.str summary]) do
     throw "Lifecycle destination does not preserve the source Summary"
-  if atom_status_in_group family edge.from_status lifecycle.initial_group then validate_formal revision
+  if transition_requires_revision_validation family edge then validate_formal revision
   let archived ← replacement_archival_targets edge source replacement_links (population.map (·.revision))
   let after := population.map fun entry =>
     let ref := exact_revision_ref entry.revision

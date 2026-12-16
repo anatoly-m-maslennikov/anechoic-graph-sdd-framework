@@ -1263,9 +1263,18 @@ example : ¬ current_atom_uniqueness.holds complete_current_sample := by
   expect_result "Ready Archive checks the population without validating the destination schema"
     (archive_with [current, other])
   let draft := { source with status := "draft" }
-  expect_result "Draft Archive validates formal content"
-    (validate_lifecycle_transition ⟨"draft", "archived", false⟩ spec (fixture { status := .str "archived" })
-      (fixture { status := .str "draft" }) draft [{ current with revision := draft }] refused_formal) (some "Formal source refused")
+  let draft_entry := { current with revision := draft }
+  let archive_draft_with := fun population =>
+    validate_lifecycle_transition ⟨"draft", "archived", false⟩ spec destination
+      (fixture { status := .str "draft", omit_viewpoint := true }) draft population refused_formal
+  expect_result "An incomplete Draft can archive without schema or formal validation"
+    (archive_draft_with [draft_entry, other])
+  expect_result "Draft Archive still refuses a population conflict"
+    (archive_draft_with [draft_entry, other, other]) (some atom_revision_uniqueness.name)
+  expect_result "Draft to Ready still validates formal content"
+    (validate_lifecycle_transition ⟨"draft", "ready", true⟩ spec (fixture {})
+      (fixture { status := .str "draft" }) draft [draft_entry, other] refused_formal)
+    (some "Formal source refused")
   expect_result "Any Archive refuses a duplicate revision in the population"
     (archive_with [current, other, other]) (some atom_revision_uniqueness.name)
   expect_result "Any Archive refuses a separate Current uniqueness collision"
@@ -1326,9 +1335,8 @@ example : ¬ current_atom_uniqueness.holds complete_current_sample := by
       (some "Header.Identity.Role:")
   let some draft_archive := find_ticket_lifecycle_transition .task "draft" archive
     | throw (IO.userError "A leaf Task can be archived from Draft")
-  expect_result "Direct Archive from Draft validates the destination Summary"
+  expect_result "Direct Archive from Draft permits a missing Summary"
     (validate_transition_revision draft_archive task (fixture { sample with summary := none }))
-    (some "Content.Summary:")
   let some promotion := find_ticket_lifecycle_transition .task "draft" "in_queue"
     | throw (IO.userError "Missing Ticket Draft to In Queue transition")
   expect_result "An Archive destination cannot be passed as a promotion"
@@ -1359,10 +1367,10 @@ example : ¬ current_atom_uniqueness.holds complete_current_sample := by
     expect_result s!"Project Config accepts {transition.from_status} → {transition.to_status}"
       (validate_transition_revision transition config (fixture sample))
     if transition.from_status == "draft" then
-      expect_result s!"Project Config refuses missing Summary on {transition.from_status} → {transition.to_status}"
-        (validate_transition_revision transition config (fixture { sample with summary := none }))
-        (some "Content.Summary:")
-  IO.println "PASS Project Config uses Specification transitions and validates Draft exits"
+      let expected := if transition.to_status == "archived" then none else some "Content.Summary:"
+      expect_result s!"Project Config applies the Draft validation rule on {transition.from_status} → {transition.to_status}"
+        (validate_transition_revision transition config (fixture { sample with summary := none })) expected
+  IO.println "PASS Project Config uses Specification transitions and validates Draft moves to non-Archived statuses"
   let ticket : AtomFixture := { family := .ticket, status := .str "in_queue" }
   for (kind, template) in [(TicketAtomRole.task, task_template), (.issue, issue_template),
       (.asset, work_report_template)] do

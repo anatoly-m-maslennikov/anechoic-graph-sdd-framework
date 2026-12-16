@@ -9,6 +9,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C235
   IS_REPLACEMENT_FOR:
+  - AN-S-5477@12
   - AN-S-5477@11
   - AN-S-5477@10
   - AN-S-5477@9
@@ -22,7 +23,7 @@ Relations:
   - AN-S-5477@2
 State:
   Status: active
-  Version: 12
+  Version: 13
 ---
 
 ## Summary
@@ -32,7 +33,7 @@ Atom Revision Lifecycle Rules
 ## Meaning
 
 All Draft revisions are editable. Assets are also editable throughout their applicable Current statuses.
-A transition from Draft validates the destination's formal content and schema.
+A transition from Draft to a non-Archived Status validates the destination's formal content and schema.
 Every transition preserves authored fields other than Status and checks the resulting population. Carrier renames follow status changes.
 
 ## Formal Manifest
@@ -60,6 +61,10 @@ def atom_revision_ref_id (revision : AtomRevision) : String :=
 
 def atom_revision_filename (revision : AtomRevision) (suffix : String) : String :=
   atom_revision_ref_id revision ++ suffix ++ ".md"
+
+def transition_requires_revision_validation (family : AtomFamily) (edge : LifecycleTransition) : Bool :=
+  atom_status_in_group family edge.from_status .editing &&
+    !atom_status_in_group family edge.to_status .archived
 
 def atom_revision_status_move (family : AtomFamily) (edge : LifecycleTransition) : Bool :=
   match atom_status_group family edge.from_status, atom_status_group family edge.to_status with
