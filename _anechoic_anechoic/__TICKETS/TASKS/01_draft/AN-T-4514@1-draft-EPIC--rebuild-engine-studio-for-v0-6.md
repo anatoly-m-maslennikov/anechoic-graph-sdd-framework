@@ -57,6 +57,8 @@ Use [C213's Component Draft](../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BET
 
 Complete the C213 Access, Endpoint Contract, typed Solution, and applicable Behavior Trait proofs. Check the bootstrap handoff, read, compile, publish, record, and reply paths in Lean. Keep runtime wiring and disposable database qualification as implementation work after this Spec check.
 
+Load C200's formal Policy Drafts into Spec validation through the generated `Policies` import. Check each Lean module and its dependencies. Use each Policy's declared scope.
+
 Use the typed Endpoint reply as the pilot target. The older Canon comparison still exposes commit details. Verify the wire shape against the pilot Contract when the Runtime transport is bound.
 
 Engine Runtime owns change detection and triggers the builders. Apply [Build on Runtime triggers](../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/01_draft/AN-S-5863@1-draft-SPEC-BEHAVIOR_TRAIT--build-on-runtime-triggers.md) to their Solutions. C213 commits the Model, Templates, and Last handled hashes together after a successful build.

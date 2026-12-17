@@ -1,4 +1,5 @@
 import ModelCompilerManifest
+import Policies
 
 open FormalSpec FormalSpec.Api
 

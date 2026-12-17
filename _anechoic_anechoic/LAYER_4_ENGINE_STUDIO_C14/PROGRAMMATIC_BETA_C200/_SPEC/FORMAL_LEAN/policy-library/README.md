@@ -16,9 +16,11 @@ Trait module. Specs can use `import BehaviorTraits` and `open FormalSpec`.
 Each Contract or Solution selects the Traits it adopts.
 
 The Error Classification Policy applies to Beta endpoints by scope.
-The verifier extracts its Lean block into the named module under `Policies`.
-The common Endpoint error normalizer imports it to obtain the HTTP status
-and error code.
+The verifier discovers C200 Policy Drafts with one Lean block in Details.
+It derives the module name from the filename slug, compiles dependencies
+first, and generates the common `Policies` import. The Endpoint validator
+imports that module. A prose-only Policy has no Lean module. Policy scope
+continues to come from the declaration.
 
 - `FormalSpecBackend.lean` supplies typed Contracts, graphs, observations,
   reports, and a way to carry evidence for a selected Trait.

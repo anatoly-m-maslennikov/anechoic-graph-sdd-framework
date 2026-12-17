@@ -3,13 +3,13 @@ import argparse
 import json
 import os
 from concurrent.futures import ThreadPoolExecutor
-from graphlib import TopologicalSorter
+from graphlib import CycleError, TopologicalSorter
 from pathlib import Path
 import re
 import subprocess
 from tempfile import TemporaryDirectory
 
-from behavior_traits import trait_sources
+from behavior_traits import DRAFTS, trait_sources
 from contract_mutations import verify_contract_mutations
 
 ROOT = Path(__file__).resolve().parent
@@ -20,6 +20,9 @@ SOLUTION = "ModelCompilerSolution"
 CHECKS = "SpecConsistency"
 IDEMPOTENCY = "IdempotencyControl"
 ERROR_POLICY = "Policies/classify_invalid_input_and_internal_errors"
+POLICY_FILENAME = re.compile(r".+-draft-(?:[A-Z0-9_]+-)*POLICY--([a-z0-9]+(?:-[a-z0-9]+)*)\.md")
+LEAN_BLOCK = re.compile(r"^```lean(?:[ \t]|$)", re.M)
+LIBRARY_IMPORT = re.compile(r"^[ \t]*(?:(?:public|meta)[ \t]+)*import[ \t]+((?:BehaviorTraits|Policies)(?:\.\w+)*)(?=\s|$)", re.M)
 CONTRACT_CHECKS = ("IsolatedContractChecks", "ParentChildContractChecks", "PeerContractChecks", "ReplyTraitChecks")
 CONSUMERS = ("SolutionEntryChecks", "ModelCompilerRecords", SOLUTION, CHECKS, *CONTRACT_CHECKS, "CheckDeclaredBehavior", "PilotGuarantees",
              "ModelEngineFixtures", "ModelEngineChecks", IDEMPOTENCY, "IdempotencyCounterexample", "FixtureTrait", "ExtensionControl")
@@ -43,24 +46,54 @@ def component_contract(folder, pattern):
     return lean_section(atom, "Component Contract")
 
 
-def compile_sources():
-    traits = trait_sources()
-    atom, = (ROOT.parents[2] / "01_draft").glob(
-        "AN-S-5847@*-draft-SWE-POLICY--classify-invalid-input-and-internal-errors.md"
-    )
-    dependencies = {
-        name: [dep.replace(".", "/") for dep in re.findall(r"^import (BehaviorTraits\.\w+)$", code, re.M)]
-        for name, code in traits.items()
+def policy_sources(drafts=DRAFTS):
+    policies = {}
+    for atom in sorted(drafts.glob("*-POLICY--*.md")):
+        source = atom.read_text()
+        if not LEAN_BLOCK.search(source):
+            continue
+        match = POLICY_FILENAME.fullmatch(atom.name)
+        prefix, boundary, rest = source.partition("---\n")
+        header, closing, _ = rest.partition("\n---\n")
+        if prefix or not boundary or not closing or not match or not {
+            "Atom Family: SPEC", "  Template: policy", "  IS_CONTAINED_BY: C200", "  Status: draft"
+        } <= set(header.splitlines()):
+            raise ValueError(f"{atom}: expected a C200 Policy Draft with a Lean-compatible slug")
+        module = "Policies/" + match[1].replace("-", "_")
+        if module in policies:
+            raise ValueError(f"{atom}: duplicate Policy module {module}")
+        if len(LEAN_BLOCK.findall(source)) != 1:
+            raise ValueError(f"{atom}: expected exactly one Policy Lean block in Details")
+        policies[module] = lean_section(atom, "Details")
+    return policies
+
+
+def rule_libraries(traits, policies):
+    libraries = {
+        **traits,
+        **policies,
+        "BehaviorTraits": "".join(f"import {name.replace('/', '.')}\n" for name in sorted(traits)),
+        "Policies": "".join(f"import {name.replace('/', '.')}\n" for name in sorted(policies)),
     }
-    missing = {dep for imports in dependencies.values() for dep in imports} - traits.keys()
-    if missing:
-        raise ValueError(f"Missing Behavior Trait imports: {', '.join(sorted(missing))}")
-    ordered = TopologicalSorter(dependencies).static_order()
+    dependencies = {
+        name: [dep.replace(".", "/") for dep in LIBRARY_IMPORT.findall(code)]
+        for name, code in libraries.items()
+    }
+    for name, imports in dependencies.items():
+        missing = set(imports) - libraries.keys()
+        if missing:
+            raise ValueError(f"{name}: unknown rule import {', '.join(sorted(missing))}")
+    try:
+        ordered = list(TopologicalSorter(dependencies).static_order())
+    except CycleError as error:
+        raise ValueError(f"Rule import cycle: {' -> '.join(error.args[1])}") from error
+    return {name: libraries[name] for name in ordered}
+
+
+def compile_sources():
     return {"DatabaseFailure": (ROOT.parent / "programmatic-beta-spec/DatabaseFailure.lean").read_text(),
             BACKEND: (ROOT / f"{BACKEND}.lean").read_text(),
-            ERROR_POLICY: lean_section(atom, "Details"),
-            **{name: traits[name] for name in ordered},
-            "BehaviorTraits": "".join(f"import {name.replace('/', '.')}\n" for name in sorted(traits)),
+            **rule_libraries(trait_sources(), policy_sources()),
             "EndpointContracts": (ROOT / "EndpointContracts.lean").read_text(),
             "ParentChildContracts": (ROOT / "ParentChildContracts.lean").read_text(),
             "PeerContracts": (ROOT / "PeerContracts.lean").read_text(),
@@ -244,9 +277,10 @@ def verify(lean, root, mutations):
     if failed_module is not None:
         raise RuntimeError(f"{failed_module} failed to compile:\n{failure}")
     count = sum(name.startswith("BehaviorTraits/") for name in sources)
+    policies = sum(name.startswith("Policies/") for name in sources)
     print("PASS isolated, parent–child, and peer Contract checks", flush=True)
     print("PASS local DB Server and DB Adapter Contract checks", flush=True)
-    print(f"PASS Error Classification Policy, {count} Behavior Trait Atoms, and Model Compiler guarantees",
+    print(f"PASS {policies} Policy Atoms, {count} Behavior Trait Atoms, and Model Compiler guarantees",
           flush=True)
     if mutations:
         verify_contract_mutations(lean, root, receipt / "baseline")
