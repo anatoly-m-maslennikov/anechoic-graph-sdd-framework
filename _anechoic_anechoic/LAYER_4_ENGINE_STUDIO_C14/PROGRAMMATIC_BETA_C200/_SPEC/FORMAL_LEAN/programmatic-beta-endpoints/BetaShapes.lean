@@ -38,9 +38,9 @@ def sqlStatement : Shape := .record [("sql", .text)] [("parameters", .array .jso
 
 def sqlData : Shape := .record [("column_names", strings), ("rows", rows)] []
 
-def sqlOutcome : Shape := .record
-  [("transaction_id", .text), ("settlement", .literal "committed"),
-   ("results", .array sqlData)] []
+def sqlCommitReceipt : Shape := .record
+  [("connection_id", .text), ("transaction_id", .text), ("commit_id", .text),
+   ("settlement", .literal "committed")] []
 
 def boundTable : Shape := .record [("table", .text), ("generation", digest)] []
 

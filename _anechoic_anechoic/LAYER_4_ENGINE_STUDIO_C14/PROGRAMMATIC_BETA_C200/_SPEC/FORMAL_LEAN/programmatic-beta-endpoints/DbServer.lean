@@ -26,7 +26,7 @@ def open_database : Contract :=
 
 def queryReplyShape : Shape := .record [("invocation_id", .text), ("data", sqlData)] []
 
-def transactionReplyShape : Shape := .record [("invocation_id", .text), ("outcome", sqlOutcome)] []
+def transactionReplyShape : Shape := .record [("invocation_id", .text), ("outcome", sqlCommitReceipt)] []
 
 def sqlExecutionShape : Shape := .alternatives [
   .record [("kind", .literal "read"), ("statement", sqlStatement)] [],

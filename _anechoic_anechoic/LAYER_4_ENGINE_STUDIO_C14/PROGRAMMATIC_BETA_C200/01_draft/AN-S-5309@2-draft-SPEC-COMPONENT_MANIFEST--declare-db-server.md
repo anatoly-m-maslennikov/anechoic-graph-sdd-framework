@@ -67,8 +67,10 @@ database at the requested path.
 `execute_query` takes one read-only SQL statement and its parameters
 in RO mode. In RW mode it takes a nonempty, ordered batch of SQL
 statements. A successful write returns a receipt after DuckDB confirms
-commit. A native abort leaves the transaction unapplied. Loss of a
-dispatched create or write reply leaves the outcome unknown.
+commit. The receipt identifies the connection, transaction, and commit.
+Use a separate RO query for rows. A native abort leaves the transaction
+unapplied. Loss of a dispatched create or write reply leaves the outcome
+unknown.
 
 `health` reports whether this server instance can accept database
 requests. The server can report readiness before opening a database.

@@ -7,12 +7,11 @@ def matchesExecutionPayload (call : DatabaseCall) (value : Value) : Bool :=
   workbenchText value "invocation_id" == some call.invocationId &&
     match call.operation with
     | .query .. => true
-    | .transaction _ transactionId statements =>
+    | .transaction handle transactionId _ =>
       (workbenchField value "outcome").any fun outcome =>
-        workbenchText outcome "transaction_id" == some transactionId &&
-          match workbenchField outcome "results" with
-          | some (.array results) => results.length == statements.length
-          | _ => false
+        workbenchText outcome "connection_id" == some handle &&
+          workbenchText outcome "transaction_id" == some transactionId &&
+          (workbenchText outcome "commit_id").any (fun id => !id.isEmpty)
     | _ => false
 
 /-- SQL reply shape and outcome must answer the exact admitted execution variant. -/
@@ -46,10 +45,11 @@ private def readValue : Value :=
   .object [("invocation_id", .text "read"), ("data",
     .object [("column_names", .array [.text "one"]), ("rows", .array [.array [.integer 1]])])]
 
-private def txValue (invocation transaction : String) : Value :=
+private def txValue (invocation transaction : String) (connection := "conn") (commit := "commit")
+    (extra : List (String × Value) := []) : Value :=
   .object [("invocation_id", .text invocation), ("outcome", .object
-    [("transaction_id", .text transaction), ("settlement", .text "committed"),
-      ("results", .array [.object [("column_names", .array []), ("rows", .array [])]])])]
+    ([("connection_id", .text connection), ("transaction_id", .text transaction),
+      ("commit_id", .text commit), ("settlement", .text "committed")] ++ extra))]
 
 private def lost : ExplicitError := ⟨.outcomeUnknown, "lost", "No commit receipt"⟩
 
@@ -59,8 +59,18 @@ example : acceptsSqlReply readCall readCall .queried (.succeeded readValue) = tr
     acceptsSqlReply txCall txCall .committed (.succeeded (txValue "write" "tx")) = true ∧
     acceptsSqlReply txCall txCall .committed (.succeeded (txValue "other" "tx")) = false ∧
     acceptsSqlReply txCall txCall .committed (.succeeded (txValue "write" "other")) = false ∧
+    acceptsSqlReply txCall txCall .committed (.succeeded (txValue "write" "tx" "other")) = false ∧
+    acceptsSqlReply txCall txCall .committed (.succeeded (txValue "write" "tx" "conn" "")) = false ∧
     acceptsSqlReply txCall txCall .missingReply (.unknown lost) = true ∧
     acceptsSqlReply readCall readCall .missingReply (.unknown lost) = false := by decide
+
+#guard
+  let receipt := txValue "write" "tx"
+  let withResults := txValue "write" "tx" "conn" "commit"
+    [("results", .array [.object [("column_names", .array []), ("rows", .array [])]])]
+  acceptsReply (storageContract write_sql) (.succeeded receipt) &&
+  !acceptsReply (storageContract write_sql) (.succeeded withResults) &&
+  !acceptsSqlReply txCall txCall .committed (.succeeded withResults)
 
 private def db_error (failure : DatabaseFailure) : ExplicitError :=
   ExplicitError.database failure "database trace"
