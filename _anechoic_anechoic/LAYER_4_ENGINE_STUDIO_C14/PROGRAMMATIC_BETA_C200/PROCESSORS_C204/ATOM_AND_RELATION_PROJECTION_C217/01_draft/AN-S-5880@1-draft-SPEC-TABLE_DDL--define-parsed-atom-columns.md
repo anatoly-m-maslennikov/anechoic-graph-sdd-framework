@@ -18,7 +18,8 @@ Define parsed Atom columns
 
 ## Purpose
 
-Record the validated revision and the formal sections admitted by its Template. Each section value is the exact formal text. DuckDB records when the row was written.
+Record the validated revision and the formal sections admitted by its Template. Store the extracted Header Relations for the same revision. Each formal section value is
+the exact text. DuckDB records when the row was written.
 
 ## Formal DDL
 
@@ -28,6 +29,7 @@ CREATE TABLE IF NOT EXISTS atom_processor.int_parsed_atoms (
     version UBIGINT NOT NULL CHECK (version > 0),
     path VARCHAR NOT NULL,
     formal_sections JSON NOT NULL CHECK (json_type(formal_sections) = 'OBJECT'),
+    relations JSON NOT NULL CHECK (json_type(relations) = 'OBJECT'),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id, version)
 );

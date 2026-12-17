@@ -18,14 +18,15 @@ Define ANECHOIC ingestion issues
 
 ## Purpose
 
-Record a carrier format failure with its load attempt ID, source path,
-diagnostic code, and message.
+Record a carrier format failure with its load attempt ID, source filename and
+filepath, diagnostic code, and message.
 
 ## Formal DDL
 
 ```sql
 CREATE TABLE IF NOT EXISTS anechoic_loader.stg_ops_ingestion_issues_atoms (
     attempt_id VARCHAR NOT NULL,
+    filename VARCHAR NOT NULL,
     filepath VARCHAR NOT NULL,
     code VARCHAR NOT NULL,
     message VARCHAR NOT NULL

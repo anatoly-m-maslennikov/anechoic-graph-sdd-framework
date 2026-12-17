@@ -27,20 +27,23 @@ private def commit_fixture (request : TransactionRequest) : DatabaseReply Commit
 private def fixture_atom : StagedAtom :=
   let header := Lean.Json.mkObj [
     ("Identity", Lean.Json.mkObj [("ID", .str "AN-S-123")]),
-    ("Revision", Lean.Json.mkObj [("version", Lean.toJson (1 : Nat))])]
+    ("Revision", Lean.Json.mkObj [("version", Lean.toJson (1 : Nat))]),
+    ("Relations", Lean.Json.mkObj [("IS_CONTAINED_BY", .str "C217")])]
   ⟨"one.md", "atoms/one.md", header, .null⟩
 
 private def fixture_ports : LoadPorts where
   capture := fun _ => .ok [
     ⟨.created "atoms/one.md", .parsed fixture_atom⟩,
-    ⟨.changed "atoms/broken.md", .malformed ⟨"atoms/broken.md", "malformed", "Invalid carrier framing"⟩⟩]
+    ⟨.changed "atoms/broken.md", .malformed ⟨"broken.md", "atoms/broken.md", "malformed", "Invalid carrier framing"⟩⟩]
   writes := ⟨prepare_fixture, commit_fixture⟩
 
 private def fixture_projection_ports : ProjectionPorts where
   read := fun _ request => .ok ⟨request, [fixture_atom], .null, .null⟩
   validate_and_project := fun snapshot =>
-    let atoms := snapshot.rows.map fun row => ⟨"AN-S-123", 1, row.filename, row.filepath, row.header, row.content, .mkObj []⟩
-    .ok ⟨"projected", [], [], [], atoms⟩
+    let atoms : List PublishedAtom := snapshot.rows.map fun row => ⟨"AN-S-123", 1, row.filename, row.filepath, row.header, row.content, .mkObj []⟩
+    let parsed : List ParsedAtom := atoms.map fun atom => ⟨atom.id, atom.version, atom.path, .mkObj [],
+      (atom.header.getObjVal? "Relations").toOption.getD .null⟩
+    .ok ⟨"projected", parsed, [], atoms⟩
   writes := ⟨prepare_fixture, commit_fixture⟩
 
 private def first_load : PipelineReply StagingCommit :=
@@ -65,6 +68,16 @@ private def first_load : PipelineReply StagingCommit :=
   match failed.result with
   | .error ⟨.internal_error (.read_source "atoms") _, []⟩ =>
     failed.confirmed_effects.map (·.transaction_id) == ["load-attempt/start", "load-attempt/failed"]
+  | _ => false
+
+#guard
+  let wrong := { fixture_ports with capture := fun batch =>
+    (fixture_ports.capture batch).map (·.map fun captured =>
+      match captured.carrier with
+      | .malformed issue => { captured with carrier := .malformed { issue with filename := "other.md" } }
+      | _ => captured) }
+  match (capture_carriers wrong fixture_load "trace").result with
+  | .error ⟨.internal_error .invalid_capture _, []⟩ => true
   | _ => false
 
 #guard
@@ -109,6 +122,16 @@ private def first_load : PipelineReply StagingCommit :=
     (run wrong_reader fixture_projection_ports fixture_projection).isOk == false &&
       (run fixture_reader fixture_projection_ports wrong_request).isOk == false &&
       (run fixture_reader wrong_snapshot fixture_projection).isOk == false
+
+#guard
+  let request := fixture_projection
+  let snapshot : ProjectionSnapshot := ⟨request, [fixture_atom], .null, .null⟩
+  let wrong := { fixture_projection_ports with validate_and_project := fun read =>
+    (fixture_projection_ports.validate_and_project read).map fun rows =>
+      { rows with parsed_atoms := rows.parsed_atoms.map fun atom => { atom with relations := .mkObj [] } } }
+  (project_atoms fixture_projection_ports snapshot "trace").result.toOption.any
+    (fun rows => rows.parsed_relations == [⟨"AN-S-123", 1, "IS_CONTAINED_BY", "C217"⟩]) &&
+  !(project_atoms wrong snapshot "trace").result.isOk
 
 #guard
   match first_load.result with

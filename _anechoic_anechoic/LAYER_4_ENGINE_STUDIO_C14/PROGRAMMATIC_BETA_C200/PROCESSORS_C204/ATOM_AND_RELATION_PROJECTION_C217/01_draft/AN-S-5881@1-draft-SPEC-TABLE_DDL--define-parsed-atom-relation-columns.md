@@ -18,16 +18,18 @@ Define parsed Atom Relation columns
 
 ## Purpose
 
-Record the outgoing parsed Relation from an exact source revision to its target reference.
+Record each authored outgoing Relation name and target reference. Use
+`source` and `source_version` to join the edge to the parsed Atom's
+`id` and `version`.
 
 ## Formal DDL
 
 ```sql
 CREATE TABLE IF NOT EXISTS atom_processor.int_parsed_atom_relations (
-    id VARCHAR NOT NULL,
-    version UBIGINT NOT NULL CHECK (version > 0),
+    source VARCHAR NOT NULL,
+    source_version UBIGINT NOT NULL CHECK (source_version > 0),
     relation VARCHAR NOT NULL,
     target VARCHAR NOT NULL,
-    PRIMARY KEY (id, version, relation, target)
+    PRIMARY KEY (source, source_version, relation, target)
 );
 ```

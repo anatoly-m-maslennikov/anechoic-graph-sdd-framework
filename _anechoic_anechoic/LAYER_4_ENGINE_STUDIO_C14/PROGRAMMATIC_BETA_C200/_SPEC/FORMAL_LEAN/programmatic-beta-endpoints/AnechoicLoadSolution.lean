@@ -14,6 +14,7 @@ structure StagedAtom where
   content : Lean.Json
 
 structure IngestionIssue where
+  filename : String
   filepath : String
   code : String
   message : String
@@ -81,7 +82,8 @@ private def matches_capture (captured : CapturedChange) : Bool :=
   | .created path, .malformed issue
   | .changed path, .malformed issue
   | .renamed _ path, .malformed issue =>
-    issue.filepath == path && !issue.code.trimAscii.isEmpty && !issue.message.trimAscii.isEmpty
+    issue.filepath == path && (path.splitOn "/").getLast? == some issue.filename &&
+      !issue.code.trimAscii.isEmpty && !issue.message.trimAscii.isEmpty
   | _, _ => false
 
 def capture_carriers (ports : LoadPorts) (request : LoadRequest) (trace : String) :

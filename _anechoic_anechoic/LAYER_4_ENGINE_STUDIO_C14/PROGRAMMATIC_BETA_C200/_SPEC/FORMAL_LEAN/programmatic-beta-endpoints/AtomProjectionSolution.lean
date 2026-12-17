@@ -1,7 +1,6 @@
 import AnechoicLoadSolution
 import AtomProjection
 import AtomRevisionPolicy
-import C213
 
 namespace Anechoic.AtomPublication
 
@@ -33,10 +32,12 @@ structure PublishedAtom where
 
 structure ProjectionRows where
   generation : String
-  parsed_atoms : List Lean.Json
-  parsed_relations : List Lean.Json
+  parsed_atoms : List ParsedAtom
   parse_issues : List Lean.Json
   published_atoms : List PublishedAtom
+
+def ProjectionRows.parsed_relations (rows : ProjectionRows) : List ParsedRelation :=
+  rows.parsed_atoms.flatMap ParsedAtom.edges
 
 structure ProjectionCommit where
   private mk ::
@@ -87,9 +88,6 @@ def read_snapshot (reader : Connection .ro) (ports : ProjectionPorts) (request :
     if snapshot.request == request then .ok snapshot
     else .failure (.internal_error .wrong_snapshot trace)
 
-private def header_value (header : Lean.Json) (path : List String) : Except String Lean.Json :=
-  path.drop 1 |>.foldlM (fun value key => value.getObjVal? key) header
-
 private def PublishedAtom.matches_source (atom : PublishedAtom) (snapshot : ProjectionSnapshot) : Bool :=
   let id := (header_value atom.header Anechoic.Model.Atom.Header.Identity.id.ref.path).bind Lean.Json.getStr?
   let version := (header_value atom.header Anechoic.Model.Atom.Header.Revision.version.ref.path).bind Lean.Json.getNat?
@@ -98,12 +96,25 @@ private def PublishedAtom.matches_source (atom : PublishedAtom) (snapshot : Proj
     snapshot.rows.any (fun source => source.filepath == atom.path && source.filename == atom.name &&
       source.header == atom.header && source.content == atom.content)
 
+private def ParsedAtom.matches_published (parsed : ParsedAtom) (published : PublishedAtom) : Bool :=
+  parsed.id == published.id && parsed.version == published.version && parsed.path == published.path &&
+    parsed.formal_sections.getObj?.isOk &&
+    (header_value published.header Anechoic.Model.Atom.Header.relations.ref.path).toOption == some parsed.relations &&
+    parsed.relations.getObj?.isOk && parsed.valid_targets
+
+private def matches_parsed_revisions (rows : ProjectionRows) : Bool :=
+  let keys := rows.parsed_atoms.map (fun atom => (atom.id, atom.version))
+  keys.eraseDups.length == keys.length && rows.published_atoms.length == keys.length &&
+    (rows.published_atoms.map (fun atom => (atom.id, atom.version))).eraseDups.length == keys.length &&
+    rows.parsed_atoms.all (fun parsed => rows.published_atoms.any parsed.matches_published)
+
 def project_atoms (ports : ProjectionPorts) (snapshot : ProjectionSnapshot) (trace : String) :
     PipelineReply ProjectionRows :=
   match ports.validate_and_project snapshot with
   | .error error => .failure (required_step_error trace error)
   | .ok projected =>
-    if projected.generation.trimAscii.isEmpty || !projected.published_atoms.all (·.matches_source snapshot) then
+    if projected.generation.trimAscii.isEmpty || !projected.published_atoms.all (·.matches_source snapshot) ||
+      !matches_parsed_revisions projected then
       .failure (.internal_error .projection_failed trace)
     else .ok projected
 
