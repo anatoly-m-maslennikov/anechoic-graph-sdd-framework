@@ -19,10 +19,10 @@ open_file_read
 ## Identity
 
 ```lean
-import RuntimeEntries
-import ErrorPolicy
+import C210
 
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
+open Anechoic.LocalFiles
 
 def entryIdentity : EntryIdentity := ⟨.fileAdapter, "open_file_read", .endpoint⟩
 ```
@@ -34,12 +34,20 @@ Give an admitted client read-only Project file access.
 ## Contract declaration
 
 ```lean
-def entryContract : Contract := open_file_read
+def entryContract := Anechoic.LocalFiles.open_read_contract
 ```
 
 ## Solution declaration
 
 ```lean
-def entrySolution : Option (List Step) :=
-  (storageEntries.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
+@[solution_function]
+def open_file_read (context : FileContext) (ports : ReadPorts) (trace : String)
+    (request : ReadOpen) : FileReply ReadSession :=
+  match request with
+  | .startup target =>
+    if admits_startup_path context target then .ok (.startup target)
+    else .fail (.invalid_input "Expected a configured startup path")
+  | .project root =>
+    let opened := open_project_handle context ports trace .ro root
+    ⟨opened.result.map ReadSession.project, opened.warnings, opened.confirmed_effects⟩
 ```

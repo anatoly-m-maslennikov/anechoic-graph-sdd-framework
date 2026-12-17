@@ -19,10 +19,10 @@ read_file
 ## Identity
 
 ```lean
-import RuntimeEntries
-import ErrorPolicy
+import C210
 
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
+open Anechoic.LocalFiles
 
 def entryIdentity : EntryIdentity := ⟨.fileAdapter, "read_file", .endpoint⟩
 ```
@@ -34,12 +34,15 @@ Read the exact admitted Project file.
 ## Contract declaration
 
 ```lean
-def entryContract : Contract := read_file
+def entryContract := Anechoic.LocalFiles.read_contract
 ```
 
 ## Solution declaration
 
 ```lean
-def entrySolution : Option (List Step) :=
-  (storageEntries.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
+@[solution_function]
+def read_file (context : FileContext) (ports : ReadPorts) (trace : String)
+    (request : ReadRequest) : FileReply FileReadResult :=
+  if admits_read context ports request .fileRead then observe_read ports request.path trace
+  else .fail (.invalid_input "Expected an admitted file path")
 ```

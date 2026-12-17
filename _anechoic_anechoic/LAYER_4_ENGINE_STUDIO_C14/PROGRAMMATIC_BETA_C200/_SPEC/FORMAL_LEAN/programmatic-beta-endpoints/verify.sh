@@ -38,7 +38,8 @@ export LEAN_PATH="$scratch:$contract_modules:$c213_package"
 cd "$root"
 modules='RebuildTargets RoutePolicy BetaShapes LifecycleFilePlan Processors EngineRuntime LoaderContracts DbServer AnechoicLoader ImplementationLoader ProjectModel ProjectStructure Architecture ImplementationAnalysis AtomProjection AtomRevisionPolicy AtomArchivePolicy EpicLifecyclePolicy AtomLifecycle ComponentLifecycle SpecBindLifecycle ApiBackend Mcp IweConsole DbAdapter FileAdapter FileRouting WorkbenchInputs WorkbenchShapes WorkbenchQuery WorkbenchWorkspace Inventory CurrentBindings SchemaChecks WorkbenchReplySemantics ReplyChecks RebuildDispatch LifecycleFileOutcome LifecycleFileBatch WorkbenchHandoff ServiceRouting CatalogBindings ServiceRoutingChecks OwnerHandoff EpicPromotion WorkbenchViewState ComponentContracts EntryManifest RuntimeEntries PipelineEntries ServiceEntries ConsoleEntries CompleteInventory ErrorPolicy StorageContract ProjectDataCatalog PipelineDataFlow FormalProcessing ToolFileOutcome ResultDelivery EndpointAdmission RuntimeSupervision LifecycleChecks'
 set -- "$base/DatabaseFailure.lean" "$contract_modules"/Policies/*.lean
-for m in $modules ForegroundTransactions AnechoicLoadSolution AtomProjectionSolution PrepareSchemaSolution C204 C211 C217; do
+for m in $modules ForegroundTransactions AnechoicLoadSolution AtomProjectionSolution PrepareSchemaSolution C204 C211 C217 \
+    FileAdapterTypes FileAdapterReadSolution FileAdapterWriteSolution C210; do
     "$lean" -o "$scratch/$m.olean" "$m.lean"
     set -- "$@" "$m.lean"
 done
@@ -90,15 +91,22 @@ check_entry_manifest() {
     entry_source=$1
     entry_module=$2
     entry_kind=${3:-endpoint}
-    binding_type=
+    signature_binder=
+    contract_args=
+    solution_type=
     case "$entry_kind" in
         database_endpoint)
-            binding_type=Anechoic.LocalDatabase.LocalBinding
+            signature_binder='(binding : Anechoic.LocalDatabase.LocalBinding)'
+            contract_args=binding
             solution_type="Anechoic.LocalDatabase.SolutionSignature.$6"
             ;;
         foreground_endpoint)
-            binding_type=FormalSpec.Api.IpcBinding
+            signature_binder='(binding : FormalSpec.Api.IpcBinding)'
+            contract_args=binding
             solution_type="$6"
+            ;;
+        file_endpoint)
+            solution_type="Anechoic.LocalFiles.$6"
             ;;
     esac
     extract_lean_section "$entry_source" '## Identity' "$scratch/entry_identity.lean"
@@ -112,13 +120,13 @@ check_entry_manifest() {
         if awk '$0 == "## Solution declaration" { found = 1 } END { exit !found }' "$entry_source"; then
             extract_lean_section "$entry_source" '## Solution declaration' "$scratch/entry_solution.lean"
             cat "$scratch/entry_solution.lean"
-            if [ -n "$binding_type" ]; then
+            if [ -n "$solution_type" ]; then
                 cat <<EOF
 
 def entrySolution := @_root_.$5
 example : entryIdentity = ⟨.$4, "$5", .endpoint⟩ := rfl
-def expectedSolutionType (binding : $binding_type) : Type :=
-  $solution_type (entryContract binding)
+def expectedSolutionType $signature_binder : Type :=
+  $solution_type (entryContract $contract_args)
 EOF
                 printf '%s\n' 'run_cmd FormalSpec.check_exact_solution_type `entrySolution `expectedSolutionType'
             fi
@@ -126,14 +134,14 @@ EOF
                 printf '\n%s\n' 'run_cmd FormalSpec.check_endpoint_solutions'
             fi
         else
-            if [ -n "$binding_type" ]; then
+            if [ -n "$solution_type" ]; then
                 printf 'Missing required Solution declaration in %s\n' "$entry_source" >&2
                 return 1
             fi
             : > "$scratch/entry_solution.lean"
         fi
     } > "$scratch/$entry_module.lean"
-    if [ "$entry_kind" = component_endpoint ] || [ -n "$binding_type" ]; then
+    if [ "$entry_kind" = component_endpoint ] || [ -n "$solution_type" ]; then
         check_component_imports "$scratch/entry_identity.lean" "$scratch/entry_contract.lean" "$scratch/entry_solution.lean"
     fi
     "$lean" --root="$scratch" -DwarningAsError=true "$scratch/$entry_module.lean"
@@ -201,6 +209,35 @@ extract_lean_section "$c204_entry" '## Solution declaration' "$scratch/prepare_s
 "$lean" --root="$scratch" -DwarningAsError=true "$scratch/schema_installation.lean"
 set -- "$@" "$scratch/c204_prepare_schema.lean" "$scratch/schema_installation.lean"
 printf '%s\n' 'PASS typed C204 catalog installation and commit settlement'
+
+file_entries="$project/FILE_ADAPTER_C210/01_draft"
+c210_open_ro="$file_entries/AN-S-5347@2-draft-SPEC-ENTRY_MANIFEST--open-file-read.md"
+c210_open_rw="$file_entries/AN-S-5348@2-draft-SPEC-ENTRY_MANIFEST--open-file-write.md"
+c210_find="$file_entries/AN-S-5349@2-draft-SPEC-ENTRY_MANIFEST--find-files.md"
+c210_read="$file_entries/AN-S-5350@2-draft-SPEC-ENTRY_MANIFEST--read-file.md"
+c210_apply="$file_entries/AN-S-5351@2-draft-SPEC-ENTRY_MANIFEST--apply-file-effects.md"
+check_entry_manifest "$c210_open_ro" \
+    c210_open_read file_endpoint fileAdapter open_file_read open_read_type
+check_entry_manifest "$c210_open_rw" \
+    c210_open_write file_endpoint fileAdapter open_file_write open_read_type
+check_entry_manifest "$c210_find" \
+    c210_find file_endpoint fileAdapter find_files open_read_type
+check_entry_manifest "$c210_read" \
+    c210_read file_endpoint fileAdapter read_file open_read_type
+check_entry_manifest "$c210_apply" \
+    c210_apply file_endpoint fileAdapter apply_file_effects apply_type
+{
+    printf '%s\n' 'import SolutionEntry' 'import C210' \
+        'open FormalSpec Anechoic.LocalFiles Anechoic.Programmatic'
+    for file_entry in "$c210_open_ro" "$c210_open_rw" "$c210_find" "$c210_read" "$c210_apply"; do
+        extract_lean_section "$file_entry" '## Solution declaration' "$scratch/file_solution.lean"
+        cat "$scratch/file_solution.lean"
+    done
+    cat FileAdapterSolutionChecks.lean
+} > "$scratch/file_adapter_checks.lean"
+"$lean" --root="$scratch" -DwarningAsError=true "$scratch/file_adapter_checks.lean"
+set -- "$@" "$scratch"/c210_*.lean "$scratch/file_adapter_checks.lean"
+printf '%s\n' 'PASS typed C210 File Adapter authorization and settlement checks'
 
 c213_manifest="$project/PROCESSORS_C204/01_draft/AN-S-5320@2-draft-SPEC-COMPONENT_MANIFEST--declare-project-model.md"
 c213_endpoint="$project/PROCESSORS_C204/PROJECT_MODEL_C213/01_draft/AN-S-5359@2-draft-SPEC-ENTRY_MANIFEST--build-model.md"

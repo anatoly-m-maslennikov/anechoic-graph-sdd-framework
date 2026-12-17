@@ -61,13 +61,13 @@ def componentAPI := componentInventory .fileAdapter
 
 ## Solution
 
-```lean
-import Manifest
+Engine Runtime can read and find the exact startup files supplied by its
+configured inputs before Project admission. For Project files, resolve
+the issued handle and canonical path against the caller's scoped grant.
 
-open Anechoic.Programmatic
-
-def componentSolution := (manifest .fileAdapter).solution
-```
+Apply each admitted write after checking the expected file state and
+payload. Confirm the effects from readback. Stop at the first failure
+and return the verified effects from the completed mutations.
 
 ## Exact Spec references
 
