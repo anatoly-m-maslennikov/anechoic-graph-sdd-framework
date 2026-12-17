@@ -44,8 +44,17 @@ DuckDB INSERT BY NAME statement with `json_transform_strict`. Missing
 optional values bind as `NULL`. Decode BIGNUM fields as text and cast
 them at assignment to the typed table.
 
-C217 gives the resulting ordered statements and values to the DB Adapter.
-The table definition, its rows, and the Current formal hash view commit
-in the same transaction. Verify the schema and published rows for the
-canonical Model and a Template extension before binding the production
-path.
+C217 compares the installed table's canonical DuckDB definition with the
+generated one. The definition includes column names, SQL types, revision
+key, and constraints. A new Model hash alone does not require new DDL.
+
+Use C211's committed change list to update affected paths and dependent
+relations in place. If the Model changes and the definition stays the
+same, validate the retained staging snapshot and apply row differences.
+Install or replace the table and the Current formal hash view only
+when the table is absent or its definition changes.
+
+C217 submits deletes, the batch insert, and any required DDL through one
+DB Adapter transaction. Verify row and graph parity with a fresh
+projection, stable table identity for incremental changes, and atomic
+replacement for a changed definition before binding the production path.

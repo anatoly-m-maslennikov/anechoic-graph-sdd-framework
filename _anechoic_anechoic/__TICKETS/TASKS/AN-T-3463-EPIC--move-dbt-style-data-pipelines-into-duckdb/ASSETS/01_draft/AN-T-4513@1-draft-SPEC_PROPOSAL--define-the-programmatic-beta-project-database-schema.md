@@ -63,7 +63,11 @@ and derived Relations under their canonical names.
 
 Use the Lean-generated DuckDB table definition. Publish flat Atom rows
 with a fixed INSERT BY NAME statement that binds the batch and its
-Model-derived JSON types. The DB Adapter submits the publication transaction.
+Model-derived JSON types. Use C211's committed path changes for
+incremental writes, including affected derived Relations. C217
+replaces the table only on a physical schema change. If the Model
+changes with the same schema, C217 revalidates and updates only
+different rows. The DB Adapter submits the publication transaction.
 
 ### Canon data and build records
 

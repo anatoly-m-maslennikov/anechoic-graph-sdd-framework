@@ -46,7 +46,7 @@ def fixture_entities : List Anechoic.Model.CompiledEntity :=
 
 def fixture_snapshot (request : AtomProjectionRequest) (commit : CommitReceipt) : ProjectionSnapshot :=
   ⟨request, request.anechoicGeneration, request.model, request.model, [fixture_atom], fixture_entities,
-    [⟨["decision"], ["Summary", "Decision"], []⟩], commit⟩
+    [⟨["decision"], ["Summary", "Decision"], []⟩], commit, none, .complete⟩
 
 def fixture_projection_ports : ProjectionPorts where
   read := fun _ staged request => .ok (fixture_snapshot request staged.database_commit)

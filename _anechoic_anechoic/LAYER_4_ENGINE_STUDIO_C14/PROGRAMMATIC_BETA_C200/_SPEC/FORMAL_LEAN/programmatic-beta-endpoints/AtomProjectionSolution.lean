@@ -24,6 +24,8 @@ structure ProjectionSnapshot where
   entities : List Anechoic.Model.CompiledEntity
   templates : List ProjectionTemplate
   staging_commit : CommitReceipt
+  installed : Option InstalledProjection
+  coverage : ProjectionCoverage
 
 structure ProjectionCommit where
   private mk ::
@@ -38,7 +40,8 @@ structure ProjectionPorts where
 
 def access : Api.Access where
   imports := [.db_adapter .ro, .db_adapter .rw]
-  db.ro := ["anechoic_loader.stg_atoms", "canon.mrt_model", "canon.mrt_resolved_templates"]
+  db.ro := ["anechoic_loader.stg_atoms", "canon.mrt_model", "canon.mrt_resolved_templates",
+    "atom_processor.int_parsed_atoms", "atom_processor.ops_parse_atom_issues", "atom_processor.mrt_atoms"]
   db.rw := ["atom_processor.int_parsed_atoms", "atom_processor.int_parsed_atom_relations",
     "atom_processor.ops_parse_atom_issues", "atom_processor.mrt_atoms"]
   db.definitions := [.table "atom_processor.mrt_atoms", .view "atom_processor.mrt_current_hashes"]
@@ -80,7 +83,13 @@ def read_snapshot (reader : Connection .ro) (ports : ProjectionPorts) (input : P
     if snapshot.request == request && snapshot.staged_generation == request.anechoicGeneration &&
         retained.connection == committed.connection && retained.transaction_id == committed.transaction_id &&
         retained.commit_id == committed.commit_id &&
-        snapshot.model_basis == request.model && snapshot.templates_basis == request.model then .ok snapshot
+        snapshot.model_basis == request.model && snapshot.templates_basis == request.model then
+      match Schema.table_ddl snapshot.entities (snapshot.templates.flatMap ProjectionTemplate.column_headings) with
+      | .error diagnostic => .failure (.internal_error (.projection_shape diagnostic) trace)
+      | .ok definition =>
+        if covers_projection_input snapshot.coverage definition request.model input.staged.batch_commit.receipt
+            snapshot.installed (snapshot.rows.map (·.filepath)) then .ok snapshot
+        else .failure (.internal_error .wrong_snapshot trace)
     else .failure (.internal_error .wrong_snapshot trace)
 
 private def PublishedAtom.matches_source (atom : PublishedAtom) (snapshot : ProjectionSnapshot) : Bool :=
@@ -132,7 +141,7 @@ def commit_projection (database : ProjectDatabase) (ports : ProjectionPorts) (sn
     (projected : ProjectionRows) (trace : String) : PipelineReply ProjectionCommit :=
   let request := snapshot.request
   let transaction_id := request.jobId ++ "/projection"
-  match projection_statements snapshot.model_basis snapshot.entities snapshot.templates projected with
+  match projection_statements snapshot.model_basis snapshot.entities snapshot.templates projected snapshot.installed with
   | .error diagnostic => .failure (.internal_error (.projection_shape diagnostic) trace)
   | .ok [] => .failure (.internal_error .projection_failed trace)
   | .ok (first :: rest) =>

@@ -77,6 +77,13 @@ Map Programmatic Beta Studio from the compiled Model, Project Structure, and For
 
    C211 stages independently while C217 and C213 read committed snapshots. C213 reads Project Model manifests from `atom_processor.mrt_atoms` after C217 validates them. C213 computes SHA-256 over the full applicable Model and resolved Templates. If that hash differs from the committed Atom projection, retain the staged generation and queue C217 against the new hash. Structure and Formal Spec consume the matching projection. A later staging generation can queue separately.
 
+   Queue Atom projection from C211's committed change list. C217 updates
+   affected rows in place, including removals, old and new rename paths,
+   and affected Relation counterparts. Compare the physical table
+   definition after a Model change. Replace `mrt_atoms` and its hash
+   view only if the definition changed. When it agrees, revalidate and
+   apply row differences in place.
+
    C201 queues newer Atom projections while a Canon builder uses the current
    publication. C211 can stage concurrently. Retain the admitted STG snapshot
    under its C211 commit and preserve a single published Atom table. A confirmed
@@ -127,6 +134,11 @@ Include a valid formal change that produces the same Model and Templates. Check 
 - Use the canonical published Atom columns defined in
   [AN-S-5866](../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/ATOM_AND_RELATION_PROJECTION_C217/01_draft/AN-S-5866@1-draft-SPEC-DECISION--generate-published-atom-columns.md).
 - Generate the flattened `mrt_atoms` schema from the effective Model and resolved Templates. Keep the revision key at `Header.Identity.ID` and `Header.Revision.version`. Generate authored and derived Relation columns from the admitted catalog.
+- Verify add, edit, rename, delete, invalidated carriers, and Relation
+  counterparts against fresh projection results. Check table identity
+  through a staging delta and a same-layout Model change. Check a
+  changed Model column, coalesced staging coverage, and a rejected
+  transaction without losing the previous publication.
 - Bind C217's generated schema, rows, and Current formal hash view to the same committed Model basis. Verify fresh startup, a Model extension, a failed refresh, and the named publication inputs for C213, C214, and C215.
 - Complete C210's RO file reads for startup and capture, and its RW operations for the Atom Revision Lifecycle Tools. Preserve the verified readback and the exact prefix of completed edits on failure.
 - Check the C213 bootstrap and Canon builder sequence through C214 and C215 against the published table interfaces and the declared Runtime triggers.

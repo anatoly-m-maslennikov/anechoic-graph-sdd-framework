@@ -8,6 +8,8 @@ namespace Anechoic.AtomPublication
 open Anechoic.Model
 open Anechoic.LocalDatabase (SqlStatement)
 open Lean (Json toJson)
+open Anechoic.Programmatic (ChangeEffect StagingReceipt)
+open Anechoic.Programmatic.Endpoint (AtomProjectionCommit acceptsAtomProjectionCommit)
 
 structure PublishedAtom where
   id : String
@@ -26,6 +28,7 @@ structure AtomParseIssue where
   version : Option Nat
   code : String
   message : String
+  deriving Lean.ToJson
 
 structure ProjectionRows where
   generation : String
@@ -107,22 +110,122 @@ private def require_model_basis (basis : String) : SqlStatement :=
     "THEN true ELSE error('Atom projection Model basis is no longer published') END;",
     [toJson basis, toJson basis, toJson basis]⟩
 
-def projection_statements (model_basis : String) (entities : List CompiledEntity) (templates : List ProjectionTemplate)
-    (rows : ProjectionRows) : Except String (List SqlStatement) := do
-  let columns ← Schema.columns entities (templates.flatMap ProjectionTemplate.column_headings)
-  let published ← insert_published columns rows.published_atoms
-  let parsed ← rows.parsed_atoms.mapM fun row => do
+/-- Prior rows are read in the same canonical value representation as the new insert. -/
+structure PublicationPath where
+  path : String
+  atom_rows : List Json
+  parsed_rows : List Json
+  issues : List Json
+
+structure InstalledProjection where
+  publication : Option AtomProjectionCommit
+  table_definition : String
+  paths : List PublicationPath
+
+inductive ProjectionCoverage where
+  | complete
+  | affected (paths : List String)
+
+def covers_projection_input (coverage : ProjectionCoverage) (definition model_basis : String)
+    (staging : StagingReceipt) (installed : Option InstalledProjection) (source_paths : List String) : Bool :=
+  let prior_receipt := installed.bind (·.publication)
+  let same_model := prior_receipt.any (·.request.model == model_basis)
+  let contiguous := same_model && prior_receipt.any fun receipt =>
+    some receipt.request.anechoicGeneration == staging.previousGeneration
+  let consistent := prior_receipt.all fun receipt =>
+    acceptsAtomProjectionCommit receipt.request receipt && receipt.request.scope == staging.scope &&
+      !receipt.request.model.isEmpty && !receipt.request.anechoicGeneration.isEmpty &&
+      (!same_model || installed.any (·.table_definition == definition))
+  consistent && match coverage with
+    | .complete => !contiguous
+    | .affected paths =>
+      let affected := Std.HashSet.ofList paths
+      contiguous && (staging.effects.flatMap ChangeEffect.paths).all affected.contains &&
+        source_paths.all affected.contains &&
+        (installed.toList.flatMap (·.paths)).all (fun prior => affected.contains prior.path)
+
+private def materialize_parsed (rows : ProjectionRows) : Except String (List ParsedAtom) :=
+  rows.parsed_atoms.mapM fun row => do
     let some atom := rows.published_atoms.find? (fun atom => atom.id == row.id && atom.version == row.version)
       | throw "Missing published revision for the formal hash projection"
-    return insert_parsed { row with formal_sections := sections_for_hashes atom.content }
+    return { row with formal_sections := sections_for_hashes atom.content }
+
+private def group_publication_paths (columns : List Schema.Column) (rows : ProjectionRows) (parsed : List ParsedAtom) :
+    Except String (Std.HashMap String PublicationPath) := do
+  let empty := fun path => (⟨path, [], [], []⟩ : PublicationPath)
+  let by_path ← rows.published_atoms.foldlM (init := {}) fun
+      (paths : Std.HashMap String PublicationPath) atom => do
+    let before := paths.getD atom.path (empty atom.path)
+    return paths.insert atom.path { before with atom_rows := (← published_row columns atom) :: before.atom_rows }
+  let by_path := parsed.foldl (init := by_path) fun paths row =>
+    let before := paths.getD row.path (empty row.path)
+    paths.insert row.path { before with parsed_rows := toJson row :: before.parsed_rows }
+  return rows.parse_issues.foldl (init := by_path) fun paths issue =>
+    let before := paths.getD issue.path (empty issue.path)
+    paths.insert issue.path { before with issues := toJson issue :: before.issues }
+
+def publication_paths (columns : List Schema.Column) (rows : ProjectionRows) :
+    Except String (Std.HashMap String PublicationPath) := do
+  group_publication_paths columns rows (← materialize_parsed rows)
+
+private def PublicationPath.same_rows (left right : PublicationPath) : Bool :=
+  let ordered := fun (rows : List Json) => (rows.map Json.compress).mergeSort (· ≤ ·)
+  ordered left.atom_rows == ordered right.atom_rows &&
+    ordered left.parsed_rows == ordered right.parsed_rows && ordered left.issues == ordered right.issues
+
+private def change_paths (prior : List PublicationPath) (next : Std.HashMap String PublicationPath) : List String :=
+  let before := Std.HashMap.ofList (prior.map fun rows => (rows.path, rows))
+  let removed := prior.filterMap fun rows =>
+    if next.contains rows.path then none else some rows.path
+  let replaced := next.toList.filterMap fun (path, rows) =>
+    if (before.get? path).any rows.same_rows then none else some path
+  (removed ++ replaced).mergeSort (· ≤ ·)
+
+private def delete_paths (paths : List String) : List SqlStatement :=
+  let selected_paths := "(SELECT unnest(?::JSON::VARCHAR[]))"
+  let parsed := "atom_processor.int_parsed_atoms"
+  let versions := "(SELECT id, version FROM " ++ parsed ++ " WHERE path IN " ++ selected_paths ++ ")"
+  let id := Schema.quote_identifier Atom.Header.Identity.id.ref.path
+  let version := Schema.quote_identifier Atom.Header.Revision.version.ref.path
+  let parameter := [toJson (toJson paths).compress]
+  [⟨"DELETE FROM atom_processor.int_parsed_atom_relations WHERE (source, source_version) IN " ++
+      versions ++ ";", parameter⟩,
+   ⟨"DELETE FROM atom_processor.mrt_atoms WHERE (" ++ id ++ ", " ++ version ++ ") IN " ++ versions ++
+      ";", parameter⟩,
+   ⟨"DELETE FROM " ++ parsed ++ " WHERE path IN " ++ selected_paths ++ ";", parameter⟩,
+   ⟨"DELETE FROM atom_processor.ops_parse_atom_issues WHERE path IN " ++ selected_paths ++ ";", parameter⟩]
+
+private def insert_rows (columns : List Schema.Column) (rows : ProjectionRows) (parsed : List ParsedAtom) :
+    Except String (List SqlStatement) := do
+  let published ← insert_published columns rows.published_atoms
+  return parsed.map insert_parsed ++ rows.parsed_relations.map insert_relation ++
+    rows.parse_issues.map insert_issue ++ [published]
+
+def projection_statements (model_basis : String) (entities : List CompiledEntity) (templates : List ProjectionTemplate)
+    (rows : ProjectionRows) (installed : Option InstalledProjection) : Except String (List SqlStatement) := do
+  let columns ← Schema.columns entities (templates.flatMap ProjectionTemplate.column_headings)
+  let definition := Schema.create_table columns
+  let parsed ← materialize_parsed rows
+  if installed.any (fun prior =>
+      prior.publication.any (·.request.model == model_basis) && prior.table_definition != definition) then
+    throw "The installed table definition disagrees with the published Model basis"
+  let check := require_model_basis model_basis
+  if let some prior := installed.filter (·.table_definition == definition) then
+    let paths := change_paths prior.paths (← group_publication_paths columns rows parsed)
+    if paths.isEmpty then return [check]
+    let affected := Std.HashSet.ofList paths
+    let changed := { rows with
+      parsed_atoms := parsed.filter (fun row => affected.contains row.path)
+      published_atoms := rows.published_atoms.filter (fun row => affected.contains row.path)
+      parse_issues := rows.parse_issues.filter (fun issue => affected.contains issue.path) }
+    return check :: delete_paths paths ++ (← insert_rows columns changed changed.parsed_atoms)
   let resets : List SqlStatement :=
     [⟨"DROP VIEW IF EXISTS atom_processor.mrt_current_hashes;", []⟩,
      ⟨"DROP TABLE IF EXISTS atom_processor.mrt_atoms;", []⟩,
-     ⟨Schema.create_table columns, []⟩,
+     ⟨definition, []⟩,
      ⟨"DELETE FROM atom_processor.int_parsed_atom_relations;", []⟩,
      ⟨"DELETE FROM atom_processor.int_parsed_atoms;", []⟩,
      ⟨"DELETE FROM atom_processor.ops_parse_atom_issues;", []⟩]
-  return [require_model_basis model_basis] ++ resets ++ parsed ++ rows.parsed_relations.map insert_relation ++
-    rows.parse_issues.map insert_issue ++ [published, ⟨current_formal_hash_view, []⟩]
+  return [check] ++ resets ++ (← insert_rows columns rows parsed) ++ [⟨current_formal_hash_view, []⟩]
 
 end Anechoic.AtomPublication

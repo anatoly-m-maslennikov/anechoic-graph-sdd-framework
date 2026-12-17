@@ -27,7 +27,6 @@ Derived file name, file path and Relation values use their flattened
 Model column names. Keep the authored Relation object and parsed edges
 in the intermediate tables.
 
-Published Atom schema
 
 ## Identity
 
@@ -47,8 +46,8 @@ def entryIdentity : EntryIdentity := ⟨.atomProjection, "publish_atoms_and_rela
 /-
 Accept the matching C211 staging commit and the projection request
 for its Project, Model and manifest. Return a publication receipt
-only after the generated table, Current formal hash view, and all
-projection rows commit on that database.
+only after the matching Atom rows, parsed relations, issues, and any
+required table and view definitions commit on that database.
 -/
 
 def entryContract (binding : FormalSpec.Api.IpcBinding) := Anechoic.AtomPublication.contract binding
@@ -58,18 +57,38 @@ def entryContract (binding : FormalSpec.Api.IpcBinding) := Anechoic.AtomPublicat
 
 ```lean
 /-
-Startup
+Engine Runtime queues this Endpoint from C211's committed change list.
+Read the staged generation, published Model, resolved Templates, and
+the installed table and prior rows from the same Project database.
+Use Runtime's last confirmed C217 receipt for that database to
+establish staging continuity.
 
-Engine Runtime calls `publish_atoms_and_relations` with the committed staging
-batch. The worker reads the retained snapshot for that exact C211 commit
-and the committed Model on the same Project database. It maps authored
-headings through each resolved Template before writing the canonical
-Atom columns and formal section hash inputs. Generate the table definition
-from the compiled column list. Bind the batch of flat Atom rows and the
-Model-derived JSON types to the fixed DuckDB INSERT BY NAME statement.
-Use the same canonical paths at every Model-supported depth. Submit the table
-definition, row insert, and Current formal hash view in one DB Adapter
-transaction. On bootstrap, Runtime uses the receipt for Backend readiness.
+For a contiguous staging delta on the same Model, start with every
+changed path and both sides of each rename. Include affected revisions
+and the dependents of old and new relations and validation rules.
+Read the old and new projection inputs for that complete affected set.
+Rows outside that set keep their current values. Remove old keys when
+a carrier is removed, changes identity, or stops passing validation.
+
+After a Model change, compare the installed DuckDB definition with the
+generated physical table definition. A change in columns, types, or
+constraints requires full projection from the retained staging
+generation. Normalize observed catalog metadata to the same definition.
+If the same Model basis disagrees with the installed definition,
+report a snapshot error. An unchanged definition evaluates all
+retained staged Atoms under the new Model. With no previous Runtime
+receipt or a gap in staging generations, reconcile the complete
+retained generation in place if the definition agrees. Confirm absence before the first
+installation. If an earlier commit has an unknown outcome, Runtime
+holds the next dispatch until settlement.
+
+Use the previous publication's canonical Atom values, parsed rows and
+issues to select changed paths. Apply set-based deletes and one bound
+INSERT BY NAME batch for those paths. Keep the Current formal hash
+view installed on in-place writes. Commit the data and any required
+table and view definitions in one DB Adapter transaction. Runtime
+serializes C217 writers and uses the first confirmed commit for
+Backend readiness.
 -/
 
 namespace publish_atoms_and_relations
