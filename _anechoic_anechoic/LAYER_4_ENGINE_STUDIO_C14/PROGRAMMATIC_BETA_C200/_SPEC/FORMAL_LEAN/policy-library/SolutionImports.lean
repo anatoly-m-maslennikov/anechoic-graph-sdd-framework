@@ -12,7 +12,12 @@ abbrev SolutionImports := List Api.ImportPermission
 def SolutionImports.within (declared : SolutionImports) (access : Api.Access) : Bool :=
   declared.all access.imports.contains
 
+private def is_imports_name (name : Name) : Bool :=
+  name == .str name.getPrefix "imports"
+
 def check_imports_definition (imports : Name) : CommandElabM Unit := do
+  unless is_imports_name imports do
+    throwError "Import declaration {imports} must be named imports in its scope"
   let .defnInfo definition ← getConstInfo imports
     | throwError "Imports {imports} must be a definition"
   unless imports_attribute.hasTag (← getEnv) imports do
@@ -25,9 +30,7 @@ def check_imports_module (module : Name) : CommandElabM Unit := do
   let some index := env.getModuleIdx? module
     | throwError "Missing compiled imports module {module}"
   let candidates := env.header.moduleData[index]!.constants.toList.filter fun declaration =>
-    imports_attribute.hasTag env declaration.name || (match declaration.name with
-      | .str _ name => name.endsWith "_imports"
-      | _ => false)
+    imports_attribute.hasTag env declaration.name || is_imports_name declaration.name
   if candidates.isEmpty then
     throwError "Module {module} must declare at least one list marked @[imports]"
   for declaration in candidates do
@@ -35,7 +38,7 @@ def check_imports_module (module : Name) : CommandElabM Unit := do
 
 def check_solution_imports (solution : Name) (endpoint : String) : CommandElabM Unit := do
   check_solution_function solution endpoint
-  let imports := Name.str solution.getPrefix (endpoint ++ "_imports")
+  let imports := Name.str solution "imports"
   unless (← getEnv).contains imports do
     throwError "Solution {solution} requires an imports definition {imports}"
   check_imports_definition imports

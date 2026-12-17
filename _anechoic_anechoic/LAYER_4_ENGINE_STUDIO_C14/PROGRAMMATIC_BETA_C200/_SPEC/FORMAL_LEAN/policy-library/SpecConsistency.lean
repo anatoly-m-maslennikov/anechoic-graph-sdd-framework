@@ -9,7 +9,7 @@ run_cmd
     (Contract.build_model ⟨.unix_domain_socket, "", ""⟩).input.endpoint
 
 theorem solution_imports_respect_contract :
-    Solution.build_model_imports.within Contract.access = true := by decide
+    Solution.build_model.imports.within Contract.access = true := by decide
 
 theorem recorder_respects_contract (has_compile_issues : Bool) :
     ∀ write ∈ record_effects has_compile_issues, write ∈ execution_contract.side_effects := by

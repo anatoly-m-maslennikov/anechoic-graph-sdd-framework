@@ -85,10 +85,6 @@ structure BuildModelSolution where
 
 namespace Solution
 
-@[imports]
-def build_model_imports : SolutionImports :=
-  [.db_adapter .ro, .db_adapter .rw]
-
 @[solution_function]
 def build_model (basis : BuildBasis) (attempt_id : String) : BuildModelSolution where
   publication :=
@@ -98,6 +94,14 @@ def build_model (basis : BuildBasis) (attempt_id : String) : BuildModelSolution 
   complete := fun outcome persist =>
     let recorded := record_build_outcome attempt_id outcome persist
     reply recorded
+
+namespace build_model
+
+@[imports]
+def imports : SolutionImports :=
+  [.db_adapter .ro, .db_adapter .rw]
+
+end build_model
 
 end Solution
 

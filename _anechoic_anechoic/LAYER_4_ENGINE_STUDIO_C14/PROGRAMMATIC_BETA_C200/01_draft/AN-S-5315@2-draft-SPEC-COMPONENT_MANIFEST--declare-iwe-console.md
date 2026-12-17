@@ -85,15 +85,19 @@ import SolutionImports
 
 open FormalSpec
 
-namespace IweConsole
+namespace IweConsole.Browser
 
-@[imports] def browser_imports : SolutionImports :=
+@[imports] def imports : SolutionImports :=
   [.module "svelte", .module "@codemirror/lang-sql", .module "tabulator-tables"]
 
-@[imports] def tests_imports : SolutionImports :=
+end IweConsole.Browser
+
+namespace IweConsole.BrowserTests
+
+@[imports] def imports : SolutionImports :=
   [.module "@playwright/test", .module "xstate"]
 
-end IweConsole
+end IweConsole.BrowserTests
 ```
 
 ## Exact Spec references

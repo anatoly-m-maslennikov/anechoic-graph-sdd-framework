@@ -37,8 +37,8 @@ namespace Solution
 @[solution_function] def write : Unit := ()
 @[solution_function] def health : Unit := ()
 
-@[imports] def read_imports : SolutionImports := []
-@[imports] def write_imports : SolutionImports := [.module "Fixture"]
+@[imports] def read.imports : SolutionImports := []
+@[imports] def write.imports : SolutionImports := [.module "Fixture"]
 
 end Solution
 
@@ -46,31 +46,31 @@ run_cmd FormalSpec.check_endpoint_solutions
 run_cmd FormalSpec.check_solution_imports ``Solution.read "read"
 run_cmd FormalSpec.check_solution_imports ``Solution.write "write"
 
-example : Solution.read_imports.within access = true := by decide
-example : Solution.write_imports.within access = false := by decide
-example : Solution.write_imports.within { imports := [.module "Fixture"] } = true := by decide
+example : Solution.read.imports.within access = true := by decide
+example : Solution.write.imports.within access = false := by decide
+example : Solution.write.imports.within { imports := [.module "Fixture"] } = true := by decide
 
-/-- error: Solution Solution.health requires an imports definition Solution.health_imports -/
+/-- error: Solution Solution.health requires an imports definition Solution.health.imports -/
 #guard_msgs in
 run_cmd FormalSpec.check_solution_imports ``Solution.health "health"
 
 namespace Solution
 
-def health_imports : SolutionImports := []
+def health.imports : SolutionImports := []
 
 end Solution
 
-/-- error: Solution imports Solution.health_imports must be marked @[imports] -/
+/-- error: Solution imports Solution.health.imports must be marked @[imports] -/
 #guard_msgs in
 run_cmd FormalSpec.check_solution_imports ``Solution.health "health"
 
 namespace Invalid
 
 @[solution_function] def health : Unit := ()
-@[imports] def health_imports : Nat := 0
+@[imports] def health.imports : Nat := 0
 
 end Invalid
 
-/-- error: Solution imports Invalid.health_imports must have type SolutionImports -/
+/-- error: Solution imports Invalid.health.imports must have type SolutionImports -/
 #guard_msgs in
 run_cmd FormalSpec.check_solution_imports ``Invalid.health "health"

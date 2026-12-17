@@ -31,8 +31,8 @@ The Solution is a separate Spec Atom.
 ## Implementation imports
 
 Declare the direct implementation imports of each Endpoint Solution in a
-separate Lean function marked `@[imports]`. Name it `<endpoint>_imports` and
-define it in the namespace of the corresponding `@[solution_function]`.
+separate Lean definition named `imports` and marked `@[imports]`. Place it
+under the qualified name of the corresponding `@[solution_function]`.
 Its result has type `SolutionImports`, the same list of typed import
 references used by the API access declaration. Use an empty list when the
 Solution has no direct implementation imports.
@@ -50,8 +50,9 @@ compilation.
 ### Main external libraries
 
 Use `@[imports]` to record the main direct external libraries at the scope
-that uses them. Declare libraries shared by a browser Solution at Component
-scope and test-only libraries at test package scope. A library used by one
+that uses them. Name the definition `imports` in each scope. Declare libraries
+shared by a browser Solution at Component scope and test-only libraries
+at test package scope. A library used by one
 Endpoint may be declared with that Endpoint's Solution. Record direct package
 names and omit transitive packages and incidental utilities from this inventory.
 
