@@ -50,6 +50,17 @@ example : Solution.read.imports.within access = true := by decide
 example : Solution.write.imports.within access = false := by decide
 example : Solution.write.imports.within { imports := [.module "Fixture"] } = true := by decide
 
+def importedSupport : ImportedSupportingEndpoint Solution.write.imports access where
+  contract := {
+    toApcContract := endpoint "fixture_write"
+    module_name := "Fixture"
+    public_symbol := "write_file"
+  }
+  module_declared := by decide
+
+example : Api.ImportPermission.module importedSupport.contract.module_name ∉
+    Solution.read.imports := by decide
+
 /-- error: Solution Solution.health requires an imports definition Solution.health.imports -/
 #guard_msgs in
 run_cmd FormalSpec.check_solution_imports ``Solution.health "health"

@@ -6,6 +6,14 @@ namespace ModelCompiler
 
 open FormalSpec
 
+namespace Solution.build_model
+
+@[imports]
+def imports : SolutionImports :=
+  [.db_adapter .ro, .db_adapter .rw]
+
+end Solution.build_model
+
 structure ValidatedCandidate where
   model_hash : String
   templates_hash : String
@@ -94,14 +102,6 @@ def build_model (basis : BuildBasis) (attempt_id : String) : BuildModelSolution 
   complete := fun outcome persist =>
     let recorded := record_build_outcome attempt_id outcome persist
     reply recorded
-
-namespace build_model
-
-@[imports]
-def imports : SolutionImports :=
-  [.db_adapter .ro, .db_adapter .rw]
-
-end build_model
 
 end Solution
 

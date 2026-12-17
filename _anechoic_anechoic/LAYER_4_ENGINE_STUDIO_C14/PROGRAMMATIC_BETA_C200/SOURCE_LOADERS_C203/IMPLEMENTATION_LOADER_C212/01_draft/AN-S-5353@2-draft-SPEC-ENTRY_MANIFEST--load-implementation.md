@@ -38,13 +38,6 @@ Record format failures in `stg_ops_ingestion_issues_realization`.
 def entryContract : Contract := endpointContract load_implementation
 ```
 
-## Solution declaration
-
-```lean
-def entrySolution : Option (List Step) :=
-  ((admittedComponentInventory .implementationLoader).direct.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
-```
-
 ## Main library imports
 
 Use CodeGraph to extract direct implementation facts from admitted source
@@ -63,4 +56,17 @@ namespace ImplementationLoader.load_implementation
   [.module "@colbymchenry/codegraph", .module "xstate"]
 
 end ImplementationLoader.load_implementation
+```
+
+## Supporting Endpoints
+
+Model the CodeGraph indexing call and the XState actor operations used
+by the loader as supporting Endpoints. Use import Contracts tied to the
+declared modules. The public Component Endpoint is `load_implementation`.
+
+## Solution declaration
+
+```lean
+def entrySolution : Option (List Step) :=
+  ((admittedComponentInventory .implementationLoader).direct.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
 ```

@@ -12,6 +12,10 @@ abbrev SolutionImports := List Api.ImportPermission
 def SolutionImports.within (declared : SolutionImports) (access : Api.Access) : Bool :=
   declared.all access.imports.contains
 
+structure ImportedSupportingEndpoint (imports : SolutionImports) (access : Api.Access) where
+  contract : Api.ImportContract access
+  module_declared : .module contract.module_name ∈ imports
+
 private def is_imports_name (name : Name) : Bool :=
   name == .str name.getPrefix "imports"
 

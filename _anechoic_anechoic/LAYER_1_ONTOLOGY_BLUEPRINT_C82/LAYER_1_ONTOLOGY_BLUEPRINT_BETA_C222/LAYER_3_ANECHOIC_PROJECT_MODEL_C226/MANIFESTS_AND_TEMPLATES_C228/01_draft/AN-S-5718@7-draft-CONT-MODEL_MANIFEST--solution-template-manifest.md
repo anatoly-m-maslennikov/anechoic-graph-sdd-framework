@@ -28,6 +28,10 @@ Solution Template Manifest
 A Solution describes how a Component satisfies its API Contract.
 The Solution is a separate Spec Atom.
 
+Declare implementation imports first, then supporting Endpoints, then
+Solution functions. A Solution has one function marked
+`@[solution_function]` for each public Component Endpoint it implements.
+
 ## Implementation imports
 
 Declare the direct implementation imports of each Endpoint Solution in a
@@ -46,6 +50,17 @@ the edges can be attributed to the Solution function. Keep an edge at
 module scope if the analysis can only attribute it to the enclosing module.
 Lean module imports bring the formal declarations into scope during
 compilation.
+
+## Supporting Endpoints
+
+Declare a callable imported operation as a supporting Endpoint with an
+`ImportContract`. The Contract declares the request, reply, and effects.
+The import binding identifies the source module and its exported symbol.
+The source module must appear in the Solution's `imports` declaration.
+
+The imported symbol provides the supporting Endpoint's implementation.
+Declare one `@[solution_function]` for each public Component Endpoint
+implemented by the Solution.
 
 ### Main external libraries
 
