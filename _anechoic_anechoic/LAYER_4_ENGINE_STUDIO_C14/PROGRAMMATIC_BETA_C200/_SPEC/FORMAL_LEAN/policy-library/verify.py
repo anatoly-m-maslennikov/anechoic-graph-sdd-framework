@@ -104,6 +104,13 @@ def compile_sources():
             "LocalDatabaseContractChecks": (ROOT / "LocalDatabaseContractChecks.lean").read_text(),
             "SolutionEntry": (ROOT / "SolutionEntry.lean").read_text(),
             "SolutionImports": (ROOT / "SolutionImports.lean").read_text(),
+            "IweConsoleLibraryImports": lean_section(
+                ROOT.parents[2] / "01_draft/AN-S-5315@2-draft-SPEC-COMPONENT_MANIFEST--declare-iwe-console.md",
+                "Main library imports"),
+            "ImplementationLoaderLibraryImports": lean_section(
+                ROOT.parents[2] / "SOURCE_LOADERS_C203/IMPLEMENTATION_LOADER_C212/01_draft/"
+                "AN-S-5353@2-draft-SPEC-ENTRY_MANIFEST--load-implementation.md",
+                "Main library imports"),
             **{name: (ROOT / f"{name}.lean").read_text() for name in
                ("DatabaseSolutionSteps", "DbServerSolution", "DbAdapterSolution",
                 "DatabaseSolutionFixtures", "DatabaseSolutionChecks", "DatabaseConnectionChecks",

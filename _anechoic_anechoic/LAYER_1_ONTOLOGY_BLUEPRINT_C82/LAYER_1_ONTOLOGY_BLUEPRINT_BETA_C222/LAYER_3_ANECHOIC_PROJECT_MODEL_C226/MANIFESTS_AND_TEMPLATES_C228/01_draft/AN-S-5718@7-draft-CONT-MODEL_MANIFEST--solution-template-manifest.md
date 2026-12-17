@@ -47,6 +47,17 @@ module scope if the analysis can only attribute it to the enclosing module.
 Lean module imports bring the formal declarations into scope during
 compilation.
 
+### Main external libraries
+
+Use `@[imports]` to record the main direct external libraries at the scope
+that uses them. Declare libraries shared by a browser Solution at Component
+scope and test-only libraries at test package scope. A library used by one
+Endpoint may be declared with that Endpoint's Solution. Record direct package
+names and omit transitive packages and incidental utilities from this inventory.
+
+The inventory records dependency selections. Peer access still requires
+permission from the Endpoint Contract and Component boundaries.
+
 ## Formal Manifest
 
 ```lean

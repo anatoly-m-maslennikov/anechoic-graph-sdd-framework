@@ -44,3 +44,24 @@ def entryContract : Contract := endpointContract load_implementation
 def entrySolution : Option (List Step) :=
   ((admittedComponentInventory .implementationLoader).direct.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
 ```
+
+## Main library imports
+
+Use CodeGraph's programmatic package to extract direct implementation facts
+from admitted source. The Implementation Loader stages those facts for
+Implementation Analysis.
+
+```lean
+import SolutionImports
+
+open FormalSpec
+
+namespace ImplementationLoader
+
+@[imports] def load_implementation_imports : SolutionImports :=
+  [.module "@colbymchenry/codegraph"]
+
+run_cmd check_imports_definition ``load_implementation_imports
+
+end ImplementationLoader
+```

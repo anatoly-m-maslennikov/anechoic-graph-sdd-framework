@@ -74,6 +74,31 @@ def componentSolution := (manifest .iweConsole).solution
 The user opens the Console through `open_console`. The browser binds the selected
 Workspace and uses the API Backend for Console operations.
 
+## Main library imports
+
+The browser Solution uses Svelte, the CodeMirror SQL editor, and Tabulator
+for result tables. The tests package uses Playwright for browser execution
+and XState to generate model-based test paths.
+
+```lean
+import SolutionImports
+
+open FormalSpec
+
+namespace IweConsole
+
+@[imports] def browser_imports : SolutionImports :=
+  [.module "svelte", .module "@codemirror/lang-sql", .module "tabulator-tables"]
+
+@[imports] def tests_imports : SolutionImports :=
+  [.module "@playwright/test", .module "xstate"]
+
+run_cmd check_imports_definition ``browser_imports
+run_cmd check_imports_definition ``tests_imports
+
+end IweConsole
+```
+
 ## Exact Spec references
 
 - [AN-S-5379@2-draft](../IWE_CONSOLE_C208/01_draft/AN-S-5379@2-draft-SPEC-ENTRY_MANIFEST--open-console.md) · open_console
