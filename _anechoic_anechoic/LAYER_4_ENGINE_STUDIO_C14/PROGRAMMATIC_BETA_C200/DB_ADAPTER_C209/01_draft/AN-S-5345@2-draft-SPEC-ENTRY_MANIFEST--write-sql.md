@@ -33,9 +33,10 @@ Run an owned ordered write batch through the DB Adapter.
 
 ## Contract declaration
 
-Use `table_write_failed` when the database confirms the write failed
-and identifies the table. A missing commit reply after dispatch yields
-`commit_outcome_unknown` with the submitted transaction ID.
+Use `table_write_failed` when the database confirms the abort for the
+submitted transaction and identifies the table. A missing or invalid
+terminal reply after possible dispatch yields `commit_outcome_unknown`
+with the submitted transaction ID.
 
 ```lean
 def entryContract (binding : Anechoic.LocalDatabase.LocalBinding) :=

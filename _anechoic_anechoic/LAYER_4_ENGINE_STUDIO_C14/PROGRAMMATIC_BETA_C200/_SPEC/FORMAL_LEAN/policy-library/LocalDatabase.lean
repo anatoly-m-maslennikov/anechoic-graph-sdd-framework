@@ -68,7 +68,7 @@ structure CommitReceipt where
   commit_id : String
 
 def CommitReceipt.matches (receipt : CommitReceipt) (request : TransactionRequest) : Bool :=
-  request.transaction_id != "" && receipt.transaction_id == request.transaction_id &&
+  !request.transaction_id.trimAscii.isEmpty && receipt.transaction_id == request.transaction_id &&
     receipt.connection == request.connection && receipt.commit_id != ""
 
 def sql_signature : AccessMode → Type × Type
@@ -113,19 +113,24 @@ def DatabaseReply.is_unknown (reply : DatabaseReply Value) : Bool :=
 inductive TransactionObservation where
   | committed (receipt : CommitReceipt)
   | aborted (connection : Connection .rw) (transaction_id trace : String)
+      (table : Option TableName := none)
   | missing_reply (trace : String)
 
 def classify_transaction (request : TransactionRequest) (observed : TransactionObservation) :
     Option (Except (CallError Fault) CommitReceipt) :=
-  if request.transaction_id == "" then none
+  if request.transaction_id.trimAscii.isEmpty then none
   else match observed with
   | .committed receipt => if receipt.matches request then some (.ok receipt) else none
-  | .aborted connection transaction_id trace =>
-    if connection == request.connection && transaction_id == request.transaction_id && trace != "" then
-      some (.error (.internal_error (.transaction_aborted transaction_id) trace))
+  | .aborted connection transaction_id trace table =>
+    if connection == request.connection && transaction_id == request.transaction_id && !trace.trimAscii.isEmpty then
+      let fault := match table with
+        | some name => if name.valid then Fault.database (.table_write_failed name transaction_id)
+            else .transaction_aborted transaction_id
+        | none => .transaction_aborted transaction_id
+      some (.error (.internal_error fault trace))
     else none
   | .missing_reply trace =>
-    if trace == "" then none
+    if trace.trimAscii.isEmpty then none
     else some (.error (.internal_error (.database (.commit_outcome_unknown request.transaction_id)) trace))
 
 structure LocalBinding where

@@ -21,7 +21,7 @@ def native : NativeOperations where
   create_exclusive := fun _ => .ok .created
   open_existing := fun mode _ => .ok (if mode == .ro then "reader" else "writer")
   read_one := fun _ => .ok rows
-  write_transaction := fun _ => .ok commit
+  write_transaction := fun _ => .ok (.committed commit)
 
 def returned (output : DatabaseReply Value) : CallObservation Value :=
   .reply_received exchange.server_instance ⟨exchange.invocation_id, output⟩

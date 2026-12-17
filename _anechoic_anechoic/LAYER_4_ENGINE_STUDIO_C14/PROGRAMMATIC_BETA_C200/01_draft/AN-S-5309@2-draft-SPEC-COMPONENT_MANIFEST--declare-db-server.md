@@ -119,9 +119,12 @@ a receipt. Route RO requests to the native read and RW requests to the
 native transaction on the admitted connection.
 
 Classify invalid SQL as caller input only when DuckDB identifies the
-input error and the operation has no committed effects. Return native
-operation failures with their typed cause and trace. Return commit
-success only for a receipt matching the connection and transaction ID.
+input error and the operation has no committed effects. Return commit
+success only for a matching receipt. Claim an abort only when native
+evidence confirms it for the same connection and transaction ID.
+Use a typed cause and trace. Report an unknown outcome for the
+submitted transaction when its settlement evidence is missing or
+does not match.
 
 ### Startup
 
