@@ -12,9 +12,14 @@ state:
   version: 2
   updated_at: '2026-12-05T10:44:36.186734+00:00'
 ---
+
 ## Summary
 
 view_run
+
+## Purpose
+
+Clear the View and run its SQL.
 
 ## Identity
 
@@ -27,17 +32,13 @@ open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 def entryIdentity : EntryIdentity := ⟨.workbench, "view_run", .endpoint⟩
 ```
 
-## Purpose
-
-Clear the View and run its SQL.
-
-## Contract declaration
+## Contract
 
 ```lean
 def entryContract : Contract := viewRun
 ```
 
-## Solution declaration
+## Solution
 
 ```lean
 def entrySolution : Option (List Step) :=

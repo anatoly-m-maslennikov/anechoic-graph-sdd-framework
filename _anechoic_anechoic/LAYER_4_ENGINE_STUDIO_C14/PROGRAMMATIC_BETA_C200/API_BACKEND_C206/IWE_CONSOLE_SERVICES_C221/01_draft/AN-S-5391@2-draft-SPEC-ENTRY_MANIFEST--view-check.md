@@ -12,9 +12,14 @@ state:
   version: 2
   updated_at: '2026-12-05T10:44:36.186734+00:00'
 ---
+
 ## Summary
 
 view_check
+
+## Purpose
+
+Check SQL selected from the View.
 
 ## Identity
 
@@ -27,17 +32,13 @@ open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 def entryIdentity : EntryIdentity := ⟨.workbench, "view_check", .endpoint⟩
 ```
 
-## Purpose
-
-Check SQL selected from the View.
-
-## Contract declaration
+## Contract
 
 ```lean
 def entryContract : Contract := viewCheck
 ```
 
-## Solution declaration
+## Solution
 
 ```lean
 def entrySolution : Option (List Step) :=

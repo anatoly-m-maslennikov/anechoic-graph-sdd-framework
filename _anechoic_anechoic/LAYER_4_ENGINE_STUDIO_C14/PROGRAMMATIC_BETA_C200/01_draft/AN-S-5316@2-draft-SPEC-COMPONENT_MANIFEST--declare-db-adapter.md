@@ -12,6 +12,7 @@ state:
   version: 2
   updated_at: '2026-12-05T10:44:36.186734+00:00'
 ---
+
 ## Summary
 
 Declare DB Adapter
@@ -36,6 +37,8 @@ ComponentManifest(
 
 ## Component Contract
 
+```lean
+/-
 Engine Runtime calls `provision_database`. Components can open any
 server database by path in RO or RW mode. `read_sql` takes an RO
 connection. `write_sql` takes an RW connection and an ordered
@@ -49,8 +52,8 @@ or database reply identifies that table. A missing reply after a
 dispatched transaction keeps the transaction ID and an unknown
 outcome. Each invocation ends after its single attempt. DuckDB owns
 transaction rollback.
+-/
 
-```lean
 import DbServerContract
 
 namespace Anechoic.DbAdapter
@@ -82,16 +85,3 @@ def write_sql (binding : LocalBinding) : ImportContract access :=
 
 end Anechoic.DbAdapter
 ```
-
-## Solution
-
-The Endpoint Solutions below dispatch once to C202. Use the server
-instance and invocation ID to correlate the response. Check both
-success and error payloads against the admitted operation, including
-path and transaction IDs where the payload reports them. A confirmed
-creation in an error reply must name the requested path and server.
-Forward validated typed errors with their traces and warnings.
-
-For create and write, keep the outcome unknown when dispatch was
-possible and the transport supplies no valid terminal reply. Return a
-server-unavailable error when the transport proves it did not dispatch.

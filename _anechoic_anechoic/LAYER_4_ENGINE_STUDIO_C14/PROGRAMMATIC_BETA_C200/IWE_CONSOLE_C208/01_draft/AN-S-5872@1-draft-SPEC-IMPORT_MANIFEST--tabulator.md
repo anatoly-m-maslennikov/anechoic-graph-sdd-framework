@@ -22,7 +22,7 @@ Render the IWE Console results table.
 
 [Upstream API](https://tabulator.info/docs/6.3/install)
 
-## Import declaration
+## Identity
 
 ```lean
 import ImportManifest
@@ -31,11 +31,30 @@ open FormalSpec
 
 namespace MainImports.tabulator
 
-def manifest : ImportManifest where
+def identity : ImportIdentity where
   registry := .npm
   package := "tabulator-tables"
   moduleName := "tabulator-tables"
-  exports := ["TabulatorFull"]
+
+end MainImports.tabulator
+```
+
+## Contract
+
+```lean
+namespace MainImports.tabulator
+
+def manifest : ImportManifest := ⟨identity, ["TabulatorFull"]⟩
+
+end MainImports.tabulator
+```
+
+## Solution
+
+```lean
+namespace MainImports.tabulator
+
+def solution : ImportBinding manifest := ⟨identity.moduleName, manifest.exports, rfl, rfl⟩
 
 end MainImports.tabulator
 ```

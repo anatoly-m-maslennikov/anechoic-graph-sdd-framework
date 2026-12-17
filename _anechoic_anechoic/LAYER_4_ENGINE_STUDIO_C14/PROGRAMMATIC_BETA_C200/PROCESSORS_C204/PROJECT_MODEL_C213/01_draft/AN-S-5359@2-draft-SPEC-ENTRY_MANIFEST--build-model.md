@@ -12,9 +12,16 @@ state:
   version: 2
   updated_at: '2026-12-16T16:49:59Z'
 ---
+
 ## Summary
 
 build_model
+
+## Purpose
+
+Publish the validated Model and Templates for the admitted Project Runtime.
+Any Component can call this Endpoint. Return its outcome, warnings,
+and errors after Canon records the build attempt and diagnostics.
 
 ## Identity
 
@@ -28,24 +35,68 @@ open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 def entryIdentity : EntryIdentity := ⟨.projectModel, "build_model", .endpoint⟩
 ```
 
-## Purpose
-
-Publish the validated Model and Templates for the admitted Project Runtime.
-Any Component can call this Endpoint. Return its outcome, warnings,
-and errors after Canon records the build attempt and diagnostics.
-
-## Contract declaration
+## Contract
 
 ```lean
 def entryContract := ModelCompiler.Contract.build_model
 ```
 
-## Solution declaration
+## Solution
 
 ```lean
-def entrySolution := ModelCompiler.Solution.build_model
-```
+/-
+Startup
 
+Engine Runtime opens the Project through its Project Manifest and
+installs the prebuilt Canonical Model during bootstrap.
+An admitted `build_model` call reads the Project's Active Model
+Manifests and Templates from `atom_processor.mrt_atoms`.
+
+Start with the full Canonical Model. Add Project Config Manifests one
+at a time using the same compiler, checks, and diagnostics. The
+surviving Model is the full Project Model.
+An empty Project Config roster produces the Canonical Model through
+the same build and publication flow.
+
+Project Config may add any Manifest kind admitted by the Canonical
+Model. An added Template can target any Atom family. Validate each
+Manifest against its declared Template and the effective Model. Keep
+the identities and declarations already accepted.
+The first valid contribution to each module wins. Skip rejected Manifests
+and report warnings. If every Project Config Manifest is skipped,
+publish the validated Canonical Model with those warnings. Exclude
+ambiguous Project source paths with warnings.
+Reject a malformed build request as `invalid_input` (HTTP 400).
+Report compiler and database failures as `internal_error` (HTTP 500).
+On a failed Project build, select the validated Canonical Model and
+report the failure.
+After validation succeeds, Canon publishes `mrt_model`,
+`mrt_resolved_templates`, and the Model builder's `ops_canon_applied` rows
+in one transaction. Canon records the attempt and diagnostics in a
+separate transaction before the reply.
+
+The Solution adopts Build on Runtime triggers.
+Runtime owns change detection and supplies the startup Model selection.
+The builder processes the invocation's inputs through validation and
+publication.
+
+The [Model Engine Solution](../../_SPEC/FORMAL_LEAN/policy-library/ModelCompilerSolution.lean)
+defines the read, compile, commit, record, and reply steps in order.
+A read, compile, or commit failure goes to attempt recording and reply. It uses the
+[Behavior Traits](../../_SPEC/FORMAL_LEAN/policy-library/PilotGuarantees.lean)
+for error delivery, status, call and effect authority, real success,
+and failure settlement. It makes no idempotency claim.
+
+The Solution adopts Use Declared Model.
+Resolve Template schemas, status rules, Relation declarations, and
+Model-owned defaults from the admitted Model. Check implementation
+dependencies and exercise changed and missing declarations before
+claiming conformance.
+
+The inherited C200 Method Standards apply to C213 and its source.
+They remain outside the Boundaries, Contract, and Solution declarations.
+The [rule inventory](../../_SPEC/FORMAL_LEAN/README.md#programmatic-beta-rules)
+lists the Drafts and their evidence.
 
 ### Terminal outcomes
 
@@ -73,3 +124,7 @@ The [typed Solution](../../../_SPEC/FORMAL_LEAN/policy-library/ModelCompilerSolu
 validates the build before publication. Preserve warnings on
 either outcome. A build error never retries the request, reports a
 different Model as the result, or runs application undo.
+-/
+
+def entrySolution := ModelCompiler.Solution.build_model
+```

@@ -12,6 +12,7 @@ state:
   version: 2
   updated_at: '2026-12-05T10:44:36.186734+00:00'
 ---
+
 ## Summary
 
 Declare Source Loaders
@@ -41,17 +42,7 @@ import CompleteInventory
 
 open Anechoic.Programmatic.Endpoint
 
-def access := (Anechoic.Programmatic.manifest .sourceLoaders).allow
+def access := (Anechoic.Programmatic.manifest .sourceLoaders).contract.access
 
 def componentAPI := componentInventory .sourceLoaders
-```
-
-## Solution
-
-```lean
-import Manifest
-
-open Anechoic.Programmatic
-
-def componentSolution := (manifest .sourceLoaders).solution
 ```

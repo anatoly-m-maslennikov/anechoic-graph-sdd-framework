@@ -12,9 +12,14 @@ state:
   version: 2
   updated_at: '2026-12-05T10:44:36.186734+00:00'
 ---
+
 ## Summary
 
 open_write
+
+## Purpose
+
+Give an admitted DB client a read/write handle.
 
 ## Identity
 
@@ -27,18 +32,14 @@ open Anechoic.LocalDatabase Anechoic.DbAdapter.Solution
 def entryIdentity : EntryIdentity := ⟨.dbAdapter, "open_write", .endpoint⟩
 ```
 
-## Purpose
-
-Give an admitted DB client a read/write handle.
-
-## Contract declaration
+## Contract
 
 ```lean
 def entryContract (binding : Anechoic.LocalDatabase.LocalBinding) :=
   Anechoic.DbAdapter.open_write binding
 ```
 
-## Solution declaration
+## Solution
 
 ```lean
 @[solution_function]

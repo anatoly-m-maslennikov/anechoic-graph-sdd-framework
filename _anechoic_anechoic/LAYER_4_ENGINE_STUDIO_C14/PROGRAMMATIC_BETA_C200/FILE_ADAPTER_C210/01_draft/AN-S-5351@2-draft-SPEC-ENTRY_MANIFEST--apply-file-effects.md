@@ -12,9 +12,14 @@ state:
   version: 2
   updated_at: '2026-12-05T10:44:36.186734+00:00'
 ---
+
 ## Summary
 
 apply_file_effects
+
+## Purpose
+
+Apply and confirm the admitted file mutations.
 
 ## Identity
 
@@ -27,17 +32,13 @@ open Anechoic.LocalFiles
 def entryIdentity : EntryIdentity := ⟨.fileAdapter, "apply_file_effects", .endpoint⟩
 ```
 
-## Purpose
-
-Apply and confirm the admitted file mutations.
-
-## Contract declaration
+## Contract
 
 ```lean
 def entryContract := Anechoic.LocalFiles.apply_contract
 ```
 
-## Solution declaration
+## Solution
 
 ```lean
 @[solution_function]

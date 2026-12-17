@@ -12,9 +12,14 @@ state:
   version: 2
   updated_at: '2026-12-05T10:44:36.186734+00:00'
 ---
+
 ## Summary
 
 workspace_get
+
+## Purpose
+
+Read the selected Workspace.
 
 ## Identity
 
@@ -27,17 +32,13 @@ open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 def entryIdentity : EntryIdentity := ⟨.workbench, "workspace_get", .endpoint⟩
 ```
 
-## Purpose
-
-Read the selected Workspace.
-
-## Contract declaration
+## Contract
 
 ```lean
 def entryContract : Contract := workspaceGet
 ```
 
-## Solution declaration
+## Solution
 
 ```lean
 def entrySolution : Option (List Step) :=

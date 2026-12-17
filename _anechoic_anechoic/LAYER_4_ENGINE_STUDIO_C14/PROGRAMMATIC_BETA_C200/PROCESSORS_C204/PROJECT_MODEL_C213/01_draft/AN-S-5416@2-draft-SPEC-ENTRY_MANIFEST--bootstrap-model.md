@@ -12,9 +12,14 @@ state:
   version: 2
   updated_at: '2026-12-05T10:44:36.186734+00:00'
 ---
+
 ## Summary
 
 bootstrap_model
+
+## Purpose
+
+Commit the shipped Model and its Templates to the opened Project database.
 
 ## Identity
 
@@ -28,11 +33,7 @@ open Anechoic.SchemaInstallation (InstalledSchema)
 def entryIdentity : EntryIdentity := ⟨.projectModel, "bootstrap_model", .seed⟩
 ```
 
-## Purpose
-
-Commit the shipped Model and its Templates to the opened Project database.
-
-## Contract declaration
+## Contract
 
 ```lean
 def installed_seed : InstalledFramework → SeedContract := seedContract bootstrapModelSeed
@@ -41,7 +42,7 @@ def entryContract (binding : Api.IpcBinding) : Api.IpcContract Anechoic.Bootstra
   Anechoic.BootstrapModel.contract binding
 ```
 
-## Solution declaration
+## Solution
 
 ```lean
 @[solution_function]

@@ -12,6 +12,7 @@ state:
   version: 2
   updated_at: '2026-12-05T15:40:53.031453+00:00'
 ---
+
 ## Summary
 
 Declare Engine Runtime
@@ -36,6 +37,8 @@ ComponentManifest(
 
 ## Component Contract
 
+```lean
+/-
 Start Engine Runtime with no Project or database arguments.
 
 Start the shared services. Admit each enabled Project through its
@@ -47,8 +50,8 @@ first queryable Atoms. Return one explicit error for a failed invocation.
 Replace an owned DB Server, Backend, or MCP process after an unexpected
 exit. Requests already dispatched retain their settled or unknown
 outcome. A later request requires a separate invocation.
+-/
 
-```lean
 import Manifest
 import ErrorPolicy
 import EndpointAdmission
@@ -57,7 +60,7 @@ import RuntimeSupervision
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 
 def supervised_services (service : Component) : Bool := runtimeServiceStartup.contains service
-def access := (manifest .engineRuntime).allow
+def access := (manifest .engineRuntime).contract.access
 def db_adapter_access : List Access := [.dbRead, .dbWrite, .dbProvision]
 def file_adapter_access : List Access := [.fileRead, .fileFind]
 
@@ -75,7 +78,3 @@ inductive c201_startup_outcome where
 
 def service_restart := restartsRuntimeChild
 ```
-
-## Solution
-
-[AN-S-5417@1-draft](../ENGINE_RUNTIME_C201/01_draft/AN-S-5417@1-draft-SPEC-DECISION--run-engine-runtime.md) · Run Engine Runtime

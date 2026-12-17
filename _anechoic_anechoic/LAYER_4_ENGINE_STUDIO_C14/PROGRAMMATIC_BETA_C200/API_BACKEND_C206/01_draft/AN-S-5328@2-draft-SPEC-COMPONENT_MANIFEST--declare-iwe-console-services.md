@@ -12,6 +12,7 @@ state:
   version: 2
   updated_at: '2026-12-05T10:44:36.186734+00:00'
 ---
+
 ## Summary
 
 Declare IWE Console Services
@@ -43,17 +44,7 @@ import EndpointAdmission
 
 open Anechoic.Programmatic.Endpoint
 
-def access := (Anechoic.Programmatic.manifest .workbench).allow
+def access := (Anechoic.Programmatic.manifest .workbench).contract.access
 
 def componentAPI := admittedComponentInventory .workbench
-```
-
-## Solution
-
-```lean
-import Manifest
-
-open Anechoic.Programmatic
-
-def componentSolution := (manifest .workbench).solution
 ```

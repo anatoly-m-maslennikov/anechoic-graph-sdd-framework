@@ -12,9 +12,14 @@ state:
   version: 2
   updated_at: '2026-12-05T10:44:36.186734+00:00'
 ---
+
 ## Summary
 
 select_workspace
+
+## Purpose
+
+Select a Workspace in the current Project.
 
 ## Identity
 
@@ -27,17 +32,13 @@ open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 def entryIdentity : EntryIdentity := ⟨.iweConsole, "select_workspace", .endpoint⟩
 ```
 
-## Purpose
-
-Select a Workspace in the current Project.
-
-## Contract declaration
+## Contract
 
 ```lean
 def entryContract : Contract := select_workspace
 ```
 
-## Solution declaration
+## Solution
 
 ```lean
 def entrySolution : Option (List Step) :=

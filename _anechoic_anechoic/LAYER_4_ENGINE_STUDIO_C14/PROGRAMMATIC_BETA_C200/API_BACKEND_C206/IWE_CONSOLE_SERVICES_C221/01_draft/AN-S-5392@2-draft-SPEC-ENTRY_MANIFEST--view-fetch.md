@@ -12,9 +12,14 @@ state:
   version: 2
   updated_at: '2026-12-05T10:44:36.186734+00:00'
 ---
+
 ## Summary
 
 view_fetch
+
+## Purpose
+
+Read the requested page of the View's Result.
 
 ## Identity
 
@@ -27,17 +32,13 @@ open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 def entryIdentity : EntryIdentity := ⟨.workbench, "view_fetch", .endpoint⟩
 ```
 
-## Purpose
-
-Read the requested page of the View's Result.
-
-## Contract declaration
+## Contract
 
 ```lean
 def entryContract : Contract := viewFetch
 ```
 
-## Solution declaration
+## Solution
 
 ```lean
 def entrySolution : Option (List Step) :=

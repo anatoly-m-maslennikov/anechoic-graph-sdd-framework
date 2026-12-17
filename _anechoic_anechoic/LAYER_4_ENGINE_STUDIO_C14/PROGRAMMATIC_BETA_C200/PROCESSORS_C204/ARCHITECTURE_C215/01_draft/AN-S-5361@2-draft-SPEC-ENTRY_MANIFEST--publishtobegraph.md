@@ -12,9 +12,16 @@ state:
   version: 2
   updated_at: '2026-12-05T10:44:36.186734+00:00'
 ---
+
 ## Summary
 
 publishToBeGraph
+
+## Purpose
+
+Publish Boundaries, Contracts, and Solutions in `canon.mrt_formal_spec`.
+Derive the To-Be graph from this table when conformance is introduced.
+Report warnings for the skipped Endpoint Specs and their dependents.
 
 ## Identity
 
@@ -27,13 +34,7 @@ open FormalSpec.Api CanonBuilder FormalSpecBuilder
 def entryIdentity : EntryIdentity := ⟨.architecture, "publishToBeGraph", .endpoint⟩
 ```
 
-## Purpose
-
-Publish Boundaries, Contracts, and Solutions in `canon.mrt_formal_spec`.
-Derive the To-Be graph from this table when conformance is introduced.
-Report warnings for the skipped Endpoint Specs and their dependents.
-
-## Contract declaration
+## Contract
 
 ```lean
 def entryContract (binding : IpcBinding) : IpcContract FormalSpecBuilder.access where
@@ -47,9 +48,25 @@ def entryContract (binding : IpcBinding) : IpcContract FormalSpecBuilder.access 
   caller := .only [.component "Engine Runtime"]
 ```
 
-## Solution declaration
+## Solution
 
 ```lean
+/-
+Startup
+
+The Runtime Architecture trigger starts `publishToBeGraph`. A one-shot worker
+uses the committed Model and Structure and returns the graph publication outcome.
+
+Read the committed Model and Structure with the active Formal Spec
+declarations. Check each declaration and its calls. Report rejected
+Specs and their dependents as warnings. Publish the checked set, which
+can be empty.
+
+Commit the Formal Spec and Last handled hashes together. Record the
+attempt and diagnostics before replying. If a step fails, end that
+build path and preserve its errors, warnings, and known effects.
+-/
+
 @[solution_function]
 def publishToBeGraph (invocation : Invocation FormalSpecBuilder.Basis) :
     BuildSolution invocation FormalSpecBuilder.Candidate where
@@ -60,12 +77,3 @@ def publishToBeGraph (invocation : Invocation FormalSpecBuilder.Basis) :
   complete := fun outcome persist =>
     reply (record_build_outcome invocation outcome persist)
 ```
-
-Read the committed Model and Structure with the active Formal Spec
-declarations. Check each declaration and its calls. Report rejected
-Specs and their dependents as warnings. Publish the checked set, which
-can be empty.
-
-Commit the Formal Spec and Last handled hashes together. Record the
-attempt and diagnostics before replying. If a step fails, end that
-build path and preserve its errors, warnings, and known effects.

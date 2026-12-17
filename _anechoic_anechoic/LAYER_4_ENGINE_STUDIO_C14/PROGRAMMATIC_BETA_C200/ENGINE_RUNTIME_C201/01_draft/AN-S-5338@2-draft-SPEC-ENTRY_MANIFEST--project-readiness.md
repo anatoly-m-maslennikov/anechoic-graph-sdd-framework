@@ -12,9 +12,14 @@ state:
   version: 2
   updated_at: '2026-12-05T10:44:36.186734+00:00'
 ---
+
 ## Summary
 
 project_readiness
+
+## Purpose
+
+Report whether the serving Project has reached readiness.
 
 ## Identity
 
@@ -27,18 +32,14 @@ open Anechoic.Programmatic.RuntimeReadiness
 def entryIdentity : EntryIdentity := ⟨.engineRuntime, "project_readiness", .endpoint⟩
 ```
 
-## Purpose
-
-Report whether the serving Project has reached readiness.
-
-## Contract declaration
+## Contract
 
 ```lean
 def entryContract (binding : Api.IpcBinding) : Api.IpcContract Anechoic.Programmatic.RuntimeReadiness.access :=
   Anechoic.Programmatic.RuntimeReadiness.contract binding
 ```
 
-## Solution declaration
+## Solution
 
 ```lean
 @[solution_function]

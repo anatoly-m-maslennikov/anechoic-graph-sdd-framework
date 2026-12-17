@@ -12,6 +12,7 @@ state:
   version: 2
   updated_at: '2026-12-05T10:44:36.186734+00:00'
 ---
+
 ## Summary
 
 Declare File Adapter
@@ -41,17 +42,7 @@ import CompleteInventory
 
 open Anechoic.Programmatic.Endpoint
 
-def access := (Anechoic.Programmatic.manifest .fileAdapter).allow
+def access := (Anechoic.Programmatic.manifest .fileAdapter).contract.access
 
 def componentAPI := componentInventory .fileAdapter
 ```
-
-## Solution
-
-Engine Runtime can read and find the exact startup files supplied by its
-configured inputs before Project admission. For Project files, resolve
-the issued handle and canonical path against the caller's scoped grant.
-
-Apply each admitted write after checking the expected file state and
-payload. Confirm the effects from readback. Stop at the first failure
-and return the verified effects from the completed mutations.

@@ -12,9 +12,14 @@ state:
   version: 2
   updated_at: '2026-12-05T10:44:36.186734+00:00'
 ---
+
 ## Summary
 
 find_pending_formal_work
+
+## Purpose
+
+Compare Current and Last handled formal-section hashes for the admitted Project. Return one trigger per changed builder, in Model, Structure, Formal Spec order.
 
 ## Identity
 
@@ -28,11 +33,7 @@ open Anechoic.Programmatic.RuntimeHashDiscovery
 def entryIdentity : EntryIdentity := ⟨.engineRuntime, "find_pending_formal_work", .endpoint⟩
 ```
 
-## Purpose
-
-Compare Current and Last handled formal-section hashes for the admitted Project. Return one trigger per changed builder, in Model, Structure, Formal Spec order.
-
-## Contract declaration
+## Contract
 
 ```lean
 def entryContract (binding : Api.IpcBinding) :
@@ -40,7 +41,7 @@ def entryContract (binding : Api.IpcBinding) :
   Anechoic.Programmatic.RuntimeHashDiscovery.contract binding
 ```
 
-## Solution declaration
+## Solution
 
 ```lean
 @[solution_function]

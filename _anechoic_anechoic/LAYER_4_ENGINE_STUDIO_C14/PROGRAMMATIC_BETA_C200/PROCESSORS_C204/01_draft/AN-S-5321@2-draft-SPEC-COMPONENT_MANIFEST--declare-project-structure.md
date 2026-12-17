@@ -12,6 +12,7 @@ state:
   version: 2
   updated_at: '2026-12-05T10:44:36.186734+00:00'
 ---
+
 ## Summary
 
 Declare Project Structure
@@ -48,22 +49,7 @@ import EndpointAdmission
 
 open Anechoic.Programmatic.Endpoint
 
-def access := (Anechoic.Programmatic.manifest .projectStructure).allow
+def access := (Anechoic.Programmatic.manifest .projectStructure).contract.access
 
 def componentAPI := admittedComponentInventory .projectStructure
 ```
-
-## Solution
-
-```lean
-import Manifest
-
-open Anechoic.Programmatic
-
-def componentSolution := (manifest .projectStructure).solution
-```
-
-### Startup
-
-The Runtime Structure trigger starts `compileStructure`. A one-shot worker
-reads the committed Model and Component identities, then returns the build outcome.

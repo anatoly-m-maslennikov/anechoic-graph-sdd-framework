@@ -12,6 +12,7 @@ state:
   version: 2
   updated_at: '2026-12-05T15:38:27.321842+00:00'
 ---
+
 ## Summary
 
 Declare MCP
@@ -35,34 +36,21 @@ ComponentManifest(
 
 ## Component Contract
 
+```lean
+/-
 Stage 1 publishes the lifecycle catalog through MCP and forwards the
 requested lifecycle tool. It binds the CodexHook Project folder and session
 to one invocation. Its private health Endpoint serves Engine Runtime.
+-/
 
-```lean
 import C207
 
 open FormalSpec Anechoic.Programmatic.Endpoint Anechoic.Programmatic.Endpoint.Stage1
 
-def access := (Anechoic.Programmatic.manifest .mcp).allow
+def access := (Anechoic.Programmatic.manifest .mcp).contract.access
 
 def componentAPI := componentInventory .mcp
 def stage1Endpoints (binding : Api.IpcBinding) : List (Api.ApcContract mcp_access) :=
   [mcp_catalog_contract.toApcContract, mcp_invoke_contract.toApcContract,
    (mcp_health_contract binding).toApcContract]
 ```
-
-## Solution
-
-```lean
-import Manifest
-
-open Anechoic.Programmatic
-
-def componentSolution := (manifest .mcp).solution
-```
-
-### Startup
-
-Engine Runtime launches MCP after API Backend is ready. MCP uses Backend HTTP
-for Tool calls and reports its own readiness through the private `health` Endpoint.

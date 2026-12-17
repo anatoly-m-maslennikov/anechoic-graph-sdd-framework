@@ -12,9 +12,14 @@ state:
   version: 2
   updated_at: '2026-12-05T10:44:36.186734+00:00'
 ---
+
 ## Summary
 
 discover_tool_metadata
+
+## Purpose
+
+Read Tool descriptors for discovery.
 
 ## Identity
 
@@ -27,17 +32,13 @@ open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 def entryIdentity : EntryIdentity := ⟨.apiBackend, "discover_tool_metadata", .endpoint⟩
 ```
 
-## Purpose
-
-Read Tool descriptors for discovery.
-
-## Contract declaration
+## Contract
 
 ```lean
 def entryContract : Contract := discover_tool_metadata
 ```
 
-## Solution declaration
+## Solution
 
 ```lean
 def entrySolution : Option (List Step) :=

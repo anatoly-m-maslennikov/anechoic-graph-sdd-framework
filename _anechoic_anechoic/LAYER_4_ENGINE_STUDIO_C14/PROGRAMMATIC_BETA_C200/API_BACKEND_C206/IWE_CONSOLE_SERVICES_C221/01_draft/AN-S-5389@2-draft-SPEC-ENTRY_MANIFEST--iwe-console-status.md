@@ -12,9 +12,14 @@ state:
   version: 2
   updated_at: '2026-12-05T10:44:36.186734+00:00'
 ---
+
 ## Summary
 
 iwe_console_status
+
+## Purpose
+
+Report status to IWE Console.
 
 ## Identity
 
@@ -27,17 +32,13 @@ open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 def entryIdentity : EntryIdentity := ⟨.workbench, "iwe_console_status", .endpoint⟩
 ```
 
-## Purpose
-
-Report status to IWE Console.
-
-## Contract declaration
+## Contract
 
 ```lean
 def entryContract : Contract := workbenchStatus "iwe_console_status" none
 ```
 
-## Solution declaration
+## Solution
 
 ```lean
 def entrySolution : Option (List Step) :=

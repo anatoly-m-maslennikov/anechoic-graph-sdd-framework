@@ -12,9 +12,14 @@ state:
   version: 2
   updated_at: '2026-12-05T15:38:27.321842+00:00'
 ---
+
 ## Summary
 
 health
+
+## Purpose
+
+Report Backend transport readiness.
 
 ## Identity
 
@@ -27,19 +32,22 @@ open Anechoic.Programmatic.Endpoint.Stage1
 def entryIdentity : EntryIdentity := ⟨.apiBackend, "health", .endpoint⟩
 ```
 
-## Purpose
-
-Report Backend transport readiness.
-
-## Contract declaration
+## Contract
 
 ```lean
 def entryContract : Api.HttpContract backend_access := backend_health_contract
 ```
 
-## Solution declaration
+## Solution
 
 ```lean
+/-
+Startup
+
+Engine Runtime launches API Backend after launching the ANECHOIC Loaders.
+Backend serves its existing HTTP Endpoints and answers `GET /health`.
+-/
+
 @[solution_function]
 def health (_request : Unit) (observed : Option Bool) (trace : String) : GatewayReply Bool :=
   read_transport_health observed trace

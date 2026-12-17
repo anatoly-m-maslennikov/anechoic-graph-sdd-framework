@@ -12,9 +12,14 @@ state:
   version: 2
   updated_at: '2026-12-05T10:44:36.186734+00:00'
 ---
+
 ## Summary
 
 admit_project
+
+## Purpose
+
+Bind an enabled Project to its admitted Runtime using the settings and Manifest already read by Engine Runtime.
 
 ## Identity
 
@@ -28,18 +33,14 @@ open Anechoic.Programmatic.RuntimeProjectAdmission
 def entryIdentity : EntryIdentity := ⟨.engineRuntime, "admit_project", .endpoint⟩
 ```
 
-## Purpose
-
-Bind an enabled Project to its admitted Runtime using the settings and Manifest already read by Engine Runtime.
-
-## Contract declaration
+## Contract
 
 ```lean
 def entryContract (binding : Api.IpcBinding) : RuntimeEndpoint.Contract :=
   Anechoic.Programmatic.RuntimeProjectAdmission.contract binding
 ```
 
-## Solution declaration
+## Solution
 
 ```lean
 @[solution_function]

@@ -12,6 +12,7 @@ state:
   version: 2
   updated_at: '2026-12-05T10:44:36.186734+00:00'
 ---
+
 ## Summary
 
 Declare Spec Bind Lifecycle
@@ -41,22 +42,7 @@ import CompleteInventory
 
 open Anechoic.Programmatic.Endpoint
 
-def access := (Anechoic.Programmatic.manifest .specBindLifecycle).allow
+def access := (Anechoic.Programmatic.manifest .specBindLifecycle).contract.access
 
 def componentAPI := componentInventory .specBindLifecycle
 ```
-
-## Solution
-
-```lean
-import Manifest
-
-open Anechoic.Programmatic
-
-def componentSolution := (manifest .specBindLifecycle).solution
-```
-
-### Startup
-
-An admitted `edit_spec_bind` call starts the Tool for one request. A one-shot worker
-returns the outcome after checking the file effects.

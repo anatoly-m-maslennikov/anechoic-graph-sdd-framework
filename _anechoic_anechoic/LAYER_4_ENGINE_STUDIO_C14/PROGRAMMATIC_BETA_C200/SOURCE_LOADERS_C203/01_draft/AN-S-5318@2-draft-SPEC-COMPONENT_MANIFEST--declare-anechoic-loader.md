@@ -12,6 +12,7 @@ state:
   version: 2
   updated_at: '2026-12-05T10:44:36.186734+00:00'
 ---
+
 ## Summary
 
 Declare ANECHOIC Loader
@@ -41,24 +42,7 @@ import EndpointAdmission
 
 open Anechoic.Programmatic.Endpoint
 
-def access := (Anechoic.Programmatic.manifest .anechoicLoader).allow
+def access := (Anechoic.Programmatic.manifest .anechoicLoader).contract.access
 
 def componentAPI := admittedComponentInventory .anechoicLoader
 ```
-
-## Solution
-
-```lean
-import Manifest
-
-open Anechoic.Programmatic
-
-def componentSolution := (manifest .anechoicLoader).solution
-```
-
-### Startup
-
-Engine Runtime enables the watcher subscription after bootstrap Model publication.
-`load_anechoic` stages one initial or changed batch. A successful reply
-identifies that batch and carries the matching database commit. The
-Endpoint Solution owns the Started, Done and Failed attempt writes.

@@ -12,9 +12,14 @@ state:
   version: 2
   updated_at: '2026-12-05T10:44:36.186734+00:00'
 ---
+
 ## Summary
 
 workbench_status
+
+## Purpose
+
+Report Project data and ingestion status.
 
 ## Identity
 
@@ -27,17 +32,13 @@ open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 def entryIdentity : EntryIdentity := ⟨.workbench, "workbench_status", .endpoint⟩
 ```
 
-## Purpose
-
-Report Project data and ingestion status.
-
-## Contract declaration
+## Contract
 
 ```lean
 def entryContract : Contract := workbenchStatus "workbench_status" (some "status")
 ```
 
-## Solution declaration
+## Solution
 
 ```lean
 def entrySolution : Option (List Step) :=

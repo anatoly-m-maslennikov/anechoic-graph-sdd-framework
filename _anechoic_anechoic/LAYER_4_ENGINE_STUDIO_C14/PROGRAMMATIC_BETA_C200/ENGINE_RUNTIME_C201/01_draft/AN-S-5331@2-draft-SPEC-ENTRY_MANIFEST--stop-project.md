@@ -12,9 +12,14 @@ state:
   version: 2
   updated_at: '2026-12-05T10:44:36.186734+00:00'
 ---
+
 ## Summary
 
 stop_project
+
+## Purpose
+
+Release the Project binding after the serving owner confirms shutdown of that Runtime and its watcher.
 
 ## Identity
 
@@ -28,18 +33,14 @@ open Anechoic.Programmatic.RuntimeStop
 def entryIdentity : EntryIdentity := ⟨.engineRuntime, "stop_project", .endpoint⟩
 ```
 
-## Purpose
-
-Release the Project binding after the serving owner confirms shutdown of that Runtime and its watcher.
-
-## Contract declaration
+## Contract
 
 ```lean
 def entryContract (binding : Api.IpcBinding) : RuntimeEndpoint.Contract :=
   Anechoic.Programmatic.RuntimeStop.contract binding
 ```
 
-## Solution declaration
+## Solution
 
 ```lean
 @[solution_function]

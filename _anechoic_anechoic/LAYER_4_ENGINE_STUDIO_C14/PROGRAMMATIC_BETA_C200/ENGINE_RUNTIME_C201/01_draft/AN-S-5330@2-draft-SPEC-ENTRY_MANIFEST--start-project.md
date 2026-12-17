@@ -12,9 +12,14 @@ state:
   version: 2
   updated_at: '2026-12-05T10:44:36.186734+00:00'
 ---
+
 ## Summary
 
 start_project
+
+## Purpose
+
+Accept startup for the admitted Project. Report readiness after Engine Runtime records the committed foreground projection.
 
 ## Identity
 
@@ -29,18 +34,14 @@ open Anechoic.Programmatic.RuntimeProjectAdmission (ProjectAdmission)
 def entryIdentity : EntryIdentity := ⟨.engineRuntime, "start_project", .endpoint⟩
 ```
 
-## Purpose
-
-Accept startup for the admitted Project. Report readiness after Engine Runtime records the committed foreground projection.
-
-## Contract declaration
+## Contract
 
 ```lean
 def entryContract (binding : Api.IpcBinding) : RuntimeEndpoint.Contract :=
   Anechoic.Programmatic.RuntimeStart.contract binding
 ```
 
-## Solution declaration
+## Solution
 
 ```lean
 @[solution_function]

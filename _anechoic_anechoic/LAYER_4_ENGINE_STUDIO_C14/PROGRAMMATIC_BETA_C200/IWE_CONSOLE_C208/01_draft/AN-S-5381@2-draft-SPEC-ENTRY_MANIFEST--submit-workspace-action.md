@@ -12,9 +12,14 @@ state:
   version: 2
   updated_at: '2026-12-05T10:44:36.186734+00:00'
 ---
+
 ## Summary
 
 submit_workspace_action
+
+## Purpose
+
+Submit a Workspace action to the Backend.
 
 ## Identity
 
@@ -27,17 +32,13 @@ open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 def entryIdentity : EntryIdentity := ⟨.iweConsole, "submit_workspace_action", .endpoint⟩
 ```
 
-## Purpose
-
-Submit a Workspace action to the Backend.
-
-## Contract declaration
+## Contract
 
 ```lean
 def entryContract : Contract := submit_workspace_action
 ```
 
-## Solution declaration
+## Solution
 
 ```lean
 def entrySolution : Option (List Step) :=

@@ -12,9 +12,14 @@ state:
   version: 2
   updated_at: '2026-12-05T10:44:36.186734+00:00'
 ---
+
 ## Summary
 
 dispatch_processor
+
+## Purpose
+
+Send one queued Project trigger to the matching builder. The builder accepts the same attempt ID and reads its input Manifests. A lost acceptance leaves that attempt in flight.
 
 ## Identity
 
@@ -28,11 +33,7 @@ open Anechoic.Programmatic.RuntimeFormalDispatch
 def entryIdentity : EntryIdentity := ⟨.engineRuntime, "dispatch_processor", .endpoint⟩
 ```
 
-## Purpose
-
-Send one queued Project trigger to the matching builder. The builder accepts the same attempt ID and reads its input Manifests. A lost acceptance leaves that attempt in flight.
-
-## Contract declaration
+## Contract
 
 ```lean
 def entryContract (binding : Api.IpcBinding) :
@@ -40,7 +41,7 @@ def entryContract (binding : Api.IpcBinding) :
   Anechoic.Programmatic.RuntimeFormalDispatch.contract binding
 ```
 
-## Solution declaration
+## Solution
 
 ```lean
 @[solution_function]

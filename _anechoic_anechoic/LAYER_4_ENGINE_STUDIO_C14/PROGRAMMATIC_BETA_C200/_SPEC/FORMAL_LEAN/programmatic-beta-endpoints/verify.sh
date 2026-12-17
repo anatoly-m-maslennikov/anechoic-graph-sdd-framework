@@ -112,15 +112,15 @@ check_entry_manifest() {
             ;;
     esac
     extract_lean_section "$entry_source" '## Identity' "$scratch/entry_identity.lean"
-    extract_lean_section "$entry_source" '## Contract declaration' "$scratch/entry_contract.lean"
+    extract_lean_section "$entry_source" '## Contract' "$scratch/entry_contract.lean"
     {
-        printf '%s\n' 'import SolutionEntry'
+        printf '%s\n' 'import SolutionImports'
         if [ "$entry_kind" = database_endpoint ]; then
             printf '%s\n' 'import DatabaseSolutionSignature'
         fi
         cat "$scratch/entry_identity.lean" "$scratch/entry_contract.lean"
-        if awk '$0 == "## Solution declaration" { found = 1 } END { exit !found }' "$entry_source"; then
-            extract_lean_section "$entry_source" '## Solution declaration' "$scratch/entry_solution.lean"
+        if awk '$0 == "## Solution" { found = 1 } END { exit !found }' "$entry_source"; then
+            extract_lean_section "$entry_source" '## Solution' "$scratch/entry_solution.lean"
             cat "$scratch/entry_solution.lean"
             if [ -n "$solution_type" ]; then
                 cat <<EOF
@@ -187,8 +187,8 @@ check_entry_manifest "$c211_entry" \
     c211_load foreground_endpoint anechoicLoader load_anechoic Anechoic.AnechoicLoad.solution_type
 check_entry_manifest "$c217_entry" \
     c217_projection foreground_endpoint atomProjection publish_atoms_and_relations Anechoic.AtomPublication.solution_type
-extract_lean_section "$c211_entry" '## Solution declaration' "$scratch/load_solution.lean"
-extract_lean_section "$c217_entry" '## Solution declaration' "$scratch/projection_solution.lean"
+extract_lean_section "$c211_entry" '## Solution' "$scratch/load_solution.lean"
+extract_lean_section "$c217_entry" '## Solution' "$scratch/projection_solution.lean"
 {
     printf '%s\n' 'import SolutionEntry' 'import C211' 'import C217' 'import c201_solution' \
         'open Anechoic.Foreground Anechoic.AnechoicLoad Anechoic.AtomPublication' \
@@ -202,7 +202,7 @@ printf '%s\n' 'PASS typed C211 staging and C217 projection through the same data
 c204_entry="$project/PROCESSORS_C204/01_draft/AN-S-5354@2-draft-SPEC-ENTRY_MANIFEST--prepare-schema.md"
 check_entry_manifest "$c204_entry" \
     c204_prepare_schema foreground_endpoint processors prepare_schema Anechoic.SchemaInstallation.solution_type
-extract_lean_section "$c204_entry" '## Solution declaration' "$scratch/prepare_schema_solution.lean"
+extract_lean_section "$c204_entry" '## Solution' "$scratch/prepare_schema_solution.lean"
 if [ -n "${STAGE_ONE_SQL_RECEIPT-}" ]; then
     python3 "$root/stage_one_ddl.py" "$project" --duckdb > "$scratch/owner_ddl.lean"
 else
@@ -248,7 +248,7 @@ check_entry_manifest "$c210_apply" \
     printf '%s\n' 'import SolutionEntry' 'import C210' \
         'open FormalSpec Anechoic.LocalFiles Anechoic.Programmatic'
     for file_entry in "$c210_open_ro" "$c210_open_rw" "$c210_find" "$c210_read" "$c210_apply"; do
-        extract_lean_section "$file_entry" '## Solution declaration' "$scratch/file_solution.lean"
+        extract_lean_section "$file_entry" '## Solution' "$scratch/file_solution.lean"
         cat "$scratch/file_solution.lean"
     done
     cat FileAdapterSolutionChecks.lean
@@ -257,10 +257,7 @@ check_entry_manifest "$c210_apply" \
 set -- "$@" "$scratch"/c210_*.lean "$scratch/file_adapter_checks.lean"
 printf '%s\n' 'PASS typed C210 File Adapter authorization and settlement checks'
 
-c213_manifest="$project/PROCESSORS_C204/01_draft/AN-S-5320@2-draft-SPEC-COMPONENT_MANIFEST--declare-project-model.md"
 c213_endpoint="$project/PROCESSORS_C204/PROJECT_MODEL_C213/01_draft/AN-S-5359@2-draft-SPEC-ENTRY_MANIFEST--build-model.md"
-extract_lean_section "$c213_manifest" '## Solution' "$scratch/c213_solution.lean"
-"$lean" --root="$scratch" -DwarningAsError=true "$scratch/c213_solution.lean"
 check_entry_manifest "$c213_endpoint" c213_endpoint
 c213_bootstrap="$project/PROCESSORS_C204/PROJECT_MODEL_C213/01_draft/AN-S-5416@2-draft-SPEC-ENTRY_MANIFEST--bootstrap-model.md"
 check_entry_manifest "$c213_bootstrap" \
@@ -269,7 +266,7 @@ check_entry_manifest "$c213_bootstrap" \
     printf '%s\n' 'import SolutionEntry' 'import C204' 'import c201_solution' \
         'open FormalSpec Anechoic.Programmatic Anechoic.Foreground Anechoic.BootstrapModel Anechoic.SchemaInstallation'
     cat "$scratch/prepare_schema_solution.lean"
-    extract_lean_section "$c213_bootstrap" '## Solution declaration' "$scratch/bootstrap_solution.lean"
+    extract_lean_section "$c213_bootstrap" '## Solution' "$scratch/bootstrap_solution.lean"
     cat "$scratch/bootstrap_solution.lean" "$scratch/owner_ddl.lean" SchemaInstallationChecks.lean BootstrapPublicationChecks.lean
 } > "$scratch/bootstrap_publication.lean"
 "$lean" --root="$scratch" -DwarningAsError=true "$scratch/bootstrap_publication.lean"
@@ -290,7 +287,7 @@ check_entry_manifest "$runtime_watcher" \
 {
     printf '%s\n' 'import SolutionEntry' 'import C201' 'open FormalSpec Anechoic.Programmatic'
     for atom in "$runtime_admit" "$runtime_stop" "$runtime_watcher"; do
-        extract_lean_section "$atom" '## Solution declaration' "$scratch/runtime_solution.lean"
+        extract_lean_section "$atom" '## Solution' "$scratch/runtime_solution.lean"
         case "$atom" in
             "$runtime_admit") namespace=RuntimeProjectAdmission ;;
             "$runtime_stop") namespace=RuntimeStop ;;
@@ -310,10 +307,10 @@ check_entry_manifest "$runtime_start" \
     printf '%s\n' 'import SolutionEntry' 'import C201' 'open FormalSpec Anechoic.Programmatic' \
         'open Anechoic.Programmatic.RuntimeProjectAdmission (ProjectAdmission)' \
         'open Anechoic.Programmatic.RuntimeProjectAdmission in'
-    extract_lean_section "$runtime_admit" '## Solution declaration' "$scratch/runtime_admit_solution.lean"
+    extract_lean_section "$runtime_admit" '## Solution' "$scratch/runtime_admit_solution.lean"
     cat "$scratch/runtime_admit_solution.lean"
     printf '%s\n' 'open Anechoic.Programmatic.RuntimeStart in'
-    extract_lean_section "$runtime_start" '## Solution declaration' "$scratch/runtime_start_solution.lean"
+    extract_lean_section "$runtime_start" '## Solution' "$scratch/runtime_start_solution.lean"
     cat "$scratch/runtime_start_solution.lean" RuntimeStartChecks.lean
 } > "$scratch/runtime_start_checks.lean"
 "$lean" --root="$scratch" -DwarningAsError=true "$scratch/runtime_start_checks.lean"
@@ -326,7 +323,7 @@ check_entry_manifest "$runtime_hashes" \
         'open FormalSpec Anechoic.Programmatic' \
         'open Anechoic.Programmatic.Endpoint (FormalTrigger)' \
         'open Anechoic.Programmatic.RuntimeHashDiscovery in'
-    extract_lean_section "$runtime_hashes" '## Solution declaration' "$scratch/runtime_hash_solution.lean"
+    extract_lean_section "$runtime_hashes" '## Solution' "$scratch/runtime_hash_solution.lean"
     cat "$scratch/runtime_hash_solution.lean" RuntimeHashDiscoveryChecks.lean
 } > "$scratch/runtime_hash_checks.lean"
 "$lean" --root="$scratch" -DwarningAsError=true "$scratch/runtime_hash_checks.lean"
@@ -338,7 +335,7 @@ check_entry_manifest "$runtime_dispatch" \
     printf '%s\n' 'import SolutionEntry' 'import C201' \
         'open FormalSpec Anechoic.Programmatic' \
         'open Anechoic.Programmatic.RuntimeFormalDispatch in'
-    extract_lean_section "$runtime_dispatch" '## Solution declaration' "$scratch/runtime_dispatch_solution.lean"
+    extract_lean_section "$runtime_dispatch" '## Solution' "$scratch/runtime_dispatch_solution.lean"
     cat "$scratch/runtime_dispatch_solution.lean" RuntimeFormalDispatchChecks.lean
 } > "$scratch/runtime_dispatch_checks.lean"
 "$lean" --root="$scratch" -DwarningAsError=true "$scratch/runtime_dispatch_checks.lean"
@@ -365,7 +362,7 @@ printf '%s\n' 'PASS Current lifecycle policy matches the compiled C213 Model'
 extract_lean_section "$c218_manifest" '## Component Contract' "$scratch/AtomLifecycleContract.lean"
 check_component_imports "$scratch/AtomLifecycleContract.lean"
 "$lean" --root="$scratch" -DwarningAsError=true -o "$scratch/AtomLifecycleContract.olean" "$scratch/AtomLifecycleContract.lean"
-extract_lean_section "$c218_manifest" '## Solution' "$scratch/AtomLifecycleSolution.lean"
+cp "$root/AtomLifecycleSolution.lean" "$scratch/AtomLifecycleSolution.lean"
 check_component_imports "$scratch/AtomLifecycleSolution.lean"
 "$lean" --root="$scratch" -DwarningAsError=true -o "$scratch/AtomLifecycleSolution.olean" "$scratch/AtomLifecycleSolution.lean"
 "$lean" --root="$root" -o "$scratch/C218.olean" "$root/C218.lean"
@@ -384,7 +381,7 @@ printf '%s\n' 'PASS Pilot Component Access fits the declared parent limits'
 printf '%s\n' 'PASS Pilot peer calls and adapter import admission'
 check_entry_manifest "$c218_entries/AN-S-5366@2-draft-SPEC-ENTRY_MANIFEST--atom-lifecycle-create-update-atom.md" c218_create_update component_endpoint
 check_entry_manifest "$c218_entries/AN-S-5367@2-draft-SPEC-ENTRY_MANIFEST--atom-lifecycle-change-atom-status.md" c218_change_status component_endpoint
-set -- "$@" "$contract_modules/ModelEngineContract.lean" "$scratch/c213_solution.lean" \
+set -- "$@" "$contract_modules/ModelEngineContract.lean" \
     "$scratch/c213_endpoint.lean" "$scratch/c213_bootstrap.lean" \
     "$scratch/AtomLifecycleContract.lean" "$scratch/AtomLifecycleSolution.lean" \
     "$scratch/c218_create_update.lean" "$scratch/c218_change_status.lean" \
@@ -433,7 +430,7 @@ check_entry_manifest "$project/MCP_C207/01_draft/AN-S-5419@1-draft-SPEC-ENTRY_MA
         'open FormalSpec Anechoic.Programmatic Anechoic.Programmatic.Endpoint' \
         'open Anechoic.Programmatic.Endpoint.Stage1'
     for atom in "$project"/MCP_C207/01_draft/AN-S-537[78]@2-draft-SPEC-ENTRY_MANIFEST--*.md; do
-        extract_lean_section "$atom" '## Solution declaration' "$scratch/mcp_solution.lean"
+        extract_lean_section "$atom" '## Solution' "$scratch/mcp_solution.lean"
         cat "$scratch/mcp_solution.lean"
     done
     cat Stage1ToolChecks.lean
@@ -445,7 +442,7 @@ set -- "$@" "$scratch"/c206_*.lean "$scratch"/c207_*.lean "$scratch/stage1_tool_
         'open FormalSpec Anechoic.Programmatic Anechoic.Programmatic.Endpoint' \
         'open Anechoic.Programmatic.Endpoint.Stage1'
     for atom in "$project"/API_BACKEND_C206/01_draft/AN-S-537[01]@2-draft-SPEC-ENTRY_MANIFEST--*.md; do
-        extract_lean_section "$atom" '## Solution declaration' "$scratch/backend_solution.lean"
+        extract_lean_section "$atom" '## Solution' "$scratch/backend_solution.lean"
         cat "$scratch/backend_solution.lean"
     done
     cat Stage1BackendChecks.lean

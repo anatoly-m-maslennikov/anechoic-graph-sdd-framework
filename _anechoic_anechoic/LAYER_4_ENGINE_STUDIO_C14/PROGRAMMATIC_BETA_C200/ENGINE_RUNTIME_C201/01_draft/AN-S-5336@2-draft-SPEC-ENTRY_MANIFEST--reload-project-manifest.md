@@ -12,9 +12,14 @@ state:
   version: 2
   updated_at: '2026-12-05T10:44:36.186734+00:00'
 ---
+
 ## Summary
 
 reload_project_manifest
+
+## Purpose
+
+Apply committed Project Manifest settings.
 
 ## Identity
 
@@ -27,17 +32,13 @@ open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 def entryIdentity : EntryIdentity := ⟨.engineRuntime, "reload_project_manifest", .endpoint⟩
 ```
 
-## Purpose
-
-Apply committed Project Manifest settings.
-
-## Contract declaration
+## Contract
 
 ```lean
 def entryContract : Contract := reload_project_manifest
 ```
 
-## Solution declaration
+## Solution
 
 ```lean
 def entrySolution : Option (List Step) :=

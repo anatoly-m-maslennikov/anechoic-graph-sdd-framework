@@ -12,9 +12,14 @@ state:
   version: 2
   updated_at: '2026-12-05T10:44:36.186734+00:00'
 ---
+
 ## Summary
 
 open_file_read
+
+## Purpose
+
+Give an admitted client read-only Project file access.
 
 ## Identity
 
@@ -27,17 +32,13 @@ open Anechoic.LocalFiles
 def entryIdentity : EntryIdentity := ⟨.fileAdapter, "open_file_read", .endpoint⟩
 ```
 
-## Purpose
-
-Give an admitted client read-only Project file access.
-
-## Contract declaration
+## Contract
 
 ```lean
 def entryContract := Anechoic.LocalFiles.open_read_contract
 ```
 
-## Solution declaration
+## Solution
 
 ```lean
 @[solution_function]

@@ -12,9 +12,14 @@ state:
   version: 2
   updated_at: '2026-12-05T10:44:36.186734+00:00'
 ---
+
 ## Summary
 
 route_workbench
+
+## Purpose
+
+Forward an IWE Console Services request to its owner.
 
 ## Identity
 
@@ -27,17 +32,13 @@ open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 def entryIdentity : EntryIdentity := ⟨.apiBackend, "route_workbench", .endpoint⟩
 ```
 
-## Purpose
-
-Forward an IWE Console Services request to its owner.
-
-## Contract declaration
+## Contract
 
 ```lean
 def entryContract : Contract := route_workbench
 ```
 
-## Solution declaration
+## Solution
 
 ```lean
 def entrySolution : Option (List Step) :=

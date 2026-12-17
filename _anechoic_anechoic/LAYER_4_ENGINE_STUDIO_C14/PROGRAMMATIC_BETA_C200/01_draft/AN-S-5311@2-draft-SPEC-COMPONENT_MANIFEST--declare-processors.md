@@ -12,6 +12,7 @@ state:
   version: 2
   updated_at: '2026-12-05T10:44:36.186734+00:00'
 ---
+
 ## Summary
 
 Declare Processors
@@ -46,7 +47,7 @@ open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 
 namespace Processors.Contract
 
-def access := (Anechoic.Programmatic.manifest .processors).allow
+def access := (Anechoic.Programmatic.manifest .processors).contract.access
 
 def componentAPI := componentInventory .processors
 
@@ -73,14 +74,4 @@ def atom_projection_access_limit : FormalSpec.Api.ChildAccessLimit where
       "atom_processor.ops_parse_atom_issues", "atom_processor.mrt_atoms"] }
 
 end Processors.Contract
-```
-
-## Solution
-
-```lean
-import Manifest
-
-open Anechoic.Programmatic
-
-def componentSolution := (manifest .processors).solution
 ```

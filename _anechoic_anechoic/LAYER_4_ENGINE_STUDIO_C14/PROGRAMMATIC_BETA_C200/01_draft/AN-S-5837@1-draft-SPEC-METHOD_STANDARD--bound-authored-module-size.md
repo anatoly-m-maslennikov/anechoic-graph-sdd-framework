@@ -21,7 +21,7 @@ Bound authored module size
 
 Keep each authored Python, JavaScript, or TypeScript Module at 150
 Statements or fewer. Count each Svelte file as one Module. Apply the
-counting rules in AN-S-5050@4, including nested bodies and test Modules.
+counting rules in the programmatic module size policy , including nested bodies and test Modules.
 
 ## Formal Standard
 

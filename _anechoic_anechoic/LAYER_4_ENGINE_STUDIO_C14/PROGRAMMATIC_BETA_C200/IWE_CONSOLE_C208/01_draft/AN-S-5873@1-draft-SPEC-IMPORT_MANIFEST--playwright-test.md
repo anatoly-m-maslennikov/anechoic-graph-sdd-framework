@@ -22,7 +22,7 @@ Run IWE Console browser tests and check their observable results. This is a test
 
 [Upstream API](https://playwright.dev/docs/api/class-test)
 
-## Import declaration
+## Identity
 
 ```lean
 import ImportManifest
@@ -31,11 +31,30 @@ open FormalSpec
 
 namespace MainImports.playwright_test
 
-def manifest : ImportManifest where
+def identity : ImportIdentity where
   registry := .npm
   package := "@playwright/test"
   moduleName := "@playwright/test"
-  exports := ["test", "expect", "defineConfig"]
+
+end MainImports.playwright_test
+```
+
+## Contract
+
+```lean
+namespace MainImports.playwright_test
+
+def manifest : ImportManifest := ⟨identity, ["test", "expect", "defineConfig"]⟩
+
+end MainImports.playwright_test
+```
+
+## Solution
+
+```lean
+namespace MainImports.playwright_test
+
+def solution : ImportBinding manifest := ⟨identity.moduleName, manifest.exports, rfl, rfl⟩
 
 end MainImports.playwright_test
 ```

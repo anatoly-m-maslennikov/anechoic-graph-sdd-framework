@@ -4,17 +4,16 @@ import Services
 
 namespace Anechoic.Programmatic
 
+structure ManifestContract where
+  access : Work → Bool
+  api : ContractKind
+
 structure ComponentManifest where
   identity : Identity
-  allow : Work → Bool
-  contract : ContractKind
-  solution : Solution
+  contract : ManifestContract
 
 def manifest (component : Component) : ComponentManifest :=
   { identity := identity component
-    allow := permitsWork component
-    contract := contractKind component
-    solution := ⟨implementationLanguage component, lifetime component,
-      process_lifetime (.component component), children component⟩ }
+    contract := ⟨permitsWork component, contractKind component⟩ }
 
 end Anechoic.Programmatic

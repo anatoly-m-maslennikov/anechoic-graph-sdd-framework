@@ -38,12 +38,12 @@ example : displayName .iweConsole = "IWE Console" ∧
     parent .workbench = some .apiBackend := by decide
 
 example :
-    (components.filter (fun component => (manifest component).solution.process_lifetime == some .long_lived)) =
+    (components.filter (fun component => process_lifetime (.component component) == some .long_lived)) =
       [.engineRuntime, .dbServer, .apiBackend, .mcp] ∧
     process_lifetime .watcher = some .long_lived ∧
-    (components.filter (fun component => (manifest component).solution.process_lifetime == some .short_lived)) =
+    (components.filter (fun component => process_lifetime (.component component) == some .short_lived)) =
       [.anechoicLoader, .implementationLoader, .projectModel, .projectStructure, .architecture,
         .implementationAnalysis, .atomProjection, .atomLifecycle, .componentLifecycle, .specBindLifecycle] ∧
-    (manifest .anechoicLoader).solution.lifetime = .continuousAfterStart := by decide
+    lifetime .anechoicLoader = .continuousAfterStart := by decide
 
 end Anechoic.Programmatic

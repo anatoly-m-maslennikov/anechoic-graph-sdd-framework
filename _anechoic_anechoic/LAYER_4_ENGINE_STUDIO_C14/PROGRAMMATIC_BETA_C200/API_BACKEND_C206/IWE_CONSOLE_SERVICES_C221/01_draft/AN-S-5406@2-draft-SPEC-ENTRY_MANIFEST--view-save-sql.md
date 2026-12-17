@@ -12,9 +12,14 @@ state:
   version: 2
   updated_at: '2026-12-05T10:44:36.186734+00:00'
 ---
+
 ## Summary
 
 view_save_sql
+
+## Purpose
+
+Save a supplied SQL definition.
 
 ## Identity
 
@@ -27,17 +32,13 @@ open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 def entryIdentity : EntryIdentity := ⟨.workbench, "view_save_sql", .endpoint⟩
 ```
 
-## Purpose
-
-Save a supplied SQL definition.
-
-## Contract declaration
+## Contract
 
 ```lean
 def entryContract : Contract := viewSaveSql
 ```
 
-## Solution declaration
+## Solution
 
 ```lean
 def entrySolution : Option (List Step) :=

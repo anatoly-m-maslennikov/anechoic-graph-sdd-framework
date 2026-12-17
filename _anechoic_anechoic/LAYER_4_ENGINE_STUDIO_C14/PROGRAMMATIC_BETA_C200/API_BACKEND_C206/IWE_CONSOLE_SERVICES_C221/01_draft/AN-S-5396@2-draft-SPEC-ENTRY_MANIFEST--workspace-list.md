@@ -12,9 +12,14 @@ state:
   version: 2
   updated_at: '2026-12-05T10:44:36.186734+00:00'
 ---
+
 ## Summary
 
 workspace_list
+
+## Purpose
+
+List available Workspaces.
 
 ## Identity
 
@@ -27,17 +32,13 @@ open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 def entryIdentity : EntryIdentity := ⟨.workbench, "workspace_list", .endpoint⟩
 ```
 
-## Purpose
-
-List available Workspaces.
-
-## Contract declaration
+## Contract
 
 ```lean
 def entryContract : Contract := workspaceList
 ```
 
-## Solution declaration
+## Solution
 
 ```lean
 def entrySolution : Option (List Step) :=

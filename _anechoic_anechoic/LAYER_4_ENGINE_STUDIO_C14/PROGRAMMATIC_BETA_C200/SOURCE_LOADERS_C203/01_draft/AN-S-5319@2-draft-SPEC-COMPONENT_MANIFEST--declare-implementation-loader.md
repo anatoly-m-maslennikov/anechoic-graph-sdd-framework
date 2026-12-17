@@ -12,6 +12,7 @@ state:
   version: 2
   updated_at: '2026-12-05T10:44:36.186734+00:00'
 ---
+
 ## Summary
 
 Declare Implementation Loader
@@ -41,22 +42,7 @@ import EndpointAdmission
 
 open Anechoic.Programmatic.Endpoint
 
-def access := (Anechoic.Programmatic.manifest .implementationLoader).allow
+def access := (Anechoic.Programmatic.manifest .implementationLoader).contract.access
 
 def componentAPI := admittedComponentInventory .implementationLoader
 ```
-
-## Solution
-
-```lean
-import Manifest
-
-open Anechoic.Programmatic
-
-def componentSolution := (manifest .implementationLoader).solution
-```
-
-### Startup
-
-Engine Runtime enables the subscription on the same watcher after compatible Model,
-Structure, and Architecture publications. `load_implementation` stages one batch.

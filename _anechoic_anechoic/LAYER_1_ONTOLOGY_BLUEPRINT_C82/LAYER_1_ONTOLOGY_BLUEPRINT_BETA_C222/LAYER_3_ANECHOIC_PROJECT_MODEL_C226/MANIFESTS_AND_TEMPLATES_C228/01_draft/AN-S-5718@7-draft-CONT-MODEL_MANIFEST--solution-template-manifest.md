@@ -25,8 +25,8 @@ Solution Template Manifest
 
 ## Meaning
 
-A Solution describes how a Component satisfies its API Contract.
-The Solution is a separate Spec Atom.
+A Solution describes how its Endpoint satisfies the Endpoint Contract.
+Each Solution section contains one formal Lean block. It may be carried by an Endpoint Manifest or by a Solution Spec Atom.
 
 Within the Solution section, declare implementation imports first, then
 supporting Endpoints, then Solution functions. A Solution has one function marked
@@ -65,9 +65,7 @@ implemented by the Solution.
 ### Main external libraries
 
 Use `@[imports]` to record the main direct external libraries at the scope
-that uses them. Name the definition `imports` in each scope. Declare libraries
-shared by a browser Solution at Component scope and test-only libraries
-at test package scope. A library used by one
+that uses them. Name the definition `imports` in each scope. Declare browser libraries in the consuming Endpoint Solution and test-only libraries at test package scope. A library used by one
 Endpoint may be declared with that Endpoint's Solution. Record direct package
 names and omit transitive packages and incidental utilities from this inventory.
 

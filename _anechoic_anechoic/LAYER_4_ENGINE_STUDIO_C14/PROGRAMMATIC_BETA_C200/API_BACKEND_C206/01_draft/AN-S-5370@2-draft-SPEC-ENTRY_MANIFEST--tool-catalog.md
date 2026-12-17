@@ -12,9 +12,14 @@ state:
   version: 2
   updated_at: '2026-12-05T10:44:36.186734+00:00'
 ---
+
 ## Summary
 
 tool_catalog
+
+## Purpose
+
+Describe the tools exposed for the admitted Project.
 
 ## Identity
 
@@ -27,17 +32,13 @@ open Anechoic.Programmatic.Endpoint.Stage1
 def entryIdentity : EntryIdentity := ⟨.apiBackend, "tool_catalog", .endpoint⟩
 ```
 
-## Purpose
-
-Describe the tools exposed for the admitted Project.
-
-## Contract declaration
+## Contract
 
 ```lean
 def entryContract : Api.HttpContract backend_access := backend_catalog_contract
 ```
 
-## Solution declaration
+## Solution
 
 ```lean
 @[solution_function]

@@ -12,9 +12,14 @@ state:
   version: 2
   updated_at: '2026-12-05T10:44:36.186734+00:00'
 ---
+
 ## Summary
 
 attach_shared_watcher
+
+## Purpose
+
+Give an admitted Loader the existing Project watcher and the roots in its subscription.
 
 ## Identity
 
@@ -28,18 +33,14 @@ open Anechoic.Programmatic.RuntimeWatcher
 def entryIdentity : EntryIdentity := ⟨.engineRuntime, "attach_shared_watcher", .endpoint⟩
 ```
 
-## Purpose
-
-Give an admitted Loader the existing Project watcher and the roots in its subscription.
-
-## Contract declaration
+## Contract
 
 ```lean
 def entryContract (binding : Api.IpcBinding) : RuntimeEndpoint.Contract :=
   Anechoic.Programmatic.RuntimeWatcher.contract binding
 ```
 
-## Solution declaration
+## Solution
 
 ```lean
 @[solution_function]

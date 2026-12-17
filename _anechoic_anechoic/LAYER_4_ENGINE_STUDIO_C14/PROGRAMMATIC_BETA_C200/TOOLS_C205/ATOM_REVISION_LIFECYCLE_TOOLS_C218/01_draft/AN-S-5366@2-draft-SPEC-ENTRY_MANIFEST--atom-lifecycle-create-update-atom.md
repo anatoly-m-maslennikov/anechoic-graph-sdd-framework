@@ -12,9 +12,14 @@ state:
   version: 2
   updated_at: '2026-12-05T10:44:36.186734+00:00'
 ---
+
 ## Summary
 
 atom_lifecycle_create_update_atom
+
+## Purpose
+
+Create or edit the requested Atom revision.
 
 ## Identity
 
@@ -26,24 +31,22 @@ open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 def entryIdentity : EntryIdentity := ⟨.atomLifecycle, "atom_lifecycle_create_update_atom", .endpoint⟩
 ```
 
-## Purpose
-
-Create or edit the requested Atom revision.
-
-## Contract declaration
+## Contract
 
 ```lean
 def entryContract := AtomLifecycle.Contract.atom_lifecycle_create_update_atom
 ```
 
-## Solution declaration
+## Solution
 
+```lean
+/-
 Resolve the revision and Model context before selecting the file actions.
 If an edit leaves the carrier unchanged, confirm that with a readback.
 For a write, apply the admitted file plan and check the persisted result
 before replying.
+-/
 
-```lean
 open Anechoic.Model
 
 @[solution_function]

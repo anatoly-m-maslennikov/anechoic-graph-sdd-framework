@@ -12,9 +12,14 @@ state:
   version: 2
   updated_at: '2026-12-05T10:44:36.186734+00:00'
 ---
+
 ## Summary
 
 publish_audit
+
+## Purpose
+
+Publish audited findings for the admitted coverage.
 
 ## Identity
 
@@ -27,17 +32,13 @@ open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 def entryIdentity : EntryIdentity := ⟨.atomProjection, "publish_audit", .endpoint⟩
 ```
 
-## Purpose
-
-Publish audited findings for the admitted coverage.
-
-## Contract declaration
+## Contract
 
 ```lean
 def entryContract : Contract := publish_audit
 ```
 
-## Solution declaration
+## Solution
 
 ```lean
 def entrySolution : Option (List Step) :=

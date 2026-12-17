@@ -94,29 +94,88 @@ def rule_libraries(traits, policies):
     return {name: libraries[name] for name in ordered}
 
 
-def library_import_sources():
+ATOM_ID = re.compile(r"\b[A-Z][A-Z0-9]*-[A-Z][A-Z0-9]*-\d+\b")
+SOLUTION_IMPORTS = re.compile(
+    r"^namespace (\S+)\n\n(@\[imports\] def imports : (?:FormalSpec\.)?SolutionImports :=\s*"
+    r"\[[^\]]*\])\n\nend \1$",
+    re.M,
+)
+
+
+def beta_atom_drafts():
+    return sorted(ROOT.parents[2].glob("**/01_draft/*.md"))
+
+
+def validate_atom_body(atom, source):
+    frontmatter, delimiter, body = source.partition("\n---\n")
+    if not delimiter or not frontmatter.startswith("---\n"):
+        raise ValueError(f"{atom}: expected Atom frontmatter")
+    atom_id = ATOM_ID.search(body)
+    if atom_id:
+        line = frontmatter.count("\n") + body.count("\n", 0, atom_id.start()) + 3
+        raise ValueError(f"{atom}:{line}: Atom ID {atom_id[0]} in the body")
+    return body
+
+
+def validate_atom_layouts():
     studio = ROOT.parents[2]
-    carriers = {
-        "DbServerLibraryImports":
-            studio / "01_draft/AN-S-5309@2-draft-SPEC-COMPONENT_MANIFEST--declare-db-server.md",
-        "IweConsoleLibraryImports":
-            studio / "01_draft/AN-S-5315@2-draft-SPEC-COMPONENT_MANIFEST--declare-iwe-console.md",
-        "ImplementationLoaderLibraryImports":
-            studio / "SOURCE_LOADERS_C203/IMPLEMENTATION_LOADER_C212/01_draft/"
-            "AN-S-5353@2-draft-SPEC-ENTRY_MANIFEST--load-implementation.md",
-    }
-    return {module: solution_imports(atom) for module, atom in carriers.items()}
+    for atom in sorted(studio.rglob("*.md")):
+        folders = atom.relative_to(studio).parts[:-1]
+        if "_SPEC" in folders or "09_archived" in folders:
+            continue
+        source = atom.read_text()
+        if not source.startswith("---\n"):
+            continue
+        body = validate_atom_body(atom, source)
+        if atom.parent.name != "01_draft":
+            continue
+
+        if "-SPEC-COMPONENT_MANIFEST--" in atom.name:
+            expected = ["Summary", "Purpose", "Component Identity", "Component Contract"]
+            formal = expected[2:]
+        elif any(kind in atom.name for kind in ("-SPEC-ENTRY_MANIFEST--", "-SPEC-IMPORT_MANIFEST--")):
+            expected = ["Summary", "Purpose", "Identity", "Contract", "Solution"]
+            formal = expected[2:]
+        else:
+            continue
+
+        sections = re.split(r"^## (.+)\n", body, flags=re.M)
+        headings = sections[1::2]
+        if headings != expected:
+            raise ValueError(f"{atom}: expected sections {', '.join(expected)} in order")
+        contents = dict(zip(headings, sections[2::2], strict=True))
+        for heading in formal:
+            language = r"(?:lean|python)" if heading == "Component Identity" else "lean"
+            block = rf"```{language}\n[\s\S]+?\n```"
+            if not re.fullmatch(block, contents[heading].strip()) or contents[heading].count("```") != 2:
+                raise ValueError(f"{atom}: expected exactly one formal block in {heading}")
+        if "```" in contents["Purpose"] or not contents["Purpose"].strip():
+            raise ValueError(f"{atom}: expected prose Purpose")
+        if "Component Contract" in contents and not re.search(r"^def access\b", contents["Component Contract"], re.M):
+            raise ValueError(f"{atom}: declare Access inside the Component Contract")
+        if source.count("@[imports]") != contents.get("Solution", "").count("@[imports]"):
+            raise ValueError(f"{atom}: use @[imports] inside the Solution")
 
 
-def solution_imports(atom):
-    source = atom.read_text()
-    solutions = re.findall(r"^## Solution(?: declaration)?\n([\s\S]*?)(?=^## |\Z)", source, re.M)
-    if len(solutions) != 1:
-        raise ValueError(f"{atom}: expected one Solution section")
-    imports = re.findall(r"^### Imports\n([\s\S]*?)(?=^### |\Z)", solutions[0], re.M)
-    if len(imports) != 1 or imports[0].count("@[imports]") != source.count("@[imports]"):
-        raise ValueError(f"{atom}: declare imports in the Solution's Imports subsection")
-    return lean_block(atom, "Solution Imports", imports[0])
+def library_import_sources():
+    libraries = {"IweConsoleBrowserTestImports": (ROOT / "IweConsoleBrowserTestImports.lean").read_text()}
+    for atom in beta_atom_drafts():
+        if "-SPEC-ENTRY_MANIFEST--" not in atom.name:
+            continue
+        solution = lean_section(atom, "Solution")
+        declarations = SOLUTION_IMPORTS.findall(solution)
+        if len(declarations) != solution.count("@[imports]"):
+            raise ValueError(f"{atom}: expected each @[imports] declaration in its Endpoint namespace")
+        if declarations:
+            slug = atom.stem.split("--", 1)[1].replace("-", "_")
+            name = "EndpointImports_" + slug
+            if name in libraries:
+                raise ValueError(f"{atom}: duplicate Endpoint Solution imports module {name}")
+            libraries[name] = "import SolutionImports\n\n" + "\n\n".join(
+                f"namespace {scope}\n\n{declaration}\n\nend {scope}\n"
+                for scope, declaration in declarations
+            )
+    return libraries
 
 
 def library_import_checks(libraries):
@@ -137,7 +196,9 @@ def main_import_manifest_sources():
         slug = atom.stem.split("--", 1)[1].replace("-", "_")
         if not re.fullmatch(r"[a-z][a-z0-9_]*", slug) or slug in manifests:
             raise ValueError(f"{atom}: invalid or duplicate Import Manifest slug")
-        manifests[slug] = lean_section(atom, "Import declaration")
+        manifests[slug] = "\n".join(
+            lean_section(atom, heading) for heading in ("Identity", "Contract", "Solution")
+        )
     return manifests
 
 
@@ -150,6 +211,7 @@ def main_import_manifest_checks(manifests):
 
 def compile_sources():
     import_manifests = main_import_manifest_sources()
+    validate_atom_layouts()
     library_imports = library_import_sources()
     return {"DatabaseFailure": (ROOT.parent / "programmatic-beta-spec/DatabaseFailure.lean").read_text(),
             BACKEND: (ROOT / f"{BACKEND}.lean").read_text(),

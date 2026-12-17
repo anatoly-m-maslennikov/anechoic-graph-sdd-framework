@@ -12,9 +12,14 @@ state:
   version: 2
   updated_at: '2026-12-05T10:44:36.186734+00:00'
 ---
+
 ## Summary
 
 read_sql
+
+## Purpose
+
+Run one scoped read through the DB Adapter.
 
 ## Identity
 
@@ -27,22 +32,20 @@ open Anechoic.LocalDatabase Anechoic.DbAdapter.Solution
 def entryIdentity : EntryIdentity := ⟨.dbAdapter, "read_sql", .endpoint⟩
 ```
 
-## Purpose
+## Contract
 
-Run one scoped read through the DB Adapter.
-
-## Contract declaration
-
+```lean
+/-
 Forward a table-specific error when the DB Server supplies that evidence.
 Check that each row fits the returned columns. The caller compares those
 columns with its declared table structure.
+-/
 
-```lean
 def entryContract (binding : Anechoic.LocalDatabase.LocalBinding) :=
   Anechoic.DbAdapter.read_sql binding
 ```
 
-## Solution declaration
+## Solution
 
 ```lean
 @[solution_function]

@@ -22,7 +22,7 @@ Define and run the Implementation Loader's state machine and its asynchronous st
 
 [Upstream API](https://stately.ai/docs/xstate/v5/invoke)
 
-## Import declaration
+## Identity
 
 ```lean
 import ImportManifest
@@ -31,11 +31,30 @@ open FormalSpec
 
 namespace MainImports.xstate
 
-def manifest : ImportManifest where
+def identity : ImportIdentity where
   registry := .npm
   package := "xstate"
   moduleName := "xstate"
-  exports := ["setup", "createActor", "fromPromise"]
+
+end MainImports.xstate
+```
+
+## Contract
+
+```lean
+namespace MainImports.xstate
+
+def manifest : ImportManifest := ⟨identity, ["setup", "createActor", "fromPromise"]⟩
+
+end MainImports.xstate
+```
+
+## Solution
+
+```lean
+namespace MainImports.xstate
+
+def solution : ImportBinding manifest := ⟨identity.moduleName, manifest.exports, rfl, rfl⟩
 
 end MainImports.xstate
 ```

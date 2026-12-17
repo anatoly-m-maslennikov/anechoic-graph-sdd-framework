@@ -12,9 +12,14 @@ state:
   version: 2
   updated_at: '2026-12-05T10:44:36.186734+00:00'
 ---
+
 ## Summary
 
 iwe_console_atom_document
+
+## Purpose
+
+Read the exact admitted Atom document.
 
 ## Identity
 
@@ -27,17 +32,13 @@ open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 def entryIdentity : EntryIdentity := ⟨.workbench, "iwe_console_atom_document", .endpoint⟩
 ```
 
-## Purpose
-
-Read the exact admitted Atom document.
-
-## Contract declaration
+## Contract
 
 ```lean
 def entryContract : Contract := atomDocument
 ```
 
-## Solution declaration
+## Solution
 
 ```lean
 def entrySolution : Option (List Step) :=

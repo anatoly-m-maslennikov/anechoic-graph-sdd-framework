@@ -12,9 +12,14 @@ state:
   version: 2
   updated_at: '2026-12-05T10:44:36.186734+00:00'
 ---
+
 ## Summary
 
 view_focus
+
+## Purpose
+
+Set the active View.
 
 ## Identity
 
@@ -27,17 +32,13 @@ open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 def entryIdentity : EntryIdentity := ⟨.workbench, "view_focus", .endpoint⟩
 ```
 
-## Purpose
-
-Set the active View.
-
-## Contract declaration
+## Contract
 
 ```lean
 def entryContract : Contract := viewFocus
 ```
 
-## Solution declaration
+## Solution
 
 ```lean
 def entrySolution : Option (List Step) :=

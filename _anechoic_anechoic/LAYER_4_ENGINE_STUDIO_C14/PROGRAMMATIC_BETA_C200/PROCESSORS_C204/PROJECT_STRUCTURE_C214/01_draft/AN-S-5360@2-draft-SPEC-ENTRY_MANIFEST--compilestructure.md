@@ -12,9 +12,16 @@ state:
   version: 2
   updated_at: '2026-12-05T10:44:36.186734+00:00'
 ---
+
 ## Summary
 
 compileStructure
+
+## Purpose
+
+Publish `canon.mrt_project`, `canon.mrt_components`, and
+`canon.mrt_endpoints`. Canon records the build attempt and diagnostics.
+The reply includes warnings for skipped identities and their dependents.
 
 ## Identity
 
@@ -27,13 +34,7 @@ open FormalSpec.Api CanonBuilder StructureBuilder
 def entryIdentity : EntryIdentity := ⟨.projectStructure, "compileStructure", .endpoint⟩
 ```
 
-## Purpose
-
-Publish `canon.mrt_project`, `canon.mrt_components`, and
-`canon.mrt_endpoints`. Canon records the build attempt and diagnostics.
-The reply includes warnings for skipped identities and their dependents.
-
-## Contract declaration
+## Contract
 
 ```lean
 def entryContract (binding : IpcBinding) : IpcContract StructureBuilder.access where
@@ -47,9 +48,25 @@ def entryContract (binding : IpcBinding) : IpcContract StructureBuilder.access w
   caller := .only [.component "Engine Runtime"]
 ```
 
-## Solution declaration
+## Solution
 
 ```lean
+/-
+Startup
+
+The Runtime Structure trigger starts `compileStructure`. A one-shot worker
+reads the committed Model and Component identities, then returns the build outcome.
+
+Read the committed Model, resolved Templates, and active identities.
+Compile valid Project, Component, and Endpoint identities. Report skipped
+identities and their dependents as warnings. With no usable Project,
+publish empty identity sets and the warnings.
+
+Commit the accepted identities and Last handled hashes together. Record
+the attempt and diagnostics before replying. If a step fails, end that
+build path and preserve its errors, warnings, and known effects.
+-/
+
 @[solution_function]
 def compileStructure (invocation : Invocation StructureBuilder.Basis) :
     BuildSolution invocation StructureBuilder.Candidate where
@@ -60,12 +77,3 @@ def compileStructure (invocation : Invocation StructureBuilder.Basis) :
   complete := fun outcome persist =>
     reply (record_build_outcome invocation outcome persist)
 ```
-
-Read the committed Model, resolved Templates, and active identities.
-Compile valid Project, Component, and Endpoint identities. Report skipped
-identities and their dependents as warnings. With no usable Project,
-publish empty identity sets and the warnings.
-
-Commit the accepted identities and Last handled hashes together. Record
-the attempt and diagnostics before replying. If a step fails, end that
-build path and preserve its errors, warnings, and known effects.

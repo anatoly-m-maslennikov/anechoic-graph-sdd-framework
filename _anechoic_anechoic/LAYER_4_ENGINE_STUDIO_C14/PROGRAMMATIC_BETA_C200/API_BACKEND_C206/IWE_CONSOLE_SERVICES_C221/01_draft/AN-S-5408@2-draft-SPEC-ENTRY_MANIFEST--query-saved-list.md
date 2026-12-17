@@ -12,9 +12,14 @@ state:
   version: 2
   updated_at: '2026-12-05T10:44:36.186734+00:00'
 ---
+
 ## Summary
 
 query_saved_list
+
+## Purpose
+
+List saved SQL definitions.
 
 ## Identity
 
@@ -27,17 +32,13 @@ open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 def entryIdentity : EntryIdentity := ⟨.workbench, "query_saved_list", .endpoint⟩
 ```
 
-## Purpose
-
-List saved SQL definitions.
-
-## Contract declaration
+## Contract
 
 ```lean
 def entryContract : Contract := querySavedList
 ```
 
-## Solution declaration
+## Solution
 
 ```lean
 def entrySolution : Option (List Step) :=

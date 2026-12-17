@@ -12,9 +12,14 @@ state:
   version: 2
   updated_at: '2026-12-05T10:44:36.186734+00:00'
 ---
+
 ## Summary
 
 activate_formal_basis
+
+## Purpose
+
+Activate the compatible Model, Structure, and Architecture.
 
 ## Identity
 
@@ -27,17 +32,13 @@ open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 def entryIdentity : EntryIdentity := ⟨.engineRuntime, "activate_formal_basis", .endpoint⟩
 ```
 
-## Purpose
-
-Activate the compatible Model, Structure, and Architecture.
-
-## Contract declaration
+## Contract
 
 ```lean
 def entryContract : Contract := activate_formal_basis
 ```
 
-## Solution declaration
+## Solution
 
 ```lean
 def entrySolution : Option (List Step) :=

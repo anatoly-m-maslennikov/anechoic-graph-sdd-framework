@@ -8,11 +8,11 @@ example : components.length = 22 := by decide
 example : components.Nodup := by decide
 example : topologyAgrees = true := by decide
 example : (manifest .workbench).identity.container = some .apiBackend := by decide
-example : (manifest .dbServer).solution.language = some .rust := by decide
-example : (manifest .implementationAnalysis).solution.language = some .python := by decide
-example : (manifest .projectModel).allow .compileModelAndTemplates = true := by decide
-example : (manifest .dbServer).allow .compileStructure = false := by decide
-example : (manifest .architecture).allow .publishAsIsGraph = false := by decide
+example : implementationLanguage .dbServer = some .rust := by decide
+example : implementationLanguage .implementationAnalysis = some .python := by decide
+example : (manifest .projectModel).contract.access .compileModelAndTemplates = true := by decide
+example : (manifest .dbServer).contract.access .compileStructure = false := by decide
+example : (manifest .architecture).contract.access .publishAsIsGraph = false := by decide
 example : publicToolProvider .mcp = some .apiBackend := by decide
 example : publicToolProvider .iweConsole = some .apiBackend := by decide
 

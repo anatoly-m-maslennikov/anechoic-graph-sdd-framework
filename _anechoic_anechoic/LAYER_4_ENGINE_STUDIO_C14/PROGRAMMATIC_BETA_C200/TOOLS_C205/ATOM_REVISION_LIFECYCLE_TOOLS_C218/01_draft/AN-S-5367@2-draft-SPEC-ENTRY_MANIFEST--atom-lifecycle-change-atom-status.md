@@ -12,9 +12,14 @@ state:
   version: 2
   updated_at: '2026-12-05T10:44:36.186734+00:00'
 ---
+
 ## Summary
 
 atom_lifecycle_change_atom_status
+
+## Purpose
+
+Apply the admitted Atom status transition.
 
 ## Identity
 
@@ -26,23 +31,31 @@ open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 def entryIdentity : EntryIdentity := ⟨.atomLifecycle, "atom_lifecycle_change_atom_status", .endpoint⟩
 ```
 
-## Purpose
-
-Apply the admitted Atom status transition.
-
-## Contract declaration
+## Contract
 
 ```lean
 def entryContract := AtomLifecycle.Contract.atom_lifecycle_change_atom_status
 ```
 
-## Solution declaration
+## Solution
+
+```lean
+/-
+Resolve rules from the admitted compiled Model before planning file effects.
+A missing declaration produces a typed failure. File settlement uses the
+existing scoped readback, exact invocation, and failure checks. A confirmed
+no-op uses readback without a write.
+
+Startup
+
+Backend dispatches the admitted Create Update Atom or Change Atom Status Endpoint.
+A one-shot worker uses that request and returns the Tool outcome to its caller.
 
 Resolve the requested move in the admitted Model. A refused move ends
 before any write. Use the Model decision to plan the revision and any
 related file effects. Check the observed effects before replying.
+-/
 
-```lean
 open Anechoic.Model Anechoic.RelationModel
 
 @[solution_function]

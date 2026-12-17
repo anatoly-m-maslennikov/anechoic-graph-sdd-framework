@@ -12,9 +12,14 @@ state:
   version: 2
   updated_at: '2026-12-05T10:44:36.186734+00:00'
 ---
+
 ## Summary
 
 export_openapi
+
+## Purpose
+
+Export the admitted Backend API description.
 
 ## Identity
 
@@ -27,17 +32,13 @@ open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 def entryIdentity : EntryIdentity := ⟨.apiBackend, "export_openapi", .endpoint⟩
 ```
 
-## Purpose
-
-Export the admitted Backend API description.
-
-## Contract declaration
+## Contract
 
 ```lean
 def entryContract : Contract := export_openapi
 ```
 
-## Solution declaration
+## Solution
 
 ```lean
 def entrySolution : Option (List Step) :=

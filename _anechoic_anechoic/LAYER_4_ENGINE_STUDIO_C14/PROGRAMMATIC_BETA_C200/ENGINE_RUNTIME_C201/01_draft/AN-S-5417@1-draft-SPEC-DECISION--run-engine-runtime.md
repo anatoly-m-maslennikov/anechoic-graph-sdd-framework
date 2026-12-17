@@ -71,7 +71,7 @@ def builder_calls : List Contract :=
 -- settings, enabled Project Manifest identities, and DB path checks.
 -- After DB Server health succeeds, use the DB Adapter to create missing DBs
 -- and open all DBs at their configured paths. Stop startup on the first error.
--- After every Open succeeds, the schema Processor installs the Stage 1 AN-T-4513 catalog and Project
+-- After every Open succeeds, the schema Processor installs the Stage 1 catalog and Project
 -- Model writes the shipped bootstrap Model to its tables via DB Adapter RW.
 -- Start the shared watchers and ANECHOIC Loaders once those writes commit.
 -- Start API Backend, then MCP. Check each service's health before using it.

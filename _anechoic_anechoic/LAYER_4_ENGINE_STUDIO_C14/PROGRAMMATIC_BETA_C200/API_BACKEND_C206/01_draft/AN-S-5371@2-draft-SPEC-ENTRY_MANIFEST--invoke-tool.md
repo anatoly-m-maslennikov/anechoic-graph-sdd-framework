@@ -12,9 +12,14 @@ state:
   version: 2
   updated_at: '2026-12-05T10:44:36.186734+00:00'
 ---
+
 ## Summary
 
 invoke_tool
+
+## Purpose
+
+Dispatch a registered Tool and return the owner's outcome.
 
 ## Identity
 
@@ -27,17 +32,13 @@ open Anechoic.Programmatic.Endpoint.Stage1
 def entryIdentity : EntryIdentity := ⟨.apiBackend, "invoke_tool", .endpoint⟩
 ```
 
-## Purpose
-
-Dispatch a registered Tool and return the owner's outcome.
-
-## Contract declaration
+## Contract
 
 ```lean
 def entryContract : Api.HttpContract backend_access := backend_invoke_contract
 ```
 
-## Solution declaration
+## Solution
 
 ```lean
 @[solution_function]

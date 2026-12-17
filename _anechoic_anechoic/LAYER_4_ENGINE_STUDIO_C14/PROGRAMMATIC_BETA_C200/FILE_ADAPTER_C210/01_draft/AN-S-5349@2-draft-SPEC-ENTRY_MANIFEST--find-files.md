@@ -12,9 +12,14 @@ state:
   version: 2
   updated_at: '2026-12-05T10:44:36.186734+00:00'
 ---
+
 ## Summary
 
 find_files
+
+## Purpose
+
+Enumerate the files admitted by the handle and selector.
 
 ## Identity
 
@@ -27,17 +32,13 @@ open Anechoic.LocalFiles
 def entryIdentity : EntryIdentity := ⟨.fileAdapter, "find_files", .endpoint⟩
 ```
 
-## Purpose
-
-Enumerate the files admitted by the handle and selector.
-
-## Contract declaration
+## Contract
 
 ```lean
 def entryContract := Anechoic.LocalFiles.find_contract
 ```
 
-## Solution declaration
+## Solution
 
 ```lean
 @[solution_function]

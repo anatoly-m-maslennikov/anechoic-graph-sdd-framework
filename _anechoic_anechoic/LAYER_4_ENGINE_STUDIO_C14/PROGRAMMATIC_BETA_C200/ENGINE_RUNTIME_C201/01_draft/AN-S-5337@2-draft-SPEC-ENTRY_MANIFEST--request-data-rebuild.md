@@ -12,9 +12,14 @@ state:
   version: 2
   updated_at: '2026-12-05T10:44:36.186734+00:00'
 ---
+
 ## Summary
 
 request_data_rebuild
+
+## Purpose
+
+Dispatch one registered data rebuild target.
 
 ## Identity
 
@@ -27,17 +32,13 @@ open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 def entryIdentity : EntryIdentity := ⟨.engineRuntime, "request_data_rebuild", .endpoint⟩
 ```
 
-## Purpose
-
-Dispatch one registered data rebuild target.
-
-## Contract declaration
+## Contract
 
 ```lean
 def entryContract : Contract := request_data_rebuild
 ```
 
-## Solution declaration
+## Solution
 
 ```lean
 def entrySolution : Option (List Step) :=

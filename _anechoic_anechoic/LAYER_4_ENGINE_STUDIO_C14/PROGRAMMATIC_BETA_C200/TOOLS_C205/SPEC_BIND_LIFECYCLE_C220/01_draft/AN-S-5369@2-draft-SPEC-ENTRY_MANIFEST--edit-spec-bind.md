@@ -12,9 +12,14 @@ state:
   version: 2
   updated_at: '2026-12-05T10:44:36.186734+00:00'
 ---
+
 ## Summary
 
 edit_spec_bind
+
+## Purpose
+
+Edit the Spec Bind at the requested carrier.
 
 ## Identity
 
@@ -27,19 +32,22 @@ open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 def entryIdentity : EntryIdentity := ⟨.specBindLifecycle, "edit_spec_bind", .endpoint⟩
 ```
 
-## Purpose
-
-Edit the Spec Bind at the requested carrier.
-
-## Contract declaration
+## Contract
 
 ```lean
 def entryContract : Contract := edit_spec_bind
 ```
 
-## Solution declaration
+## Solution
 
 ```lean
+/-
+Startup
+
+An admitted `edit_spec_bind` call starts the Tool for one request. A one-shot worker
+returns the outcome after checking the file effects.
+-/
+
 def entrySolution : Option (List Step) :=
   (toolEntries.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
 ```

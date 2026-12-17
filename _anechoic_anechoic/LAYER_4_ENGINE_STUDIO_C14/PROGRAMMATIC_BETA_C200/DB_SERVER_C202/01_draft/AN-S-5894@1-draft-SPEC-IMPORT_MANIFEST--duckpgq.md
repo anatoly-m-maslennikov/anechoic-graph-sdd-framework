@@ -25,13 +25,13 @@ connections that execute SQL/PGQ.
 
 The image provides an extension build compatible with its exact DuckDB
 version and target platform. The predecessor DB kernel already loads the
-extension and enables its grammar. The [DuckDB C API Manifest](./AN-S-5874@1-draft-SPEC-IMPORT_MANIFEST--duckdb.md)
+extension and enables its grammar. The DuckDB C API Manifest
 declares the Rust library binding used by the DB Server.
 
 [DuckDB graph queries](https://duckdb.org/docs/current/guides/sql_features/graph_queries)
 [DuckPGQ extension](https://duckdb.org/community_extensions/extensions/duckpgq)
 
-## Import declaration
+## Identity
 
 ```lean
 import ImportManifest
@@ -40,11 +40,30 @@ open FormalSpec
 
 namespace MainImports.duckpgq
 
-def manifest : ImportManifest where
+def identity : ImportIdentity where
   registry := .duckdbCommunity
   package := "duckpgq"
   moduleName := "duckpgq"
-  exports := ["CREATE PROPERTY GRAPH", "GRAPH_TABLE"]
+
+end MainImports.duckpgq
+```
+
+## Contract
+
+```lean
+namespace MainImports.duckpgq
+
+def manifest : ImportManifest := ⟨identity, ["CREATE PROPERTY GRAPH", "GRAPH_TABLE"]⟩
+
+end MainImports.duckpgq
+```
+
+## Solution
+
+```lean
+namespace MainImports.duckpgq
+
+def solution : ImportBinding manifest := ⟨identity.moduleName, manifest.exports, rfl, rfl⟩
 
 end MainImports.duckpgq
 ```

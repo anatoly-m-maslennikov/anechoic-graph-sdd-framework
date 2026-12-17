@@ -12,9 +12,14 @@ state:
   version: 2
   updated_at: '2026-12-05T10:44:36.186734+00:00'
 ---
+
 ## Summary
 
 materialize_current_hashes
+
+## Purpose
+
+Publish Current hashes of the admitted formal sections.
 
 ## Identity
 
@@ -27,17 +32,13 @@ open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 def entryIdentity : EntryIdentity := ⟨.processors, "materialize_current_hashes", .endpoint⟩
 ```
 
-## Purpose
-
-Publish Current hashes of the admitted formal sections.
-
-## Contract declaration
+## Contract
 
 ```lean
 def entryContract : Contract := materialize_current_hashes
 ```
 
-## Solution declaration
+## Solution
 
 ```lean
 def entrySolution : Option (List Step) :=

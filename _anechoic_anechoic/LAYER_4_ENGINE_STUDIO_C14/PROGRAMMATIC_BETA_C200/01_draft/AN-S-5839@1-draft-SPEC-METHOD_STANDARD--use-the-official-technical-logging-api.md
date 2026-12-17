@@ -20,7 +20,7 @@ Use the official technical logging API
 ## Purpose
 
 Emit Python technical diagnostics through the standard-library logging API
-and the structured record declaration in AN-S-5187. Use the owning
+and the structured record declaration in the Studio technical log record specification . Use the owning
 Component's declared logging interface in other languages. Keep protocol
 replies and business records on their own channels.
 

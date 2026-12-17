@@ -22,7 +22,7 @@ Index admitted Project source and retrieve graph facts in the Implementation Loa
 
 [Upstream API](https://github.com/colbymchenry/codegraph/blob/main/site/src/content/docs/reference/api.md)
 
-## Import declaration
+## Identity
 
 ```lean
 import ImportManifest
@@ -31,13 +31,32 @@ open FormalSpec
 
 namespace MainImports.codegraph
 
-def manifest : ImportManifest where
+def identity : ImportIdentity where
   registry := .npm
   package := "@colbymchenry/codegraph"
   moduleName := "@colbymchenry/codegraph"
-  exports := ["CodeGraph.init", "CodeGraph.open", "CodeGraph.indexAll", "CodeGraph.sync",
+
+end MainImports.codegraph
+```
+
+## Contract
+
+```lean
+namespace MainImports.codegraph
+
+def manifest : ImportManifest := ⟨identity, ["CodeGraph.init", "CodeGraph.open", "CodeGraph.indexAll", "CodeGraph.sync",
     "CodeGraph.getNodesInFiles", "CodeGraph.getCallees", "CodeGraph.close",
-    "QueryBuilder.getImportsInto"]
+    "QueryBuilder.getImportsInto"]⟩
+
+end MainImports.codegraph
+```
+
+## Solution
+
+```lean
+namespace MainImports.codegraph
+
+def solution : ImportBinding manifest := ⟨identity.moduleName, manifest.exports, rfl, rfl⟩
 
 end MainImports.codegraph
 ```

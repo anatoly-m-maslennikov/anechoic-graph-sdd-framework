@@ -12,6 +12,7 @@ state:
   version: 2
   updated_at: '2026-12-05T10:44:36.186734+00:00'
 ---
+
 ## Summary
 
 Declare Atom Revision Lifecycle Tools
@@ -36,13 +37,15 @@ ComponentManifest(
 
 ## Component Contract
 
+```lean
+/-
 Create or Update returns the resulting Atom. Change Status acknowledges
 the requested status change. The caller receives an explicit error
 on refusal, failure, partial success, or unknown outcome. File operations
 and their receipts are internal to the Tool.
 Both Endpoints correlate the reply with the existing invocation.
+-/
 
-```lean
 import C200
 
 open FormalSpec FormalSpec.Api
@@ -98,51 +101,3 @@ def atom_lifecycle_change_atom_status : ApcContract access :=
 
 end AtomLifecycle.Contract
 ```
-
-## Solution
-
-Resolve rules from the admitted compiled Model before planning file effects.
-A missing declaration produces a typed failure. File settlement uses the
-existing scoped readback, exact invocation, and failure checks. A confirmed
-no-op uses readback without a write.
-
-```lean
-import C200
-import C213
-
-open FormalSpec Anechoic.Programmatic
-
-def componentSolution := (manifest .atomLifecycle).solution
-
-namespace AtomLifecycle.Solution
-
-open Anechoic.Model Anechoic.RelationModel
-
-def resolve_status_move (role from_status to_status : String) :
-    Except Api.Failure LifecycleTransition :=
-  match find_atom_revision_lifecycle role with
-  | none => .error ⟨"unresolved_model_rule", "The admitted Model has no unique lifecycle for this Role."⟩
-  | some lifecycle =>
-    match find_lifecycle_transition lifecycle from_status to_status with
-    | none => .error ⟨"invalid_input", "The admitted Model refuses this Status move."⟩
-    | some move => .ok move
-
-theorem status_move_uses_declared_model (from_status : String) :
-    uses_declared_model
-      (fun lifecycle_role target => (find_atom_revision_lifecycle lifecycle_role).bind
-        (fun lifecycle => find_lifecycle_transition lifecycle from_status target))
-      (fun lifecycle_role target => (resolve_status_move lifecycle_role from_status target).toOption) := by
-  intro lifecycle_role target
-  cases source : find_atom_revision_lifecycle lifecycle_role with
-  | none => simp [resolve_status_move, source, Except.toOption]
-  | some lifecycle =>
-    cases move : find_lifecycle_transition lifecycle from_status target <;>
-      simp [resolve_status_move, source, move, Except.toOption]
-
-end AtomLifecycle.Solution
-```
-
-### Startup
-
-Backend dispatches the admitted Create Update Atom or Change Atom Status Endpoint.
-A one-shot worker uses that request and returns the Tool outcome to its caller.

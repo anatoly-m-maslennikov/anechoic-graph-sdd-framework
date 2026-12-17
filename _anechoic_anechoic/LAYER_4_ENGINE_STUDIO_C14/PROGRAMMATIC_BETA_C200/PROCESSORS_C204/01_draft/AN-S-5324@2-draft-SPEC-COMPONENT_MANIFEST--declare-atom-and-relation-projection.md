@@ -12,6 +12,7 @@ state:
   version: 2
   updated_at: '2026-12-05T10:44:36.186734+00:00'
 ---
+
 ## Summary
 
 Declare Atom and Relation Projection
@@ -41,24 +42,7 @@ import EndpointAdmission
 
 open Anechoic.Programmatic.Endpoint
 
-def access := (Anechoic.Programmatic.manifest .atomProjection).allow
+def access := (Anechoic.Programmatic.manifest .atomProjection).contract.access
 
 def componentAPI := admittedComponentInventory .atomProjection
 ```
-
-## Solution
-
-```lean
-import Manifest
-
-open Anechoic.Programmatic
-
-def componentSolution := (manifest .atomProjection).solution
-```
-
-### Startup
-
-Engine Runtime calls `publish_atoms_and_relations` with the committed staging
-batch. The worker reads the batch and Model on the same Project database
-and returns the publication commit. On bootstrap, Runtime uses that receipt
-for Backend readiness.

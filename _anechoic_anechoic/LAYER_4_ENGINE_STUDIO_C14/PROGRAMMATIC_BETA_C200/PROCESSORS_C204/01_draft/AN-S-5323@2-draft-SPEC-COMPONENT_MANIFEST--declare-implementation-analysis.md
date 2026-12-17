@@ -12,6 +12,7 @@ state:
   version: 2
   updated_at: '2026-12-05T10:44:36.186734+00:00'
 ---
+
 ## Summary
 
 Declare Implementation Analysis
@@ -44,22 +45,7 @@ import EndpointAdmission
 
 open Anechoic.Programmatic.Endpoint
 
-def access := (Anechoic.Programmatic.manifest .implementationAnalysis).allow
+def access := (Anechoic.Programmatic.manifest .implementationAnalysis).contract.access
 
 def componentAPI := admittedComponentInventory .implementationAnalysis
 ```
-
-## Solution
-
-```lean
-import Manifest
-
-open Anechoic.Programmatic
-
-def componentSolution := (manifest .implementationAnalysis).solution
-```
-
-### Startup
-
-Engine Runtime calls `publish_as_is` when staged implementation facts need
-publication. A one-shot worker returns the Realization Graph publication outcome.

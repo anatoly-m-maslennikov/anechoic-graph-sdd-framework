@@ -8,12 +8,21 @@ inductive PackageRegistry where
   | duckdbCommunity
   deriving DecidableEq, Repr
 
-structure ImportManifest where
+structure ImportIdentity where
   registry : PackageRegistry
   package : String
   moduleName : String
+  deriving Repr
+
+structure ImportManifest extends ImportIdentity where
   exports : List String
   deriving Repr
+
+structure ImportBinding (contract : ImportManifest) where
+  moduleName : String
+  exports : List String
+  matchesModule : moduleName = contract.moduleName
+  matchesExports : exports = contract.exports
 
 def ImportManifest.valid (manifest : ImportManifest) : Bool :=
   !manifest.package.trimAscii.isEmpty && !manifest.moduleName.trimAscii.isEmpty &&

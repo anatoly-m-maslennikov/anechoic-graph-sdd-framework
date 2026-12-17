@@ -12,9 +12,14 @@ state:
   version: 2
   updated_at: '2026-12-05T10:44:36.186734+00:00'
 ---
+
 ## Summary
 
 mcp_list_tools
+
+## Purpose
+
+Present the Backend tools that MCP can expose.
 
 ## Identity
 
@@ -27,17 +32,13 @@ open Anechoic.Programmatic.Endpoint.Stage1
 def entryIdentity : EntryIdentity := ⟨.mcp, "mcp_list_tools", .endpoint⟩
 ```
 
-## Purpose
-
-Present the Backend tools that MCP can expose.
-
-## Contract declaration
+## Contract
 
 ```lean
 def entryContract : Api.McpContract mcp_access := mcp_catalog_contract
 ```
 
-## Solution declaration
+## Solution
 
 ```lean
 @[solution_function]

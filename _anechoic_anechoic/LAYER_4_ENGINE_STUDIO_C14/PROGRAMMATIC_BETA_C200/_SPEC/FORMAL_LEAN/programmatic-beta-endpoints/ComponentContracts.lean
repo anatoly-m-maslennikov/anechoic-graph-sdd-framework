@@ -27,11 +27,8 @@ def coversDeclaredWork : Bool :=
 def checkedComponent (contract : ComponentContract) : Bool :=
   let key := contract.component
   contract.manifest.identity == identity key && contract.delegated == children key &&
-  contract.manifest.contract == contractKind key &&
-  contract.manifest.solution.language == implementationLanguage key &&
-  contract.manifest.solution.lifetime == lifetime key &&
-  contract.manifest.solution.delegates == contract.delegated &&
-  coveredWork.all (fun work => contract.manifest.allow work == permitsWork key work) &&
+  contract.manifest.contract.api == contractKind key &&
+  coveredWork.all (fun work => contract.manifest.contract.access work == permitsWork key work) &&
   contract.direct == endpoints key &&
   contract.direct.all (fun entry => entry.owner == key && validContract entry) &&
   (!contract.direct.isEmpty || !contract.delegated.isEmpty) &&
@@ -51,10 +48,8 @@ example : validDelegation { mcp_call_tool with cases := [success [.file]] } = fa
 
 example :
     let root := componentContract .dbServer
-    checkedComponent { root with manifest := { root.manifest with allow := fun _ => true } } = false ∧
-    checkedComponent { root with manifest := { root.manifest with contract := .delegation } } = false ∧
-    checkedComponent { root with manifest := { root.manifest with solution :=
-      { root.manifest.solution with language := some .python } } } = false ∧
+    checkedComponent { root with manifest := { root.manifest with contract.access := fun _ => true } } = false ∧
+    checkedComponent { root with manifest := { root.manifest with contract.api := .delegation } } = false ∧
     checkedComponent { root with direct := root.direct.drop 1 } = false := by decide
 
 theorem allWorkListed (work : Work) : work ∈ coveredWork := by cases work <;> decide

@@ -22,9 +22,9 @@ Provide the DB Server's principal DuckDB connection and query operations. The pr
 
 [Upstream API](https://duckdb.org/docs/stable/clients/c/overview)
 
-For SQL property graph queries, see the separate [DuckPGQ Import Manifest](./AN-S-5894@1-draft-SPEC-IMPORT_MANIFEST--duckpgq.md).
+For SQL property graph queries, see the separate DuckPGQ Import Manifest.
 
-## Import declaration
+## Identity
 
 ```lean
 import ImportManifest
@@ -33,14 +33,33 @@ open FormalSpec
 
 namespace MainImports.duckdb
 
-def manifest : ImportManifest where
+def identity : ImportIdentity where
   registry := .cratesIo
   package := "libduckdb-sys"
   moduleName := "libduckdb_sys"
-  exports := ["duckdb_open_ext", "duckdb_connect", "duckdb_extract_statements",
+
+end MainImports.duckdb
+```
+
+## Contract
+
+```lean
+namespace MainImports.duckdb
+
+def manifest : ImportManifest := ⟨identity, ["duckdb_open_ext", "duckdb_connect", "duckdb_extract_statements",
     "duckdb_prepare_extracted_statement", "duckdb_execute_prepared",
     "duckdb_execute_prepared_streaming", "duckdb_fetch_chunk", "duckdb_disconnect",
-    "duckdb_close"]
+    "duckdb_close"]⟩
+
+end MainImports.duckdb
+```
+
+## Solution
+
+```lean
+namespace MainImports.duckdb
+
+def solution : ImportBinding manifest := ⟨identity.moduleName, manifest.exports, rfl, rfl⟩
 
 end MainImports.duckdb
 ```

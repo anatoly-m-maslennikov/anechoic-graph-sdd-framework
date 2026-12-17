@@ -2,18 +2,18 @@ import HashChecks
 
 namespace Anechoic.Programmatic
 
-example : (manifest .sourceLoaders).contract = .delegation ∧
-    (manifest .sourceLoaders).solution.delegates = [.anechoicLoader, .implementationLoader] ∧
+example : (manifest .sourceLoaders).contract.api = .delegation ∧
+    (children .sourceLoaders) = [.anechoicLoader, .implementationLoader] ∧
     owner .stageAnechoic = .anechoicLoader ∧ owner .stageImplementation = .implementationLoader ∧
     owner .sharedWatcher = .engineRuntime ∧ owner .ownQueues = .engineRuntime := by decide
 
-example : (manifest .processors).contract = .processorCommit ∧
-    (manifest .processors).solution.delegates.length = 5 ∧
+example : (manifest .processors).contract.api = .processorCommit ∧
+    (children .processors).length = 5 ∧
     ([.setupSchema, .manageRetention, .publishProjectManifest, .hashFormalSections] : List Work).all
       (permitsWork .processors) = true := by decide
 
-example : (manifest .tools).contract = .delegation ∧
-    (manifest .tools).solution.delegates = [.atomLifecycle, .componentLifecycle, .specBindLifecycle] ∧
+example : (manifest .tools).contract.api = .delegation ∧
+    (children .tools) = [.atomLifecycle, .componentLifecycle, .specBindLifecycle] ∧
     (children .tools).all (fun tool =>
       permitsCaller tool .fileRead && permitsCaller tool .fileEdit &&
         (permitsCaller tool .dbRead == (tool == .atomLifecycle)) &&

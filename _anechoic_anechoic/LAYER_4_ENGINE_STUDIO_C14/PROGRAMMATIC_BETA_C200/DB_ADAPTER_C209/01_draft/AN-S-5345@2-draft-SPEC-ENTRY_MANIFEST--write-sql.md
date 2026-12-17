@@ -12,9 +12,14 @@ state:
   version: 2
   updated_at: '2026-12-05T10:44:36.186734+00:00'
 ---
+
 ## Summary
 
 write_sql
+
+## Purpose
+
+Run an owned ordered write batch through the DB Adapter.
 
 ## Identity
 
@@ -27,23 +32,21 @@ open Anechoic.LocalDatabase Anechoic.DbAdapter.Solution
 def entryIdentity : EntryIdentity := ⟨.dbAdapter, "write_sql", .endpoint⟩
 ```
 
-## Purpose
+## Contract
 
-Run an owned ordered write batch through the DB Adapter.
-
-## Contract declaration
-
+```lean
+/-
 Use `table_write_failed` when the database confirms the abort for the
 submitted transaction and identifies the table. A missing or invalid
 terminal reply after possible dispatch yields `commit_outcome_unknown`
 with the submitted transaction ID.
+-/
 
-```lean
 def entryContract (binding : Anechoic.LocalDatabase.LocalBinding) :=
   Anechoic.DbAdapter.write_sql binding
 ```
 
-## Solution declaration
+## Solution
 
 ```lean
 @[solution_function]

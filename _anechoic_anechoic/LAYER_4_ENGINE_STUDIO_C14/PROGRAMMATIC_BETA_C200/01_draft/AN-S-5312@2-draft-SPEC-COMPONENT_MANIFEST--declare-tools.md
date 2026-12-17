@@ -12,6 +12,7 @@ state:
   version: 2
   updated_at: '2026-12-05T10:44:36.186734+00:00'
 ---
+
 ## Summary
 
 Declare Tools
@@ -44,7 +45,7 @@ open Anechoic.Programmatic.Endpoint
 
 namespace Tools.Contract
 
-def access := (Anechoic.Programmatic.manifest .tools).allow
+def access := (Anechoic.Programmatic.manifest .tools).contract.access
 
 def componentAPI := componentInventory .tools
 
@@ -54,14 +55,4 @@ def atom_lifecycle_access_limit : FormalSpec.Api.ChildAccessLimit where
   ceiling := { imports := [.db_adapter .ro, .file_adapter .ro, .file_adapter .rw] }
 
 end Tools.Contract
-```
-
-## Solution
-
-```lean
-import Manifest
-
-open Anechoic.Programmatic
-
-def componentSolution := (manifest .tools).solution
 ```

@@ -12,6 +12,7 @@ state:
   version: 2
   updated_at: '2026-12-05T10:44:36.186734+00:00'
 ---
+
 ## Summary
 
 load_implementation
@@ -32,43 +33,42 @@ open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 def entryIdentity : EntryIdentity := ⟨.implementationLoader, "load_implementation", .endpoint⟩
 ```
 
-## Contract declaration
+## Contract
 
 ```lean
 def entryContract : Contract := endpointContract load_implementation
 ```
 
-## Solution declaration
+## Solution
 
-### Imports
+```lean
+/-
+Startup
+
+Engine Runtime enables the subscription on the same watcher after compatible Model,
+Structure, and Architecture publications. `load_implementation` stages one batch.
 
 Use CodeGraph to extract direct implementation facts from admitted source
 and XState to model the Implementation Loader's runtime transitions. Stage
 the facts in the selected Project for Implementation Analysis to publish
 in its Realization Graph.
 
-```lean
-import SolutionImports
 
-open FormalSpec
 
-namespace ImplementationLoader.load_implementation
-
-@[imports] def imports : SolutionImports :=
-  [.module "@colbymchenry/codegraph", .module "xstate"]
-
-end ImplementationLoader.load_implementation
-```
-
-### Supporting Endpoints
+Supporting Endpoints
 
 Model the CodeGraph indexing call and the XState actor operations used
 by the loader as supporting Endpoints. Use import Contracts tied to the
 declared modules. The public Component Endpoint is `load_implementation`.
+-/
 
-### Declaration
+namespace ImplementationLoader.load_implementation
 
-```lean
+@[imports] def imports : FormalSpec.SolutionImports :=
+  [.module "@colbymchenry/codegraph", .module "xstate"]
+
+end ImplementationLoader.load_implementation
+
 def entrySolution : Option (List Step) :=
   ((admittedComponentInventory .implementationLoader).direct.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
 ```
