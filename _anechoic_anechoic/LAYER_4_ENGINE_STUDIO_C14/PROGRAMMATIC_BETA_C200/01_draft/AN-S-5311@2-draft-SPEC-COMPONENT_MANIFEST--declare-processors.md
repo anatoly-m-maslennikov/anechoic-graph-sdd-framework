@@ -76,6 +76,15 @@ def project_model_access_limit := canon_builder_access_limit "C213" .projectMode
 def project_structure_access_limit := canon_builder_access_limit "C214" .projectStructure
 def formal_spec_access_limit := canon_builder_access_limit "C215" .architecture
 
+def atom_projection_access_limit : FormalSpec.Api.ChildAccessLimit where
+  parent := "C204"
+  child := "C217"
+  ceiling := {
+    imports := [.db_adapter .ro, .db_adapter .rw]
+    db.ro := ["anechoic_loader.stg_atoms", "canon.mrt_model", "canon.mrt_resolved_templates"]
+    db.rw := ["atom_processor.int_parsed_atoms", "atom_processor.int_parsed_atom_relations",
+      "atom_processor.ops_parse_atom_issues", "atom_processor.mrt_atoms"] }
+
 end Processors.Contract
 ```
 

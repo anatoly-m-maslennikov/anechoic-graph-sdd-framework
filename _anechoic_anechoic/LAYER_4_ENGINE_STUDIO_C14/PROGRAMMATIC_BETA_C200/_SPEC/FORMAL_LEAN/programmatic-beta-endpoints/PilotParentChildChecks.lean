@@ -4,12 +4,13 @@ import ModelEngineContract
 import AtomLifecycleContract
 import C214
 import C215
+import C217
 
 open FormalSpec.Api Anechoic.Programmatic
 
 private def component_ids : List (String × Component) :=
   [("C204", .processors), ("C205", .tools), ("C213", .projectModel), ("C214", .projectStructure),
-   ("C215", .architecture), ("C218", .atomLifecycle)]
+   ("C215", .architecture), ("C217", .atomProjection), ("C218", .atomLifecycle)]
 
 private def parent_of (id : String) : Option String := do
   let (_, component) ← component_ids.find? (fun entry => entry.1 == id)
@@ -27,6 +28,13 @@ theorem structure_and_formal_spec_access_respect_parent :
 theorem atom_lifecycle_access_respects_parent :
     Tools.Contract.atom_lifecycle_access_limit.admits parent_of "C218"
       AtomLifecycle.Contract.access = true := by decide
+
+theorem atom_projection_access_respects_parent :
+    Processors.Contract.atom_projection_access_limit.admits parent_of "C217"
+      Anechoic.AtomPublication.access = true := by decide
+
+#guard !Processors.Contract.atom_projection_access_limit.admits parent_of "C217" {
+  Anechoic.AtomPublication.access with db.rw := "anechoic_loader.stg_atoms" :: Anechoic.AtomPublication.access.db.rw }
 
 #guard !Processors.Contract.project_model_access_limit.admits parent_of "C213" {
   ModelCompiler.Contract.access with db.rw := ["canon.mrt_formal_spec"] }

@@ -15,6 +15,7 @@ inductive Failure where
   | projection_failed
   | wrong_database_request
   | required_request_refused (diagnostic : String)
+  | invalid_schema_bundle
 
 abbrev PipelineReply (Value : Type) := Observation Value (CallError Failure) Warning CommitReceipt
 

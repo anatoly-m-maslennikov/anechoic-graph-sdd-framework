@@ -38,7 +38,7 @@ export LEAN_PATH="$scratch:$contract_modules:$c213_package"
 cd "$root"
 modules='RebuildTargets RoutePolicy BetaShapes LifecycleFilePlan Processors EngineRuntime LoaderContracts DbServer AnechoicLoader ImplementationLoader ProjectModel ProjectStructure Architecture ImplementationAnalysis AtomProjection AtomRevisionPolicy AtomArchivePolicy EpicLifecyclePolicy AtomLifecycle ComponentLifecycle SpecBindLifecycle ApiBackend Mcp IweConsole DbAdapter FileAdapter FileRouting WorkbenchInputs WorkbenchShapes WorkbenchQuery WorkbenchWorkspace Inventory CurrentBindings SchemaChecks WorkbenchReplySemantics ReplyChecks RebuildDispatch LifecycleFileOutcome LifecycleFileBatch WorkbenchHandoff ServiceRouting CatalogBindings ServiceRoutingChecks OwnerHandoff EpicPromotion WorkbenchViewState ComponentContracts EntryManifest RuntimeEntries PipelineEntries ServiceEntries ConsoleEntries CompleteInventory ErrorPolicy StorageContract ProjectDataCatalog PipelineDataFlow FormalProcessing ToolFileOutcome ResultDelivery EndpointAdmission RuntimeSupervision LifecycleChecks'
 set -- "$base/DatabaseFailure.lean" "$contract_modules"/Policies/*.lean
-for m in $modules ForegroundTransactions AnechoicLoadSolution AtomProjectionSolution C211 C217; do
+for m in $modules ForegroundTransactions AnechoicLoadSolution AtomProjectionSolution PrepareSchemaSolution C204 C211 C217; do
     "$lean" -o "$scratch/$m.olean" "$m.lean"
     set -- "$@" "$m.lean"
 done
@@ -188,6 +188,19 @@ extract_lean_section "$c217_entry" '## Solution declaration' "$scratch/projectio
 "$lean" --root="$scratch" -DwarningAsError=true "$scratch/foreground_pipeline.lean"
 set -- "$@" "$scratch/c211_load.lean" "$scratch/c217_projection.lean" "$scratch/foreground_pipeline.lean"
 printf '%s\n' 'PASS typed C211 staging and C217 projection through the same database'
+
+c204_entry="$project/PROCESSORS_C204/01_draft/AN-S-5354@2-draft-SPEC-ENTRY_MANIFEST--prepare-schema.md"
+check_entry_manifest "$c204_entry" \
+    c204_prepare_schema foreground_endpoint processors prepare_schema Anechoic.SchemaInstallation.solution_type
+extract_lean_section "$c204_entry" '## Solution declaration' "$scratch/prepare_schema_solution.lean"
+{
+    printf '%s\n' 'import SolutionEntry' 'import C204' \
+        'open Anechoic.Foreground Anechoic.SchemaInstallation'
+    cat "$scratch/prepare_schema_solution.lean" SchemaInstallationChecks.lean
+} > "$scratch/schema_installation.lean"
+"$lean" --root="$scratch" -DwarningAsError=true "$scratch/schema_installation.lean"
+set -- "$@" "$scratch/c204_prepare_schema.lean" "$scratch/schema_installation.lean"
+printf '%s\n' 'PASS typed C204 catalog installation and commit settlement'
 
 c213_manifest="$project/PROCESSORS_C204/01_draft/AN-S-5320@2-draft-SPEC-COMPONENT_MANIFEST--declare-project-model.md"
 c213_endpoint="$project/PROCESSORS_C204/PROJECT_MODEL_C213/01_draft/AN-S-5359@2-draft-SPEC-ENTRY_MANIFEST--build-model.md"

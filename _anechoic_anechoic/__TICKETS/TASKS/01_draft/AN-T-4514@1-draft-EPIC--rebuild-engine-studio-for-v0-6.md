@@ -85,6 +85,15 @@ Exercise valid and rejected Project Manifests, empty input, all-skipped input, a
 
 Include a valid formal change that produces the same Model and Templates. Check that the triggered build follows the same publication path and that Runtime treats the input as handled after success.
 
+### Complete and review the Stage 1 formal Spec
+
+- Check C202 and C209's nine database Endpoints, connection ownership, typed errors and native settlement.
+- Check C201 startup, readiness, watcher and builder triggers with C204 catalog installation and the typed C211 and C217 foreground handoff. Supply the owner Table DDL and the hash view from the declared Beta catalog. The required `mrt_atoms` columns remain open in AN-T-4513.
+- Complete C210's RO file reads for startup and capture, and its RW operations for the Atom Revision Lifecycle Tools. Preserve the verified readback and the exact prefix of completed edits on failure.
+- Check the C213 bootstrap and Canon builder sequence through C214 and C215 against the published table interfaces and the declared Runtime triggers.
+- Check C218's create or edit and change-status Endpoints through C206 and C207. Stage 1 covers the lifecycle tool catalog, invocation and service health. Keep Console work and the other tool families in Stage 2.
+- Review the complete set against the Model, Structure, Component Access, Endpoint replies and existing source. Record implementation gaps in this roadmap. Keep live qualification as separate evidence.
+
 ### Map Beta Studio from declarations to code
 
 Use the [Beta formal inventory](../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/_SPEC/FORMAL_LEAN/README.md) as the starting point. Pin the exact Model, Structure, Spec revisions, and source commit. Derive the Component and API Endpoint inventory from the declarations. Record Draft and Active status.
