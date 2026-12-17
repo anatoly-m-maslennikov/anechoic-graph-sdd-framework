@@ -7,7 +7,8 @@ def Access.within (child ceiling : Access) : Bool :=
   child.calls.all ceiling.calls.contains &&
   child.db.ro.all ceiling.db.ro.contains &&
   child.db.rw.all ceiling.db.rw.contains &&
-  child.db.request_effects.all ceiling.db.request_effects.contains
+  child.db.request_effects.all ceiling.db.request_effects.contains &&
+  child.db.definitions.all ceiling.db.definitions.contains
 
 structure ChildAccessLimit where
   parent : String

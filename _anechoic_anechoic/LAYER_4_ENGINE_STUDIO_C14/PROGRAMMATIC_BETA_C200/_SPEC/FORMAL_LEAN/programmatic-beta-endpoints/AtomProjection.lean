@@ -3,15 +3,6 @@ import C213
 
 namespace Anechoic.Programmatic.Endpoint
 
-structure AtomProjectionRequest where
-  scope : RuntimeScope
-  jobId : String
-  anechoicGeneration : String
-  manifest : String
-  model : String
-  bootstrapVersion : Option String := none
-  deriving DecidableEq, Repr
-
 def modelRefreshRequest (input : FormalInput) (model : String) : AtomProjectionRequest :=
   ⟨input.scope, input.invocationId ++ "/model-projection", input.anechoicGeneration, input.manifest, model, none⟩
 
@@ -23,18 +14,20 @@ private def admits_model_refresh (state : RuntimeState) (request : AtomProjectio
 
 /-- A Canon refresh uses the retained Stage 1 generation while newer staging can continue. -/
 def admitsAtomProjection (state : RuntimeState) (staged : StagingReceipt) (request : AtomProjectionRequest) : Bool :=
-  state.stage == .anechoicRunning && state.config.any (fun boot =>
+  state.stage == .anechoicRunning && state.atomProjectionJob.isNone && state.config.any (fun boot =>
     request.scope == boot.scope && !request.jobId.isEmpty &&
       staged.loader == .anechoic && staged.schemaBasis.isNone &&
       staged.scope == request.scope && staged.generation == request.anechoicGeneration &&
       state.watcher.any (fun watcher => validStaging watcher staged) &&
       (admits_model_refresh state request ||
-        (state.activeModel == some request.model &&
+        ((match state.formalBuild with | .idle | .staged _ => true | _ => false) &&
           match request.bootstrapVersion with
-          | none => request.manifest == boot.manifest && state.anechoicPin == some request.anechoicGeneration
+          | none => state.projectionModel == some request.model && request.manifest == boot.manifest &&
+              state.anechoicPin == some request.anechoicGeneration
           | some version =>
             !state.apiReady && state.bootstrapManifest == some request.manifest &&
               version == boot.frameworkVersion && request.model == boot.shippedModel &&
+              state.projectionModel == some request.model &&
               staged.phase == .foreground && state.foregroundPin == some request.anechoicGeneration)))
 
 structure AtomProjectionCommit where
@@ -47,6 +40,32 @@ def acceptsAtomProjectionCommit (request : AtomProjectionRequest) (receipt : Ato
   receipt.request == request && receipt.publisher == .atomProjection &&
     !request.jobId.isEmpty && !receipt.generation.isEmpty
 
+def reserveAtomProjection (state : RuntimeState) (staged : StagingReceipt)
+    (request : AtomProjectionRequest) : Option RuntimeState :=
+  if admitsAtomProjection state staged request then
+    some { state with atomProjectionJob := some request }
+  else none
+
+inductive ProjectionSettlement where
+  | committed (receipt : AtomProjectionCommit)
+  | failed
+  | unknown
+
+def settleAtomProjection (state : RuntimeState) (request : AtomProjectionRequest)
+    (outcome : ProjectionSettlement) : Option RuntimeState := do
+  let boot ← state.config
+  if request.scope != boot.scope || state.atomProjectionJob != some request then none
+  else match outcome with
+  | .committed receipt =>
+    if acceptsAtomProjectionCommit request receipt then
+      some { state with
+        atomProjectionJob := none
+        publishedAtoms := some receipt.generation
+        publishedAtomStage := some request.anechoicGeneration }
+    else none
+  | .failed => some { state with atomProjectionJob := none }
+  | .unknown => some state
+
 inductive ProjectionAfterModel where
   | reuse (receipt : AtomProjectionCommit)
   | refresh (request : AtomProjectionRequest)
@@ -55,7 +74,8 @@ inductive ProjectionAfterModel where
 def projectionAfterModel (state : RuntimeState) (previous : AtomProjectionCommit) : Option ProjectionAfterModel := do
   let .structureNext input model := state.formalBuild | none
   let source := previous.request
-  if state.formalBuildSuperseded || !state.foregroundReadyFor input.scope ||
+  if state.formalBuildSuperseded || state.atomProjectionJob.isSome || !state.foregroundReadyFor input.scope ||
+      state.publishedAtoms != some previous.generation ||
       !acceptsAtomProjectionCommit source previous || source.scope != input.scope ||
       source.manifest != input.manifest || source.anechoicGeneration != input.anechoicGeneration then none
   else if source.model == model then some (.reuse previous)
@@ -63,13 +83,18 @@ def projectionAfterModel (state : RuntimeState) (previous : AtomProjectionCommit
 
 def suppliesCanonProjection (state : RuntimeState) (published : AtomProjectionCommit) : Bool :=
   let request := published.request
-  acceptsAtomProjectionCommit request published && state.config.any fun boot =>
+  acceptsAtomProjectionCommit request published && state.publishedAtoms == some published.generation &&
+    state.publishedAtomStage == some request.anechoicGeneration &&
+    state.config.any fun boot =>
     request.scope == boot.scope && request.manifest == boot.manifest &&
-      !state.formalBuildSuperseded &&
+      !state.formalBuildSuperseded && state.atomProjectionJob.isNone &&
       match state.formalBuild with
+      | .modelNext input =>
+        input.manifest == request.manifest && input.anechoicGeneration == request.anechoicGeneration &&
+          state.projectionModel == some request.model
       | .structureNext input model | .architectureNext input model _ =>
         input.anechoicGeneration == request.anechoicGeneration && request.model == model
-      | _ => state.anechoicPin == some request.anechoicGeneration && state.activeModel == some request.model
+      | _ => false
 
 /-- The owner emits this readiness receipt only after the foreground data transaction commits. -/
 def foregroundPublication (dispatchState : RuntimeState) (staged : StagingReceipt)

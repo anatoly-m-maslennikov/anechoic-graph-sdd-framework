@@ -209,13 +209,15 @@ def retainedGenerationPins (queue : WorkQueue) : List String :=
 def protectedStagingPins (runtime : RuntimeState) (queues : List WorkQueue) : List String :=
   let startup := if runtime.apiReady then [] else runtime.foregroundPin.toList
   let current := runtime.anechoicPin.toList ++ runtime.implementationPin.toList
+  let projection := runtime.publishedAtomStage.toList ++
+    (runtime.atomProjectionJob.map (·.anechoicGeneration)).toList
   let build := (runtime.formalBuild.input.map FormalInput.anechoicGeneration).toList
   let active := (runtime.activeBasis.map (fun basis => basis.input.anechoicGeneration)).toList
   let initialCapture := if runtime.implementationPin.isSome then [] else
     (runtime.implementation.map (fun start => start.basis.input.anechoicGeneration)).toList
   let pending := (queues.filter fun queue =>
     (runtime.config.map BootInput.scope) == some queue.scope).flatMap retainedGenerationPins
-  (startup ++ current ++ build ++ active ++ initialCapture ++ pending).eraseDups
+  (startup ++ current ++ projection ++ build ++ active ++ initialCapture ++ pending).eraseDups
 
 /-- Check the current pins when settling cleanup. Runtime and Processors synchronize
     staging removal with changes to these pins. -/

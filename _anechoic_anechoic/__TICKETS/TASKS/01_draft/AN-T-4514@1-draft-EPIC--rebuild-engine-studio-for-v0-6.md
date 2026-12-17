@@ -73,6 +73,17 @@ Map Programmatic Beta Studio from the compiled Model, Project Structure, and For
 
    C211 stages independently while C217 and C213 read committed snapshots. C213 reads Project Model manifests from `atom_processor.mrt_atoms` after C217 validates them. C213 computes SHA-256 over the full applicable Model and resolved Templates. If that hash differs from the committed Atom projection, retain the staged generation and queue C217 against the new hash. Structure and Formal Spec consume the matching projection. A later staging generation can queue separately.
 
+   C201 queues newer Atom projections while a Canon builder uses the current
+   publication. C211 can stage concurrently. Retain the admitted STG snapshot
+   under its C211 commit and preserve a single published Atom table. A confirmed
+   Structure failure leaves the C213 Model installed. Later projection uses that
+   Model, and Runtime reports the Structure error.
+
+   C217 maps supported authored headings through the resolved Template before
+   validation, publication, and formal section hashing. Canon reads the canonical
+   columns. C217 declares the two schema effects separately from row writes and
+   uses the same transaction for its table, rows, and view.
+
    Close the builder side of that receipt in C213, C214, and C215. Bind the attempt's start record and terminal update to one identity in `canon.ops_canon_attempts`. Verify that a restart cannot replay an unresolved attempt. The public build command still supplies a trigger. The builder reads its own published inputs.
 4. **MVP lifecycle through MCP.** Bind the two C218 tools through C206 and C207. Forward the selected Tool's own result or typed error. Check the Project folder, session and exchange correlation with CodexHook. Check loss after dispatch and refusal before dispatch. Keep Project readiness separate from transport health.
 

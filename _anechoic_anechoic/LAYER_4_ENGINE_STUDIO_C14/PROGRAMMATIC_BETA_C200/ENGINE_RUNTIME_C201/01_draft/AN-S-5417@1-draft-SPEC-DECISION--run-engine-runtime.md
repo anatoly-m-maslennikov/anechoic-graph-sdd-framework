@@ -133,6 +133,9 @@ def start_watcher_after_bootstrap (registry : ServingRegistry) (installed : Inst
 -- STG generation available and queue C217 against the new basis.
 -- Start Structure and Formal Spec from the matching C217 publication.
 -- A later C211 staging generation can queue while this build settles.
+-- Hold one published Atom projection throughout the Canon build.
+-- If Structure fails, publish queued Atoms using the Model that C213 committed.
+-- Keep the admitted STG snapshot readable under its C211 receipt until refresh settles.
 structure c201_committed_foreground where
   private mk ::
   dispatch_state : RuntimeState
@@ -156,6 +159,13 @@ def record_project_ready_from_atom_commit (state : RuntimeState) (foreground : c
     let ready ← foregroundPublication foreground.dispatch_state foreground.staged.batch_commit.receipt
       request committed.publication
     commitForeground state ready
+
+def settle_scheduled_atom_projection (state : RuntimeState) (request : AtomProjectionRequest)
+    (response : PipelineReply ProjectionCommit) : Option RuntimeState :=
+  let settlement := match response.result with
+    | .ok committed => .committed committed.publication
+    | .error _ => if response.is_unknown then .unknown else .failed
+  settleAtomProjection state request settlement
 
 -- Use the same watcher once Model, Structure, and Architecture have published
 -- compatible outputs. Return one explicit error on failure.

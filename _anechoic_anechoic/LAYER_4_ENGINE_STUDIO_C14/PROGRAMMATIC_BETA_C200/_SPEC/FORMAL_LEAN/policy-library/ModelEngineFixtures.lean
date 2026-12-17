@@ -14,7 +14,8 @@ inductive Scenario where
   deriving DecidableEq
 
 def basis : BuildBasis := ⟨"project", "active-input", "canonical"⟩
-def candidate : ValidatedCandidate := ⟨"model", "templates", [("manifest", "hash")]⟩
+def candidate : ValidatedCandidate :=
+  ⟨⟨[("Atom", .str "compiled")], [("component_manifest", .str "resolved")]⟩, "model", [("manifest", "hash")]⟩
 
 def observe (scenario : Scenario) :
     {output : Type} → Endpoint output → StepResult output
@@ -26,8 +27,8 @@ def observe (scenario : Scenario) :
       ⟨.ok ⟨manifests, invoked.active_input_hash, rfl⟩, []⟩
   | _, .compile _ _ =>
     match scenario with
-    | .empty => ⟨.ok ⟨"canonical", "canonical-templates", []⟩, []⟩
-    | .all_skipped => ⟨.ok ⟨"canonical", "canonical-templates", []⟩, [⟨"manifest", "invalid"⟩]⟩
+    | .empty => ⟨.ok { candidate with model_hash := "canonical", applied_hashes := [] }, []⟩
+    | .all_skipped => ⟨.ok { candidate with model_hash := "canonical", applied_hashes := [] }, [⟨"manifest", "invalid"⟩]⟩
     | .compiler_failure =>
       ⟨.error ⟨.internal_error .compile_failed "compiler unavailable", []⟩, [⟨"manifest", "invalid"⟩]⟩
     | _ => ⟨.ok candidate, []⟩

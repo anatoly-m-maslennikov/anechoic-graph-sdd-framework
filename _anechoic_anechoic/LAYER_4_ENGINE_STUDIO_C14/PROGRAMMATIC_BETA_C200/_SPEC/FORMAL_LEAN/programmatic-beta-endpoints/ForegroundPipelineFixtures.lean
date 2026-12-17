@@ -44,12 +44,12 @@ def fixture_entities : List Anechoic.Model.CompiledEntity :=
     (Anechoic.AtomValidationFixtures.entity_model Anechoic.Model.decision_template.ref)
   compiled.toOption.toList
 
-def fixture_snapshot (request : AtomProjectionRequest) : ProjectionSnapshot :=
+def fixture_snapshot (request : AtomProjectionRequest) (commit : CommitReceipt) : ProjectionSnapshot :=
   ⟨request, request.anechoicGeneration, request.model, request.model, [fixture_atom], fixture_entities,
-    ["Summary", "Decision"]⟩
+    [⟨["decision"], ["Summary", "Decision"], []⟩], commit⟩
 
 def fixture_projection_ports : ProjectionPorts where
-  read := fun _ request => .ok (fixture_snapshot request)
+  read := fun _ staged request => .ok (fixture_snapshot request staged.database_commit)
   validate_and_project := fun snapshot =>
     let atoms : List PublishedAtom := snapshot.rows.map fun row => ⟨"AN-S-123", 1, row.filename, row.filepath,
       row.header, row.content, row.header.getObjVal? "Relations" |>.toOption.getD .null, []⟩

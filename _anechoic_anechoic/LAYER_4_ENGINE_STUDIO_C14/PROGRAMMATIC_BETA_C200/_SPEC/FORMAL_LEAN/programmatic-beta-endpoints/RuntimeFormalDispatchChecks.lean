@@ -1,13 +1,13 @@
 open Anechoic.Programmatic Anechoic.Programmatic.RuntimeFormalDispatch
 open Anechoic.Programmatic.Endpoint (FormalKind)
 
-private def ready_state : RuntimeState := (run shipped startupInput {} bootstrapReady).getD {}
+private def ready_state : RuntimeState := (run shipped startupInput {} (bootstrapReady ++ [.beginFormal formalInput])).getD {}
 private def queue : Queue := ⟨runtimeScope, [.model, .structureIdentity], none, 5, none⟩
 private def request : Request := ⟨runtimeScope, .model⟩
 
 private def published : Anechoic.Programmatic.Endpoint.AtomProjectionCommit :=
   ⟨⟨runtimeScope, "atom-projection", ready_state.anechoicPin.getD "", startupInput.manifest,
-    startupInput.shippedModel, none⟩, .atomProjection, "atom-generation"⟩
+    startupInput.shippedModel, none⟩, .atomProjection, foregroundCommit.publication⟩
 
 #guard (enqueue_discovered_triggers queue
     [⟨runtimeScope.project, .architecture⟩, ⟨runtimeScope.project, .model⟩]).any
@@ -23,7 +23,7 @@ private def start (owner : Component) (issued : IssuedTrigger) :=
   let basis := { invocation.basis with
     generationPins := [issued.projection.request.anechoicGeneration]
     formalInputs := invocation.basis.formalInputs.map
-      (fun input => { input with manifest := issued.projection.request.manifest }) }
+      (fun input => { input with manifest := issued.projection.request.manifest, work := issued.work }) }
   Anechoic.CanonAttempt.start attempt_store "trace" { invocation with basis }
 
 private def handoff (owner : Component) (issued : IssuedTrigger) : Handoff :=
@@ -86,4 +86,11 @@ private def terminal (owner : Component) (issued : IssuedTrigger) (outcome : Att
   let got := _root_.dispatch_processor ready_state stale queue handoff "trace" request
   match got.result with
   | .error (.invalid_input _) => got.queue.in_flight.isNone && got.queue.pending == queue.pending
+  | _ => false
+
+#guard
+  let result := _root_.dispatch_processor ready_state published queue
+    (fun owner issued => handoff owner { issued with work := .model "foreign" "templates" }) "trace" request
+  match result.result with
+  | .error (.internal_error (.builder_dispatch_unknown 5) _) => result.queue.in_flight.isSome
   | _ => false

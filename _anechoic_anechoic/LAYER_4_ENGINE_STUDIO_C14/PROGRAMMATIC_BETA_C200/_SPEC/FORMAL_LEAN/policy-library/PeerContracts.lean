@@ -26,7 +26,8 @@ def call_admitted (source destination : ContractEntry) (principal : Caller)
   destination.route == (call.target, call.mode) &&
   source.access.calls.contains call.target &&
   destination.contract.caller.permits principal &&
-  (destination.contract.side_effects.declared ++ destination.contract.delegated_effects).all
+  (destination.contract.side_effects.declared ++ destination.contract.schema_effects.map DeclaredEffect.define_db ++
+    destination.contract.delegated_effects).all
     source.contract.delegated_effects.contains
 
 /-- The principal comes from the caller's Component Identity in Project Structure. -/

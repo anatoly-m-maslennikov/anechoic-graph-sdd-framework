@@ -1,7 +1,7 @@
 open FormalSpec Anechoic.Foreground Anechoic.AnechoicLoad Anechoic.AtomPublication
 open Anechoic.LocalDatabase (Connection CommitReceipt TransactionRequest DatabaseReply)
 open Anechoic.Programmatic
-open Anechoic.Programmatic.Endpoint (LoaderBatch LoaderIssueTable AtomProjectionRequest pipelineData validDataFlow projectionAfterModel suppliesCanonProjection admitsAtomProjection)
+open Anechoic.Programmatic.Endpoint (LoaderBatch LoaderIssueTable AtomProjectionRequest pipelineData validDataFlow projectionAfterModel suppliesCanonProjection admitsAtomProjection reserveAtomProjection settleAtomProjection)
 
 open ForegroundPipelineFixtures
 
@@ -60,7 +60,7 @@ open ForegroundPipelineFixtures
     let wrong_reader := { fixture_reader with database := ⟨"/other/atoms.duckdb"⟩ }
     let wrong_request := { fixture_projection with anechoicGeneration := "foreign-stage" }
     let wrong_snapshot := { fixture_projection_ports with
-      read := fun _ _ => .ok (fixture_snapshot wrong_request) }
+      read := fun _ staged _ => .ok (fixture_snapshot wrong_request staged.database_commit) }
     let run := fun reader ports request =>
       (_root_.publish_atoms_and_relations fixture_database reader ports "trace" ⟨request, staged⟩).result
     let bad_outputs : List (PublishedAtom → PublishedAtom) :=
@@ -81,7 +81,7 @@ open ForegroundPipelineFixtures
 
 #guard
   let request := fixture_projection
-  let snapshot := fixture_snapshot request
+  let snapshot := fixture_snapshot request ⟨fixture_database.writer, "stage", "commit"⟩
   let wrong := { fixture_projection_ports with validate_and_project := fun read =>
     (fixture_projection_ports.validate_and_project read).map fun rows =>
       { rows with parsed_atoms := rows.parsed_atoms.map fun atom => { atom with relations := .mkObj [] } } }
@@ -152,13 +152,48 @@ open ForegroundPipelineFixtures
     let input : FormalInput := ⟨fixture_projection.scope, "model-job", fixture_projection.manifest,
       fixture_projection.anechoicGeneration, ⟨"model-inputs", "templates", "identities", "declarations"⟩⟩
     let same := { ready with formalBuild := .structureNext input fixture_projection.model }
-    let changed := { ready with anechoicPin := some "next-staged", formalBuild := .structureNext input "new-model" }
+    let changed := { ready with
+      anechoicPin := some "next-staged"
+      publishedModel := some "new-model"
+      formalBuild := .structureNext input "new-model" }
     let some (.refresh reload) := projectionAfterModel changed previous.publication | none
+    let reserved ← reserveAtomProjection changed staged reload
     let refreshed := _root_.publish_atoms_and_relations fixture_database fixture_reader fixture_projection_ports
       "trace" ⟨reload, foreground.staged⟩
     let committed ← refreshed.result.toOption
+    let settled ← settleAtomProjection reserved reload (.committed committed.publication)
     pure (projectionAfterModel same previous.publication == some (.reuse previous.publication) &&
       !suppliesCanonProjection changed previous.publication && admitsAtomProjection changed staged reload &&
-      suppliesCanonProjection changed committed.publication &&
+      !suppliesCanonProjection reserved committed.publication && suppliesCanonProjection settled committed.publication &&
       (projectionAfterModel { changed with formalBuildSuperseded := true } previous.publication).isNone)
+  result.getD false
+
+#guard
+  let result : Option Bool := do
+    let foreground ← settle_project_foreground_staging fixture_runtime fixture_load.batch fixture_issues first_load
+    let state := foreground.dispatch_state
+    let staged := foreground.staged.batch_commit.receipt
+    let publication := _root_.publish_atoms_and_relations fixture_database fixture_reader fixture_projection_ports
+      "trace" ⟨fixture_projection, foreground.staged⟩
+    let ready ← record_project_ready_from_atom_commit state foreground fixture_projection publication
+    let completed ← publication.result.toOption
+    let newer := { staged with phase := .continuous, generation := "newer", previousGeneration := some staged.generation }
+    let staged_again ← commitStaging ready newer
+    let input : FormalInput := ⟨fixture_projection.scope, "canon-job", fixture_projection.manifest,
+      staged.generation, ⟨"model-inputs", "templates", "identities", "declarations"⟩⟩
+    let installing := { staged_again with formalBuild := .structureNext input fixture_projection.model }
+    let latest := { fixture_projection with
+      jobId := "next-job"
+      anechoicGeneration := newer.generation
+      bootstrapVersion := none }
+    let failed := { installing with formalBuild := .idle, publishedModel := some "model-after-commit" }
+    let next := { latest with model := "model-after-commit" }
+    let reserved ← reserveAtomProjection failed newer next
+    let held ← settleAtomProjection reserved next .unknown
+    let settled ← settleAtomProjection held next .failed
+    pure (suppliesCanonProjection installing completed.publication &&
+      (reserveAtomProjection installing newer latest).isNone &&
+      (reserveAtomProjection failed newer latest).isNone &&
+      (beginFormal held { input with anechoicGeneration := newer.generation }).isNone &&
+      (reserveAtomProjection settled newer next).isSome)
   result.getD false

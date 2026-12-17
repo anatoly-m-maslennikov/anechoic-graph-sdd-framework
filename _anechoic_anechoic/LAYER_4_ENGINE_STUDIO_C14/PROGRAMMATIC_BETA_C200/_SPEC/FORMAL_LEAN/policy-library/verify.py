@@ -216,6 +216,7 @@ def compile_sources():
     return {"DatabaseFailure": (ROOT.parent / "programmatic-beta-spec/DatabaseFailure.lean").read_text(),
             BACKEND: (ROOT / f"{BACKEND}.lean").read_text(),
             **rule_libraries(trait_sources(), policy_sources()),
+            "SchemaDefinition": (ROOT / "SchemaDefinition.lean").read_text(),
             "EndpointContracts": (ROOT / "EndpointContracts.lean").read_text(),
             "ParentChildContracts": (ROOT / "ParentChildContracts.lean").read_text(),
             "PeerContracts": (ROOT / "PeerContracts.lean").read_text(),

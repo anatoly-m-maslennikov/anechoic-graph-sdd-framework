@@ -14,9 +14,13 @@ def imports : SolutionImports :=
 
 end Solution.build_model
 
+structure ApplicableModel where
+  declarations : List (String × Lean.Json)
+  templates : List (String × Lean.Json)
+
 structure ValidatedCandidate where
+  model : ApplicableModel
   model_hash : String
-  templates_hash : String
   applied_hashes : List (String × String)
 
 -- Runtime supplies this basis for the invocation.

@@ -1,4 +1,5 @@
 import BehaviorTraits.typed_errors
+import SchemaDefinition
 
 namespace FormalSpec.Api
 
@@ -12,6 +13,7 @@ structure DatabaseAccess where
   ro : List String := []
   rw : List String := []
   request_effects : List DatabaseRequestEffect := []
+  definitions : List SchemaDefinition := []
 
 structure EndpointRef where
   owner : String
@@ -25,7 +27,7 @@ structure Access where
 
 def Access.valid (access : Access) : Bool :=
   (access.db.ro.isEmpty || access.imports.contains (.db_adapter .ro)) &&
-  (access.db.rw.isEmpty || access.imports.contains (.db_adapter .rw)) &&
+  ((access.db.rw.isEmpty && access.db.definitions.isEmpty) || access.imports.contains (.db_adapter .rw)) &&
   access.imports.all (fun permission => match permission with
     | .module name => name.toList.any (fun char => !char.isWhitespace)
     | _ => true)
@@ -49,6 +51,7 @@ inductive EffectScope where
 
 inductive DeclaredEffect where
   | write_db (table : String)
+  | define_db (object : SchemaDefinition)
   | database_request (effect : DatabaseRequestEffect)
   | write_files
   deriving DecidableEq
@@ -83,9 +86,11 @@ structure ApcContract (access : Access) where
   caller : CallerRule := .only []
   calls : List CallDeclaration := []
   delegated_effects : List DeclaredEffect := []
+  schema_effects : List SchemaDefinition := []
 
 def ApcContract.valid (contract : ApcContract access) : Bool :=
   access.valid && contract.input.endpoint.toList.any (fun char => !char.isWhitespace) &&
+    contract.schema_effects.all access.db.definitions.contains &&
     (match contract.side_effects with
      | .none => true
      | .from_access (.db .rw) => !access.db.rw.isEmpty

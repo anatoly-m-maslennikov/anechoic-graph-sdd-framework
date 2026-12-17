@@ -61,8 +61,11 @@ def entryContract (binding : FormalSpec.Api.IpcBinding) := Anechoic.AtomPublicat
 Startup
 
 Engine Runtime calls `publish_atoms_and_relations` with the committed staging
-batch. The worker reads the batch and Model on the same Project database
-and returns the publication commit. On bootstrap, Runtime uses that receipt
+batch. The worker reads the retained snapshot for that exact C211 commit
+and the committed Model on the same Project database. It maps authored
+headings through each resolved Template before writing the canonical
+Atom columns and formal section hash inputs. It replaces only its own
+Atom table and Current formal hash view. On bootstrap, Runtime uses the receipt
 for Backend readiness.
 -/
 
@@ -71,7 +74,7 @@ def publish_atoms_and_relations (database : ProjectDatabase) (reader : Connectio
     (ports : ProjectionPorts) (trace : String) (input : ProjectionInput) :
     PipelineReply ProjectionCommit :=
   if admits_projection database reader input then
-    (read_snapshot reader ports input.request trace).and_then fun snapshot =>
+    (read_snapshot reader ports input trace).and_then fun snapshot =>
       (project_atoms ports snapshot trace).and_then fun rows =>
         commit_projection database ports snapshot rows trace
   else .failure (.invalid_input "Expected the committed staging basis and matching Project database")

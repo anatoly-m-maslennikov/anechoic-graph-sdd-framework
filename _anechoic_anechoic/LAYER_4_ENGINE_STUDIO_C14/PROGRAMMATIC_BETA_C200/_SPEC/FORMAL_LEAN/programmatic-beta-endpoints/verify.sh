@@ -31,6 +31,9 @@ for m in DatabaseFailure anechoic_model_types compiled_atom_model compiled_model
     "$lean" -o "$scratch/$source.olean" "$source.lean"
 done
 
+"$lean" -DwarningAsError=true FormalActivationChecks.lean
+"$lean" -DwarningAsError=true RuntimeChildChecks.lean
+
 python3 "$root/../policy-library/verify.py" "$lean" --report-dir "$scratch/contract-check"
 contract_modules="$scratch/contract-check/runs/baseline"
 export LEAN_PATH="$scratch:$contract_modules:$c213_package"
@@ -40,7 +43,7 @@ python3 "$root/stage_one_ddl.py" "$project" --hash-view > "$scratch/CurrentForma
 "$lean" --root="$scratch" -DwarningAsError=true -o "$scratch/CurrentFormalHashesDDL.olean" "$scratch/CurrentFormalHashesDDL.lean"
 modules='RebuildTargets RoutePolicy BetaShapes LifecycleFilePlan Processors EngineRuntime LoaderContracts DbServer AnechoicLoader ImplementationLoader ProjectModel ProjectStructure Architecture ImplementationAnalysis AtomProjection AtomRevisionPolicy AtomArchivePolicy EpicLifecyclePolicy AtomLifecycle ComponentLifecycle SpecBindLifecycle ApiBackend Mcp IweConsole DbAdapter FileAdapter FileRouting WorkbenchInputs WorkbenchShapes WorkbenchQuery WorkbenchWorkspace Inventory CurrentBindings SchemaChecks WorkbenchReplySemantics ReplyChecks RebuildDispatch LifecycleFileOutcome LifecycleFileBatch WorkbenchHandoff ServiceRouting CatalogBindings ServiceRoutingChecks OwnerHandoff EpicPromotion WorkbenchViewState ComponentContracts EntryManifest RuntimeEntries PipelineEntries ServiceEntries ConsoleEntries CompleteInventory ErrorPolicy StorageContract ProjectDataCatalog PipelineDataFlow FormalProcessing ToolFileOutcome ResultDelivery EndpointAdmission RuntimeSupervision LifecycleChecks'
 set -- "$base/DatabaseFailure.lean" "$contract_modules"/Policies/*.lean
-for m in $modules ForegroundTransactions AnechoicLoadSolution PublishedAtomSchema ParsedAtomRows AtomProjectionCommands AtomProjectionSolution PrepareSchemaSolution BootstrapModelSolution C204 C211 C217 \
+for m in $modules ForegroundTransactions AnechoicLoadSolution PublishedAtomSchema ParsedAtomRows AtomSectionProjection AtomProjectionCommands AtomProjectionSolution PrepareSchemaSolution BootstrapModelSolution C204 C211 C217 \
     FileAdapterTypes FileAdapterReadSolution FileAdapterWriteSolution C210 CanonAttemptStore CanonAttemptFixtures RuntimeReadiness RuntimeEndpoint RuntimeProjectAdmission RuntimeWatcher RuntimeStop RuntimeStart RuntimeHashDiscovery RuntimeFormalDispatch C201; do
     "$lean" -o "$scratch/$m.olean" "$m.lean"
     set -- "$@" "$m.lean"

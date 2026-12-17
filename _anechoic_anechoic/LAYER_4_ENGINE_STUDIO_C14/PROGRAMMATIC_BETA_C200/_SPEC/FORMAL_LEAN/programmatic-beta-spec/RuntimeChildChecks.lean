@@ -95,7 +95,7 @@ example : let switched := { movingIntake with
     (protectedStagingPins switched []).contains "anechoic-1" = true := by decide
 
 example :
-    let staleInput := { formalInput with invocationId := "old-refresh", anechoicGeneration := "old-unpublished" }
+    let staleInput := { formalInput with invocationId := "old-refresh" }
     let staleCapture := { stagedForeground with
       phase := .continuous
       generation := "old-unpublished"
@@ -122,14 +122,15 @@ example :
     let duringStructure := beforeReload ++ [modelEvent] ++ reloads
     let duringArchitecture := beforeReload ++ [modelEvent, structureEvent] ++ reloads
     (run shipped startupInput {} duringModel).any
-      (fun state => state.formalBuildSuperseded && (protectedStagingPins state []).contains "old-unpublished") = true ∧
+      (fun state => state.formalBuildSuperseded && state.formalBuild.input == some staleInput) = true ∧
     released (duringModel ++ [modelEvent]) = true ∧
     released (duringStructure ++ [structureEvent]) = true ∧
     released (duringArchitecture ++ [architectureEvent]) = true ∧
     run shipped startupInput {} (duringModel ++ [modelEvent, structureEvent]) = none ∧
     run shipped startupInput {} (duringModel ++ [modelEvent, .beginFormal replay]) = none ∧
-    (run shipped startupInput {} (duringModel ++ [modelEvent, .beginFormal fresh])).isSome = true ∧
-    (run shipped startupInput {} (duringStructure ++ [structureEvent, .beginFormal fresh])).isSome = true := by decide
+    run shipped startupInput {} (duringModel ++ [modelEvent, .beginFormal fresh]) = none ∧
+    ((run shipped startupInput {} (duringStructure ++ [structureEvent])).bind fun state =>
+      beginFormal { state with publishedAtomStage := some "latest" } fresh).isSome = true := by decide
 
 example :
     let afterLoad := (run shipped startupInput {} (duringInitialCapture ++ [.commitStaging initialCapture])).getD {}

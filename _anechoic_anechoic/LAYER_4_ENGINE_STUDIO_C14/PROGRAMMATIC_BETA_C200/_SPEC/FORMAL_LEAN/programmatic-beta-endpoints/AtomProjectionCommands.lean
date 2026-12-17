@@ -1,6 +1,5 @@
 import AtomProjection
-import ParsedAtomRows
-import PublishedAtomSchema
+import AtomSectionProjection
 import CurrentFormalHashesDDL
 import LocalDatabase
 
@@ -99,10 +98,14 @@ private def require_model_basis (basis : String) : SqlStatement :=
     "THEN true ELSE error('Atom projection Model basis is no longer published') END;",
     [toJson basis, toJson basis, toJson basis]⟩
 
-def projection_statements (model_basis : String) (entities : List CompiledEntity) (template_sections : List String)
+def projection_statements (model_basis : String) (entities : List CompiledEntity) (templates : List ProjectionTemplate)
     (rows : ProjectionRows) : Except String (List SqlStatement) := do
-  let columns ← Schema.columns entities template_sections
+  let columns ← Schema.columns entities (templates.flatMap ProjectionTemplate.column_headings)
   let published ← rows.published_atoms.mapM (insert_published columns)
+  let parsed ← rows.parsed_atoms.mapM fun row => do
+    let some atom := rows.published_atoms.find? (fun atom => atom.id == row.id && atom.version == row.version)
+      | throw "Missing published revision for the formal hash projection"
+    return insert_parsed { row with formal_sections := sections_for_hashes atom.content }
   let resets : List SqlStatement :=
     [⟨"DROP VIEW IF EXISTS atom_processor.mrt_current_hashes;", []⟩,
      ⟨"DROP TABLE IF EXISTS atom_processor.mrt_atoms;", []⟩,
@@ -110,7 +113,7 @@ def projection_statements (model_basis : String) (entities : List CompiledEntity
      ⟨"DELETE FROM atom_processor.int_parsed_atom_relations;", []⟩,
      ⟨"DELETE FROM atom_processor.int_parsed_atoms;", []⟩,
      ⟨"DELETE FROM atom_processor.ops_parse_atom_issues;", []⟩]
-  return [require_model_basis model_basis] ++ resets ++ rows.parsed_atoms.map insert_parsed ++ rows.parsed_relations.map insert_relation ++
+  return [require_model_basis model_basis] ++ resets ++ parsed ++ rows.parsed_relations.map insert_relation ++
     rows.parse_issues.map insert_issue ++ published ++ [⟨current_formal_hash_view, []⟩]
 
 end Anechoic.AtomPublication

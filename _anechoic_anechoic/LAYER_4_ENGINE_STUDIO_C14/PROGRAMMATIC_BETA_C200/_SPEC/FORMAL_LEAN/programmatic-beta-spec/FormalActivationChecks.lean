@@ -29,10 +29,10 @@ example :
       generation := "new-staging"
       previousGeneration := some stagedForeground.generation }
     let updated := reloaded ++ [.commitStaging capture]
-    run shipped startupInput {} (updated ++ [.activateFormal exampleFormalBasis newInputs]) = none ∧
-    (run shipped startupInput {} (updated ++ [.activateFormal exampleFormalBasis
-      { newInputs with generation := capture.generation }])).bind RuntimeState.activeBasis =
-      some exampleFormalBasis := by decide
+    (run shipped startupInput {} (updated ++ [.activateFormal exampleFormalBasis newInputs])).bind
+      RuntimeState.activeBasis = some exampleFormalBasis ∧
+    run shipped startupInput {} (updated ++ [.activateFormal exampleFormalBasis
+      { newInputs with generation := capture.generation }]) = none := by decide
 
 example : run shipped startupInput {} (reloaded ++ [.activateFormal exampleFormalBasis changedInputs]) = none ∧
   run shipped startupInput {} (reloaded ++ [.discardStaleFormal exampleFormalBasis newInputs]) = none ∧

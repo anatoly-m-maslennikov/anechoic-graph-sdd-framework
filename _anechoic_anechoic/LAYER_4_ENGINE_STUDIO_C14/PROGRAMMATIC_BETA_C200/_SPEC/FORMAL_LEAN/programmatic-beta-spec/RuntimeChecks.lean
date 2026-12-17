@@ -112,4 +112,10 @@ example : run shipped startupInput {} (bootstrapReady ++ [.stopProject runtimeSc
     none ∧ step shipped startupInput {} (.loadBootstrap { startupInput with anechoicRoots := ["other"] }) =
     none := by decide
 
+example :
+    (run shipped startupInput {} (bootstrapReady ++ [.beginFormal formalInput, .commitModel modelCommit,
+      .rejectFormal formalInput "Structure failed"])).map
+      (fun state => (state.apiReady, state.formalBuild, state.projectionModel)) =
+    some (true, .idle, some modelCommit.output) := by decide
+
 end Anechoic.Programmatic

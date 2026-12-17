@@ -36,6 +36,9 @@ theorem atom_projection_access_respects_parent :
 #guard !Processors.Contract.atom_projection_access_limit.admits parent_of "C217" {
   Anechoic.AtomPublication.access with db.rw := "anechoic_loader.stg_atoms" :: Anechoic.AtomPublication.access.db.rw }
 
+#guard !Processors.Contract.atom_projection_access_limit.admits parent_of "C217" {
+  Anechoic.AtomPublication.access with db.definitions := [.view "canon.mrt_model"] }
+
 #guard !Processors.Contract.project_model_access_limit.admits parent_of "C213" {
   ModelCompiler.Contract.access with db.rw := ["canon.mrt_formal_spec"] }
 

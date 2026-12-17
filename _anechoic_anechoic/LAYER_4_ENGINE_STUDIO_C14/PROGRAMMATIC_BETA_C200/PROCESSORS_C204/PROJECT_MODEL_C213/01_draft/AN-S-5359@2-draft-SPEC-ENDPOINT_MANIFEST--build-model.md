@@ -105,7 +105,10 @@ C213 computes SHA-256 over the canonical serialization of the full
 applicable Model and resolved Templates. This includes effective
 declarations, validation rules, and derived formulas that C217 uses.
 The input excludes diagnostic text, timestamps, and Atom prose.
-The published Model and Template rows share this basis.
+The published Model and Template rows share this basis. C213 computes it before
+the publication transaction and uses the value from the confirmed publication in
+its internal Runtime receipt. A missing or invalid digest fails the build before
+the Model tables change.
 
 C201 compares that hash with the basis of the committed Atom projection.
 A changed rule can require re-projection even when the generated SQL

@@ -27,6 +27,10 @@ structure RuntimeState where
   databaseProvision : Option DatabaseProvisionCommit := none
   watcher : Option WatcherAdmission := none
   anechoicPin : Option String := none
+  publishedModel : Option String := none
+  atomProjectionJob : Option Endpoint.AtomProjectionRequest := none
+  publishedAtoms : Option String := none
+  publishedAtomStage : Option String := none
   implementationPin : Option String := none
   implementationCursor : Option String := none
   implementationSchemaBasis : Option FormalBasis := none
@@ -63,6 +67,10 @@ def RuntimeState.activeModel (state : RuntimeState) : Option String :=
   match state.activeBasis with
   | some basis => some basis.model
   | none => state.config.map BootInput.shippedModel
+
+/-- Atom projection follows C213's committed Model even if a later formal builder fails. -/
+def RuntimeState.projectionModel (state : RuntimeState) : Option String :=
+  state.publishedModel.orElse fun _ => state.activeModel
 
 /-- Runtime uses this after the admitted leaf settles or queue reconciliation proves no leaf is in flight. -/
 def RuntimeState.releaseSupersededFormal (state : RuntimeState) : RuntimeState :=
@@ -163,15 +171,17 @@ def commitStaging (state : RuntimeState) (receipt : StagingReceipt) : Option Run
 
 def commitForeground (state : RuntimeState) (receipt : ForegroundReceipt) : Option RuntimeState :=
   if state.foreground.isNone && state.matchesForeground receipt then
-    some { state with foreground := some receipt }
+    some { state with
+      foreground := some receipt
+      publishedAtoms := some receipt.publication
+      publishedAtomStage := some receipt.anechoicGeneration }
   else none
 
-/-- Queue admission may supply the retained generation and its compatible starting stage. -/
+/-- Builders start on the committed Atom publication. Queue admission may choose a compatible starting stage. -/
 def beginFormal (state : RuntimeState) (input : FormalInput)
     (admittedQueuedGeneration : Option String := none) (start : Option FormalBuild := none) :
     Option RuntimeState := do
   let boot ← state.config
-  let generation := admittedQueuedGeneration.orElse (fun _ => state.anechoicPin)
   let build := start.getD (.modelNext input)
   let active := state.activeBasis.filter (fun basis => basis.input.scope == input.scope &&
     state.activeManifest == some input.manifest &&
@@ -184,8 +194,10 @@ def beginFormal (state : RuntimeState) (input : FormalInput)
         active.any (fun basis => basis.model == model && basis.structurePin == structurePin &&
           basis.input.hashes.componentIdentities == input.hashes.componentIdentities)
     | .idle | .staged _ => false
-  if state.stage == .anechoicRunning && state.formalBuild == .idle && input.scope == boot.scope &&
-      input.manifest == boot.manifest && generation == some input.anechoicGeneration &&
+  if state.stage == .anechoicRunning && state.formalBuild == .idle &&
+      state.atomProjectionJob.isNone && input.scope == boot.scope &&
+      input.manifest == boot.manifest && state.publishedAtomStage == some input.anechoicGeneration &&
+      admittedQueuedGeneration.all (· == input.anechoicGeneration) &&
       !input.anechoicGeneration.isEmpty && input.hashes.valid &&
       !input.invocationId.isEmpty && !state.formalJobs.contains input.invocationId &&
       build.input == some input && compatible then
@@ -253,7 +265,7 @@ def step (installed : InstalledFramework) (admitted : BootInput) (state : Runtim
     match state.formalBuild with
     | .modelNext input =>
       if receipt.matches input .projectModel none none then
-        some (advanceFormal state (.structureNext input receipt.output))
+        some (advanceFormal { state with publishedModel := some receipt.output } (.structureNext input receipt.output))
       else none
     | _ => none
   | .commitStructure receipt =>
@@ -275,7 +287,8 @@ def step (installed : InstalledFramework) (admitted : BootInput) (state : Runtim
     let .staged basis := state.formalBuild | none
     if expected != basis || state.formalBuildSuperseded || !state.apiReady ||
         observed.scope != boot.scope || observed.scope != basis.input.scope ||
-        observed.manifest != boot.manifest || state.anechoicPin != some observed.generation ||
+        observed.manifest != boot.manifest || state.atomProjectionJob.isSome ||
+        state.publishedAtomStage != some observed.generation ||
         !observed.hashes.valid then none
     else match event with
       | .activateFormal .. =>

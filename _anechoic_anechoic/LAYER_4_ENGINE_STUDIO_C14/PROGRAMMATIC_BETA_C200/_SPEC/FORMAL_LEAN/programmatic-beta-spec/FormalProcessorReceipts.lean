@@ -168,7 +168,7 @@ def reconcileSupersededFormal (state : RuntimeState) (queues : List WorkQueue) :
 
 /-- Automatic Runtime start uses the head admitted by formal discovery and retained
     for dispatch. A successful start moves that exact queue head in flight.
-    Initial and explicit Runtime requests use the current generation. -/
+    Initial and explicit Runtime requests use the published Atom generation. -/
 def beginQueuedFormal (state : RuntimeState) (input : FormalInput) (queue : WorkQueue)
     (witness : FormalStartWitness) : WorkQueue × Option RuntimeState :=
   let queue := retireObsoleteFormal state queue
@@ -296,7 +296,8 @@ example :
         shippedModel := "bootstrap", anechoicRoots := ["atoms"], implementationRoots := [],
         database := ⟨"db", "store"⟩, dbInvocationId := "open" }
     let state : RuntimeState :=
-      { stage := .anechoicRunning, config := some boot, anechoicPin := some "later-prose-stg" }
+      { stage := .anechoicRunning, config := some boot, anechoicPin := some "later-prose-stg",
+        publishedAtomStage := some "fresh-stg" }
     let input : FormalInput := ⟨scope, "build", boot.manifest, "fresh-stg", ⟨"manifests", "templates", "identities", "declarations"⟩⟩
     let witness : FormalStartWitness := ⟨fresh, freshBasis.processor, boot.database, "attempt"⟩
     let (ready, started) := beginQueuedFormal state input pending witness

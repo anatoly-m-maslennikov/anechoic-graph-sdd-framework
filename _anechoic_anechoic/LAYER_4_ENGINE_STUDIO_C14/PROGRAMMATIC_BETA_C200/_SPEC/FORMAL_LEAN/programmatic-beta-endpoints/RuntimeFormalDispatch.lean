@@ -18,6 +18,7 @@ structure IssuedTrigger where
   request : Request
   attempt_id : Nat
   projection : AtomProjectionCommit
+  work : FormalWork
   deriving DecidableEq
 
 structure Queue where
@@ -90,13 +91,14 @@ private def matches_owner (boot : BootInput) (issued : IssuedTrigger) (witness :
     witness.invocation.trigger == .inputChange &&
     witness.owner == builder issued.request.kind && witness.invocation.basis.project == boot.scope.project &&
     witness.invocation.basis.generationPins == [issued.projection.request.anechoicGeneration] &&
-    witness.invocation.basis.formalInputs.any (·.manifest == issued.projection.request.manifest) &&
+    witness.invocation.basis.formalInputs ==
+      some ⟨issued.projection.request.manifest, issued.work⟩ &&
     confirmsFormalStart boot witness.invocation witness
 
 private def handoff_trigger (queue : Queue) (boot : BootInput) (request : Request)
-    (projection : AtomProjectionCommit)
+    (projection : AtomProjectionCommit) (work : FormalWork)
     (handoff : Component → IssuedTrigger → Handoff) (trace : String) : DispatchReply :=
-  let issued := ⟨request, queue.next_id, projection⟩
+  let issued := ⟨request, queue.next_id, projection, work⟩
   let consumed := { queue with pending := queue.pending.drop 1, next_id := queue.next_id + 1 }
   let waiting := { consumed with in_flight := some issued }
   let unknown := DispatchReply.mk waiting (.error (.internal_error (.builder_dispatch_unknown issued.attempt_id) trace))
@@ -109,13 +111,21 @@ private def handoff_trigger (queue : Queue) (boot : BootInput) (request : Reques
     ⟨consumed, .error (.internal_error (.builder_dispatch_refused issued.attempt_id) trace)⟩
   | .unknown => unknown
 
+private def expected_work (state : RuntimeState) (kind : FormalKind) : Option FormalWork :=
+  match state.formalBuild, kind with
+  | .modelNext input, .model => some (.model input.hashes.modelManifests input.hashes.templates)
+  | .structureNext input model, .structureIdentity => some (.structure model input.hashes.componentIdentities)
+  | .architectureNext input model structurePin, .architecture =>
+    some (.architecture model structurePin input.hashes.architectureDeclarations)
+  | _, _ => none
+
 def dispatch_owned_trigger (state : RuntimeState) (projection : AtomProjectionCommit) (queue : Queue)
     (handoff : Component → IssuedTrigger → Handoff) (trace : String) (request : Request) : DispatchReply :=
-  match state.config with
-  | some boot =>
-    if admits_dispatch state projection queue request then handoff_trigger queue boot request projection handoff trace
+  match state.config, expected_work state request.kind with
+  | some boot, some work =>
+    if admits_dispatch state projection queue request then handoff_trigger queue boot request projection work handoff trace
     else ⟨queue, .error (.invalid_input "Trigger is not dispatchable for this Project")⟩
-  | none => ⟨queue, .error (.invalid_input "Invalid Project scope")⟩
+  | _, _ => ⟨queue, .error (.invalid_input "Trigger is not dispatchable for this Project")⟩
 
 def settle_owned_trigger (boot : BootInput) (queue : Queue)
     (settled : Anechoic.CanonAttempt.Terminal) : Option Queue := do

@@ -215,4 +215,17 @@ structure ImplementationStart where
   coverageCursor : String
   deriving DecidableEq, Repr
 
+namespace Endpoint
+
+structure AtomProjectionRequest where
+  scope : RuntimeScope
+  jobId : String
+  anechoicGeneration : String
+  manifest : String
+  model : String
+  bootstrapVersion : Option String := none
+  deriving DecidableEq, Repr
+
+end Endpoint
+
 end Anechoic.Programmatic
