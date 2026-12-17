@@ -19,11 +19,10 @@ write_sql
 ## Identity
 
 ```lean
-import DbAdapterContract
-import RuntimeEntries
-import StorageContract
+import C209
 
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
+open Anechoic.LocalDatabase Anechoic.DbAdapter.Solution
 
 def entryIdentity : EntryIdentity := ⟨.dbAdapter, "write_sql", .endpoint⟩
 ```
@@ -47,6 +46,7 @@ def entryContract (binding : Anechoic.LocalDatabase.LocalBinding) :=
 
 ```lean
 @[solution_function]
-def write_sql : Option (List Step) :=
-  (storageEntries.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
+def write_sql (exchange : Exchange) (server : ServerCalls) (request : TransactionRequest) :
+    DatabaseReply CommitReceipt :=
+  write_on_server exchange server request
 ```

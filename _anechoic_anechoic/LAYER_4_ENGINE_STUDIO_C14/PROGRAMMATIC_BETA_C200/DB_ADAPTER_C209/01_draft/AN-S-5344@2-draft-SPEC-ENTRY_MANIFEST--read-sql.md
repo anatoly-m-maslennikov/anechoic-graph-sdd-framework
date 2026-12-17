@@ -19,11 +19,10 @@ read_sql
 ## Identity
 
 ```lean
-import DbAdapterContract
-import RuntimeEntries
-import StorageContract
+import C209
 
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
+open Anechoic.LocalDatabase Anechoic.DbAdapter.Solution
 
 def entryIdentity : EntryIdentity := ⟨.dbAdapter, "read_sql", .endpoint⟩
 ```
@@ -34,9 +33,9 @@ Run one scoped read through the DB Adapter.
 
 ## Contract declaration
 
-Use `database_unavailable` for an inaccessible database, `table_read_failed`
-for a failed read with a known table, and `unexpected_table_structure`
-when the observed structure differs from the declared expectation.
+Forward a table-specific error when the DB Server supplies that evidence.
+Check that each row fits the returned columns. The caller compares those
+columns with its declared table structure.
 
 ```lean
 def entryContract (binding : Anechoic.LocalDatabase.LocalBinding) :=
@@ -47,6 +46,6 @@ def entryContract (binding : Anechoic.LocalDatabase.LocalBinding) :=
 
 ```lean
 @[solution_function]
-def read_sql : Option (List Step) :=
-  (storageEntries.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
+def read_sql (exchange : Exchange) (server : ServerCalls) (request : ReadRequest) : DatabaseReply QueryRows :=
+  read_on_server exchange server request
 ```

@@ -19,11 +19,10 @@ health
 ## Identity
 
 ```lean
-import DbServerContract
-import RuntimeEntries
-import ErrorPolicy
+import C202
 
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
+open Anechoic.LocalDatabase Anechoic.DbServer.Solution
 
 def entryIdentity : EntryIdentity := ⟨.dbServer, "health", .endpoint⟩
 ```
@@ -43,6 +42,6 @@ def entryContract (binding : Anechoic.LocalDatabase.LocalBinding) :=
 
 ```lean
 @[solution_function]
-def health : Option (List Step) :=
-  (storageEntries.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
+def health (exchange : Exchange) (native : NativeOperations) (_ : Unit) : DatabaseReply StartupHealth :=
+  reply (.ok (observe_readiness exchange native))
 ```

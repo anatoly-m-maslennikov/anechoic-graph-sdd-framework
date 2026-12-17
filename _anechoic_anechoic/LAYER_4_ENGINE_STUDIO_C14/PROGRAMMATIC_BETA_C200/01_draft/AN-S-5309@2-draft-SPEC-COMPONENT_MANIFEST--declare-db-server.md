@@ -60,6 +60,10 @@ fails if that path already exists. `open_database` opens an existing
 database in the requested RO or RW mode and returns a connection for
 that path and server instance. The server enforces the connection mode.
 
+If the new database is confirmed and cleanup fails, report
+`create_cleanup_failed` with the creation receipt. Keep the created
+database at the requested path.
+
 `execute_query` takes one read-only SQL statement and its parameters
 in RO mode. In RW mode it takes a nonempty, ordered batch of SQL
 statements. A successful write returns a receipt after DuckDB confirms
@@ -107,13 +111,15 @@ reply corresponds to the request that produced it.
 
 ## Solution
 
-```lean
-import Manifest
+Each Endpoint has its own Solution function below. Use the native
+create result or the open result for the requested mode before producing
+a receipt. Route RO requests to the native read and RW requests to the
+native transaction on the admitted connection.
 
-open Anechoic.Programmatic
-
-def componentSolution := (manifest .dbServer).solution
-```
+Classify invalid SQL as caller input only when DuckDB identifies the
+input error and the operation has no committed effects. Return native
+operation failures with their typed cause and trace. Return commit
+success only for a receipt matching the connection and transaction ID.
 
 ### Startup
 

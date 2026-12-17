@@ -100,13 +100,14 @@ end Anechoic.DbAdapter
 
 ## Solution
 
-```lean
-import Manifest
+The Endpoint Solutions below dispatch once to C202. Use the server
+instance and invocation ID to correlate the response. Forward a
+correlated typed error and its warnings. Validate the returned value
+against the admitted path, connection, or transaction where applicable.
 
-open Anechoic.Programmatic
-
-def componentSolution := (manifest .dbAdapter).solution
-```
+For create and write, keep the outcome unknown when dispatch was
+possible and the transport supplies no valid terminal reply. Return a
+server-unavailable error when the transport proves it did not dispatch.
 
 ## Exact Spec references
 

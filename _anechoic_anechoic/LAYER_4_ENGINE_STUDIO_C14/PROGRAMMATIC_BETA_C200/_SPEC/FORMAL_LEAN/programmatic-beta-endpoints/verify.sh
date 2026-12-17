@@ -111,19 +111,26 @@ check_entry_manifest() {
     "$lean" --root="$scratch" -DwarningAsError=true "$scratch/$entry_module.lean"
 }
 
+for module in C202 C209; do
+    "$lean" -DwarningAsError=true -o "$scratch/$module.olean" "$module.lean"
+    set -- "$@" "$module.lean"
+done
 for entry in "$project"/DB_SERVER_C202/01_draft/AN-S-53[34][019]@2-draft-SPEC-ENTRY_MANIFEST--*.md \
     "$project"/DB_SERVER_C202/01_draft/AN-S-5418@1-draft-SPEC-ENTRY_MANIFEST--health.md; do
     module="c202_${entry##*--}"
-    check_entry_manifest "$entry" "${module%.md}"
+    check_entry_manifest "$entry" "${module%.md}" component_endpoint
     set -- "$@" "$scratch/${module%.md}.lean"
 done
 for entry in "$project"/DB_ADAPTER_C209/01_draft/AN-S-534[2-6]@2-draft-SPEC-ENTRY_MANIFEST--*.md; do
     module="c209_${entry##*--}"
-    check_entry_manifest "$entry" "${module%.md}"
+    check_entry_manifest "$entry" "${module%.md}" component_endpoint
     set -- "$@" "$scratch/${module%.md}.lean"
 done
 set -- "$@" "$contract_modules/LocalDatabase.lean" "$contract_modules/DbServerContract.lean" \
-    "$contract_modules/DbAdapterContract.lean"
+    "$contract_modules/DbAdapterContract.lean" "$contract_modules/DatabaseSolutionSteps.lean" \
+    "$contract_modules/DbServerSolution.lean" "$contract_modules/DbAdapterSolution.lean" \
+    "$contract_modules/DatabaseSolutionFixtures.lean" "$contract_modules/DatabaseSolutionChecks.lean"
+printf '%s\n' 'PASS C202 and C209 Endpoint Solution bindings and settlement checks'
 
 c213_manifest="$project/PROCESSORS_C204/01_draft/AN-S-5320@2-draft-SPEC-COMPONENT_MANIFEST--declare-project-model.md"
 c213_endpoint="$project/PROCESSORS_C204/PROJECT_MODEL_C213/01_draft/AN-S-5359@2-draft-SPEC-ENTRY_MANIFEST--build-model.md"

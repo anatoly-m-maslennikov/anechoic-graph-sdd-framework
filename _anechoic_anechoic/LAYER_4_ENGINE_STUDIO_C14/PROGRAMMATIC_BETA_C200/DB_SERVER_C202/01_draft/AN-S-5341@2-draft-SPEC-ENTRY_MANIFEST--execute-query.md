@@ -19,11 +19,10 @@ execute_query
 ## Identity
 
 ```lean
-import DbServerContract
-import RuntimeEntries
-import ErrorPolicy
+import C202
 
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
+open Anechoic.LocalDatabase Anechoic.DbServer.Solution
 
 def entryIdentity : EntryIdentity := ⟨.dbServer, "execute_query", .endpoint⟩
 ```
@@ -43,6 +42,9 @@ def entryContract (binding : Anechoic.LocalDatabase.LocalBinding) (mode : Formal
 
 ```lean
 @[solution_function]
-def execute_query : Option (List Step) :=
-  (storageEntries.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
+def execute_query (exchange : Exchange) (native : NativeOperations) (mode : FormalSpec.AccessMode) :
+    (sql_signature mode).1 → DatabaseReply (sql_signature mode).2 :=
+  match mode with
+  | .ro => fun request => reply (read_from_open_connection exchange native request)
+  | .rw => fun request => reply (commit_ordered_transaction exchange native request)
 ```

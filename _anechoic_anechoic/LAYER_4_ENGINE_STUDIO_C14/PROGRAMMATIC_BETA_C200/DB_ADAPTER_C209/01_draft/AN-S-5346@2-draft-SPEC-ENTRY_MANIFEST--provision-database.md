@@ -19,11 +19,10 @@ provision_database
 ## Identity
 
 ```lean
-import DbAdapterContract
-import RuntimeEntries
-import StorageContract
+import C209
 
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
+open Anechoic.LocalDatabase Anechoic.DbAdapter.Solution
 
 def entryIdentity : EntryIdentity := ⟨.dbAdapter, "provision_database", .endpoint⟩
 ```
@@ -43,6 +42,7 @@ def entryContract (binding : Anechoic.LocalDatabase.LocalBinding) :=
 
 ```lean
 @[solution_function]
-def provision_database : Option (List Step) :=
-  (storageEntries.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
+def provision_database (exchange : Exchange) (server : ServerCalls) (database : DatabasePath) :
+    DatabaseReply CreatedDatabase :=
+  provision_on_server exchange server database
 ```

@@ -39,6 +39,14 @@ Map Programmatic Beta Studio from the compiled Model, Project Structure, and For
 4. Map the checked Endpoints to the real code. Pin the exact source regions and distinguish implemented paths from fixture or partial paths.
 5. Record what is missing, what can be removed, what needs a fix, and what needs a rewrite. Cite the Contract and source evidence. Use these dispositions to select the implementation work for the stage.
 
+### Implementation roadmap
+
+1. **Local database boundary.** Bind C202 health, create, open and execute to the Rust DB Server. Bind the five C209 operations to those calls in the shared Python Adapter. Reuse compatible DuckDB and socket code. Verify in two disposable databases that exclusive create, RO and RW opens, parameterized reads, native transaction settlement, and reply correlation match the Contracts. Check loss after dispatch, creation with a cleanup failure, and refusal with no effects.
+2. **Foreground bootstrap.** Bind C201 startup to C210 input reads and the verified C202/C209 boundary. Open all enabled Project databases before C204 installs their catalogs and C213 publishes the shipped Model. Bind the shared watcher, C211 staging, and C217 Atom Projection in that order. Verify the ready receipt against the staged batch and committed Atom projection in the same database.
+3. **Canon builders.** Run Model, Structure and Formal Spec in dependency order where Runtime detects changed formal sections. Verify the committed outputs and applied hashes. Check that an invalid Manifest yields a warning and that an operational failure preserves the last confirmed effects.
+4. **MVP lifecycle through MCP.** Bind the two C218 tools through C206 and C207. Use a disposable Project to verify create, edit, and status change, including the file and staged readbacks and a refusal that leaves the files unchanged.
+5. **Remaining Beta Studio.** Review the next stage by the same procedure. Start with the Implementation Loader and As-Is publication, then bind Spec–Realization evidence and the remaining lifecycle and Console capabilities under their own Contracts.
+
 ### Finalize the Model Engine formal Spec pilot
 
 Use [C213's Component Draft](../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/01_draft/AN-S-5320@2-draft-SPEC-COMPONENT_MANIFEST--declare-project-model.md) and [the `build_model` Endpoint](../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/PROJECT_MODEL_C213/01_draft/AN-S-5359@2-draft-SPEC-ENTRY_MANIFEST--build-model.md) as the review basis.

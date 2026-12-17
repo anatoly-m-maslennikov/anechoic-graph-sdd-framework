@@ -80,6 +80,7 @@ inductive Fault where
   | database_missing (database : DatabasePath)
   | database_already_exists (database : DatabasePath)
   | create_failed (database : DatabasePath)
+  | create_cleanup_failed (created : CreatedDatabase)
   | create_outcome_unknown (database : DatabasePath)
   | open_failed (database : DatabasePath)
   | read_failed (database : DatabasePath)

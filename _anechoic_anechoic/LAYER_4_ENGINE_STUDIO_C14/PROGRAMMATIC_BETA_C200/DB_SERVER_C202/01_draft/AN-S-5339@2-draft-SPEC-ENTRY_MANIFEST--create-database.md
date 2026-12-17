@@ -19,11 +19,10 @@ create_database
 ## Identity
 
 ```lean
-import DbServerContract
-import RuntimeEntries
-import ErrorPolicy
+import C202
 
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
+open Anechoic.LocalDatabase Anechoic.DbServer.Solution
 
 def entryIdentity : EntryIdentity := ⟨.dbServer, "create_database", .endpoint⟩
 ```
@@ -43,6 +42,7 @@ def entryContract (binding : Anechoic.LocalDatabase.LocalBinding) :=
 
 ```lean
 @[solution_function]
-def create_database : Option (List Step) :=
-  (storageEntries.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
+def create_database (exchange : Exchange) (native : NativeOperations) (database : DatabasePath) :
+    DatabaseReply CreatedDatabase :=
+  reply (create_at_unoccupied_path exchange native database)
 ```
