@@ -13,6 +13,7 @@ inductive Failure where
   | invalid_capture
   | wrong_snapshot
   | projection_failed
+  | projection_shape (diagnostic : String)
   | wrong_database_request
   | required_request_refused (diagnostic : String)
   | invalid_schema_bundle

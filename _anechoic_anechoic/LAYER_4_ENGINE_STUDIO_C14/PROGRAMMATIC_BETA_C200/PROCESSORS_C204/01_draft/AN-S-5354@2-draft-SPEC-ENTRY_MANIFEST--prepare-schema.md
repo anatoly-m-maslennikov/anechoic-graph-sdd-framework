@@ -19,8 +19,9 @@ prepare_schema
 
 ## Purpose
 
-Install the Stage 1 Project database catalog from owning Components'
-Table DDL and View DDL Manifests. Return a commit receipt for exactly those tables and views.
+Install the fixed Stage 1 Project tables from the owners' Table DDL
+Manifests. The receipt lists those tables. C217 owns the Model-based Atom
+table and its Current formal hash view.
 
 ## Identity
 
@@ -49,7 +50,7 @@ def entryContract (binding : FormalSpec.Api.IpcBinding) := Anechoic.SchemaInstal
 
 ```lean
 /-
-Check the installed bundle against the ordered Stage 1 table and view set.
+Check the installed bundle against the ordered set of fixed Stage 1 tables.
 Build one ordered transaction from the exact owner DDL. Verify the DuckDB
 catalog definitions against the installed bundle inside that transaction.
 An existing matching catalog can settle without replacing its objects.

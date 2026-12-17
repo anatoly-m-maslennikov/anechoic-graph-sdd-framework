@@ -13,7 +13,7 @@ STAGE_ONE_OWNERS = {
 }
 
 
-def definitions(project: Path) -> list[tuple[str, str, bool, str]]:
+def definitions(project: Path, *, projection: bool = False) -> list[tuple[str, str, bool, str]]:
     rows = {}
     for template in ("TABLE", "VIEW"):
         for path in sorted(project.rglob(f"*-SPEC-{template}_DDL--*.md")):
@@ -29,14 +29,18 @@ def definitions(project: Path) -> list[tuple[str, str, bool, str]]:
             if not sep or not block or f"  template: {template.lower()}_ddl\n" not in prefix:
                 raise ValueError(f"{path}: expected one {template} DDL block")
             statement = block[1]
-            target = re.match(rf"CREATE {template} IF NOT EXISTS ([a-z_]+)\.([a-z_]+)[\s(]", statement)
+            target = re.match(rf"CREATE {template}(?: IF NOT EXISTS)? ([a-z_]+)\.([a-z_]+)[\s(]", statement)
             if not target or target[1] not in STAGE_ONE_OWNERS:
                 raise ValueError(f"{path}: expected named Stage 1 object")
             schema, name = target.groups()
             owner, owners = STAGE_ONE_OWNERS[schema]
             if component_id not in owners or f"{schema}.{name}" in rows:
                 raise ValueError(f"{path}: foreign owner or duplicate object")
-            rows[f"{schema}.{name}"] = (owner, name, template == "VIEW", statement)
+            is_projection = (schema, name) == ("atom_processor", "mrt_current_hashes")
+            if is_projection and (component_id != 217 or template != "VIEW"):
+                raise ValueError(f"{path}: expected the C217 view")
+            if projection == is_projection:
+                rows[f"{schema}.{name}"] = (owner, name, template == "VIEW", statement)
     return [rows[name] for name in sorted(rows)]
 
 
@@ -83,7 +87,7 @@ def lean_fixture(rows: list[tuple[str, str, bool, str]], reflection: dict[tuple[
         for owner, name, view, statement, definition in reflected
     )
     return f"""open Anechoic.SchemaInstallation (ObjectDefinition)
-open Anechoic.Programmatic.Endpoint (acceptsStageOneSchema stageOneDataCatalog)
+open Anechoic.Programmatic.Endpoint (acceptsStageOneSchema stageOneStartupCatalog)
 
 private def owner_ddl : List ObjectDefinition := [
   {items}]
@@ -91,17 +95,24 @@ private def owner_ddl : List ObjectDefinition := [
 #guard acceptsStageOneSchema (owner_ddl.map (·.object))
 
 private def fixture_catalog : InstalledCatalog :=
-  ⟨"stage-one", "{basis}", stageOneDataCatalog.filterMap fun object =>
+  ⟨"stage-one", "{basis}", stageOneStartupCatalog.filterMap fun object =>
     owner_ddl.find? (·.object == object)⟩
 """
 
 
 if __name__ == "__main__":
-    rows = definitions(Path(sys.argv[1]))
+    project = Path(sys.argv[1])
+    if sys.argv[2:] == ["--hash-view"]:
+        ((_, _, _, statement),) = definitions(project, projection=True)
+        print("namespace Anechoic.AtomPublication")
+        print(f"def current_formal_hash_view : String := {lean_literal(statement)}")
+        print("end Anechoic.AtomPublication")
+        raise SystemExit(0)
+    rows = definitions(project)
     if sys.argv[2:] == ["--duckdb"]:
         reflection = reflected_sql(rows)
     elif not sys.argv[2:]:
         reflection = {(owner, name): statement for owner, name, _, statement in rows}
     else:
-        raise SystemExit("usage: stage_one_ddl.py PROJECT [--duckdb]")
+        raise SystemExit("usage: stage_one_ddl.py PROJECT [--duckdb | --hash-view]")
     sys.stdout.write(lean_fixture(rows, reflection))

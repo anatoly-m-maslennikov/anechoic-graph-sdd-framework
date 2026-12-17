@@ -1,6 +1,6 @@
 open FormalSpec Anechoic.Foreground Anechoic.SchemaInstallation
 open Anechoic.LocalDatabase (Connection TransactionRequest CommitReceipt DatabaseReply)
-open Anechoic.Programmatic.Endpoint (dataCatalog stageOneDataCatalog)
+open Anechoic.Programmatic.Endpoint (dataCatalog stageOneStartupCatalog)
 
 private def fixture_database : ProjectDatabase :=
   ⟨⟨"project", "runtime", "instance"⟩, ⟨⟨"/project/atoms.duckdb"⟩, "db-server", "writer"⟩⟩
@@ -10,10 +10,10 @@ private def fixture_request : PrepareRequest :=
 
 private def exact_stage_one_transaction (request : TransactionRequest) : Bool :=
   let statements := request.first :: request.rest
-  (statements.take 20).map (·.sql) == [
+  (statements.take 18).map (·.sql) == [
     "CREATE SCHEMA IF NOT EXISTS anechoic_loader;", "CREATE SCHEMA IF NOT EXISTS atom_processor;",
     "CREATE SCHEMA IF NOT EXISTS canon;"] ++ fixture_catalog.definitions.map (·.statement) &&
-  statements.length == 21 && (statements.getLast?).any (·.sql.startsWith "WITH expected") &&
+  statements.length == 19 && (statements.getLast?).any (·.sql.startsWith "WITH expected") &&
   statements.all (·.parameters.isEmpty)
 
 private def fixture_commit (request : TransactionRequest) : DatabaseReply CommitReceipt :=
@@ -25,7 +25,7 @@ private def fixture_commit (request : TransactionRequest) : DatabaseReply Commit
   match outcome.result with
   | .error _ => false
   | .ok ready =>
-    ready.objects == stageOneDataCatalog &&
+    ready.objects == stageOneStartupCatalog &&
     ready.database_commit.connection == fixture_database.writer &&
     ready.database_commit.transaction_id == "prepare/schema" &&
     outcome.confirmed_effects.length == 1 &&

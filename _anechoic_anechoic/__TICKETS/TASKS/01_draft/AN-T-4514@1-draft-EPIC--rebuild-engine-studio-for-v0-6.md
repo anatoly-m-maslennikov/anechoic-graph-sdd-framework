@@ -71,6 +71,8 @@ Map Programmatic Beta Studio from the compiled Model, Project Structure, and For
 
    C201 compares Current and Last handled in one Project snapshot. Prose changes and revision numbers do not trigger a builder when the formal hashes agree. Queue one trigger per changed builder. Dispatch requires the selected builder's durable start receipt for the same attempt. Keep uncertain dispatches fenced until owner settlement.
 
+   C211 stages independently while C217 and C213 read committed snapshots. C213 reads Project Model manifests from `atom_processor.mrt_atoms` after C217 validates them. C213 computes SHA-256 over the full applicable Model and resolved Templates. If that hash differs from the committed Atom projection, retain the staged generation and queue C217 against the new hash. Structure and Formal Spec consume the matching projection. A later staging generation can queue separately.
+
    Close the builder side of that receipt in C213, C214, and C215. Bind the attempt's start record and terminal update to one identity in `canon.ops_canon_attempts`. Verify that a restart cannot replay an unresolved attempt. The public build command still supplies a trigger. The builder reads its own published inputs.
 4. **MVP lifecycle through MCP.** Bind the two C218 tools through C206 and C207. Forward the selected Tool's own result or typed error. Check the Project folder, session and exchange correlation with CodexHook. Check loss after dispatch and refusal before dispatch. Keep Project readiness separate from transport health.
 
@@ -93,6 +95,8 @@ C213 reads `atom_processor.mrt_atoms`, which C217 initially publishes from stage
 
 Pin the required published Atom columns and the mapping from one DB snapshot to C213's `ActiveModelManifest` inputs. Include exact revision and source, the module name, Template, Active status, Header validity, Viewpoint, body, and any declared parent dependency.
 
+Bind the [C213 compiler](../../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/PROJECT_MODEL_C213/lean_engine/verify.py) to export the complete applicable Model, including normalized validation rules, derived formulas, and resolved Templates. Use that output to compute the published SHA-256 and carry the matching commit into C201. The [foundation fixture](../../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/verify_foundation.py) still uses synthetic Manifest rows. The [Canon queries](../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/_SPEC/FORMAL_LEAN/programmatic-beta-endpoints/CanonAtomInputs.lean) have separate disposable DB evidence against C217's generated schema.
+
 Exercise valid and rejected Project Manifests, empty input, all-skipped input, and failed publication in a disposable Project database. Check the Model, Templates, Last handled hashes, attempt record, diagnostics, and caller reply against the same build. Use that verified publication as the input to the Structure processor.
 
 Include a valid formal change that produces the same Model and Templates. Check that the triggered build follows the same publication path and that Runtime treats the input as handled after success.
@@ -100,11 +104,11 @@ Include a valid formal change that produces the same Model and Templates. Check 
 ### Complete and review the Stage 1 formal Spec
 
 - Check C202 and C209's nine database Endpoints, connection ownership, typed errors and native settlement.
-- Check C201 startup, readiness, watcher and builder triggers with C204 catalog installation and the typed C211 and C217 foreground handoff. Use the Stage 1 DDL set. It contains sixteen owner Table DDL Manifests and the Current formal hash View DDL in the ANECHOIC Loader, Atom Processor, and Canon schemas. C201 selects that catalog at startup. C204 submits the ordered owner DDL and an exact DuckDB definition check in one transaction. Test both fresh and compatible reopened databases. Keep the native definition receipt tied to the DB Server build that supplies DuckDB.
+- Check C201 startup, readiness, watcher and builder triggers with C204 catalog installation and the typed C211 and C217 foreground handoff. C204 installs and verifies the fifteen fixed Stage 1 tables. C217 publishes the generated Atom table and its hash view in one transaction. Check fresh and compatible reopened databases. Tie native definition evidence to the DB Server's DuckDB build.
 - Use the canonical published Atom columns defined in
-  [AN-S-5866](../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/ATOM_AND_RELATION_PROJECTION_C217/01_draft/AN-S-5866@1-draft-SPEC-TABLE_DDL--define-published-atom-columns.md).
+  [AN-S-5866](../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/ATOM_AND_RELATION_PROJECTION_C217/01_draft/AN-S-5866@1-draft-SPEC-DECISION--generate-published-atom-columns.md).
 - Generate the flattened `mrt_atoms` schema from the effective Model and resolved Templates. Keep the revision key at `Header.Identity.ID` and `Header.Revision.version`. Generate authored and derived Relation columns from the admitted catalog.
-- Bind C217's generated schema, rows, and Current formal hash view to the same committed Model basis. Move these two objects out of C204's fixed startup installation. Verify fresh startup, a Model extension, a failed refresh, and the named publication inputs for C213, C214, and C215.
+- Bind C217's generated schema, rows, and Current formal hash view to the same committed Model basis. Verify fresh startup, a Model extension, a failed refresh, and the named publication inputs for C213, C214, and C215.
 - Complete C210's RO file reads for startup and capture, and its RW operations for the Atom Revision Lifecycle Tools. Preserve the verified readback and the exact prefix of completed edits on failure.
 - Check the C213 bootstrap and Canon builder sequence through C214 and C215 against the published table interfaces and the declared Runtime triggers.
 - Check C218's create or edit and change-status Endpoints through C206 and C207. Stage 1 covers the lifecycle tool catalog, invocation and service health. Keep Console work and the other tool families in Stage 2.

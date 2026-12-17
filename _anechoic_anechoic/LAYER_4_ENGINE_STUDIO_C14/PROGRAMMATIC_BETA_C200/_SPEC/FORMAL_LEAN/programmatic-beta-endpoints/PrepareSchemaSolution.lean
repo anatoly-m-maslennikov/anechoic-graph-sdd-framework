@@ -5,7 +5,7 @@ namespace Anechoic.SchemaInstallation
 open FormalSpec Anechoic.Foreground
 open Anechoic.LocalDatabase (CommitReceipt DatabaseReply SqlStatement TransactionRequest)
 open Anechoic.Programmatic (RuntimeScope)
-open Anechoic.Programmatic.Endpoint (DataObject stageOneDataCatalog)
+open Anechoic.Programmatic.Endpoint (DataObject stageOneStartupCatalog atomPublicationCatalog)
 
 structure ObjectDefinition where
   object : DataObject
@@ -59,7 +59,7 @@ def admits_installation (database : ProjectDatabase) (installed : InstalledCatal
     [request.invocation_id, request.catalog_basis, request.schema_version].all (fun field => !field.trimAscii.isEmpty)
 
 def validate_catalog (catalog : InstalledCatalog) (trace : String) : PipelineReply ValidatedCatalog :=
-  if catalog.definitions.map (·.object) == stageOneDataCatalog &&
+  if catalog.definitions.map (·.object) == stageOneStartupCatalog &&
       catalog.definitions.all (fun entry =>
         !entry.statement.trimAscii.isEmpty && !entry.reflected_sql.trimAscii.isEmpty) then .ok ⟨catalog⟩
   else .failure (.internal_error .invalid_schema_bundle trace)
@@ -70,20 +70,25 @@ private def sql_literal (value : String) : String :=
 private def compare_catalog (definitions : List ObjectDefinition) (schemas : List String) : SqlStatement :=
   let schema_filter := " WHERE database_name = current_database() AND schema_name IN (" ++
     String.intercalate ", " (schemas.map sql_literal) ++ ")"
+  let managed := atomPublicationCatalog.map fun object =>
+    "(" ++ sql_literal object.qualifiedName ++ ", " ++ sql_literal (if object.isView then "view" else "table") ++ ")"
   let values := definitions.map fun entry =>
     "(" ++ String.intercalate ", " ([entry.object.qualifiedName,
       if entry.object.isView then "view" else "table", entry.reflected_sql].map sql_literal) ++ ")"
   ⟨"WITH expected(name, kind, definition) AS (VALUES " ++ String.intercalate ", " values ++
-    "), observed AS (" ++
+    "), managed(name, kind) AS (VALUES " ++ String.intercalate ", " managed ++
+    "), all_owned AS (" ++
     "SELECT schema_name || '.' || table_name, 'table', sql FROM duckdb_tables()" ++ schema_filter ++
     " UNION ALL SELECT schema_name || '.' || view_name, 'view', sql FROM duckdb_views()" ++ schema_filter ++
+    "), observed AS (SELECT * FROM all_owned AS object(name, kind, definition) " ++
+    "WHERE NOT EXISTS (SELECT 1 FROM managed WHERE managed.name = object.name AND managed.kind = object.kind)" ++
     "), mismatch AS ((SELECT * FROM expected EXCEPT ALL SELECT * FROM observed) UNION ALL " ++
     "(SELECT * FROM observed EXCEPT ALL SELECT * FROM expected)) " ++
     "SELECT CASE WHEN EXISTS (SELECT 1 FROM mismatch) " ++
     "THEN error('Unexpected Stage 1 catalog definition') ELSE true END;", []⟩
 
 def catalog_statements (validated : ValidatedCatalog) : List SqlStatement :=
-  let schemas := (stageOneDataCatalog.map (·.owner.schema)).eraseDups
+  let schemas := (stageOneStartupCatalog.map (·.owner.schema)).eraseDups
   let definitions := validated.catalog.definitions
   schemas.map (fun schema => ⟨"CREATE SCHEMA IF NOT EXISTS " ++ schema ++ ";", []⟩) ++
     definitions.map (fun entry => ⟨entry.statement, []⟩) ++ [compare_catalog definitions schemas]

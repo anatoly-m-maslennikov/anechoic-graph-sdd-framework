@@ -18,7 +18,9 @@ Define published Model columns
 
 ## Purpose
 
-Store a compiled Model and its publication basis. Publish the Model and resolved Templates in one database transaction.
+Store the compiled Model. Use the SHA-256 of the full applicable Model and
+resolved Templates as the publication basis. Publish both in one database
+transaction.
 
 ## Formal DDL
 

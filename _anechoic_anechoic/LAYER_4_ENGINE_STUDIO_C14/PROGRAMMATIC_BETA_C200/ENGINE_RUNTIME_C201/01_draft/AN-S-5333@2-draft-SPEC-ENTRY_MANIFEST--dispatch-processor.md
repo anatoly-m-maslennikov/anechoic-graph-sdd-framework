@@ -19,7 +19,8 @@ dispatch_processor
 
 ## Purpose
 
-Send one queued Project trigger to the matching builder. The builder accepts the same attempt ID and reads its input Manifests. A lost acceptance leaves that attempt in flight.
+Send one queued Project trigger to the matching builder. The builder accepts the same attempt ID and reads its input Manifests
+from the committed Atom projection that Runtime admitted. A lost acceptance leaves that attempt in flight.
 
 ## Identity
 
@@ -45,8 +46,8 @@ def entryContract (binding : Api.IpcBinding) :
 
 ```lean
 @[solution_function]
-def dispatch_processor (state : RuntimeState) (queue : Queue)
+def dispatch_processor (state : RuntimeState) (projection : Anechoic.Programmatic.Endpoint.AtomProjectionCommit) (queue : Queue)
     (handoff : Component → IssuedTrigger → Handoff) (trace : String)
     (request : Request) : DispatchReply :=
-  dispatch_owned_trigger state queue handoff trace request
+  dispatch_owned_trigger state projection queue handoff trace request
 ```

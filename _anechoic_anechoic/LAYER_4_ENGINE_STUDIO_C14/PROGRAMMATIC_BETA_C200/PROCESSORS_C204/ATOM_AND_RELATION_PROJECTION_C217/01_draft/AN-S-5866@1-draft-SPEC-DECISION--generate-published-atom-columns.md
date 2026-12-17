@@ -5,7 +5,7 @@ container:
   component: C217
 tier: 2
 context:
-  template: table_ddl
+  template: DECISION
   viewpoint: SWE
 state:
   status: draft
@@ -32,21 +32,8 @@ under one Model basis. C204's startup installer owns the fixed part of
 the Stage 1 catalog. Coordinate the cutover with failure handling and
 the three Canon readers.
 
-## Formal DDL
+## Claim
 
-This block is the existing fixed-catalog test fixture. The generated
-DDL replaces it when C217 owns schema publication. See the
-[Lean generator](../../../_SPEC/FORMAL_LEAN/programmatic-beta-endpoints/PublishedAtomSchema.lean).
-
-```sql
-CREATE TABLE IF NOT EXISTS atom_processor.mrt_atoms (
-    id VARCHAR NOT NULL,
-    version UBIGINT NOT NULL CHECK (version > 0),
-    name VARCHAR NOT NULL,
-    path VARCHAR NOT NULL,
-    header JSON NOT NULL,
-    content JSON NOT NULL,
-    relations JSON NOT NULL,
-    PRIMARY KEY (id, version)
-);
-```
+The [Lean generator](../../../_SPEC/FORMAL_LEAN/programmatic-beta-endpoints/PublishedAtomSchema.lean)
+emits the physical Table DDL for the admitted Model. C217 executes
+that DDL and publishes the corresponding rows in the same transaction.

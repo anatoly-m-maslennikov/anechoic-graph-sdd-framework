@@ -2,8 +2,12 @@ open Anechoic.Programmatic Anechoic.Programmatic.RuntimeFormalDispatch
 open Anechoic.Programmatic.Endpoint (FormalKind)
 
 private def ready_state : RuntimeState := (run shipped startupInput {} bootstrapReady).getD {}
-private def queue : Queue := ⟨runtimeScope, [.model, .structureIdentity], none, 5⟩
+private def queue : Queue := ⟨runtimeScope, [.model, .structureIdentity], none, 5, none⟩
 private def request : Request := ⟨runtimeScope, .model⟩
+
+private def published : Anechoic.Programmatic.Endpoint.AtomProjectionCommit :=
+  ⟨⟨runtimeScope, "atom-projection", ready_state.anechoicPin.getD "", startupInput.manifest,
+    startupInput.shippedModel, none⟩, .atomProjection, "atom-generation"⟩
 
 #guard (enqueue_discovered_triggers queue
     [⟨runtimeScope.project, .architecture⟩, ⟨runtimeScope.project, .model⟩]).any
@@ -11,47 +15,75 @@ private def request : Request := ⟨runtimeScope, .model⟩
 
 #guard (enqueue_discovered_triggers queue [⟨"foreign", .model⟩]).isNone
 
-private def witness (owner : Component) (issued : IssuedTrigger) : FormalStartWitness :=
-  let basis : BuildBasis := ⟨runtimeScope.project, owner, ["generation"], [], [], none⟩
-  ⟨⟨issued.request.scope, issued.attempt_id, basis, .inputChange⟩, owner, startupInput.database, "attempt-commit"⟩
+private def attempt_store : Anechoic.CanonAttempt.Store :=
+  CanonAttemptFixtures.store runtimeScope startupInput.database
+
+private def start (owner : Component) (issued : IssuedTrigger) :=
+  let invocation := CanonAttemptFixtures.invocation issued.request.scope owner issued.attempt_id
+  let basis := { invocation.basis with
+    generationPins := [issued.projection.request.anechoicGeneration]
+    formalInputs := invocation.basis.formalInputs.map
+      (fun input => { input with manifest := issued.projection.request.manifest }) }
+  Anechoic.CanonAttempt.start attempt_store "trace" { invocation with basis }
+
+private def handoff (owner : Component) (issued : IssuedTrigger) : Handoff :=
+  match (start owner issued).result with
+  | .ok receipt => .accepted receipt
+  | .error _ => .unknown
+
+private def terminal (owner : Component) (issued : IssuedTrigger) (outcome : Attempt) :=
+  (start owner issued).result.toOption.bind fun attempt =>
+    (Anechoic.CanonAttempt.settle attempt_store "trace" attempt outcome []).result.toOption
 
 #guard
-  let dispatched := _root_.dispatch_processor ready_state queue
-    (fun owner issued => .accepted (witness owner issued)) "trace" request
+  let dispatched := _root_.dispatch_processor ready_state published queue handoff "trace" request
   match dispatched.result with
   | .ok issued => dispatched.queue.pending == [.structureIdentity] &&
       dispatched.queue.in_flight == some issued && issued.attempt_id == 5 && dispatched.queue.next_id == 6 &&
-      (settle_owned_trigger dispatched.queue ⟨issued, .projectStructure, .committed⟩).isNone &&
-      (settle_owned_trigger dispatched.queue ⟨issued, .projectModel, .unknown "lost"⟩).isNone &&
-      (settle_owned_trigger dispatched.queue ⟨issued, .projectModel, .committed⟩).any (·.in_flight.isNone)
+      dispatched.queue.start_commit == some (runtimeScope.instanceId ++ "/5/canon-start/native") &&
+      (terminal .projectStructure issued .committed |>.bind
+        (settle_owned_trigger startupInput dispatched.queue)).isNone &&
+      (terminal .projectModel { issued with attempt_id := 6 } .committed |>.bind
+        (settle_owned_trigger startupInput dispatched.queue)).isNone &&
+      (terminal .projectModel issued (.unknown "lost") |>.bind
+        (settle_owned_trigger startupInput dispatched.queue)).isNone &&
+      (terminal .projectModel issued .committed |>.bind
+        (settle_owned_trigger startupInput dispatched.queue)).any (·.in_flight.isNone)
   | _ => false
 
 #guard
-  let dispatched := _root_.dispatch_processor ready_state queue (fun _ _ => .unknown) "trace" request
+  let dispatched := _root_.dispatch_processor ready_state published queue (fun _ _ => .unknown) "trace" request
   match dispatched.result with
   | .error (.internal_error (.builder_dispatch_unknown 5) "trace") =>
-    match (_root_.dispatch_processor ready_state dispatched.queue (fun _ _ => .unknown) "trace" request).result with
+    match (_root_.dispatch_processor ready_state published dispatched.queue (fun _ _ => .unknown) "trace" request).result with
     | .error (.invalid_input _) => dispatched.queue.in_flight.isSome && dispatched.queue.pending == [.structureIdentity]
     | _ => false
   | _ => false
 
 #guard
-  let got := _root_.dispatch_processor ready_state queue
-    (fun _ issued => .accepted (witness .architecture issued)) "trace" request
+  let got := _root_.dispatch_processor ready_state published queue
+    (fun _ issued => handoff .architecture issued) "trace" request
   match got.result with
   | .error (.internal_error (.builder_dispatch_unknown 5) "trace") => got.queue.in_flight.isSome
   | _ => false
 
 #guard
-  let got := _root_.dispatch_processor ready_state queue (fun _ _ => .refused_before_start) "trace" request
+  let got := _root_.dispatch_processor ready_state published queue (fun _ _ => .refused_before_start) "trace" request
   match got.result with
   | .error (.internal_error (.builder_dispatch_refused 5) "trace") =>
     got.queue.in_flight.isNone && got.queue.pending == [.structureIdentity] && got.queue.next_id == 6
   | _ => false
 
 #guard
-  let got := _root_.dispatch_processor ready_state queue (fun _ _ => .unknown) "trace"
+  let got := _root_.dispatch_processor ready_state published queue (fun _ _ => .unknown) "trace"
     { request with kind := .structureIdentity }
+  match got.result with
+  | .error (.invalid_input _) => got.queue.in_flight.isNone && got.queue.pending == queue.pending
+  | _ => false
+
+#guard
+  let stale := { published with request := { published.request with model := "foreign-model" } }
+  let got := _root_.dispatch_processor ready_state stale queue handoff "trace" request
   match got.result with
   | .error (.invalid_input _) => got.queue.in_flight.isNone && got.queue.pending == queue.pending
   | _ => false

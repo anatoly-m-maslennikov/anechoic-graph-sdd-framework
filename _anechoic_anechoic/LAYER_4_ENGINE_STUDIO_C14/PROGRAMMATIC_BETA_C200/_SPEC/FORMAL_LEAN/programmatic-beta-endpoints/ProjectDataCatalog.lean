@@ -42,15 +42,21 @@ def stageOneDataCatalog : List DataObject :=
 #guard stageOneDataCatalog.length == 17 &&
   (stageOneDataCatalog.filter (·.isView)).map DataObject.qualifiedName == ["atom_processor.mrt_current_hashes"]
 
+def atomPublicationCatalog : List DataObject :=
+  [⟨.atomProcessor, "mrt_atoms", false⟩, ⟨.atomProcessor, "mrt_current_hashes", true⟩]
+
+def stageOneStartupCatalog : List DataObject :=
+  stageOneDataCatalog.filter fun object => !atomPublicationCatalog.contains object
+
 def acceptsStageOneSchema (installed : List DataObject) : Bool :=
-  installed.length == stageOneDataCatalog.length && stageOneDataCatalog.all installed.contains
+  installed.length == stageOneStartupCatalog.length && stageOneStartupCatalog.all installed.contains
 
 def rowWriter (table : String) : Option SchemaOwner :=
   ((dataCatalog.find? fun object => object.qualifiedName == table && !object.isView)).map (·.owner)
 
 def schemaReceipt : Shape :=
   .record [("settlement", .literal "committed"), ("tables_commit", digest),
-    ("objects", .record (stageOneDataCatalog.map fun entry =>
+    ("objects", .record (stageOneStartupCatalog.map fun entry =>
       (entry.qualifiedName, .literal (if entry.isView then "view" else "table"))) [])] []
 
 def anechoicStageFields : List (String × Shape) :=
@@ -66,9 +72,10 @@ def settlesAnechoicLoad (prior outcome : AnechoicLoadAttemptStatus) : Bool :=
 def bookmarksFields : List (String × Shape) :=
   [("name", .text), ("sql", .text)]
 
-#guard acceptsStageOneSchema stageOneDataCatalog &&
-  !acceptsStageOneSchema (stageOneDataCatalog.drop 1) &&
-  !acceptsStageOneSchema dataCatalog
+#guard stageOneStartupCatalog.length == 15 && atomPublicationCatalog.all stageOneDataCatalog.contains &&
+  acceptsStageOneSchema stageOneStartupCatalog &&
+  !acceptsStageOneSchema (stageOneStartupCatalog.drop 1) &&
+  !acceptsStageOneSchema stageOneDataCatalog
 
 #guard (dataCatalog.map (·.qualifiedName)).eraseDups.length == 27 &&
   rowWriter "canon.mrt_project" == some .canon &&

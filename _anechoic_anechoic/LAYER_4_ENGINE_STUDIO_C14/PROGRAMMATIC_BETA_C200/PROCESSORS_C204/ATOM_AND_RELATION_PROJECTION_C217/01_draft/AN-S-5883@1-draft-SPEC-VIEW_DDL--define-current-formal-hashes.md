@@ -23,17 +23,18 @@ Use the active published revision and its admitted formal sections. Hash the sec
 ## Formal DDL
 
 ```sql
-CREATE VIEW IF NOT EXISTS atom_processor.mrt_current_hashes AS
+CREATE VIEW atom_processor.mrt_current_hashes AS
 SELECT
-    atom.id,
-    atom.version,
+    atom."Header.Identity.ID" AS id,
+    atom."Header.Revision.version" AS version,
     formal.key AS section,
     sha256(json_extract_string(formal.value, '$')) AS hash,
     parsed.updated_at
 FROM atom_processor.mrt_atoms AS atom
-JOIN atom_processor.int_parsed_atoms AS parsed USING (id, version)
+JOIN atom_processor.int_parsed_atoms AS parsed
+    ON parsed.id = atom."Header.Identity.ID" AND parsed.version = atom."Header.Revision.version"
 CROSS JOIN LATERAL json_each(parsed.formal_sections) AS formal
-WHERE json_extract_string(atom.header, '$.Revision.status') = 'active'
+WHERE atom."Header.Revision.status" = 'active'
   AND formal.key IN ('identity', 'contract', 'solution', 'formal_claim')
   AND json_type(formal.value) = 'VARCHAR';
 ```

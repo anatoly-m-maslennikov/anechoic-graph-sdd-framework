@@ -1,12 +1,13 @@
 import RuntimeEndpoint
+import AtomProjection
 import FormalProcessing
-import FormalAttemptHistory
+import CanonAttemptStore
 import PipelineDataFlow
 
 namespace Anechoic.Programmatic.RuntimeFormalDispatch
 
 open FormalSpec RuntimeEndpoint
-open Endpoint (FormalKind FormalTrigger formalBuilderOrder)
+open Endpoint (FormalKind FormalTrigger formalBuilderOrder AtomProjectionCommit suppliesCanonProjection)
 
 structure Request where
   scope : RuntimeScope
@@ -16,6 +17,7 @@ structure Request where
 structure IssuedTrigger where
   request : Request
   attempt_id : Nat
+  projection : AtomProjectionCommit
   deriving DecidableEq
 
 structure Queue where
@@ -23,6 +25,7 @@ structure Queue where
   pending : List FormalKind := []
   in_flight : Option IssuedTrigger := none
   next_id : Nat := 1
+  start_commit : Option String := none
 
 def enqueue_discovered_triggers (queue : Queue) (triggers : List FormalTrigger) : Option Queue :=
   if triggers.all (·.project == queue.scope.project) then
@@ -33,7 +36,7 @@ def enqueue_discovered_triggers (queue : Queue) (triggers : List FormalTrigger) 
 /-- Only the selected builder can provide its durable attempt witness.
     The witness does not attest commit of the build output. -/
 inductive Handoff where
-  | accepted (witness : FormalStartWitness)
+  | accepted (started : Anechoic.CanonAttempt.Started)
   | refused_before_start
   | unknown
 
@@ -57,7 +60,7 @@ private def dispatch_errors : Api.TypedErrorOutput DispatchReply where
       | .error cause => some (reply.queue, cause)
       | .ok _ => none
     preserves_cause := fun (_, _) => rfl }
-  witness := (⟨⟨"project", "runtime", "instance"⟩, [], none, 1⟩, .invalid_input "Invalid trigger")
+  witness := (⟨⟨"project", "runtime", "instance"⟩, [], none, 1, none⟩, .invalid_input "Invalid trigger")
 
 def contract (binding : Api.IpcBinding) : RuntimeEndpoint.Contract access where
   binding := binding
@@ -72,11 +75,13 @@ def contract (binding : Api.IpcBinding) : RuntimeEndpoint.Contract access where
   owner_effect := .dispatch_formal_trigger
 
 def solution_type (contract : RuntimeEndpoint.Contract access) : Type :=
-  RuntimeState → Queue → (Component → IssuedTrigger → Handoff) → String →
+  RuntimeState → AtomProjectionCommit → Queue → (Component → IssuedTrigger → Handoff) → String →
     contract.input.parameters → contract.output
 
-private def admits_dispatch (state : RuntimeState) (queue : Queue) (request : Request) : Bool :=
-  request.scope == queue.scope && state.foregroundReadyFor request.scope &&
+private def admits_dispatch (state : RuntimeState) (projection : AtomProjectionCommit)
+    (queue : Queue) (request : Request) : Bool :=
+  request.scope == queue.scope && request.scope == projection.request.scope &&
+    state.foregroundReadyFor request.scope && suppliesCanonProjection state projection &&
     queue.in_flight.isNone && queue.pending.head? == some request.kind &&
     queue.next_id > 0 && queue.next_id <= 18446744073709551615
 
@@ -84,38 +89,41 @@ private def matches_owner (boot : BootInput) (issued : IssuedTrigger) (witness :
   witness.invocation.id == issued.attempt_id && witness.invocation.scope == issued.request.scope &&
     witness.invocation.trigger == .inputChange &&
     witness.owner == builder issued.request.kind && witness.invocation.basis.project == boot.scope.project &&
+    witness.invocation.basis.generationPins == [issued.projection.request.anechoicGeneration] &&
+    witness.invocation.basis.formalInputs.any (·.manifest == issued.projection.request.manifest) &&
     confirmsFormalStart boot witness.invocation witness
 
 private def handoff_trigger (queue : Queue) (boot : BootInput) (request : Request)
+    (projection : AtomProjectionCommit)
     (handoff : Component → IssuedTrigger → Handoff) (trace : String) : DispatchReply :=
-  let issued := ⟨request, queue.next_id⟩
+  let issued := ⟨request, queue.next_id, projection⟩
   let consumed := { queue with pending := queue.pending.drop 1, next_id := queue.next_id + 1 }
   let waiting := { consumed with in_flight := some issued }
   let unknown := DispatchReply.mk waiting (.error (.internal_error (.builder_dispatch_unknown issued.attempt_id) trace))
   match handoff (builder request.kind) issued with
-  | .accepted witness => if matches_owner boot issued witness then ⟨waiting, .ok issued⟩ else unknown
+  | .accepted started =>
+    if matches_owner boot issued started.witness then
+      ⟨{ waiting with start_commit := some started.witness.commit }, .ok issued⟩
+    else unknown
   | .refused_before_start =>
     ⟨consumed, .error (.internal_error (.builder_dispatch_refused issued.attempt_id) trace)⟩
   | .unknown => unknown
 
-def dispatch_owned_trigger (state : RuntimeState) (queue : Queue)
+def dispatch_owned_trigger (state : RuntimeState) (projection : AtomProjectionCommit) (queue : Queue)
     (handoff : Component → IssuedTrigger → Handoff) (trace : String) (request : Request) : DispatchReply :=
   match state.config with
   | some boot =>
-    if admits_dispatch state queue request then handoff_trigger queue boot request handoff trace
+    if admits_dispatch state projection queue request then handoff_trigger queue boot request projection handoff trace
     else ⟨queue, .error (.invalid_input "Trigger is not dispatchable for this Project")⟩
   | none => ⟨queue, .error (.invalid_input "Invalid Project scope")⟩
 
-structure OwnerSettlement where
-  issued : IssuedTrigger
-  owner : Component
-  outcome : Attempt
-
-def settle_owned_trigger (queue : Queue) (settled : OwnerSettlement) : Option Queue := do
+def settle_owned_trigger (boot : BootInput) (queue : Queue)
+    (settled : Anechoic.CanonAttempt.Terminal) : Option Queue := do
   let current ← queue.in_flight
-  if current != settled.issued || settled.owner != builder current.request.kind then none
+  let witness := settled.started.witness
+  if !matches_owner boot current witness || !queue.start_commit.all (· == witness.commit) then none
   else match settled.outcome with
-    | .committed | .failed _ => some { queue with in_flight := none }
+    | .committed | .failed _ => some { queue with in_flight := none, start_commit := none }
     | .pending | .unknown _ => none
 
 end Anechoic.Programmatic.RuntimeFormalDispatch

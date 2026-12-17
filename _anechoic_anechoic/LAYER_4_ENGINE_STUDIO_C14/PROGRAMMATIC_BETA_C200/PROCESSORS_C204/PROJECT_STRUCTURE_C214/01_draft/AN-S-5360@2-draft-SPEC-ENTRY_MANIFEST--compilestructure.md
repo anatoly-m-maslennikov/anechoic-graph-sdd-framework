@@ -62,18 +62,19 @@ Compile valid Project, Component, and Endpoint identities. Report skipped
 identities and their dependents as warnings. With no usable Project,
 publish empty identity sets and the warnings.
 
-Commit the accepted identities and Last handled hashes together. Record
-the attempt and diagnostics before replying. If a step fails, end that
+Use the Canon attempt admission before execution. After the pending row
+commits, commit the accepted identities and Last handled hashes together.
+Settle the original attempt row and record its diagnostics before replying. If a step fails, end that
 build path and preserve its errors, warnings, and known effects.
 -/
 
 @[solution_function]
 def compileStructure (invocation : Invocation StructureBuilder.Basis) :
     BuildSolution invocation StructureBuilder.Candidate where
+  owner := .projectStructure
+  work := .structure invocation.basis.published_model invocation.basis.identity_snapshot
   publication :=
-    read_inputs fun inputs =>
+    read_inputs Anechoic.CanonAtomInputs.structure_input fun inputs =>
       compile_inputs inputs fun identities =>
         commit_publication_and_applied_hashes identities StructureBuilder.access
-  complete := fun outcome persist =>
-    reply (record_build_outcome invocation outcome persist)
 ```

@@ -1,5 +1,6 @@
 import AnechoicLoadSolution
 import AtomProjection
+import AtomProjectionCommands
 import AtomRevisionPolicy
 
 namespace Anechoic.AtomPublication
@@ -8,7 +9,7 @@ open FormalSpec Anechoic.Foreground
 open Anechoic.AnechoicLoad (StagedAtom StagingCommit)
 open Anechoic.LocalDatabase (Connection CommitReceipt)
 open Anechoic.Programmatic (RuntimeScope)
-open Anechoic.Programmatic.Endpoint (AtomProjectionRequest AtomProjectionCommit)
+open Anechoic.Programmatic.Endpoint (AtomProjectionRequest AtomProjectionCommit DataObject atomPublicationCatalog)
 
 structure ProjectionInput where
   request : AtomProjectionRequest
@@ -16,38 +17,23 @@ structure ProjectionInput where
 
 structure ProjectionSnapshot where
   request : AtomProjectionRequest
+  staged_generation : String
+  model_basis : String
+  templates_basis : String
   rows : List StagedAtom
-  model : Lean.Json
-  resolved_templates : Lean.Json
-
-structure PublishedAtom where
-  id : String
-  version : Nat
-  name : String
-  path : String
-  header : Lean.Json
-  content : Lean.Json
-  relations : Lean.Json
-  deriving Lean.ToJson
-
-structure ProjectionRows where
-  generation : String
-  parsed_atoms : List ParsedAtom
-  parse_issues : List Lean.Json
-  published_atoms : List PublishedAtom
-
-def ProjectionRows.parsed_relations (rows : ProjectionRows) : List ParsedRelation :=
-  rows.parsed_atoms.flatMap ParsedAtom.edges
+  entities : List Anechoic.Model.CompiledEntity
+  template_sections : List String
 
 structure ProjectionCommit where
   private mk ::
   publication : AtomProjectionCommit
+  objects : List DataObject
   database_commit : CommitReceipt
 
 structure ProjectionPorts where
   read : Connection .ro → AtomProjectionRequest → Except (CallError Failure) ProjectionSnapshot
   validate_and_project : ProjectionSnapshot → Except (CallError Failure) ProjectionRows
-  writes : WritePort (AtomProjectionRequest × ProjectionRows)
+  commit : LocalDatabase.TransactionRequest → LocalDatabase.DatabaseReply CommitReceipt
 
 def access : Api.Access where
   imports := [.db_adapter .ro, .db_adapter .rw]
@@ -85,7 +71,8 @@ def read_snapshot (reader : Connection .ro) (ports : ProjectionPorts) (request :
   match ports.read reader request with
   | .error error => .failure (required_step_error trace error)
   | .ok snapshot =>
-    if snapshot.request == request then .ok snapshot
+    if snapshot.request == request && snapshot.staged_generation == request.anechoicGeneration &&
+        snapshot.model_basis == request.model && snapshot.templates_basis == request.model then .ok snapshot
     else .failure (.internal_error .wrong_snapshot trace)
 
 private def PublishedAtom.matches_source (atom : PublishedAtom) (snapshot : ProjectionSnapshot) : Bool :=
@@ -108,19 +95,32 @@ private def matches_parsed_revisions (rows : ProjectionRows) : Bool :=
     (rows.published_atoms.map (fun atom => (atom.id, atom.version))).eraseDups.length == keys.length &&
     rows.parsed_atoms.all (fun parsed => rows.published_atoms.any parsed.matches_published)
 
+private def covers_snapshot (rows : ProjectionRows) (snapshot : ProjectionSnapshot) : Bool :=
+  let paths := snapshot.rows.map (·.filepath)
+  rows.parse_issues.all (fun issue => paths.contains issue.path &&
+    !issue.code.trimAscii.isEmpty && !issue.message.trimAscii.isEmpty) &&
+  paths.all (fun path => rows.published_atoms.any (·.path == path) || rows.parse_issues.any (·.path == path))
+
 def project_atoms (ports : ProjectionPorts) (snapshot : ProjectionSnapshot) (trace : String) :
     PipelineReply ProjectionRows :=
   match ports.validate_and_project snapshot with
   | .error error => .failure (required_step_error trace error)
   | .ok projected =>
     if projected.generation.trimAscii.isEmpty || !projected.published_atoms.all (·.matches_source snapshot) ||
-      !matches_parsed_revisions projected then
+      !matches_parsed_revisions projected || !covers_snapshot projected snapshot then
       .failure (.internal_error .projection_failed trace)
     else .ok projected
 
-def commit_projection (database : ProjectDatabase) (ports : ProjectionPorts) (request : AtomProjectionRequest)
+def commit_projection (database : ProjectDatabase) (ports : ProjectionPorts) (snapshot : ProjectionSnapshot)
     (projected : ProjectionRows) (trace : String) : PipelineReply ProjectionCommit :=
-  (submit_write ports.writes database trace (request.jobId ++ "/projection") (request, projected)).and_then fun committed =>
-    .ok ⟨⟨request, .atomProjection, projected.generation⟩, committed⟩
+  let request := snapshot.request
+  let transaction_id := request.jobId ++ "/projection"
+  match projection_statements snapshot.model_basis snapshot.entities snapshot.template_sections projected with
+  | .error diagnostic => .failure (.internal_error (.projection_shape diagnostic) trace)
+  | .ok [] => .failure (.internal_error .projection_failed trace)
+  | .ok (first :: rest) =>
+    (submit_transaction ports.commit database trace transaction_id
+      ⟨database.writer, transaction_id, first, rest⟩).and_then fun committed =>
+      .ok ⟨⟨request, .atomProjection, projected.generation⟩, atomPublicationCatalog, committed⟩
 
 end Anechoic.AtomPublication

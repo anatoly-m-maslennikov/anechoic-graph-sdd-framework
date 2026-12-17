@@ -12,20 +12,30 @@ structure AtomProjectionRequest where
   bootstrapVersion : Option String := none
   deriving DecidableEq, Repr
 
-/-- Read the Runtime state at dispatch. In-flight work retains the admitted Model. -/
+def modelRefreshRequest (input : FormalInput) (model : String) : AtomProjectionRequest :=
+  ⟨input.scope, input.invocationId ++ "/model-projection", input.anechoicGeneration, input.manifest, model, none⟩
+
+private def admits_model_refresh (state : RuntimeState) (request : AtomProjectionRequest) : Bool :=
+  match state.formalBuild with
+  | .structureNext input model =>
+    !state.formalBuildSuperseded && request == modelRefreshRequest input model
+  | _ => false
+
+/-- A Canon refresh uses the retained Stage 1 generation while newer staging can continue. -/
 def admitsAtomProjection (state : RuntimeState) (staged : StagingReceipt) (request : AtomProjectionRequest) : Bool :=
   state.stage == .anechoicRunning && state.config.any (fun boot =>
-    request.scope == boot.scope &&
-    !request.jobId.isEmpty && state.activeModel == some request.model &&
-    staged.loader == .anechoic && staged.schemaBasis.isNone &&
-    staged.scope == request.scope && staged.generation == request.anechoicGeneration &&
-    state.watcher.any (fun watcher => validStaging watcher staged) &&
-    match request.bootstrapVersion with
-    | none => request.manifest == boot.manifest && state.anechoicPin == some request.anechoicGeneration
-    | some version =>
-      !state.apiReady && state.bootstrapManifest == some request.manifest &&
-        version == boot.frameworkVersion && request.model == boot.shippedModel &&
-        staged.phase == .foreground && state.foregroundPin == some request.anechoicGeneration)
+    request.scope == boot.scope && !request.jobId.isEmpty &&
+      staged.loader == .anechoic && staged.schemaBasis.isNone &&
+      staged.scope == request.scope && staged.generation == request.anechoicGeneration &&
+      state.watcher.any (fun watcher => validStaging watcher staged) &&
+      (admits_model_refresh state request ||
+        (state.activeModel == some request.model &&
+          match request.bootstrapVersion with
+          | none => request.manifest == boot.manifest && state.anechoicPin == some request.anechoicGeneration
+          | some version =>
+            !state.apiReady && state.bootstrapManifest == some request.manifest &&
+              version == boot.frameworkVersion && request.model == boot.shippedModel &&
+              staged.phase == .foreground && state.foregroundPin == some request.anechoicGeneration)))
 
 structure AtomProjectionCommit where
   request : AtomProjectionRequest
@@ -36,6 +46,30 @@ structure AtomProjectionCommit where
 def acceptsAtomProjectionCommit (request : AtomProjectionRequest) (receipt : AtomProjectionCommit) : Bool :=
   receipt.request == request && receipt.publisher == .atomProjection &&
     !request.jobId.isEmpty && !receipt.generation.isEmpty
+
+inductive ProjectionAfterModel where
+  | reuse (receipt : AtomProjectionCommit)
+  | refresh (request : AtomProjectionRequest)
+  deriving DecidableEq, Repr
+
+def projectionAfterModel (state : RuntimeState) (previous : AtomProjectionCommit) : Option ProjectionAfterModel := do
+  let .structureNext input model := state.formalBuild | none
+  let source := previous.request
+  if state.formalBuildSuperseded || !state.foregroundReadyFor input.scope ||
+      !acceptsAtomProjectionCommit source previous || source.scope != input.scope ||
+      source.manifest != input.manifest || source.anechoicGeneration != input.anechoicGeneration then none
+  else if source.model == model then some (.reuse previous)
+  else some (.refresh (modelRefreshRequest input model))
+
+def suppliesCanonProjection (state : RuntimeState) (published : AtomProjectionCommit) : Bool :=
+  let request := published.request
+  acceptsAtomProjectionCommit request published && state.config.any fun boot =>
+    request.scope == boot.scope && request.manifest == boot.manifest &&
+      !state.formalBuildSuperseded &&
+      match state.formalBuild with
+      | .structureNext input model | .architectureNext input model _ =>
+        input.anechoicGeneration == request.anechoicGeneration && request.model == model
+      | _ => state.anechoicPin == some request.anechoicGeneration && state.activeModel == some request.model
 
 /-- The owner emits this readiness receipt only after the foreground data transaction commits. -/
 def foregroundPublication (dispatchState : RuntimeState) (staged : StagingReceipt)
@@ -102,42 +136,3 @@ def publish_audit : Contract :=
 def atomProjectionEndpoints : List Contract := [publish_atoms_and_relations, publish_audit]
 
 end Anechoic.Programmatic.Endpoint
-
-namespace Anechoic.AtomPublication
-
-open Lean (Json)
-
-structure ParsedAtom where
-  id : String
-  version : Nat
-  path : String
-  formal_sections : Json
-  relations : Json
-  deriving Lean.ToJson
-
-structure ParsedRelation where
-  source : String
-  source_version : Nat
-  relation : String
-  target : String
-  deriving DecidableEq, Lean.ToJson
-
-def header_value (header : Json) (path : List String) : Except String Json :=
-  path.drop 1 |>.foldlM (fun value key => value.getObjVal? key) header
-
-private def targets (value : Json) : Except String (List String) :=
-  match value with
-  | .str text => .ok [text]
-  | .arr values => values.toList.mapM Json.getStr?
-  | _ => .error "Expected a Relation target or a list of targets"
-
-def ParsedAtom.valid_targets (row : ParsedAtom) : Bool :=
-  (row.relations.getObj?).toOption.any fun relations =>
-    relations.toList.all fun (_, value) =>
-      (targets value).toOption.any (·.all (fun target => !target.trimAscii.isEmpty))
-
-def ParsedAtom.edges (row : ParsedAtom) : List ParsedRelation :=
-  ((row.relations.getObj?.toOption.map (·.toList)).getD []).flatMap (fun (relation, value) =>
-    ((targets value).toOption.getD []).map fun target => ⟨row.id, row.version, relation, target⟩) |>.eraseDups
-
-end Anechoic.AtomPublication

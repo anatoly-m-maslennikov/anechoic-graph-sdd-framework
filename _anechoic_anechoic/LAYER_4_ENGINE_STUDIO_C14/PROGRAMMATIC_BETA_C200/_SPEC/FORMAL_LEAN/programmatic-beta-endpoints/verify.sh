@@ -36,10 +36,12 @@ contract_modules="$scratch/contract-check/runs/baseline"
 export LEAN_PATH="$scratch:$contract_modules:$c213_package"
 
 cd "$root"
+python3 "$root/stage_one_ddl.py" "$project" --hash-view > "$scratch/CurrentFormalHashesDDL.lean"
+"$lean" --root="$scratch" -DwarningAsError=true -o "$scratch/CurrentFormalHashesDDL.olean" "$scratch/CurrentFormalHashesDDL.lean"
 modules='RebuildTargets RoutePolicy BetaShapes LifecycleFilePlan Processors EngineRuntime LoaderContracts DbServer AnechoicLoader ImplementationLoader ProjectModel ProjectStructure Architecture ImplementationAnalysis AtomProjection AtomRevisionPolicy AtomArchivePolicy EpicLifecyclePolicy AtomLifecycle ComponentLifecycle SpecBindLifecycle ApiBackend Mcp IweConsole DbAdapter FileAdapter FileRouting WorkbenchInputs WorkbenchShapes WorkbenchQuery WorkbenchWorkspace Inventory CurrentBindings SchemaChecks WorkbenchReplySemantics ReplyChecks RebuildDispatch LifecycleFileOutcome LifecycleFileBatch WorkbenchHandoff ServiceRouting CatalogBindings ServiceRoutingChecks OwnerHandoff EpicPromotion WorkbenchViewState ComponentContracts EntryManifest RuntimeEntries PipelineEntries ServiceEntries ConsoleEntries CompleteInventory ErrorPolicy StorageContract ProjectDataCatalog PipelineDataFlow FormalProcessing ToolFileOutcome ResultDelivery EndpointAdmission RuntimeSupervision LifecycleChecks'
 set -- "$base/DatabaseFailure.lean" "$contract_modules"/Policies/*.lean
-for m in $modules ForegroundTransactions AnechoicLoadSolution AtomProjectionSolution PrepareSchemaSolution BootstrapModelSolution C204 C211 C217 \
-    FileAdapterTypes FileAdapterReadSolution FileAdapterWriteSolution C210 RuntimeReadiness RuntimeEndpoint RuntimeProjectAdmission RuntimeWatcher RuntimeStop RuntimeStart RuntimeHashDiscovery RuntimeFormalDispatch C201; do
+for m in $modules ForegroundTransactions AnechoicLoadSolution PublishedAtomSchema ParsedAtomRows AtomProjectionCommands AtomProjectionSolution PrepareSchemaSolution BootstrapModelSolution C204 C211 C217 \
+    FileAdapterTypes FileAdapterReadSolution FileAdapterWriteSolution C210 CanonAttemptStore CanonAttemptFixtures RuntimeReadiness RuntimeEndpoint RuntimeProjectAdmission RuntimeWatcher RuntimeStop RuntimeStart RuntimeHashDiscovery RuntimeFormalDispatch C201; do
     "$lean" -o "$scratch/$m.olean" "$m.lean"
     set -- "$@" "$m.lean"
 done
@@ -190,14 +192,25 @@ check_entry_manifest "$c217_entry" \
 extract_lean_section "$c211_entry" '## Solution' "$scratch/load_solution.lean"
 extract_lean_section "$c217_entry" '## Solution' "$scratch/projection_solution.lean"
 {
-    printf '%s\n' 'import SolutionEntry' 'import C211' 'import C217' 'import c201_solution' \
+    printf '%s\n' 'import SolutionEntry' 'import C211' 'import C217' 'import c201_solution' 'import atom_validation_fixtures' \
         'open Anechoic.Foreground Anechoic.AnechoicLoad Anechoic.AtomPublication' \
         'open Anechoic.Programmatic (WatcherAdmission)' 'open Anechoic.LocalDatabase (Connection)'
-    cat "$scratch/load_solution.lean" "$scratch/projection_solution.lean" ForegroundPipelineChecks.lean
+    cat "$scratch/load_solution.lean" "$scratch/projection_solution.lean" ForegroundPipelineFixtures.lean
+} > "$scratch/ForegroundPipelineFixtures.lean"
+"$lean" --root="$scratch" -DwarningAsError=true -o "$scratch/ForegroundPipelineFixtures.olean" "$scratch/ForegroundPipelineFixtures.lean"
+{
+    printf '%s\n' 'import ForegroundPipelineFixtures'
+    cat ForegroundPipelineChecks.lean
 } > "$scratch/foreground_pipeline.lean"
 "$lean" --root="$scratch" -DwarningAsError=true "$scratch/foreground_pipeline.lean"
-set -- "$@" "$scratch/c211_load.lean" "$scratch/c217_projection.lean" "$scratch/foreground_pipeline.lean"
+set -- "$@" "$scratch/c211_load.lean" "$scratch/c217_projection.lean" \
+    "$scratch/ForegroundPipelineFixtures.lean" "$scratch/foreground_pipeline.lean"
 printf '%s\n' 'PASS typed C211 staging and C217 projection through the same database'
+"$lean" -DwarningAsError=true ProjectionSqlFixture.lean
+set -- "$@" ProjectionSqlFixture.lean
+if [ -n "${STAGE_ONE_PROJECTION_RECEIPT-}" ]; then
+    "$lean" --run ProjectionSqlFixture.lean > "$STAGE_ONE_PROJECTION_RECEIPT"
+fi
 
 c204_entry="$project/PROCESSORS_C204/01_draft/AN-S-5354@2-draft-SPEC-ENTRY_MANIFEST--prepare-schema.md"
 check_entry_manifest "$c204_entry" \
@@ -256,6 +269,11 @@ check_entry_manifest "$c210_apply" \
 "$lean" --root="$scratch" -DwarningAsError=true "$scratch/file_adapter_checks.lean"
 set -- "$@" "$scratch"/c210_*.lean "$scratch/file_adapter_checks.lean"
 printf '%s\n' 'PASS typed C210 File Adapter authorization and settlement checks'
+
+for module in CanonAtomInputs CanonBuildRun CanonModelEndpoint; do
+    "$lean" -DwarningAsError=true -o "$scratch/$module.olean" "$module.lean"
+    set -- "$@" "$module.lean"
+done
 
 c213_endpoint="$project/PROCESSORS_C204/PROJECT_MODEL_C213/01_draft/AN-S-5359@2-draft-SPEC-ENTRY_MANIFEST--build-model.md"
 check_entry_manifest "$c213_endpoint" c213_endpoint
@@ -332,7 +350,7 @@ runtime_dispatch="$runtime_entries/AN-S-5333@2-draft-SPEC-ENTRY_MANIFEST--dispat
 check_entry_manifest "$runtime_dispatch" \
     c201_dispatch_processor foreground_endpoint engineRuntime dispatch_processor Anechoic.Programmatic.RuntimeFormalDispatch.solution_type
 {
-    printf '%s\n' 'import SolutionEntry' 'import C201' \
+    printf '%s\n' 'import SolutionEntry' 'import C201' 'import CanonAttemptFixtures' \
         'open FormalSpec Anechoic.Programmatic' \
         'open Anechoic.Programmatic.RuntimeFormalDispatch in'
     extract_lean_section "$runtime_dispatch" '## Solution' "$scratch/runtime_dispatch_solution.lean"

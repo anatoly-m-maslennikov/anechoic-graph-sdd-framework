@@ -151,9 +151,9 @@ example : servingProject.config.any (fun boot =>
     let opened := { servingProject with
       stage := .databaseOpen
       databaseOpening := some ⟨boot.openingCall, connection⟩ }
-    let receipt : ProjectSchemaCommit := ⟨boot.scope, boot.database, boot.dbInvocationId, "commit", stageOneDataCatalog⟩
+    let receipt : ProjectSchemaCommit := ⟨boot.scope, boot.database, boot.dbInvocationId, "commit", stageOneStartupCatalog⟩
     (settleSchema opened receipt).any (·.stage == .schemaReady) &&
-      (settleSchema opened { receipt with installed := stageOneDataCatalog.drop 1 }).isNone &&
+      (settleSchema opened { receipt with installed := stageOneStartupCatalog.drop 1 }).isNone &&
       (settleSchema opened { receipt with openingInvocationId := "other-open" }).isNone) := by decide
 
 end Anechoic.Programmatic.Endpoint

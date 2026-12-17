@@ -62,18 +62,19 @@ declarations. Check each declaration and its calls. Report rejected
 Specs and their dependents as warnings. Publish the checked set, which
 can be empty.
 
-Commit the Formal Spec and Last handled hashes together. Record the
-attempt and diagnostics before replying. If a step fails, end that
+Use the Canon attempt admission before execution. After the pending row
+commits, commit the Formal Spec and Last handled hashes together. Settle
+the original attempt row and record its diagnostics before replying. If a step fails, end that
 build path and preserve its errors, warnings, and known effects.
 -/
 
 @[solution_function]
 def publishToBeGraph (invocation : Invocation FormalSpecBuilder.Basis) :
     BuildSolution invocation FormalSpecBuilder.Candidate where
+  owner := .architecture
+  work := .architecture invocation.basis.published_model invocation.basis.published_structure invocation.basis.declaration_snapshot
   publication :=
-    read_inputs fun inputs =>
+    read_inputs Anechoic.CanonAtomInputs.architecture fun inputs =>
       compile_inputs inputs fun checked_specs =>
         commit_publication_and_applied_hashes checked_specs FormalSpecBuilder.access
-  complete := fun outcome persist =>
-    reply (record_build_outcome invocation outcome persist)
 ```

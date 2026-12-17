@@ -1,13 +1,18 @@
 import DatabaseFailure
 import FormalActivationInputs
-import SolutionEntry
+import CanonBuildRun
+import CanonAtomInputs
 import BehaviorTraits.deliver_every_failure_to_the_caller
 import BehaviorTraits.derive_status_from_errors
 import BehaviorTraits.reply_correlation
 
 namespace CanonBuilder
 
-open FormalSpec Anechoic.Programmatic
+open FormalSpec
+open Anechoic.Programmatic (RuntimeScope FormalWork DatabaseFailure Component)
+open Anechoic.CanonAttempt (Store Diagnostic)
+open Anechoic.LocalDatabase (SqlStatement)
+open Anechoic.CanonBuildRun (Admission Completion)
 
 inductive BuildFailure where
   | database (cause : DatabaseFailure)
@@ -39,17 +44,17 @@ structure PublicationReceipt (invocation : Invocation Basis) (candidate : Candid
   commit_id_present : commit_id ≠ ""
 
 inductive Step (invocation : Invocation Basis) (Candidate : Type) : Type → Type where
-  | read : Step invocation Candidate (ReadInputs invocation.basis)
+  | read (query : SqlStatement) : Step invocation Candidate (ReadInputs invocation.basis)
   | compile (inputs : ReadInputs invocation.basis) : Step invocation Candidate Candidate
   | publish (candidate : Candidate) : Step invocation Candidate (PublicationReceipt invocation candidate)
 
 abbrev BuildGraph (invocation : Invocation Basis) (Candidate : Type) :=
   Graph (Step invocation Candidate) Access
 
-def read_inputs {invocation : Invocation Basis}
+def read_inputs {invocation : Invocation Basis} (query : SqlStatement)
     (next : ReadInputs invocation.basis → BuildGraph invocation Candidate) :
     BuildGraph invocation Candidate :=
-  .call .read next
+  .call (.read query) next
 
 def compile_inputs {invocation : Invocation Basis}
     (inputs : ReadInputs invocation.basis) (next : Candidate → BuildGraph invocation Candidate) :
@@ -64,41 +69,48 @@ def commit_publication_and_applied_hashes (candidate : Candidate) (access : Api.
     BuildGraph invocation Candidate :=
   .call (.publish candidate) fun _ => .finish (publication_effects access)
 
-structure AttemptRecord where
-  scope : RuntimeScope
-  attempt_id : String
-  report : Report BuildError Api.Warning
-
-structure AttemptReceipt (record : AttemptRecord) where
-  committed_record : AttemptRecord
-  matches_record : committed_record = record
-  commit_id : String
-  commit_id_present : commit_id ≠ ""
-
-abbrev PersistAttempt := (record : AttemptRecord) → Except (BuildFailure × String) (AttemptReceipt record)
-
-def record_build_outcome (invocation : Invocation Basis) (build : BuildExecution) (persist : PersistAttempt) :
-    BuildExecution :=
-  match persist ⟨invocation.scope, invocation.attempt_id, build.reply⟩ with
-  | .ok _ =>
-    let diagnostics := if build.reply.warnings.isEmpty && build.reply.errors.isEmpty then []
-      else [.db "canon.ops_canon_compile_issues" .rw]
-    { build with confirmed_effects :=
-        build.confirmed_effects ++ [.db "canon.ops_canon_attempts" .rw] ++ diagnostics }
-  | .error (cause, trace) =>
-    { build with reply := { build.reply with errors := build.reply.errors ++ [.internal_error cause trace] } }
-
 def reply (build : BuildExecution) : BuildReply :=
   match build.reply.errors with
   | [] => { result := .success, warnings := build.reply.warnings }
   | first :: rest => { result := .fail ⟨first, rest⟩, warnings := build.reply.warnings }
 
 structure BuildSolution (invocation : Invocation Basis) (Candidate : Type) where
+  owner : Component
+  work : FormalWork
   publication : BuildGraph invocation Candidate
-  complete : BuildExecution → PersistAttempt → BuildReply
 
 def is_unknown_commit : BuildError → Bool
   | .internal_error (.database (.commit_outcome_unknown _)) _ => true
   | _ => false
+
+def BuildSolution.plan {invocation : Invocation Basis} (solution : BuildSolution invocation Candidate) :
+    Anechoic.CanonBuildRun.Plan :=
+  ⟨solution.owner, invocation.scope, invocation.attempt_id, solution.work, true⟩
+
+private def error_code : BuildFailure → String
+  | .database cause => cause.kind.code
+  | .read_inputs_failed => "read_inputs_failed"
+  | .compile_failed => "compile_failed"
+  | .publish_failed => "publish_failed"
+  | .record_attempt_failed => "record_attempt_failed"
+
+private def diagnostics (report : Report BuildError Api.Warning) : List Diagnostic :=
+  report.warnings.map (fun warning => ⟨.warning, "manifest_warning", warning.diagnostic, none, warning.source⟩) ++
+    report.errors.map fun
+      | .invalid_input message => ⟨.error, "invalid_input", message, none, none⟩
+      | .internal_error cause trace => ⟨.error, error_code cause, error_code cause, some trace, none⟩
+
+def BuildSolution.execute {invocation : Invocation Basis} (solution : BuildSolution invocation Candidate)
+    (admitted : Admission solution.plan) (store : Store) (trace : String)
+    (observe : {output : Type} → Step invocation Candidate output → Observation output BuildError Api.Warning Access) :
+    Completion BuildError Api.Warning :=
+  let record_error := Anechoic.CanonBuildRun.record_failure store .database .record_attempt_failed
+  Anechoic.CanonBuildRun.execute admitted store trace (fun () => solution.publication.run observe)
+    (fun error =>
+        let code := match error with
+          | .invalid_input message => message
+          | .internal_error cause _ => error_code cause
+        (code, is_unknown_commit error))
+    diagnostics record_error
 
 end CanonBuilder

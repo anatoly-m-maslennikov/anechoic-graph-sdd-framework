@@ -71,7 +71,7 @@ def builder_calls : List Contract :=
 -- settings, enabled Project Manifest identities, and DB path checks.
 -- After DB Server health succeeds, use the DB Adapter to create missing DBs
 -- and open all DBs at their configured paths. Stop startup on the first error.
--- After every Open succeeds, the schema Processor installs the Stage 1 catalog and Project
+-- After every Open succeeds, C204 installs the fixed Stage 1 catalog and Project
 -- Model writes the shipped bootstrap Model to its tables via DB Adapter RW.
 -- Start the shared watchers and ANECHOIC Loaders once those writes commit.
 -- Start API Backend, then MCP. Check each service's health before using it.
@@ -86,7 +86,7 @@ private def plan_database_openings (settings : GlobalProjectSettings)
 
 private def plan_project_bootstrap (databases : List c201_enabled_project_database) : List c201_startup_step :=
   databases.flatMap (fun project =>
-    [.install_project_schema project.project_root project.database_path stageOneDataCatalog,
+    [.install_project_schema project.project_root project.database_path stageOneStartupCatalog,
      .publish_bootstrap_model project.project_root project.database_path]) ++
   databases.map (fun project => .start_watcher_and_anechoic_loader project.project_root)
 
@@ -128,7 +128,11 @@ def start_watcher_after_bootstrap (registry : ServingRegistry) (installed : Inst
 -- Engine Runtime records that receipt in Project state. API Backend reads it
 -- through project_readiness for the same Project. GET /health checks the service.
 -- Compare Current and Last handled hashes after the bootstrap projection.
--- Queue only changed builders, with Model, Structure, then Formal Spec order.
+-- Queue only changed builders. Model reads the committed Atom projection.
+-- When the effective Model and Templates basis changes, keep the admitted
+-- STG generation available and queue C217 against the new basis.
+-- Start Structure and Formal Spec from the matching C217 publication.
+-- A later C211 staging generation can queue while this build settles.
 structure c201_committed_foreground where
   private mk ::
   dispatch_state : RuntimeState
@@ -146,7 +150,8 @@ def record_project_ready_from_atom_commit (state : RuntimeState) (foreground : c
     (request : AtomProjectionRequest) (response : PipelineReply ProjectionCommit) :
     Option RuntimeState := do
   let committed ← response.result.toOption
-  if committed.database_commit.connection != foreground.staged.database_commit.connection then none
+  if committed.database_commit.connection != foreground.staged.database_commit.connection ||
+      committed.objects != atomPublicationCatalog then none
   else
     let ready ← foregroundPublication foreground.dispatch_state foreground.staged.batch_commit.receipt
       request committed.publication
@@ -175,9 +180,9 @@ example :
         .read_startup_file (.projectManifestIdentity "/b"),
         .start_and_probe_db_server, .open_all_project_databases
           [("/a", [.openAt "/a/data.db"]), ("/b", [.createAt "/b/data.db", .openAt "/b/data.db"])],
-        .install_project_schema "/a" "/a/data.db" stageOneDataCatalog,
+        .install_project_schema "/a" "/a/data.db" stageOneStartupCatalog,
         .publish_bootstrap_model "/a" "/a/data.db",
-        .install_project_schema "/b" "/b/data.db" stageOneDataCatalog,
+        .install_project_schema "/b" "/b/data.db" stageOneStartupCatalog,
         .publish_bootstrap_model "/b" "/b/data.db",
         .start_watcher_and_anechoic_loader "/a", .start_watcher_and_anechoic_loader "/b",
         .start_and_probe_backend_then_mcp, .await_foreground_staging_commit "/a",

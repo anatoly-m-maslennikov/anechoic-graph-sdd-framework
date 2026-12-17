@@ -26,7 +26,7 @@ example :
 
 example :
     let spec := endpointContract prepare_schema
-    let objects := stageOneDataCatalog.map fun entry =>
+    let objects := stageOneStartupCatalog.map fun entry =>
       (entry.qualifiedName, Value.text (if entry.isView then "view" else "table"))
     let success := fun rows => Reply.succeeded (.object [("settlement", .text "committed"),
       ("tables_commit", .text "catalog-commit"), ("objects", .object rows)])
