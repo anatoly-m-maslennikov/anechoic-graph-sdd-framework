@@ -23,7 +23,7 @@ Store a compiled Model and its publication basis. Publish the Model and resolved
 ## Formal DDL
 
 ```sql
-CREATE TABLE canon.mrt_model (
+CREATE TABLE IF NOT EXISTS canon.mrt_model (
     basis VARCHAR PRIMARY KEY,
     model JSON NOT NULL
 );

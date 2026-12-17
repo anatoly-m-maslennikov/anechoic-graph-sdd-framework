@@ -23,7 +23,7 @@ Record the validated revision and the formal sections admitted by its Template. 
 ## Formal DDL
 
 ```sql
-CREATE TABLE atom_processor.int_parsed_atoms (
+CREATE TABLE IF NOT EXISTS atom_processor.int_parsed_atoms (
     id VARCHAR NOT NULL,
     version UBIGINT NOT NULL CHECK (version > 0),
     path VARCHAR NOT NULL,

@@ -23,7 +23,7 @@ Store each compiled Component Identity under its Component ID and Structure basi
 ## Formal DDL
 
 ```sql
-CREATE TABLE canon.mrt_components (
+CREATE TABLE IF NOT EXISTS canon.mrt_components (
     id VARCHAR PRIMARY KEY,
     basis VARCHAR NOT NULL,
     identity JSON NOT NULL

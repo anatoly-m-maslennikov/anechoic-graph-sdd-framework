@@ -7,7 +7,7 @@ open FormalSpec Anechoic.Foreground
 open Anechoic.LocalDatabase (CommitReceipt)
 open Anechoic.SchemaInstallation (InstalledSchema)
 open Anechoic.Programmatic (InstalledFramework RuntimeScope)
-open Anechoic.Programmatic.Endpoint (acceptsSchema)
+open Anechoic.Programmatic.Endpoint (acceptsStageOneSchema)
 
 structure BootstrapRequest where
   scope : RuntimeScope
@@ -57,7 +57,7 @@ def admits_publication (database : ProjectDatabase) (installed : InstalledFramew
   schema.request.scope == database.scope && schema.request.schema_version == installed.schemaVersion &&
     schema.database_commit.connection == database.writer && !schema.database_commit.commit_id.isEmpty &&
     schema.database_commit.transaction_id == schema.request.invocation_id ++ "/schema" &&
-    acceptsSchema schema.objects && bundle.framework_version == installed.version &&
+    acceptsStageOneSchema schema.objects && bundle.framework_version == installed.version &&
     bundle.model_pin == installed.bootstrapModel
 
 def publish_installed_model (database : ProjectDatabase) (schema : InstalledSchema)

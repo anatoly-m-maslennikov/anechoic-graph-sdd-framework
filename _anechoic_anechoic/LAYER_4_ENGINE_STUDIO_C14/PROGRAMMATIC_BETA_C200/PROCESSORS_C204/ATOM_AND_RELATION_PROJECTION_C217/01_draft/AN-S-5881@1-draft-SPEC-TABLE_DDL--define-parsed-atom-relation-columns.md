@@ -23,7 +23,7 @@ Record the outgoing parsed Relation from an exact source revision to its target 
 ## Formal DDL
 
 ```sql
-CREATE TABLE atom_processor.int_parsed_atom_relations (
+CREATE TABLE IF NOT EXISTS atom_processor.int_parsed_atom_relations (
     id VARCHAR NOT NULL,
     version UBIGINT NOT NULL CHECK (version > 0),
     relation VARCHAR NOT NULL,

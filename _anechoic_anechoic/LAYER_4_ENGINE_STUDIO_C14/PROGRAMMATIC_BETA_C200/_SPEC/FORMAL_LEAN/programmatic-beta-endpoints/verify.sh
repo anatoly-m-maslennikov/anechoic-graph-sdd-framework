@@ -206,14 +206,30 @@ c204_entry="$project/PROCESSORS_C204/01_draft/AN-S-5354@2-draft-SPEC-ENTRY_MANIF
 check_entry_manifest "$c204_entry" \
     c204_prepare_schema foreground_endpoint processors prepare_schema Anechoic.SchemaInstallation.solution_type
 extract_lean_section "$c204_entry" '## Solution declaration' "$scratch/prepare_schema_solution.lean"
+if [ -n "${STAGE_ONE_SQL_RECEIPT-}" ]; then
+    python3 "$root/stage_one_ddl.py" "$project" --duckdb > "$scratch/owner_ddl.lean"
+else
+    python3 "$root/stage_one_ddl.py" "$project" > "$scratch/owner_ddl.lean"
+fi
 {
     printf '%s\n' 'import SolutionEntry' 'import C204' \
         'open Anechoic.Foreground Anechoic.SchemaInstallation'
-    cat "$scratch/prepare_schema_solution.lean" SchemaInstallationChecks.lean
+    cat "$scratch/prepare_schema_solution.lean" "$scratch/owner_ddl.lean" SchemaInstallationChecks.lean
 } > "$scratch/schema_installation.lean"
 "$lean" --root="$scratch" -DwarningAsError=true "$scratch/schema_installation.lean"
 set -- "$@" "$scratch/c204_prepare_schema.lean" "$scratch/schema_installation.lean"
-printf '%s\n' 'PASS typed C204 catalog installation and commit settlement'
+if [ -n "${STAGE_ONE_SQL_RECEIPT-}" ]; then
+    cp "$scratch/schema_installation.lean" "$scratch/catalog_statements.lean"
+    cat >> "$scratch/catalog_statements.lean" <<'EOF'
+
+def main : IO Unit := do
+  let .ok checked := (validate_catalog fixture_catalog "trace").result
+    | throw (IO.userError "Expected validated Stage 1 catalog")
+  IO.println (Lean.toJson ((catalog_statements checked).map (·.sql))).compress
+EOF
+    "$lean" --root="$scratch" --run "$scratch/catalog_statements.lean" > "$STAGE_ONE_SQL_RECEIPT"
+fi
+printf '%s\n' 'PASS typed C204 Stage 1 owner DDL installation and commit settlement'
 
 file_entries="$project/FILE_ADAPTER_C210/01_draft"
 c210_open_ro="$file_entries/AN-S-5347@2-draft-SPEC-ENTRY_MANIFEST--open-file-read.md"
@@ -257,7 +273,7 @@ check_entry_manifest "$c213_bootstrap" \
         'open FormalSpec Anechoic.Programmatic Anechoic.Foreground Anechoic.BootstrapModel Anechoic.SchemaInstallation'
     cat "$scratch/prepare_schema_solution.lean"
     extract_lean_section "$c213_bootstrap" '## Solution declaration' "$scratch/bootstrap_solution.lean"
-    cat "$scratch/bootstrap_solution.lean" SchemaInstallationChecks.lean BootstrapPublicationChecks.lean
+    cat "$scratch/bootstrap_solution.lean" "$scratch/owner_ddl.lean" SchemaInstallationChecks.lean BootstrapPublicationChecks.lean
 } > "$scratch/bootstrap_publication.lean"
 "$lean" --root="$scratch" -DwarningAsError=true "$scratch/bootstrap_publication.lean"
 set -- "$@" "$scratch/bootstrap_publication.lean"

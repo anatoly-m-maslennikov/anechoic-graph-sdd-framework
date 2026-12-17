@@ -23,7 +23,7 @@ Keep one attempt under its existing Runtime instance and attempt ID. The builder
 ## Formal DDL
 
 ```sql
-CREATE TABLE canon.ops_canon_attempts (
+CREATE TABLE IF NOT EXISTS canon.ops_canon_attempts (
     instance_id VARCHAR NOT NULL,
     attempt_id VARCHAR NOT NULL,
     processor VARCHAR NOT NULL CHECK (processor IN ('model', 'structure', 'architecture')),

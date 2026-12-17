@@ -68,14 +68,14 @@ private def unconfirmed_write (transaction_id trace : String) (warnings : List W
   ⟨.error ⟨.internal_error (.database (.database (.commit_outcome_unknown transaction_id))) trace, []⟩,
     warnings, []⟩
 
-def submit_write (port : WritePort Write) (database : ProjectDatabase) (trace : String)
-    (transaction_id : String) (write : Write) : PipelineReply CommitReceipt :=
-  let request := port.prepare database.writer transaction_id write
+def submit_transaction (commit : TransactionRequest → DatabaseReply CommitReceipt)
+    (database : ProjectDatabase) (trace transaction_id : String) (request : TransactionRequest) :
+    PipelineReply CommitReceipt :=
   if request.connection != database.writer || request.transaction_id != transaction_id ||
       transaction_id.trimAscii.isEmpty then
     .failure (.internal_error .wrong_database_request trace)
   else
-    let response := port.commit request
+    let response := commit request
     match response.result with
     | .ok receipt =>
       if receipt.matches request then ⟨.ok receipt, response.warnings, [receipt]⟩
@@ -90,5 +90,10 @@ def submit_write (port : WritePort Write) (database : ProjectDatabase) (trace : 
       if errors.to_list.all valid then
         ⟨.error ⟨lift_error errors.first, errors.rest.map lift_error⟩, response.warnings, []⟩
       else unconfirmed_write transaction_id trace response.warnings
+
+def submit_write (port : WritePort Write) (database : ProjectDatabase) (trace : String)
+    (transaction_id : String) (write : Write) : PipelineReply CommitReceipt :=
+  submit_transaction port.commit database trace transaction_id
+    (port.prepare database.writer transaction_id write)
 
 end Anechoic.Foreground

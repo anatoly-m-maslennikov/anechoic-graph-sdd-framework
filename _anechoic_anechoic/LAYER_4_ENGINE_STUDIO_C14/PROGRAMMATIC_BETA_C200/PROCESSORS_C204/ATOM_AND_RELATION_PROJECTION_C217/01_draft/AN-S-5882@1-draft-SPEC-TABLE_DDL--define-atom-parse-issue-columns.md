@@ -23,7 +23,7 @@ Record a Model or parse diagnostic against its file carrier. Include the ID and 
 ## Formal DDL
 
 ```sql
-CREATE TABLE atom_processor.ops_parse_atom_issues (
+CREATE TABLE IF NOT EXISTS atom_processor.ops_parse_atom_issues (
     path VARCHAR NOT NULL,
     id VARCHAR,
     version UBIGINT CHECK (version > 0),

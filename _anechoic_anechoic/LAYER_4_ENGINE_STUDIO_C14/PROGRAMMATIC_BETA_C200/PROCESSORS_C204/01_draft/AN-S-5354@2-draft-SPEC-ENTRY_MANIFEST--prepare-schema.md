@@ -29,8 +29,8 @@ def entryIdentity : EntryIdentity := ⟨.processors, "prepare_schema", .endpoint
 
 ## Purpose
 
-Install the AN-T-4513 Project database catalog from owning Components' Table DDL
-Manifests. Return a commit receipt for exactly those tables and views.
+Install the Stage 1 AN-T-4513 Project database catalog from owning Components'
+Table DDL and View DDL Manifests. Return a commit receipt for exactly those tables and views.
 
 ## Contract declaration
 
@@ -44,17 +44,23 @@ def entryContract (binding : FormalSpec.Api.IpcBinding) := Anechoic.SchemaInstal
 
 ## Solution declaration
 
-Check the installed bundle against the exact Beta table and view set.
-Submit the bundled installation once through the database adapter.
+Check the installed bundle against the ordered Stage 1 table and view set.
+Build one ordered transaction from the exact owner DDL. Verify the DuckDB
+catalog definitions against the installed bundle inside that transaction.
+An existing matching catalog can settle without replacing its objects.
+An incompatible definition or an extra object in the owned schemas fails
+the transaction. Submit through the opened Project's DB Adapter RW connection.
 Return the exact catalog and matching commit receipt after settlement.
 
 ```lean
+open Anechoic.LocalDatabase (CommitReceipt DatabaseReply TransactionRequest)
+
 @[solution_function]
 def prepare_schema (database : ProjectDatabase) (installed : InstalledCatalog)
-    (writer : WritePort InstalledCatalog) (trace : String) (request : PrepareRequest) :
+    (commit : TransactionRequest → DatabaseReply CommitReceipt) (trace : String) (request : PrepareRequest) :
     PipelineReply InstalledSchema :=
   if admits_installation database installed request then
     (validate_catalog installed trace).and_then fun catalog =>
-      commit_catalog database writer request catalog trace
+      commit_catalog database commit request catalog trace
   else .failure (.invalid_input "Expected the installed schema basis for the opened Project database")
 ```

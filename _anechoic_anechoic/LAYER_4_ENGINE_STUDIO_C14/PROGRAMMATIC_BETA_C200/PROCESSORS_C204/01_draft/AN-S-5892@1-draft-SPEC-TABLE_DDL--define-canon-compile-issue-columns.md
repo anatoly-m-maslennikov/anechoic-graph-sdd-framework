@@ -23,7 +23,7 @@ Record one warning or error per diagnostic of the exact Canon attempt.
 ## Formal DDL
 
 ```sql
-CREATE TABLE canon.ops_canon_compile_issues (
+CREATE TABLE IF NOT EXISTS canon.ops_canon_compile_issues (
     instance_id VARCHAR NOT NULL,
     attempt_id VARCHAR NOT NULL,
     ordinal UBIGINT NOT NULL CHECK (ordinal > 0),

@@ -24,7 +24,7 @@ diagnostic code, and message.
 ## Formal DDL
 
 ```sql
-CREATE TABLE anechoic_loader.stg_ops_ingestion_issues_atoms (
+CREATE TABLE IF NOT EXISTS anechoic_loader.stg_ops_ingestion_issues_atoms (
     attempt_id VARCHAR NOT NULL,
     filepath VARCHAR NOT NULL,
     code VARCHAR NOT NULL,

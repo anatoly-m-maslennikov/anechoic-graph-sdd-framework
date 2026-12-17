@@ -24,7 +24,7 @@ load has a confirmed done or failed outcome.
 ## Formal DDL
 
 ```sql
-CREATE TABLE anechoic_loader.stg_ops_load_attempts (
+CREATE TABLE IF NOT EXISTS anechoic_loader.stg_ops_load_attempts (
     attempt_id VARCHAR PRIMARY KEY,
     status VARCHAR NOT NULL CHECK (status IN ('started', 'done', 'failed'))
 );

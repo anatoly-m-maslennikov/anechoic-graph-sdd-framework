@@ -23,7 +23,7 @@ Store the four fields the ANECHOIC Loader extracts from each parsed carrier.
 ## Formal DDL
 
 ```sql
-CREATE TABLE anechoic_loader.stg_atoms (
+CREATE TABLE IF NOT EXISTS anechoic_loader.stg_atoms (
     filename VARCHAR,
     filepath VARCHAR,
     header JSON,

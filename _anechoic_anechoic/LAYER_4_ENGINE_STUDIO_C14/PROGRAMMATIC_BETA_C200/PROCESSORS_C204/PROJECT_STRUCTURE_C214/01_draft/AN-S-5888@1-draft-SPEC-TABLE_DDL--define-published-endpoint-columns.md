@@ -23,7 +23,7 @@ Store each compiled Endpoint Identity under its Endpoint ID and Structure basis.
 ## Formal DDL
 
 ```sql
-CREATE TABLE canon.mrt_endpoints (
+CREATE TABLE IF NOT EXISTS canon.mrt_endpoints (
     id VARCHAR PRIMARY KEY,
     basis VARCHAR NOT NULL,
     identity JSON NOT NULL

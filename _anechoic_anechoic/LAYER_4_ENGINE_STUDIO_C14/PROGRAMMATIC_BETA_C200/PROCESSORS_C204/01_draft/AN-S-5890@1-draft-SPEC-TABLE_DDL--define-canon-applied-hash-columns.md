@@ -23,7 +23,7 @@ Store the last handled formal hash for each Atom and section. The owning builder
 ## Formal DDL
 
 ```sql
-CREATE TABLE canon.ops_canon_applied (
+CREATE TABLE IF NOT EXISTS canon.ops_canon_applied (
     id VARCHAR NOT NULL,
     version UBIGINT NOT NULL CHECK (version > 0),
     section VARCHAR NOT NULL CHECK (section IN ('identity', 'contract', 'solution', 'formal_claim')),

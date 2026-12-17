@@ -19,7 +19,7 @@ def settleSchema (state : RuntimeState) (receipt : ProjectSchemaCommit) : Option
   if state.stage == .databaseOpen && verifiesOpening boot.openingCall opened &&
       receipt.scope == boot.scope && receipt.database == boot.database &&
       receipt.openingInvocationId == opened.invocation.invocationId &&
-      !receipt.tablesCommit.isEmpty && acceptsSchema receipt.installed then
+      !receipt.tablesCommit.isEmpty && acceptsStageOneSchema receipt.installed then
     some { state with stage := .schemaReady }
   else none
 

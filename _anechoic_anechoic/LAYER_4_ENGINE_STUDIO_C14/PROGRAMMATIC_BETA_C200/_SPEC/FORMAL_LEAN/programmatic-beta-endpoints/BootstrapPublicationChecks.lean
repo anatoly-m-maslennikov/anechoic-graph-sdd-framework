@@ -27,7 +27,7 @@ private def model_writer : WritePort InstalledModel where
     ⟨.done, .ok ⟨request.connection, request.transaction_id, "model-commit"⟩, []⟩
 
 private def schema_reply :=
-  _root_.prepare_schema fixture_database fixture_catalog fixture_write "trace" fixture_request
+  _root_.prepare_schema fixture_database fixture_catalog fixture_commit "trace" fixture_request
 
 private def publish (schema : InstalledSchema) (bundle : InstalledModel) (writer : WritePort InstalledModel) :=
   _root_.bootstrap_model fixture_database installed_framework schema bundle writer "trace" boot_request
@@ -40,7 +40,7 @@ private def publish (schema : InstalledSchema) (bundle : InstalledModel) (writer
     let watching ← start_watcher_after_bootstrap ⟨[startup.scope]⟩ installed_framework startup opened_state fixture_database
       fixture_request boot_request schema_reply bootstrap "watcher"
     let another_schema_request := { fixture_request with invocation_id := "other-schema-attempt" }
-    let another_schema := _root_.prepare_schema fixture_database fixture_catalog fixture_write "trace" another_schema_request
+    let another_schema := _root_.prepare_schema fixture_database fixture_catalog fixture_commit "trace" another_schema_request
     pure (receipt.schema_commit_id == schema.database_commit.commit_id &&
       receipt.database_commit.transaction_id == "load-model/bootstrap" &&
       watching.watcher.any (·.id == "watcher") && !watching.apiReady &&

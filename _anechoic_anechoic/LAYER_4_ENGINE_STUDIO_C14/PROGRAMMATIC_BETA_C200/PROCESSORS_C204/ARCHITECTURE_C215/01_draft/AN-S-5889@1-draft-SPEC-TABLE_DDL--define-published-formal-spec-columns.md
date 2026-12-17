@@ -23,7 +23,7 @@ Store each checked Endpoint Spec with the Model and Structure bases used to comp
 ## Formal DDL
 
 ```sql
-CREATE TABLE canon.mrt_formal_spec (
+CREATE TABLE IF NOT EXISTS canon.mrt_formal_spec (
     endpoint_id VARCHAR PRIMARY KEY,
     model_basis VARCHAR NOT NULL,
     structure_basis VARCHAR NOT NULL,

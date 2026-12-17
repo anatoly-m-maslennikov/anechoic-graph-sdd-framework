@@ -23,7 +23,7 @@ Use the active published revision and its admitted formal sections. Hash the sec
 ## Formal DDL
 
 ```sql
-CREATE VIEW atom_processor.mrt_current_hashes AS
+CREATE VIEW IF NOT EXISTS atom_processor.mrt_current_hashes AS
 SELECT
     atom.id,
     atom.version,

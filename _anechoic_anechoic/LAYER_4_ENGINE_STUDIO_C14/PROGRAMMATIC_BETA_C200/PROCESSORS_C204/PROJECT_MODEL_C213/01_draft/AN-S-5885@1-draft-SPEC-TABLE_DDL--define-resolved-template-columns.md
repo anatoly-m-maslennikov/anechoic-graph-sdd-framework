@@ -23,7 +23,7 @@ Store each resolved Template and the Model publication basis that produced it.
 ## Formal DDL
 
 ```sql
-CREATE TABLE canon.mrt_resolved_templates (
+CREATE TABLE IF NOT EXISTS canon.mrt_resolved_templates (
     id VARCHAR PRIMARY KEY,
     basis VARCHAR NOT NULL,
     template JSON NOT NULL

@@ -26,7 +26,7 @@ A Model can add derived columns.
 ## Formal DDL
 
 ```sql
-CREATE TABLE atom_processor.mrt_atoms (
+CREATE TABLE IF NOT EXISTS atom_processor.mrt_atoms (
     id VARCHAR NOT NULL,
     version UBIGINT NOT NULL CHECK (version > 0),
     name VARCHAR NOT NULL,

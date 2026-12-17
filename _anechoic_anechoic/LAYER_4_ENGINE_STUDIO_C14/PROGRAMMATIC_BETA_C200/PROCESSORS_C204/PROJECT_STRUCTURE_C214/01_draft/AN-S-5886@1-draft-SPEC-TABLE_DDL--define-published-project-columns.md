@@ -23,7 +23,7 @@ Store the compiled Project Identity and Structure basis. The database permits at
 ## Formal DDL
 
 ```sql
-CREATE TABLE canon.mrt_project (
+CREATE TABLE IF NOT EXISTS canon.mrt_project (
     singleton BOOLEAN PRIMARY KEY DEFAULT TRUE CHECK (singleton),
     basis VARCHAR NOT NULL,
     identity JSON NOT NULL
