@@ -64,17 +64,18 @@ Engine Runtime calls `publish_atoms_and_relations` with the committed staging
 batch. The worker reads the retained snapshot for that exact C211 commit
 and the committed Model on the same Project database. It maps authored
 headings through each resolved Template before writing the canonical
-Atom columns and formal section hash inputs. Render the table and
-parameterized projection in Python with SQLGlot using the compiled column
-definitions. Submit the generated SQL and Current formal hash view in one
-DB Adapter transaction. On bootstrap, Runtime uses the receipt for Backend
-readiness.
+Atom columns and formal section hash inputs. Generate the table definition
+from the compiled column list. Bind the batch of flat Atom rows and the
+Model-derived JSON types to the fixed DuckDB INSERT BY NAME statement.
+Use the same canonical paths at every Model-supported depth. Submit the table
+definition, row insert, and Current formal hash view in one DB Adapter
+transaction. On bootstrap, Runtime uses the receipt for Backend readiness.
 -/
 
 namespace publish_atoms_and_relations
 
 @[imports] def imports : FormalSpec.SolutionImports :=
-  [.db_adapter .ro, .db_adapter .rw, .module "sqlglot"]
+  [.db_adapter .ro, .db_adapter .rw]
 
 end publish_atoms_and_relations
 

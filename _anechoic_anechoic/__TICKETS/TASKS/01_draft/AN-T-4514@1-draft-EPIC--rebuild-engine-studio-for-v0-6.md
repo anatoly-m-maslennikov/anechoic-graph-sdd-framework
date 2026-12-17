@@ -88,10 +88,9 @@ Map Programmatic Beta Studio from the compiled Model, Project Structure, and For
    columns. C217 declares the two schema effects separately from row writes and
    uses the same transaction for its table, rows, and view.
 
-   Use C217's SQLGlot Import Manifest for the Python renderer. Render the
-   DuckDB table and parameterized projection from the compiled column list.
-   Verify schema and row parity with the Lean reference on the canonical and
-   extended Templates before binding the renderer to C209.
+   Use the Lean-generated DuckDB table definition and a fixed INSERT BY NAME
+   statement. Bind the flat Atom rows and Model-derived JSON types through
+   C209. Verify the same statement on the canonical and extended Templates.
 
    Close the builder side of that receipt in C213, C214, and C215. Bind the attempt's start record and terminal update to one identity in `canon.ops_canon_attempts`. Verify that a restart cannot replay an unresolved attempt. The public build command still supplies a trigger. The builder reads its own published inputs.
 4. **MVP lifecycle through MCP.** Bind the two C218 tools through C206 and C207. Forward the selected Tool's own result or typed error. Check the Project folder, session and exchange correlation with CodexHook. Check loss after dispatch and refusal before dispatch. Keep Project readiness separate from transport health.

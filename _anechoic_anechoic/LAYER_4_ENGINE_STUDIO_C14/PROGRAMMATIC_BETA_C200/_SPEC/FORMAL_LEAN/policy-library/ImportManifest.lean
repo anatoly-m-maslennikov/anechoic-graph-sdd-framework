@@ -4,7 +4,6 @@ namespace FormalSpec
 
 inductive PackageRegistry where
   | npm
-  | pypi
   | cratesIo
   | duckdbCommunity
   deriving DecidableEq, Repr

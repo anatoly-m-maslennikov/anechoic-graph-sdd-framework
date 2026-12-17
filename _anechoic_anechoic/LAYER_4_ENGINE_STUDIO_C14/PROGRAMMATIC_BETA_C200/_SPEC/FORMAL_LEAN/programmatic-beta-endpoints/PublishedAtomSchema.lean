@@ -81,9 +81,11 @@ private def sql_type : ScalarType → String
 def quote_identifier (path : List String) : String :=
   "\"" ++ (column_name path).replace "\"" "\"\"" ++ "\""
 
+def column_type (column : Column) : String :=
+  sql_type column.scalar ++ (if column.multiple then "[]" else "")
+
 private def column_ddl (column : Column) : String :=
-  quote_identifier column.path ++ " " ++ sql_type column.scalar ++
-    (if column.multiple then "[]" else "") ++
+  quote_identifier column.path ++ " " ++ column_type column ++
     (if revision_key.contains column.path then " NOT NULL" else "") ++
     (if column.scalar == .version then " CHECK (" ++ quote_identifier column.path ++ " > 0)" else "")
 

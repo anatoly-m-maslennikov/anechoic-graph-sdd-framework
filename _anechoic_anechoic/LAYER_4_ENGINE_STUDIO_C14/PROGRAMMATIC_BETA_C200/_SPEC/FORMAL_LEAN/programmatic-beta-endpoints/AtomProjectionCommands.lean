@@ -68,12 +68,21 @@ private def column_parameter (atom : PublishedAtom) (column : Schema.Column) : E
     (scalar_parameter column value).map fun parameter =>
       if column.multiple then .arr #[parameter] else parameter
 
-private def insert_published (columns : List Schema.Column) (atom : PublishedAtom) :
+private def published_row (columns : List Schema.Column) (atom : PublishedAtom) : Except String Json := do
+  let fields ← columns.mapM fun column => do
+    return (Schema.column_name column.path, ← column_parameter atom column)
+  return Json.mkObj fields
+
+private def insert_published (columns : List Schema.Column) (atoms : List PublishedAtom) :
     Except String SqlStatement := do
-  let names := String.intercalate ", " (columns.map (fun column => Schema.quote_identifier column.path))
-  let binds := String.intercalate ", " (columns.map (fun _ => "?"))
-  let parameters ← columns.mapM (column_parameter atom)
-  return ⟨"INSERT INTO atom_processor.mrt_atoms (" ++ names ++ ") VALUES (" ++ binds ++ ");", parameters⟩
+  let rows ← atoms.mapM (published_row columns)
+  let fields := columns.map fun column =>
+    -- Decode BIGNUM as text and let DuckDB cast on assignment to the table.
+    let input_column := if column.scalar == .integer then { column with scalar := .text } else column
+    (Schema.column_name column.path, toJson (Schema.column_type input_column))
+  let sql := "INSERT INTO atom_processor.mrt_atoms BY NAME\n" ++
+    "SELECT unnest(atom)\nFROM (\n    SELECT unnest(json_transform_strict(?::JSON, ?)) AS atom\n);"
+  return ⟨sql, [toJson (toJson rows).compress, toJson (toJson [Json.mkObj fields]).compress]⟩
 
 private def insert_parsed (row : ParsedAtom) : SqlStatement :=
   ⟨"INSERT INTO atom_processor.int_parsed_atoms (id, version, path, formal_sections, relations) " ++
@@ -101,7 +110,7 @@ private def require_model_basis (basis : String) : SqlStatement :=
 def projection_statements (model_basis : String) (entities : List CompiledEntity) (templates : List ProjectionTemplate)
     (rows : ProjectionRows) : Except String (List SqlStatement) := do
   let columns ← Schema.columns entities (templates.flatMap ProjectionTemplate.column_headings)
-  let published ← rows.published_atoms.mapM (insert_published columns)
+  let published ← insert_published columns rows.published_atoms
   let parsed ← rows.parsed_atoms.mapM fun row => do
     let some atom := rows.published_atoms.find? (fun atom => atom.id == row.id && atom.version == row.version)
       | throw "Missing published revision for the formal hash projection"
@@ -114,6 +123,6 @@ def projection_statements (model_basis : String) (entities : List CompiledEntity
      ⟨"DELETE FROM atom_processor.int_parsed_atoms;", []⟩,
      ⟨"DELETE FROM atom_processor.ops_parse_atom_issues;", []⟩]
   return [require_model_basis model_basis] ++ resets ++ parsed ++ rows.parsed_relations.map insert_relation ++
-    rows.parse_issues.map insert_issue ++ published ++ [⟨current_formal_hash_view, []⟩]
+    rows.parse_issues.map insert_issue ++ [published, ⟨current_formal_hash_view, []⟩]
 
 end Anechoic.AtomPublication

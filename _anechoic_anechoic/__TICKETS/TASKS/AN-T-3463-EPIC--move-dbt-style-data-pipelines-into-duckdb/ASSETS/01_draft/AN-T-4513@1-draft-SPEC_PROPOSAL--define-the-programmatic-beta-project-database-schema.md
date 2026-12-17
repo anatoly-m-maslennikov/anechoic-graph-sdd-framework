@@ -61,9 +61,9 @@ and resolved Templates determine the remaining flattened columns.
 Derive the file carrier's Name and Path from staging. Publish authored
 and derived Relations under their canonical names.
 
-In the Python implementation, the Atom Processor uses SQLGlot to render
-the DuckDB table and parameterized row projection from that column list.
-The DB Adapter submits the publication transaction.
+Use the Lean-generated DuckDB table definition. Publish flat Atom rows
+with a fixed INSERT BY NAME statement that binds the batch and its
+Model-derived JSON types. The DB Adapter submits the publication transaction.
 
 ### Canon data and build records
 
