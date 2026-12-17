@@ -100,7 +100,8 @@ Include a valid formal change that produces the same Model and Templates. Check 
 ### Complete and review the Stage 1 formal Spec
 
 - Check C202 and C209's nine database Endpoints, connection ownership, typed errors and native settlement.
-- Check C201 startup, readiness, watcher and builder triggers with C204 catalog installation and the typed C211 and C217 foreground handoff. Supply the owner Table DDL and the hash view from the declared Beta catalog. Use the canonical published Atom columns defined in
+- Check C201 startup, readiness, watcher and builder triggers with C204 catalog installation and the typed C211 and C217 foreground handoff. Use the Stage 1 DDL set. It contains sixteen owner Table DDL Manifests and the Current formal hash View DDL in the ANECHOIC Loader, Atom Processor, and Canon schemas. The startup Solution must select that Stage 1 catalog.
+- Use the canonical published Atom columns defined in
   [AN-S-5866](../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/ATOM_AND_RELATION_PROJECTION_C217/01_draft/AN-S-5866@1-draft-SPEC-TABLE_DDL--define-published-atom-columns.md).
 - Complete C210's RO file reads for startup and capture, and its RW operations for the Atom Revision Lifecycle Tools. Preserve the verified readback and the exact prefix of completed edits on failure.
 - Check the C213 bootstrap and Canon builder sequence through C214 and C215 against the published table interfaces and the declared Runtime triggers.

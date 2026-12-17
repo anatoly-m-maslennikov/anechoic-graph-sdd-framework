@@ -34,6 +34,20 @@ Use one DuckDB database per Project. Each schema belongs to one Component, which
 | Realization Processor | `realization_processor` | `int_realization_nodes`, `int_realization_edges`, `int_realization_import_sites`, `int_realization_import_occurrences`, `int_realization_call_sites`, `int_realization_call_occurrences`, `mrt_realization` |
 | IWE Console Services | `iwe` | `bookmarks` |
 
+### Stage 1 DDL
+
+Install the ANECHOIC Loader, Atom Processor, and Canon schemas for
+Stage 1. The Stage 1 set contains sixteen owner Table DDL Manifests and
+one Current formal hash View DDL Draft. Database Maintenance creates
+the three schemas before applying their declarations.
+
+The Atom Processor stores the Template-admitted formal section text in
+`int_parsed_atoms.formal_sections`. The Current hash view joins the
+parsed row to its active published revision, hashes each admitted
+section's text in DuckDB, and preserves the parsed row's stored time.
+Stage 1 publishes the Canon structures and records under the same
+owner assignments as the full catalog.
+
 ### Atom data
 
 `stg_atoms` has a closed column list: `filename`, `filepath`, `header` (JSON), and `content` (JSON). Each issue table also has a closed column list. Table DDL manifests define the column contracts.

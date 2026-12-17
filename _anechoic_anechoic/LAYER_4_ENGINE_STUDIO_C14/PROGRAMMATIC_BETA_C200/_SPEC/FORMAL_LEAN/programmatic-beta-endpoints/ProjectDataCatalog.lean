@@ -35,6 +35,13 @@ def dataCatalog : List DataObject :=
    (.iwe, ["bookmarks"])].flatMap (fun (owner, names) => names.map fun name => ⟨owner, name, false⟩) ++
     [⟨.atomProcessor, "mrt_current_hashes", true⟩]
 
+def stageOneDataCatalog : List DataObject :=
+  dataCatalog.filter fun object =>
+    [SchemaOwner.anechoicLoader, .atomProcessor, .canon].contains object.owner
+
+#guard stageOneDataCatalog.length == 17 &&
+  (stageOneDataCatalog.filter (·.isView)).map DataObject.qualifiedName == ["atom_processor.mrt_current_hashes"]
+
 def acceptsSchema (installed : List DataObject) : Bool :=
   installed.length == dataCatalog.length && dataCatalog.all installed.contains
 
