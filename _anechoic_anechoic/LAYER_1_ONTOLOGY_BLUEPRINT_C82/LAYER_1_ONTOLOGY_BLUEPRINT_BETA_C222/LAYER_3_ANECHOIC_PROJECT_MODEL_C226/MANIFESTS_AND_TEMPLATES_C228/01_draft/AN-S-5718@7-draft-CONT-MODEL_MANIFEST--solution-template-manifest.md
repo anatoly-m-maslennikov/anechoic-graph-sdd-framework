@@ -28,8 +28,8 @@ Solution Template Manifest
 A Solution describes how a Component satisfies its API Contract.
 The Solution is a separate Spec Atom.
 
-Declare implementation imports first, then supporting Endpoints, then
-Solution functions. A Solution has one function marked
+Within the Solution section, declare implementation imports first, then
+supporting Endpoints, then Solution functions. A Solution has one function marked
 `@[solution_function]` for each public Component Endpoint it implements.
 
 ## Implementation imports

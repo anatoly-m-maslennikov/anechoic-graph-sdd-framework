@@ -34,6 +34,10 @@ def lean_section(atom, heading):
     if source.count(marker) != 1:
         raise ValueError(f"{atom}: expected one {heading} section")
     section = source.split(marker, 1)[1].split("\n## ", 1)[0]
+    return lean_block(atom, heading, section)
+
+
+def lean_block(atom, heading, section):
     _, opening, body = section.partition("\n```lean\n")
     code, closing, _ = body.partition("\n```")
     if not opening or not closing or not code.strip():
@@ -101,7 +105,18 @@ def library_import_sources():
             studio / "SOURCE_LOADERS_C203/IMPLEMENTATION_LOADER_C212/01_draft/"
             "AN-S-5353@2-draft-SPEC-ENTRY_MANIFEST--load-implementation.md",
     }
-    return {module: lean_section(atom, "Main library imports") for module, atom in carriers.items()}
+    return {module: solution_imports(atom) for module, atom in carriers.items()}
+
+
+def solution_imports(atom):
+    source = atom.read_text()
+    solutions = re.findall(r"^## Solution(?: declaration)?\n([\s\S]*?)(?=^## |\Z)", source, re.M)
+    if len(solutions) != 1:
+        raise ValueError(f"{atom}: expected one Solution section")
+    imports = re.findall(r"^### Imports\n([\s\S]*?)(?=^### |\Z)", solutions[0], re.M)
+    if len(imports) != 1 or imports[0].count("@[imports]") != source.count("@[imports]"):
+        raise ValueError(f"{atom}: declare imports in the Solution's Imports subsection")
+    return lean_block(atom, "Solution Imports", imports[0])
 
 
 def library_import_checks(libraries):

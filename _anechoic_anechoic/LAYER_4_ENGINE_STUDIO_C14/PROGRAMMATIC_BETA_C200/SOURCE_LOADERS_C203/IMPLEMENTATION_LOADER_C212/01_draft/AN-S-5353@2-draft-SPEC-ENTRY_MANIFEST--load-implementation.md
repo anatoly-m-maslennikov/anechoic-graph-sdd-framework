@@ -16,6 +16,11 @@ state:
 
 load_implementation
 
+## Purpose
+
+Capture code, imports, and calls into `implementation_loader.stg_realization`.
+Record format failures in `stg_ops_ingestion_issues_realization`.
+
 ## Identity
 
 ```lean
@@ -27,18 +32,15 @@ open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 def entryIdentity : EntryIdentity := ⟨.implementationLoader, "load_implementation", .endpoint⟩
 ```
 
-## Purpose
-
-Capture code, imports, and calls into `implementation_loader.stg_realization`.
-Record format failures in `stg_ops_ingestion_issues_realization`.
-
 ## Contract declaration
 
 ```lean
 def entryContract : Contract := endpointContract load_implementation
 ```
 
-## Main library imports
+## Solution declaration
+
+### Imports
 
 Use CodeGraph to extract direct implementation facts from admitted source
 and XState to model the Implementation Loader's runtime transitions. Stage
@@ -58,13 +60,13 @@ namespace ImplementationLoader.load_implementation
 end ImplementationLoader.load_implementation
 ```
 
-## Supporting Endpoints
+### Supporting Endpoints
 
 Model the CodeGraph indexing call and the XState actor operations used
 by the loader as supporting Endpoints. Use import Contracts tied to the
 declared modules. The public Component Endpoint is `load_implementation`.
 
-## Solution declaration
+### Declaration
 
 ```lean
 def entrySolution : Option (List Step) :=

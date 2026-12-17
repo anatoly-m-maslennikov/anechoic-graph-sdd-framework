@@ -51,32 +51,6 @@ def componentBoundaries := (manifest .dbServer).allow
 
 ## Component Contract
 
-The Rust DB Server runs as a local process and serves a Unix socket.
-Engine Runtime probes readiness. The Python DB Adapter calls the database
-Endpoints. The server accepts more than one database path.
-
-`create_database` creates an empty database at the requested path and
-fails if that path already exists. `open_database` opens an existing
-database in the requested RO or RW mode. The server reuses one
-connection for each path and mode until it stops. Callers using that
-connection share its SQL session state. A new server instance starts
-with no issued connections.
-
-If the new database is confirmed and cleanup fails, report
-`create_cleanup_failed` with the creation receipt. Keep the created
-database at the requested path.
-
-`execute_query` takes one read-only SQL statement and its parameters
-in RO mode. In RW mode it takes a nonempty, ordered batch of SQL
-statements. A successful write returns a receipt after DuckDB confirms
-commit. The receipt identifies the connection, transaction, and commit.
-Use a separate RO query for rows. A native abort leaves the transaction
-unapplied. Loss of a dispatched create or write reply leaves the outcome
-unknown.
-
-`health` reports whether this server instance can accept database
-requests. The server can report readiness before opening a database.
-
 ```lean
 import LocalDatabase
 
@@ -105,15 +79,9 @@ def execute_query (binding : LocalBinding) (mode : AccessMode) : IpcContract acc
 end Anechoic.DbServer
 ```
 
-DuckDB validates and executes the supplied SQL. The server owns database
-connections and transaction settlement. Callers own Project schema and
-workflows and submit their database changes as SQL.
+## Solution
 
-Invalid requests return `invalid_input`. Failures of admitted operations
-return `internal_error` with a typed cause and trace. Each terminal
-reply corresponds to the request that produced it.
-
-## Main library imports
+### Imports
 
 ```lean
 import SolutionImports
@@ -131,9 +99,43 @@ end Anechoic.DbServer
 The DB Server uses the [DuckDB C API](../DB_SERVER_C202/01_draft/AN-S-5874@1-draft-SPEC-IMPORT_MANIFEST--duckdb.md)
 with the [DuckPGQ extension](../DB_SERVER_C202/01_draft/AN-S-5894@1-draft-SPEC-IMPORT_MANIFEST--duckpgq.md).
 
-## Solution
+### Operational behavior
 
-Each Endpoint has its own Solution function below. Use the native
+The Rust DB Server runs as a local process and serves a Unix socket.
+Engine Runtime probes readiness. The Python DB Adapter calls the database
+Endpoints. The server accepts more than one database path.
+
+`create_database` creates an empty database at the requested path and
+fails if that path already exists. `open_database` opens an existing
+database in the requested RO or RW mode. The server reuses one
+connection for each path and mode until it stops. Callers using that
+connection share its SQL session state. A new server instance starts
+with no issued connections.
+
+If the new database is confirmed and cleanup fails, report
+`create_cleanup_failed` with the creation receipt. Keep the created
+database at the requested path.
+
+`execute_query` takes one read-only SQL statement and its parameters
+in RO mode. In RW mode it takes a nonempty, ordered batch of SQL
+statements. A successful write returns a receipt after DuckDB confirms
+commit. The receipt identifies the connection, transaction, and commit.
+Use a separate RO query for rows. A native abort leaves the transaction
+unapplied. Loss of a dispatched create or write reply leaves the outcome
+unknown.
+
+`health` reports whether this server instance can accept database
+requests. The server can report readiness before opening a database.
+
+DuckDB validates and executes the supplied SQL. The server owns database
+connections and transaction settlement. Callers own Project schema and
+workflows and submit their database changes as SQL.
+
+Invalid requests return `invalid_input`. Failures of admitted operations
+return `internal_error` with a typed cause and trace. Each terminal
+reply corresponds to the request that produced it.
+
+Each Endpoint has a [Solution function](../_SPEC/FORMAL_LEAN/policy-library/DbServerSolution.lean). Use the native
 create result or the open result for the requested mode before producing
 a receipt. Serialize lookup, native open and registration for each path
 and mode. Bind SQL execution to a matching live registry entry for the
