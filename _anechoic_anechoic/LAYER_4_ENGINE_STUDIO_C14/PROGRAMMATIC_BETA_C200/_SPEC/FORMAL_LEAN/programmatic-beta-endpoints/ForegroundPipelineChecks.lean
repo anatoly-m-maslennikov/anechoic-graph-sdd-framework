@@ -24,7 +24,11 @@ private def prepare_fixture (connection : Connection .rw) (id : String) (_ : Wri
 private def commit_fixture (request : TransactionRequest) : DatabaseReply CommitReceipt :=
   ⟨.done, .ok ⟨request.connection, request.transaction_id, "commit:" ++ request.transaction_id⟩, []⟩
 
-private def fixture_atom : StagedAtom := ⟨"one.md", "atoms/one.md", .null, .null⟩
+private def fixture_atom : StagedAtom :=
+  let header := Lean.Json.mkObj [
+    ("Identity", Lean.Json.mkObj [("ID", .str "AN-S-123")]),
+    ("Revision", Lean.Json.mkObj [("version", Lean.toJson (1 : Nat))])]
+  ⟨"one.md", "atoms/one.md", header, .null⟩
 
 private def fixture_ports : LoadPorts where
   capture := fun _ => .ok [
@@ -35,7 +39,8 @@ private def fixture_ports : LoadPorts where
 private def fixture_projection_ports : ProjectionPorts where
   read := fun _ request => .ok ⟨request, [fixture_atom], .null, .null⟩
   validate_and_project := fun snapshot =>
-    .ok ⟨"projected", [], [], [], snapshot.rows.map fun row => .str row.filepath⟩
+    let atoms := snapshot.rows.map fun row => ⟨"AN-S-123", 1, row.filename, row.filepath, row.header, row.content, .mkObj []⟩
+    .ok ⟨"projected", [], [], [], atoms⟩
   writes := ⟨prepare_fixture, commit_fixture⟩
 
 private def first_load : PipelineReply StagingCommit :=
@@ -89,6 +94,18 @@ private def first_load : PipelineReply StagingCommit :=
       read := fun _ _ => .ok ⟨wrong_request, [], .null, .null⟩ }
     let run := fun reader ports request =>
       (_root_.publish_atoms_and_relations fixture_database reader ports "trace" ⟨request, staged⟩).result
+    let bad_outputs : List (PublishedAtom → PublishedAtom) :=
+      [fun atom => { atom with id := "AN-S-124" },
+       fun atom => { atom with version := 2 },
+       fun atom => { atom with name := "foreign.md" },
+       fun atom => { atom with path := "other/one.md" }]
+    let rejects_output := fun edit =>
+      let ports := { fixture_projection_ports with
+        validate_and_project := fun snapshot =>
+          (fixture_projection_ports.validate_and_project snapshot).map fun projected =>
+            { projected with published_atoms := projected.published_atoms.map edit } }
+      !(run fixture_reader ports fixture_projection).isOk
+    bad_outputs.all rejects_output &&
     (run wrong_reader fixture_projection_ports fixture_projection).isOk == false &&
       (run fixture_reader fixture_projection_ports wrong_request).isOk == false &&
       (run fixture_reader wrong_snapshot fixture_projection).isOk == false

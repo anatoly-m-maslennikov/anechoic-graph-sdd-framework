@@ -1,5 +1,7 @@
 import AnechoicLoadSolution
 import AtomProjection
+import AtomRevisionPolicy
+import C213
 
 namespace Anechoic.AtomPublication
 
@@ -19,12 +21,22 @@ structure ProjectionSnapshot where
   model : Lean.Json
   resolved_templates : Lean.Json
 
+structure PublishedAtom where
+  id : String
+  version : Nat
+  name : String
+  path : String
+  header : Lean.Json
+  content : Lean.Json
+  relations : Lean.Json
+  deriving Lean.ToJson
+
 structure ProjectionRows where
   generation : String
   parsed_atoms : List Lean.Json
   parsed_relations : List Lean.Json
   parse_issues : List Lean.Json
-  published_atoms : List Lean.Json
+  published_atoms : List PublishedAtom
 
 structure ProjectionCommit where
   private mk ::
@@ -75,12 +87,24 @@ def read_snapshot (reader : Connection .ro) (ports : ProjectionPorts) (request :
     if snapshot.request == request then .ok snapshot
     else .failure (.internal_error .wrong_snapshot trace)
 
+private def header_value (header : Lean.Json) (path : List String) : Except String Lean.Json :=
+  path.drop 1 |>.foldlM (fun value key => value.getObjVal? key) header
+
+private def PublishedAtom.matches_source (atom : PublishedAtom) (snapshot : ProjectionSnapshot) : Bool :=
+  let id := (header_value atom.header Anechoic.Model.Atom.Header.Identity.id.ref.path).bind Lean.Json.getStr?
+  let version := (header_value atom.header Anechoic.Model.Atom.Header.Revision.version.ref.path).bind Lean.Json.getNat?
+  id.toOption == some atom.id && version.toOption == some atom.version &&
+    !atom.id.trimAscii.isEmpty && Anechoic.Programmatic.Endpoint.AtomPolicy.validVersion atom.version &&
+    snapshot.rows.any (fun source => source.filepath == atom.path && source.filename == atom.name &&
+      source.header == atom.header && source.content == atom.content)
+
 def project_atoms (ports : ProjectionPorts) (snapshot : ProjectionSnapshot) (trace : String) :
     PipelineReply ProjectionRows :=
   match ports.validate_and_project snapshot with
   | .error error => .failure (required_step_error trace error)
   | .ok projected =>
-    if projected.generation.trimAscii.isEmpty then .failure (.internal_error .projection_failed trace)
+    if projected.generation.trimAscii.isEmpty || !projected.published_atoms.all (·.matches_source snapshot) then
+      .failure (.internal_error .projection_failed trace)
     else .ok projected
 
 def commit_projection (database : ProjectDatabase) (ports : ProjectionPorts) (request : AtomProjectionRequest)

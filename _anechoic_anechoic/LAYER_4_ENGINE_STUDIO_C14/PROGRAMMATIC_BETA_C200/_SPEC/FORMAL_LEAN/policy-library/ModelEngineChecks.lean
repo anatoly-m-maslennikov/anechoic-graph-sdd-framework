@@ -61,7 +61,7 @@ private def reports_db_failure (scenario : Scenario) (expected : DatabaseFailure
   | _ => false
 
 #guard ([.database_unavailable ⟨"project", "project-storage"⟩, .table_read_failed ⟨"atom_processor", "mrt_atoms"⟩,
-    .unexpected_table_structure ⟨"atom_processor", "mrt_atoms"⟩ ⟨"atom_id: VARCHAR", "atom_id: BIGINT"⟩] :
+    .unexpected_table_structure ⟨"atom_processor", "mrt_atoms"⟩ ⟨"id: VARCHAR", "id: BIGINT"⟩] :
       List DatabaseFailure).all (fun failure => reports_db_failure (.read_failure failure) failure "read trace")
 #guard ([.table_write_failed ⟨"canon", "mrt_model"⟩ "publish-tx", .commit_outcome_unknown "publish-tx"] :
       List DatabaseFailure).all (fun failure => reports_db_failure (.write_failure failure) failure "commit trace")

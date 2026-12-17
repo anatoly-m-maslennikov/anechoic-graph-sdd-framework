@@ -40,7 +40,15 @@ Use one DuckDB database per Project. Each schema belongs to one Component, which
 
 The ANECHOIC Loader parses the carrier format. It writes one attempt row as `started` and settles it as `done` or `failed` when the outcome is known. It writes file-format failures separately. The Atom Processor owns Model validation.
 
-The Atom Processor combines parsed Atoms and their relations in `mrt_atoms`. It publishes one row per Atom revision, with relations and other calculated fields. The table has required columns and permits Model-derived columns. The exact required column list still needs a decision.
+The Atom Processor publishes one row per Atom revision in
+`atom_processor.mrt_atoms`. The required columns are `id`, `version`,
+`name`, `path`, `header`, `content`, and `relations`. The revision key
+is `(id, version)`. The table permits Model-derived columns.
+
+Use the Model's ID and version. Derive the file carrier's Name and Path
+from the staged carrier. Publish Header and Content as JSON. Publish
+resolved Relations separately from the authored Header. Read Role,
+status, Template, and Viewpoint from Header.
 
 ### Canon data and build records
 

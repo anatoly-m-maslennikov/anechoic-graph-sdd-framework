@@ -34,6 +34,12 @@ Validate staged Atoms against the applicable Model. Publish one row per
 Atom revision in `atom_processor.mrt_atoms`, including its relations and
 derived fields.
 
+The published row uses Model ID and version with the derived carrier
+Name and Path. Header and Content retain their source values. The
+Relations column contains the resolved projection.
+
+[Published Atom Table DDL](AN-S-5866@1-draft-SPEC-TABLE_DDL--define-published-atom-columns.md)
+
 ## Contract declaration
 
 Accept the matching C211 staging commit and the projection request
