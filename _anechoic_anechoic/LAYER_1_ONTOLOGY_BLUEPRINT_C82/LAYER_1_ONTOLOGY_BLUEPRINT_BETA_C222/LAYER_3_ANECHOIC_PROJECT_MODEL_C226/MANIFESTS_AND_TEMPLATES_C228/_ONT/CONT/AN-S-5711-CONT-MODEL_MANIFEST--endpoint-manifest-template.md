@@ -14,6 +14,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C228
   IS_REPLACEMENT_FOR:
+  - AN-S-5711@7
   - AN-S-5711@6
   - AN-S-5711@5
   - AN-S-5711@4
@@ -22,7 +23,7 @@ Relations:
   - AN-S-5711@3
 State:
   Status: active
-  Version: 7
+  Version: 8
 ---
 
 ## Summary
@@ -39,7 +40,7 @@ The Solution is one Lean block. Declare imports before supporting Endpoints
 and the implementation in that block. Express SQL embedded in Lean as a
 single-line InlineSql value.
 
-Import Manifest, Table DDL, and View DDL specialize this Template.
+Import Manifest and DDL Manifest specialize this Template.
 Each subtype declares its own formal sections and language.
 
 ## Formal Manifest

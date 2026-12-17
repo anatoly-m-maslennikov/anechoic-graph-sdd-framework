@@ -81,7 +81,10 @@ def structure_templates : List Template :=
    atom_template_at .project endpoint_manifest_template
     ["Purpose", "Formal Identity", FormalSpecSection.contract.heading,
       FormalSpecSection.solution.heading] endpoint_manifest_template_parent,
-   atom_template_at .project table_ddl_template ["Purpose", "Formal DDL"] table_ddl_template_parent].map
+   atom_template_at .project table_ddl_template ["Purpose", "Formal DDL"] table_ddl_template_parent,
+   atom_template_at .project view_ddl_template ["Purpose", "Formal DDL"] view_ddl_template_parent,
+   atom_template_at .project materialized_view_ddl_template ["Purpose", "Formal DDL"]
+      materialized_view_ddl_template_parent].map
       fun template => { template with viewpoint_branch := some structure_viewpoint_branch }
 
 def project_templates : List Template := structure_templates ++ [

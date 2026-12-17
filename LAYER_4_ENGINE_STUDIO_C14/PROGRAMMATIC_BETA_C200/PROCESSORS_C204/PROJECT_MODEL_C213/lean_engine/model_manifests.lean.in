@@ -91,8 +91,11 @@ example : (⟨"Example", .project, ⟨"Family"⟩, "example", ["EXAMPLE"], false
 #guard endpoint_manifest_template.accepts "endpoint_manifest"
 #guard !atom_template_admitted .spec (some "entry_manifest") []
 #guard import_manifest_template.parent == endpoint_manifest_template.ref
-#guard table_ddl_template.parent == endpoint_manifest_template.ref
-#guard view_ddl_template.parent == endpoint_manifest_template.ref
+#guard ddl_manifest_parent.target == endpoint_manifest_template.ref.name
+#guard !atom_template_admitted .spec (some "ddl_manifest") []
+#guard table_ddl_template.parent.name == ddl_manifest_parent.source
+#guard view_ddl_template.parent.name == ddl_manifest_parent.source
+#guard materialized_view_ddl_template.parent.name == ddl_manifest_parent.source
 
 #guard work_report_template.accepts "work_report"
 

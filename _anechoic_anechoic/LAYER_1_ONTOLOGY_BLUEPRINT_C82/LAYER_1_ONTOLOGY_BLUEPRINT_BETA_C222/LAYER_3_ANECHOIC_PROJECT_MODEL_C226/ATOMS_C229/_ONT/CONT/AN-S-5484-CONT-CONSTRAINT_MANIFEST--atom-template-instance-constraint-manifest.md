@@ -9,6 +9,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5484@14
   - AN-S-5484@13
   - AN-S-5484@12
   - AN-S-5484@11
@@ -24,7 +25,7 @@ Relations:
   - AN-S-5484@3
 State:
   Status: active
-  Version: 14
+  Version: 15
 ---
 
 ## Summary
@@ -45,6 +46,8 @@ import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_ma
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_decision_template_manifest
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_endpoint_manifest_template
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_table_ddl_template_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_ddl_manifest_group_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_materialized_view_ddl_template_manifest
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_import_manifest_template_manifest
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_view_ddl_template_manifest
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_specification_manifest_group_manifest
@@ -75,12 +78,12 @@ open Anechoic.RelationModel
 
 def abstract_atom_kinds : List ModelRelationFact :=
   [spec_manifest_parent, structure_manifest_parent, model_manifest_parent, entity_manifest_parent,
-    ticket_atom_parent, ticket_asset_parent]
+    ddl_manifest_parent, ticket_atom_parent, ticket_asset_parent]
 
 def spec_templates : List AtomTemplate :=
   [decision_template, component_manifest_template, project_manifest_template, endpoint_manifest_template, table_ddl_template,
     solution_template, policy_template, method_standard_template, behavior_trait_template,
-    axiom_template, import_manifest_template, view_ddl_template]
+    axiom_template, import_manifest_template, view_ddl_template, materialized_view_ddl_template]
 
 def ticket_templates : List AtomTemplate :=
   [task_template, epic_template, issue_template, question_template, bug_template, problem_template,

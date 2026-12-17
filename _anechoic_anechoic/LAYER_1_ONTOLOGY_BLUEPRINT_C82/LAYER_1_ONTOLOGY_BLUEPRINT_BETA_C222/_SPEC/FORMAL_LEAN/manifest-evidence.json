@@ -1479,5 +1479,15 @@
     "template": "manifest",
     "declaration_kind": "supporting",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MANIFESTS_AND_TEMPLATES_C228/_ONT/CONT/AN-S-5893-CONT-MODEL_MANIFEST--view-ddl-template-manifest.md"
+  },
+  "ddl-manifest-group-manifest.md": {
+    "template": "manifest",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MANIFESTS_AND_TEMPLATES_C228/_ONT/CONT/AN-S-5900-CONT-MODEL_MANIFEST--ddl-manifest-group-manifest.md"
+  },
+  "materialized-view-ddl-template-manifest.md": {
+    "template": "manifest",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MANIFESTS_AND_TEMPLATES_C228/_ONT/CONT/AN-S-5901-CONT-MODEL_MANIFEST--materialized-view-ddl-template-manifest.md"
   }
 }

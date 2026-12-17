@@ -1,6 +1,7 @@
 import stage2_manifest_admission
 
-open Anechoic.Model (InlineSql endpoint_manifest_template table_ddl_template)
+open Anechoic.Model (InlineSql ddl_manifest_parent endpoint_manifest_template table_ddl_template
+  view_ddl_template materialized_view_ddl_template)
 open Anechoic.Model.Stage2
 
 private def require (name : String) (condition : Bool) : IO Unit :=
@@ -34,10 +35,14 @@ private def check_endpoint_languages : IO Unit := do
     formal_block "Formal Contract" "lean" "def input := Unit" ++
     formal_block "Formal Solution" "lean" "def sql : InlineSql := ⟨\"SELECT 1\", by decide⟩"
   let diagnostics := fun template body => build_diagnostics .spec .project template (some "SWE") true body
-  require "Table DDL narrows the Endpoint Manifest"
-    (table_ddl_template.parent == endpoint_manifest_template.ref)
+  require "DDL Manifest belongs to Endpoint Manifest"
+    (ddl_manifest_parent.target == endpoint_manifest_template.ref.name)
+  require "DDL Templates share a direct parent"
+    ([table_ddl_template, view_ddl_template, materialized_view_ddl_template].all
+      (fun template => template.parent.name == ddl_manifest_parent.source))
   require "Endpoint accepts Lean with inline SQL" ((diagnostics "endpoint_manifest" endpoint).isEmpty)
-  require "Table DDL accepts multiline SQL" ((diagnostics "table_ddl" (title ++ sql)).isEmpty)
+  for token in ["table_ddl", "view_ddl", "materialized_view_ddl"] do
+    require s!"{token} accepts a multiline SQL block" ((diagnostics token (title ++ sql)).isEmpty)
   require "Endpoint refuses an SQL formal block"
     ((diagnostics "endpoint_manifest" (endpoint.replace "~~~lean" "~~~sql")).contains
       ⟨"Formal Solution", .warning, "Expected exactly one fenced Lean block"⟩)

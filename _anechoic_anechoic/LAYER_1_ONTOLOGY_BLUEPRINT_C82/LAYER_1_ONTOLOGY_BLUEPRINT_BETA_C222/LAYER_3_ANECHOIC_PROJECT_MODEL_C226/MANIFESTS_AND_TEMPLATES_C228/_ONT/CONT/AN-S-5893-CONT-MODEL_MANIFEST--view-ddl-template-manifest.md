@@ -3,7 +3,7 @@ Atom Family: SPEC
 Atom ID: AN-S-5893
 Concern:
   Subject: View DDL
-  Path: Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Specification//Manifest//Structure Manifest//Endpoint Manifest
+  Path: Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Specification//Manifest//Structure Manifest//Endpoint Manifest//DDL Manifest
   Relation: IS_NARROWER_THAN
 Context:
   Template: model_manifest
@@ -12,9 +12,11 @@ Context:
     Viewpoint: ONT/CONT
 Relations:
   IS_CONTAINED_BY: C228
+  IS_REPLACEMENT_FOR:
+  - AN-S-5893@1
 State:
   Status: active
-  Version: 1
+  Version: 2
 ---
 
 ## Summary
@@ -23,13 +25,14 @@ View DDL Template Manifest
 
 ## Meaning
 
-View DDL is an API Endpoint manifest subtype for declaring database views.
+View DDL declares the definition of a database view.
 Each manifest has Purpose and Formal DDL sections. Formal DDL contains one SQL block and permits multiline statements.
 
 ## Formal Manifest
 
 ```lean
-import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_endpoint_manifest_template
+import LAYER_2_ANECHOIC_ABSTRACT_MODEL_C225.model_manifest_node_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_ddl_manifest_group_manifest
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.model_manifest_atom_template_model_manifest
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_template_scope_manifest
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_manifest_node_declarations
@@ -41,7 +44,7 @@ open Anechoic.RelationModel
 def view_ddl_template : AtomTemplate where
   name := "View DDL"
   scope := .project
-  parent := endpoint_manifest_template.ref
+  parent := ⟨ddl_manifest_parent.source⟩
   token := "view_ddl"
   formal_language := .sql
 

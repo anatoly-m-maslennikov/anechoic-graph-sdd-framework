@@ -163,6 +163,8 @@ private def check_viewpoint_branches (seed : Nat) : IO Unit := do
     (.project, "component_manifest", ["SWE", "SPEC//SWE//QA", "SWE/SWD/SWA"], ["ONT/CONT", "SWE/Unknown", "SWEX"]),
     (.project, "endpoint_manifest", ["SWE/DevOps", "SWE/SWD/Internal API/IPC"], ["DOM/OCCU", "SWE///QA"]),
     (.project, "table_ddl", ["SWE", "SWE/SWD"], ["ONT", "SPEC"]),
+    (.project, "view_ddl", ["SWE", "SWE/SWD"], ["ONT", "SPEC"]),
+    (.project, "materialized_view_ddl", ["SWE", "SWE/SWD"], ["ONT", "SPEC"]),
     (.project, "project_manifest", ["SWE", "SWE/SWD"], ["ONT", "SPEC"])] ++
     ("manifest" :: model_templates.map (·.id)).map fun id =>
       let (accepted, opposite) := if ["workflow_manifest", "lifecycle_manifest"].contains id then
