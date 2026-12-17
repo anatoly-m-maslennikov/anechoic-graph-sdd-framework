@@ -17,7 +17,7 @@ Define the Programmatic Beta Project database schema
 
 ## Proposed Spec
 
-Use one DuckDB database per Project. Each schema belongs to one Component, which owns writes to its tables. Database Maintenance installs the Project database catalog from the owners' Table DDL Manifests and the Atom Processor's hash view declaration. Startup requires the new catalog. A table prefix identifies its role.
+Use one DuckDB database per Project. Each schema belongs to one Component, which owns writes to its tables. Database Maintenance installs the fixed catalog from the owners' Table DDL Manifests. The Atom Processor installs its generated table and Current formal hash view during projection. A table prefix identifies its role.
 
 - `stg_` holds loader output. `stg_ops_` holds loader ingestion issues.
 - `int_` holds intermediate data used inside the owning Component.
@@ -37,9 +37,9 @@ Use one DuckDB database per Project. Each schema belongs to one Component, which
 ### Stage 1 DDL
 
 Install the ANECHOIC Loader, Atom Processor, and Canon schemas for
-Stage 1. The Stage 1 set contains sixteen owner Table DDL Manifests and
-one Current formal hash View DDL Draft. Database Maintenance creates
-the three schemas before applying their declarations.
+Stage 1. Database Maintenance creates the three schemas and applies
+the fifteen fixed table definitions. The Atom Processor publishes its
+generated table, rows, and Current formal hash view in one transaction.
 
 The Atom Processor stores the Template-admitted formal section text in
 `int_parsed_atoms.formal_sections`. The Current hash view joins the
@@ -55,14 +55,15 @@ owner assignments as the full catalog.
 The ANECHOIC Loader parses the carrier format. It writes one attempt row as `started` and settles it as `done` or `failed` when the outcome is known. It writes file-format failures separately. The Atom Processor owns Model validation.
 
 The Atom Processor publishes one row per Atom revision in
-`atom_processor.mrt_atoms`. The required columns are `id`, `version`,
-`name`, `path`, `header`, `content`, and `relations`. The revision key
-is `(id, version)`. The table permits Model-derived columns.
+`atom_processor.mrt_atoms`. The revision key is
+`("Header.Identity.ID", "Header.Revision.version")`. The compiled Model
+and resolved Templates determine the remaining flattened columns.
+Derive the file carrier's Name and Path from staging. Publish authored
+and derived Relations under their canonical names.
 
-Use the Model's ID and version. Derive the file carrier's Name and Path
-from the staged carrier. Publish Header and Content as JSON. Publish
-resolved Relations separately from the authored Header. Read Role,
-status, Template, and Viewpoint from Header.
+In the Python implementation, the Atom Processor uses SQLGlot to render
+the DuckDB table and parameterized row projection from that column list.
+The DB Adapter submits the publication transaction.
 
 ### Canon data and build records
 

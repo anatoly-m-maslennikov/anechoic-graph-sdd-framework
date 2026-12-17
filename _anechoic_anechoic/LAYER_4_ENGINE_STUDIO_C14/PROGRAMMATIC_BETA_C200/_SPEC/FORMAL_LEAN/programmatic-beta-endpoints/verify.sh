@@ -195,7 +195,7 @@ check_entry_manifest "$c217_entry" \
 extract_lean_section "$c211_entry" '## Solution' "$scratch/load_solution.lean"
 extract_lean_section "$c217_entry" '## Solution' "$scratch/projection_solution.lean"
 {
-    printf '%s\n' 'import SolutionEntry' 'import C211' 'import C217' 'import c201_solution' 'import atom_validation_fixtures' \
+    printf '%s\n' 'import SolutionImports' 'import C211' 'import C217' 'import c201_solution' 'import atom_validation_fixtures' \
         'open Anechoic.Foreground Anechoic.AnechoicLoad Anechoic.AtomPublication' \
         'open Anechoic.Programmatic (WatcherAdmission)' 'open Anechoic.LocalDatabase (Connection)'
     cat "$scratch/load_solution.lean" "$scratch/projection_solution.lean" ForegroundPipelineFixtures.lean

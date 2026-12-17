@@ -35,5 +35,13 @@ the three Canon readers.
 ## Claim
 
 The [Lean generator](../../../_SPEC/FORMAL_LEAN/programmatic-beta-endpoints/PublishedAtomSchema.lean)
-emits the physical Table DDL for the admitted Model. C217 executes
-that DDL and publishes the corresponding rows in the same transaction.
+defines the column list and reference Table DDL. In the Python
+implementation, C217 supplies the same column list to the renderer
+declared by its SQLGlot Import Manifest.
+Use SQLGlot's DuckDB dialect for the Table DDL and bound row projection.
+
+C217 gives the resulting ordered statements and values to the DB Adapter.
+The table definition, its rows, and the Current formal hash view commit
+in the same transaction. Compare the rendered schema and row values with
+the Lean reference, including an added Template section, before binding
+the production renderer.

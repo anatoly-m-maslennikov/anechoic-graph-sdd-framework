@@ -37,12 +37,12 @@ ComponentManifest(
 ## Component Contract
 
 ```lean
-import Manifest
+import C217
 import EndpointAdmission
 
 open Anechoic.Programmatic.Endpoint
 
-def access := (Anechoic.Programmatic.manifest .atomProjection).contract.access
+def access := Anechoic.AtomPublication.access
 
 def componentAPI := admittedComponentInventory .atomProjection
 ```
