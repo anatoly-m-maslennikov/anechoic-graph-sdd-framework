@@ -5,6 +5,7 @@ namespace FormalSpec
 inductive PackageRegistry where
   | npm
   | cratesIo
+  | duckdbCommunity
   deriving DecidableEq, Repr
 
 structure ImportManifest where

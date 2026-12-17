@@ -22,6 +22,8 @@ Provide the DB Server's principal DuckDB connection and query operations. The pr
 
 [Upstream API](https://duckdb.org/docs/stable/clients/c/overview)
 
+For SQL property graph queries, see the separate [DuckPGQ Import Manifest](./AN-S-5894@1-draft-SPEC-IMPORT_MANIFEST--duckpgq.md).
+
 ## Import declaration
 
 ```lean
