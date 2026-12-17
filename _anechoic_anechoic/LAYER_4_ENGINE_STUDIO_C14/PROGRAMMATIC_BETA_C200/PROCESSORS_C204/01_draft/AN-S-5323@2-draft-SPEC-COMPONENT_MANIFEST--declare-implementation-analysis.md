@@ -36,28 +36,15 @@ ComponentManifest(
 )
 ```
 
-## Component Boundaries
-
-```python
-{}
-```
-
-## Formal Boundaries
-
-```lean
-import Manifest
-
-open Anechoic.Programmatic
-
-def componentBoundaries := (manifest .implementationAnalysis).allow
-```
-
 ## Component Contract
 
 ```lean
+import Manifest
 import EndpointAdmission
 
 open Anechoic.Programmatic.Endpoint
+
+def access := (Anechoic.Programmatic.manifest .implementationAnalysis).allow
 
 def componentAPI := admittedComponentInventory .implementationAnalysis
 ```
@@ -76,8 +63,3 @@ def componentSolution := (manifest .implementationAnalysis).solution
 
 Engine Runtime calls `publish_as_is` when staged implementation facts need
 publication. A one-shot worker returns the Realization Graph publication outcome.
-
-## Exact Spec references
-
-- [AN-S-5362@2-draft](../IMPLEMENTATION_ANALYSIS_C216/01_draft/AN-S-5362@2-draft-SPEC-ENTRY_MANIFEST--publish-as-is.md) · publish_as_is
-- [AN-S-5363@2-draft](../IMPLEMENTATION_ANALYSIS_C216/01_draft/AN-S-5363@2-draft-SPEC-ENTRY_MANIFEST--check-spec-bind.md) · check_spec_bind

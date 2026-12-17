@@ -33,22 +33,6 @@ ComponentManifest(
 )
 ```
 
-## Component Boundaries
-
-```python
-{}
-```
-
-## Formal Boundaries
-
-```lean
-import Manifest
-
-open Anechoic.Programmatic
-
-def componentBoundaries := (manifest .mcp).allow
-```
-
 ## Component Contract
 
 Stage 1 publishes the lifecycle catalog through MCP and forwards the
@@ -59,6 +43,8 @@ to one invocation. Its private health Endpoint serves Engine Runtime.
 import C207
 
 open FormalSpec Anechoic.Programmatic.Endpoint Anechoic.Programmatic.Endpoint.Stage1
+
+def access := (Anechoic.Programmatic.manifest .mcp).allow
 
 def componentAPI := componentInventory .mcp
 def stage1Endpoints (binding : Api.IpcBinding) : List (Api.ApcContract mcp_access) :=
@@ -80,9 +66,3 @@ def componentSolution := (manifest .mcp).solution
 
 Engine Runtime launches MCP after API Backend is ready. MCP uses Backend HTTP
 for Tool calls and reports its own readiness through the private `health` Endpoint.
-
-## Exact Spec references
-
-- [AN-S-5377@2-draft](../MCP_C207/01_draft/AN-S-5377@2-draft-SPEC-ENTRY_MANIFEST--mcp-list-tools.md) · mcp_list_tools
-- [AN-S-5378@2-draft](../MCP_C207/01_draft/AN-S-5378@2-draft-SPEC-ENTRY_MANIFEST--mcp-call-tool.md) · mcp_call_tool
-- [AN-S-5419@1-draft](../MCP_C207/01_draft/AN-S-5419@1-draft-SPEC-ENTRY_MANIFEST--health.md) · health

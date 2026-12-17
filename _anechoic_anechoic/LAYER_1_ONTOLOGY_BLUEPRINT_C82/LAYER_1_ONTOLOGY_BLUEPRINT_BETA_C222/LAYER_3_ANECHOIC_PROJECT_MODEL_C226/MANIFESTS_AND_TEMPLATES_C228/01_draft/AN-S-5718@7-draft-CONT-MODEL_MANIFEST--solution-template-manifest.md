@@ -41,9 +41,8 @@ Its result has type `SolutionImports`, the same list of typed import
 references used by the API access declaration. Use an empty list when the
 Solution has no direct implementation imports.
 
-Each declared import must be permitted by the Endpoint Contract and
-applicable Component boundaries. An imports declaration describes the
-Solution's dependencies. The Contract and Component boundaries grant access.
+The Contract declares Access. Each implementation import must be permitted
+by that Access. The Solution's imports declaration records its dependencies.
 
 Compare declared imports with observed direct implementation edges when
 the edges can be attributed to the Solution function. Keep an edge at
@@ -72,8 +71,8 @@ at test package scope. A library used by one
 Endpoint may be declared with that Endpoint's Solution. Record direct package
 names and omit transitive packages and incidental utilities from this inventory.
 
-The inventory records dependency selections. Peer access still requires
-permission from the Endpoint Contract and Component boundaries. Each
+The inventory records dependency selections. Peer calls require permission
+from the Contract's Access. Each
 validation run discovers the declarations in the compiled inventory
 modules and checks them in a separate validator module.
 

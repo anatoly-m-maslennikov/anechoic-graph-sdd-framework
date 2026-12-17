@@ -40,28 +40,15 @@ ComponentManifest(
 )
 ```
 
-## Component Boundaries
-
-```python
-{}
-```
-
-## Formal Boundaries
-
-```lean
-import Manifest
-
-open Anechoic.Programmatic
-
-def componentBoundaries := (manifest .projectStructure).allow
-```
-
 ## Component Contract
 
 ```lean
+import Manifest
 import EndpointAdmission
 
 open Anechoic.Programmatic.Endpoint
+
+def access := (Anechoic.Programmatic.manifest .projectStructure).allow
 
 def componentAPI := admittedComponentInventory .projectStructure
 ```
@@ -80,7 +67,3 @@ def componentSolution := (manifest .projectStructure).solution
 
 The Runtime Structure trigger starts `compileStructure`. A one-shot worker
 reads the committed Model and Component identities, then returns the build outcome.
-
-## Exact Spec references
-
-- [AN-S-5360@2-draft](../PROJECT_STRUCTURE_C214/01_draft/AN-S-5360@2-draft-SPEC-ENTRY_MANIFEST--compilestructure.md) · compileStructure

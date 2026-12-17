@@ -33,28 +33,15 @@ ComponentManifest(
 )
 ```
 
-## Component Boundaries
-
-```python
-{}
-```
-
-## Formal Boundaries
-
-```lean
-import Manifest
-
-open Anechoic.Programmatic
-
-def componentBoundaries := (manifest .specBindLifecycle).allow
-```
-
 ## Component Contract
 
 ```lean
+import Manifest
 import CompleteInventory
 
 open Anechoic.Programmatic.Endpoint
+
+def access := (Anechoic.Programmatic.manifest .specBindLifecycle).allow
 
 def componentAPI := componentInventory .specBindLifecycle
 ```
@@ -73,7 +60,3 @@ def componentSolution := (manifest .specBindLifecycle).solution
 
 An admitted `edit_spec_bind` call starts the Tool for one request. A one-shot worker
 returns the outcome after checking the file effects.
-
-## Exact Spec references
-
-- [AN-S-5369@2-draft](../SPEC_BIND_LIFECYCLE_C220/01_draft/AN-S-5369@2-draft-SPEC-ENTRY_MANIFEST--edit-spec-bind.md) · edit_spec_bind

@@ -33,31 +33,18 @@ ComponentManifest(
 )
 ```
 
-## Component Boundaries
-
-```python
-{}
-```
-
-## Formal Boundaries
-
-```lean
-import Manifest
-
-open Anechoic.Programmatic
-
-def componentBoundaries := (manifest .tools).allow
-```
-
 ## Component Contract
 
 ```lean
+import Manifest
 import CompleteInventory
 import ParentChildContracts
 
 open Anechoic.Programmatic.Endpoint
 
 namespace Tools.Contract
+
+def access := (Anechoic.Programmatic.manifest .tools).allow
 
 def componentAPI := componentInventory .tools
 
@@ -78,9 +65,3 @@ open Anechoic.Programmatic
 
 def componentSolution := (manifest .tools).solution
 ```
-
-## Exact Spec references
-
-- [AN-S-5325@2-draft](../TOOLS_C205/01_draft/AN-S-5325@2-draft-SPEC-COMPONENT_MANIFEST--declare-atom-revision-lifecycle-tools.md) · Atom Revision Lifecycle Tools
-- [AN-S-5326@2-draft](../TOOLS_C205/01_draft/AN-S-5326@2-draft-SPEC-COMPONENT_MANIFEST--declare-component-lifecycle.md) · Component Lifecycle
-- [AN-S-5327@2-draft](../TOOLS_C205/01_draft/AN-S-5327@2-draft-SPEC-COMPONENT_MANIFEST--declare-spec-bind-lifecycle.md) · Spec Bind Lifecycle

@@ -34,25 +34,10 @@ ComponentManifest(
 )
 ```
 
-## Component Boundaries
-
-```python
-{}
-```
-
-## Formal Boundaries
-
-```lean
-import Manifest
-
-open Anechoic.Programmatic
-
-def componentBoundaries := (manifest .processors).allow
-```
-
 ## Component Contract
 
 ```lean
+import Manifest
 import CompleteInventory
 import ParentChildContracts
 import PipelineDataFlow
@@ -60,6 +45,8 @@ import PipelineDataFlow
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 
 namespace Processors.Contract
+
+def access := (Anechoic.Programmatic.manifest .processors).allow
 
 def componentAPI := componentInventory .processors
 
@@ -97,16 +84,3 @@ open Anechoic.Programmatic
 
 def componentSolution := (manifest .processors).solution
 ```
-
-## Exact Spec references
-
-- [AN-S-5354@2-draft](../PROCESSORS_C204/01_draft/AN-S-5354@2-draft-SPEC-ENTRY_MANIFEST--prepare-schema.md) · prepare_schema
-- [AN-S-5355@2-draft](../PROCESSORS_C204/01_draft/AN-S-5355@2-draft-SPEC-ENTRY_MANIFEST--cleanup-staging.md) · cleanup_staging
-- [AN-S-5356@2-draft](../PROCESSORS_C204/01_draft/AN-S-5356@2-draft-SPEC-ENTRY_MANIFEST--apply-retention.md) · apply_retention
-- [AN-S-5357@2-draft](../PROCESSORS_C204/01_draft/AN-S-5357@2-draft-SPEC-ENTRY_MANIFEST--publish-project-manifest.md) · publish_project_manifest
-- [AN-S-5358@2-draft](../PROCESSORS_C204/01_draft/AN-S-5358@2-draft-SPEC-ENTRY_MANIFEST--materialize-current-hashes.md) · materialize_current_hashes
-- [AN-S-5320@2-draft](../PROCESSORS_C204/01_draft/AN-S-5320@2-draft-SPEC-COMPONENT_MANIFEST--declare-project-model.md) · Project Model
-- [AN-S-5321@2-draft](../PROCESSORS_C204/01_draft/AN-S-5321@2-draft-SPEC-COMPONENT_MANIFEST--declare-project-structure.md) · Project Structure
-- [AN-S-5322@2-draft](../PROCESSORS_C204/01_draft/AN-S-5322@2-draft-SPEC-COMPONENT_MANIFEST--declare-architecture.md) · Architecture
-- [AN-S-5323@2-draft](../PROCESSORS_C204/01_draft/AN-S-5323@2-draft-SPEC-COMPONENT_MANIFEST--declare-implementation-analysis.md) · Implementation Analysis
-- [AN-S-5324@2-draft](../PROCESSORS_C204/01_draft/AN-S-5324@2-draft-SPEC-COMPONENT_MANIFEST--declare-atom-and-relation-projection.md) · Atom and Relation Projection

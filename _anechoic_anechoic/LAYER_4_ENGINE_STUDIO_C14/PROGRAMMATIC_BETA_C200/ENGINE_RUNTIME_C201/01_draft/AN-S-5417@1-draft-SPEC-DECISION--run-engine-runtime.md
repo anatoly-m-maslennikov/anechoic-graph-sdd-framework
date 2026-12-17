@@ -29,7 +29,6 @@ Runtime through its Project Manifest.
 #### Startup
 
 ```lean
-import c201_boundaries
 import c201_contract
 import C204
 import ServingOwnership
@@ -167,7 +166,7 @@ example :
     component_api.component.direct.any (fun endpoint =>
       endpoint.name == project_readiness.name &&
       endpoint.callers.contains (.component .apiBackend) &&
-      component_boundaries endpoint.work) = true := by decide
+      access endpoint.work) = true := by decide
 
 example :
     (enabled_project_startup_steps ⟨["/a", "/b"]⟩

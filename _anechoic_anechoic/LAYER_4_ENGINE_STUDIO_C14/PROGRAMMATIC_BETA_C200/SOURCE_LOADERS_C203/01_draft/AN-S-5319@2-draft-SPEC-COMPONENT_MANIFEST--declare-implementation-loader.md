@@ -33,28 +33,15 @@ ComponentManifest(
 )
 ```
 
-## Component Boundaries
-
-```python
-{}
-```
-
-## Formal Boundaries
-
-```lean
-import Manifest
-
-open Anechoic.Programmatic
-
-def componentBoundaries := (manifest .implementationLoader).allow
-```
-
 ## Component Contract
 
 ```lean
+import Manifest
 import EndpointAdmission
 
 open Anechoic.Programmatic.Endpoint
+
+def access := (Anechoic.Programmatic.manifest .implementationLoader).allow
 
 def componentAPI := admittedComponentInventory .implementationLoader
 ```
@@ -73,7 +60,3 @@ def componentSolution := (manifest .implementationLoader).solution
 
 Engine Runtime enables the subscription on the same watcher after compatible Model,
 Structure, and Architecture publications. `load_implementation` stages one batch.
-
-## Exact Spec references
-
-- [AN-S-5353@2-draft](../IMPLEMENTATION_LOADER_C212/01_draft/AN-S-5353@2-draft-SPEC-ENTRY_MANIFEST--load-implementation.md) · load_implementation

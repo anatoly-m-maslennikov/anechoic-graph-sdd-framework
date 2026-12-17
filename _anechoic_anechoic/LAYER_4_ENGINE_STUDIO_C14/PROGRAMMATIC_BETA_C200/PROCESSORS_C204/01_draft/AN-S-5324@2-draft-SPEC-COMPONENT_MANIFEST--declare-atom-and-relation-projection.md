@@ -33,28 +33,15 @@ ComponentManifest(
 )
 ```
 
-## Component Boundaries
-
-```python
-{}
-```
-
-## Formal Boundaries
-
-```lean
-import Manifest
-
-open Anechoic.Programmatic
-
-def componentBoundaries := (manifest .atomProjection).allow
-```
-
 ## Component Contract
 
 ```lean
+import Manifest
 import EndpointAdmission
 
 open Anechoic.Programmatic.Endpoint
+
+def access := (Anechoic.Programmatic.manifest .atomProjection).allow
 
 def componentAPI := admittedComponentInventory .atomProjection
 ```
@@ -75,8 +62,3 @@ Engine Runtime calls `publish_atoms_and_relations` with the committed staging
 batch. The worker reads the batch and Model on the same Project database
 and returns the publication commit. On bootstrap, Runtime uses that receipt
 for Backend readiness.
-
-## Exact Spec references
-
-- [AN-S-5364@2-draft](../ATOM_AND_RELATION_PROJECTION_C217/01_draft/AN-S-5364@2-draft-SPEC-ENTRY_MANIFEST--publish-atoms-and-relations.md) · publish_atoms_and_relations
-- [AN-S-5365@2-draft](../ATOM_AND_RELATION_PROJECTION_C217/01_draft/AN-S-5365@2-draft-SPEC-ENTRY_MANIFEST--publish-audit.md) · publish_audit

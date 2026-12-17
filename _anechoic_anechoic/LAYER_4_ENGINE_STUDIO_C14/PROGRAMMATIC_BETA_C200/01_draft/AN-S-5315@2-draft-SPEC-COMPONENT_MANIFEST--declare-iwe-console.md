@@ -33,28 +33,15 @@ ComponentManifest(
 )
 ```
 
-## Component Boundaries
-
-```python
-{}
-```
-
-## Formal Boundaries
-
-```lean
-import Manifest
-
-open Anechoic.Programmatic
-
-def componentBoundaries := (manifest .iweConsole).allow
-```
-
 ## Component Contract
 
 ```lean
+import Manifest
 import CompleteInventory
 
 open Anechoic.Programmatic.Endpoint
+
+def access := (Anechoic.Programmatic.manifest .iweConsole).allow
 
 def componentAPI := componentInventory .iweConsole
 ```
@@ -100,9 +87,3 @@ def componentSolution := (manifest .iweConsole).solution
 
 The user opens the Console through `open_console`. The browser binds the selected
 Workspace and uses the API Backend for Console operations.
-
-## Exact Spec references
-
-- [AN-S-5379@2-draft](../IWE_CONSOLE_C208/01_draft/AN-S-5379@2-draft-SPEC-ENTRY_MANIFEST--open-console.md) · open_console
-- [AN-S-5380@2-draft](../IWE_CONSOLE_C208/01_draft/AN-S-5380@2-draft-SPEC-ENTRY_MANIFEST--select-workspace.md) · select_workspace
-- [AN-S-5381@2-draft](../IWE_CONSOLE_C208/01_draft/AN-S-5381@2-draft-SPEC-ENTRY_MANIFEST--submit-workspace-action.md) · submit_workspace_action

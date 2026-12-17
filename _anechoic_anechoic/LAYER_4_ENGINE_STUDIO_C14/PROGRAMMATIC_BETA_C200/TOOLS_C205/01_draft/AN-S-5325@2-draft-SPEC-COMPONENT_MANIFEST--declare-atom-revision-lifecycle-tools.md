@@ -146,8 +146,3 @@ end AtomLifecycle.Solution
 
 Backend dispatches the admitted Create Update Atom or Change Atom Status Endpoint.
 A one-shot worker uses that request and returns the Tool outcome to its caller.
-
-## Exact Spec references
-
-- [AN-S-5366@2-draft](../ATOM_REVISION_LIFECYCLE_TOOLS_C218/01_draft/AN-S-5366@2-draft-SPEC-ENTRY_MANIFEST--atom-lifecycle-create-update-atom.md) · atom_lifecycle_create_update_atom
-- [AN-S-5367@2-draft](../ATOM_REVISION_LIFECYCLE_TOOLS_C218/01_draft/AN-S-5367@2-draft-SPEC-ENTRY_MANIFEST--atom-lifecycle-change-atom-status.md) · atom_lifecycle_change_atom_status

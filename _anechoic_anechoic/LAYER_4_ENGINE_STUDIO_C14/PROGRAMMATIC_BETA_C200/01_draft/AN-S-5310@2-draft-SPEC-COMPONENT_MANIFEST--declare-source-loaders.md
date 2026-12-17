@@ -33,28 +33,15 @@ ComponentManifest(
 )
 ```
 
-## Component Boundaries
-
-```python
-{}
-```
-
-## Formal Boundaries
-
-```lean
-import Manifest
-
-open Anechoic.Programmatic
-
-def componentBoundaries := (manifest .sourceLoaders).allow
-```
-
 ## Component Contract
 
 ```lean
+import Manifest
 import CompleteInventory
 
 open Anechoic.Programmatic.Endpoint
+
+def access := (Anechoic.Programmatic.manifest .sourceLoaders).allow
 
 def componentAPI := componentInventory .sourceLoaders
 ```
@@ -68,8 +55,3 @@ open Anechoic.Programmatic
 
 def componentSolution := (manifest .sourceLoaders).solution
 ```
-
-## Exact Spec references
-
-- [AN-S-5318@2-draft](../SOURCE_LOADERS_C203/01_draft/AN-S-5318@2-draft-SPEC-COMPONENT_MANIFEST--declare-anechoic-loader.md) · ANECHOIC Loader
-- [AN-S-5319@2-draft](../SOURCE_LOADERS_C203/01_draft/AN-S-5319@2-draft-SPEC-COMPONENT_MANIFEST--declare-implementation-loader.md) · Implementation Loader

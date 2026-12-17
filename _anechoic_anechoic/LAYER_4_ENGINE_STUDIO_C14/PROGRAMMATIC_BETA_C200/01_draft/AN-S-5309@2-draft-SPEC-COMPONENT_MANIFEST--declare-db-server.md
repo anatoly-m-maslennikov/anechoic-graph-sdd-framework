@@ -33,22 +33,6 @@ ComponentManifest(
 )
 ```
 
-## Component Boundaries
-
-```python
-{}
-```
-
-## Formal Boundaries
-
-```lean
-import Manifest
-
-open Anechoic.Programmatic
-
-def componentBoundaries := (manifest .dbServer).allow
-```
-
 ## Component Contract
 
 ```lean
@@ -80,26 +64,6 @@ end Anechoic.DbServer
 ```
 
 ## Solution
-
-### Imports
-
-```lean
-import SolutionImports
-
-open FormalSpec
-
-namespace Anechoic.DbServer
-
-@[imports] def imports : SolutionImports :=
-  [.module "libduckdb_sys", .module "duckpgq"]
-
-end Anechoic.DbServer
-```
-
-The DB Server uses the [DuckDB C API](../DB_SERVER_C202/01_draft/AN-S-5874@1-draft-SPEC-IMPORT_MANIFEST--duckdb.md)
-with the [DuckPGQ extension](../DB_SERVER_C202/01_draft/AN-S-5894@1-draft-SPEC-IMPORT_MANIFEST--duckpgq.md).
-
-### Operational behavior
 
 The Rust DB Server runs as a local process and serves a Unix socket.
 Engine Runtime probes readiness. The Python DB Adapter calls the database
@@ -159,14 +123,25 @@ Use a typed cause and trace. Report an unknown outcome for the
 submitted transaction when its settlement evidence is missing or
 does not match.
 
+### Imports
+
+```lean
+import SolutionImports
+
+open FormalSpec
+
+namespace Anechoic.DbServer
+
+@[imports] def imports : SolutionImports :=
+  [.module "libduckdb_sys", .module "duckpgq"]
+
+end Anechoic.DbServer
+```
+
+The DB Server uses the [DuckDB C API](../DB_SERVER_C202/01_draft/AN-S-5874@1-draft-SPEC-IMPORT_MANIFEST--duckdb.md)
+with the [DuckPGQ extension](../DB_SERVER_C202/01_draft/AN-S-5894@1-draft-SPEC-IMPORT_MANIFEST--duckpgq.md).
+
 ### Startup
 
 Engine Runtime launches the DB Server and calls its private `health` Endpoint.
 Once it is ready, the DB Adapter can call `create_database` and `open_database`.
-
-## Exact Spec references
-
-- [AN-S-5339@2-draft](../DB_SERVER_C202/01_draft/AN-S-5339@2-draft-SPEC-ENTRY_MANIFEST--create-database.md) · create_database
-- [AN-S-5340@2-draft](../DB_SERVER_C202/01_draft/AN-S-5340@2-draft-SPEC-ENTRY_MANIFEST--open-database.md) · open_database
-- [AN-S-5341@2-draft](../DB_SERVER_C202/01_draft/AN-S-5341@2-draft-SPEC-ENTRY_MANIFEST--execute-query.md) · execute_query
-- [AN-S-5418@1-draft](../DB_SERVER_C202/01_draft/AN-S-5418@1-draft-SPEC-ENTRY_MANIFEST--health.md) · health

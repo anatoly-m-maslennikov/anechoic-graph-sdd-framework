@@ -78,14 +78,11 @@ done
 
 c201_manifest="$project/01_draft/AN-S-5308@2-draft-SPEC-COMPONENT_MANIFEST--declare-engine-runtime.md"
 c201_solution="$project/ENGINE_RUNTIME_C201/01_draft/AN-S-5417@1-draft-SPEC-DECISION--run-engine-runtime.md"
-extract_lean_section "$c201_manifest" '## Component Boundaries' "$scratch/c201_boundaries.lean"
 extract_lean_section "$c201_manifest" '## Component Contract' "$scratch/c201_contract.lean"
 extract_lean_section "$c201_solution" '#### Startup' "$scratch/c201_solution.lean"
-for section in c201_boundaries c201_contract; do
-    "$lean" --root="$scratch" -o "$scratch/$section.olean" "$scratch/$section.lean"
-done
+"$lean" --root="$scratch" -o "$scratch/c201_contract.olean" "$scratch/c201_contract.lean"
 "$lean" --root="$scratch" -o "$scratch/c201_solution.olean" "$scratch/c201_solution.lean"
-set -- "$@" "$scratch/c201_boundaries.lean" "$scratch/c201_contract.lean" "$scratch/c201_solution.lean"
+set -- "$@" "$scratch/c201_contract.lean" "$scratch/c201_solution.lean"
 
 check_entry_manifest() {
     entry_source=$1

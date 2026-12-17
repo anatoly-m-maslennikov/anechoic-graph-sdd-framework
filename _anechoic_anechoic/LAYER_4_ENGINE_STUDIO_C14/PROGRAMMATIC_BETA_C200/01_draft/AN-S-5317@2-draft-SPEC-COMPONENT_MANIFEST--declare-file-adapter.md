@@ -33,28 +33,15 @@ ComponentManifest(
 )
 ```
 
-## Component Boundaries
-
-```python
-{}
-```
-
-## Formal Boundaries
-
-```lean
-import Manifest
-
-open Anechoic.Programmatic
-
-def componentBoundaries := (manifest .fileAdapter).allow
-```
-
 ## Component Contract
 
 ```lean
+import Manifest
 import CompleteInventory
 
 open Anechoic.Programmatic.Endpoint
+
+def access := (Anechoic.Programmatic.manifest .fileAdapter).allow
 
 def componentAPI := componentInventory .fileAdapter
 ```
@@ -68,11 +55,3 @@ the issued handle and canonical path against the caller's scoped grant.
 Apply each admitted write after checking the expected file state and
 payload. Confirm the effects from readback. Stop at the first failure
 and return the verified effects from the completed mutations.
-
-## Exact Spec references
-
-- [AN-S-5347@2-draft](../FILE_ADAPTER_C210/01_draft/AN-S-5347@2-draft-SPEC-ENTRY_MANIFEST--open-file-read.md) · open_file_read
-- [AN-S-5348@2-draft](../FILE_ADAPTER_C210/01_draft/AN-S-5348@2-draft-SPEC-ENTRY_MANIFEST--open-file-write.md) · open_file_write
-- [AN-S-5349@2-draft](../FILE_ADAPTER_C210/01_draft/AN-S-5349@2-draft-SPEC-ENTRY_MANIFEST--find-files.md) · find_files
-- [AN-S-5350@2-draft](../FILE_ADAPTER_C210/01_draft/AN-S-5350@2-draft-SPEC-ENTRY_MANIFEST--read-file.md) · read_file
-- [AN-S-5351@2-draft](../FILE_ADAPTER_C210/01_draft/AN-S-5351@2-draft-SPEC-ENTRY_MANIFEST--apply-file-effects.md) · apply_file_effects

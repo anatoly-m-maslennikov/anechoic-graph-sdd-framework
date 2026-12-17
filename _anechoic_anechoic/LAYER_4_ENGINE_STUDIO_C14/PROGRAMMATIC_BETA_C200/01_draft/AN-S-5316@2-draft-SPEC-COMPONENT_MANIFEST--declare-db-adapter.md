@@ -34,22 +34,6 @@ ComponentManifest(
 )
 ```
 
-## Component Boundaries
-
-```python
-{}
-```
-
-## Formal Boundaries
-
-```lean
-import Manifest
-
-open Anechoic.Programmatic
-
-def componentBoundaries := (manifest .dbAdapter).allow
-```
-
 ## Component Contract
 
 Engine Runtime calls `provision_database`. Components can open any
@@ -111,11 +95,3 @@ Forward validated typed errors with their traces and warnings.
 For create and write, keep the outcome unknown when dispatch was
 possible and the transport supplies no valid terminal reply. Return a
 server-unavailable error when the transport proves it did not dispatch.
-
-## Exact Spec references
-
-- [AN-S-5342@2-draft](../DB_ADAPTER_C209/01_draft/AN-S-5342@2-draft-SPEC-ENTRY_MANIFEST--open-read.md) · open_read
-- [AN-S-5343@2-draft](../DB_ADAPTER_C209/01_draft/AN-S-5343@2-draft-SPEC-ENTRY_MANIFEST--open-write.md) · open_write
-- [AN-S-5344@2-draft](../DB_ADAPTER_C209/01_draft/AN-S-5344@2-draft-SPEC-ENTRY_MANIFEST--read-sql.md) · read_sql
-- [AN-S-5345@2-draft](../DB_ADAPTER_C209/01_draft/AN-S-5345@2-draft-SPEC-ENTRY_MANIFEST--write-sql.md) · write_sql
-- [AN-S-5346@2-draft](../DB_ADAPTER_C209/01_draft/AN-S-5346@2-draft-SPEC-ENTRY_MANIFEST--provision-database.md) · provision_database

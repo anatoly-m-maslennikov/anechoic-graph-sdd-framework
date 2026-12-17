@@ -33,28 +33,15 @@ ComponentManifest(
 )
 ```
 
-## Component Boundaries
-
-```python
-{}
-```
-
-## Formal Boundaries
-
-```lean
-import Manifest
-
-open Anechoic.Programmatic
-
-def componentBoundaries := (manifest .componentLifecycle).allow
-```
-
 ## Component Contract
 
 ```lean
+import Manifest
 import CompleteInventory
 
 open Anechoic.Programmatic.Endpoint
+
+def access := (Anechoic.Programmatic.manifest .componentLifecycle).allow
 
 def componentAPI := componentInventory .componentLifecycle
 ```
@@ -73,7 +60,3 @@ def componentSolution := (manifest .componentLifecycle).solution
 
 An admitted `rename_component_directory` call starts the Tool for one request.
 A one-shot worker returns the outcome after checking the file effects.
-
-## Exact Spec references
-
-- [AN-S-5368@2-draft](../COMPONENT_LIFECYCLE_C219/01_draft/AN-S-5368@2-draft-SPEC-ENTRY_MANIFEST--rename-component-directory.md) · rename_component_directory

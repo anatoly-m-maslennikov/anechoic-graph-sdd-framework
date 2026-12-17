@@ -33,22 +33,6 @@ ComponentManifest(
 )
 ```
 
-## Component Boundaries
-
-```python
-{}
-```
-
-## Formal Boundaries
-
-```lean
-import Manifest
-
-open Anechoic.Programmatic
-
-def componentBoundaries := (manifest .apiBackend).allow
-```
-
 ## Component Contract
 
 Stage 1 serves the two Atom Revision Lifecycle Tools. C206 reads Project
@@ -59,6 +43,8 @@ Endpoint reports Backend transport liveness.
 import C206
 
 open FormalSpec Anechoic.Programmatic.Endpoint Anechoic.Programmatic.Endpoint.Stage1
+
+def access := (Anechoic.Programmatic.manifest .apiBackend).allow
 
 def componentAPI := componentInventory .apiBackend
 def stage1Endpoints : List (Api.ApcContract backend_access) :=
@@ -80,14 +66,3 @@ def componentSolution := (manifest .apiBackend).solution
 
 Engine Runtime launches API Backend after launching the ANECHOIC Loaders.
 Backend serves its existing HTTP Endpoints and answers `GET /health`.
-
-## Exact Spec references
-
-- [AN-S-5370@2-draft](../API_BACKEND_C206/01_draft/AN-S-5370@2-draft-SPEC-ENTRY_MANIFEST--tool-catalog.md) · tool_catalog
-- [AN-S-5371@2-draft](../API_BACKEND_C206/01_draft/AN-S-5371@2-draft-SPEC-ENTRY_MANIFEST--invoke-tool.md) · invoke_tool
-- [AN-S-5372@2-draft](../API_BACKEND_C206/01_draft/AN-S-5372@2-draft-SPEC-ENTRY_MANIFEST--project-selection.md) · project_selection
-- [AN-S-5373@2-draft](../API_BACKEND_C206/01_draft/AN-S-5373@2-draft-SPEC-ENTRY_MANIFEST--health.md) · health
-- [AN-S-5374@2-draft](../API_BACKEND_C206/01_draft/AN-S-5374@2-draft-SPEC-ENTRY_MANIFEST--discover-tool-metadata.md) · discover_tool_metadata
-- [AN-S-5375@2-draft](../API_BACKEND_C206/01_draft/AN-S-5375@2-draft-SPEC-ENTRY_MANIFEST--export-openapi.md) · export_openapi
-- [AN-S-5376@2-draft](../API_BACKEND_C206/01_draft/AN-S-5376@2-draft-SPEC-ENTRY_MANIFEST--route-workbench.md) · route_workbench
-- [AN-S-5328@2-draft](../API_BACKEND_C206/01_draft/AN-S-5328@2-draft-SPEC-COMPONENT_MANIFEST--declare-iwe-console-services.md) · IWE Console Services

@@ -34,20 +34,6 @@ ComponentManifest(
 )
 ```
 
-## Component Boundaries
-
-```lean
-import Manifest
-import RuntimeSupervision
-
-open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
-
-def supervised_services (service : Component) : Bool := runtimeServiceStartup.contains service
-def component_boundaries := (manifest .engineRuntime).allow
-def db_adapter_access : List Access := [.dbRead, .dbWrite, .dbProvision]
-def file_adapter_access : List Access := [.fileRead, .fileFind]
-```
-
 ## Component Contract
 
 Start Engine Runtime with no Project or database arguments.
@@ -63,11 +49,17 @@ exit. Requests already dispatched retain their settled or unknown
 outcome. A later request requires a separate invocation.
 
 ```lean
+import Manifest
 import ErrorPolicy
 import EndpointAdmission
 import RuntimeSupervision
 
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
+
+def supervised_services (service : Component) : Bool := runtimeServiceStartup.contains service
+def access := (manifest .engineRuntime).allow
+def db_adapter_access : List Access := [.dbRead, .dbWrite, .dbProvision]
+def file_adapter_access : List Access := [.fileRead, .fileFind]
 
 def component_api := admittedComponentInventory .engineRuntime
 
@@ -87,16 +79,3 @@ def service_restart := restartsRuntimeChild
 ## Solution
 
 [AN-S-5417@1-draft](../ENGINE_RUNTIME_C201/01_draft/AN-S-5417@1-draft-SPEC-DECISION--run-engine-runtime.md) · Run Engine Runtime
-
-## Exact Spec references
-
-- [AN-S-5329@2-draft](../ENGINE_RUNTIME_C201/01_draft/AN-S-5329@2-draft-SPEC-ENTRY_MANIFEST--admit-project.md) · admit_project
-- [AN-S-5330@2-draft](../ENGINE_RUNTIME_C201/01_draft/AN-S-5330@2-draft-SPEC-ENTRY_MANIFEST--start-project.md) · start_project
-- [AN-S-5331@2-draft](../ENGINE_RUNTIME_C201/01_draft/AN-S-5331@2-draft-SPEC-ENTRY_MANIFEST--stop-project.md) · stop_project
-- [AN-S-5332@2-draft](../ENGINE_RUNTIME_C201/01_draft/AN-S-5332@2-draft-SPEC-ENTRY_MANIFEST--attach-shared-watcher.md) · attach_shared_watcher
-- [AN-S-5333@2-draft](../ENGINE_RUNTIME_C201/01_draft/AN-S-5333@2-draft-SPEC-ENTRY_MANIFEST--dispatch-processor.md) · dispatch_processor
-- [AN-S-5334@2-draft](../ENGINE_RUNTIME_C201/01_draft/AN-S-5334@2-draft-SPEC-ENTRY_MANIFEST--find-pending-formal-work.md) · find_pending_formal_work
-- [AN-S-5335@2-draft](../ENGINE_RUNTIME_C201/01_draft/AN-S-5335@2-draft-SPEC-ENTRY_MANIFEST--activate-formal-basis.md) · activate_formal_basis
-- [AN-S-5336@2-draft](../ENGINE_RUNTIME_C201/01_draft/AN-S-5336@2-draft-SPEC-ENTRY_MANIFEST--reload-project-manifest.md) · reload_project_manifest
-- [AN-S-5337@2-draft](../ENGINE_RUNTIME_C201/01_draft/AN-S-5337@2-draft-SPEC-ENTRY_MANIFEST--request-data-rebuild.md) · request_data_rebuild
-- [AN-S-5338@2-draft](../ENGINE_RUNTIME_C201/01_draft/AN-S-5338@2-draft-SPEC-ENTRY_MANIFEST--project-readiness.md) · project_readiness

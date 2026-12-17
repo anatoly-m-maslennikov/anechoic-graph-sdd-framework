@@ -33,28 +33,15 @@ ComponentManifest(
 )
 ```
 
-## Component Boundaries
-
-```python
-{}
-```
-
-## Formal Boundaries
-
-```lean
-import Manifest
-
-open Anechoic.Programmatic
-
-def componentBoundaries := (manifest .anechoicLoader).allow
-```
-
 ## Component Contract
 
 ```lean
+import Manifest
 import EndpointAdmission
 
 open Anechoic.Programmatic.Endpoint
+
+def access := (Anechoic.Programmatic.manifest .anechoicLoader).allow
 
 def componentAPI := admittedComponentInventory .anechoicLoader
 ```
@@ -75,7 +62,3 @@ Engine Runtime enables the watcher subscription after bootstrap Model publicatio
 `load_anechoic` stages one initial or changed batch. A successful reply
 identifies that batch and carries the matching database commit. The
 Endpoint Solution owns the Started, Done and Failed attempt writes.
-
-## Exact Spec references
-
-- [AN-S-5352@2-draft](../ANECHOIC_LOADER_C211/01_draft/AN-S-5352@2-draft-SPEC-ENTRY_MANIFEST--load-anechoic.md) · load_anechoic

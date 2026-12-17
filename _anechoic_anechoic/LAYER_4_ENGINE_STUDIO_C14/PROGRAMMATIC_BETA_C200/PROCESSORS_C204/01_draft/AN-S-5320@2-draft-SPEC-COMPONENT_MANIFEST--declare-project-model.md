@@ -166,8 +166,3 @@ The inherited C200 Method Standards apply to C213 and its source.
 They remain outside the Boundaries, Contract, and Solution declarations.
 The [rule inventory](../../_SPEC/FORMAL_LEAN/README.md#programmatic-beta-rules)
 lists the Drafts and their evidence.
-
-## Exact Spec references
-
-- [AN-S-5359@2-draft](../PROJECT_MODEL_C213/01_draft/AN-S-5359@2-draft-SPEC-ENTRY_MANIFEST--build-model.md) · build_model
-- [AN-S-5416@2-draft](../PROJECT_MODEL_C213/01_draft/AN-S-5416@2-draft-SPEC-ENTRY_MANIFEST--bootstrap-model.md) · bootstrap_model

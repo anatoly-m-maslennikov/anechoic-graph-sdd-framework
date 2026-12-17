@@ -35,28 +35,15 @@ ComponentManifest(
 )
 ```
 
-## Component Boundaries
-
-```python
-{}
-```
-
-## Formal Boundaries
-
-```lean
-import Manifest
-
-open Anechoic.Programmatic
-
-def componentBoundaries := (manifest .workbench).allow
-```
-
 ## Component Contract
 
 ```lean
+import Manifest
 import EndpointAdmission
 
 open Anechoic.Programmatic.Endpoint
+
+def access := (Anechoic.Programmatic.manifest .workbench).allow
 
 def componentAPI := admittedComponentInventory .workbench
 ```
@@ -70,10 +57,3 @@ open Anechoic.Programmatic
 
 def componentSolution := (manifest .workbench).solution
 ```
-
-## Exact Spec references
-
-- [AN-S-5412@2-draft](../IWE_CONSOLE_SERVICES_C221/01_draft/AN-S-5412@2-draft-SPEC-ENTRY_MANIFEST--queries.md) · queries
-- [AN-S-5413@2-draft](../IWE_CONSOLE_SERVICES_C221/01_draft/AN-S-5413@2-draft-SPEC-ENTRY_MANIFEST--workspaces.md) · workspaces
-- [AN-S-5414@2-draft](../IWE_CONSOLE_SERVICES_C221/01_draft/AN-S-5414@2-draft-SPEC-ENTRY_MANIFEST--saved-sql.md) · saved_sql
-- [AN-S-5415@2-draft](../IWE_CONSOLE_SERVICES_C221/01_draft/AN-S-5415@2-draft-SPEC-ENTRY_MANIFEST--query-logs.md) · query_logs

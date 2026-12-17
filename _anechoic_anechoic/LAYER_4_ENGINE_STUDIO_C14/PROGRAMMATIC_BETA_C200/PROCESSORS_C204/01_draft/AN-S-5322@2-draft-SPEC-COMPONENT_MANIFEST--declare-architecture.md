@@ -41,28 +41,15 @@ ComponentManifest(
 )
 ```
 
-## Component Boundaries
-
-```python
-{}
-```
-
-## Formal Boundaries
-
-```lean
-import Manifest
-
-open Anechoic.Programmatic
-
-def componentBoundaries := (manifest .architecture).allow
-```
-
 ## Component Contract
 
 ```lean
+import Manifest
 import EndpointAdmission
 
 open Anechoic.Programmatic.Endpoint
+
+def access := (Anechoic.Programmatic.manifest .architecture).allow
 
 def componentAPI := admittedComponentInventory .architecture
 ```
@@ -81,7 +68,3 @@ def componentSolution := (manifest .architecture).solution
 
 The Runtime Architecture trigger starts `publishToBeGraph`. A one-shot worker
 uses the committed Model and Structure and returns the graph publication outcome.
-
-## Exact Spec references
-
-- [AN-S-5361@2-draft](../ARCHITECTURE_C215/01_draft/AN-S-5361@2-draft-SPEC-ENTRY_MANIFEST--publishtobegraph.md) · publishToBeGraph
