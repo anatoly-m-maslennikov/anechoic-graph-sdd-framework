@@ -88,7 +88,11 @@ example : (⟨"Example", .project, ⟨"Family"⟩, "example", ["EXAMPLE"], false
 
 #guard axiom_template.accepts "axiom"
 
-#guard entry_manifest_template.accepts "entry_manifest"
+#guard endpoint_manifest_template.accepts "endpoint_manifest"
+#guard !atom_template_admitted .spec (some "entry_manifest") []
+#guard import_manifest_template.parent == endpoint_manifest_template.ref
+#guard table_ddl_template.parent == endpoint_manifest_template.ref
+#guard view_ddl_template.parent == endpoint_manifest_template.ref
 
 #guard work_report_template.accepts "work_report"
 
@@ -169,7 +173,7 @@ example : atom_summary_consistency.holds
 
 #guard spec_header_metadata_admitted .spec (some axiom_template.ref) (some 0) (some "SPEC")
 #guard !spec_header_metadata_admitted .spec (some axiom_template.ref) (some 1) (some "SPEC")
-#guard !spec_header_metadata_admitted .spec (some entry_manifest_template.ref) (some 2) (some "DES")
+#guard !spec_header_metadata_admitted .spec (some endpoint_manifest_template.ref) (some 2) (some "DES")
 #guard !spec_header_metadata_admitted .ticket none (some 1) none
 
 #guard (atom_relation_names.contains is_blocked_by.name &&

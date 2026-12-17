@@ -14,13 +14,10 @@ Context:
 Relations:
   IS_CONTAINED_BY: C228
   IS_REPLACEMENT_FOR:
-  - AN-S-5709@4
-  - AN-S-5709@1
-  - AN-S-5709@2
-  - AN-S-5709@3
+  - AN-S-5709@5
 State:
   Status: active
-  Version: 5
+  Version: 6
 ---
 
 ## Summary
@@ -29,8 +26,8 @@ Component Manifest Template Manifest
 
 ## Meaning
 
-A Component Manifest identifies a Component.
-It carries its Boundaries and API Contract.
+A Component Manifest declares a prose Purpose, formal Component Identity, and formal Component Contract.
+The Component Contract declares Access and the Component API. Endpoint Manifests carry Solutions.
 
 ## Formal Manifest
 

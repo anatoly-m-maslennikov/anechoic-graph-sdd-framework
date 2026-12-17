@@ -9,6 +9,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5713@10
   - AN-S-5713@9
   - AN-S-5713@8
   - AN-S-5713@7
@@ -20,7 +21,7 @@ Relations:
   - AN-S-5713@3
 State:
   Status: active
-  Version: 10
+  Version: 11
 ---
 
 ## Summary
@@ -41,7 +42,7 @@ import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.CONSTRAINTS_WORKFLOWS_AND_LIFECYCLE_C
 import LAYER_2_ANECHOIC_ABSTRACT_MODEL_C225.model_manifest_node_manifest
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_axiom_template_manifest
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_component_manifest_template_manifest
-import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_entry_manifest_template_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_endpoint_manifest_template
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_specification_manifest_group_manifest
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_solution_template_manifest
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_RELATIONS_AND_AXES_C234.axis_manifest_viewpoint_axis_manifest
@@ -65,9 +66,11 @@ def spec_tier_admitted (family : AtomFamily) (template : Option NodeRef) (tier :
 def spec_viewpoint_admitted (family : AtomFamily) (template : Option NodeRef) (viewpoint : Option String) : Bool :=
   if family == .project_config then viewpoint.all ontology_viewpoint_branch.admits
   else if family != .spec then viewpoint.isNone
+  else if template_in_branch template endpoint_manifest_template.ref then
+    viewpoint == some "SPEC" || viewpoint.any structure_viewpoint_branch.admits
   else if template_in_branch template ⟨structure_manifest_parent.source⟩ then
     viewpoint.any structure_viewpoint_branch.admits
-  else if template_in_branch template axiom_template.ref || template_in_branch template entry_manifest_template.ref then
+  else if template_in_branch template axiom_template.ref then
     viewpoint == some "SPEC"
   else viewpoint.any (fun value => !value.trimAscii.isEmpty)
 
@@ -88,4 +91,5 @@ end Anechoic.Model
 ### Meaning
 
 Each Specification requires a Tier and a nonblank Viewpoint. Its Template can restrict the Viewpoint.
-Structure Manifests use SWE. Project Config uses ONT when it supplies a Viewpoint.
+Structure Manifests use SWE. Endpoint Manifests also admit SPEC.
+Project Config uses ONT when it supplies a Viewpoint.

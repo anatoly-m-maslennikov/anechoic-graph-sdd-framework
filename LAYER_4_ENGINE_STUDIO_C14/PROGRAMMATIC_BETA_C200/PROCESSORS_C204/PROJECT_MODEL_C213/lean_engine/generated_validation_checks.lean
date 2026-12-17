@@ -294,7 +294,7 @@ private def cases (selected : Selection) (seed : Nat) : List Case := Id.run do
       test "Tier format" (some invalid_tier) (.invalid "Header.Directive.Specification.Tier:"),
       test "Tier is required" (some absent_tier) (.invalid "Header.Directive.Specification.Tier:")
     ]
-  if selected.kind == axiom_template.ref || selected.kind == entry_manifest_template.ref then
+  if selected.kind == axiom_template.ref || selected.kind == endpoint_manifest_template.ref then
     let with_viewpoint := fun value : Json => under data ["Header", "Directive", "Specification"] (fun rows =>
       change_values rows Atom.Header.Directive.Specification.viewpoint.property.name #[value])
     generated := generated ++ [

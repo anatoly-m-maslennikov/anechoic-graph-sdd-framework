@@ -355,11 +355,6 @@
     "declaration_kind": "supporting",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MANIFESTS_AND_TEMPLATES_C228/_ONT/CONT/AN-S-5711-CONT-MODEL_MANIFEST--endpoint-manifest-template.md"
   },
-  "spec-entry-template-manifest.md": {
-    "template": "manifest",
-    "declaration_kind": "supporting",
-    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MANIFESTS_AND_TEMPLATES_C228/_ONT/CONT/AN-S-5712-CONT-MODEL_MANIFEST--entry-manifest-template-manifest.md"
-  },
   "spec-header-metadata-constraint-manifest.md": {
     "template": "constraint_manifest",
     "declaration_kind": "InstanceConstraint",
@@ -1474,5 +1469,15 @@
     "template": "manifest",
     "declaration_kind": "supporting",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5856-CONT-MODEL_MANIFEST--atom-role-manifest.md"
+  },
+  "import-manifest-template-manifest.md": {
+    "template": "manifest",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MANIFESTS_AND_TEMPLATES_C228/_ONT/CONT/AN-S-5867-CONT-MODEL_MANIFEST--import-manifest-template-manifest.md"
+  },
+  "view-ddl-template-manifest.md": {
+    "template": "manifest",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MANIFESTS_AND_TEMPLATES_C228/_ONT/CONT/AN-S-5893-CONT-MODEL_MANIFEST--view-ddl-template-manifest.md"
   }
 }

@@ -45,7 +45,7 @@ selection and uniqueness checks still exercise that interface.
 Use `open` to refer to imported declarations by their short names.
 
 Run the Endpoint verifier from the Project checkout. It copies the
-C201 Manifest's Boundaries and Contract Lean blocks into temporary
+C201 Manifest's Contract Lean block into temporary
 modules, then compiles the Tier 1 Solution against those modules.
 
 ## Spec vs Code and Behavior Traits

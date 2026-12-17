@@ -14,6 +14,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C228
   IS_REPLACEMENT_FOR:
+  - AN-S-5711@6
   - AN-S-5711@5
   - AN-S-5711@4
   - AN-S-5711@1
@@ -21,7 +22,7 @@ Relations:
   - AN-S-5711@3
 State:
   Status: active
-  Version: 6
+  Version: 7
 ---
 
 ## Summary
@@ -30,9 +31,16 @@ Endpoint Manifest Template
 
 ## Meaning
 
-An Endpoint Manifest declares the interface and implementation of one API Endpoint.
-Its Spec Atom belongs to the owning Component and uses Lean.
-Express embedded SQL as an InlineSql value on one line.
+An Endpoint Manifest declares the interface and implementation of one Endpoint.
+Its Spec Atom belongs to the owning Component.
+
+Declare a prose Purpose, formal Identity, formal Contract, and Solution.
+The Solution is one Lean block. Declare imports before supporting Endpoints
+and the implementation in that block. Express SQL embedded in Lean as a
+single-line InlineSql value.
+
+Import Manifest, Table DDL, and View DDL specialize this Template.
+Each subtype declares its own formal sections and language.
 
 ## Formal Manifest
 

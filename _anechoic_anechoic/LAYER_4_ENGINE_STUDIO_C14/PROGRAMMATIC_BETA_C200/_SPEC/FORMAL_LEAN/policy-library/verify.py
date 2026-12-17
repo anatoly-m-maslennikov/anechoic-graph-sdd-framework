@@ -133,7 +133,7 @@ def validate_atom_layouts():
         if "-SPEC-COMPONENT_MANIFEST--" in atom.name:
             expected = ["Summary", "Purpose", "Component Identity", "Component Contract"]
             formal = expected[2:]
-        elif any(kind in atom.name for kind in ("-SPEC-ENTRY_MANIFEST--", "-SPEC-IMPORT_MANIFEST--")):
+        elif any(kind in atom.name for kind in ("-SPEC-ENDPOINT_MANIFEST--", "-SPEC-IMPORT_MANIFEST--")):
             expected = ["Summary", "Purpose", "Identity", "Contract", "Solution"]
             formal = expected[2:]
         else:
@@ -160,7 +160,7 @@ def validate_atom_layouts():
 def library_import_sources():
     libraries = {"IweConsoleBrowserTestImports": (ROOT / "IweConsoleBrowserTestImports.lean").read_text()}
     for atom in beta_atom_drafts():
-        if "-SPEC-ENTRY_MANIFEST--" not in atom.name:
+        if "-SPEC-ENDPOINT_MANIFEST--" not in atom.name:
             continue
         solution = lean_section(atom, "Solution")
         declarations = SOLUTION_IMPORTS.findall(solution)

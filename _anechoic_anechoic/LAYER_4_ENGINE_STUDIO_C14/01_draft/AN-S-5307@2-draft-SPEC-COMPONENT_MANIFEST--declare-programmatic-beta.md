@@ -33,22 +33,6 @@ ComponentManifest(
 )
 ```
 
-## Component Boundaries
-
-```python
-{}
-```
-
-## Formal Boundaries
-
-```lean
-import Manifest
-
-open Anechoic.Programmatic
-
-def componentBoundaries := (manifest .programmaticBeta).allow
-```
-
 ## Component Contract
 
 ```lean
@@ -56,33 +40,8 @@ import EndpointAdmission
 
 open Anechoic.Programmatic.Endpoint
 
+def access := (Anechoic.Programmatic.manifest .programmaticBeta).contract.access
+
 def componentAPI := componentInventory .programmaticBeta
 def admitted_api := admittedEndpoints
 ```
-
-## Solution
-
-```lean
-import Manifest
-
-open Anechoic.Programmatic
-
-def componentSolution := (manifest .programmaticBeta).solution
-```
-
-## Exact Spec references
-
-- [AN-S-5308@2-draft](../PROGRAMMATIC_BETA_C200/01_draft/AN-S-5308@2-draft-SPEC-COMPONENT_MANIFEST--declare-engine-runtime.md) · Engine Runtime
-- [AN-S-5309@2-draft](../PROGRAMMATIC_BETA_C200/01_draft/AN-S-5309@2-draft-SPEC-COMPONENT_MANIFEST--declare-db-server.md) · DB Server
-- [AN-S-5310@2-draft](../PROGRAMMATIC_BETA_C200/01_draft/AN-S-5310@2-draft-SPEC-COMPONENT_MANIFEST--declare-source-loaders.md) · Source Loaders
-- [AN-S-5311@2-draft](../PROGRAMMATIC_BETA_C200/01_draft/AN-S-5311@2-draft-SPEC-COMPONENT_MANIFEST--declare-processors.md) · Processors
-- [AN-S-5312@2-draft](../PROGRAMMATIC_BETA_C200/01_draft/AN-S-5312@2-draft-SPEC-COMPONENT_MANIFEST--declare-tools.md) · Tools
-- [AN-S-5313@2-draft](../PROGRAMMATIC_BETA_C200/01_draft/AN-S-5313@2-draft-SPEC-COMPONENT_MANIFEST--declare-api-backend.md) · API Backend
-- [AN-S-5314@2-draft](../PROGRAMMATIC_BETA_C200/01_draft/AN-S-5314@2-draft-SPEC-COMPONENT_MANIFEST--declare-mcp.md) · MCP
-- [AN-S-5315@2-draft](../PROGRAMMATIC_BETA_C200/01_draft/AN-S-5315@2-draft-SPEC-COMPONENT_MANIFEST--declare-iwe-console.md) · IWE Console
-- [AN-S-5316@2-draft](../PROGRAMMATIC_BETA_C200/01_draft/AN-S-5316@2-draft-SPEC-COMPONENT_MANIFEST--declare-db-adapter.md) · DB Adapter
-- [AN-S-5317@2-draft](../PROGRAMMATIC_BETA_C200/01_draft/AN-S-5317@2-draft-SPEC-COMPONENT_MANIFEST--declare-file-adapter.md) · File Adapter
-
-## Verified source
-
-[Lean source and verification](../PROGRAMMATIC_BETA_C200/_SPEC/FORMAL_LEAN/README.md).
