@@ -105,10 +105,34 @@ def library_import_sources():
 def library_import_checks(libraries):
     imports = "".join(f"import {module}\n" for module in libraries)
     checks = "".join(f"run_cmd FormalSpec.check_imports_module `{module}\n" for module in libraries)
-    return f"{imports}\n{checks}"
+    coverage = "".join(
+        f"run_cmd FormalSpec.check_import_manifest_coverage `{module} ``mainImportManifests\n"
+        for module in libraries
+    )
+    return f"{imports}import MainImportManifestChecks\n\n{checks}{coverage}"
+
+
+def main_import_manifest_sources():
+    manifests = {}
+    for atom in sorted(ROOT.parents[2].rglob("*-draft-SPEC-IMPORT_MANIFEST--*.md")):
+        if atom.parent.name != "01_draft":
+            continue
+        slug = atom.stem.split("--", 1)[1].replace("-", "_")
+        if not re.fullmatch(r"[a-z][a-z0-9_]*", slug) or slug in manifests:
+            raise ValueError(f"{atom}: invalid or duplicate Import Manifest slug")
+        manifests[slug] = lean_section(atom, "Import declaration")
+    return manifests
+
+
+def main_import_manifest_checks(manifests):
+    imports = "".join(f"import MainImport_{slug}\n" for slug in manifests)
+    declarations = ", ".join(f"MainImports.{slug}.manifest" for slug in manifests)
+    return (f"{imports}\ndef mainImportManifests : List FormalSpec.ImportManifest := [{declarations}]\n"
+            "#guard FormalSpec.import_manifests_valid mainImportManifests\n")
 
 
 def compile_sources():
+    import_manifests = main_import_manifest_sources()
     library_imports = library_import_sources()
     return {"DatabaseFailure": (ROOT.parent / "programmatic-beta-spec/DatabaseFailure.lean").read_text(),
             BACKEND: (ROOT / f"{BACKEND}.lean").read_text(),
@@ -123,6 +147,9 @@ def compile_sources():
             "LocalDatabaseContractChecks": (ROOT / "LocalDatabaseContractChecks.lean").read_text(),
             "SolutionEntry": (ROOT / "SolutionEntry.lean").read_text(),
             "SolutionImports": (ROOT / "SolutionImports.lean").read_text(),
+            "ImportManifest": (ROOT / "ImportManifest.lean").read_text(),
+            **{f"MainImport_{slug}": code for slug, code in import_manifests.items()},
+            "MainImportManifestChecks": main_import_manifest_checks(import_manifests),
             **library_imports,
             "LibraryImportChecks": library_import_checks(library_imports),
             **{name: (ROOT / f"{name}.lean").read_text() for name in

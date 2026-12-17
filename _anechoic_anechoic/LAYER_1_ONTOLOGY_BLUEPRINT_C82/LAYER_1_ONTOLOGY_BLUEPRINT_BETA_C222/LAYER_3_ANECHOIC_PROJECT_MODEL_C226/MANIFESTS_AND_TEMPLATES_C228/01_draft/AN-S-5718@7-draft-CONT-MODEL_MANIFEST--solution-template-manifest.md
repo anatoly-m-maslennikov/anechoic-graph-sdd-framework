@@ -57,6 +57,7 @@ Declare a callable imported operation as a supporting Endpoint with an
 `ImportContract`. The Contract declares the request, reply, and effects.
 The import binding identifies the source module and its exported symbol.
 The source module must appear in the Solution's `imports` declaration.
+Its import binding must resolve to a callable declared by an Import Manifest.
 
 The imported symbol provides the supporting Endpoint's implementation.
 Declare one `@[solution_function]` for each public Component Endpoint
