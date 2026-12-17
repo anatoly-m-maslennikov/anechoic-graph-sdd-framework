@@ -19,10 +19,10 @@ tool_catalog
 ## Identity
 
 ```lean
-import ServiceEntries
-import ErrorPolicy
+import C206
 
-open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
+open FormalSpec Anechoic.Programmatic Anechoic.Programmatic.Endpoint
+open Anechoic.Programmatic.Endpoint.Stage1
 
 def entryIdentity : EntryIdentity := ⟨.apiBackend, "tool_catalog", .endpoint⟩
 ```
@@ -34,12 +34,13 @@ Describe the tools exposed for the admitted Project.
 ## Contract declaration
 
 ```lean
-def entryContract : Contract := tool_catalog
+def entryContract : Api.HttpContract backend_access := backend_catalog_contract
 ```
 
 ## Solution declaration
 
 ```lean
-def entrySolution : Option (List Step) :=
-  (backendEntries.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
+@[solution_function]
+def tool_catalog (context : BackendContext) (target : CatalogRequest) (trace : String) : GatewayReply Catalog :=
+  read_lifecycle_catalog context target trace
 ```

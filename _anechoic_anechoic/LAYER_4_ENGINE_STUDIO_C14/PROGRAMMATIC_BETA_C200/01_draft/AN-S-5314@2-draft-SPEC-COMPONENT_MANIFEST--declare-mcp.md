@@ -51,12 +51,19 @@ def componentBoundaries := (manifest .mcp).allow
 
 ## Component Contract
 
-```lean
-import CompleteInventory
+Stage 1 publishes the lifecycle catalog through MCP and forwards the
+requested lifecycle tool. It binds the CodexHook Project folder and session
+to one invocation. Its private health Endpoint serves Engine Runtime.
 
-open Anechoic.Programmatic.Endpoint
+```lean
+import C207
+
+open FormalSpec Anechoic.Programmatic.Endpoint Anechoic.Programmatic.Endpoint.Stage1
 
 def componentAPI := componentInventory .mcp
+def stage1Endpoints (binding : Api.IpcBinding) : List (Api.ApcContract mcp_access) :=
+  [mcp_catalog_contract.toApcContract, mcp_invoke_contract.toApcContract,
+   (mcp_health_contract binding).toApcContract]
 ```
 
 ## Solution

@@ -19,10 +19,10 @@ project_readiness
 ## Identity
 
 ```lean
-import RuntimeEntries
-import ErrorPolicy
+import C201
 
-open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
+open FormalSpec Anechoic.Programmatic Anechoic.Programmatic.Endpoint
+open Anechoic.Programmatic.RuntimeReadiness
 
 def entryIdentity : EntryIdentity := ⟨.engineRuntime, "project_readiness", .endpoint⟩
 ```
@@ -34,12 +34,14 @@ Report whether the serving Project has reached readiness.
 ## Contract declaration
 
 ```lean
-def entryContract : Contract := project_readiness
+def entryContract (binding : Api.IpcBinding) : Api.IpcContract Anechoic.Programmatic.RuntimeReadiness.access :=
+  Anechoic.Programmatic.RuntimeReadiness.contract binding
 ```
 
 ## Solution declaration
 
 ```lean
-def entrySolution : Option (List Step) :=
-  (runtimeEntries.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
+@[solution_function]
+def project_readiness (state : RuntimeState) (scope : RuntimeScope) : ReadinessReply :=
+  read_admitted_state state scope
 ```

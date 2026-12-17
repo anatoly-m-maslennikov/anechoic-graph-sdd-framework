@@ -1,2 +1,1 @@
-import PrepareSchemaSolution
-import EntryManifest
+import BootstrapModelSolution

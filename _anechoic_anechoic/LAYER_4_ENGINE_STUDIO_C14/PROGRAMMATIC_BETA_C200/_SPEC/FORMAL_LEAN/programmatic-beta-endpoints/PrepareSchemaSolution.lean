@@ -22,8 +22,10 @@ structure PrepareRequest where
   invocation_id : String
   schema_version : String
   catalog_basis : String
+  deriving DecidableEq
 
 structure InstalledSchema where
+  private mk ::
   request : PrepareRequest
   objects : List DataObject
   database_commit : CommitReceipt

@@ -51,12 +51,19 @@ def componentBoundaries := (manifest .apiBackend).allow
 
 ## Component Contract
 
-```lean
-import CompleteInventory
+Stage 1 serves the two Atom Revision Lifecycle Tools. C206 reads Project
+readiness from C201 and forwards the selected owner result. Its health
+Endpoint reports Backend transport liveness.
 
-open Anechoic.Programmatic.Endpoint
+```lean
+import C206
+
+open FormalSpec Anechoic.Programmatic.Endpoint Anechoic.Programmatic.Endpoint.Stage1
 
 def componentAPI := componentInventory .apiBackend
+def stage1Endpoints : List (Api.ApcContract backend_access) :=
+  [backend_catalog_contract.toApcContract, backend_invoke_contract.toApcContract,
+   backend_health_contract.toApcContract]
 ```
 
 ## Solution

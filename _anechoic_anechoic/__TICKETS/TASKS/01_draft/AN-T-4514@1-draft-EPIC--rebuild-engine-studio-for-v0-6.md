@@ -62,9 +62,13 @@ Map Programmatic Beta Studio from the compiled Model, Project Structure, and For
 
    The typed C211 and C217 Drafts use the owner table lists from the Beta data flow. The Lean fixture passes C211's committed staging receipt to C217 and then passes C217's matching commit to C201. The implementation must bind these ports to the real filesystem, Model validation, and C209 SQL on the selected database.
 
+   C201 admits the watcher from a verified database opening, the exact C204 schema commit, and C213's linked bootstrap commit. C213 publishes the shipped Model and Templates during bootstrap. The need-based builder owns Last handled hashes and attempt records.
+
    C204's `prepare_schema` accepts the installed catalog's exact basis and returns a matching C209 commit receipt. It installs the owner DDL without row-publication Access. Bind C210's startup paths to the configured settings, enabled Project Manifests and database locations. Use issued, scoped handles for the Project reads and lifecycle writes after admission.
 3. **Canon builders.** Run Model, Structure and Formal Spec in dependency order where Runtime detects changed formal sections. Verify the committed outputs and applied hashes. Check that an invalid Manifest yields a warning and that an operational failure preserves the last confirmed effects.
-4. **MVP lifecycle through MCP.** Bind the two C218 tools through C206 and C207. Use a disposable Project to verify create, edit, and status change, including the file and staged readbacks and a refusal that leaves the files unchanged.
+4. **MVP lifecycle through MCP.** Bind the two C218 tools through C206 and C207. Forward the selected Tool's own result or typed error. Check the Project folder, session and exchange correlation with CodexHook. Check loss after dispatch and refusal before dispatch. Keep Project readiness separate from transport health.
+
+   Reuse the public tool HTTP route and MCP Backend client. Limit the installed Stage 1 registry to the two lifecycle tools. Use a disposable Project to verify create, edit, and status change, including the file and staged readbacks and a refusal that leaves the files unchanged.
 5. **Remaining Beta Studio.** Review the next stage by the same procedure. Start with the Implementation Loader and As-Is publication, then bind Spec–Realization evidence and the remaining lifecycle and Console capabilities under their own Contracts.
 
 ### Finalize the Model Engine formal Spec pilot

@@ -19,10 +19,10 @@ mcp_call_tool
 ## Identity
 
 ```lean
-import ServiceEntries
-import ErrorPolicy
+import C207
 
-open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
+open FormalSpec Anechoic.Programmatic Anechoic.Programmatic.Endpoint
+open Anechoic.Programmatic.Endpoint.Stage1
 
 def entryIdentity : EntryIdentity := ⟨.mcp, "mcp_call_tool", .endpoint⟩
 ```
@@ -34,12 +34,14 @@ Forward one admitted client Tool invocation.
 ## Contract declaration
 
 ```lean
-def entryContract : Contract := mcp_call_tool
+def entryContract : Api.McpContract mcp_access := mcp_invoke_contract
 ```
 
 ## Solution declaration
 
 ```lean
-def entrySolution : Option (List Step) :=
-  (clientEntries.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
+@[solution_function]
+def mcp_call_tool (target : McpBackendTarget) (request : McpRequest) (exchange_id trace : String)
+    (send : InvokeRequest → BackendObservation InvocationReply) : InvocationReply :=
+  forward_invocation target request exchange_id trace send
 ```

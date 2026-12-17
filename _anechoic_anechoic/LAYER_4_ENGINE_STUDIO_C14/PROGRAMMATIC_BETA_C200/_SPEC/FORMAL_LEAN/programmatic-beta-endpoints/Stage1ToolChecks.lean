@@ -1,0 +1,40 @@
+open FormalSpec Anechoic.Programmatic.Endpoint Anechoic.Programmatic.Endpoint.Stage1
+
+private def test_context : McpContext := ⟨"/project", "agent-session"⟩
+private def test_target : McpBackendTarget :=
+  ⟨"/project", ⟨some "/project", "runtime-instance"⟩, none⟩
+private def test_request : McpRequest :=
+  ⟨test_context, atom_lifecycle_create_update_atom.name, .object []⟩
+
+#guard match _root_.mcp_call_tool test_target test_request "exchange" "trace" (fun input =>
+    if input.target.instance_id == "runtime-instance" && input.target.project_root == some "/project" &&
+      input.request.exchangeId == "exchange" && input.request.sessionId == some "agent-session" &&
+      input.request.name == test_request.name then
+      .received ⟨test_context, "exchange", .failed (.invalid_input "owner refused")⟩
+    else .not_dispatched) with
+  | .failed (.invalid_input "owner refused") => true
+  | _ => false
+
+#guard match _root_.mcp_call_tool test_target test_request "exchange" "trace"
+    (fun _ => .received ⟨{ test_context with session_id := "foreign" }, "exchange",
+      .failed (.invalid_input "owner refused")⟩) with
+  | .failed (.internal_error (.outcome_unknown "exchange") "trace") => true
+  | _ => false
+
+#guard match _root_.mcp_call_tool test_target { test_request with name := queryRun.name } "exchange" "trace"
+    (fun _ => .terminal_unavailable) with
+  | .failed (.invalid_input "Invalid MCP lifecycle invocation") => true
+  | _ => false
+
+#guard match _root_.mcp_list_tools test_target test_context "exchange" "trace"
+    (fun input =>
+      if input.instance_id == "runtime-instance" && input.project_root == some "/project" then
+        .received ⟨test_context, "exchange", .ok (⟨"PROJECT", "runtime-instance"⟩, [])⟩
+      else .not_dispatched) with
+  | .ok [] => true
+  | _ => false
+
+#guard match _root_.mcp_list_tools test_target { test_context with project_folder := "/foreign" } "exchange" "trace"
+    (fun _ => .terminal_unavailable) with
+  | .error (.invalid_input "Invalid Project target") => true
+  | _ => false

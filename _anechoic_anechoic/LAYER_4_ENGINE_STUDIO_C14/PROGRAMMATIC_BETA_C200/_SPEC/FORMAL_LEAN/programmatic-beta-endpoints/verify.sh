@@ -26,7 +26,7 @@ export LEAN_PATH="$scratch:$c213_package"
 
 cd "$base"
 shasum -a 256 -c SHA256SUMS >/dev/null
-for m in DatabaseFailure anechoic_model_types compiled_atom_model compiled_model_checks anechoic_model project.compiled_model project.anechoic_model project.anechoic_structure project.anechoic_boundaries project.anechoic_contract project.anechoic_solution EnabledProjects DatabaseAuthority DataRoles FormalActivationInputs RuntimeReceipts Runtime Processing FormalWorkHashes Intake FormalAttemptHistory FormalProcessorReceipts Services FileAuthority Manifest MethodStandards; do
+for m in DatabaseFailure anechoic_model_types compiled_atom_model compiled_model_checks anechoic_model project.compiled_model project.anechoic_model project.anechoic_structure project.anechoic_boundaries project.anechoic_contract project.anechoic_solution EnabledProjects DatabaseAuthority DataRoles FormalActivationInputs RuntimeReceipts Runtime Processing FormalWorkHashes Intake FormalAttemptHistory FormalProcessorReceipts Services FileAuthority Manifest Resources RuntimeChecks ServingOwnership MethodStandards; do
     source=$(printf '%s' "$m" | tr . /)
     "$lean" -o "$scratch/$source.olean" "$source.lean"
 done
@@ -38,8 +38,8 @@ export LEAN_PATH="$scratch:$contract_modules:$c213_package"
 cd "$root"
 modules='RebuildTargets RoutePolicy BetaShapes LifecycleFilePlan Processors EngineRuntime LoaderContracts DbServer AnechoicLoader ImplementationLoader ProjectModel ProjectStructure Architecture ImplementationAnalysis AtomProjection AtomRevisionPolicy AtomArchivePolicy EpicLifecyclePolicy AtomLifecycle ComponentLifecycle SpecBindLifecycle ApiBackend Mcp IweConsole DbAdapter FileAdapter FileRouting WorkbenchInputs WorkbenchShapes WorkbenchQuery WorkbenchWorkspace Inventory CurrentBindings SchemaChecks WorkbenchReplySemantics ReplyChecks RebuildDispatch LifecycleFileOutcome LifecycleFileBatch WorkbenchHandoff ServiceRouting CatalogBindings ServiceRoutingChecks OwnerHandoff EpicPromotion WorkbenchViewState ComponentContracts EntryManifest RuntimeEntries PipelineEntries ServiceEntries ConsoleEntries CompleteInventory ErrorPolicy StorageContract ProjectDataCatalog PipelineDataFlow FormalProcessing ToolFileOutcome ResultDelivery EndpointAdmission RuntimeSupervision LifecycleChecks'
 set -- "$base/DatabaseFailure.lean" "$contract_modules"/Policies/*.lean
-for m in $modules ForegroundTransactions AnechoicLoadSolution AtomProjectionSolution PrepareSchemaSolution C204 C211 C217 \
-    FileAdapterTypes FileAdapterReadSolution FileAdapterWriteSolution C210; do
+for m in $modules ForegroundTransactions AnechoicLoadSolution AtomProjectionSolution PrepareSchemaSolution BootstrapModelSolution C204 C211 C217 \
+    FileAdapterTypes FileAdapterReadSolution FileAdapterWriteSolution C210 RuntimeReadiness C201; do
     "$lean" -o "$scratch/$m.olean" "$m.lean"
     set -- "$@" "$m.lean"
 done
@@ -94,15 +94,20 @@ check_entry_manifest() {
     signature_binder=
     contract_args=
     solution_type=
+    identity_kind=endpoint
     case "$entry_kind" in
         database_endpoint)
             signature_binder='(binding : Anechoic.LocalDatabase.LocalBinding)'
             contract_args=binding
             solution_type="Anechoic.LocalDatabase.SolutionSignature.$6"
             ;;
-        foreground_endpoint)
+        foreground_endpoint|bootstrap_seed)
+            if [ "$entry_kind" = bootstrap_seed ]; then identity_kind=seed; fi
             signature_binder='(binding : FormalSpec.Api.IpcBinding)'
             contract_args=binding
+            solution_type="$6"
+            ;;
+        gateway_endpoint)
             solution_type="$6"
             ;;
         file_endpoint)
@@ -124,7 +129,7 @@ check_entry_manifest() {
                 cat <<EOF
 
 def entrySolution := @_root_.$5
-example : entryIdentity = ⟨.$4, "$5", .endpoint⟩ := rfl
+example : entryIdentity = ⟨.$4, "$5", .${identity_kind}⟩ := rfl
 def expectedSolutionType $signature_binder : Type :=
   $solution_type (entryContract $contract_args)
 EOF
@@ -244,7 +249,23 @@ c213_endpoint="$project/PROCESSORS_C204/PROJECT_MODEL_C213/01_draft/AN-S-5359@2-
 extract_lean_section "$c213_manifest" '## Solution' "$scratch/c213_solution.lean"
 "$lean" --root="$scratch" -DwarningAsError=true "$scratch/c213_solution.lean"
 check_entry_manifest "$c213_endpoint" c213_endpoint
-check_entry_manifest "$project/PROCESSORS_C204/PROJECT_MODEL_C213/01_draft/AN-S-5416@2-draft-SPEC-ENTRY_MANIFEST--bootstrap-model.md" c213_bootstrap seed
+c213_bootstrap="$project/PROCESSORS_C204/PROJECT_MODEL_C213/01_draft/AN-S-5416@2-draft-SPEC-ENTRY_MANIFEST--bootstrap-model.md"
+check_entry_manifest "$c213_bootstrap" \
+    c213_bootstrap bootstrap_seed projectModel bootstrap_model Anechoic.BootstrapModel.solution_type
+{
+    printf '%s\n' 'import SolutionEntry' 'import C204' 'import c201_solution' \
+        'open FormalSpec Anechoic.Programmatic Anechoic.Foreground Anechoic.BootstrapModel Anechoic.SchemaInstallation'
+    cat "$scratch/prepare_schema_solution.lean"
+    extract_lean_section "$c213_bootstrap" '## Solution declaration' "$scratch/bootstrap_solution.lean"
+    cat "$scratch/bootstrap_solution.lean" SchemaInstallationChecks.lean BootstrapPublicationChecks.lean
+} > "$scratch/bootstrap_publication.lean"
+"$lean" --root="$scratch" -DwarningAsError=true "$scratch/bootstrap_publication.lean"
+set -- "$@" "$scratch/bootstrap_publication.lean"
+check_entry_manifest "$project/ENGINE_RUNTIME_C201/01_draft/AN-S-5338@2-draft-SPEC-ENTRY_MANIFEST--project-readiness.md" \
+    c201_project_readiness foreground_endpoint engineRuntime project_readiness Anechoic.Programmatic.RuntimeReadiness.solution_type
+set -- "$@" "$scratch/c201_project_readiness.lean"
+printf '%s\n' 'PASS typed bootstrap publication, watcher admission, and Project readiness'
+
 for module in CanonBuilder C214 C215; do
     "$lean" -DwarningAsError=true -o "$scratch/$module.olean" "$module.lean"
     set -- "$@" "$module.lean"
@@ -300,7 +321,59 @@ set -- "$@" "$contract_modules/ModelEngineContract.lean" "$scratch/c213_solution
     "$root/../policy-library/ModelEngineFixtures.lean" "$root/../policy-library/ModelEngineChecks.lean"
 printf '%s\n' 'PASS C213 and C218 Component Contracts and Endpoint Drafts'
 
-checks='EpicPromotionChecks RebuildRetirementChecks RouteChecks FileChecks DatabaseChecks CatalogBindingChecks PublicAdmissionChecks LoaderChecks AnalysisProjectionChecks WorkbenchResultState WorkbenchBindingChecks WorkbenchReplyChecks WorkbenchReplyBindingChecks StorageSqlChecks PipelineExecutionChecks ComponentWiring EndpointAdmissionChecks InvokeToolBinding'
+for module in Stage1ToolFrontier Stage1BackendSolution Stage1BackendEndpoints C206 \
+    Stage1McpSolution Stage1McpContracts C207; do
+    "$lean" -DwarningAsError=true -o "$scratch/$module.olean" "$module.lean"
+    set -- "$@" "$module.lean"
+done
+for atom in "$project"/01_draft/AN-S-531[34]@2-draft-SPEC-COMPONENT_MANIFEST--*.md; do
+    name=$(basename "$atom" .md)
+    extract_lean_section "$atom" '## Component Contract' "$scratch/$name.lean"
+    check_component_imports "$scratch/$name.lean"
+    "$lean" --root="$scratch" -DwarningAsError=true "$scratch/$name.lean"
+    set -- "$@" "$scratch/$name.lean"
+done
+"$lean" -DwarningAsError=true Stage1ToolPeerChecks.lean
+set -- "$@" Stage1ToolPeerChecks.lean
+check_entry_manifest "$project/API_BACKEND_C206/01_draft/AN-S-5370@2-draft-SPEC-ENTRY_MANIFEST--tool-catalog.md" \
+    c206_tool_catalog gateway_endpoint apiBackend tool_catalog Anechoic.Programmatic.Endpoint.Stage1.catalog_type
+check_entry_manifest "$project/API_BACKEND_C206/01_draft/AN-S-5371@2-draft-SPEC-ENTRY_MANIFEST--invoke-tool.md" \
+    c206_invoke_tool gateway_endpoint apiBackend invoke_tool Anechoic.Programmatic.Endpoint.Stage1.invoke_type
+check_entry_manifest "$project/API_BACKEND_C206/01_draft/AN-S-5373@2-draft-SPEC-ENTRY_MANIFEST--health.md" \
+    c206_health gateway_endpoint apiBackend health Anechoic.Programmatic.Endpoint.Stage1.backend_health_type
+check_entry_manifest "$project/MCP_C207/01_draft/AN-S-5377@2-draft-SPEC-ENTRY_MANIFEST--mcp-list-tools.md" \
+    c207_mcp_list_tools gateway_endpoint mcp mcp_list_tools Anechoic.Programmatic.Endpoint.Stage1.mcp_catalog_type
+check_entry_manifest "$project/MCP_C207/01_draft/AN-S-5378@2-draft-SPEC-ENTRY_MANIFEST--mcp-call-tool.md" \
+    c207_mcp_call_tool gateway_endpoint mcp mcp_call_tool Anechoic.Programmatic.Endpoint.Stage1.mcp_invoke_type
+check_entry_manifest "$project/MCP_C207/01_draft/AN-S-5419@1-draft-SPEC-ENTRY_MANIFEST--health.md" \
+    c207_health foreground_endpoint mcp health Anechoic.Programmatic.Endpoint.Stage1.mcp_health_type
+{
+    printf '%s\n' 'import SolutionEntry' 'import C207' \
+        'open FormalSpec Anechoic.Programmatic Anechoic.Programmatic.Endpoint' \
+        'open Anechoic.Programmatic.Endpoint.Stage1'
+    for atom in "$project"/MCP_C207/01_draft/AN-S-537[78]@2-draft-SPEC-ENTRY_MANIFEST--*.md; do
+        extract_lean_section "$atom" '## Solution declaration' "$scratch/mcp_solution.lean"
+        cat "$scratch/mcp_solution.lean"
+    done
+    cat Stage1ToolChecks.lean
+} > "$scratch/stage1_tool_checks.lean"
+"$lean" --root="$scratch" -DwarningAsError=true "$scratch/stage1_tool_checks.lean"
+set -- "$@" "$scratch"/c206_*.lean "$scratch"/c207_*.lean "$scratch/stage1_tool_checks.lean"
+{
+    printf '%s\n' 'import SolutionEntry' 'import C206' 'import ServiceRoutingChecks' \
+        'open FormalSpec Anechoic.Programmatic Anechoic.Programmatic.Endpoint' \
+        'open Anechoic.Programmatic.Endpoint.Stage1'
+    for atom in "$project"/API_BACKEND_C206/01_draft/AN-S-537[01]@2-draft-SPEC-ENTRY_MANIFEST--*.md; do
+        extract_lean_section "$atom" '## Solution declaration' "$scratch/backend_solution.lean"
+        cat "$scratch/backend_solution.lean"
+    done
+    cat Stage1BackendChecks.lean
+} > "$scratch/stage1_backend_checks.lean"
+"$lean" --root="$scratch" -DwarningAsError=true "$scratch/stage1_backend_checks.lean"
+set -- "$@" "$scratch/stage1_backend_checks.lean"
+printf '%s\n' 'PASS typed C206 and C207 Stage 1 lifecycle routes and peer calls'
+
+checks='EpicPromotionChecks RebuildRetirementChecks RouteChecks FileChecks DatabaseChecks CatalogBindingChecks PublicAdmissionChecks LoaderChecks AnalysisProjectionChecks WorkbenchResultState WorkbenchBindingChecks WorkbenchReplyChecks WorkbenchReplyBindingChecks StorageSqlChecks PipelineExecutionChecks ComponentWiring EndpointAdmissionChecks InvokeToolBinding Stage1HashRoutingChecks'
 for m in $checks; do
     "$lean" "$m.lean"
     set -- "$@" "$m.lean"

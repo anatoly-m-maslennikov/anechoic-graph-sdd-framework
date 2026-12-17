@@ -31,11 +31,15 @@ Runtime through its Project Manifest.
 ```lean
 import c201_boundaries
 import c201_contract
+import C204
+import ServingOwnership
 import C211
 import C217
 
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
-open Anechoic.Foreground (PipelineReply)
+open Anechoic.Foreground (PipelineReply ProjectDatabase)
+open Anechoic.SchemaInstallation (PrepareRequest InstalledSchema)
+open Anechoic.BootstrapModel (BootstrapRequest BootstrapCommit)
 open Anechoic.AnechoicLoad (StagingCommit)
 open Anechoic.AtomPublication (ProjectionCommit)
 
@@ -100,6 +104,23 @@ def enabled_project_startup_steps (settings : GlobalProjectSettings) (databases 
   pure (reads ++ [.start_and_probe_db_server, .open_all_project_databases openings] ++
     plan_project_bootstrap databases ++
     [.start_and_probe_backend_then_mcp] ++ plan_foreground_publication databases)
+
+-- Verify both writes on the selected database before admitting the shared watcher.
+def start_watcher_after_bootstrap (registry : ServingRegistry) (installed : InstalledFramework) (boot : BootInput) (state : RuntimeState)
+    (database : ProjectDatabase) (schema_request : PrepareRequest) (bootstrap_request : BootstrapRequest)
+    (schema_reply : PipelineReply InstalledSchema) (bootstrap_reply : PipelineReply BootstrapCommit)
+    (watcher_id : String) : Option RuntimeState := do
+  let schema ← schema_reply.result.toOption
+  let bootstrap ← bootstrap_reply.result.toOption
+  if !validBoot installed boot || state.stage != .databaseOpen || state.config != some boot || !state.databaseOpening.any (verifiesOpening boot.openingCall) ||
+    database.scope != boot.scope || schema_request.scope != boot.scope ||
+    schema.request != schema_request || schema_request.schema_version != installed.schemaVersion ||
+    schema.database_commit.connection != database.writer || bootstrap.database_commit.connection != database.writer ||
+    bootstrap.request != bootstrap_request || bootstrap_request.scope != boot.scope ||
+    bootstrap_request.model_pin != boot.shippedModel || bootstrap_request.framework_version != boot.frameworkVersion ||
+    bootstrap.schema_transaction_id != schema.database_commit.transaction_id ||
+    bootstrap.schema_commit_id != schema.database_commit.commit_id then none
+  else startOwnedWatcher registry installed boot { state with stage := .schemaReady } watcher_id
 
 -- Engine Runtime calls Atom and Relation Projection after the ANECHOIC Loader
 -- commits its initial foreground STG batch. Projection returns its receipt

@@ -19,10 +19,10 @@ health
 ## Identity
 
 ```lean
-import ServiceEntries
-import ErrorPolicy
+import C207
 
-open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
+open FormalSpec Anechoic.Programmatic Anechoic.Programmatic.Endpoint
+open Anechoic.Programmatic.Endpoint.Stage1
 
 def entryIdentity : EntryIdentity := ⟨.mcp, "health", .endpoint⟩
 ```
@@ -34,12 +34,13 @@ Report MCP transport readiness to Engine Runtime.
 ## Contract declaration
 
 ```lean
-def entryContract : Contract := mcp_health
+def entryContract (binding : Api.IpcBinding) : Api.IpcContract mcp_access := mcp_health_contract binding
 ```
 
 ## Solution declaration
 
 ```lean
-def entrySolution : Option (List Step) :=
-  (clientEntries.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
+@[solution_function]
+def health (_request : Unit) (observed : Option Bool) (trace : String) : GatewayReply Bool :=
+  read_transport_health observed trace
 ```

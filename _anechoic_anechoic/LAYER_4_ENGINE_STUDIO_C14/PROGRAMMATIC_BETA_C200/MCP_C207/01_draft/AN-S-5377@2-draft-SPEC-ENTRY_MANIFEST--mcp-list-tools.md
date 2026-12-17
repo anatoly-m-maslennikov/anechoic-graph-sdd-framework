@@ -19,10 +19,10 @@ mcp_list_tools
 ## Identity
 
 ```lean
-import ServiceEntries
-import ErrorPolicy
+import C207
 
-open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
+open FormalSpec Anechoic.Programmatic Anechoic.Programmatic.Endpoint
+open Anechoic.Programmatic.Endpoint.Stage1
 
 def entryIdentity : EntryIdentity := ⟨.mcp, "mcp_list_tools", .endpoint⟩
 ```
@@ -34,12 +34,15 @@ Present the Backend tools that MCP can expose.
 ## Contract declaration
 
 ```lean
-def entryContract : Contract := mcp_list_tools
+def entryContract : Api.McpContract mcp_access := mcp_catalog_contract
 ```
 
 ## Solution declaration
 
 ```lean
-def entrySolution : Option (List Step) :=
-  (clientEntries.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
+@[solution_function]
+def mcp_list_tools (target : McpBackendTarget) (context : McpContext) (exchange_id trace : String)
+    (read : CatalogRequest → BackendObservation (GatewayReply Catalog)) :
+    GatewayReply (List FormalToolDescriptor) :=
+  forward_catalog target context exchange_id trace read
 ```
