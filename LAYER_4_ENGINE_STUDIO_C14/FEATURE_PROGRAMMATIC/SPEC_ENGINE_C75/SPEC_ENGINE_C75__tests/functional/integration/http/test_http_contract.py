@@ -1,13 +1,13 @@
-"""Run the generated C45 HTTP contract checks from the repository root.
+"""Run the C45 HTTP contract tests, including property-based checks, from the repository root.
 
 PYTHONPATH=LAYER_4_ENGINE_STUDIO_C14 \
   HYPOTHESIS_STORAGE_DIRECTORY="$PWD/.anechoic_tmp/python/hypothesis" \
   UV_PROJECT_ENVIRONMENT="$PWD/.anechoic_tmp/python/http-contract-tests" \
   uv run --project LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/engine \
-  --locked --no-env-file --group http-contract-tests python -B -m pytest -q \
+  --locked --no-env-file --group http-contract-tests python -B -m pytest --import-mode=importlib -q \
   -p no:cacheprovider \
   LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/\
-SPEC_ENGINE_C75__tests/functional/test_generated_http.py
+SPEC_ENGINE_C75__tests/functional/integration/http/test_http_contract.py
 """
 
 import json
@@ -106,7 +106,7 @@ def test_exact_outcomes_and_bad_response(bridge):
         generation_mode=schemathesis.GenerationMode.POSITIVE
     )
 )
-def test_generated_positive(bridge, case):
+def test_http_contract_property_accepts_valid_arguments(bridge, case):
     body = envelope(case.body)
     assert Draft202012Validator(REQUEST).is_valid(body)
     response = invoke(bridge, body)
@@ -123,7 +123,7 @@ def test_generated_positive(bridge, case):
         generation_mode=schemathesis.GenerationMode.NEGATIVE
     )
 )
-def test_generated_negative(bridge, case):
+def test_http_contract_property_rejects_invalid_arguments(bridge, case):
     assume(isinstance(case.body, dict))
     body = envelope(case.body)
     assert not Draft202012Validator(REQUEST).is_valid(body)

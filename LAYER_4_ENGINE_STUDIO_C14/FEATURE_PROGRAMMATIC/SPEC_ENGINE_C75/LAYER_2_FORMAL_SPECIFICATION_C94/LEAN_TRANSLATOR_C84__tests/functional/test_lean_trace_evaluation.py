@@ -136,7 +136,7 @@ def add_bound_cases(programs, expected):
         )
 
 
-class ConstructCombinationTests(unittest.TestCase):
+class LeanTraceEvaluationTests(unittest.TestCase):
     def test_lean_evaluation_rejects_non_json_numeric_constants(self):
         lean = (
             os.environ.get("ANECHOIC_TEST_LEAN")
@@ -210,7 +210,7 @@ class ConstructCombinationTests(unittest.TestCase):
             )
         self.assertEqual(0, result.returncode, result.stdout + result.stderr)
 
-    def test_generated_trace_combinations(self):
+    def test_lean_evaluates_generated_trace_combinations(self):
         lean = (
             os.environ.get("ANECHOIC_TEST_LEAN")
             or os.environ.get("LEAN_BIN")

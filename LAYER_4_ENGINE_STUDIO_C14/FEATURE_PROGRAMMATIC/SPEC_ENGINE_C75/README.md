@@ -70,12 +70,17 @@ rows as unresolved. This check uses observations from an execution.
 The C45 `query_run` Contract exports its wire schemas as OpenAPI 3.1.
 Distinct schemas for the same status appear in `oneOf`. The governed tests
 exercise the registry, query delivery, and typed errors through the isolated
-Tool API. See `test_generated_http.py` for the pinned test-only command and
+Tool API. In `test_http_contract.py`, the property-based tests use Hypothesis
+and Schemathesis to generate valid and invalid arguments from a test schema.
+Use the command in that file to run the HTTP contract tests. See
 `test_openapi_compatibility.py` for compatibility against the approved
 `c45_query_run.openapi.json` snapshot from `AN-S-3059@60-draft`. Set
 `OASDIFF` to the oasdiff 1.41.0 executable for the compatibility check.
 To review a new revision, update the candidate pin. Keep the baseline
 snapshot until its replacement is approved.
+
+The generated cases in `test_lean_trace_evaluation.py` check how Lean evaluates
+combinations of workflow transitions and trace contracts.
 
 C45's private `POST /` callers and provider ship in the same Studio
 image. The MCP process tests cover their interaction. Pact is reserved for
