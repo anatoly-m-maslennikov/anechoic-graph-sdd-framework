@@ -149,7 +149,8 @@ def ipc_endpoint (access : Api.Access) (binding : LocalBinding) (caller : Caller
   traits := [.reply_correlation]
 
 def import_endpoint (access : Api.Access) (caller : CallerRule) (module_name name : String)
-    (request reply : Type) (target : IpcContract server_access) : ImportContract access where
+    (request reply : Type) (target : IpcContract server_access) (mode : Option AccessMode := none) :
+    ImportContract access where
   caller := caller
   module_name := module_name
   public_symbol := name
@@ -158,7 +159,7 @@ def import_endpoint (access : Api.Access) (caller : CallerRule) (module_name nam
   typed_errors := DatabaseReply.typed_errors reply
   side_effects := .none
   traits := [.reply_correlation]
-  calls := [⟨⟨"C202", target.input.endpoint⟩, target.input.parameters, target.output⟩]
+  calls := [⟨⟨"C202", target.input.endpoint⟩, target.input.parameters, target.output, mode⟩]
   delegated_effects := target.side_effects.declared
 
 end Anechoic.LocalDatabase

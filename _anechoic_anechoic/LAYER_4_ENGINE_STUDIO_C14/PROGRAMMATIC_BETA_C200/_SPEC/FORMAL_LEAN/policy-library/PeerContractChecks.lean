@@ -6,7 +6,7 @@ private def target : EndpointRef := ⟨"C2", "write"⟩
 private abbrev PeerReply := Reply (FormalSpec.CallError Unit) Bool
 private def peer_errors : TypedErrorOutput PeerReply :=
   Reply.typed_errors (FormalSpec.CallError.invalid_input (Cause := Unit) "Invalid request")
-private def call : CallDeclaration := ⟨target, Nat, PeerReply⟩
+private def call : CallDeclaration := ⟨target, Nat, PeerReply, none⟩
 private def provider : ContractEntry where
   owner := "C2"
   access := { imports := [.db_adapter .rw], db.rw := ["canon.model"] }

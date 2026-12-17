@@ -82,19 +82,19 @@ def provision_database (binding : LocalBinding) : ImportContract access :=
 
 def open_read (binding : LocalBinding) : ImportContract access :=
   import_endpoint access .any_component "FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.read"
-    "open_read" DatabasePath (Connection .ro) (DbServer.open_database binding .ro)
+    "open_read" DatabasePath (Connection .ro) (DbServer.open_database binding .ro) (some .ro)
 
 def open_write (binding : LocalBinding) : ImportContract access :=
   import_endpoint access .any_component "FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.write"
-    "open_write" DatabasePath (Connection .rw) (DbServer.open_database binding .rw)
+    "open_write" DatabasePath (Connection .rw) (DbServer.open_database binding .rw) (some .rw)
 
 def read_sql (binding : LocalBinding) : ImportContract access :=
   import_endpoint access .any_component "FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.read"
-    "read_sql" ReadRequest QueryRows (DbServer.execute_query binding .ro)
+    "read_sql" ReadRequest QueryRows (DbServer.execute_query binding .ro) (some .ro)
 
 def write_sql (binding : LocalBinding) : ImportContract access :=
   import_endpoint access .any_component "FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.write"
-    "write_sql" TransactionRequest CommitReceipt (DbServer.execute_query binding .rw)
+    "write_sql" TransactionRequest CommitReceipt (DbServer.execute_query binding .rw) (some .rw)
 
 end Anechoic.DbAdapter
 ```

@@ -35,9 +35,11 @@ continues to come from the declaration.
   declaration. Endpoints in the same Component can share Access.
 - **Parent and child.** Check the child's imports, calls, and DB modes
   and targets against the direct parent's declared limit.
-- **Peers.** Resolve declared calls to a unique Endpoint and declared
+- **Peers.** Resolve declared calls to a unique Endpoint route and declared
   imports to a unique export. Check admission in both cases. Calls
   also check request and reply types and direct and delegated effects.
+  The DB Adapter selects the RO or RW route of C202's shared Endpoints.
+  Both modes are checked in one catalog.
 
 The mutation receipt labels each rejection by group. Pilot checks
 use the existing Canon adapter Contracts for import admission.
@@ -116,6 +118,11 @@ section can cover multiple Endpoints. Declare them in a `Contract`
 namespace, with one matching function per Endpoint. A standalone
 Endpoint Manifest can use its existing `entryContract` binding.
 Endpoints can also have a Contract alone.
+
+The nine C202 and C209 Draft Endpoints require a Solution. The verifier
+checks each annotated function against its Contract's request and reply
+types. It keeps the server registry and native operations in the Solution
+signature, outside the public request and reply.
 
 `EndpointContracts.lean` defines `ApcContract`, its IPC, import, HTTP,
 and SOAP extensions, and the shared request, reply, and effect

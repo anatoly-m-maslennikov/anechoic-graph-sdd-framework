@@ -102,11 +102,12 @@ def compile_sources():
             "DbServerContract": component_contract(".", "AN-S-5309@2-draft-SPEC-COMPONENT_MANIFEST--*.md"),
             "DbAdapterContract": component_contract(".", "AN-S-5316@2-draft-SPEC-COMPONENT_MANIFEST--*.md"),
             "LocalDatabaseContractChecks": (ROOT / "LocalDatabaseContractChecks.lean").read_text(),
+            "SolutionEntry": (ROOT / "SolutionEntry.lean").read_text(),
             **{name: (ROOT / f"{name}.lean").read_text() for name in
                ("DatabaseSolutionSteps", "DbServerSolution", "DbAdapterSolution",
-                "DatabaseSolutionFixtures", "DatabaseSolutionChecks", "DatabaseConnectionChecks")},
+                "DatabaseSolutionFixtures", "DatabaseSolutionChecks", "DatabaseConnectionChecks",
+                "DatabaseSolutionSignature")},
             MANIFEST: (ROOT / f"{MANIFEST}.lean").read_text(),
-            "SolutionEntry": (ROOT / "SolutionEntry.lean").read_text(),
             **{name: (ROOT / f"{name}.lean").read_text() for name in CONSUMERS}}
 
 

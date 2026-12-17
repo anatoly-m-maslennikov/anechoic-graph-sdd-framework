@@ -53,7 +53,7 @@ def admitsSql (openedHandle : String) (mode : Mode) (operation : DatabaseOperati
     match operation with
     | .query handle statement => mode == .ro && handle == openedHandle && validSqlCommand statement
     | .transaction handle transactionId statements =>
-      mode == .rw && handle == openedHandle && !transactionId.isEmpty &&
+      mode == .rw && handle == openedHandle && transactionId.toList.any (fun char => !char.isWhitespace) &&
         !statements.isEmpty && statements.all validSqlCommand
     | _ => false
 

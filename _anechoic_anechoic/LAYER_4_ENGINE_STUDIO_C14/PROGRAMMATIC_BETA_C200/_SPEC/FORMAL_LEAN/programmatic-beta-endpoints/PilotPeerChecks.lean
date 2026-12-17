@@ -33,9 +33,9 @@ private def adapter_imports_fit (component : Component) (access : FormalSpec.Api
 
 private def pilot_contracts : List ContractEntry := [
   ⟨"C213", ModelCompiler.Contract.access,
-    (ModelCompiler.Contract.build_model ⟨.unix_domain_socket, "", ""⟩).toApcContract⟩,
-  ⟨"C218", AtomLifecycle.Contract.access, AtomLifecycle.Contract.atom_lifecycle_create_update_atom⟩,
-  ⟨"C218", AtomLifecycle.Contract.access, AtomLifecycle.Contract.atom_lifecycle_change_atom_status⟩]
+    (ModelCompiler.Contract.build_model ⟨.unix_domain_socket, "", ""⟩).toApcContract, none⟩,
+  ⟨"C218", AtomLifecycle.Contract.access, AtomLifecycle.Contract.atom_lifecycle_create_update_atom, none⟩,
+  ⟨"C218", AtomLifecycle.Contract.access, AtomLifecycle.Contract.atom_lifecycle_change_atom_status, none⟩]
 
 theorem pilot_peer_calls_compatible (principal_of : String → Option Caller) :
     peer_calls_compatible pilot_contracts principal_of := by

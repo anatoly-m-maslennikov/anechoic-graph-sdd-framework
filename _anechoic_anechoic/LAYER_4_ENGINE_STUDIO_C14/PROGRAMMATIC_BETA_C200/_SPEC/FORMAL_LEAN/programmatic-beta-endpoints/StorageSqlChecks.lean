@@ -41,6 +41,9 @@ private def readCall : DatabaseCall :=
 private def txCall : DatabaseCall :=
   { readCall with invocationId := "write", operation := .transaction "conn" "tx" [⟨"INSERT INTO stg.atoms SELECT 1", "parameters"⟩] }
 
+#guard ["", " ", "\t", " \t\n"].all fun blank =>
+  !admitsSql "conn" .rw (.transaction "conn" blank [⟨"INSERT INTO stg.atoms SELECT 1", "parameters"⟩])
+
 private def readValue : Value :=
   .object [("invocation_id", .text "read"), ("data",
     .object [("column_names", .array [.text "one"]), ("rows", .array [.array [.integer 1]])])]

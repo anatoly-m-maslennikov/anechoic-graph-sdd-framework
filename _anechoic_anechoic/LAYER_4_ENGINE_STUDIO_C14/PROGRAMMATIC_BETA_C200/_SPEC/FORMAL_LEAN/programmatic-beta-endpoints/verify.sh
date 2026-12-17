@@ -94,18 +94,35 @@ check_entry_manifest() {
     extract_lean_section "$entry_source" '## Contract declaration' "$scratch/entry_contract.lean"
     {
         printf '%s\n' 'import SolutionEntry'
+        if [ "$entry_kind" = database_endpoint ]; then
+            printf '%s\n' 'import DatabaseSolutionSignature'
+        fi
         cat "$scratch/entry_identity.lean" "$scratch/entry_contract.lean"
         if awk '$0 == "## Solution declaration" { found = 1 } END { exit !found }' "$entry_source"; then
             extract_lean_section "$entry_source" '## Solution declaration' "$scratch/entry_solution.lean"
             cat "$scratch/entry_solution.lean"
+            if [ "$entry_kind" = database_endpoint ]; then
+                cat <<EOF
+
+def entrySolution := @_root_.$5
+example : entryIdentity = ⟨.$4, "$5", .endpoint⟩ := rfl
+def expectedSolutionType (binding : Anechoic.LocalDatabase.LocalBinding) : Type :=
+  Anechoic.LocalDatabase.SolutionSignature.$6 (entryContract binding)
+EOF
+                printf '%s\n' 'run_cmd Anechoic.LocalDatabase.SolutionSignature.check_exact_type `entrySolution `expectedSolutionType'
+            fi
             if [ "$entry_kind" != seed ]; then
                 printf '\n%s\n' 'run_cmd FormalSpec.check_endpoint_solutions'
             fi
         else
+            if [ "$entry_kind" = database_endpoint ]; then
+                printf 'Missing required Solution declaration in %s\n' "$entry_source" >&2
+                return 1
+            fi
             : > "$scratch/entry_solution.lean"
         fi
     } > "$scratch/$entry_module.lean"
-    if [ "$entry_kind" = component_endpoint ]; then
+    if [ "$entry_kind" = component_endpoint ] || [ "$entry_kind" = database_endpoint ]; then
         check_component_imports "$scratch/entry_identity.lean" "$scratch/entry_contract.lean" "$scratch/entry_solution.lean"
     fi
     "$lean" --root="$scratch" -DwarningAsError=true "$scratch/$entry_module.lean"
@@ -115,23 +132,33 @@ for module in C202 C209; do
     "$lean" -DwarningAsError=true -o "$scratch/$module.olean" "$module.lean"
     set -- "$@" "$module.lean"
 done
-for entry in "$project"/DB_SERVER_C202/01_draft/AN-S-53[34][019]@2-draft-SPEC-ENTRY_MANIFEST--*.md \
-    "$project"/DB_SERVER_C202/01_draft/AN-S-5418@1-draft-SPEC-ENTRY_MANIFEST--health.md; do
-    module="c202_${entry##*--}"
-    check_entry_manifest "$entry" "${module%.md}" component_endpoint
-    set -- "$@" "$scratch/${module%.md}.lean"
-done
-for entry in "$project"/DB_ADAPTER_C209/01_draft/AN-S-534[2-6]@2-draft-SPEC-ENTRY_MANIFEST--*.md; do
-    module="c209_${entry##*--}"
-    check_entry_manifest "$entry" "${module%.md}" component_endpoint
-    set -- "$@" "$scratch/${module%.md}.lean"
-done
+server_entries="$project/DB_SERVER_C202/01_draft"
+adapter_entries="$project/DB_ADAPTER_C209/01_draft"
+check_entry_manifest "$server_entries/AN-S-5339@2-draft-SPEC-ENTRY_MANIFEST--create-database.md" \
+    c202_create_database database_endpoint dbServer create_database server
+check_entry_manifest "$server_entries/AN-S-5340@2-draft-SPEC-ENTRY_MANIFEST--open-database.md" \
+    c202_open_database database_endpoint dbServer open_database open_connection
+check_entry_manifest "$server_entries/AN-S-5341@2-draft-SPEC-ENTRY_MANIFEST--execute-query.md" \
+    c202_execute_query database_endpoint dbServer execute_query execute_sql
+check_entry_manifest "$server_entries/AN-S-5418@1-draft-SPEC-ENTRY_MANIFEST--health.md" \
+    c202_health database_endpoint dbServer health server
+check_entry_manifest "$adapter_entries/AN-S-5342@2-draft-SPEC-ENTRY_MANIFEST--open-read.md" \
+    c209_open_read database_endpoint dbAdapter open_read adapter
+check_entry_manifest "$adapter_entries/AN-S-5343@2-draft-SPEC-ENTRY_MANIFEST--open-write.md" \
+    c209_open_write database_endpoint dbAdapter open_write adapter
+check_entry_manifest "$adapter_entries/AN-S-5344@2-draft-SPEC-ENTRY_MANIFEST--read-sql.md" \
+    c209_read_sql database_endpoint dbAdapter read_sql adapter
+check_entry_manifest "$adapter_entries/AN-S-5345@2-draft-SPEC-ENTRY_MANIFEST--write-sql.md" \
+    c209_write_sql database_endpoint dbAdapter write_sql adapter
+check_entry_manifest "$adapter_entries/AN-S-5346@2-draft-SPEC-ENTRY_MANIFEST--provision-database.md" \
+    c209_provision_database database_endpoint dbAdapter provision_database adapter
+set -- "$@" "$scratch"/c202_*.lean "$scratch"/c209_*.lean
 set -- "$@" "$contract_modules/LocalDatabase.lean" "$contract_modules/DbServerContract.lean" \
     "$contract_modules/DbAdapterContract.lean" "$contract_modules/DatabaseSolutionSteps.lean" \
     "$contract_modules/DbServerSolution.lean" "$contract_modules/DbAdapterSolution.lean" \
     "$contract_modules/DatabaseSolutionFixtures.lean" "$contract_modules/DatabaseSolutionChecks.lean" \
-    "$contract_modules/DatabaseConnectionChecks.lean"
-printf '%s\n' 'PASS C202 and C209 Endpoint Solution bindings and settlement checks'
+    "$contract_modules/DatabaseConnectionChecks.lean" "$contract_modules/DatabaseSolutionSignature.lean"
+printf '%s\n' 'PASS nine C202 and C209 Endpoint Solutions, signatures and settlement checks'
 
 c213_manifest="$project/PROCESSORS_C204/01_draft/AN-S-5320@2-draft-SPEC-COMPONENT_MANIFEST--declare-project-model.md"
 c213_endpoint="$project/PROCESSORS_C204/PROJECT_MODEL_C213/01_draft/AN-S-5359@2-draft-SPEC-ENTRY_MANIFEST--build-model.md"

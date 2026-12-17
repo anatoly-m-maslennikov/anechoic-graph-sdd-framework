@@ -72,6 +72,7 @@ structure CallDeclaration where
   target : EndpointRef
   request : Type
   reply : Type
+  mode : Option FormalSpec.AccessMode := none
 
 structure ApcContract (access : Access) where
   input : Request

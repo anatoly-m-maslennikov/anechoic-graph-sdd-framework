@@ -7,11 +7,24 @@ open Anechoic
 
 private def binding : LocalBinding := ⟨⟨.unix_domain_socket, "test_socket", "database"⟩, rfl⟩
 
+private def server_routes : List ContractEntry := [
+  ⟨"C202", DbServer.access, (DbServer.health binding).toApcContract, none⟩,
+  ⟨"C202", DbServer.access, (DbServer.create_database binding).toApcContract, none⟩,
+  ⟨"C202", DbServer.access, (DbServer.open_database binding .ro).toApcContract, some .ro⟩,
+  ⟨"C202", DbServer.access, (DbServer.open_database binding .rw).toApcContract, some .rw⟩,
+  ⟨"C202", DbServer.access, (DbServer.execute_query binding .ro).toApcContract, some .ro⟩,
+  ⟨"C202", DbServer.access, (DbServer.execute_query binding .rw).toApcContract, some .rw⟩]
+
+private def adapter_routes : List ContractEntry :=
+  [DbAdapter.provision_database binding, DbAdapter.open_read binding, DbAdapter.open_write binding,
+   DbAdapter.read_sql binding, DbAdapter.write_sql binding].map fun client =>
+    ⟨"C209", DbAdapter.access, client.toApcContract, none⟩
+
 private def matches_server (client : ImportContract DbAdapter.access) (server : IpcContract DbServer.access) : Prop :=
   client.valid ∧ server.toApcContract.valid ∧ client.calls.length = 1 ∧
-    ∀ call ∈ client.calls, call_compatible [⟨"C202", DbServer.access, server.toApcContract⟩]
+    ∀ call ∈ client.calls, call_compatible (server_routes ++ adapter_routes)
       (fun id => if id == "C209" then some (.component "DB Adapter") else none)
-      ⟨"C209", DbAdapter.access, client.toApcContract⟩ call
+      ⟨"C209", DbAdapter.access, client.toApcContract, none⟩ call
 
 private theorem adapter_routes_match :
     matches_server (DbAdapter.provision_database binding) (DbServer.create_database binding) ∧
@@ -25,6 +38,16 @@ private theorem adapter_routes_match :
     have exact_call := List.mem_singleton.mp member
     subst call
     exact ⟨by decide, rfl, rfl⟩)
+
+#guard
+  let catalog := server_routes ++ adapter_routes
+  let key := EndpointRef.mk "C202" "execute_query"
+  let routes := catalog.map ContractEntry.route
+  routes.eraseDups == routes &&
+    (resolve_contract catalog key (some .ro)).isSome &&
+    (resolve_contract catalog key (some .rw)).isSome &&
+    (resolve_contract catalog key).isNone &&
+    (resolve_contract (catalog ++ server_routes) key (some .rw)).isNone
 
 #guard (DbServer.health binding).caller.permits (.component "Engine Runtime")
 #guard !(DbServer.health binding).caller.permits (.component "DB Adapter")
@@ -41,9 +64,9 @@ private theorem adapter_routes_match :
 #guard (DbAdapter.read_sql binding).delegated_effects.isEmpty
 #guard !(DbServer.access.within {})
 #guard !call_admitted
-  ⟨"C209", DbAdapter.access, (DbAdapter.read_sql binding).toApcContract⟩
-  ⟨"C202", DbServer.access, (DbServer.execute_query binding .rw).toApcContract⟩
-  (.component "DB Adapter") ⟨⟨"C202", "execute_query"⟩, ReadRequest, DatabaseReply QueryRows⟩
+  ⟨"C209", DbAdapter.access, (DbAdapter.read_sql binding).toApcContract, none⟩
+  ⟨"C202", DbServer.access, (DbServer.execute_query binding .rw).toApcContract, some .rw⟩
+  (.component "DB Adapter") ⟨⟨"C202", "execute_query"⟩, ReadRequest, DatabaseReply QueryRows, some .rw⟩
 
 private def connection : Connection .rw := ⟨⟨"/fixture/first.duckdb"⟩, "server", "connection"⟩
 private def transaction : TransactionRequest := ⟨connection, "txn", ⟨"INSERT INTO t VALUES (?)", [.null]⟩, []⟩
