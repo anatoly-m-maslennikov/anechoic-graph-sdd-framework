@@ -5,6 +5,30 @@ namespace Anechoic.DbServer.Solution
 
 open FormalSpec Anechoic.LocalDatabase
 
+structure RegisteredConnection where
+  database : DatabasePath
+  mode : AccessMode
+  id : String
+
+structure ConnectionRegistry where
+  private mk ::
+  server_instance : String
+  entries : List RegisteredConnection
+
+def ConnectionRegistry.start (exchange : Exchange) : ConnectionRegistry :=
+  ⟨exchange.server_instance, []⟩
+
+def ConnectionRegistry.issued_id (registry : ConnectionRegistry) (mode : AccessMode)
+    (database : DatabasePath) : Option String :=
+  (registry.entries.find? fun entry => entry.database == database && entry.mode == mode).map (·.id)
+
+private def require_issued_connection (exchange : Exchange) (registry : ConnectionRegistry)
+    (connection : Connection mode) : Except (CallError Fault) Unit :=
+  if registry.server_instance == exchange.server_instance &&
+      connection.server_instance == registry.server_instance &&
+      registry.issued_id mode connection.database == some connection.connection_id then pure ()
+  else reject "Expected a live connection for this server, path and mode"
+
 inductive NativeFailure where
   | refused_input (diagnostic : String)
   | operation_failed (fault : Fault)
@@ -46,26 +70,34 @@ def create_at_unoccupied_path (exchange : Exchange) (native : NativeOperations)
   | .error failure => report_native_failure exchange (.create database) failure
 
 def open_in_requested_mode (exchange : Exchange) (native : NativeOperations)
-    (mode : AccessMode) (database : DatabasePath) : Except (CallError Fault) (Connection mode) := do
+    (registry : ConnectionRegistry) (mode : AccessMode) (database : DatabasePath) :
+    Except (CallError Fault) (ConnectionRegistry × Connection mode) := do
   require_path database
+  if registry.server_instance != exchange.server_instance then
+    return ← fail exchange (.open_failed database)
+  if let some id := registry.issued_id mode database then
+    return (registry, ⟨database, registry.server_instance, id⟩)
   match native.open_existing mode database with
   | .ok id =>
-    let connection : Connection mode := ⟨database, exchange.server_instance, id⟩
-    if connection.matches database exchange.server_instance then pure connection
-    else fail exchange (.open_failed database)
+    if id.trimAscii.isEmpty || registry.entries.any (fun entry => entry.id == id) then
+      fail exchange (.open_failed database)
+    else
+      let updated := { registry with entries := ⟨database, mode, id⟩ :: registry.entries }
+      pure (updated, ⟨database, registry.server_instance, id⟩)
   | .error failure => report_native_failure exchange (.open_database database) failure
 
 def read_from_open_connection (exchange : Exchange) (native : NativeOperations)
-    (request : ReadRequest) : Except (CallError Fault) QueryRows := do
-  require_connection exchange request.connection
+    (registry : ConnectionRegistry) (request : ReadRequest) : Except (CallError Fault) QueryRows := do
+  require_issued_connection exchange registry request.connection
   match native.read_one request with
   | .ok rows =>
     if rows.aligned then pure rows else fail exchange (.read_failed request.connection.database)
   | .error failure => report_native_failure exchange (.read request.connection.database) failure
 
 def commit_ordered_transaction (exchange : Exchange) (native : NativeOperations)
-    (request : TransactionRequest) : Except (CallError Fault) CommitReceipt := do
-  require_transaction exchange request
+    (registry : ConnectionRegistry) (request : TransactionRequest) : Except (CallError Fault) CommitReceipt := do
+  require_issued_connection exchange registry request.connection
+  require_transaction_id request.transaction_id
   let operation := Operation.write request
   match native.write_transaction request with
   | .ok observed =>

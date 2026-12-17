@@ -30,16 +30,18 @@ open Anechoic.DbServer.Solution Anechoic.DbAdapter.Solution
   | .error ⟨.internal_error (.create_cleanup_failed created) trace, []⟩ =>
     created.matches database exchange.server_instance && trace == exchange.trace_id && !failed.is_unknown
   | _ => false
-#guard match read_from_open_connection exchange { native with read_one := fun _ => .ok ⟨[], [[.null]]⟩ } read_request with
+#guard match read_from_open_connection exchange
+    { native with read_one := fun _ => .ok ⟨[], [[.null]]⟩ } connections read_request with
   | .error (.internal_error (.read_failed _) trace) => trace == exchange.trace_id
   | _ => false
 #guard match commit_ordered_transaction exchange
-    { native with write_transaction := fun _ => .ok (.committed { commit with transaction_id := "other" }) } write_request with
+    { native with write_transaction := fun _ => .ok (.committed { commit with transaction_id := "other" }) }
+    connections write_request with
   | .error (.internal_error (.database (.commit_outcome_unknown tx)) trace) =>
     tx == write_request.transaction_id && trace == exchange.trace_id
   | _ => false
 #guard match commit_ordered_transaction exchange
-    { native with write_transaction := fun _ => .error (.refused_input "Invalid SQL") } write_request with
+    { native with write_transaction := fun _ => .error (.refused_input "Invalid SQL") } connections write_request with
   | .error (.invalid_input diagnostic) => diagnostic == "Invalid SQL"
   | _ => false
 
@@ -132,12 +134,12 @@ private def unknown_submitted_write (observed : DatabaseReply CommitReceipt) : B
     .ok (.aborted writer "tx-1" "")
   ].all fun native_result =>
     let owner := { native with write_transaction := fun _ => native_result }
-    unknown_submitted_write (reply (commit_ordered_transaction exchange owner write_request))
+    unknown_submitted_write (reply (commit_ordered_transaction exchange owner connections write_request))
 
 #guard
   let aborted := TransactionObservation.aborted writer "tx-1" "native-trace" (some ⟨"test", "table"⟩)
   let owner := { native with write_transaction := fun _ => .ok aborted }
-  let observed := returned (reply (commit_ordered_transaction exchange owner write_request))
+  let observed := returned (reply (commit_ordered_transaction exchange owner connections write_request))
   match (correlated_reply exchange (.write write_request) (·.matches write_request) observed).result with
   | .error ⟨.internal_error (.database (.table_write_failed table tx)) trace, []⟩ =>
     table == ⟨"test", "table"⟩ && tx == "tx-1" && trace == "native-trace"

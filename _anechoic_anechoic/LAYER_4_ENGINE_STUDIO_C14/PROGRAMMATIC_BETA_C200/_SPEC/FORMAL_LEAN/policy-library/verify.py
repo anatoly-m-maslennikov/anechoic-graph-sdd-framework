@@ -104,7 +104,7 @@ def compile_sources():
             "LocalDatabaseContractChecks": (ROOT / "LocalDatabaseContractChecks.lean").read_text(),
             **{name: (ROOT / f"{name}.lean").read_text() for name in
                ("DatabaseSolutionSteps", "DbServerSolution", "DbAdapterSolution",
-                "DatabaseSolutionFixtures", "DatabaseSolutionChecks")},
+                "DatabaseSolutionFixtures", "DatabaseSolutionChecks", "DatabaseConnectionChecks")},
             MANIFEST: (ROOT / f"{MANIFEST}.lean").read_text(),
             "SolutionEntry": (ROOT / "SolutionEntry.lean").read_text(),
             **{name: (ROOT / f"{name}.lean").read_text() for name in CONSUMERS}}

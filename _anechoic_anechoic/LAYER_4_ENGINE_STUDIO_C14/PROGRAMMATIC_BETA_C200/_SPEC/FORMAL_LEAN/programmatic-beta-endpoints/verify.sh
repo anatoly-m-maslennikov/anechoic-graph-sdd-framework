@@ -129,7 +129,8 @@ done
 set -- "$@" "$contract_modules/LocalDatabase.lean" "$contract_modules/DbServerContract.lean" \
     "$contract_modules/DbAdapterContract.lean" "$contract_modules/DatabaseSolutionSteps.lean" \
     "$contract_modules/DbServerSolution.lean" "$contract_modules/DbAdapterSolution.lean" \
-    "$contract_modules/DatabaseSolutionFixtures.lean" "$contract_modules/DatabaseSolutionChecks.lean"
+    "$contract_modules/DatabaseSolutionFixtures.lean" "$contract_modules/DatabaseSolutionChecks.lean" \
+    "$contract_modules/DatabaseConnectionChecks.lean"
 printf '%s\n' 'PASS C202 and C209 Endpoint Solution bindings and settlement checks'
 
 c213_manifest="$project/PROCESSORS_C204/01_draft/AN-S-5320@2-draft-SPEC-COMPONENT_MANIFEST--declare-project-model.md"

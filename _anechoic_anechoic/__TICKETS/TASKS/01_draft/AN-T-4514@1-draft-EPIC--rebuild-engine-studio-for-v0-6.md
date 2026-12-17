@@ -46,6 +46,8 @@ Map Programmatic Beta Studio from the compiled Model, Project Structure, and For
    The RW reply returns one receipt for the committed batch. Use RO queries to return rows.
 
    Verify error payload correlation at both hops. Require native abort evidence for the exact connection and transaction. Exercise foreign and malformed replies, including a different creation path or transaction ID. After possible dispatch, report unknown for the submitted create or write when the reply cannot settle it.
+
+   C202 keeps one live connection per path and access mode for each server instance. Verify reuse under concurrent opens, separation between RO, RW and database paths, and refusal of forged handles or handles issued before restart.
 2. **Foreground bootstrap.** Bind C201 startup to C210 input reads and the verified C202/C209 boundary. Open all enabled Project databases before C204 installs their catalogs and C213 publishes the shipped Model. Bind the shared watcher, C211 staging, and C217 Atom Projection in that order. Verify the ready receipt against the staged batch and committed Atom projection in the same database.
 3. **Canon builders.** Run Model, Structure and Formal Spec in dependency order where Runtime detects changed formal sections. Verify the committed outputs and applied hashes. Check that an invalid Manifest yields a warning and that an operational failure preserves the last confirmed effects.
 4. **MVP lifecycle through MCP.** Bind the two C218 tools through C206 and C207. Use a disposable Project to verify create, edit, and status change, including the file and staged readbacks and a refusal that leaves the files unchanged.

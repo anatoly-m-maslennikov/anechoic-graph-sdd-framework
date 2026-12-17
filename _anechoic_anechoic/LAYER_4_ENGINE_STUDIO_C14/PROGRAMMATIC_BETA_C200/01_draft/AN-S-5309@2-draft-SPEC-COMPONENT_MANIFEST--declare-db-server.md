@@ -57,8 +57,10 @@ Endpoints. The server accepts more than one database path.
 
 `create_database` creates an empty database at the requested path and
 fails if that path already exists. `open_database` opens an existing
-database in the requested RO or RW mode and returns a connection for
-that path and server instance. The server enforces the connection mode.
+database in the requested RO or RW mode. The server reuses one
+connection for each path and mode until it stops. Callers using that
+connection share its SQL session state. A new server instance starts
+with no issued connections.
 
 If the new database is confirmed and cleanup fails, report
 `create_cleanup_failed` with the creation receipt. Keep the created
@@ -115,8 +117,13 @@ reply corresponds to the request that produced it.
 
 Each Endpoint has its own Solution function below. Use the native
 create result or the open result for the requested mode before producing
-a receipt. Route RO requests to the native read and RW requests to the
-native transaction on the admitted connection.
+a receipt. Serialize lookup, native open and registration for each path
+and mode. Bind SQL execution to a matching live registry entry for the
+server instance, connection ID, path and mode. Return `invalid_input`
+before native execution for a stale or mismatched handle.
+
+Keep each shared RW connection with its current batch through native
+transaction settlement before starting another batch on that connection.
 
 Classify invalid SQL as caller input only when DuckDB identifies the
 input error and the operation has no committed effects. Return commit

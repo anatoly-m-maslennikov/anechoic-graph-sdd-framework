@@ -33,6 +33,10 @@ Execute admitted SQL and return the database outcome.
 
 ## Contract declaration
 
+Execute SQL only through the live connection issued by this server for
+the request's database path and access mode. Refuse unknown or
+mismatched handles before native execution.
+
 ```lean
 def entryContract (binding : Anechoic.LocalDatabase.LocalBinding) (mode : FormalSpec.AccessMode) :=
   Anechoic.DbServer.execute_query binding mode
@@ -42,9 +46,9 @@ def entryContract (binding : Anechoic.LocalDatabase.LocalBinding) (mode : Formal
 
 ```lean
 @[solution_function]
-def execute_query (exchange : Exchange) (native : NativeOperations) (mode : FormalSpec.AccessMode) :
-    (sql_signature mode).1 → DatabaseReply (sql_signature mode).2 :=
+def execute_query (exchange : Exchange) (native : NativeOperations) (registry : ConnectionRegistry)
+    (mode : FormalSpec.AccessMode) : (sql_signature mode).1 → DatabaseReply (sql_signature mode).2 :=
   match mode with
-  | .ro => fun request => reply (read_from_open_connection exchange native request)
-  | .rw => fun request => reply (commit_ordered_transaction exchange native request)
+  | .ro => fun request => reply (read_from_open_connection exchange native registry request)
+  | .rw => fun request => reply (commit_ordered_transaction exchange native registry request)
 ```

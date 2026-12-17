@@ -63,9 +63,12 @@ def require_connection (exchange : Exchange) (connection : Connection mode) :
   if connection.matches connection.database exchange.server_instance then .ok ()
   else reject "Connection does not match the database server"
 
+def require_transaction_id (transaction_id : String) : Except (CallError Fault) Unit :=
+  if transaction_id.trimAscii.isEmpty then reject "Expected a transaction ID" else pure ()
+
 def require_transaction (exchange : Exchange) (request : TransactionRequest) :
     Except (CallError Fault) Unit := do
   require_connection exchange request.connection
-  if request.transaction_id.trimAscii.isEmpty then reject "Expected a transaction ID" else pure ()
+  require_transaction_id request.transaction_id
 
 end Anechoic.LocalDatabase

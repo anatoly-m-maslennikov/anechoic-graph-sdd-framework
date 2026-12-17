@@ -55,7 +55,8 @@ def componentBoundaries := (manifest .dbAdapter).allow
 Engine Runtime calls `provision_database`. Components can open any
 server database by path in RO or RW mode. `read_sql` takes an RO
 connection. `write_sql` takes an RW connection and an ordered
-transaction with a caller-supplied ID.
+transaction with a caller-supplied ID. Repeated opens of the same path
+and mode use the same connection for the life of the DB Server.
 
 The Adapter forwards each admitted request once to the matching DB Server
 Endpoint. It preserves the server's returned rows, confirmed receipt

@@ -23,14 +23,22 @@ def native : NativeOperations where
   read_one := fun _ => .ok rows
   write_transaction := fun _ => .ok (.committed commit)
 
+def connections : ConnectionRegistry :=
+  let opened : Except (CallError Fault) ConnectionRegistry := do
+    let (registry, _) ← open_in_requested_mode exchange native (.start exchange) .ro database
+    let (registry, _) ← open_in_requested_mode exchange native registry .rw database
+    pure registry
+  opened.toOption.getD (.start exchange)
+
 def returned (output : DatabaseReply Value) : CallObservation Value :=
   .reply_received exchange.server_instance ⟨exchange.invocation_id, output⟩
 
 def server : ServerCalls where
   create_database := fun _ path => returned (reply (.ok ⟨path, exchange.server_instance⟩))
-  open_database := fun mode _ path => returned (reply (open_in_requested_mode exchange native mode path))
+  open_database := fun mode _ path =>
+    returned (reply ((open_in_requested_mode exchange native connections mode path).map Prod.snd))
   execute_query
-    | .ro, _, request => returned (reply (read_from_open_connection exchange native request))
-    | .rw, _, request => returned (reply (commit_ordered_transaction exchange native request))
+    | .ro, _, request => returned (reply (read_from_open_connection exchange native connections request))
+    | .rw, _, request => returned (reply (commit_ordered_transaction exchange native connections request))
 
 end Anechoic.DatabaseSolutionFixture
