@@ -38,10 +38,15 @@ inductive CreateObservation where
   | created_cleanup_failed
 
 -- Refusal and a definite create failure require evidence that no creation or write committed.
+structure NativeConnectionOpen where
+  id : String
+  duckpgq_loaded : Bool
+  duckpgq_grammar_enabled : Bool
+
 structure NativeOperations where
   accepting_requests : Bool
   create_exclusive : DatabasePath → Except NativeFailure CreateObservation
-  open_existing : AccessMode → DatabasePath → Except NativeFailure String
+  open_existing : AccessMode → DatabasePath → Except NativeFailure NativeConnectionOpen
   read_one : ReadRequest → Except NativeFailure QueryRows
   write_transaction : TransactionRequest → Except NativeFailure TransactionObservation
 
@@ -78,8 +83,10 @@ def open_in_requested_mode (exchange : Exchange) (native : NativeOperations)
   if let some id := registry.issued_id mode database then
     return (registry, ⟨database, registry.server_instance, id⟩)
   match native.open_existing mode database with
-  | .ok id =>
-    if id.trimAscii.isEmpty || registry.entries.any (fun entry => entry.id == id) then
+  | .ok opened =>
+    let id := opened.id
+    if !opened.duckpgq_loaded || !opened.duckpgq_grammar_enabled ||
+        id.trimAscii.isEmpty || registry.entries.any (fun entry => entry.id == id) then
       fail exchange (.open_failed database)
     else
       let updated := { registry with entries := ⟨database, mode, id⟩ :: registry.entries }

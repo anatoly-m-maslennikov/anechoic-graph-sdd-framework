@@ -19,7 +19,7 @@ def commit : CommitReceipt := ⟨writer, "tx-1", "commit-1"⟩
 def native : NativeOperations where
   accepting_requests := true
   create_exclusive := fun _ => .ok .created
-  open_existing := fun mode _ => .ok (if mode == .ro then "reader" else "writer")
+  open_existing := fun mode _ => .ok ⟨if mode == .ro then "reader" else "writer", true, true⟩
   read_one := fun _ => .ok rows
   write_transaction := fun _ => .ok (.committed commit)
 

@@ -113,6 +113,24 @@ Invalid requests return `invalid_input`. Failures of admitted operations
 return `internal_error` with a typed cause and trace. Each terminal
 reply corresponds to the request that produced it.
 
+## Main library imports
+
+```lean
+import SolutionImports
+
+open FormalSpec
+
+namespace Anechoic.DbServer
+
+@[imports] def imports : SolutionImports :=
+  [.module "libduckdb_sys", .module "duckpgq"]
+
+end Anechoic.DbServer
+```
+
+The DB Server uses the [DuckDB C API](../DB_SERVER_C202/01_draft/AN-S-5874@1-draft-SPEC-IMPORT_MANIFEST--duckdb.md)
+with the [DuckPGQ extension](../DB_SERVER_C202/01_draft/AN-S-5894@1-draft-SPEC-IMPORT_MANIFEST--duckpgq.md).
+
 ## Solution
 
 Each Endpoint has its own Solution function below. Use the native
@@ -121,6 +139,12 @@ a receipt. Serialize lookup, native open and registration for each path
 and mode. Bind SQL execution to a matching live registry entry for the
 server instance, connection ID, path and mode. Return `invalid_input`
 before native execution for a stale or mismatched handle.
+
+Load the packaged DuckPGQ extension and enable its SQL grammar on each
+new Project SQL connection before registering its handle. If either step
+fails, return `open_failed` and leave the connection unregistered.
+A reused connection retains its initialized grammar. Project graph SQL
+uses the existing `execute_query` Endpoint and its RO or RW rules.
 
 Keep each shared RW connection with its current batch through native
 transaction settlement before starting another batch on that connection.

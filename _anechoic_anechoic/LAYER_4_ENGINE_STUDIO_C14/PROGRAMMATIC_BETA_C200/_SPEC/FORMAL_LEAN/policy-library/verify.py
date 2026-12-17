@@ -93,6 +93,8 @@ def rule_libraries(traits, policies):
 def library_import_sources():
     studio = ROOT.parents[2]
     carriers = {
+        "DbServerLibraryImports":
+            studio / "01_draft/AN-S-5309@2-draft-SPEC-COMPONENT_MANIFEST--declare-db-server.md",
         "IweConsoleLibraryImports":
             studio / "01_draft/AN-S-5315@2-draft-SPEC-COMPONENT_MANIFEST--declare-iwe-console.md",
         "ImplementationLoaderLibraryImports":
