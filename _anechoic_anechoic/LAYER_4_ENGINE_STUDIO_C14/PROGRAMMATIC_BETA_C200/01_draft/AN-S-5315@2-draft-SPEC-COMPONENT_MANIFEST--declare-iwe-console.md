@@ -77,8 +77,7 @@ Workspace and uses the API Backend for Console operations.
 ## Main library imports
 
 The browser Solution uses Svelte, the CodeMirror SQL editor, and Tabulator
-for result tables. The tests package uses Playwright for browser execution
-and XState to generate model-based test paths.
+for result tables. The tests package uses Playwright for browser execution.
 
 ```lean
 import SolutionImports
@@ -95,7 +94,7 @@ end IweConsole.Browser
 namespace IweConsole.BrowserTests
 
 @[imports] def imports : SolutionImports :=
-  [.module "@playwright/test", .module "xstate"]
+  [.module "@playwright/test"]
 
 end IweConsole.BrowserTests
 ```

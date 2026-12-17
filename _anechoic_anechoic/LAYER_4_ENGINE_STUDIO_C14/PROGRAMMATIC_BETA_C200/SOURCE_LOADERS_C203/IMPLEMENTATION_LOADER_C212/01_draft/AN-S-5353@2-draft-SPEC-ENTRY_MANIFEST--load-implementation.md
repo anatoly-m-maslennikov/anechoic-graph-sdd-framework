@@ -47,10 +47,10 @@ def entrySolution : Option (List Step) :=
 
 ## Main library imports
 
-CodeGraph is a runtime dependency of the Implementation Loader. Use its
-programmatic package to extract direct implementation facts from admitted
-source. Stage those facts in the selected Project for Implementation
-Analysis to publish in its Realization Graph.
+Use CodeGraph to extract direct implementation facts from admitted source
+and XState to model the Implementation Loader's runtime transitions. Stage
+the facts in the selected Project for Implementation Analysis to publish
+in its Realization Graph.
 
 ```lean
 import SolutionImports
@@ -60,7 +60,7 @@ open FormalSpec
 namespace ImplementationLoader.load_implementation
 
 @[imports] def imports : SolutionImports :=
-  [.module "@colbymchenry/codegraph"]
+  [.module "@colbymchenry/codegraph", .module "xstate"]
 
 end ImplementationLoader.load_implementation
 ```
