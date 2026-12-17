@@ -45,9 +45,12 @@ inductive c201_startup_step where
   | read_startup_file (input : RuntimeStartupRead)
   | start_and_probe_db_server
   | open_all_project_databases (calls : List (String × List RuntimeDatabaseStart))
-  | install_schema_and_bootstrap_model (project_root : String) (database_path : String) (objects : List DataObject)
+  | install_project_schema (project_root : String) (database_path : String) (objects : List DataObject)
+  | publish_bootstrap_model (project_root : String) (database_path : String)
   | start_watcher_and_anechoic_loader (project_root : String)
   | start_and_probe_backend_then_mcp
+  | await_foreground_staging_commit (project_root : String)
+  | publish_initial_atoms_and_record_project_readiness (project_root : String)
   deriving DecidableEq, Repr
 
 def db_adapter_calls : List Contract := [provision_database, open_read, read_sql, open_write, write_sql]
@@ -74,9 +77,16 @@ private def plan_database_openings (settings : GlobalProjectSettings)
     pure (project.project_root, operations)
 
 private def plan_project_bootstrap (databases : List c201_enabled_project_database) : List c201_startup_step :=
-  databases.map (fun project => .install_schema_and_bootstrap_model
-    project.project_root project.database_path dataCatalog) ++
+  databases.flatMap (fun project =>
+    [.install_project_schema project.project_root project.database_path dataCatalog,
+     .publish_bootstrap_model project.project_root project.database_path]) ++
   databases.map (fun project => .start_watcher_and_anechoic_loader project.project_root)
+
+private def plan_foreground_publication
+    (databases : List c201_enabled_project_database) : List c201_startup_step :=
+  databases.flatMap fun project =>
+    [.await_foreground_staging_commit project.project_root,
+     .publish_initial_atoms_and_record_project_readiness project.project_root]
 
 def enabled_project_startup_steps (settings : GlobalProjectSettings) (databases : List c201_enabled_project_database) :
     Except String (List c201_startup_step) := do
@@ -84,7 +94,7 @@ def enabled_project_startup_steps (settings : GlobalProjectSettings) (databases 
   let openings ← plan_database_openings settings databases
   pure (reads ++ [.start_and_probe_db_server, .open_all_project_databases openings] ++
     plan_project_bootstrap databases ++
-    [.start_and_probe_backend_then_mcp])
+    [.start_and_probe_backend_then_mcp] ++ plan_foreground_publication databases)
 
 -- Engine Runtime calls Atom and Relation Projection after the ANECHOIC Loader
 -- commits its initial foreground STG batch. Projection returns its receipt
@@ -93,10 +103,22 @@ def enabled_project_startup_steps (settings : GlobalProjectSettings) (databases 
 -- through project_readiness for the same Project. GET /health checks the service.
 -- Compare Current and Last handled hashes after the bootstrap projection.
 -- Queue only changed builders, with Model, Structure, then Formal Spec order.
-def record_project_ready_from_atom_commit (state : RuntimeState)
-    (staged : StagingReceipt) (request : AtomProjectionRequest) (commit : AtomProjectionCommit) :
+structure c201_committed_foreground where
+  private mk ::
+  dispatch_state : RuntimeState
+  staged : StagingReceipt
+
+def settle_project_foreground_staging (state : RuntimeState) (batch : LoaderBatch)
+    (assigned : LoaderIssueTable) (commit : LoaderCommit) : Option c201_committed_foreground := do
+  if batch.phase != .foreground then none
+  else
+    let staged_state ← settleAnechoicLoad state batch assigned commit
+    some ⟨staged_state, commit.receipt⟩
+
+def record_project_ready_from_atom_commit (state : RuntimeState) (foreground : c201_committed_foreground)
+    (request : AtomProjectionRequest) (commit : AtomProjectionCommit) :
     Option RuntimeState :=
-  (foregroundPublication state staged request commit).bind (commitForeground state)
+  (foregroundPublication foreground.dispatch_state foreground.staged request commit).bind (commitForeground state)
 
 -- Use the same watcher once Model, Structure, and Architecture have published
 -- compatible outputs. Return one explicit error on failure.
@@ -121,10 +143,15 @@ example :
         .read_startup_file (.projectManifestIdentity "/b"),
         .start_and_probe_db_server, .open_all_project_databases
           [("/a", [.openAt "/a/data.db"]), ("/b", [.createAt "/b/data.db", .openAt "/b/data.db"])],
-        .install_schema_and_bootstrap_model "/a" "/a/data.db" dataCatalog,
-        .install_schema_and_bootstrap_model "/b" "/b/data.db" dataCatalog,
+        .install_project_schema "/a" "/a/data.db" dataCatalog,
+        .publish_bootstrap_model "/a" "/a/data.db",
+        .install_project_schema "/b" "/b/data.db" dataCatalog,
+        .publish_bootstrap_model "/b" "/b/data.db",
         .start_watcher_and_anechoic_loader "/a", .start_watcher_and_anechoic_loader "/b",
-        .start_and_probe_backend_then_mcp] := by decide
+        .start_and_probe_backend_then_mcp, .await_foreground_staging_commit "/a",
+        .publish_initial_atoms_and_record_project_readiness "/a",
+        .await_foreground_staging_commit "/b",
+        .publish_initial_atoms_and_record_project_readiness "/b"] := by decide
 
 example :
     (enabled_project_startup_steps ⟨["/a", "/b"]⟩ [⟨"/a", "/a/data.db", .ok true⟩]).toOption = none ∧
@@ -133,4 +160,38 @@ example :
 
 example : can_start_implementation_loader true true false = false ∧
     can_start_implementation_loader true true true = true := by decide
+
+example :
+    let scope : RuntimeScope := ⟨"project", "runtime", "instance"⟩
+    let boot : BootInput := ⟨scope, "framework", "settings", "manifest", "shipped",
+      ["atoms"], ["src"], ⟨"project-db", "store"⟩, "open", .existing, []⟩
+    let running : RuntimeState :=
+      { stage := .anechoicRunning, config := some boot, bootstrapManifest := some boot.manifest,
+        watcher := some ⟨scope, "watcher", ["atoms"], ["src"]⟩ }
+    let batch : LoaderBatch :=
+      ⟨scope, "watcher", "staged", none, .foreground, ["atoms"], none, none, none, []⟩
+    let assigned : LoaderIssueTable := ⟨scope, ⟨"atom-issues", .anechoicParseIssues, false⟩⟩
+    let receipt : StagingReceipt :=
+      ⟨scope, .anechoic, "watcher", "staged", none, ["atoms"], [], [], .foreground, none, none, none⟩
+    let request : AtomProjectionRequest :=
+      ⟨scope, "projection", "staged", boot.manifest, boot.shippedModel, some boot.frameworkVersion⟩
+    let commit : AtomProjectionCommit := ⟨request, .atomProjection, "published"⟩
+    let checked : Option Bool := do
+      let foreground ← settle_project_foreground_staging running batch assigned ⟨receipt, "atom-issues"⟩
+      let state := foreground.dispatch_state
+      let concurrent_state ← settleAnechoicLoad state
+        { batch with phase := .continuous, previousGeneration := some "staged", generation := "later-staging" }
+        assigned ⟨
+          { receipt with phase := .continuous, previousGeneration := some "staged", generation := "later-staging" },
+          "atom-issues"⟩
+      let ready ← record_project_ready_from_atom_commit concurrent_state foreground request commit
+      pure (!state.apiReady && ready.foregroundReadyFor scope && ready.anechoicPin == some "later-staging" &&
+        (record_project_ready_from_atom_commit state foreground request
+          { commit with request := { request with jobId := "other-projection" } }).isNone &&
+        (record_project_ready_from_atom_commit { state with foregroundPin := none } foreground request commit).isNone)
+    checked.getD false &&
+      (settle_project_foreground_staging running { batch with phase := .archiveComplete } assigned
+        ⟨{ receipt with phase := .archiveComplete }, "atom-issues"⟩).isNone &&
+      (settle_project_foreground_staging running batch assigned
+        ⟨{ receipt with generation := "other-stage" }, "atom-issues"⟩).isNone = true := by decide
 ```
