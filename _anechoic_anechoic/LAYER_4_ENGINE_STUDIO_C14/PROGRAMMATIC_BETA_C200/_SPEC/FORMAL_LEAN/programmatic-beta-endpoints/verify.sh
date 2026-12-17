@@ -38,7 +38,7 @@ export LEAN_PATH="$scratch:$contract_modules:$c213_package"
 cd "$root"
 modules='RebuildTargets RoutePolicy BetaShapes LifecycleFilePlan Processors EngineRuntime LoaderContracts DbServer AnechoicLoader ImplementationLoader ProjectModel ProjectStructure Architecture ImplementationAnalysis AtomProjection AtomRevisionPolicy AtomArchivePolicy EpicLifecyclePolicy AtomLifecycle ComponentLifecycle SpecBindLifecycle ApiBackend Mcp IweConsole DbAdapter FileAdapter FileRouting WorkbenchInputs WorkbenchShapes WorkbenchQuery WorkbenchWorkspace Inventory CurrentBindings SchemaChecks WorkbenchReplySemantics ReplyChecks RebuildDispatch LifecycleFileOutcome LifecycleFileBatch WorkbenchHandoff ServiceRouting CatalogBindings ServiceRoutingChecks OwnerHandoff EpicPromotion WorkbenchViewState ComponentContracts EntryManifest RuntimeEntries PipelineEntries ServiceEntries ConsoleEntries CompleteInventory ErrorPolicy StorageContract ProjectDataCatalog PipelineDataFlow FormalProcessing ToolFileOutcome ResultDelivery EndpointAdmission RuntimeSupervision LifecycleChecks'
 set -- "$base/DatabaseFailure.lean" "$contract_modules"/Policies/*.lean
-for m in $modules; do
+for m in $modules ForegroundTransactions AnechoicLoadSolution AtomProjectionSolution C211 C217; do
     "$lean" -o "$scratch/$m.olean" "$m.lean"
     set -- "$@" "$m.lean"
 done
@@ -83,13 +83,24 @@ extract_lean_section "$c201_solution" '#### Startup' "$scratch/c201_solution.lea
 for section in c201_boundaries c201_contract; do
     "$lean" --root="$scratch" -o "$scratch/$section.olean" "$scratch/$section.lean"
 done
-"$lean" --root="$scratch" "$scratch/c201_solution.lean"
+"$lean" --root="$scratch" -o "$scratch/c201_solution.olean" "$scratch/c201_solution.lean"
 set -- "$@" "$scratch/c201_boundaries.lean" "$scratch/c201_contract.lean" "$scratch/c201_solution.lean"
 
 check_entry_manifest() {
     entry_source=$1
     entry_module=$2
     entry_kind=${3:-endpoint}
+    binding_type=
+    case "$entry_kind" in
+        database_endpoint)
+            binding_type=Anechoic.LocalDatabase.LocalBinding
+            solution_type="Anechoic.LocalDatabase.SolutionSignature.$6"
+            ;;
+        foreground_endpoint)
+            binding_type=FormalSpec.Api.IpcBinding
+            solution_type="$6"
+            ;;
+    esac
     extract_lean_section "$entry_source" '## Identity' "$scratch/entry_identity.lean"
     extract_lean_section "$entry_source" '## Contract declaration' "$scratch/entry_contract.lean"
     {
@@ -101,28 +112,28 @@ check_entry_manifest() {
         if awk '$0 == "## Solution declaration" { found = 1 } END { exit !found }' "$entry_source"; then
             extract_lean_section "$entry_source" '## Solution declaration' "$scratch/entry_solution.lean"
             cat "$scratch/entry_solution.lean"
-            if [ "$entry_kind" = database_endpoint ]; then
+            if [ -n "$binding_type" ]; then
                 cat <<EOF
 
 def entrySolution := @_root_.$5
 example : entryIdentity = ⟨.$4, "$5", .endpoint⟩ := rfl
-def expectedSolutionType (binding : Anechoic.LocalDatabase.LocalBinding) : Type :=
-  Anechoic.LocalDatabase.SolutionSignature.$6 (entryContract binding)
+def expectedSolutionType (binding : $binding_type) : Type :=
+  $solution_type (entryContract binding)
 EOF
-                printf '%s\n' 'run_cmd Anechoic.LocalDatabase.SolutionSignature.check_exact_type `entrySolution `expectedSolutionType'
+                printf '%s\n' 'run_cmd FormalSpec.check_exact_solution_type `entrySolution `expectedSolutionType'
             fi
             if [ "$entry_kind" != seed ]; then
                 printf '\n%s\n' 'run_cmd FormalSpec.check_endpoint_solutions'
             fi
         else
-            if [ "$entry_kind" = database_endpoint ]; then
+            if [ -n "$binding_type" ]; then
                 printf 'Missing required Solution declaration in %s\n' "$entry_source" >&2
                 return 1
             fi
             : > "$scratch/entry_solution.lean"
         fi
     } > "$scratch/$entry_module.lean"
-    if [ "$entry_kind" = component_endpoint ] || [ "$entry_kind" = database_endpoint ]; then
+    if [ "$entry_kind" = component_endpoint ] || [ -n "$binding_type" ]; then
         check_component_imports "$scratch/entry_identity.lean" "$scratch/entry_contract.lean" "$scratch/entry_solution.lean"
     fi
     "$lean" --root="$scratch" -DwarningAsError=true "$scratch/$entry_module.lean"
@@ -159,6 +170,24 @@ set -- "$@" "$contract_modules/LocalDatabase.lean" "$contract_modules/DbServerCo
     "$contract_modules/DatabaseSolutionFixtures.lean" "$contract_modules/DatabaseSolutionChecks.lean" \
     "$contract_modules/DatabaseConnectionChecks.lean" "$contract_modules/DatabaseSolutionSignature.lean"
 printf '%s\n' 'PASS nine C202 and C209 Endpoint Solutions, signatures and settlement checks'
+
+c211_entry="$project/SOURCE_LOADERS_C203/ANECHOIC_LOADER_C211/01_draft/AN-S-5352@2-draft-SPEC-ENTRY_MANIFEST--load-anechoic.md"
+c217_entry="$project/PROCESSORS_C204/ATOM_AND_RELATION_PROJECTION_C217/01_draft/AN-S-5364@2-draft-SPEC-ENTRY_MANIFEST--publish-atoms-and-relations.md"
+check_entry_manifest "$c211_entry" \
+    c211_load foreground_endpoint anechoicLoader load_anechoic Anechoic.AnechoicLoad.solution_type
+check_entry_manifest "$c217_entry" \
+    c217_projection foreground_endpoint atomProjection publish_atoms_and_relations Anechoic.AtomPublication.solution_type
+extract_lean_section "$c211_entry" '## Solution declaration' "$scratch/load_solution.lean"
+extract_lean_section "$c217_entry" '## Solution declaration' "$scratch/projection_solution.lean"
+{
+    printf '%s\n' 'import SolutionEntry' 'import C211' 'import C217' 'import c201_solution' \
+        'open Anechoic.Foreground Anechoic.AnechoicLoad Anechoic.AtomPublication' \
+        'open Anechoic.Programmatic (WatcherAdmission)' 'open Anechoic.LocalDatabase (Connection)'
+    cat "$scratch/load_solution.lean" "$scratch/projection_solution.lean" ForegroundPipelineChecks.lean
+} > "$scratch/foreground_pipeline.lean"
+"$lean" --root="$scratch" -DwarningAsError=true "$scratch/foreground_pipeline.lean"
+set -- "$@" "$scratch/c211_load.lean" "$scratch/c217_projection.lean" "$scratch/foreground_pipeline.lean"
+printf '%s\n' 'PASS typed C211 staging and C217 projection through the same database'
 
 c213_manifest="$project/PROCESSORS_C204/01_draft/AN-S-5320@2-draft-SPEC-COMPONENT_MANIFEST--declare-project-model.md"
 c213_endpoint="$project/PROCESSORS_C204/PROJECT_MODEL_C213/01_draft/AN-S-5359@2-draft-SPEC-ENTRY_MANIFEST--build-model.md"

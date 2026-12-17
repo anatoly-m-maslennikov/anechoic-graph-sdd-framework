@@ -72,7 +72,9 @@ def componentSolution := (manifest .anechoicLoader).solution
 ### Startup
 
 Engine Runtime enables the watcher subscription after bootstrap Model publication.
-`load_anechoic` stages one initial or changed batch and returns its commit outcome.
+`load_anechoic` stages one initial or changed batch. A successful reply
+identifies that batch and carries the matching database commit. The
+Endpoint Solution owns the Started, Done and Failed attempt writes.
 
 ## Exact Spec references
 

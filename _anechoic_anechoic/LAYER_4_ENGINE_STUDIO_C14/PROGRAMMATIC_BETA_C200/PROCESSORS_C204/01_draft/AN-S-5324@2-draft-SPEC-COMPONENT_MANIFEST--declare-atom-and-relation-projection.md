@@ -71,9 +71,10 @@ def componentSolution := (manifest .atomProjection).solution
 
 ### Startup
 
-Engine Runtime calls `publish_atoms_and_relations` with the admitted staging batch.
-A one-shot worker returns the publication outcome. On bootstrap, Runtime records
-the committed foreground receipt for Backend readiness.
+Engine Runtime calls `publish_atoms_and_relations` with the committed staging
+batch. The worker reads the batch and Model on the same Project database
+and returns the publication commit. On bootstrap, Runtime uses that receipt
+for Backend readiness.
 
 ## Exact Spec references
 

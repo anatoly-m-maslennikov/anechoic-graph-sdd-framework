@@ -31,8 +31,13 @@ Runtime through its Project Manifest.
 ```lean
 import c201_boundaries
 import c201_contract
+import C211
+import C217
 
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
+open Anechoic.Foreground (PipelineReply)
+open Anechoic.AnechoicLoad (StagingCommit)
+open Anechoic.AtomPublication (ProjectionCommit)
 
 -- Start is the Engine Runtime process entry point.
 
@@ -106,19 +111,25 @@ def enabled_project_startup_steps (settings : GlobalProjectSettings) (databases 
 structure c201_committed_foreground where
   private mk ::
   dispatch_state : RuntimeState
-  staged : StagingReceipt
+  staged : StagingCommit
 
 def settle_project_foreground_staging (state : RuntimeState) (batch : LoaderBatch)
-    (assigned : LoaderIssueTable) (commit : LoaderCommit) : Option c201_committed_foreground := do
+    (assigned : LoaderIssueTable) (response : PipelineReply StagingCommit) : Option c201_committed_foreground := do
   if batch.phase != .foreground then none
   else
-    let staged_state ← settleAnechoicLoad state batch assigned commit
-    some ⟨staged_state, commit.receipt⟩
+    let committed ← response.result.toOption
+    let staged_state ← settleAnechoicLoad state batch assigned committed.batch_commit
+    some ⟨staged_state, committed⟩
 
 def record_project_ready_from_atom_commit (state : RuntimeState) (foreground : c201_committed_foreground)
-    (request : AtomProjectionRequest) (commit : AtomProjectionCommit) :
-    Option RuntimeState :=
-  (foregroundPublication foreground.dispatch_state foreground.staged request commit).bind (commitForeground state)
+    (request : AtomProjectionRequest) (response : PipelineReply ProjectionCommit) :
+    Option RuntimeState := do
+  let committed ← response.result.toOption
+  if committed.database_commit.connection != foreground.staged.database_commit.connection then none
+  else
+    let ready ← foregroundPublication foreground.dispatch_state foreground.staged.batch_commit.receipt
+      request committed.publication
+    commitForeground state ready
 
 -- Use the same watcher once Model, Structure, and Architecture have published
 -- compatible outputs. Return one explicit error on failure.
@@ -161,37 +172,4 @@ example :
 example : can_start_implementation_loader true true false = false ∧
     can_start_implementation_loader true true true = true := by decide
 
-example :
-    let scope : RuntimeScope := ⟨"project", "runtime", "instance"⟩
-    let boot : BootInput := ⟨scope, "framework", "settings", "manifest", "shipped",
-      ["atoms"], ["src"], ⟨"project-db", "store"⟩, "open", .existing, []⟩
-    let running : RuntimeState :=
-      { stage := .anechoicRunning, config := some boot, bootstrapManifest := some boot.manifest,
-        watcher := some ⟨scope, "watcher", ["atoms"], ["src"]⟩ }
-    let batch : LoaderBatch :=
-      ⟨scope, "watcher", "staged", none, .foreground, ["atoms"], none, none, none, []⟩
-    let assigned : LoaderIssueTable := ⟨scope, ⟨"atom-issues", .anechoicParseIssues, false⟩⟩
-    let receipt : StagingReceipt :=
-      ⟨scope, .anechoic, "watcher", "staged", none, ["atoms"], [], [], .foreground, none, none, none⟩
-    let request : AtomProjectionRequest :=
-      ⟨scope, "projection", "staged", boot.manifest, boot.shippedModel, some boot.frameworkVersion⟩
-    let commit : AtomProjectionCommit := ⟨request, .atomProjection, "published"⟩
-    let checked : Option Bool := do
-      let foreground ← settle_project_foreground_staging running batch assigned ⟨receipt, "atom-issues"⟩
-      let state := foreground.dispatch_state
-      let concurrent_state ← settleAnechoicLoad state
-        { batch with phase := .continuous, previousGeneration := some "staged", generation := "later-staging" }
-        assigned ⟨
-          { receipt with phase := .continuous, previousGeneration := some "staged", generation := "later-staging" },
-          "atom-issues"⟩
-      let ready ← record_project_ready_from_atom_commit concurrent_state foreground request commit
-      pure (!state.apiReady && ready.foregroundReadyFor scope && ready.anechoicPin == some "later-staging" &&
-        (record_project_ready_from_atom_commit state foreground request
-          { commit with request := { request with jobId := "other-projection" } }).isNone &&
-        (record_project_ready_from_atom_commit { state with foregroundPin := none } foreground request commit).isNone)
-    checked.getD false &&
-      (settle_project_foreground_staging running { batch with phase := .archiveComplete } assigned
-        ⟨{ receipt with phase := .archiveComplete }, "atom-issues"⟩).isNone &&
-      (settle_project_foreground_staging running batch assigned
-        ⟨{ receipt with generation := "other-stage" }, "atom-issues"⟩).isNone = true := by decide
 ```

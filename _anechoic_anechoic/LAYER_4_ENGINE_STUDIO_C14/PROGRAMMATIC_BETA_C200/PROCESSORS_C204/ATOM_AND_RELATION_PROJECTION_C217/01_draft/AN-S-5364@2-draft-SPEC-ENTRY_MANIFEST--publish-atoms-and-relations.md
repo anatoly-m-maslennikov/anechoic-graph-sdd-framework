@@ -19,10 +19,11 @@ publish_atoms_and_relations
 ## Identity
 
 ```lean
-import EndpointAdmission
-import ErrorPolicy
+import C217
 
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
+open Anechoic.Foreground Anechoic.AtomPublication
+open Anechoic.LocalDatabase (Connection)
 
 def entryIdentity : EntryIdentity := ⟨.atomProjection, "publish_atoms_and_relations", .endpoint⟩
 ```
@@ -35,13 +36,24 @@ derived fields.
 
 ## Contract declaration
 
+Accept the matching C211 staging commit and the projection request
+for its Project, Model and manifest. Return a publication receipt
+only after the Atom, Relation and diagnostic rows commit on that database.
+
 ```lean
-def entryContract : Contract := endpointContract publish_atoms_and_relations
+def entryContract (binding : FormalSpec.Api.IpcBinding) := Anechoic.AtomPublication.contract binding
 ```
 
 ## Solution declaration
 
 ```lean
-def entrySolution : Option (List Step) :=
-  ((admittedComponentInventory .atomProjection).direct.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
+@[solution_function]
+def publish_atoms_and_relations (database : ProjectDatabase) (reader : Connection .ro)
+    (ports : ProjectionPorts) (trace : String) (input : ProjectionInput) :
+    PipelineReply ProjectionCommit :=
+  if admits_projection database reader input then
+    (read_snapshot reader ports input.request trace).and_then fun snapshot =>
+      (project_atoms ports snapshot trace).and_then fun rows =>
+        commit_projection database ports input.request rows trace
+  else .failure (.invalid_input "Expected the committed staging basis and matching Project database")
 ```

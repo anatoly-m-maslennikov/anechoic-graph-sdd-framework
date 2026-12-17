@@ -70,4 +70,13 @@ def check_endpoint_solutions : CommandElabM Unit := do
     | [_] => pure ()
     | _ => throwError "Contract Endpoint {endpoint} has more than one Solution function"
 
+def check_exact_solution_type (solution signature : Name) : CommandElabM Unit :=
+  liftTermElabM do
+    let actual ← inferType (← mkConstWithFreshMVarLevels solution)
+    let signature ← mkConstWithFreshMVarLevels signature
+    forallTelescopeReducing (← inferType signature) fun arguments _ => do
+      let expected := mkAppN signature arguments
+      unless ← isDefEq actual expected do
+        throwError "Solution has type {actual}, expected {← whnf expected}"
+
 end FormalSpec
