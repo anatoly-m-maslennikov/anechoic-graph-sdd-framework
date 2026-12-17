@@ -4,9 +4,12 @@ import BehaviorTraits.confirm_effects_before_reporting_success
 
 open FormalSpec ModelCompiler
 
-run_cmd do
-  check_solution_function ``Solution.build_model
+run_cmd
+  check_solution_imports ``Solution.build_model
     (Contract.build_model ⟨.unix_domain_socket, "", ""⟩).input.endpoint
+
+theorem solution_imports_respect_contract :
+    Solution.build_model_imports.within Contract.access = true := by decide
 
 theorem recorder_respects_contract (has_compile_issues : Bool) :
     ∀ write ∈ record_effects has_compile_issues, write ∈ execution_contract.side_effects := by

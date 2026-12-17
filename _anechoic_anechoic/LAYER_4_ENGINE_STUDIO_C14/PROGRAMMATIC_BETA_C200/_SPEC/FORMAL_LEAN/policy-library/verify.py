@@ -103,6 +103,7 @@ def compile_sources():
             "DbAdapterContract": component_contract(".", "AN-S-5316@2-draft-SPEC-COMPONENT_MANIFEST--*.md"),
             "LocalDatabaseContractChecks": (ROOT / "LocalDatabaseContractChecks.lean").read_text(),
             "SolutionEntry": (ROOT / "SolutionEntry.lean").read_text(),
+            "SolutionImports": (ROOT / "SolutionImports.lean").read_text(),
             **{name: (ROOT / f"{name}.lean").read_text() for name in
                ("DatabaseSolutionSteps", "DbServerSolution", "DbAdapterSolution",
                 "DatabaseSolutionFixtures", "DatabaseSolutionChecks", "DatabaseConnectionChecks",
@@ -129,6 +130,9 @@ MUTATIONS = [
     ("solution_name_disagrees_with_call", CONTRACT,
      '  input := .call "build_model"\n', '  input := .call "rebuild_model"\n',
      CHECKS, "must match Contract Endpoint"),
+    ("solution_import_without_contract_permission", SOLUTION,
+     "  [.db_adapter .ro, .db_adapter .rw]\n", "  [.file_adapter .ro]\n",
+     CHECKS, "solution_imports_respect_contract"),
     ("typed_error_drops_trace", "BehaviorTraits/typed_errors",
      "| .internal_error cause trace => some (cause, trace)",
      '| .internal_error cause _ => some (cause, "")',

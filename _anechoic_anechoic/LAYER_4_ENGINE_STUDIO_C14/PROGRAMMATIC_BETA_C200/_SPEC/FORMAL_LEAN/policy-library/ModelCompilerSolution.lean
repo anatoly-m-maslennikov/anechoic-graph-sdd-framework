@@ -1,5 +1,5 @@
 import ModelCompilerRecords
-import SolutionEntry
+import SolutionImports
 import BehaviorTraits.deliver_every_failure_to_the_caller
 
 namespace ModelCompiler
@@ -84,6 +84,10 @@ structure BuildModelSolution where
   complete : BuildExecution → PersistBuildRecords → execution_contract.output
 
 namespace Solution
+
+@[imports]
+def build_model_imports : SolutionImports :=
+  [.db_adapter .ro, .db_adapter .rw]
 
 @[solution_function]
 def build_model (basis : BuildBasis) (attempt_id : String) : BuildModelSolution where
