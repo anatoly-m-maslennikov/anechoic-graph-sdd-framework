@@ -18,12 +18,25 @@ Define published Atom columns
 
 ## Purpose
 
-Publish one row per validated Atom revision. The row exposes ID and version,
-the file carrier's derived Name and Path, Header and Content, and projected
-Relations. Role, status, Template, and Viewpoint are read from Header.
-A Model can add derived columns.
+Publish one row per validated Atom revision. Generate its columns from
+the effective compiled Model and resolved Templates. Use canonical
+Property paths as quoted SQL column names.
+
+Use `Header.Identity.ID` and `Header.Revision.version` as the revision
+key. Flatten each declared Relation under `Header.Relations`, including
+derived counterparts. The Model determines scalar and list shapes.
+Use the resolved Template section names under `Content`.
+
+C217 publishes the generated table and its Current formal hash view
+under one Model basis. C204's startup installer owns the fixed part of
+the Stage 1 catalog. Coordinate the cutover with failure handling and
+the three Canon readers.
 
 ## Formal DDL
+
+This block is the existing fixed-catalog test fixture. The generated
+DDL replaces it when C217 owns schema publication. See the
+[Lean generator](../../../_SPEC/FORMAL_LEAN/programmatic-beta-endpoints/PublishedAtomSchema.lean).
 
 ```sql
 CREATE TABLE IF NOT EXISTS atom_processor.mrt_atoms (
