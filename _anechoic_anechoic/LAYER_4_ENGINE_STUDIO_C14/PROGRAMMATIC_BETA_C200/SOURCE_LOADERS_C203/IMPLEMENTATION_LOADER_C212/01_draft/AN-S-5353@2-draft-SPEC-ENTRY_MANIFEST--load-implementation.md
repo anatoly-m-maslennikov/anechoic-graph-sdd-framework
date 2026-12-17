@@ -61,7 +61,5 @@ namespace ImplementationLoader
 @[imports] def load_implementation_imports : SolutionImports :=
   [.module "@colbymchenry/codegraph"]
 
-run_cmd check_imports_definition ``load_implementation_imports
-
 end ImplementationLoader
 ```

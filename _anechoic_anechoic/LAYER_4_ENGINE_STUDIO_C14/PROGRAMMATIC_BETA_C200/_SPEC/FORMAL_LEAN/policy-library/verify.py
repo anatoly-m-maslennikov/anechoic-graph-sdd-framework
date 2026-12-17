@@ -90,7 +90,26 @@ def rule_libraries(traits, policies):
     return {name: libraries[name] for name in ordered}
 
 
+def library_import_sources():
+    studio = ROOT.parents[2]
+    carriers = {
+        "IweConsoleLibraryImports":
+            studio / "01_draft/AN-S-5315@2-draft-SPEC-COMPONENT_MANIFEST--declare-iwe-console.md",
+        "ImplementationLoaderLibraryImports":
+            studio / "SOURCE_LOADERS_C203/IMPLEMENTATION_LOADER_C212/01_draft/"
+            "AN-S-5353@2-draft-SPEC-ENTRY_MANIFEST--load-implementation.md",
+    }
+    return {module: lean_section(atom, "Main library imports") for module, atom in carriers.items()}
+
+
+def library_import_checks(libraries):
+    imports = "".join(f"import {module}\n" for module in libraries)
+    checks = "".join(f"run_cmd FormalSpec.check_imports_module `{module}\n" for module in libraries)
+    return f"{imports}\n{checks}"
+
+
 def compile_sources():
+    library_imports = library_import_sources()
     return {"DatabaseFailure": (ROOT.parent / "programmatic-beta-spec/DatabaseFailure.lean").read_text(),
             BACKEND: (ROOT / f"{BACKEND}.lean").read_text(),
             **rule_libraries(trait_sources(), policy_sources()),
@@ -104,13 +123,8 @@ def compile_sources():
             "LocalDatabaseContractChecks": (ROOT / "LocalDatabaseContractChecks.lean").read_text(),
             "SolutionEntry": (ROOT / "SolutionEntry.lean").read_text(),
             "SolutionImports": (ROOT / "SolutionImports.lean").read_text(),
-            "IweConsoleLibraryImports": lean_section(
-                ROOT.parents[2] / "01_draft/AN-S-5315@2-draft-SPEC-COMPONENT_MANIFEST--declare-iwe-console.md",
-                "Main library imports"),
-            "ImplementationLoaderLibraryImports": lean_section(
-                ROOT.parents[2] / "SOURCE_LOADERS_C203/IMPLEMENTATION_LOADER_C212/01_draft/"
-                "AN-S-5353@2-draft-SPEC-ENTRY_MANIFEST--load-implementation.md",
-                "Main library imports"),
+            **library_imports,
+            "LibraryImportChecks": library_import_checks(library_imports),
             **{name: (ROOT / f"{name}.lean").read_text() for name in
                ("DatabaseSolutionSteps", "DbServerSolution", "DbAdapterSolution",
                 "DatabaseSolutionFixtures", "DatabaseSolutionChecks", "DatabaseConnectionChecks",

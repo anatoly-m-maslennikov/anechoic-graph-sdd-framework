@@ -56,7 +56,9 @@ Endpoint may be declared with that Endpoint's Solution. Record direct package
 names and omit transitive packages and incidental utilities from this inventory.
 
 The inventory records dependency selections. Peer access still requires
-permission from the Endpoint Contract and Component boundaries.
+permission from the Endpoint Contract and Component boundaries. Each
+validation run discovers the declarations in the compiled inventory
+modules and checks them in a separate validator module.
 
 ## Formal Manifest
 

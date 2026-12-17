@@ -93,9 +93,6 @@ namespace IweConsole
 @[imports] def tests_imports : SolutionImports :=
   [.module "@playwright/test", .module "xstate"]
 
-run_cmd check_imports_definition ``browser_imports
-run_cmd check_imports_definition ``tests_imports
-
 end IweConsole
 ```
 
