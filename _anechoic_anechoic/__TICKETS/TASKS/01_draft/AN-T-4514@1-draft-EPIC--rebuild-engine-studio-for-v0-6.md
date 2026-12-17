@@ -31,6 +31,14 @@ Map Programmatic Beta Studio from the compiled Model, Project Structure, and For
 
 2. **Remaining Beta Studio.** Bring in the Components and Endpoints outside the MVP, including the remaining projection and analysis work, Implementation Loader, Component and Spec Bind tools, and IWE Console.
 
+### Work through each delivery stage
+
+1. Check the Component structure and the purpose of each owner. Resolve missing owners, overlaps, and unnecessary Components.
+2. Create or update the Endpoint Contracts. Review the whole stage together. Check caller and provider agreement, parent Access limits, inputs, outputs, errors, and side effects.
+3. Create or update the Solutions. Use the Model Builder as the reference. Each Endpoint's annotated Solution function shows the flow and calls named helpers for its steps. Check the Solutions against the Contracts in Lean.
+4. Map the checked Endpoints to the real code. Pin the exact source regions and distinguish implemented paths from fixture or partial paths.
+5. Record what is missing, what can be removed, what needs a fix, and what needs a rewrite. Cite the Contract and source evidence. Use these dispositions to select the implementation work for the stage.
+
 ### Finalize the Model Engine formal Spec pilot
 
 Use [C213's Component Draft](../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/01_draft/AN-S-5320@2-draft-SPEC-COMPONENT_MANIFEST--declare-project-model.md) and [the `build_model` Endpoint](../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/PROJECT_MODEL_C213/01_draft/AN-S-5359@2-draft-SPEC-ENTRY_MANIFEST--build-model.md) as the review basis.
@@ -77,7 +85,7 @@ Check the Contract first for inputs, outcomes, and effects. Check the Solution f
 
 Use C211's [load_anechoic Contract](../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/SOURCE_LOADERS_C203/ANECHOIC_LOADER_C211/01_draft/AN-S-5352@2-draft-SPEC-ENTRY_MANIFEST--load-anechoic.md) and the [proposed Beta catalog](../AN-T-3463-EPIC--move-dbt-style-data-pipelines-into-duckdb/ASSETS/01_draft/AN-T-4513@1-draft-SPEC_PROPOSAL--define-the-programmatic-beta-project-database-schema.md) as the comparison basis. Resolve differences between the Contract, Solution, and Table DDL before implementation.
 
-The catalog names `anechoic_loader.stg_ops_ingestion_issues_atoms`. C211 has Draft Table DDL for staged Atoms and load attempts. Supply the exact ingestion-issue Table DDL before the staging test.
+Use C211's Draft Table DDL for staged Atoms, load attempts, and [ingestion issues](../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/SOURCE_LOADERS_C203/ANECHOIC_LOADER_C211/01_draft/AN-S-5865@1-draft-SPEC-TABLE_DDL--define-anechoic-ingestion-issues.md) in the staging test.
 
 After bootstrap, consume events from the shared watcher and run initial and incremental capture. Parse the carrier format and stage filename, filepath, header JSON, and content JSON through the RW DB Adapter. Write ingestion issues and attempt outcomes to C211's own tables.
 

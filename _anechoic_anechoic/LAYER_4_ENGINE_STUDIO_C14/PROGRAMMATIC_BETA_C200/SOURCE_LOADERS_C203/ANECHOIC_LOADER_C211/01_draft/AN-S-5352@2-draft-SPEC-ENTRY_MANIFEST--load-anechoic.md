@@ -33,6 +33,9 @@ Parse the carrier format into `anechoic_loader.stg_atoms`. Record format
 failures in `stg_ops_ingestion_issues_atoms` and started and terminal attempts
 in `stg_ops_load_attempts`. Model validation belongs to the Atom Processor.
 
+Use the [ingestion issue Table DDL](AN-S-5865@1-draft-SPEC-TABLE_DDL--define-anechoic-ingestion-issues.md)
+for carrier format failures.
+
 ## Contract declaration
 
 ```lean

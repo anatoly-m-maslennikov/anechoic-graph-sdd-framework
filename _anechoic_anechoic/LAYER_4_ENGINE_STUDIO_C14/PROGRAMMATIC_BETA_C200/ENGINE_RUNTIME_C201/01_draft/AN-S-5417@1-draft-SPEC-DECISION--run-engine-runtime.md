@@ -64,18 +64,26 @@ def builder_calls : List Contract :=
 -- Model writes the shipped bootstrap Model to its tables via DB Adapter RW.
 -- Start the shared watchers and ANECHOIC Loaders once those writes commit.
 -- Start API Backend, then MCP. Check each service's health before using it.
-def enabled_project_startup_steps (settings : GlobalProjectSettings) (databases : List c201_enabled_project_database) :
-    Except String (List c201_startup_step) := do
+private def plan_database_openings (settings : GlobalProjectSettings)
+    (databases : List c201_enabled_project_database) :
+    Except String (List (String × List RuntimeDatabaseStart)) := do
   if databases.map c201_enabled_project_database.project_root != startupProjectRoots settings then
     throw "Startup database list must match the enabled Projects"
-  let calls ← databases.mapM fun project => do
+  databases.mapM fun project => do
     let operations ← runtimeDatabaseStartup project.database_path project.existing_database_at_path
     pure (project.project_root, operations)
-  pure ((runtimeStartupReads settings).map c201_startup_step.read_startup_file ++
-    [.start_and_probe_db_server, .open_all_project_databases calls] ++
-    databases.map (fun project => .install_schema_and_bootstrap_model
-      project.project_root project.database_path dataCatalog) ++
-    databases.map (fun project => .start_watcher_and_anechoic_loader project.project_root) ++
+
+private def plan_project_bootstrap (databases : List c201_enabled_project_database) : List c201_startup_step :=
+  databases.map (fun project => .install_schema_and_bootstrap_model
+    project.project_root project.database_path dataCatalog) ++
+  databases.map (fun project => .start_watcher_and_anechoic_loader project.project_root)
+
+def enabled_project_startup_steps (settings : GlobalProjectSettings) (databases : List c201_enabled_project_database) :
+    Except String (List c201_startup_step) := do
+  let reads := (runtimeStartupReads settings).map c201_startup_step.read_startup_file
+  let openings ← plan_database_openings settings databases
+  pure (reads ++ [.start_and_probe_db_server, .open_all_project_databases openings] ++
+    plan_project_bootstrap databases ++
     [.start_and_probe_backend_then_mcp])
 
 -- Engine Runtime calls Atom and Relation Projection after the ANECHOIC Loader

@@ -57,19 +57,24 @@ import CompleteInventory
 import ParentChildContracts
 import PipelineDataFlow
 
-open Anechoic.Programmatic.Endpoint
+open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 
 namespace Processors.Contract
 
 def componentAPI := componentInventory .processors
 
-def project_model_access_limit : FormalSpec.Api.ChildAccessLimit where
+private def canon_builder_access_limit (child_id : String) (builder : Component) :
+    FormalSpec.Api.ChildAccessLimit where
   parent := "C204"
-  child := "C213"
+  child := child_id
   ceiling := {
     imports := [.db_adapter .ro, .db_adapter .rw]
-    db.ro := canonInputs .projectModel
-    db.rw := canonOutputs .projectModel ++ canonRecords }
+    db.ro := canonInputs builder
+    db.rw := canonOutputs builder ++ canonRecords }
+
+def project_model_access_limit := canon_builder_access_limit "C213" .projectModel
+def project_structure_access_limit := canon_builder_access_limit "C214" .projectStructure
+def formal_spec_access_limit := canon_builder_access_limit "C215" .architecture
 
 end Processors.Contract
 ```

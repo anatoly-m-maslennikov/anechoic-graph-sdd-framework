@@ -1,0 +1,33 @@
+---
+atom_family: SPEC
+atom_id: AN-S-5865
+container:
+  component: C211
+tier: 2
+context:
+  template: table_ddl
+  viewpoint: SWE
+state:
+  status: draft
+  version: 1
+---
+
+## Summary
+
+Define ANECHOIC ingestion issues
+
+## Purpose
+
+Record a carrier format failure with its load attempt ID, source path,
+diagnostic code, and message.
+
+## Formal DDL
+
+```sql
+CREATE TABLE anechoic_loader.stg_ops_ingestion_issues_atoms (
+    attempt_id VARCHAR NOT NULL,
+    filepath VARCHAR NOT NULL,
+    code VARCHAR NOT NULL,
+    message VARCHAR NOT NULL
+);
+```
