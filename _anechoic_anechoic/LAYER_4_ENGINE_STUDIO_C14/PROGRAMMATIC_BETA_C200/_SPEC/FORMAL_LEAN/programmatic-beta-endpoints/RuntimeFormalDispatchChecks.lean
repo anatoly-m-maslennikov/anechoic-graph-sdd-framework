@@ -94,3 +94,31 @@ private def terminal (owner : Component) (issued : IssuedTrigger) (outcome : Att
   match result.result with
   | .error (.internal_error (.builder_dispatch_unknown 5) _) => result.queue.in_flight.isSome
   | _ => false
+
+private def settle_dispatched (reply : DispatchReply) (owner : Component) (outcome : Attempt) : Option Queue := do
+  let issued ← reply.result.toOption
+  let receipt ← terminal owner issued outcome
+  settle_owned_trigger startupInput reply.queue receipt
+
+private def model_only :=
+  _root_.dispatch_processor ready_state published { queue with pending := [.model] } handoff "trace" request
+
+#guard
+  let finished := do
+    let queued ← settle_dispatched model_only .projectModel .committed
+    let model_receipt := { modelCommit with output := published.request.model }
+    let after_model ← step shipped startupInput ready_state (.commitModel model_receipt)
+    let structure_reply := _root_.dispatch_processor after_model published
+      { queued with pending := .model :: queued.pending } handoff "trace" { request with kind := .structureIdentity }
+    let after_structure ← settle_dispatched structure_reply .projectStructure .committed
+    let structure_state ← step shipped startupInput after_model
+      (.commitStructure { structureCommit with model := some published.request.model })
+    let architecture := _root_.dispatch_processor structure_state published
+      after_structure handoff "trace" { request with kind := .architecture }
+    settle_dispatched architecture .architecture .committed
+  finished.any (fun result => result.pending == [.model] && result.in_flight.isNone)
+
+#guard (settle_dispatched model_only .projectModel (.failed "compile failed")).any
+  (fun result => result.pending.isEmpty && result.in_flight.isNone)
+
+#guard (settle_dispatched model_only .projectModel (.unknown "reply lost")).isNone

@@ -68,7 +68,12 @@ status, Template, and Viewpoint from Header.
 
 The Structure builder publishes `mrt_project` (one row per database), `mrt_components`, and `mrt_endpoints`. Formal Spec publishes boundaries, contracts, and solutions in `mrt_formal_spec`. Derive the To-Be graph from that table when conformance is introduced.
 
-Engine Runtime starts on the bootstrap Model and waits for the initial ANECHOIC load and Atom parsing. It compares live formal-section hashes from `mrt_current_hashes` with `ops_canon_applied`. The Canon Processor records last-applied hashes in the same transaction that publishes a successful build. `ops_canon_attempts` records one row per invocation. `ops_canon_compile_issues` records warnings and errors for Model, Structure, and Formal Spec builds. Each diagnostic refers to its attempt. Runtime queues only builders whose applicable hashes changed. The main Model Endpoint is `build_model`; any Component can call it.
+Engine Runtime starts on the bootstrap Model and waits for the initial ANECHOIC load and Atom parsing. It compares live formal-section hashes from `mrt_current_hashes` with `ops_canon_applied`. The Canon Processor records last-applied hashes in the same transaction that publishes a successful build. `ops_canon_attempts` records one row per invocation. `ops_canon_compile_issues` records warnings and errors for Model, Structure, and Formal Spec builds. Each diagnostic refers to its attempt.
+
+Runtime queues work from the changed formal sections. After a Model change
+commits, it queues Structure and Formal Spec in order, including when their
+own hashes match. The main Model Endpoint is `build_model`; any Component
+can call it.
 
 ### Realization and conformance
 

@@ -83,7 +83,7 @@ private def admits_dispatch (state : RuntimeState) (projection : AtomProjectionC
     (queue : Queue) (request : Request) : Bool :=
   request.scope == queue.scope && request.scope == projection.request.scope &&
     state.foregroundReadyFor request.scope && suppliesCanonProjection state projection &&
-    queue.in_flight.isNone && queue.pending.head? == some request.kind &&
+    queue.in_flight.isNone && queue.pending.contains request.kind &&
     queue.next_id > 0 && queue.next_id <= 18446744073709551615
 
 private def matches_owner (boot : BootInput) (issued : IssuedTrigger) (witness : FormalStartWitness) : Bool :=
@@ -99,7 +99,9 @@ private def handoff_trigger (queue : Queue) (boot : BootInput) (request : Reques
     (projection : AtomProjectionCommit) (work : FormalWork)
     (handoff : Component → IssuedTrigger → Handoff) (trace : String) : DispatchReply :=
   let issued := ⟨request, queue.next_id, projection, work⟩
-  let consumed := { queue with pending := queue.pending.drop 1, next_id := queue.next_id + 1 }
+  let consumed := { queue with
+    pending := queue.pending.filter (· != request.kind)
+    next_id := queue.next_id + 1 }
   let waiting := { consumed with in_flight := some issued }
   let unknown := DispatchReply.mk waiting (.error (.internal_error (.builder_dispatch_unknown issued.attempt_id) trace))
   match handoff (builder request.kind) issued with
@@ -132,8 +134,14 @@ def settle_owned_trigger (boot : BootInput) (queue : Queue)
   let current ← queue.in_flight
   let witness := settled.started.witness
   if !matches_owner boot current witness || !queue.start_commit.all (· == witness.commit) then none
-  else match settled.outcome with
-    | .committed | .failed _ => some { queue with in_flight := none, start_commit := none }
+  else
+    let ready := { queue with in_flight := none, start_commit := none }
+    match settled.outcome with
+    | .committed =>
+      if current.request.kind == .model then
+        enqueue_discovered_triggers ready [⟨ready.scope.project, .structureIdentity⟩, ⟨ready.scope.project, .architecture⟩]
+      else some ready
+    | .failed _ => some ready
     | .pending | .unknown _ => none
 
 end Anechoic.Programmatic.RuntimeFormalDispatch

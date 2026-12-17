@@ -128,10 +128,13 @@ def start_watcher_after_bootstrap (registry : ServingRegistry) (installed : Inst
 -- Engine Runtime records that receipt in Project state. API Backend reads it
 -- through project_readiness for the same Project. GET /health checks the service.
 -- Compare Current and Last handled hashes after the bootstrap projection.
--- Queue only changed builders. Model reads the committed Atom projection.
+-- Queue changed builders. Model reads the committed Atom projection.
+-- After a Model change commits, queue Structure and Formal Spec in that order.
+-- Run both even when their own formal-section hashes are unchanged.
 -- When the effective Model and Templates basis changes, keep the admitted
 -- STG generation available and queue C217 against the new basis.
 -- Start Structure and Formal Spec from the matching C217 publication.
+-- Finish the current chain before dispatching a newer queued Model build.
 -- A later C211 staging generation can queue while this build settles.
 -- Hold one published Atom projection throughout the Canon build.
 -- If Structure fails, publish queued Atoms using the Model that C213 committed.

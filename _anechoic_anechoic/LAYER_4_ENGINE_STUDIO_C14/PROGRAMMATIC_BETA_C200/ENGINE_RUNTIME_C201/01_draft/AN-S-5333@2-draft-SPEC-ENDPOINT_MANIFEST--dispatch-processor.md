@@ -22,6 +22,10 @@ dispatch_processor
 Send one queued Project trigger to the matching builder. The builder accepts the same attempt ID and reads its input Manifests
 from the committed Atom projection that Runtime admitted. A lost acceptance leaves that attempt in flight.
 
+After the Model builder confirms its commit for a Model change, queue
+Structure and Formal Spec. Dispatch them in that order on the admitted
+projection. A later Model trigger waits for the current chain to settle.
+
 ## Identity
 
 ```lean
