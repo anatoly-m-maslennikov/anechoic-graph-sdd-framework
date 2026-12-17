@@ -19,27 +19,33 @@ start_project
 ## Identity
 
 ```lean
-import RuntimeEntries
-import ErrorPolicy
+import C201
 
-open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
+open FormalSpec Anechoic.Programmatic
+open Anechoic.Programmatic.Endpoint (EntryIdentity)
+open Anechoic.Programmatic.RuntimeStart
+open Anechoic.Programmatic.RuntimeProjectAdmission (ProjectAdmission)
 
 def entryIdentity : EntryIdentity := ⟨.engineRuntime, "start_project", .endpoint⟩
 ```
 
 ## Purpose
 
-Start the Project and publish bootstrap readiness.
+Accept startup for the admitted Project. Report readiness after Engine Runtime records the committed foreground projection.
 
 ## Contract declaration
 
 ```lean
-def entryContract : Contract := start_project
+def entryContract (binding : Api.IpcBinding) : RuntimeEndpoint.Contract :=
+  Anechoic.Programmatic.RuntimeStart.contract binding
 ```
 
 ## Solution declaration
 
 ```lean
-def entrySolution : Option (List Step) :=
-  (runtimeEntries.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
+@[solution_function]
+def start_project (installed : InstalledFramework) (admission : ProjectAdmission)
+    (registry : ServingRegistry) (state : RuntimeState) (trace : String) (request : Request) :
+    RuntimeEndpoint.Reply StartedProject :=
+  start_admitted_project installed admission registry state trace request
 ```

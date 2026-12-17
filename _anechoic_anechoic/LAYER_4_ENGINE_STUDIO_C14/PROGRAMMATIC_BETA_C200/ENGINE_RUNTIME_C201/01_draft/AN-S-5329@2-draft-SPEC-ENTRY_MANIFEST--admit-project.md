@@ -19,27 +19,31 @@ admit_project
 ## Identity
 
 ```lean
-import RuntimeEntries
-import ErrorPolicy
+import C201
 
-open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
+open FormalSpec Anechoic.Programmatic
+open Anechoic.Programmatic.Endpoint (EntryIdentity)
+open Anechoic.Programmatic.RuntimeProjectAdmission
 
 def entryIdentity : EntryIdentity := ⟨.engineRuntime, "admit_project", .endpoint⟩
 ```
 
 ## Purpose
 
-Bind one Project to its admitted Runtime.
+Bind an enabled Project to its admitted Runtime using the settings and Manifest already read by Engine Runtime.
 
 ## Contract declaration
 
 ```lean
-def entryContract : Contract := admit_project
+def entryContract (binding : Api.IpcBinding) : RuntimeEndpoint.Contract :=
+  Anechoic.Programmatic.RuntimeProjectAdmission.contract binding
 ```
 
 ## Solution declaration
 
 ```lean
-def entrySolution : Option (List Step) :=
-  (runtimeEntries.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
+@[solution_function]
+def admit_project (inputs : StartupInputs) (registry : ServingRegistry) (trace : String)
+    (request : Request) : RuntimeEndpoint.Reply ProjectAdmission :=
+  admit_enabled_project inputs registry trace request
 ```

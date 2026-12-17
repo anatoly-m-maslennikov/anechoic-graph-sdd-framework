@@ -1,0 +1,36 @@
+import EndpointContracts
+import RuntimeEntries
+import ServingOwnership
+import EnabledProjects
+
+namespace Anechoic.Programmatic.RuntimeEndpoint
+
+open FormalSpec
+
+inductive Fault where
+  | invalid_settings_basis
+  | conflicting_project_binding (project : String)
+  | watcher_unavailable
+  | stop_refused
+  | stop_outcome_unknown (scope : RuntimeScope)
+
+abbrev Reply (Value : Type) := Except (CallError Fault) Value
+
+def typed_errors (Value : Type) : Api.TypedErrorOutput (Reply Value) where
+  Cause := CallError Fault
+  mapping := ⟨Except.error, (fun reply => match reply with | .error cause => some cause | _ => none), fun _ => rfl⟩
+  witness := .invalid_input "Invalid Runtime request"
+
+def access : Api.Access := {}
+
+inductive OwnerEffect where
+  | bind_project
+  | start_project
+  | attach_existing_watcher
+  | stop_owned_project
+  deriving DecidableEq
+
+structure Contract extends Api.IpcContract access where
+  owner_effect : OwnerEffect
+
+end Anechoic.Programmatic.RuntimeEndpoint

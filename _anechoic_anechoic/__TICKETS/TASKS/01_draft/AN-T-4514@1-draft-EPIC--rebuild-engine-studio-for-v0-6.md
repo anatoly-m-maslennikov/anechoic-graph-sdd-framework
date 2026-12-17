@@ -54,6 +54,8 @@ Map Programmatic Beta Studio from the compiled Model, Project Structure, and For
    Check the nine Solution signatures against their Contracts. Check both RO and RW routes together without changing Endpoint names. Refuse blank transaction IDs before dispatch.
 2. **Foreground bootstrap.** Bind C201 startup to C210 input reads and the verified C202/C209 boundary. Open all enabled Project databases before C204 installs their catalogs and C213 publishes the shipped Model. Bind the shared watcher, C211 staging, and C217 Atom Projection in that order. Verify the ready receipt against the staged batch and committed Atom projection in the same database.
 
+   C201 binds an enabled root and its Manifest to one serving Runtime. Verify that an accepted Start remains Starting until foreground projection commits. Give each Loader its admitted roots on the existing watcher. Stop releases the binding after the owner confirms settlement for that exact Runtime and watcher.
+
    Keep service health and Project readiness separate. C201 uses the initial C211 commit to admit the C217 projection. Record readiness on matching C217 completion and retain any later staging already accepted by Runtime.
 
    Reuse [C30's RO read surface](../../../../LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/ADAPTERS_C30__pub.py#L114) for C210 intake where it fits. [Current C21 startup](../../../../LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/gateway/direct_gateway.py#L44) selects a Project gateway. C201 needs its own enabled-Project roster, ordered startup and readiness binding. C204 schema installation and C213 bootstrap publication each need a commit on the opened database.

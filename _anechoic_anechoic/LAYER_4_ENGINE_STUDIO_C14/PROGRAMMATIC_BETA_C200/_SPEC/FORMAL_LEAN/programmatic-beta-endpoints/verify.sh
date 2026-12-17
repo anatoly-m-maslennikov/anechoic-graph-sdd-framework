@@ -39,7 +39,7 @@ cd "$root"
 modules='RebuildTargets RoutePolicy BetaShapes LifecycleFilePlan Processors EngineRuntime LoaderContracts DbServer AnechoicLoader ImplementationLoader ProjectModel ProjectStructure Architecture ImplementationAnalysis AtomProjection AtomRevisionPolicy AtomArchivePolicy EpicLifecyclePolicy AtomLifecycle ComponentLifecycle SpecBindLifecycle ApiBackend Mcp IweConsole DbAdapter FileAdapter FileRouting WorkbenchInputs WorkbenchShapes WorkbenchQuery WorkbenchWorkspace Inventory CurrentBindings SchemaChecks WorkbenchReplySemantics ReplyChecks RebuildDispatch LifecycleFileOutcome LifecycleFileBatch WorkbenchHandoff ServiceRouting CatalogBindings ServiceRoutingChecks OwnerHandoff EpicPromotion WorkbenchViewState ComponentContracts EntryManifest RuntimeEntries PipelineEntries ServiceEntries ConsoleEntries CompleteInventory ErrorPolicy StorageContract ProjectDataCatalog PipelineDataFlow FormalProcessing ToolFileOutcome ResultDelivery EndpointAdmission RuntimeSupervision LifecycleChecks'
 set -- "$base/DatabaseFailure.lean" "$contract_modules"/Policies/*.lean
 for m in $modules ForegroundTransactions AnechoicLoadSolution AtomProjectionSolution PrepareSchemaSolution BootstrapModelSolution C204 C211 C217 \
-    FileAdapterTypes FileAdapterReadSolution FileAdapterWriteSolution C210 RuntimeReadiness C201; do
+    FileAdapterTypes FileAdapterReadSolution FileAdapterWriteSolution C210 RuntimeReadiness RuntimeEndpoint RuntimeProjectAdmission RuntimeWatcher RuntimeStop RuntimeStart C201; do
     "$lean" -o "$scratch/$m.olean" "$m.lean"
     set -- "$@" "$m.lean"
 done
@@ -263,6 +263,49 @@ check_entry_manifest "$c213_bootstrap" \
 set -- "$@" "$scratch/bootstrap_publication.lean"
 check_entry_manifest "$project/ENGINE_RUNTIME_C201/01_draft/AN-S-5338@2-draft-SPEC-ENTRY_MANIFEST--project-readiness.md" \
     c201_project_readiness foreground_endpoint engineRuntime project_readiness Anechoic.Programmatic.RuntimeReadiness.solution_type
+runtime_entries="$project/ENGINE_RUNTIME_C201/01_draft"
+runtime_admit="$runtime_entries/AN-S-5329@2-draft-SPEC-ENTRY_MANIFEST--admit-project.md"
+runtime_start="$runtime_entries/AN-S-5330@2-draft-SPEC-ENTRY_MANIFEST--start-project.md"
+runtime_stop="$runtime_entries/AN-S-5331@2-draft-SPEC-ENTRY_MANIFEST--stop-project.md"
+runtime_watcher="$runtime_entries/AN-S-5332@2-draft-SPEC-ENTRY_MANIFEST--attach-shared-watcher.md"
+check_entry_manifest "$runtime_admit" \
+    c201_admit_project foreground_endpoint engineRuntime admit_project Anechoic.Programmatic.RuntimeProjectAdmission.solution_type
+check_entry_manifest "$runtime_stop" \
+    c201_stop_project foreground_endpoint engineRuntime stop_project Anechoic.Programmatic.RuntimeStop.solution_type
+check_entry_manifest "$runtime_watcher" \
+    c201_attach_watcher foreground_endpoint engineRuntime attach_shared_watcher Anechoic.Programmatic.RuntimeWatcher.solution_type
+{
+    printf '%s\n' 'import SolutionEntry' 'import C201' 'open FormalSpec Anechoic.Programmatic'
+    for atom in "$runtime_admit" "$runtime_stop" "$runtime_watcher"; do
+        extract_lean_section "$atom" '## Solution declaration' "$scratch/runtime_solution.lean"
+        case "$atom" in
+            "$runtime_admit") namespace=RuntimeProjectAdmission ;;
+            "$runtime_stop") namespace=RuntimeStop ;;
+            "$runtime_watcher") namespace=RuntimeWatcher ;;
+        esac
+        printf 'open Anechoic.Programmatic.%s in\n' "$namespace"
+        cat "$scratch/runtime_solution.lean"
+    done
+    cat RuntimeEndpointChecks.lean
+} > "$scratch/runtime_endpoint_checks.lean"
+"$lean" --root="$scratch" -DwarningAsError=true "$scratch/runtime_endpoint_checks.lean"
+set -- "$@" "$scratch/c201_admit_project.lean" "$scratch/c201_stop_project.lean" \
+    "$scratch/c201_attach_watcher.lean" "$scratch/runtime_endpoint_checks.lean"
+check_entry_manifest "$runtime_start" \
+    c201_start_project foreground_endpoint engineRuntime start_project Anechoic.Programmatic.RuntimeStart.solution_type
+{
+    printf '%s\n' 'import SolutionEntry' 'import C201' 'open FormalSpec Anechoic.Programmatic' \
+        'open Anechoic.Programmatic.RuntimeProjectAdmission (ProjectAdmission)' \
+        'open Anechoic.Programmatic.RuntimeProjectAdmission in'
+    extract_lean_section "$runtime_admit" '## Solution declaration' "$scratch/runtime_admit_solution.lean"
+    cat "$scratch/runtime_admit_solution.lean"
+    printf '%s\n' 'open Anechoic.Programmatic.RuntimeStart in'
+    extract_lean_section "$runtime_start" '## Solution declaration' "$scratch/runtime_start_solution.lean"
+    cat "$scratch/runtime_start_solution.lean" RuntimeStartChecks.lean
+} > "$scratch/runtime_start_checks.lean"
+"$lean" --root="$scratch" -DwarningAsError=true "$scratch/runtime_start_checks.lean"
+set -- "$@" "$scratch/c201_start_project.lean" "$scratch/runtime_start_checks.lean"
+printf '%s\n' 'PASS Runtime admission, startup, watcher attachment, and scoped stop settlement'
 set -- "$@" "$scratch/c201_project_readiness.lean"
 printf '%s\n' 'PASS typed bootstrap publication, watcher admission, and Project readiness'
 

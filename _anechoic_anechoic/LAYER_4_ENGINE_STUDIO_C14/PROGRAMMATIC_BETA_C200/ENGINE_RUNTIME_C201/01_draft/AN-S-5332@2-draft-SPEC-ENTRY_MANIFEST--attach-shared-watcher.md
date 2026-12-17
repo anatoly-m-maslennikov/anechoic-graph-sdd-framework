@@ -19,27 +19,32 @@ attach_shared_watcher
 ## Identity
 
 ```lean
-import RuntimeEntries
-import ErrorPolicy
+import C201
 
-open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
+open FormalSpec Anechoic.Programmatic
+open Anechoic.Programmatic.Endpoint (EntryIdentity)
+open Anechoic.Programmatic.RuntimeWatcher
 
 def entryIdentity : EntryIdentity := ⟨.engineRuntime, "attach_shared_watcher", .endpoint⟩
 ```
 
 ## Purpose
 
-Give a Loader the Project watcher for its subscription.
+Give an admitted Loader the existing Project watcher and the roots in its subscription.
 
 ## Contract declaration
 
 ```lean
-def entryContract : Contract := attach_shared_watcher
+def entryContract (binding : Api.IpcBinding) : RuntimeEndpoint.Contract :=
+  Anechoic.Programmatic.RuntimeWatcher.contract binding
 ```
 
 ## Solution declaration
 
 ```lean
-def entrySolution : Option (List Step) :=
-  (runtimeEntries.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
+@[solution_function]
+def attach_shared_watcher (registry : ServingRegistry) (state : RuntimeState)
+    (caller : Api.Caller) (trace : String) (request : Request) :
+    RuntimeEndpoint.Reply Subscription :=
+  subscribe_admitted_watcher registry state caller trace request
 ```

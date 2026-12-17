@@ -19,27 +19,32 @@ stop_project
 ## Identity
 
 ```lean
-import RuntimeEntries
-import ErrorPolicy
+import C201
 
-open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
+open FormalSpec Anechoic.Programmatic
+open Anechoic.Programmatic.Endpoint (EntryIdentity)
+open Anechoic.Programmatic.RuntimeStop
 
 def entryIdentity : EntryIdentity := ⟨.engineRuntime, "stop_project", .endpoint⟩
 ```
 
 ## Purpose
 
-Settle shutdown of the admitted serving Runtime.
+Release the Project binding after the serving owner confirms shutdown of that Runtime and its watcher.
 
 ## Contract declaration
 
 ```lean
-def entryContract : Contract := stop_project
+def entryContract (binding : Api.IpcBinding) : RuntimeEndpoint.Contract :=
+  Anechoic.Programmatic.RuntimeStop.contract binding
 ```
 
 ## Solution declaration
 
 ```lean
-def entrySolution : Option (List Step) :=
-  (runtimeEntries.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
+@[solution_function]
+def stop_project (registry : ServingRegistry) (state : RuntimeState)
+    (stop : RuntimeScope → OwnerObservation) (trace : String)
+    (scope : RuntimeScope) : RuntimeEndpoint.Reply StoppedProject :=
+  stop_owned_project registry state stop trace scope
 ```
