@@ -56,17 +56,26 @@ def canCarryFailedValue (spec : Contract) : Bool :=
     | .iweConsole => spec.name == "submit_workspace_action"
     | _ => false
 
+def isCreationCleanupFailure (spec : Contract) (error : ExplicitError) : Bool :=
+  isDatabaseCreation spec && error.code == "create_cleanup_failed"
+
 def acceptsReply (spec : Contract) (reply : Reply) : Bool :=
   let kind := replyKind reply
   (observedCase spec kind).any fun branch =>
     match reply with
     | .succeeded value => (confirmedSuccessEffects spec value).isSome &&
         validWorkbenchReplyBody spec kind (some value) none
-    | .refused error | .failed error | .unknown error => validError branch error
-    | .failedWithValue value error => canCarryFailedValue spec && conforms 32 spec.output value &&
+    | .refused error | .failed error | .unknown error =>
+      !isCreationCleanupFailure spec error && validError branch error
+    | .failedWithValue value error =>
+      if isDatabaseCreation spec then
+        isCreationCleanupFailure spec error && error.fault == .io &&
+          conforms 32 creationReceiptShape value && validError branch error
+      else canCarryFailedValue spec && conforms 32 spec.output value &&
         validError branch error && validWorkbenchReplyBody spec kind (some value) (some error.fields)
     | .partiallySucceeded value error =>
         (!branch.effects.contains .file || value.isSome) &&
+        !isCreationCleanupFailure spec error &&
         value.all (conforms 32 (partialBodyShape spec)) && validError branch error &&
         validWorkbenchReplyBody spec kind value (some error.fields)
 

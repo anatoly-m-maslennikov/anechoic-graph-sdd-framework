@@ -102,4 +102,36 @@ private def db_error (failure : DatabaseFailure) : ExplicitError :=
     !accepts_db_adapter_error write_sql txCall (.unknown lost) &&
     !accepts_db_adapter_error read_sql txCall (.unknown (db_error (.commit_outcome_unknown "tx")))
 
+#guard
+  let create := fun invocation path server =>
+    Value.object [("invocation_id", .text invocation), ("database", .text path),
+      ("server_instance", .text server)]
+  let cleanup : ExplicitError := ⟨.io, "create_cleanup_failed", "Native staging cleanup failed"⟩
+  let exact := create "create" "/fixture/db" "server"
+  [create_database, provision_database].all fun spec =>
+    let accepts := acceptsCreationReply spec "create" ⟨"/fixture/db"⟩ "server"
+    accepts (.succeeded exact) &&
+    accepts (.failedWithValue exact cleanup) &&
+    !accepts (.failed cleanup) &&
+    !accepts (.unknown cleanup) &&
+    !accepts (.failedWithValue exact { cleanup with code := "open_failed" }) &&
+    !accepts (.failedWithValue (create "other" "/fixture/db" "server") cleanup) &&
+    !accepts (.failedWithValue (create "create" "/fixture/other" "server") cleanup) &&
+    !accepts (.failedWithValue (create "create" "/fixture/db" "other") cleanup)
+
+#guard
+  let cleanup : ExplicitError := ⟨.io, "create_cleanup_failed", "Native staging cleanup failed"⟩
+  let receipt := Value.object [("invocation_id", .text "create"), ("database", .text "/fixture/db"),
+    ("server_instance", .text "server")]
+  !acceptsReply (storageContract open_write) (.failedWithValue receipt cleanup) &&
+    !acceptsReply (storageContract write_sql) (.failedWithValue receipt cleanup)
+
+#guard
+  let adapter := storageContract open_write
+  adapter.callers.contains (.component .atomLifecycle) &&
+    permitsProviderPrincipal adapter (.component .atomLifecycle) &&
+    !permitsComponentEdge .atomLifecycle .dbAdapter "open_write" &&
+    permitsComponentEdge .atomLifecycle .dbAdapter "open_read" &&
+    (storageContract provision_database).callers == [.component .engineRuntime]
+
 end Anechoic.Programmatic.Endpoint

@@ -98,6 +98,12 @@ checks the exact installed table and view set, and the
 published inputs and outputs. The full Beta inventory retains its
 historical contracts for later reconciliation.
 
+The admitted DB Adapter inventory permits any Component at its SQL provider
+Endpoints. Each caller still needs the declared RO or RW Access for that
+edge. Only Engine Runtime may call `provision_database`. An error after
+confirmed creation carries the same invocation, database path, and server
+identity as a successful creation receipt.
+
 `stg_atoms` and issue tables have closed column lists. `mrt_atoms` has
 required columns and supports Model-derived extensions. Each table's
 Table DDL manifest defines its schema.

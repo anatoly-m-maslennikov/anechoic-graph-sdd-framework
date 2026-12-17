@@ -59,6 +59,16 @@ def permitsPrincipal (spec : Contract) (caller : Principal) : Bool :=
       (spec.owner == .apiBackend && ["tool_catalog", "invoke_tool"].contains spec.name)
   | .build => spec.owner == .apiBackend && spec.route == .build && spec.name == "export_openapi"
 
+def dbSqlAdapter (spec : Contract) : Bool :=
+  spec.owner == .dbAdapter && ["open_read", "open_write", "read_sql", "write_sql"].contains spec.name
+
+def permitsProviderPrincipal (spec : Contract) (caller : Principal) : Bool :=
+  if dbSqlAdapter spec then
+    match caller with
+    | .component _ => true
+    | _ => false
+  else permitsPrincipal spec caller
+
 def validScope (scope : Scope) : Bool :=
   [scope.project, scope.runtime, scope.instanceId].all (fun part => !part.isEmpty)
 
@@ -103,7 +113,8 @@ def directEffectsFit (spec : Contract) : Bool :=
 
 def validDelegation (spec : Contract) : Bool :=
   let metadataRoutes := ["discover_tool_metadata", "tool_catalog", "mcp_list_tools", "project_selection", "health"]
-  permitsRoute spec && directEffectsFit spec && spec.callers.all (permitsPrincipal spec) && spec.callers.eraseDups.length == spec.callers.length &&
+  permitsRoute spec && directEffectsFit spec && spec.callers.all (permitsProviderPrincipal spec) &&
+    spec.callers.eraseDups.length == spec.callers.length &&
   (!metadataRoutes.contains spec.name || metadataOnly spec)
 
 end Anechoic.Programmatic.Endpoint

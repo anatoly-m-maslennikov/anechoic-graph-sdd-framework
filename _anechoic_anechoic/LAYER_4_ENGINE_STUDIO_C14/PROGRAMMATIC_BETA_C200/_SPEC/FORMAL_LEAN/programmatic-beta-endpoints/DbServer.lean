@@ -11,10 +11,17 @@ def dbTargetFields : List (String × Shape) := [("database", .text), ("storage_i
 
 def dbMode : Shape := .enum ["RO", "RW"]
 
+def isDatabaseCreation (spec : Contract) : Bool :=
+  (spec.owner == .dbServer && spec.name == "create_database") ||
+    (spec.owner == .dbAdapter && spec.name == "provision_database")
+
+def creationReceiptShape : Shape :=
+  .record [("invocation_id", .text), ("database", .text), ("server_instance", .text)] []
+
 def create_database : Contract :=
   contract .dbServer "create_database" .createDatabase .internal [.component .dbAdapter]
     { required := dbCallFields ++ [("authority_ref", .text)] }
-    (.record (dbTargetFields ++ [("invocation_id", .text)]) [])
+    creationReceiptShape
     [success [.database], failure [.conflict, .io], uncertainty]
 
 def open_database : Contract :=
