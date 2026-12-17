@@ -39,7 +39,7 @@ cd "$root"
 modules='RebuildTargets RoutePolicy BetaShapes LifecycleFilePlan Processors EngineRuntime LoaderContracts DbServer AnechoicLoader ImplementationLoader ProjectModel ProjectStructure Architecture ImplementationAnalysis AtomProjection AtomRevisionPolicy AtomArchivePolicy EpicLifecyclePolicy AtomLifecycle ComponentLifecycle SpecBindLifecycle ApiBackend Mcp IweConsole DbAdapter FileAdapter FileRouting WorkbenchInputs WorkbenchShapes WorkbenchQuery WorkbenchWorkspace Inventory CurrentBindings SchemaChecks WorkbenchReplySemantics ReplyChecks RebuildDispatch LifecycleFileOutcome LifecycleFileBatch WorkbenchHandoff ServiceRouting CatalogBindings ServiceRoutingChecks OwnerHandoff EpicPromotion WorkbenchViewState ComponentContracts EntryManifest RuntimeEntries PipelineEntries ServiceEntries ConsoleEntries CompleteInventory ErrorPolicy StorageContract ProjectDataCatalog PipelineDataFlow FormalProcessing ToolFileOutcome ResultDelivery EndpointAdmission RuntimeSupervision LifecycleChecks'
 set -- "$base/DatabaseFailure.lean" "$contract_modules"/Policies/*.lean
 for m in $modules ForegroundTransactions AnechoicLoadSolution AtomProjectionSolution PrepareSchemaSolution BootstrapModelSolution C204 C211 C217 \
-    FileAdapterTypes FileAdapterReadSolution FileAdapterWriteSolution C210 RuntimeReadiness RuntimeEndpoint RuntimeProjectAdmission RuntimeWatcher RuntimeStop RuntimeStart C201; do
+    FileAdapterTypes FileAdapterReadSolution FileAdapterWriteSolution C210 RuntimeReadiness RuntimeEndpoint RuntimeProjectAdmission RuntimeWatcher RuntimeStop RuntimeStart RuntimeHashDiscovery RuntimeFormalDispatch C201; do
     "$lean" -o "$scratch/$m.olean" "$m.lean"
     set -- "$@" "$m.lean"
 done
@@ -305,7 +305,32 @@ check_entry_manifest "$runtime_start" \
 } > "$scratch/runtime_start_checks.lean"
 "$lean" --root="$scratch" -DwarningAsError=true "$scratch/runtime_start_checks.lean"
 set -- "$@" "$scratch/c201_start_project.lean" "$scratch/runtime_start_checks.lean"
-printf '%s\n' 'PASS Runtime admission, startup, watcher attachment, and scoped stop settlement'
+runtime_hashes="$runtime_entries/AN-S-5334@2-draft-SPEC-ENTRY_MANIFEST--find-pending-formal-work.md"
+check_entry_manifest "$runtime_hashes" \
+    c201_find_pending_work foreground_endpoint engineRuntime find_pending_formal_work Anechoic.Programmatic.RuntimeHashDiscovery.solution_type
+{
+    printf '%s\n' 'import SolutionEntry' 'import C201' \
+        'open FormalSpec Anechoic.Programmatic' \
+        'open Anechoic.Programmatic.Endpoint (FormalTrigger)' \
+        'open Anechoic.Programmatic.RuntimeHashDiscovery in'
+    extract_lean_section "$runtime_hashes" '## Solution declaration' "$scratch/runtime_hash_solution.lean"
+    cat "$scratch/runtime_hash_solution.lean" RuntimeHashDiscoveryChecks.lean
+} > "$scratch/runtime_hash_checks.lean"
+"$lean" --root="$scratch" -DwarningAsError=true "$scratch/runtime_hash_checks.lean"
+set -- "$@" "$scratch/c201_find_pending_work.lean" "$scratch/runtime_hash_checks.lean"
+runtime_dispatch="$runtime_entries/AN-S-5333@2-draft-SPEC-ENTRY_MANIFEST--dispatch-processor.md"
+check_entry_manifest "$runtime_dispatch" \
+    c201_dispatch_processor foreground_endpoint engineRuntime dispatch_processor Anechoic.Programmatic.RuntimeFormalDispatch.solution_type
+{
+    printf '%s\n' 'import SolutionEntry' 'import C201' \
+        'open FormalSpec Anechoic.Programmatic' \
+        'open Anechoic.Programmatic.RuntimeFormalDispatch in'
+    extract_lean_section "$runtime_dispatch" '## Solution declaration' "$scratch/runtime_dispatch_solution.lean"
+    cat "$scratch/runtime_dispatch_solution.lean" RuntimeFormalDispatchChecks.lean
+} > "$scratch/runtime_dispatch_checks.lean"
+"$lean" --root="$scratch" -DwarningAsError=true "$scratch/runtime_dispatch_checks.lean"
+set -- "$@" "$scratch/c201_dispatch_processor.lean" "$scratch/runtime_dispatch_checks.lean"
+printf '%s\n' 'PASS Runtime ownership, startup, and formal trigger discovery and dispatch'
 set -- "$@" "$scratch/c201_project_readiness.lean"
 printf '%s\n' 'PASS typed bootstrap publication, watcher admission, and Project readiness'
 

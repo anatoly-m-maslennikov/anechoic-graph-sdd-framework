@@ -27,6 +27,8 @@ inductive FormalKind where
   | model | structureIdentity | architecture
   deriving DecidableEq, Repr
 
+def formalBuilderOrder : List FormalKind := [.model, .structureIdentity, .architecture]
+
 structure FormalTrigger where
   project : String
   kind : FormalKind

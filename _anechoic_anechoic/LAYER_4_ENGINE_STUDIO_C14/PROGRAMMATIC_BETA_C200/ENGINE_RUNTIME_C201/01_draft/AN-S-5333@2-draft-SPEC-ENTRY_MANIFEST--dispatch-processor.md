@@ -19,27 +19,33 @@ dispatch_processor
 ## Identity
 
 ```lean
-import RuntimeEntries
-import ErrorPolicy
+import C201
 
-open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
+open FormalSpec Anechoic.Programmatic
+open Anechoic.Programmatic.Endpoint (EntryIdentity)
+open Anechoic.Programmatic.RuntimeFormalDispatch
 
 def entryIdentity : EntryIdentity := ⟨.engineRuntime, "dispatch_processor", .endpoint⟩
 ```
 
 ## Purpose
 
-Start one queued Processor invocation on pinned inputs.
+Send one queued Project trigger to the matching builder. The builder accepts the same attempt ID and reads its input Manifests. A lost acceptance leaves that attempt in flight.
 
 ## Contract declaration
 
 ```lean
-def entryContract : Contract := dispatch_processor
+def entryContract (binding : Api.IpcBinding) :
+    RuntimeEndpoint.Contract Anechoic.Programmatic.RuntimeFormalDispatch.access :=
+  Anechoic.Programmatic.RuntimeFormalDispatch.contract binding
 ```
 
 ## Solution declaration
 
 ```lean
-def entrySolution : Option (List Step) :=
-  (runtimeEntries.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
+@[solution_function]
+def dispatch_processor (state : RuntimeState) (queue : Queue)
+    (handoff : Component → IssuedTrigger → Handoff) (trace : String)
+    (request : Request) : DispatchReply :=
+  dispatch_owned_trigger state queue handoff trace request
 ```

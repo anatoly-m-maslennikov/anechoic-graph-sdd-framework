@@ -19,27 +19,32 @@ find_pending_formal_work
 ## Identity
 
 ```lean
-import RuntimeEntries
-import ErrorPolicy
+import C201
 
-open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
+open FormalSpec Anechoic.Programmatic
+open Anechoic.Programmatic.Endpoint (EntryIdentity FormalTrigger)
+open Anechoic.Programmatic.RuntimeHashDiscovery
 
 def entryIdentity : EntryIdentity := ⟨.engineRuntime, "find_pending_formal_work", .endpoint⟩
 ```
 
 ## Purpose
 
-Find work from changes to formal section hashes.
+Compare Current and Last handled formal-section hashes for the admitted Project. Return one trigger per changed builder, in Model, Structure, Formal Spec order.
 
 ## Contract declaration
 
 ```lean
-def entryContract : Contract := find_pending_formal_work
+def entryContract (binding : Api.IpcBinding) :
+    RuntimeEndpoint.Contract Anechoic.Programmatic.RuntimeHashDiscovery.access :=
+  Anechoic.Programmatic.RuntimeHashDiscovery.contract binding
 ```
 
 ## Solution declaration
 
 ```lean
-def entrySolution : Option (List Step) :=
-  (runtimeEntries.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
+@[solution_function]
+def find_pending_formal_work (state : RuntimeState) (read : ReadHashes) (trace : String)
+    (scope : RuntimeScope) : RuntimeEndpoint.Reply (List FormalTrigger) :=
+  discover_owned_triggers state read trace scope
 ```

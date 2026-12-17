@@ -68,6 +68,10 @@ Map Programmatic Beta Studio from the compiled Model, Project Structure, and For
 
    C204's `prepare_schema` accepts the installed catalog's exact basis and returns a matching C209 commit receipt. It installs the owner DDL without row-publication Access. Bind C210's startup paths to the configured settings, enabled Project Manifests and database locations. Use issued, scoped handles for the Project reads and lifecycle writes after admission.
 3. **Canon builders.** Run Model, Structure and Formal Spec in dependency order where Runtime detects changed formal sections. Verify the committed outputs and applied hashes. Check that an invalid Manifest yields a warning and that an operational failure preserves the last confirmed effects.
+
+   C201 compares Current and Last handled in one Project snapshot. Prose changes and revision numbers do not trigger a builder when the formal hashes agree. Queue one trigger per changed builder. Dispatch requires the selected builder's durable start receipt for the same attempt. Keep uncertain dispatches fenced until owner settlement.
+
+   Close the builder side of that receipt in C213, C214, and C215. Bind the attempt's start record and terminal update to one identity in `canon.ops_canon_attempts`. Verify that a restart cannot replay an unresolved attempt. The public build command still supplies a trigger. The builder reads its own published inputs.
 4. **MVP lifecycle through MCP.** Bind the two C218 tools through C206 and C207. Forward the selected Tool's own result or typed error. Check the Project folder, session and exchange correlation with CodexHook. Check loss after dispatch and refusal before dispatch. Keep Project readiness separate from transport health.
 
    Reuse the public tool HTTP route and MCP Backend client. Limit the installed Stage 1 registry to the two lifecycle tools. Use a disposable Project to verify create, edit, and status change, including the file and staged readbacks and a refusal that leaves the files unchanged.

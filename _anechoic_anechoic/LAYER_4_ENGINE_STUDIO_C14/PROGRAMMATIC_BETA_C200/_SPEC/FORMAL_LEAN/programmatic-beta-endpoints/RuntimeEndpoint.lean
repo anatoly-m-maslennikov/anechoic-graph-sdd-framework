@@ -13,6 +13,10 @@ inductive Fault where
   | watcher_unavailable
   | stop_refused
   | stop_outcome_unknown (scope : RuntimeScope)
+  | hash_read_failed (cause : DatabaseFailure)
+  | invalid_hash_snapshot
+  | builder_dispatch_refused (attempt_id : Nat)
+  | builder_dispatch_unknown (attempt_id : Nat)
 
 abbrev Reply (Value : Type) := Except (CallError Fault) Value
 
@@ -28,9 +32,11 @@ inductive OwnerEffect where
   | start_project
   | attach_existing_watcher
   | stop_owned_project
+  | discover_formal_triggers
+  | dispatch_formal_trigger
   deriving DecidableEq
 
-structure Contract extends Api.IpcContract access where
+structure Contract (permissions : Api.Access := access) extends Api.IpcContract permissions where
   owner_effect : OwnerEffect
 
 end Anechoic.Programmatic.RuntimeEndpoint
