@@ -31,7 +31,6 @@ import FormalSpecBackend
 
 namespace FormalSpec
 
--- An opt-in claim names the operation and the part of state being compared.
 structure Idempotency (Input : Type) where
   State : Type
   Observed : Type

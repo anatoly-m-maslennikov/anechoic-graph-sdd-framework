@@ -41,13 +41,6 @@ def entryContract : Contract := rename_component_directory
 ## Solution
 
 ```lean
-/-
-Startup
-
-An admitted `rename_component_directory` call starts the Tool for one request.
-A one-shot worker returns the outcome after checking the file effects.
--/
-
 def entrySolution : Option (List Step) :=
   (toolEntries.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
 ```

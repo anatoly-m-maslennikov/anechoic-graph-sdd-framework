@@ -19,9 +19,8 @@ publishToBeGraph
 
 ## Purpose
 
-Publish Boundaries, Contracts, and Solutions in `canon.mrt_formal_spec`.
-Derive the To-Be graph from this table when conformance is introduced.
-Report warnings for the skipped Endpoint Specs and their dependents.
+Compile Formal Spec declarations and their calls against the committed Model
+and Structure. Publish the accepted subset with warnings for exclusions.
 
 ## Identity
 
@@ -51,23 +50,6 @@ def entryContract (binding : IpcBinding) : IpcContract FormalSpecBuilder.access 
 ## Solution
 
 ```lean
-/-
-Startup
-
-The Runtime Architecture trigger starts `publishToBeGraph`. A one-shot worker
-uses the committed Model and Structure and returns the graph publication outcome.
-
-Read the committed Model and Structure with the active Formal Spec
-declarations. Check each declaration and its calls. Report rejected
-Specs and their dependents as warnings. Publish the checked set, which
-can be empty.
-
-Use the Canon attempt admission before execution. After the pending row
-commits, commit the Formal Spec and Last handled hashes together. Settle
-the original attempt row and record its diagnostics before replying. If a step fails, end that
-build path and preserve its errors, warnings, and known effects.
--/
-
 @[solution_function]
 def publishToBeGraph (invocation : Invocation FormalSpecBuilder.Basis) :
     BuildSolution invocation FormalSpecBuilder.Candidate where

@@ -19,7 +19,8 @@ open_console
 
 ## Purpose
 
-Open the browser Console for the selected Project.
+Open the selected Project Workspace in the browser. Use the Backend API,
+Svelte for the Console, CodeMirror for SQL, and Tabulator for results.
 
 ## Identity
 
@@ -41,16 +42,6 @@ def entryContract : Contract := open_console
 ## Solution
 
 ```lean
-/-
-The browser Solution uses Svelte, the CodeMirror SQL editor, and Tabulator
-for result tables.
-
-Startup
-
-The user opens the Console through `open_console`. The browser binds the selected
-Workspace and uses the API Backend for Console operations.
--/
-
 namespace IweConsole.open_console
 
 @[imports] def imports : FormalSpec.SolutionImports :=

@@ -35,13 +35,6 @@ def entryIdentity : EntryIdentity := ⟨.dbAdapter, "write_sql", .endpoint⟩
 ## Contract
 
 ```lean
-/-
-Use `table_write_failed` when the database confirms the abort for the
-submitted transaction and identifies the table. A missing or invalid
-terminal reply after possible dispatch yields `commit_outcome_unknown`
-with the submitted transaction ID.
--/
-
 def entryContract (binding : Anechoic.LocalDatabase.LocalBinding) :=
   Anechoic.DbAdapter.write_sql binding
 ```

@@ -19,7 +19,8 @@ read_sql
 
 ## Purpose
 
-Run one scoped read through the DB Adapter.
+Run one scoped read through the DB Adapter. Return rows that fit the
+reported columns so the caller can check the declared table structure.
 
 ## Identity
 
@@ -35,12 +36,6 @@ def entryIdentity : EntryIdentity := ⟨.dbAdapter, "read_sql", .endpoint⟩
 ## Contract
 
 ```lean
-/-
-Forward a table-specific error when the DB Server supplies that evidence.
-Check that each row fits the returned columns. The caller compares those
-columns with its declared table structure.
--/
-
 def entryContract (binding : Anechoic.LocalDatabase.LocalBinding) :=
   Anechoic.DbAdapter.read_sql binding
 ```

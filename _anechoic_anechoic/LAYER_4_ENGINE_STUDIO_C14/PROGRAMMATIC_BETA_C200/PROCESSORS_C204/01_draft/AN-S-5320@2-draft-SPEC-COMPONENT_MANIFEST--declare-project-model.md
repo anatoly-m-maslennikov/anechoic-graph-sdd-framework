@@ -19,9 +19,8 @@ Declare Project Model
 
 ## Purpose
 
-Compile and validate the Active Project Model Manifests against the
-prebuilt Canonical Model. Resolve Project Templates and publish a
-validated result with the matching Last handled hashes.
+Build and publish the applicable Model and resolved Templates with the
+matching Last handled hashes.
 
 ## Component Identity
 
@@ -40,25 +39,6 @@ ComponentManifest(
 ## Component Contract
 
 ```lean
-/-
-The reply status is `done` when the invocation ends. The result is
-`success` or `fail`. Failure includes errors. Either result can include
-warnings. The command runs within the Runtime instance admitted through
-the Project Manifest. Each successful build commits the Model, Templates, and Last handled hashes
-together. Success requires a confirmed commit for the same attempt,
-input basis, and candidate. The commit receipt stays internal.
-
-Database failures retain the C209 case, its database, table, or
-transaction identity, and the trace. Use a structure mismatch when an
-existing Model input check finds a difference from the declared table.
-Report an unknown commit outcome with its transaction ID, preserve
-confirmed effects, and end the invocation.
-
-For an admitted build, bind the reply to its existing attempt ID using
-the observed IPC exchange. Preserve the observed settlement when
-forwarding that reply.
--/
-
 import DatabaseFailure
 import EndpointContracts
 import BehaviorTraits

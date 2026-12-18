@@ -19,9 +19,9 @@ compileStructure
 
 ## Purpose
 
-Publish `canon.mrt_project`, `canon.mrt_components`, and
-`canon.mrt_endpoints`. Canon records the build attempt and diagnostics.
-The reply includes warnings for skipped identities and their dependents.
+Compile Project, Component, and Endpoint identities against the committed
+Model. Publish valid identities and warn on skipped identities and their
+dependents. Publish empty identity sets when no Project is usable.
 
 ## Identity
 
@@ -51,25 +51,6 @@ def entryContract (binding : IpcBinding) : IpcContract StructureBuilder.access w
 ## Solution
 
 ```lean
-/-
-Startup
-
-The Runtime Structure trigger starts `compileStructure`. A one-shot worker
-reads the committed Model and Component identities, then returns the build outcome.
-
-Read the committed Model, resolved Templates, and active identities.
-Compile valid Project, Component, and Endpoint identities. Report skipped
-identities and their dependents as warnings. With no usable Project,
-publish empty identity sets and the warnings.
-
-Use the Canon attempt admission before execution. After the pending row
-commits, commit the accepted identities and Last handled hashes together.
-Write the Structure output basis, published Model basis, and Component
-Identity input basis on the same canon.mrt_project row.
-Settle the original attempt row and record its diagnostics before replying. If a step fails, end that
-build path and preserve its errors, warnings, and known effects.
--/
-
 @[solution_function]
 def compileStructure (invocation : Invocation StructureBuilder.Basis) :
     BuildSolution invocation StructureBuilder.Candidate where

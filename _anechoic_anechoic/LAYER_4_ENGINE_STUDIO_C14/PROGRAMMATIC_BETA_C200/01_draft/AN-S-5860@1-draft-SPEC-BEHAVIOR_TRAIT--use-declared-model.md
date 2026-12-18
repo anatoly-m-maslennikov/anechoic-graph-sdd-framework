@@ -19,16 +19,9 @@ Use Declared Model
 
 ## Purpose
 
-For each rule or value owned by the Model, resolve it from the admitted
-Model or a generated artifact bound to that Model revision. Reject an
-independently maintained copy, even when its value matches. Report a typed
-error when a required declaration cannot be resolved.
-
-Check implementation dependencies against the governing declarations.
-Vary or remove a declaration in a fixture while keeping implementation
-source fixed. The implementation must use the changed value or report
-the required error. The Solution owns generic parsing, compilation, and
-evaluation.
+Resolve Model-owned rules from the admitted Model or an artifact bound to it.
+A missing required declaration returns a typed error. Verify that changing
+or removing the declaration affects behavior with implementation held fixed.
 
 ## Formal Trait
 

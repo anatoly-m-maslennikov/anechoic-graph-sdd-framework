@@ -41,16 +41,6 @@ def entryContract := Anechoic.LocalFiles.read_contract
 ## Solution
 
 ```lean
-/-
-Engine Runtime can read and find the exact startup files supplied by its
-configured inputs before Project admission. For Project files, resolve
-the issued handle and canonical path against the caller's scoped grant.
-
-Apply each admitted write after checking the expected file state and
-payload. Confirm the effects from readback. Stop at the first failure
-and return the verified effects from the completed mutations.
--/
-
 @[solution_function]
 def read_file (context : FileContext) (ports : ReadPorts) (trace : String)
     (request : ReadRequest) : FileReply FileReadResult :=

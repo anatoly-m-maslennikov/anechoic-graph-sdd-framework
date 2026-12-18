@@ -21,8 +21,8 @@ Run Engine Runtime
 
 ### Prose Claim
 
-Engine Runtime starts the shared services. Each enabled Project enters
-Runtime through its Project Manifest.
+Start Engine Runtime without Project or database arguments. Start shared
+services and admit enabled Projects through their Manifests.
 
 ### Formal Claim
 
@@ -42,7 +42,6 @@ open Anechoic.BootstrapModel (StartupBasis)
 open Anechoic.AnechoicLoad (StagingCommit)
 open Anechoic.AtomPublication (ProjectionCommit)
 
--- Start is the Engine Runtime process entry point.
 
 structure c201_enabled_project_database where
   project_root : String
@@ -51,12 +50,12 @@ structure c201_enabled_project_database where
 
 inductive c201_startup_step where
   | read_startup_file (input : RuntimeStartupRead)
-  | start_and_probe_db_server
+  | start_service (service : Component)
+  | await_service_health (service : Component)
   | open_all_project_databases (calls : List (String × List RuntimeDatabaseStart))
   | install_project_schema (project_root : String) (database_path : String) (objects : List DataObject)
   | ensure_project_basis (project_root : String) (database_path : String)
   | start_watcher_and_anechoic_loader (project_root : String)
-  | start_and_probe_backend_then_mcp
   | await_foreground_staging_commit (project_root : String)
   | publish_initial_atoms_and_record_project_readiness (project_root : String)
   deriving DecidableEq, Repr
@@ -67,14 +66,6 @@ def loader_calls : List Contract := [load_anechoic, load_implementation]
 def builder_calls : List Contract :=
   [build_model, endpointContract compileStructure, endpointContract publishToBeGraph]
 
--- Advance only after the current step succeeds. Use File Adapter RO for global
--- settings, enabled Project Manifest identities, and DB path checks.
--- After DB Server health succeeds, use the DB Adapter to create missing DBs
--- and open all DBs at their configured paths. Stop startup on the first error.
--- After Open, prepare the catalog and read the committed Model and Structure bases.
--- Initialize them from the shipped bundle only if absent.
--- Start the same watcher and loader on the resulting Model basis.
--- Start API Backend, then MCP. Check each service's health before using it.
 private def plan_database_openings (settings : GlobalProjectSettings)
     (databases : List c201_enabled_project_database) :
     Except String (List (String × List RuntimeDatabaseStart)) := do
@@ -100,11 +91,16 @@ def enabled_project_startup_steps (settings : GlobalProjectSettings) (databases 
     Except String (List c201_startup_step) := do
   let reads := (runtimeStartupReads settings).map c201_startup_step.read_startup_file
   let openings ← plan_database_openings settings databases
-  pure (reads ++ [.start_and_probe_db_server, .open_all_project_databases openings] ++
+  pure (reads ++ [.start_service .dbServer, .await_service_health .dbServer,
+    .open_all_project_databases openings] ++
     plan_project_bootstrap databases ++
-    [.start_and_probe_backend_then_mcp] ++ plan_foreground_publication databases)
+    [.start_service .apiBackend, .await_service_health .apiBackend,
+     .start_service .mcp, .await_service_health .mcp] ++ plan_foreground_publication databases)
 
--- Startup uses the same handoff for an existing basis or a newly initialized Model.
+def run_startup_steps (steps : List c201_startup_step)
+    (perform : c201_startup_step → Except String Unit) : Except String Unit :=
+  steps.forM perform
+
 def start_watcher_after_basis (registry : ServingRegistry) (installed : InstalledFramework) (boot : BootInput)
     (state : RuntimeState) (database : ProjectDatabase) (schema_request : PrepareRequest)
     (schema_reply : PipelineReply InstalledSchema) (basis_reply : PipelineReply StartupBasis)
@@ -156,12 +152,9 @@ def settle_scheduled_atom_projection (state : RuntimeState) (request : AtomProje
     | .error _ => if response.is_unknown then .unknown else .failed
   settleAtomProjection state request settlement
 
--- Use the same watcher once Model, Structure, and Architecture have published
--- compatible outputs. Return one explicit error on failure.
 def can_start_implementation_loader (model_published structure_compatible architecture_compatible : Bool) : Bool :=
   model_published && structure_compatible && architecture_compatible
 
--- Check the Solution's Adapter calls and Backend readiness handoff against the Manifest.
 example :
     db_adapter_calls.all (fun call =>
       (adapterAction call.owner call.name).any db_adapter_access.contains) &&
@@ -177,14 +170,15 @@ example :
       [⟨"/a", "/a/data.db", .ok true⟩, ⟨"/b", "/b/data.db", .ok false⟩]).toOption =
       some [.read_startup_file .globalSettings, .read_startup_file (.projectManifestIdentity "/a"),
         .read_startup_file (.projectManifestIdentity "/b"),
-        .start_and_probe_db_server, .open_all_project_databases
+        .start_service .dbServer, .await_service_health .dbServer, .open_all_project_databases
           [("/a", [.openAt "/a/data.db"]), ("/b", [.createAt "/b/data.db", .openAt "/b/data.db"])],
         .install_project_schema "/a" "/a/data.db" stageOneStartupCatalog,
         .ensure_project_basis "/a" "/a/data.db",
         .install_project_schema "/b" "/b/data.db" stageOneStartupCatalog,
         .ensure_project_basis "/b" "/b/data.db",
         .start_watcher_and_anechoic_loader "/a", .start_watcher_and_anechoic_loader "/b",
-        .start_and_probe_backend_then_mcp, .await_foreground_staging_commit "/a",
+        .start_service .apiBackend, .await_service_health .apiBackend,
+        .start_service .mcp, .await_service_health .mcp, .await_foreground_staging_commit "/a",
         .publish_initial_atoms_and_record_project_readiness "/a",
         .await_foreground_staging_commit "/b",
         .publish_initial_atoms_and_record_project_readiness "/b"] := by decide
@@ -193,6 +187,14 @@ example :
     (enabled_project_startup_steps ⟨["/a", "/b"]⟩ [⟨"/a", "/a/data.db", .ok true⟩]).toOption = none ∧
     (enabled_project_startup_steps ⟨["/a"]⟩ [⟨"/a", "/a/data.db", .error "Path check failed"⟩]).toOption =
       none := by decide
+
+example :
+    run_startup_steps [.start_service .apiBackend, .await_service_health .apiBackend,
+      .start_service .mcp, .await_service_health .mcp]
+      (fun step => match step with
+        | .await_service_health .apiBackend => .error "Backend health failed"
+        | .start_service .mcp => .error "MCP must not start"
+        | _ => .ok ()) = .error "Backend health failed" := rfl
 
 example : can_start_implementation_loader true true false = false ∧
     can_start_implementation_loader true true true = true := by decide

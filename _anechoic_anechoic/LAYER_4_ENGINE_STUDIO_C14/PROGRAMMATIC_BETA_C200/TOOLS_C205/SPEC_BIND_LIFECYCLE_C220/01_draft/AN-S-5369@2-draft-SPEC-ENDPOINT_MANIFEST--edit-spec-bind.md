@@ -41,13 +41,6 @@ def entryContract : Contract := edit_spec_bind
 ## Solution
 
 ```lean
-/-
-Startup
-
-An admitted `edit_spec_bind` call starts the Tool for one request. A one-shot worker
-returns the outcome after checking the file effects.
--/
-
 def entrySolution : Option (List Step) :=
   (toolEntries.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
 ```

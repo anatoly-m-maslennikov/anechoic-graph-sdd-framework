@@ -19,8 +19,7 @@ Declare DB Adapter
 
 ## Purpose
 
-Give Components one Python interface for local database access in
-explicit RO and RW modes.
+Give Components one Python interface to the DB Server with explicit RO and RW modes.
 
 ## Component Identity
 
@@ -39,22 +38,6 @@ ComponentManifest(
 ## Component Contract
 
 ```lean
-/-
-Engine Runtime calls `provision_database`. Components can open any
-server database by path in RO or RW mode. `read_sql` takes an RO
-connection. `write_sql` takes an RW connection and an ordered
-transaction with a caller-supplied ID. Repeated opens of the same path
-and mode use the same connection for the life of the DB Server.
-
-The Adapter forwards each admitted request once to the matching DB Server
-Endpoint. It preserves the server's returned rows, confirmed receipt
-or typed error. Use a table-specific failure only when the operation
-or database reply identifies that table. A missing reply after a
-dispatched transaction keeps the transaction ID and an unknown
-outcome. Each invocation ends after its single attempt. DuckDB owns
-transaction rollback.
--/
-
 import DbServerContract
 
 namespace Anechoic.DbAdapter

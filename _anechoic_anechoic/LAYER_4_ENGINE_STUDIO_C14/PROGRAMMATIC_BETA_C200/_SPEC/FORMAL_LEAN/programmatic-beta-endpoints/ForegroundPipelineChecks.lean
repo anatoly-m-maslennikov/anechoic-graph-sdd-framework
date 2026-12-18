@@ -6,6 +6,19 @@ open Anechoic.Programmatic.Endpoint (LoaderBatch LoaderIssueTable AtomProjection
 open ForegroundPipelineFixtures
 
 #guard
+  let scope := fixture_database.scope
+  let runtime := { fixture_runtime with anechoicPin := some "current" }
+  let retained := ["old", "current"]
+  let release := Anechoic.AnechoicLoad.StageSql.release_generation runtime
+  let basis : BuildBasis := ⟨scope.project, .projectModel, ["old"], [], [], none⟩
+  let unresolved : WorkQueue :=
+    { scope := scope, processor := .projectModel, settled := [⟨basis, .unknown "lost"⟩] }
+  (release [] scope retained "load-attempt" "old").isOk &&
+    !(release [] scope retained "load-attempt" "current").isOk &&
+    !(release [unresolved] scope retained "load-attempt" "old").isOk &&
+    !(release [] { scope with project := "foreign" } retained "load-attempt" "old").isOk
+
+#guard
   match first_load.result with
   | .error _ => false
   | .ok staged =>

@@ -19,7 +19,8 @@ health
 
 ## Purpose
 
-Report DB Server readiness to Engine Runtime.
+Report readiness of the local Rust DB Server on its Unix socket before
+any Project database has to be open.
 
 ## Identity
 
@@ -42,10 +43,6 @@ def entryContract (binding : Anechoic.LocalDatabase.LocalBinding) :=
 ## Solution
 
 ```lean
-/-
-The Rust DB Server runs as a local process and serves a Unix socket. Engine Runtime launches it and probes readiness through the private `health` Endpoint. The server can report readiness before opening a database. The DB Adapter calls database Endpoints after readiness. The server accepts more than one database path.
--/
-
 @[solution_function]
 def health (exchange : Exchange) (native : NativeOperations) (_ : Unit) : DatabaseReply StartupHealth :=
   reply (.ok (observe_readiness exchange native))

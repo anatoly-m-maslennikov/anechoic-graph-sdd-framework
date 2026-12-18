@@ -19,8 +19,8 @@ Declare Atom Revision Lifecycle Tools
 
 ## Purpose
 
-Create or update an Atom revision, or change its Status, through the
-admitted Model and File Adapter.
+Create, edit, and change the Status of Atom revisions through the admitted
+Model and File Adapter.
 
 ## Component Identity
 
@@ -39,14 +39,6 @@ ComponentManifest(
 ## Component Contract
 
 ```lean
-/-
-Create or Update returns the resulting Atom. Change Status returns the
-Ref ID of the requested revision from its saved Atom ID and version. The caller receives an explicit error
-on refusal, failure, partial success, or unknown outcome. File operations
-and their receipts are internal to the Tool.
-Both Endpoints correlate the reply with the existing invocation.
--/
-
 import C200
 
 open FormalSpec FormalSpec.Api

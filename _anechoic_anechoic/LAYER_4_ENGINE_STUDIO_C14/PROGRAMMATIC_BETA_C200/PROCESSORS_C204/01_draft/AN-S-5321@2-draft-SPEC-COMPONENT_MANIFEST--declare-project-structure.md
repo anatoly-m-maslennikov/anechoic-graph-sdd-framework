@@ -19,18 +19,10 @@ Declare Project Structure
 
 ## Purpose
 
-Compile Project, Component, and API Endpoint identities against the
-published Model and Templates. Publish them in `canon.mrt_project`,
-`canon.mrt_components`, and `canon.mrt_endpoints`.
-
-Read each direct parent Component ID from its formal Identity. Resolve the
-parent to an admitted Component. Check agreement with the carrier header
-when it also declares that parent. Refuse cyclic parent chains.
-
-Report Identity validation findings as warnings. Skip invalid identities
-and warn for each dependent Component or Endpoint that loses its parent
-or owner. Publish the valid Structure. With no single usable Project,
-publish empty identity sets and the warnings.
+Build Project Structure from active Identity sections. Resolve parents and
+Endpoint owners, check declared parent agreement, and exclude cyclic links.
+Skip invalid identities and their dependents with warnings. Publish empty
+identity sets with warnings if there is no single usable Project.
 
 ## Component Identity
 

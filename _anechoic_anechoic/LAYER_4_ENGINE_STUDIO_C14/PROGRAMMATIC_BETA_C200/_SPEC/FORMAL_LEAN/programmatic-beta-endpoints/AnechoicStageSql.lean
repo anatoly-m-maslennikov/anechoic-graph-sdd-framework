@@ -1,5 +1,6 @@
 import Lean.Data.Json.FromToJson
 import LocalDatabase
+import Intake
 
 namespace Anechoic.AnechoicLoad.StageSql
 
@@ -48,9 +49,14 @@ def staged_rows : SqlStatement :=
     "FROM anechoic_loader.stg_atoms AS s CROSS JOIN temp.main.c217_staging_pin AS p " ++
     "WHERE s.valid_from <= p.generation_no AND (s.valid_until IS NULL OR p.generation_no < s.valid_until);", []⟩
 
-/-- Runtime must confirm release of every consumer before C211 submits this transaction. -/
-def release_generation (attempt_id generation : String) : List SqlStatement :=
-  [⟨"WITH released AS (UPDATE anechoic_loader.stg_ops_load_attempts SET retained = false " ++
+open Anechoic.Programmatic (BootInput RuntimeScope RuntimeState WorkQueue permitsStagingCleanup)
+
+def release_generation (runtime : RuntimeState) (queues : List WorkQueue) (scope : RuntimeScope)
+    (retained : List String) (attempt_id generation : String) : Except String (List SqlStatement) := do
+  unless runtime.config.map BootInput.scope == some scope && retained.contains generation &&
+      permitsStagingCleanup runtime queues (retained.filter (· != generation)) [generation] do
+    throw "Runtime has not released the staged generation"
+  return [⟨"WITH released AS (UPDATE anechoic_loader.stg_ops_load_attempts SET retained = false " ++
       "WHERE attempt_id = ? AND generation = ? AND status = 'done' AND retained " ++
       "AND generation_no < (SELECT max(generation_no) FROM anechoic_loader.stg_ops_load_attempts) " ++
       "RETURNING generation_no) SELECT CASE WHEN count(*) = 1 THEN true " ++

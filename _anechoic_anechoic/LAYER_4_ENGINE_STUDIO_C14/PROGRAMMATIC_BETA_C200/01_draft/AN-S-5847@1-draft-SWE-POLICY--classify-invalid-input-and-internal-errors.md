@@ -19,20 +19,11 @@ Classify invalid input and internal errors
 
 ## Policy
 
-Apply this Policy to Programmatic Beta endpoints. Report invalid caller
-input as `invalid_input` and an operational failure as `internal_error`.
-Use HTTP 400 and 500 respectively at HTTP boundaries. Preserve the error
-class on other transports and include a trace for internal failures.
+Report invalid caller input as invalid_input and operational failure as
+internal_error with a trace. Use HTTP 400 and 500 at HTTP boundaries.
+Report skipped invalid Manifests as warnings under the builder Contract.
 
 ## Details
-
-Report a malformed build request as invalid input. When the builder skips
-an invalid Manifest under its Contract, report a warning for that
-Manifest. Report an operational compiler, filesystem, or database
-failure as an internal error and preserve the actual settlement.
-
-The shared error type owns the two error classes. Endpoint Contracts
-supply their domain-specific causes.
 
 ```lean
 import FormalSpecBackend

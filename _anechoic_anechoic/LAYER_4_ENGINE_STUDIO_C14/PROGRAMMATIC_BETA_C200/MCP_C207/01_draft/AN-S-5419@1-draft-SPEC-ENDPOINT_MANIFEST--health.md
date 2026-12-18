@@ -19,7 +19,8 @@ health
 
 ## Purpose
 
-Report MCP transport readiness to Engine Runtime.
+Report MCP transport readiness to Engine Runtime. MCP starts after the
+Backend is ready and calls its HTTP tool API.
 
 ## Identity
 
@@ -41,13 +42,6 @@ def entryContract (binding : Api.IpcBinding) : Api.IpcContract mcp_access := mcp
 ## Solution
 
 ```lean
-/-
-Startup
-
-Engine Runtime launches MCP after API Backend is ready. MCP uses Backend HTTP
-for Tool calls and reports its own readiness through the private `health` Endpoint.
--/
-
 @[solution_function]
 def health (_request : Unit) (observed : Option Bool) (trace : String) : GatewayReply Bool :=
   read_transport_health observed trace

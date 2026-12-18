@@ -31,7 +31,6 @@ import FormalSpecBackend
 
 namespace FormalSpec
 
--- Each declared continuation reaches a terminal node.
 def Graph.has_terminal_on_every_branch : Graph Endpoint Effect → Prop
   | .finish _ => True
   | .call _ next => ∀ output, (next output).has_terminal_on_every_branch

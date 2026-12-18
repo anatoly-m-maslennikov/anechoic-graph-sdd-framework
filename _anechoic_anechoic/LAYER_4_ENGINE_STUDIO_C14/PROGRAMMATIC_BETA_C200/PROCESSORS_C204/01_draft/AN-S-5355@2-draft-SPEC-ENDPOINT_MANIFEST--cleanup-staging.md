@@ -19,7 +19,8 @@ cleanup_staging
 
 ## Purpose
 
-Remove staging that no retained or in-flight work needs.
+Recheck retained generations at settlement. Each Loader uses the DB
+Adapter to remove its own staging rows when no work needs them.
 
 ## Identity
 
@@ -41,11 +42,6 @@ def entryContract : Contract := cleanup_staging
 ## Solution
 
 ```lean
-/-
-Recheck the protected generations at settlement. Each loader deletes
-its own eligible staging rows through the DB Adapter.
--/
-
 def entrySolution : Option (List Step) :=
   (processorEntries.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
 ```

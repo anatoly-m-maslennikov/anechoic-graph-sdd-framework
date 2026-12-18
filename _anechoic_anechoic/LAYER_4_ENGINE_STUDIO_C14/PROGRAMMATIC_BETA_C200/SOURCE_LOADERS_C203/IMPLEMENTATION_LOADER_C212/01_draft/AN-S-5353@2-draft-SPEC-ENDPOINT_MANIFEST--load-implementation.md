@@ -19,8 +19,9 @@ load_implementation
 
 ## Purpose
 
-Capture code, imports, and calls into `implementation_loader.stg_realization`.
-Record format failures in `stg_ops_ingestion_issues_realization`.
+Stage code, imports, and calls through the shared watcher once the Canon
+outputs are compatible. Use CodeGraph for extraction and XState for the
+loader transitions through their declared imports.
 
 ## Identity
 
@@ -42,26 +43,6 @@ def entryContract : Contract := endpointContract load_implementation
 ## Solution
 
 ```lean
-/-
-Startup
-
-Engine Runtime enables the subscription on the same watcher after compatible Model,
-Structure, and Architecture publications. `load_implementation` stages one batch.
-
-Use CodeGraph to extract direct implementation facts from admitted source
-and XState to model the Implementation Loader's runtime transitions. Stage
-the facts in the selected Project for Implementation Analysis to publish
-in its Realization Graph.
-
-
-
-Supporting Endpoints
-
-Model the CodeGraph indexing call and the XState actor operations used
-by the loader as supporting Endpoints. Use import Contracts tied to the
-declared modules. The public Component Endpoint is `load_implementation`.
--/
-
 namespace ImplementationLoader.load_implementation
 
 @[imports] def imports : FormalSpec.SolutionImports :=

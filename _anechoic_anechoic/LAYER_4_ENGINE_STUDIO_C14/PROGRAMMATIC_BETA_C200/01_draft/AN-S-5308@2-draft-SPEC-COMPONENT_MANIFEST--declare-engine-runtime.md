@@ -19,8 +19,7 @@ Declare Engine Runtime
 
 ## Purpose
 
-Start and supervise enabled Projects and shared services. Own the work
-queues and dispatch builder triggers.
+Start enabled Projects and supervise the shared services. Own the work queues and dispatch builder triggers.
 
 ## Component Identity
 
@@ -39,22 +38,6 @@ ComponentManifest(
 ## Component Contract
 
 ```lean
-/-
-Start Engine Runtime with no Project or database arguments.
-
-Start the shared services. Admit each enabled Project through its
-Project Manifest. Open each admitted Project database, creating it
-when needed. Read the committed Model and Structure bases together at startup.
-Initialize the shipped Model if absent.
-API Backend reads Project readiness through
-`project_readiness` after Atom and Relation Projection commits the
-first queryable Atoms. Return one explicit error for a failed invocation.
-
-Replace an owned DB Server, Backend, or MCP process after an unexpected
-exit. Requests already dispatched retain their settled or unknown
-outcome. A later request requires a separate invocation.
--/
-
 import Manifest
 import ErrorPolicy
 import EndpointAdmission

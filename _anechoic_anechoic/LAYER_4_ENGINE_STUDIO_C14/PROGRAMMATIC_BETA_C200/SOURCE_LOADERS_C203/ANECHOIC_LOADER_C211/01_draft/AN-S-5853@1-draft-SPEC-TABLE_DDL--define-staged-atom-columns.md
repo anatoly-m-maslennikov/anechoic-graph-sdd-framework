@@ -18,16 +18,9 @@ Define staged Atom columns
 
 ## Purpose
 
-Store one row version for each changed parsed carrier. The four
-carrier fields are filename, filepath, header, and content. The
-version covers generation numbers from valid_from up to valid_until,
-which is exclusive. Use NULL for the open interval. Closing an interval
-on deletion or parse failure preserves the earlier versions.
-
-C211 is the only writer. Within a generation, it resolves the ordered
-batch to one final outcome per path. A foreground capture starts with
-its admitted file set. An incremental capture changes only its
-admitted paths. An unchanged carrier keeps its existing interval.
+Store filepath, filename, header, and content per parsed carrier version.
+Each version is visible from valid_from until the exclusive valid_until.
+C211 owns these rows.
 
 ## Formal DDL
 

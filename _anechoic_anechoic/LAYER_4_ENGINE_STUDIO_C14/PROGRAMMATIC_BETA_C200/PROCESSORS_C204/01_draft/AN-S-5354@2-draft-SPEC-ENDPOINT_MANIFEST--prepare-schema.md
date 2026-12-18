@@ -19,9 +19,8 @@ prepare_schema
 
 ## Purpose
 
-Install the fixed Stage 1 Project tables from the owners' Table DDL
-Manifests. The receipt lists those tables. C217 owns the Model-based Atom
-table and its Current formal hash view.
+Install and verify the fixed Stage 1 tables. C217 owns the generated Atom
+table and Current formal hash view.
 
 ## Identity
 
@@ -37,28 +36,12 @@ def entryIdentity : EntryIdentity := ⟨.processors, "prepare_schema", .endpoint
 ## Contract
 
 ```lean
-/-
-Accept the installed catalog's version and basis for the opened Project
-database. This operation has schema installation authority for the
-bundled Table DDL. Row publication remains with each table owner.
--/
-
 def entryContract (binding : FormalSpec.Api.IpcBinding) := Anechoic.SchemaInstallation.contract binding
 ```
 
 ## Solution
 
 ```lean
-/-
-Check the installed bundle against the ordered set of fixed Stage 1 tables.
-Build one ordered transaction from the exact owner DDL. Verify the DuckDB
-catalog definitions against the installed bundle inside that transaction.
-An existing matching catalog can settle without replacing its objects.
-An incompatible definition or an extra object in the owned schemas fails
-the transaction. Submit through the opened Project's DB Adapter RW connection.
-Return the exact catalog and matching commit receipt after settlement.
--/
-
 open Anechoic.LocalDatabase (CommitReceipt DatabaseReply TransactionRequest)
 
 @[solution_function]

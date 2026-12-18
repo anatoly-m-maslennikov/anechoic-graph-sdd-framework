@@ -18,16 +18,9 @@ Define ANECHOIC load attempts
 
 ## Purpose
 
-Store each attempt. On a successful staging transaction, atomically
-bind the attempt to its unique generation and the next database-local
-generation number. Keep the binding after release. The retained flag
-indicates that C217 can still query the generation.
-
-Attempt and generation identities are unique within the Project
-database, including across Runtime restarts. Continuous and archive
-loads name the latest committed predecessor. A new foreground capture
-has no predecessor in its watcher session and still receives the next
-database-local generation number.
+Record load attempts and their committed generations. Keep the attempt to
+generation binding after release. A retained generation remains readable
+by C217.
 
 ## Formal DDL
 

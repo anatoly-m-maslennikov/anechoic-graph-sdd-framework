@@ -19,15 +19,8 @@ dispatch_processor
 
 ## Purpose
 
-Send one queued Project trigger to the matching builder. The builder accepts the same attempt ID and reads its input Manifests
-from the committed Atom projection that Runtime admitted. A lost acceptance leaves that attempt in flight.
-
-After the Model builder confirms its commit for a Model change, queue
-Structure and Formal Spec. Dispatch them in that order on the admitted
-projection. Every confirmed Structure commit queues Formal Spec,
-including after a Structure-only change. Merge any existing Formal
-Spec trigger for the same Project. A later Model trigger waits for the
-current chain to settle.
+Dispatch the queued builder on the admitted Atom projection. Retain the
+same attempt when its acceptance is unknown.
 
 ## Identity
 

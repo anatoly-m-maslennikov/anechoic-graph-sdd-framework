@@ -42,19 +42,6 @@ def entryContract (binding : Anechoic.LocalDatabase.LocalBinding) :=
 ## Solution
 
 ```lean
-/-
-The Endpoint Solutions below dispatch once to C202. Use the server
-instance and invocation ID to correlate the response. Check both
-success and error payloads against the admitted operation, including
-path and transaction IDs where the payload reports them. A confirmed
-creation in an error reply must name the requested path and server.
-Forward validated typed errors with their traces and warnings.
-
-For create and write, keep the outcome unknown when dispatch was
-possible and the transport supplies no valid terminal reply. Return a
-server-unavailable error when the transport proves it did not dispatch.
--/
-
 @[solution_function]
 def provision_database (exchange : Exchange) (server : ServerCalls) (database : DatabasePath) :
     DatabaseReply CreatedDatabase :=

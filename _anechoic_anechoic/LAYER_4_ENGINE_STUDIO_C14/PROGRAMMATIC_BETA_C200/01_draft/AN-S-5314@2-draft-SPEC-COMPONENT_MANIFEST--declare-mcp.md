@@ -19,7 +19,8 @@ Declare MCP
 
 ## Purpose
 
-Present API Backend operations to agents and report MCP transport readiness.
+Expose the lifecycle Tool catalog and calls to agents, using the CodexHook
+Project folder and session for each Backend invocation.
 
 ## Component Identity
 
@@ -38,12 +39,6 @@ ComponentManifest(
 ## Component Contract
 
 ```lean
-/-
-Stage 1 publishes the lifecycle catalog through MCP and forwards the
-requested lifecycle tool. It binds the CodexHook Project folder and session
-to one invocation. Its private health Endpoint serves Engine Runtime.
--/
-
 import C207
 
 open FormalSpec Anechoic.Programmatic.Endpoint Anechoic.Programmatic.Endpoint.Stage1

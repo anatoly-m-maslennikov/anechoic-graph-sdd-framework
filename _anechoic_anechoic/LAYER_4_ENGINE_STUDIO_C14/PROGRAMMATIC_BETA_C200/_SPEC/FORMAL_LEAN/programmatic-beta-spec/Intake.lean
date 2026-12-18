@@ -225,7 +225,11 @@ def protectedStagingPins (runtime : RuntimeState) (queues : List WorkQueue) : Li
   let initialCapture := if runtime.implementationPin.isSome then [] else
     (runtime.implementation.map (fun start => start.basis.input.anechoicGeneration)).toList
   let pending := (queues.filter fun queue =>
-    (runtime.config.map BootInput.scope) == some queue.scope).flatMap retainedGenerationPins
+    (runtime.config.map BootInput.scope) == some queue.scope).flatMap fun queue =>
+      retainedGenerationPins queue ++ queue.settled.flatMap (fun attempt =>
+        match attempt.outcome with
+        | .unknown _ => attempt.basis.generationPins
+        | _ => [])
   (startup ++ current ++ projection ++ build ++ active ++ initialCapture ++ pending).eraseDups
 
 /-- Check the current pins when settling cleanup. Runtime and Processors synchronize

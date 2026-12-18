@@ -42,13 +42,6 @@ def entryContract : Contract := endpointContract publish_as_is
 ## Solution
 
 ```lean
-/-
-Startup
-
-Engine Runtime calls `publish_as_is` when staged implementation facts need
-publication. A one-shot worker returns the Realization Graph publication outcome.
--/
-
 def entrySolution : Option (List Step) :=
   ((admittedComponentInventory .implementationAnalysis).direct.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
 ```

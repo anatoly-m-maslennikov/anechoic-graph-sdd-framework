@@ -19,7 +19,8 @@ create_database
 
 ## Purpose
 
-Provision a new database at the admitted target.
+Create an empty database at the admitted path. If cleanup fails after
+confirmed creation, retain the database and report its creation receipt.
 
 ## Identity
 
@@ -42,14 +43,6 @@ def entryContract (binding : Anechoic.LocalDatabase.LocalBinding) :=
 ## Solution
 
 ```lean
-/-
-`create_database` creates an empty database at the requested path. Fail if that path already exists. Use the native create result before producing a receipt. Loss of a dispatched create reply leaves the outcome unknown.
-
-If the new database is confirmed and cleanup fails, report
-`create_cleanup_failed` with the creation receipt. Keep the created
-database at the requested path.
--/
-
 namespace Anechoic.DbServer.create_database
 
 @[imports] def imports : FormalSpec.SolutionImports :=

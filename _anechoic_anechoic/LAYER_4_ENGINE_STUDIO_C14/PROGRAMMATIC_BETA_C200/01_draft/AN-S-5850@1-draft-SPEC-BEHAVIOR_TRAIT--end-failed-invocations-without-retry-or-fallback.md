@@ -30,7 +30,6 @@ import BehaviorTraits.deliver_every_failure_to_the_caller
 
 namespace FormalSpec
 
--- After a reported error, the result is independent of the continuation.
 theorem Graph.failure_does_not_continue
     (perform : {output : Type} → Endpoint output → Observation output Error Warning Effect)
     (endpoint : Endpoint Value) (left right : Value → Graph Endpoint Effect)

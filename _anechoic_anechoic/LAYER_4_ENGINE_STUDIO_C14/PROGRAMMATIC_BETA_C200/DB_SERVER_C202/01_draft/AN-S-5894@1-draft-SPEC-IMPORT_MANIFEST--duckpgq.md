@@ -18,18 +18,8 @@ DuckPGQ Import Manifest
 
 ## Purpose
 
-Provide SQL property graph declarations and pattern queries over DuckDB
-tables. DuckPGQ supplies `CREATE PROPERTY GRAPH` and `GRAPH_TABLE`.
-The DB Server owns extension loading. Enable the DuckPGQ grammar on the
-connections that execute SQL/PGQ.
-
-The image provides an extension build compatible with its exact DuckDB
-version and target platform. The predecessor DB kernel already loads the
-extension and enables its grammar. The DuckDB C API Manifest
-declares the Rust library binding used by the DB Server.
-
-[DuckDB graph queries](https://duckdb.org/docs/current/guides/sql_features/graph_queries)
-[DuckPGQ extension](https://duckdb.org/community_extensions/extensions/duckpgq)
+Provide CREATE PROPERTY GRAPH and GRAPH_TABLE. Use the packaged DuckPGQ
+extension for the exact DuckDB version and target platform.
 
 ## Identity
 

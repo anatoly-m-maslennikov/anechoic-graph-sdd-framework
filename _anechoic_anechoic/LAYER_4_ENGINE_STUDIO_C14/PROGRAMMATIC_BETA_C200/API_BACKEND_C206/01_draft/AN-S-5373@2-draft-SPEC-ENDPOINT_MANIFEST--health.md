@@ -19,7 +19,7 @@ health
 
 ## Purpose
 
-Report Backend transport readiness.
+Report Backend transport readiness through GET /health.
 
 ## Identity
 
@@ -41,13 +41,6 @@ def entryContract : Api.HttpContract backend_access := backend_health_contract
 ## Solution
 
 ```lean
-/-
-Startup
-
-Engine Runtime launches API Backend after launching the ANECHOIC Loaders.
-Backend serves its existing HTTP Endpoints and answers `GET /health`.
--/
-
 @[solution_function]
 def health (_request : Unit) (observed : Option Bool) (trace : String) : GatewayReply Bool :=
   read_transport_health observed trace

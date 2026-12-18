@@ -19,7 +19,8 @@ Declare API Backend
 
 ## Purpose
 
-Serve the public Project and Tool API and package its OpenAPI export.
+Serve Project readiness and the two Atom Revision Lifecycle Tools through
+the Backend API. Preserve the selected owner's reply.
 
 ## Component Identity
 
@@ -38,12 +39,6 @@ ComponentManifest(
 ## Component Contract
 
 ```lean
-/-
-Stage 1 serves the two Atom Revision Lifecycle Tools. C206 reads Project
-readiness from C201 and forwards the selected owner result. Its health
-Endpoint reports Backend transport liveness.
--/
-
 import C206
 
 open FormalSpec Anechoic.Programmatic.Endpoint Anechoic.Programmatic.Endpoint.Stage1

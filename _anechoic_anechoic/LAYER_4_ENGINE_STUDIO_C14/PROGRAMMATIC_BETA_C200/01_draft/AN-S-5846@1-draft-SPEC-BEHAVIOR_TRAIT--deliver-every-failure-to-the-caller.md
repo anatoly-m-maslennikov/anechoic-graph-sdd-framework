@@ -19,13 +19,8 @@ Deliver every failure to the caller
 
 ## Purpose
 
-Return one failure report per failed invocation. Preserve every reported
-error, warning, and confirmed effect. A lost acknowledgement leaves the
-effect unknown unless independent evidence resolves it.
-
-A forwarding Contract that adopts settlement preservation must keep a
-known failure distinct from an unknown outcome. A completed failure
-reply can still describe an operation whose outcome is unknown.
+Return one failure report with every error, warning, and confirmed effect.
+Preserve unknown outcomes through forwarding.
 
 ## Formal Trait
 
@@ -53,7 +48,6 @@ def Graph.run (perform : {output : Type} → Endpoint output → Observation out
     (prior_effects : List Effect := []) : Execution Error Warning Effect :=
   (graph.run_observed perform (fun (_ : Unit) _ _ => ()) () warnings prior_effects).1
 
--- Every reported error is returned, with earlier warnings preserved.
 theorem Graph.error_is_returned
     (perform : {output : Type} → Endpoint output → Observation output Error Warning Effect)
     (endpoint : Endpoint Value) (next : Value → Graph Endpoint Effect)
