@@ -1,13 +1,29 @@
 """Controls for source extraction, diff matching, and the actual Lean verdict."""
 import json
 import os
-from pathlib import Path
 import unittest
+from pathlib import Path
 
-from declared_behavior import check_with_lean, compare, scan
+from declared_behavior import check_with_lean, compare, scan, verdict_status
 
 
 class DeclaredBehaviorTest(unittest.TestCase):
+    def test_full_scope_requires_declarations_for_inherited_effects(self):
+        inherited = {"inherited": True, "verdict": "undeclared"}
+        self.assertEqual(verdict_status([inherited], require_declared=False, has_baseline=True), 0)
+        self.assertEqual(verdict_status([inherited], require_declared=True, has_baseline=True), 1)
+        for verdict in ("unbound", "unresolved_operands"):
+            with self.subTest(verdict=verdict):
+                self.assertEqual(
+                    verdict_status([{"inherited": True, "verdict": verdict}],
+                                   require_declared=True, has_baseline=True), 2,
+                )
+        self.assertEqual(verdict_status([], require_declared=True, has_baseline=False), 2)
+        self.assertEqual(
+            verdict_status([{"inherited": False, "verdict": "allowed"}],
+                           require_declared=True, has_baseline=False), 0,
+        )
+
     def test_generation_create_and_mode_are_visible(self):
         source = """import os as operating_system
 

@@ -306,6 +306,18 @@ def compare(sites, baseline, verdicts, authority):
     return rows
 
 
+def verdict_status(rows, *, require_declared, has_baseline):
+    if require_declared:
+        if any(row["verdict"] == "undeclared" for row in rows):
+            return 1
+        if not rows or any(row["verdict"] != "allowed" for row in rows):
+            return 2
+        return 0
+    return int(has_baseline and any(
+        not row["inherited"] and row["verdict"] != "allowed" for row in rows
+    ))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo", type=Path, default=Path.cwd())
@@ -314,6 +326,8 @@ def main():
     parser.add_argument("--base")
     parser.add_argument("--candidate", default="HEAD")
     parser.add_argument("--authority", type=Path)
+    parser.add_argument("--require-declared", action="store_true",
+                        help="Require declarations for all recognized effects, including inherited sites.")
     parser.add_argument("--report", type=Path, required=True)
     args = parser.parse_args()
 
@@ -332,12 +346,11 @@ def main():
     args.report.write_text(json.dumps({
         "base": base, "candidate": candidate, "scope": args.scope,
         "authority_sha256": authority_sha, "candidate_files": paths, "baseline_files": prior_paths,
+        "require_declared": args.require_declared,
         "coverage": "recognized direct Python source sites only; reachability and other effects unverified",
         "findings": rows,
     }, indent=2) + "\n")
-    return int(base is not None and any(
-        not row["inherited"] and row["verdict"] != "allowed" for row in rows
-    ))
+    return verdict_status(rows, require_declared=args.require_declared, has_baseline=base is not None)
 
 
 if __name__ == "__main__":

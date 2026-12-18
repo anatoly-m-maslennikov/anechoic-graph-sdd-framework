@@ -70,6 +70,14 @@ inherited rows and their verdicts. Matching ignores line movement and
 preserves repeated calls and statement context. Candidate and base inputs
 are resolved to Git commits.
 
+For Stage 1 acceptance, use `--require-declared` with the reviewed authority
+file for the named MVP source scope. It checks each recognized candidate
+site, including inherited sites when a baseline is supplied. Exit 1
+means an undeclared effect. Exit 2 means a recognized site is unverified,
+or the recognized inventory is empty. Exit 0 means all recognized sites
+match the supplied declarations. Use the source comparison and agent
+review in AN-T-4514 for behavior outside the extractor's coverage.
+
 The scanner covers direct, statically named copy, link, file-open and
 subprocess calls listed in the extractor. It handles simple module import
 aliases. It does not resolve indirect calls or prove execution, infer

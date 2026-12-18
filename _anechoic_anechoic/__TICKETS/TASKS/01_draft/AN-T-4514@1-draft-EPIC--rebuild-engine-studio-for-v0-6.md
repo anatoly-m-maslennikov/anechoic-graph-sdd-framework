@@ -310,6 +310,30 @@ Runtime route continues to own production publication.
    behavior and undeclared behavior. Reuse
    [AN-T-4325](AN-T-4321@1-draft-EPIC--lean-spec-and-realization-validation/01_draft/AN-T-4325@1-draft-TASK--compare-ast-behavior-with-lean-solutions.md) and [AN-T-4326](AN-T-4321@1-draft-EPIC--lean-spec-and-realization-validation/01_draft/AN-T-4326@1-draft-TASK--pilot-direct-lean-verification-of-a-pure-function.md).
 
+### Check for extra MVP behavior
+
+For each named Stage 1 slice, trace the actual startup and request entry
+points through the bound Endpoint and its helpers. Compare the exposed
+operations, conditions, replies, calls, and effects with the applicable
+Model, Contracts, and Solutions. Include reused code reachable from the
+MVP path. Internal algorithms may vary within the declared behavior.
+
+Run the [Declared Behavior checker](../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/_SPEC/FORMAL_LEAN/policy-library/declared_behavior.py)
+with `--require-declared` against the pinned candidate and reviewed
+Endpoint authority. Lean checks each recognized effect's operation and
+operands. Use Code Access, supported code-to-Lean checks, and disposable
+happy-path readbacks to check the other observable behavior. Include a
+control that adds an undeclared effect to an otherwise successful path,
+such as copying the Project database to a second file.
+
+Run an independent agent review from the implementation back to the
+Spec. Follow reachable helpers, configuration branches, and library
+defaults. Look for extra Endpoints, writes, databases, services,
+restrictions, or fallback on the MVP path. Record the Endpoint, exact
+source site, governing clause, and a reproducible witness or the missing
+evidence. Turn repeatable findings into a mechanical check. Resolve each
+confirmed extra behavior against the Spec before accepting the slice.
+
 For each in-scope formal claim, record its exact declaration, bound
 implementation, check, and result. Use an automated check for every
 mechanically checkable claim. Exercise each new checker with a valid control
