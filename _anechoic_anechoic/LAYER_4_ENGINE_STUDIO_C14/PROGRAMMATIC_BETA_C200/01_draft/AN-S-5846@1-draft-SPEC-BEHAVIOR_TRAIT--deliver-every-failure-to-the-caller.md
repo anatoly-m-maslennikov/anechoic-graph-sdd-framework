@@ -20,33 +20,15 @@ Deliver every failure to the caller
 ## Claim
 
 Return one failure report with every error, warning, and confirmed effect.
-Preserve unknown outcomes through forwarding.
+Forward the admitted owner reply intact. After possible dispatch, missing
+or inadmissible evidence yields an unknown outcome for an unsettled effect.
 
 ## Formal Claim
 
 ```lean
-import FormalSpecBackend
+import Policies.end_failed_invocations_without_retry_or_fallback
 
 namespace FormalSpec
-
-def Graph.run_observed (perform : {output : Type} → Endpoint output → Observation output Error Warning Effect)
-    (observe : {output : Type} → Evidence → Endpoint output → output → Evidence)
-    (graph : Graph Endpoint Effect) (evidence : Evidence) (warnings : List Warning := [])
-    (prior_effects : List Effect := []) : Execution Error Warning Effect × Evidence :=
-  match graph with
-  | .finish effects => (⟨⟨[], warnings⟩, prior_effects ++ effects⟩, evidence)
-  | .call endpoint next =>
-    let observed := perform endpoint
-    let warnings := warnings ++ observed.warnings
-    let effects := prior_effects ++ observed.confirmed_effects
-    match observed.result with
-    | .ok output => (next output).run_observed perform observe (observe evidence endpoint output) warnings effects
-    | .error errors => (⟨⟨errors.to_list, warnings⟩, effects⟩, evidence)
-
-def Graph.run (perform : {output : Type} → Endpoint output → Observation output Error Warning Effect)
-    (graph : Graph Endpoint Effect) (warnings : List Warning := [])
-    (prior_effects : List Effect := []) : Execution Error Warning Effect :=
-  (graph.run_observed perform (fun (_ : Unit) _ _ => ()) () warnings prior_effects).1
 
 theorem Graph.error_is_returned
     (perform : {output : Type} → Endpoint output → Observation output Error Warning Effect)
@@ -59,6 +41,18 @@ theorem Graph.error_is_returned
   simp [Graph.run, Graph.run_observed, observed]
 
 namespace Api
+
+inductive ForwardObservation (Carrier : Type) where
+  | not_dispatched
+  | terminal_unavailable
+  | received (receipt : Carrier)
+
+def ForwardObservation.deliver (observed : ForwardObservation Carrier)
+    (accept : Carrier → Option Output) (not_dispatched unavailable : Output) : Output :=
+  match observed with
+  | .not_dispatched => not_dispatched
+  | .terminal_unavailable => unavailable
+  | .received receipt => (accept receipt).getD unavailable
 
 inductive Settlement where
   | succeeded

@@ -1,4 +1,5 @@
 import ModelEngineContract
+import BehaviorTraits.report_skipped_manifests
 
 namespace ModelCompiler
 
@@ -7,9 +8,7 @@ open FormalSpec
 inductive BuildModelCommand where
   | build_model
 
-structure ManifestWarning where
-  source : String
-  diagnostic : String
+abbrev ManifestWarning := Api.SkippedManifest
 
 def execution_contract : ExecutionContract Access where
   side_effects := (Api.SideEffects.from_access (access := Contract.access) (.db .rw)).database_writes

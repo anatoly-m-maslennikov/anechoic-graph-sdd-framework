@@ -15,7 +15,11 @@ It generates `BehaviorTraits.lean` with an import for each extracted
 Trait module. Specs can use `import BehaviorTraits` and `open FormalSpec`.
 Each Contract or Solution selects the Traits it adopts.
 
-The Error Classification Policy applies to Beta endpoints by scope.
+The Error Classification and No Retry or Fallback Policies apply to Beta
+Endpoints by scope. The shared Graph evaluator terminates on a typed error
+and preserves the warnings and confirmed effects already gathered. Lean
+checks this for declared Graphs. Calls inside concrete ports still require
+source conformance evidence.
 The verifier discovers C200 Policy Drafts with one Lean block in Formal Claim.
 It derives the module name from the filename slug, compiles dependencies
 first, and generates the common `Policies` import. The Endpoint validator

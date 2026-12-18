@@ -1,4 +1,4 @@
-import FormalSpecBackend
+import BehaviorTraits.report_skipped_manifests
 
 namespace CanonBuilder
 
@@ -14,7 +14,7 @@ structure RejectedDeclaration where
   reason : String
 
 def RejectedDeclaration.warning (rejected : RejectedDeclaration) : FormalSpec.Api.Warning :=
-  ⟨s!"{rejected.id}: {rejected.reason}", some rejected.source⟩
+  (⟨rejected.source, s!"{rejected.id}: {rejected.reason}"⟩ : FormalSpec.Api.SkippedManifest).to_warning
 
 structure Selection (Row : Type) where
   rows : List (String × Row)

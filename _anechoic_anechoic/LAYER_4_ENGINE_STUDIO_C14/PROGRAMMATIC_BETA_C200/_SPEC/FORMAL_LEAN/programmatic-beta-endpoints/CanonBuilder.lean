@@ -6,6 +6,7 @@ import CanonDeclarations
 import BehaviorTraits.deliver_every_failure_to_the_caller
 import BehaviorTraits.derive_status_from_errors
 import BehaviorTraits.reply_correlation
+import BehaviorTraits.confirm_effects_before_reporting_success
 
 namespace CanonBuilder
 
@@ -69,6 +70,14 @@ def publication_effects (access : Api.Access) : List Access :=
 def commit_publication_and_applied_hashes (candidate : Candidate) (access : Api.Access) :
     BuildGraph invocation Candidate :=
   .call (.publish candidate) fun _ => .finish (publication_effects access)
+
+theorem publication_requires_confirmed_effects {invocation : Invocation Basis}
+    (candidate : Candidate) (access : Api.Access) :
+    (commit_publication_and_applied_hashes (invocation := invocation) candidate access).has_effect_evidence
+      (fun {_} step => match step with
+        | .publish _ => publication_effects access
+        | _ => []) [] := by
+  simp [commit_publication_and_applied_hashes, Graph.has_effect_evidence]
 
 def reply (build : BuildExecution) : BuildReply :=
   match build.reply.errors with

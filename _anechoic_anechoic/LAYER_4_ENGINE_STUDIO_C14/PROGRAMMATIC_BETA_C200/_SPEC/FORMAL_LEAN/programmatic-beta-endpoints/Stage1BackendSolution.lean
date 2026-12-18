@@ -1,6 +1,7 @@
 import Stage1ToolFrontier
 import AtomLifecycleContract
 import C201
+import BehaviorTraits.deliver_every_failure_to_the_caller
 
 namespace Anechoic.Programmatic.Endpoint.Stage1
 
@@ -39,10 +40,7 @@ structure BackendContext where
   access : PublicAccess
   registry : ScopedToolRegistry
 
-inductive OwnerObservation where
-  | not_dispatched
-  | terminal_unavailable
-  | received (response : ReceivedOwnerReply)
+abbrev OwnerObservation := Api.ForwardObservation ReceivedOwnerReply
 
 -- A forwarded owner error remains the terminal outcome. The Backend does not turn it into success.
 inductive InvocationReply where
@@ -121,12 +119,7 @@ def admits_target (access : PublicAccess) (target : CatalogRequest) : Bool :=
 def dispatch_lifecycle (target : SelectedTool) (dispatch : SelectedTool → OwnerObservation)
     (trace : String) : InvocationReply :=
   let unknown := InvocationReply.failed (.internal_error (.outcome_unknown target.request.exchangeId) trace)
-  match dispatch target with
-  | .not_dispatched => .failed (.internal_error .owner_unavailable trace)
-  | .terminal_unavailable => unknown
-  | .received response =>
-    match settle_lifecycle_tool target response with
-    | some accepted => .terminal accepted
-    | none => unknown
+  (dispatch target).deliver (fun response => (settle_lifecycle_tool target response).map .terminal)
+    (.failed (.internal_error .owner_unavailable trace)) unknown
 
 end Anechoic.Programmatic.Endpoint.Stage1

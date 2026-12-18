@@ -22,14 +22,11 @@ def correlated_reply (exchange : Exchange) (operation : Operation)
   | .not_dispatched => reply (fail exchange .server_unavailable)
   | .reply_unavailable => reply (fail exchange operation.unsettled)
   | .reply_received server observation =>
-    if server != exchange.server_instance || !observation.matches exchange.invocation_id then
-      reply (fail exchange operation.unsettled)
-    else match observation.output.result with
-      | .ok value =>
-        if valid_value value then observation.output else reply (fail exchange operation.unsettled)
-      | .error errors =>
-        if errors.to_list.all (operation.matches_error server) then observation.output
-        else reply (fail exchange operation.unsettled)
+    let admitted := fun (payload : DatabaseReply Value) =>
+      server == exchange.server_instance && match payload.result with
+      | .ok value => valid_value value
+      | .error errors => errors.to_list.all (operation.matches_error server)
+    (observation.accept exchange.invocation_id admitted).getD (reply (fail exchange operation.unsettled))
 
 def provision_on_server (exchange : Exchange) (server : ServerCalls) (database : DatabasePath) :
     DatabaseReply CreatedDatabase :=

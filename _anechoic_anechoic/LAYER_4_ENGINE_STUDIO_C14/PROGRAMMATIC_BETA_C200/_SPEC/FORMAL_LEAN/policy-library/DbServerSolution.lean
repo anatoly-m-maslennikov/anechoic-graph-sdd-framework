@@ -116,10 +116,9 @@ def reserve_native_write (active : List NativeWrite) (request : TransactionReque
 
 def settle_native_write (active : List NativeWrite) (request : TransactionRequest)
     (observed : TransactionObservation) : List NativeWrite :=
-  if (classify_transaction request observed).isNone then active
-  else match observed with
-    | .missing_reply _ => active
-    | _ => active.filter (· != native_write_id request)
+  if Api.owner_can_release (observed.settlement request) then
+    active.filter (· != native_write_id request)
+  else active
 
 def execute_owned_write (exchange : Exchange) (native : NativeOperations) (registry : ConnectionRegistry)
     (active : List NativeWrite) (request : TransactionRequest) :

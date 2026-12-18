@@ -1,11 +1,11 @@
 import Lean.Data.Json.FromToJson
-import LocalDatabase
+import DatabaseSolutionSteps
 import Intake
 import ForegroundTransactions
 
 namespace Anechoic.AnechoicLoad.StageSql
 
-open Anechoic.LocalDatabase (SqlStatement TransactionRequest TransactionObservation classify_transaction)
+open Anechoic.LocalDatabase (SqlStatement TransactionRequest TransactionObservation)
 open Anechoic.Foreground (ProjectDatabase)
 open Lean (Json toJson)
 
@@ -82,20 +82,19 @@ inductive ReleaseSettlement where
   | retain_reservation | retired | aborted
   deriving DecidableEq
 
-def StagingRelease.settle (release : StagingRelease) (observed : TransactionObservation) :
-    ReleaseSettlement :=
-  match classify_transaction release.transaction observed, observed with
-  | some (.ok _), .committed _ => .retired
-  | some (.error _), .aborted .. => .aborted
-  | _, _ => .retain_reservation
-
 def settle_generation_release (runtime : RuntimeState) (release : StagingRelease)
     (observation : TransactionObservation) : Option (RuntimeState × ReleaseSettlement) := do
   if runtime.config.map BootInput.scope != some release.scope ||
       runtime.stagingRelease != some (release.generation, release.transaction.transaction_id) then none
   else
-    let outcome := release.settle observation
-    let next := if outcome == .retain_reservation then runtime else { runtime with stagingRelease := none }
+    let observed := observation.settlement release.transaction
+    let outcome := match observed with
+      | some .succeeded => ReleaseSettlement.retired
+      | some .failed => .aborted
+      | some .unknown | none => .retain_reservation
+    let next := if FormalSpec.Api.owner_can_release observed then
+      { runtime with stagingRelease := none }
+    else runtime
     some (next, outcome)
 
 end Anechoic.AnechoicLoad.StageSql

@@ -1,6 +1,6 @@
 import PilotGuarantees
 import ModelEngineFixtures
-import BehaviorTraits.end_failed_invocations_without_retry_or_fallback
+import Policies.end_failed_invocations_without_retry_or_fallback
 import BehaviorTraits.use_declared_model
 
 open Anechoic.Programmatic FormalSpec ModelCompiler ModelEngineFixtures

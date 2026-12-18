@@ -1,4 +1,5 @@
 import LocalDatabase
+import BehaviorTraits.retain_ownership_until_matching_settlement
 
 namespace Anechoic.LocalDatabase
 
@@ -70,5 +71,13 @@ def require_transaction (exchange : Exchange) (request : TransactionRequest) :
     Except (CallError Fault) Unit := do
   require_connection exchange request.connection
   require_transaction_id request.transaction_id
+
+def TransactionObservation.settlement (observed : TransactionObservation)
+    (request : TransactionRequest) : Option Api.Settlement :=
+  (classify_transaction request observed).map fun result =>
+    match observed, result with
+    | .missing_reply _, _ => .unknown
+    | _, .ok _ => .succeeded
+    | _, .error _ => .failed
 
 end Anechoic.LocalDatabase

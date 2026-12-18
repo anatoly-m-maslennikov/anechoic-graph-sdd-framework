@@ -24,16 +24,15 @@ structure CorrelatedReply (Reply : Type) where
   exchange_id : String
   reply : Reply
 
-inductive BackendObservation (Reply : Type) where
-  | not_dispatched
-  | terminal_unavailable
-  | received (receipt : CorrelatedReply Reply)
+abbrev BackendObservation (Reply : Type) := Api.ForwardObservation (CorrelatedReply Reply)
 
 def McpContext.valid (context : McpContext) : Bool :=
   !context.project_folder.trimAscii.isEmpty && !context.session_id.trimAscii.isEmpty
 
-def CorrelatedReply.matches {Payload : Type} (receipt : CorrelatedReply Payload) (context : McpContext) (exchange_id : String) : Bool :=
-  receipt.context == context && receipt.exchange_id == exchange_id
+def CorrelatedReply.accept (receipt : CorrelatedReply Payload) (context : McpContext)
+    (exchange_id : String) : Option Payload :=
+  let observation : Api.ReplyObservation Payload := ⟨receipt.exchange_id, receipt.reply⟩
+  observation.accept exchange_id (fun _ => receipt.context == context)
 
 def McpBackendTarget.matches (target : McpBackendTarget) (context : McpContext) : Bool :=
   target.project_folder == context.project_folder &&
@@ -49,22 +48,21 @@ def forward_catalog (target : McpBackendTarget) (context : McpContext) (exchange
     GatewayReply (List FormalToolDescriptor) :=
   if !context.valid || exchange_id.trimAscii.isEmpty then .error (.invalid_input "Invalid MCP context")
   else if !target.matches context then .error (.invalid_input "Invalid Project target")
-  else match read target.catalog_request with
-    | .received receipt =>
-      if receipt.matches context exchange_id then receipt.reply.map Prod.snd
-      else .error (.internal_error .catalog_unavailable trace)
-    | .terminal_unavailable | .not_dispatched => .error (.internal_error .catalog_unavailable trace)
+  else
+    let unavailable : GatewayReply (List FormalToolDescriptor) :=
+      .error (.internal_error .catalog_unavailable trace)
+    (read target.catalog_request).deliver
+      (fun receipt => (receipt.accept context exchange_id).map (·.map Prod.snd)) unavailable unavailable
 
 def forward_invocation (target : McpBackendTarget) (request : McpRequest) (exchange_id trace : String)
     (send : InvokeRequest → BackendObservation InvocationReply) : InvocationReply :=
   if !request.context.valid || exchange_id.trimAscii.isEmpty || !lifecycle_tool_names.contains request.name then
     .failed (.invalid_input "Invalid MCP lifecycle invocation")
   else if !target.matches request.context then .failed (.invalid_input "Invalid Project target")
-  else match send (to_backend_invocation target request exchange_id) with
-    | .received receipt =>
-      if receipt.matches request.context exchange_id then receipt.reply
-      else .failed (.internal_error (.outcome_unknown exchange_id) trace)
-    | .terminal_unavailable => .failed (.internal_error (.outcome_unknown exchange_id) trace)
-    | .not_dispatched => .failed (.internal_error .transport_unavailable trace)
+  else
+    (send (to_backend_invocation target request exchange_id)).deliver
+      (fun receipt => receipt.accept request.context exchange_id)
+      (.failed (.internal_error .transport_unavailable trace))
+      (.failed (.internal_error (.outcome_unknown exchange_id) trace))
 
 end Anechoic.Programmatic.Endpoint.Stage1

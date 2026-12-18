@@ -21,7 +21,6 @@ Classify invalid input and internal errors
 
 Report invalid caller input as invalid_input and operational failure as
 internal_error with a trace. Use HTTP 400 and 500 at HTTP boundaries.
-Report skipped invalid Manifests as warnings under the builder Contract.
 
 ## Formal Claim
 

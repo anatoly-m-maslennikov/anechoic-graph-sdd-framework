@@ -167,6 +167,7 @@ the Solution rule against elapsed deadlines each retain their own scope.
 ### Policy Drafts
 
 - [AN-S-5847@1-draft · Classify invalid input and internal errors](../../01_draft/AN-S-5847@1-draft-SWE-POLICY--classify-invalid-input-and-internal-errors.md)
+- [AN-S-5850@1-draft · End failed invocations without retry or fallback](../../01_draft/AN-S-5850@1-draft-SWE-POLICY--end-failed-invocations-without-retry-or-fallback.md)
 
 ### Behavior Trait Drafts
 
@@ -178,12 +179,13 @@ the Solution rule against elapsed deadlines each retain their own scope.
 - [AN-S-5846@1-draft · Deliver every failure to the caller](../../01_draft/AN-S-5846@1-draft-SPEC-BEHAVIOR_TRAIT--deliver-every-failure-to-the-caller.md)
 - [AN-S-5848@1-draft · Derive status from errors](../../01_draft/AN-S-5848@1-draft-SPEC-BEHAVIOR_TRAIT--derive-status-from-errors.md)
 - [AN-S-5849@1-draft · Prove any declared idempotency](../../01_draft/AN-S-5849@1-draft-SPEC-BEHAVIOR_TRAIT--prove-any-declared-idempotency.md)
-- [AN-S-5850@1-draft · End failed invocations without retry or fallback](../../01_draft/AN-S-5850@1-draft-SPEC-BEHAVIOR_TRAIT--end-failed-invocations-without-retry-or-fallback.md)
 - [AN-S-5851@1-draft · Settle operations without elapsed deadlines](../../01_draft/AN-S-5851@1-draft-SPEC-BEHAVIOR_TRAIT--settle-operations-without-elapsed-deadlines.md)
 - [AN-S-5857@1-draft · Typed Errors](../../01_draft/AN-S-5857@1-draft-SPEC-BEHAVIOR_TRAIT--typed-errors.md)
 - [AN-S-5858@1-draft · Reply Correlation](../../01_draft/AN-S-5858@1-draft-SPEC-BEHAVIOR_TRAIT--reply-correlation.md)
 - [AN-S-5860@1-draft · Use Declared Model](../../01_draft/AN-S-5860@1-draft-SPEC-BEHAVIOR_TRAIT--use-declared-model.md)
 - [AN-S-5863@1-draft · Build on Runtime triggers](../../01_draft/AN-S-5863@1-draft-SPEC-BEHAVIOR_TRAIT--build-on-runtime-triggers.md)
+- [AN-S-5904@1-draft · Report skipped Manifests](../../01_draft/AN-S-5904@1-draft-SPEC-BEHAVIOR_TRAIT--report-skipped-manifests.md)
+- [AN-S-5903@1-draft · Retain ownership until matching settlement](../../01_draft/AN-S-5903@1-draft-SPEC-BEHAVIOR_TRAIT--retain-ownership-until-matching-settlement.md)
 
 The broader Static and QA Policy Atoms mix source evidence rules and
 behavioral evidence. Their revision history and configured checks stay
