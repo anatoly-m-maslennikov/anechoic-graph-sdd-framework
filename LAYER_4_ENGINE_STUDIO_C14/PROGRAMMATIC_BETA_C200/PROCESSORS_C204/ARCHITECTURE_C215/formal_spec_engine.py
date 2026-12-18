@@ -1,6 +1,6 @@
 """Select the checked Formal Specs for the published Endpoint identities."""
 
-from collections import deque
+from collections import defaultdict, deque
 
 
 class RejectedSpec(ValueError):
@@ -14,7 +14,10 @@ def compile_formal_specs(model, project, components, endpoints, declarations, ch
         if rule["id"] == "endpoint_manifest" and rule["scope"] == "project"
         and "Formal Contract" in rule["sections"]
     ]
-    active = {row["source"]: row for row in declarations if row["status"] == "active"}
+    active = defaultdict(list)
+    for row in declarations:
+        if row["status"] == "active":
+            active[row["source"]].append(row)
     identities = {(row["owner"], row["name"]): identifier for identifier, row in endpoints.items()}
     principals = {identifier: row["name"] for identifier, row in components.items()}
     if project is not None:
@@ -28,10 +31,12 @@ def compile_formal_specs(model, project, components, endpoints, declarations, ch
                          "diagnostic": diagnostic})
 
     for identifier, endpoint in endpoints.items():
-        atom = active.get(endpoint["source"])
+        matches = active.get(endpoint["source"], [])
+        atom = matches[0] if len(matches) == 1 else None
         if (
             len(templates) != 1
             or atom is None
+            or endpoint["owner"] not in principals
             or atom.get("template") != "endpoint_manifest"
             or atom.get("identity") != {key: endpoint[key] for key in ("id", "owner", "name")}
         ):

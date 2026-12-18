@@ -2,7 +2,7 @@ import BehaviorTraits.report_skipped_manifests
 
 namespace CanonBuilder
 
-structure Declaration (Row : Type) where
+structure Declaration (Row : Type u) where
   id : String
   source : String
   requires : List String
@@ -16,7 +16,7 @@ structure RejectedDeclaration where
 def RejectedDeclaration.warning (rejected : RejectedDeclaration) : FormalSpec.Api.Warning :=
   (⟨rejected.source, s!"{rejected.id}: {rejected.reason}"⟩ : FormalSpec.Api.SkippedManifest).to_warning
 
-structure Selection (Row : Type) where
+structure Selection (Row : Type u) where
   rows : List (String × Row)
   rejected : List RejectedDeclaration
 

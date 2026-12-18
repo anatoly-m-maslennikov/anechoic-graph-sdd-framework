@@ -1,4 +1,6 @@
-import CanonBuilder
+import C214
+import ParentChildContracts
+import PeerContracts
 import EntryManifest
 import PipelineDataFlow
 
@@ -13,14 +15,93 @@ structure Basis where
 
 open CanonBuilder
 
+structure ReviewedContract where
+  contract : ContractEntry
+  formal_contract : String
+  formal_solution : Option String := none
+
+structure PublishedSpec where
+  source : String
+  owner : String
+  name : String
+  formal_contract : String
+  formal_solution : Option String
+  calls : List (EndpointRef × Option FormalSpec.AccessMode)
+
+structure CallSignature (call : CallDeclaration) (target : ContractEntry) : Type where
+  request : call.request = target.contract.input.parameters
+  reply : call.reply = target.contract.output
+
+structure SpecInput where
+  structure_pin : String
+  structure_rows : StructureBuilder.Candidate
+  limits : List ChildAccessLimit
+  exports : List ImportExport
+  check_signature : (call : CallDeclaration) → (target : ContractEntry) → Option (CallSignature call target)
+
+private def verify_identity (structure_rows : StructureBuilder.Candidate)
+    (entry : Declaration ReviewedContract) (spec : ReviewedContract) :
+    Except String StructureBuilder.Identity := do
+  let some (_, endpoint) := structure_rows.identities.rows.find? (·.1 == entry.id)
+    | throw "No published Endpoint for this Spec"
+  unless endpoint.kind == .endpoint && endpoint.name? == some spec.contract.ref.name &&
+      endpoint.parent == some spec.contract.ref.owner &&
+      (structure_rows.sources.find? (·.1 == entry.id)).map Prod.snd == some entry.source do
+    throw "Contract does not match the published Endpoint"
+  return endpoint
+
+private def admit_spec (input : SpecInput) (catalog : List (Declaration ReviewedContract))
+    (entry : Declaration ReviewedContract) (spec : ReviewedContract) : Except String (PublishedSpec × List String) := do
+  let _ ← verify_identity input.structure_rows entry spec
+  let rows := input.structure_rows.identities.rows
+  let parent_of := fun id => (rows.find? (·.1 == id)).bind (·.2.parent)
+  let some (_, owner) := rows.find? (·.1 == spec.contract.owner)
+    | throw "No published Component owns this Endpoint"
+  let some principal := owner.name? | throw "Published owner has no name"
+  unless spec.contract.contract.valid && !spec.formal_contract.trimAscii.isEmpty &&
+      spec.formal_solution.all (fun code => !code.trimAscii.isEmpty) do throw "Invalid Contract or Solution"
+  if owner.parent.isSome then
+    let [limit] := input.limits.filter (·.child == spec.contract.owner)
+      | throw "Expected one parent Access limit"
+    unless limit.admits parent_of spec.contract.owner spec.contract.access do
+      throw "Endpoint Access exceeds its parent limit"
+  unless peer_imports_compatible input.exports (.component principal) spec.contract.access do
+    throw "Import lacks a matching admitted provider"
+  let mut requires := entry.requires
+  for call in spec.contract.contract.calls do
+    let targets := catalog.filter fun target =>
+      target.checked.toOption.any fun candidate =>
+        candidate.contract.route == (call.target, call.mode) &&
+          (verify_identity input.structure_rows target candidate).isOk
+    let [target] := targets | throw "Expected one matching Endpoint Contract for the call"
+    let .ok destination := target.checked | throw "Missing checked call target"
+    unless call_admitted spec.contract destination.contract (.component principal) call &&
+        (input.check_signature call destination.contract).isSome do
+      throw "Call does not meet caller, Access, effect, or signature requirements"
+    requires := target.id :: requires
+  let calls := spec.contract.contract.calls.map (fun call => (call.target, call.mode))
+  return (⟨entry.source, spec.contract.owner, spec.contract.ref.name, spec.formal_contract, spec.formal_solution, calls⟩,
+    requires)
+
+private def check_spec (input : SpecInput) (catalog : List (Declaration ReviewedContract))
+    (entry : Declaration ReviewedContract) : Declaration PublishedSpec :=
+  let admission := match entry.checked with
+    | .ok spec => admit_spec input catalog entry spec
+    | .error reason => .error reason
+  match admission with
+  | .ok (body, requires) => ⟨entry.id, entry.source, requires, .ok body⟩
+  | .error reason => ⟨entry.id, entry.source, entry.requires, .error reason⟩
+
 structure Candidate where
   private mk ::
-  formal_specs : Selection Lean.Json
+  formal_specs : Selection PublishedSpec
   applied_hashes : List (String × String)
 
-def compile_declarations (entries : List (Declaration Lean.Json))
-    (applied : List (String × String)) : Candidate :=
-  ⟨select_declarations entries, applied⟩
+def compile_declarations (basis : Basis) (input : SpecInput) (entries : List (Declaration ReviewedContract))
+    (applied : List (String × String)) : Except BuildFailure Candidate := do
+  unless !input.structure_pin.isEmpty && input.structure_pin == basis.published_structure &&
+      input.structure_rows.basis.published_model == basis.published_model do throw .compile_failed
+  return ⟨select_declarations (entries.map (check_spec input entries)), applied⟩
 
 def Candidate.warnings (candidate : Candidate) : List Warning :=
   candidate.formal_specs.rejected.map RejectedDeclaration.warning
@@ -29,5 +110,8 @@ def access : Access where
   imports := [.db_adapter .ro, .db_adapter .rw]
   db.ro := canonInputs .architecture
   db.rw := canonOutputs .architecture ++ canonRecords
+
+def solution_type (_contract : IpcContract access) : Type 1 :=
+  (invocation : Invocation Basis) → BuildSolution invocation Candidate
 
 end FormalSpecBuilder

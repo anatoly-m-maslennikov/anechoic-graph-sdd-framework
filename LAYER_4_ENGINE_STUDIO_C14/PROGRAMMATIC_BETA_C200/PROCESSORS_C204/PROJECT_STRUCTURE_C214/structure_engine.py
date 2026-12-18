@@ -131,6 +131,11 @@ def compile_structure(model, declarations):
         if issue := _identity_issue(identity, template, rules, profiles):
             warn(source, issue)
             continue
+        carrier_parent = declaration.get("carrier_parent")
+        identity_parent = identity.get("owner" if template == "endpoint_manifest" else "parent")
+        if carrier_parent is not None and carrier_parent != identity_parent:
+            warn(source, "Carrier and Formal Identity parents differ")
+            continue
         groups[template].append({**identity, "source": source})
 
     projects = groups["project_manifest"]

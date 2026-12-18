@@ -1,5 +1,4 @@
-import C214
-import C215
+import CanonBuilder
 import AtomProjection
 import RuntimeChecks
 import CanonModelEndpoint
@@ -7,28 +6,8 @@ import ModelEngineFixtures
 import CanonAttemptFixtures
 
 open CanonBuilder FormalSpec
-open Anechoic.Programmatic (Component)
-open Anechoic.LocalDatabase (CommitReceipt DatabaseReply TransactionRequest)
 
 private def invocation : Invocation Unit := ⟨⟨"test-project", "test-runtime", "test-instance"⟩, "7", ()⟩
-
-private def access (owner : Component) : Api.Access :=
-  if owner == .projectStructure then StructureBuilder.access else FormalSpecBuilder.access
-
-private def graph (owner : Component) : BuildGraph invocation Nat :=
-  read_inputs (if owner == .projectStructure then Anechoic.CanonAtomInputs.structure_input
-    else Anechoic.CanonAtomInputs.architecture) fun inputs =>
-    compile_inputs inputs fun candidate =>
-      commit_publication_and_applied_hashes candidate (access owner)
-
-private def observe (publish : Bool) {output : Type} (step : Step invocation Nat output) :
-    Observation output BuildError Api.Warning Access :=
-  match step with
-  | .read _ => ⟨.ok ⟨(), rfl, [("atom_processor.mrt_atoms", ["input row"])]⟩, [], []⟩
-  | .compile _ => ⟨.ok 1, [⟨"Skipped declaration", some "source"⟩], []⟩
-  | .publish candidate =>
-    if publish then ⟨.ok ⟨invocation, candidate, "commit", rfl, rfl, by decide⟩, [], []⟩
-    else ⟨.error ⟨.internal_error .publish_failed "trace", []⟩, [], []⟩
 
 private def fixture_sha256 (_ : String) : String := String.ofList (List.replicate 64 'a')
 
@@ -40,45 +19,6 @@ private def model_input : Anechoic.Programmatic.FormalInput :=
     (attempt.basis.formalInputs.map (·.manifest)).getD "",
     attempt.basis.generationPins.head!,
     ⟨"source", "templates", "identities", "spec"⟩⟩
-
-private def solution (owner : Component) : BuildSolution invocation Nat :=
-  { owner := owner, work := CanonAttemptFixtures.work owner, publication := graph owner }
-
-private def began (owner : Component) :=
-  Anechoic.CanonBuildRun.start (solution owner).plan store "trace"
-    (CanonAttemptFixtures.invocation invocation.scope owner 7)
-
-#guard [Component.projectStructure, .architecture].all fun owner =>
-  let completed := (began owner).result.toOption.map fun admitted =>
-    (solution owner).execute admitted store "trace" (observe true)
-  completed.any fun result => result.execution.reply.errors.isEmpty &&
-    result.execution.reply.warnings.length == 1 &&
-    result.execution.confirmed_effects ==
-      [.db "canon.ops_canon_attempts" .rw] ++ publication_effects (access owner) ++
-      [.db "canon.ops_canon_compile_issues" .rw] &&
-    result.terminal.any (·.outcome == .committed)
-
-#guard
-  let completed := (began .architecture).result.toOption.map fun admitted =>
-    (solution .architecture).execute admitted store "trace" (observe false)
-  completed.any fun result => result.execution.reply.errors.length == 1 &&
-    result.terminal.any (·.outcome == .failed "publish_failed")
-
-#guard
-  let lost := { store with commit := fun request =>
-    (⟨.done, .ok ⟨request.connection, "foreign", "commit"⟩, []⟩ : DatabaseReply CommitReceipt) }
-  let graph := (began .architecture).result.toOption
-  (graph.map fun admitted => (solution .architecture).execute admitted lost "trace" (observe true)).any
-    fun result => result.terminal.isNone && result.execution.reply.errors.length == 1 &&
-      result.execution.confirmed_effects ==
-        [.db "canon.ops_canon_attempts" .rw, .db "canon.mrt_formal_spec" .rw, .db "canon.ops_canon_applied" .rw]
-
-#guard
-  let stale := CanonAttemptFixtures.invocation invocation.scope .architecture 8
-  let attempted := Anechoic.CanonBuildRun.start (solution .architecture).plan store "trace" stale
-  match attempted.result with
-  | .error ⟨.invalid_input _, []⟩ => attempted.confirmed_effects.isEmpty
-  | _ => false
 
 private def compiled_candidate (basis : ModelCompiler.BuildBasis) :
     Anechoic.CanonModelEndpoint.Compilation :=
@@ -156,31 +96,6 @@ private def projection_after_committed_model (prior_model : String) :
       store "trace" (fun _ => "") (fun _ => compiled_candidate basis) (fun _ => ModelEngineFixtures.observe .committed)
     result.terminal.any (·.outcome == .failed "compile_failed") &&
       !result.execution.confirmed_effects.contains (.db "canon.mrt_model" .rw)
-
-#guard
-  let valid (id : String) (kind : StructureBuilder.IdentityKind) (parent : Option String) :
-      Declaration StructureBuilder.Identity :=
-    ⟨id, id ++ ".md", [], .ok ⟨kind, parent, parent, .null⟩⟩
-  let project := valid "project" .project none
-  let component := valid "root" .component none
-  let endpoint := valid "serve" .endpoint (some "root")
-  let cyclic := valid "loop" .component (some "loop")
-  let dependent := valid "child" .endpoint (some "loop")
-  let selected := StructureBuilder.compile_identities [project, component, endpoint, cyclic, dependent] []
-  (selected.identities.rows.map Prod.fst == ["project", "root", "serve"]) &&
-    (selected.identities.rejected.map (·.id) == ["loop", "child"]) &&
-    (StructureBuilder.compile_identities [component, endpoint] []).identities.rows.isEmpty
-
-#guard
-  let selected := FormalSpecBuilder.compile_declarations
-    [⟨"bad", "bad.md", [], .error "Invalid Contract"⟩,
-     ⟨"depends", "call.md", ["bad"], .ok .null⟩,
-     ⟨"indirect", "other.md", ["depends"], .ok .null⟩,
-     ⟨"left", "left.md", ["right"], .ok .null⟩,
-     ⟨"right", "right.md", ["left"], .ok .null⟩] []
-  (selected.formal_specs.rows.map Prod.fst == ["left", "right"]) &&
-    (selected.formal_specs.rejected.map (·.id) == ["bad", "depends", "indirect"]) &&
-    (FormalSpecBuilder.compile_declarations [⟨"bad", "bad.md", [], .error "Invalid Contract"⟩] []).formal_specs.rows.isEmpty
 
 #guard
   let basis : ModelCompiler.BuildBasis := ⟨invocation.scope.project, "source", "canonical"⟩

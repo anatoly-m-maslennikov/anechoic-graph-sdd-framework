@@ -110,6 +110,11 @@ check_entry_manifest() {
     solution_type=
     identity_kind=endpoint
     case "$entry_kind" in
+        canon_builder)
+            signature_binder='(binding : FormalSpec.Api.IpcBinding)'
+            contract_args=binding
+            solution_type="$6.solution_type"
+            ;;
         database_endpoint)
             signature_binder='(binding : Anechoic.LocalDatabase.LocalBinding)'
             contract_args=binding
@@ -135,6 +140,9 @@ check_entry_manifest() {
         if [ "$entry_kind" = database_endpoint ]; then
             printf '%s\n' 'import DatabaseSolutionSignature'
         fi
+        if [ "$entry_kind" = canon_builder ]; then
+            printf '%s\n' 'import CanonStageFixtures'
+        fi
         cat "$scratch/entry_identity.lean" "$scratch/entry_contract.lean"
         if awk '$0 == "## Solution" { found = 1 } END { exit !found }' "$entry_source"; then
             extract_lean_section "$entry_source" '## Solution' "$scratch/entry_solution.lean"
@@ -144,10 +152,13 @@ check_entry_manifest() {
 
 def entrySolution := @_root_.$5
 example : entryIdentity = ⟨.$4, "$5", .${identity_kind}⟩ := rfl
-def expectedSolutionType $signature_binder : Type :=
+def expectedSolutionType $signature_binder :=
   $solution_type (entryContract $contract_args)
 EOF
                 printf '%s\n' 'run_cmd FormalSpec.check_exact_solution_type `entrySolution `expectedSolutionType'
+                if [ "$entry_kind" = canon_builder ]; then
+                    cat "$root/$7.lean"
+                fi
             fi
             printf '\n%s\n' 'run_cmd FormalSpec.check_endpoint_solutions (some entryIdentity.name)'
         else
@@ -387,12 +398,12 @@ printf '%s\n' 'PASS Runtime ownership, startup, and formal trigger discovery and
 set -- "$@" "$scratch/c201_project_readiness.lean"
 printf '%s\n' 'PASS typed bootstrap publication, watcher admission, and Project readiness'
 
-for module in CanonDeclarations CanonBuilder C214 C215; do
+for module in CanonDeclarations CanonBuilder C214 C215 CanonStageFixtures; do
     "$lean" -DwarningAsError=true -o "$scratch/$module.olean" "$module.lean"
     set -- "$@" "$module.lean"
 done
-check_entry_manifest "$project/PROCESSORS_C204/PROJECT_STRUCTURE_C214/01_draft/AN-S-5360@2-draft-SPEC-ENDPOINT_MANIFEST--compilestructure.md" c214_endpoint component_endpoint
-check_entry_manifest "$project/PROCESSORS_C204/ARCHITECTURE_C215/01_draft/AN-S-5361@2-draft-SPEC-ENDPOINT_MANIFEST--publishtobegraph.md" c215_endpoint component_endpoint
+check_entry_manifest "$project/PROCESSORS_C204/PROJECT_STRUCTURE_C214/01_draft/AN-S-5360@2-draft-SPEC-ENDPOINT_MANIFEST--compilestructure.md" c214_endpoint canon_builder projectStructure compileStructure StructureBuilder StructureBuilderChecks
+check_entry_manifest "$project/PROCESSORS_C204/ARCHITECTURE_C215/01_draft/AN-S-5361@2-draft-SPEC-ENDPOINT_MANIFEST--publishtobegraph.md" c215_endpoint canon_builder architecture publishToBeGraph FormalSpecBuilder FormalSpecBuilderChecks
 set -- "$@" "$scratch/c214_endpoint.lean" "$scratch/c215_endpoint.lean"
 
 c218_manifest="$project/TOOLS_C205/01_draft/AN-S-5325@2-draft-SPEC-COMPONENT_MANIFEST--declare-atom-revision-lifecycle-tools.md"

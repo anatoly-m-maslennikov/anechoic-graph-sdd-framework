@@ -79,6 +79,20 @@ theorem publication_requires_confirmed_effects {invocation : Invocation Basis}
         | _ => []) [] := by
   simp [commit_publication_and_applied_hashes, Graph.has_effect_evidence]
 
+def publication_matches (query : SqlStatement) (effects : List Access) :
+    BuildGraph invocation Candidate → Prop
+  | .call (.read actual_query) next =>
+    actual_query = query ∧ ∀ inputs, match next inputs with
+      | .call (.compile actual_inputs) compile_next =>
+        actual_inputs = inputs ∧ ∀ candidate, match compile_next candidate with
+          | .call (.publish actual_candidate) publish_next =>
+            actual_candidate = candidate ∧ ∀ receipt, match publish_next receipt with
+              | .finish actual_effects => actual_effects = effects
+              | _ => False
+          | _ => False
+      | _ => False
+  | _ => False
+
 def reply (build : BuildExecution) : BuildReply :=
   match build.reply.errors with
   | [] => { result := .success, warnings := build.reply.warnings }

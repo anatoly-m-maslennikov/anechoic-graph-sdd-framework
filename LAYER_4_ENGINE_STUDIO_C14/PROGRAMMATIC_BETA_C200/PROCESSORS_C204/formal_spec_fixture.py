@@ -9,7 +9,7 @@ import sys
 from formal_spec_engine import RejectedSpec
 
 
-def declare_endpoint(endpoint, dependency=None, *, wrong_solution=False):
+def declare_endpoint(endpoint, dependency=None, *, wrong_solution=False, callers=None, call_request=None):
     """Fixture authoring only. The checked call targets come from the Lean Contract."""
     call = ""
     calls = "  calls := []\n"
@@ -18,8 +18,11 @@ def declare_endpoint(endpoint, dependency=None, *, wrong_solution=False):
     if dependency is not None:
         owner, name = dependency
         target = f"⟨{json.dumps(owner)}, {json.dumps(name)}⟩"
-        call = f"  calls := [⟨{target}, {request}, {reply}⟩]\n"
+        call = f"  calls := [⟨{target}, {call_request or request}, {reply}, none⟩]\n"
         calls = f"  calls := [{target}]\n"
+    caller_rule = ".any_component" if callers is None else (
+        ".only [" + ", ".join(f".component {json.dumps(caller)}" for caller in callers) + "]"
+    )
     contract = (
         "namespace Contract\n"
         f"def access : Api.Access where\n{calls}"
@@ -28,7 +31,7 @@ def declare_endpoint(endpoint, dependency=None, *, wrong_solution=False):
         f"  output := {reply}\n"
         '  typed_errors := Reply.typed_errors (.invalid_input "Invalid fixture request")\n'
         "  side_effects := .none\n"
-        f"  caller := .any_component\n{call}"
+        f"  caller := {caller_rule}\n{call}"
         "end Contract\n"
     )
     solution_name = "wrong_endpoint" if wrong_solution else endpoint
@@ -72,7 +75,7 @@ class LeanFixture:
             "open Lean FormalSpec FormalSpec.Api\n"
             f"namespace {module}\n{contract}\n{solution or ''}\n"
             f"{check_solution}"
-            f"def entry : ContractEntry := ⟨{owner}, Contract.access, Contract.endpoint⟩\n"
+            f"def entry : ContractEntry := ⟨{owner}, Contract.access, Contract.endpoint, none⟩\n"
             f"#guard entry.contract.valid && entry.contract.input.endpoint == {name}\n"
             "#guard entry.contract.calls.all (fun call => entry.access.calls.contains call.target)\n"
             "#eval IO.println (Json.compress (toJson (entry.contract.calls.map fun call =>\n"
@@ -93,7 +96,7 @@ class LeanFixture:
             f"def selected : List CallDeclaration := {caller}.entry.contract.calls.filter (fun call =>\n"
             f"  call.target == ⟨{owner}, {name}⟩)\n"
             "#guard selected.length == 1\n"
-            f"def call := selected.headD ⟨⟨{owner}, {name}⟩, Unit, Unit⟩\n"
+            f"def call := selected.headD ⟨⟨{owner}, {name}⟩, Unit, Unit, none⟩\n"
             f"#guard call_admitted {caller}.entry {target}.entry (.component {json.dumps(principal)}) call\n"
             f"example : call.request = {target}.entry.contract.input.parameters := rfl\n"
             f"example : call.reply = {target}.entry.contract.output := rfl\n"

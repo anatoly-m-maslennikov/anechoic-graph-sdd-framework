@@ -10,11 +10,16 @@ from tempfile import TemporaryDirectory
 
 import duckdb
 
+BETA_SPEC = Path(__file__).resolve().parents[3] / "_anechoic_anechoic" / (
+    "LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/_SPEC/FORMAL_LEAN"
+)
+sys.path.insert(0, str(BETA_SPEC / "programmatic-beta-endpoints"))
 sys.path.insert(0, str(Path(__file__).resolve().parent / "PROJECT_STRUCTURE_C214"))
 sys.path.insert(0, str(Path(__file__).resolve().parent / "ARCHITECTURE_C215"))
 from formal_spec_engine import compile_formal_specs
 from formal_spec_fixture import LeanFixture, declare_endpoint
 from structure_engine import compile_structure
+from stage_one_ddl import definitions
 
 
 def digest(data):
@@ -31,13 +36,13 @@ def identity(source, template, **fields):
     return {"source": source, "template": template, "status": "active", "identity": fields}
 
 
-def compare_contracts(database, scratch, lean, model_basis, structure_basis):
-    verifier = Path(__file__).resolve().parents[3] / "_anechoic_anechoic" / (
-        "LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/_SPEC/FORMAL_LEAN/"
-        "programmatic-beta-endpoints/verify.sh"
-    )
+def compare_contracts(database, scratch, lean, model_basis, structure_basis, package=None):
+    verifier = BETA_SPEC / "programmatic-beta-endpoints/verify.sh"
     report = scratch / "compiled-contracts.json"
-    subprocess.run(["sh", verifier, lean, report], check=True)
+    command = ["sh", verifier, lean, report]
+    if package is not None:
+        command.append(package)
+    subprocess.run(command, check=True)
     compiled = json.loads(report.read_text())
 
     with duckdb.connect(str(database)) as connection:
@@ -68,14 +73,50 @@ def compare_contracts(database, scratch, lean, model_basis, structure_basis):
         return [{**row, "endpoint_id": endpoints[key]} for key, row in zip(compiled_keys, compiled, strict=True)]
 
 
+def formal_spec_controls(model, project, components, endpoints, declarations, compiler):
+    provider, caller = endpoints["EP2"], endpoints["EP3"]
+    good_provider = declare_endpoint(provider["name"], callers=[components[caller["owner"]]["name"]])
+    foreign_provider = declare_endpoint(provider["name"], callers=["Outside the Project"])
+    wrong_call = declare_endpoint(caller["name"], (provider["owner"], provider["name"]), call_request="Nat")
+
+    def with_specs(provider_spec, caller_spec=None):
+        overrides = {provider["source"]: provider_spec}
+        if caller_spec is not None:
+            overrides[caller["source"]] = caller_spec
+        return [{**row, **overrides.get(row["source"], {})} for row in declarations]
+
+    valid = with_specs(good_provider)
+    cases = [
+        ("matching peer call", valid, {"EP1", "EP2", "EP3"}, {}),
+        ("caller refused", with_specs(foreign_provider), {"EP1", "EP2"}, {"EP3": "call_admitted"}),
+        ("wrong request type", with_specs(good_provider, wrong_call), {"EP1", "EP2"}, {"EP3": "call.request"}),
+        ("duplicate active source", [*valid, next(row for row in valid if row["source"] == provider["source"])],
+         {"EP1"}, {"EP2": "does not match its published Endpoint", "EP3": "Unavailable Formal Spec"}),
+        ("foreign Identity at published source",
+         [{**row, "identity": {**row["identity"], "owner": "C999"}} if row["source"] == provider["source"] else row
+          for row in valid], {"EP1"}, {"EP2": "does not match its published Endpoint", "EP3": "Unavailable Formal Spec"}),
+    ]
+    receipts = []
+    for label, inputs, expected, failures in cases:
+        selected, warnings = compile_formal_specs(
+            model, project, components, endpoints, inputs, compiler.check_endpoint, compiler.check_call,
+        )
+        observed = {warning["endpoint_id"]: warning["diagnostic"] for warning in warnings}
+        assert set(selected) == expected and observed.keys() == failures.keys(), (label, selected, warnings)
+        assert all(message in observed[identifier] for identifier, message in failures.items()), (label, observed)
+        receipts.append({"case": label, "admitted": sorted(selected), "warnings": warnings})
+    return receipts
+
+
 def publish_formal_specs(database, scratch, lean, model_basis, structure_basis):
-    policy = Path(__file__).resolve().parents[3] / "_anechoic_anechoic" / (
-        "LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/_SPEC/FORMAL_LEAN/policy-library"
-    )
+    policy = BETA_SPEC / "policy-library"
     compiler = LeanFixture(lean, scratch / "project-spec-compiler", policy)
     with duckdb.connect(str(database)) as connection:
         (actual_model_basis, model_json), = connection.execute("SELECT basis, model FROM canon.mrt_model").fetchall()
-        (actual_structure_basis, project_json), = connection.execute("SELECT basis, identity FROM canon.mrt_project").fetchall()
+        (actual_structure_basis, project_model_basis, project_json), = connection.execute(
+            "SELECT basis, model_basis, identity FROM canon.mrt_project",
+        ).fetchall()
+        assert project_model_basis == model_basis
         model, project = json.loads(model_json), json.loads(project_json)
         components = {
             identifier: json.loads(raw)
@@ -106,12 +147,6 @@ def publish_formal_specs(database, scratch, lean, model_basis, structure_basis):
             warning["diagnostic"] for warning in warnings if warning["endpoint_id"] == "EP3"
         )
         connection.execute("BEGIN TRANSACTION")
-        connection.execute("""
-            CREATE TABLE canon.mrt_formal_spec (
-                endpoint_id VARCHAR PRIMARY KEY, model_basis VARCHAR NOT NULL,
-                structure_basis VARCHAR NOT NULL, spec JSON NOT NULL
-            )
-        """)
         if specs:
             connection.executemany("INSERT INTO canon.mrt_formal_spec VALUES (?, ?, ?, ?)", [
                 (identifier, model_basis, structure_basis, document(spec))
@@ -123,10 +158,11 @@ def publish_formal_specs(database, scratch, lean, model_basis, structure_basis):
             [model_basis, structure_basis],
         ).fetchall()}
         assert published == specs
-        return published, warnings
+        controls = formal_spec_controls(model, project, components, endpoints, declarations, compiler)
+        return published, warnings, controls
 
 
-def verify(model_path, lean=None):
+def verify(model_path, lean=None, package=None):
     model_text = model_path.read_text()
     model_hash = digest(model_text)
     model = json.loads(model_text)
@@ -171,14 +207,18 @@ def verify(model_path, lean=None):
                 CREATE SCHEMA atom_processor;
                 CREATE SCHEMA canon;
                 CREATE TABLE atom_processor.mrt_atoms (source VARCHAR PRIMARY KEY, manifest JSON NOT NULL);
-                CREATE TABLE canon.mrt_model (basis VARCHAR PRIMARY KEY, model JSON NOT NULL);
-                CREATE TABLE canon.mrt_resolved_templates (
-                    id VARCHAR PRIMARY KEY, basis VARCHAR NOT NULL, template JSON NOT NULL
-                );
-                CREATE TABLE canon.mrt_project (basis VARCHAR PRIMARY KEY, identity JSON NOT NULL);
-                CREATE TABLE canon.mrt_components (id VARCHAR PRIMARY KEY, basis VARCHAR NOT NULL, identity JSON NOT NULL);
-                CREATE TABLE canon.mrt_endpoints (id VARCHAR PRIMARY KEY, basis VARCHAR NOT NULL, identity JSON NOT NULL);
             """)
+            required_tables = {
+                "mrt_model", "mrt_resolved_templates", "mrt_project",
+                "mrt_components", "mrt_endpoints", "mrt_formal_spec",
+            }
+            owner_tables = {
+                name: ddl for owner, name, is_view, ddl in definitions(BETA_SPEC.parents[1])
+                if owner == "canon" and name in required_tables and not is_view
+            }
+            assert owner_tables.keys() == required_tables
+            for ddl in owner_tables.values():
+                connection.execute(ddl)
             connection.executemany(
                 "INSERT INTO atom_processor.mrt_atoms VALUES (?, ?)",
                 [(manifest["source"], document(manifest)) for manifest in roster],
@@ -213,7 +253,13 @@ def verify(model_path, lean=None):
             }
             structure_hash = digest(document([basis, project, components, endpoints]))
             connection.execute("BEGIN TRANSACTION")
-            connection.execute("INSERT INTO canon.mrt_project VALUES (?, ?)", [structure_hash, document(project)])
+            identity_basis = digest(document([
+                (row["source"], row["identity"]) for row in active if row["status"] == "active"
+            ]))
+            connection.execute(
+                "INSERT INTO canon.mrt_project (basis, model_basis, identity_basis, identity) VALUES (?, ?, ?, ?)",
+                [structure_hash, model_hash, identity_basis, document(project)],
+            )
             connection.executemany(
                 "INSERT INTO canon.mrt_components VALUES (?, ?, ?)",
                 [(key, structure_hash, document(row)) for key, row in components.items()],
@@ -235,6 +281,9 @@ def verify(model_path, lean=None):
                 ("unknown Endpoint owner", resolved_model,
                  [*active, identity("FX-S-109@1", "endpoint_manifest", id="EP5", name="Wrong owner", owner="C999")],
                  "FX-S-109@1"),
+                ("carrier owner disagrees with Endpoint Identity", resolved_model,
+                 [*active, {**identity("FX-S-126@1", "endpoint_manifest", id="EP8", name="Wrong carrier", owner="C213"),
+                            "carrier_parent": "C218"}], "FX-S-126@1"),
                 ("missing Endpoint owner", resolved_model,
                  [*active, identity("FX-S-112@1", "endpoint_manifest", id="EP7", name="Missing owner")], "FX-S-112@1"),
                 ("duplicate Endpoint identity", resolved_model,
@@ -260,22 +309,25 @@ def verify(model_path, lean=None):
 
         with duckdb.connect(str(database), read_only=True) as reader:
             assert reader.execute("SELECT basis FROM canon.mrt_model").fetchall() == [(model_hash,)]
-            assert reader.execute("SELECT basis FROM canon.mrt_project").fetchall() == [(structure_hash,)]
+            assert reader.execute("SELECT basis, model_basis, identity_basis FROM canon.mrt_project").fetchall() == [
+                (structure_hash, model_hash, identity_basis),
+            ]
             assert reader.execute("SELECT id, basis FROM canon.mrt_endpoints ORDER BY id").fetchall() == [
                 (key, structure_hash) for key in sorted(endpoints)
             ]
         contract_comparison = None
-        formal_specs, formal_spec_warnings = None, None
+        formal_specs, formal_spec_warnings, spec_controls = None, None, None
         if lean is not None:
             contract_comparison = compare_contracts(
-                database, Path(directory), lean, model_hash, structure_hash,
+                database, Path(directory), lean, model_hash, structure_hash, package,
             )
-            formal_specs, formal_spec_warnings = publish_formal_specs(
+            formal_specs, formal_spec_warnings, spec_controls = publish_formal_specs(
                 database, Path(directory), lean, model_hash, structure_hash,
             )
     return {
         "model_basis": model_hash,
         "structure_basis": structure_hash,
+        "identity_basis": identity_basis,
         "project": project,
         "components": components,
         "endpoints": endpoints,
@@ -285,6 +337,7 @@ def verify(model_path, lean=None):
         "contract_comparison": contract_comparison,
         "formal_specs": formal_specs,
         "formal_spec_warnings": formal_spec_warnings,
+        "formal_spec_controls": spec_controls,
     }
 
 
@@ -293,8 +346,9 @@ def main():
     parser.add_argument("model", type=Path, help="JSON export produced by the Lean Model verifier")
     parser.add_argument("receipt", type=Path, help="New file for the verified Model and Structure basis")
     parser.add_argument("--lean", type=Path, help="Compare the compiled Endpoint Contracts after publishing Structure")
+    parser.add_argument("--package", type=Path, help="Verified C213 package for the Lean checks")
     args = parser.parse_args()
-    result = verify(args.model, args.lean.resolve() if args.lean else None)
+    result = verify(args.model, args.lean.resolve() if args.lean else None, args.package)
     with args.receipt.open("x") as output:
         json.dump(result, output, indent=2)
         output.write("\n")
