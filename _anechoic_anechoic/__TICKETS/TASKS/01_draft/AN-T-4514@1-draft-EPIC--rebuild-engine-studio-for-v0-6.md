@@ -27,7 +27,17 @@ Map Programmatic Beta Studio from the compiled Model, Project Structure, and For
 
 1. **MVP.** Finish the DB Server and DB Adapter from the existing database work. Start on the prebuilt Canonical Model, then wire the ANECHOIC Loader and the initial Atom projection. Add the Model, Structure, and Formal Spec builders in that order. Verify their published outputs before wiring the Atom Revision Lifecycle Tools, Backend API, and MCP.
 
-   Include Engine Runtime startup, the shared watcher, and File Adapter access needed by this slice. In a local disposable Project, create or open the database, stage the initial carriers, and verify the builder handoff. Use MCP through the Backend to create and edit a Draft and change its Status. Verify the file changes, staged rows, and refusal with unchanged files.
+   Include Engine Runtime startup, the shared watcher, and File Adapter access needed by this slice. In a local disposable Project, create or open the database, stage the initial carriers, and verify the builder handoff. Use MCP through the Backend to create and edit a Draft and change its Status. Verify the file changes and projected rows.
+
+   Finish the normal path first. Verify the expected Atom and Relation rows
+   with known valid inputs, including an incremental edit and a Model change
+   that arrives during a build. Let the running build finish and process the
+   newer inputs in one queued build.
+
+   Fix defects observed in this flow in the step that caused them. Defer
+   safeguards for hypothetical defects, including the proposed C217 check
+   for paths with no recorded outcome. The roadmap retains the separate
+   Contract verification work.
 
 2. **Remaining Beta Studio.** Bring in the Components and Endpoints outside the MVP, including the remaining projection and analysis work, Implementation Loader, Component and Spec Bind tools, and IWE Console.
 
@@ -209,4 +219,4 @@ Read back staging rows, issues, and attempt outcomes. Check the same committed s
 
 - Each v0.6 Component and Endpoint in scope has a verified declaration and an exact source binding or an explicit implementation gap. Every bound region has an owner. Lean, source checks, and execution controls provide evidence for the claimed behavior.
 - The C211 decision records the source and fixture evidence for reuse or a fresh implementation. The selected loader passes the shared fixture set and writes only its declared staging and operational records.
-- Record evidence against each stage. The MVP is complete when the local builder chain and the subsequent MCP lifecycle flow pass. Verify the remaining Studio scope separately.
+- Record the successful local MVP flow from startup through the builder chain and MCP lifecycle tools, with file and database readback. Verify the remaining Studio scope separately.
