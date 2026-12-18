@@ -9,7 +9,7 @@ def resourceSettingsFixture : ResourceSettingsRead :=
 def resourceRuntime : Option RuntimeState := run shipped startupInput {} bootstrapReady
 
 def resourceAfterReload : Option RuntimeState :=
-  run shipped startupInput {} (bootstrapReady ++ [.activateManifest manifestCommit])
+  run shipped startupInput {} (bootstrapReady ++ [.acceptManifest manifestCommit])
 
 def resourcesAfterRestart : Option RuntimeState :=
   let admitted := { startupInput with

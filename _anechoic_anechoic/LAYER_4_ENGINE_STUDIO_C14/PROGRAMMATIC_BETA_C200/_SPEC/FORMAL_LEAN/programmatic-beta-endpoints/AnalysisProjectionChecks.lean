@@ -161,11 +161,11 @@ example :
     let reload : ManifestCommit :=
       ⟨testScope, .processors, startup.manifest, "new-manifest", stagedForeground.generation, "manifest-commit"⟩
     let settlesAfterReload := do
-      let next ← activateManifest stagedRuntime reload
+      let next ← acceptManifest stagedRuntime reload
       let receipt ← foregroundPublication next stagedForeground bootRequest bootCommit
       let ready ← commitForeground next receipt
       pure (ready.apiReady, ready.config.map BootInput.manifest, ready.bootstrapManifest)
-    let reloaded := (activateManifest stagedRuntime reload).getD {}
+    let reloaded := (acceptManifest stagedRuntime reload).getD {}
     let wrong := { bootRequest with manifest := reload.manifest }
     settlesAfterReload = some (true, some reload.manifest, some startup.manifest) ∧
     foregroundPublication reloaded stagedForeground wrong { bootCommit with request := wrong } = none ∧

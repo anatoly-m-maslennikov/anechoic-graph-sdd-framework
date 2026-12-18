@@ -125,26 +125,6 @@ def start_watcher_after_basis (registry : ServingRegistry) (installed : Installe
       startupStructure := basis.structure_basis }
     startOwnedWatcher registry installed boot ready watcher_id
 
--- Engine Runtime calls Atom and Relation Projection after the ANECHOIC Loader
--- commits its initial foreground STG batch. Projection returns its receipt
--- after committing the first queryable Atoms for that Project.
--- Engine Runtime records that receipt in Project state. API Backend reads it
--- through project_readiness for the same Project. GET /health checks the service.
--- Compare Current and Last handled hashes after the bootstrap projection.
--- Queue changed builders. Model reads the committed Atom projection.
--- After a Model change commits, queue Structure and Formal Spec in that order.
--- Run both even when their own formal-section hashes are unchanged.
--- When the effective Model and Templates basis changes, keep the admitted
--- STG generation available and queue C217 against the new basis.
--- Start Structure and Formal Spec from the matching C217 publication.
--- Finish the current chain before dispatching a newer queued Model build.
--- A later C211 staging generation can queue while this build settles.
--- Apply a queued Project Manifest change after the running chain finishes.
--- Use each newer complete input to update the one pending automatic build.
--- When the current chain finishes, run the pending build once on those inputs.
--- Hold one published Atom projection throughout the Canon build.
--- If Structure fails, publish queued Atoms using the Model that C213 committed.
--- Keep the admitted STG snapshot readable under its C211 receipt until refresh settles.
 structure c201_committed_foreground where
   private mk ::
   dispatch_state : RuntimeState

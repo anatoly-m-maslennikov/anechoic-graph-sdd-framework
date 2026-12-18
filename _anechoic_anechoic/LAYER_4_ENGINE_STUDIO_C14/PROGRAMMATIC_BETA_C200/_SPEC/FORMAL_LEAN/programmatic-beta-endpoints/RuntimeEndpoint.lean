@@ -34,6 +34,7 @@ inductive OwnerEffect where
   | stop_owned_project
   | discover_formal_triggers
   | dispatch_formal_trigger
+  | accept_manifest_reload
   deriving DecidableEq
 
 structure Contract (permissions : Api.Access := access) extends Api.IpcContract permissions where

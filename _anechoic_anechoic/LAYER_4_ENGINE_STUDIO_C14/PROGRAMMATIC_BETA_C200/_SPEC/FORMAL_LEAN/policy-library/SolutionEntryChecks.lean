@@ -33,8 +33,10 @@ end Contract
 
 namespace Solution
 
+private def write_helper : Unit := ()
+
 @[solution_function] def read : Unit := ()
-@[solution_function] def write : Unit := ()
+@[solution_function] def write : Unit := write_helper
 @[solution_function] def health : Unit := ()
 
 @[imports] def read.imports : SolutionImports := []
@@ -43,12 +45,14 @@ namespace Solution
 end Solution
 
 run_cmd FormalSpec.check_endpoint_solutions
-run_cmd FormalSpec.check_solution_imports ``Solution.read "read"
-run_cmd FormalSpec.check_solution_imports ``Solution.write "write"
+run_cmd do
+  FormalSpec.check_solution_imports ``Solution.read "read"
+  FormalSpec.check_solution_imports ``Solution.write "write"
 
-example : Solution.read.imports.within access = true := by decide
-example : Solution.write.imports.within access = false := by decide
-example : Solution.write.imports.within { imports := [.module "Fixture"] } = true := by decide
+example :
+    Solution.read.imports.within access = true ∧
+    Solution.write.imports.within access = false ∧
+    Solution.write.imports.within { imports := [.module "Fixture"] } = true := by decide
 
 def importedSupport : ImportedSupportingEndpoint Solution.write.imports access where
   contract := {
@@ -60,6 +64,16 @@ def importedSupport : ImportedSupportingEndpoint Solution.write.imports access w
 
 example : Api.ImportPermission.module importedSupport.contract.module_name ∉
     Solution.read.imports := by decide
+
+namespace Mislabelled
+
+@[solution_function] def helper : Unit := ()
+
+end Mislabelled
+
+/-- error: Solution function Mislabelled.helper has no matching Contract Endpoint -/
+#guard_msgs in
+run_cmd FormalSpec.check_endpoint_solutions
 
 /-- error: Solution Solution.health requires an imports definition Solution.health.imports -/
 #guard_msgs in

@@ -32,8 +32,8 @@ def bind_model_digest (sha256 : String → String) (candidate : ValidatedCandida
   else throw "The applicable Model SHA-256 is invalid"
 
 private def observe_step (sha256 : String → String) (trace : String)
-    (observe : {output : Type} → Option SqlStatement → Endpoint output → StepResult output)
-    (endpoint : Endpoint output) : StepResult output :=
+    (observe : {output : Type} → Option SqlStatement → BuildStep output → StepResult output)
+    (endpoint : BuildStep output) : StepResult output :=
   match endpoint with
   | .read_model_inputs basis => observe (some CanonAtomInputs.model) (.read_model_inputs basis)
   | .compile basis active =>
@@ -73,7 +73,7 @@ private def diagnostics (report : Report (CallError BuildFailure) ManifestWarnin
 structure ModelCompletion extends Completion (CallError BuildFailure) ManifestWarning where
   runtime_commit : Option FormalReceipt
 
-private def observe_publication {output : Type} (observed : Option String) (endpoint : Endpoint output)
+private def observe_publication {output : Type} (observed : Option String) (endpoint : BuildStep output)
     (result : output) : Option String :=
   match endpoint with
   | .publish .. => some result.committed_candidate.model_hash
@@ -83,9 +83,9 @@ private def observe_publication {output : Type} (observed : Option String) (endp
 def build_model (input : FormalInput) (attempt_id : String) (basis : ModelCompiler.BuildBasis)
     (template_basis : String) (admitted : Admission (plan input.scope attempt_id basis template_basis))
     (store : Store) (trace : String) (sha256 : String → String)
-    (observe : {output : Type} → Option SqlStatement → Endpoint output → StepResult output) :
+    (observe : {output : Type} → Option SqlStatement → BuildStep output → StepResult output) :
     ModelCompletion :=
-  let perform := fun {output : Type} (endpoint : Endpoint output) =>
+  let perform := fun {output : Type} (endpoint : BuildStep output) =>
     let step := observe_step sha256 trace observe endpoint
     (⟨step.result, step.warnings, []⟩ : Observation output (CallError BuildFailure) ManifestWarning Access)
   let graph := publication_graph basis attempt_id .build_model

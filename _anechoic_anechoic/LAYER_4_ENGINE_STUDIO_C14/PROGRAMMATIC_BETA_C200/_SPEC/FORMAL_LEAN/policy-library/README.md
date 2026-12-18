@@ -119,6 +119,16 @@ namespace, with one matching function per Endpoint. A standalone
 Endpoint Manifest can use its existing `entryContract` binding.
 Endpoints can also have a Contract alone.
 
+A **Solution helper** is an ordinary Lean definition used by a Solution.
+Use `private def` when only that module uses it. A helper has no Endpoint
+registration or `@[solution_function]` marker. Its actions remain part of
+the calling Endpoint's Solution and use that Endpoint's declared Access.
+
+Declare a separate Endpoint when a caller enters through its own
+Contract. This includes a sub-endpoint declared in the hierarchy or an
+imported Endpoint owned by another Component. Declare the corresponding
+call or import in the caller's Access.
+
 The nine C202 and C209 Draft Endpoints require a Solution. The verifier
 checks each annotated function against its Contract's request and reply
 types. It keeps the server registry and native operations in the Solution

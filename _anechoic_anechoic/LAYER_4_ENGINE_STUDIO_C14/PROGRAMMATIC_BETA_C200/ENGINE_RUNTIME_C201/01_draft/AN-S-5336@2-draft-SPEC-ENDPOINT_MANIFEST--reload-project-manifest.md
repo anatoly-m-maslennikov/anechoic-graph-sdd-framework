@@ -19,15 +19,16 @@ reload_project_manifest
 
 ## Purpose
 
-Apply committed Project Manifest settings.
+Accept committed Project Manifest settings for the serving Project.
 
 ## Identity
 
 ```lean
-import RuntimeEntries
-import ErrorPolicy
+import C201
 
-open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
+open FormalSpec Anechoic.Programmatic
+open Anechoic.Programmatic.Endpoint (EntryIdentity)
+open Anechoic.Programmatic.RuntimeManifestReload
 
 def entryIdentity : EntryIdentity := ⟨.engineRuntime, "reload_project_manifest", .endpoint⟩
 ```
@@ -35,12 +36,15 @@ def entryIdentity : EntryIdentity := ⟨.engineRuntime, "reload_project_manifest
 ## Contract
 
 ```lean
-def entryContract : Contract := reload_project_manifest
+def entryContract (binding : Api.IpcBinding) : RuntimeEndpoint.Contract :=
+  Anechoic.Programmatic.RuntimeManifestReload.contract binding
 ```
 
 ## Solution
 
 ```lean
-def entrySolution : Option (List Step) :=
-  (runtimeEntries.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
+@[solution_function]
+def reload_project_manifest (state : RuntimeState) (receipt : ManifestCommit) :
+    RuntimeEndpoint.Reply AcceptedReload :=
+  accept_committed_reload state receipt
 ```

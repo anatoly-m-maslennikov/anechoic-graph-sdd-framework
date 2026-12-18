@@ -18,7 +18,7 @@ def candidate : ValidatedCandidate :=
   ⟨⟨[("Atom", .str "compiled")], [("component_manifest", .str "resolved")]⟩, "model", [("manifest", "hash")]⟩
 
 def observe (scenario : Scenario) :
-    {output : Type} → Endpoint output → StepResult output
+    {output : Type} → BuildStep output → StepResult output
   | _, .read_model_inputs invoked =>
     match scenario with
     | .read_failure failure => ⟨.error ⟨.internal_error (.database failure) "read trace", []⟩, []⟩

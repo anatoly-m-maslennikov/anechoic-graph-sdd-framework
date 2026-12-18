@@ -46,11 +46,10 @@ structure RuntimeState where
   archivePin : Option String := none
   foreground : Option ForegroundReceipt := none
   formalBuild : FormalBuild := .idle
-  formalBuildSuperseded : Bool := false
   formalJobs : List String := []
   activeBasis : Option FormalBasis := none
   activeManifest : Option String := none
-  manifestPublication : Option ManifestCommit := none
+  committedManifest : Option ManifestCommit := none
   implementation : Option ImplementationStart := none
   deriving DecidableEq, Repr
 
@@ -80,15 +79,10 @@ def RuntimeState.activeModel (state : RuntimeState) : Option String :=
 def RuntimeState.projectionModel (state : RuntimeState) : Option String :=
   state.publishedModel.orElse fun _ => state.activeModel
 
-/-- Runtime uses this after the admitted leaf settles or queue reconciliation proves no leaf is in flight. -/
-def RuntimeState.releaseSupersededFormal (state : RuntimeState) : RuntimeState :=
-  if state.formalBuildSuperseded then
-    { state with formalBuild := .idle, formalBuildSuperseded := false }
-  else state
-
-private def advanceFormal (state : RuntimeState) (next : FormalBuild) : RuntimeState :=
-  if state.formalBuildSuperseded then state.releaseSupersededFormal
-  else { state with formalBuild := next }
+private def apply_manifest_when_idle (state : RuntimeState) : RuntimeState :=
+  match state.formalBuild, state.config, state.committedManifest with
+  | .idle, some boot, some receipt => { state with config := some { boot with manifest := receipt.manifest } }
+  | _, _, _ => state
 
 inductive RuntimeEvent where
   | loadBootstrap (boot : BootInput)
@@ -107,7 +101,7 @@ inductive RuntimeEvent where
   | discardStaleFormal (basis : FormalBasis) (observed : FormalActivationInputs)
   | rejectFormal (input : FormalInput) (error : String)
   | startImplementation (receipt : ImplementationStart)
-  | activateManifest (receipt : ManifestCommit)
+  | acceptManifest (receipt : ManifestCommit)
   | stopProject (scope : RuntimeScope)
   deriving DecidableEq, Repr
 
@@ -192,7 +186,6 @@ def beginFormal (state : RuntimeState) (input : FormalInput)
   let boot ← state.config
   let build := start.getD (.modelNext input)
   let active := state.activeBasis.filter (fun basis => basis.input.scope == input.scope &&
-    state.activeManifest == some input.manifest &&
     basis.input.hashes.modelManifests == input.hashes.modelManifests &&
     basis.input.hashes.templates == input.hashes.templates)
   let compatible := match build with
@@ -216,22 +209,17 @@ def beginFormal (state : RuntimeState) (input : FormalInput)
       build.input == some input && compatible then
     some { state with
       formalBuild := build
-      formalBuildSuperseded := false
       formalJobs := input.invocationId :: state.formalJobs }
   else none
 
-def activateManifest (state : RuntimeState) (receipt : ManifestCommit) : Option RuntimeState := do
+def acceptManifest (state : RuntimeState) (receipt : ManifestCommit) : Option RuntimeState := do
   let boot ← state.config
+  let prior := (state.committedManifest.map (·.manifest)).getD boot.manifest
   if state.stage == .anechoicRunning && receipt.scope == boot.scope &&
-      receipt.publisher == .processors && receipt.previousManifest == boot.manifest &&
-      !receipt.manifest.isEmpty && receipt.manifest != boot.manifest && !receipt.tablesCommit.isEmpty &&
+      receipt.publisher == .processors && receipt.previousManifest == prior &&
+      !receipt.manifest.isEmpty && receipt.manifest != prior && !receipt.tablesCommit.isEmpty &&
       state.anechoicPin == some receipt.anechoicGeneration then
-    some { state with
-      config := some { boot with manifest := receipt.manifest }
-      manifestPublication := some receipt
-      formalBuildSuperseded := match state.formalBuild with
-        | .idle | .staged _ => false
-        | _ => true }
+    some (apply_manifest_when_idle { state with committedManifest := some receipt })
   else none
 
 /-- Admission selects the expected boot package and canonical source roots. -/
@@ -278,27 +266,29 @@ def step (installed : InstalledFramework) (admitted : BootInput) (state : Runtim
     match state.formalBuild with
     | .modelNext input =>
       if receipt.matches input .projectModel none none then
-        some (advanceFormal { state with publishedModel := some receipt.output } (.structureNext input receipt.output))
+        some { state with
+          publishedModel := some receipt.output
+          formalBuild := .structureNext input receipt.output }
       else none
     | _ => none
   | .commitStructure receipt =>
     match state.formalBuild with
     | .structureNext input model =>
       if receipt.matches input .projectStructure (some model) none then
-        some (advanceFormal state (.architectureNext input model receipt.output))
+        some { state with formalBuild := .architectureNext input model receipt.output }
       else none
     | _ => none
   | .commitArchitecture receipt =>
     match state.formalBuild with
     | .architectureNext input model structurePin =>
       if receipt.matches input .architecture (some model) (some structurePin) then
-        some (advanceFormal state (.staged ⟨input, model, structurePin, receipt.output⟩))
+        some { state with formalBuild := .staged ⟨input, model, structurePin, receipt.output⟩ }
       else none
     | _ => none
   | .activateFormal expected observed | .discardStaleFormal expected observed => do
     let boot ← state.config
     let .staged basis := state.formalBuild | none
-    if expected != basis || state.formalBuildSuperseded || !state.apiReady ||
+    if expected != basis || !state.apiReady ||
         observed.scope != boot.scope || observed.scope != basis.input.scope ||
         observed.manifest != boot.manifest || state.atomProjectionJob.isSome ||
         state.publishedAtomStage != some observed.generation ||
@@ -306,17 +296,17 @@ def step (installed : InstalledFramework) (admitted : BootInput) (state : Runtim
     else match event with
       | .activateFormal .. =>
         if observed.hashes == basis.input.hashes then
-          some { state with
+          some (apply_manifest_when_idle { state with
             activeBasis := some basis
             activeManifest := some observed.manifest
-            formalBuild := .idle }
+            formalBuild := .idle })
         else none
       | _ =>
-        if observed.hashes != basis.input.hashes then some { state with formalBuild := .idle }
+        if observed.hashes != basis.input.hashes then some (apply_manifest_when_idle { state with formalBuild := .idle })
         else none
   | .rejectFormal input error =>
     if state.formalBuild.input == some input && !error.isEmpty then
-      some { state with formalBuild := .idle, formalBuildSuperseded := false }
+      some (apply_manifest_when_idle { state with formalBuild := .idle })
     else none
   | .startImplementation receipt => do
     let watcher ← state.watcher
@@ -326,7 +316,7 @@ def step (installed : InstalledFramework) (admitted : BootInput) (state : Runtim
         !receipt.coverageCursor.isEmpty then
       some { state with implementation := some receipt }
     else none
-  | .activateManifest receipt => activateManifest state receipt
+  | .acceptManifest receipt => acceptManifest state receipt
   | .stopProject scope =>
     if state.config.map BootInput.scope == some scope then some { stage := .terminated, stoppedScope := some scope }
     else none

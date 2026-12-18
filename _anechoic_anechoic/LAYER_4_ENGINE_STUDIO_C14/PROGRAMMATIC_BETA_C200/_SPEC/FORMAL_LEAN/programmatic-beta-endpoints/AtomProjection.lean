@@ -9,7 +9,7 @@ def modelRefreshRequest (input : FormalInput) (model : String) : AtomProjectionR
 private def admits_model_refresh (state : RuntimeState) (request : AtomProjectionRequest) : Bool :=
   match state.formalBuild with
   | .structureNext input model =>
-    !state.formalBuildSuperseded && request == modelRefreshRequest input model
+    request == modelRefreshRequest input model
   | _ => false
 
 /-- A Canon refresh uses the retained Stage 1 generation while newer staging can continue. -/
@@ -74,7 +74,7 @@ inductive ProjectionAfterModel where
 def projectionAfterModel (state : RuntimeState) (previous : AtomProjectionCommit) : Option ProjectionAfterModel := do
   let .structureNext input model := state.formalBuild | none
   let source := previous.request
-  if state.formalBuildSuperseded || state.atomProjectionJob.isSome || !state.foregroundReadyFor input.scope ||
+  if state.atomProjectionJob.isSome || !state.foregroundReadyFor input.scope ||
       state.publishedAtoms != some previous.generation ||
       !acceptsAtomProjectionCommit source previous || source.scope != input.scope ||
       source.manifest != input.manifest || source.anechoicGeneration != input.anechoicGeneration then none
@@ -87,7 +87,7 @@ def suppliesCanonProjection (state : RuntimeState) (published : AtomProjectionCo
     state.publishedAtomStage == some request.anechoicGeneration &&
     state.config.any fun boot =>
     request.scope == boot.scope && request.manifest == boot.manifest &&
-      !state.formalBuildSuperseded && state.atomProjectionJob.isNone &&
+      state.atomProjectionJob.isNone &&
       match state.formalBuild with
       | .modelNext input =>
         input.manifest == request.manifest && input.anechoicGeneration == request.anechoicGeneration &&

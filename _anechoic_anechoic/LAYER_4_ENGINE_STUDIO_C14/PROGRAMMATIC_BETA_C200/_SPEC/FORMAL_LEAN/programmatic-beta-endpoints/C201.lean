@@ -5,3 +5,4 @@ import RuntimeStop
 import RuntimeStart
 import RuntimeHashDiscovery
 import RuntimeFormalDispatch
+import RuntimeManifestReload

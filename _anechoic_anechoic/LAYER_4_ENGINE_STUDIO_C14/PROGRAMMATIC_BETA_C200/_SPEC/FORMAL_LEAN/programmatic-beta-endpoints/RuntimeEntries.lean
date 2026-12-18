@@ -17,7 +17,7 @@ def runtimeEntries : List EndpointManifest := [
     [.bindExactScope, .readDataSnapshot, .manageQueue]⟩,
   ⟨activate_formal_basis, "Activate the compatible Model, Structure, and Architecture.",
     [.bindExactScope, .checkReceipts, .resolveActiveBasis]⟩,
-  ⟨reload_project_manifest, "Apply committed Project Manifest settings.",
+  ⟨reload_project_manifest, "Accept committed Project Manifest settings for the serving Project.",
     [.bindExactScope, .readDataSnapshot, .checkReceipts]⟩,
   ⟨request_data_rebuild, "Dispatch one registered data rebuild target.",
     [.bindExactScope, .rebuildNamedData, .manageQueue, .checkReceipts]⟩,

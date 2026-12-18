@@ -34,13 +34,13 @@ example : run shipped startupInput {} (startup ++ [.commitStaging { stagedForegr
 example : (run shipped startupInput {} (startup ++ [.commitStaging { stagedForeground with
     coveredPaths := ["atoms/revisions"], effects := [.renamed "atoms/old" "atoms/new", .removed "atoms/gone"] }])).bind
     RuntimeState.anechoicPin = some "anechoic-1" := by decide
-example : (run shipped startupInput {} (bootstrapReady ++ [.activateManifest manifestCommit])).bind RuntimeState.config =
+example : (run shipped startupInput {} (bootstrapReady ++ [.acceptManifest manifestCommit])).bind RuntimeState.config =
     some { startupInput with manifest := "manifest-2" } := by decide
-example : run shipped startupInput {} (bootstrapReady ++ [.activateManifest { manifestCommit with
+example : run shipped startupInput {} (bootstrapReady ++ [.acceptManifest { manifestCommit with
     tablesCommit := "" }]) = none := by decide
-example : run shipped startupInput {} (bootstrapReady ++ [.activateManifest { manifestCommit with
+example : run shipped startupInput {} (bootstrapReady ++ [.acceptManifest { manifestCommit with
     publisher := .engineRuntime }]) = none := by decide
-example : run shipped startupInput {} (bootstrapReady ++ [.activateManifest { manifestCommit with
+example : run shipped startupInput {} (bootstrapReady ++ [.acceptManifest { manifestCommit with
     anechoicGeneration := "stale" }]) = none := by decide
 example : run shipped startupInput {} (bootstrapReady ++ [.beginFormal formalInput,
     .commitModel { modelCommit with invocationId := "stale" }]) = none := by decide
@@ -50,10 +50,10 @@ example : (run shipped startupInput {} (bootstrapReady ++ [.beginFormal formalIn
     .rejectFormal formalInput "Model invalid"])).bind RuntimeState.activeModel = some "bootstrap" := by decide
 example : run shipped startupInput {} (bootstrapReady ++ [.beginFormal formalInput,
     .rejectFormal formalInput "Model invalid", .beginFormal formalInput]) = none := by decide
-example : run shipped startupInput {} (activeRuntime ++ [.activateManifest manifestCommit, .startImplementation implementationStart]) =
+example : run shipped startupInput {} (activeRuntime ++ [.acceptManifest manifestCommit, .startImplementation implementationStart]) =
     none := by decide
 example : (run shipped startupInput {} (activeRuntime ++ [.startImplementation implementationStart,
-    .activateManifest manifestCommit])).bind RuntimeState.activeBasis = some exampleFormalBasis := by decide
+    .acceptManifest manifestCommit])).bind RuntimeState.activeBasis = some exampleFormalBasis := by decide
 example : run shipped startupInput {} (activeRuntime ++ [.commitStaging implementationReceipt]) = none := by decide
 example : (run shipped startupInput {} (activeRuntime ++ [.startImplementation implementationStart,
     .commitStaging implementationReceipt])).bind RuntimeState.implementationPin = some "impl-1" := by decide

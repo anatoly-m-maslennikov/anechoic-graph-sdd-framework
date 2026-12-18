@@ -20,12 +20,12 @@ theorem solution_respects_db_scope (basis : BuildBasis) (attempt_id : String) :
       (fun {_} call => ∀ read ∈ call.required_reads, read ∈ execution_contract.access)
       (fun _ => True) := by
   simp [publication_graph, Solution.build_model, read_model_inputs, compile_model,
-    commit_model_templates_and_applied_hashes, Graph.respects, Endpoint.required_reads, execution_contract,
+    commit_model_templates_and_applied_hashes, Graph.respects, BuildStep.required_reads, execution_contract,
     Contract.access, Api.Access.database_reads]
 
 theorem solution_respects_contract_effects (basis : BuildBasis) (attempt_id : String) :
     (publication_graph basis attempt_id .build_model).respects
-      (fun {_} (_ : Endpoint _) => True)
+      (fun {_} (_ : BuildStep _) => True)
       (fun effect => effect ∈ execution_contract.side_effects) := by
   simp [publication_graph, Solution.build_model, read_model_inputs, compile_model,
     commit_model_templates_and_applied_hashes, Graph.respects, publication_effects, execution_contract,
@@ -41,7 +41,7 @@ theorem solution_requires_commit_evidence (basis : BuildBasis) (attempt_id : Str
     (publication_graph basis attempt_id .build_model).has_effect_evidence
       (fun {_} call => call.effects_on_success) [] := by
   simp [publication_graph, Solution.build_model, read_model_inputs, compile_model,
-    commit_model_templates_and_applied_hashes, Graph.has_effect_evidence, Endpoint.effects_on_success]
+    commit_model_templates_and_applied_hashes, Graph.has_effect_evidence, BuildStep.effects_on_success]
 
 private inductive BuildProgress where
   | needs_read
@@ -49,7 +49,7 @@ private inductive BuildProgress where
   | needs_publish
   | committed
 
-private def completes_real_work : BuildProgress → Graph Endpoint Access → Prop
+private def completes_real_work : BuildProgress → Graph BuildStep Access → Prop
   | .needs_read, .call (.read_model_inputs _) next =>
       ∀ active, completes_real_work .needs_compile (next active)
   | .needs_compile, .call (.compile _ _) next =>
@@ -59,7 +59,7 @@ private def completes_real_work : BuildProgress → Graph Endpoint Access → Pr
   | .committed, .finish effects => effects = publication_effects
   | _, _ => False
 
-def required_model_completion : Graph Endpoint Access → Prop :=
+def required_model_completion : Graph BuildStep Access → Prop :=
   completes_real_work .needs_read
 
 theorem solution_success_is_real (basis : BuildBasis) (attempt_id : String) :

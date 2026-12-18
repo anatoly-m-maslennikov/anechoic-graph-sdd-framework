@@ -167,7 +167,7 @@ open ForegroundPipelineFixtures
     pure (projectionAfterModel same previous.publication == some (.reuse previous.publication) &&
       !suppliesCanonProjection changed previous.publication && admitsAtomProjection changed staged reload &&
       !suppliesCanonProjection reserved committed.publication && suppliesCanonProjection settled committed.publication &&
-      (projectionAfterModel { changed with formalBuildSuperseded := true } previous.publication).isNone)
+      (projectionAfterModel reserved previous.publication).isNone)
   result.getD false
 
 #guard

@@ -151,21 +151,6 @@ def retireObsoleteFormal (state : RuntimeState) (queue : WorkQueue) : WorkQueue 
           !obsolete.any (fun invocation => invocation.basis == basis)) }
   | none => queue
 
-/-- Reconcile a superseded Runtime slot using all three admitted formal queues.
-    An in-flight leaf keeps its slot and staging pin until settlement. -/
-def reconcileSupersededFormal (state : RuntimeState) (queues : List WorkQueue) :
-    RuntimeState × List WorkQueue :=
-  match state.config with
-  | some boot =>
-    let processors := queues.map WorkQueue.processor
-    if queues.length == 3 && queues.all (fun queue => queue.scope == boot.scope) &&
-        [Component.projectModel, .projectStructure, .architecture].all processors.contains then
-      let queues := queues.map (retireObsoleteFormal state)
-      (if queues.all (fun queue => queue.inFlight.isNone) then state.releaseSupersededFormal else state,
-        queues)
-    else (state, queues)
-  | none => (state, queues)
-
 /-- Automatic Runtime start uses the head admitted by formal discovery and retained
     for dispatch. A successful start moves that exact queue head in flight.
     Initial and explicit Runtime requests use the published Atom generation. -/
@@ -317,13 +302,6 @@ example :
         acceptedInputChanges := [basis] }
     let witnessFor := fun (basis : BuildBasis) =>
       { witness with invocation := { fresh with basis := basis }, owner := basis.processor }
-    let superseded := { readyState with
-      formalBuild := .architectureNext { input with manifest := "old-manifest" }
-        "current-model" "current-structure"
-      formalBuildSuperseded := true }
-    let formalQueues :=
-      [pending, { queue with processor := .projectStructure }, { queue with processor := .architecture }]
-    let blockedQueues := { pending with inFlight := some running } :: formalQueues.drop 1
     enqueueInputChange queue oldBasis = queue ∧
     enqueueInputChange queue { oldBasis with formalInputs := none } = queue ∧
     enqueueExplicit queue oldBasis = queue ∧
@@ -338,10 +316,6 @@ example :
     ((beginQueuedFormal readyState input (forBasis architectureBasis) (witnessFor architectureBasis)).2).map RuntimeState.formalBuild =
       some (.architectureNext input "current-model" "current-structure") ∧
     (beginQueuedFormal { readyState with activeBasis := some { active with structurePin := "different" } }
-      input (forBasis architectureBasis) (witnessFor architectureBasis)).2 = none ∧
-    (reconcileSupersededFormal superseded formalQueues).1.formalBuild = .idle ∧
-    ((reconcileSupersededFormal superseded formalQueues).2.head?).map WorkQueue.pending = some [fresh] ∧
-    (reconcileSupersededFormal superseded blockedQueues).1 = superseded ∧
-    (reconcileSupersededFormal superseded [pending]).1 = superseded := by decide
+      input (forBasis architectureBasis) (witnessFor architectureBasis)).2 = none := by decide
 
 end Anechoic.Programmatic

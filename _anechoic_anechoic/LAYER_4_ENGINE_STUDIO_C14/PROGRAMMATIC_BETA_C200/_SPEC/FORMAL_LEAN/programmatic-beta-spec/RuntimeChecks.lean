@@ -90,8 +90,8 @@ example : step shipped startupInput {} (.startAnechoic "watcher") = none ∧
 example : run shipped startupInput {} (startup ++ [.commitForeground foregroundCommit]) = none ∧
     (run shipped startupInput {} bootstrapReady).map
       (fun runtime => (runtime.apiReady, runtime.archiveComplete)) = some (true, false) ∧
-    (let reload := startup ++ [.commitStaging stagedForeground, .activateManifest manifestCommit,
-        .activateManifest { manifestCommit with previousManifest := "manifest-2", manifest := "manifest-3" }]
+    (let reload := startup ++ [.commitStaging stagedForeground, .acceptManifest manifestCommit,
+        .acceptManifest { manifestCommit with previousManifest := "manifest-2", manifest := "manifest-3" }]
      (run shipped startupInput {} (reload ++ [.commitForeground foregroundCommit])).map
        (fun state => (state.foregroundReadyFor runtimeScope, state.archiveComplete, state.config.map BootInput.manifest)) =
        some (true, false, some "manifest-3") ∧

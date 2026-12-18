@@ -46,7 +46,7 @@ python3 "$root/stage_one_ddl.py" "$project" --hash-view > "$scratch/CurrentForma
 modules='RebuildTargets RoutePolicy BetaShapes LifecycleFilePlan Processors EngineRuntime LoaderContracts DbServer AnechoicLoader ImplementationLoader ProjectModel ProjectStructure Architecture ImplementationAnalysis AtomProjection AtomRevisionPolicy AtomArchivePolicy EpicLifecyclePolicy AtomLifecycle ComponentLifecycle SpecBindLifecycle ApiBackend Mcp IweConsole DbAdapter FileAdapter FileRouting WorkbenchInputs WorkbenchShapes WorkbenchQuery WorkbenchWorkspace Inventory CurrentBindings SchemaChecks WorkbenchReplySemantics ReplyChecks RebuildDispatch LifecycleFileOutcome LifecycleFileBatch WorkbenchHandoff ServiceRouting CatalogBindings ServiceRoutingChecks OwnerHandoff EpicPromotion WorkbenchViewState ComponentContracts EntryManifest RuntimeEntries PipelineEntries ServiceEntries ConsoleEntries CompleteInventory ErrorPolicy StorageContract ProjectDataCatalog PipelineDataFlow FormalProcessing ToolFileOutcome ResultDelivery EndpointAdmission RuntimeSupervision LifecycleChecks'
 set -- "$base/DatabaseFailure.lean" "$contract_modules"/Policies/*.lean
 for m in $modules ForegroundTransactions AnechoicStageSql AnechoicLoadSolution PublishedAtomSchema ParsedAtomRows AtomSectionProjection AtomProjectionCommands AtomProjectionSolution PrepareSchemaSolution BootstrapModelSolution C204 C211 C217 \
-    FileAdapterTypes FileAdapterReadSolution FileAdapterWriteSolution C210 CanonAttemptStore CanonAttemptFixtures RuntimeReadiness RuntimeEndpoint RuntimeProjectAdmission RuntimeWatcher RuntimeStop RuntimeStart RuntimeHashDiscovery RuntimeFormalDispatch C201; do
+    FileAdapterTypes FileAdapterReadSolution FileAdapterWriteSolution C210 CanonAttemptStore CanonAttemptFixtures RuntimeReadiness RuntimeEndpoint RuntimeProjectAdmission RuntimeWatcher RuntimeStop RuntimeStart RuntimeHashDiscovery RuntimeFormalDispatch RuntimeManifestReload C201; do
     "$lean" -o "$scratch/$m.olean" "$m.lean"
     set -- "$@" "$m.lean"
 done
@@ -361,6 +361,17 @@ check_entry_manifest "$runtime_dispatch" \
 } > "$scratch/runtime_dispatch_checks.lean"
 "$lean" --root="$scratch" -DwarningAsError=true "$scratch/runtime_dispatch_checks.lean"
 set -- "$@" "$scratch/c201_dispatch_processor.lean" "$scratch/runtime_dispatch_checks.lean"
+runtime_reload="$runtime_entries/AN-S-5336@2-draft-SPEC-ENDPOINT_MANIFEST--reload-project-manifest.md"
+check_entry_manifest "$runtime_reload" \
+    c201_reload_project_manifest foreground_endpoint engineRuntime reload_project_manifest Anechoic.Programmatic.RuntimeManifestReload.solution_type
+{
+    printf '%s\n' 'import SolutionEntry' 'import C201' 'import RuntimeChecks' \
+        'open FormalSpec Anechoic.Programmatic Anechoic.Programmatic.RuntimeManifestReload'
+    extract_lean_section "$runtime_reload" '## Solution' "$scratch/runtime_reload_solution.lean"
+    cat "$scratch/runtime_reload_solution.lean" RuntimeManifestReloadChecks.lean
+} > "$scratch/runtime_reload_checks.lean"
+"$lean" --root="$scratch" -DwarningAsError=true "$scratch/runtime_reload_checks.lean"
+set -- "$@" "$scratch/c201_reload_project_manifest.lean" "$scratch/runtime_reload_checks.lean"
 printf '%s\n' 'PASS Runtime ownership, startup, and formal trigger discovery and dispatch'
 set -- "$@" "$scratch/c201_project_readiness.lean"
 printf '%s\n' 'PASS typed bootstrap publication, watcher admission, and Project readiness'

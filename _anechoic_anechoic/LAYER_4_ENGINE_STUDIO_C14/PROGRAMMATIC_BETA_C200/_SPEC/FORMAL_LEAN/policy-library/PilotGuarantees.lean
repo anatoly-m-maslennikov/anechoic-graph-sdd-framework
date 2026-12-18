@@ -47,14 +47,14 @@ def model_compiler_guarantees (basis : BuildBasis) (attempt_id : String) :
     intro command
     cases command
     simp [publication_graph, Solution.build_model, read_model_inputs, compile_model,
-      commit_model_templates_and_applied_hashes, Graph.respects, Endpoint.required_reads, Endpoint.effects_on_success,
+      commit_model_templates_and_applied_hashes, Graph.respects, BuildStep.required_reads, BuildStep.effects_on_success,
       execution_contract, publication_effects, Contract.access, Api.Access.database_reads,
       Api.SideEffects.database_writes]
   respects_operation_mechanisms := by
     intro command
     cases command
     simp [publication_graph, Solution.build_model, read_model_inputs, compile_model,
-      commit_model_templates_and_applied_hashes, Graph.respects, Endpoint.mechanisms, permits_without_application_rollback,
+      commit_model_templates_and_applied_hashes, Graph.respects, BuildStep.mechanisms, permits_without_application_rollback,
       permits_without_elapsed_timeout, permits_builder_mechanism]
   has_confirmed_effects := by
     intro command

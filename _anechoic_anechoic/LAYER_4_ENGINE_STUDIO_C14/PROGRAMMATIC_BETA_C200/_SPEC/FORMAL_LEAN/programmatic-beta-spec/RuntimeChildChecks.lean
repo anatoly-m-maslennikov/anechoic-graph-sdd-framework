@@ -36,7 +36,7 @@ example : run shipped freshBoot {} [.loadBootstrap freshBoot,
 
 def duringInitialCapture : List RuntimeEvent :=
   bootstrapReady ++ formalCandidate ++ [.activateFormal exampleFormalBasis exampleActivation, .startImplementation implementationStart,
-    .activateManifest manifestCommit]
+    .acceptManifest manifestCommit]
 
 def initialCapture : StagingReceipt :=
   ⟨runtimeScope, .implementation, "watcher", "impl-1", none, ["src"],
@@ -104,8 +104,8 @@ example :
     let reload := { manifestCommit with anechoicGeneration := "latest" }
     let beforeReload := bootstrapReady ++ formalCandidate ++ [.activateFormal exampleFormalBasis exampleActivation,
       .commitStaging staleCapture, .beginFormal staleInput, .commitStaging currentCapture]
-    let reloads := [.activateManifest reload,
-      .activateManifest { reload with previousManifest := "manifest-2", manifest := "manifest-1" }]
+    let reloads := [.acceptManifest reload,
+      .acceptManifest { reload with previousManifest := "manifest-2", manifest := "manifest-1" }]
     let sealed := fun (receipt : FormalReceipt) => { receipt with
       invocationId := staleInput.invocationId
       anechoicGeneration := staleInput.anechoicGeneration }
@@ -114,23 +114,18 @@ example :
     let architectureEvent := RuntimeEvent.commitArchitecture (sealed architectureCommit)
     let replay := { staleInput with anechoicGeneration := "latest" }
     let fresh := { replay with invocationId := "new-build" }
-    let released := fun events => (run shipped startupInput {} events).any (fun state =>
-      state.formalBuild == .idle && !state.formalBuildSuperseded && state.activeBasis == some exampleFormalBasis &&
-      state.formalJobs.contains staleInput.invocationId &&
-      !(protectedStagingPins state []).contains "old-unpublished")
-    let duringModel := beforeReload ++ reloads
-    let duringStructure := beforeReload ++ [modelEvent] ++ reloads
-    let duringArchitecture := beforeReload ++ [modelEvent, structureEvent] ++ reloads
-    (run shipped startupInput {} duringModel).any
-      (fun state => state.formalBuildSuperseded && state.formalBuild.input == some staleInput) = true ∧
-    released (duringModel ++ [modelEvent]) = true ∧
-    released (duringStructure ++ [structureEvent]) = true ∧
-    released (duringArchitecture ++ [architectureEvent]) = true ∧
-    run shipped startupInput {} (duringModel ++ [modelEvent, structureEvent]) = none ∧
-    run shipped startupInput {} (duringModel ++ [modelEvent, .beginFormal replay]) = none ∧
-    run shipped startupInput {} (duringModel ++ [modelEvent, .beginFormal fresh]) = none ∧
-    ((run shipped startupInput {} (duringStructure ++ [structureEvent])).bind fun state =>
-      beginFormal { state with publishedAtomStage := some "latest" } fresh).isSome = true := by decide
+    let before_model := beforeReload ++ reloads
+    let before_structure := beforeReload ++ [modelEvent] ++ reloads
+    let before_architecture := beforeReload ++ [modelEvent, structureEvent] ++ reloads
+    let still_running := fun events =>
+      (run shipped startupInput {} events).any (fun state =>
+        state.formalBuild.input == some staleInput &&
+        (state.config.map BootInput.manifest) == some staleInput.manifest)
+    still_running (before_model ++ [modelEvent]) = true ∧
+    still_running (before_structure ++ [structureEvent]) = true ∧
+    still_running (before_architecture ++ [architectureEvent]) = true ∧
+    ((run shipped startupInput {} (before_architecture ++ [architectureEvent])).bind fun state =>
+      beginFormal { state with publishedAtomStage := some "latest" } fresh).isNone = true := by decide
 
 example :
     let afterLoad := (run shipped startupInput {} (duringInitialCapture ++ [.commitStaging initialCapture])).getD {}
