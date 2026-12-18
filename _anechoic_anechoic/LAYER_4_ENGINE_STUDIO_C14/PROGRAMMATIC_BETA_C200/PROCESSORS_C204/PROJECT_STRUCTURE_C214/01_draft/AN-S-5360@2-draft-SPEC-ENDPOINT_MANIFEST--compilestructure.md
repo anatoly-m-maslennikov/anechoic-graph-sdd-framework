@@ -64,6 +64,8 @@ publish empty identity sets and the warnings.
 
 Use the Canon attempt admission before execution. After the pending row
 commits, commit the accepted identities and Last handled hashes together.
+Write the Structure output basis, published Model basis, and Component
+Identity input basis on the same canon.mrt_project row.
 Settle the original attempt row and record its diagnostics before replying. If a step fails, end that
 build path and preserve its errors, warnings, and known effects.
 -/

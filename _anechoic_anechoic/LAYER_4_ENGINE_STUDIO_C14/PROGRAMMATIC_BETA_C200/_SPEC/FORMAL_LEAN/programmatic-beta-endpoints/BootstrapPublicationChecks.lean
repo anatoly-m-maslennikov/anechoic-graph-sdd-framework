@@ -35,9 +35,9 @@ private def publish (schema : InstalledSchema) (bundle : InstalledModel) (writer
 private def reader : Anechoic.LocalDatabase.Connection .ro :=
   ⟨fixture_database.writer.database, fixture_database.writer.server_instance, "startup-reader"⟩
 
-private def ensure (schema : InstalledSchema) (read : ReadStartupModel)
+private def ensure (schema : InstalledSchema) (read : ReadStartupBasis)
     (publish_bootstrap : Unit → PipelineReply BootstrapCommit) :=
-  ensure_project_model fixture_database reader schema "trace" read publish_bootstrap
+  ensure_project_basis fixture_database reader schema "trace" read publish_bootstrap
 
 #guard
   let accepted : Option Bool := do
@@ -45,14 +45,16 @@ private def ensure (schema : InstalledSchema) (read : ReadStartupModel)
     let bootstrap := publish schema installed_bundle model_writer
     let receipt ← bootstrap.result.toOption
     let model := ensure schema (fun _ _ => .ok none) (fun _ => bootstrap)
+    let saved_structure : CommittedStructureBasis :=
+      ⟨"committed-structure", "already-committed-project-model", "components"⟩
     let reused := ensure schema (fun selected statement =>
-      if selected == reader && statement.sql == "SELECT basis FROM canon.mrt_model" then
-        .ok (some "already-committed-project-model")
-      else .failure (.invalid_input "Unexpected startup Model read"))
+      if selected == reader && statement.sql == startup_basis_query.sql then
+        .ok (some ⟨saved_structure.model_pin, some saved_structure⟩)
+      else .failure (.invalid_input "Unexpected startup basis read"))
       (fun _ => .failure (.invalid_input "The test must not initialize an existing Model"))
-    let reopened ← start_watcher_after_model ⟨[startup.scope]⟩ installed_framework startup opened_state fixture_database
+    let reopened ← start_watcher_after_basis ⟨[startup.scope]⟩ installed_framework startup opened_state fixture_database
       fixture_request schema_reply reused "watcher"
-    let watching ← start_watcher_after_model ⟨[startup.scope]⟩ installed_framework startup opened_state fixture_database
+    let watching ← start_watcher_after_basis ⟨[startup.scope]⟩ installed_framework startup opened_state fixture_database
       fixture_request schema_reply model "watcher"
     let another_schema_request := { fixture_request with invocation_id := "other-schema-attempt" }
     let another_schema := _root_.prepare_schema fixture_database fixture_catalog fixture_commit "trace" another_schema_request
@@ -60,16 +62,51 @@ private def ensure (schema : InstalledSchema) (read : ReadStartupModel)
       ⟨"no-project-model", "templates", "components", "declarations"⟩⟩
     let initial := { watching with publishedAtomStage := some input.anechoicGeneration }
     let structure_start := FormalBuild.structureNext input startup.shippedModel
+    let staged : StagingReceipt :=
+      ⟨startup.scope, .anechoic, "watcher", "reopened-staging", none, ["atoms"], [], [], .foreground,
+        none, none, none⟩
+    let loaded ← commitStaging reopened staged
+    let projection : Anechoic.Programmatic.Endpoint.AtomProjectionCommit :=
+      ⟨⟨startup.scope, "reopen-projection", staged.generation, startup.manifest, saved_structure.model_pin,
+        some startup.frameworkVersion⟩, .atomProjection, "active-atoms"⟩
+    let foreground ← Anechoic.Programmatic.Endpoint.foregroundPublication loaded staged projection.request projection
+    let ready ← commitForeground loaded foreground
+    let edited : Anechoic.Programmatic.Endpoint.FormalSectionRow :=
+      { key := ⟨"AN-S-100", .contract⟩, hash := "updated-contract", updatedAt := "now", atomVersion := 2 }
+    let snapshot : Anechoic.Programmatic.RuntimeHashDiscovery.HashSnapshot :=
+      ⟨startup.scope, startup.database, [edited], [{ edited with hash := "prior-contract" }]⟩
+    let triggers ← (Anechoic.Programmatic.RuntimeHashDiscovery.discover_owned_triggers ready
+      (fun _ => .ok snapshot) "trace" startup.scope).toOption
+    let queue ← Anechoic.Programmatic.RuntimeFormalDispatch.enqueue_discovered_triggers
+      { scope := startup.scope } triggers
+    let changed := { input with invocationId := "contract-only", anechoicGeneration := staged.generation }
+    let architecture := FormalBuild.architectureNext changed saved_structure.model_pin saved_structure.structure_pin
+    let formal ← beginFormal ready changed (some staged.generation) (some architecture)
+    let owner_store := CanonAttemptFixtures.store startup.scope startup.database
+    let handoff := fun owner (issued : Anechoic.Programmatic.RuntimeFormalDispatch.IssuedTrigger) =>
+      let call := CanonAttemptFixtures.invocation startup.scope owner issued.attempt_id
+      let basis := { call.basis with
+        generationPins := [staged.generation]
+        formalInputs := some ⟨startup.manifest, issued.work⟩ }
+      match (Anechoic.CanonAttempt.start owner_store "trace" { call with basis }).result with
+      | .ok started => Anechoic.Programmatic.RuntimeFormalDispatch.Handoff.accepted started
+      | .error _ => .unknown
+    let dispatched := Anechoic.Programmatic.RuntimeFormalDispatch.dispatch_owned_trigger
+      formal projection queue handoff "trace" ⟨startup.scope, .architecture⟩
+    let stale := { ready with startupStructure := some { saved_structure with identity_pin := "prior-components" } }
     pure ((beginFormal initial input (some input.anechoicGeneration) (some structure_start)).isSome &&
+      (beginFormal stale changed (some staged.generation) (some architecture)).isNone &&
+      queue.pending == [.architecture] &&
+      dispatched.result.isOk && dispatched.queue.pending.isEmpty &&
       receipt.schema_commit_id == schema.database_commit.commit_id &&
       receipt.database_commit.transaction_id == "load-model/bootstrap" &&
       watching.watcher.any (·.id == "watcher") && !watching.apiReady &&
-      (start_watcher_after_model {} installed_framework startup opened_state fixture_database
+      (start_watcher_after_basis {} installed_framework startup opened_state fixture_database
         fixture_request schema_reply model "watcher").isNone &&
-      (start_watcher_after_model ⟨[startup.scope]⟩ installed_framework startup opened_state fixture_database
+      (start_watcher_after_basis ⟨[startup.scope]⟩ installed_framework startup opened_state fixture_database
         another_schema_request another_schema model "watcher").isNone &&
       reopened.projectionModel == some "already-committed-project-model" &&
-      watching.projectionModel == some startup.shippedModel)
+      watching.projectionModel == some startup.shippedModel && watching.startupStructure.isNone)
   accepted.getD false
 
 #guard
@@ -81,5 +118,5 @@ private def ensure (schema : InstalledSchema) (read : ReadStartupModel)
     let missing := publish schema installed_bundle { model_writer with
       commit := fun request => model_writer.commit { request with transaction_id := "old-commit" } }
     !wrong.result.isOk && wrong.confirmed_effects.isEmpty && missing.is_unknown &&
-      (start_watcher_after_model ⟨[startup.scope]⟩ installed_framework startup opened_state fixture_database
+      (start_watcher_after_basis ⟨[startup.scope]⟩ installed_framework startup opened_state fixture_database
         fixture_request schema_reply (ensure schema (fun _ _ => .ok none) (fun _ => missing)) "watcher").isNone

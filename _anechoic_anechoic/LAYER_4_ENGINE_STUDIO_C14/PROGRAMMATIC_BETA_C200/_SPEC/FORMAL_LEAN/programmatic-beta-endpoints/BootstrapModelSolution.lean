@@ -6,7 +6,7 @@ namespace Anechoic.BootstrapModel
 open FormalSpec Anechoic.Foreground
 open Anechoic.LocalDatabase (CommitReceipt Connection SqlStatement)
 open Anechoic.SchemaInstallation (InstalledSchema)
-open Anechoic.Programmatic (InstalledFramework RuntimeScope)
+open Anechoic.Programmatic (InstalledFramework RuntimeScope CommittedStructureBasis)
 open Anechoic.Programmatic.Endpoint (acceptsStageOneSchema)
 
 structure BootstrapRequest where
@@ -66,36 +66,43 @@ def publish_installed_model (database : ProjectDatabase) (schema : InstalledSche
   (submit_write writer database trace (request.invocation_id ++ "/bootstrap") bundle).and_then fun committed =>
     .ok ⟨request, schema.database_commit.transaction_id, schema.database_commit.commit_id, committed⟩
 
-/-- The committed Model basis is absent only before initialization. -/
-def startup_model_query : SqlStatement :=
-  ⟨"SELECT basis FROM canon.mrt_model", []⟩
+/-- Read both published bases in one snapshot. A fresh Model can have no Structure. -/
+def startup_basis_query : SqlStatement :=
+  ⟨"SELECT model.basis AS model_basis, project.basis AS structure_basis, " ++
+    "project.model_basis AS structure_model_basis, project.identity_basis " ++
+    "FROM canon.mrt_model AS model LEFT JOIN canon.mrt_project AS project ON project.singleton", []⟩
 
-abbrev ReadStartupModel := Connection .ro → SqlStatement → PipelineReply (Option String)
+structure ObservedStartupBasis where
+  model_pin : String
+  structure_basis : Option CommittedStructureBasis
 
-structure StartupModel where
+abbrev ReadStartupBasis := Connection .ro → SqlStatement → PipelineReply (Option ObservedStartupBasis)
+
+structure StartupBasis where
   private mk ::
   scope : RuntimeScope
   schema_commit : CommitReceipt
   model_pin : String
+  structure_basis : Option CommittedStructureBasis
 
-def ensure_project_model (database : ProjectDatabase) (reader : Connection .ro) (schema : InstalledSchema)
-    (trace : String) (read : ReadStartupModel) (publish_bootstrap : Unit → PipelineReply BootstrapCommit) :
-    PipelineReply StartupModel :=
-  let basis := fun pin => StartupModel.mk database.scope schema.database_commit pin
+def ensure_project_basis (database : ProjectDatabase) (reader : Connection .ro) (schema : InstalledSchema)
+    (trace : String) (read : ReadStartupBasis) (publish_bootstrap : Unit → PipelineReply BootstrapCommit) :
+    PipelineReply StartupBasis :=
+  let basis := fun pin structure_basis => StartupBasis.mk database.scope schema.database_commit pin structure_basis
   if !reader.matches database.writer.database database.writer.server_instance ||
       reader.connection_id == database.writer.connection_id || schema.request.scope != database.scope ||
       schema.database_commit.connection != database.writer then
     .failure (.internal_error .wrong_snapshot trace)
-  else (read reader startup_model_query).and_then fun current =>
+  else (read reader startup_basis_query).and_then fun current =>
     match current with
-    | some pin =>
-      if pin.trimAscii.isEmpty then .failure (.internal_error .wrong_snapshot trace)
-      else .ok (basis pin)
+    | some snapshot =>
+      if snapshot.model_pin.trimAscii.isEmpty then .failure (.internal_error .wrong_snapshot trace)
+      else .ok (basis snapshot.model_pin snapshot.structure_basis)
     | none => (publish_bootstrap ()).and_then fun committed =>
       if committed.request.scope == database.scope && committed.database_commit.connection == database.writer &&
           committed.schema_commit_id == schema.database_commit.commit_id &&
           committed.schema_transaction_id == schema.database_commit.transaction_id then
-        .ok (basis committed.request.model_pin)
+        .ok (basis committed.request.model_pin none)
       else .failure (.internal_error .wrong_snapshot trace)
 
 end Anechoic.BootstrapModel

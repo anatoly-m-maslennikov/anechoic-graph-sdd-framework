@@ -284,7 +284,7 @@ c213_bootstrap="$project/PROCESSORS_C204/PROJECT_MODEL_C213/01_draft/AN-S-5416@2
 check_entry_manifest "$c213_bootstrap" \
     c213_bootstrap bootstrap_seed projectModel bootstrap_model Anechoic.BootstrapModel.solution_type
 {
-    printf '%s\n' 'import SolutionEntry' 'import C204' 'import c201_solution' \
+    printf '%s\n' 'import SolutionEntry' 'import C201' 'import CanonAttemptFixtures' 'import c201_solution' \
         'open FormalSpec Anechoic.Programmatic Anechoic.Foreground Anechoic.BootstrapModel Anechoic.SchemaInstallation'
     cat "$scratch/prepare_schema_solution.lean"
     extract_lean_section "$c213_bootstrap" '## Solution' "$scratch/bootstrap_solution.lean"

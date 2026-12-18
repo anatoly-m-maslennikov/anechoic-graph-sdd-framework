@@ -27,7 +27,8 @@ def canonOutputs : Component → List String
   | _ => []
 
 def pipelineData : List PipelineDataFlow :=
-  [⟨.engineRuntime, "find_pending_formal_work", none,
+  [⟨.engineRuntime, "start_project", none, ["canon.mrt_model", "canon.mrt_project"], []⟩,
+   ⟨.engineRuntime, "find_pending_formal_work", none,
       ["atom_processor.mrt_current_hashes", "canon.ops_canon_applied"], []⟩,
    ⟨.anechoicLoader, "load_anechoic", some .anechoicLoader, [],
       ["anechoic_loader.stg_atoms", "anechoic_loader.stg_ops_ingestion_issues_atoms",

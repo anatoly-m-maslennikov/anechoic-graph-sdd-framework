@@ -18,7 +18,9 @@ Define published Project columns
 
 ## Purpose
 
-Store the compiled Project Identity and Structure basis. The database permits at most one Project row.
+Store the compiled Project Identity and Structure basis. Record the Model
+and Component Identity bases used by C214 in the same row. The database
+permits at most one Project row.
 
 ## Formal DDL
 
@@ -26,6 +28,8 @@ Store the compiled Project Identity and Structure basis. The database permits at
 CREATE TABLE IF NOT EXISTS canon.mrt_project (
     singleton BOOLEAN PRIMARY KEY DEFAULT TRUE CHECK (singleton),
     basis VARCHAR NOT NULL,
+    model_basis VARCHAR NOT NULL,
+    identity_basis VARCHAR NOT NULL,
     identity JSON NOT NULL
 );
 ```

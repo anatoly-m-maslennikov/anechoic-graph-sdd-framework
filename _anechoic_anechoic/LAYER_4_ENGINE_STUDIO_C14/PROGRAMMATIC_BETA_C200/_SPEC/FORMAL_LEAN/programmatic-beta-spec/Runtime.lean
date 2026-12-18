@@ -18,6 +18,12 @@ inductive BootStage where
   | stopped | modelLoaded | databaseOpen | schemaReady | anechoicRunning | terminated
   deriving DecidableEq, Repr
 
+structure CommittedStructureBasis where
+  structure_pin : String
+  model_pin : String
+  identity_pin : String
+  deriving DecidableEq, Repr
+
 structure RuntimeState where
   stage : BootStage := .stopped
   stoppedScope : Option RuntimeScope := none
@@ -28,6 +34,7 @@ structure RuntimeState where
   watcher : Option WatcherAdmission := none
   anechoicPin : Option String := none
   startupModel : Option String := none
+  startupStructure : Option CommittedStructureBasis := none
   publishedModel : Option String := none
   atomProjectionJob : Option Endpoint.AtomProjectionRequest := none
   publishedAtoms : Option String := none
@@ -193,8 +200,12 @@ def beginFormal (state : RuntimeState) (input : FormalInput)
     | .structureNext _ model => admittedQueuedGeneration.isSome &&
       (active.any (·.model == model) || (state.activeBasis.isNone && state.projectionModel == some model))
     | .architectureNext _ model structurePin => admittedQueuedGeneration.isSome &&
-        active.any (fun basis => basis.model == model && basis.structurePin == structurePin &&
-          basis.input.hashes.componentIdentities == input.hashes.componentIdentities)
+        (active.any (fun basis => basis.model == model && basis.structurePin == structurePin &&
+          basis.input.hashes.componentIdentities == input.hashes.componentIdentities) ||
+        (state.activeBasis.isNone && state.projectionModel == some model &&
+          state.startupStructure.any (fun prior =>
+            prior.structure_pin == structurePin && prior.model_pin == model &&
+            prior.identity_pin == input.hashes.componentIdentities)))
     | .idle | .staged _ => false
   if state.stage == .anechoicRunning && state.formalBuild == .idle &&
       state.atomProjectionJob.isNone && input.scope == boot.scope &&
