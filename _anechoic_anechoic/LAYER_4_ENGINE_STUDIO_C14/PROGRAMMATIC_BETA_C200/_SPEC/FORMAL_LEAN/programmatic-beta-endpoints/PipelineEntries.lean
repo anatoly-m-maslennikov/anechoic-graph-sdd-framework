@@ -26,7 +26,7 @@ def processorEntries : List EndpointManifest := [
   ⟨publish_project_manifest, "Publish validated Project Manifest tables for hot reload.", projectionSteps⟩,
   ⟨materialize_current_hashes, "Publish Current hashes of the admitted formal sections.",
     [.bindExactScope, .readStaged, .dispatchSql, .settleSql]⟩,
-  ⟨compileModelAndTemplates, "Publish the validated Project Model and its Templates.", formalBuildSteps⟩,
+  ⟨build_model, "Publish the validated Project Model and its Templates.", formalBuildSteps⟩,
   ⟨compileStructure, "Publish the Project, Component, and Endpoint identities.", formalBuildSteps⟩,
   ⟨publishToBeGraph, "Publish the compiled formal Spec from the Model and Structure.", formalBuildSteps⟩,
   ⟨publish_as_is, "Publish the implementation graph from staged code facts.",

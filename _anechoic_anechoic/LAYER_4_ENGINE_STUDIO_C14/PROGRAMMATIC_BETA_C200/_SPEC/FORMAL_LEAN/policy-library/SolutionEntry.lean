@@ -6,16 +6,20 @@ namespace FormalSpec
 
 open Lean Elab Command Meta
 
-initialize solution_function_attribute : TagAttribute ←
-  registerTagAttribute `solution_function "marks the Solution function for an API Endpoint"
+initialize endpoint_attribute : TagAttribute ←
+  registerTagAttribute `endpoint "marks the function declared by an Endpoint Manifest"
 
-def check_solution_function (solution : Name) (endpoint : String) : CommandElabM Unit := do
+def check_solution_name (solution : Name) (endpoint : String) : CommandElabM Unit := do
   unless solution.getString! == endpoint do
     throwError "Solution function {solution} must match Contract Endpoint {endpoint}"
   let .defnInfo _ ← getConstInfo solution
     | throwError "{solution} must be a Solution function definition"
-  unless solution_function_attribute.hasTag (← getEnv) solution do
-    throwError "Solution function {solution} is missing the solution_function annotation"
+  pure ()
+
+def check_endpoint_function (solution : Name) (endpoint : String) : CommandElabM Unit := do
+  check_solution_name solution endpoint
+  unless endpoint_attribute.hasTag (← getEnv) solution do
+    throwError "Solution function {solution} requires @[endpoint]"
 
 private def solution_binding (binding : Name) : CommandElabM Name := do
   let .defnInfo definition ← getConstInfo binding
@@ -42,7 +46,7 @@ private def is_contract_declaration (name : Name) : Bool :=
     | .str _ "Contract" => true
     | _ => false
 
-def check_endpoint_solutions : CommandElabM Unit := do
+def check_endpoint_solutions (manifest_endpoint : Option String := none) : CommandElabM Unit := do
   let env ← getEnv
   let local_declarations := env.constants.map₂.toList
   let definitions := local_declarations.filterMap fun (name, info) =>
@@ -55,7 +59,10 @@ def check_endpoint_solutions : CommandElabM Unit := do
     throwError "formal Solution requires at least one Endpoint Contract"
   unless endpoints.eraseDups == endpoints do
     throwError "formal Contract declares a duplicate Endpoint name"
-  let tagged := local_declarations.map Prod.fst |>.filter (solution_function_attribute.hasTag env)
+  if let some manifest_name := manifest_endpoint then
+    unless endpoints == [manifest_name] do
+      throwError "Endpoint Manifest {manifest_name} must declare exactly its own Contract"
+  let tagged := local_declarations.map Prod.fst |>.filter (endpoint_attribute.hasTag env)
   let bound ← if definitions.contains `entrySolution then
     pure [← solution_binding `entrySolution]
   else pure []
@@ -64,10 +71,10 @@ def check_endpoint_solutions : CommandElabM Unit := do
     let endpoint := solution.getString!
     unless endpoints.contains endpoint do
       throwError "Solution function {solution} has no matching Contract Endpoint"
-    check_solution_function solution endpoint
+    check_endpoint_function solution endpoint
   for endpoint in endpoints do
     match solutions.filter (fun solution => solution.getString! == endpoint) with
-    | [] => throwError "Contract Endpoint {endpoint} requires a definition marked @[solution_function]"
+    | [] => throwError "Contract Endpoint {endpoint} requires a definition marked @[endpoint]"
     | [_] => pure ()
     | _ => throwError "Contract Endpoint {endpoint} has more than one Solution function"
 

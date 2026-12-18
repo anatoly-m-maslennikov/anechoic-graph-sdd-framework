@@ -35,19 +35,23 @@ namespace Solution
 
 private def write_helper : Unit := ()
 
-@[solution_function] def read : Unit := ()
-@[solution_function] def write : Unit := write_helper
-@[solution_function] def health : Unit := ()
+@[endpoint] def read : Unit := ()
+@[endpoint] def write : Unit := write_helper
+@[endpoint] def health : Unit := ()
 
 @[imports] def read.imports : SolutionImports := []
 @[imports] def write.imports : SolutionImports := [.module "Fixture"]
 
 end Solution
 
-run_cmd FormalSpec.check_endpoint_solutions
 run_cmd do
+  FormalSpec.check_endpoint_solutions
   FormalSpec.check_solution_imports ``Solution.read "read"
   FormalSpec.check_solution_imports ``Solution.write "write"
+
+/-- error: Endpoint Manifest wrong_manifest must declare exactly its own Contract -/
+#guard_msgs in
+run_cmd FormalSpec.check_endpoint_solutions (some "wrong_manifest")
 
 example :
     Solution.read.imports.within access = true ∧
@@ -67,7 +71,7 @@ example : Api.ImportPermission.module importedSupport.contract.module_name ∉
 
 namespace Mislabelled
 
-@[solution_function] def helper : Unit := ()
+@[endpoint] def helper : Unit := ()
 
 end Mislabelled
 
@@ -91,7 +95,7 @@ run_cmd FormalSpec.check_solution_imports ``Solution.health "health"
 
 namespace Invalid
 
-@[solution_function] def health : Unit := ()
+@[endpoint] def health : Unit := ()
 @[imports] def health.imports : Nat := 0
 
 end Invalid

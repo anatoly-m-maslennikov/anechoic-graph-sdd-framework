@@ -42,7 +42,7 @@ def entryContract (binding : Anechoic.LocalDatabase.LocalBinding) :=
 ## Solution
 
 ```lean
-@[solution_function]
+@[endpoint]
 def write_sql (exchange : Exchange) (server : ServerCalls) (request : TransactionRequest) :
     DatabaseReply CommitReceipt :=
   write_on_server exchange server request

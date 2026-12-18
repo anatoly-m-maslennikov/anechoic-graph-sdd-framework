@@ -41,7 +41,7 @@ def entryContract : Api.McpContract mcp_access := mcp_catalog_contract
 ## Solution
 
 ```lean
-@[solution_function]
+@[endpoint]
 def mcp_list_tools (target : McpBackendTarget) (context : McpContext) (exchange_id trace : String)
     (read : CatalogRequest → BackendObservation (GatewayReply Catalog)) :
     GatewayReply (List FormalToolDescriptor) :=

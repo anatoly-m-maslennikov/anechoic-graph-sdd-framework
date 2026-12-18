@@ -41,7 +41,7 @@ def entryContract : Api.HttpContract backend_access := backend_catalog_contract
 ## Solution
 
 ```lean
-@[solution_function]
+@[endpoint]
 def tool_catalog (context : BackendContext) (target : CatalogRequest) (trace : String) : GatewayReply Catalog :=
   read_lifecycle_catalog context target trace
 ```

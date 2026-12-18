@@ -50,7 +50,7 @@ namespace Anechoic.DbServer.create_database
 
 end Anechoic.DbServer.create_database
 
-@[solution_function]
+@[endpoint]
 def create_database (exchange : Exchange) (native : NativeOperations) (database : DatabasePath) :
     DatabaseReply CreatedDatabase :=
   reply (create_at_unoccupied_path exchange native database)

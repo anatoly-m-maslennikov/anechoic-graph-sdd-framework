@@ -70,7 +70,7 @@ example :
       ("runtime", .text "runtime"), ("instance_id", .text "instance")])
     let args := fun kind => Value.object [scope, ("kind", .text kind)]
     let dispatch := endpointContract dispatch_processor
-    let builders := [compileModelAndTemplates, compileStructure, publishToBeGraph].map endpointContract
+    let builders := [build_model, compileStructure, publishToBeGraph].map endpointContract
     validContract dispatch && ["model", "structure", "architecture"].all (acceptsRequest dispatch ∘ args) &&
     !acceptsRequest dispatch (args "atom_projection") &&
     !acceptsRequest dispatch (.object [scope, ("kind", .text "model"), ("atom_id", .text "A")]) &&
@@ -81,7 +81,7 @@ example :
     !isAdmittedEndpoint activate_formal_basis = true := by decide
 
 example :
-    let spec := endpointContract compileModelAndTemplates
+    let spec := endpointContract build_model
     let report := [("attempt_id", Value.text "attempt"), ("warnings", .array [])]
     acceptsReply spec (.succeeded (.object report)) &&
     !acceptsReply spec (.succeeded (.object (("settlement", .text "no_project_input") :: report))) &&

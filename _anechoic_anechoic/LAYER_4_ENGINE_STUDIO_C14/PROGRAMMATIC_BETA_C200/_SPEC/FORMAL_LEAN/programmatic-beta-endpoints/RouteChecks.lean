@@ -4,7 +4,9 @@ namespace Anechoic.Programmatic.Endpoint
 
 example : allEndpoints.all validDelegation = true := by decide
 
-example : allEndpoints.all (fun spec => !permitsPrincipal spec (.component .dbServer)) = true := by decide
+example :
+    ((allEndpoints.filter (fun spec => permitsPrincipal spec (.component .dbServer))).map
+      (fun spec => (spec.owner, spec.name))) == [(.projectModel, "build_model")] := by decide
 
 example : permitsComponentEdge .mcp .dbServer "execute_query" = false := by decide
 example : permitsComponentEdge .mcp .apiBackend "discover_tool_metadata" = false := by decide

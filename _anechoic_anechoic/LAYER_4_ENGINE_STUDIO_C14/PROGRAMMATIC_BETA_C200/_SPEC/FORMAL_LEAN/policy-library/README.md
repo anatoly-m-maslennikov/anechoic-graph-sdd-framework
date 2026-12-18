@@ -119,17 +119,15 @@ request, declares its reply, and selects possible writes with
 `side_effects := .from_access (.db .rw)`. The Endpoint and the existing
 execution checks share that table scope.
 
-An Endpoint's Solution function carries `@[solution_function]`.
-The verifier matches each annotated function with the Endpoint name in
-the shared Contract, regardless of protocol. A Contract and Solution
-section can cover multiple Endpoints. Declare them in a `Contract`
-namespace, with one matching function per Endpoint. A standalone
-Endpoint Manifest can use its existing `entryContract` binding.
-Endpoints can also have a Contract alone.
+Each Endpoint has one standalone Endpoint Manifest. Its Solution function,
+when present, carries `@[endpoint]`. The verifier matches the marker to the
+name in the Manifest Identity and its Contract, regardless of protocol.
+A Component can declare shared Access. An Endpoint can have a Contract
+alone.
 
 A **Solution helper** is an ordinary Lean definition used by a Solution.
 Use `private def` when only that module uses it. A helper has no Endpoint
-registration or `@[solution_function]` marker. Its actions remain part of
+registration or `@[endpoint]` marker. Its actions remain part of
 the calling Endpoint's Solution and use that Endpoint's declared Access.
 
 Declare a separate Endpoint when a caller enters through its own

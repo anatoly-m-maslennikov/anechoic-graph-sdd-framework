@@ -4,9 +4,10 @@ import BehaviorTraits.confirm_effects_before_reporting_success
 
 open FormalSpec ModelCompiler
 
-run_cmd
-  check_solution_imports ``Solution.build_model
+run_cmd do
+  check_solution_name ``Solution.build_model
     (Contract.build_model ⟨.unix_domain_socket, "", ""⟩).input.endpoint
+  check_imports_definition ``Solution.build_model.imports
 
 theorem solution_imports_respect_contract :
     Solution.build_model.imports.within Contract.access = true := by decide

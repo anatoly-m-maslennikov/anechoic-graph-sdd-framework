@@ -94,6 +94,9 @@ def rule_libraries(traits, policies):
     return {name: libraries[name] for name in ordered}
 
 
+ENDPOINT_MARKER = re.compile(r"^[ \t]*@\[[^\]\n]*\bendpoint\b", re.M)
+ENDPOINT_IDENTITY = re.compile(r"^def entryIdentity\s*:\s*EntryIdentity\s*:=\s*(.+)\Z", re.M | re.S)
+ENDPOINT_CARRIER = re.compile(r"^  (?:component|IS_CONTAINED_BY): (C[0-9]+)[ \t]*$", re.M)
 ATOM_ID = re.compile(r"\b[A-Z][A-Z0-9]*-[A-Z][A-Z0-9]*-\d+\b")
 SOLUTION_IMPORTS = re.compile(
     r"^namespace (\S+)\n\n(@\[imports\] def imports : (?:FormalSpec\.)?SolutionImports :=\s*"
@@ -104,6 +107,34 @@ SOLUTION_IMPORTS = re.compile(
 
 def beta_atom_drafts():
     return sorted(ROOT.parents[2].glob("**/01_draft/*.md"))
+
+
+def authored_endpoint_checks():
+    studio = ROOT.parents[2]
+    rows = []
+    marked = []
+    for atom in beta_atom_drafts():
+        if "-SPEC-ENDPOINT_MANIFEST--" not in atom.name:
+            continue
+        source = atom.read_text()
+        carrier = ENDPOINT_CARRIER.findall(source.partition("\n---\n")[0])
+        declaration = ENDPOINT_IDENTITY.search(lean_section(atom, "Identity").strip())
+        if len(carrier) != 1 or declaration is None:
+            raise ValueError(f"{atom}: expected one Endpoint Identity and carrier owner")
+        label = json.dumps(atom.relative_to(studio).as_posix(), ensure_ascii=False)
+        rows.append(f"  ⟨{label}, {json.dumps(carrier[0])}, ({declaration[1]})⟩")
+        if ENDPOINT_MARKER.search(source):
+            marked.append(str(atom))
+    records = ",\n".join(rows)
+    checks = (
+        "import CompleteInventory\nopen Anechoic.Programmatic Anechoic.Programmatic.Endpoint\n"
+        f"def authoredEndpoints : List AuthoredEndpointManifest := [\n{records}]\n"
+        "#eval do\n"
+        "  match checkAuthoredEndpointManifests authoredEndpoints with\n"
+        "  | .ok () => IO.println s!\"PASS {authoredEndpoints.length} standalone Endpoint and Seed Manifests\"\n"
+        "  | .error diagnostic => throw (IO.userError diagnostic)\n"
+    )
+    return checks, "".join(path + "\n" for path in marked)
 
 
 def validate_atom_body(atom, source):
@@ -185,6 +216,9 @@ def component_identity_source(atom):
 
 def validate_atom_layouts():
     studio = ROOT.parents[2]
+    for module in sorted(ROOT.parent.rglob("*.lean")):
+        if module != ROOT / "SolutionEntryChecks.lean" and ENDPOINT_MARKER.search(module.read_text()):
+            raise ValueError(f"{module}: declare @[endpoint] in its standalone Endpoint Manifest")
     for atom in sorted(studio.rglob("*.md")):
         folders = atom.relative_to(studio).parts[:-1]
         if "_SPEC" in folders or "09_archived" in folders:
@@ -193,6 +227,9 @@ def validate_atom_layouts():
         if not source.startswith("---\n"):
             continue
         body = validate_atom_body(atom, source)
+        marked = ENDPOINT_MARKER.findall(body)
+        if marked and (atom.parent.name != "01_draft" or "-SPEC-ENDPOINT_MANIFEST--" not in atom.name):
+            raise ValueError(f"{atom}: declare @[endpoint] in its standalone Endpoint Manifest")
         if atom.parent.name != "01_draft":
             continue
 
@@ -207,6 +244,8 @@ def validate_atom_layouts():
 
         sections = re.split(r"^## (.+)\n", body, flags=re.M)
         headings = sections[1::2]
+        if "-SPEC-ENDPOINT_MANIFEST--" in atom.name and headings == expected[:-1]:
+            expected, formal = expected[:-1], formal[:-1]
         if headings != expected:
             raise ValueError(f"{atom}: expected sections {', '.join(expected)} in order")
         contents = dict(zip(headings, sections[2::2], strict=True))
@@ -219,6 +258,8 @@ def validate_atom_layouts():
             raise ValueError(f"{atom}: expected prose Purpose")
         if "Component Contract" in contents and not re.search(r"^def access\b", contents["Component Contract"], re.M):
             raise ValueError(f"{atom}: declare Access inside the Component Contract")
+        if len(marked) != len(ENDPOINT_MARKER.findall(contents.get("Solution", ""))):
+            raise ValueError(f"{atom}: use @[endpoint] inside the Solution")
         if source.count("@[imports]") != contents.get("Solution", "").count("@[imports]"):
             raise ValueError(f"{atom}: use @[imports] inside the Solution")
 
@@ -227,6 +268,8 @@ def library_import_sources():
     libraries = {"IweConsoleBrowserTestImports": (ROOT / "IweConsoleBrowserTestImports.lean").read_text()}
     for atom in beta_atom_drafts():
         if "-SPEC-ENDPOINT_MANIFEST--" not in atom.name:
+            continue
+        if "\n## Solution\n" not in atom.read_text():
             continue
         solution = lean_section(atom, "Solution")
         declarations = SOLUTION_IMPORTS.findall(solution)
@@ -319,8 +362,8 @@ MUTATIONS = [
     ("missing_typed_errors", CONTRACT,
      '  typed_errors := Reply.typed_errors (.invalid_input "Invalid build request")\n', '',
      CONTRACT, "missing_typed_errors"),
-    ("missing_solution_function_annotation", SOLUTION,
-     "@[solution_function]\n", "", CHECKS, "is missing the solution_function annotation"),
+    ("missing_endpoint_annotation", "SolutionEntryChecks",
+     "@[endpoint] def read", "def read", "SolutionEntryChecks", "requires a definition marked @[endpoint]"),
     ("solution_name_disagrees_with_call", CONTRACT,
      '  input := .call "build_model"\n', '  input := .call "rebuild_model"\n',
      CHECKS, "must match Contract Endpoint"),
@@ -442,7 +485,9 @@ def matches_obligation(directory, module, target, log):
         return "Type mismatch" in log and "initial + first + later" in log
     if target == "output_is_report":
         return "replace_contract.output" in log and "Report Empty String" in log
-    if target in {"is missing the solution_function annotation", "must match Contract Endpoint"}:
+    if target == "requires a definition marked @[endpoint]":
+        return target in log and "Contract Endpoint read" in log
+    if target == "must match Contract Endpoint":
         return target in log and "Solution.build_model" in log
 
     lines = (directory / f"{module}.lean").read_text().splitlines()
@@ -475,6 +520,9 @@ def verify(lean, root, mutations):
     receipt.mkdir()
     (root / "component_identities.lean").write_text(component_identity_checks())
     sources = compile_sources()
+    endpoint_checks, marked_paths = authored_endpoint_checks()
+    (root / "authored_endpoints.lean").write_text(endpoint_checks)
+    (root / "marked_endpoint_paths.txt").write_text(marked_paths)
     failed_module, failure = compile_case(lean, receipt / "baseline", sources)
     if failed_module is not None:
         raise RuntimeError(f"{failed_module} failed to compile:\n{failure}")

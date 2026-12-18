@@ -42,7 +42,7 @@ def entryContract (binding : FormalSpec.Api.IpcBinding) := Anechoic.AnechoicLoad
 ## Solution
 
 ```lean
-@[solution_function]
+@[endpoint]
 def load_anechoic (database : ProjectDatabase) (watcher : WatcherAdmission) (ports : LoadPorts)
     (trace : String) (request : LoadRequest) : PipelineReply StagingCommit :=
   if admits_load database watcher request then

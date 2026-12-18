@@ -43,7 +43,7 @@ def entryContract (binding : Anechoic.LocalDatabase.LocalBinding) :=
 ## Solution
 
 ```lean
-@[solution_function]
+@[endpoint]
 def read_sql (exchange : Exchange) (server : ServerCalls) (request : ReadRequest) : DatabaseReply QueryRows :=
   read_on_server exchange server request
 ```

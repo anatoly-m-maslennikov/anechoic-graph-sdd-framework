@@ -104,7 +104,6 @@ private def run_compilation (basis : BuildBasis) (attempt_id trace : String)
             observe_publication none warnings
           (execution, (digest, none))
 
-@[solution_function]
 def build_model (input : FormalInput) (attempt_id : String) (basis : ModelCompiler.BuildBasis)
     (template_basis : String) (admitted : Admission (plan input.scope attempt_id basis template_basis))
     (store : Store) (trace : String) (sha256 : String → String)

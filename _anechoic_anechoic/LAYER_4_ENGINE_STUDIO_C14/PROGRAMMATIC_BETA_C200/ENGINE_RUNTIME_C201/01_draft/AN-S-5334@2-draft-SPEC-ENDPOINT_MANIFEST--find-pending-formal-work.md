@@ -44,7 +44,7 @@ def entryContract (binding : Api.IpcBinding) :
 ## Solution
 
 ```lean
-@[solution_function]
+@[endpoint]
 def find_pending_formal_work (state : RuntimeState) (read : ReadHashes) (trace : String)
     (scope : RuntimeScope) : RuntimeEndpoint.Reply (List FormalTrigger) :=
   discover_owned_triggers state read trace scope

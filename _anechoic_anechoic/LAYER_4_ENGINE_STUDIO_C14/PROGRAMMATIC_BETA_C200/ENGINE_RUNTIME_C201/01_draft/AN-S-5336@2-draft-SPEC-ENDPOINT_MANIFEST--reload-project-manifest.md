@@ -43,7 +43,7 @@ def entryContract (binding : Api.IpcBinding) : RuntimeEndpoint.Contract :=
 ## Solution
 
 ```lean
-@[solution_function]
+@[endpoint]
 def reload_project_manifest (state : RuntimeState) (receipt : ManifestCommit) :
     RuntimeEndpoint.Reply AcceptedReload :=
   accept_committed_reload state receipt

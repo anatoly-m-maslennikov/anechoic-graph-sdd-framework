@@ -43,7 +43,7 @@ def entryContract (binding : Api.IpcBinding) : RuntimeEndpoint.Contract :=
 ## Solution
 
 ```lean
-@[solution_function]
+@[endpoint]
 def admit_project (inputs : StartupInputs) (registry : ServingRegistry) (trace : String)
     (request : Request) : RuntimeEndpoint.Reply ProjectAdmission :=
   admit_enabled_project inputs registry trace request

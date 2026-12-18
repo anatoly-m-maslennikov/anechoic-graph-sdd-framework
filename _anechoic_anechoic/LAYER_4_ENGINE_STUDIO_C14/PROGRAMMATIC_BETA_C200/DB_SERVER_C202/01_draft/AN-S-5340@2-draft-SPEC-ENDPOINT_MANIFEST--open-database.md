@@ -49,7 +49,7 @@ namespace Anechoic.DbServer.open_database
 
 end Anechoic.DbServer.open_database
 
-@[solution_function]
+@[endpoint]
 def open_database (exchange : Exchange) (native : NativeOperations) (registry : ConnectionRegistry)
     (mode : FormalSpec.AccessMode) (database : DatabasePath) :
     ConnectionRegistry × DatabaseReply (Connection mode) :=

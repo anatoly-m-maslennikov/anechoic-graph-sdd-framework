@@ -87,7 +87,6 @@ def processorContract (spec : Contract) : Contract :=
       output := .record [("pending", .array (.record triggerFields []))] [] }
   | .engineRuntime, "dispatch_processor" =>
     { spec with input := { required := triggerFields }, output := .record triggerFields [] }
-  | .projectModel, "compileModelAndTemplates" => build_model
   | .projectStructure, "compileStructure"
   | .architecture, "publishToBeGraph" => triggeredProcessor spec
   | _, _ => spec

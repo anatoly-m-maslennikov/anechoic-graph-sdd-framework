@@ -43,7 +43,7 @@ def entryContract (binding : Api.IpcBinding) : RuntimeEndpoint.Contract :=
 ## Solution
 
 ```lean
-@[solution_function]
+@[endpoint]
 def stop_project (registry : ServingRegistry) (state : RuntimeState)
     (stop : RuntimeScope → OwnerObservation) (trace : String)
     (scope : RuntimeScope) : RuntimeEndpoint.Reply StoppedProject :=

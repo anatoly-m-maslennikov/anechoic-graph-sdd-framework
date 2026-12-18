@@ -49,7 +49,7 @@ def entryContract (binding : IpcBinding) : IpcContract FormalSpecBuilder.access 
 ## Solution
 
 ```lean
-@[solution_function]
+@[endpoint]
 def publishToBeGraph (invocation : Invocation FormalSpecBuilder.Basis) :
     BuildSolution invocation FormalSpecBuilder.Candidate where
   owner := .architecture

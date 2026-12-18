@@ -41,7 +41,7 @@ def entryContract : Api.HttpContract backend_access := backend_health_contract
 ## Solution
 
 ```lean
-@[solution_function]
+@[endpoint]
 def health (_request : Unit) (observed : Option Bool) (trace : String) : GatewayReply Bool :=
   read_transport_health observed trace
 ```

@@ -45,7 +45,7 @@ def entryContract (binding : Api.IpcBinding) : Api.IpcContract Anechoic.Bootstra
 ## Solution
 
 ```lean
-@[solution_function]
+@[endpoint]
 def bootstrap_model (database : ProjectDatabase) (installed : InstalledFramework) (schema : InstalledSchema)
     (bundle : InstalledModel) (writer : WritePort InstalledModel) (trace : String)
     (request : BootstrapRequest) : PipelineReply BootstrapCommit :=

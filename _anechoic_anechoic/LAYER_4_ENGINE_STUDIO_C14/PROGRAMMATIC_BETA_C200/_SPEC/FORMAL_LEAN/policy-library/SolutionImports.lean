@@ -41,7 +41,7 @@ def check_imports_module (module : Name) : CommandElabM Unit := do
     check_imports_definition declaration.name
 
 def check_solution_imports (solution : Name) (endpoint : String) : CommandElabM Unit := do
-  check_solution_function solution endpoint
+  check_endpoint_function solution endpoint
   let imports := Name.str solution "imports"
   unless (← getEnv).contains imports do
     throwError "Solution {solution} requires an imports definition {imports}"

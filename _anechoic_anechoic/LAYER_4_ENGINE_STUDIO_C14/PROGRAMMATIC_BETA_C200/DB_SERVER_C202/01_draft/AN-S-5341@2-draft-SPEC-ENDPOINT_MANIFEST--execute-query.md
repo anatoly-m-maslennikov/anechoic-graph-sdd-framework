@@ -49,7 +49,7 @@ namespace Anechoic.DbServer.execute_query
 
 end Anechoic.DbServer.execute_query
 
-@[solution_function]
+@[endpoint]
 def execute_query (exchange : Exchange) (native : NativeOperations) (registry : ConnectionRegistry)
     (active : List NativeWrite) (mode : FormalSpec.AccessMode) :
     (sql_signature mode).1 → Option (List NativeWrite × DatabaseReply (sql_signature mode).2) :=

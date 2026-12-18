@@ -42,5 +42,6 @@ def entryContract := ModelCompiler.Contract.build_model
 ## Solution
 
 ```lean
-def entrySolution := Anechoic.CanonModelEndpoint.build_model
+@[endpoint]
+def build_model := Anechoic.CanonModelEndpoint.build_model
 ```

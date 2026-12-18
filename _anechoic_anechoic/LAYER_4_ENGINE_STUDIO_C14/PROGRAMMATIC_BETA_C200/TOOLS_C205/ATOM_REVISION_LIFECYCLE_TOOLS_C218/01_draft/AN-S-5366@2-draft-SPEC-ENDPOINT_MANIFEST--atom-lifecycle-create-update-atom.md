@@ -42,7 +42,7 @@ def entryContract := AtomLifecycle.Contract.atom_lifecycle_create_update_atom
 ```lean
 open Anechoic.Model
 
-@[solution_function]
+@[endpoint]
 def atom_lifecycle_create_update_atom (entity : ModelEntity) (mode : AuthoringMode)
     (apply_and_read : AuthoringMode → CompiledEntity → List Step →
       Except FormalSpec.Api.Failure { value // conforms 32 authoredAtom value }) :

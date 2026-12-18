@@ -41,7 +41,7 @@ def entryContract := Anechoic.LocalFiles.apply_contract
 ## Solution
 
 ```lean
-@[solution_function]
+@[endpoint]
 def apply_file_effects (context : FileContext) (ports : WritePorts) (trace : String)
     (request : ApplyRequest) : FileReply (List FileEditReceipt) :=
   if admits_plan context ports request then apply_ordered ports trace request.mutations

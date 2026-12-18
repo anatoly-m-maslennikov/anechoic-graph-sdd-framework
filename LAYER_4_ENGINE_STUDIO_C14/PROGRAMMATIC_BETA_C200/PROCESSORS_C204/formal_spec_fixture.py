@@ -32,7 +32,7 @@ def declare_endpoint(endpoint, dependency=None, *, wrong_solution=False):
         "end Contract\n"
     )
     solution_name = "wrong_endpoint" if wrong_solution else endpoint
-    solution = f"namespace Solution\n@[solution_function] def {solution_name} : Unit := ()\nend Solution\n"
+    solution = f"namespace Solution\n@[endpoint] def {solution_name} : Unit := ()\nend Solution\n"
     return {"formal_contract": contract, "formal_solution": solution}
 
 
@@ -66,7 +66,7 @@ class LeanFixture:
         module = f"ProjectEndpoint{identity['id']}"
         assert module.isidentifier()
         owner, name = (json.dumps(identity[field]) for field in ("owner", "name"))
-        check_solution = "run_cmd FormalSpec.check_endpoint_solutions\n" if solution is not None else ""
+        check_solution = f"run_cmd FormalSpec.check_endpoint_solutions (some {name})\n" if solution is not None else ""
         source = (
             "import PeerContracts\nimport SolutionEntry\n"
             "open Lean FormalSpec FormalSpec.Api\n"

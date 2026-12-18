@@ -97,7 +97,6 @@ structure BuildModelSolution where
 
 namespace Solution
 
-@[solution_function]
 def build_model (basis : BuildBasis) (attempt_id : String) : BuildModelSolution where
   publication :=
     read_model_inputs basis fun active =>

@@ -41,7 +41,7 @@ def entryContract : Api.McpContract mcp_access := mcp_invoke_contract
 ## Solution
 
 ```lean
-@[solution_function]
+@[endpoint]
 def mcp_call_tool (target : McpBackendTarget) (request : McpRequest) (exchange_id trace : String)
     (send : InvokeRequest → BackendObservation InvocationReply) : InvocationReply :=
   forward_invocation target request exchange_id trace send

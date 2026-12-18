@@ -41,7 +41,7 @@ def entryContract := Anechoic.LocalFiles.read_contract
 ## Solution
 
 ```lean
-@[solution_function]
+@[endpoint]
 def read_file (context : FileContext) (ports : ReadPorts) (trace : String)
     (request : ReadRequest) : FileReply FileReadResult :=
   if admits_read context ports request .fileRead then observe_read ports request.path trace

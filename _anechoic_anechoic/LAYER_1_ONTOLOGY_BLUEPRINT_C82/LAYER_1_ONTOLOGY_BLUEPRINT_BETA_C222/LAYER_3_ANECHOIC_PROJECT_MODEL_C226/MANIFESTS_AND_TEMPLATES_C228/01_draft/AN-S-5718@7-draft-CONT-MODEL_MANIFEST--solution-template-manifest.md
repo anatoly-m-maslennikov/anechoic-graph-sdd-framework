@@ -28,15 +28,15 @@ Solution Template Manifest
 A Solution describes how its Endpoint satisfies the Endpoint Contract.
 Each Solution section contains one formal Lean block. It may be carried by an Endpoint Manifest or by a Solution Spec Atom.
 
-Within the Solution section, declare implementation imports first, then
-supporting Endpoints, then Solution functions. A Solution has one function marked
-`@[solution_function]` for each public Component Endpoint it implements.
+Each Component Endpoint has one Endpoint Manifest. Mark its callable
+Solution function with `@[endpoint]`. Ordinary helper definitions use
+the calling Endpoint's Contract and Access.
 
 ## Implementation imports
 
 Declare the direct implementation imports of each Endpoint Solution in a
 separate Lean definition named `imports` and marked `@[imports]`. Place it
-under the qualified name of the corresponding `@[solution_function]`.
+under the qualified name of the corresponding `@[endpoint]`.
 Its result has type `SolutionImports`, the same list of typed import
 references used by the API access declaration. Use an empty list when the
 Solution has no direct implementation imports.
@@ -59,8 +59,6 @@ The source module must appear in the Solution's `imports` declaration.
 Its import binding must resolve to a callable declared by an Import Manifest.
 
 The imported symbol provides the supporting Endpoint's implementation.
-Declare one `@[solution_function]` for each public Component Endpoint
-implemented by the Solution.
 
 ### Main external libraries
 

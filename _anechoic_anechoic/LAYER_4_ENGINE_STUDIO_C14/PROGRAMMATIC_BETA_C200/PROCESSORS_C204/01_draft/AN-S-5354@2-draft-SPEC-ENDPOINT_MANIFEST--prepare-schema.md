@@ -44,7 +44,7 @@ def entryContract (binding : FormalSpec.Api.IpcBinding) := Anechoic.SchemaInstal
 ```lean
 open Anechoic.LocalDatabase (CommitReceipt DatabaseReply TransactionRequest)
 
-@[solution_function]
+@[endpoint]
 def prepare_schema (database : ProjectDatabase) (installed : InstalledCatalog)
     (commit : TransactionRequest → DatabaseReply CommitReceipt) (trace : String) (request : PrepareRequest) :
     PipelineReply InstalledSchema :=

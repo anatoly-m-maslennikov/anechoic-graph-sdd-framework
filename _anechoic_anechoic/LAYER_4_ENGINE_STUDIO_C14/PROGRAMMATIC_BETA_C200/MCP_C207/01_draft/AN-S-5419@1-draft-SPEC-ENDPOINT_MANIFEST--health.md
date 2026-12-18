@@ -42,7 +42,7 @@ def entryContract (binding : Api.IpcBinding) : Api.IpcContract mcp_access := mcp
 ## Solution
 
 ```lean
-@[solution_function]
+@[endpoint]
 def health (_request : Unit) (observed : Option Bool) (trace : String) : GatewayReply Bool :=
   read_transport_health observed trace
 ```

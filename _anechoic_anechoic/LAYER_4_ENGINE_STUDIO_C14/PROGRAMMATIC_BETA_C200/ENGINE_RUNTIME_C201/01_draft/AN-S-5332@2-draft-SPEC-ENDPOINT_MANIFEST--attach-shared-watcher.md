@@ -43,7 +43,7 @@ def entryContract (binding : Api.IpcBinding) : RuntimeEndpoint.Contract :=
 ## Solution
 
 ```lean
-@[solution_function]
+@[endpoint]
 def attach_shared_watcher (registry : ServingRegistry) (state : RuntimeState)
     (caller : Api.Caller) (trace : String) (request : Request) :
     RuntimeEndpoint.Reply Subscription :=

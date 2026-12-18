@@ -41,7 +41,7 @@ def entryContract : Api.HttpContract backend_access := backend_invoke_contract
 ## Solution
 
 ```lean
-@[solution_function]
+@[endpoint]
 def invoke_tool (context : BackendContext) (input : InvokeRequest) (delegation : EndpointGrant)
     (dispatch : SelectedTool → OwnerObservation) (trace : String) : InvocationReply :=
   invoke_lifecycle_owner context input delegation dispatch trace

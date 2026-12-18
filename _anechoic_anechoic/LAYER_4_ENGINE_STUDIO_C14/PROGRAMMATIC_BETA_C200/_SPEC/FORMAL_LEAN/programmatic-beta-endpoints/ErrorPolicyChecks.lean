@@ -60,7 +60,7 @@ example : (sharedFailure invoke_tool (contextFor invoke_tool) .validating subsys
     (some (traceFor invoke_tool))).map (·.envelope.status) = some 500 := by decide
 
 example :
-    [compileModelAndTemplates, compileStructure, publishToBeGraph].all (fun builder =>
+    [build_model, compileStructure, publishToBeGraph].all (fun builder =>
       let spec := endpointContract builder
       let relabeledInput := Reply.failed ⟨.invalidInput, "invalid_input", "Malformed request"⟩
       checksErrorContract spec &&

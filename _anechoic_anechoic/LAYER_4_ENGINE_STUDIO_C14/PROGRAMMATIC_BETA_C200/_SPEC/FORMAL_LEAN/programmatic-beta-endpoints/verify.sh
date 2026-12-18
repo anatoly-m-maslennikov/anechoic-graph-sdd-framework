@@ -9,7 +9,7 @@ contract_comparison=${2-}
 lean=$1
 root=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 base="$root/../programmatic-beta-spec"
-project="$root/../../.."
+project=$(CDPATH='' cd -- "$root/../../.." && pwd)
 repo=$(git -C "$root" rev-parse --show-toplevel)
 c213_package=${3:-"$repo/LAYER_1_META_ONTOLOGY_C9/.lean-build"}
 if [ ! -f "$c213_package/C213.olean" ]; then
@@ -50,6 +50,10 @@ for m in $modules ForegroundTransactions AnechoicStageSql AnechoicLoadSolution P
     "$lean" -o "$scratch/$m.olean" "$m.lean"
     set -- "$@" "$m.lean"
 done
+
+"$lean" --root="$scratch" -DwarningAsError=true "$scratch/contract-check/authored_endpoints.lean"
+checked_endpoint_paths="$scratch/checked_endpoint_paths.txt"
+: > "$checked_endpoint_paths"
 
 extract_lean_section() {
     awk -v heading="$2" '
@@ -145,9 +149,7 @@ def expectedSolutionType $signature_binder : Type :=
 EOF
                 printf '%s\n' 'run_cmd FormalSpec.check_exact_solution_type `entrySolution `expectedSolutionType'
             fi
-            if [ "$entry_kind" != seed ]; then
-                printf '\n%s\n' 'run_cmd FormalSpec.check_endpoint_solutions'
-            fi
+            printf '\n%s\n' 'run_cmd FormalSpec.check_endpoint_solutions (some entryIdentity.name)'
         else
             if [ -n "$solution_type" ]; then
                 printf 'Missing required Solution declaration in %s\n' "$entry_source" >&2
@@ -160,6 +162,9 @@ EOF
         check_component_imports "$scratch/entry_identity.lean" "$scratch/entry_contract.lean" "$scratch/entry_solution.lean"
     fi
     "$lean" --root="$scratch" -DwarningAsError=true "$scratch/$entry_module.lean"
+    if rg -q '^[[:space:]]*@\[[^]]*\bendpoint\b' "$scratch/entry_solution.lean"; then
+        printf '%s\n' "$entry_source" >> "$checked_endpoint_paths"
+    fi
 }
 
 for module in C202 C209; do
@@ -488,6 +493,11 @@ set -- "$@" "$scratch"/c206_*.lean "$scratch"/c207_*.lean "$scratch/stage1_tool_
 "$lean" --root="$scratch" -DwarningAsError=true "$scratch/stage1_backend_checks.lean"
 set -- "$@" "$scratch/stage1_backend_checks.lean"
 printf '%s\n' 'PASS typed C206 and C207 Stage 1 lifecycle routes and peer calls'
+
+LC_ALL=C sort "$checked_endpoint_paths" > "$scratch/checked_endpoints.sorted"
+LC_ALL=C sort "$scratch/contract-check/marked_endpoint_paths.txt" > "$scratch/marked_endpoints.sorted"
+diff -u "$scratch/marked_endpoints.sorted" "$scratch/checked_endpoints.sorted"
+printf '%s\n' "PASS every marked Endpoint Solution has its own checked Manifest"
 
 checks='EpicPromotionChecks RebuildRetirementChecks RouteChecks FileChecks DatabaseChecks CatalogBindingChecks PublicAdmissionChecks LoaderChecks AnalysisProjectionChecks WorkbenchResultState WorkbenchBindingChecks WorkbenchReplyChecks WorkbenchReplyBindingChecks StorageSqlChecks PipelineExecutionChecks ComponentWiring EndpointAdmissionChecks InvokeToolBinding Stage1HashRoutingChecks'
 for m in $checks; do

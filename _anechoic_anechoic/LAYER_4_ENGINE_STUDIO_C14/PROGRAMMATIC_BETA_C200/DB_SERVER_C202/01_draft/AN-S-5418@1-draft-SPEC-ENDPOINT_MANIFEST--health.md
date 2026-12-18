@@ -43,7 +43,7 @@ def entryContract (binding : Anechoic.LocalDatabase.LocalBinding) :=
 ## Solution
 
 ```lean
-@[solution_function]
+@[endpoint]
 def health (exchange : Exchange) (native : NativeOperations) (_ : Unit) : DatabaseReply StartupHealth :=
   reply (.ok (observe_readiness exchange native))
 ```

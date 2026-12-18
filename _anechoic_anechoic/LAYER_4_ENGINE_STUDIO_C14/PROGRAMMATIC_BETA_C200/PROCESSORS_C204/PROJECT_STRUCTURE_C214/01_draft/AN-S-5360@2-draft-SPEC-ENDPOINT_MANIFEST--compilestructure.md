@@ -49,7 +49,7 @@ def entryContract (binding : IpcBinding) : IpcContract StructureBuilder.access w
 ## Solution
 
 ```lean
-@[solution_function]
+@[endpoint]
 def compileStructure (invocation : Invocation StructureBuilder.Basis) :
     BuildSolution invocation StructureBuilder.Candidate where
   owner := .projectStructure

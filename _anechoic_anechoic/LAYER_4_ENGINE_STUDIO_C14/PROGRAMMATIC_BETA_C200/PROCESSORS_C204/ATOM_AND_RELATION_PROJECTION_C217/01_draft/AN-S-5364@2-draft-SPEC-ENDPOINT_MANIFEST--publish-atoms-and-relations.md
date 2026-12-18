@@ -53,7 +53,7 @@ end publish_atoms_and_relations
 
 example : publish_atoms_and_relations.imports.within Anechoic.AtomPublication.access = true := by decide
 
-@[solution_function]
+@[endpoint]
 def publish_atoms_and_relations (database : ProjectDatabase) (reader : Connection .ro)
     (ports : ProjectionPorts) (trace : String) (input : ProjectionInput) :
     PipelineReply ProjectionCommit :=

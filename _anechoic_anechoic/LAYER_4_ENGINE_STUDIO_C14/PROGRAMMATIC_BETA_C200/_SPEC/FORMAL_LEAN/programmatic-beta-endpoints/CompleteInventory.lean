@@ -19,6 +19,26 @@ def endpointManifests : List EndpointManifest :=
     backendEntries ++ clientEntries ++ consoleQueryEntries ++ consoleWorkspaceEntries ++
     consoleSavedEntries ++ consoleLogEntries
 
+structure AuthoredEndpointManifest where
+  source : String
+  carrier_owner : String
+  entry : EntryIdentity
+
+def checkAuthoredEndpointManifests (manifests : List AuthoredEndpointManifest) : Except String Unit := do
+  let expected := endpointManifests.map (·.identity) ++ (components.flatMap seedEntries).map (·.identity)
+  let mut seen : List EntryIdentity := []
+  for manifest in manifests do
+    let entry := manifest.entry
+    unless (identity entry.owner).id == manifest.carrier_owner do
+      throw s!"{manifest.source}: Endpoint owner disagrees with the carrier"
+    unless expected.contains entry do
+      throw s!"{manifest.source}: unexpected Endpoint identity {reprStr entry}"
+    if seen.contains entry then
+      throw s!"{manifest.source}: duplicate Endpoint Manifest for {reprStr entry}"
+    seen := entry :: seen
+  if let some missing := expected.find? (fun entry => !seen.contains entry) then
+    throw s!"Missing Endpoint Manifest for {reprStr missing}"
+
 structure SpecInventory where
   component : ComponentContract
   direct : List EndpointManifest
@@ -80,5 +100,17 @@ example :
 
 #guard !isComplete { (componentInventory .projectModel) with
   seeds := [bootstrapModelSeed, bootstrapModelSeed] }
+
+#guard
+  let entries := endpointManifests.map (·.identity) ++ (components.flatMap seedEntries).map (·.identity)
+  let manifests := entries.map fun entry =>
+    (⟨entry.name, (identity entry.owner).id, entry⟩ : AuthoredEndpointManifest)
+  match manifests with
+  | [] => false
+  | first :: rest =>
+    (checkAuthoredEndpointManifests manifests).isOk &&
+      !(checkAuthoredEndpointManifests rest).isOk &&
+      !(checkAuthoredEndpointManifests (first :: manifests)).isOk &&
+      !(checkAuthoredEndpointManifests ({ first with carrier_owner := "C000" } :: rest)).isOk
 
 end Anechoic.Programmatic.Endpoint

@@ -42,7 +42,7 @@ def entryContract (binding : Api.IpcBinding) : Api.IpcContract Anechoic.Programm
 ## Solution
 
 ```lean
-@[solution_function]
+@[endpoint]
 def project_readiness (state : RuntimeState) (scope : RuntimeScope) : ReadinessReply :=
   read_admitted_state state scope
 ```

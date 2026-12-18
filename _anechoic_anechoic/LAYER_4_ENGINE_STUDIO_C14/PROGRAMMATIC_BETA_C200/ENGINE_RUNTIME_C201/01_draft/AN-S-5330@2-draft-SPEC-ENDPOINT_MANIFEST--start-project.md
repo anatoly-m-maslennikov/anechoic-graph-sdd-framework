@@ -44,7 +44,7 @@ def entryContract (binding : Api.IpcBinding) : RuntimeEndpoint.Contract :=
 ## Solution
 
 ```lean
-@[solution_function]
+@[endpoint]
 def start_project (installed : InstalledFramework) (admission : ProjectAdmission)
     (registry : ServingRegistry) (state : RuntimeState) (trace : String) (request : Request) :
     RuntimeEndpoint.Reply StartedProject :=

@@ -41,7 +41,7 @@ def entryContract := Anechoic.LocalFiles.open_write_contract
 ## Solution
 
 ```lean
-@[solution_function]
+@[endpoint]
 def open_file_write (context : FileContext) (ports : ReadPorts) (trace : String)
     (request : ProjectOpen) : FileReply FileHandle :=
   open_project_handle context ports trace .rw request

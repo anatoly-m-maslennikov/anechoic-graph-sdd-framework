@@ -45,7 +45,7 @@ def entryContract (binding : Api.IpcBinding) :
 ## Solution
 
 ```lean
-@[solution_function]
+@[endpoint]
 def dispatch_processor (state : RuntimeState) (projection : Anechoic.Programmatic.Endpoint.AtomProjectionCommit) (queue : Queue)
     (handoff : Component → IssuedTrigger → Handoff) (trace : String)
     (request : Request) : DispatchReply :=
