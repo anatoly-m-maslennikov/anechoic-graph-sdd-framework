@@ -45,7 +45,8 @@ def normalize_sections (templates : List ProjectionTemplate) (header content : J
 
 def sections_for_hashes (content : Json) : Json :=
   let headings := [("Formal Identity", "identity"), ("Formal Boundaries", "boundaries"),
-    ("Formal Contract", "contract"), ("Formal Solution", "solution"), ("Formal Manifest", "formal_claim")]
+    ("Formal Contract", "contract"), ("Formal Solution", "solution"),
+    ("Formal Endpoints", "formal_endpoints"), ("Formal Manifest", "formal_claim")]
   Json.mkObj (headings.filterMap fun (heading, key) =>
     (content.getObjVal? heading).toOption.map fun text => (key, text))
 

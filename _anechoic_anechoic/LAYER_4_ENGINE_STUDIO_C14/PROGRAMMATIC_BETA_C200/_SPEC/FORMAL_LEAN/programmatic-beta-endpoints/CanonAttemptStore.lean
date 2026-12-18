@@ -44,6 +44,7 @@ private def section_name : Section → String
   | .boundaries => "boundaries"
   | .contract => "contract"
   | .solution => "solution"
+  | .formalEndpoints => "formal_endpoints"
   | .formalClaim => "formal_claim"
 
 private def work_pins : FormalWork → List String

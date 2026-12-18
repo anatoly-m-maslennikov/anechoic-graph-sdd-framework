@@ -61,7 +61,7 @@ def toolDescriptor : Shape := .record [("name", .text), ("inputSchema", .diction
   [("description", .text), ("outputSchema", .dictionary .json)]
 
 def formalHashRow : Shape := .record
-  [("atom_id", .text), ("section", .enum ["identity", "boundaries", "contract", "solution", "formal_claim"]),
+  [("atom_id", .text), ("section", .enum ["identity", "boundaries", "contract", "solution", "formal_endpoints", "formal_claim"]),
    ("hash", digest), ("updated_at", .text)] []
 
 end Anechoic.Programmatic.Endpoint

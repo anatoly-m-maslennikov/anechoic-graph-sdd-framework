@@ -34,7 +34,7 @@ def solution_type (contract : RuntimeEndpoint.Contract access) : Type :=
 
 -- The manifest classes are witnesses for the existing section-to-builder rules.
 def section_kind (part : Section) : Option FormalKind :=
-  ([ManifestKind.model, .component, .endpoint]).findSome? (fun manifest => sectionBuilder manifest part)
+  ([ManifestKind.model, .component, .endpoint, .solution]).findSome? (fun manifest => sectionBuilder manifest part)
 
 private def row_hash (rows : List FormalSectionRow) (key : SectionKey) : Option String :=
   (rows.find? (·.key == key)).map (·.hash)

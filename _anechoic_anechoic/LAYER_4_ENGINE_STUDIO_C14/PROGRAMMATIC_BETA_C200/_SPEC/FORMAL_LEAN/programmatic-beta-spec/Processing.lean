@@ -3,7 +3,7 @@ import project.anechoic_boundaries
 namespace Anechoic.Programmatic
 
 inductive Section where
-  | identity | boundaries | contract | solution | formalClaim
+  | identity | boundaries | contract | solution | formalEndpoints | formalClaim
   deriving DecidableEq, Repr
 
 /-- Model Manifests declare entities, relations, and Occurrents.
@@ -36,7 +36,7 @@ def defaultSectionOwner (kind : ManifestKind) (part : Section) : Option Componen
   | .model, .formalClaim => some .projectModel
   | .project, .identity | .component, .identity | .endpoint, .identity => some .projectStructure
   | .component, .contract | .project, .contract | .endpoint, .contract
-  | .endpoint, .solution | .solution, .solution => some .architecture
+  | .endpoint, .solution | .solution, .solution | .solution, .formalEndpoints => some .architecture
   | _, _ => none
 
 /-- The Processor-owned SQL view supplies each staged typed section and the SQL hash and clock. -/

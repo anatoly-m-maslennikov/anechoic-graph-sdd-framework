@@ -45,6 +45,9 @@ The Atom Processor stores the Template-admitted formal section text in
 `int_parsed_atoms.formal_sections`. The Current hash view joins the
 parsed row to its active published revision, hashes each admitted
 section's text in DuckDB, and preserves the parsed row's stored time.
+C215 owns the separate formal_endpoints key in Current and Last handled.
+Adding, editing, or removing an admitted Formal Endpoints section
+queues the Formal Spec builder.
 Stage 1 publishes the Canon structures and records under the same
 owner assignments as the full catalog.
 
