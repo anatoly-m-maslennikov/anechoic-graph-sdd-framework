@@ -214,17 +214,72 @@ The starting map is C200 Programmatic Beta with these owners. Verify the map aga
 - C204 Processors contains C213 Project Model, C214 Project Structure, C215 Architecture, C216 Implementation Analysis, and C217 Atom and Relation Projection. Map the work to each processor's published inputs and outputs.
 - C205 Tools contains C218 Atom Revision Lifecycle Tools, C219 Component Lifecycle, and C220 Spec Bind Lifecycle. C206 API Backend contains C221 IWE Console Services. C207 MCP and C208 IWE Console use the Backend.
 
-For each mapped source region, identify its owning Component and, where applicable, its Endpoint by ID. Record the exported handler, callers, access, side effects, Contract, Solution, and verification evidence.
+Bind each Component ID to the folder or package roots it owns. Check folder
+ownership against Project Structure, including nested Components. Bind each
+implemented Endpoint ID to its exact module, exported handler, and qualified
+Code Units (functions or methods). Record the source commit, relative paths,
+and source locations. Use the IDs as the binding keys so that paths and names
+can change. Detect missing, stale, ambiguous, and overlapping bindings.
+
+Record the owning Component and Endpoint for each verified source region.
+Trace delegated work to the callee Endpoint's binding. Keep unmarked helpers
+with their owner. Bind the Contract, Solution, callers, Access, effects, and
+verification evidence to the same source revision.
 
 Reuse the Realization Graph and Spec Bind checks from [AN-T-4321](AN-T-4321@1-draft-EPIC--lean-spec-and-realization-validation.md).
-
-Report a Realization site bound to an Endpoint with a skipped Formal Spec as unverified. Retain its source coordinates, Endpoint ID and reason on the exact comparison basis. Keep verified denials as violations. This comparison remains outside the MVP.
+Apply them to the Stage 1 slice without waiting for Studio-wide Realization
+coverage or the Stage 2 implementation analysis pipeline.
 
 Use a Component for a distinct responsibility with its own boundary. Use an Endpoint for a callable capability of that Component. A Basic Endpoint owns its full implementation. An Endpoint with sub-endpoints owns its own logic and calls. Each sub-endpoint owns its source region.
 
 Apply authored size standards to those regions. Keep private helpers with their owner. Apply inherited Method Standards, governing Policies, and the Behavior Traits adopted by each Contract or Solution.
 
 Check the Contract first for inputs, outcomes, and effects. Check the Solution for branches, calls, and error delivery. Reference the compiled Model for Model rules. Record gaps, overlaps, undeclared effects, unresolved calls, and Current code the v0.6 slice can retire.
+
+### Verify declarations and realization
+
+1. **Formal Manifests.** Check the compiled Canonical and Project Model,
+   including schema, inheritance, constraints, and reference resolution.
+   Validate Project Structure Identities and parentage against that Model.
+   Validate Architecture against the same Model and published Structure.
+   Pin the input and output basis at each step. Reuse
+   [AN-T-4322](AN-T-4321@1-draft-EPIC--lean-spec-and-realization-validation/01_draft/AN-T-4322@1-draft-TASK--verify-and-bind-the-formal-spec-chain.md).
+2. **Contracts and Solutions.** Resolve every referenced Endpoint and
+   Behavior Trait to one applicable declaration. Check Trait applicability
+   and obligations at each use. Check each Solution against its Endpoint
+   Contract. At each call in a higher-level Solution, check the child
+   Contract and Solution against the expected step, including error
+   propagation and how outcomes and effects compose.
+   Check imports and calls in both Specs and code. An import requires
+   consumer Access and a provider export admitted for that consumer. A call
+   requires consumer Access, admission by the provider, compatible request
+   and reply types, and declared delegated effects. Check child Access against its
+   parent. Reuse [AN-T-4323](AN-T-4321@1-draft-EPIC--lean-spec-and-realization-validation/01_draft/AN-T-4323@1-draft-TASK--check-lean-boundaries-against-the-realization-graph.md).
+3. **Property-based testing.** Generate valid and invalid requests and data
+   from the Model, Contracts, and adopted Traits. Run them through the bound
+   Endpoint entry point. Compare replies, errors, warnings, and effects
+   with the formal expectations. Retain the seed and minimized failing case.
+   Reuse [AN-T-4324](AN-T-4321@1-draft-EPIC--lean-spec-and-realization-validation/01_draft/AN-T-4324@1-draft-TASK--generate-implementation-tests-from-lean-contracts.md).
+4. **Model-based testing.** Generate action sequences from the formal
+   transitions and Solution branches. Compare each outcome and state
+   change with the model. Record the explored bounds and a reproducible
+   failing trace. Reuse [AN-T-4328](AN-T-4321@1-draft-EPIC--lean-spec-and-realization-validation/01_draft/AN-T-4328@1-draft-TASK--generate-stateful-tests-from-lean-transitions.md).
+5. **Source-to-Spec checks.** Extract imports, calls, control flow, and
+   effects from the actual bound modules and Code Units. Use resolved AST
+   and Realization facts where sufficient. Translate supported slices to
+   Lean when that enables a stronger check. Record the translation
+   assumptions and compare in both directions to detect missing required
+   behavior and undeclared behavior. Reuse
+   [AN-T-4325](AN-T-4321@1-draft-EPIC--lean-spec-and-realization-validation/01_draft/AN-T-4325@1-draft-TASK--compare-ast-behavior-with-lean-solutions.md) and [AN-T-4326](AN-T-4321@1-draft-EPIC--lean-spec-and-realization-validation/01_draft/AN-T-4326@1-draft-TASK--pilot-direct-lean-verification-of-a-pure-function.md).
+
+For each in-scope formal claim, record its exact declaration, bound
+implementation, check, and result. Use an automated check for every
+mechanically checkable claim. Exercise each new checker with a valid control
+and a deliberate violation. Preserve the exact source site, unresolved
+behavior, and reason when a claim remains unverified. A skipped Manifest,
+unresolved binding, or unsupported source construct supplies no passing
+evidence. Retain every confirmed violation. Keep the Stage 1 functional
+happy path and test the declared refusals without adding product safeguards.
 
 ### Select the ANECHOIC Loader implementation for the MVP
 
@@ -250,6 +305,10 @@ Read back staging rows, issues, and attempt outcomes. Check the same committed s
 
 ## Definition of Done
 
-- Each v0.6 Component and Endpoint in scope has a verified declaration and an exact source binding or an explicit implementation gap. Every bound region has an owner. Lean, source checks, and execution controls provide evidence for the claimed behavior.
+- For each delivered Component and Endpoint, the pinned Model, Structure,
+  and Formal Specs agree. The source map resolves its folders, modules, and
+  Code Units. The verification record links checkable claims to passing
+  static or implementation evidence. Report open violations and unverified
+  claims explicitly and keep any affected acceptance claim open.
 - The C211 decision records the source and fixture evidence for reuse or a fresh implementation. The selected loader passes the shared fixture set and writes only its declared staging and operational records.
 - Record the successful local MVP flow from startup through the builder chain and MCP lifecycle tools, with file and database readback. Verify the remaining Studio scope separately.
