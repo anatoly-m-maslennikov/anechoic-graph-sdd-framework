@@ -140,7 +140,8 @@ def start_watcher_after_basis (registry : ServingRegistry) (installed : Installe
 -- Finish the current chain before dispatching a newer queued Model build.
 -- A later C211 staging generation can queue while this build settles.
 -- Apply a queued Project Manifest change after the running chain finishes.
--- Keep one pending automatic build for the latest complete inputs.
+-- Use each newer complete input to update the one pending automatic build.
+-- When the current chain finishes, run the pending build once on those inputs.
 -- Hold one published Atom projection throughout the Canon build.
 -- If Structure fails, publish queued Atoms using the Model that C213 committed.
 -- Keep the admitted STG snapshot readable under its C211 receipt until refresh settles.

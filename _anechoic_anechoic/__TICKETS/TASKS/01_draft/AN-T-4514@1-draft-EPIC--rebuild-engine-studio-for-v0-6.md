@@ -112,7 +112,9 @@ Map Programmatic Beta Studio from the compiled Model, Project Structure, and For
    C201 finishes the running Model, Structure, and Formal Spec chain on
    its admitted inputs, including any projection refresh it needs. Changes
    that arrive during the chain merge into one pending build per Project.
-   After the chain finishes, that build uses the latest complete inputs.
+   After the chain finishes, run that pending build once on the latest
+   complete inputs. A later edit or revert updates the pending inputs
+   through the same rule.
    C211 can commit newer staging during the chain. Keep changed
    STG row versions for generations still needed by queued, running or
    unresolved work. Bind each C217 projection to its exact C211 attempt
