@@ -57,38 +57,37 @@ def entryContract (binding : FormalSpec.Api.IpcBinding) := Anechoic.AtomPublicat
 
 ```lean
 /-
-Engine Runtime queues this Endpoint from C211's committed change list.
-Read the staged generation, published Model, resolved Templates, and
-the installed table and prior rows from the same Project database.
-Use Runtime's last confirmed C217 receipt for that database to
-establish staging continuity.
+Engine Runtime queues C217 from the C211 staging commit. Read Model
+and Template metadata, the installed table definition, and prior
+publication receipts. The SQL compiler lowers the complete applicable
+Model to one transaction plan. Keep carrier rows, intermediate rows,
+diagnostics, and projected rows inside DuckDB.
 
-For a contiguous staging delta on the same Model, start with every
-changed path and both sides of each rename. Include affected revisions
-and the dependents of old and new relations and validation rules.
-Read the old and new projection inputs for that complete affected set.
-Rows outside that set keep their current values. Remove old keys when
-a carrier is removed, changes identity, or stops passing validation.
+In the writing transaction, establish the retained staging snapshot
+for that exact C211 commit and the matching Model and Templates before
+applying changes. A newer staging generation cannot supply rows for an
+earlier receipt. Refuse publication when that snapshot or a required
+rule lowering is unavailable.
 
-After a Model change, compare the installed DuckDB definition with the
-generated physical table definition. A change in columns, types, or
-constraints requires full projection from the retained staging
-generation. Normalize observed catalog metadata to the same definition.
-If the same Model basis disagrees with the installed definition,
-report a snapshot error. An unchanged definition evaluates all
-retained staged Atoms under the new Model. With no previous Runtime
-receipt or a gap in staging generations, reconcile the complete
-retained generation in place if the definition agrees. Confirm absence before the first
-installation. If an earlier commit has an unknown outcome, Runtime
-holds the next dispatch until settlement.
+STG supplies affected carriers. INT normalizes Template headings,
+validates Model rules, resolves typed references, and derives Relations
+and Properties. Use both old and new keys and expand to dependent Atoms.
+INT prepares changed accepted rows and rejected candidates with their
+source paths. Publish from INT with INSERT BY NAME and use RETURNING
+paths to correlate rejected candidates to diagnostics. Accepted
+unchanged rows and intentional removals settle without an insert.
+An admitted Atom may also have a diagnostic for a rejected Relation
+when the governing rule permits that disposition. An unexplained
+missing insert fails the transaction.
 
-Use the previous publication's canonical Atom values, parsed rows and
-issues to select changed paths. Apply set-based deletes and one bound
-INSERT BY NAME batch for those paths. Keep the Current formal hash
-view installed on in-place writes. Commit the data and any required
-table and view definitions in one DB Adapter transaction. Runtime
-serializes C217 writers and uses the first confirmed commit for
-Backend readiness.
+Compare the generated physical definition with the installed one.
+Install it when absent. Replace it only when the Model changes the
+physical definition. A Model update with the same layout or a gap in
+staging continuity evaluates the complete retained generation and
+applies row differences. A contiguous delta keeps the table and
+updates only affected rows. SQL failure preserves the previous
+projection. Runtime holds unknown commit outcomes until settlement.
+A confirmed foreground commit supplies the Backend readiness basis.
 -/
 
 namespace publish_atoms_and_relations
@@ -105,8 +104,8 @@ def publish_atoms_and_relations (database : ProjectDatabase) (reader : Connectio
     (ports : ProjectionPorts) (trace : String) (input : ProjectionInput) :
     PipelineReply ProjectionCommit :=
   if admits_projection database reader input then
-    (read_snapshot reader ports input trace).and_then fun snapshot =>
-      (project_atoms ports snapshot trace).and_then fun rows =>
-        commit_projection database ports snapshot rows trace
+    (read_basis reader ports input trace).and_then fun basis =>
+      (prepare_projection ports input basis trace).and_then fun plan =>
+        commit_projection database ports input.request plan trace
   else .failure (.invalid_input "Expected the committed staging basis and matching Project database")
 ```

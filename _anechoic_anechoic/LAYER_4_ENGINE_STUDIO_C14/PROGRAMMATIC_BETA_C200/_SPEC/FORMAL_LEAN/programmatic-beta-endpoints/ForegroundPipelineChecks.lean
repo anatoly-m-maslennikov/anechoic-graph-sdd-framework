@@ -60,34 +60,36 @@ open ForegroundPipelineFixtures
     let wrong_reader := { fixture_reader with database := ⟨"/other/atoms.duckdb"⟩ }
     let wrong_request := { fixture_projection with anechoicGeneration := "foreign-stage" }
     let wrong_snapshot := { fixture_projection_ports with
-      read := fun _ staged _ => .ok (fixture_snapshot wrong_request staged.database_commit) }
+      read_basis := fun _ staged _ => .ok (fixture_basis wrong_request staged.database_commit) }
     let run := fun reader ports request =>
       (_root_.publish_atoms_and_relations fixture_database reader ports "trace" ⟨request, staged⟩).result
-    let bad_outputs : List (PublishedAtom → PublishedAtom) :=
-      [fun atom => { atom with id := "AN-S-124" },
-       fun atom => { atom with version := 2 },
-       fun atom => { atom with name := "foreign.md" },
-       fun atom => { atom with path := "other/one.md" }]
-    let rejects_output := fun edit =>
+    let bad_plans : List (ProjectionSqlProgram → ProjectionSqlProgram) :=
+      [fun plan => { plan with model_basis := "other-model" },
+       fun plan => { plan with staging_commit_id := "other-stage-commit" },
+       fun plan => { plan with mode := .reconcile },
+       fun plan => { plan with generation := "" },
+       fun plan => { plan with guard_staging_snapshot := ⟨"", []⟩ }]
+    let rejects_plan := fun edit =>
       let ports := { fixture_projection_ports with
-        validate_and_project := fun snapshot =>
-          (fixture_projection_ports.validate_and_project snapshot).map fun projected =>
-            { projected with published_atoms := projected.published_atoms.map edit } }
+        compile_sql := fun basis staged mode =>
+          (fixture_projection_ports.compile_sql basis staged mode).map edit }
       !(run fixture_reader ports fixture_projection).isOk
-    bad_outputs.all rejects_output &&
+    bad_plans.all rejects_plan &&
     (run wrong_reader fixture_projection_ports fixture_projection).isOk == false &&
       (run fixture_reader fixture_projection_ports wrong_request).isOk == false &&
       (run fixture_reader wrong_snapshot fixture_projection).isOk == false
 
 #guard
-  let request := fixture_projection
-  let snapshot := fixture_snapshot request ⟨fixture_database.writer, "stage", "commit"⟩
-  let wrong := { fixture_projection_ports with validate_and_project := fun read =>
-    (fixture_projection_ports.validate_and_project read).map fun rows =>
-      { rows with parsed_atoms := rows.parsed_atoms.map fun atom => { atom with relations := .mkObj [] } } }
-  (project_atoms fixture_projection_ports snapshot "trace").result.toOption.any
-    (fun rows => rows.parsed_relations == [⟨"AN-S-123", 1, "IS_CONTAINED_BY", "C217"⟩]) &&
-  !(project_atoms wrong snapshot "trace").result.isOk
+  match first_load.result with
+  | .error _ => false
+  | .ok staged =>
+    let ports := { fixture_projection_ports with compile_sql := fun _ _ _ => .error "Missing predicate lowering" }
+    let result := _root_.publish_atoms_and_relations fixture_database fixture_reader ports "trace"
+      ⟨fixture_projection, staged⟩
+    match result.result with
+    | .error ⟨.internal_error (.projection_rule_unavailable "Missing predicate lowering") _, []⟩ =>
+      result.confirmed_effects.isEmpty
+    | _ => false
 
 #guard
   match first_load.result with

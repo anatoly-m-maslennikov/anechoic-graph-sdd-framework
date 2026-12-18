@@ -44,18 +44,15 @@ def fixture_entities : List Anechoic.Model.CompiledEntity :=
     (Anechoic.AtomValidationFixtures.entity_model Anechoic.Model.decision_template.ref)
   compiled.toOption.toList
 
-def fixture_snapshot (request : AtomProjectionRequest) (commit : CommitReceipt) : ProjectionSnapshot :=
-  ⟨request, request.anechoicGeneration, request.model, request.model, [fixture_atom], fixture_entities,
-    [⟨["decision"], ["Summary", "Decision"], []⟩], commit, none, .complete⟩
+def fixture_basis (request : AtomProjectionRequest) (commit : CommitReceipt) : ProjectionBasis :=
+  ⟨request, request.anechoicGeneration, request.model, request.model, fixture_entities,
+    [⟨["decision"], ["Summary", "Decision"], []⟩], commit, none⟩
 
 def fixture_projection_ports : ProjectionPorts where
-  read := fun _ staged request => .ok (fixture_snapshot request staged.database_commit)
-  validate_and_project := fun snapshot =>
-    let atoms : List PublishedAtom := snapshot.rows.map fun row => ⟨"AN-S-123", 1, row.filename, row.filepath,
-      row.header, row.content, row.header.getObjVal? "Relations" |>.toOption.getD .null, []⟩
-    let parsed : List ParsedAtom := atoms.map fun atom => ⟨atom.id, atom.version, atom.path,
-      .mkObj [("formal_claim", .str "First formal claim")], atom.relations⟩
-    .ok ⟨"projected", parsed, [], atoms⟩
+  read_basis := fun _ staged request => .ok (fixture_basis request staged.database_commit)
+  compile_sql := fun basis _ mode => .ok
+    ⟨basis.model_basis, basis.staging_commit.commit_id, mode, "projected",
+     ⟨"fixture stage pin", []⟩, ⟨"fixture INT preparation", []⟩, []⟩
   commit := commit_fixture
 
 def first_load : PipelineReply StagingCommit :=

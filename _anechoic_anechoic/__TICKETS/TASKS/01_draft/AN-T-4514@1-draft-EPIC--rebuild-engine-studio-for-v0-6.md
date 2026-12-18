@@ -60,9 +60,9 @@ Map Programmatic Beta Studio from the compiled Model, Project Structure, and For
 
    Reuse [C30's RO read surface](../../../../LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/ADAPTERS_C30__pub.py#L114) for C210 intake where it fits. [Current C21 startup](../../../../LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/gateway/direct_gateway.py#L44) selects a Project gateway. C201 needs its own enabled-Project roster, ordered startup and readiness binding. C204 schema installation and C213 bootstrap publication each need a commit on the opened database.
 
-   Reuse [C59's path staging pattern](../../../../LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/kernel_runtime/atom_staging.py#L187) where it fits C211. Bind C211's model-agnostic staging and C217's Model-based projection to the same C209 database. C217 can reuse the [C213 Model validators](../../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/PROJECT_MODEL_C213/lean_engine/entity_validation.lean). Check the actual DB commits and C206 readiness readback in the disposable Project.
+   Reuse [C59's path staging pattern](../../../../LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/kernel_runtime/atom_staging.py#L187) where it fits C211. Bind C211's model-agnostic staging and C217's Model-based projection to the same C209 database. Check the DuckDB lowering of C217 validation against the [C213 Model validator](../../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/PROJECT_MODEL_C213/lean_engine/entity_validation.lean). Check the actual DB commits and C206 readiness readback in the disposable Project.
 
-   The typed C211 and C217 Drafts use the owner table lists from the Beta data flow. The Lean fixture passes C211's committed staging receipt to C217 and then passes C217's matching commit to C201. The implementation must bind these ports to the real filesystem, Model validation, and C209 SQL on the selected database.
+   The typed C211 and C217 Drafts use the owner table lists from the Beta data flow. The Lean fixture passes C211's committed staging receipt to C217 and then passes C217's matching commit to C201. Bind the C211 commit to the retained STG snapshot in the C217 writing transaction. Bind the owner SQL compiler and C209 commit path on the selected database.
 
    C201 admits the watcher from a verified database opening, the exact C204 schema commit, and C213's linked bootstrap commit. C213 publishes the shipped Model and Templates during bootstrap. The need-based builder owns Last handled hashes and attempt records.
 
@@ -95,9 +95,14 @@ Map Programmatic Beta Studio from the compiled Model, Project Structure, and For
    columns. C217 declares the two schema effects separately from row writes and
    uses the same transaction for its table, rows, and view.
 
-   Use the Lean-generated DuckDB table definition and a fixed INSERT BY NAME
-   statement. Bind the flat Atom rows and Model-derived JSON types through
-   C209. Verify the same statement on the canonical and extended Templates.
+   Use the Lean-generated DuckDB table definition. Keep row movement
+   from STG through INT to MRT inside DuckDB. Publish from INT with
+   INSERT BY NAME and correlate rejected candidates by source path.
+   Verify complete SQL-to-Lean Model parity, including custom predicates,
+   Template admission, typed references, derived Properties, direct
+   counterparts, and transitive Relations. Refuse preparation of a SQL
+   plan with missing rule coverage. Verify the relevant cases on both
+   canonical and extended Templates.
 
    Close the builder side of that receipt in C213, C214, and C215. Bind the attempt's start record and terminal update to one identity in `canon.ops_canon_attempts`. Verify that a restart cannot replay an unresolved attempt. The public build command still supplies a trigger. The builder reads its own published inputs.
 4. **MVP lifecycle through MCP.** Bind the two C218 tools through C206 and C207. Forward the selected Tool's own result or typed error. Check the Project folder, session and exchange correlation with CodexHook. Check loss after dispatch and refusal before dispatch. Keep Project readiness separate from transport health.

@@ -39,22 +39,24 @@ defines the column list and generates the Table DDL. C217 flattens
 validated values under the canonical column names at any depth the
 compiled Model admits.
 
-C217 binds the flat rows and the Model-derived JSON types to one fixed
-DuckDB INSERT BY NAME statement with `json_transform_strict`. Missing
-optional values bind as `NULL`. Decode BIGNUM fields as text and cast
-them at assignment to the typed table.
+C217 prepares the typed publication rows in SQL from the retained
+STG generation and its INT joins. Bind the Model and Template metadata,
+the staging basis, and the dirty paths. The transaction creates
+c217_rows as a temporary table with a path key and a typed Atom struct.
+It creates c217_attempts as a temporary table with a path key,
+revision key, and optional rejection. INSERT BY NAME publishes valid
+rows. Match returned carrier paths and record the rejected candidates.
+Drop the temporary tables before commit. Missing optional values remain NULL. The SQL and Lean
+checks must agree on acceptance, diagnostics, and scalar and list
+values, including arbitrary-size integers.
 
-C217 compares the installed table's canonical DuckDB definition with the
-generated one. The definition includes column names, SQL types, revision
-key, and constraints. A new Model hash alone does not require new DDL.
+C217 compares the installed DuckDB definition with the generated one.
+Install the table when absent and replace it when the Model changes
+the definition. Otherwise keep the table and apply row differences.
+Include dependents of old and new keys and Relations.
 
-Use C211's committed change list to update affected paths and dependent
-relations in place. If the Model changes and the definition stays the
-same, validate the retained staging snapshot and apply row differences.
-Install or replace the table and the Current formal hash view only
-when the table is absent or its definition changes.
-
-C217 submits deletes, the batch insert, and any required DDL through one
-DB Adapter transaction. Verify row and graph parity with a fresh
-projection, stable table identity for incremental changes, and atomic
-replacement for a changed definition before binding the production path.
+Submit STG reads, INT preparation, MRT writes, issues, and any required
+DDL through one DB Adapter transaction. Publish a receipt after that
+transaction commits. The ordered transaction starts with Model and
+staging guards. A required predicate, formula, or Relation without a
+verified lowering fails preparation of the SQL plan for that basis.

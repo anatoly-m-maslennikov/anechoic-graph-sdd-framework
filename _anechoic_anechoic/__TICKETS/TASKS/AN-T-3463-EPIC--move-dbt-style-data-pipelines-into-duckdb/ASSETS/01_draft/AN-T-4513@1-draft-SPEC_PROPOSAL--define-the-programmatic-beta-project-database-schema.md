@@ -61,13 +61,20 @@ and resolved Templates determine the remaining flattened columns.
 Derive the file carrier's Name and Path from staging. Publish authored
 and derived Relations under their canonical names.
 
-Use the Lean-generated DuckDB table definition. Publish flat Atom rows
-with a fixed INSERT BY NAME statement that binds the batch and its
-Model-derived JSON types. Use C211's committed path changes for
-incremental writes, including affected derived Relations. C217
-replaces the table only on a physical schema change. If the Model
-changes with the same schema, C217 revalidates and updates only
-different rows. The DB Adapter submits the publication transaction.
+Use the Lean-generated DuckDB table definition. Keep row movement from
+STG through INT to MRT inside DuckDB. C217's connection-local INT data
+carries full projection input and the source path, including invalid
+candidates that lack a revision key. Persistent INT tables retain
+their existing columns. Track C211's committed path changes and
+recompute affected derived Relations. C217 replaces the table on a
+physical schema change. For a same-layout change, revalidate under the
+new Model and write row differences. The DB Adapter submits one
+guarded publication transaction.
+
+Define future BIZ statistics as SQL over published data. A BIZ
+definition may use a view or an owner-maintained table. The Model,
+Structure, and Formal Spec builders continue to read their admitted
+inputs and publish their outputs through the DB Adapter.
 
 ### Canon data and build records
 

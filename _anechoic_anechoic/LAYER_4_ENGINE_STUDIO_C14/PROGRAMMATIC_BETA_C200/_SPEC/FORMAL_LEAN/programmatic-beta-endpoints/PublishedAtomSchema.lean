@@ -94,6 +94,11 @@ def create_table (generated : List Column) : String :=
   "CREATE TABLE atom_processor.mrt_atoms (\n    " ++
     String.intercalate ",\n    " (generated.map column_ddl ++ [key]) ++ "\n);"
 
+def create_projection_rows (columns : List Column) : String :=
+  "CREATE TEMP TABLE c217_rows (path VARCHAR PRIMARY KEY, atom STRUCT(" ++
+    String.intercalate ", " (columns.map fun column => quote_identifier column.path ++ " " ++ column_type column) ++
+    ") NOT NULL);"
+
 def table_ddl (entities : List CompiledEntity) (template_sections : List String) : Except String String :=
   (columns entities template_sections).map create_table
 

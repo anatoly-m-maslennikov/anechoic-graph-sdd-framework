@@ -210,11 +210,8 @@ set -- "$@" "$scratch/c211_load.lean" "$scratch/c217_projection.lean" \
     "$scratch/ForegroundPipelineFixtures.lean" "$scratch/foreground_pipeline.lean"
 printf '%s\n' 'PASS typed C211 staging and C217 projection through the same database'
 set -- "$@" ProjectionSqlFixture.lean
-"$lean" -DwarningAsError=true --run ProjectionSqlFixture.lean --delta > "${STAGE_ONE_PROJECTION_DELTA_RECEIPT:-/dev/null}"
-if [ -n "${STAGE_ONE_PROJECTION_RECEIPT-}" ]; then
-    "$lean" --run ProjectionSqlFixture.lean > "$STAGE_ONE_PROJECTION_RECEIPT"
-fi
-printf '%s\n' 'PASS typed Atom delta, unchanged layout, and changed layout plans'
+"$lean" -DwarningAsError=true --run ProjectionSqlFixture.lean > "${STAGE_ONE_SQL_PROJECTION_RECEIPT:-/dev/null}"
+printf '%s\n' 'PASS typed SQL Atom publication, basis guards, and layout plans'
 
 c204_entry="$project/PROCESSORS_C204/01_draft/AN-S-5354@2-draft-SPEC-ENDPOINT_MANIFEST--prepare-schema.md"
 check_entry_manifest "$c204_entry" \
