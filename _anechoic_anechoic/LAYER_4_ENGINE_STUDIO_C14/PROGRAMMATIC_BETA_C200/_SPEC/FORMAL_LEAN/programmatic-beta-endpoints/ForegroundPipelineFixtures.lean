@@ -52,7 +52,7 @@ def fixture_projection_ports : ProjectionPorts where
   read_basis := fun _ staged request => .ok (fixture_basis request staged.database_commit)
   compile_sql := fun basis _ mode => .ok
     ⟨basis.model_basis, basis.staging_commit.commit_id, mode, "projected",
-     ⟨"fixture stage pin", []⟩, ⟨"fixture INT preparation", []⟩, []⟩
+     ⟨"fixture INT preparation", []⟩, []⟩
   commit := commit_fixture
 
 def first_load : PipelineReply StagingCommit :=

@@ -63,11 +63,13 @@ publication receipts. The SQL compiler lowers the complete applicable
 Model to one transaction plan. Keep carrier rows, intermediate rows,
 diagnostics, and projected rows inside DuckDB.
 
-In the writing transaction, establish the retained staging snapshot
-for that exact C211 commit and the matching Model and Templates before
-applying changes. A newer staging generation cannot supply rows for an
-earlier receipt. Refuse publication when that snapshot or a required
-rule lowering is unavailable.
+In the writing transaction, bind the exact C211 attempt and committed
+generation in stg_ops_load_attempts. Resolve its visible row versions
+through the connection-local view c217_staged_atoms. Check the Model
+and Templates before applying changes. If the generation is missing
+or released, fail the transaction. A newer C211 commit may proceed
+while C217 prepares or writes against the earlier retained generation.
+Refuse preparation when any required rule lowering is unavailable.
 
 STG supplies affected carriers. INT normalizes Template headings,
 validates Model rules, resolves typed references, and derives Relations

@@ -53,7 +53,12 @@ owner assignments as the full catalog.
 
 ### Atom data
 
-`stg_atoms` has a closed column list: `filename`, `filepath`, `header` (JSON), and `content` (JSON). Each issue table also has a closed column list. Table DDL manifests define the column contracts.
+The STG carrier fields are filename, filepath, header JSON, and content
+JSON. C211 keeps previous values only for paths whose row version
+changes. Generation intervals determine which versions are visible.
+C211's load attempt table binds each successful attempt to a generation
+and its retention state. Each issue table has a closed column list.
+The Table DDL Manifests define the column contracts.
 
 The ANECHOIC Loader parses the carrier format. It writes one attempt row as `started` and settles it as `done` or `failed` when the outcome is known. It writes file-format failures separately. The Atom Processor owns Model validation.
 

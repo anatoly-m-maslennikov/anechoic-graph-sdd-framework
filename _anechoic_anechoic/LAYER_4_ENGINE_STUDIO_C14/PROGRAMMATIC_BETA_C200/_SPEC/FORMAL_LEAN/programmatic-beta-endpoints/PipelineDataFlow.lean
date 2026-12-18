@@ -35,7 +35,7 @@ def pipelineData : List PipelineDataFlow :=
    ⟨.implementationLoader, "load_implementation", some .implementationLoader, [],
       ["implementation_loader.stg_realization", "implementation_loader.stg_ops_ingestion_issues_realization"]⟩,
    ⟨.atomProjection, "publish_atoms_and_relations", some .atomProcessor,
-      ["anechoic_loader.stg_atoms", "canon.mrt_model", "canon.mrt_resolved_templates",
+      ["anechoic_loader.stg_atoms", "anechoic_loader.stg_ops_load_attempts", "canon.mrt_model", "canon.mrt_resolved_templates",
        "atom_processor.int_parsed_atoms", "atom_processor.ops_parse_atom_issues", "atom_processor.mrt_atoms"],
       ["atom_processor.int_parsed_atoms", "atom_processor.int_parsed_atom_relations",
        "atom_processor.ops_parse_atom_issues", "atom_processor.mrt_atoms"]⟩,

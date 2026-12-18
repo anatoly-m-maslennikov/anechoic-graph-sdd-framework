@@ -1,10 +1,12 @@
 import ForegroundTransactions
+import AnechoicStageSql
 import AnechoicLoader
 
 namespace Anechoic.AnechoicLoad
 
 open FormalSpec Anechoic.Foreground
 open Anechoic.Programmatic (WatcherAdmission StagingReceipt ChangeEffect withinRoots)
+open Lean (Json toJson)
 open Anechoic.Programmatic.Endpoint (LoaderBatch LoaderCommit loaderEffects)
 
 structure StagedAtom where
@@ -40,7 +42,6 @@ structure StagingCommit where
 
 inductive LoadWrite where
   | start_attempt (attempt_id : String)
-  | finish_staging (attempt_id : String) (changes : List CapturedChange)
   | fail_attempt (attempt_id : String)
 
 structure LoadPorts where
@@ -68,6 +69,7 @@ def admits_load (database : ProjectDatabase) (watcher : WatcherAdmission) (reque
   let batch := request.batch
   !request.attempt_id.trimAscii.isEmpty && !batch.generation.trimAscii.isEmpty &&
     batch.previousGeneration != some batch.generation && batch.basis.isNone &&
+    ((batch.phase == .foreground) == batch.previousGeneration.isNone) &&
     batch.scope == database.scope && batch.scope == watcher.scope && batch.watcher == watcher.id &&
     batch.coveredPaths.all (withinRoots (watcher.roots .anechoic)) &&
     (batch.observedEffects.flatMap ChangeEffect.paths).all (withinRoots batch.coveredPaths)
@@ -98,10 +100,44 @@ def record_started (ports : LoadPorts) (database : ProjectDatabase) (request : L
     PipelineReply LocalDatabase.CommitReceipt :=
   submit_write ports.writes database trace (request.attempt_id ++ "/start") (.start_attempt request.attempt_id)
 
+private def stage_carriers (changes : List CapturedChange) : Json :=
+  let captures := changes.foldl (init := ({} : Std.HashMap String CarrierCapture)) fun rows item =>
+    let rows := match item.change with
+      | .renamed from_path _ => rows.insert from_path (.removed from_path)
+      | _ => rows
+    let path := match item.carrier with
+      | .parsed row => row.filepath
+      | .malformed issue => issue.filepath
+      | .removed path => path
+    rows.insert path item.carrier
+  toJson (captures.toList.map fun (path, capture) =>
+    let staged := match capture with
+      | .parsed row => [("filename", toJson row.filename), ("header", row.header), ("content", row.content)]
+      | _ => [("filename", .null), ("header", .null), ("content", .null)]
+    Json.mkObj (("filepath", toJson path) :: staged))
+
+private def ingestion_statements (attempt_id : String) (changes : List CapturedChange) :
+    List LocalDatabase.SqlStatement :=
+  changes.filterMap fun change =>
+    match change.carrier with
+    | .malformed issue => some ⟨"INSERT INTO anechoic_loader.stg_ops_ingestion_issues_atoms " ++
+        "(attempt_id, filename, filepath, code, message) VALUES (?, ?, ?, ?, ?);",
+      [toJson attempt_id, toJson issue.filename, toJson issue.filepath, toJson issue.code, toJson issue.message]⟩
+    | _ => none
+
+def stage_transaction (writer : LocalDatabase.Connection .rw) (request : LoadRequest)
+    (changes : List CapturedChange) : LocalDatabase.TransactionRequest :=
+  let batch := request.batch
+  let foreground := batch.phase == .foreground
+  ⟨writer, request.attempt_id ++ "/stage",
+    StageSql.finish_attempt request.attempt_id batch.generation batch.previousGeneration foreground,
+    StageSql.write_versions request.attempt_id foreground (stage_carriers changes) ++
+      ingestion_statements request.attempt_id changes⟩
+
 def commit_staging (ports : LoadPorts) (database : ProjectDatabase) (request : LoadRequest)
     (trace : String) (changes : List CapturedChange) : PipelineReply StagingCommit :=
-  (submit_write ports.writes database trace (request.attempt_id ++ "/stage")
-    (.finish_staging request.attempt_id changes)).and_then fun committed =>
+  let plan := stage_transaction database.writer request changes
+  (submit_transaction ports.writes.commit database trace plan.transaction_id plan).and_then fun committed =>
       let batch := request.batch
       let issues := (changes.filterMap fun change => match change.carrier with
         | .malformed issue => some issue.filepath

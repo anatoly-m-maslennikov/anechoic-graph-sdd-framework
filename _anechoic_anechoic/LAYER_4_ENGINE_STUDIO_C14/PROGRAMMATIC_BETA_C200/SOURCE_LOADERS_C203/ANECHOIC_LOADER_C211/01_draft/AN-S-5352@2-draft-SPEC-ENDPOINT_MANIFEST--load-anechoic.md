@@ -63,9 +63,15 @@ identifies that batch and carries the matching database commit. The
 Endpoint Solution owns the Started, Done and Failed attempt writes.
 
 Record Started before capture. For each changed or moved carrier, stage
-its parsed row or record its format issue. Replace stale rows at
-affected paths and remove the old path on a move. Commit the staging
-changes, issues and Done status together.
+its parsed row version or record its format issue. Close changed
+intervals at the new generation. A move closes its old path. An
+unchanged row retains its interval. Commit the version changes,
+ingestion issues, Done status and retained generation binding together.
+
+C201 keeps a generation while queued, in-flight or unknown work still
+needs it. After C201 confirms release, C211 can retire that generation
+and remove closed intervals unreachable from every retained generation.
+Keep the latest generation and the durable attempt-to-generation binding.
 
 After a confirmed failure, record Failed once. When the staging
 transaction's outcome is unknown, keep Started and return the error.

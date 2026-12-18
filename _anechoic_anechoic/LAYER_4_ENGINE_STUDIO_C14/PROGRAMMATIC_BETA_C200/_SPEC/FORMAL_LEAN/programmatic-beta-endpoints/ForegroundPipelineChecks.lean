@@ -68,7 +68,7 @@ open ForegroundPipelineFixtures
        fun plan => { plan with staging_commit_id := "other-stage-commit" },
        fun plan => { plan with mode := .reconcile },
        fun plan => { plan with generation := "" },
-       fun plan => { plan with guard_staging_snapshot := ⟨"", []⟩ }]
+       fun plan => { plan with prepare := ⟨"", []⟩ }]
     let rejects_plan := fun edit =>
       let ports := { fixture_projection_ports with
         compile_sql := fun basis staged mode =>

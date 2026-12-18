@@ -54,17 +54,20 @@ private def verified_sql : Except String Json := do
         (some installed)).isOk do
     throw "Projection mode failed to preserve continuity, scope, or physical layout"
   let program : ProjectionSqlProgram :=
-    ⟨"canonical", "stage-commit", delta, "published", ⟨"fixture stage guard", []⟩, ⟨"fixture prep", []⟩, []⟩
-  let statements ← projection_statements canonical_columns "canonical" "stage-commit" delta program
-  let rebuilt ← projection_statements extended_columns "extended" "stage-commit" changed_columns
+    ⟨"canonical", "stage-commit", delta, "published", ⟨"fixture prep", []⟩, []⟩
+  let retained : RetainedStage := ⟨"load-attempt", receipt.generation, "stage-commit"⟩
+  let statements ← projection_statements canonical_columns "canonical" retained delta program
+  let rebuilt ← projection_statements extended_columns "extended" retained changed_columns
     { program with model_basis := "extended", mode := changed_columns }
-  unless statements.all (fun statement => !(statement.sql.startsWith "DROP VIEW") &&
+  unless statements.all (fun statement => !(statement.sql.startsWith "DROP VIEW atom_processor.mrt_current_hashes") &&
       !(statement.sql.startsWith "DROP TABLE atom_processor.mrt_atoms") &&
       !(statement.sql.startsWith "CREATE TABLE atom_processor.mrt_atoms")) &&
-      statements[1]?.any (·.sql == "fixture stage guard") &&
-      rebuilt[2]?.any (·.sql == "DROP VIEW atom_processor.mrt_current_hashes;") &&
+      statements[1]?.any (fun step => step.sql.startsWith "CREATE TEMP TABLE c217_staging_pin" &&
+        step.parameters == [toJson retained.attempt_id, toJson retained.generation]) &&
+      statements[2]?.any (·.sql.startsWith "CREATE TEMP VIEW c217_staged_atoms") &&
+      rebuilt[3]?.any (·.sql == "DROP VIEW atom_processor.mrt_current_hashes;") &&
       rebuilt.any (·.sql == extended) &&
-      !(projection_statements canonical_columns "canonical" "other-commit" delta program).isOk do
+      !(projection_statements canonical_columns "canonical" { retained with commit_id := "other-commit" } delta program).isOk do
     throw "Projection transaction misordered its guard or physical layout changes"
   return Json.mkObj [("canonical_ddl", toJson canonical), ("extended_ddl", toJson extended),
     ("canonical_int_rows_ddl", toJson (Schema.create_projection_rows canonical_columns)),

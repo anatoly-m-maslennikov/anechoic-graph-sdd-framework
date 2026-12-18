@@ -39,7 +39,7 @@ structure ProjectionPorts where
 
 def access : Api.Access where
   imports := [.db_adapter .ro, .db_adapter .rw]
-  db.ro := ["anechoic_loader.stg_atoms", "canon.mrt_model", "canon.mrt_resolved_templates",
+  db.ro := ["anechoic_loader.stg_atoms", "anechoic_loader.stg_ops_load_attempts", "canon.mrt_model", "canon.mrt_resolved_templates",
     "atom_processor.int_parsed_atoms", "atom_processor.ops_parse_atom_issues", "atom_processor.mrt_atoms"]
   db.rw := ["atom_processor.int_parsed_atoms", "atom_processor.int_parsed_atom_relations",
     "atom_processor.ops_parse_atom_issues", "atom_processor.mrt_atoms"]
@@ -98,7 +98,8 @@ def prepare_projection (ports : ProjectionPorts) (input : ProjectionInput) (basi
     match ports.compile_sql basis staging mode with
     | .error diagnostic => .failure (.internal_error (.projection_rule_unavailable diagnostic) trace)
     | .ok program =>
-      match projection_statements columns basis.model_basis basis.staging_commit.commit_id mode program with
+      let retained : RetainedStage := ⟨input.staged.attempt_id, staging.generation, basis.staging_commit.commit_id⟩
+      match projection_statements columns basis.model_basis retained mode program with
       | .error diagnostic => .failure (.internal_error (.projection_shape diagnostic) trace)
       | .ok statements => .ok (program.generation, statements)
 

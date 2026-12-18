@@ -89,9 +89,13 @@ Map Programmatic Beta Studio from the compiled Model, Project Structure, and For
    view only if the definition changed. When it agrees, revalidate and
    apply row differences in place.
 
-   C201 queues newer Atom projections while a Canon builder uses the current
-   publication. C211 can stage concurrently. Retain the admitted STG snapshot
-   under its C211 commit and preserve a single published Atom table. A confirmed
+   C201 lets the running build finish and merges newer changes into one
+   pending build. C211 can commit staging concurrently. Keep changed
+   STG row versions for generations still needed by queued, running or
+   unresolved work. Bind each C217 projection to its exact C211 attempt
+   and generation in the writing transaction. Verify that C217 can read
+   the earlier generation with a newly committed Model after a later
+   staging commit. Preserve a single published Atom table. A confirmed
    Structure failure leaves the C213 Model installed. Later projection uses that
    Model, and Runtime reports the Structure error.
 

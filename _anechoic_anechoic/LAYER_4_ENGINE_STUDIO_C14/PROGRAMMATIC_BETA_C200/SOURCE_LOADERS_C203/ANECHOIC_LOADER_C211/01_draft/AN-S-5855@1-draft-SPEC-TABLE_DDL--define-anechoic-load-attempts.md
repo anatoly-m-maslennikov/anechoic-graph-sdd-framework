@@ -18,14 +18,28 @@ Define ANECHOIC load attempts
 
 ## Purpose
 
-Store one row per load attempt. Insert it as started. Update it after the
-load has a confirmed done or failed outcome.
+Store each attempt. On a successful staging transaction, atomically
+bind the attempt to its unique generation and the next database-local
+generation number. Keep the binding after release. The retained flag
+indicates that C217 can still query the generation.
+
+Attempt and generation identities are unique within the Project
+database, including across Runtime restarts. Continuous and archive
+loads name the latest committed predecessor. A new foreground capture
+has no predecessor in its watcher session and still receives the next
+database-local generation number.
 
 ## Formal DDL
 
 ```sql
 CREATE TABLE IF NOT EXISTS anechoic_loader.stg_ops_load_attempts (
     attempt_id VARCHAR PRIMARY KEY,
-    status VARCHAR NOT NULL CHECK (status IN ('started', 'done', 'failed'))
+    status VARCHAR NOT NULL CHECK (status IN ('started', 'done', 'failed')),
+    generation VARCHAR UNIQUE,
+    generation_no UBIGINT UNIQUE CHECK (generation_no > 0),
+    retained BOOLEAN NOT NULL DEFAULT false,
+    CHECK ((status = 'done') = (generation IS NOT NULL)),
+    CHECK ((generation IS NULL) = (generation_no IS NULL)),
+    CHECK (NOT retained OR status = 'done')
 );
 ```
