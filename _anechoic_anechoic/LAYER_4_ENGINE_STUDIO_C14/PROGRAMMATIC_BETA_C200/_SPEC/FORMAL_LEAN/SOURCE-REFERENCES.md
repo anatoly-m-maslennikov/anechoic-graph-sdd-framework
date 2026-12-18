@@ -2,6 +2,12 @@
 
 Each row pins a commit, blob, path, and inspected lines.
 
+## Import implementations
+
+- DuckDB provides the C202 connection and query binding. The predecessor C115 Rust kernel supplies the existing source evidence. [DuckDB C API](https://duckdb.org/docs/stable/clients/c/overview)
+- DuckPGQ provides the separate SQL property graph binding. [DuckDB graph queries](https://duckdb.org/docs/current/guides/sql_features/graph_queries) · [DuckPGQ extension](https://duckdb.org/community_extensions/extensions/duckpgq)
+- CodeGraph provides the C212 source indexing binding. [CodeGraph API](https://github.com/colbymchenry/codegraph/blob/main/site/src/content/docs/reference/api.md)
+
 ## 472becbc3380d726bad3a0922d8e1cccdd919904
 
 - **Kernel RO and query-local DB**. Blob `dc3125724574798ef3f45c4c01dd02e07307cf1d`. `LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/DB_KERNEL_beta_C115/src/main.rs`, lines 354, 361, 381, 534, 565.

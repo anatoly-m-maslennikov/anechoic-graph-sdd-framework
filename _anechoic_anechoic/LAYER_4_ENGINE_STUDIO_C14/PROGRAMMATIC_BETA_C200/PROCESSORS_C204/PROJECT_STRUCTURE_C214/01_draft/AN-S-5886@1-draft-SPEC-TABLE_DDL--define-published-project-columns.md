@@ -18,9 +18,7 @@ Define published Project columns
 
 ## Purpose
 
-Store the compiled Project Identity and Structure basis. Record the Model
-and Component Identity bases used by C214 in the same row. The database
-permits at most one Project row.
+Publish the Project Identity and its Structure input basis.
 
 ## Formal DDL
 

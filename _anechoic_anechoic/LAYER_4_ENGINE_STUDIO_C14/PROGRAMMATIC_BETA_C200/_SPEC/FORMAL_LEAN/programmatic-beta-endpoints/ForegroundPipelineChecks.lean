@@ -6,6 +6,22 @@ open Anechoic.Programmatic.Endpoint (LoaderBatch LoaderIssueTable AtomProjection
 open ForegroundPipelineFixtures
 
 #guard
+  let text := Lean.Json.str "  def sample := 1\n"
+  let value := Lean.toJson (340282366920938463463374607431768211456 : Nat)
+  let relation := Lean.toJson ["other", "third"]
+  let row : ProjectedAtom := ⟨"atoms/one.md",
+    [("Header.Relations.blocks", relation), ("counter", value), ("Content.Formal Contract", text)]⟩
+  let warning : ProjectionIssue := ⟨row.path, "undeclared_relation", "Skipped a Relation"⟩
+  let expected : ProjectionObservation := ⟨fixture_projection, "stage-commit", [row], [warning]⟩
+  let trimmed := row.columns.map fun (column, val) =>
+    (column, if column == "Content.Formal Contract" then .str "def sample := 1" else val)
+  agrees_with_model expected { expected with rows := [{ row with columns := row.columns.reverse }] } &&
+    !agrees_with_model expected { expected with rows := [] } &&
+    !agrees_with_model expected { expected with issues := [] } &&
+    !agrees_with_model expected { expected with staging_commit_id := "other" } &&
+    !agrees_with_model expected { expected with rows := [{ row with columns := trimmed }] }
+
+#guard
   let scope := fixture_database.scope
   let runtime := { fixture_runtime with anechoicPin := some "current" }
   let retained := ["old", "current"]

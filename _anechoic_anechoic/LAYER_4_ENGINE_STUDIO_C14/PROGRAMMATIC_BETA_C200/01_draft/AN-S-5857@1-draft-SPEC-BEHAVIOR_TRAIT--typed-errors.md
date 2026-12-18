@@ -19,10 +19,7 @@ Typed Errors
 
 ## Purpose
 
-Every Programmatic Beta API Endpoint uses Typed Errors. Declare each
-recognized failure as a named case with the evidence that
-case requires. Preserve the case and its evidence through error wrapping.
-Use the endpoint's existing classification and settlement rules.
+Every Beta Endpoint preserves typed failure evidence through its reply.
 
 ## Formal Trait
 

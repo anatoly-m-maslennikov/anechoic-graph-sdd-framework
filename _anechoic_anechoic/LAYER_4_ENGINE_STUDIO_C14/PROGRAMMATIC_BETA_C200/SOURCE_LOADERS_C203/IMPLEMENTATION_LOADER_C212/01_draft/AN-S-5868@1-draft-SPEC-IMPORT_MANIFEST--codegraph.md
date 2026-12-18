@@ -18,9 +18,7 @@ CodeGraph Import Manifest
 
 ## Purpose
 
-Index admitted Project source and retrieve graph facts in the Implementation Loader.
-
-[Upstream API](https://github.com/colbymchenry/codegraph/blob/main/site/src/content/docs/reference/api.md)
+Index admitted Project source and retrieve graph facts for the Implementation Loader.
 
 ## Identity
 

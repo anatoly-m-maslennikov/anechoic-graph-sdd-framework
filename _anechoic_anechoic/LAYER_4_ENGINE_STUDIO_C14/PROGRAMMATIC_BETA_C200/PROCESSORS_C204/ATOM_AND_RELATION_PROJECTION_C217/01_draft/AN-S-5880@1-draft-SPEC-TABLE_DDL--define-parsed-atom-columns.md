@@ -18,8 +18,7 @@ Define parsed Atom columns
 
 ## Purpose
 
-Record the validated revision and the formal sections admitted by its Template. Store the extracted Header Relations for the same revision. Each formal section value is
-the exact text. DuckDB records when the row was written.
+Store parsed revision data for Atom publication.
 
 ## Formal DDL
 

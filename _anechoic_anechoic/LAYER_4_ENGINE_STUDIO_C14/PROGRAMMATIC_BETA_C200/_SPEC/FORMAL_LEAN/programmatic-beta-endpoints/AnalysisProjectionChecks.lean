@@ -82,7 +82,11 @@ example :
       else match site with
         | .importSite "src/new" "known" => .governed false
         | .callSite "src/new" "allowed" => .governed true
-        | .callSite "src/new" "skipped" => .skippedFormalSpec "EP2"
+        | .callSite "src/new" "skipped" => .skippedFormalSpec "EP2" ⟨formal, "EP2", "Invalid declaration"⟩
+        | .callSite "src/new" "foreign-endpoint" =>
+          .skippedFormalSpec "EP2" ⟨formal, "EP3", "Invalid declaration"⟩
+        | .callSite "src/new" "foreign-basis" =>
+          .skippedFormalSpec "EP2" ⟨{ formal with architecturePin := "other" }, "EP2", "Invalid declaration"⟩
         | _ => .unresolved
     evaluateAccess policy comparison (.importSite "src/new" "known") =
       .evaluated (.importSite "src/new" "known") false ∧
@@ -90,6 +94,10 @@ example :
       .evaluated (.callSite "src/new" "allowed") true ∧
     evaluateAccess policy comparison (.callSite "src/new" "skipped") =
       .unverified (.callSite "src/new" "skipped") "EP2" ∧
+    evaluateAccess policy comparison (.callSite "src/new" "foreign-endpoint") =
+      .unresolved (.callSite "src/new" "foreign-endpoint") ∧
+    evaluateAccess policy comparison (.callSite "src/new" "foreign-basis") =
+      .unresolved (.callSite "src/new" "foreign-basis") ∧
     evaluateAccess policy comparison (.callSite "src/new" "unresolved") =
       .unresolved (.callSite "src/new" "unresolved") ∧
     evaluateAccess policy { comparison with specBindPin := "wrong-basis" } (.callSite "src/new" "skipped") =

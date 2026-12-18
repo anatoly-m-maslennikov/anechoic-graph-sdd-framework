@@ -376,7 +376,7 @@ printf '%s\n' 'PASS Runtime ownership, startup, and formal trigger discovery and
 set -- "$@" "$scratch/c201_project_readiness.lean"
 printf '%s\n' 'PASS typed bootstrap publication, watcher admission, and Project readiness'
 
-for module in CanonBuilder C214 C215; do
+for module in CanonDeclarations CanonBuilder C214 C215; do
     "$lean" -DwarningAsError=true -o "$scratch/$module.olean" "$module.lean"
     set -- "$@" "$module.lean"
 done

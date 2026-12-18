@@ -19,8 +19,7 @@ publishToBeGraph
 
 ## Purpose
 
-Compile Formal Spec declarations and their calls against the committed Model
-and Structure. Publish the accepted subset with warnings for exclusions.
+Build the publishable Formal Spec from the admitted declarations.
 
 ## Identity
 
@@ -55,6 +54,7 @@ def publishToBeGraph (invocation : Invocation FormalSpecBuilder.Basis) :
     BuildSolution invocation FormalSpecBuilder.Candidate where
   owner := .architecture
   work := .architecture invocation.basis.published_model invocation.basis.published_structure invocation.basis.declaration_snapshot
+  candidate_warnings := FormalSpecBuilder.Candidate.warnings
   publication :=
     read_inputs Anechoic.CanonAtomInputs.architecture fun inputs =>
       compile_inputs inputs fun checked_specs =>

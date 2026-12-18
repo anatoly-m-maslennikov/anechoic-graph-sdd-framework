@@ -19,9 +19,7 @@ compileStructure
 
 ## Purpose
 
-Compile Project, Component, and Endpoint identities against the committed
-Model. Publish valid identities and warn on skipped identities and their
-dependents. Publish empty identity sets when no Project is usable.
+Build Project Structure from the committed Model and active Identity sections.
 
 ## Identity
 
@@ -56,6 +54,7 @@ def compileStructure (invocation : Invocation StructureBuilder.Basis) :
     BuildSolution invocation StructureBuilder.Candidate where
   owner := .projectStructure
   work := .structure invocation.basis.published_model invocation.basis.identity_snapshot
+  candidate_warnings := StructureBuilder.Candidate.warnings
   publication :=
     read_inputs Anechoic.CanonAtomInputs.structure_input fun inputs =>
       compile_inputs inputs fun identities =>

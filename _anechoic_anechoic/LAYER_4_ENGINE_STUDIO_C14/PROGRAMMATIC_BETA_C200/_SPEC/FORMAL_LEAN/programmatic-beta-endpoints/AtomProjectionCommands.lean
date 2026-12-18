@@ -9,7 +9,7 @@ namespace Anechoic.AtomPublication
 open Anechoic.LocalDatabase (SqlStatement)
 open Anechoic.Programmatic (ChangeEffect StagingReceipt)
 open Anechoic.Programmatic.Endpoint (AtomProjectionCommit acceptsAtomProjectionCommit)
-open Lean (toJson)
+open Lean (Json toJson)
 
 /-- The reader returns catalog metadata and the last confirmed publication. -/
 structure InstalledProjection where
@@ -49,6 +49,34 @@ structure ProjectionSqlProgram where
   generation : String
   prepare : SqlStatement
   rest : List SqlStatement
+
+structure ProjectedAtom where
+  path : String
+  columns : List (String × Json)
+  deriving BEq
+
+structure ProjectionIssue where
+  path : String
+  code : String
+  message : String
+  deriving BEq
+
+structure ProjectionObservation where
+  request : Anechoic.Programmatic.Endpoint.AtomProjectionRequest
+  staging_commit_id : String
+  rows : List ProjectedAtom
+  issues : List ProjectionIssue
+  deriving BEq
+
+private def order_observation (observation : ProjectionObservation) : ProjectionObservation :=
+  { observation with
+    rows := (observation.rows.map fun row =>
+      { row with columns := row.columns.mergeSort (fun a b => a.1 ≤ b.1) }).mergeSort (fun a b => a.path ≤ b.path)
+    issues := observation.issues.mergeSort (fun a b => if a.path != b.path then a.path ≤ b.path else if a.code != b.code then a.code ≤ b.code else a.message ≤ b.message) }
+
+def agrees_with_model (reference duckdb : ProjectionObservation) : Bool :=
+  !reference.staging_commit_id.isEmpty &&
+  order_observation reference == order_observation duckdb
 
 private def require_model_basis (basis : String) : SqlStatement :=
   ⟨"SELECT CASE WHEN (SELECT count(*) FROM canon.mrt_model) = 1 " ++

@@ -2,6 +2,7 @@ import DatabaseFailure
 import FormalActivationInputs
 import CanonBuildRun
 import CanonAtomInputs
+import CanonDeclarations
 import BehaviorTraits.deliver_every_failure_to_the_caller
 import BehaviorTraits.derive_status_from_errors
 import BehaviorTraits.reply_correlation
@@ -78,6 +79,7 @@ structure BuildSolution (invocation : Invocation Basis) (Candidate : Type) where
   owner : Component
   work : FormalWork
   publication : BuildGraph invocation Candidate
+  candidate_warnings : Candidate → List Api.Warning := fun _ => []
 
 def is_unknown_commit : BuildError → Bool
   | .internal_error (.database (.commit_outcome_unknown _)) _ => true
@@ -104,8 +106,15 @@ def BuildSolution.execute {invocation : Invocation Basis} (solution : BuildSolut
     (admitted : Admission solution.plan) (store : Store) (trace : String)
     (observe : {output : Type} → Step invocation Candidate output → Observation output BuildError Api.Warning Access) :
     Completion BuildError Api.Warning :=
+  let perform := fun {output : Type} (step : Step invocation Candidate output) =>
+    match step with
+    | .compile inputs =>
+      let observed := observe (.compile inputs)
+      let warnings := observed.result.toOption.toList.flatMap solution.candidate_warnings
+      { observed with warnings := observed.warnings ++ warnings }
+    | step => observe step
   let record_error := Anechoic.CanonBuildRun.record_failure store .database .record_attempt_failed
-  Anechoic.CanonBuildRun.execute admitted store trace (fun () => solution.publication.run observe)
+  Anechoic.CanonBuildRun.execute admitted store trace (fun () => solution.publication.run perform)
     (fun error =>
         let code := match error with
           | .invalid_input message => message

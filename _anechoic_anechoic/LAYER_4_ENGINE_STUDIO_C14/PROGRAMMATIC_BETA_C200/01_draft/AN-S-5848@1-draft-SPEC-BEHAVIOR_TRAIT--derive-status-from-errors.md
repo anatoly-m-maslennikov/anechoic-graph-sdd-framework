@@ -19,11 +19,7 @@ Derive status from errors
 
 ## Purpose
 
-An execution report derives Failed from a nonempty error list
-and Done from an empty one. In an API reply with separate completion and
-result, Done denotes completion and the result is success or fail.
-Either result can include warnings. The confirmed-success rule governs
-what evidence supports success.
+Derive the result from errors and carry warnings through completion.
 
 ## Formal Trait
 

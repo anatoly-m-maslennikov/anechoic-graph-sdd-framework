@@ -19,10 +19,7 @@ publish_atoms_and_relations
 
 ## Purpose
 
-Project staged Atoms in DuckDB through INT to MRT. Validate each admitted
-carrier and derive fields and Relations from the applicable Model. Include
-dependents of old and new keys. Keep accepted Atoms with Relation warnings
-where the Model allows it. Require SQL and Lean Model validation to agree.
+Publish the validated Atom projection from staged carriers in DuckDB.
 
 ## Identity
 
@@ -45,6 +42,8 @@ def entryContract (binding : FormalSpec.Api.IpcBinding) := Anechoic.AtomPublicat
 ## Solution
 
 ```lean
+def publication_evidence := Anechoic.AtomPublication.agrees_with_model
+
 namespace publish_atoms_and_relations
 
 @[imports] def imports : FormalSpec.SolutionImports :=

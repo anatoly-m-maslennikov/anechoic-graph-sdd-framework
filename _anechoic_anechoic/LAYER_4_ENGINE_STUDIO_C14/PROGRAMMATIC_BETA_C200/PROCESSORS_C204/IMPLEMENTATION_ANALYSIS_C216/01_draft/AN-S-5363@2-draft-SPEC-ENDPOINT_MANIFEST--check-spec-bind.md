@@ -19,12 +19,7 @@ check_spec_bind
 
 ## Purpose
 
-Compare bound implementation with the governing formal Spec.
-
-A site bound to an Endpoint whose Formal Spec was skipped is unverified.
-Keep the source path, occurrence and exact Endpoint ID. Establish the skip
-from the Formal Spec build diagnostics on the comparison basis. An unresolved
-binding stays unresolved. A verified denial stays a conformance violation.
+Compare bound Realization against the governing Formal Spec.
 
 ## Identity
 

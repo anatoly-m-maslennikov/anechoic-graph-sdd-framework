@@ -20,8 +20,6 @@ Declare Architecture
 ## Purpose
 
 Publish the checked Formal Spec against the committed Model and Structure.
-Skip rejected declarations and dependent callers with warnings. The
-published set can be empty.
 
 ## Component Identity
 

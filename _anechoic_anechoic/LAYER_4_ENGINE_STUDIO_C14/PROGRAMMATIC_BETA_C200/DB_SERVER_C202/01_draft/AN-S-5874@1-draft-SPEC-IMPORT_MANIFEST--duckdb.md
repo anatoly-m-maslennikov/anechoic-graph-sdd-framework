@@ -18,11 +18,7 @@ DuckDB C API Import Manifest
 
 ## Purpose
 
-Provide the DB Server's principal DuckDB connection and query operations. The predecessor Rust kernel supplies the source evidence for this binding.
-
-[Upstream API](https://duckdb.org/docs/stable/clients/c/overview)
-
-For SQL property graph queries, see the separate DuckPGQ Import Manifest.
+Bind DuckDB connection and query operations for the DB Server.
 
 ## Identity
 

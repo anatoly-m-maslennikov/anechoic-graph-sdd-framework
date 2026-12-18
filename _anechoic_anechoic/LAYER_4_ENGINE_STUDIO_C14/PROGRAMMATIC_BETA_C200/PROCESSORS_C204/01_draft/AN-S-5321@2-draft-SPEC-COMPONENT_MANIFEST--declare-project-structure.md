@@ -19,10 +19,7 @@ Declare Project Structure
 
 ## Purpose
 
-Build Project Structure from active Identity sections. Resolve parents and
-Endpoint owners, check declared parent agreement, and exclude cyclic links.
-Skip invalid identities and their dependents with warnings. Publish empty
-identity sets with warnings if there is no single usable Project.
+Publish the admitted Project, Component, and Endpoint identities.
 
 ## Component Identity
 

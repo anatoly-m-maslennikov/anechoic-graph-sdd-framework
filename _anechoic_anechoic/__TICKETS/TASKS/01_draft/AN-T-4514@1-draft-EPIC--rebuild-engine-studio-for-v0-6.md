@@ -177,8 +177,8 @@ Include a valid formal change that produces the same Model and Templates. Check 
 
 - Check C202 and C209's nine database Endpoints, connection ownership, typed errors and native settlement.
 - Check C201 startup, readiness, watcher and builder triggers with C204 catalog installation and the typed C211 and C217 foreground handoff. C204 installs and verifies the fifteen fixed Stage 1 tables. C217 publishes the generated Atom table and its hash view in one transaction. Check fresh and compatible reopened databases. Tie native definition evidence to the DB Server's DuckDB build.
-- Use the canonical published Atom columns defined in
-  [AN-S-5866](../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/ATOM_AND_RELATION_PROJECTION_C217/01_draft/AN-S-5866@1-draft-SPEC-DECISION--generate-published-atom-columns.md).
+- Use the generated [Atom schema](../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/_SPEC/FORMAL_LEAN/programmatic-beta-endpoints/PublishedAtomSchema.lean) and verify that the
+  [DuckDB projection agrees with the Model](../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/_SPEC/FORMAL_LEAN/programmatic-beta-endpoints/AtomProjectionCommands.lean).
 - Generate the flattened `mrt_atoms` schema from the effective Model and resolved Templates. Keep the revision key at `Header.Identity.ID` and `Header.Revision.version`. Generate authored and derived Relation columns from the admitted catalog.
 - Verify add, edit, rename, delete, invalidated carriers, and Relation
   counterparts against fresh projection results. Check table identity

@@ -64,9 +64,15 @@ inductive AccessFinding where
   | unresolved (site : AsIsSite)
   deriving DecidableEq, Repr
 
+structure SkippedSpecDiagnostic where
+  basis : FormalBasis
+  endpointId : String
+  message : String
+  deriving DecidableEq, Repr
+
 inductive AccessEvidence where
   | governed (admitted : Bool)
-  | skippedFormalSpec (endpointId : String)
+  | skippedFormalSpec (boundEndpoint : String) (diagnostic : SkippedSpecDiagnostic)
   | unresolved
 
 /-- The selected policy uses the to-be graph, the Spec Bind set, and a site in the as-is publication. -/
@@ -74,7 +80,11 @@ def evaluateAccess (resolve : String → String → String → AsIsSite → Acce
     (request : ComparisonRequest) (site : AsIsSite) : AccessFinding :=
   match resolve request.basis.formal.architecturePin request.specBindPin request.asIsGeneration site with
   | .governed admitted => .evaluated site admitted
-  | .skippedFormalSpec endpointId => .unverified site endpointId
+  | .skippedFormalSpec boundEndpoint diagnostic =>
+    if diagnostic.basis == request.basis.formal && diagnostic.endpointId == boundEndpoint &&
+        !boundEndpoint.isEmpty && !diagnostic.message.isEmpty then
+      .unverified site boundEndpoint
+    else .unresolved site
   | .unresolved => .unresolved site
 
 structure ComparisonCommit where
@@ -121,11 +131,9 @@ def prepareGraphRows (output : AnalysisOutput) (change : GraphChange) (previous 
   else
     .ok (previous.filter (fun row => !affected.contains row.key) ++ updates)
 
-def analysisBasisFields : List (String × Shape) :=
-  [("implementation_generation", digest), ("formal_basis", activatedBasis)]
-
 def asIsRequestFields : List (String × Shape) :=
-  [("job_id", .text), ("previous_publication", nullable digest)] ++ analysisBasisFields
+  [("job_id", .text), ("previous_publication", nullable digest),
+   ("implementation_generation", digest), ("formal_basis", activatedBasis)]
 
 def comparisonRequestFields : List (String × Shape) :=
   asIsRequestFields ++ [("as_is_generation", digest), ("spec_bind_sha256", digest)]

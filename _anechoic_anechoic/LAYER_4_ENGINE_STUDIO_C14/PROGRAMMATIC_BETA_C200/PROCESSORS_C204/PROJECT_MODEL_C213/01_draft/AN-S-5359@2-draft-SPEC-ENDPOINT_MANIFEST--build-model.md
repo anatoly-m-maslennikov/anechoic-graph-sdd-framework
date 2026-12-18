@@ -19,11 +19,7 @@ build_model
 
 ## Purpose
 
-Build from Canonical and add admitted Project Manifests in order. Publish
-Canonical with warnings when all additions are skipped. A Project compiler
-failure reports an error and selects validated Canonical for serving,
-without a Model publication. A Canonical validation failure keeps the
-startup selection.
+Build and publish the applicable Project Model and resolved Templates.
 
 ## Identity
 

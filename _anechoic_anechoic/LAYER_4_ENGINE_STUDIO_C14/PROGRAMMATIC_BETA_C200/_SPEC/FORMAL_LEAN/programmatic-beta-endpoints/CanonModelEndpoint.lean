@@ -1,6 +1,7 @@
 import CanonBuildRun
 import CanonAtomInputs
 import ModelCompilerSolution
+import stage2_model_publication
 
 namespace Anechoic.CanonModelEndpoint
 
@@ -31,18 +32,14 @@ def bind_model_digest (sha256 : String → String) (candidate : ValidatedCandida
   if valid_sha256 digest then return { candidate with model_hash := digest }
   else throw "The applicable Model SHA-256 is invalid"
 
-private def observe_step (sha256 : String → String) (trace : String)
-    (observe : {output : Type} → Option SqlStatement → BuildStep output → StepResult output)
-    (endpoint : BuildStep output) : StepResult output :=
-  match endpoint with
-  | .read_model_inputs basis => observe (some CanonAtomInputs.model) (.read_model_inputs basis)
-  | .compile basis active =>
-    let step := observe none (.compile basis active)
-    let result := step.result.bind fun candidate =>
-      (bind_model_digest sha256 candidate).mapError fun _ =>
-        ⟨.internal_error .compile_failed trace, []⟩
-    ⟨result, step.warnings⟩
-  | .publish attempt basis candidate => observe none (.publish attempt basis candidate)
+open Anechoic.Model.Stage2 (ProjectModelBuildDecision ProjectModelPin ServedModel)
+
+structure Compilation where
+  decision : ProjectModelBuildDecision
+  candidate : match decision.result with
+    | .publish _ => ValidatedCandidate
+    | .failed .. => Unit
+
 
 def plan (scope : RuntimeScope) (attempt_id : String) (basis : ModelCompiler.BuildBasis)
     (template_basis : String) : Plan :=
@@ -72,6 +69,7 @@ private def diagnostics (report : Report (CallError BuildFailure) ManifestWarnin
 
 structure ModelCompletion extends Completion (CallError BuildFailure) ManifestWarning where
   runtime_commit : Option FormalReceipt
+  serving_on_compile_failure : Option ServedModel
 
 private def observe_publication {output : Type} (observed : Option String) (endpoint : BuildStep output)
     (result : output) : Option String :=
@@ -79,19 +77,43 @@ private def observe_publication {output : Type} (observed : Option String) (endp
   | .publish .. => some result.committed_candidate.model_hash
   | _ => observed
 
+private def run_compilation (basis : BuildBasis) (attempt_id trace : String)
+    (sha256 : String → String) (compile : ActiveInputs basis → Compilation)
+    (observe : {output : Type} → Option SqlStatement → BuildStep output → StepResult output) :
+    BuildExecution × (Option String × Option ServedModel) :=
+  let read := observe (some CanonAtomInputs.model) (.read_model_inputs basis)
+  match read.result with
+  | .error errors => (⟨⟨errors.to_list, read.warnings⟩, []⟩, (none, none))
+  | .ok active =>
+    let compiled := compile active
+    let warnings := read.warnings ++ compiled.decision.warnings.map
+      (fun warning => (⟨warning.source.path, reprStr warning.reason⟩ : ManifestWarning))
+    match compiled with
+    | ⟨⟨.failed _ serving, _⟩, _⟩ =>
+      (⟨⟨[.internal_error .compile_failed trace], warnings⟩, []⟩, (none, some serving))
+    | ⟨⟨.publish pin, _⟩, candidate⟩ =>
+      if pin.canonical_hash != basis.canonical_model_hash || pin.model_hash != candidate.model_hash then
+        (⟨⟨[.internal_error .compile_failed trace], warnings⟩, []⟩, (none, none))
+      else
+        match bind_model_digest sha256 candidate with
+        | .error _ =>
+          (⟨⟨[.internal_error .compile_failed trace], warnings⟩, []⟩, (none, none))
+        | .ok validated =>
+          let (execution, digest) := (commit_model_templates_and_applied_hashes attempt_id basis validated).run_observed
+            (fun step => let observed := observe none step; ⟨observed.result, observed.warnings, []⟩)
+            observe_publication none warnings
+          (execution, (digest, none))
+
 @[solution_function]
 def build_model (input : FormalInput) (attempt_id : String) (basis : ModelCompiler.BuildBasis)
     (template_basis : String) (admitted : Admission (plan input.scope attempt_id basis template_basis))
     (store : Store) (trace : String) (sha256 : String → String)
+    (compile : ActiveInputs basis → Compilation)
     (observe : {output : Type} → Option SqlStatement → BuildStep output → StepResult output) :
     ModelCompletion :=
-  let perform := fun {output : Type} (endpoint : BuildStep output) =>
-    let step := observe_step sha256 trace observe endpoint
-    (⟨step.result, step.warnings, []⟩ : Observation output (CallError BuildFailure) ManifestWarning Access)
-  let graph := publication_graph basis attempt_id .build_model
-  let run := fun () => graph.run_observed perform observe_publication none
+  let run := fun () => run_compilation basis attempt_id trace sha256 compile observe
   let record_error := Anechoic.CanonBuildRun.record_failure store .database .record_outcome_failed
-  let (completed, digest) := Anechoic.CanonBuildRun.execute_observed admitted store trace run
+  let (completed, evidence) := Anechoic.CanonBuildRun.execute_observed admitted store trace run
     (fun error =>
       let code := match error with
         | .invalid_input message => message
@@ -99,8 +121,8 @@ def build_model (input : FormalInput) (attempt_id : String) (basis : ModelCompil
       (code, Contract.is_unknown_commit error))
     diagnostics record_error
   let receipt := if completed.terminal.any (·.outcome == .committed) then
-    digest.join.bind (formal_commit input basis template_basis admitted)
+    (evidence.bind Prod.fst).bind (formal_commit input basis template_basis admitted)
   else none
-  ⟨completed, receipt⟩
+  ⟨completed, receipt, evidence.bind Prod.snd⟩
 
 end Anechoic.CanonModelEndpoint
