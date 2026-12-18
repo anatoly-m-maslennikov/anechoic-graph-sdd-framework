@@ -9,13 +9,14 @@ Context:
 Relations:
   IS_CONTAINED_BY: C228
   IS_REPLACEMENT_FOR:
+  - AN-S-5714@5
   - AN-S-5714@4
   - AN-S-5714@1
   - AN-S-5714@2
   - AN-S-5714@3
 State:
   Status: active
-  Version: 5
+  Version: 6
 ---
 
 ## Summary
@@ -26,6 +27,12 @@ Specification Manifest Group Manifest
 
 Structure Manifests define Components and API Endpoints.
 Model Manifests define ontology entities and their rules.
+
+Each formal section of a Manifest shall be self-sufficient. The section
+shall identify what it declares and explicitly reference the formal
+declarations it depends on. Resolve a parent reference by the parent
+entity's identifier. The Atom header, filing path, and prose shall
+supply no facts required to interpret the formal section.
 
 ## Formal Manifest
 
