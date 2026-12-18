@@ -405,6 +405,12 @@ done
 check_entry_manifest "$project/PROCESSORS_C204/PROJECT_STRUCTURE_C214/01_draft/AN-S-5360@2-draft-SPEC-ENDPOINT_MANIFEST--compilestructure.md" c214_endpoint canon_builder projectStructure compileStructure StructureBuilder StructureBuilderChecks
 check_entry_manifest "$project/PROCESSORS_C204/ARCHITECTURE_C215/01_draft/AN-S-5361@2-draft-SPEC-ENDPOINT_MANIFEST--publishtobegraph.md" c215_endpoint canon_builder architecture publishToBeGraph FormalSpecBuilder FormalSpecBuilderChecks
 set -- "$@" "$scratch/c214_endpoint.lean" "$scratch/c215_endpoint.lean"
+"$lean" -DwarningAsError=true -o "$scratch/RealizationConformance.olean" RealizationConformance.lean
+"$lean" -DwarningAsError=true RealizationConformanceChecks.lean
+python3 "$repo/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/source_binding_fixture.py" --lean > "$scratch/real_code_bindings.lean"
+"$lean" --root="$scratch" -DwarningAsError=true "$scratch/real_code_bindings.lean"
+set -- "$@" RealizationConformance.lean RealizationConformanceChecks.lean "$scratch/real_code_bindings.lean"
+printf '%s\n' 'PASS C214 and C215 acceptance and Spec–Realization source binding checks'
 
 c218_manifest="$project/TOOLS_C205/01_draft/AN-S-5325@2-draft-SPEC-COMPONENT_MANIFEST--declare-atom-revision-lifecycle-tools.md"
 c218_entries="$project/TOOLS_C205/ATOM_REVISION_LIFECYCLE_TOOLS_C218/01_draft"

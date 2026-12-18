@@ -31,7 +31,7 @@ structure IdentityModel where
 def Identity.name? (identity : Identity) : Option String :=
   (identity.body.getObjValAs? String "name").toOption
 
-private def stable_id (stem identifier : String) : Bool :=
+def valid_identity_id (stem identifier : String) : Bool :=
   let suffix := (identifier.drop stem.length).toString
   identifier.startsWith stem && !suffix.isEmpty &&
     suffix.toList.all (fun char => '0' ≤ char && char ≤ '9')
@@ -46,7 +46,7 @@ private def check_body (model : IdentityModel) (identifier : String) (identity :
     | .endpoint => ["id", "name", "owner"]
   unless fields.toList.all (fun field => expected.contains field.1) do throw "Unexpected Identity field"
   unless (identity.body.getObjValAs? String "id").toOption == some identifier &&
-      stable_id (if identity.kind == .endpoint then "EP" else "C") identifier &&
+      valid_identity_id (if identity.kind == .endpoint then "EP" else "C") identifier &&
       identity.name?.any (fun name => !name.trimAscii.isEmpty) do
     throw "Invalid Identity ID or name"
   if identity.kind != .project then

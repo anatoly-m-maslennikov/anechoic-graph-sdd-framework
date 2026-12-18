@@ -238,6 +238,13 @@ Check the Contract first for inputs, outcomes, and effects. Check the Solution f
 
 ### Verify declarations and realization
 
+C213 checks Model Manifests and their import graph. C214 checks published
+Identity and parentage against that Model. C215 checks Formal Spec
+admission and Solution evidence on the published Structure. C216 owns
+Spec–Realization Conformance through `check_spec_bind`. Use its binding
+and comparison rules in Stage 1 verification fixtures. The Stage 2
+Runtime route continues to own production publication.
+
 1. **Formal Manifests.** Check the compiled Canonical and Project Model,
    including schema, inheritance, constraints, and reference resolution.
    Validate Project Structure Identities and parentage against that Model.

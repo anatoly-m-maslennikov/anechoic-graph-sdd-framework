@@ -32,12 +32,26 @@ structure CallSignature (call : CallDeclaration) (target : ContractEntry) : Type
   request : call.request = target.contract.input.parameters
   reply : call.reply = target.contract.output
 
+structure TraitDeclaration where
+  name : String
+  callers : CallerRule
+
+structure SolutionReview where
+  endpoint : EndpointRef
+  contract_source : String
+  solution_source : String
+  calls : List (EndpointRef × Option FormalSpec.AccessMode)
+  effects : List DeclaredEffect
+  traits : List String := []
+
 structure SpecInput where
   structure_pin : String
   structure_rows : StructureBuilder.Candidate
   limits : List ChildAccessLimit
   exports : List ImportExport
   check_signature : (call : CallDeclaration) → (target : ContractEntry) → Option (CallSignature call target)
+  traits : List TraitDeclaration := []
+  solutions : List SolutionReview := []
 
 private def verify_identity (structure_rows : StructureBuilder.Candidate)
     (entry : Declaration ReviewedContract) (spec : ReviewedContract) :
@@ -50,6 +64,27 @@ private def verify_identity (structure_rows : StructureBuilder.Candidate)
     throw "Contract does not match the published Endpoint"
   return endpoint
 
+private def admits_trait (catalog : List TraitDeclaration) (principal : Caller) (name : String) : Bool :=
+  match catalog.filter (·.name == name) with
+  | [entry] => !name.trimAscii.isEmpty && entry.callers.permits principal
+  | _ => false
+
+private def check_solution (input : SpecInput) (principal : Caller) (spec : ReviewedContract) :
+    Except String Unit := do
+  let some code := spec.formal_solution | return ()
+  let ref := spec.contract.ref
+  let [review] := input.solutions.filter (·.endpoint == ref)
+    | throw "Expected one checked Solution for the Endpoint"
+  unless review.contract_source == spec.formal_contract && review.solution_source == code do
+    throw "Checked Solution does not match the submitted Contract and Solution"
+  let contract := spec.contract.contract
+  unless review.calls.all (fun route => contract.calls.any (fun call => (call.target, call.mode) == route)) do
+    throw "Solution calls an Endpoint not declared by its Contract"
+  let effects := contract.side_effects.declared ++ contract.delegated_effects ++
+    contract.schema_effects.map DeclaredEffect.define_db
+  unless review.effects.all effects.contains do throw "Solution declares an effect outside its Contract"
+  unless review.traits.all (admits_trait input.traits principal) do throw "Unadmitted Solution Behavior Trait"
+
 private def admit_spec (input : SpecInput) (catalog : List (Declaration ReviewedContract))
     (entry : Declaration ReviewedContract) (spec : ReviewedContract) : Except String (PublishedSpec × List String) := do
   let _ ← verify_identity input.structure_rows entry spec
@@ -60,6 +95,9 @@ private def admit_spec (input : SpecInput) (catalog : List (Declaration Reviewed
   let some principal := owner.name? | throw "Published owner has no name"
   unless spec.contract.contract.valid && !spec.formal_contract.trimAscii.isEmpty &&
       spec.formal_solution.all (fun code => !code.trimAscii.isEmpty) do throw "Invalid Contract or Solution"
+  unless spec.contract.contract.traits.all (fun trait => admits_trait input.traits (.component principal) trait.name) do
+    throw "Unadmitted Contract Behavior Trait"
+  check_solution input (.component principal) spec
   if owner.parent.isSome then
     let [limit] := input.limits.filter (·.child == spec.contract.owner)
       | throw "Expected one parent Access limit"

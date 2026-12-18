@@ -19,7 +19,7 @@ check_spec_bind
 
 ## Purpose
 
-Compare bound Realization against the governing Formal Spec.
+Check Spec–Realization Conformance for bound code and publish findings.
 
 ## Identity
 

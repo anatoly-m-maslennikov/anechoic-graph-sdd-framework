@@ -18,6 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / "PROJECT_STRUCTURE_C214
 sys.path.insert(0, str(Path(__file__).resolve().parent / "ARCHITECTURE_C215"))
 from formal_spec_engine import compile_formal_specs
 from formal_spec_fixture import LeanFixture, declare_endpoint
+from source_binding_fixture import source_bindings
 from structure_engine import compile_structure
 from stage_one_ddl import definitions
 
@@ -90,6 +91,8 @@ def formal_spec_controls(model, project, components, endpoints, declarations, co
         ("matching peer call", valid, {"EP1", "EP2", "EP3"}, {}),
         ("caller refused", with_specs(foreign_provider), {"EP1", "EP2"}, {"EP3": "call_admitted"}),
         ("wrong request type", with_specs(good_provider, wrong_call), {"EP1", "EP2"}, {"EP3": "call.request"}),
+        ("wrong Solution type", with_specs(declare_endpoint(provider["name"], wrong_solution_type=True)),
+         {"EP1"}, {"EP2": "Solution has type Nat", "EP3": "Unavailable Formal Spec"}),
         ("duplicate active source", [*valid, next(row for row in valid if row["source"] == provider["source"])],
          {"EP1"}, {"EP2": "does not match its published Endpoint", "EP3": "Unavailable Formal Spec"}),
         ("foreign Identity at published source",
@@ -105,6 +108,36 @@ def formal_spec_controls(model, project, components, endpoints, declarations, co
         assert set(selected) == expected and observed.keys() == failures.keys(), (label, selected, warnings)
         assert all(message in observed[identifier] for identifier, message in failures.items()), (label, observed)
         receipts.append({"case": label, "admitted": sorted(selected), "warnings": warnings})
+    return receipts, check_rebuild_trace(model, valid, provider, compiler)
+
+
+def check_rebuild_trace(model, declarations, provider, compiler):
+    """Exercise the same builder chain after successive edits to admitted source."""
+    states = [
+        (True, False, {"EP1", "EP2", "EP3"}),
+        (False, False, {"EP1"}),
+        (True, True, {"EP1"}),
+        (True, False, {"EP1", "EP2", "EP3"}),
+    ]
+    receipts = []
+    for active, wrong_type, expected in states:
+        changed = {
+            "status": "active" if active else "archived",
+            **(declare_endpoint(provider["name"], wrong_solution_type=True) if wrong_type else {}),
+        }
+        staged = [{**row, **changed} if row["source"] == provider["source"] else row for row in declarations]
+        project, components, endpoints, structure_warnings = compile_structure(model, staged)
+        assert set(endpoints) == ({"EP1", "EP2", "EP3"} if active else {"EP1", "EP3"}), endpoints
+        checked, spec_warnings = compile_formal_specs(
+            model, project, components, endpoints, staged, compiler.check_endpoint, compiler.check_call,
+        )
+        assert set(checked) == expected, (active, wrong_type, checked, spec_warnings)
+        assert {warning["endpoint_id"] for warning in spec_warnings} == set(endpoints) - expected
+        receipts.append({
+            "provider_active": active, "wrong_solution_type": wrong_type,
+            "structure": sorted(endpoints), "formal_specs": sorted(checked),
+            "structure_warnings": structure_warnings, "formal_spec_warnings": spec_warnings,
+        })
     return receipts
 
 
@@ -158,8 +191,8 @@ def publish_formal_specs(database, scratch, lean, model_basis, structure_basis):
             [model_basis, structure_basis],
         ).fetchall()}
         assert published == specs
-        controls = formal_spec_controls(model, project, components, endpoints, declarations, compiler)
-        return published, warnings, controls
+        controls, trace = formal_spec_controls(model, project, components, endpoints, declarations, compiler)
+        return published, warnings, controls, trace
 
 
 def verify(model_path, lean=None, package=None):
@@ -316,12 +349,12 @@ def verify(model_path, lean=None, package=None):
                 (key, structure_hash) for key in sorted(endpoints)
             ]
         contract_comparison = None
-        formal_specs, formal_spec_warnings, spec_controls = None, None, None
+        formal_specs = formal_spec_warnings = spec_controls = rebuild_trace = None
         if lean is not None:
             contract_comparison = compare_contracts(
                 database, Path(directory), lean, model_hash, structure_hash, package,
             )
-            formal_specs, formal_spec_warnings, spec_controls = publish_formal_specs(
+            formal_specs, formal_spec_warnings, spec_controls, rebuild_trace = publish_formal_specs(
                 database, Path(directory), lean, model_hash, structure_hash,
             )
     return {
@@ -338,6 +371,8 @@ def verify(model_path, lean=None, package=None):
         "formal_specs": formal_specs,
         "formal_spec_warnings": formal_spec_warnings,
         "formal_spec_controls": spec_controls,
+        "rebuild_trace": rebuild_trace,
+        "compiler_source_units": source_bindings(),
     }
 
 

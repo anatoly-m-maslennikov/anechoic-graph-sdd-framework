@@ -6,6 +6,7 @@ from io import StringIO
 import json
 import os
 from pathlib import Path
+from random import Random
 from tempfile import TemporaryDirectory
 
 from verify import (
@@ -117,6 +118,28 @@ def check_schedule(command, scratch, missing_source):
     assert "Type mismatch" in warnings.getvalue()
 
 
+def check_generated_imports(seed):
+    random = Random(seed)
+    for case in range(64):
+        suffix = random.getrandbits(48)
+        base, peer, leaf = (f"{layer}.Case{suffix}" for layer in LAYERS)
+        records = {
+            base: (Path(base), 1, ["Lean"]),
+            peer: (Path(peer), 2, [base]),
+            leaf: (Path(leaf), 3, [peer]),
+        }
+        graph, rejected = _check_import_graph(records)
+        assert graph[leaf] == [peer] and graph[peer] == [base] and not rejected, (seed, case)
+        for imports, diagnostic in (
+            ([base], "cannot import L1"),
+            ([peer, peer], "duplicate Manifest import"),
+            ([f"Missing{suffix}"], "unknown Manifest import"),
+        ):
+            graph, rejected = _check_import_graph({**records, leaf: (Path(leaf), 3, imports)})
+            assert graph[leaf] == [] and diagnostic in rejected[leaf], (seed, case, imports, rejected)
+    print(f"PASS 256 generated C213 Manifest import cases (seed {seed})")
+
+
 def check_discovery(scratch):
     blueprint = scratch / "_SPEC" / "FORMAL_LEAN"
     blueprint.mkdir(parents=True)
@@ -155,7 +178,10 @@ def check_discovery(scratch):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("lean", type=Path)
-    command = [parser.parse_args().lean.absolute(), "-DwarningAsError=true", "-Dlinter.unusedVariables=true"]
+    parser.add_argument("--seed", type=int, default=213)
+    args = parser.parse_args()
+    command = [args.lean.absolute(), "-DwarningAsError=true", "-Dlinter.unusedVariables=true"]
+    check_generated_imports(args.seed)
     with TemporaryDirectory() as directory:
         scratch = Path(directory)
         check_discovery((scratch / "discovery").resolve())

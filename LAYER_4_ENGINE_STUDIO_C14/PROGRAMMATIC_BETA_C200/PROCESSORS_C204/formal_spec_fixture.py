@@ -9,7 +9,8 @@ import sys
 from formal_spec_engine import RejectedSpec
 
 
-def declare_endpoint(endpoint, dependency=None, *, wrong_solution=False, callers=None, call_request=None):
+def declare_endpoint(endpoint, dependency=None, *, wrong_solution=False, wrong_solution_type=False,
+                     callers=None, call_request=None):
     """Fixture authoring only. The checked call targets come from the Lean Contract."""
     call = ""
     calls = "  calls := []\n"
@@ -35,7 +36,10 @@ def declare_endpoint(endpoint, dependency=None, *, wrong_solution=False, callers
         "end Contract\n"
     )
     solution_name = "wrong_endpoint" if wrong_solution else endpoint
-    solution = f"namespace Solution\n@[endpoint] def {solution_name} : Unit := ()\nend Solution\n"
+    definition = " : Nat := 0" if wrong_solution_type else (
+        " (_ : Contract.endpoint.input.parameters) : Contract.endpoint.output := { result := .success }"
+    )
+    solution = f"namespace Solution\n@[endpoint] def {solution_name}{definition}\nend Solution\n"
     return {"formal_contract": contract, "formal_solution": solution}
 
 
@@ -69,7 +73,14 @@ class LeanFixture:
         module = f"ProjectEndpoint{identity['id']}"
         assert module.isidentifier()
         owner, name = (json.dumps(identity[field]) for field in ("owner", "name"))
-        check_solution = f"run_cmd FormalSpec.check_endpoint_solutions (some {name})\n" if solution is not None else ""
+        check_solution = ""
+        if solution is not None:
+            check_solution = (
+                f"run_cmd FormalSpec.check_endpoint_solutions (some {name})\n"
+                "def expectedSolutionType := Contract.endpoint.input.parameters → Contract.endpoint.output\n"
+                f"run_cmd FormalSpec.check_exact_solution_type `{module}.Solution.{identity['name']} "
+f"`{module}.expectedSolutionType\n"
+            )
         source = (
             "import PeerContracts\nimport SolutionEntry\n"
             "open Lean FormalSpec FormalSpec.Api\n"

@@ -4,6 +4,9 @@ example (binding : IpcBinding) :
     (entryContract binding).input.parameters = Unit ∧ (entryContract binding).output = BuildReply :=
   ⟨rfl, rfl⟩
 
+example (binding : IpcBinding) : (entryContract binding).traits =
+    [.derive_status_from_errors, .reply_correlation, .preserve_settlement is_unknown_commit] := rfl
+
 example (binding : IpcBinding) (invocation : Invocation StructureBuilder.Basis) :
     let solution := _root_.compileStructure invocation
     solution.owner = .projectStructure ∧
@@ -59,3 +62,13 @@ example (binding : IpcBinding) (invocation : Invocation StructureBuilder.Basis) 
   (StructureBuilder.compile_identities structure_invocation.basis identity_model [] []).toOption.any fun candidate =>
     candidate.identities.rows.isEmpty &&
     candidate.identities.rejected.map (·.reason) == ["No usable Project Identity"]
+
+#guard (List.range 24).all fun number =>
+  let id := "EP" ++ toString (100 + number)
+  let row := identity_row id "generated" .endpoint (some "C214")
+  let valid := (StructureBuilder.compile_identities structure_invocation.basis identity_model (roster ++ [row]) [])
+  let invalid := (StructureBuilder.compile_identities structure_invocation.basis identity_model
+    (roster ++ [identity_row id "generated" .endpoint (some id)]) [])
+  valid.toOption.any (fun c => c.identities.rows.any (·.1 == id)) &&
+    invalid.toOption.any (fun c => c.identities.rejected.any (·.id == id) &&
+      !c.identities.rows.any (·.1 == id))

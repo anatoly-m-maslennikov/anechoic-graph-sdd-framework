@@ -4,6 +4,9 @@ example (binding : IpcBinding) :
     (entryContract binding).input.parameters = Unit ∧ (entryContract binding).output = BuildReply :=
   ⟨rfl, rfl⟩
 
+example (binding : IpcBinding) : (entryContract binding).traits =
+    [.derive_status_from_errors, .reply_correlation, .preserve_settlement is_unknown_commit] := rfl
+
 example (binding : IpcBinding) (invocation : Invocation FormalSpecBuilder.Basis) :
     let solution := _root_.publishToBeGraph invocation
     solution.owner = .architecture ∧
@@ -29,7 +32,7 @@ private def compile_spec := review_contract "C214" "compileStructure"
 private def publish_spec := review_contract "C215" "publishToBeGraph"
 
 private def inputs (rows : StructureBuilder.Candidate) : SpecInput :=
-  ⟨"structure", rows, [⟨"C204", "C214", {}⟩, ⟨"C204", "C215", {}⟩], [], fun _ _ => none⟩
+  ⟨"structure", rows, [⟨"C204", "C214", {}⟩, ⟨"C204", "C215", {}⟩], [], (fun _ _ => none), [], []⟩
 
 private def compile_specs (input : SpecInput) (entries : List (Declaration ReviewedContract)) :=
   compile_declarations spec_invocation.basis input entries [("contract", "source")]
@@ -116,3 +119,38 @@ private def compile_specs (input : SpecInput) (entries : List (Declaration Revie
         result.terminal.isNone && result.execution.reply.errors.length == 1 &&
         result.execution.confirmed_effects ==
           [.db "canon.ops_canon_attempts" .rw, .db "canon.mrt_formal_spec" .rw, .db "canon.ops_canon_applied" .rw]
+
+#guard
+  structure_candidate.toOption.any fun rows =>
+    let spec := { compile_spec with formal_solution := some "checked solution source" }
+    let input := inputs rows
+    let review : SolutionReview :=
+      ⟨spec.contract.ref, spec.formal_contract, "checked solution source", [], [], ["example_trait"]⟩
+    let adopted := { input with traits := [⟨"example_trait", .only [.component "Structure"]⟩] }
+    let entries : List (Declaration ReviewedContract) := [⟨"EP1", "EP1.md", [], .ok spec⟩]
+    let check := fun basis => (compile_specs basis entries).toOption.any
+    check { adopted with solutions := [review] } (fun c => c.formal_specs.rows.map Prod.fst == ["EP1"]) &&
+    check { input with solutions := [review] }
+      (fun c => c.formal_specs.rejected.map (·.reason) == ["Unadmitted Solution Behavior Trait"]) &&
+    check { adopted with solutions := [{ review with contract_source := "stale" }] }
+      (fun c => c.formal_specs.rejected.map (·.reason) ==
+        ["Checked Solution does not match the submitted Contract and Solution"]) &&
+    check { adopted with solutions := [{ review with calls := [(⟨"C215", "publishToBeGraph"⟩, none)] }] }
+      (fun c => c.formal_specs.rejected.map (·.reason) ==
+        ["Solution calls an Endpoint not declared by its Contract"]) &&
+    check { adopted with solutions := [{ review with effects := [.write_db "canon.foreign"] }] }
+      (fun c => c.formal_specs.rejected.map (·.reason) == ["Solution declares an effect outside its Contract"])
+
+#guard structure_candidate.toOption.any fun rows =>
+  let trait : Trait BuildReply := .reply_correlation
+  let contract := { compile_spec.contract with
+    contract := { compile_spec.contract.contract with traits := [trait] } }
+  let entries : List (Declaration ReviewedContract) :=
+    [⟨"EP1", "EP1.md", [], .ok { compile_spec with contract }⟩]
+  let accepted := inputs rows
+  let provider : TraitDeclaration := ⟨trait.name, .only [.component "Structure"]⟩
+  let checked := fun catalog => (compile_specs { accepted with traits := catalog } entries).toOption
+  (checked [provider]).any (fun candidate => candidate.formal_specs.rows.map Prod.fst == ["EP1"]) &&
+    [[], [provider, provider], [{ provider with callers := .only [.component "Architecture"] }]].all
+      fun catalog => (checked catalog).any fun candidate =>
+        candidate.formal_specs.rejected.map (·.reason) == ["Unadmitted Contract Behavior Trait"]
