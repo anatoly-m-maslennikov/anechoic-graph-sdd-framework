@@ -122,3 +122,44 @@ private def model_only :=
   (fun result => result.pending.isEmpty && result.in_flight.isNone)
 
 #guard (settle_dispatched model_only .projectModel (.unknown "reply lost")).isNone
+
+#guard
+  let identity_only := do
+    let identity_row : Anechoic.Programmatic.Endpoint.FormalSectionRow :=
+      { key := ⟨"AN-S-100", .identity⟩, hash := "changed", updatedAt := "time", atomVersion := 2 }
+    let hashes : Anechoic.Programmatic.RuntimeHashDiscovery.HashSnapshot :=
+      ⟨runtimeScope, startupInput.database, [identity_row], [{ identity_row with hash := "old" }]⟩
+    let staged := { stagedForeground with
+      generation := "anechoic-2"
+      previousGeneration := some stagedForeground.generation
+      phase := .continuous
+      effects := [.changed "atoms/identity.md"] }
+    let input := { formalInput with
+      invocationId := "identity-only"
+      anechoicGeneration := staged.generation
+      hashes := { formalInput.hashes with componentIdentities := "identities-2" } }
+    let projection : Anechoic.Programmatic.Endpoint.AtomProjectionCommit :=
+      ⟨⟨runtimeScope, "projection-2", staged.generation, input.manifest, modelCommit.output, none⟩,
+        .atomProjection, "data-2"⟩
+    let active ← run shipped startupInput {} (bootstrapReady ++ formalCandidate ++
+      [.activateFormal exampleFormalBasis exampleActivation, .commitStaging staged])
+    let reserved ← Anechoic.Programmatic.Endpoint.reserveAtomProjection active staged projection.request
+    let projected ← Anechoic.Programmatic.Endpoint.settleAtomProjection reserved projection.request (.committed projection)
+    let state ← beginFormal projected input (some staged.generation) (some (.structureNext input modelCommit.output))
+    let triggers := Anechoic.Programmatic.RuntimeHashDiscovery.changed_builders hashes
+    let pending ← enqueue_discovered_triggers { scope := runtimeScope }
+      (triggers.map (Anechoic.Programmatic.Endpoint.FormalTrigger.mk runtimeScope.project))
+    let reply := _root_.dispatch_processor state projection pending handoff "trace" ⟨runtimeScope, .structureIdentity⟩
+    let queued ← settle_dispatched reply .projectStructure .committed
+    let already_queued := { reply with queue := { reply.queue with pending := [.architecture] } }
+    let deduplicated ← settle_dispatched already_queued .projectStructure .committed
+    let failed ← settle_dispatched reply .projectStructure (.failed "compile failed")
+    let committed ← step shipped startupInput state (.commitStructure { structureCommit with
+      invocationId := input.invocationId, anechoicGeneration := staged.generation, output := "structure-2" })
+    let follow := _root_.dispatch_processor committed projection queued handoff "trace" ⟨runtimeScope, .architecture⟩
+    return triggers == [.structureIdentity] && reply.queue.pending.isEmpty &&
+      queued.pending == [.architecture] && queued.in_flight.isNone &&
+      deduplicated.pending == [.architecture] && failed.pending.isEmpty &&
+      (settle_dispatched reply .projectStructure (.unknown "reply lost")).isNone &&
+      follow.result.toOption.any (·.work == .architecture modelCommit.output "structure-2" input.hashes.architectureDeclarations)
+  identity_only == some true

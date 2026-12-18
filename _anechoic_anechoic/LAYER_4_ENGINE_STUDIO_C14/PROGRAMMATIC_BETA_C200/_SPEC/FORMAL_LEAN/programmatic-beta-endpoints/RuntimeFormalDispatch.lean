@@ -138,9 +138,11 @@ def settle_owned_trigger (boot : BootInput) (queue : Queue)
     let ready := { queue with in_flight := none, start_commit := none }
     match settled.outcome with
     | .committed =>
-      if current.request.kind == .model then
+      match current.request.kind with
+      | .model =>
         enqueue_discovered_triggers ready [⟨ready.scope.project, .structureIdentity⟩, ⟨ready.scope.project, .architecture⟩]
-      else some ready
+      | .structureIdentity => enqueue_discovered_triggers ready [⟨ready.scope.project, .architecture⟩]
+      | .architecture => some ready
     | .failed _ => some ready
     | .pending | .unknown _ => none
 

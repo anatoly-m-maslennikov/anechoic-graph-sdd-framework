@@ -73,7 +73,10 @@ Map Programmatic Beta Studio from the compiled Model, Project Structure, and For
 
    When a Model change commits, C201 queues Structure and Formal Spec in order,
    even if their formal-section hashes match. A new Model trigger waits for
-   the current chain to settle. Test a Model-only change through both downstream replies.
+   the current chain to settle. Every confirmed Structure commit also
+   queues Formal Spec. Merge duplicate triggers for the same Project.
+   Verify both Model-only and Structure-only changes through the Formal
+   Spec dispatch.
 
    C211 stages independently while C217 and C213 read committed snapshots. C213 reads Project Model manifests from `atom_processor.mrt_atoms` after C217 validates them. C213 computes SHA-256 over the full applicable Model and resolved Templates. If that hash differs from the committed Atom projection, retain the staged generation and queue C217 against the new hash. Structure and Formal Spec consume the matching projection. A later staging generation can queue separately.
 

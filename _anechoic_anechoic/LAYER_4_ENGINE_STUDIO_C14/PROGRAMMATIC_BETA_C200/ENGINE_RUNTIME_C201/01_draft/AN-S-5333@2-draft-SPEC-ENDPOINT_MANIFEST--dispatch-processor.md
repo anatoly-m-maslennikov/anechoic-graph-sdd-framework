@@ -24,7 +24,10 @@ from the committed Atom projection that Runtime admitted. A lost acceptance leav
 
 After the Model builder confirms its commit for a Model change, queue
 Structure and Formal Spec. Dispatch them in that order on the admitted
-projection. A later Model trigger waits for the current chain to settle.
+projection. Every confirmed Structure commit queues Formal Spec,
+including after a Structure-only change. Merge any existing Formal
+Spec trigger for the same Project. A later Model trigger waits for the
+current chain to settle.
 
 ## Identity
 
