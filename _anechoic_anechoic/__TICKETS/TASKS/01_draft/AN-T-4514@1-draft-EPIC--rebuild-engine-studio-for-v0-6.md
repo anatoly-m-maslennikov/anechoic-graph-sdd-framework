@@ -27,19 +27,37 @@ Map Programmatic Beta Studio from the compiled Model, Project Structure, and For
 
 1. **MVP.** Finish the DB Server and DB Adapter from the existing database work. Prepare the Project database and use its committed Model, initializing it with the shipped Canonical Model when needed. Wire the ANECHOIC Loader, Atom projection, and the Model, Structure, and Formal Spec builders. Verify their published outputs before wiring the Atom Revision Lifecycle Tools, Backend API, and MCP.
 
-   Include Engine Runtime startup, the shared watcher, and File Adapter access needed by this slice. In a local disposable Project, create or open the database, stage the initial carriers, and verify the builder handoff. Use MCP through the Backend to create and edit a Draft and change its Status. Verify the file changes and projected rows.
+   Use the Stage 1 acceptance trace below. Fix observed defects in the
+   step that caused them. Keep the declared typed errors and native
+   transaction behavior. Track extended failure scenarios and the
+   remaining proof gaps in
+   [AN-T-4515](../../ISSUES/01_draft/AN-T-4515@1-draft-PROBLEM--stage-1-formal-spec-checks-miss-required-evidence.md).
 
-   Finish the normal path first. Verify the expected Atom and Relation rows
-   with known valid inputs, including an incremental edit and a Model change
-   that arrives during a build. Verify that the running chain reaches Formal
-   Spec and that one follow-up chain uses the latest inputs.
+2. **Remaining Beta Studio.** Bring in the Components and Endpoints outside
+   the MVP, including the remaining projection and analysis work,
+   Implementation Loader, Component and Spec Bind tools, and IWE Console.
 
-   Fix defects observed in this flow in the step that caused them. Defer
-   safeguards for hypothetical defects, including the proposed C217 check
-   for paths with no recorded outcome. The roadmap retains the separate
-   Contract verification work.
+### Stage 1 acceptance trace
 
-2. **Remaining Beta Studio.** Bring in the Components and Endpoints outside the MVP, including the remaining projection and analysis work, Implementation Loader, Component and Spec Bind tools, and IWE Console.
+1. Start one disposable local Project. Open or create its database and
+   install the owner catalog. Use its committed Model or publish the shipped
+   Canonical Model and Templates when absent. Start the shared watcher and
+   C211. Record Project readiness after C217 commits the initial Atom
+   projection for that staging batch.
+2. Use a Project with changed formal sections that trigger a Model build.
+   Use the committed projection as input. Commit the Model and Templates
+   with the applied hashes, refresh the Atom projection when the full
+   applicable Model and resolved Templates hash changes, and commit
+   Structure and Formal Spec. Read back the outputs on the matching basis.
+3. Make a valid incremental edit and verify the affected Atom and Relation
+   rows. Submit a valid Model change during a running build. Verify from
+   actual commit receipts that the running chain reaches Formal Spec on
+   its admitted inputs. Through the same Runtime queue, verify that one
+   pending chain uses the latest complete inputs and publishes its outputs.
+4. Through MCP and the Backend, create a Draft, edit it, and change its
+   Status. Check the two-tool catalog, the saved replies, and the
+   resulting files, staged rows, and published Atom and Relation rows.
+   Review the exact code used by this trace for extra behavior.
 
 ### Work through each delivery stage
 
@@ -51,19 +69,24 @@ Map Programmatic Beta Studio from the compiled Model, Project Structure, and For
 
 ### Implementation roadmap
 
-1. **Local database boundary.** Bind C202 health, create, open and execute to the Rust DB Server. Bind the five C209 operations to those calls in the shared Python Adapter. Reuse compatible DuckDB and socket code. Verify in two disposable databases that exclusive create, RO and RW opens, parameterized reads, native transaction settlement, and reply correlation match the Contracts. Check loss after dispatch, creation with a cleanup failure, and refusal with no effects.
+1. **Local database boundary.** Bind C202 health, create, open and execute to the Rust DB Server. Bind the five C209 operations to those calls in the shared Python Adapter. Reuse compatible DuckDB and socket code. Check exclusive create, RO and RW opens, parameterized reads, native transaction settlement, and reply correlation against the Contracts.
 
    The RW reply returns one receipt for the committed batch. Use RO queries to return rows.
 
-   Verify error payload correlation at both hops. Require native abort evidence for the exact connection and transaction. Exercise foreign and malformed replies, including a different creation path or transaction ID. After possible dispatch, report unknown for the submitted create or write when the reply cannot settle it.
+   Keep error payload correlation at both hops. Require native abort
+   evidence for the exact connection and transaction. If a reply cannot
+   settle a possibly dispatched create or write, report its outcome as
+   unknown.
 
-   C202 keeps one live connection per path and access mode for each server instance. Verify reuse under concurrent opens, separation between RO, RW and database paths, and refusal of forged handles or handles issued before restart.
+   C202 keeps one live connection per path and access mode for each server
+   instance. Check reuse and separation between RO, RW and database paths.
 
-   Keep each RW connection with its active transaction. Verify that a second
-   write waits for confirmed settlement, that another connection can proceed,
-   and that a missing or foreign reply leaves the reservation in place.
+   Keep each RW connection with its active transaction until confirmed
+   settlement. Preserve the declared refusal rules. Use the local DB checks
+   for concurrency and transaction contracts.
 
-   Check C209 provider caller declarations against the admitted inventory and check each caller's RO or RW Access separately. Verify that a cleanup failure after confirmed creation carries the receipt for the same invocation, database path and server instance.
+   Check C209 provider caller declarations against the admitted inventory
+   and check each caller's RO or RW Access separately.
 
    Check the nine Solution signatures against their Contracts. Check both RO and RW routes together without changing Endpoint names. Refuse blank transaction IDs before dispatch.
 2. **Project startup.** Bind C201 startup to C210 input reads and the verified C202/C209 boundary. Open or create all enabled Project databases. Prepare their catalogs and read the committed Model and Structure bases together. If the Model is absent, initialize it and its Templates from the shipped Canonical bundle. Then use the same watcher, C211 staging, and C217 Atom Projection sequence on every startup. Verify the ready receipt against the staged batch and committed Atom projection in the same database.
@@ -78,10 +101,18 @@ Map Programmatic Beta Studio from the compiled Model, Project Structure, and For
 
    The typed C211 and C217 Drafts use the owner table lists from the Beta data flow. The Lean fixture passes C211's committed staging receipt to C217 and then passes C217's matching commit to C201. Bind the C211 commit to the retained STG snapshot in the C217 writing transaction. Bind the owner SQL compiler and C209 commit path on the selected database.
 
-   Admit the watcher on the verified database, catalog, and committed Model basis. Update the startup Solution to accept the existing committed Model on reopen. Use the same Current and Last handled comparison after projection, including on the first startup. Project Config Manifests already in files enter that comparison after staging and projection. Structure can start on the loaded Model when only Structure needs a build. A Formal Spec-only change on reopen reuses the committed Structure if its Model and Component Identity hashes still match. The need-based builder owns Last handled hashes and attempt records.
+   Admit the watcher on the verified database, catalog, and committed Model
+   basis. Use the startup Solution's committed basis on reopen. Use the
+   same Current and Last handled comparison after projection, including on
+   first startup. Project Config Manifests already in files enter that
+   comparison after staging and projection. Each triggered builder owns
+   its Last handled hashes and attempt records.
 
    C204's `prepare_schema` accepts the installed catalog's exact basis and returns a matching C209 commit receipt. It installs the owner DDL without row-publication Access. Bind C210's startup paths to the configured settings, enabled Project Manifests and database locations. Use issued, scoped handles for the Project reads and lifecycle writes after admission.
-3. **Canon builders.** Run Model, Structure and Formal Spec in dependency order where Runtime detects changed formal sections. Verify the committed outputs and applied hashes. Check that an invalid Manifest yields a warning and that an operational failure preserves the last confirmed effects.
+3. **Canon builders.** Run Model, Structure and Formal Spec in dependency
+   order when Runtime detects changed formal sections. Verify the committed
+   outputs and applied hashes. Keep warning and error cases in the
+   formal and focused Contract checks.
 
    C201 compares Current and Last handled formal section hashes in one
    Project snapshot. A change to prose, a revision number, or a staging
@@ -90,10 +121,10 @@ Map Programmatic Beta Studio from the compiled Model, Project Structure, and For
    together, leaving the running build on its original inputs.
 
    Track Formal Endpoints separately from Formal Solution. Adding, editing,
-   or removing that admitted section
-   queues C215. Dispatch requires the selected builder's durable start receipt for the same attempt. Keep uncertain dispatches fenced until owner settlement.
+   or removing that admitted section queues C215. Dispatch requires the
+   selected builder's durable start receipt for the same attempt.
 
-   When a Model change commits, C201 queues Structure and Formal Spec in order,
+   When a Model build commits, C201 queues Structure and Formal Spec in order,
    even if their formal-section hashes match. Every confirmed Structure
    commit also queues Formal Spec. Merge duplicate triggers for the same
    Project.
@@ -119,17 +150,12 @@ Map Programmatic Beta Studio from the compiled Model, Project Structure, and For
    After the chain finishes, run that pending build once on the latest
    complete inputs. A later edit or revert updates the pending inputs
    through the same rule.
-   C211 can commit newer staging during the chain. Keep changed
-   STG row versions for generations still needed by queued, running or
-   unresolved work. Bind each C217 projection to its exact C211 attempt
-   and generation in the writing transaction. Verify that C217 can read
-   the earlier generation with a newly committed Model after a later
-   staging commit. Reserve a staging release before C211 dispatches the
-   removal. Check that the reservation blocks new pins for that generation
-   until the exact removal transaction settles. Preserve a single published
-   Atom table. A confirmed
-   Structure failure leaves the C213 Model installed. Later projection uses that
-   Model, and Runtime reports the Structure error.
+   C211 can commit newer staging during the chain. Retain the staged row
+   versions that the admitted projection needs. Bind each C217 projection
+   to its exact C211 attempt and generation in the writing transaction.
+   Verify that C217 can read the earlier generation with a newly committed
+   Model after a later staging commit. Preserve a single published Atom
+   table. Use the formal checks for staging release and uncertain settlement.
 
    C217 maps supported authored headings through the resolved Template before
    validation, publication, and formal section hashing. Canon reads the canonical
@@ -145,17 +171,25 @@ Map Programmatic Beta Studio from the compiled Model, Project Structure, and For
    plan with missing rule coverage. Verify the relevant cases on both
    canonical and extended Templates.
 
-   Close the builder side of that receipt in C213, C214, and C215. Bind the attempt's start record and terminal update to one identity in `canon.ops_canon_attempts`. Verify that a restart cannot replay an unresolved attempt. The public build command still supplies a trigger. The builder reads its own published inputs.
-4. **MVP lifecycle through MCP.** Bind the two C218 tools through C206 and C207. Forward the selected Tool's own result or typed error. Check the Project folder, session and exchange correlation with CodexHook. Check loss after dispatch and refusal before dispatch. Keep Project readiness separate from transport health.
+   Close the builder side of that receipt in C213, C214, and C215. Bind
+   the attempt's start record and terminal update to one identity in
+   `canon.ops_canon_attempts`. The public build command supplies a
+   trigger. The builder reads its own published inputs.
+4. **MVP lifecycle through MCP.** Bind the two C218 tools through C206 and
+   C207. Forward the selected Tool's own result or typed error. Check the
+   Project folder, session and exchange correlation with CodexHook. Keep
+   Project readiness separate from transport health.
 
-   Align the C218 Change Status Contract and both forwarding Contracts on
+   Check the C218 Change Status Contract and both forwarding Contracts on
    `{ref_id}` for success. C218 returns the Ref ID of the requested revision
    after the change, using its confirmed Atom ID and version. Derive it from
    the saved Atom so promotion returns its resulting reference. Create or edit
    returns `{source}`. Keep file receipts in C218 and forward both success
    results unchanged through C206 and C207.
 
-   Reuse the public tool HTTP route and MCP Backend client. Limit the installed Stage 1 registry to the two lifecycle tools. Use a disposable Project to verify create, edit, and status change, including the file and staged readbacks and a refusal that leaves the files unchanged.
+   Reuse the public tool HTTP route and MCP Backend client. Limit the
+   installed Stage 1 registry to the two lifecycle tools. Verify the
+   declared refusal and unchanged files in the focused Contract checks.
 5. **Remaining Beta Studio.** Review the next stage by the same procedure. Start with the Implementation Loader and As-Is publication, then bind Spec–Realization evidence and the remaining lifecycle and Console capabilities under their own Contracts.
 
    Check that ending a Console session clears its Workspace and preserves
@@ -199,7 +233,10 @@ Include a valid formal change that produces the same Model and Templates. Check 
 - Complete C210's RO file reads for startup and capture, and its RW operations for the Atom Revision Lifecycle Tools. Preserve the verified readback and the exact prefix of completed edits on failure.
 - Check the C213 bootstrap and Canon builder sequence through C214 and C215 against the published table interfaces and the declared Runtime triggers.
 - Verify C214 and C215 against their authored Solutions, including Model and Structure basis, admitted rows, skipped dependencies, warnings, and exact commit effects. Bind the verified read, compile, and commit ports to the Stage 1 implementation.
-- Check C218's create or edit and change-status Endpoints through C206 and C207. Stage 1 covers the lifecycle tool catalog, invocation and service health. Keep Console work and the other tool families in Stage 2.
+- Check both C218 Solution signatures against their own Contracts.
+  Verify create or edit and change status through C206 and C207. Stage 1
+  covers the lifecycle tool catalog, invocation and service health. Keep
+  Console work and the other tool families in Stage 2.
 - Review the complete set against the Model, Structure, Component Access, Endpoint replies and existing source. Record implementation gaps in this roadmap. Keep live qualification as separate evidence.
 
 ### Map Beta Studio from declarations to code
@@ -245,12 +282,16 @@ Check the Contract first for inputs, outcomes, and effects. Check the Solution f
    provider's Contract. Skip rejected Specs with source diagnostics and
    propagate the skip to dependent Specs. Use the locally published Model
    and Structure as inputs and read back the checked Architecture.
+   For a successful publication, require the commit receipt for the same
+   invocation and candidate.
 2. **C216 Spec–Realization Conformance.** Read the selected implementation
    files and exact Spec Bind records locally. Resolve the Component folder,
    Endpoint ID, and Code Unit. Extract import and call sites without
    executing Python. Apply the checked Contracts and export grants at the
    resolved coordinates. Report violations and retain unresolved sites
    independently. Bind the report to the exact source and formal basis.
+   Report a missing required binding even when there are zero resolved
+   violations.
 3. **Stage 1 evidence.** Run the existing Model and Structure builders
    through both checks in a disposable Project. Verify a valid call, an
    invalid Solution, an undeclared implementation call, and a dynamic
@@ -272,9 +313,9 @@ Check the Contract first for inputs, outcomes, and effects. Check the Solution f
 C213 checks Model Manifests and their import graph. C214 checks published
 Identity and parentage against that Model. C215 checks Formal Spec
 admission and Solution evidence on the published Structure. C216 owns
-Spec–Realization Conformance through `check_spec_bind`. Use its binding
-and comparison rules in Stage 1 verification fixtures. The Stage 2
-Runtime route continues to own production publication.
+Spec–Realization Conformance through `check_spec_bind`. Apply its
+binding and comparison rules locally in Stage 1. Route C216 and publish
+its conformance results through the Stage 2 pipeline.
 
 1. **Formal Manifests.** Check the compiled Canonical and Project Model,
    including schema, inheritance, constraints, and reference resolution.
@@ -317,6 +358,11 @@ points through the bound Endpoint and its helpers. Compare the exposed
 operations, conditions, replies, calls, and effects with the applicable
 Model, Contracts, and Solutions. Include reused code reachable from the
 MVP path. Internal algorithms may vary within the declared behavior.
+
+Derive the Endpoint inventory from the compiled Structure and compare it
+with the installed catalog and the startup and request routes used by the
+slice. Require a source binding for each required Endpoint. Check every
+exposed route against its exact Contract, including inherited routes.
 
 Run the [Declared Behavior checker](../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/_SPEC/FORMAL_LEAN/policy-library/declared_behavior.py)
 with `--require-declared` against the pinned candidate and reviewed
@@ -371,6 +417,9 @@ Read back staging rows, issues, and attempt outcomes. Check the same committed s
   and Formal Specs agree. The source map resolves its folders, modules, and
   Code Units. The verification record links checkable claims to passing
   static or implementation evidence. Report open violations and unverified
-  claims explicitly and keep any affected acceptance claim open.
+   claims explicitly and keep any affected acceptance claim open. Apply the
+   extra behavior review to the exact paths used by the Stage 1 acceptance trace.
 - The C211 decision records the source and fixture evidence for reuse or a fresh implementation. The selected loader passes the shared fixture set and writes only its declared staging and operational records.
-- Record the successful local MVP flow from startup through the builder chain and MCP lifecycle tools, with file and database readback. Verify the remaining Studio scope separately.
+- Record one successful local Stage 1 acceptance trace through the builder
+  chain, the queued follow-up, and MCP lifecycle tools, with file and
+  database readback. Verify the remaining Studio scope separately.

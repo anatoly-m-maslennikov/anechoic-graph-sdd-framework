@@ -32,6 +32,33 @@ The Stage 1 Lean suite passed at `ca9b165492d21db8f3824051f217832d841eebb4`. Tar
 
 ## Resolution criteria
 
-Keep Stage 1 acceptance on the happy path. Check that a successful write has its actual commit receipt, each required Endpoint in the local review has a binding, and both C218 Solutions match their Contracts and return the saved Ref ID on success. Exercise a Model change during a successful chain and show exactly one follow-up using the newer input.
+Keep Stage 1 acceptance on the happy path. Check that a successful write
+has the commit receipt for its invocation and candidate. Require a source
+binding for every Endpoint in the named local slice. Check both C218
+Solution signatures against their own Contracts.
 
-Keep the C201 failure case and any extended failure-path proofs as follow-up evidence. They do not block Stage 1 MVP or add retries, fallback, or recovery requirements.
+Check the saved `{source}` reply for create or edit and the saved
+`{ref_id}` reply for change status. Exercise a Model change during a
+successful chain and show exactly one follow-up using the newer input.
+
+## Follow-up evidence
+
+Keep declared errors, native transaction settlement, owner receipts and
+refusals in their Contracts and focused checks. Track these extended
+failure scenarios here, outside the Stage 1 acceptance trace.
+
+- C202 and C209. Loss after possible dispatch, foreign or malformed
+  replies, and cleanup failure after confirmed creation. Retain the
+  matching create receipt and correlate the database path and server
+  instance. Check forged and prior-instance handles and reservation
+  behavior when a transaction reply is missing or foreign.
+- C201 and the builders. Uncertain dispatch until owner settlement,
+  unresolved attempts at restart, and the recorded Structure error
+  that leaves Architecture queued. Exercise the staging release
+  reservation through exact removal settlement.
+- C206 and C207. Loss after Tool dispatch and preservation of an unknown
+  outcome across the forwarding boundary.
+- C217. Keep the proposed missing-path-outcome safeguard deferred.
+
+These proofs preserve the existing outcome rules. A later invocation
+requires an independent trigger or request.
