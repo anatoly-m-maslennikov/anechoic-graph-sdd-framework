@@ -1,10 +1,12 @@
 import Lean.Data.Json.FromToJson
 import LocalDatabase
 import Intake
+import ForegroundTransactions
 
 namespace Anechoic.AnechoicLoad.StageSql
 
-open Anechoic.LocalDatabase (SqlStatement)
+open Anechoic.LocalDatabase (SqlStatement TransactionRequest TransactionObservation classify_transaction)
+open Anechoic.Foreground (ProjectDatabase)
 open Lean (Json toJson)
 
 def finish_attempt (attempt_id generation : String) (previous : Option String) (foreground : Bool) : SqlStatement :=
@@ -51,19 +53,49 @@ def staged_rows : SqlStatement :=
 
 open Anechoic.Programmatic (BootInput RuntimeScope RuntimeState WorkQueue permitsStagingCleanup)
 
-def release_generation (runtime : RuntimeState) (queues : List WorkQueue) (scope : RuntimeScope)
-    (retained : List String) (attempt_id generation : String) : Except String (List SqlStatement) := do
-  unless runtime.config.map BootInput.scope == some scope && retained.contains generation &&
+structure StagingRelease where
+  private mk ::
+  scope : RuntimeScope
+  generation : String
+  transaction : TransactionRequest
+
+def release_generation (runtime : RuntimeState) (queues : List WorkQueue) (database : ProjectDatabase)
+    (retained : List String) (attempt_id generation : String) : Except String (RuntimeState × StagingRelease) := do
+  unless runtime.config.map BootInput.scope == some database.scope && runtime.stagingRelease.isNone &&
+      retained.contains generation && !attempt_id.isEmpty && !generation.isEmpty &&
       permitsStagingCleanup runtime queues (retained.filter (· != generation)) [generation] do
     throw "Runtime has not released the staged generation"
-  return [⟨"WITH released AS (UPDATE anechoic_loader.stg_ops_load_attempts SET retained = false " ++
+  let retire : SqlStatement := ⟨"WITH released AS (UPDATE anechoic_loader.stg_ops_load_attempts SET retained = false " ++
       "WHERE attempt_id = ? AND generation = ? AND status = 'done' AND retained " ++
       "AND generation_no < (SELECT max(generation_no) FROM anechoic_loader.stg_ops_load_attempts) " ++
       "RETURNING generation_no) SELECT CASE WHEN count(*) = 1 THEN true " ++
       "ELSE error('Staged generation is unavailable or still current') END FROM released;",
-      [toJson attempt_id, toJson generation]⟩,
-   ⟨"DELETE FROM anechoic_loader.stg_atoms AS s WHERE s.valid_until IS NOT NULL " ++
+      [toJson attempt_id, toJson generation]⟩
+  let prune : SqlStatement := ⟨"DELETE FROM anechoic_loader.stg_atoms AS s WHERE s.valid_until IS NOT NULL " ++
       "AND NOT EXISTS (SELECT 1 FROM anechoic_loader.stg_ops_load_attempts AS g " ++
-      "WHERE g.retained AND s.valid_from <= g.generation_no AND g.generation_no < s.valid_until);", []⟩]
+      "WHERE g.retained AND s.valid_from <= g.generation_no AND g.generation_no < s.valid_until);", []⟩
+  let transaction : TransactionRequest := ⟨database.writer, attempt_id ++ "/release", retire, [prune]⟩
+  return ({ runtime with stagingRelease := some (generation, transaction.transaction_id) },
+    ⟨database.scope, generation, transaction⟩)
+
+inductive ReleaseSettlement where
+  | retain_reservation | retired | aborted
+  deriving DecidableEq
+
+def StagingRelease.settle (release : StagingRelease) (observed : TransactionObservation) :
+    ReleaseSettlement :=
+  match classify_transaction release.transaction observed, observed with
+  | some (.ok _), .committed _ => .retired
+  | some (.error _), .aborted .. => .aborted
+  | _, _ => .retain_reservation
+
+def settle_generation_release (runtime : RuntimeState) (release : StagingRelease)
+    (observation : TransactionObservation) : Option (RuntimeState × ReleaseSettlement) := do
+  if runtime.config.map BootInput.scope != some release.scope ||
+      runtime.stagingRelease != some (release.generation, release.transaction.transaction_id) then none
+  else
+    let outcome := release.settle observation
+    let next := if outcome == .retain_reservation then runtime else { runtime with stagingRelease := none }
+    some (next, outcome)
 
 end Anechoic.AnechoicLoad.StageSql

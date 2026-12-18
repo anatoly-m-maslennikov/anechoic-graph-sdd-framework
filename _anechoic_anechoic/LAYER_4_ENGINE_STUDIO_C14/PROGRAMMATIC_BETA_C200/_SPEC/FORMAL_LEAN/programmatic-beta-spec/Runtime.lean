@@ -37,6 +37,7 @@ structure RuntimeState where
   startupStructure : Option CommittedStructureBasis := none
   publishedModel : Option String := none
   atomProjectionJob : Option Endpoint.AtomProjectionRequest := none
+  stagingRelease : Option (String × String) := none
   publishedAtoms : Option String := none
   publishedAtomStage : Option String := none
   implementationPin : Option String := none
@@ -204,6 +205,7 @@ def beginFormal (state : RuntimeState) (input : FormalInput)
       state.atomProjectionJob.isNone && input.scope == boot.scope &&
       input.manifest == boot.manifest && state.publishedAtomStage == some input.anechoicGeneration &&
       admittedQueuedGeneration.all (· == input.anechoicGeneration) &&
+      state.stagingRelease.all (fun release => release.1 != input.anechoicGeneration) &&
       !input.anechoicGeneration.isEmpty && input.hashes.valid &&
       !input.invocationId.isEmpty && !state.formalJobs.contains input.invocationId &&
       build.input == some input && compatible then

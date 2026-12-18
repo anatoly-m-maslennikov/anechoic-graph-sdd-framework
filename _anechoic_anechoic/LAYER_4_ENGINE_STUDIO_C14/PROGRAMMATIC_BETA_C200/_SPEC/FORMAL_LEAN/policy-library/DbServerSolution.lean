@@ -30,7 +30,7 @@ private def require_issued_connection (exchange : Exchange) (registry : Connecti
   else reject "Expected a live connection for this server, path and mode"
 
 inductive NativeFailure where
-  | refused_input (diagnostic : String)
+  | refused_input (diagnostic : String) (confirmed_no_effects : Bool)
   | operation_failed (fault : Fault)
 
 inductive CreateObservation where
@@ -52,8 +52,8 @@ structure NativeOperations where
 
 private def report_native_failure (exchange : Exchange) (operation : Operation) :
     NativeFailure → Except (CallError Fault) Value
-  | .refused_input diagnostic =>
-    if diagnostic.trimAscii.isEmpty then fail exchange operation.unsettled else reject diagnostic
+  | .refused_input diagnostic confirmed_no_effects =>
+    if confirmed_no_effects && !diagnostic.trimAscii.isEmpty then reject diagnostic else fail exchange operation.unsettled
   | .operation_failed (.create_cleanup_failed _)
   | .operation_failed (.transaction_aborted _)
   | .operation_failed (.database (.table_write_failed ..)) =>
@@ -101,14 +101,53 @@ def read_from_open_connection (exchange : Exchange) (native : NativeOperations)
     if rows.aligned then pure rows else fail exchange (.read_failed request.connection.database)
   | .error failure => report_native_failure exchange (.read request.connection.database) failure
 
+structure NativeWrite where
+  connection : Connection .rw
+  transaction_id : String
+  deriving DecidableEq
+
+private def native_write_id (request : TransactionRequest) : NativeWrite :=
+  ⟨request.connection, request.transaction_id⟩
+
+def reserve_native_write (active : List NativeWrite) (request : TransactionRequest) :
+    Option (List NativeWrite) :=
+  if active.any (fun write => write.connection == request.connection) then none
+  else some (native_write_id request :: active)
+
+def settle_native_write (active : List NativeWrite) (request : TransactionRequest)
+    (observed : TransactionObservation) : List NativeWrite :=
+  if (classify_transaction request observed).isNone then active
+  else match observed with
+    | .missing_reply _ => active
+    | _ => active.filter (· != native_write_id request)
+
+def execute_owned_write (exchange : Exchange) (native : NativeOperations) (registry : ConnectionRegistry)
+    (active : List NativeWrite) (request : TransactionRequest) :
+    Option (List NativeWrite × DatabaseReply CommitReceipt) :=
+  let admission : Except (CallError Fault) Unit := do
+    require_issued_connection exchange registry request.connection
+    require_transaction_id request.transaction_id
+  match admission with
+  | .error error => some (active, reply (.error error))
+  | .ok () => do
+    let reserved ← reserve_native_write active request
+    let operation := Operation.write request
+    match native.write_transaction request with
+    | .ok observed =>
+      let settled := settle_native_write reserved request observed
+      let result := (classify_transaction request observed).getD (fail exchange operation.unsettled)
+      some (settled, reply result)
+    | .error failure =>
+      let settled := match failure with
+        | .refused_input diagnostic confirmed_no_effects =>
+          if confirmed_no_effects && !diagnostic.trimAscii.isEmpty then active else reserved
+        | .operation_failed _ => reserved
+      some (settled, reply (report_native_failure exchange operation failure))
+
 def commit_ordered_transaction (exchange : Exchange) (native : NativeOperations)
-    (registry : ConnectionRegistry) (request : TransactionRequest) : Except (CallError Fault) CommitReceipt := do
-  require_issued_connection exchange registry request.connection
-  require_transaction_id request.transaction_id
-  let operation := Operation.write request
-  match native.write_transaction request with
-  | .ok observed =>
-    (classify_transaction request observed).getD (fail exchange operation.unsettled)
-  | .error failure => report_native_failure exchange operation failure
+    (registry : ConnectionRegistry) (request : TransactionRequest) : Except (CallError Fault) CommitReceipt :=
+  match execute_owned_write exchange native registry [] request with
+  | some (_, response) => response.result.mapError (·.first)
+  | none => fail exchange (Operation.write request).unsettled
 
 end Anechoic.DbServer.Solution

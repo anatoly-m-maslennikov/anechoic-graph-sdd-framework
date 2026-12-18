@@ -9,14 +9,28 @@ private def require (name : String) (condition : Bool) : IO Unit :=
 
 private def check_rule_templates : IO Unit := do
   let method := "## Summary\nModule form\n\n## Purpose\nCheck source.\n\n## Formal Standard\n\n```lean\ndef limit := 25\n```\n"
-  let behavior := "## Summary\nFailure delivery\n\n## Purpose\nCheck outcomes.\n\n## Formal Trait\n\n```lean\ndef sends_error := true\n```\n"
+  let claim := "## Summary\nFailure delivery\n\n## Claim\nCheck outcomes.\n"
+  let formal := claim ++ "\n## Formal Claim\n\n```lean\ndef sends_error := true\n```\n"
+  let prose := claim ++ "\n## Details\nPreserve the reported outcome.\n"
+  let behavior := formal
   require "project Specifications admit a Method Standard"
     ((build_diagnostics .spec .project "method_standard" (some "SWE") true method).isEmpty)
-  require "project Specifications admit a Behavior Trait"
-    ((build_diagnostics .spec .project "behavior_trait" (some "SWE") true behavior).isEmpty)
-  require "Method Standard rejects a Formal Trait section"
+  require "Policy and Behavior Trait admit each Claim form"
+    (["policy", "behavior_trait"].all fun rule =>
+      [formal, prose].all fun body =>
+        (build_diagnostics .spec .project rule (some "SWE") true body).isEmpty)
+  require "Policy and Behavior Trait reject mixed, missing, or malformed bodies"
+    (["policy", "behavior_trait"].all fun rule =>
+      [formal ++ "\n## Details\nProse.\n", claim,
+       claim ++ "\n## Details\n\n```lean\n#guard true\n```\n",
+       claim ++ "\n## Formal Claim\n\n```lean\n\n```\n"].all fun body =>
+        !(build_diagnostics .spec .project rule (some "SWE") true body).isEmpty)
+  require "Existing Policy carriers retain their historical body layout"
+    ((build_diagnostics .spec .project "policy" (some "SWE") true
+      "## Summary\nPrior rule\n\n## Policy\nExisting rule.\n\n## Details\nContext.\n").isEmpty)
+  require "Method Standard rejects the rule Claim layout"
     ((build_diagnostics .spec .project "method_standard" (some "SWE") true behavior).contains
-      ⟨"Formal Trait", .warning, "Undeclared section"⟩)
+      ⟨"Formal Claim", .warning, "Undeclared section"⟩)
   require "Behavior Trait rejects a Formal Standard section"
     ((build_diagnostics .spec .project "behavior_trait" (some "SWE") true method).contains
       ⟨"Formal Standard", .warning, "Undeclared section"⟩)

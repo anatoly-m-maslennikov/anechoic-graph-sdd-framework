@@ -19,7 +19,7 @@ Declare File Adapter
 
 ## Purpose
 
-Apply scoped RO and RW Project file grants.
+Give Components one interface for reading and changing files.
 
 ## Component Identity
 

@@ -17,12 +17,12 @@ state:
 
 Deliver every failure to the caller
 
-## Purpose
+## Claim
 
 Return one failure report with every error, warning, and confirmed effect.
 Preserve unknown outcomes through forwarding.
 
-## Formal Trait
+## Formal Claim
 
 ```lean
 import FormalSpecBackend

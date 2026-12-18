@@ -19,10 +19,7 @@ Declare Implementation Analysis
 
 ## Purpose
 
-Publish the Project's As-Is Realization Graph in
-`realization_processor.mrt_realization` during normal product operation.
-Build the graph from the Project's staged implementation facts. Spec-Code
-conformance through Spec Bind is deferred.
+Make the Project's actual implementation queryable as an As-Is Realization Graph.
 
 ## Component Identity
 

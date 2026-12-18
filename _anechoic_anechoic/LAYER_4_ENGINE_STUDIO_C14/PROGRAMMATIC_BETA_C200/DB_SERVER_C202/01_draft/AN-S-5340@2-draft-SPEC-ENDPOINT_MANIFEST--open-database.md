@@ -19,9 +19,7 @@ open_database
 
 ## Purpose
 
-Serialize lookup, open, and registration for each path and mode. Reuse
-one connection for each pair. Bind the packaged DuckPGQ extension to the
-installed DuckDB version and target platform.
+Open the requested database connection in the selected access mode.
 
 ## Identity
 

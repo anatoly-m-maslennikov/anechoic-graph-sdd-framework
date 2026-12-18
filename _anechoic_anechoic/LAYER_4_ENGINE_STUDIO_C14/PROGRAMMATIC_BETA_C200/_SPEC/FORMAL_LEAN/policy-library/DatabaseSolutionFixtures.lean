@@ -41,4 +41,23 @@ def server : ServerCalls where
     | .ro, _, request => returned (reply (read_from_open_connection exchange native connections request))
     | .rw, _, request => returned (reply (commit_ordered_transaction exchange native connections request))
 
+#guard
+  let second := { write_request with transaction_id := "next" }
+  let unrelated := { second with connection := { second.connection with connection_id := "other" } }
+  match reserve_native_write [] write_request with
+  | none => false
+  | some active =>
+    let lost := settle_native_write active write_request (.missing_reply "trace")
+    let foreign := settle_native_write active write_request (.aborted write_request.connection "foreign" "trace")
+    let uncertain := { native with write_transaction := fun _ => .error (.refused_input "Rejected SQL" false) }
+    let cannot_release := (execute_owned_write exchange uncertain connections [] write_request).any fun (held, response) =>
+      response.is_unknown && (execute_owned_write exchange native connections held second).isNone
+    let done := settle_native_write active write_request
+      (.aborted write_request.connection write_request.transaction_id "trace")
+    cannot_release && (execute_owned_write exchange native connections active second).isNone &&
+      (reserve_native_write active unrelated).isSome &&
+      (execute_owned_write exchange native connections lost second).isNone &&
+      (execute_owned_write exchange native connections foreign second).isNone &&
+      (execute_owned_write exchange native connections done second).isSome
+
 end Anechoic.DatabaseSolutionFixture

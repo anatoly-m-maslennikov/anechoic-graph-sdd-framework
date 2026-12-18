@@ -19,7 +19,11 @@ structure Template where
   control_flow : Option String := none
   governing_component_id : Option String := none
   formal_language : FormalLanguage := .lean
+  section_alternatives : List (List String) := []
   deriving DecidableEq, Repr
+
+def Template.all_sections (template : Template) : List String :=
+  (template.sections ++ template.section_alternatives.flatten).eraseDups
 
 def Template.filename_code (template : Template) : Option String :=
   if template.scope == .ticket then ticket_filename_code_at template.address else none
@@ -91,9 +95,11 @@ def project_templates : List Template := structure_templates ++ [
   atom_template_at .project decision_template ["Decision", "Details"] decision_template_parent,
   atom_template_at .project solution_template
     ["Purpose", "Formal Endpoints", FormalSpecSection.solution.heading] solution_template_parent,
-  atom_template_at .project policy_template ["Policy", "Details"] policy_template_parent,
+  { atom_template_at .project policy_template ["Claim", "Formal Claim"] policy_template_parent with
+    section_alternatives := [["Claim", "Details"], ["Policy", "Details"]] },
   atom_template_at .project method_standard_template ["Purpose", "Formal Standard"] method_standard_template_parent,
-  atom_template_at .project behavior_trait_template ["Purpose", "Formal Trait"] behavior_trait_template_parent,
+  { atom_template_at .project behavior_trait_template ["Claim", "Formal Claim"] behavior_trait_template_parent with
+    section_alternatives := [["Claim", "Details"]] },
   atom_template_at .project axiom_template ["Axiom", "Example"] axiom_template_ownership]
 
 def ticket_templates : List Template := [

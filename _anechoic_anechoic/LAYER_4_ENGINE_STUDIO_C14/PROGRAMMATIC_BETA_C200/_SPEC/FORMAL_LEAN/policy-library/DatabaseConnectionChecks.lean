@@ -9,7 +9,7 @@ private def restarted_server : Exchange :=
   ⟨"next-server", "next-exchange", "next-trace", by decide, by decide, by decide⟩
 
 #guard
-  let no_open := { native with open_existing := fun _ _ => .error (.refused_input "Native open ran") }
+  let no_open := { native with open_existing := fun _ _ => .error (.refused_input "Native open ran" true) }
   match open_in_requested_mode exchange no_open connections .ro database,
         open_in_requested_mode exchange no_open connections .rw database with
   | .ok (ro_state, ro), .ok (rw_state, rw) =>

@@ -17,14 +17,14 @@ state:
 
 Complete every Solution branch
 
-## Purpose
+## Claim
 
 Each reachable branch of a declared Solution either invokes a permitted
 Endpoint with a typed continuation or reaches a terminal outcome. A reported
 error ends that invocation. This proves the declared graph, with
 implementation coverage checked separately.
 
-## Formal Trait
+## Formal Claim
 
 ```lean
 import FormalSpecBackend

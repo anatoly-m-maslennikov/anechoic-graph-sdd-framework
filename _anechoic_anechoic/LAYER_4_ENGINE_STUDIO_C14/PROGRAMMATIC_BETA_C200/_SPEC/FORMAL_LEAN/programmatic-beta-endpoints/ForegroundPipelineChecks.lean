@@ -29,10 +29,19 @@ open ForegroundPipelineFixtures
   let basis : BuildBasis := ⟨scope.project, .projectModel, ["old"], [], [], none⟩
   let unresolved : WorkQueue :=
     { scope := scope, processor := .projectModel, settled := [⟨basis, .unknown "lost"⟩] }
-  (release [] scope retained "load-attempt" "old").isOk &&
-    !(release [] scope retained "load-attempt" "current").isOk &&
-    !(release [unresolved] scope retained "load-attempt" "old").isOk &&
-    !(release [] { scope with project := "foreign" } retained "load-attempt" "old").isOk
+  let database := fixture_database
+  ((release [] database retained "load-attempt" "old").toOption.any fun (reserved, pending) =>
+    let settle := Anechoic.AnechoicLoad.StageSql.settle_generation_release
+    let holds := fun observation => (settle reserved pending observation).any fun (next, disposition) =>
+      disposition == .retain_reservation && next.stagingRelease == reserved.stagingRelease
+    reserved.stagingRelease == some ("old", "load-attempt/release") &&
+      (Anechoic.AnechoicLoad.StageSql.release_generation reserved [] database retained "other" "old").isOk == false &&
+      holds (.missing_reply "trace") && holds (.aborted database.writer "foreign" "trace") &&
+      (settle reserved pending (.committed ⟨database.writer, "load-attempt/release", "commit"⟩)).any
+        (fun (next, disposition) => next.stagingRelease.isNone && disposition == .retired)) &&
+    !(release [] database retained "load-attempt" "current").isOk &&
+    !(release [unresolved] database retained "load-attempt" "old").isOk &&
+    !(release [] { database with scope := { scope with project := "foreign" } } retained "load-attempt" "old").isOk
 
 #guard
   match first_load.result with
@@ -219,12 +228,19 @@ open ForegroundPipelineFixtures
       bootstrapVersion := none }
     let failed := { installing with formalBuild := .idle, publishedModel := some "model-after-commit" }
     let next := { latest with model := "model-after-commit" }
+    let conflicting := { failed with stagingRelease := some (newer.generation, "release") }
+    let independent := { failed with stagingRelease := some (staged.generation, "release") }
+    let formal_ready := { independent with publishedAtomStage := some staged.generation }
     let reserved ← reserveAtomProjection failed newer next
     let held ← settleAtomProjection reserved next .unknown
     let settled ← settleAtomProjection held next .failed
     pure (suppliesCanonProjection installing completed.publication &&
       (reserveAtomProjection installing newer latest).isNone &&
       (reserveAtomProjection failed newer latest).isNone &&
+      (reserveAtomProjection conflicting newer next).isNone &&
+      (reserveAtomProjection independent newer next).isSome &&
+      (beginFormal formal_ready input).isNone &&
+      (beginFormal { formal_ready with stagingRelease := none } input).isSome &&
       (beginFormal held { input with anechoicGeneration := newer.generation }).isNone &&
       (reserveAtomProjection settled newer next).isSome)
   result.getD false

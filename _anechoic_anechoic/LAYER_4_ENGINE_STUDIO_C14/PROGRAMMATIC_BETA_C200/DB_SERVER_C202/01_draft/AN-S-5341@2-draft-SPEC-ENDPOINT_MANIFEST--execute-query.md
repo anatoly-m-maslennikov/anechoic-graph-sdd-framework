@@ -19,10 +19,7 @@ execute_query
 
 ## Purpose
 
-Execute one RO statement or an ordered RW transaction on a live connection.
-Keep the shared RW connection with its active batch through settlement.
-Classify invalid SQL as caller input when DuckDB identifies the input
-error and confirms no effects committed.
+Execute the submitted SQL on the live connection and report its outcome.
 
 ## Identity
 
@@ -54,8 +51,9 @@ end Anechoic.DbServer.execute_query
 
 @[solution_function]
 def execute_query (exchange : Exchange) (native : NativeOperations) (registry : ConnectionRegistry)
-    (mode : FormalSpec.AccessMode) : (sql_signature mode).1 → DatabaseReply (sql_signature mode).2 :=
+    (active : List NativeWrite) (mode : FormalSpec.AccessMode) :
+    (sql_signature mode).1 → Option (List NativeWrite × DatabaseReply (sql_signature mode).2) :=
   match mode with
-  | .ro => fun request => reply (read_from_open_connection exchange native registry request)
-  | .rw => fun request => reply (commit_ordered_transaction exchange native registry request)
+  | .ro => fun request => some (active, reply (read_from_open_connection exchange native registry request))
+  | .rw => execute_owned_write exchange native registry active
 ```

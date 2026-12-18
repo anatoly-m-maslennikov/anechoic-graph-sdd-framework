@@ -19,7 +19,7 @@ Declare Engine Runtime
 
 ## Purpose
 
-Start enabled Projects and supervise the shared services. Own the work queues and dispatch builder triggers.
+Keep enabled Projects and their shared services running.
 
 ## Component Identity
 

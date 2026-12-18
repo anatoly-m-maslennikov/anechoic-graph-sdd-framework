@@ -43,7 +43,7 @@ export LEAN_PATH="$scratch:$contract_modules:$c213_package"
 cd "$root"
 python3 "$root/stage_one_ddl.py" "$project" --hash-view > "$scratch/CurrentFormalHashesDDL.lean"
 "$lean" --root="$scratch" -DwarningAsError=true -o "$scratch/CurrentFormalHashesDDL.olean" "$scratch/CurrentFormalHashesDDL.lean"
-modules='RebuildTargets RoutePolicy BetaShapes LifecycleFilePlan Processors EngineRuntime LoaderContracts DbServer AnechoicLoader ImplementationLoader ProjectModel ProjectStructure Architecture ImplementationAnalysis AtomProjection AtomRevisionPolicy AtomArchivePolicy EpicLifecyclePolicy AtomLifecycle ComponentLifecycle SpecBindLifecycle ApiBackend Mcp IweConsole DbAdapter FileAdapter FileRouting WorkbenchInputs WorkbenchShapes WorkbenchQuery WorkbenchWorkspace Inventory CurrentBindings SchemaChecks WorkbenchReplySemantics ReplyChecks RebuildDispatch LifecycleFileOutcome LifecycleFileBatch WorkbenchHandoff ServiceRouting CatalogBindings ServiceRoutingChecks OwnerHandoff EpicPromotion WorkbenchViewState ComponentContracts EntryManifest RuntimeEntries PipelineEntries ServiceEntries ConsoleEntries CompleteInventory ErrorPolicy StorageContract ProjectDataCatalog PipelineDataFlow FormalProcessing ToolFileOutcome ResultDelivery EndpointAdmission RuntimeSupervision LifecycleChecks'
+modules='RebuildTargets RoutePolicy BetaShapes LifecycleFilePlan Processors EngineRuntime LoaderContracts DbServer AnechoicLoader ImplementationLoader ProjectModel ProjectStructure Architecture ImplementationAnalysis AtomProjection AtomRevisionPolicy AtomArchivePolicy EpicLifecyclePolicy AtomLifecycle ComponentLifecycle SpecBindLifecycle ApiBackend Mcp IweConsole DbAdapter FileAdapter FileRouting WorkbenchInputs WorkbenchShapes WorkbenchQuery WorkbenchWorkspace Inventory CurrentBindings SchemaChecks WorkbenchReplySemantics ReplyChecks RebuildDispatch LifecycleFileOutcome LifecycleFileBatch WorkbenchHandoff ServiceRouting CatalogBindings ServiceRoutingChecks OwnerHandoff EpicPromotion WorkbenchViewState ComponentContracts EntryManifest RuntimeEntries PipelineEntries ServiceEntries ConsoleEntries CompleteInventory ErrorPolicy StorageContract ProjectDataCatalog PipelineDataFlow FormalProcessing ToolFileOutcome ResultDelivery EndpointAdmission C221 RuntimeSupervision LifecycleChecks'
 set -- "$base/DatabaseFailure.lean" "$contract_modules"/Policies/*.lean
 for m in $modules ForegroundTransactions AnechoicStageSql AnechoicLoadSolution PublishedAtomSchema ParsedAtomRows AtomSectionProjection AtomProjectionCommands AtomProjectionSolution PrepareSchemaSolution BootstrapModelSolution C204 C211 C217 \
     FileAdapterTypes FileAdapterReadSolution FileAdapterWriteSolution C210 CanonAttemptStore CanonAttemptFixtures RuntimeReadiness RuntimeEndpoint RuntimeProjectAdmission RuntimeWatcher RuntimeStop RuntimeStart RuntimeHashDiscovery RuntimeFormalDispatch RuntimeManifestReload C201; do
@@ -82,6 +82,12 @@ for atom in "$project"/01_draft/*-SPEC-METHOD_STANDARD--*.md; do
     "$lean" --root="$scratch" -DwarningAsError=true "$scratch/$name.lean"
     set -- "$@" "$scratch/$name.lean"
 done
+
+c221_manifest="$project/API_BACKEND_C206/01_draft/AN-S-5328@2-draft-SPEC-COMPONENT_MANIFEST--declare-iwe-console-services.md"
+extract_lean_section "$c221_manifest" '## Component Contract' "$scratch/c221_contract.lean"
+check_component_imports "$scratch/c221_contract.lean"
+"$lean" --root="$scratch" -DwarningAsError=true "$scratch/c221_contract.lean"
+set -- "$@" "$scratch/c221_contract.lean"
 
 c201_manifest="$project/01_draft/AN-S-5308@2-draft-SPEC-COMPONENT_MANIFEST--declare-engine-runtime.md"
 c201_solution="$project/ENGINE_RUNTIME_C201/01_draft/AN-S-5417@1-draft-SPEC-DECISION--run-engine-runtime.md"

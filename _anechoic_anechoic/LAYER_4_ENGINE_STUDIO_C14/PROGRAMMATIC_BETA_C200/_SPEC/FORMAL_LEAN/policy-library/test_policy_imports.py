@@ -2,6 +2,9 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
+
+import behavior_traits
 
 from verify import policy_sources, rule_libraries
 
@@ -12,12 +15,13 @@ class PolicyImports(unittest.TestCase):
         self.addCleanup(storage.cleanup)
         self.drafts = Path(storage.name)
 
-    def policy(self, slug, details, *, atom_id=1, owner="C200"):
+    def policy(self, slug, details, *, atom_id=1, owner="C200", heading=None):
         atom = self.drafts / f"AN-S-{atom_id}@1-draft-SWE-POLICY--{slug}.md"
+        heading = heading or ("Formal Claim" if details.startswith("```lean") else "Details")
         atom.write_text(
             f"---\nAtom Family: SPEC\nContext:\n  Template: policy\n"
             f"Relations:\n  IS_CONTAINED_BY: {owner}\nState:\n  Status: draft\n---\n"
-            f"\n## Details\n\n{details}\n"
+            f"\n## Summary\n\nRule\n\n## Claim\n\nFollow the rule.\n\n## {heading}\n\n{details}\n"
         )
 
     def test_discovers_new_policies_and_sorts_imports(self):
@@ -47,7 +51,24 @@ class PolicyImports(unittest.TestCase):
                 {"Policies/test": "import BehaviorTraits.test\n"},
             )
 
+    def test_rejects_multiple_layouts_and_lean_in_details(self):
+        self.policy("mixed", "A prose detail.\n\n## Formal Claim\n\n```lean\n#guard true\n```", heading="Details")
+        with self.assertRaisesRegex(ValueError, "expected Formal Claim or prose Details"):
+            policy_sources(self.drafts)
+
+    def test_only_formal_traits_enter_the_generated_library(self):
+        header = ("---\natom_family: SPEC\ncontainer:\n  component: C200\n"
+                  "context:\n  template: behavior_trait\nstate:\n  status: draft\n---\n"
+                  "\n## Summary\n\nTrait\n\n## Claim\n\nKeep the outcome.\n")
+        formal = self.drafts / "AN-S-1@1-draft-SPEC-BEHAVIOR_TRAIT--formal.md"
+        prose = self.drafts / "AN-S-2@1-draft-SPEC-BEHAVIOR_TRAIT--prose.md"
+        formal.write_text(header + "\n## Formal Claim\n\n```lean\n#guard true\n```\n")
+        prose.write_text(header + "\n## Details\n\nUse the terminal result.\n")
+        with patch.object(behavior_traits, "DRAFTS", self.drafts):
+            traits = behavior_traits.trait_sources()
+        self.assertEqual(traits, {"BehaviorTraits/formal": "#guard true\n"})
+
     def test_rejects_unclosed_lean_block(self):
         self.policy("broken", "```lean\ndef value := true")
-        with self.assertRaisesRegex(ValueError, "expected a closed, nonempty Lean block"):
+        with self.assertRaisesRegex(ValueError, "expected one closed, nonempty Lean block"):
             policy_sources(self.drafts)

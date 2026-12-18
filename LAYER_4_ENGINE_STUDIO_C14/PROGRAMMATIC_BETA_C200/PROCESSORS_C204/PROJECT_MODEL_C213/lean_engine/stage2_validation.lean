@@ -98,7 +98,10 @@ private def usable_summary (observed : BodySection) : Bool :=
 def content_diagnostics (template : Template) (is_draft : Bool)
     (policy : RevisionValidation) (body : String) : List Diagnostic := Id.run do
   let (sections, unterminated) := read_sections body
-  let expected := "Summary" :: template.sections
+  let observed_headings := (sections.drop 1).map (·.heading) |>.filter (· != "Summary")
+  let alternate := template.section_alternatives.find? fun headings =>
+    observed_headings.all headings.contains && headings.all observed_headings.contains
+  let expected := "Summary" :: alternate.getD template.sections
   let language := template.formal_language
   let endpoint := template_in_branch (some ⟨template.address⟩) endpoint_manifest_template.ref
   let mut issues := []
@@ -112,10 +115,17 @@ def content_diagnostics (template : Template) (is_draft : Bool)
       issues := ⟨name, policy.content, "Missing section"⟩ :: issues
     if found.length > 1 then
       issues := ⟨name, policy.content, "Repeated section"⟩ :: issues
+    if alternate.isSome && expected.contains "Claim" && name == "Details" || name == "Claim" then
+      for observed in found do
+        if !observed.blocks.isEmpty || !observed.text.any (fun line => !line.trimAscii.isEmpty) then
+          issues := ⟨name, policy.content, "Expected nonempty prose"⟩ :: issues
     if (name.splitOn " ").contains "Formal" then
       for observed in found do
-        unless observed.blocks.map (·.info) == [language.fence_tag] do
+        if observed.blocks.map (·.info) != [language.fence_tag] then
           issues := ⟨name, policy.content, s!"Expected exactly one fenced {language.display_name} block"⟩ :: issues
+        else if name == "Formal Claim" && found.length == 1 && (observed.text.any (fun line => !line.trimAscii.isEmpty) ||
+            !(formal_lean_source body name).toOption.any (fun code => !code.trimAscii.isEmpty)) then
+          issues := ⟨name, policy.content, "Expected a nonempty Lean block only"⟩ :: issues
   for observed in sections.drop 1 do
     unless expected.contains observed.heading do
       issues := ⟨observed.heading, policy.content, "Undeclared section"⟩ :: issues

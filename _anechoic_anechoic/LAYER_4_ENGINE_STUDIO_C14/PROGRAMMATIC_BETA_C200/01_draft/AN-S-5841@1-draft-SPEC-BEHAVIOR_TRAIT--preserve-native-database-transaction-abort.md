@@ -17,14 +17,14 @@ state:
 
 Preserve native database transaction abort
 
-## Purpose
+## Claim
 
 Use the database's own transaction abort when a transaction fails. Do not
 compensate for a failed invocation with application undo. Report confirmed
 partial effects and distinguish an unknown commit outcome from a known
 refusal.
 
-## Formal Trait
+## Formal Claim
 
 ```lean
 import FormalSpecBackend

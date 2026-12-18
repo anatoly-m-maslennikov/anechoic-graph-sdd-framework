@@ -17,11 +17,11 @@ state:
 
 Derive status from errors
 
-## Purpose
+## Claim
 
 Derive the result from errors and carry warnings through completion.
 
-## Formal Trait
+## Formal Claim
 
 ```lean
 import FormalSpecBackend

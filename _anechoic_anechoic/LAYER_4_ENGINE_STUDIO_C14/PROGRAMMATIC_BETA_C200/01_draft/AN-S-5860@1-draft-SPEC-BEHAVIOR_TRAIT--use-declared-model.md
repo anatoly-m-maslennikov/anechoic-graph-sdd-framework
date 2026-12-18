@@ -17,13 +17,13 @@ state:
 
 Use Declared Model
 
-## Purpose
+## Claim
 
 Resolve Model-owned rules from the admitted Model or an artifact bound to it.
 A missing required declaration returns a typed error. Verify that changing
 or removing the declaration affects behavior with implementation held fixed.
 
-## Formal Trait
+## Formal Claim
 
 ```lean
 import FormalSpecBackend

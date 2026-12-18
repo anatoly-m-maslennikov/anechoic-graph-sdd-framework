@@ -19,8 +19,7 @@ Declare Project Model
 
 ## Purpose
 
-Build and publish the applicable Model and resolved Templates with the
-matching Last handled hashes.
+Publish the applicable Model and resolved Templates for the Project.
 
 ## Component Identity
 

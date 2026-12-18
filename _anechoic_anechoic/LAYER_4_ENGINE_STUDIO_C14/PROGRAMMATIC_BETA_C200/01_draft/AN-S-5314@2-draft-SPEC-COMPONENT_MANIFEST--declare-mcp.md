@@ -19,8 +19,7 @@ Declare MCP
 
 ## Purpose
 
-Expose the lifecycle Tool catalog and calls to agents, using the CodexHook
-Project folder and session for each Backend invocation.
+Give agents access to the Studio's admitted tools through MCP.
 
 ## Component Identity
 

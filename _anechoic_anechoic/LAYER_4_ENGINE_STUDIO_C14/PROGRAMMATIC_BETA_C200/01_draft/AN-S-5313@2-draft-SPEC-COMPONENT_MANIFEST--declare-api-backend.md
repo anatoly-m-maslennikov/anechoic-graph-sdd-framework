@@ -19,8 +19,7 @@ Declare API Backend
 
 ## Purpose
 
-Serve Project readiness and the two Atom Revision Lifecycle Tools through
-the Backend API. Preserve the selected owner's reply.
+Expose the Studio's Project data and tools through its HTTP API.
 
 ## Component Identity
 

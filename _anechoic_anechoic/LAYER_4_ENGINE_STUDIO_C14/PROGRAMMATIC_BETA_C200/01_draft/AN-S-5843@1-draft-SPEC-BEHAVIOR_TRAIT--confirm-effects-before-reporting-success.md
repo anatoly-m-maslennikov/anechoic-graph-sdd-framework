@@ -17,13 +17,13 @@ state:
 
 Confirm effects before reporting success
 
-## Purpose
+## Claim
 
 Report success only after the declared work is confirmed. For a publication,
 require a commit receipt for the exact invocation and candidate. Allow an
 effect-free success only when the Contract explicitly admits that outcome.
 
-## Formal Trait
+## Formal Claim
 
 ```lean
 import FormalSpecBackend

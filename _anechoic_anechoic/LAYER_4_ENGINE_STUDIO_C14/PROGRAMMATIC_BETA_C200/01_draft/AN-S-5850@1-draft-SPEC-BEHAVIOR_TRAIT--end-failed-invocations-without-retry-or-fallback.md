@@ -17,13 +17,13 @@ state:
 
 End failed invocations without retry or fallback
 
-## Purpose
+## Claim
 
 On a reported failure or unknown outcome, terminate the invocation and
 report it. A later attempt requires a separately initiated request.
 Retaining the already-served Model leaves the failed invocation failed.
 
-## Formal Trait
+## Formal Claim
 
 ```lean
 import BehaviorTraits.deliver_every_failure_to_the_caller

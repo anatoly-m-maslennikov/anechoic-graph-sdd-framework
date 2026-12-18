@@ -19,8 +19,7 @@ cleanup_staging
 
 ## Purpose
 
-Recheck retained generations at settlement. Each Loader uses the DB
-Adapter to remove its own staging rows when no work needs them.
+Reclaim staged generations that no Project work needs.
 
 ## Identity
 

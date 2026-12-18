@@ -23,7 +23,8 @@ def ProjectionTemplate.from_resolved (template : Stage2.Template) : ProjectionTe
     | "endpoint_manifest" | "import_manifest" =>
       [("Identity", "Formal Identity"), ("Contract", "Formal Contract"), ("Solution", "Formal Solution")]
     | _ => []
-  let headings := template.sections ++ (bindings.filter (template.sections.contains ∘ Prod.snd)).map Prod.fst
+  let sections := template.all_sections
+  let headings := sections ++ (bindings.filter (sections.contains ∘ Prod.snd)).map Prod.fst
   ⟨template.id :: template.aliases, headings, bindings⟩
 
 /-- The resolved Templates supply the accepted layout and the canonical heading bindings. -/

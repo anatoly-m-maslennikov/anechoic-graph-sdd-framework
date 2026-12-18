@@ -17,11 +17,11 @@ state:
 
 Typed Errors
 
-## Purpose
+## Claim
 
 Every Beta Endpoint preserves typed failure evidence through its reply.
 
-## Formal Trait
+## Formal Claim
 
 ```lean
 import Policies.classify_invalid_input_and_internal_errors

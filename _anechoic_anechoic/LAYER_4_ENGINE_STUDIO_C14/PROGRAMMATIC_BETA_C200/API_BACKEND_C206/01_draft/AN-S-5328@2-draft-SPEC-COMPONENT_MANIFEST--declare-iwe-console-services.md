@@ -19,9 +19,7 @@ Declare IWE Console Services
 
 ## Purpose
 
-Own session-local Workspace and View state, queries, and retained Results.
-Persist SQL Bookmarks in `iwe.bookmarks`. Ending the session clears open
-tabs, the selected tab, and unsaved SQL. Project IWE Settings are deferred.
+Support the Console's SQL workflow with session Workspaces, query Results, and reusable Bookmarks.
 
 ## Component Identity
 
@@ -40,12 +38,14 @@ ComponentManifest(
 ## Component Contract
 
 ```lean
-import Manifest
-import EndpointAdmission
+import C221
 
 open Anechoic.Programmatic.Endpoint
 
 def access := (Anechoic.Programmatic.manifest .workbench).contract.access
 
 def componentAPI := admittedComponentInventory .workbench
+
+def session_closes (project session : String) (before after : List ConsoleSessionWorkspace) : Prop :=
+  after = endConsoleSession project session before
 ```

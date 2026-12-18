@@ -17,14 +17,14 @@ state:
 
 Prove any declared idempotency
 
-## Purpose
+## Claim
 
 An Endpoint that claims idempotency declares equivalent requests and the
 observed state. Prove that an equivalent later request preserves that state
 after the first request. The claim gives no permission to replay or retry
 automatically.
 
-## Formal Trait
+## Formal Claim
 
 ```lean
 import FormalSpecBackend

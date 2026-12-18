@@ -18,7 +18,7 @@ Declare Programmatic Beta
 
 ## Purpose
 
-Delegate runtime, Project data, lifecycle edits, and Studio interfaces to its children.
+Run the Studio's Project workflow from source files to queryable data and lifecycle tools.
 
 ## Component Identity
 

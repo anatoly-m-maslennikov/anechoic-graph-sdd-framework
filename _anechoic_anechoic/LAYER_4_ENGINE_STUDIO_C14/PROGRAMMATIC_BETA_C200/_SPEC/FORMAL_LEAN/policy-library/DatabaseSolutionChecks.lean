@@ -41,7 +41,7 @@ open Anechoic.DbServer.Solution Anechoic.DbAdapter.Solution
     tx == write_request.transaction_id && trace == exchange.trace_id
   | _ => false
 #guard match commit_ordered_transaction exchange
-    { native with write_transaction := fun _ => .error (.refused_input "Invalid SQL") } connections write_request with
+    { native with write_transaction := fun _ => .error (.refused_input "Invalid SQL" true) } connections write_request with
   | .error (.invalid_input diagnostic) => diagnostic == "Invalid SQL"
   | _ => false
 

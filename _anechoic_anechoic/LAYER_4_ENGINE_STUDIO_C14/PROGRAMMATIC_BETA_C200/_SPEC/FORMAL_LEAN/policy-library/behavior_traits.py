@@ -7,27 +7,44 @@ DRAFTS = Path(__file__).resolve().parents[3] / "01_draft"
 FILENAME = re.compile(r".+-SPEC-BEHAVIOR_TRAIT--([a-z0-9]+(?:-[a-z0-9]+)*)\.md")
 
 
+def rule_claim_source(atom, body):
+    """Return the Lean claim, or no module for an authored prose rule."""
+    head, marker, claim_and_details = body.partition("\n## Claim\n")
+    if not marker or re.search(r"^## (?!Summary$)", head, re.M):
+        raise ValueError(f"{atom}: expected one Claim section")
+    sections = re.split(r"(^## (?:Formal Claim|Details)$)", claim_and_details, maxsplit=1, flags=re.M)
+    if len(sections) != 3:
+        raise ValueError(f"{atom}: expected Formal Claim or prose Details")
+    claim, marker, details = sections
+    if not claim.strip() or re.search(r"^(?:## |```|~~~)", claim, re.M):
+        raise ValueError(f"{atom}: expected a nonempty prose Claim")
+    if marker == "## Formal Claim":
+        match = re.fullmatch(r"```lean\n(.+?)\n```", details.strip(), re.S)
+        if match is None or not match[1].strip() or re.search(r"^(?:```|~~~)", match[1], re.M):
+            raise ValueError(f"{atom}: expected one closed, nonempty Lean block in Formal Claim")
+        return match[1] + "\n"
+    if marker == "## Details" and details.strip() and not re.search(r"^(?:## |```|~~~)", details, re.M):
+        return None
+    raise ValueError(f"{atom}: expected Formal Claim or prose Details")
+
+
 def trait_sources(slug=None):
     pattern = slug if slug is not None else "*"
     sources = {}
-    marker = "\n## Formal Trait\n\n```lean\n"
+    names = set()
     for atom in sorted(DRAFTS.glob(f"*-SPEC-BEHAVIOR_TRAIT--{pattern}.md")):
         match = FILENAME.fullmatch(atom.name)
         if match is None:
             raise ValueError(f"{atom}: expected a Lean-compatible Trait slug")
         module = "BehaviorTraits/" + match[1].replace("-", "_")
-        if module in sources:
+        if module in names:
             raise ValueError(f"{atom}: duplicate Trait module {module}")
+        names.add(module)
         body = atom.read_text()
-        _, header, _ = body.split("---\n", 2)
+        _, header, claim_body = body.split("---\n", 2)
         if not {"  component: C200", "  template: behavior_trait", "  status: draft"} <= set(header.splitlines()):
             raise ValueError(f"{atom}: expected a C200 Behavior Trait Draft")
-        if body.count(marker) != 1:
-            raise ValueError(f"{atom}: expected one Formal Trait Lean block")
-        code, closing, after = body.split(marker, 1)[1].partition("\n```")
-        if not closing or after.strip() or not code.strip():
-            raise ValueError(f"{atom}: expected a closed, nonempty Lean block at the end of the Atom")
-        sources[module] = code + "\n"
-    if not sources:
-        raise ValueError("Missing Programmatic Beta Behavior Trait Atoms")
+        code = rule_claim_source(atom, claim_body)
+        if code is not None:
+            sources[module] = code
     return sources

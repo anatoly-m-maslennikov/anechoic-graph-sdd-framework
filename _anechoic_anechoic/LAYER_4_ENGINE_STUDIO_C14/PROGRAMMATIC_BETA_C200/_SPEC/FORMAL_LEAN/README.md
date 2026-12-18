@@ -127,9 +127,10 @@ in the [proof bundle](policy-library/PilotGuarantees.lean).
 ## Programmatic Beta rules
 
 The Beta Model admits `method_standard` and `behavior_trait` as
-separate project Specification templates. Each requires Purpose and
-one fenced Lean block in its own formal section. The historical
-`policy` template stays readable for existing Atoms.
+separate project Specification templates. A Method Standard has Purpose
+and Formal Standard. Policies and Behavior Traits have a prose Claim and
+one Formal Claim in Lean or prose Details. Existing Policy carriers can
+still resolve their historical layout.
 
 [Method Standards](programmatic-beta-spec/MethodStandards.lean) register
 four source rules on Programmatic Beta. A standard applies to its

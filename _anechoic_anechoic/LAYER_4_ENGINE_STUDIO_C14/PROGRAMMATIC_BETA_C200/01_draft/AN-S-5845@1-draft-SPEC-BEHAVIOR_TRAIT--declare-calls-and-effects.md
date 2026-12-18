@@ -17,13 +17,13 @@ state:
 
 Declare calls and effects
 
-## Purpose
+## Claim
 
 A Solution may invoke only Endpoints allowed by its Boundary and may produce
 only effects declared by its Contract. Check each reachable declared branch
 and bind implementation evidence to the same authority.
 
-## Formal Trait
+## Formal Claim
 
 ```lean
 import FormalSpecBackend

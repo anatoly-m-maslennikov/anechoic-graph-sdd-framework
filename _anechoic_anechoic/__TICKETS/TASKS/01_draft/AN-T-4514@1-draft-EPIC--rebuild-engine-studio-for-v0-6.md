@@ -59,6 +59,10 @@ Map Programmatic Beta Studio from the compiled Model, Project Structure, and For
 
    C202 keeps one live connection per path and access mode for each server instance. Verify reuse under concurrent opens, separation between RO, RW and database paths, and refusal of forged handles or handles issued before restart.
 
+   Keep each RW connection with its active transaction. Verify that a second
+   write waits for confirmed settlement, that another connection can proceed,
+   and that a missing or foreign reply leaves the reservation in place.
+
    Check C209 provider caller declarations against the admitted inventory and check each caller's RO or RW Access separately. Verify that a cleanup failure after confirmed creation carries the receipt for the same invocation, database path and server instance.
 
    Check the nine Solution signatures against their Contracts. Check both RO and RW routes together without changing Endpoint names. Refuse blank transaction IDs before dispatch.
@@ -120,7 +124,10 @@ Map Programmatic Beta Studio from the compiled Model, Project Structure, and For
    unresolved work. Bind each C217 projection to its exact C211 attempt
    and generation in the writing transaction. Verify that C217 can read
    the earlier generation with a newly committed Model after a later
-   staging commit. Preserve a single published Atom table. A confirmed
+   staging commit. Reserve a staging release before C211 dispatches the
+   removal. Check that the reservation blocks new pins for that generation
+   until the exact removal transaction settles. Preserve a single published
+   Atom table. A confirmed
    Structure failure leaves the C213 Model installed. Later projection uses that
    Model, and Runtime reports the Structure error.
 
@@ -150,6 +157,9 @@ Map Programmatic Beta Studio from the compiled Model, Project Structure, and For
 
    Reuse the public tool HTTP route and MCP Backend client. Limit the installed Stage 1 registry to the two lifecycle tools. Use a disposable Project to verify create, edit, and status change, including the file and staged readbacks and a refusal that leaves the files unchanged.
 5. **Remaining Beta Studio.** Review the next stage by the same procedure. Start with the Implementation Loader and As-Is publication, then bind Spec–Realization evidence and the remaining lifecycle and Console capabilities under their own Contracts.
+
+   Check that ending a Console session clears its Workspace and preserves
+   other sessions, other Projects, and Bookmarks.
 
 ### Finalize the Model Engine formal Spec pilot
 

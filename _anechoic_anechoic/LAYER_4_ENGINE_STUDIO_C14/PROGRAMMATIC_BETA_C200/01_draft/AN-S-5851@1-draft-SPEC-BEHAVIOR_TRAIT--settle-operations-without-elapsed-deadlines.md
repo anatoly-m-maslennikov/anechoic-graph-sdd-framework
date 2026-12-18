@@ -17,13 +17,13 @@ state:
 
 Settle operations without elapsed deadlines
 
-## Purpose
+## Claim
 
 Do not end an operation merely because a time budget elapsed. Use a declared
 completion event or explicit cancellation. An expiry or resource stop
 follows its own authority and does not establish success or rollback.
 
-## Formal Trait
+## Formal Claim
 
 ```lean
 import FormalSpecBackend

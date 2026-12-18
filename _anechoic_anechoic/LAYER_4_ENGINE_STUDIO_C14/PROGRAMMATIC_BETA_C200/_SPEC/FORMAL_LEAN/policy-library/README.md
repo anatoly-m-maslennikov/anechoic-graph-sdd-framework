@@ -8,7 +8,7 @@ A Method Standard applies automatically to its Component and
 descendants, outside Access, Contracts, and Solutions.
 
 The [Beta rule inventory](../README.md#programmatic-beta-rules) links
-each Draft Atom. Its Formal Trait block contains the authoritative
+each Draft Atom. Its Formal Claim block contains the authoritative
 Lean definition. The verifier extracts modules from the C200 Drafts,
 checks their imports, and compiles the Model Engine's explicit uses.
 It generates `BehaviorTraits.lean` with an import for each extracted
@@ -16,10 +16,10 @@ Trait module. Specs can use `import BehaviorTraits` and `open FormalSpec`.
 Each Contract or Solution selects the Traits it adopts.
 
 The Error Classification Policy applies to Beta endpoints by scope.
-The verifier discovers C200 Policy Drafts with one Lean block in Details.
+The verifier discovers C200 Policy Drafts with one Lean block in Formal Claim.
 It derives the module name from the filename slug, compiles dependencies
 first, and generates the common `Policies` import. The Endpoint validator
-imports that module. A prose-only Policy has no Lean module. Policy scope
+imports that module. A prose-only Policy or Behavior Trait has no Lean module. Policy scope
 continues to come from the declaration.
 
 - `FormalSpecBackend.lean` supplies typed Contracts, graphs, observations,
@@ -28,6 +28,10 @@ continues to come from the declaration.
   The Model Engine's proof bundle selects its applicable Traits.
 - `verify.py` checks the Drafts, validates optional adoption, and can run
   deliberate contradictions with `--mutations`.
+
+A Policy or Behavior Trait has one prose Claim and one supporting section.
+Formal Claim contains exactly one Lean block. Details contains prose. The
+Beta Draft importer checks the layout before it generates rule modules.
 
 ## Contract checks
 

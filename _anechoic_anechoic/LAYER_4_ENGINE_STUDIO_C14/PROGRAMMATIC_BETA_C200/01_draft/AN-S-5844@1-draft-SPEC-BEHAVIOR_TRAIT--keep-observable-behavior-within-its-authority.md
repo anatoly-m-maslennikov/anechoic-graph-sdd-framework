@@ -17,14 +17,14 @@ state:
 
 Keep observable behavior within its authority
 
-## Purpose
+## Claim
 
 Bind each consequential source effect to the exact Endpoint and reviewed
 Contract or Boundary. Compare the operation and its operands. An unbound
 call or unresolved operand remains unverified. Check new evidence against
 the governing rule before admitting it.
 
-## Formal Trait
+## Formal Claim
 
 ```lean
 import Lean

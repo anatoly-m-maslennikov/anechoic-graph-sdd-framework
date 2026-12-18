@@ -19,8 +19,7 @@ Declare Atom Revision Lifecycle Tools
 
 ## Purpose
 
-Create, edit, and change the Status of Atom revisions through the admitted
-Model and File Adapter.
+Create and maintain Atom revisions through their lifecycle.
 
 ## Component Identity
 

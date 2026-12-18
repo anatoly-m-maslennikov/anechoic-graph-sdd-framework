@@ -17,7 +17,7 @@ state:
 
 Build on Runtime triggers
 
-## Purpose
+## Claim
 
 Engine Runtime triggers a builder when its inputs change. The builder
 processes the supplied input basis and publishes once if the build
@@ -27,7 +27,7 @@ the builder.
 The builder can read and validate its declared inputs and confirm the
 commit receipt for the triggered invocation.
 
-## Formal Trait
+## Formal Claim
 
 ```lean
 import FormalSpecBackend

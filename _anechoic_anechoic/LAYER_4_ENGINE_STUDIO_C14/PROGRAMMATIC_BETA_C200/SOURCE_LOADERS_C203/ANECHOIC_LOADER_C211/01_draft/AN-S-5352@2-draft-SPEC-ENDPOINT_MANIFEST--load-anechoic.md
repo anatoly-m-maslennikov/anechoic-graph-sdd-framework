@@ -19,9 +19,7 @@ load_anechoic
 
 ## Purpose
 
-Stage carrier format data and record load attempts and parse failures.
-C217 owns Model validation. C211 and Runtime synchronize protection
-checks with staging release.
+Stage parsed ANECHOIC carriers and record format failures.
 
 ## Identity
 

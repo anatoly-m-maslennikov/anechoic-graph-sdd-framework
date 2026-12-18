@@ -10,7 +10,7 @@ import re
 import subprocess
 from tempfile import TemporaryDirectory
 
-from behavior_traits import DRAFTS, trait_sources
+from behavior_traits import DRAFTS, rule_claim_source, trait_sources
 from contract_mutations import verify_contract_mutations
 
 ROOT = Path(__file__).resolve().parent
@@ -22,7 +22,6 @@ CHECKS = "SpecConsistency"
 IDEMPOTENCY = "IdempotencyControl"
 ERROR_POLICY = "Policies/classify_invalid_input_and_internal_errors"
 POLICY_FILENAME = re.compile(r".+-draft-(?:[A-Z0-9_]+-)*POLICY--([a-z0-9]+(?:-[a-z0-9]+)*)\.md")
-LEAN_BLOCK = re.compile(r"^```lean(?:[ \t]|$)", re.M)
 LIBRARY_IMPORT = re.compile(r"^[ \t]*(?:(?:public|meta)[ \t]+)*import[ \t]+((?:BehaviorTraits|Policies)(?:\.\w+)*)(?=\s|$)", re.M)
 CONTRACT_CHECKS = ("IsolatedContractChecks", "ParentChildContractChecks", "PeerContractChecks", "ReplyTraitChecks")
 CONSUMERS = ("SolutionEntryChecks", "ModelCompilerRecords", SOLUTION, CHECKS, *CONTRACT_CHECKS, "CheckDeclaredBehavior", "PilotGuarantees",
@@ -53,23 +52,23 @@ def component_contract(folder, pattern):
 
 def policy_sources(drafts=DRAFTS):
     policies = {}
+    names = set()
     for atom in sorted(drafts.glob("*-POLICY--*.md")):
         source = atom.read_text()
-        if not LEAN_BLOCK.search(source):
-            continue
         match = POLICY_FILENAME.fullmatch(atom.name)
         prefix, boundary, rest = source.partition("---\n")
-        header, closing, _ = rest.partition("\n---\n")
+        header, closing, body = rest.partition("\n---\n")
         if prefix or not boundary or not closing or not match or not {
             "Atom Family: SPEC", "  Template: policy", "  IS_CONTAINED_BY: C200", "  Status: draft"
         } <= set(header.splitlines()):
             raise ValueError(f"{atom}: expected a C200 Policy Draft with a Lean-compatible slug")
         module = "Policies/" + match[1].replace("-", "_")
-        if module in policies:
+        if module in names:
             raise ValueError(f"{atom}: duplicate Policy module {module}")
-        if len(LEAN_BLOCK.findall(source)) != 1:
-            raise ValueError(f"{atom}: expected exactly one Policy Lean block in Details")
-        policies[module] = lean_section(atom, "Details")
+        names.add(module)
+        code = rule_claim_source(atom, body)
+        if code is not None:
+            policies[module] = code
     return policies
 
 

@@ -631,12 +631,14 @@ def verify_model_tree (facts : List ModelRelationFact) (manifests : List Manifes
       |>.setObjVal! "instantiation_bindings" (toJson (instantiations.map binding_json))
       |>.setObjVal! "component_parameter_profiles" (component_parameter_profiles compiled_properties)
       |>.setObjVal! "templates" (toJson (catalog.map fun template =>
-        Json.mkObj [("id", toJson template.id), ("address", toJson template.address),
+        Json.mkObj ([("id", toJson template.id), ("address", toJson template.address),
           ("scope", toJson (match template.scope with
             | .model => "model" | .project => "project" | .ticket => "ticket"
             | .project_config => "project_config")),
           ("sections", toJson template.sections),
-          ("formal_language", toJson template.formal_language.fence_tag)]))
+          ("formal_language", toJson template.formal_language.fence_tag)] ++
+          (if template.section_alternatives.isEmpty then [] else
+            [("section_alternatives", toJson template.section_alternatives)]))))
     IO.FS.writeFile path (annotated.pretty ++ "\n")
   IO.println s!"PASS Stage 2 Model tree and {atom_schemas} inherited Atom schema checks"
 

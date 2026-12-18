@@ -19,7 +19,7 @@ Declare Source Loaders
 
 ## Purpose
 
-Keep staging current from the Engine Runtime’s one watcher for the Project.
+Keep staging current with changes to the Project's source files.
 
 ## Component Identity
 

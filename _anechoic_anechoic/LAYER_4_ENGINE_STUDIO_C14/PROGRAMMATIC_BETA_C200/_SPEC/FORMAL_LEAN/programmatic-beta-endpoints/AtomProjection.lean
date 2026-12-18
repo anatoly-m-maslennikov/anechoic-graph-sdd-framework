@@ -19,6 +19,7 @@ def admitsAtomProjection (state : RuntimeState) (staged : StagingReceipt) (reque
       staged.loader == .anechoic && staged.schemaBasis.isNone &&
       staged.scope == request.scope && staged.generation == request.anechoicGeneration &&
       state.watcher.any (fun watcher => validStaging watcher staged) &&
+      state.stagingRelease.all (fun release => release.1 != request.anechoicGeneration) &&
       (admits_model_refresh state request ||
         (state.formalBuild == .idle &&
           match request.bootstrapVersion with

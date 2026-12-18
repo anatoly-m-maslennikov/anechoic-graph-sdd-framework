@@ -17,13 +17,13 @@ state:
 
 Reply Correlation
 
-## Purpose
+## Claim
 
 Accept a reply only when the observed exchange identifies the exact
 invocation. Reuse an invocation or attempt ID where the Contract
 already has one. Apply the same check to success and failure.
 
-## Formal Trait
+## Formal Claim
 
 ```lean
 import FormalSpecBackend
