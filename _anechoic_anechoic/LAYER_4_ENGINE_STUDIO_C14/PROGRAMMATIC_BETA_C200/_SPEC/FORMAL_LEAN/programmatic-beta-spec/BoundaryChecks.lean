@@ -7,7 +7,7 @@ example : sharedLibraries.length = 2 := by decide
 example : components.length = 22 := by decide
 example : components.Nodup := by decide
 example : topologyAgrees = true := by decide
-example : (manifest .workbench).identity.container = some .apiBackend := by decide
+example : (manifest .workbench).identity.parentId = "C206" := by decide
 example : implementationLanguage .dbServer = some .rust := by decide
 example : implementationLanguage .implementationAnalysis = some .python := by decide
 example : (manifest .projectModel).contract.access .compileModelAndTemplates = true := by decide

@@ -2,6 +2,7 @@
 
 import ast
 import json
+import re
 
 from markdown_it import MarkdownIt
 
@@ -247,7 +248,7 @@ def parse_component_manifest(body, *, tier=None):
         tokens, body, _python_section(sections, "component identity")
     )
     if (
-        fields.keys() - {"component_id", "name", "layer", "viewpoint_whitelist"}
+        fields.keys() - {"component_id", "name", "layer", "viewpoint_whitelist", "parent"}
         or any(
             not isinstance(fields.get(key), str) or not fields[key].strip()
             for key in ("component_id", "name")
@@ -258,6 +259,13 @@ def parse_component_manifest(body, *, tier=None):
         )
     ):
         raise ValueError("Invalid Component Identity fields")
+    parent = fields.get("parent")
+    if parent is not None and (
+        not isinstance(parent, str)
+        or not re.fullmatch(r"C[0-9]+", parent)
+        or parent == fields["component_id"]
+    ):
+        raise ValueError("Invalid Component Identity parent ID")
     if "component boundaries" in sections:
         fields["boundaries"] = _literal_boundaries(
             _python_section(sections, "component boundaries")

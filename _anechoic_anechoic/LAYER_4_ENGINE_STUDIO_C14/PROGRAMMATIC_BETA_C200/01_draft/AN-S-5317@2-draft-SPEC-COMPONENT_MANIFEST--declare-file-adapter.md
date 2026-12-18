@@ -28,6 +28,7 @@ from anechoic.model import ComponentManifest
 
 ComponentManifest(
     component_id='C210',
+    parent='C200',
     layer=2,
     name='File Adapter',
     viewpoint_whitelist=['SPEC'],

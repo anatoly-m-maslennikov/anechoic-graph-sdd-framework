@@ -62,14 +62,40 @@ def displayName : Component → String
   | .dbAdapter => "DB Adapter"
   | .fileAdapter => "File Adapter"
 
+def componentId : Component → String
+  | .programmaticBeta => "C200"
+  | .engineRuntime => "C201"
+  | .dbServer => "C202"
+  | .sourceLoaders => "C203"
+  | .processors => "C204"
+  | .tools => "C205"
+  | .apiBackend => "C206"
+  | .mcp => "C207"
+  | .iweConsole => "C208"
+  | .dbAdapter => "C209"
+  | .fileAdapter => "C210"
+  | .anechoicLoader => "C211"
+  | .implementationLoader => "C212"
+  | .projectModel => "C213"
+  | .projectStructure => "C214"
+  | .architecture => "C215"
+  | .implementationAnalysis => "C216"
+  | .atomProjection => "C217"
+  | .atomLifecycle => "C218"
+  | .componentLifecycle => "C219"
+  | .specBindLifecycle => "C220"
+  | .workbench => "C221"
+
 structure Identity where
   key : Component
+  id : String
   label : String
-  container : Option Component
+  parentId : String
   deriving DecidableEq, Repr
 
 def identity (component : Component) : Identity :=
-  ⟨component, displayName component, parent component⟩
+  let parentId := ((parent component).map componentId).getD "C14"
+  ⟨component, componentId component, displayName component, parentId⟩
 
 def topologyAgrees : Bool :=
   components.all fun component =>

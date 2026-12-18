@@ -30,6 +30,7 @@ from anechoic.model import ComponentManifest
 
 ComponentManifest(
     component_id='C221',
+    parent='C206',
     layer=3,
     name='IWE Console Services',
     viewpoint_whitelist=['SPEC'],

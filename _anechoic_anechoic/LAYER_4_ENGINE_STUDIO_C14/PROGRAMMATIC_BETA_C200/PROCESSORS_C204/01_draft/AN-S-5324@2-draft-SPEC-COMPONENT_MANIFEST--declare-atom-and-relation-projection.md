@@ -28,6 +28,7 @@ from anechoic.model import ComponentManifest
 
 ComponentManifest(
     component_id='C217',
+    parent='C204',
     layer=3,
     name='Atom and Relation Projection',
     viewpoint_whitelist=['SPEC'],

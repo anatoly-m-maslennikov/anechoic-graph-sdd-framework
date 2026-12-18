@@ -60,6 +60,22 @@ def _root_row(body):
 
 
 class ComponentProjectionTests(TestCase):
+    def test_formal_parent_is_sufficient_and_agrees_with_the_carrier(self):
+        connection = duckdb.connect(":memory:")
+        self.addCleanup(connection.close)
+        body = IDENTITY.replace("component_id='C3',", "component_id='C3', parent='C2',")
+        row = _component_row(1, body)
+        container = row["header_json"]["context"]["container"]
+
+        for owner, expected in ((None, [("C2",)]), ("C2", [("C2",)]), ("C1", [])):
+            with self.subTest(owner=owner):
+                container["component"] = owner
+                _write_components(connection, [row])
+                self.assertEqual(
+                    connection.execute("SELECT parent_component_id FROM components").fetchall(),
+                    expected,
+                )
+
     def test_tier_one_identity_only_and_purpose(self):
         connection = duckdb.connect(":memory:")
         self.addCleanup(connection.close)

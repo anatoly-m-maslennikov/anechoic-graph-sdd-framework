@@ -28,6 +28,7 @@ from anechoic.model import ComponentManifest
 
 ComponentManifest(
     component_id='C212',
+    parent='C203',
     layer=3,
     name='Implementation Loader',
     viewpoint_whitelist=['SPEC'],

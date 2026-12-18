@@ -29,6 +29,7 @@ from anechoic.model import ComponentManifest
 
 ComponentManifest(
     component_id='C201',
+    parent='C200',
     layer=1,
     name='Engine Runtime',
     viewpoint_whitelist=['SPEC'],

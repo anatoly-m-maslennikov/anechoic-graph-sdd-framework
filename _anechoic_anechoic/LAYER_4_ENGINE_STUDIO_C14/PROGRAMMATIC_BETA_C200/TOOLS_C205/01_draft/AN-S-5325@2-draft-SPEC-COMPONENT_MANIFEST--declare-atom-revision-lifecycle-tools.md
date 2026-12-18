@@ -29,6 +29,7 @@ from anechoic.model import ComponentManifest
 
 ComponentManifest(
     component_id='C218',
+    parent='C205',
     layer=3,
     name='Atom Revision Lifecycle Tools',
     viewpoint_whitelist=['SPEC'],

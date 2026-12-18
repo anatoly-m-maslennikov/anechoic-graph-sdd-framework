@@ -1,5 +1,6 @@
 """Compile the pilot Specs and reject independently introduced contradictions."""
 import argparse
+import ast
 import json
 import os
 from concurrent.futures import ThreadPoolExecutor
@@ -115,6 +116,62 @@ def validate_atom_body(atom, source):
         line = frontmatter.count("\n") + body.count("\n", 0, atom_id.start()) + 3
         raise ValueError(f"{atom}:{line}: Atom ID {atom_id[0]} in the body")
     return body
+
+
+def component_identity_checks():
+    studio = ROOT.parents[2]
+    project = studio.parents[2]
+    entries = json.loads((ROOT.parent / "REGISTRATION.json").read_text())["components"]
+    parents = {}
+    guards = ["import project.anechoic_structure", "open Anechoic.Programmatic", ""]
+    for entry in entries:
+        atom = project / entry["path"]
+        identity = ast.parse(component_identity_source(atom))
+        declarations = [
+            node.value for node in identity.body if isinstance(node, ast.Expr)
+        ]
+        if len(declarations) != 1:
+            raise ValueError(f"{atom}: expected one ComponentManifest constructor")
+        declaration = declarations[0]
+        if (
+            not isinstance(declaration, ast.Call)
+            or not isinstance(declaration.func, ast.Name)
+            or declaration.func.id != "ComponentManifest"
+            or declaration.args
+        ):
+            raise ValueError(f"{atom}: expected one ComponentManifest constructor")
+        fields = {argument.arg: argument.value for argument in declaration.keywords}
+        id_node, parent_node = fields.get("component_id"), fields.get("parent")
+        if not all(
+            isinstance(node, ast.Constant)
+            and isinstance(node.value, str)
+            and re.fullmatch(r"C[0-9]+", node.value)
+            for node in (id_node, parent_node)
+        ):
+            raise ValueError(f"{atom}: declare Component ID and direct parent ID in the formal Identity")
+        component, parent = id_node.value, parent_node.value
+        if component in parents:
+            raise ValueError(f"{atom}: repeated Component ID {component}")
+        header = atom.read_text().partition("\n---\n")[0]
+        carrier = re.search(r"(?im)^container:\s*\n  component: (C[0-9]+)\s*$", header)
+        if carrier and carrier[1] != parent:
+            raise ValueError(f"{atom}: formal parent {parent} disagrees with carrier {carrier[1]}")
+        if (component, parent) != (entry["component_id"], entry["parent"]):
+            raise ValueError(f"{atom}: registration disagrees with formal Identity")
+        parents[component] = parent
+        key = entry["key"]
+        guards.append(f'#guard (identity .{key}).id == "{component}" && '
+                      f'(identity .{key}).parentId == "{parent}"')
+    TopologicalSorter({component: [parent] for component, parent in parents.items()}).prepare()
+    return "\n".join(guards) + "\n"
+
+
+def component_identity_source(atom):
+    body = validate_atom_body(atom, atom.read_text())
+    formal = re.search(r"^## Component Identity\n\n```python\n([\s\S]+?)\n```$", body, re.M)
+    if not formal:
+        raise ValueError(f"{atom}: expected the Python Component Identity declaration")
+    return formal[1]
 
 
 def validate_atom_layouts():
@@ -405,6 +462,7 @@ def check_mutation(lean, receipt, sources, mutation):
 def verify(lean, root, mutations):
     receipt = root / "runs"
     receipt.mkdir()
+    (root / "component_identities.lean").write_text(component_identity_checks())
     sources = compile_sources()
     failed_module, failure = compile_case(lean, receipt / "baseline", sources)
     if failed_module is not None:

@@ -28,6 +28,7 @@ from anechoic.model import ComponentManifest
 
 ComponentManifest(
     component_id='C220',
+    parent='C205',
     layer=3,
     name='Spec Bind Lifecycle',
     viewpoint_whitelist=['SPEC'],

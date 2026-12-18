@@ -38,6 +38,7 @@ done
 python3 "$root/../policy-library/verify.py" "$lean" --report-dir "$scratch/contract-check"
 contract_modules="$scratch/contract-check/runs/baseline"
 export LEAN_PATH="$scratch:$contract_modules:$c213_package"
+"$lean" --root="$scratch" -DwarningAsError=true "$scratch/contract-check/component_identities.lean"
 
 cd "$root"
 python3 "$root/stage_one_ddl.py" "$project" --hash-view > "$scratch/CurrentFormalHashesDDL.lean"

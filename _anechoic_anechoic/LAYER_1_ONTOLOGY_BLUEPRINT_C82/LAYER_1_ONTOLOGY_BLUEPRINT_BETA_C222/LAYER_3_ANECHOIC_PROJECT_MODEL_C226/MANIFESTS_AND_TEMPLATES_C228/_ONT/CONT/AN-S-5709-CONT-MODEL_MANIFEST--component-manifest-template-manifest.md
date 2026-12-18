@@ -14,10 +14,11 @@ Context:
 Relations:
   IS_CONTAINED_BY: C228
   IS_REPLACEMENT_FOR:
+  - AN-S-5709@6
   - AN-S-5709@5
 State:
   Status: active
-  Version: 6
+  Version: 7
 ---
 
 ## Summary
@@ -27,6 +28,11 @@ Component Manifest Template Manifest
 ## Meaning
 
 A Component Manifest declares a prose Purpose, formal Component Identity, and formal Component Contract.
+The Component Identity declares the Component ID and the direct parent
+Component ID in the `parent` field. The Project root declares no parent.
+Resolve parent IDs against the admitted Component identities. Check any
+parent also declared in the carrier header against the formal Identity.
+
 The Component Contract declares Access and the Component API. Endpoint Manifests carry Solutions.
 
 ## Formal Manifest

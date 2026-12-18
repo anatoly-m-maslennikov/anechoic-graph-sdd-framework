@@ -42,8 +42,6 @@ def _component_manifest(row):
     ):
         return None
     owner = context["container"].get("component")
-    if owner is None:
-        return None
     try:
         body = source_markdown(row)
         fields, purpose = parse_component_manifest(
@@ -58,12 +56,20 @@ def _component_manifest(row):
     if values is None:
         return None
     cid, name, layer, viewpoints = values
+    parent = fields.get("parent", owner)
+    if (
+        not isinstance(parent, str)
+        or not re.fullmatch(r"C[0-9]+", parent)
+        or parent == cid
+        or (owner is not None and parent != owner)
+    ):
+        return None
     boundaries = fields.get("boundaries")
     ref = row["_exact_ref"]
     return (
         cid,
         name,
-        owner,
+        parent,
         layer,
         viewpoints,
         None if boundaries is None else json.dumps(boundaries),

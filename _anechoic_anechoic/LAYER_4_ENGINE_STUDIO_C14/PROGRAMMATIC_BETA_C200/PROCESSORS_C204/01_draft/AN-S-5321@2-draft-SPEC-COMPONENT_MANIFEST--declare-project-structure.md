@@ -23,6 +23,10 @@ Compile Project, Component, and API Endpoint identities against the
 published Model and Templates. Publish them in `canon.mrt_project`,
 `canon.mrt_components`, and `canon.mrt_endpoints`.
 
+Read each direct parent Component ID from its formal Identity. Resolve the
+parent to an admitted Component. Check agreement with the carrier header
+when it also declares that parent. Refuse cyclic parent chains.
+
 Report Identity validation findings as warnings. Skip invalid identities
 and warn for each dependent Component or Endpoint that loses its parent
 or owner. Publish the valid Structure. With no single usable Project,
@@ -35,6 +39,7 @@ from anechoic.model import ComponentManifest
 
 ComponentManifest(
     component_id='C214',
+    parent='C204',
     layer=3,
     name='Project Structure',
     viewpoint_whitelist=['SPEC'],
