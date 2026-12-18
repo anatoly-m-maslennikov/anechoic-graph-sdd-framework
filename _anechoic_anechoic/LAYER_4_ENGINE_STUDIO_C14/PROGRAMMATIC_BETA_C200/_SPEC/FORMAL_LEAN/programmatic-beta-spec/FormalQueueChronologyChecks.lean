@@ -1,4 +1,4 @@
-import Intake
+import FormalProcessorReceipts
 
 namespace Anechoic.Programmatic
 
@@ -55,8 +55,23 @@ example :
       let second ← discover running {} [event "B"]
       let third ← discover second {} [event "C"] [] "stg-3"
       discover third {} [event "C"] [] "stg-4"
-    newer.any (fun result => result.inFlight == some original &&
-      result.pending.map (·.basis.sectionHashes) == [[(modelKey, "C")]] &&
-      result.pending.map (·.basis.generationPins) == [["stg-4"]]) = true := by decide
+    let boot : BootInput :=
+      ⟨projectScope, "framework", "settings", inputs.manifest, "bootstrap", ["atoms"], [],
+        ⟨"db", "store"⟩, "open", .existing, []⟩
+    let state : RuntimeState :=
+      { stage := .anechoicRunning, config := some boot, publishedAtomStage := some "stg-4" }
+    let input : FormalInput :=
+      ⟨projectScope, "follow-up", boot.manifest, "stg-4", ⟨"model-set", "templates", "identities", "declarations"⟩⟩
+    let dispatched := do
+      let queued ← newer
+      let idle ← settleInvocation queued original .committed
+      let next ← idle.pending.head?
+      let witness : FormalStartWitness := ⟨next, .projectModel, boot.database, "started"⟩
+      let (after_start, runtime) := beginQueuedFormal state input idle witness
+      return (queued.inFlight == some original && queued.pending.length == 1 &&
+        next.basis.sectionHashes == [(modelKey, "C")] && next.basis.generationPins == ["stg-4"] &&
+        after_start.inFlight == some next && after_start.pending.isEmpty &&
+        runtime.any (·.formalBuild == .modelNext input))
+    dispatched = some true := by decide
 
 end Anechoic.Programmatic

@@ -79,8 +79,14 @@ Map Programmatic Beta Studio from the compiled Model, Project Structure, and For
    C204's `prepare_schema` accepts the installed catalog's exact basis and returns a matching C209 commit receipt. It installs the owner DDL without row-publication Access. Bind C210's startup paths to the configured settings, enabled Project Manifests and database locations. Use issued, scoped handles for the Project reads and lifecycle writes after admission.
 3. **Canon builders.** Run Model, Structure and Formal Spec in dependency order where Runtime detects changed formal sections. Verify the committed outputs and applied hashes. Check that an invalid Manifest yields a warning and that an operational failure preserves the last confirmed effects.
 
-   C201 compares Current and Last handled in one Project snapshot. Prose changes and revision numbers do not trigger a builder when the formal hashes agree. Queue one trigger per changed builder. Track Formal Endpoints separately
-   from Formal Solution. Adding, editing, or removing that admitted section
+   C201 compares Current and Last handled formal section hashes in one
+   Project snapshot. A change to prose, a revision number, or a staging
+   generation alone leaves those hashes unchanged. A newer staging generation can refresh the
+   input of an already queued build. Update its queued and admitted basis
+   together, leaving the running build on its original inputs.
+
+   Track Formal Endpoints separately from Formal Solution. Adding, editing,
+   or removing that admitted section
    queues C215. Dispatch requires the selected builder's durable start receipt for the same attempt. Keep uncertain dispatches fenced until owner settlement.
 
    When a Model change commits, C201 queues Structure and Formal Spec in order,

@@ -173,7 +173,9 @@ def discoverFormalWork (installed : InstalledFramework) (staging : StagingReceip
     if waiting.basis.sameInput basis then
       let pending := queue.pending.map fun invocation =>
         if invocation.id == waiting.id then { invocation with basis := basis } else invocation
-      return { queue with pending := pending }
+      let accepted := queue.acceptedInputChanges.map fun prior =>
+        if prior == waiting.basis then basis else prior
+      return { queue with pending := pending, acceptedInputChanges := accepted }
   let priorWork := (previous.basis.bind BuildBasis.formalInputs).map (·.work)
   let hasDelta := !removalKeys.isEmpty || priorWork.any (fun prior => prior.dependencies != work.dependencies) ||
     current.any (fun row => !applied.any (fun old => old.key == row.key && old.hash == row.hash))
