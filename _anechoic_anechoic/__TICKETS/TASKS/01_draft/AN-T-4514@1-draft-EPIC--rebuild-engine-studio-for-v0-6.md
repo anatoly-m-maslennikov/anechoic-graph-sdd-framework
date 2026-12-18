@@ -31,8 +31,8 @@ Map Programmatic Beta Studio from the compiled Model, Project Structure, and For
 
    Finish the normal path first. Verify the expected Atom and Relation rows
    with known valid inputs, including an incremental edit and a Model change
-   that arrives during a build. Let the running build finish and process the
-   newer inputs in one queued build.
+   that arrives during a build. Verify that the running chain reaches Formal
+   Spec and that one follow-up chain uses the latest inputs.
 
    Fix defects observed in this flow in the step that caused them. Defer
    safeguards for hypothetical defects, including the proposed C217 check
@@ -84,13 +84,13 @@ Map Programmatic Beta Studio from the compiled Model, Project Structure, and For
    queues C215. Dispatch requires the selected builder's durable start receipt for the same attempt. Keep uncertain dispatches fenced until owner settlement.
 
    When a Model change commits, C201 queues Structure and Formal Spec in order,
-   even if their formal-section hashes match. A new Model trigger waits for
-   the current chain to settle. Every confirmed Structure commit also
-   queues Formal Spec. Merge duplicate triggers for the same Project.
+   even if their formal-section hashes match. Every confirmed Structure
+   commit also queues Formal Spec. Merge duplicate triggers for the same
+   Project.
    Verify both Model-only and Structure-only changes through the Formal
    Spec dispatch.
 
-   C211 stages independently while C217 and C213 read committed snapshots. C213 reads Project Model manifests from `atom_processor.mrt_atoms` after C217 validates them. C213 computes SHA-256 over the full applicable Model and resolved Templates. If that hash differs from the committed Atom projection, retain the staged generation and queue C217 against the new hash. Structure and Formal Spec consume the matching projection. A later staging generation can queue separately.
+   C211 stages independently while C217 and C213 read committed snapshots. C213 reads Project Model manifests from `atom_processor.mrt_atoms` after C217 validates them. C213 computes SHA-256 over the full applicable Model and resolved Templates. If that hash differs from the committed Atom projection, retain the staged generation and queue C217 against the new hash. Structure and Formal Spec consume the matching projection.
 
    Every Model rebuild starts from the full Canonical Model and applies the
    admitted Project Config Manifests. Use that same build after initial load
@@ -103,8 +103,11 @@ Map Programmatic Beta Studio from the compiled Model, Project Structure, and For
    view only if the definition changed. When it agrees, revalidate and
    apply row differences in place.
 
-   C201 lets the running build finish and merges newer changes into one
-   pending build. C211 can commit staging concurrently. Keep changed
+   C201 finishes the running Model, Structure, and Formal Spec chain on
+   its admitted inputs, including any projection refresh it needs. Changes
+   that arrive during the chain merge into one pending build per Project.
+   After the chain finishes, that build uses the latest complete inputs.
+   C211 can commit newer staging during the chain. Keep changed
    STG row versions for generations still needed by queued, running or
    unresolved work. Bind each C217 projection to its exact C211 attempt
    and generation in the writing transaction. Verify that C217 can read
