@@ -126,6 +126,13 @@ Map Programmatic Beta Studio from the compiled Model, Project Structure, and For
    Close the builder side of that receipt in C213, C214, and C215. Bind the attempt's start record and terminal update to one identity in `canon.ops_canon_attempts`. Verify that a restart cannot replay an unresolved attempt. The public build command still supplies a trigger. The builder reads its own published inputs.
 4. **MVP lifecycle through MCP.** Bind the two C218 tools through C206 and C207. Forward the selected Tool's own result or typed error. Check the Project folder, session and exchange correlation with CodexHook. Check loss after dispatch and refusal before dispatch. Keep Project readiness separate from transport health.
 
+   Align the C218 Change Status Contract and both forwarding Contracts on
+   `{ref_id}` for success. C218 returns the Ref ID of the requested revision
+   after the change, using its confirmed Atom ID and version. Derive it from
+   the saved Atom so promotion returns its resulting reference. Create or edit
+   returns `{source}`. Keep file receipts in C218 and forward both success
+   results unchanged through C206 and C207.
+
    Reuse the public tool HTTP route and MCP Backend client. Limit the installed Stage 1 registry to the two lifecycle tools. Use a disposable Project to verify create, edit, and status change, including the file and staged readbacks and a refusal that leaves the files unchanged.
 5. **Remaining Beta Studio.** Review the next stage by the same procedure. Start with the Implementation Loader and As-Is publication, then bind Spec–Realization evidence and the remaining lifecycle and Console capabilities under their own Contracts.
 
