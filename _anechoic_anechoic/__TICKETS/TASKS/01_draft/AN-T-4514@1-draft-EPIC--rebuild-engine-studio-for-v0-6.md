@@ -25,7 +25,7 @@ Map Programmatic Beta Studio from the compiled Model, Project Structure, and For
 
 ### Delivery stages
 
-1. **MVP.** Finish the DB Server and DB Adapter from the existing database work. Start on the prebuilt Canonical Model, then wire the ANECHOIC Loader and the initial Atom projection. Add the Model, Structure, and Formal Spec builders in that order. Verify their published outputs before wiring the Atom Revision Lifecycle Tools, Backend API, and MCP.
+1. **MVP.** Finish the DB Server and DB Adapter from the existing database work. Prepare the Project database and use its committed Model, initializing it with the shipped Canonical Model when needed. Wire the ANECHOIC Loader, Atom projection, and the Model, Structure, and Formal Spec builders. Verify their published outputs before wiring the Atom Revision Lifecycle Tools, Backend API, and MCP.
 
    Include Engine Runtime startup, the shared watcher, and File Adapter access needed by this slice. In a local disposable Project, create or open the database, stage the initial carriers, and verify the builder handoff. Use MCP through the Backend to create and edit a Draft and change its Status. Verify the file changes and projected rows.
 
@@ -62,19 +62,19 @@ Map Programmatic Beta Studio from the compiled Model, Project Structure, and For
    Check C209 provider caller declarations against the admitted inventory and check each caller's RO or RW Access separately. Verify that a cleanup failure after confirmed creation carries the receipt for the same invocation, database path and server instance.
 
    Check the nine Solution signatures against their Contracts. Check both RO and RW routes together without changing Endpoint names. Refuse blank transaction IDs before dispatch.
-2. **Foreground bootstrap.** Bind C201 startup to C210 input reads and the verified C202/C209 boundary. Open all enabled Project databases before C204 installs their catalogs and C213 publishes the shipped Model. Bind the shared watcher, C211 staging, and C217 Atom Projection in that order. Verify the ready receipt against the staged batch and committed Atom projection in the same database.
+2. **Project startup.** Bind C201 startup to C210 input reads and the verified C202/C209 boundary. Open or create all enabled Project databases. Prepare their catalogs and obtain the committed Model and Templates for each database. If they are missing, initialize them from the shipped Canonical bundle. Then use the same watcher, C211 staging, and C217 Atom Projection sequence on every startup. Verify the ready receipt against the staged batch and committed Atom projection in the same database.
 
    C201 binds an enabled root and its Manifest to one serving Runtime. Verify that an accepted Start remains Starting until foreground projection commits. Give each Loader its admitted roots on the existing watcher. Stop releases the binding after the owner confirms settlement for that exact Runtime and watcher.
 
    Keep service health and Project readiness separate. C201 uses the initial C211 commit to admit the C217 projection. Record readiness on matching C217 completion and retain any later staging already accepted by Runtime.
 
-   Reuse [C30's RO read surface](../../../../LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/ADAPTERS_C30__pub.py#L114) for C210 intake where it fits. [Current C21 startup](../../../../LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/gateway/direct_gateway.py#L44) selects a Project gateway. C201 needs its own enabled-Project roster, ordered startup and readiness binding. C204 schema installation and C213 bootstrap publication each need a commit on the opened database.
+   Reuse [C30's RO read surface](../../../../LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/ADAPTERS_C30__pub.py#L114) for C210 intake where it fits. [Current C21 startup](../../../../LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/gateway/direct_gateway.py#L44) selects a Project gateway. C201 needs its own enabled-Project roster, ordered startup and readiness binding. Verify the catalog and the Model basis on the opened database.
 
    Reuse [C59's path staging pattern](../../../../LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/kernel_runtime/atom_staging.py#L187) where it fits C211. Bind C211's model-agnostic staging and C217's Model-based projection to the same C209 database. Check the DuckDB lowering of C217 validation against the [C213 Model validator](../../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/PROJECT_MODEL_C213/lean_engine/entity_validation.lean). Check the actual DB commits and C206 readiness readback in the disposable Project.
 
    The typed C211 and C217 Drafts use the owner table lists from the Beta data flow. The Lean fixture passes C211's committed staging receipt to C217 and then passes C217's matching commit to C201. Bind the C211 commit to the retained STG snapshot in the C217 writing transaction. Bind the owner SQL compiler and C209 commit path on the selected database.
 
-   C201 admits the watcher from a verified database opening, the exact C204 schema commit, and C213's linked bootstrap commit. C213 publishes the shipped Model and Templates during bootstrap. The need-based builder owns Last handled hashes and attempt records.
+   Admit the watcher on the verified database, catalog, and committed Model basis. Update the startup Solution to accept the existing committed Model on reopen. Use the same Current and Last handled comparison after projection, including on the first startup. Project Config Manifests already in files enter that comparison after staging and projection. Structure can start on the loaded Model when only Structure needs a build. The need-based builder owns Last handled hashes and attempt records.
 
    C204's `prepare_schema` accepts the installed catalog's exact basis and returns a matching C209 commit receipt. It installs the owner DDL without row-publication Access. Bind C210's startup paths to the configured settings, enabled Project Manifests and database locations. Use issued, scoped handles for the Project reads and lifecycle writes after admission.
 3. **Canon builders.** Run Model, Structure and Formal Spec in dependency order where Runtime detects changed formal sections. Verify the committed outputs and applied hashes. Check that an invalid Manifest yields a warning and that an operational failure preserves the last confirmed effects.
@@ -91,6 +91,10 @@ Map Programmatic Beta Studio from the compiled Model, Project Structure, and For
    Spec dispatch.
 
    C211 stages independently while C217 and C213 read committed snapshots. C213 reads Project Model manifests from `atom_processor.mrt_atoms` after C217 validates them. C213 computes SHA-256 over the full applicable Model and resolved Templates. If that hash differs from the committed Atom projection, retain the staged generation and queue C217 against the new hash. Structure and Formal Spec consume the matching projection. A later staging generation can queue separately.
+
+   Every Model rebuild starts from the full Canonical Model and applies the
+   admitted Project Config Manifests. Use that same build after initial load
+   and after later edits.
 
    Queue Atom projection from C211's committed change list. C217 updates
    affected rows in place, including removals, old and new rename paths,
