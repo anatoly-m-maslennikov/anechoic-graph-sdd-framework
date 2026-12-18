@@ -335,6 +335,7 @@ def compile_sources():
             "DbAdapterContract": component_contract(".", "AN-S-5316@2-draft-SPEC-COMPONENT_MANIFEST--*.md"),
             "LocalDatabaseContractChecks": (ROOT / "LocalDatabaseContractChecks.lean").read_text(),
             "SolutionEntry": (ROOT / "SolutionEntry.lean").read_text(),
+            "LocalSolution": (ROOT / "LocalSolution.lean").read_text(),
             "SolutionImports": (ROOT / "SolutionImports.lean").read_text(),
             "ImportManifest": (ROOT / "ImportManifest.lean").read_text(),
             **{f"MainImport_{slug}": code for slug, code in import_manifests.items()},

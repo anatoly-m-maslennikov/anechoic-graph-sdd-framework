@@ -14,12 +14,11 @@ BETA_SPEC = Path(__file__).resolve().parents[3] / "_anechoic_anechoic" / (
     "LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/_SPEC/FORMAL_LEAN"
 )
 sys.path.insert(0, str(BETA_SPEC / "programmatic-beta-endpoints"))
-sys.path.insert(0, str(Path(__file__).resolve().parent / "PROJECT_STRUCTURE_C214"))
-sys.path.insert(0, str(Path(__file__).resolve().parent / "ARCHITECTURE_C215"))
-from formal_spec_engine import compile_formal_specs
-from formal_spec_fixture import LeanFixture, declare_endpoint
+from ARCHITECTURE_C215.formal_spec_engine import compile_formal_specs
+from ARCHITECTURE_C215.local_lean_compiler import LocalLeanCompiler
+from formal_spec_fixture import declare_endpoint
 from source_binding_fixture import source_bindings
-from structure_engine import compile_structure
+from PROJECT_STRUCTURE_C214.structure_engine import compile_structure
 from stage_one_ddl import definitions
 
 
@@ -143,7 +142,7 @@ def check_rebuild_trace(model, declarations, provider, compiler):
 
 def publish_formal_specs(database, scratch, lean, model_basis, structure_basis):
     policy = BETA_SPEC / "policy-library"
-    compiler = LeanFixture(lean, scratch / "project-spec-compiler", policy)
+    compiler = LocalLeanCompiler(lean, scratch / "project-spec-compiler", policy)
     with duckdb.connect(str(database)) as connection:
         (actual_model_basis, model_json), = connection.execute("SELECT basis, model FROM canon.mrt_model").fetchall()
         (actual_structure_basis, project_model_basis, project_json), = connection.execute(

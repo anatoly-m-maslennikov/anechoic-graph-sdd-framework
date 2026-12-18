@@ -236,6 +236,37 @@ Apply authored size standards to those regions. Keep private helpers with their 
 
 Check the Contract first for inputs, outcomes, and effects. Check the Solution for branches, calls, and error delivery. Reference the compiled Model for Model rules. Record gaps, overlaps, undeclared effects, unresolved calls, and Current code the v0.6 slice can retire.
 
+### Complete local Architecture and Realization verification
+
+1. **C215 Architecture.** Run the local Lean compiler on each published
+   Endpoint's authored Contract and optional Solution. Check the Endpoint
+   tag, request, reply, declared calls, and effects. Check every branch
+   of a supported Solution graph. Resolve child calls against the admitted
+   provider's Contract. Skip rejected Specs with source diagnostics and
+   propagate the skip to dependent Specs. Use the locally published Model
+   and Structure as inputs and read back the checked Architecture.
+2. **C216 Spec–Realization Conformance.** Read the selected implementation
+   files and exact Spec Bind records locally. Resolve the Component folder,
+   Endpoint ID, and Code Unit. Extract import and call sites without
+   executing Python. Apply the checked Contracts and export grants at the
+   resolved coordinates. Report violations and retain unresolved sites
+   independently. Bind the report to the exact source and formal basis.
+3. **Stage 1 evidence.** Run the existing Model and Structure builders
+   through both checks in a disposable Project. Verify a valid call, an
+   invalid Solution, an undeclared implementation call, and a dynamic
+   call with no verified target. Reuse the local checker outputs when
+   wiring the Stage 1 Runtime. Unsupported behavior remains unverified.
+
+   Use [verify_local.py](../../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/verify_local.py)
+   with the compiled Model JSON, local declaration and binding snapshot,
+   staged source directory, receipt path, and Lean executable. The
+   command writes the receipt before returning a distinct result for a
+   violation or an unverified site. The first local source resolver
+   covers direct Python imports and calls in bound functions and methods.
+   A supported non-basic Solution has a Lean conformance proof for its
+   exact graph and Contract. The existing Draft builder proofs continue
+   to cover the authored C213, C214, and C215 Solutions.
+
 ### Verify declarations and realization
 
 C213 checks Model Manifests and their import graph. C214 checks published

@@ -106,7 +106,7 @@ structure Observation (Value Error Warning Effect : Type) where
   warnings : List Warning
   confirmed_effects : List Effect := []
 
-inductive Graph (Endpoint : Type → Type) (Effect : Type) where
+inductive Graph (Endpoint : Type → Type u) (Effect : Type) : Type (max 1 u) where
   | call {output : Type} (endpoint : Endpoint output) (next : output → Graph Endpoint Effect)
   | finish (confirmed_effects : List Effect)
 

@@ -1,0 +1,169 @@
+"""Exercise locally authored Solutions and static Spec–Realization comparison."""
+
+import argparse
+from copy import deepcopy
+import hashlib
+import json
+from pathlib import Path
+
+from ARCHITECTURE_C215.formal_spec_engine import RejectedSpec
+from ARCHITECTURE_C215.local_lean_compiler import LocalLeanCompiler
+from verify_local import verify_local
+from formal_spec_fixture import declare_endpoint
+
+
+def _identity(source, template, **identity):
+    return {"source": source, "status": "active", "template": template, "identity": identity}
+
+
+def _endpoint(identifier, owner, name, **sections):
+    row = _identity(identifier + ".md", "endpoint_manifest", id=identifier, owner=owner, name=name)
+    return {**row, **(sections or declare_endpoint(name))}
+
+
+def snapshot(root):
+    rows = [_identity("project.md", "project_manifest", id="C300", name="Verification Project")]
+    for identifier, name in (("C301", "Provider"), ("C302", "Consumer")):
+        rows.append(_identity(
+            identifier + ".md", "component_manifest", id=identifier, name=name, parent="C300",
+            parameters={"order": {"ordered": False}, "execution": "In-Process"},
+        ))
+    provider = _endpoint("EP11", "C301", "serve", **declare_endpoint("serve", callers=["Consumer"]))
+    consumer = _endpoint("EP12", "C302", "consume", **declare_endpoint("consume", ("C301", "serve")))
+    consumer["formal_contract"] = consumer["formal_contract"].replace(
+        "  calls := [⟨", '  imports := [.module "provider.service.serve"]\n  calls := [⟨', 1,
+    )
+    rows.extend((provider, consumer, _endpoint("EP13", "C301", "secret")))
+    bindings = []
+    for module, text, units in (
+        ("provider.service", "def serve():\n    return True\n\ndef secret():\n    return False\n",
+         (("EP11", "serve"), ("EP13", "secret"))),
+        ("consumer.engine", """from provider.service import serve as allowed, secret as denied
+
+def consume(callback):
+    allowed()
+    denied()
+    callback()
+""", (("EP12", "consume"),)),
+    ):
+        path = Path(*module.split(".")).with_suffix(".py")
+        (root / path.parent).mkdir()
+        source = text.encode("utf-8")
+        (root / path).write_bytes(source)
+        bindings.extend({"endpoint_id": endpoint, "path": path.as_posix(), "module": module, "unit": name,
+                         "sha256": hashlib.sha256(source).hexdigest()} for endpoint, name in units)
+    return {
+        "component_folders": {"C301": "provider", "C302": "consumer"},
+        "declarations": rows,
+        "bindings": bindings,
+        "exports": [{"name": "provider.service.serve", "owner": "C301", "callers": ["C302"]}],
+    }
+
+
+def check_graph_mutations(compiler):
+    identity = {"id": "EP91", "owner": "C302", "name": "consume"}
+    original = declare_endpoint("consume", ("C301", "serve"))
+    solution = original["formal_solution"]
+    proof = solution.index("theorem conforms_contract")
+
+    branch_contract = original["formal_contract"].replace('.call "consume" Unit', '.call "consume" Bool')
+    branched = solution.replace(
+        "def consume (_ : Contract.endpoint.input.parameters)",
+        "def consume (request : Contract.endpoint.input.parameters)",
+    ).replace(
+        " :=\n  .call (.invoke",
+        " :=\n  if !request then\n    .call (.respond { result := .success }) fun _ => .finish []\n"
+        "  else .call (.invoke",
+    ).replace(
+        "  simp [consume, LocalSolution.conforms", "  cases request <;> simp [consume, LocalSolution.conforms",
+    )
+    compiler.check_endpoint(identity, branch_contract, branched)
+    try:
+        compiler.check_endpoint(identity, branch_contract, branched.replace(
+            ".call (.respond { result := .success }) fun _ => .finish []", ".finish []",
+        ))
+    except RejectedSpec as issue:
+        assert "unsolved goals" in str(issue), issue
+    else:
+        raise AssertionError("Accepted a missing reply on one Solution branch")
+    for title, mutated, diagnostic in (
+        ("missing proof", solution[:proof] + "end Solution\n", "conforms_contract"),
+        ("undeclared call", solution.replace('"serve"', '"secret"'), "unsolved goals"),
+        ("unexpected effect", solution.replace(".finish []", '.finish [.write_db "foreign"]'), "unsolved goals"),
+        ("missing reply", solution.replace(".call (.respond observed) fun _ => .finish []",
+                                           ".finish []"), "unsolved goals"),
+        ("invented axiom", solution[:proof] +
+         "axiom conforms_contract (request : Unit) : LocalSolution.conforms Contract.endpoint (consume request)\n"
+         "end Solution\n", "cannot use axiom"),
+    ):
+        try:
+            compiler.check_endpoint(identity, original["formal_contract"], mutated)
+        except RejectedSpec as failure:
+            assert diagnostic in str(failure), (title, failure)
+        else:
+            raise AssertionError(f"Accepted {title}")
+
+
+def check_realization(receipt):
+    assert set(receipt["formal_specs"]) == {"EP11", "EP12", "EP13"}, receipt["spec_warnings"]
+    rows = [row for row in receipt["realization"]["findings"] if row["endpoint_id"] == "EP12"]
+    actual = {(row["kind"], row["line"], row["column"], row["status"]) for row in rows}
+    assert actual == {
+        ("import", 1, 29, "admitted"), ("import", 1, 47, "violation"),
+        ("call", 4, 4, "admitted"), ("call", 5, 4, "violation"), ("call", 6, 4, "unverified"),
+    }, rows
+    return rows
+
+
+def negative_snapshot(original):
+    changed = deepcopy(original)
+    provider = next(row for row in changed["declarations"] if row["identity"]["id"] == "EP11")
+    provider["formal_solution"] = declare_endpoint("serve", wrong_solution_type=True)["formal_solution"]
+    return changed
+
+
+def run_controls(model, destination, compiler):
+    root = destination / "source"
+    root.mkdir(parents=True)
+    original = snapshot(root)
+    with (destination / "snapshot.json").open("x") as document:
+        json.dump(original, document, indent=2)
+    positive = verify_local(model, original, root, compiler)
+    negative = verify_local(model, negative_snapshot(original), root, compiler)
+    check_realization(positive)
+    assert set(negative["formal_specs"]) == {"EP13"}, negative["spec_warnings"]
+    assert {row["endpoint_id"] for row in negative["spec_warnings"]} == {"EP11", "EP12"}
+    assert any(row["endpoint_id"] == "EP12" and row["status"] == "unverified"
+               for row in negative["realization"]["findings"])
+
+    stale = deepcopy(original)
+    consumer_binding = next(row for row in stale["bindings"] if row["endpoint_id"] == "EP12")
+    consumer_binding["sha256"] = "foreign"
+    stale_result = verify_local(model, stale, root, compiler)
+    assert [(row["status"], row["reason"]) for row in stale_result["realization"]["findings"]
+            if row["endpoint_id"] == "EP12"] == [
+        ("unverified", "Source hash changed or Code Unit does not resolve uniquely")
+    ]
+
+    check_graph_mutations(compiler)
+    for key, evidence in (("positive", positive), ("negative", negative), ("stale", stale_result)):
+        with (destination / f"{key}.json").open("x") as report:
+            report.write(json.dumps(evidence, indent=2) + "\n")
+    print("PASS local Solution graphs, provider and caller permissions, dynamic sites, stale binding, and dependent exclusion")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("model", type=Path)
+    parser.add_argument("destination", type=Path)
+    parser.add_argument("--lean", type=Path, required=True)
+    args = parser.parse_args()
+    repo = Path(__file__).resolve().parents[3]
+    policy = repo / "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/_SPEC/FORMAL_LEAN/policy-library"
+    args.destination.mkdir(parents=True, exist_ok=False)
+    compiler = LocalLeanCompiler(args.lean.resolve(), args.destination / "architecture", policy)
+    run_controls(args.model.read_text(), args.destination, compiler)
+
+
+if __name__ == "__main__":
+    main()
