@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Programmatic Beta Component and Endpoint inventory",
+  "type": "object",
+  "required": ["root_id", "components"],
+  "additionalProperties": false,
+  "properties": {
+    "root_id": { "$ref": "#/$defs/component_id" },
+    "components": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/component" }
+    }
+  },
+  "$defs": {
+    "component_id": { "type": "string", "pattern": "^C[0-9]+$" },
+    "name": { "type": "string", "minLength": 1 },
+    "component": {
+      "type": "object",
+      "required": ["id", "name", "parent_id", "component_ids", "endpoints", "api_groups", "bootstrap_seeds"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/component_id" },
+        "name": { "$ref": "#/$defs/name" },
+        "parent_id": { "$ref": "#/$defs/component_id" },
+        "component_ids": {
+          "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/component_id" }
+        },
+        "endpoints": { "$ref": "#/$defs/endpoints" },
+        "api_groups": { "type": "array", "items": { "$ref": "#/$defs/api_group" } },
+        "bootstrap_seeds": {
+          "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/name" }
+        }
+      }
+    },
+    "endpoints": { "type": "array", "items": { "$ref": "#/$defs/endpoint" } },
+    "endpoint": {
+      "type": "object",
+      "required": ["name", "admitted"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "$ref": "#/$defs/name" },
+        "admitted": {
+          "type": "boolean",
+          "description": "Admission in the Lean Endpoint inventory for Programmatic Beta."
+        }
+      }
+    },
+    "api_group": {
+      "type": "object",
+      "required": ["name", "endpoints"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "$ref": "#/$defs/name" },
+        "endpoints": { "$ref": "#/$defs/endpoints" }
+      }
+    }
+  }
+}
