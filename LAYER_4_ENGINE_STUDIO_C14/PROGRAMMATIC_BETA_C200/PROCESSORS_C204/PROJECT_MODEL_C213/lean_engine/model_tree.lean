@@ -534,14 +534,15 @@ private def model_value_constraints (properties : List CompiledPropertyRule)
       (id, value_constraints_json axis.cardinality codec.name axis.value.cardinality)))
 
 private def component_parameter_profiles (properties : List CompiledPropertyRule) : Json := Id.run do
+  let candidates (ref : PropertyRef) :=
+    (properties.find? (·.ref == ref)).toList.flatMap (·.witness_candidates .spec)
   let values (ref : PropertyRef) :=
-    ((properties.find? (·.ref == ref)).toList.flatMap (·.witness_candidates .spec)).filterMap
-      (fun value => value.getStr?.toOption)
+    (candidates ref).filterMap (fun value => value.getStr?.toOption)
   let roles := none :: (values Component.Parameters.runtime_role.ref).map some
   let mut profiles := #[]
-  for ordering in values Component.Parameters.ordering.ref do
-    for has_layer in [false, true] do
-      if !component_layer_admitted ordering (if has_layer then some 0 else none) then continue
+  for ordered in (candidates Component.Parameters.Order.ordered.ref).filterMap (·.getBool?.toOption) do
+    for has_number in [false, true] do
+      if !component_order_admitted ordered (if has_number then some 0 else none) then continue
       for execution in values Component.Parameters.execution.ref do
         for role in roles do
           let valid_role := @decide (component_runtime_role_constraint.holds (execution, role)) (by
@@ -549,7 +550,7 @@ private def component_parameter_profiles (properties : List CompiledPropertyRule
             dsimp
             infer_instance)
           if valid_role then
-            profiles := profiles.push (Json.mkObj [("ordering", toJson ordering), ("has_layer", toJson has_layer),
+            profiles := profiles.push (Json.mkObj [("ordered", toJson ordered), ("has_number", toJson has_number),
               ("execution", toJson execution), ("runtime_role", toJson role)])
   return .arr profiles
 

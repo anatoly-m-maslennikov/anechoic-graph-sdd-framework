@@ -27,7 +27,7 @@ def document(value):
 
 def identity(source, template, **fields):
     if template == "component_manifest":
-        fields.setdefault("parameters", {"ordering": "Unordered", "execution": "In-Process"})
+        fields.setdefault("parameters", {"order": {"ordered": False}, "execution": "In-Process"})
     return {"source": source, "template": template, "status": "active", "identity": fields}
 
 
@@ -140,7 +140,8 @@ def verify(model_path, lean=None):
         identity("FX-S-100@1", "project_manifest", id="C14", name="Foundation fixture"),
         identity("FX-S-101@1", "component_manifest", id="C213", name="Project Model", parent="C204"),
         identity("FX-S-102@1", "component_manifest", id="C218", name="Atom Revision Lifecycle Tools", parent="C205"),
-        identity("FX-S-113@1", "component_manifest", id="C204", name="Processors", parent="C14"),
+        identity("FX-S-113@1", "component_manifest", id="C204", name="Processors", parent="C14",
+                 parameters={"order": {"ordered": True, "number": 3}, "execution": "In-Process"}),
         identity("FX-S-114@1", "component_manifest", id="C205", name="Tools", parent="C14"),
         {**identity("FX-S-103@1", "endpoint_manifest", id="EP1", name="build_model", owner="C213"),
          **declare_endpoint("build_model")},
@@ -148,8 +149,12 @@ def verify(model_path, lean=None):
          **declare_endpoint("atom_lifecycle_create_update_atom", wrong_solution=True)},
         {**identity("FX-S-105@1", "endpoint_manifest", id="EP3", name="atom_lifecycle_change_atom_status", owner="C218"),
          **declare_endpoint("atom_lifecycle_change_atom_status", ("C218", "atom_lifecycle_create_update_atom"))},
-        identity("FX-S-120@1", "component_manifest", id="C220", name="Missing Layer", parent="C14",
-                 parameters={"ordering": "Ordered", "execution": "In-Process"}),
+        identity("FX-S-120@1", "component_manifest", id="C220", name="Missing Order Number", parent="C14",
+                 parameters={"order": {"ordered": True}, "execution": "In-Process"}),
+        identity("FX-S-124@1", "component_manifest", id="C224", name="Missing Ordered", parent="C14",
+                 parameters={"order": {}, "execution": "In-Process"}),
+        identity("FX-S-125@1", "component_manifest", id="C225", name="Unexpected Number", parent="C14",
+                 parameters={"order": {"ordered": False, "number": 3}, "execution": "In-Process"}),
         identity("FX-S-121@1", "component_manifest", id="C221", name="Child", parent="C220"),
         identity("FX-S-122@1", "component_manifest", id="C222", name="Grandchild", parent="C221"),
         identity("FX-S-123@1", "endpoint_manifest", id="EP20", name="Skipped Endpoint", owner="C222"),
@@ -204,7 +209,7 @@ def verify(model_path, lean=None):
             assert set(components) == {"C204", "C205", "C213", "C218"}
             assert set(endpoints) == {"EP1", "EP2", "EP3"}
             assert {warning["source"] for warning in warnings} == {
-                "FX-S-120@1", "FX-S-121@1", "FX-S-122@1", "FX-S-123@1",
+                "FX-S-120@1", "FX-S-121@1", "FX-S-122@1", "FX-S-123@1", "FX-S-124@1", "FX-S-125@1",
             }
             structure_hash = digest(document([basis, project, components, endpoints]))
             connection.execute("BEGIN TRANSACTION")

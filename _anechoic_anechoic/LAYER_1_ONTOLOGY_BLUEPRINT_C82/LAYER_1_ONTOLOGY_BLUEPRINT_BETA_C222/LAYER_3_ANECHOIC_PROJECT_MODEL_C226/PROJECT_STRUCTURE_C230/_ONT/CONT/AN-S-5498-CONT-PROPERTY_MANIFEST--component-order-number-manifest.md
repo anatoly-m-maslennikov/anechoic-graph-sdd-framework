@@ -2,8 +2,8 @@
 Atom Family: SPEC
 Atom ID: AN-S-5498
 Concern:
-  Subject: Layer
-  Path: Component.Parameters
+  Subject: Order Number
+  Path: Component.Parameters.Order
   Relation: IS_PROPERTY_OF
 Context:
   Template: property_manifest
@@ -13,6 +13,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C230
   IS_REPLACEMENT_FOR:
+  - AN-S-5498@7
   - AN-S-5498@6
   - AN-S-5498@5
   - AN-S-5498@4
@@ -21,35 +22,35 @@ Relations:
   - AN-S-5498@3
 State:
   Status: active
-  Version: 7
+  Version: 8
 ---
 
 ## Summary
 
-Component Layer Manifest
+Component Order Number Manifest
 
 ## Meaning
 
-Layer is the integer position of an ordered Component among its siblings.
+Order Number gives an ordered Component’s integer position among its siblings.
 
 ## Formal Manifest
 
 ```lean
-import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.PROJECT_STRUCTURE_C230.property_manifest_component_parameters_property
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.PROJECT_STRUCTURE_C230.property_manifest_component_order_manifest
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_manifest_property_declarations
 namespace Anechoic.Model
 open Anechoic.RelationModel
 
-namespace Component.Parameters
+namespace Component.Parameters.Order
 
-def layer : PropertyManifest where
-  property := ⟨"Layer"⟩
+def order_number : PropertyManifest where
+  property := ⟨"Order Number"⟩
   authority := "SSOT"
-  subject := .owned (.property Component.parameters.ref)
-  after := some (Component.parameters.ref.child "Ordering")
+  subject := .owned (.property order.ref)
+  after := some (order.ref.child "Ordered")
   value := { format := Int, cardinality := exactly 1 }
 
-end Component.Parameters
+end Component.Parameters.Order
 
 end Anechoic.Model
 ```

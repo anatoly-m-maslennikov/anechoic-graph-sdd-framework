@@ -248,7 +248,7 @@ def parse_component_manifest(body, *, tier=None):
         tokens, body, _python_section(sections, "component identity")
     )
     if (
-        fields.keys() - {"component_id", "name", "layer", "viewpoint_whitelist", "parent"}
+        fields.keys() - {"component_id", "name", "layer", "order", "viewpoint_whitelist", "parent"}
         or any(
             not isinstance(fields.get(key), str) or not fields[key].strip()
             for key in ("component_id", "name")
@@ -259,6 +259,17 @@ def parse_component_manifest(body, *, tier=None):
         )
     ):
         raise ValueError("Invalid Component Identity fields")
+    if "order" in fields:
+        order = fields["order"]
+        if (
+            "layer" in fields
+            or not isinstance(order, dict)
+            or type(order.get("ordered")) is not bool
+            or order.keys() - {"ordered", "number"}
+            or ("number" in order) != order["ordered"]
+            or ("number" in order and type(order["number"]) is not int)
+        ):
+            raise ValueError("Invalid Component Identity order")
     parent = fields.get("parent")
     if parent is not None and (
         not isinstance(parent, str)

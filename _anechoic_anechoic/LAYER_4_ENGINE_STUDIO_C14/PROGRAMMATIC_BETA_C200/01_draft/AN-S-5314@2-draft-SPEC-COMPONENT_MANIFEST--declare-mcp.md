@@ -29,7 +29,7 @@ from anechoic.model import ComponentManifest
 ComponentManifest(
     component_id='C207',
     parent='C200',
-    layer=2,
+    order={"ordered": True, "number": 2},
     name='MCP',
     viewpoint_whitelist=['SPEC'],
 )

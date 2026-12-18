@@ -29,7 +29,7 @@ from anechoic.model import ComponentManifest
 ComponentManifest(
     component_id='C206',
     parent='C200',
-    layer=2,
+    order={"ordered": True, "number": 2},
     name='API Backend',
     viewpoint_whitelist=['SPEC'],
 )

@@ -149,6 +149,16 @@ def component_identity_checks():
             for node in (id_node, parent_node)
         ):
             raise ValueError(f"{atom}: declare Component ID and direct parent ID in the formal Identity")
+        order = ast.literal_eval(fields["order"]) if "order" in fields else None
+        if (
+            "layer" in fields
+            or not isinstance(order, dict)
+            or type(order.get("ordered")) is not bool
+            or order.keys() - {"ordered", "number"}
+            or ("number" in order) != order["ordered"]
+            or ("number" in order and type(order["number"]) is not int)
+        ):
+            raise ValueError(f"{atom}: declare ordered and provide a number only when ordered")
         component, parent = id_node.value, parent_node.value
         if component in parents:
             raise ValueError(f"{atom}: repeated Component ID {component}")

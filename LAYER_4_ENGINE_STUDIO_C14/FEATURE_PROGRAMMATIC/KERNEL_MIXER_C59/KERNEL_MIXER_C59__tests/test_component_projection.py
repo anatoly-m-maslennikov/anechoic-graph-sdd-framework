@@ -60,6 +60,17 @@ def _root_row(body):
 
 
 class ComponentProjectionTests(TestCase):
+    def test_order_number_projects_to_existing_layer_column(self):
+        connection = duckdb.connect(":memory:")
+        self.addCleanup(connection.close)
+        cases = (({"ordered": True, "number": 3}, 3), ({"ordered": False}, None))
+        for order, layer in cases:
+            with self.subTest(order=order):
+                body = IDENTITY.replace("name='Example'", f"name='Example', order={order!r}")
+                _write_components(connection, [_component_row(1, body)])
+                self.assertEqual(connection.execute("SELECT layer FROM components").fetchall(),
+                                 [(layer,)])
+
     def test_formal_parent_is_sufficient_and_agrees_with_the_carrier(self):
         connection = duckdb.connect(":memory:")
         self.addCleanup(connection.close)

@@ -110,6 +110,7 @@ def _instance(value):
         if (value.func.id, field) in {
             ("ProjectManifest", "parameters"),
             ("ComponentManifest", "parameters"),
+            ("ComponentManifest", "order"),
             ("ComponentManifest", "boundaries"),
             ("ComponentSeedManifest", "boundaries"),
             ("PackageSpec", "boundaries"),

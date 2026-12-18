@@ -83,9 +83,10 @@ def _component_manifest(row):
 
 def _component_values(fields):
     cid = fields.get("component_id")
+    order = fields.get("order")
     name, layer, viewpoints = (
         fields.get("name"),
-        fields.get("layer"),
+        order.get("number") if order is not None else fields.get("layer"),
         fields.get("viewpoint_whitelist"),
     )
     if not (

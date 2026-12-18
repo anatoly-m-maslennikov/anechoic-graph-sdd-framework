@@ -14,12 +14,13 @@ Context:
 Relations:
   IS_CONTAINED_BY: C228
   IS_REPLACEMENT_FOR:
+  - AN-S-5709@8
   - AN-S-5709@7
   - AN-S-5709@6
   - AN-S-5709@5
 State:
   Status: active
-  Version: 8
+  Version: 9
 ---
 
 ## Summary
@@ -36,8 +37,9 @@ parent also declared in the carrier header against the formal Identity.
 
 The formal Component Identity shall declare its Model-defined Parameters.
 
-- Declare Ordering as `Ordered` or `Unordered`. Declare an integer Layer
-  for an Ordered Component. Omit Layer for an Unordered Component.
+- Declare `order` with the Boolean field `ordered`. If `ordered` is true,
+  include an integer `number` for the position among siblings. If
+  `ordered` is false, omit `number`.
 - Declare Execution as `In-Process` or `Process`. Declare Runtime Role
   when the Component has a Model-defined role.
 - Declare the implementation languages of each implemented Component.

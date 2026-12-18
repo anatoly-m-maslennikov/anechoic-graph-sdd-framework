@@ -30,11 +30,10 @@ theorem anechoic_project_uses_its_project_model :
 theorem component_language_accepts_any_string (language : String) :
     Component.Parameters.language.value.allows language := True.intro
 
-#guard (component_layer_admitted "Ordered" (some 1))
-#guard (component_layer_admitted "Unordered" none)
-#guard !(component_layer_admitted "Ordered" none)
-#guard !(component_layer_admitted "Unordered" (some 1))
-#guard !(component_layer_admitted "Other" (some 1))
+#guard (component_order_admitted true (some 3))
+#guard (component_order_admitted false none)
+#guard !(component_order_admitted true none)
+#guard !(component_order_admitted false (some 3))
 
 -- API Endpoint
 

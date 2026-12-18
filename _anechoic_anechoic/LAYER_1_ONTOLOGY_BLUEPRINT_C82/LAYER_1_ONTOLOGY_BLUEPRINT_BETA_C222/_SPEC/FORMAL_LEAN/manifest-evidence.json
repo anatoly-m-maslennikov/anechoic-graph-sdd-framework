@@ -150,22 +150,26 @@
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/PROJECT_STRUCTURE_C230/_ONT/CONT/AN-S-5496-CONT-PROPERTY_MANIFEST--component-language-manifest.md"
   },
-  "component-layer-constraint-manifest.md": {
+  "component-order-constraint-manifest.md": {
     "template": "constraint_manifest",
     "declaration_kind": "InstanceConstraint",
-    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/PROJECT_STRUCTURE_C230/_ONT/CONT/AN-S-5497-CONT-CONSTRAINT_MANIFEST--component-layer-constraint-manifest.md"
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/PROJECT_STRUCTURE_C230/_ONT/CONT/AN-S-5497-CONT-CONSTRAINT_MANIFEST--component-order-constraint-manifest.md"
   },
-  "component-layer-manifest.md": {
+  "component-order-number-manifest.md": {
     "template": "property_manifest",
-    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/PROJECT_STRUCTURE_C230/_ONT/CONT/AN-S-5498-CONT-PROPERTY_MANIFEST--component-layer-manifest.md"
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/PROJECT_STRUCTURE_C230/_ONT/CONT/AN-S-5498-CONT-PROPERTY_MANIFEST--component-order-number-manifest.md"
   },
   "component-name-manifest.md": {
     "template": "property_manifest",
     "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/PROJECT_STRUCTURE_C230/_ONT/CONT/AN-S-5501-CONT-PROPERTY_MANIFEST--component-name-manifest.md"
   },
-  "component-ordering-manifest.md": {
+  "component-order-manifest.md": {
     "template": "property_manifest",
-    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/PROJECT_STRUCTURE_C230/_ONT/CONT/AN-S-5502-CONT-PROPERTY_MANIFEST--component-ordering-manifest.md"
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/PROJECT_STRUCTURE_C230/_ONT/CONT/AN-S-5902-CONT-PROPERTY_MANIFEST--component-order-manifest.md"
+  },
+  "component-ordered-manifest.md": {
+    "template": "property_manifest",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/PROJECT_STRUCTURE_C230/_ONT/CONT/AN-S-5502-CONT-PROPERTY_MANIFEST--component-ordered-manifest.md"
   },
   "component-manifest-container-constraint-manifest.md": {
     "template": "constraint_manifest",

@@ -28,7 +28,7 @@ from anechoic.model import ComponentManifest
 ComponentManifest(
     component_id='C200',
     parent='C14',
-    layer=1,
+    order={"ordered": True, "number": 1},
     name='Programmatic Beta',
     viewpoint_whitelist=['SPEC'],
 )

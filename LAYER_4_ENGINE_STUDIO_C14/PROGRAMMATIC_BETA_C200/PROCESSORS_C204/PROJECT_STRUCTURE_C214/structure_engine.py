@@ -22,7 +22,17 @@ def _parameter_issue(parameters, rules, profiles):
         return "Expected a Component Parameters object"
     if unknown := parameters.keys() - rules.keys():
         return f"Unknown Component Parameters: {', '.join(sorted(unknown))}"
+    order = parameters.get("order")
+    if (
+        not isinstance(order, dict)
+        or type(order.get("ordered")) is not bool
+        or order.keys() - {"ordered", "number"}
+        or ("number" in order and type(order["number"]) is not int)
+    ):
+        return "Expected Order with a Boolean ordered flag and an integer number when present"
     for name, rule in rules.items():
+        if name == "order":
+            continue
         if name not in parameters:
             if rule["cardinality"]["minimum"]:
                 return f"Missing Component Parameter: {name}"
@@ -39,13 +49,13 @@ def _parameter_issue(parameters, rules, profiles):
         ):
             return f"Invalid value for Component Parameter: {name}"
     profile = {
-        "ordering": parameters.get("ordering"),
-        "has_layer": "layer" in parameters,
+        "ordered": order["ordered"],
+        "has_number": "number" in order,
         "execution": parameters.get("execution"),
         "runtime_role": parameters.get("runtime_role"),
     }
     if profile not in profiles:
-        return "Parameters violate the Model's Ordering/Layer or Execution/Runtime Role rule"
+        return "Parameters violate the Model's Order or Execution/Runtime Role rule"
     return None
 
 

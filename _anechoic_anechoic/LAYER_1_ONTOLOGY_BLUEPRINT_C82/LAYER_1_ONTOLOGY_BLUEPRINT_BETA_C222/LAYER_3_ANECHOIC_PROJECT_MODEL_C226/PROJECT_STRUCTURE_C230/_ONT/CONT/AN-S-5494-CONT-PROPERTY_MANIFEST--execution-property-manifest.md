@@ -13,6 +13,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C230
   IS_REPLACEMENT_FOR:
+  - AN-S-5494@7
   - AN-S-5494@6
   - AN-S-5494@5
   - AN-S-5494@4
@@ -21,7 +22,7 @@ Relations:
   - AN-S-5494@3
 State:
   Status: active
-  Version: 7
+  Version: 8
 ---
 
 ## Summary
@@ -46,7 +47,7 @@ def execution : PropertyManifest where
   property := ⟨"Execution"⟩
   authority := "SSOT"
   subject := .owned (.property Component.parameters.ref)
-  after := some (Component.parameters.ref.child "Layer")
+  after := some (Component.parameters.ref.child "Order")
   cardinality := exactly 1
   value := {
     format := String
