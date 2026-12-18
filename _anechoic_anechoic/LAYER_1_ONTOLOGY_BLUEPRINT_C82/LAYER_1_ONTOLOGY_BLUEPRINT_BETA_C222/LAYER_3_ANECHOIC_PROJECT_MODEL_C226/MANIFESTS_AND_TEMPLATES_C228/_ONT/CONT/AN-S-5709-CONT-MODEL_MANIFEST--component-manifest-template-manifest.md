@@ -14,11 +14,12 @@ Context:
 Relations:
   IS_CONTAINED_BY: C228
   IS_REPLACEMENT_FOR:
+  - AN-S-5709@7
   - AN-S-5709@6
   - AN-S-5709@5
 State:
   Status: active
-  Version: 7
+  Version: 8
 ---
 
 ## Summary
@@ -32,6 +33,16 @@ The Component Identity declares the Component ID and the direct parent
 Component ID in the `parent` field. The Project root declares no parent.
 Resolve parent IDs against the admitted Component identities. Check any
 parent also declared in the carrier header against the formal Identity.
+
+The formal Component Identity shall declare its Model-defined Parameters.
+
+- Declare Ordering as `Ordered` or `Unordered`. Declare an integer Layer
+  for an Ordered Component. Omit Layer for an Unordered Component.
+- Declare Execution as `In-Process` or `Process`. Declare Runtime Role
+  when the Component has a Model-defined role.
+- Declare the implementation languages of each implemented Component.
+  For Programmatic Beta these include Lean, Python, TypeScript, and Rust.
+  A Component with no implementation may omit Language.
 
 The Component Contract declares Access and the Component API. Endpoint Manifests carry Solutions.
 
