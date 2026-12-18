@@ -38,7 +38,7 @@ theorem Graph.failure_does_not_continue
     (reported : (perform endpoint).result = .error errors) :
     (.call endpoint left : Graph Endpoint Effect).run perform warnings effects =
       (.call endpoint right : Graph Endpoint Effect).run perform warnings effects := by
-  simp [Graph.run, reported]
+  simp [Graph.run, Graph.run_observed, reported]
 
 end FormalSpec
 ```

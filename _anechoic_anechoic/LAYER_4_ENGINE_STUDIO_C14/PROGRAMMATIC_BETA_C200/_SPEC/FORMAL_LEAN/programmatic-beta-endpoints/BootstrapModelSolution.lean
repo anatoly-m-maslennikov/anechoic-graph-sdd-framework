@@ -4,7 +4,7 @@ import EntryManifest
 namespace Anechoic.BootstrapModel
 
 open FormalSpec Anechoic.Foreground
-open Anechoic.LocalDatabase (CommitReceipt)
+open Anechoic.LocalDatabase (CommitReceipt Connection SqlStatement)
 open Anechoic.SchemaInstallation (InstalledSchema)
 open Anechoic.Programmatic (InstalledFramework RuntimeScope)
 open Anechoic.Programmatic.Endpoint (acceptsStageOneSchema)
@@ -65,5 +65,37 @@ def publish_installed_model (database : ProjectDatabase) (schema : InstalledSche
     (trace : String) : PipelineReply BootstrapCommit :=
   (submit_write writer database trace (request.invocation_id ++ "/bootstrap") bundle).and_then fun committed =>
     .ok ⟨request, schema.database_commit.transaction_id, schema.database_commit.commit_id, committed⟩
+
+/-- The committed Model basis is absent only before initialization. -/
+def startup_model_query : SqlStatement :=
+  ⟨"SELECT basis FROM canon.mrt_model", []⟩
+
+abbrev ReadStartupModel := Connection .ro → SqlStatement → PipelineReply (Option String)
+
+structure StartupModel where
+  private mk ::
+  scope : RuntimeScope
+  schema_commit : CommitReceipt
+  model_pin : String
+
+def ensure_project_model (database : ProjectDatabase) (reader : Connection .ro) (schema : InstalledSchema)
+    (trace : String) (read : ReadStartupModel) (publish_bootstrap : Unit → PipelineReply BootstrapCommit) :
+    PipelineReply StartupModel :=
+  let basis := fun pin => StartupModel.mk database.scope schema.database_commit pin
+  if !reader.matches database.writer.database database.writer.server_instance ||
+      reader.connection_id == database.writer.connection_id || schema.request.scope != database.scope ||
+      schema.database_commit.connection != database.writer then
+    .failure (.internal_error .wrong_snapshot trace)
+  else (read reader startup_model_query).and_then fun current =>
+    match current with
+    | some pin =>
+      if pin.trimAscii.isEmpty then .failure (.internal_error .wrong_snapshot trace)
+      else .ok (basis pin)
+    | none => (publish_bootstrap ()).and_then fun committed =>
+      if committed.request.scope == database.scope && committed.database_commit.connection == database.writer &&
+          committed.schema_commit_id == schema.database_commit.commit_id &&
+          committed.schema_transaction_id == schema.database_commit.transaction_id then
+        .ok (basis committed.request.model_pin)
+      else .failure (.internal_error .wrong_snapshot trace)
 
 end Anechoic.BootstrapModel

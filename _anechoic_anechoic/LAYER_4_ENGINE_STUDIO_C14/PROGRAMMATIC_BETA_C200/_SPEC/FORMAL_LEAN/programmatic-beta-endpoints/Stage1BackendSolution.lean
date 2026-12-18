@@ -42,7 +42,7 @@ structure BackendContext where
 inductive OwnerObservation where
   | not_dispatched
   | terminal_unavailable
-  | received (response : ReceivedOwnerReply) (evidence : LifecycleEvidence)
+  | received (response : ReceivedOwnerReply)
 
 -- A forwarded owner error remains the terminal outcome. The Backend does not turn it into success.
 inductive InvocationReply where
@@ -124,8 +124,8 @@ def dispatch_lifecycle (target : SelectedTool) (dispatch : SelectedTool → Owne
   match dispatch target with
   | .not_dispatched => .failed (.internal_error .owner_unavailable trace)
   | .terminal_unavailable => unknown
-  | .received response evidence =>
-    match settle_lifecycle_tool target response evidence with
+  | .received response =>
+    match settle_lifecycle_tool target response with
     | some accepted => .terminal accepted
     | none => unknown
 

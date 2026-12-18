@@ -49,12 +49,10 @@ def plan (scope : RuntimeScope) (attempt_id : String) (basis : ModelCompiler.Bui
   ⟨.projectModel, scope, attempt_id, .model basis.active_input_hash template_basis,
     basis.project == scope.project && !basis.canonical_model_hash.trimAscii.isEmpty⟩
 
-/-- The confirmed C213 publication carries the installed digest to Runtime. -/
-def formal_commit (input : FormalInput) (basis : BuildBasis) (template_basis : String)
+private def formal_commit (input : FormalInput) (basis : BuildBasis) (template_basis : String)
     (attempt : Admission (plan input.scope attempt_id basis template_basis))
-    (receipt : PublicationReceipt attempt_id basis candidate) : Option FormalReceipt := do
+    (digest : String) : Option FormalReceipt := do
   let invocation := attempt.attempt.witness.invocation
-  let digest := receipt.committed_candidate.model_hash
   if invocation.basis.generationPins != [input.anechoicGeneration] ||
       basis.active_input_hash != input.hashes.modelManifests || template_basis != input.hashes.templates ||
       !invocation.basis.formalInputs.any (·.manifest == input.manifest) || !valid_sha256 digest then none
@@ -72,23 +70,37 @@ private def diagnostics (report : Report (CallError BuildFailure) ManifestWarnin
       | .invalid_input message => ⟨.error, "invalid_input", message, none, none⟩
       | .internal_error cause trace => ⟨.error, error_code cause, error_code cause, some trace, none⟩
 
+structure ModelCompletion extends Completion (CallError BuildFailure) ManifestWarning where
+  runtime_commit : Option FormalReceipt
+
+private def observe_publication {output : Type} (observed : Option String) (endpoint : Endpoint output)
+    (result : output) : Option String :=
+  match endpoint with
+  | .publish .. => some result.committed_candidate.model_hash
+  | _ => observed
+
 @[solution_function]
-def build_model (scope : RuntimeScope) (attempt_id : String) (basis : ModelCompiler.BuildBasis)
-    (template_basis : String) (admitted : Admission (plan scope attempt_id basis template_basis))
+def build_model (input : FormalInput) (attempt_id : String) (basis : ModelCompiler.BuildBasis)
+    (template_basis : String) (admitted : Admission (plan input.scope attempt_id basis template_basis))
     (store : Store) (trace : String) (sha256 : String → String)
     (observe : {output : Type} → Option SqlStatement → Endpoint output → StepResult output) :
-    Completion (CallError BuildFailure) ManifestWarning :=
-  let run := fun () =>
-    (publication_graph basis attempt_id .build_model).run fun endpoint =>
-      let step := observe_step sha256 trace observe endpoint
-      ⟨step.result, step.warnings, []⟩
+    ModelCompletion :=
+  let perform := fun {output : Type} (endpoint : Endpoint output) =>
+    let step := observe_step sha256 trace observe endpoint
+    (⟨step.result, step.warnings, []⟩ : Observation output (CallError BuildFailure) ManifestWarning Access)
+  let graph := publication_graph basis attempt_id .build_model
+  let run := fun () => graph.run_observed perform observe_publication none
   let record_error := Anechoic.CanonBuildRun.record_failure store .database .record_outcome_failed
-  Anechoic.CanonBuildRun.execute admitted store trace run
+  let (completed, digest) := Anechoic.CanonBuildRun.execute_observed admitted store trace run
     (fun error =>
       let code := match error with
         | .invalid_input message => message
         | .internal_error cause _ => error_code cause
       (code, Contract.is_unknown_commit error))
     diagnostics record_error
+  let receipt := if completed.terminal.any (·.outcome == .committed) then
+    digest.join.bind (formal_commit input basis template_basis admitted)
+  else none
+  ⟨completed, receipt⟩
 
 end Anechoic.CanonModelEndpoint

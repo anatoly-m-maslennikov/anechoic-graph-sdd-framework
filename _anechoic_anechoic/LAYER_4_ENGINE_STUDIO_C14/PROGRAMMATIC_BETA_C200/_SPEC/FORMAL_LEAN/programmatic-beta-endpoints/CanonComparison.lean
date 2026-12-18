@@ -54,8 +54,7 @@ private def model_row : IO Json := do
 private def lifecycle_row (candidate : Api.ApcContract AtomLifecycle.Contract.access)
     (source : Contract)
     (_input : candidate.input.parameters = { value // acceptsRequest source value })
-    (result : Shape)
-    (_output : candidate.output = { reply // AtomLifecycle.Contract.accepts_lifecycle_reply source result reply }) : IO Json := do
+    (_output : candidate.output = { reply // acceptsReply source reply }) : IO Json := do
   let canonical ← lookup .atomLifecycle candidate.input.endpoint
   unless canonical == source do throw (IO.userError "Atom Lifecycle Contract is not the admitted Canon declaration")
   let caller_agreement := components.all (fun component =>
@@ -66,16 +65,16 @@ private def lifecycle_row (candidate : Api.ApcContract AtomLifecycle.Contract.ac
     ("canonical", Json.mkObj (canonical_fields canonical)),
     ("same_callers", toJson caller_agreement),
     ("same_request", .bool true),
-    ("same_reply", .bool false),
+    ("same_reply", .bool true),
     ("access_parent", toJson Tools.Contract.atom_lifecycle_access_limit.parent),
-    ("candidate_success", toJson (reprStr result)),
+    ("candidate_success", toJson (reprStr source.output)),
     ("file_operation_receipts", .str "internal")]
 
 def main (args : List String) : IO Unit := do
   let [output] := args | throw (IO.userError "Provide a Contract comparison JSON path")
   let model ← model_row
   let create ← lifecycle_row AtomLifecycle.Contract.atom_lifecycle_create_update_atom
-    (endpointContract atom_lifecycle_create_update_atom) rfl (.record [("source", authoredAtom)] []) rfl
+    (endpointContract atom_lifecycle_create_update_atom) rfl rfl
   let change ← lifecycle_row AtomLifecycle.Contract.atom_lifecycle_change_atom_status
-    (endpointContract atom_lifecycle_change_atom_status) rfl .nullValue rfl
+    (endpointContract atom_lifecycle_change_atom_status) rfl rfl
   IO.FS.writeFile output (toJson [model, create, change]).pretty

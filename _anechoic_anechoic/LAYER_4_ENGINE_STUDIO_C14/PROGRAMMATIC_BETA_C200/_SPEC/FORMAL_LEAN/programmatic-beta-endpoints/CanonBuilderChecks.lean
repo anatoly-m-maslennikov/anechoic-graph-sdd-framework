@@ -1,5 +1,7 @@
 import C214
 import C215
+import AtomProjection
+import RuntimeChecks
 import CanonModelEndpoint
 import ModelEngineFixtures
 import CanonAttemptFixtures
@@ -31,6 +33,13 @@ private def observe (publish : Bool) {output : Type} (step : Step invocation Nat
 private def fixture_sha256 (_ : String) : String := String.ofList (List.replicate 64 'a')
 
 private def store := CanonAttemptFixtures.store invocation.scope ⟨"project", "store"⟩
+
+private def model_input : Anechoic.Programmatic.FormalInput :=
+  let attempt := CanonAttemptFixtures.invocation invocation.scope .projectModel 7
+  ⟨invocation.scope, invocation.attempt_id,
+    (attempt.basis.formalInputs.map (·.manifest)).getD "",
+    attempt.basis.generationPins.head!,
+    ⟨"source", "templates", "identities", "spec"⟩⟩
 
 private def solution (owner : Component) : BuildSolution invocation Nat :=
   ⟨owner, CanonAttemptFixtures.work owner, graph owner⟩
@@ -71,15 +80,42 @@ private def began (owner : Component) :=
   | .error ⟨.invalid_input _, []⟩ => attempted.confirmed_effects.isEmpty
   | _ => false
 
-#guard
+private def completed_model : Option Anechoic.CanonModelEndpoint.ModelCompletion := do
   let basis : ModelCompiler.BuildBasis := ⟨invocation.scope.project, "source", "canonical"⟩
   let plan := Anechoic.CanonModelEndpoint.plan invocation.scope "7" basis "templates"
-  let admitted := Anechoic.CanonBuildRun.start plan store "trace"
-    (CanonAttemptFixtures.invocation invocation.scope .projectModel 7)
-  (admitted.result.toOption.map fun start =>
-      Anechoic.CanonModelEndpoint.build_model invocation.scope "7" basis "templates" start store "trace" fixture_sha256
-        (fun _ => ModelEngineFixtures.observe .committed)).any
-    fun result => result.execution.reply.errors.isEmpty && result.terminal.any (·.outcome == .committed)
+  let admitted ← (Anechoic.CanonBuildRun.start plan store "trace"
+    (CanonAttemptFixtures.invocation invocation.scope .projectModel 7)).result.toOption
+  some (Anechoic.CanonModelEndpoint.build_model model_input "7" basis "templates" admitted store "trace"
+    fixture_sha256 (fun _ => ModelEngineFixtures.observe .committed))
+
+#guard completed_model.any fun result =>
+  result.execution.reply.errors.isEmpty && result.terminal.any (·.outcome == .committed) &&
+    (result.runtime_commit.map (·.output)) == some (fixture_sha256 "")
+
+private def projection_after_committed_model (prior_model : String) :
+    Option Anechoic.Programmatic.Endpoint.ProjectionAfterModel := do
+  let result ← completed_model
+  let receipt ← result.runtime_commit
+  let input := model_input
+  let boot := { Anechoic.Programmatic.startupInput with scope := input.scope, manifest := input.manifest }
+  let prior : Anechoic.Programmatic.Endpoint.AtomProjectionCommit :=
+    ⟨⟨input.scope, "projection", input.anechoicGeneration, input.manifest, prior_model, none⟩, .atomProjection, "rows"⟩
+  let runtime : Anechoic.Programmatic.RuntimeState :=
+    { stage := .anechoicRunning, config := some boot, bootstrapManifest := some input.manifest
+      startupModel := some prior_model, publishedAtoms := some prior.generation,
+      foregroundPin := some input.anechoicGeneration, publishedAtomStage := some input.anechoicGeneration,
+      formalBuild := .modelNext input,
+      foreground := some ⟨input.scope, .atomProjection, boot.frameworkVersion, prior_model,
+        input.manifest, input.anechoicGeneration, prior.generation⟩ }
+  let next ← Anechoic.Programmatic.step Anechoic.Programmatic.shipped boot runtime (.commitModel receipt)
+  Anechoic.Programmatic.Endpoint.projectionAfterModel next prior
+
+#guard
+  let digest := fixture_sha256 ""
+  (projection_after_committed_model digest).any (fun plan =>
+    match plan with | .reuse prior => prior.request.model == digest | _ => false) &&
+  (projection_after_committed_model "different-model").any (fun plan =>
+    match plan with | .refresh request => request.model == digest | _ => false)
 
 #guard
   let basis : ModelCompiler.BuildBasis := ⟨invocation.scope.project, "source", "canonical"⟩
@@ -87,7 +123,7 @@ private def began (owner : Component) :=
   let admitted := Anechoic.CanonBuildRun.start plan store "trace"
     (CanonAttemptFixtures.invocation invocation.scope .projectModel 7)
   (admitted.result.toOption.map fun start =>
-      Anechoic.CanonModelEndpoint.build_model invocation.scope "7" basis "templates" start store "trace" fixture_sha256
+      Anechoic.CanonModelEndpoint.build_model model_input "7" basis "templates" start store "trace" fixture_sha256
         (fun _ => ModelEngineFixtures.observe (.write_failure (.commit_outcome_unknown "publish")))).any
     fun result => result.execution.reply.errors.length == 1 &&
       result.terminal.any (·.outcome == .unknown "commit_outcome_unknown")
@@ -111,7 +147,7 @@ private def began (owner : Component) :=
   let admitted := Anechoic.CanonBuildRun.start plan store "trace"
     (CanonAttemptFixtures.invocation invocation.scope .projectModel 7)
   admitted.result.toOption.any fun start =>
-    let result := Anechoic.CanonModelEndpoint.build_model invocation.scope "7" basis "templates" start
+    let result := Anechoic.CanonModelEndpoint.build_model model_input "7" basis "templates" start
       store "trace" (fun _ => "") (fun _ => ModelEngineFixtures.observe .committed)
     result.terminal.any (·.outcome == .failed "compile_failed") &&
       !result.execution.confirmed_effects.contains (.db "canon.mrt_model" .rw)

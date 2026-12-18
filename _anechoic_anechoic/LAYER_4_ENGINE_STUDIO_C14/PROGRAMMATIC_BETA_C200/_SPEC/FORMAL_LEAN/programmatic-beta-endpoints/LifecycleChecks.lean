@@ -135,11 +135,13 @@ def noopEvidence : DraftNoopEvidence :=
     readBack, { readBack with ordinal := 2 }⟩
 
 def noopReply (updatedAt : String) (effects : List Value := []) : Reply :=
-  .succeeded (.object [("source", .object [("atom_id", .text "AN-S-1"),
+  let fields : List (String × Value) := [("source", .object [("atom_id", .text "AN-S-1"),
     ("ref_id", .text "AN-S-1@2-draft"), ("status", .text "draft"), ("version", .integer 2),
     ("updated_at", .text updatedAt), ("filename", .text "AN-S-1@2-draft-SPEC--example.md"),
-    ("path", .text "drafts/AN-S-1@2-draft-SPEC--example.md"), ("header", .text "header"), ("content", .text "body")]),
-    ("receipt", .object [("effects", .array effects), ("read_back", .boolean true)])])
+    ("path", .text "drafts/AN-S-1@2-draft-SPEC--example.md"), ("header", .text "header"), ("content", .text "body")])]
+  let extra : List (String × Value) :=
+    if effects.isEmpty then [] else [("receipt", .object [("effects", .array effects)])]
+  .succeeded (.object (fields ++ extra))
 
 example :
   (confirmsDraftNoopReply noopSpec noopEvidence noopArguments (noopReply "previous") = true) ∧

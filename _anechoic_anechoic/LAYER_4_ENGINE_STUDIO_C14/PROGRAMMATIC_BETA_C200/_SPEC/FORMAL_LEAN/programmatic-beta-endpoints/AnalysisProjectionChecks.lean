@@ -187,11 +187,11 @@ example :
     let request := { bootRequest with bootstrapVersion := none }
     let building := { stagedRuntime with formalBuild := .staged formal }
     let prior := { formal with model := "prior-active" }
-    admitsAtomProjection building stagedForeground request = true ∧
-    admitsAtomProjection { building with activeBasis := some prior } stagedForeground
+    admitsAtomProjection building stagedForeground request = false ∧
+    admitsAtomProjection { stagedRuntime with activeBasis := some prior } stagedForeground
       { request with model := prior.model } = true ∧
-    admitsAtomProjection building stagedForeground { request with model := formal.model } = false ∧
-    admitsAtomProjection { building with activeBasis := some formal } stagedForeground
+    admitsAtomProjection stagedRuntime stagedForeground { request with model := formal.model } = false ∧
+    admitsAtomProjection { stagedRuntime with activeBasis := some formal } stagedForeground
       { request with model := formal.model } = true := by decide
 
 example :

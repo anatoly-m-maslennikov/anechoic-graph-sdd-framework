@@ -20,13 +20,13 @@ def admitsAtomProjection (state : RuntimeState) (staged : StagingReceipt) (reque
       staged.scope == request.scope && staged.generation == request.anechoicGeneration &&
       state.watcher.any (fun watcher => validStaging watcher staged) &&
       (admits_model_refresh state request ||
-        ((match state.formalBuild with | .idle | .staged _ => true | _ => false) &&
+        (state.formalBuild == .idle &&
           match request.bootstrapVersion with
           | none => state.projectionModel == some request.model && request.manifest == boot.manifest &&
               state.anechoicPin == some request.anechoicGeneration
           | some version =>
             !state.apiReady && state.bootstrapManifest == some request.manifest &&
-              version == boot.frameworkVersion && request.model == boot.shippedModel &&
+              version == boot.frameworkVersion && request.model == state.startupModel.getD boot.shippedModel &&
               state.projectionModel == some request.model &&
               staged.phase == .foreground && state.foregroundPin == some request.anechoicGeneration)))
 

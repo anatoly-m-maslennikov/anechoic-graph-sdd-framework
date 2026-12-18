@@ -163,3 +163,29 @@ private def model_only :=
       (settle_dispatched reply .projectStructure (.unknown "reply lost")).isNone &&
       follow.result.toOption.any (·.work == .architecture modelCommit.output "structure-2" input.hashes.architectureDeclarations)
   identity_only == some true
+
+#guard
+  let finished := do
+    let second := { stagedForeground with
+      phase := .continuous
+      generation := "anechoic-2"
+      previousGeneration := some stagedForeground.generation }
+    let newest := { second with generation := "anechoic-3", previousGeneration := some second.generation }
+    let staged ← step shipped startupInput ready_state (.commitStaging second)
+    let staged ← step shipped startupInput staged (.commitStaging newest)
+    let projected_model := published.request.model
+    let next := { published.request with jobId := "next", anechoicGeneration := newest.generation }
+    let after_model ← step shipped startupInput staged (.commitModel { modelCommit with output := projected_model })
+    let after_structure ← step shipped startupInput after_model
+      (.commitStructure { structureCommit with model := some projected_model })
+    let after_spec ← step shipped startupInput after_structure
+      (.commitArchitecture { architectureCommit with model := some projected_model })
+    let .staged basis := after_spec.formalBuild | none
+    let active ← step shipped startupInput after_spec
+      (.activateFormal basis ⟨runtimeScope, formalInput.manifest, formalInput.anechoicGeneration, formalInput.hashes⟩)
+    return (Anechoic.Programmatic.Endpoint.suppliesCanonProjection after_model published &&
+      Anechoic.Programmatic.Endpoint.suppliesCanonProjection after_structure published &&
+      !(Anechoic.Programmatic.Endpoint.admitsAtomProjection after_spec newest next) &&
+      active.activeBasis == some basis && active.anechoicPin == some newest.generation &&
+      Anechoic.Programmatic.Endpoint.admitsAtomProjection active newest next)
+  finished == some true

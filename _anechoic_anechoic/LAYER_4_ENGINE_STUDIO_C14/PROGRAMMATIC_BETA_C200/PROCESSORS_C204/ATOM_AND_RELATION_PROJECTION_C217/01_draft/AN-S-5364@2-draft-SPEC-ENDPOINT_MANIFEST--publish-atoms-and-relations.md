@@ -67,8 +67,10 @@ In the writing transaction, bind the exact C211 attempt and committed
 generation in stg_ops_load_attempts. Resolve its visible row versions
 through the connection-local view c217_staged_atoms. Check the Model
 and Templates before applying changes. If the generation is missing
-or released, fail the transaction. A newer C211 commit may proceed
-while C217 prepares or writes against the earlier retained generation.
+or released, fail the transaction. C211 capture and staging preparation
+can overlap C217 preparation. The DB Server runs their RW transactions
+in order on the shared connection. C217 can use the retained earlier
+generation after a newer C211 transaction has committed.
 Refuse preparation when any required rule lowering is unavailable.
 
 STG supplies affected carriers. INT normalizes Template headings,

@@ -38,7 +38,7 @@ import C217
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 open Anechoic.Foreground (PipelineReply ProjectDatabase)
 open Anechoic.SchemaInstallation (PrepareRequest InstalledSchema)
-open Anechoic.BootstrapModel (BootstrapRequest BootstrapCommit)
+open Anechoic.BootstrapModel (StartupModel)
 open Anechoic.AnechoicLoad (StagingCommit)
 open Anechoic.AtomPublication (ProjectionCommit)
 
@@ -54,7 +54,7 @@ inductive c201_startup_step where
   | start_and_probe_db_server
   | open_all_project_databases (calls : List (String × List RuntimeDatabaseStart))
   | install_project_schema (project_root : String) (database_path : String) (objects : List DataObject)
-  | publish_bootstrap_model (project_root : String) (database_path : String)
+  | ensure_project_model (project_root : String) (database_path : String)
   | start_watcher_and_anechoic_loader (project_root : String)
   | start_and_probe_backend_then_mcp
   | await_foreground_staging_commit (project_root : String)
@@ -71,9 +71,9 @@ def builder_calls : List Contract :=
 -- settings, enabled Project Manifest identities, and DB path checks.
 -- After DB Server health succeeds, use the DB Adapter to create missing DBs
 -- and open all DBs at their configured paths. Stop startup on the first error.
--- After every Open succeeds, C204 installs the fixed Stage 1 catalog and Project
--- Model writes the shipped bootstrap Model to its tables via DB Adapter RW.
--- Start the shared watchers and ANECHOIC Loaders once those writes commit.
+-- After Open, prepare the catalog and read the committed Model and Templates.
+-- Initialize them from the shipped bundle only if absent.
+-- Start the same watcher and loader on the resulting Model basis.
 -- Start API Backend, then MCP. Check each service's health before using it.
 private def plan_database_openings (settings : GlobalProjectSettings)
     (databases : List c201_enabled_project_database) :
@@ -87,7 +87,7 @@ private def plan_database_openings (settings : GlobalProjectSettings)
 private def plan_project_bootstrap (databases : List c201_enabled_project_database) : List c201_startup_step :=
   databases.flatMap (fun project =>
     [.install_project_schema project.project_root project.database_path stageOneStartupCatalog,
-     .publish_bootstrap_model project.project_root project.database_path]) ++
+     .ensure_project_model project.project_root project.database_path]) ++
   databases.map (fun project => .start_watcher_and_anechoic_loader project.project_root)
 
 private def plan_foreground_publication
@@ -104,23 +104,23 @@ def enabled_project_startup_steps (settings : GlobalProjectSettings) (databases 
     plan_project_bootstrap databases ++
     [.start_and_probe_backend_then_mcp] ++ plan_foreground_publication databases)
 
--- Verify both writes on the selected database before admitting the shared watcher.
-def start_watcher_after_bootstrap (registry : ServingRegistry) (installed : InstalledFramework) (boot : BootInput) (state : RuntimeState)
-    (database : ProjectDatabase) (schema_request : PrepareRequest) (bootstrap_request : BootstrapRequest)
-    (schema_reply : PipelineReply InstalledSchema) (bootstrap_reply : PipelineReply BootstrapCommit)
+-- Both a previously committed Model and a newly initialized Model use this handoff.
+def start_watcher_after_model (registry : ServingRegistry) (installed : InstalledFramework) (boot : BootInput)
+    (state : RuntimeState) (database : ProjectDatabase) (schema_request : PrepareRequest)
+    (schema_reply : PipelineReply InstalledSchema) (model_reply : PipelineReply StartupModel)
     (watcher_id : String) : Option RuntimeState := do
   let schema ← schema_reply.result.toOption
-  let bootstrap ← bootstrap_reply.result.toOption
+  let model ← model_reply.result.toOption
   if !validBoot installed boot || state.stage != .databaseOpen || state.config != some boot || !state.databaseOpening.any (verifiesOpening boot.openingCall) ||
     database.scope != boot.scope || schema_request.scope != boot.scope ||
     schema.request != schema_request || schema_request.schema_version != installed.schemaVersion ||
-    !acceptsStageOneSchema schema.objects ||
-    schema.database_commit.connection != database.writer || bootstrap.database_commit.connection != database.writer ||
-    bootstrap.request != bootstrap_request || bootstrap_request.scope != boot.scope ||
-    bootstrap_request.model_pin != boot.shippedModel || bootstrap_request.framework_version != boot.frameworkVersion ||
-    bootstrap.schema_transaction_id != schema.database_commit.transaction_id ||
-    bootstrap.schema_commit_id != schema.database_commit.commit_id then none
-  else startOwnedWatcher registry installed boot { state with stage := .schemaReady } watcher_id
+    !acceptsStageOneSchema schema.objects || schema.database_commit.connection != database.writer ||
+    model.scope != boot.scope || model.schema_commit.connection != schema.database_commit.connection ||
+    model.schema_commit.transaction_id != schema.database_commit.transaction_id ||
+    model.schema_commit.commit_id != schema.database_commit.commit_id then none
+  else
+    let ready := { state with stage := .schemaReady, startupModel := some model.model_pin }
+    startOwnedWatcher registry installed boot ready watcher_id
 
 -- Engine Runtime calls Atom and Relation Projection after the ANECHOIC Loader
 -- commits its initial foreground STG batch. Projection returns its receipt
@@ -136,6 +136,8 @@ def start_watcher_after_bootstrap (registry : ServingRegistry) (installed : Inst
 -- Start Structure and Formal Spec from the matching C217 publication.
 -- Finish the current chain before dispatching a newer queued Model build.
 -- A later C211 staging generation can queue while this build settles.
+-- Apply a queued Project Manifest change after the running chain finishes.
+-- Keep one pending automatic build for the latest complete inputs.
 -- Hold one published Atom projection throughout the Canon build.
 -- If Structure fails, publish queued Atoms using the Model that C213 committed.
 -- Keep the admitted STG snapshot readable under its C211 receipt until refresh settles.
@@ -194,9 +196,9 @@ example :
         .start_and_probe_db_server, .open_all_project_databases
           [("/a", [.openAt "/a/data.db"]), ("/b", [.createAt "/b/data.db", .openAt "/b/data.db"])],
         .install_project_schema "/a" "/a/data.db" stageOneStartupCatalog,
-        .publish_bootstrap_model "/a" "/a/data.db",
+        .ensure_project_model "/a" "/a/data.db",
         .install_project_schema "/b" "/b/data.db" stageOneStartupCatalog,
-        .publish_bootstrap_model "/b" "/b/data.db",
+        .ensure_project_model "/b" "/b/data.db",
         .start_watcher_and_anechoic_loader "/a", .start_watcher_and_anechoic_loader "/b",
         .start_and_probe_backend_then_mcp, .await_foreground_staging_commit "/a",
         .publish_initial_atoms_and_record_project_readiness "/a",

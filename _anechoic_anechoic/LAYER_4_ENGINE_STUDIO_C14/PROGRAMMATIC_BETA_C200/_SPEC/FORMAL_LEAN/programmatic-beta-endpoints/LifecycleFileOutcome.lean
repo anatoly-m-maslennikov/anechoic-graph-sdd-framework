@@ -184,9 +184,7 @@ def confirmsDraftNoopReply (spec : Contract) (proof : DraftNoopEvidence) (argume
   proof.confirms spec arguments &&
   match reply with
   | .succeeded payload =>
-    (workbenchField payload "source").any proof.matchesSource &&
-    (workbenchField payload "receipt").any (conforms 32
-      (.record [("effects", .tuple []), ("read_back", .literalBool true)] []))
+    (workbenchField payload "source").any proof.matchesSource && conforms 32 authoredAtomResult payload
   | _ => false
 
 end Anechoic.Programmatic.Endpoint

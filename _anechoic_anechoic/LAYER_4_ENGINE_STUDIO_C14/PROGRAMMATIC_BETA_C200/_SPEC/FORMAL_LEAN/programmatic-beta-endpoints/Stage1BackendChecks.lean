@@ -39,3 +39,22 @@ private def grant_fixture : EndpointGrant :=
   match _root_.invoke_tool (backend_fixture "invoke_tool") foreign grant_fixture (fun _ => .terminal_unavailable) "trace" with
   | .failed (.invalid_input _) => true
   | _ => false
+
+private def returns_lifecycle_result (name : String) (arguments payload : Value) : Bool :=
+  let request := { request_fixture with request := { request_fixture.request with name := name, arguments := arguments } }
+  let grant := { grant_fixture with endpoint := name }
+  match _root_.invoke_tool (backend_fixture "invoke_tool") request grant
+      (fun selected => .received ⟨.atomLifecycle, name, selected.request.exchangeId,
+        selected.binding.receipt, .succeeded payload⟩) "trace" with
+  | .terminal response => response.reply.payload.any (fun returned => lifecycleArguments returned == lifecycleArguments payload)
+  | _ => false
+
+#guard
+  let status_result := statusChangeReference ⟨"AN-S-456", 3⟩
+  returns_lifecycle_result atom_lifecycle_change_atom_status.name request_fixture.request.arguments status_result &&
+  workbenchText status_result "ref_id" == some "AN-S-456@3"
+
+#guard (witness 32 authoredAtomResult).any fun result =>
+  let edit : Value := .object [("atom_id", Value.text "AN-S-123@3-draft"), ("edit", .boolean true)]
+  returns_lifecycle_result atom_lifecycle_create_update_atom.name (.object []) result &&
+    returns_lifecycle_result atom_lifecycle_create_update_atom.name edit result

@@ -9,12 +9,12 @@ private def basis (value : String) : BuildBasis :=
   ⟨"project", .projectModel, ["stg-1"], [(modelKey, value)], [], some inputs⟩
 private def queue : WorkQueue := { scope := projectScope, processor := .projectModel, formalHistoryReady := true }
 private def discover (state : WorkQueue) (old : Publication) (sources : List FormalSource)
-    (removal : List FormalRemoval := []) : Option WorkQueue :=
+    (removal : List FormalRemoval := []) (generation : String := "stg-2") : Option WorkQueue :=
   let installed : InstalledFramework := ⟨"framework", "bootstrap", "schema", []⟩
   let staging : StagingReceipt :=
-    ⟨projectScope, .anechoic, "watcher", "stg-2", none, ["atoms"], [], [], .continuous, none, none, none⟩
+    ⟨projectScope, .anechoic, "watcher", generation, none, ["atoms"], [], [], .continuous, none, none, none⟩
   let metadata : PreModelTemplateMetadata :=
-    ⟨projectScope, "stg-2", "framework", "bootstrap", "templates", "projection"⟩
+    ⟨projectScope, generation, "framework", "bootstrap", "templates", "projection"⟩
   (discoverFormalWork installed staging metadata inputs state .inputChange id "now" (.ok sources) removal old).toOption
 
 example :
@@ -46,5 +46,17 @@ example :
       .ok [⟨key, "model claim", "current-now"⟩] ∧
     admitsTemplateProjection installed scope "stg" { metadata with anechoicGeneration := "other-stg" } =
       false := ⟨rfl, rfl⟩
+
+example :
+    let original := ⟨projectScope, 1, basis "A", .inputChange⟩
+    let running := { queue with inFlight := some original, nextId := 2 }
+    let event := fun hash => FormalSource.mk modelKey .model true true hash
+    let newer := do
+      let second ← discover running {} [event "B"]
+      let third ← discover second {} [event "C"] [] "stg-3"
+      discover third {} [event "C"] [] "stg-4"
+    newer.any (fun result => result.inFlight == some original &&
+      result.pending.map (·.basis.sectionHashes) == [[(modelKey, "C")]] &&
+      result.pending.map (·.basis.generationPins) == [["stg-4"]]) = true := by decide
 
 end Anechoic.Programmatic

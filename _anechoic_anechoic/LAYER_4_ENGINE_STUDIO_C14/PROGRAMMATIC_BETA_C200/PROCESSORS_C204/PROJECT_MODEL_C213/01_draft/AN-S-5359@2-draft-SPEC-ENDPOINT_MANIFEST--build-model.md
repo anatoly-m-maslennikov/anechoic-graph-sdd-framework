@@ -48,8 +48,9 @@ def entryContract := ModelCompiler.Contract.build_model
 /-
 Startup
 
-Engine Runtime opens the Project through its Project Manifest and
-installs the prebuilt Canonical Model during bootstrap.
+Engine Runtime opens the Project through its Project Manifest and uses
+the committed Model for Atom projection. It initializes the shipped
+Canonical Model only when the opened database lacks a Model.
 An admitted `build_model` call reads the Project's Active Model
 Manifests and Templates from `atom_processor.mrt_atoms`.
 
@@ -140,8 +141,9 @@ receipt. Canon settles that same row and its diagnostics before it replies.
   A `commit_outcome_unknown` error keeps its transaction ID and ends the
   invocation with the effects already confirmed.
 
-Both results use status `done` and may include warnings. Keep the commit
-receipt inside the Model Engine.
+Both results use status `done` and may include warnings. The Model Engine
+keeps the database receipt and sends its Model hash in the internal Runtime
+completion.
 
 The [typed Solution](../../../_SPEC/FORMAL_LEAN/policy-library/ModelCompilerSolution.lean)
 validates the build before publication. Preserve warnings on

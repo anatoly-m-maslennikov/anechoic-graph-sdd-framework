@@ -1,5 +1,5 @@
 import EndpointAdmission
-import OwnerHandoff
+import ServiceRouting
 
 namespace Anechoic.Programmatic.Endpoint.Stage1
 
@@ -21,18 +21,12 @@ def select_lifecycle_tool (runtime : RuntimeState) (access : PublicAccess) (regi
     (request : RequestedTool) (delegation : EndpointGrant) : Option SelectedTool :=
   selectAdmittedTool runtime access (lifecycle_registry registry) .canonical request delegation
 
-inductive LifecycleEvidence where
-  | ordered (call : LifecycleCall) (steps : List LifecycleStep) (settlement : LifecycleSettlement)
-  | batch (call : LifecycleBatch) (settlement : LifecycleBatchResult)
-  | unchanged (evidence : DraftNoopEvidence)
-
-def settle_lifecycle_tool (selected : SelectedTool) (response : ReceivedOwnerReply)
-    (evidence : LifecycleEvidence) : Option ReceivedOwnerReply :=
-  if selected.owner.owner != .atomLifecycle || !lifecycle_tool_names.contains selected.owner.name then none
-  else match evidence with
-    | .ordered call steps settlement => forwardLifecycleReply selected response call steps settlement
-    | .batch call settlement => forwardLifecycleBatchReply selected response call settlement
-    | .unchanged evidence => forwardDraftNoopReply selected response evidence
+/-- C218 settles its file operations. The gateway checks the scoped public reply. -/
+def settle_lifecycle_tool (selected : SelectedTool) (response : ReceivedOwnerReply) :
+    Option ReceivedOwnerReply :=
+  if selected.owner.owner == .atomLifecycle && lifecycle_tool_names.contains selected.owner.name then
+    validateOwnerReplyEnvelope selected response
+  else none
 
 #guard
   let stage1 := publicTools.filter admits_tool

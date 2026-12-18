@@ -43,11 +43,6 @@ def ExplicitError.database (failure : DatabaseFailure) (message : String) : Expl
 def ExplicitError.fields (error : ExplicitError) : Fault × String × String :=
   (error.fault, error.code, error.message)
 
-def partialBodyShape (spec : Contract) : Shape :=
-  if spec.owner == .atomLifecycle && spec.name == atom_lifecycle_create_update_atom.name then
-    lifecycleReceipt ["create", "edit", "move"]
-  else spec.output
-
 def canCarryFailedValue (spec : Contract) : Bool :=
   spec.owner == .workbench ||
     match spec.owner with
@@ -74,10 +69,10 @@ def acceptsReply (spec : Contract) (reply : Reply) : Bool :=
       else canCarryFailedValue spec && conforms 32 spec.output value &&
         validError branch error && validWorkbenchReplyBody spec kind (some value) (some error.fields)
     | .partiallySucceeded value error =>
-        (!branch.effects.contains .file || value.isSome) &&
-        !isCreationCleanupFailure spec error &&
-        value.all (conforms 32 (partialBodyShape spec)) && validError branch error &&
-        validWorkbenchReplyBody spec kind value (some error.fields)
+        validError branch error && !isCreationCleanupFailure spec error &&
+        (if spec.owner == .atomLifecycle then value.isNone
+         else (!branch.effects.contains .file || value.isSome) && value.all (conforms 32 spec.output) &&
+           validWorkbenchReplyBody spec kind value (some error.fields))
 
 private def databaseWitness : DatabaseFailureKind → DatabaseFailure
   | .database_unavailable => .database_unavailable ⟨"database", "storage"⟩
@@ -100,9 +95,9 @@ def shapeCase (spec : Contract) (branch : OutcomeCase) : Option Reply :=
   | .refused => diagnostic.map Reply.refused
   | .failed => (embedded.map fun (body, error) => Reply.failedWithValue body error) <|> diagnostic.map Reply.failed
   | .partiallySucceeded => (embedded.map fun (body, error) => Reply.partiallySucceeded (some body) error) <|>
-      (if branch.effects.contains .file then do
+      (if branch.effects.contains .file && spec.owner != .atomLifecycle then do
         let error ← diagnostic
-        let value ← witness 32 (partialBodyShape spec)
+        let value ← witness 32 spec.output
         some (.partiallySucceeded (some value) error)
       else diagnostic.map (Reply.partiallySucceeded none))
   | .unknown => diagnostic.map Reply.unknown

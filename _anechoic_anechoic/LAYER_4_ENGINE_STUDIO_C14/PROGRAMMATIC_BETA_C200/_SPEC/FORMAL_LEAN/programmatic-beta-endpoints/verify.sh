@@ -33,6 +33,7 @@ done
 
 "$lean" -DwarningAsError=true FormalActivationChecks.lean
 "$lean" -DwarningAsError=true RuntimeChildChecks.lean
+"$lean" -DwarningAsError=true FormalQueueChronologyChecks.lean
 
 python3 "$root/../policy-library/verify.py" "$lean" --report-dir "$scratch/contract-check"
 contract_modules="$scratch/contract-check/runs/baseline"

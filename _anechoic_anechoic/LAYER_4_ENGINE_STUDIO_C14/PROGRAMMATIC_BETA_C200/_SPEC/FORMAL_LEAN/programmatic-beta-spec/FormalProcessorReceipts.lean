@@ -257,7 +257,7 @@ example :
     let updated := discoverExample "stg-1" "changed" .model previous
     (updated.bind fun queue =>
       (discoverExample "stg-2" "changed" .model previous [] [] [] "templates" queue "physical-prose-edit").map
-        (fun result => result.pending.map (·.basis.generationPins))) = some [["stg-1"]] ∧
+        (fun result => result.pending.map (·.basis.generationPins))) = some [["stg-2"]] ∧
     (updated.bind fun queue =>
       (discoverExample "stg-3" "applied" .model previous [] [] [] "templates" (dispatchNext queue)).map
         retainedGenerationPins) = some ["stg-1", "stg-3"] := by decide

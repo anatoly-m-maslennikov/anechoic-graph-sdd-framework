@@ -169,6 +169,11 @@ def discoverFormalWork (installed : InstalledFramework) (staging : StagingReceip
   if !queueAdmits queue basis || current.any (fun row => row.key.atomId.isEmpty || row.hash.isEmpty) ||
       removalKeys.any (fun key => key.atomId.isEmpty) then throw "Formal discovery has an invalid basis"
   if trigger == .explicit then return enqueue queue basis trigger
+  if let some waiting := queue.pending.find? (·.trigger == .inputChange) then
+    if waiting.basis.sameInput basis then
+      let pending := queue.pending.map fun invocation =>
+        if invocation.id == waiting.id then { invocation with basis := basis } else invocation
+      return { queue with pending := pending }
   let priorWork := (previous.basis.bind BuildBasis.formalInputs).map (·.work)
   let hasDelta := !removalKeys.isEmpty || priorWork.any (fun prior => prior.dependencies != work.dependencies) ||
     current.any (fun row => !applied.any (fun old => old.key == row.key && old.hash == row.hash))
@@ -181,7 +186,9 @@ def discoverFormalWork (installed : InstalledFramework) (staging : StagingReceip
       record.basis.project == basis.project && record.basis.processor == basis.processor &&
         record.basis.formalInputs.isSome && record.outcome != .pending).map AttemptRecord.basis
   if (hasDelta || outstanding.any changedFrom) && latest.all changedFrom then
-    return { enqueue queue basis .inputChange with acceptedInputChanges := basis :: queue.acceptedInputChanges }
+    let pending := queue.pending.filter (·.trigger != .inputChange)
+    return { enqueue { queue with pending := pending } basis .inputChange with
+      acceptedInputChanges := basis :: queue.acceptedInputChanges }
   return queue
 
 def dispatchNext (queue : WorkQueue) : WorkQueue :=

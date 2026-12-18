@@ -38,3 +38,14 @@ private def test_request : McpRequest :=
     (fun _ => .terminal_unavailable) with
   | .error (.invalid_input "Invalid Project target") => true
   | _ => false
+
+#guard
+  let name := atom_lifecycle_change_atom_status.name
+  let requested := { test_request with name := name }
+  let public_result := statusChangeReference ⟨"AN-S-456", 3⟩
+  match _root_.mcp_call_tool test_target requested "exchange" "trace" (fun input =>
+      .received ⟨test_context, input.request.exchangeId,
+        .terminal ⟨.atomLifecycle, input.request.name, input.request.exchangeId,
+          ⟨"AN", "runtime-instance"⟩, .succeeded public_result⟩⟩) with
+  | .terminal response => (response.reply.payload.bind (fun payload => workbenchText payload "ref_id")) == some "AN-S-456@3"
+  | _ => false

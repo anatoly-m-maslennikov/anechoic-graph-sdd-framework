@@ -27,6 +27,7 @@ structure RuntimeState where
   databaseProvision : Option DatabaseProvisionCommit := none
   watcher : Option WatcherAdmission := none
   anechoicPin : Option String := none
+  startupModel : Option String := none
   publishedModel : Option String := none
   atomProjectionJob : Option Endpoint.AtomProjectionRequest := none
   publishedAtoms : Option String := none
@@ -49,7 +50,7 @@ structure RuntimeState where
 def RuntimeState.matchesForeground (state : RuntimeState) (receipt : ForegroundReceipt) : Bool :=
   state.stage == .anechoicRunning && state.config.any (fun boot =>
     receipt.scope == boot.scope && receipt.publisher == .atomProjection &&
-      receipt.frameworkVersion == boot.frameworkVersion && receipt.model == boot.shippedModel &&
+      receipt.frameworkVersion == boot.frameworkVersion && receipt.model == state.startupModel.getD boot.shippedModel &&
       state.bootstrapManifest == some receipt.manifest &&
       state.foregroundPin == some receipt.anechoicGeneration && !receipt.publication.isEmpty)
 
@@ -66,7 +67,7 @@ def RuntimeState.implementationRunning (state : RuntimeState) : Bool := state.im
 def RuntimeState.activeModel (state : RuntimeState) : Option String :=
   match state.activeBasis with
   | some basis => some basis.model
-  | none => state.config.map BootInput.shippedModel
+  | none => state.startupModel.orElse fun _ => state.config.map BootInput.shippedModel
 
 /-- Atom projection follows C213's committed Model even if a later formal builder fails. -/
 def RuntimeState.projectionModel (state : RuntimeState) : Option String :=
@@ -189,7 +190,8 @@ def beginFormal (state : RuntimeState) (input : FormalInput)
     basis.input.hashes.templates == input.hashes.templates)
   let compatible := match build with
     | .modelNext _ => true
-    | .structureNext _ model => admittedQueuedGeneration.isSome && active.any (·.model == model)
+    | .structureNext _ model => admittedQueuedGeneration.isSome &&
+      (active.any (·.model == model) || (state.activeBasis.isNone && state.projectionModel == some model))
     | .architectureNext _ model structurePin => admittedQueuedGeneration.isSome &&
         active.any (fun basis => basis.model == model && basis.structurePin == structurePin &&
           basis.input.hashes.componentIdentities == input.hashes.componentIdentities)

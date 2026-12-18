@@ -69,15 +69,23 @@ private def settle (admitted : Admission plan) (store : Store) (trace : String)
     ⟨{ execution with reply := { execution.reply with
       errors := execution.reply.errors ++ errors.to_list.map record_error } }, none⟩
 
+def execute_observed (admitted : Admission plan) (store : Store) (trace : String)
+    (run : Unit → Execution Error Warning Access × Evidence)
+    (classify_error : Error → String × Bool)
+    (diagnostics : Report Error Warning → List Diagnostic)
+    (record_error : CallError Failure → Error) : Completion Error Warning × Option Evidence :=
+  if store.matches admitted.attempt then
+    let (execution, evidence) := run ()
+    (settle admitted store trace execution classify_error diagnostics record_error, some evidence)
+  else
+    (⟨⟨⟨[record_error (.invalid_input "The Canon attempt belongs to a different database")], []⟩,
+      [.db "canon.ops_canon_attempts" .rw]⟩, none⟩, none)
+
 def execute (admitted : Admission plan) (store : Store) (trace : String)
     (run : Unit → Execution Error Warning Access)
     (classify_error : Error → String × Bool)
     (diagnostics : Report Error Warning → List Diagnostic)
     (record_error : CallError Failure → Error) : Completion Error Warning :=
-  if store.matches admitted.attempt then
-    settle admitted store trace (run ()) classify_error diagnostics record_error
-  else
-    ⟨⟨⟨[record_error (.invalid_input "The Canon attempt belongs to a different database")], []⟩,
-      [.db "canon.ops_canon_attempts" .rw]⟩, none⟩
+  (execute_observed admitted store trace (fun _ => (run (), ())) classify_error diagnostics record_error).1
 
 end Anechoic.CanonBuildRun

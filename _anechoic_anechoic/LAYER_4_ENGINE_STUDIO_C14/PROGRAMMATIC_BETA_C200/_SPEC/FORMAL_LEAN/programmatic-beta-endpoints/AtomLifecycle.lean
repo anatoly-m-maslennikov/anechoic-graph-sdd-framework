@@ -23,6 +23,14 @@ def authoredAtom : Shape := .record
   [("atom_id", .text), ("ref_id", .text), ("status", .text), ("version", .range 1 18446744073709551615),
    ("updated_at", .text), ("filename", .text), ("path", .text), ("header", .text), ("content", .text)] []
 
+def authoredAtomResult : Shape := .record [("source", authoredAtom)] []
+
+def changedAtomStatusResult : Shape := .record [("ref_id", .text)] []
+
+/-- The argument is the revision read back after applying the requested status change. -/
+def statusChangeReference (saved : AtomRef) : Value :=
+  .object [("ref_id", .text s!"{saved.atomId}@{saved.version}")]
+
 inductive AuthoringMode where
   | create | revise (source : SourceSelector) | copy (source : SourceSelector) | edit (source : AtomRef)
   deriving DecidableEq, Repr
@@ -49,13 +57,13 @@ def editedUpdatedAt (contentChanged : Bool) (previous proposed : String) : Strin
 def atom_lifecycle_create_update_atom : Contract :=
   contract .atomLifecycle "atom_lifecycle_create_update_atom" .atomLifecycle .internal
     [.component .apiBackend, .component .engineRuntime] createAtomInput
-    (.record [("source", authoredAtom), ("receipt", lifecycleReceipt ["create", "edit", "move"] true)] [])
+    authoredAtomResult
     (lifecycleFileCases true)
 
 def atom_lifecycle_change_atom_status : Contract :=
   contract .atomLifecycle "atom_lifecycle_change_atom_status" .atomLifecycle .internal
     [.component .apiBackend, .component .engineRuntime] changeAtomInput
-    (lifecycleReceipt ["edit", "move"]) (lifecycleFileCases true)
+    changedAtomStatusResult (lifecycleFileCases true)
 
 def atomLifecycleEndpoints : List Contract :=
   [atom_lifecycle_create_update_atom, atom_lifecycle_change_atom_status]

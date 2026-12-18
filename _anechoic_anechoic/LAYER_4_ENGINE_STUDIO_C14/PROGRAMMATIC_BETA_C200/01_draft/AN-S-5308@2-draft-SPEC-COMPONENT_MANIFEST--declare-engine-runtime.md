@@ -43,7 +43,8 @@ Start Engine Runtime with no Project or database arguments.
 
 Start the shared services. Admit each enabled Project through its
 Project Manifest. Open each admitted Project database, creating it
-when needed, before publishing the bootstrap Model. API Backend reads Project readiness through
+when needed. Use the committed Model or initialize the shipped Model if absent.
+API Backend reads Project readiness through
 `project_readiness` after Atom and Relation Projection commits the
 first queryable Atoms. Return one explicit error for a failed invocation.
 

@@ -53,7 +53,8 @@ A one-shot worker uses that request and returns the Tool outcome to its caller.
 
 Resolve the requested move in the admitted Model. A refused move ends
 before any write. Use the Model decision to plan the revision and any
-related file effects. Check the observed effects before replying.
+related file effects. Check the observed effects before replying. Return
+statusChangeReference for the requested revision after it is saved.
 -/
 
 open Anechoic.Model Anechoic.RelationModel
@@ -61,12 +62,14 @@ open Anechoic.Model Anechoic.RelationModel
 @[solution_function]
 def atom_lifecycle_change_atom_status (role to_status : String) (entity : ModelEntity)
     (source : AtomRevision) (before candidate : Lean.Json) (population : List LifecyclePopulationEntry)
-    (validate_formal : Lean.Json → Except String Unit) (replacement_links : List (String × Nat)) :
-    Except FormalSpec.Api.Failure (LifecycleTransition × List Step) := do
+    (validate_formal : Lean.Json → Except String Unit) (replacement_links : List (String × Nat))
+    (apply_and_read : LifecycleTransition → List Step → Except FormalSpec.Api.Failure AtomPolicy.AtomRef) :
+    Except FormalSpec.Api.Failure Value := do
   let move ← AtomLifecycle.Solution.resolve_status_move role source.status to_status
   (validate_lifecycle_transition move entity candidate before source population validate_formal replacement_links)
     |>.mapError (fun diagnostic => ⟨"invalid_input", diagnostic⟩)
   let some entry := toolEntries.find? (fun candidate => candidate.identity == entryIdentity)
     | throw ⟨"internal_error", "The Endpoint has no registered Solution."⟩
-  return (move, entry.solution)
+  let saved ← apply_and_read move entry.solution
+  return statusChangeReference saved
 ```

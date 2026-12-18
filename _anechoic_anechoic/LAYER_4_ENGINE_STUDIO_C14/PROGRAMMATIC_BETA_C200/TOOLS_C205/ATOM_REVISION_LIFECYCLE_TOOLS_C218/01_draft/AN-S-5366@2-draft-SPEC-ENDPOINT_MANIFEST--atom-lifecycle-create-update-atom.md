@@ -50,10 +50,13 @@ before replying.
 open Anechoic.Model
 
 @[solution_function]
-def atom_lifecycle_create_update_atom (entity : ModelEntity) (mode : AuthoringMode) :
-    Except FormalSpec.Api.Failure (AuthoringMode × CompiledEntity × List Step) := do
+def atom_lifecycle_create_update_atom (entity : ModelEntity) (mode : AuthoringMode)
+    (apply_and_read : AuthoringMode → CompiledEntity → List Step →
+      Except FormalSpec.Api.Failure { value // conforms 32 authoredAtom value }) :
+    Except FormalSpec.Api.Failure Value := do
   let schema ← (validate_model_entity entity).mapError fun diagnostic => ⟨"invalid_model_entity", diagnostic⟩
   let some entry := toolEntries.find? (fun candidate => candidate.identity == entryIdentity)
     | throw ⟨"internal_error", "The Endpoint has no registered Solution."⟩
-  return (mode, schema, entry.solution)
+  let saved ← apply_and_read mode schema entry.solution
+  return .object [("source", saved.val)]
 ```
