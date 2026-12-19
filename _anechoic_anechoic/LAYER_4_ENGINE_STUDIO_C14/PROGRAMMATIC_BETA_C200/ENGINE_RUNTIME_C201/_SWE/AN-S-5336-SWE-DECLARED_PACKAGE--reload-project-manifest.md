@@ -27,10 +27,10 @@ Accept committed Project Manifest settings for the serving Project.
 import C201
 
 open FormalSpec Anechoic.Programmatic
-open Anechoic.Programmatic.Endpoint (EntryIdentity)
+open Anechoic.Programmatic.Endpoint (EndpointIdentity)
 open Anechoic.Programmatic.RuntimeManifestReload
 
-def entryIdentity : EntryIdentity := ⟨.engineRuntime, "reload_project_manifest", .endpoint⟩
+def endpoint_identity : EndpointIdentity := ⟨.engineRuntime, "reload_project_manifest"⟩
 def endpoint_id : String := "EP16"
 ```
 

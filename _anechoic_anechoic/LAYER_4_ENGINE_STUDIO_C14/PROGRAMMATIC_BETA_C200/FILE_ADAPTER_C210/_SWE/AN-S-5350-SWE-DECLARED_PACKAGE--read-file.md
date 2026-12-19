@@ -29,7 +29,7 @@ import C210
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 open Anechoic.LocalFiles
 
-def entryIdentity : EntryIdentity := ⟨.fileAdapter, "read_file", .endpoint⟩
+def endpoint_identity : EndpointIdentity := ⟨.fileAdapter, "read_file"⟩
 def endpoint_id : String := "EP21"
 ```
 

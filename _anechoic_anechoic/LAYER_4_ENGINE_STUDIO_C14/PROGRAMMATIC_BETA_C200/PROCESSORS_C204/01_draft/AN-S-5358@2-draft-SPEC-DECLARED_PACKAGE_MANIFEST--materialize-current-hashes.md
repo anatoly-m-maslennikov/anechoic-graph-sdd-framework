@@ -29,7 +29,7 @@ import ErrorPolicy
 
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 
-def entryIdentity : EntryIdentity := ⟨.processors, "materialize_current_hashes", .endpoint⟩
+def endpoint_identity : EndpointIdentity := ⟨.processors, "materialize_current_hashes"⟩
 ```
 
 ## Formal Contract
@@ -42,5 +42,5 @@ def entryContract : Contract := materialize_current_hashes
 
 ```lean
 def entrySolution : Option (List Step) :=
-  (processorEntries.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
+  (processorEntries.find? (fun candidate => candidate.identity == endpoint_identity)).map (·.solution)
 ```

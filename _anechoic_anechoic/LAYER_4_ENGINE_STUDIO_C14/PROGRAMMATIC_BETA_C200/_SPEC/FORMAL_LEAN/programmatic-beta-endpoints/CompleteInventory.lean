@@ -6,7 +6,7 @@ import ConsoleEntries
 namespace Anechoic.Programmatic.Endpoint
 
 def apiGroup (name purpose : String) (members : List EndpointDeclaration) : ApiGroupManifest :=
-  ⟨⟨.workbench, name, .apiGroup⟩, purpose, members.map (·.declaration)⟩
+  ⟨.workbench, name, purpose, members.map (·.declaration)⟩
 
 def consoleGroups : List ApiGroupManifest := [
   apiGroup "queries" "Run and inspect SQL and its Results." consoleQueryEntries,
@@ -22,7 +22,7 @@ def endpointDeclarations : List EndpointDeclaration :=
 structure AuthoredEndpointManifest where
   source : String
   carrier_owner : String
-  entry : EntryIdentity
+  entry : EndpointIdentity
 
 def checkAuthoredEndpointManifests (manifests : List AuthoredEndpointManifest)
     (complete : Bool := true) : Except String Unit := do
@@ -30,7 +30,7 @@ def checkAuthoredEndpointManifests (manifests : List AuthoredEndpointManifest)
   unless carriers == carriers.eraseDups do
     throw "A Declared Package must name exactly one Endpoint"
   let expected := endpointDeclarations.map (·.identity) ++ (components.flatMap seedEntries).map (·.identity)
-  let mut seen : List EntryIdentity := []
+  let mut seen : List EndpointIdentity := []
   for manifest in manifests do
     let entry := manifest.entry
     unless (identity entry.owner).id == manifest.carrier_owner do
@@ -55,11 +55,10 @@ def componentInventory (component : Component) : SpecInventory :=
     if component == .workbench then consoleGroups else [], seedEntries component⟩
 
 def identityKeys (inventory : SpecInventory) : List (Component × String) :=
-  let keys := inventory.direct.map (·.identity) ++ inventory.groups.map (·.identity) ++
-    inventory.seeds.map (·.identity) ++
-    inventory.groups.flatMap (·.members.map fun contract =>
-      ⟨contract.owner, contract.name, EntryKind.endpoint⟩)
-  keys.map fun id => (id.owner, id.name)
+  let declared := inventory.direct.map (·.identity) ++ inventory.seeds.map (·.identity)
+  (declared.map fun id => (id.owner, id.name)) ++
+    (inventory.groups.map fun group => (group.owner, group.name)) ++
+    inventory.groups.flatMap (·.members.map fun contract => (contract.owner, contract.name))
 
 def isComplete (inventory : SpecInventory) : Bool :=
   let component := inventory.component.component
@@ -73,11 +72,11 @@ def isComplete (inventory : SpecInventory) : Bool :=
     identityKeys inventory == (identityKeys inventory).eraseDups &&
     direct.length + inventory.groups.length + inventory.seeds.length <= 15 &&
     inventory.groups.all (fun group =>
-      group.identity.owner == component && group.identity.kind == .apiGroup &&
-      !group.identity.name.isEmpty && !group.purpose.isEmpty &&
+      group.owner == component &&
+      !group.name.isEmpty && !group.purpose.isEmpty &&
       !group.members.isEmpty && group.members.length <= 15 && !group.solution.isEmpty) &&
     inventory.seeds.all (fun seed =>
-      seed.identity.owner == component && seed.identity.kind == .seed &&
+      seed.identity.owner == component &&
       !seed.identity.name.isEmpty && !seed.purpose.isEmpty && !seed.solution.isEmpty)
 
 def checkCompleteInventory : IO Unit := do
@@ -91,7 +90,7 @@ def checkCompleteInventory : IO Unit := do
     let inventory := componentInventory component
     unless isComplete inventory do
       throw (IO.userError s!"Incomplete inventory for {displayName component}")
-    IO.println s!"{displayName component}: {inventory.direct.length} direct, {inventory.groups.map (fun group => (group.identity.name, group.members.length))}, {inventory.seeds.length} Seed"
+    IO.println s!"{displayName component}: {inventory.direct.length} direct, {inventory.groups.map (fun group => (group.name, group.members.length))}, {inventory.seeds.length} Seed"
   IO.println s!"{components.length} Component identities, {declared.length} Endpoint declarations, {consoleGroups.length} API groups, {(components.flatMap seedEntries).length} Seed."
 
 example :

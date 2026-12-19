@@ -72,7 +72,7 @@ structure EndpointDeclaration where
   solution : List Step
   deriving BEq, Repr
 
-def EndpointDeclaration.identity (entry : EndpointDeclaration) : EntryIdentity :=
-  ⟨entry.declaration.owner, entry.declaration.name, .endpoint⟩
+def EndpointDeclaration.identity (entry : EndpointDeclaration) : EndpointIdentity :=
+  ⟨entry.declaration.owner, entry.declaration.name⟩
 
 end Anechoic.Programmatic.Endpoint

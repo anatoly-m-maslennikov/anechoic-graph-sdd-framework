@@ -31,7 +31,7 @@ import ErrorPolicy
 
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 
-def entryIdentity : EntryIdentity := ⟨.implementationLoader, "load_implementation", .endpoint⟩
+def endpoint_identity : EndpointIdentity := ⟨.implementationLoader, "load_implementation"⟩
 ```
 
 ## Formal Contract
@@ -51,5 +51,5 @@ namespace ImplementationLoader.load_implementation
 end ImplementationLoader.load_implementation
 
 def entrySolution : Option (List Step) :=
-  ((admittedComponentInventory .implementationLoader).direct.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
+  ((admittedComponentInventory .implementationLoader).direct.find? (fun candidate => candidate.identity == endpoint_identity)).map (·.solution)
 ```

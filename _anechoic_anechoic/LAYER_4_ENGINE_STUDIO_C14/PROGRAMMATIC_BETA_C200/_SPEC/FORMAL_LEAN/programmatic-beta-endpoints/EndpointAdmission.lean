@@ -50,13 +50,13 @@ def admittedComponentInventory (component : Component) : SpecInventory :=
       let members := (group.members.filter isAdmittedEndpoint).map endpointContract
       if members.isEmpty then none else some { group with members := members } }
 
-def selectedEndpoints (selected : List EntryIdentity) : List Contract :=
+def selectedEndpoints (selected : List EndpointIdentity) : List Contract :=
   (endpointDeclarations.filter (fun entry => selected.contains entry.identity)).map
     (fun entry => (admittedEntry entry).declaration)
 
-def selectedComponentInventory (selected : List EntryIdentity) (component : Component) : SpecInventory :=
+def selectedComponentInventory (selected : List EndpointIdentity) (component : Component) : SpecInventory :=
   let all := componentInventory component
-  let includes := fun (spec : Contract) => selected.contains ⟨spec.owner, spec.name, .endpoint⟩
+  let includes := fun (spec : Contract) => selected.contains ⟨spec.owner, spec.name⟩
   { all with
     component := { all.component with direct := (all.component.direct.filter includes).map endpointContract }
     direct := (all.direct.filter (fun entry => selected.contains entry.identity)).map admittedEntry
@@ -149,7 +149,7 @@ def validateOwnerReply (selected : SelectedTool) (reply : ReceivedOwnerReply) :
 
 example : admittedEndpoints.length = 53 ∧ deferredEndpoints.length = 32 ∧
     (components.flatMap (fun c => (admittedComponentInventory c).seeds)).length = 1 := by decide
-example : (admittedComponentInventory .workbench).groups.map (·.identity.name) =
+example : (admittedComponentInventory .workbench).groups.map (·.name) =
     ["queries", "workspaces"] := by decide
 example : directPaths.eraseDups.length = directPaths.length ∧
     directPaths.contains ("status", "iwe_console_status") ∧

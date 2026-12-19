@@ -29,7 +29,7 @@ import ErrorPolicy
 
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 
-def entryIdentity : EntryIdentity := ⟨.apiBackend, "project_selection", .endpoint⟩
+def endpoint_identity : EndpointIdentity := ⟨.apiBackend, "project_selection"⟩
 ```
 
 ## Formal Contract
@@ -42,5 +42,5 @@ def entryContract : Contract := project_selection
 
 ```lean
 def entrySolution : Option (List Step) :=
-  (backendEntries.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
+  (backendEntries.find? (fun candidate => candidate.identity == endpoint_identity)).map (·.solution)
 ```

@@ -28,10 +28,10 @@ owner confirms shutdown of that Runtime and its watcher.
 import C201
 
 open FormalSpec Anechoic.Programmatic
-open Anechoic.Programmatic.Endpoint (EntryIdentity)
+open Anechoic.Programmatic.Endpoint (EndpointIdentity)
 open Anechoic.Programmatic.RuntimeStop
 
-def entryIdentity : EntryIdentity := ⟨.engineRuntime, "stop_project", .endpoint⟩
+def endpoint_identity : EndpointIdentity := ⟨.engineRuntime, "stop_project"⟩
 def endpoint_id : String := "EP12"
 ```
 

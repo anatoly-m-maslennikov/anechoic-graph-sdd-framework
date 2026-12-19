@@ -27,10 +27,10 @@ Bind an enabled Project to its admitted Runtime using the settings and Manifest 
 import C201
 
 open FormalSpec Anechoic.Programmatic
-open Anechoic.Programmatic.Endpoint (EntryIdentity)
+open Anechoic.Programmatic.Endpoint (EndpointIdentity)
 open Anechoic.Programmatic.RuntimeProjectAdmission
 
-def entryIdentity : EntryIdentity := ⟨.engineRuntime, "admit_project", .endpoint⟩
+def endpoint_identity : EndpointIdentity := ⟨.engineRuntime, "admit_project"⟩
 def endpoint_id : String := "EP10"
 ```
 

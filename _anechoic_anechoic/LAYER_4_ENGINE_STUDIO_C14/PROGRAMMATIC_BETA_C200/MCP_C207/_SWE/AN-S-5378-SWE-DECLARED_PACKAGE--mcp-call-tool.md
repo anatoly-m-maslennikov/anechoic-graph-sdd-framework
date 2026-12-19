@@ -29,7 +29,7 @@ import C207
 open FormalSpec Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 open Anechoic.Programmatic.Endpoint.Stage1
 
-def entryIdentity : EntryIdentity := ⟨.mcp, "mcp_call_tool", .endpoint⟩
+def endpoint_identity : EndpointIdentity := ⟨.mcp, "mcp_call_tool"⟩
 def endpoint_id : String := "EP35"
 ```
 

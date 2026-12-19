@@ -30,7 +30,7 @@ import C204
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 open Anechoic.Foreground Anechoic.SchemaInstallation
 
-def entryIdentity : EntryIdentity := ⟨.processors, "prepare_schema", .endpoint⟩
+def endpoint_identity : EndpointIdentity := ⟨.processors, "prepare_schema"⟩
 def endpoint_id : String := "EP24"
 ```
 

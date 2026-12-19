@@ -98,7 +98,7 @@ def rule_libraries(traits, policies):
 
 
 ENDPOINT_MARKER = re.compile(r"^[ \t]*@\[[^\]\n]*\bendpoint\b", re.M)
-ENDPOINT_IDENTITY = re.compile(r"^def entryIdentity\s*:\s*EntryIdentity\s*:=\s*(.+)\Z", re.M | re.S)
+ENDPOINT_IDENTITY = re.compile(r"^def endpoint_identity\s*:\s*EndpointIdentity\s*:=\s*(.+)\Z", re.M | re.S)
 ENDPOINT_CARRIER = re.compile(r"^  (?:component|IS_CONTAINED_BY): (C[0-9]+)[ \t]*$", re.M)
 ATOM_ID = re.compile(r"\b[A-Z][A-Z0-9]*-[A-Z][A-Z0-9]*-\d+\b")
 SOLUTION_IMPORTS = re.compile(
@@ -125,9 +125,9 @@ def authored_endpoint_records(*, active_only=False):
         source = atom.read_text()
         carrier = ENDPOINT_CARRIER.findall(source.partition("\n---\n")[0])
         identity = lean_section(atom, "Formal Identity").strip()
-        declaration = ENDPOINT_IDENTITY.search(identity.split("\ndef endpoint_id", 1)[0].rstrip())
+        declaration = ENDPOINT_IDENTITY.search(identity.split("\ndef endpoint_id ", 1)[0].rstrip())
         if len(carrier) != 1 or declaration is None:
-            raise ValueError(f"{atom}: expected one entryIdentity and one carrier owner")
+            raise ValueError(f"{atom}: expected one endpoint_identity and one carrier owner")
         if "-DECLARED_PACKAGE--" in atom.name:
             endpoint_ids = re.findall(r'^def endpoint_id : String := "(EP[0-9]+)"$', identity, re.M)
             if len(endpoint_ids) != 1 or endpoint_ids[0] in ids:

@@ -29,7 +29,7 @@ import C202
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 open Anechoic.LocalDatabase Anechoic.DbServer.Solution
 
-def entryIdentity : EntryIdentity := ⟨.dbServer, "open_database", .endpoint⟩
+def endpoint_identity : EndpointIdentity := ⟨.dbServer, "open_database"⟩
 def endpoint_id : String := "EP2"
 ```
 

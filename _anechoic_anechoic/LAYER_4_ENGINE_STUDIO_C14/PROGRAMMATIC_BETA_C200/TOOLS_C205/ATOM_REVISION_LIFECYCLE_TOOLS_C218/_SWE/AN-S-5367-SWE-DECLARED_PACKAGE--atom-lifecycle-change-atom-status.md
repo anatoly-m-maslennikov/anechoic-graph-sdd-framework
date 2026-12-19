@@ -29,7 +29,7 @@ import C218
 
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 
-def entryIdentity : EntryIdentity := ⟨.atomLifecycle, "atom_lifecycle_change_atom_status", .endpoint⟩
+def endpoint_identity : EndpointIdentity := ⟨.atomLifecycle, "atom_lifecycle_change_atom_status"⟩
 def endpoint_id : String := "EP30"
 ```
 
@@ -55,7 +55,7 @@ def atom_lifecycle_change_atom_status (ports : StatusPorts Contract.atom_lifecyc
     (request : Contract.atom_lifecycle_change_atom_status.input.parameters) : Contract.atom_lifecycle_change_atom_status.output := settle do
   let basis ← (ports.read_basis request).mapError Subtype.val
   let move ← validate_status_request request.val basis
-  let some entry := toolEntries.find? (fun candidate => candidate.identity == entryIdentity)
+  let some entry := toolEntries.find? (fun candidate => candidate.identity == endpoint_identity)
     | throw missing_status_solution
   let saved ← ports.apply_and_read request move entry.solution
   return status_reply saved

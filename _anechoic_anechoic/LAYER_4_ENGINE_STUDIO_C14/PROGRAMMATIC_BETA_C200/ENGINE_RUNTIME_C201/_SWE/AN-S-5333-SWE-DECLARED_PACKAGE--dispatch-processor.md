@@ -28,10 +28,10 @@ same attempt when its acceptance is unknown.
 import C201
 
 open FormalSpec Anechoic.Programmatic
-open Anechoic.Programmatic.Endpoint (EntryIdentity)
+open Anechoic.Programmatic.Endpoint (EndpointIdentity)
 open Anechoic.Programmatic.RuntimeFormalDispatch
 
-def entryIdentity : EntryIdentity := ⟨.engineRuntime, "dispatch_processor", .endpoint⟩
+def endpoint_identity : EndpointIdentity := ⟨.engineRuntime, "dispatch_processor"⟩
 def endpoint_id : String := "EP14"
 ```
 

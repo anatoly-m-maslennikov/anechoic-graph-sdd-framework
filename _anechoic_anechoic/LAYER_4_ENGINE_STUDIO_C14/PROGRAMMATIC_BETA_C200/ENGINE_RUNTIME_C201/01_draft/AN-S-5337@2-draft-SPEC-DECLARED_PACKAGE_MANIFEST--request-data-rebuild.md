@@ -29,7 +29,7 @@ import ErrorPolicy
 
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 
-def entryIdentity : EntryIdentity := ⟨.engineRuntime, "request_data_rebuild", .endpoint⟩
+def endpoint_identity : EndpointIdentity := ⟨.engineRuntime, "request_data_rebuild"⟩
 ```
 
 ## Formal Contract
@@ -42,5 +42,5 @@ def entryContract : Contract := request_data_rebuild
 
 ```lean
 def entrySolution : Option (List Step) :=
-  (runtimeEntries.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
+  (runtimeEntries.find? (fun candidate => candidate.identity == endpoint_identity)).map (·.solution)
 ```

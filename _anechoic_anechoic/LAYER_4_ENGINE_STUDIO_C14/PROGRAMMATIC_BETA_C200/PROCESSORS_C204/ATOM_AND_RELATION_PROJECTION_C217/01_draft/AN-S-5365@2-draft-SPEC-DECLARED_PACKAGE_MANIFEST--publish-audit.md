@@ -29,7 +29,7 @@ import ErrorPolicy
 
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 
-def entryIdentity : EntryIdentity := ⟨.atomProjection, "publish_audit", .endpoint⟩
+def endpoint_identity : EndpointIdentity := ⟨.atomProjection, "publish_audit"⟩
 ```
 
 ## Formal Contract
@@ -42,5 +42,5 @@ def entryContract : Contract := publish_audit
 
 ```lean
 def entrySolution : Option (List Step) :=
-  (processorEntries.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
+  (processorEntries.find? (fun candidate => candidate.identity == endpoint_identity)).map (·.solution)
 ```

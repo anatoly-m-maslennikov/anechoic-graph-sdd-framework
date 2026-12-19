@@ -140,7 +140,6 @@ check_entry_manifest() {
     signature_binder=
     contract_args=
     solution_type=
-    identity_kind=endpoint
     case "$entry_kind" in
         canon_builder)
             signature_binder='(binding : FormalSpec.Api.IpcBinding)'
@@ -153,7 +152,6 @@ check_entry_manifest() {
             solution_type="Anechoic.LocalDatabase.SolutionSignature.$6"
             ;;
         foreground_endpoint|bootstrap_seed)
-            if [ "$entry_kind" = bootstrap_seed ]; then identity_kind=seed; fi
             signature_binder='(binding : FormalSpec.Api.IpcBinding)'
             contract_args=binding
             solution_type="$6"
@@ -191,13 +189,13 @@ check_entry_manifest() {
                 cat <<EOF
 
 def entrySolution := @_root_.$5
-example : entryIdentity = ⟨.$4, "$5", .${identity_kind}⟩ := rfl
+example : endpoint_identity = ⟨.$4, "$5"⟩ := rfl
 def expectedSolutionType $signature_binder :=
   $solution_type ($contract_name $contract_args)
 EOF
                 printf '%s\n' 'run_cmd FormalSpec.check_exact_solution_type `entrySolution `expectedSolutionType'
             fi
-            printf '\n%s\n' 'run_cmd FormalSpec.check_endpoint_solutions (some [entryIdentity.name])'
+            printf '\n%s\n' 'run_cmd FormalSpec.check_endpoint_solutions (some [endpoint_identity.name])'
         else
             if [ -n "$solution_type" ]; then
                 printf 'Missing required Solution declaration in %s\n' "$entry_source" >&2
@@ -234,7 +232,7 @@ EOF
 def $5 : Nat := 42
 def entrySolution := @_root_.$5
 def expectedSolutionType := $solution_type $contract_name
-run_cmd FormalSpec.check_endpoint_solutions (some [entryIdentity.name])
+run_cmd FormalSpec.check_endpoint_solutions (some [endpoint_identity.name])
 EOF
             printf '%s\n' 'run_cmd FormalSpec.check_exact_solution_type `entrySolution `expectedSolutionType'
         } > "$scratch/wrong_$entry_module.lean"

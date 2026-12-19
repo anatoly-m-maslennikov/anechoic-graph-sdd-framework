@@ -29,7 +29,7 @@ import ErrorPolicy
 
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 
-def entryIdentity : EntryIdentity := ⟨.workbench, "view_save_sql", .endpoint⟩
+def endpoint_identity : EndpointIdentity := ⟨.workbench, "view_save_sql"⟩
 ```
 
 ## Formal Contract
@@ -42,5 +42,5 @@ def entryContract : Contract := viewSaveSql
 
 ```lean
 def entrySolution : Option (List Step) :=
-  (consoleSavedEntries.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
+  (consoleSavedEntries.find? (fun candidate => candidate.identity == endpoint_identity)).map (·.solution)
 ```

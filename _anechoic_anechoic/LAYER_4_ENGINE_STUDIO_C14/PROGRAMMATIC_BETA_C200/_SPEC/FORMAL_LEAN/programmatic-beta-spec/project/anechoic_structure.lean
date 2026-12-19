@@ -108,14 +108,9 @@ namespace Anechoic.Programmatic.Endpoint
 
 open Anechoic.Programmatic
 
-inductive EntryKind where
-  | endpoint | apiGroup | seed
-  deriving DecidableEq, Repr
-
-structure EntryIdentity where
+structure EndpointIdentity where
   owner : Component
   name : String
-  kind : EntryKind
   deriving DecidableEq, Repr
 
 end Anechoic.Programmatic.Endpoint

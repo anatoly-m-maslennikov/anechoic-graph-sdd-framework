@@ -29,7 +29,7 @@ import ErrorPolicy
 
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 
-def entryIdentity : EntryIdentity := ⟨.implementationAnalysis, "check_spec_bind", .endpoint⟩
+def endpoint_identity : EndpointIdentity := ⟨.implementationAnalysis, "check_spec_bind"⟩
 ```
 
 ## Formal Contract
@@ -42,5 +42,5 @@ def entryContract : Contract := check_spec_bind
 
 ```lean
 def entrySolution : Option (List Step) :=
-  (processorEntries.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
+  (processorEntries.find? (fun candidate => candidate.identity == endpoint_identity)).map (·.solution)
 ```

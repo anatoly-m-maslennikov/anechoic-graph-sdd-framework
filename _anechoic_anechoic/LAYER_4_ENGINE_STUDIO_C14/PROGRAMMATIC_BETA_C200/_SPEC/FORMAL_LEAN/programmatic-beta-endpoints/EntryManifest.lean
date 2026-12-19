@@ -3,7 +3,8 @@ import ComponentContracts
 namespace Anechoic.Programmatic.Endpoint
 
 structure ApiGroupManifest where
-  identity : EntryIdentity
+  owner : Component
+  name : String
   purpose : String
   members : List Contract
   deriving BEq, Repr
@@ -18,14 +19,14 @@ structure SeedContract where
   deriving BEq, Repr
 
 structure SeedManifest where
-  identity : EntryIdentity
+  identity : EndpointIdentity
   purpose : String
   consumer : Component
   solution : List Step
   deriving BEq, Repr
 
 def bootstrapModelSeed : SeedManifest :=
-  ⟨⟨.projectModel, "bootstrap_model", .seed⟩,
+  ⟨⟨.projectModel, "bootstrap_model"⟩,
    "Supply the default Model for the first usable Project generation.",
    .engineRuntime, [.checkAdmittedGrant, .loadShippedModel, .checkReceipts]⟩
 

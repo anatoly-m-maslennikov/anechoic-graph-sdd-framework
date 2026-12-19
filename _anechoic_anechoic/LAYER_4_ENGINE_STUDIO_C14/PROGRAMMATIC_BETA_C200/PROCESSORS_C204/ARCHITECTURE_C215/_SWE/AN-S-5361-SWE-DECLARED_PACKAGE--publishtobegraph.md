@@ -29,7 +29,7 @@ import C215
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 open FormalSpec.Api CanonBuilder FormalSpecBuilder
 
-def entryIdentity : EntryIdentity := ⟨.architecture, "publishToBeGraph", .endpoint⟩
+def endpoint_identity : EndpointIdentity := ⟨.architecture, "publishToBeGraph"⟩
 def endpoint_id : String := "EP27"
 ```
 

@@ -30,7 +30,7 @@ import CanonModelEndpoint
 
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 
-def entryIdentity : EntryIdentity := ⟨.projectModel, "build_model", .endpoint⟩
+def endpoint_identity : EndpointIdentity := ⟨.projectModel, "build_model"⟩
 def endpoint_id : String := "EP25"
 ```
 

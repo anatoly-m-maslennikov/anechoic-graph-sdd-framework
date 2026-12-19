@@ -27,10 +27,10 @@ Give an admitted Loader the existing Project watcher and the roots in its subscr
 import C201
 
 open FormalSpec Anechoic.Programmatic
-open Anechoic.Programmatic.Endpoint (EntryIdentity)
+open Anechoic.Programmatic.Endpoint (EndpointIdentity)
 open Anechoic.Programmatic.RuntimeWatcher
 
-def entryIdentity : EntryIdentity := ⟨.engineRuntime, "attach_shared_watcher", .endpoint⟩
+def endpoint_identity : EndpointIdentity := ⟨.engineRuntime, "attach_shared_watcher"⟩
 def endpoint_id : String := "EP13"
 ```
 

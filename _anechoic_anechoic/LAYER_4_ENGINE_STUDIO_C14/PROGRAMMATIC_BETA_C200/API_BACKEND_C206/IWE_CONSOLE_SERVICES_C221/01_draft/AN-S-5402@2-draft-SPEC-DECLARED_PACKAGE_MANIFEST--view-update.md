@@ -29,7 +29,7 @@ import ErrorPolicy
 
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 
-def entryIdentity : EntryIdentity := ⟨.workbench, "view_update", .endpoint⟩
+def endpoint_identity : EndpointIdentity := ⟨.workbench, "view_update"⟩
 ```
 
 ## Formal Contract
@@ -42,5 +42,5 @@ def entryContract : Contract := viewUpdate
 
 ```lean
 def entrySolution : Option (List Step) :=
-  (consoleWorkspaceEntries.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
+  (consoleWorkspaceEntries.find? (fun candidate => candidate.identity == endpoint_identity)).map (·.solution)
 ```

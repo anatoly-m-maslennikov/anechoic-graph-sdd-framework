@@ -27,10 +27,10 @@ Compare Current and Last handled formal-section hashes for the admitted Project.
 import C201
 
 open FormalSpec Anechoic.Programmatic
-open Anechoic.Programmatic.Endpoint (EntryIdentity FormalTrigger)
+open Anechoic.Programmatic.Endpoint (EndpointIdentity FormalTrigger)
 open Anechoic.Programmatic.RuntimeHashDiscovery
 
-def entryIdentity : EntryIdentity := ⟨.engineRuntime, "find_pending_formal_work", .endpoint⟩
+def endpoint_identity : EndpointIdentity := ⟨.engineRuntime, "find_pending_formal_work"⟩
 def endpoint_id : String := "EP15"
 ```
 

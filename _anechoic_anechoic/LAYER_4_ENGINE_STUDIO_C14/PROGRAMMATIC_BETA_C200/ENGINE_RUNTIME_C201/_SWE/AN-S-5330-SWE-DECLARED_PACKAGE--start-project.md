@@ -27,11 +27,11 @@ Accept startup for the admitted Project. Report readiness after Engine Runtime r
 import C201
 
 open FormalSpec Anechoic.Programmatic
-open Anechoic.Programmatic.Endpoint (EntryIdentity)
+open Anechoic.Programmatic.Endpoint (EndpointIdentity)
 open Anechoic.Programmatic.RuntimeStart
 open Anechoic.Programmatic.RuntimeProjectAdmission (ProjectAdmission)
 
-def entryIdentity : EntryIdentity := ⟨.engineRuntime, "start_project", .endpoint⟩
+def endpoint_identity : EndpointIdentity := ⟨.engineRuntime, "start_project"⟩
 def endpoint_id : String := "EP11"
 ```
 

@@ -29,7 +29,7 @@ import ErrorPolicy
 
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 
-def entryIdentity : EntryIdentity := ⟨.workbench, "query_log_list", .endpoint⟩
+def endpoint_identity : EndpointIdentity := ⟨.workbench, "query_log_list"⟩
 ```
 
 ## Formal Contract
@@ -42,5 +42,5 @@ def entryContract : Contract := queryLogList
 
 ```lean
 def entrySolution : Option (List Step) :=
-  (consoleLogEntries.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
+  (consoleLogEntries.find? (fun candidate => candidate.identity == endpoint_identity)).map (·.solution)
 ```

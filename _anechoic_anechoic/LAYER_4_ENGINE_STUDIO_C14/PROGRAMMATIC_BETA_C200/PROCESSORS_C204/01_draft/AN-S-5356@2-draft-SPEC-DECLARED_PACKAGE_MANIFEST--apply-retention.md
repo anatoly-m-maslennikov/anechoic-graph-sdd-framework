@@ -30,7 +30,7 @@ import ErrorPolicy
 
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 
-def entryIdentity : EntryIdentity := ⟨.processors, "apply_retention", .endpoint⟩
+def endpoint_identity : EndpointIdentity := ⟨.processors, "apply_retention"⟩
 ```
 
 ## Formal Contract
@@ -43,5 +43,5 @@ def entryContract : Contract := apply_retention
 
 ```lean
 def entrySolution : Option (List Step) :=
-  (processorEntries.find? (fun candidate => candidate.identity == entryIdentity)).map (·.solution)
+  (processorEntries.find? (fun candidate => candidate.identity == endpoint_identity)).map (·.solution)
 ```
