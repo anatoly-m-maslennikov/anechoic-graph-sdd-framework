@@ -166,11 +166,11 @@ end Contract
     component["formal_solution"] = """namespace Solution
 @[endpoint] def read (_ : Unit) : Contract.read.output := { result := .success }
 @[endpoint] def status (_ : Bool) : LocalSolution.Body Contract.status.output :=
-  .call (.invoke ⟨"C301", "read"⟩ (Reply := Reply (CallError Failure) Warning) ()) fun reply =>
-    .call (.respond reply) fun _ => .finish []
+  .call (.invoke ⟨"C301", "read"⟩ (.report : LocalSolution.ReplyShape (Reply (CallError Failure) Warning)) ())
+    fun reply => .call (.respond .report reply) fun _ => .finish []
 theorem status.conforms_contract (request : Bool) :
     LocalSolution.conforms Contract.status (status request) := by
-  simp [status, LocalSolution.conforms, Contract.status]
+  simp [status, LocalSolution.conforms, LocalSolution.follows_replies, Contract.status]
 end Solution
 """
     rows = [project_row, component]

@@ -37,14 +37,15 @@ def declare_endpoint(endpoint, dependency=None, *, wrong_solution=False, wrong_s
     if dependency is not None and not wrong_solution_type:
         definition = (
             " (_ : Contract.endpoint.input.parameters) : LocalSolution.Body Contract.endpoint.output :=\n"
-            f"  .call (.invoke {target} (Reply := {reply}) (show {call_request or request} from "
+            f"  .call (.invoke {target} (.report : LocalSolution.ReplyShape ({reply})) "
+            f"(show {call_request or request} from "
             f"{'0' if call_request == 'Nat' else '()'})) fun observed =>\n"
-            "    .call (.respond observed) fun _ => .finish []"
+            "    .call (.respond .report observed) fun _ => .finish []"
         )
         proof = (
             f"theorem conforms_contract (request : Contract.endpoint.input.parameters) :\n"
             f"    LocalSolution.conforms Contract.endpoint ({solution_name} request) := by\n"
-            f"  simp [{solution_name}, LocalSolution.conforms, Contract.endpoint, LocalSolution.effects]\n"
+            f"  simp [{solution_name}, LocalSolution.conforms, LocalSolution.follows_replies, Contract.endpoint]\n"
         )
     solution = f"namespace Solution\n@[endpoint] def {solution_name}{definition}\n{proof}end Solution\n"
     return {"formal_contract": contract, "formal_solution": solution}

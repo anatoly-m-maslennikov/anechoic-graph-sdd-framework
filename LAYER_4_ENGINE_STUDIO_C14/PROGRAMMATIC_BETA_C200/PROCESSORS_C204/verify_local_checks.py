@@ -72,7 +72,7 @@ def check_graph_mutations(compiler):
         "def consume (request : Contract.endpoint.input.parameters)",
     ).replace(
         " :=\n  .call (.invoke",
-        " :=\n  if !request then\n    .call (.respond { result := .success }) fun _ => .finish []\n"
+        " :=\n  if !request then\n    .call (.respond .report { result := .success }) fun _ => .finish []\n"
         "  else .call (.invoke",
     ).replace(
         "  simp [consume, LocalSolution.conforms", "  cases request <;> simp [consume, LocalSolution.conforms",
@@ -80,18 +80,40 @@ def check_graph_mutations(compiler):
     compiler.check_endpoint(identity, branch_contract, branched)
     try:
         compiler.check_endpoint(identity, branch_contract, branched.replace(
-            ".call (.respond { result := .success }) fun _ => .finish []", ".finish []",
+            ".call (.respond .report { result := .success }) fun _ => .finish []", ".finish []",
         ))
     except RejectedSpec as issue:
         assert "unsolved goals" in str(issue), issue
     else:
         raise AssertionError("Accepted a missing reply on one Solution branch")
+
+    database = "Anechoic.LocalDatabase.DatabaseReply"
+    database_contract = original["formal_contract"].replace("Reply (CallError Failure) Warning", f"{database} String")
+    database_contract = database_contract.replace(
+        'Reply.typed_errors (.invalid_input "Invalid fixture request")', f"{database}.typed_errors String",
+    )
+    database_solution = solution.replace("Reply (CallError Failure) Warning", f"{database} String").replace(
+        ".report", ".database",
+    )
+    compiler.check_endpoint(identity, database_contract, database_solution)
+    try:
+        compiler.check_endpoint(identity, database_contract, database_solution.replace(
+            ".respond .database observed", '.respond .database { result := .ok "invented" }',
+        ).replace("fun observed =>", "fun _ =>"))
+    except RejectedSpec as issue:
+        assert "unsolved goals" in str(issue), issue
+    else:
+        raise AssertionError("Accepted success after a failed database reply")
+
     for title, mutated, diagnostic in (
         ("missing proof", solution[:proof] + "end Solution\n", "conforms_contract"),
         ("undeclared call", solution.replace('"serve"', '"secret"'), "unsolved goals"),
         ("unexpected effect", solution.replace(".finish []", '.finish [.write_db "foreign"]'), "unsolved goals"),
-        ("missing reply", solution.replace(".call (.respond observed) fun _ => .finish []",
+        ("missing reply", solution.replace(".call (.respond .report observed) fun _ => .finish []",
                                            ".finish []"), "unsolved goals"),
+        ("success after failed call", solution.replace("fun observed =>", "fun _ =>").replace(
+            ".respond .report observed", ".respond .report { result := .success }",
+        ), "unsolved goals"),
         ("invented axiom", solution[:proof] +
          "axiom conforms_contract (request : Unit) : LocalSolution.conforms Contract.endpoint (consume request)\n"
          "end Solution\n", "cannot use axiom"),
@@ -102,6 +124,25 @@ def check_graph_mutations(compiler):
             assert diagnostic in str(failure), (title, failure)
         else:
             raise AssertionError(f"Accepted {title}")
+
+    write_contract = declare_endpoint("consume")["formal_contract"].replace(
+        "  side_effects := .none", "  side_effects := .from_access (.db .rw)",
+    ).replace(
+        "def access : Api.Access where\n",
+        'def access : Api.Access where\n  imports := [.db_adapter .rw]\n  db.rw := ["canon.mrt_model"]\n',
+    )
+    for reported_effects in ('[.write_db "canon.mrt_model"]', "[]"):
+        unobserved_write = f"""namespace Solution
+@[endpoint] def consume (_ : Unit) : LocalSolution.Body Contract.endpoint.output :=
+  .call (.respond .report {{ result := .success }}) fun _ => .finish {reported_effects}
+end Solution
+"""
+        try:
+            compiler.check_endpoint(identity, write_contract, unobserved_write)
+        except RejectedSpec as issue:
+            assert "Unverified Solution effects" in str(issue), issue
+        else:
+            raise AssertionError("Accepted a declared write without a matching commit receipt")
 
 
 def check_realization(receipt):
@@ -190,7 +231,8 @@ def run_controls(model, destination, compiler):
     for key, evidence in (("positive", positive), ("negative", negative), ("stale", stale_result)):
         with (destination / f"{key}.json").open("x") as report:
             report.write(json.dumps(evidence, indent=2) + "\n")
-    print("PASS local Solution graphs, provider and caller permissions, dynamic sites, binding coverage, and dependent exclusion")
+    print("PASS local Solution graphs, failure propagation and effect checks")
+    print("PASS provider and caller permissions, dynamic sites, binding coverage, and dependent exclusion")
 
 
 def main():

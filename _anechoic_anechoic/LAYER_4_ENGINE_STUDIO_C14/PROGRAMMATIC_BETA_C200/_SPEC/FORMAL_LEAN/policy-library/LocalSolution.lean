@@ -1,14 +1,29 @@
 import PeerContracts
 import SolutionEntry
+import LocalDatabase
 
 namespace FormalSpec.LocalSolution
 
 open Api
 
+inductive ReplyShape : Type → Type 1 where
+  | report : ReplyShape (Reply Error Warning)
+  | database : ReplyShape (Anechoic.LocalDatabase.DatabaseReply Value)
+
+def ReplyShape.succeeded : ReplyShape Output → Output → Bool
+  | .report, reply =>
+    match reply.result with
+    | .success => true
+    | .fail _ => false
+  | .database, reply =>
+    match reply.result with
+    | .ok _ => true
+    | .error _ => false
+
 inductive Step (Output : Type) : Type → Type 1 where
-  | invoke (target : EndpointRef) {Input Reply : Type} (request : Input)
+  | invoke (target : EndpointRef) {Input Reply : Type} (shape : ReplyShape Reply) (request : Input)
       (mode : Option AccessMode := none) : Step Output Reply
-  | respond (reply : Output) : Step Output Unit
+  | respond (shape : ReplyShape Output) (reply : Output) : Step Output Unit
 
 abbrev Body (Output : Type) := Graph (Step Output) DeclaredEffect
 
@@ -16,16 +31,20 @@ def effects (contract : ApcContract access) : List DeclaredEffect :=
   contract.side_effects.declared ++ contract.delegated_effects ++
     contract.schema_effects.map DeclaredEffect.define_db
 
-def conforms (contract : ApcContract access) : Body contract.output → Prop
-  | .call (.invoke target (Input := Input) (Reply := Reply) _ mode) next =>
+def follows_replies (contract : ApcContract access) : Bool → Body contract.output → Prop
+  | calls_succeeded, .call (.invoke target (Input := Input) (Reply := Reply) shape _ mode) next =>
     (∃ call ∈ contract.calls,
       call.target = target ∧ call.mode = mode ∧ call.request = Input ∧ call.reply = Reply) ∧
-    ∀ reply, conforms contract (next reply)
-  | .call (.respond _) next =>
+    ∀ reply, follows_replies contract (calls_succeeded && shape.succeeded reply) (next reply)
+  | calls_succeeded, .call (.respond shape reply) next =>
+    (shape.succeeded reply = true → calls_succeeded = true) ∧
     match next () with
-    | .finish declared => ∀ effect ∈ declared, effect ∈ effects contract
+    | .finish declared => declared = []
     | _ => False
-  | .finish _ => False
+  | _, .finish _ => False
+
+def conforms (contract : ApcContract access) (body : Body contract.output) : Prop :=
+  follows_replies contract true body
 
 def pure_signature (contract : ApcContract access) : Type :=
   contract.input.parameters → contract.output
@@ -64,6 +83,8 @@ def verify (contract_name solution_name proof_name : Name) : CommandElabM Unit :
     else
       unless ← isDefEq actual graph_type do
         throwError "Solution has type {actual}, expected the Contract's reply or Solution graph"
+      unless ← isDefEq (← mkAppM ``List.isEmpty #[← mkAppM ``effects #[contract]]) (toExpr true) do
+        throwError "Unverified Solution effects: this graph has no receipt evidence for its declared effects"
       let parameters ← mkAppM ``Request.parameters #[← mkAppM ``ApcContract.input #[contract]]
       let expected ← withLocalDeclD `request parameters fun request => do
         mkForallFVars #[request] (← mkAppM ``conforms #[contract, mkApp solution request])
