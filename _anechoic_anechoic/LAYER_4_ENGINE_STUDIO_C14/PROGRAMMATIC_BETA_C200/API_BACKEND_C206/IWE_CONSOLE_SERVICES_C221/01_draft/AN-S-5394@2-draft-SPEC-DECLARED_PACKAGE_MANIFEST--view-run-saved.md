@@ -21,7 +21,7 @@ view_run_saved
 
 Clear the View, run its SQL, and save the definition.
 
-## Identity
+## Formal Identity
 
 ```lean
 import ConsoleEntries
@@ -32,13 +32,13 @@ open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 def entryIdentity : EntryIdentity := ⟨.workbench, "view_run_saved", .endpoint⟩
 ```
 
-## Contract
+## Formal Contract
 
 ```lean
 def entryContract : Contract := viewRunSaved
 ```
 
-## Solution
+## Formal Solution
 
 ```lean
 def entrySolution : Option (List Step) :=

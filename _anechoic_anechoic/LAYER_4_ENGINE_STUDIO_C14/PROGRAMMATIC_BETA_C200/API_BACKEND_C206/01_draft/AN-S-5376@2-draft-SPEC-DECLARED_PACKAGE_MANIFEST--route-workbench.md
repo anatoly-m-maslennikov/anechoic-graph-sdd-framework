@@ -21,7 +21,7 @@ route_workbench
 
 Forward an IWE Console Services request to its owner.
 
-## Identity
+## Formal Identity
 
 ```lean
 import ServiceEntries
@@ -32,13 +32,13 @@ open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 def entryIdentity : EntryIdentity := ⟨.apiBackend, "route_workbench", .endpoint⟩
 ```
 
-## Contract
+## Formal Contract
 
 ```lean
 def entryContract : Contract := route_workbench
 ```
 
-## Solution
+## Formal Solution
 
 ```lean
 def entrySolution : Option (List Step) :=

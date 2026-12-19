@@ -23,7 +23,7 @@ Stage code, imports, and calls through the shared watcher once the Canon
 outputs are compatible. Use CodeGraph for extraction and XState for the
 loader transitions through their declared imports.
 
-## Identity
+## Formal Identity
 
 ```lean
 import EndpointAdmission
@@ -34,13 +34,13 @@ open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 def entryIdentity : EntryIdentity := ⟨.implementationLoader, "load_implementation", .endpoint⟩
 ```
 
-## Contract
+## Formal Contract
 
 ```lean
 def entryContract : Contract := endpointContract load_implementation
 ```
 
-## Solution
+## Formal Solution
 
 ```lean
 namespace ImplementationLoader.load_implementation

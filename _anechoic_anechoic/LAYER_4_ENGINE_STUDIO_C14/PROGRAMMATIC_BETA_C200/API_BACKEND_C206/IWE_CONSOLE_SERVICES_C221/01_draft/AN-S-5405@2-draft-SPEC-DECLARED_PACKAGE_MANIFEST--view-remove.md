@@ -21,7 +21,7 @@ view_remove
 
 Remove the View and settle Result cleanup.
 
-## Identity
+## Formal Identity
 
 ```lean
 import ConsoleEntries
@@ -32,13 +32,13 @@ open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 def entryIdentity : EntryIdentity := ⟨.workbench, "view_remove", .endpoint⟩
 ```
 
-## Contract
+## Formal Contract
 
 ```lean
 def entryContract : Contract := viewRemove
 ```
 
-## Solution
+## Formal Solution
 
 ```lean
 def entrySolution : Option (List Step) :=

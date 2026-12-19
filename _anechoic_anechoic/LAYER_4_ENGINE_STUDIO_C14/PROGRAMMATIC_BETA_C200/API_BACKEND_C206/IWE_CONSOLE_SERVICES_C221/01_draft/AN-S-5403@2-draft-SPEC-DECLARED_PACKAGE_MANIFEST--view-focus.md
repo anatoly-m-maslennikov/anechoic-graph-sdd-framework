@@ -21,7 +21,7 @@ view_focus
 
 Set the active View.
 
-## Identity
+## Formal Identity
 
 ```lean
 import ConsoleEntries
@@ -32,13 +32,13 @@ open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 def entryIdentity : EntryIdentity := ⟨.workbench, "view_focus", .endpoint⟩
 ```
 
-## Contract
+## Formal Contract
 
 ```lean
 def entryContract : Contract := viewFocus
 ```
 
-## Solution
+## Formal Solution
 
 ```lean
 def entrySolution : Option (List Step) :=

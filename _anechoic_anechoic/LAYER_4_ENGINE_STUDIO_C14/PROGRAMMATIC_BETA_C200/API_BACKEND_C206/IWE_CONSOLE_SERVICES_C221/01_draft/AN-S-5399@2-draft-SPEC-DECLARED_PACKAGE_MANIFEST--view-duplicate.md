@@ -21,7 +21,7 @@ view_duplicate
 
 Copy a View into the Workspace.
 
-## Identity
+## Formal Identity
 
 ```lean
 import ConsoleEntries
@@ -32,13 +32,13 @@ open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 def entryIdentity : EntryIdentity := ⟨.workbench, "view_duplicate", .endpoint⟩
 ```
 
-## Contract
+## Formal Contract
 
 ```lean
 def entryContract : Contract := viewDuplicate
 ```
 
-## Solution
+## Formal Solution
 
 ```lean
 def entrySolution : Option (List Step) :=

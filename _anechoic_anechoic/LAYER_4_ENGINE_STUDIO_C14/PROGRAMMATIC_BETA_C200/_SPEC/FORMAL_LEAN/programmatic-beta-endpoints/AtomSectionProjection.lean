@@ -47,7 +47,7 @@ def normalize_sections (templates : List ProjectionTemplate) (header content : J
   return Json.mkObj normalized
 
 def sections_for_hashes (content : Json) : Json :=
-  let sources := [("identity", ["Formal Identity"]), ("boundaries", ["Formal Access", "Formal Boundaries"]),
+  let sources := [("identity", ["Formal Identity"]), ("access", ["Formal Access"]), ("boundaries", ["Formal Boundaries"]),
     ("contract", ["Formal Contract"]), ("solution", ["Formal Solution"]), ("formal_endpoints", ["Formal Endpoints"]),
     ("formal_claim", ["Formal Declaration", "Formal Manifest"])]
   Json.mkObj (sources.filterMap fun (key, headings) =>

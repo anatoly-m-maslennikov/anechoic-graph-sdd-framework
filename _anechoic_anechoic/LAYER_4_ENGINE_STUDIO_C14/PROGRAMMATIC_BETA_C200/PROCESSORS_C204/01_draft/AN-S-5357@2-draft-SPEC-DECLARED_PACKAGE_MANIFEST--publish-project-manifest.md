@@ -21,7 +21,7 @@ publish_project_manifest
 
 Publish validated Project Manifest tables for hot reload.
 
-## Identity
+## Formal Identity
 
 ```lean
 import PipelineEntries
@@ -32,13 +32,13 @@ open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 def entryIdentity : EntryIdentity := ⟨.processors, "publish_project_manifest", .endpoint⟩
 ```
 
-## Contract
+## Formal Contract
 
 ```lean
 def entryContract : Contract := publish_project_manifest
 ```
 
-## Solution
+## Formal Solution
 
 ```lean
 def entrySolution : Option (List Step) :=

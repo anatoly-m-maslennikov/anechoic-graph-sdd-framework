@@ -21,7 +21,7 @@ submit_workspace_action
 
 Submit a Workspace action to the Backend.
 
-## Identity
+## Formal Identity
 
 ```lean
 import ServiceEntries
@@ -32,13 +32,13 @@ open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 def entryIdentity : EntryIdentity := ⟨.iweConsole, "submit_workspace_action", .endpoint⟩
 ```
 
-## Contract
+## Formal Contract
 
 ```lean
 def entryContract : Contract := submit_workspace_action
 ```
 
-## Solution
+## Formal Solution
 
 ```lean
 def entrySolution : Option (List Step) :=

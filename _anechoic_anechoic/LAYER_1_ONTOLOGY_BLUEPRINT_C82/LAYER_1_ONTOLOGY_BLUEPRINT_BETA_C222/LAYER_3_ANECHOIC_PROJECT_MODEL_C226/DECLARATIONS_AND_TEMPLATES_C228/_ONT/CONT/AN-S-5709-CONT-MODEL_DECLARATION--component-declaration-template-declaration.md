@@ -29,7 +29,8 @@ Component Declaration Template Declaration
 
 ## Meaning
 
-A Component Declaration declares a prose Purpose, formal Component Identity, and formal Component Contract.
+A Component Declaration has a prose Purpose, Formal Identity, Formal Access,
+and Formal Contract.
 The Component Identity declares the Component ID and the direct parent
 Component ID in the `parent` field. The Project root declares no parent.
 Resolve parent IDs against the admitted Component identities. Check any
@@ -46,9 +47,9 @@ The formal Component Identity shall declare its Model-defined Parameters.
   For Programmatic Beta these include Lean, Python, TypeScript, and Rust.
   A Component with no implementation may omit Language.
 
-The Component Contract declares Access and may declare several Endpoints.
-The Component Solution may implement those Endpoints. The Component also
-contains Packages. Each Schema belongs to its own Declared Package.
+Formal Access defines access once. Formal Contract declares the Component's
+direct Endpoints. Formal Solution may describe those Endpoints. Each Schema
+belongs to its own Declared Package.
 
 ## Formal Declaration
 

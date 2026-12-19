@@ -21,7 +21,7 @@ cleanup_staging
 
 Reclaim staged generations that no Project work needs.
 
-## Identity
+## Formal Identity
 
 ```lean
 import PipelineEntries
@@ -32,13 +32,13 @@ open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 def entryIdentity : EntryIdentity := ⟨.processors, "cleanup_staging", .endpoint⟩
 ```
 
-## Contract
+## Formal Contract
 
 ```lean
 def entryContract : Contract := cleanup_staging
 ```
 
-## Solution
+## Formal Solution
 
 ```lean
 def entrySolution : Option (List Step) :=

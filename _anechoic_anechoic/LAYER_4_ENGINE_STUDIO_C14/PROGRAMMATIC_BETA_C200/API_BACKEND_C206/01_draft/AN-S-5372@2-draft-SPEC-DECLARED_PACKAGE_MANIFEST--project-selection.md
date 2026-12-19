@@ -21,7 +21,7 @@ project_selection
 
 Resolve the caller's Project binding.
 
-## Identity
+## Formal Identity
 
 ```lean
 import ServiceEntries
@@ -32,13 +32,13 @@ open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 def entryIdentity : EntryIdentity := ⟨.apiBackend, "project_selection", .endpoint⟩
 ```
 
-## Contract
+## Formal Contract
 
 ```lean
 def entryContract : Contract := project_selection
 ```
 
-## Solution
+## Formal Solution
 
 ```lean
 def entrySolution : Option (List Step) :=

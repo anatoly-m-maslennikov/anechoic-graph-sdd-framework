@@ -112,6 +112,27 @@ extract_lean_section "$c201_manifest" '## Formal Solution' "$scratch/c201_soluti
 "$lean" --root="$scratch" -o "$scratch/c201_solution.olean" "$scratch/c201_solution.lean"
 set -- "$@" "$scratch/c201_contract.lean" "$scratch/c201_solution.lean"
 
+emit_entry_contract() {
+        if [ "$1" = entryContract ]; then
+            cat "$scratch/entry_contract.lean"
+        else
+            python3 - "$scratch/entry_access.lean" "$scratch/entry_contract.lean" "$2" <<'PYTHON'
+import json
+from pathlib import Path
+import sys
+
+access, contract = (Path(path).read_text() for path in sys.argv[1:3])
+for heading, source, names in (
+    ("Formal Access", access, ["access"]),
+    ("Formal Contract", contract, [sys.argv[3]]),
+):
+    print(f"run_cmd FormalSpec.check_section_definitions {json.dumps(heading)} "
+          f"{json.dumps(source, ensure_ascii=False)} {json.dumps(names)}")
+print(f"namespace Contract\n{access}{contract}end Contract")
+PYTHON
+        fi
+}
+
 check_entry_manifest() {
     entry_source=$1
     entry_module=$2
@@ -146,6 +167,13 @@ check_entry_manifest() {
     esac
     extract_lean_section "$entry_source" '## Identity' "$scratch/entry_identity.lean"
     extract_lean_section "$entry_source" '## Contract' "$scratch/entry_contract.lean"
+    contract_name=entryContract
+    case "$(basename "$entry_source")" in
+        *-DECLARED_PACKAGE--*)
+            extract_lean_section "$entry_source" '## Formal Access' "$scratch/entry_access.lean"
+            contract_name="Contract.$5"
+            ;;
+    esac
     {
         printf '%s\n' 'import SolutionImports'
         if [ "$entry_kind" = database_endpoint ]; then
@@ -154,7 +182,8 @@ check_entry_manifest() {
         if [ "$entry_kind" = canon_builder ]; then
             printf '%s\n' 'import CanonStageFixtures'
         fi
-        cat "$scratch/entry_identity.lean" "$scratch/entry_contract.lean"
+        cat "$scratch/entry_identity.lean"
+        emit_entry_contract "$contract_name" "$5"
         if awk '/^## (Formal )?Solution$/ { found = 1 } END { exit !found }' "$entry_source"; then
             extract_lean_section "$entry_source" '## Solution' "$scratch/entry_solution.lean"
             cat "$scratch/entry_solution.lean"
@@ -164,12 +193,9 @@ check_entry_manifest() {
 def entrySolution := @_root_.$5
 example : entryIdentity = ⟨.$4, "$5", .${identity_kind}⟩ := rfl
 def expectedSolutionType $signature_binder :=
-  $solution_type (entryContract $contract_args)
+  $solution_type ($contract_name $contract_args)
 EOF
                 printf '%s\n' 'run_cmd FormalSpec.check_exact_solution_type `entrySolution `expectedSolutionType'
-                if [ "$entry_kind" = canon_builder ]; then
-                    cat "$root/$7.lean"
-                fi
             fi
             printf '\n%s\n' 'run_cmd FormalSpec.check_endpoint_solutions (some [entryIdentity.name])'
         else
@@ -182,18 +208,32 @@ EOF
     } > "$scratch/$entry_module.lean"
     if [ "$entry_kind" = component_endpoint ] || [ -n "$solution_type" ]; then
         check_component_imports "$scratch/entry_identity.lean" "$scratch/entry_contract.lean" "$scratch/entry_solution.lean"
+        if [ "$contract_name" != entryContract ]; then
+            check_component_imports "$scratch/entry_access.lean"
+        fi
     fi
-    "$lean" --root="$scratch" -DwarningAsError=true "$scratch/$entry_module.lean"
+    if [ "$entry_kind" = canon_builder ]; then
+        "$lean" --root="$scratch" -DwarningAsError=true -o "$scratch/$entry_module.olean" "$scratch/$entry_module.lean"
+        {
+            printf 'import %s\n' "$entry_module"
+            awk '/^open / { print }' "$scratch/entry_identity.lean"
+            cat "$root/$7.lean"
+        } > "$scratch/${entry_module}_checks.lean"
+        "$lean" --root="$scratch" -DwarningAsError=true "$scratch/${entry_module}_checks.lean"
+    else
+        "$lean" --root="$scratch" -DwarningAsError=true "$scratch/$entry_module.lean"
+    fi
     if [ "$entry_kind" = lifecycle_endpoint ]; then
         {
             printf '%s\n' 'import SolutionImports'
-            cat "$scratch/entry_identity.lean" "$scratch/entry_contract.lean"
+            cat "$scratch/entry_identity.lean"
+            emit_entry_contract "$contract_name" "$5"
             cat <<EOF
 
 @[endpoint]
 def $5 : Nat := 42
 def entrySolution := @_root_.$5
-def expectedSolutionType := $solution_type entryContract
+def expectedSolutionType := $solution_type $contract_name
 run_cmd FormalSpec.check_endpoint_solutions (some [entryIdentity.name])
 EOF
             printf '%s\n' 'run_cmd FormalSpec.check_exact_solution_type `entrySolution `expectedSolutionType'
@@ -334,7 +374,7 @@ for module in CanonAtomInputs CanonBuildRun CanonModelEndpoint; do
 done
 
 c213_endpoint="$(beta_atom AN-S-5359)"
-check_entry_manifest "$c213_endpoint" c213_endpoint
+check_entry_manifest "$c213_endpoint" c213_endpoint endpoint projectModel build_model
 c213_bootstrap="$(beta_atom AN-S-5416)"
 check_entry_manifest "$c213_bootstrap" \
     c213_bootstrap bootstrap_seed projectModel bootstrap_model Anechoic.BootstrapModel.solution_type
@@ -436,7 +476,8 @@ for module in CanonDeclarations CanonBuilder C214 C215 CanonStageFixtures; do
 done
 check_entry_manifest "$(beta_atom AN-S-5360)" c214_endpoint canon_builder projectStructure compileStructure StructureBuilder StructureBuilderChecks
 check_entry_manifest "$(beta_atom AN-S-5361)" c215_endpoint canon_builder architecture publishToBeGraph FormalSpecBuilder FormalSpecBuilderChecks
-set -- "$@" "$scratch/c214_endpoint.lean" "$scratch/c215_endpoint.lean"
+set -- "$@" "$scratch/c214_endpoint.lean" "$scratch/c214_endpoint_checks.lean" \
+    "$scratch/c215_endpoint.lean" "$scratch/c215_endpoint_checks.lean"
 "$lean" -DwarningAsError=true -o "$scratch/RealizationConformance.olean" RealizationConformance.lean
 "$lean" -DwarningAsError=true RealizationConformanceChecks.lean
 python3 "$repo/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/source_binding_fixture.py" --lean > "$scratch/real_code_bindings.lean"

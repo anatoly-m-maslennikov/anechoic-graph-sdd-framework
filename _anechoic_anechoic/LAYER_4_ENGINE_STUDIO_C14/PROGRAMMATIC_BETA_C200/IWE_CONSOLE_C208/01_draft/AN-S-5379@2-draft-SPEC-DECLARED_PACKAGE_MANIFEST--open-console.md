@@ -22,7 +22,7 @@ open_console
 Open the selected Project Workspace in the browser. Use the Backend API,
 Svelte for the Console, CodeMirror for SQL, and Tabulator for results.
 
-## Identity
+## Formal Identity
 
 ```lean
 import ServiceEntries
@@ -33,13 +33,13 @@ open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 def entryIdentity : EntryIdentity := ⟨.iweConsole, "open_console", .endpoint⟩
 ```
 
-## Contract
+## Formal Contract
 
 ```lean
 def entryContract : Contract := open_console
 ```
 
-## Solution
+## Formal Solution
 
 ```lean
 namespace IweConsole.open_console

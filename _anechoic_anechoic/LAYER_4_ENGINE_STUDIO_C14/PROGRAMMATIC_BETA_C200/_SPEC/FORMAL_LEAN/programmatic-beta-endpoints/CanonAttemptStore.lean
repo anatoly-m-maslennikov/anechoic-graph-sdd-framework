@@ -42,6 +42,7 @@ private def processor_name : Component → String
 private def section_name : Section → String
   | .identity => "identity"
   | .boundaries => "boundaries"
+  | .access => "access"
   | .contract => "contract"
   | .solution => "solution"
   | .formalEndpoints => "formal_endpoints"

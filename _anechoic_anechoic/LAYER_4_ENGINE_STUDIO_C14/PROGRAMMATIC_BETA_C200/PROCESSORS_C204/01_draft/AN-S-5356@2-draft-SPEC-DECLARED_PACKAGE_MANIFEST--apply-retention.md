@@ -22,7 +22,7 @@ apply_retention
 Apply Project database retention through the table owners. Each owner
 deletes its own eligible rows and confirms the result.
 
-## Identity
+## Formal Identity
 
 ```lean
 import PipelineEntries
@@ -33,13 +33,13 @@ open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 def entryIdentity : EntryIdentity := ⟨.processors, "apply_retention", .endpoint⟩
 ```
 
-## Contract
+## Formal Contract
 
 ```lean
 def entryContract : Contract := apply_retention
 ```
 
-## Solution
+## Formal Solution
 
 ```lean
 def entrySolution : Option (List Step) :=

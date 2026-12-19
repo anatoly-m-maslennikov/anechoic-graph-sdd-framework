@@ -34,7 +34,7 @@ def schemaIdentity : Anechoic.Model.SchemaIdentity := ⟨"C204", "canon.ops_cano
 CREATE TABLE IF NOT EXISTS canon.ops_canon_applied (
     id VARCHAR NOT NULL,
     version UBIGINT NOT NULL CHECK (version > 0),
-    section VARCHAR NOT NULL CHECK (section IN ('identity', 'contract', 'solution', 'formal_endpoints', 'formal_claim')),
+    section VARCHAR NOT NULL CHECK (section IN ('identity', 'access', 'contract', 'solution', 'formal_endpoints', 'formal_claim')),
     hash VARCHAR NOT NULL,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id, section)

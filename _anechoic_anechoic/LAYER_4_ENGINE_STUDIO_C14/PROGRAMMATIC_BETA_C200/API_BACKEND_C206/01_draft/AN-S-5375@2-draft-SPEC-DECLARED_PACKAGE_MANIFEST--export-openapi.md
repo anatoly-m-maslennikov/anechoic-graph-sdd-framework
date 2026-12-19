@@ -21,7 +21,7 @@ export_openapi
 
 Export the admitted Backend API description.
 
-## Identity
+## Formal Identity
 
 ```lean
 import ServiceEntries
@@ -32,13 +32,13 @@ open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 def entryIdentity : EntryIdentity := ⟨.apiBackend, "export_openapi", .endpoint⟩
 ```
 
-## Contract
+## Formal Contract
 
 ```lean
 def entryContract : Contract := export_openapi
 ```
 
-## Solution
+## Formal Solution
 
 ```lean
 def entrySolution : Option (List Step) :=

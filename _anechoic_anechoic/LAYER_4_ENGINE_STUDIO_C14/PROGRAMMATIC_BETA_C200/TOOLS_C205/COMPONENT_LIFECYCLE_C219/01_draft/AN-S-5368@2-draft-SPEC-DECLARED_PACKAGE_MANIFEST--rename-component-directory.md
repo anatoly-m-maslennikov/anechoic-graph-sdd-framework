@@ -21,7 +21,7 @@ rename_component_directory
 
 Rename the admitted Component directory and its required references.
 
-## Identity
+## Formal Identity
 
 ```lean
 import ServiceEntries
@@ -32,13 +32,13 @@ open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 def entryIdentity : EntryIdentity := ⟨.componentLifecycle, "rename_component_directory", .endpoint⟩
 ```
 
-## Contract
+## Formal Contract
 
 ```lean
 def entryContract : Contract := rename_component_directory
 ```
 
-## Solution
+## Formal Solution
 
 ```lean
 def entrySolution : Option (List Step) :=

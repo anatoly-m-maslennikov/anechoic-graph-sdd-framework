@@ -21,21 +21,23 @@ Declare Component Lifecycle
 
 Apply an admitted Component lifecycle change to its files.
 
-## Component Identity
+## Formal Identity
 
-```python
-from anechoic.model import ComponentManifest
+```lean
+import BetaComponentIdentity
 
-ComponentManifest(
-    component_id='C219',
-    parent='C205',
-    order={"ordered": True, "number": 3},
-    name='Component Lifecycle',
-    viewpoint_whitelist=['SPEC'],
-)
+open Anechoic.Programmatic
+
+def componentIdentity : AuthoredComponentIdentity where
+  component_id := "C219"
+  parent := "C205"
+  name := "Component Lifecycle"
+  viewpoint_whitelist := ["SPEC"]
+  ordered := true
+  layer := some 3
 ```
 
-## Component Contract
+## Formal Contract
 
 ```lean
 import Manifest

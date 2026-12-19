@@ -1,6 +1,5 @@
 """Compile the pilot Specs and reject independently introduced contradictions."""
 import argparse
-import ast
 import json
 import os
 from concurrent.futures import ThreadPoolExecutor
@@ -48,7 +47,7 @@ def lean_block(atom, heading, section):
 
 def component_contract(folder, pattern):
     atom, = (path for path in beta_atoms(STUDIO / folder) if path.match(pattern))
-    return lean_section(atom, "Formal Contract" if status(atom) == "active" else "Component Contract")
+    return lean_section(atom, "Formal Contract")
 
 
 def policy_sources(drafts=None):
@@ -109,21 +108,31 @@ SOLUTION_IMPORTS = re.compile(
 )
 
 
+def package_carrier(atom):
+    return "-DECLARED_PACKAGE--" in atom.name or "-DECLARED_PACKAGE_MANIFEST--" in atom.name
+
+
 def authored_endpoint_records(*, active_only=False):
     studio = ROOT.parents[2]
     rows = []
     marked = []
+    ids = set()
     for atom in beta_atoms():
-        if "-SPEC-DECLARED_PACKAGE_MANIFEST--" not in atom.name and "-SWE-DECLARED_PACKAGE_MANIFEST--" not in atom.name:
+        if not package_carrier(atom):
             continue
         if active_only and status(atom) != "active":
             continue
         source = atom.read_text()
         carrier = ENDPOINT_CARRIER.findall(source.partition("\n---\n")[0])
-        identity = lean_section(atom, "Formal Identity" if status(atom) == "active" else "Identity").strip()
-        declaration = ENDPOINT_IDENTITY.search(identity)
+        identity = lean_section(atom, "Formal Identity").strip()
+        declaration = ENDPOINT_IDENTITY.search(identity.split("\ndef endpoint_id", 1)[0].rstrip())
         if len(carrier) != 1 or declaration is None:
             raise ValueError(f"{atom}: expected one entryIdentity and one carrier owner")
+        if "-DECLARED_PACKAGE--" in atom.name:
+            endpoint_ids = re.findall(r'^def endpoint_id : String := "(EP[0-9]+)"$', identity, re.M)
+            if len(endpoint_ids) != 1 or endpoint_ids[0] in ids:
+                raise ValueError(f"{atom}: expected one distinct Endpoint ID")
+            ids.add(endpoint_ids[0])
         label = json.dumps(atom.relative_to(studio).as_posix(), ensure_ascii=False)
         rows.append(f"  ⟨{label}, {json.dumps(carrier[0])}, ({declaration[1]})⟩")
         if ENDPOINT_MARKER.search(source):
@@ -179,79 +188,30 @@ def component_identity_checks():
     parents = {}
     guards = ["import project.anechoic_structure", "import BetaComponentIdentity", "open Anechoic.Programmatic", ""]
     for entry, atom in registered_components():
-        if status(atom) == "active":
-            source = lean_section(atom, "Formal Identity")
-            prefix = "import BetaComponentIdentity\n"
-            if not source.startswith(prefix):
-                raise ValueError(f"{atom}: Formal Identity must import BetaComponentIdentity")
-            scope = "Identity_" + entry["component_id"]
-            key = entry["key"]
-            guards.extend([
-                f"namespace {scope}", source.removeprefix(prefix),
-                f'#guard componentIdentity.component_id == (identity .{key}).id',
-                f'#guard componentIdentity.parent == (identity .{key}).parentId',
-                f'#guard componentIdentity.name == (identity .{key}).label',
-                f'#guard componentIdentity.layer == some {entry["layer"]} && componentIdentity.ordered',
-                '#guard componentIdentity.viewpoint_whitelist == ["SWE"]', f"end {scope}", "",
-            ])
-            parents[entry["component_id"]] = entry["parent"]
-            continue
-        identity = ast.parse(component_identity_source(atom))
-        declarations = [
-            node.value for node in identity.body if isinstance(node, ast.Expr)
-        ]
-        if len(declarations) != 1:
-            raise ValueError(f"{atom}: expected one ComponentManifest constructor")
-        declaration = declarations[0]
-        if (
-            not isinstance(declaration, ast.Call)
-            or not isinstance(declaration.func, ast.Name)
-            or declaration.func.id != "ComponentManifest"
-            or declaration.args
-        ):
-            raise ValueError(f"{atom}: expected one ComponentManifest constructor")
-        fields = {argument.arg: argument.value for argument in declaration.keywords}
-        id_node, parent_node = fields.get("component_id"), fields.get("parent")
-        if not all(
-            isinstance(node, ast.Constant)
-            and isinstance(node.value, str)
-            and re.fullmatch(r"C[0-9]+", node.value)
-            for node in (id_node, parent_node)
-        ):
-            raise ValueError(f"{atom}: declare Component ID and direct parent ID in the formal Identity")
-        order = ast.literal_eval(fields["order"]) if "order" in fields else None
-        if (
-            "layer" in fields
-            or not isinstance(order, dict)
-            or type(order.get("ordered")) is not bool
-            or order.keys() - {"ordered", "number"}
-            or ("number" in order) != order["ordered"]
-            or ("number" in order and type(order["number"]) is not int)
-        ):
-            raise ValueError(f"{atom}: declare ordered and provide a number only when ordered")
-        component, parent = id_node.value, parent_node.value
+        source = lean_section(atom, "Formal Identity")
+        prefix = "import BetaComponentIdentity\n"
+        if not source.startswith(prefix):
+            raise ValueError(f"{atom}: Formal Identity must import BetaComponentIdentity")
+        component, parent = entry["component_id"], entry["parent"]
         if component in parents:
             raise ValueError(f"{atom}: repeated Component ID {component}")
-        header = atom.read_text().partition("\n---\n")[0]
-        carrier = re.search(r"(?im)^container:\s*\n  component: (C[0-9]+)\s*$", header)
-        if carrier and carrier[1] != parent:
-            raise ValueError(f"{atom}: formal parent {parent} disagrees with carrier {carrier[1]}")
-        if (component, parent) != (entry["component_id"], entry["parent"]):
-            raise ValueError(f"{atom}: registration disagrees with formal Identity")
-        parents[component] = parent
+        carrier = ENDPOINT_CARRIER.findall(atom.read_text().partition("\n---\n")[0])
+        if carrier != [parent]:
+            raise ValueError(f"{atom}: Formal Identity parent {parent} differs from the carrier")
+        scope = "Identity_" + component
         key = entry["key"]
-        guards.append(f'#guard (identity .{key}).id == "{component}" && '
-                      f'(identity .{key}).parentId == "{parent}"')
+        viewpoint = "SWE" if status(atom) == "active" else "SPEC"
+        guards.extend([
+            f"namespace {scope}", source.removeprefix(prefix),
+            f'#guard componentIdentity.component_id == (identity .{key}).id',
+            f'#guard componentIdentity.parent == (identity .{key}).parentId',
+            f'#guard componentIdentity.name == (identity .{key}).label',
+            f'#guard componentIdentity.layer == some {entry["layer"]} && componentIdentity.ordered',
+            f'#guard componentIdentity.viewpoint_whitelist == ["{viewpoint}"]', f"end {scope}", "",
+        ])
+        parents[component] = parent
     TopologicalSorter({component: [parent] for component, parent in parents.items()}).prepare()
     return "\n".join(guards) + "\n"
-
-
-def component_identity_source(atom):
-    body = validate_atom_body(atom, atom.read_text())
-    formal = re.search(r"^## Component Identity\n\n```python\n([\s\S]+?)\n```$", body, re.M)
-    if not formal:
-        raise ValueError(f"{atom}: expected the Python Component Identity declaration")
-    return formal[1]
 
 
 def validate_atom_layouts():
@@ -269,20 +229,20 @@ def validate_atom_layouts():
         body = validate_atom_body(atom, source)
         marked = ENDPOINT_MARKER.findall(body)
         component = "-COMPONENT_MANIFEST--" in atom.name
-        package = "-DECLARED_PACKAGE_MANIFEST--" in atom.name
+        package = package_carrier(atom)
+        split_package = "-DECLARED_PACKAGE--" in atom.name
         if marked and not (component or package):
             raise ValueError(f"{atom}: declare @[endpoint] in its Component or Declared Package Solution")
-        active = status(atom) == "active"
-        solution = "Formal Solution" if active else "Solution"
+        solution = "Formal Solution"
         if component:
-            expected = ["Summary", "Purpose",
-                        *(["Formal Identity", "Formal Contract"] if active else ["Component Identity", "Component Contract"])]
+            expected = ["Summary", "Purpose", "Formal Identity", "Formal Contract"]
             if f"\n## {solution}\n" in body:
                 expected.append(solution)
             formal = expected[2:]
         elif package or "-IMPORT_MANIFEST--" in atom.name:
-            expected = ["Summary", "Purpose",
-                        *(["Formal Identity", "Formal Contract"] if active else ["Identity", "Contract"]), solution]
+            expected = ["Summary", "Purpose", "Formal Identity", "Formal Contract", solution]
+            if split_package:
+                expected.insert(3, "Formal Access")
             formal = expected[2:]
         else:
             continue
@@ -293,14 +253,12 @@ def validate_atom_layouts():
             raise ValueError(f"{atom}: expected sections {', '.join(expected)} in order")
         contents = dict(zip(headings, sections[2::2], strict=True))
         for heading in formal:
-            language = r"(?:lean|python)" if heading == "Component Identity" else "lean"
-            block = rf"```{language}\n[\s\S]+?\n```"
+            block = r"```lean\n[\s\S]+?\n```"
             if not re.fullmatch(block, contents[heading].strip()) or contents[heading].count("```") != 2:
                 raise ValueError(f"{atom}: expected exactly one formal block in {heading}")
         if "```" in contents["Purpose"] or not contents["Purpose"].strip():
             raise ValueError(f"{atom}: expected prose Purpose")
-        contract_heading = "Formal Contract" if active else "Component Contract"
-        if component and not re.search(r"^def access\b", contents[contract_heading], re.M):
+        if component and not re.search(r"^def access\b", contents["Formal Contract"], re.M):
             raise ValueError(f"{atom}: declare Access inside the Component Contract")
         if len(marked) != len(ENDPOINT_MARKER.findall(contents.get(solution, ""))):
             raise ValueError(f"{atom}: use @[endpoint] inside the Solution")
@@ -313,9 +271,9 @@ def library_import_sources():
     if include_drafts():
         libraries["IweConsoleBrowserTestImports"] = (ROOT / "IweConsoleBrowserTestImports.lean").read_text()
     for atom in beta_atoms():
-        if "-DECLARED_PACKAGE_MANIFEST--" not in atom.name:
+        if not package_carrier(atom):
             continue
-        heading = "Formal Solution" if status(atom) == "active" else "Solution"
+        heading = "Formal Solution"
         if f"\n## {heading}\n" not in atom.read_text():
             continue
         solution = lean_section(atom, heading)
@@ -349,8 +307,7 @@ def main_import_manifest_sources():
     for atom in beta_atoms():
         if "-IMPORT_MANIFEST--" not in atom.name:
             continue
-        prefix = "Formal " if status(atom) == "active" else ""
-        sections = [lean_section(atom, prefix + heading) for heading in ("Identity", "Contract", "Solution")]
+        sections = [lean_section(atom, f"Formal {heading}") for heading in ("Identity", "Contract", "Solution")]
         namespaces = [re.findall(r"^namespace MainImports\.([a-z][a-z0-9_]*)$", section, re.M)
                       for section in sections]
         if len(namespaces[0]) != 1 or any(item != namespaces[0] for item in namespaces):

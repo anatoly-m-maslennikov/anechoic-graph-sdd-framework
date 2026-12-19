@@ -21,7 +21,7 @@ materialize_current_hashes
 
 Publish Current hashes of the admitted formal sections.
 
-## Identity
+## Formal Identity
 
 ```lean
 import PipelineEntries
@@ -32,13 +32,13 @@ open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 def entryIdentity : EntryIdentity := ⟨.processors, "materialize_current_hashes", .endpoint⟩
 ```
 
-## Contract
+## Formal Contract
 
 ```lean
 def entryContract : Contract := materialize_current_hashes
 ```
 
-## Solution
+## Formal Solution
 
 ```lean
 def entrySolution : Option (List Step) :=

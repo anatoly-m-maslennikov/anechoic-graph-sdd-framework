@@ -48,10 +48,10 @@ private def ready_state : RuntimeState := (run shipped startupInput {} bootstrap
   | .ok [] => true
   | _ => false
 
-#guard
+private def queues_only_on_section_changes (part : Section) : Bool :=
   let body := row "AN-S-123" .solution "same-body"
-  let before := row "AN-S-123" .formalEndpoints "EP001"
-  let after := row "AN-S-123" .formalEndpoints "EP002"
+  let before := row "AN-S-123" part "before"
+  let after := row "AN-S-123" part "after"
   let run := fun (live prior : List FormalSectionRow) =>
     (_root_.find_pending_formal_work ready_state
       (fun _ => .ok { hash_snapshot with current := body :: live, last_handled := body :: prior })
@@ -60,3 +60,6 @@ private def ready_state : RuntimeState := (run shipped startupInput {} bootstrap
     run [after] [before] == some [.architecture] &&
     run [] [after] == some [.architecture] &&
     run [{ after with atomVersion := 2 }] [after] == some []
+
+#guard queues_only_on_section_changes .formalEndpoints
+#guard queues_only_on_section_changes .access

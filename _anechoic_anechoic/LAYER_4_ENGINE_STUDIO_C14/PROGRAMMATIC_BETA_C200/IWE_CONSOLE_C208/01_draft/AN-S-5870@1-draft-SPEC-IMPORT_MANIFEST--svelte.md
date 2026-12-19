@@ -22,7 +22,7 @@ Mount IWE Console and support browser component lifecycle and state.
 
 [Upstream API](https://svelte.dev/docs/svelte/svelte)
 
-## Identity
+## Formal Identity
 
 ```lean
 import ImportManifest
@@ -39,7 +39,7 @@ def identity : ImportIdentity where
 end MainImports.svelte
 ```
 
-## Contract
+## Formal Contract
 
 ```lean
 namespace MainImports.svelte
@@ -49,7 +49,7 @@ def manifest : ImportManifest := ⟨identity, ["mount", "onMount", "tick", "untr
 end MainImports.svelte
 ```
 
-## Solution
+## Formal Solution
 
 ```lean
 namespace MainImports.svelte

@@ -22,7 +22,7 @@ publish_as_is
 Build the As-Is graph from `implementation_loader.stg_realization` and
 publish it in `realization_processor.mrt_realization`.
 
-## Identity
+## Formal Identity
 
 ```lean
 import EndpointAdmission
@@ -33,13 +33,13 @@ open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 def entryIdentity : EntryIdentity := ⟨.implementationAnalysis, "publish_as_is", .endpoint⟩
 ```
 
-## Contract
+## Formal Contract
 
 ```lean
 def entryContract : Contract := endpointContract publish_as_is
 ```
 
-## Solution
+## Formal Solution
 
 ```lean
 def entrySolution : Option (List Step) :=

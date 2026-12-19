@@ -21,21 +21,23 @@ Declare Implementation Loader
 
 Stage actual code with schema-aware parsing.
 
-## Component Identity
+## Formal Identity
 
-```python
-from anechoic.model import ComponentManifest
+```lean
+import BetaComponentIdentity
 
-ComponentManifest(
-    component_id='C212',
-    parent='C203',
-    order={"ordered": True, "number": 3},
-    name='Implementation Loader',
-    viewpoint_whitelist=['SPEC'],
-)
+open Anechoic.Programmatic
+
+def componentIdentity : AuthoredComponentIdentity where
+  component_id := "C212"
+  parent := "C203"
+  name := "Implementation Loader"
+  viewpoint_whitelist := ["SPEC"]
+  ordered := true
+  layer := some 3
 ```
 
-## Component Contract
+## Formal Contract
 
 ```lean
 import Manifest

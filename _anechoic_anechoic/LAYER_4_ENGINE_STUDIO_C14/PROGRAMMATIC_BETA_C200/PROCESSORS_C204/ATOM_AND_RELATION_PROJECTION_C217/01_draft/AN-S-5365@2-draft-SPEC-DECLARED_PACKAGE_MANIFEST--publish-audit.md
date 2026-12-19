@@ -21,7 +21,7 @@ publish_audit
 
 Publish audited findings for the admitted coverage.
 
-## Identity
+## Formal Identity
 
 ```lean
 import PipelineEntries
@@ -32,13 +32,13 @@ open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 def entryIdentity : EntryIdentity := ⟨.atomProjection, "publish_audit", .endpoint⟩
 ```
 
-## Contract
+## Formal Contract
 
 ```lean
 def entryContract : Contract := publish_audit
 ```
 
-## Solution
+## Formal Solution
 
 ```lean
 def entrySolution : Option (List Step) :=

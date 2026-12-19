@@ -21,21 +21,23 @@ Declare IWE Console Services
 
 Support the Console's SQL workflow with session Workspaces, query Results, and reusable Bookmarks.
 
-## Component Identity
+## Formal Identity
 
-```python
-from anechoic.model import ComponentManifest
+```lean
+import BetaComponentIdentity
 
-ComponentManifest(
-    component_id='C221',
-    parent='C206',
-    order={"ordered": True, "number": 3},
-    name='IWE Console Services',
-    viewpoint_whitelist=['SPEC'],
-)
+open Anechoic.Programmatic
+
+def componentIdentity : AuthoredComponentIdentity where
+  component_id := "C221"
+  parent := "C206"
+  name := "IWE Console Services"
+  viewpoint_whitelist := ["SPEC"]
+  ordered := true
+  layer := some 3
 ```
 
-## Component Contract
+## Formal Contract
 
 ```lean
 import C221

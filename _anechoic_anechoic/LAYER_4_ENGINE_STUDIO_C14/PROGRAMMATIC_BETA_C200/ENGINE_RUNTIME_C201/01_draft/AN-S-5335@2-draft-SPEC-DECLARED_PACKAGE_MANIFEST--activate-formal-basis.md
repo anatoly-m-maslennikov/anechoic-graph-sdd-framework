@@ -21,7 +21,7 @@ activate_formal_basis
 
 Activate the compatible Model, Structure, and Architecture.
 
-## Identity
+## Formal Identity
 
 ```lean
 import RuntimeEntries
@@ -32,13 +32,13 @@ open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 def entryIdentity : EntryIdentity := ⟨.engineRuntime, "activate_formal_basis", .endpoint⟩
 ```
 
-## Contract
+## Formal Contract
 
 ```lean
 def entryContract : Contract := activate_formal_basis
 ```
 
-## Solution
+## Formal Solution
 
 ```lean
 def entrySolution : Option (List Step) :=

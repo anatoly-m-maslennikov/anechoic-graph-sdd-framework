@@ -1,10 +1,10 @@
 open CanonStageFixtures
 
 example (binding : IpcBinding) :
-    (entryContract binding).input.parameters = Unit ∧ (entryContract binding).output = BuildReply :=
+    (Contract.publishToBeGraph binding).input.parameters = Unit ∧ (Contract.publishToBeGraph binding).output = BuildReply :=
   ⟨rfl, rfl⟩
 
-example (binding : IpcBinding) : (entryContract binding).traits =
+example (binding : IpcBinding) : (Contract.publishToBeGraph binding).traits =
     [.derive_status_from_errors, .reply_correlation, .preserve_settlement is_unknown_commit] := rfl
 
 example (binding : IpcBinding) (invocation : Invocation FormalSpecBuilder.Basis) :
@@ -12,11 +12,11 @@ example (binding : IpcBinding) (invocation : Invocation FormalSpecBuilder.Basis)
     solution.owner = .architecture ∧
       solution.work = .architecture invocation.basis.published_model invocation.basis.published_structure
         invocation.basis.declaration_snapshot ∧
-      (entryContract binding).side_effects.database_writes =
+      (Contract.publishToBeGraph binding).side_effects.database_writes =
         (FormalSpecBuilder.access.db.rw.map fun table => FormalSpec.Access.db table .rw) ∧
       publication_matches Anechoic.CanonAtomInputs.architecture
         (publication_effects FormalSpecBuilder.access) solution.publication := by
-  simp [_root_.publishToBeGraph, entryContract, publication_matches, read_inputs, compile_inputs,
+  simp [_root_.publishToBeGraph, Contract.publishToBeGraph, Contract.access, publication_matches, read_inputs, compile_inputs,
     commit_publication_and_applied_hashes, SideEffects.database_writes]
 
 private def review_contract (owner name : String) (access : FormalSpec.Api.Access := {})

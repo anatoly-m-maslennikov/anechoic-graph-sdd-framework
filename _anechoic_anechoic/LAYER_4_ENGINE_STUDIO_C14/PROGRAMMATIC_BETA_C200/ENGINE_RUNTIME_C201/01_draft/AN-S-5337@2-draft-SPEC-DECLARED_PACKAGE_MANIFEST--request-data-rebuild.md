@@ -21,7 +21,7 @@ request_data_rebuild
 
 Dispatch one registered data rebuild target.
 
-## Identity
+## Formal Identity
 
 ```lean
 import RuntimeEntries
@@ -32,13 +32,13 @@ open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 def entryIdentity : EntryIdentity := ⟨.engineRuntime, "request_data_rebuild", .endpoint⟩
 ```
 
-## Contract
+## Formal Contract
 
 ```lean
 def entryContract : Contract := request_data_rebuild
 ```
 
-## Solution
+## Formal Solution
 
 ```lean
 def entrySolution : Option (List Step) :=

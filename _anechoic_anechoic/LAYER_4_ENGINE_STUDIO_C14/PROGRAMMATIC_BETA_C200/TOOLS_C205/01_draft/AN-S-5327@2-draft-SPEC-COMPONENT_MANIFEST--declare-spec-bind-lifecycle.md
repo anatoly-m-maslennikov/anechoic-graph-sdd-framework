@@ -21,21 +21,23 @@ Declare Spec Bind Lifecycle
 
 Apply an admitted change to Spec Bind files.
 
-## Component Identity
+## Formal Identity
 
-```python
-from anechoic.model import ComponentManifest
+```lean
+import BetaComponentIdentity
 
-ComponentManifest(
-    component_id='C220',
-    parent='C205',
-    order={"ordered": True, "number": 3},
-    name='Spec Bind Lifecycle',
-    viewpoint_whitelist=['SPEC'],
-)
+open Anechoic.Programmatic
+
+def componentIdentity : AuthoredComponentIdentity where
+  component_id := "C220"
+  parent := "C205"
+  name := "Spec Bind Lifecycle"
+  viewpoint_whitelist := ["SPEC"]
+  ordered := true
+  layer := some 3
 ```
 
-## Component Contract
+## Formal Contract
 
 ```lean
 import Manifest

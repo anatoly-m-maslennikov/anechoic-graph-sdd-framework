@@ -22,7 +22,7 @@ Provide SQL language support and schema completion in the IWE Console editor.
 
 [Upstream API](https://codemirror.net/docs/ref/#lang-sql)
 
-## Identity
+## Formal Identity
 
 ```lean
 import ImportManifest
@@ -39,7 +39,7 @@ def identity : ImportIdentity where
 end MainImports.codemirror_sql
 ```
 
-## Contract
+## Formal Contract
 
 ```lean
 namespace MainImports.codemirror_sql
@@ -49,7 +49,7 @@ def manifest : ImportManifest := ‚ü®identity, ["sql", "schemaCompletionSource"]‚
 end MainImports.codemirror_sql
 ```
 
-## Solution
+## Formal Solution
 
 ```lean
 namespace MainImports.codemirror_sql

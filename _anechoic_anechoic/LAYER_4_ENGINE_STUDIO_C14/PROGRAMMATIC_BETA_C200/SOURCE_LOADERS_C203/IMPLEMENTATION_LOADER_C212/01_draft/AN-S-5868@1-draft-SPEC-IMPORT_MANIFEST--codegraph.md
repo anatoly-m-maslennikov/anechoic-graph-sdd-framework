@@ -20,7 +20,7 @@ CodeGraph Import Manifest
 
 Index admitted Project source and retrieve graph facts for the Implementation Loader.
 
-## Identity
+## Formal Identity
 
 ```lean
 import ImportManifest
@@ -37,7 +37,7 @@ def identity : ImportIdentity where
 end MainImports.codegraph
 ```
 
-## Contract
+## Formal Contract
 
 ```lean
 namespace MainImports.codegraph
@@ -49,7 +49,7 @@ def manifest : ImportManifest := ⟨identity, ["CodeGraph.init", "CodeGraph.open
 end MainImports.codegraph
 ```
 
-## Solution
+## Formal Solution
 
 ```lean
 namespace MainImports.codegraph

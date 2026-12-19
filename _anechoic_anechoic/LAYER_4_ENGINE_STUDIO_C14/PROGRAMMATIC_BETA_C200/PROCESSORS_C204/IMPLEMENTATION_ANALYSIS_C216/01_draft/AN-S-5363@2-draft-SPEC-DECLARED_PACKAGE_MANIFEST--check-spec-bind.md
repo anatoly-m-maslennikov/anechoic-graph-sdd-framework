@@ -21,7 +21,7 @@ check_spec_bind
 
 Check Spec–Realization Conformance for bound code and publish findings.
 
-## Identity
+## Formal Identity
 
 ```lean
 import PipelineEntries
@@ -32,13 +32,13 @@ open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 def entryIdentity : EntryIdentity := ⟨.implementationAnalysis, "check_spec_bind", .endpoint⟩
 ```
 
-## Contract
+## Formal Contract
 
 ```lean
 def entryContract : Contract := check_spec_bind
 ```
 
-## Solution
+## Formal Solution
 
 ```lean
 def entrySolution : Option (List Step) :=

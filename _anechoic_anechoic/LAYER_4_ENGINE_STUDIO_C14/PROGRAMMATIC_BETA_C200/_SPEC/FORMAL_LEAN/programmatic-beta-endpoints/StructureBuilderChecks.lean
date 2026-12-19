@@ -1,21 +1,21 @@
 open CanonStageFixtures
 
 example (binding : IpcBinding) :
-    (entryContract binding).input.parameters = Unit ∧ (entryContract binding).output = BuildReply :=
+    (Contract.compileStructure binding).input.parameters = Unit ∧ (Contract.compileStructure binding).output = BuildReply :=
   ⟨rfl, rfl⟩
 
-example (binding : IpcBinding) : (entryContract binding).traits =
+example (binding : IpcBinding) : (Contract.compileStructure binding).traits =
     [.derive_status_from_errors, .reply_correlation, .preserve_settlement is_unknown_commit] := rfl
 
 example (binding : IpcBinding) (invocation : Invocation StructureBuilder.Basis) :
     let solution := _root_.compileStructure invocation
     solution.owner = .projectStructure ∧
       solution.work = .structure invocation.basis.published_model invocation.basis.identity_snapshot ∧
-      (entryContract binding).side_effects.database_writes =
+      (Contract.compileStructure binding).side_effects.database_writes =
         (StructureBuilder.access.db.rw.map fun table => FormalSpec.Access.db table .rw) ∧
       publication_matches Anechoic.CanonAtomInputs.structure_input
         (publication_effects StructureBuilder.access) solution.publication := by
-  simp [_root_.compileStructure, entryContract, publication_matches, read_inputs, compile_inputs,
+  simp [_root_.compileStructure, Contract.compileStructure, Contract.access, publication_matches, read_inputs, compile_inputs,
     commit_publication_and_applied_hashes, SideEffects.database_writes]
 
 #guard

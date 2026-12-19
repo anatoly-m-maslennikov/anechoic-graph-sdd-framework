@@ -36,7 +36,7 @@ def attach_shared_watcher : Contract :=
 
 def formalSectionKeyFields : List (String × Shape) :=
   [("atom_id", .text),
-   ("section", .enum ["identity", "boundaries", "contract", "solution", "formal_endpoints", "formal_claim"])]
+   ("section", .enum ["identity", "boundaries", "access", "contract", "solution", "formal_endpoints", "formal_claim"])]
 
 def queuedInvocationFields : List (String × Shape) :=
   let formalWork := Shape.alternatives [

@@ -21,21 +21,23 @@ Declare IWE Console
 
 Provide the standalone browser Workspace.
 
-## Component Identity
+## Formal Identity
 
-```python
-from anechoic.model import ComponentManifest
+```lean
+import BetaComponentIdentity
 
-ComponentManifest(
-    component_id='C208',
-    parent='C200',
-    order={"ordered": True, "number": 2},
-    name='IWE Console',
-    viewpoint_whitelist=['SPEC'],
-)
+open Anechoic.Programmatic
+
+def componentIdentity : AuthoredComponentIdentity where
+  component_id := "C208"
+  parent := "C200"
+  name := "IWE Console"
+  viewpoint_whitelist := ["SPEC"]
+  ordered := true
+  layer := some 2
 ```
 
-## Component Contract
+## Formal Contract
 
 ```lean
 import Manifest

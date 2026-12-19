@@ -22,7 +22,7 @@ Define and run the Implementation Loader's state machine and its asynchronous st
 
 [Upstream API](https://stately.ai/docs/xstate/v5/invoke)
 
-## Identity
+## Formal Identity
 
 ```lean
 import ImportManifest
@@ -39,7 +39,7 @@ def identity : ImportIdentity where
 end MainImports.xstate
 ```
 
-## Contract
+## Formal Contract
 
 ```lean
 namespace MainImports.xstate
@@ -49,7 +49,7 @@ def manifest : ImportManifest := ⟨identity, ["setup", "createActor", "fromProm
 end MainImports.xstate
 ```
 
-## Solution
+## Formal Solution
 
 ```lean
 namespace MainImports.xstate

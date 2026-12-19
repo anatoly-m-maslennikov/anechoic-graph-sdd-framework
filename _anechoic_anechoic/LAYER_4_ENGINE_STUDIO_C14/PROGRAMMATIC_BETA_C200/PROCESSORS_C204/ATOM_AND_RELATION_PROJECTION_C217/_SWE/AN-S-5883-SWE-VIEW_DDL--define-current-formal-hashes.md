@@ -43,6 +43,6 @@ JOIN atom_processor.int_parsed_atoms AS parsed
     ON parsed.id = atom."Header.Identity.ID" AND parsed.version = atom."Header.Revision.version"
 CROSS JOIN LATERAL json_each(parsed.formal_sections) AS formal
 WHERE atom."Header.Revision.status" = 'active'
-  AND formal.key IN ('identity', 'contract', 'solution', 'formal_endpoints', 'formal_claim')
+  AND formal.key IN ('identity', 'access', 'contract', 'solution', 'formal_endpoints', 'formal_claim')
   AND json_type(formal.value) = 'VARCHAR';
 ```
