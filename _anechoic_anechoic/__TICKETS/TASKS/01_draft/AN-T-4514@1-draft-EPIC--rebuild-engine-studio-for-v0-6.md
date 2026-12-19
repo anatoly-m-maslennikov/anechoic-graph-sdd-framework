@@ -283,7 +283,7 @@ Check the Contract first for inputs, outcomes, and effects. Check the Solution f
 ### Complete local Architecture and Realization verification
 
 1. **C215 Architecture.** Run the local Lean compiler on each published
-   Endpoint's authored Contract and optional Solution. Check the Endpoint
+   Endpoint's authored Contract and Solution. Check the Endpoint
    tag, request, reply, declared calls, and effects. Check every branch
    of a supported Solution graph. Resolve child calls against the admitted
    provider's Contract. Skip rejected Specs with source diagnostics and
@@ -304,6 +304,11 @@ Check the Contract first for inputs, outcomes, and effects. Check the Solution f
    invalid Solution, an undeclared implementation call, and a dynamic
    call with no verified target. Reuse the local checker outputs when
    wiring the Stage 1 Runtime. Unsupported behavior remains unverified.
+
+   Test one Component Manifest with two directly declared Endpoints.
+   Read both identities from the committed Structure. Check and read back
+   both Specs against the same Component Contract and Solution. Make
+   one Solution invalid and verify that its dependent Spec is skipped.
 
    Use [verify_local.py](../../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/verify_local.py)
    with the compiled Model JSON, local declaration and binding snapshot,

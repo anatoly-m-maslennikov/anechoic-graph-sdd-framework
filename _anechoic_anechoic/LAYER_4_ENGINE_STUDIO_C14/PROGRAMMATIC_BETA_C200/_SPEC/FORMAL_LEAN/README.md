@@ -67,6 +67,11 @@ implement them in its Solution. The Contract includes Access. A
 Component also contains Packages. Each Declared Package declares one
 Endpoint or one Schema. Declare each Schema in its own Schema Manifest.
 
+In the local builder snapshot, a Component row can supply its resolved
+Endpoint IDs and names in `direct_endpoints`. Structure binds them to
+the Component's carrier. Architecture uses the shared `Contract.access`
+and checks each matching `Contract.<name>` and `Solution.<name>`.
+
 An Endpoint package has Identity, Contract with Access, and Solution.
 A Schema package has a Lean Identity and one native Schema definition.
 

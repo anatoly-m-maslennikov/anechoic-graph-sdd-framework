@@ -2,18 +2,27 @@
 
 from collections import defaultdict, deque
 
+from PROJECT_STRUCTURE_C214.structure_engine import direct_endpoint_identities
+
 
 class RejectedSpec(ValueError):
     """The compiler or checker rejected an authored declaration."""
 
 
+def _admits_formal_spec(rules):
+    if len(rules) != 1:
+        return False
+    rule, = rules
+    section_sets = [rule["sections"], *rule.get("section_alternatives", [])]
+    return any({"Formal Contract", "Formal Solution"} <= set(sections) for sections in section_sets)
+
+
 def compile_formal_specs(model, project, components, endpoints, declarations, check_endpoint, check_call):
     """Build the valid Formal Spec set and report source warnings for excluded Specs."""
-    templates = [
-        rule for rule in model["templates"]
-        if rule["id"] == "declared_package_manifest" and rule["scope"] == "project"
-        and {"Formal Contract", "Formal Solution"} <= set(rule["sections"])
-    ]
+    templates = defaultdict(list)
+    for rule in model["templates"]:
+        if rule["scope"] == "project":
+            templates[rule["id"]].append(rule)
     active = defaultdict(list)
     for row in declarations:
         if row["status"] == "active":
@@ -33,13 +42,20 @@ def compile_formal_specs(model, project, components, endpoints, declarations, ch
     for identifier, endpoint in endpoints.items():
         matches = active.get(endpoint["source"], [])
         atom = matches[0] if len(matches) == 1 else None
-        if (
-            len(templates) != 1
-            or atom is None
-            or endpoint["owner"] not in principals
-            or atom.get("template") != "declared_package_manifest"
-            or atom.get("identity") != {key: endpoint[key] for key in ("id", "owner", "name")}
-        ):
+        template = atom.get("template") if atom is not None else None
+        rules = templates.get(template, []) if isinstance(template, str) else []
+        endpoint_identity = {key: endpoint[key] for key in ("id", "owner", "name")}
+        direct = None
+        if template == "component_manifest":
+            component = components.get(endpoint["owner"])
+            identity = atom.get("identity")
+            if isinstance(identity, dict) and component == {**identity, "source": atom["source"]}:
+                direct = [row for row, issue in direct_endpoint_identities(atom) if issue is None]
+        if template == "declared_package_manifest":
+            matched_identity = atom.get("identity") == endpoint_identity
+        else:
+            matched_identity = direct is not None and direct.count(endpoint_identity) == 1
+        if not _admits_formal_spec(rules) or endpoint["owner"] not in principals or not matched_identity:
             warn(identifier, "Formal Spec source does not match its published Endpoint and Model")
             continue
         contract, solution = atom.get("formal_contract"), atom.get("formal_solution")
@@ -47,7 +63,11 @@ def compile_formal_specs(model, project, components, endpoints, declarations, ch
             warn(identifier, "Expected a Formal Contract and Formal Solution")
             continue
         try:
-            compiled = check_endpoint(endpoint, contract, solution)
+            if direct is None:
+                compiled = check_endpoint(endpoint, contract, solution)
+            else:
+                names = [row["name"] for row in direct]
+                compiled = check_endpoint(endpoint, contract, solution, component_endpoints=names)
         except RejectedSpec as issue:
             warn(identifier, str(issue))
         else:

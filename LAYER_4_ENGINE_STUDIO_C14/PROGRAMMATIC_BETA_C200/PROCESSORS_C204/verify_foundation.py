@@ -140,6 +140,114 @@ def check_rebuild_trace(model, declarations, provider, compiler):
     return receipts
 
 
+def check_direct_component_endpoints(model, scratch, compiler):
+    """Publish and read back two Endpoints from a single Component carrier."""
+    project_row = identity("project.md", "project_manifest", id="C300", name="Direct Endpoint fixture")
+    component = identity("component.md", "component_manifest", id="C301", name="Provider", parent="C300")
+    component["direct_endpoints"] = [{"id": "EP31", "name": "read"}, {"id": "EP32", "name": "status"}]
+    component["formal_contract"] = """namespace Contract
+def access : Api.Access where
+  calls := [⟨"C301", "read"⟩]
+def read : ApcContract access where
+  input := .call "read" Unit
+  output := Reply (CallError Failure) Warning
+  typed_errors := Reply.typed_errors (.invalid_input "Invalid request")
+  side_effects := .none
+  caller := .any_component
+def status : ApcContract access where
+  input := .call "status" Bool
+  output := Reply (CallError Failure) Warning
+  typed_errors := Reply.typed_errors (.invalid_input "Invalid request")
+  side_effects := .none
+  caller := .any_component
+  calls := [⟨⟨"C301", "read"⟩, Unit, Reply (CallError Failure) Warning, none⟩]
+end Contract
+"""
+    component["formal_solution"] = """namespace Solution
+@[endpoint] def read (_ : Unit) : Contract.read.output := { result := .success }
+@[endpoint] def status (_ : Bool) : LocalSolution.Body Contract.status.output :=
+  .call (.invoke ⟨"C301", "read"⟩ (Reply := Reply (CallError Failure) Warning) ()) fun reply =>
+    .call (.respond reply) fun _ => .finish []
+theorem status.conforms_contract (request : Bool) :
+    LocalSolution.conforms Contract.status (status request) := by
+  simp [status, LocalSolution.conforms, Contract.status]
+end Solution
+"""
+    rows = [project_row, component]
+    project, components, endpoints, warnings = compile_structure(model, rows)
+    assert not warnings and set(endpoints) == {"EP31", "EP32"}, (endpoints, warnings)
+    assert {(row["owner"], row["source"]) for row in endpoints.values()} == {("C301", "component.md")}
+
+    model_basis = digest(document(model))
+    structure_basis = digest(document([model_basis, project, components, endpoints]))
+    identity_basis = digest(document(rows))
+    required_tables = {"mrt_model", "mrt_project", "mrt_components", "mrt_endpoints", "mrt_formal_spec"}
+    catalog = {name: ddl for owner, name, is_view, ddl in definitions(BETA_SPEC.parents[1])
+               if owner == "canon" and name in required_tables and not is_view}
+    assert catalog.keys() == required_tables
+    with duckdb.connect(str(scratch / "direct-component.duckdb")) as connection:
+        connection.execute("CREATE SCHEMA canon")
+        for ddl in catalog.values():
+            connection.execute(ddl)
+        connection.execute("INSERT INTO canon.mrt_model VALUES (?, ?)", [model_basis, document(model)])
+        connection.execute("BEGIN TRANSACTION")
+        connection.execute(
+            "INSERT INTO canon.mrt_project (basis, model_basis, identity_basis, identity) VALUES (?, ?, ?, ?)",
+            [structure_basis, model_basis, identity_basis, document(project)],
+        )
+        connection.executemany("INSERT INTO canon.mrt_components VALUES (?, ?, ?)", [
+            (identifier, structure_basis, document(row)) for identifier, row in components.items()
+        ])
+        connection.executemany("INSERT INTO canon.mrt_endpoints (id, basis, identity) VALUES (?, ?, ?)", [
+            (identifier, structure_basis, document(row)) for identifier, row in endpoints.items()
+        ])
+        connection.execute("COMMIT")
+        (published_model_basis, model_json), = connection.execute("SELECT basis, model FROM canon.mrt_model").fetchall()
+        (published_structure_basis, project_model_basis, project_json), = connection.execute(
+            "SELECT basis, model_basis, identity FROM canon.mrt_project",
+        ).fetchall()
+        published_components = {identifier: json.loads(raw) for identifier, raw in connection.execute(
+            "SELECT id, identity FROM canon.mrt_components WHERE basis = ?", [published_structure_basis],
+        ).fetchall()}
+        published = {identifier: json.loads(raw) for identifier, raw in connection.execute(
+            "SELECT id, identity FROM canon.mrt_endpoints WHERE basis = ?", [published_structure_basis],
+        ).fetchall()}
+        assert published_model_basis == project_model_basis == model_basis == digest(model_json)
+        assert published_structure_basis == structure_basis == digest(document(
+            [model_basis, json.loads(project_json), published_components, published],
+        ))
+        assert published_components == components and published == endpoints
+        specs, warnings = compile_formal_specs(
+            json.loads(model_json), json.loads(project_json), published_components, published, rows,
+            compiler.check_endpoint, compiler.check_call,
+        )
+        assert not warnings and set(specs) == {"EP31", "EP32"}, (specs, warnings)
+        assert specs["EP31"]["calls"] == [] and specs["EP32"]["calls"] == [["C301", "read"]], specs
+        connection.execute("BEGIN TRANSACTION")
+        connection.executemany("INSERT INTO canon.mrt_formal_spec VALUES (?, ?, ?, ?)", [
+            (identifier, model_basis, structure_basis, document(spec)) for identifier, spec in specs.items()
+        ])
+        connection.execute("COMMIT")
+    with duckdb.connect(str(scratch / "direct-component.duckdb"), read_only=True) as connection:
+        readback = {identifier: json.loads(raw) for identifier, raw in connection.execute(
+            "SELECT endpoint_id, spec FROM canon.mrt_formal_spec WHERE model_basis = ? AND structure_basis = ?",
+            [model_basis, structure_basis],
+        ).fetchall()}
+        assert readback == specs
+
+    changed = {**component, "formal_solution": component["formal_solution"].replace(
+        "def read (_ : Unit)", "def read (_ : Nat)"
+    )}
+    checked, rejected = compile_formal_specs(
+        model, project, components, published, [project_row, changed], compiler.check_endpoint, compiler.check_call,
+    )
+    diagnostics = {row["endpoint_id"]: row["diagnostic"] for row in rejected}
+    assert not checked and diagnostics.keys() == {"EP31", "EP32"}, (checked, rejected)
+    assert "Solution has type" in diagnostics["EP31"] and "Unavailable Formal Spec" in diagnostics["EP32"], rejected
+    return {"model_basis": model_basis, "structure_basis": structure_basis, "endpoints": published,
+            "formal_specs": readback, "wrong_direct_solution": rejected}
+
+
 def publish_formal_specs(database, scratch, lean, model_basis, structure_basis):
     policy = BETA_SPEC / "policy-library"
     compiler = LocalLeanCompiler(lean, scratch / "project-spec-compiler", policy)
@@ -191,7 +299,8 @@ def publish_formal_specs(database, scratch, lean, model_basis, structure_basis):
         ).fetchall()}
         assert published == specs
         controls, trace = formal_spec_controls(model, project, components, endpoints, declarations, compiler)
-        return published, warnings, controls, trace
+        direct = check_direct_component_endpoints(model, scratch, compiler)
+        return published, warnings, controls, trace, direct
 
 
 def verify(model_path, lean=None, package=None):
@@ -348,12 +457,12 @@ def verify(model_path, lean=None, package=None):
                 (key, structure_hash) for key in sorted(endpoints)
             ]
         contract_comparison = None
-        formal_specs = formal_spec_warnings = spec_controls = rebuild_trace = None
+        formal_specs = formal_spec_warnings = spec_controls = rebuild_trace = direct_component = None
         if lean is not None:
             contract_comparison = compare_contracts(
                 database, Path(directory), lean, model_hash, structure_hash, package,
             )
-            formal_specs, formal_spec_warnings, spec_controls, rebuild_trace = publish_formal_specs(
+            formal_specs, formal_spec_warnings, spec_controls, rebuild_trace, direct_component = publish_formal_specs(
                 database, Path(directory), lean, model_hash, structure_hash,
             )
     return {
@@ -368,6 +477,7 @@ def verify(model_path, lean=None, package=None):
         "warning_controls": warning_controls,
         "contract_comparison": contract_comparison,
         "formal_specs": formal_specs,
+        "direct_component": direct_component,
         "formal_spec_warnings": formal_spec_warnings,
         "formal_spec_controls": spec_controls,
         "rebuild_trace": rebuild_trace,

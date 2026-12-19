@@ -39,25 +39,36 @@ class LocalLeanCompiler:
         result.check_returncode()
         return result.stdout
 
-    def check_endpoint(self, identity, contract, solution):
+    def check_endpoint(self, identity, contract, solution, *, component_endpoints=None):
         module = f"ProjectEndpoint{identity['id']}"
         assert module.isidentifier()
         self.modules.pop(identity["id"], None)
         (self.scratch / f"{module}.olean").unlink(missing_ok=True)
         owner, name = (_lean_string(identity[field]) for field in ("owner", "name"))
+        contract_definition = "Contract.endpoint"
+        proof_definition = "Solution.conforms_contract"
+        declared_names = [identity["name"]]
+        if component_endpoints is not None:
+            if not identity["name"].isidentifier():
+                raise RejectedSpec("A direct Endpoint needs a Lean declaration name")
+            member = identity["name"]
+            contract_definition = f"Contract.«{member}»"
+            proof_definition = f"Solution.«{member}».conforms_contract"
+            declared_names = component_endpoints
+        names = ", ".join(_lean_string(item) for item in declared_names)
         check_solution = ""
         if solution is not None:
             check_solution = (
-                f"run_cmd _root_.FormalSpec.check_endpoint_solutions (some [{name}])\n"
-                f"run_cmd _root_.FormalSpec.LocalSolution.verify `{module}.Contract.endpoint "
-                f"(Name.str `{module}.Solution {name}) `{module}.Solution.conforms_contract\n"
+                f"run_cmd _root_.FormalSpec.check_endpoint_solutions (some [{names}])\n"
+                f"run_cmd _root_.FormalSpec.LocalSolution.verify `{module}.{contract_definition} "
+                f"(Name.str `{module}.Solution {name}) `{module}.{proof_definition}\n"
             )
         source = (
             "import LocalSolution\n"
             "open Lean FormalSpec FormalSpec.Api\n"
             f"namespace {module}\n{contract}\n{solution or ''}\n"
             f"{check_solution}"
-            f"def entry : ContractEntry := ⟨{owner}, Contract.access, Contract.endpoint, none⟩\n"
+            f"def entry : ContractEntry := ⟨{owner}, Contract.access, {contract_definition}, none⟩\n"
             f"run_cmd _root_.FormalSpec.LocalSolution.assert_closed `{module}.entry\n"
             f"#guard entry.contract.valid && entry.contract.input.endpoint == {name}\n"
             "#guard entry.contract.calls.all (fun call => entry.access.calls.contains call.target)\n"

@@ -90,6 +90,21 @@ def _reachable_components(root, components):
     return reachable
 
 
+def direct_endpoint_identities(declaration):
+    """Resolve a Component's normalized Endpoint identities with its owner attached."""
+    owner = declaration["identity"]["id"]
+    members = declaration.get("direct_endpoints", [])
+    if not isinstance(members, list):
+        yield None, "Expected a list of direct Endpoint identities"
+        return
+    for member in members:
+        if not isinstance(member, dict) or member.keys() != {"id", "name"}:
+            yield None, "Expected a direct Endpoint ID and name"
+            continue
+        identity = {**member, "owner": owner}
+        yield identity, _identity_issue(identity, "declared_package_manifest", {}, [])
+
+
 def compile_structure(model, declarations):
     """Return the usable Project, Components, Endpoints, and source warnings."""
     templates = defaultdict(list)
@@ -102,6 +117,7 @@ def compile_structure(model, declarations):
     }
     profiles = model.get("component_parameter_profiles", [])
     groups = {template: [] for template in IDENTITY_FIELDS}
+    component_declarations = {}
     warnings = []
 
     def warn(source, diagnostic):
@@ -136,7 +152,10 @@ def compile_structure(model, declarations):
         if carrier_parent is not None and carrier_parent != identity_parent:
             warn(source, "Carrier and Formal Identity parents differ")
             continue
-        groups[template].append({**identity, "source": source})
+        row = {**identity, "source": source}
+        groups[template].append(row)
+        if template == "component_manifest":
+            component_declarations.setdefault(identity["id"], declaration)
 
     projects = groups["project_manifest"]
     project = projects[0] if len(projects) == 1 else None
@@ -162,7 +181,14 @@ def compile_structure(model, declarations):
 
     endpoints = {}
     endpoint_names = set()
-    for endpoint in groups["declared_package_manifest"]:
+    direct_endpoints = []
+    for identifier, component in components.items():
+        for endpoint, issue in direct_endpoint_identities(component_declarations[identifier]):
+            if issue:
+                warn(component["source"], issue)
+            else:
+                direct_endpoints.append({**endpoint, "source": component["source"]})
+    for endpoint in [*groups["declared_package_manifest"], *direct_endpoints]:
         identifier, owner, name = (endpoint[field] for field in ("id", "owner", "name"))
         if owner != root and owner not in components:
             warn(endpoint["source"], f"Unavailable Endpoint owner: {owner}")

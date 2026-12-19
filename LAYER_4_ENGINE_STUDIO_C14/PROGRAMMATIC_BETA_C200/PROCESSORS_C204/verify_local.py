@@ -28,8 +28,8 @@ def verify_local(model_source, snapshot, root, compiler):
     if project is not None:
         principals[project["id"]] = project["name"]
 
-    def check_endpoint(identity, contract, solution):
-        checked = compiler.check_endpoint(identity, contract, solution)
+    def check_endpoint(identity, contract, solution, **scope):
+        checked = compiler.check_endpoint(identity, contract, solution, **scope)
         compiler.check_imports(identity["id"], snapshot["exports"], principals)
         return checked
 
