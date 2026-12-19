@@ -29,8 +29,8 @@ Component Manifest
 ## Meaning
 
 A Component has identity, a direct Parent, Parameters, and Relations.
-It may declare Endpoints and Schemas directly. It contains Packages,
-which may declare their own Endpoints and Schemas.
+It may declare several Endpoints directly. It also contains Packages.
+Each Schema has its own Declared Package.
 
 ## Formal Manifest
 

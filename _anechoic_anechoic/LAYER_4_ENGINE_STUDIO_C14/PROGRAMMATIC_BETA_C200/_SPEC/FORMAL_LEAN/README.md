@@ -62,11 +62,13 @@ and deliberately conflicting controls.
 
 ## Components, Declared Packages, Endpoints, and Schemas
 
-A Component can declare multiple Endpoints and Schemas in its own Spec.
-It also contains Packages. Give a Package a Declared Package Manifest when
-it has its own formal declaration. Its Identity, Contract with Access,
-and Solution may declare multiple
-Endpoints and Schemas. One Solution can implement several Endpoints.
+A Component can declare multiple Endpoints in its own Contract and
+implement them in its Solution. The Contract includes Access. A
+Component also contains Packages. Each Declared Package declares one
+Endpoint or one Schema. Declare each Schema in its own Schema Manifest.
+
+An Endpoint package has Identity, Contract with Access, and Solution.
+A Schema package has a Lean Identity and one native Schema definition.
 
 An Endpoint is a callable input and output with a protocol binding such
 as an import, IPC, or HTTP. Mark its Solution function with `@[endpoint]`.

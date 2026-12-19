@@ -136,6 +136,14 @@ def run_controls(model, destination, compiler):
     assert any(row["endpoint_id"] == "EP12" and row["status"] == "unverified"
                for row in negative["realization"]["findings"])
 
+    missing_solution = deepcopy(original)
+    provider = next(row for row in missing_solution["declarations"] if row["identity"]["id"] == "EP11")
+    del provider["formal_solution"]
+    missing = verify_local(model, missing_solution, root, compiler)
+    assert set(missing["formal_specs"]) == {"EP13"}, missing["spec_warnings"]
+    assert any(row["endpoint_id"] == "EP11" and row["diagnostic"] == "Expected a Formal Contract and Formal Solution"
+               for row in missing["spec_warnings"]), missing["spec_warnings"]
+
     stale = deepcopy(original)
     consumer_binding = next(row for row in stale["bindings"] if row["endpoint_id"] == "EP12")
     consumer_binding["sha256"] = "foreign"

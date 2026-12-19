@@ -25,6 +25,9 @@ structure AuthoredEndpointManifest where
   entry : EntryIdentity
 
 def checkAuthoredEndpointManifests (manifests : List AuthoredEndpointManifest) : Except String Unit := do
+  let carriers := manifests.map (·.source)
+  unless carriers == carriers.eraseDups do
+    throw "A Declared Package must name exactly one Endpoint"
   let expected := endpointDeclarations.map (·.identity) ++ (components.flatMap seedEntries).map (·.identity)
   let mut seen : List EntryIdentity := []
   for manifest in manifests do
@@ -104,13 +107,16 @@ example :
 #guard
   let entries := endpointDeclarations.map (·.identity) ++ (components.flatMap seedEntries).map (·.identity)
   let manifests := entries.map fun entry =>
-    (⟨entry.name, (identity entry.owner).id, entry⟩ : AuthoredEndpointManifest)
+    let owner := (identity entry.owner).id
+    (⟨owner ++ "/" ++ entry.name, owner, entry⟩ : AuthoredEndpointManifest)
   match manifests with
   | [] => false
   | first :: rest =>
     (checkAuthoredEndpointManifests manifests).isOk &&
       !(checkAuthoredEndpointManifests rest).isOk &&
-      !(checkAuthoredEndpointManifests (first :: manifests)).isOk &&
+      !(checkAuthoredEndpointManifests ({ first with source := "duplicate-entry" } :: manifests)).isOk &&
+      !(checkAuthoredEndpointManifests
+        (first :: rest.map fun manifest => { manifest with source := first.source })).isOk &&
       !(checkAuthoredEndpointManifests ({ first with carrier_owner := "C000" } :: rest)).isOk
 
 end Anechoic.Programmatic.Endpoint

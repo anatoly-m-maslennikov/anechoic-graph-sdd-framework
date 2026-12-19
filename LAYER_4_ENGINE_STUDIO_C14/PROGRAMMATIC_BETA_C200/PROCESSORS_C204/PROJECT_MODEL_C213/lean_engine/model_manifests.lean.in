@@ -90,7 +90,7 @@ example : (⟨"Example", .project, ⟨"Family"⟩, "example", ["EXAMPLE"], false
 #guard declared_package_manifest_template.accepts "declared_package_manifest"
 #guard !atom_template_admitted .spec (some "entry_manifest") []
 #guard import_manifest_template.parent == declared_package_manifest_template.ref
-#guard schema_manifest_template.parent == declared_package_manifest_template.parent
+#guard schema_manifest_template.parent == declared_package_manifest_template.ref
 #guard !atom_template_admitted .spec (some "ddl_manifest") []
 #guard table_ddl_template.parent.name == schema_manifest_template.ref.name
 #guard view_ddl_template.parent.name == schema_manifest_template.ref.name

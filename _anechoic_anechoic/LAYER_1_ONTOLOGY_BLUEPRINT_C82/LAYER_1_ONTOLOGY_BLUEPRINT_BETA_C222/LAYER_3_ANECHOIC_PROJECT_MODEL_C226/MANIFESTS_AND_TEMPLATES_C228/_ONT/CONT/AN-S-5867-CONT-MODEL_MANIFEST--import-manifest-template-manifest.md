@@ -19,7 +19,7 @@ Import Manifest Template Manifest
 
 ## Meaning
 
-An Import Manifest is a Declared Package Manifest for imported bindings. Its formal Identity names the registry, package, and module.
+An Import Manifest is a Declared Package Manifest for a single callable import. Its formal Identity names the registry, package, and module.
 Its formal Contract lists the callable bindings selected from that module. Its Solution binds that module and those callables. A binding can name an exported callable or a callable member
 reached through an exported symbol.
 

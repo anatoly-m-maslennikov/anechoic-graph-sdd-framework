@@ -96,7 +96,6 @@ def rule_libraries(traits, policies):
 
 ENDPOINT_MARKER = re.compile(r"^[ \t]*@\[[^\]\n]*\bendpoint\b", re.M)
 ENDPOINT_IDENTITY = re.compile(r"^def entryIdentity\s*:\s*EntryIdentity\s*:=\s*(.+)\Z", re.M | re.S)
-ENTRY_IDENTITIES = re.compile(r"^def entryIdentities\s*:\s*List EntryIdentity\s*:=\s*(.+)\Z", re.M | re.S)
 ENDPOINT_CARRIER = re.compile(r"^  (?:component|IS_CONTAINED_BY): (C[0-9]+)[ \t]*$", re.M)
 ATOM_ID = re.compile(r"\b[A-Z][A-Z0-9]*-[A-Z][A-Z0-9]*-\d+\b")
 SOLUTION_IMPORTS = re.compile(
@@ -121,18 +120,16 @@ def authored_endpoint_checks():
         carrier = ENDPOINT_CARRIER.findall(source.partition("\n---\n")[0])
         identity = lean_section(atom, "Identity").strip()
         declaration = ENDPOINT_IDENTITY.search(identity)
-        declarations = ENTRY_IDENTITIES.search(identity)
-        if len(carrier) != 1 or (declaration is None) == (declarations is None):
-            raise ValueError(f"{atom}: expected entryIdentity or entryIdentities and one carrier owner")
+        if len(carrier) != 1 or declaration is None:
+            raise ValueError(f"{atom}: expected one entryIdentity and one carrier owner")
         label = json.dumps(atom.relative_to(studio).as_posix(), ensure_ascii=False)
-        entries = f"[({declaration[1]})]" if declaration else f"({declarations[1]})"
-        rows.append(f"  ({entries} : List EntryIdentity).map (fun entry => ⟨{label}, {json.dumps(carrier[0])}, entry⟩)")
+        rows.append(f"  ⟨{label}, {json.dumps(carrier[0])}, ({declaration[1]})⟩")
         if ENDPOINT_MARKER.search(source):
             marked.append(str(atom))
     records = ",\n".join(rows)
     checks = (
         "import CompleteInventory\nopen Anechoic.Programmatic Anechoic.Programmatic.Endpoint\n"
-        f"def authoredEndpoints : List AuthoredEndpointManifest := List.flatten [\n{records}]\n"
+        f"def authoredEndpoints : List AuthoredEndpointManifest := [\n{records}]\n"
         "#eval do\n"
         "  match checkAuthoredEndpointManifests authoredEndpoints with\n"
         "  | .ok () => IO.println s!\"PASS {authoredEndpoints.length} Endpoint and Seed identities in Declared Packages\"\n"

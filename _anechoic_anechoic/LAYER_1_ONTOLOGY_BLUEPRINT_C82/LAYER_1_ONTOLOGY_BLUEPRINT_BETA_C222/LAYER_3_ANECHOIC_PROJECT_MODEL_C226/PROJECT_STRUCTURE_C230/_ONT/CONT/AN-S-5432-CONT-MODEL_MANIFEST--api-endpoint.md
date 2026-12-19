@@ -30,8 +30,9 @@ API Endpoint
 
 An Endpoint is a callable operation with a protocol binding, input, and
 output. A Component or one of its Declared Packages may declare it.
-A Schema declares a data shape. A Declared Package is a Package explicitly
-specified by its owner.
+A Declared Package declares exactly one Endpoint or one Schema. A
+Component may declare several Endpoints directly. Each Schema has its
+own Declared Package.
 
 ## Formal Manifest
 
@@ -62,16 +63,16 @@ inductive SchemaDeclaration where
   | ddl (name sql : String)
   | json_schema (name json : String)
 
-structure InterfaceDeclarations where
-  endpoints : List BoundEndpoint := []
-  schemas : List SchemaDeclaration := []
+inductive DeclaredPackageMember where
+  | endpoint (declaration : BoundEndpoint)
+  | schema (declaration : SchemaDeclaration)
 
 structure DeclaredPackage where
   name : String
-  declarations : InterfaceDeclarations
+  declaration : DeclaredPackageMember
 
 structure ComponentInterfaces where
-  direct : InterfaceDeclarations
+  endpoints : List BoundEndpoint := []
   packages : List DeclaredPackage := []
 
 end Anechoic.Model

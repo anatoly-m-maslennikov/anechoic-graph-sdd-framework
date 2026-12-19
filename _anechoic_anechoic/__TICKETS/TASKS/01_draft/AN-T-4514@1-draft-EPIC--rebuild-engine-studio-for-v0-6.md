@@ -267,10 +267,10 @@ Reuse the Realization Graph and Spec Bind checks from [AN-T-4321](AN-T-4321@1-dr
 Apply them to the Stage 1 slice without waiting for Studio-wide Realization
 coverage or the Stage 2 implementation analysis pipeline.
 
-Use a Component for a distinct responsibility. A Component contains
-Packages and may declare several Endpoints and Schemas directly. A
-Declared Package has its own Manifest and may also declare several
-Endpoints and Schemas. A Solution can implement multiple Endpoints.
+Use a Component for a distinct responsibility. Its Contract includes
+Access and may declare several Endpoints, which its Solution may
+implement. A Component also contains Packages. Each Declared Package
+declares one Endpoint or one Schema. Each Schema has its own Package.
 
 An Endpoint declares the input and output of a callable protocol binding.
 Map each Endpoint to its actual implementation. A Schema declares data

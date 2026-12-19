@@ -3,7 +3,7 @@ Atom Family: SPEC
 Atom ID: AN-S-5852
 Concern:
   Subject: Table DDL
-  Path: Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Specification//Manifest//Structure Manifest//Schema Manifest
+  Path: Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Specification//Manifest//Structure Manifest//Declared Package Manifest//Schema Manifest
   Relation: IS_NARROWER_THAN
 Context:
   Template: model_manifest

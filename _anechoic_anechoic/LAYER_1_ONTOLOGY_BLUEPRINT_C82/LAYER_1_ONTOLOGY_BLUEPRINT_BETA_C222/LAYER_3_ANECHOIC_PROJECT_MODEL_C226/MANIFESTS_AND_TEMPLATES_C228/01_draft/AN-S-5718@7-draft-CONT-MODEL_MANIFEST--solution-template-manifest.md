@@ -28,9 +28,10 @@ Solution Template Manifest
 A Solution describes how its Endpoint satisfies the Endpoint Contract.
 Each Solution section contains one formal Lean block. It may be carried by its Component, its Declared Package, or a Solution Spec Atom.
 
-Each Endpoint has one declaring owner. A Solution may implement multiple
-Endpoints. Mark each callable Solution function with `@[endpoint]`. Ordinary helper definitions use
-the calling Endpoint's Contract and Access.
+Each Endpoint has one declaring owner. A Component Solution may implement
+several Endpoints. An Endpoint Package has one Endpoint Solution. Mark
+each callable Solution function with `@[endpoint]`. Helpers use the
+calling Endpoint's Contract and Access.
 
 ## Implementation imports
 

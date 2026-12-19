@@ -12,7 +12,7 @@ def compile_formal_specs(model, project, components, endpoints, declarations, ch
     templates = [
         rule for rule in model["templates"]
         if rule["id"] == "declared_package_manifest" and rule["scope"] == "project"
-        and "Formal Contract" in rule["sections"]
+        and {"Formal Contract", "Formal Solution"} <= set(rule["sections"])
     ]
     active = defaultdict(list)
     for row in declarations:
@@ -43,10 +43,8 @@ def compile_formal_specs(model, project, components, endpoints, declarations, ch
             warn(identifier, "Formal Spec source does not match its published Endpoint and Model")
             continue
         contract, solution = atom.get("formal_contract"), atom.get("formal_solution")
-        if not isinstance(contract, str) or not contract.strip() or (
-            solution is not None and (not isinstance(solution, str) or not solution.strip())
-        ):
-            warn(identifier, "Expected a Formal Contract and an optional nonempty Formal Solution")
+        if not all(isinstance(section, str) and section.strip() for section in (contract, solution)):
+            warn(identifier, "Expected a Formal Contract and Formal Solution")
             continue
         try:
             compiled = check_endpoint(endpoint, contract, solution)

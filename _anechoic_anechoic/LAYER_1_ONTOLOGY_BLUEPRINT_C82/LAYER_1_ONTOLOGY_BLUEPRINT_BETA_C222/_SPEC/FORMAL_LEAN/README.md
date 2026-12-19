@@ -238,7 +238,7 @@ The optional constraints tree shows each declared Property and Axis cardinality,
 
 Model covers templates for ontology declarations such as Node, Property, Relation, and Axis. Project covers the Project root and the built-in Spec Atom templates. Ticket covers the Task and Issue templates. In MVP, Project Config uses `model_manifest` to add Atom Templates to the Project Model.
 
-Structure Manifest groups Component, Declared Package, and Schema Manifests. They require `SWE` or a declared SWE subviewpoint. The selector `manifest` selects Model Manifest.
+Structure Manifest groups Component and Declared Package Manifests. A Schema Manifest is a Declared Package for one Schema. They require `SWE` or a declared SWE subviewpoint. The selector `manifest` selects Model Manifest.
 
 Anechoic Abstract Model (`C225`) governs the Entity Manifest templates. Anechoic Project Model (`C226`) governs Model, Constraint, Workflow, and Lifecycle. Lean eDSL (`C224`) governs Validation.
 

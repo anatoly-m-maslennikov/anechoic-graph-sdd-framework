@@ -49,8 +49,8 @@ private def check_endpoint_languages : IO Unit := do
     formal_block "Formal Contract" "lean" "def input := Unit" ++
     formal_block "Formal Solution" "lean" "def sql : InlineSql := ⟨\"SELECT 1\", by decide⟩"
   let diagnostics := fun template body => build_diagnostics .spec .project template (some "SWE") true body
-  require "Schema and Declared Package are separate Structure templates"
-    (schema_manifest_template.parent == declared_package_manifest_template.parent)
+  require "Schema is a Declared Package template"
+    (schema_manifest_template.parent == declared_package_manifest_template.ref)
   require "DDL Templates share a direct parent"
     ([table_ddl_template, view_ddl_template, materialized_view_ddl_template].all
       (fun template => template.parent.name == schema_manifest_template.ref.name))
@@ -78,12 +78,13 @@ private def check_endpoint_languages : IO Unit := do
 example :
     let read : BoundEndpoint := ⟨"read", "REST", String, Nat⟩
     let write : BoundEndpoint := ⟨"write", "IPC", Nat, Unit⟩
-    let declarations : Anechoic.Model.InterfaceDeclarations :=
-      ⟨[read, write], [.ddl "rows" "CREATE TABLE rows (id INT)", .json_schema "input" "{}"]⟩
-    let component : ComponentInterfaces := ⟨declarations, [⟨"operations", declarations⟩]⟩
-    component.direct.endpoints.length = 2 ∧ component.direct.schemas.length = 2 ∧
-      component.packages.map (fun package => package.declarations.endpoints.length) = [2] ∧
-      component.packages.map (fun package => package.declarations.schemas.length) = [2] := by decide
+    let component : ComponentInterfaces :=
+      ⟨[read, write], [⟨"read", .endpoint read⟩,
+        ⟨"rows", .schema (.ddl "rows" "CREATE TABLE rows (id INT)")⟩,
+        ⟨"input", .schema (.json_schema "input" "{}")⟩]⟩
+    component.endpoints.map (·.name) = ["read", "write"] ∧
+      (component.packages.filter fun package =>
+        match package.declaration with | .schema _ => true | .endpoint _ => false).length = 2 := by decide
 
 example : InlineSql := ⟨"SELECT 1", by decide⟩
 example : ¬ ∃ sql : InlineSql, sql.text = "SELECT\n1" := by

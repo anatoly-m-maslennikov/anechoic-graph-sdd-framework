@@ -43,6 +43,7 @@ import LAYER_2_ANECHOIC_ABSTRACT_MODEL_C225.model_manifest_node_manifest
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_axiom_template_manifest
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_component_manifest_template_manifest
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_declared_package_manifest_template
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_schema_manifest_template
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_specification_manifest_group_manifest
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_solution_template_manifest
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_RELATIONS_AND_AXES_C234.axis_manifest_viewpoint_axis_manifest
@@ -66,6 +67,8 @@ def spec_tier_admitted (family : AtomFamily) (template : Option NodeRef) (tier :
 def spec_viewpoint_admitted (family : AtomFamily) (template : Option NodeRef) (viewpoint : Option String) : Bool :=
   if family == .project_config then viewpoint.all ontology_viewpoint_branch.admits
   else if family != .spec then viewpoint.isNone
+  else if template_in_branch template schema_manifest_template.ref then
+    viewpoint.any structure_viewpoint_branch.admits
   else if template_in_branch template declared_package_manifest_template.ref then
     viewpoint == some "SPEC" || viewpoint.any structure_viewpoint_branch.admits
   else if template_in_branch template ⟨structure_manifest_parent.source⟩ then

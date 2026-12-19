@@ -103,7 +103,9 @@ def content_diagnostics (template : Template) (is_draft : Bool)
     observed_headings.all headings.contains && headings.all observed_headings.contains
   let expected := "Summary" :: alternate.getD template.sections
   let language := template.formal_language
-  let endpoint := template_in_branch (some ⟨template.address⟩) declared_package_manifest_template.ref
+  let address := some ⟨template.address⟩
+  let endpoint := template_in_branch address declared_package_manifest_template.ref &&
+    !template_in_branch address schema_manifest_template.ref
   let mut issues := []
   if unterminated then
     issues := [⟨"Content", policy.content, "Unterminated code fence"⟩]

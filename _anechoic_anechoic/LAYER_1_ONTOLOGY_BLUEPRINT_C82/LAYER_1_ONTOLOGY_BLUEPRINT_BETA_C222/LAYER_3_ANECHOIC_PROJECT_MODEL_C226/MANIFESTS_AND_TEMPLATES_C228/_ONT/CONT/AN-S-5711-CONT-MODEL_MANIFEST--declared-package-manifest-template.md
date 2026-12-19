@@ -33,10 +33,10 @@ Declared Package Manifest Template
 ## Meaning
 
 A Declared Package Manifest names a package contained by a Component and
-declares its Identity, Contract with Access, and Solution. It may declare zero or more
-Endpoints and Schemas. A Component may declare the same kinds directly.
-An Endpoint has a protocol binding, input, and output. A Schema has a
-definition in SQL DDL or JSON Schema.
+declares exactly one Endpoint through its Identity, Contract with Access,
+and Solution. A Schema Manifest specializes this template for a package
+with exactly one Schema. A Component can declare several Endpoints
+directly. Each Schema has its own package.
 
 Use Lean for the package's formal sections. A callable import has an
 Endpoint Contract. A dependency import alone does not declare an Endpoint.

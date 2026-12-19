@@ -48,7 +48,7 @@ class LocalLeanCompiler:
         check_solution = ""
         if solution is not None:
             check_solution = (
-                f"run_cmd _root_.FormalSpec.check_endpoint_solutions (some {name})\n"
+                f"run_cmd _root_.FormalSpec.check_endpoint_solutions (some [{name}])\n"
                 f"run_cmd _root_.FormalSpec.LocalSolution.verify `{module}.Contract.endpoint "
                 f"(Name.str `{module}.Solution {name}) `{module}.Solution.conforms_contract\n"
             )

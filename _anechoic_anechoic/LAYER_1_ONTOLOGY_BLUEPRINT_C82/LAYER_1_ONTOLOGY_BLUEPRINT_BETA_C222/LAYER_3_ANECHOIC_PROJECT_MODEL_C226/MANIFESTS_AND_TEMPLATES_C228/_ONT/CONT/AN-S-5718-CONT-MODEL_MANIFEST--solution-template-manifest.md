@@ -30,8 +30,9 @@ Solution Template Manifest
 ## Meaning
 
 A Solution describes how its owner satisfies its Endpoint Contracts.
-A Component or Declared Package may carry a Solution for several
-Endpoints. A separate Solution Spec Atom may cite the same Endpoints.
+A Component Solution may implement several Endpoints. An Endpoint
+Package has one Endpoint Solution. A separate Solution Spec Atom may
+cite the Endpoints it covers.
 
 ## Formal Manifest
 
