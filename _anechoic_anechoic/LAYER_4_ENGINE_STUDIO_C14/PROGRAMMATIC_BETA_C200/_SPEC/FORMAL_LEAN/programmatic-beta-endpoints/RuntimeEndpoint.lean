@@ -32,6 +32,8 @@ inductive OwnerEffect where
   | start_project
   | attach_existing_watcher
   | stop_owned_project
+  | start_source_loaders
+  | stop_source_loaders
   | discover_formal_triggers
   | dispatch_formal_trigger
   | accept_manifest_reload

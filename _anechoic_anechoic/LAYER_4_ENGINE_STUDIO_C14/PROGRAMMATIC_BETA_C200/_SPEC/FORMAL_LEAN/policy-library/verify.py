@@ -228,7 +228,8 @@ def validate_atom_layouts():
             continue
         body = validate_atom_body(atom, source)
         marked = ENDPOINT_MARKER.findall(body)
-        component = "-COMPONENT_MANIFEST--" in atom.name
+        split_component = "-COMPONENT_DECLARATION--" in atom.name
+        component = split_component or "-COMPONENT_MANIFEST--" in atom.name
         package = package_carrier(atom)
         split_package = "-DECLARED_PACKAGE--" in atom.name
         if marked and not (component or package):
@@ -236,6 +237,8 @@ def validate_atom_layouts():
         solution = "Formal Solution"
         if component:
             expected = ["Summary", "Purpose", "Formal Identity", "Formal Contract"]
+            if split_component:
+                expected.insert(3, "Formal Access")
             if f"\n## {solution}\n" in body:
                 expected.append(solution)
             formal = expected[2:]
@@ -258,7 +261,7 @@ def validate_atom_layouts():
                 raise ValueError(f"{atom}: expected exactly one formal block in {heading}")
         if "```" in contents["Purpose"] or not contents["Purpose"].strip():
             raise ValueError(f"{atom}: expected prose Purpose")
-        if component and not re.search(r"^def access\b", contents["Formal Contract"], re.M):
+        if component and not split_component and not re.search(r"^def access\b", contents["Formal Contract"], re.M):
             raise ValueError(f"{atom}: declare Access inside the Component Contract")
         if len(marked) != len(ENDPOINT_MARKER.findall(contents.get(solution, ""))):
             raise ValueError(f"{atom}: use @[endpoint] inside the Solution")
