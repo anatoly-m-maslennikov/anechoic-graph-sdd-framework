@@ -11,7 +11,7 @@ private def groupName : Atom.Header.Revision.StatusGroup → String
   | .complete => "complete"
   | .archived => "archived"
 
-private def rolePolicy (lifecycle : LifecycleManifest) : Except String (String × Json) := do
+private def rolePolicy (lifecycle : LifecycleDeclaration) : Except String (String × Json) := do
   let some family := atom_role_family lifecycle.atom_role
     | throw s!"No family for role {lifecycle.atom_role}"
   let statuses := atom_status_groups_for_role lifecycle.atom_role

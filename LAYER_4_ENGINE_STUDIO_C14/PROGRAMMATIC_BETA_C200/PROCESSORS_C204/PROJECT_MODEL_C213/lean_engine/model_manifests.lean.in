@@ -43,7 +43,7 @@ structure AtomRootProperty where
   values : Cardinality
   derived : Bool := false
 
-def atom_root_property (property : PropertyManifest) : AtomRootProperty :=
+def atom_root_property (property : PropertyDeclaration) : AtomRootProperty :=
   ⟨property.property.name, property.cardinality, property.value.cardinality,
     property.authority == "Derived"⟩
 
@@ -64,13 +64,13 @@ def atom_validation : Validation .model (List String × List AtomRootProperty) w
 example : (⟨"Example", .project, ⟨"Family"⟩, "example", ["EXAMPLE"], false, false, .lean, []⟩ : AtomTemplate).accepts
     "EXAMPLE" = true := rfl
 
--- Endpoint Manifest Template
+-- Endpoint Declaration Template
 
 -- Specification Template catalog
-#guard spec_manifest_parent.target == spec_atom_family.node_ref.name
+#guard spec_declaration_parent.target == spec_atom_family.node_ref.name
 #guard decision_template.accepts "DECISION"
-#guard component_manifest_template.accepts "component_manifest"
-#guard declared_package_manifest_template.accepts "declared_package_manifest"
+#guard component_declaration_template.accepts "component_declaration"
+#guard declared_package_template.accepts "declared_package"
 #guard solution_template.accepts "solution"
 #guard policy_template.accepts "policy"
 #guard !policy_template.accepts "POLICY"
@@ -87,14 +87,14 @@ example : (⟨"Example", .project, ⟨"Family"⟩, "example", ["EXAMPLE"], false
 
 #guard axiom_template.accepts "axiom"
 
-#guard declared_package_manifest_template.accepts "declared_package_manifest"
-#guard !atom_template_admitted .spec (some "entry_manifest") []
-#guard import_manifest_template.parent == declared_package_manifest_template.ref
-#guard schema_manifest_template.parent == declared_package_manifest_template.ref
-#guard !atom_template_admitted .spec (some "ddl_manifest") []
-#guard table_ddl_template.parent.name == schema_manifest_template.ref.name
-#guard view_ddl_template.parent.name == schema_manifest_template.ref.name
-#guard materialized_view_ddl_template.parent.name == schema_manifest_template.ref.name
+#guard declared_package_template.accepts "declared_package"
+#guard !atom_template_admitted .spec (some "entry_declaration") []
+#guard import_declaration_template.parent == declared_package_template.ref
+#guard declared_schema_template.parent == declared_package_template.ref
+#guard !atom_template_admitted .spec (some "ddl_declaration") []
+#guard table_ddl_template.parent.name == declared_schema_template.ref.name
+#guard view_ddl_template.parent.name == declared_schema_template.ref.name
+#guard materialized_view_ddl_template.parent.name == declared_schema_template.ref.name
 
 #guard work_report_template.accepts "work_report"
 
@@ -107,14 +107,14 @@ run_cmd do
   for imported in env.header.imports do
     if let some index := env.getModuleIdx? imported.module then
       for declaration in env.header.moduleData[index]!.constants do
-        if declaration.type.isConstOf ``LifecycleManifest then
+        if declaration.type.isConstOf ``LifecycleDeclaration then
           declarations := declarations.push ⟨(mkIdent declaration.name).raw⟩
   Elab.Command.elabCommand (← `(def $(mkIdent `atom_revision_lifecycles) :
-    List LifecycleManifest := [$declarations,*]))
+    List LifecycleDeclaration := [$declarations,*]))
 
 #guard (atom_revision_lifecycles.map (·.atom_role)).isPerm atom_role_names
 
-def find_atom_revision_lifecycle (role : String) : Option LifecycleManifest :=
+def find_atom_revision_lifecycle (role : String) : Option LifecycleDeclaration :=
   match atom_revision_lifecycles.filter (·.atom_role == role) with
   | [lifecycle] => some lifecycle
   | _ => none
@@ -143,9 +143,9 @@ theorem viewpoint_property_shape :
   atom_parent_relations_admitted none (some "AN-T-2") &&
   atom_parent_relations_admitted (some "C1") (some "AN-T-2")
 
-#guard component_manifest_container_admitted (some component_manifest_template.ref) (some "C1")
-#guard !component_manifest_container_admitted (some component_manifest_template.ref) none
-#guard component_manifest_container_admitted (some decision_template.ref) none
+#guard component_declaration_container_admitted (some component_declaration_template.ref) (some "C1")
+#guard !component_declaration_container_admitted (some component_declaration_template.ref) none
+#guard component_declaration_container_admitted (some decision_template.ref) none
 
 example : atom_role_consistency.holds [(⟨"AN-1", 1, .ticket, "draft"⟩, "Task"),
     (⟨"AN-1", 2, .ticket, "in_queue"⟩, "Task")] := by
@@ -175,7 +175,7 @@ example : atom_summary_consistency.holds
 
 #guard spec_header_metadata_admitted .spec (some axiom_template.ref) (some 0) (some "SPEC")
 #guard !spec_header_metadata_admitted .spec (some axiom_template.ref) (some 1) (some "SPEC")
-#guard !spec_header_metadata_admitted .spec (some declared_package_manifest_template.ref) (some 2) (some "DES")
+#guard !spec_header_metadata_admitted .spec (some declared_package_template.ref) (some 2) (some "DES")
 #guard !spec_header_metadata_admitted .ticket none (some 1) none
 
 #guard (atom_relation_names.contains is_blocked_by.name &&
@@ -302,11 +302,11 @@ example : graph_scope.value.rule = some (.closed_list ["Model", "Structure"]) :=
 
 example : axis_obligatoriness.value.rule = some (.closed_list ["Mandatory", "Optional"]) := rfl
 
-example : [axis_obligatoriness, authority_axis, graph_scope, viewpoint_axis].map AxisManifest.cardinality =
+example : [axis_obligatoriness, authority_axis, graph_scope, viewpoint_axis].map AxisDeclaration.cardinality =
     List.replicate 4 (exactly 1) := rfl
 
 example : [temporality_axis, control_flow_axis, perspective_axis, functional_axis, transitive_axis].map
-    AxisManifest.cardinality = List.replicate 5 ⟨0, some 1⟩ := rfl
+    AxisDeclaration.cardinality = List.replicate 5 ⟨0, some 1⟩ := rfl
 
 example : cardinality_allows Atom.header.cardinality 0 = false ∧
     cardinality_allows Atom.header.cardinality 1 = true ∧
@@ -406,14 +406,14 @@ example : ¬ atom_revision_uniqueness.holds
   decide
 
 private def sample_component_manifest : ComponentSpecAtom :=
-  ⟨⟨.component, "C1"⟩, .component_manifest, ⟨"AN-S-100", 3, .spec, "active"⟩,
+  ⟨⟨.component, "C1"⟩, .component_declaration, ⟨"AN-S-100", 3, .spec, "active"⟩,
     [.contract]⟩
 
 private def sample_component_solution : ComponentSpecAtom :=
   ⟨⟨.component, "C1"⟩, .component_solution, ⟨"AN-S-101", 2, .spec, "active"⟩, [.solution]⟩
 
 private def sample_endpoint_manifest : ComponentSpecAtom :=
-  ⟨⟨.api_endpoint, "EP1"⟩, .declared_package_manifest, ⟨"AN-S-102", 4, .spec, "active"⟩,
+  ⟨⟨.api_endpoint, "EP1"⟩, .declared_package, ⟨"AN-S-102", 4, .spec, "active"⟩,
     [.contract, .solution]⟩
 
 example : derive_formal_spec_refs ⟨.component, "C1"⟩
@@ -688,14 +688,14 @@ theorem each_atom_status_has_one_direct_group :
 theorem node_parent_is_graph :
     (node_parent.relation.name, node_parent.target) = (is_contained_by.name, graph.name) := rfl
 
-def manifest_validation_rules_issue (rules : List ManifestValidationRule) : Option String :=
+def manifest_validation_rules_issue (rules : List DeclarationValidationRule) : Option String :=
   Validation.require (decide (rules.map (·.kind)).Nodup)
-    "Each Manifest template must have exactly one validator" <|>
+    "Each Declaration template must have exactly one validator" <|>
   Validation.require (rules.all fun rule => !rule.kind.isAnonymous && !rule.validator.isAnonymous)
-    "Each rule must name a Manifest template and its validator" <|>
+    "Each rule must name a Declaration template and its validator" <|>
   Validation.require (rules.all fun rule => rule.scope == (if rule.kind == ``Project then .project else .model))
-    "A Manifest template must have its declared Model or Project scope"
+    "A Declaration template must have its declared Model or Project scope"
 
-#guard (manifest_validation_rules_issue manifest_validation_pattern.rules).isNone
+#guard (manifest_validation_rules_issue declaration_validation_pattern.rules).isNone
 
 end Anechoic.Model

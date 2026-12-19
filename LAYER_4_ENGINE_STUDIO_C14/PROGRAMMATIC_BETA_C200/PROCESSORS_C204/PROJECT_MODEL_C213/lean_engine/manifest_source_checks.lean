@@ -81,11 +81,11 @@ structure ManifestEvidence where
 private def source_entry (catalog : Json) (name : String) : Except String ManifestEvidence := do
   let entry ← catalog.getObjVal? name
   if (entry.getObjVal? "proofs").isOk then
-    throw "Manifest evidence cannot contain proof attachments"
+    throw "Declaration evidence cannot contain proof attachments"
   fromJson? entry
 
 #guard
-  let fields := [("template", toJson "property_manifest"),
+  let fields := [("template", toJson "property_declaration"),
     ("carrier", toJson "../../01_draft/property.md")]
   let readEntry := fun fields => source_entry (Json.mkObj [("property.md", Json.mkObj fields)]) "property.md"
   (readEntry fields).isOk && !(readEntry (("proofs", toJson "#guard true") :: fields)).isOk
@@ -110,14 +110,14 @@ private def formals (file : System.FilePath) (text : String)
   let family : Anechoic.Model.AtomFamily ← match evidence.family with
     | none | some "spec" => pure .spec
     | some "project_config" => pure .project_config
-    | some family => throw (IO.userError s!"{file}: unknown Model Manifest family {family}")
+    | some family => throw (IO.userError s!"{file}: unknown Model Declaration family {family}")
   let some template := Anechoic.Model.Stage2.lookup_template family .model evidence.template
-    | throw (IO.userError s!"{file}: unknown Model Manifest Template {evidence.template}")
+    | throw (IO.userError s!"{file}: unknown Model Declaration Template {evidence.template}")
   let issues := Anechoic.Model.Stage2.content_diagnostics template false
     Anechoic.Model.Stage2.canonical_revision_validation text
   unless issues.isEmpty do
     throw (IO.userError s!"{file}: {repr issues}")
-  IO.ofExcept ((Anechoic.Model.Stage2.formal_lean_source text "Formal Manifest").mapError
+  IO.ofExcept ((Anechoic.Model.Stage2.formal_lean_source text "Formal Declaration").mapError
     fun message => s!"{file}: {message}")
 
 def manifest_origins : IO (Array BlockOrigin) := do
@@ -131,10 +131,10 @@ def manifest_origins : IO (Array BlockOrigin) := do
         let name := file.fileName
         let text ← IO.FS.readFile file.path
         let is_manifest := directory == "relations" || (catalog.getObjVal? name).isOk ||
-          name.endsWith "-manifest.md" || name.endsWith "-manifests.md" ||
+          name.endsWith "-declaration.md" || name.endsWith "-declarations.md" ||
           Anechoic.Model.Stage2.has_formal_manifest_section text
         if is_manifest then
-          throw (IO.userError s!"{file.path}: authored Manifests belong in Draft Atom carriers")
+          throw (IO.userError s!"{file.path}: authored Declarations belong in Draft Atom carriers")
     for (name, _) in entries.toList do
       let key := directory / name
       let evidence ← IO.ofExcept (source_entry catalog name)
@@ -145,13 +145,13 @@ def manifest_origins : IO (Array BlockOrigin) := do
       let _ :: body :: rest := text.splitOn "\n---\n"
         | throw (IO.userError s!"{carrier}: unclosed Atom Header")
       let some module_import := evidence.module
-        | throw (IO.userError s!"{carrier}: missing extracted Manifest module name")
+        | throw (IO.userError s!"{carrier}: missing extracted Declaration module name")
       let some source_file := evidence.source_file
-        | throw (IO.userError s!"{carrier}: missing extracted Manifest path")
+        | throw (IO.userError s!"{carrier}: missing extracted Declaration path")
       let source ← IO.FS.readFile source_file
       let source_code ← formals carrier (String.intercalate "\n---\n" (body :: rest)) evidence
       unless source == source_code do
-        throw (IO.userError s!"{carrier}: extracted module differs from the Formal Manifest")
+        throw (IO.userError s!"{carrier}: extracted module differs from the Formal Declaration")
       let some group := evidence.group
         | throw (IO.userError s!"{carrier}: missing engine import classification")
       if origins.any (·.module_import == module_import) then
@@ -167,13 +167,13 @@ def manifest_origins : IO (Array BlockOrigin) := do
       }
   return origins
 
-#guard Anechoic.Model.Stage2.has_formal_manifest_section "## Formal Manifest\n"
-#guard !Anechoic.Model.Stage2.has_formal_manifest_section "~~~markdown\n## Formal Manifest\n~~~"
-#guard !Anechoic.Model.Stage2.has_formal_manifest_section "### Formal Manifest"
+#guard Anechoic.Model.Stage2.has_formal_manifest_section "## Formal Declaration\n"
+#guard !Anechoic.Model.Stage2.has_formal_manifest_section "~~~markdown\n## Formal Declaration\n~~~"
+#guard !Anechoic.Model.Stage2.has_formal_manifest_section "### Formal Declaration"
 
 run_cmd do
   check_imports
   let origins ← manifest_origins
-  logInfo m!"PASS imports and verbatim sources for {origins.size} Formal Manifests"
+  logInfo m!"PASS imports and verbatim sources for {origins.size} Formal Declarations"
 
 end Anechoic.ManifestChecks

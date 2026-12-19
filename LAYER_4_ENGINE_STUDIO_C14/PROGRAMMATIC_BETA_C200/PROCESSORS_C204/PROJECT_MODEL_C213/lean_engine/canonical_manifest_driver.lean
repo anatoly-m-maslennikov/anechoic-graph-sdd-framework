@@ -62,7 +62,7 @@ private def compile_manifest (module_name source destination : String) : EIO Com
 private def receipt : Except CompileError Unit → Json
   | .ok () => Json.mkObj [("status", .str "compiled")]
   | .error (.manifest_rejected diagnostic) =>
-    Json.mkObj [("status", .str "manifest_rejected"), ("diagnostic", .str diagnostic)]
+    Json.mkObj [("status", .str "declaration_rejected"), ("diagnostic", .str diagnostic)]
   | .error (.compiler_failure phase diagnostic) =>
     Json.mkObj [("status", .str "compiler_failure"), ("phase", toJson phase),
       ("diagnostic", .str diagnostic)]

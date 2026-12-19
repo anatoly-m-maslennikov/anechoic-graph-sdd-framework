@@ -6,7 +6,7 @@ private def baseline : ProjectModelPin := ⟨"canonical", "canonical-content"⟩
 private def prior : ProjectModelPin := ⟨"canonical", "project-content"⟩
 private def stale : ProjectModelPin := ⟨"old-canonical", "project-content"⟩
 private def warning : ManifestWarning :=
-  ⟨⟨"model/broken.md", none⟩, .diagnostic ⟨"Formal Manifest", .warning, "failed"⟩⟩
+  ⟨⟨"model/broken.md", none⟩, .diagnostic ⟨"Formal Declaration", .warning, "failed"⟩⟩
 
 #guard (select_startup_model "canonical" none).serving == .canonical "canonical"
 #guard (select_startup_model "canonical" (some prior)).serving == .project prior

@@ -156,6 +156,33 @@ def check_realization(receipt):
     return rows
 
 
+def check_split_sections(compiler):
+    identity = {"id": "EP92", "owner": "C301", "name": "serve"}
+    fixture = declare_endpoint("serve")
+    _, combined = fixture["formal_contract"].split("namespace Contract\n", 1)
+    access, contract = combined.removesuffix("end Contract\n").split("def endpoint :", 1)
+    contract = "def serve :" + contract.replace("ApcContract", "endpoint_contract")
+    solution = fixture["formal_solution"].replace("Contract.endpoint", "Contract.serve")
+    compiler.check_endpoint(identity, contract, solution, access=access)
+    http_contract = contract.replace("endpoint_contract", "HttpContract") + '  method := "GET"\n  path := "/serve"\n'
+    compiler.check_endpoint(identity, http_contract, solution.replace("Contract.serve.output", "Contract.serve.toApcContract.output"),
+                            access=access)
+
+    for actual_access, actual_contract, diagnostic in (
+        (access + "def extra := ()\n", contract, "Formal Access must define exactly"),
+        (access.replace("def access", "def permissions"), contract, "Formal Access must define exactly"),
+        (access, "", "Formal Contract must define exactly"),
+        (access, contract + contract.replace("def serve", "def extra"), "Formal Contract must define exactly"),
+        (access, contract + "axiom undocumented : True\n", "Formal Contract must contain only definitions"),
+    ):
+        try:
+            compiler.check_endpoint(identity, actual_contract, solution, access=actual_access)
+        except RejectedSpec as issue:
+            assert diagnostic in str(issue), issue
+        else:
+            raise AssertionError(f"Expected {diagnostic}")
+
+
 def negative_snapshot(original):
     changed = deepcopy(original)
     provider = next(row for row in changed["declarations"] if row["identity"]["id"] == "EP11")
@@ -227,6 +254,7 @@ def run_controls(model, destination, compiler):
     ]
 
     check_graph_mutations(compiler)
+    check_split_sections(compiler)
     check_binding_coverage(model, original, root, compiler)
     for key, evidence in (("positive", positive), ("negative", negative), ("stale", stale_result)):
         with (destination / f"{key}.json").open("x") as report:

@@ -99,11 +99,11 @@ private def decode_outcome (json : Json) (destination : System.FilePath) :
       let metadata ← destination.metadata
       if metadata.type == .file && metadata.byteSize > 0 then return .compiled
     return .compiler_failure "read_outcome" "Lean omitted the compiled module"
-  | "manifest_rejected" =>
+  | "declaration_rejected" =>
     let diagnostic ← IO.ofExcept (json.getObjValAs? String "diagnostic")
     if !diagnostic.trimAscii.isEmpty && !(← destination.pathExists) then
       return .manifest_rejected diagnostic.trimAsciiEnd.toString
-    return .compiler_failure "read_outcome" "Lean returned an invalid Manifest rejection"
+    return .compiler_failure "read_outcome" "Lean returned an invalid Declaration rejection"
   | "compiler_failure" =>
     let phase ← IO.ofExcept (json.getObjValAs? String "phase")
     let diagnostic ← IO.ofExcept (json.getObjValAs? String "diagnostic")

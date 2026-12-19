@@ -32,6 +32,17 @@ def Template.language_for (template : Template) (heading : String) : FormalLangu
 def Template.filename_code (template : Template) : Option String :=
   if template.scope == .ticket then ticket_filename_code_at template.address else none
 
+def Template.legacy_id (template : Template) : Option String :=
+  match template.id with
+  | "declared_package" => some "declared_package_manifest"
+  | "declared_schema" => some "schema_manifest"
+  | id =>
+    if id.endsWith "_declaration" then some ((id.dropEnd "_declaration".length).toString ++ "_manifest")
+    else none
+
+private def with_legacy_id (template : Template) : Template :=
+  { template with aliases := template.aliases ++ template.legacy_id.toList }
+
 private def template_at (id : String) (scope : TemplateScope) (sections : List String)
     (name : String) (placement : ModelRelationFact) : Template :=
   { id, scope, sections, name, address := placement.source, parent := placement.target,
@@ -39,8 +50,8 @@ private def template_at (id : String) (scope : TemplateScope) (sections : List S
 
 private def model_manifest_template (id name : String)
     (placement : ModelRelationFact :=
-      ⟨model_manifest_parent.source ++ "//" ++ name, is_narrower_than, model_manifest_parent.source⟩)
-    (sections : List String := ["Meaning", "Formal Manifest"]) : Template :=
+      ⟨model_declaration_parent.source ++ "//" ++ name, is_narrower_than, model_declaration_parent.source⟩)
+    (sections : List String := ["Meaning", "Formal Declaration"]) : Template :=
   template_at id .model sections name placement
 
 private def continuant_template (template : Template) (owner : String := "C226")
@@ -58,23 +69,23 @@ private def occurrent_template (template : Template) : Template :=
 
 def entity_manifest_templates : List Template :=
   let direct := fun (id name : String) => model_manifest_template id name
-    ⟨entity_manifest_parent.source ++ "//" ++ name, is_narrower_than, entity_manifest_parent.source⟩
-  [direct "node_manifest" "Node Manifest", direct "relation_manifest" "Relation Manifest",
-   model_manifest_template "property_manifest" "Property Manifest" property_manifest_template_parent,
-   direct "axis_manifest" "Axis Manifest",
-   model_manifest_template "derived_property_manifest" "Derived Property Manifest" derived_property_manifest_parent,
-   model_manifest_template "derived_relation_manifest" "Derived Relation Manifest" derived_relation_manifest_parent].map
+    ⟨entity_declaration_parent.source ++ "//" ++ name, is_narrower_than, entity_declaration_parent.source⟩
+  [direct "node_declaration" "Node Declaration", direct "relation_declaration" "Relation Declaration",
+   model_manifest_template "property_declaration" "Property Declaration" property_declaration_template_parent,
+   direct "axis_declaration" "Axis Declaration",
+   model_manifest_template "derived_property_declaration" "Derived Property Declaration" derived_property_declaration_parent,
+   model_manifest_template "derived_relation_declaration" "Derived Relation Declaration" derived_relation_declaration_parent].map
     fun template => continuant_template template "C225"
 
 def model_templates : List Template :=
-  [continuant_template { model_manifest_template "model_manifest" "Model Manifest" model_manifest_parent with
-    aliases := ["manifest"] }] ++
+  ([continuant_template { model_manifest_template "model_declaration" "Model Declaration" model_declaration_parent with
+    aliases := ["declaration", "manifest"] }] ++
   entity_manifest_templates ++ [
-    occurrent_template (model_manifest_template "workflow_manifest" "Workflow Manifest"),
-    occurrent_template (model_manifest_template "lifecycle_manifest" "Lifecycle Manifest"),
-    continuant_template (model_manifest_template "constraint_manifest" "Constraint Manifest" (sections := ["Formal Manifest"])),
-    continuant_template (model_manifest_template "validation_manifest" "Validation Manifest" (sections := ["Formal Manifest"]))
-      "C224" "Imperative"]
+    occurrent_template (model_manifest_template "workflow_declaration" "Workflow Declaration"),
+    occurrent_template (model_manifest_template "lifecycle_declaration" "Lifecycle Declaration"),
+    continuant_template (model_manifest_template "constraint_declaration" "Constraint Declaration" (sections := ["Formal Declaration"])),
+    continuant_template (model_manifest_template "validation_declaration" "Validation Declaration" (sections := ["Formal Declaration"]))
+      "C224" "Imperative"]).map with_legacy_id
 
 private def atom_template_at (scope : TemplateScope) (template : AtomTemplate) (sections : List String)
     (placement : ModelRelationFact) : Template :=
@@ -82,26 +93,21 @@ private def atom_template_at (scope : TemplateScope) (template : AtomTemplate) (
     formal_language := template.formal_language }
 
 def structure_templates : List Template :=
-  let component := atom_template_at .project component_manifest_template
-    ["Purpose", "Formal Identity", FormalSpecSection.contract.heading] component_manifest_template_parent
-  let package := atom_template_at .project declared_package_manifest_template
-    ["Purpose", "Formal Identity", FormalSpecSection.contract.heading,
-      FormalSpecSection.solution.heading] declared_package_manifest_template_parent
-  let schema := fun template heading placement =>
-    { atom_template_at .project template ["Purpose", "Formal Identity", heading] placement with
+  let structure_entry := fun (template : AtomTemplate) placement =>
+    atom_template_at .project template template.sections placement
+  let component := structure_entry component_declaration_template component_declaration_template_parent
+  let schema := fun template placement =>
+    { structure_entry template placement with
       formal_section_languages := [("Formal Identity", .lean)] }
   [{ component with section_alternatives := [component.sections ++ [FormalSpecSection.solution.heading]] },
-   atom_template_at .project project_manifest_template component.sections project_manifest_template_parent,
-   package,
-   atom_template_at .project import_manifest_template
-     ["Purpose", "Formal Identity", FormalSpecSection.contract.heading,
-       FormalSpecSection.solution.heading] import_manifest_template_parent,
-   schema schema_manifest_template "Formal Schema" schema_manifest_template_parent,
-   schema table_ddl_template "Formal DDL" table_ddl_template_parent,
-   schema view_ddl_template "Formal DDL" view_ddl_template_parent,
-   schema materialized_view_ddl_template "Formal DDL"
-      materialized_view_ddl_template_parent].map
-      fun template => { template with viewpoint_branch := some structure_viewpoint_branch }
+   structure_entry project_declaration_template project_declaration_template_parent,
+   structure_entry declared_package_template declared_package_template_parent,
+   structure_entry import_declaration_template import_declaration_template_parent,
+   schema declared_schema_template declared_schema_template_parent,
+   schema table_ddl_template table_ddl_template_parent,
+   schema view_ddl_template view_ddl_template_parent,
+   schema materialized_view_ddl_template materialized_view_ddl_template_parent].map
+      fun template => with_legacy_id { template with viewpoint_branch := some structure_viewpoint_branch }
 
 def project_templates : List Template := structure_templates ++ [
   atom_template_at .project decision_template ["Decision", "Details"] decision_template_parent,

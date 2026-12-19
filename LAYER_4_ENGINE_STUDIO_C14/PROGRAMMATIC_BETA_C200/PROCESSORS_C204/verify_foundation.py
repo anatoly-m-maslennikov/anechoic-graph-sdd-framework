@@ -31,7 +31,7 @@ def document(value):
 
 
 def identity(source, template, **fields):
-    if template == "component_manifest":
+    if template in {"component_manifest", "component_declaration"}:
         fields.setdefault("parameters", {"order": {"ordered": False}, "execution": "In-Process"})
     return {"source": source, "template": template, "status": "active", "identity": fields}
 
@@ -142,26 +142,25 @@ def check_rebuild_trace(model, declarations, provider, compiler):
 
 def check_direct_component_endpoints(model, scratch, compiler):
     """Publish and read back two Endpoints from a single Component carrier."""
-    project_row = identity("project.md", "project_manifest", id="C300", name="Direct Endpoint fixture")
-    component = identity("component.md", "component_manifest", id="C301", name="Provider", parent="C300")
+    project_row = identity("project.md", "project_declaration", id="C300", name="Direct Endpoint fixture")
+    component = identity("component.md", "component_declaration", id="C301", name="Provider", parent="C300")
     component["direct_endpoints"] = [{"id": "EP31", "name": "read"}, {"id": "EP32", "name": "status"}]
-    component["formal_contract"] = """namespace Contract
-def access : Api.Access where
+    component["formal_access"] = """def access : Api.Access where
   calls := [⟨"C301", "read"⟩]
-def read : ApcContract access where
+"""
+    component["formal_contract"] = """def read : endpoint_contract access where
   input := .call "read" Unit
   output := Reply (CallError Failure) Warning
   typed_errors := Reply.typed_errors (.invalid_input "Invalid request")
   side_effects := .none
   caller := .any_component
-def status : ApcContract access where
+def status : endpoint_contract access where
   input := .call "status" Bool
   output := Reply (CallError Failure) Warning
   typed_errors := Reply.typed_errors (.invalid_input "Invalid request")
   side_effects := .none
   caller := .any_component
   calls := [⟨⟨"C301", "read"⟩, Unit, Reply (CallError Failure) Warning, none⟩]
-end Contract
 """
     component["formal_solution"] = """namespace Solution
 @[endpoint] def read (_ : Unit) : Contract.read.output := { result := .success }
@@ -223,6 +222,7 @@ end Solution
         )
         assert not warnings and set(specs) == {"EP31", "EP32"}, (specs, warnings)
         assert specs["EP31"]["calls"] == [] and specs["EP32"]["calls"] == [["C301", "read"]], specs
+        assert all(spec["formal_access"] == component["formal_access"] for spec in specs.values())
         connection.execute("BEGIN TRANSACTION")
         connection.executemany("INSERT INTO canon.mrt_formal_spec VALUES (?, ?, ?, ?)", [
             (identifier, model_basis, structure_basis, document(spec)) for identifier, spec in specs.items()
@@ -308,9 +308,11 @@ def verify(model_path, lean=None, package=None):
     model_hash = digest(model_text)
     model = json.loads(model_text)
     templates = {row["id"]: row for row in model["templates"]}
-    assert templates["component_manifest"]["sections"] == ["Purpose", "Formal Identity", "Formal Contract"]
-    assert templates["declared_package_manifest"]["sections"] == [
-        "Purpose", "Formal Identity", "Formal Contract", "Formal Solution",
+    assert templates["component_declaration"]["sections"] == [
+        "Purpose", "Formal Identity", "Formal Access", "Formal Contract",
+    ]
+    assert templates["declared_package"]["sections"] == [
+        "Purpose", "Formal Identity", "Formal Access", "Formal Contract", "Formal Solution",
     ]
 
     roster = [

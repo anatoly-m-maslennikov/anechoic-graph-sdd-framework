@@ -1,14 +1,14 @@
-import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_template_scope_manifest
-import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_general_manifest_template
-import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_manifest_model_template_manifest
-import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_manifest_project_model_type_manifest
-import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_manifest_project_template_manifest
-import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_manifest_graph_manifest
-import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_pattern_manifest_template
-import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.CONSTRAINTS_WORKFLOWS_AND_LIFECYCLE_C235.model_manifest_constraint_manifests
-import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.CONSTRAINTS_WORKFLOWS_AND_LIFECYCLE_C235.constraint_manifest_instance_constraint_manifest
-import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.CONSTRAINTS_WORKFLOWS_AND_LIFECYCLE_C235.constraint_manifest_population_constraint_manifest
-import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.CONSTRAINTS_WORKFLOWS_AND_LIFECYCLE_C235.model_manifest_lifecycle_manifest_base_types
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.DECLARATIONS_AND_TEMPLATES_C228.model_declaration_template_scope_declaration
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.DECLARATIONS_AND_TEMPLATES_C228.model_declaration_general_declaration_template
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_declaration_model_template_declaration
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_declaration_project_model_type_declaration
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_declaration_project_template_declaration
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_declaration_graph_declaration
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.DECLARATIONS_AND_TEMPLATES_C228.model_declaration_pattern_declaration_template
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.CONSTRAINTS_WORKFLOWS_AND_LIFECYCLE_C235.model_declaration_constraint_declarations
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.CONSTRAINTS_WORKFLOWS_AND_LIFECYCLE_C235.constraint_declaration_instance_constraint_declaration
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.CONSTRAINTS_WORKFLOWS_AND_LIFECYCLE_C235.constraint_declaration_population_constraint_declaration
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.CONSTRAINTS_WORKFLOWS_AND_LIFECYCLE_C235.model_declaration_lifecycle_declaration_base_types
 import project_kinds
 
 namespace Anechoic.Model
@@ -17,31 +17,31 @@ open Anechoic.RelationModel
 
 example : ([TemplateScope.model, .project, .ticket, .project_config] : List TemplateScope).Nodup := by decide
 
-def manifest_validation : Validation .model Manifest where
+def declaration_validation : Validation .model Declaration where
   check := fun manifest =>
     Validation.require (!manifest.name.trimAscii.isEmpty && !manifest.name.contains '/' &&
       !manifest.name.contains model_parentage_separator)
-      "Manifest name must be one nonblank label" <|>
-    Validation.require (!manifest.parent.trimAscii.isEmpty) "Manifest parent must not be blank" <|>
+      "Declaration name must be one nonblank label" <|>
+    Validation.require (!manifest.parent.trimAscii.isEmpty) "Declaration parent must not be blank" <|>
     Validation.require (authority_values.contains manifest.axes.authority)
-      "Manifest Authority must be SSOT or Derived" <|>
+      "Declaration Authority must be SSOT or Derived" <|>
     Validation.require (["Model", "Project"].contains manifest.axes.ontology_level)
-      "Manifest Ontology Level must be Model or Project" <|>
+      "Declaration Ontology Level must be Model or Project" <|>
     Validation.require (manifest.parent_relation.authority == "SSOT" &&
       ["IS_CONTAINED_BY", "IS_CHILD_OF", "IS_NARROWER_THAN"].contains manifest.parent_relation.name)
-      "Manifest parent Relation must be SSOT containment, parentage or narrowing"
+      "Declaration parent Relation must be SSOT containment, parentage or narrowing"
 
-def model_manifest_validation : Validation .model Model where
+def model_declaration_validation : Validation .model Model where
   check := fun model =>
     Validation.require (!model.name.trimAscii.isEmpty && !model.address.trimAscii.isEmpty)
       "Model name and address must not be blank"
 
-def project_model_manifest_validation {project_name : String} {shared_model : Model} :
+def project_model_declaration_validation {project_name : String} {shared_model : Model} :
     Validation .model (ProjectModel project_name shared_model) where
   check := fun _ =>
     Validation.require (!project_name.trimAscii.isEmpty) "Project Model owner must not be blank"
 
-def project_manifest_validation {shared_model : Model} :
+def project_declaration_validation {shared_model : Model} :
     Validation .model (Project shared_model) where
   check := fun project =>
     Validation.require (!project.project_name.trimAscii.isEmpty) "Project name must not be blank"
@@ -51,11 +51,11 @@ theorem project_uses_shared_model_without_project_model {shared_model : Model}
     project.effective_model_name = shared_model.name := by
   simp [Project.effective_model_name, absent]
 
-def graph_manifest_validation : Validation .model Graph where
+def graph_declaration_validation : Validation .model Graph where
   check := fun graph =>
     Validation.require (!graph.name.trimAscii.isEmpty) "Graph name must not be blank"
 
-def pattern_manifest_validation {Rule : Type} : Validation .model (PatternManifest Rule) where
+def pattern_declaration_validation {Rule : Type} : Validation .model (PatternDeclaration Rule) where
   check := fun pattern =>
     Validation.require (!pattern.name.trimAscii.isEmpty) "Pattern name must not be blank" <|>
     Validation.require (!pattern.rules.isEmpty) "Pattern must declare at least one rule"
@@ -71,7 +71,7 @@ theorem constraint_scopes_are_distinct (same : ConstraintScope.model = .instance
 
 theorem instance_constraint_has_multiple_properties {Instance : Type}
     (constraint : InstanceConstraint Instance) :
-    2 ≤ (constraint.properties.map PropertyManifest.ref).length := by
+    2 ≤ (constraint.properties.map PropertyDeclaration.ref).length := by
   simpa using constraint.uses_distinct_properties.1
 
 def population_constraint_validation {Instance : Type} :

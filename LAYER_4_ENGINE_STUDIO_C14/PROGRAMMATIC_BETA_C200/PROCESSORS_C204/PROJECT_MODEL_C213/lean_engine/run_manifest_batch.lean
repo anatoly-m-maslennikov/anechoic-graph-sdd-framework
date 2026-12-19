@@ -16,8 +16,8 @@ private structure Batch where
 private def report_skip (entry : ManifestDependencies) (issue : ManifestAdmissionIssue) : Json :=
   let diagnostic := match issue with
     | .rejected diagnostic => diagnostic
-    | .unavailable_dependency dependency => s!"imports skipped Manifests: {dependency.path}"
-    | .duplicate_module name retained => s!"duplicate Manifest module {name} from {retained.path}"
+    | .unavailable_dependency dependency => s!"imports skipped Declarations: {dependency.path}"
+    | .duplicate_module name retained => s!"duplicate Declaration module {name} from {retained.path}"
     | .dependency_cycle waiting =>
       "import cycle or dependency on a cycle; waiting on " ++ String.intercalate ", " (waiting.map ManifestSource.path)
   Json.mkObj [("module", toJson entry.module_name), ("diagnostic", toJson diagnostic)]

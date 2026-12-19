@@ -46,7 +46,7 @@ LAYERS = (
     "LAYER_3_ANECHOIC_PROJECT_MODEL_C226",
 )
 ALLOWED_ATOM_IMPORT_LAYERS = ((), (1, 2), (2, 3))
-RELATION_TEMPLATES = {"relation_manifest", "derived_relation_manifest"}
+RELATION_TEMPLATES = {"relation_declaration", "derived_relation_declaration"}
 
 
 class ManifestCompilerFailure(ValueError):
@@ -61,7 +61,7 @@ def _read_atom_formal(carrier):
     prefix, header, body = carrier.read_bytes().split(b"---\n", 2)
     if prefix or not re.search(rb"^  Status: active$", header, re.MULTILINE):
         raise ValueError(f"Expected an Active Atom: {carrier}")
-    _, formal = body.split(b"\n## Formal Manifest\n\n```lean\n", 1)
+    _, formal = body.split(b"\n## Formal Declaration\n\n```lean\n", 1)
     code, _ = formal.split(b"\n```", 1)
     code += b"\n"
     imports = []
@@ -70,7 +70,7 @@ def _read_atom_formal(carrier):
         line, _, remaining = remaining.partition("\n")
         imports.append(line.removeprefix("import "))
     if IMPORT_COMMAND.search(remaining):
-        raise ValueError(f"{carrier}: imports must use the Formal Manifest header")
+        raise ValueError(f"{carrier}: imports must use the Formal Declaration header")
     return imports, code
 
 
@@ -126,7 +126,7 @@ def _engine_templates():
 def _carrier_annotations(blueprint):
     annotations = {}
     for directory in (blueprint, blueprint / "relations"):
-        path = directory / "manifest-evidence.json"
+        path = directory / "declaration-evidence.json"
         if not path.is_file():
             continue
         for name, evidence in json.loads(path.read_text()).items():
@@ -184,7 +184,7 @@ def prepare_sources(blueprint, source_root):
         slug = path.stem.removeprefix(template + "_")
         label = slug if folder.name == "relations" else slug.replace("_", "-")
         name, evidence = annotations.get(carrier, (f"{label}.md", {"template": template}))
-        allowed_templates = {template, "manifest"} if template == "model_manifest" else {template}
+        allowed_templates = {template, "declaration"} if template == "model_declaration" else {template}
         if evidence["template"] not in allowed_templates:
             raise ValueError(f"{carrier}: Manifest annotation disagrees with the Atom Template")
         if name in catalogs[folder]:

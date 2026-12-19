@@ -6,8 +6,6 @@ from collections import defaultdict
 from copy import deepcopy
 from pathlib import Path
 
-from verify import ATOM_IMPORT
-
 parser = argparse.ArgumentParser(description="Generate a scratch Relation catalog from a pinned descriptor.")
 parser.add_argument("descriptor", type=Path)
 parser.add_argument("output", type=Path)
@@ -275,11 +273,11 @@ def save(name, authority, counterpart_name, references, lines, notations=(), *, 
             "operand_order": order, "source": source,
         })
     md = f"## Summary\n\n{name}\n\n## Meaning\n\n" + "\n".join(meaning) + "\n\n"
-    md += "## Formal Manifest\n\n```lean\n" + code + "\n```\n"
+    md += "## Formal Declaration\n\n```lean\n" + code + "\n```\n"
     path = directory / f"{name.lower()}.md"
     path.write_text(md)
     manifest_evidence[path.name] = {
-        "template": "derived_relation_manifest" if authority == "Derived" else "relation_manifest",
+        "template": "derived_relation_declaration" if authority == "Derived" else "relation_declaration",
     }
     sections.append((name, code))
     inventory.append({
@@ -417,13 +415,13 @@ beta_relations = [
 ]
 for name, authority, references in beta_relations:
     authored_relations = authored_root / "relations"
-    catalog = json.loads((authored_relations / "manifest-evidence.json").read_text())
+    catalog = json.loads((authored_relations / "declaration-evidence.json").read_text())
     beta_manifest = authored_relations / catalog[f"{name_of(name)}.md"]["carrier"]
     _, meaning = beta_manifest.read_text().split("\n## Meaning\n\n", 1)
-    meaning, code = meaning.split("\n\n## Formal Manifest\n\n```lean\n", 1)
+    meaning, code = meaning.split("\n\n## Formal Declaration\n\n```lean\n", 1)
     counterpart = "IS_INSTANTIATION_OF" if name == "HAS_INSTANTIATION" else None
-    while match := ATOM_IMPORT.match(code):
-        code = code[match.end():]
+    while code.startswith("import "):
+        code = code.partition("\n")[2]
     save(name, authority, counterpart, references, code.removesuffix("\n```\n").splitlines(), path_notations.get(name, []),
          authored_meaning=meaning.splitlines())
 
@@ -446,7 +444,7 @@ catalog = "def relation_catalog : List Relation := [\n  " + ",\n  ".join(relatio
 checks = Path(__file__).with_name("relation_checks.lean").read_text()
 (output / "relation_catalog.lean").write_text(compiled + catalog + checks + end)
 (output / "inventory.json").write_text(json.dumps(inventory, ensure_ascii=False, indent=2) + "\n")
-(directory / "manifest-evidence.json").write_text(
+(directory / "declaration-evidence.json").write_text(
     json.dumps(manifest_evidence, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
 )
 

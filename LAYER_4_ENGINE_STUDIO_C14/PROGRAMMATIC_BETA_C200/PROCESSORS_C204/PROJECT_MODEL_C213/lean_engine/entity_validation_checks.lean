@@ -14,7 +14,7 @@ open Lean Anechoic.RelationModel Anechoic.ManifestChecks Anechoic.AtomValidation
     (property_declaration_validation.check property).isNone &&
       property.base.owner == subject && property.base.name == "version"
 
-#guard [({ Atom.Header.Revision.version with property := ⟨" "⟩ } : PropertyManifest),
+#guard [({ Atom.Header.Revision.version with property := ⟨" "⟩ } : PropertyDeclaration),
     { Atom.Header.Revision.version with subject := .owned (.node ⟨" "⟩) },
     { Atom.Header.Revision.version with subject := .owned (.property ⟨some atom.ref, []⟩) },
     { Atom.Header.Revision.version with cardinality := ⟨2, some 1⟩ },
@@ -58,7 +58,7 @@ open Lean Anechoic.RelationModel Anechoic.ManifestChecks Anechoic.AtomValidation
 #guard !(Anechoic.AbstractModel.Property.root_properties.admits
   ["Name", "Owner", "Value Format", "Value Cardinality", "Additional"])
 
-private def review_property : PropertyManifest where
+private def review_property : PropertyDeclaration where
   property := ⟨"Review"⟩
   authority := "SSOT"
   subject := .owned (.property ⟨some spec_atom_family.node_ref, ["Content"]⟩)
@@ -167,7 +167,7 @@ private def expect_result (label : String) (result : Except String α)
   expect_result "Compiled named Property inherits the Pattern name rule"
     (validate_model_entity { specification with properties := specification.properties ++ [blank_name] })
     (some "Content. : invalid compiled Property declaration")
-  let wrong_format : PropertyManifest := {
+  let wrong_format : PropertyDeclaration := {
     Atom.Content.summary with
       subject := .owned (.property ⟨some spec_atom_family.node_ref, ["Content"]⟩)
       value := { format := Nat, cardinality := exactly 1 }
@@ -177,7 +177,7 @@ private def expect_result (label : String) (result : Except String α)
     entity_model spec_atom_family.node_ref with template := some { spec_template with
       properties := [compile_property_rule wrong_format nat_value_codec] }
   }) (some "Content.Summary: conflicting")
-  let wrong_bounds : PropertyManifest := {
+  let wrong_bounds : PropertyDeclaration := {
     Atom.Header.Revision.version with
       subject := .owned (.property ⟨some spec_atom_family.node_ref, Atom.Header.revision.ref.path⟩)
       cardinality := exactly 0
@@ -186,7 +186,7 @@ private def expect_result (label : String) (result : Except String α)
     entity_model spec_atom_family.node_ref with template := some { spec_template with
       properties := [compile_property_rule wrong_bounds nat_value_codec] }
   }) (some "Header.Revision.version: conflicting")
-  let orphan : PropertyManifest := {
+  let orphan : PropertyDeclaration := {
     review_property with subject := .owned (.property ⟨some spec_atom_family.node_ref, ["Missing"]⟩)
   }
   expect_result "Orphaned Template Property" (validate_model_entity {
@@ -202,7 +202,7 @@ private def expect_result (label : String) (result : Except String α)
       properties := compiled_atom_properties.filter (fun property => property.ref != atom_identity)
   }) (some "Header.Identity.ID: missing Property")
   let subtype : NodeRef := ⟨"Reviewed Specification"⟩
-  let extra : PropertyManifest := {
+  let extra : PropertyDeclaration := {
     review_property with subject := .owned (.property ⟨some subtype, ["Content"]⟩)
   }
   let narrowing : ModelRelationFact := ⟨subtype.name, is_narrower_than, decision_template.ref.name⟩
@@ -216,7 +216,7 @@ private def expect_result (label : String) (result : Except String α)
   }))
   expect_result "Descendant Property is required" (validate_entity_instance descendant (fixture {}))
     (some "Content.Review:")
-  let open_review : PropertyManifest := {
+  let open_review : PropertyDeclaration := {
     review_property with value := { format := String, cardinality := exactly 1, rule := some .open_list }
   }
   let review_value : AllowedValue open_review := ⟨"Accepted", rfl⟩
@@ -279,7 +279,7 @@ private def expect_result (label : String) (result : Except String α)
     (validate_model_entity { task with kind := decision_template.ref, parents := cross_family })
     (some "Header.Directive.Template: DECISION does not have its declared Model parent")
   let model_templates := Stage2.model_templates.map (·.address)
-  let declared := derived_property_manifest_parent
+  let declared := derived_property_declaration_parent
   for (address, parent) in [(declared.source ++ " Extension", declared.target),
                             (declared.source ++ "//Project Rule", declared.source)] do
     let fact : ModelRelationFact := ⟨address, is_narrower_than, parent⟩
@@ -334,14 +334,14 @@ private def expect_result (label : String) (result : Except String α)
 #eval show IO Unit from do
   let task := entity_model task_template.ref
   let sample : AtomFixture := { family := .ticket, status := .str "in_work", template := some "task" }
-  let slot : PropertyManifest := {
+  let slot : PropertyDeclaration := {
     property := ⟨"Empty Slot"⟩, authority := "SSOT", subject := .owned (.property ⟨some task.kind, Atom.content.ref.path⟩),
     cardinality := exactly 1, value := { format := Empty, cardinality := exactly 1 } }
   let extra (rules : List CompiledPropertyRule) : ModelEntity := { task with properties := rules ++ task.properties }
   expect_result "An unavoidable authored Empty value cannot be supplied"
     (validate_model_entity (extra [compile_property_rule slot empty_value_codec]))
     (some "Content.Empty Slot: a required authored Property cannot hold an Empty value")
-  let group : PropertyManifest := { slot with
+  let group : PropertyDeclaration := { slot with
     property := ⟨"Group"⟩, cardinality := ⟨0, some 1⟩,
     value := { cardinality := exactly 0 } }
   let nested := { slot with subject := .owned (.property group.ref) }
@@ -378,8 +378,8 @@ private def expect_result (label : String) (result : Except String α)
   let default_entity ← IO.ofExcept (validate_model_entity default_model)
   unless default_entity.kind == decision_template.ref && default_entity.template.map (·.token) == some "DECISION" do
     throw (IO.userError "An untemplated Specification must compile to Decision")
-  let abstract_manifest := entity_model ⟨spec_manifest_parent.source⟩
-  expect_result "Manifest group is abstract" (validate_model_entity abstract_manifest)
+  let abstract_manifest := entity_model ⟨spec_declaration_parent.source⟩
+  expect_result "Declaration group is abstract" (validate_model_entity abstract_manifest)
     (some "Header.Directive.Template:")
   expect_result "Unregistered Specification Template" (validate_model_entity {
     entity_model spec_atom_family.node_ref with template := some ⟨"task", spec_atom_family.node_ref, []⟩
@@ -404,7 +404,7 @@ private def expect_result (label : String) (result : Except String α)
       throw (IO.userError s!"{selected.name}: selector and exact entity compiled differently")
     for provided in spec_templates do
       let expected := if provided.ref == selected.ref then none else some "Header.Directive.Template:"
-      let viewpoint := if template_in_branch (some provided.ref) ⟨structure_manifest_parent.source⟩
+      let viewpoint := if template_in_branch (some provided.ref) ⟨structure_declaration_parent.source⟩
         then some (Json.str "SWE") else none
       expect_result s!"{selected.name} with {provided.token}"
         (validate_entity_instance model (fixture { template := some provided.token, viewpoint })) expected
@@ -421,12 +421,12 @@ private def expect_result (label : String) (result : Except String α)
       (fixture { tier := some (some (toJson assumed_tier)), omit_template := true }))
       (some "Header.Directive.Template:")
   expect_result "Declared Template cannot select a sibling" (validate_model_entity {
-    entity_model component_manifest_template.ref with
-      template := some ⟨declared_package_manifest_template.token, spec_atom_family.node_ref, []⟩
+    entity_model component_declaration_template.ref with
+      template := some ⟨declared_package_template.token, spec_atom_family.node_ref, []⟩
   }) (some "Header.Directive.Template:")
   expect_result "The Beta Model refuses the Seed Template selector" (validate_model_entity {
     entity_model spec_atom_family.node_ref with
-      template := some ⟨"component_seed_manifest", spec_atom_family.node_ref, []⟩
+      template := some ⟨"component_seed_declaration", spec_atom_family.node_ref, []⟩
   }) (some "Header.Directive.Template: unknown SPEC Template")
   expect_result "Two Template occurrences" (validate_entity_instance default_model (fixture {
     omit_template := true, context_extra := #[occurrence "Template" #[.str "DECISION"], occurrence "Template" #[.str "policy"]]
@@ -598,7 +598,7 @@ private def expect_result (label : String) (result : Except String α)
 #guard (ticket_templates.map (·.scope)) == List.replicate 11 .ticket
 #guard !atom_template_catalog_valid .ticket [task_template]
 #guard (manifest_validation_rules_issue
-  (manifest_validation_pattern.rules.map fun rule =>
+  (declaration_validation_pattern.rules.map fun rule =>
     if rule.kind == ``Project then { rule with scope := .model } else rule)).isSome
 
 #guard atom.authority == "SSOT"
@@ -621,19 +621,19 @@ example : ¬ component_runtime_role_constraint.holds ("In-Process", some "Root R
 
 #guard Atom.Header.Directive.Ticket.priority.cardinality == ⟨0, some 1⟩
 #guard Atom.Header.Revision.status.cardinality == exactly 1
-#guard (node_manifest_validation.check { atom with authority := "local" }).isSome
-#guard (axis_manifest_validation.check {
+#guard (node_declaration_validation.check { atom with authority := "local" }).isSome
+#guard (axis_declaration_validation.check {
   authority_axis with axes := { obligatoriness := "sometimes", authority := "SSOT" }
 }).isSome
-#guard (axis_manifest_validation.check {
+#guard (axis_declaration_validation.check {
   authority_axis with axes := { obligatoriness := "Mandatory", authority := "local" }
 }).isSome
-#guard (manifest_validation.check { meta_axis with axes := { authority := "SSOT", ontology_level := "local" } }).isSome
+#guard (declaration_validation.check { meta_axis with axes := { authority := "SSOT", ontology_level := "local" } }).isSome
 
 #eval show IO Unit from do
   let basis := entity_model task_template.ref
   let version := Atom.Header.Revision.version
-  let invalid_authority : PropertyManifest := {
+  let invalid_authority : PropertyDeclaration := {
     version with authority := "Local"
   }
   let changed := basis.properties.map fun rule =>
@@ -641,7 +641,7 @@ example : ¬ component_runtime_role_constraint.holds ("In-Process", some "Root R
   expect_result "Model rejects invalid Property Authority after compilation"
     (validate_model_entity { basis with properties := changed })
     (some "Header.Revision.version: Property Authority")
-  let override_version (rule : ValueRule Nat) : PropertyManifest := {
+  let override_version (rule : ValueRule Nat) : PropertyDeclaration := {
     version with
     subject := .owned (.property ⟨some task_template.ref, ["Header", "Revision"]⟩)
     value := { format := Nat, cardinality := exactly 1, rule := some rule }
@@ -743,7 +743,7 @@ example : ¬ component_runtime_role_constraint.holds ("In-Process", some "Root R
   expect_result "Work Reports target Tasks and reject Issues"
     (validate_entity_instance report (report_fixture #[.str "AN-I-002"]))
     (some "Header.Relations.IS_WORK_REPORT_FOR:")
-  let relation_property : PropertyManifest := {
+  let relation_property : PropertyDeclaration := {
     property := ⟨"IS_BLOCKED_BY"⟩
     authority := "SSOT"
     subject := .owned (.property Atom.Header.relations.ref)
@@ -772,9 +772,9 @@ example : ¬ component_runtime_role_constraint.holds ("In-Process", some "Root R
     expect_result "A Ticket-only Relation rejects the extra Project Config midfix"
       (validate_entity_instance task (relations_fixture "IS_BLOCKED_BY" #[.str id]))
       (some "Header.Relations.IS_BLOCKED_BY:")
-  let component := entity_model component_manifest_template.ref
-  let component_sample : AtomFixture := { template := some component_manifest_template.token, viewpoint := some (.str "SWE") }
-  expect_result "Component Manifest accepts Component container"
+  let component := entity_model component_declaration_template.ref
+  let component_sample : AtomFixture := { template := some component_declaration_template.token, viewpoint := some (.str "SWE") }
+  expect_result "Component Declaration accepts Component container"
     (validate_entity_instance component (fixture component_sample))
   let parent_sample (parents : Array Json) := fixture {
     ticket_sample with id := some #[.str source_id], parent_relations := parents }
@@ -820,8 +820,8 @@ example : ¬ component_runtime_role_constraint.holds ("In-Process", some "Root R
       if relation.name == is_contained_by.name && reference == "C1" then component_type
       else if relation.name == "ANSWERS" && reference == "AN-S-101" then target
       else none)
-  expect_result "Answers admits a resolved Component Manifest"
-    (resolved_answer (some component_manifest_template.ref))
+  expect_result "Answers admits a resolved Component Declaration"
+    (resolved_answer (some component_declaration_template.ref))
   expect_result "Answers refuses a resolved Decision with the same Atom Role"
     (resolved_answer (some decision_template.ref))
     (some "Header.Relations.ANSWERS: refused endpoint types")
@@ -864,20 +864,20 @@ example : ¬ component_runtime_role_constraint.holds ("In-Process", some "Root R
     (validate_entity_instance task (fixture { ticket_sample with
       header_extra := #[occurrence "Container" #[.arr #[.str "component", .str "C1"]]] }))
     (some "Header.Container: unknown Property")
-  expect_result "Component Manifest requires Component containment when it names an Atom parent"
+  expect_result "Component Declaration requires Component containment when it names an Atom parent"
     (validate_entity_instance component (fixture { component_sample with parent_relations := #[atom] }))
     (some "Header.Relations: Template requires a Component container")
-  expect_result "Component Manifest can name an Atom parent alongside its Component container"
+  expect_result "Component Declaration can name an Atom parent alongside its Component container"
     (validate_entity_instance component (fixture { component_sample with parent_relations := #[comp, atom] }))
-  let endpoint := entity_model declared_package_manifest_template.ref
-  let endpoint_sample : AtomFixture := { template := some declared_package_manifest_template.token, viewpoint := some (.str "SWE") }
-  expect_result "Declared Package Manifest accepts its Component container"
+  let endpoint := entity_model declared_package_template.ref
+  let endpoint_sample : AtomFixture := { template := some declared_package_template.token, viewpoint := some (.str "SWE") }
+  expect_result "Declared Package Declaration accepts its Component container"
     (validate_entity_instance endpoint (fixture endpoint_sample))
-  expect_result "Declared Package Manifest requires a Component container"
+  expect_result "Declared Package Declaration requires a Component container"
     (validate_entity_instance endpoint (fixture { endpoint_sample with parent_relations := #[atom] }))
     (some "Header.Relations: Template requires a Component container")
   let decision := entity_model decision_template.ref
-  expect_result "Component Manifest container rule stays scoped"
+  expect_result "Component Declaration container rule stays scoped"
     (validate_entity_instance decision (fixture { parent_relations := #[atom] }))
   IO.println "PASS Authority, inherited values, Relation references, and Container controls"
 
@@ -933,14 +933,14 @@ private def ticket_revision_bound (scope : NodeRef) (name : String) (minimum max
   expect_result "An upstream Instance Constraint cannot depend on a downstream Property"
     (validate_model_entity { model with instance_rules := [foreign] })
     (some "Upstream Version bound: no Property in its Model scope")
-  let downstream_owner : PropertyManifest := {
+  let downstream_owner : PropertyDeclaration := {
     property := ⟨"Task Section"⟩
     authority := "SSOT"
     subject := .owned (.property ⟨some task_template.ref, ["Content"]⟩)
     cardinality := ⟨0, some 1⟩
     value := { cardinality := exactly 0 }
   }
-  let upstream_nested : PropertyManifest := {
+  let upstream_nested : PropertyDeclaration := {
     property := ⟨"Upstream Field"⟩
     authority := "SSOT"
     subject := .owned (.property ⟨some ticket_atom_family.node_ref, ["Content", "Task Section"]⟩)
@@ -964,22 +964,22 @@ private def ticket_revision_bound (scope : NodeRef) (name : String) (minimum max
   IO.println "PASS nine full Model compilation and upstream Instance Constraint controls"
 
 #eval show IO Unit from do
-  let component := entity_model component_manifest_template.ref
-  let project := entity_model project_manifest_template.ref
-  let manifest : AtomFixture := { template := some "project_manifest", viewpoint := some (.str "SWE") }
-  expect_result "Project Manifest inherits its Component requirements" (validate_entity_instance project (fixture manifest))
-  expect_result "Project Manifest refuses an Atom container" (validate_entity_instance project
+  let component := entity_model component_declaration_template.ref
+  let project := entity_model project_declaration_template.ref
+  let manifest : AtomFixture := { template := some "project_declaration", viewpoint := some (.str "SWE") }
+  expect_result "Project Declaration inherits its Component requirements" (validate_entity_instance project (fixture manifest))
+  expect_result "Project Declaration refuses an Atom container" (validate_entity_instance project
     (fixture { manifest with parent_relations := #[atom_parent_occurrence "AN-S-001"] })) (some "Header.Relations:")
-  expect_result "Project Manifest refuses a Tier other than one" (validate_entity_instance project
+  expect_result "Project Declaration refuses a Tier other than one" (validate_entity_instance project
     (fixture { manifest with tier := some (some (toJson (99 : Int))) })) (some "Header.Directive.Specification.Tier:")
-  expect_result "Structure Manifest requires its Viewpoint" (validate_entity_instance project
+  expect_result "Structure Declaration requires its Viewpoint" (validate_entity_instance project
     (fixture { manifest with omit_viewpoint := true })) (some "Header.Directive.Specification.Viewpoint:")
-  expect_result "Structure Manifest refuses the ONT branch" (validate_entity_instance project
+  expect_result "Structure Declaration refuses the ONT branch" (validate_entity_instance project
     (fixture { manifest with viewpoint := some (.str "ONT") })) (some "Header.Directive.Specification.Viewpoint:")
-  expect_result "Structure Manifest admits a SWE descendant" (validate_entity_instance project
+  expect_result "Structure Declaration admits a SWE descendant" (validate_entity_instance project
     (fixture { manifest with viewpoint := some (.str "SWE//QA") }))
-  expect_result "Component Manifest rejects a Tier other than one"
-    (validate_entity_instance component (fixture { template := some "component_manifest", tier := some (some (toJson (0 : Int))) }))
+  expect_result "Component Declaration rejects a Tier other than one"
+    (validate_entity_instance component (fixture { template := some "component_declaration", tier := some (some (toJson (0 : Int))) }))
     (some "Header.Directive.Specification.Tier:")
   let solution := entity_model solution_template.ref
   expect_result "Solution rejects a Tier other than zero"
@@ -1158,7 +1158,7 @@ private def ticket_revision_bound (scope : NodeRef) (name : String) (minimum max
     (number.accepts .spec (toJson (0 : Nat))) (some "Value violates")
   IO.println "PASS Git object IDs, root and merge parents, and GitHub number and Boolean controls"
 
-private def resolved_lifecycle_moves (lifecycle : LifecycleManifest) : List LifecycleTransition :=
+private def resolved_lifecycle_moves (lifecycle : LifecycleDeclaration) : List LifecycleTransition :=
   let statuses := (atom_status_groups_for_role lifecycle.atom_role).map Prod.fst
   statuses.flatMap fun source => statuses.filterMap (find_lifecycle_transition lifecycle source)
 
@@ -1171,8 +1171,8 @@ private def existing_revisions (family : AtomFamily) : List AtomRevision :=
 #guard atom_revision_lifecycles.length == 5
 #guard atom_revision_lifecycles.all fun lifecycle =>
   lifecycle.initial_group == .editing && lifecycle.artifact == atom_revision.ref &&
-    (lifecycle_manifest_validation.check lifecycle).isNone
-#guard (lifecycle_manifest_validation.check { specification_atom_revision_lifecycle with
+    (lifecycle_declaration_validation.check lifecycle).isNone
+#guard (lifecycle_declaration_validation.check { specification_atom_revision_lifecycle with
   atom_role := "Unknown" }).isSome
 #guard (find_atom_revision_lifecycle "Unknown").isNone
 #guard project_config_revision_lifecycle.atom_role == default_project_config_role &&
@@ -1181,13 +1181,13 @@ private def existing_revisions (family : AtomFamily) : List AtomRevision :=
 #guard [task_atom_revision_lifecycle, issue_atom_revision_lifecycle, asset_atom_revision_lifecycle].all
   fun lifecycle => (find_lifecycle_transition lifecycle "done" "resolved").isNone &&
     (find_lifecycle_transition lifecycle "resolved" "done").isNone
-#guard (lifecycle_manifest_validation.check
+#guard (lifecycle_declaration_validation.check
   { specification_atom_revision_lifecycle with artifact := atom.ref }).isSome
-#guard (lifecycle_manifest_validation.check
+#guard (lifecycle_declaration_validation.check
   { specification_atom_revision_lifecycle with initial_group := .current }).isSome
 #guard (find_lifecycle_transition project_config_revision_lifecycle "active" "ready").isNone &&
   (find_lifecycle_transition project_config_revision_lifecycle "archived" "draft").isNone
-#guard (lifecycle_manifest_validation.check { specification_atom_revision_lifecycle with
+#guard (lifecycle_declaration_validation.check { specification_atom_revision_lifecycle with
   transitions := ⟨.current, .ready_for_activation, false⟩ :: specification_atom_revision_lifecycle.transitions }).isSome
 #guard (find_lifecycle_transition specification_atom_revision_lifecycle "archived" "draft").isNone
 #guard (find_lifecycle_transition specification_atom_revision_lifecycle "active" "ready").isNone
@@ -1240,7 +1240,7 @@ example : ¬ current_atom_uniqueness.holds complete_current_sample := by
 #guard atom_status_group .spec "ready" == some .ready_for_activation &&
   atom_status_in_group .spec "ready" .preparation && !atom_status_in_group .spec "ready" .editing &&
   atom_status_group .ticket "in_queue" == some .open
-#guard (lifecycle_manifest_validation.check { specification_atom_revision_lifecycle with
+#guard (lifecycle_declaration_validation.check { specification_atom_revision_lifecycle with
   transitions := ⟨.editing, .current, false⟩ :: specification_atom_revision_lifecycle.transitions }).isSome
 #guard [(TicketAtomRole.task, "done", "resolved"), (.asset, "done", "resolved"), (.issue, "resolved", "done")].all
   fun (role, completion, other_completion) =>
@@ -1454,6 +1454,6 @@ example : ¬ current_atom_uniqueness.holds complete_current_sample := by
       (validate_entity_instance (entity_model template.ref) (fixture { task_sample with
         template := some template.token, status := .str "resolved", context_extra := #[occurrence "Asset"] }))
       (some "Header.Revision.status:")
-  IO.println "PASS Lifecycle Manifest declarations, transitions, validation, and replacement"
+  IO.println "PASS Lifecycle Declaration declarations, transitions, validation, and replacement"
 
 end Anechoic.Model

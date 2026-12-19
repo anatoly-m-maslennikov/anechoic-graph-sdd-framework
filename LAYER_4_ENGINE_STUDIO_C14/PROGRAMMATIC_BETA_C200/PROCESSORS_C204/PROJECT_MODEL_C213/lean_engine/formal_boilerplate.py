@@ -72,7 +72,7 @@ def write_reports(tree, source, blueprint, output):
     carriers = {}
     retained = {name for name, _ in source["manifests"]}
     for directory in (blueprint, blueprint / "relations"):
-        catalog = json.loads((directory / "manifest-evidence.json").read_text())
+        catalog = json.loads((directory / "declaration-evidence.json").read_text())
         for name, evidence in catalog.items():
             key = (directory / name).relative_to(blueprint).as_posix()
             if key in retained:

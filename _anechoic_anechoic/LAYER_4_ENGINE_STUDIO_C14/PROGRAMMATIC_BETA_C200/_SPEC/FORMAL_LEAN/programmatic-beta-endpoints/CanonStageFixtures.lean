@@ -1,7 +1,7 @@
 import C215
 import CanonAttemptFixtures
 import stage2_model
-import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.PROJECT_STRUCTURE_C230.constraint_manifest_component_order_constraint_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.PROJECT_STRUCTURE_C230.constraint_declaration_component_order_constraint_declaration
 
 namespace CanonStageFixtures
 
@@ -23,9 +23,9 @@ def identity_model : StructureBuilder.IdentityModel where
   pin := "model"
   admits_template := fun kind =>
     let id := match kind with
-      | .project => "project_manifest"
-      | .component => "component_manifest"
-      | .endpoint => "declared_package_manifest"
+      | .project => Anechoic.Model.project_declaration_template.token
+      | .component => Anechoic.Model.component_declaration_template.token
+      | .endpoint => Anechoic.Model.declared_package_template.token
     Anechoic.Model.Stage2.template_catalog.any fun template =>
       template.id == id && template.scope == .project && template.sections.contains "Formal Identity"
   validate_parameters := fun parameters => do

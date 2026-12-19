@@ -1,11 +1,11 @@
 import stage2_manifest_admission
 
-open Anechoic.Model (InlineSql schema_manifest_template declared_package_manifest_template table_ddl_template
+open Anechoic.Model (InlineSql declared_schema_template declared_package_template table_ddl_template
   view_ddl_template materialized_view_ddl_template BoundEndpoint ComponentInterfaces)
 open Anechoic.Model.Stage2
 
 private def require (name : String) (condition : Bool) : IO Unit :=
-  unless condition do throw (IO.userError s!"Manifest admission case failed: {name}")
+  unless condition do throw (IO.userError s!"Declaration admission case failed: {name}")
 
 private def check_rule_templates : IO Unit := do
   let method := "## Summary\nModule form\n\n## Purpose\nCheck source.\n\n## Formal Standard\n\n```lean\ndef limit := 25\n```\n"
@@ -45,36 +45,48 @@ private def check_endpoint_languages : IO Unit := do
   let title := "## Summary\nCreate a table\n\n## Purpose\nInstall the table.\n"
   let formal_block := fun heading language text => s!"\n## {heading}\n\n~~~{language}\n{text}\n~~~\n"
   let sql := formal_block "Formal DDL" "sql" "CREATE TABLE stg.atoms (\n  atom_id VARCHAR\n);"
-  let endpoint := title ++ formal_block "Formal Identity" "lean" "def endpoint_id := \"EP1\"" ++
+  let access := formal_block "Formal Access" "lean" "def access := ()"
+  let legacy_endpoint := title ++ formal_block "Formal Identity" "lean" "def endpoint_id := \"EP1\"" ++
     formal_block "Formal Contract" "lean" "def input := Unit" ++
     formal_block "Formal Solution" "lean" "def sql : InlineSql := ⟨\"SELECT 1\", by decide⟩"
+  let endpoint := legacy_endpoint.replace "\n## Formal Contract" (access ++ "\n## Formal Contract")
   let diagnostics := fun template body => build_diagnostics .spec .project template (some "SWE") true body
   require "Schema is a Declared Package template"
-    (schema_manifest_template.parent == declared_package_manifest_template.ref)
+    (declared_schema_template.parent == declared_package_template.ref)
   require "DDL Templates share a direct parent"
     ([table_ddl_template, view_ddl_template, materialized_view_ddl_template].all
-      (fun template => template.parent.name == schema_manifest_template.ref.name))
-  require "Endpoint accepts Lean with inline SQL" ((diagnostics "declared_package_manifest" endpoint).isEmpty)
-  require "Import Manifest accepts the declared package sections"
-    ((diagnostics "import_manifest" endpoint).isEmpty)
+      (fun template => template.parent.name == declared_schema_template.ref.name))
+  require "Endpoint accepts Lean with inline SQL" ((diagnostics "declared_package" endpoint).isEmpty)
+  require "Declared Package requires Formal Access"
+    ((diagnostics "declared_package" legacy_endpoint).contains ⟨"Formal Access", .warning, "Missing section"⟩)
+  require "Existing Declared Package carrier retains its combined section"
+    ((diagnostics "declared_package_manifest" legacy_endpoint).isEmpty)
+  require "Identity must have the Formal prefix"
+    ((diagnostics "declared_package" (endpoint.replace "## Formal Identity" "## Identity")).contains
+      ⟨"Formal Identity", .warning, "Missing section"⟩)
+  require "Import Declaration accepts the declared package sections"
+    ((diagnostics "import_declaration" endpoint).isEmpty)
   let schema_identity := formal_block "Formal Identity" "lean" "def schemaIdentity := (\"C217\", \"projection\")"
   let json := formal_block "Formal Schema" "json" "{\"type\":\"object\"}"
   for token in ["table_ddl", "view_ddl", "materialized_view_ddl"] do
     require s!"{token} accepts a multiline SQL block" ((diagnostics token (title ++ schema_identity ++ sql)).isEmpty)
-  require "Schema accepts a JSON Schema block" ((diagnostics "schema_manifest" (title ++ schema_identity ++ json)).isEmpty)
+  require "Schema accepts a JSON Schema block" ((diagnostics "declared_schema" (title ++ schema_identity ++ json)).isEmpty)
   require "Schema rejects a SQL block"
-    ((diagnostics "schema_manifest" (title ++ schema_identity ++ json.replace "~~~json" "~~~sql")).contains
+    ((diagnostics "declared_schema" (title ++ schema_identity ++ json.replace "~~~json" "~~~sql")).contains
       ⟨"Formal Schema", .warning, "Expected exactly one fenced JSON block"⟩)
   require "The former Endpoint carrier token is retired"
-    (!(diagnostics "endpoint_manifest" endpoint).isEmpty)
+    (!(diagnostics "endpoint_declaration" endpoint).isEmpty)
   require "Endpoint refuses an SQL formal block"
-    ((diagnostics "declared_package_manifest" (endpoint.replace "~~~lean" "~~~sql")).contains
+    ((diagnostics "declared_package" (endpoint.replace "~~~lean" "~~~sql")).contains
       ⟨"Formal Solution", .warning, "Expected exactly one fenced Lean block"⟩)
   require "Table DDL refuses a Lean formal block"
     ((diagnostics "table_ddl" (title ++ schema_identity ++ sql.replace "~~~sql" "~~~lean")).contains
       ⟨"Formal DDL", .warning, "Expected exactly one fenced SQL block"⟩)
+  require "Declared Schema refuses an Endpoint Access section"
+    ((diagnostics "declared_schema" (title ++ schema_identity ++ json ++ access)).contains
+      ⟨"Formal Access", .warning, "Undeclared section"⟩)
   require "Endpoint refuses a separate SQL block in Purpose"
-    ((diagnostics "declared_package_manifest" (endpoint.replace "Install the table." "Install the table.\n~~~sql\nSELECT 1\n~~~")).contains
+    ((diagnostics "declared_package" (endpoint.replace "Install the table." "Install the table.\n~~~sql\nSELECT 1\n~~~")).contains
       ⟨"Purpose", .warning, "Expected Lean in every code fence"⟩)
 
 example :
@@ -106,4 +118,4 @@ example : ¬ ∃ sql : InlineSql, sql.text = "SELECT\r1" := by
 #eval show IO Unit from do
   check_rule_templates
   check_endpoint_languages
-  IO.println "PASS Stage 2 Manifest admission and rule Template controls"
+  IO.println "PASS Stage 2 Declaration admission and rule Template controls"

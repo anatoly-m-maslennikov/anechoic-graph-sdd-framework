@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Report blueprint manifests and their referenced ontology source revisions."""
+"""Report Beta Ontology Declarations and their referenced source revisions."""
 
 import argparse
 import hashlib
@@ -28,9 +28,9 @@ def source_evidence(reference):
         kind = 'ontology_source'
     elif reference.endswith('.md'):
         logical = BLUEPRINT / reference
-        catalog = json.loads((logical.parent / 'manifest-evidence.json').read_text())
+        catalog = json.loads((logical.parent / 'declaration-evidence.json').read_text())
         source = logical.parent / catalog[logical.name]['carrier']
-        kind = 'blueprint_manifest'
+        kind = 'blueprint_declaration'
     else:
         return {'reference': reference, 'kind': 'decision', 'present': None}
     present = source.is_file()
@@ -47,10 +47,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
-    manifests = {
+    declarations = {
         f'{directory.relative_to(BLUEPRINT) / name}': evidence['template']
         for directory in (BLUEPRINT, BLUEPRINT / 'relations')
-        for name, evidence in json.loads((directory / 'manifest-evidence.json').read_text()).items()
+        for name, evidence in json.loads((directory / 'declaration-evidence.json').read_text()).items()
     }
     relations = json.loads((BLUEPRINT / 'inventory.json').read_text())
     rows = []
@@ -58,11 +58,11 @@ def main():
         sources = [source_evidence(reference) for reference in relation['sources']]
         rows.append({'name': relation['name'], 'authority': relation['authority'],
                      'counterpart_of': relation['counterpart_of'],
-                     'manifest': relation['path'], 'sources': sources})
+                     'declaration': relation['path'], 'sources': sources})
     result = {'component_id': 'C222', 'current_name': 'Ontology Blueprint Beta',
               'engine_name': 'Lean Ontology Engine',
-              'manifest_count': len(manifests), 'manifests': sorted(manifests),
-              'templates_by_manifest': dict(sorted(manifests.items())),
+              'declaration_count': len(declarations), 'declarations': sorted(declarations),
+              'templates_by_declaration': dict(sorted(declarations.items())),
               'relation_count': len(rows), 'relations': rows,
               'note': 'Source presence and hashes do not establish semantic equivalence or active revision.'}
     args.output.write_text(json.dumps(result, indent=2) + '\n')

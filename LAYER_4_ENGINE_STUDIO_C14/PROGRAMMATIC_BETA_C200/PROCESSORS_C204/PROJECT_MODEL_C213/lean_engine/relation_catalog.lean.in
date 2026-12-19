@@ -11,7 +11,7 @@ run_cmd do
     let provider := imported.module
     if [`Init, `project_kinds].contains provider then continue
     let some index := env.getModuleIdx? provider
-      | throwError "Missing Relation Manifest module {provider}"
+      | throwError "Missing Relation Declaration module {provider}"
     let declarations := env.header.moduleData[index]!.constants.filter fun constant =>
       constant.type.isConstOf ``Relation || constant.type.isConstOf ``RelationCounterpart
     let #[declaration] := declarations

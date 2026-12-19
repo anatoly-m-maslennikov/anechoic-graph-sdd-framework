@@ -6,11 +6,11 @@ private def require (name : String) (condition : Bool) : IO Unit :=
   unless condition do throw (IO.userError s!"Project Model build: {name}")
 
 private def formal_body (name code : String) : String :=
-  s!"## Summary\n{name}\n\n## Meaning\nFixture.\n\n## Formal Manifest\n\n```lean\n{code}\n```\n"
+  s!"## Summary\n{name}\n\n## Meaning\nFixture.\n\n## Formal Declaration\n\n```lean\n{code}\n```\n"
 
 private def project (file : String) (name : Lean.Name) (code : String)
     (parent : Option ManifestSource := none) : ActiveModelManifest :=
-  ⟨⟨file, none⟩, name, .project_config, "model_manifest", some "ONT/CONT", true, formal_body name.toString code, parent⟩
+  ⟨⟨file, none⟩, name, .project_config, "model_declaration", some "ONT/CONT", true, formal_body name.toString code, parent⟩
 
 private def template_code (name token : String) (scope := "project_config")
     (parent := "project_config_atom_family.node_ref") : String :=
@@ -156,7 +156,7 @@ private def check_template_additions : IO Unit := do
   require "a second valid declaration is skipped"
     (committed.warnings.contains ⟨duplicate.source, .duplicate_module `Additional good.source⟩)
   let additions := [good, derived].map fun manifest =>
-    let code := (formal_lean_source manifest.body "Formal Manifest").toOption.getD ""
+    let code := (formal_lean_source manifest.body "Formal Declaration").toOption.getD ""
     ⟨manifest.source, manifest.module_name, .project, code, some manifest.template_id⟩
   let .ok expected ← compile (canonical ++ additions)
     | throw (IO.userError "Expected the accepted Template additions")
@@ -176,7 +176,7 @@ private def check_template_additions : IO Unit := do
     (repeated.result == .publish baseline && repeated.warnings.map (·.source) == [good.source])
   let invalid_base := { base with code := "import model_manifests\n" ++ template_code "invalid_base" "123" }
   let failure ← build_stage2_project_model "canonical" (.project published) [invalid_base] [good] compile
-  require "a failed canonical base stops before Project Manifests"
+  require "a failed canonical base stops before Project Declarations"
     (failure.warnings.isEmpty && match failure.result with
       | .failed (.canonical_validation_failed _) (.project serving) => serving == published
       | _ => false)

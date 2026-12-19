@@ -76,7 +76,7 @@ private def read_sections (body : String) : List BodySection × Bool := Id.run d
   return ((current :: finished).reverse, opened.isSome)
 
 def has_formal_manifest_section (body : String) : Bool :=
-  (read_sections body).1.any (·.heading == "Formal Manifest")
+  (read_sections body).1.any (·.heading == "Formal Declaration")
 
 def formal_lean_source (body section_heading : String) : Except String String := do
   let (sections, unterminated) := read_sections body
@@ -92,6 +92,24 @@ def formal_lean_source (body section_heading : String) : Except String String :=
     let spaces := (chars.takeWhile (· == ' ')).length
     String.ofList (chars.drop (min spaces block.indent)) ++ "\n"))
 
+def model_declaration_source (body : String) : Except String String := do
+  let headings := (read_sections body).1.map (·.heading)
+  let [selected] := headings.filter (fun name => ["Formal Declaration", "Formal Manifest"].contains name)
+    | throw "Expected one Formal Declaration section"
+  formal_lean_source body selected
+
+private def layout_for_carrier (template : Template) (id : String) : Template :=
+  if template.legacy_id == some id || id == "manifest" && template.id == "model_declaration" then
+    let legacy := fun (headings : List String) => headings.filterMap fun heading =>
+      match heading with
+      | "Formal Access" => none
+      | "Formal Declaration" => some "Formal Manifest"
+      | _ => some heading
+    { template with
+      sections := legacy template.sections
+      section_alternatives := template.section_alternatives.map legacy }
+  else template
+
 private def usable_summary (observed : BodySection) : Bool :=
   observed.text.any summary_supplies_filename
 
@@ -104,8 +122,8 @@ def content_diagnostics (template : Template) (is_draft : Bool)
   let expected := "Summary" :: alternate.getD template.sections
   let language := template.formal_language
   let address := some ⟨template.address⟩
-  let endpoint := template_in_branch address declared_package_manifest_template.ref &&
-    !template_in_branch address schema_manifest_template.ref
+  let endpoint := template_in_branch address declared_package_template.ref &&
+    !template_in_branch address declared_schema_template.ref
   let mut issues := []
   if unterminated then
     issues := [⟨"Content", policy.content, "Unterminated code fence"⟩]
@@ -121,7 +139,7 @@ def content_diagnostics (template : Template) (is_draft : Bool)
       for observed in found do
         if !observed.blocks.isEmpty || !observed.text.any (fun line => !line.trimAscii.isEmpty) then
           issues := ⟨name, policy.content, "Expected nonempty prose"⟩ :: issues
-    if (name.splitOn " ").contains "Formal" then
+    if name.startsWith "Formal " then
       let language := template.language_for name
       for observed in found do
         if observed.blocks.map (·.info) != [language.fence_tag] then
@@ -133,7 +151,7 @@ def content_diagnostics (template : Template) (is_draft : Bool)
     unless expected.contains observed.heading do
       issues := ⟨observed.heading, policy.content, "Undeclared section"⟩ :: issues
   for observed in sections do
-    if endpoint && !(observed.heading.splitOn " ").contains "Formal" &&
+    if endpoint && !observed.heading.startsWith "Formal " &&
         observed.blocks.any (fun block => block.info != language.fence_tag) then
       let location := if observed.heading.isEmpty then "Content" else observed.heading
       issues := ⟨location, policy.content, s!"Expected {language.display_name} in every code fence"⟩ :: issues
@@ -151,7 +169,7 @@ def revision_diagnostics (family : AtomFamily) (scope : TemplateScope) (template
     let viewpoint_issues := template.viewpoint_branch.toList.filterMap fun branch =>
       if viewpoint.any branch.admits then none
       else some ⟨viewpoint_path, policy.header, s!"Expected a Viewpoint in the {branch.root} branch"⟩
-    header_issues ++ viewpoint_issues ++ content_diagnostics template is_draft policy body
+    header_issues ++ viewpoint_issues ++ content_diagnostics (layout_for_carrier template template_id) is_draft policy body
 
 def build_diagnostics (family : AtomFamily) (scope : TemplateScope) (template_id : String)
     (viewpoint : Option String) (header_valid : Bool) (body : String) : List Diagnostic :=
@@ -165,7 +183,7 @@ def validate_roots (project_name : String) (has_project_model : Bool)
   else .error s!"Expected {anechoic_model.name} and {project_name} Structure with the declared optional Model"
 
 def validate_endpoint_signatures (declared listed : List EndpointSignature) : Except String Unit := do
-  unless (declared.map (·.id)).Nodup do throw "Repeated Endpoint ID in Manifests"
+  unless (declared.map (·.id)).Nodup do throw "Repeated Endpoint ID in Declarations"
   unless (listed.map (·.id)).Nodup do throw "Repeated Endpoint ID"
   for signature in listed do
     unless signature.id.startsWith "EP" && signature.id != "EP" &&
@@ -175,6 +193,6 @@ def validate_endpoint_signatures (declared listed : List EndpointSignature) : Ex
         signature.inputs.any (fun input => input.name.trimAscii.isEmpty || input.type_name.trimAscii.isEmpty) then
       throw s!"Incomplete Endpoint signature: {signature.id}"
     unless declared.contains signature do
-      throw s!"Endpoint signature differs from its Manifest: {signature.id}"
+      throw s!"Endpoint signature differs from its Declaration: {signature.id}"
 
 end Anechoic.Model.Stage2

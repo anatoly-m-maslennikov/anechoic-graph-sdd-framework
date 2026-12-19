@@ -18,12 +18,14 @@ def ProjectionTemplate.column_headings (template : ProjectionTemplate) : List St
 
 def ProjectionTemplate.from_resolved (template : Stage2.Template) : ProjectionTemplate :=
   let bindings := match template.id.toLower with
-    | "component_manifest" | "project_manifest" =>
+    | "component_declaration" | "project_declaration" | "component_manifest" | "project_manifest" =>
       [("Component Identity", "Formal Identity"), ("Component Contract", "Formal Contract")]
-    | "declared_package_manifest" | "import_manifest" =>
+    | "declared_package" | "import_declaration" | "declared_package_manifest" | "import_manifest" =>
       [("Identity", "Formal Identity"), ("Contract", "Formal Contract"), ("Solution", "Formal Solution")]
     | _ => []
   let sections := template.all_sections
+  let bindings := bindings ++
+    (if sections.contains "Formal Declaration" then [("Formal Manifest", "Formal Declaration")] else [])
   let headings := sections ++ (bindings.filter (sections.contains ∘ Prod.snd)).map Prod.fst
   ⟨template.id :: template.aliases, headings, bindings⟩
 
@@ -45,10 +47,10 @@ def normalize_sections (templates : List ProjectionTemplate) (header content : J
   return Json.mkObj normalized
 
 def sections_for_hashes (content : Json) : Json :=
-  let headings := [("Formal Identity", "identity"), ("Formal Boundaries", "boundaries"),
-    ("Formal Contract", "contract"), ("Formal Solution", "solution"),
-    ("Formal Endpoints", "formal_endpoints"), ("Formal Manifest", "formal_claim")]
-  Json.mkObj (headings.filterMap fun (heading, key) =>
-    (content.getObjVal? heading).toOption.map fun text => (key, text))
+  let sources := [("identity", ["Formal Identity"]), ("boundaries", ["Formal Access", "Formal Boundaries"]),
+    ("contract", ["Formal Contract"]), ("solution", ["Formal Solution"]), ("formal_endpoints", ["Formal Endpoints"]),
+    ("formal_claim", ["Formal Declaration", "Formal Manifest"])]
+  Json.mkObj (sources.filterMap fun (key, headings) =>
+    (headings.findSome? (fun heading => (content.getObjVal? heading).toOption)).map (key, ·))
 
 end Anechoic.AtomPublication

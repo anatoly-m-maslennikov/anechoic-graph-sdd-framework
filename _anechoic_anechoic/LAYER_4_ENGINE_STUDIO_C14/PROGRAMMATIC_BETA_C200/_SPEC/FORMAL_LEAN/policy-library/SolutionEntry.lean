@@ -28,13 +28,22 @@ private def solution_binding (binding : Name) : CommandElabM Name := do
     | throwError "{binding} must bind directly to the Solution function"
   return solution
 
+private def endpoint_base? (value : Expr) : MetaM (Option Expr) := do
+  let .const structure_name _ := (← whnf (← inferType value)).getAppFn | return none
+  let some projections := getPathToBaseStructure? (← getEnv) ``Api.ApcContract structure_name
+    | return none
+  return some (← projections.foldlM (fun value project => mkAppM project #[value]) value)
+
+open Term in
+elab "endpointBase% " contract:term : term => do
+  let value ← elabTerm contract none
+  let some base ← endpoint_base? value | throwErrorAt contract "Expected an Endpoint Contract"
+  return base
+
 private def endpoint_name? (contract : Name) : MetaM (Option String) := do
   let value ← mkConstWithFreshMVarLevels contract
-  forallTelescopeReducing (← inferType value) fun arguments result => do
-    let .const structure_name _ := result.getAppFn | return none
-    let some projections := getPathToBaseStructure? (← getEnv) ``Api.ApcContract structure_name
-      | return none
-    let base ← projections.foldlM (fun value project => mkAppM project #[value]) (mkAppN value arguments)
+  forallTelescopeReducing (← inferType value) fun arguments _ => do
+    let some base ← endpoint_base? (mkAppN value arguments) | return none
     let request ← mkAppM ``Api.ApcContract.input #[base]
     let name ← mkAppM ``Api.Request.endpoint #[request]
     let .lit (.strVal endpoint) ← whnf name
@@ -45,6 +54,25 @@ private def is_contract_declaration (name : Name) : Bool :=
   name == `entryContract || match name.getPrefix with
     | .str _ "Contract" => true
     | _ => false
+
+def check_section_definitions (heading source : String) (names : List String) : CommandElabM Unit := do
+  let input := Parser.mkInputContext source heading
+  let context := { env := ← getEnv, options := ← getOptions : Parser.ParserModuleContext }
+  let mut state : Parser.ModuleParserState := {}
+  let mut definitions := []
+  repeat
+    let (command, next, messages) := Parser.parseCommand input context state {}
+    if messages.hasErrors then throwError "{heading} has invalid Lean syntax"
+    if command.isOfKind `Lean.Parser.Command.eoi then break
+    unless command.isOfKind `Lean.Parser.Command.declaration &&
+        command[1].isOfKind `Lean.Parser.Command.definition && command[1][1][0].isIdent do
+      throwError "{heading} must contain only definitions"
+    let .str .anonymous name := command[1][1][0].getId
+      | throwError "{heading} requires an unqualified definition name"
+    definitions := name :: definitions
+    state := next
+  unless !names.isEmpty && definitions.isPerm names do
+    throwError "{heading} must define exactly {names}"
 
 def check_endpoint_solutions (declared_names : Option (List String) := none) : CommandElabM Unit := do
   let env ← getEnv

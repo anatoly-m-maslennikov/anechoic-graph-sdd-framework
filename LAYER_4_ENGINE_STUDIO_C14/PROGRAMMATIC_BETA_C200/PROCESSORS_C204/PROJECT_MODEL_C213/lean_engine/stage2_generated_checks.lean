@@ -5,7 +5,7 @@ open Anechoic.Model (ticket_atom_parent ticket_asset_parent work_report_template
   analysis_report_template spec_proposal_template ticket_filename_code task_template
   epic_template ticket_issue_parent ticket_filename_code_at question_template bug_template
   problem_template risk_template opportunity_template decision_template project_config_atom_parent
-  axiom_template anechoic_project_model declared_package_manifest_template FormalLanguage
+  axiom_template anechoic_project_model declared_package_template FormalLanguage
   atom_role_names role_midfix role_midfixes_are_unique)
 
 #guard (ticket_templates.map fun template => (template.id, template.parent)) ==
@@ -36,11 +36,11 @@ open Anechoic.Model (ticket_atom_parent ticket_asset_parent work_report_template
     ids.map fun id => (id, some flow, some viewpoint, some owner)
   (model_templates.map fun template => (template.id, template.control_flow,
     template.viewpoint_branch.map (·.root), template.governing_component_id)).isPerm (
-    expected ["node_manifest", "relation_manifest", "property_manifest",
-      "axis_manifest", "derived_property_manifest", "derived_relation_manifest"] "Declarative" "ONT/CONTINUANT" "C225" ++
-    expected ["model_manifest", "constraint_manifest"] "Declarative" "ONT/CONTINUANT" "C226" ++
-    expected ["validation_manifest"] "Imperative" "ONT/CONTINUANT" "C224" ++
-    expected ["workflow_manifest", "lifecycle_manifest"] "Imperative" "ONT/OCCURRENT" "C226")
+    expected ["node_declaration", "relation_declaration", "property_declaration",
+      "axis_declaration", "derived_property_declaration", "derived_relation_declaration"] "Declarative" "ONT/CONTINUANT" "C225" ++
+    expected ["model_declaration", "constraint_declaration"] "Declarative" "ONT/CONTINUANT" "C226" ++
+    expected ["validation_declaration"] "Imperative" "ONT/CONTINUANT" "C224" ++
+    expected ["workflow_declaration", "lifecycle_declaration"] "Imperative" "ONT/OCCURRENT" "C226")
 #guard (project_templates ++ ticket_templates).all fun template =>
   template.control_flow.isNone && template.governing_component_id.isNone
 #guard
@@ -59,7 +59,7 @@ open Anechoic.Model (ticket_atom_parent ticket_asset_parent work_report_template
   template.address == axiom_template.ref.name && template.parent == anechoic_project_model.address &&
     template.parent_relation == Anechoic.RelationModel.is_contained_by.name
 
-#guard ["axis_pattern_manifest", "relation_pattern_manifest", "node_pattern_manifest", "property_pattern_manifest"].all fun template =>
+#guard ["axis_pattern_declaration", "relation_pattern_declaration", "node_pattern_declaration", "property_pattern_declaration"].all fun template =>
   revision_diagnostics .spec .model template (some "ONT") canonical_revision_validation true true "" ==
     [⟨"Template", .error, "Template is not admitted in this scope"⟩] &&
   revision_diagnostics .project_config .model template (some "ONT") canonical_revision_validation true true "" ==
@@ -69,24 +69,24 @@ open Anechoic.Model (ticket_atom_parent ticket_asset_parent work_report_template
     (lookup_template .spec .model child).any fun template =>
       (lookup_template .spec .model parent).any fun ancestor =>
         template.parent == ancestor.address && template.parent_relation == Anechoic.RelationModel.is_narrower_than.name
-  parent_of "derived_property_manifest" "property_manifest" &&
-    parent_of "derived_relation_manifest" "relation_manifest"
-#guard (lookup_template .spec .model "derived_property_manifest").any fun template =>
-  template.parent.endsWith "//Property Manifest" && template.sections == ["Meaning", "Formal Manifest"]
-#guard (lookup_template .project_config .model "derived_relation_manifest").any fun template =>
-  template.parent.endsWith "//Relation Manifest" && template.sections == ["Meaning", "Formal Manifest"]
-#guard (lookup_template .spec .project "derived_relation_manifest").isNone
-#guard (lookup_template .spec .model "lifecycle_manifest").any fun template =>
-  template.sections == ["Meaning", "Formal Manifest"] &&
+  parent_of "derived_property_declaration" "property_declaration" &&
+    parent_of "derived_relation_declaration" "relation_declaration"
+#guard (lookup_template .spec .model "derived_property_declaration").any fun template =>
+  template.parent.endsWith "//Property Declaration" && template.sections == ["Meaning", "Formal Declaration"]
+#guard (lookup_template .project_config .model "derived_relation_declaration").any fun template =>
+  template.parent.endsWith "//Relation Declaration" && template.sections == ["Meaning", "Formal Declaration"]
+#guard (lookup_template .spec .project "derived_relation_declaration").isNone
+#guard (lookup_template .spec .model "lifecycle_declaration").any fun template =>
+  template.sections == ["Meaning", "Formal Declaration"] &&
     template.viewpoint_branch.any (fun branch => branch.admits "ONT/OCCU" && !branch.admits "ONT/CONT")
-#guard (lookup_template .spec .project "lifecycle_manifest").isNone
+#guard (lookup_template .spec .project "lifecycle_declaration").isNone
 
 #guard templates_for .project_config .model == templates_for .spec .model
-#guard (templates_for .project_config .model).any (·.id == "model_manifest")
-#guard revision_diagnostics .project_config .model "project_model_manifest" (some "ONT")
+#guard (templates_for .project_config .model).any (·.id == "model_declaration")
+#guard revision_diagnostics .project_config .model "project_model_declaration" (some "ONT")
   canonical_revision_validation true true "" == [⟨"Template", .error, "Template is not admitted in this scope"⟩]
-#guard (templates_for .spec .project).any (·.id == declared_package_manifest_template.token)
-#guard revision_diagnostics .spec .project "component_seed_manifest" (some "SWE")
+#guard (templates_for .spec .project).any (·.id == declared_package_template.token)
+#guard revision_diagnostics .spec .project "component_seed_declaration" (some "SWE")
   canonical_revision_validation true true "" == [⟨"Template", .error, "Template is not admitted in this scope"⟩]
 
 private def mix (seed salt : Nat) : Nat :=
@@ -164,14 +164,14 @@ private def check_viewpoint_branches (seed : Nat) : IO Unit := do
   let continuant := ["ONT/CONTINUANT", "ONT/CONT", "DOM/CONT", "SPEC//DES//DOM//CONTINUANT"]
   let occurrent := ["ONT/OCCURRENT", "ONT/OCCU", "DOM/OCCU", "SPEC//DES//DOM//OCCURRENT"]
   let cases := [
-    (.project, "component_manifest", ["SWE", "SPEC//SWE//QA", "SWE/SWD/SWA"], ["ONT/CONT", "SWE/Unknown", "SWEX"]),
-    (.project, "declared_package_manifest", ["SWE/DevOps", "SWE/SWD/Internal API/IPC"], ["DOM/OCCU", "SWE///QA"]),
+    (.project, "component_declaration", ["SWE", "SPEC//SWE//QA", "SWE/SWD/SWA"], ["ONT/CONT", "SWE/Unknown", "SWEX"]),
+    (.project, "declared_package", ["SWE/DevOps", "SWE/SWD/Internal API/IPC"], ["DOM/OCCU", "SWE///QA"]),
     (.project, "table_ddl", ["SWE", "SWE/SWD"], ["ONT", "SPEC"]),
     (.project, "view_ddl", ["SWE", "SWE/SWD"], ["ONT", "SPEC"]),
     (.project, "materialized_view_ddl", ["SWE", "SWE/SWD"], ["ONT", "SPEC"]),
-    (.project, "project_manifest", ["SWE", "SWE/SWD"], ["ONT", "SPEC"])] ++
-    ("manifest" :: model_templates.map (·.id)).map fun id =>
-      let (accepted, opposite) := if ["workflow_manifest", "lifecycle_manifest"].contains id then
+    (.project, "project_declaration", ["SWE", "SWE/SWD"], ["ONT", "SPEC"])] ++
+    ("declaration" :: model_templates.map (·.id)).map fun id =>
+      let (accepted, opposite) := if ["workflow_declaration", "lifecycle_declaration"].contains id then
         (occurrent, continuant) else (continuant, occurrent)
       (.model, id, accepted, opposite ++ ["ONT", "DOM", "SPEC//DES//DOM", "SWE", "ONT/Unknown", "DOMX/CONT"])
   for (scope, id, accepted, refused) in cases do
@@ -204,11 +204,11 @@ private def check_fences (seed : Nat) : IO Nat := do
     ((check (body ++ "```text `annotation`\n" ++ hidden ++ "```\n")).contains
       ⟨heading, .warning, "Undeclared section"⟩)
   let formal_body := "## Summary\nSample\n\n## Meaning\n\n```lean\ndef example_value := 0\n```\n" ++
-    "## Formal Manifest\n\n  ~~~~lean\n  def value := 1\n  ~~~~~\n"
+    "## Formal Declaration\n\n  ~~~~lean\n  def value := 1\n  ~~~~~\n"
   require "body validation admits a Lean example outside the formal section"
-    (build_diagnostics .spec .model "node_manifest" (some "ONT/CONT") true formal_body).isEmpty
+    (build_diagnostics .spec .model "node_declaration" (some "ONT/CONT") true formal_body).isEmpty
   require "source extraction uses only the formal section and removes fence indentation"
-    (match formal_lean_source formal_body "Formal Manifest" with
+    (match formal_lean_source formal_body "Formal Declaration" with
      | .ok code => code == "def value := 1\n"
      | .error _ => false)
   return 5
@@ -226,13 +226,13 @@ private def check_fences (seed : Nat) : IO Nat := do
     let body := render_section value "Summary" ++ render_section value "Purpose"
     let policy := {canonical_revision_validation with header := .warning}
     require "Project Config cannot select the Project branch"
-      ((revision_diagnostics .project_config .project "component_manifest" (some "SWE") policy true false body) ==
+      ((revision_diagnostics .project_config .project "component_declaration" (some "SWE") policy true false body) ==
         [⟨"Template", .warning, "Template is not admitted in this scope"⟩])
-    require "Project Config inherits Workflow Manifest"
-      (build_diagnostics .project_config .model "workflow_manifest" (some "ONT/OCCU") true
-        (render_section value "Summary" ++ render_section value "Meaning" ++ render_section value "Formal Manifest")).isEmpty
+    require "Project Config inherits Workflow Declaration"
+      (build_diagnostics .project_config .model "workflow_declaration" (some "ONT/OCCU") true
+        (render_section value "Summary" ++ render_section value "Meaning" ++ render_section value "Formal Declaration")).isEmpty
     require "invalid Header blocks canonical revision"
-      ((revision_diagnostics .spec .project "component_manifest" (some "SWE")
+      ((revision_diagnostics .spec .project "component_declaration" (some "SWE")
         canonical_revision_validation false false body).head?.any (·.severity == .error))
     let endpoint : EndpointSignature := ⟨s!"EP{value}", "check", [], "Report"⟩
     require "Endpoint with no arguments" (validate_endpoint_signatures [endpoint] [endpoint]).isOk
@@ -241,14 +241,14 @@ private def check_fences (seed : Nat) : IO Nat := do
     let conflicting := { endpoint with output_type := "Unit" }
     let rejects_duplicate := fun signatures =>
       match validate_endpoint_signatures signatures [endpoint] with
-      | .error message => message == "Repeated Endpoint ID in Manifests"
+      | .error message => message == "Repeated Endpoint ID in Declarations"
       | .ok _ => false
-    require "duplicate Declared Package Manifest IDs with distinct outputs"
+    require "duplicate Declared Package Declaration IDs with distinct outputs"
       (rejects_duplicate [endpoint, conflicting])
-    require "duplicate Declared Package Manifest IDs with identical signatures"
+    require "duplicate Declared Package Declaration IDs with identical signatures"
       (rejects_duplicate [endpoint, endpoint])
     let incomplete := { endpoint with output_type := "" }
-    require "Endpoint output must be present in both Manifests"
+    require "Endpoint output must be present in both Declarations"
       (!(validate_endpoint_signatures [incomplete] [incomplete]).isOk)
     count := count + 8
   IO.println s!"PASS Stage 2 random validation: {count} cases, seed {seed}"

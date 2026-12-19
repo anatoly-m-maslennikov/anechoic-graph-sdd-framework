@@ -19,7 +19,7 @@ DRY for ontology-studio
 
 ## Policy
 
-For each admitted Formal Manifest, deliver exactly one Lean source module
+For each admitted Formal Declaration, deliver exactly one Lean source module
 under its owning Component. Extract the authored block verbatim. A consumer
 uses Lean `import` to load the owning module. The number of extra source
 copies in the delivery and its consumers must be zero.

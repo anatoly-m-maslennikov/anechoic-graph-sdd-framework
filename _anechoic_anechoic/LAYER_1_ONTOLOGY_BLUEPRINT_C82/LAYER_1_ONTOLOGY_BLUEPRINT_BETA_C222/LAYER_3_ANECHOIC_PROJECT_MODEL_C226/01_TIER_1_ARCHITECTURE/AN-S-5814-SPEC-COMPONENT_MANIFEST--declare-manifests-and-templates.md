@@ -14,7 +14,7 @@ state:
 ---
 ## Summary
 
-Declare Manifests and Templates
+Declare Declarations and Templates
 
 ## Purpose
 
@@ -27,7 +27,7 @@ from anechoic.model import ComponentManifest
 
 ComponentManifest(
     component_id='C228',
-    name='Manifests and Templates',
+    name='Declarations and Templates',
     viewpoint_whitelist=['SPEC'],
 )
 ```

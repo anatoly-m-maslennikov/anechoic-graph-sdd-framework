@@ -218,16 +218,16 @@ def _property_reports(tree, output):
 
 def _manifest_report(model_root, output, retained):
     lines = [
-        "# Lean Ontology Engine Manifest inventory",
+        "# Lean Ontology Engine Declaration inventory",
         "",
-        "The Atom ID identifies a Manifest across revisions.",
-        "Lean lines count the authored Formal Manifest block, including blank lines.",
+        "The Atom ID identifies a Declaration across revisions.",
+        "Lean lines count the authored Formal Declaration block, including blank lines.",
         "",
         "| Source ID | Atom ID | Summary | Lean lines |",
         "| --- | --- | --- | ---: |",
     ]
     for directory in (model_root, model_root / "relations"):
-        entries = json.loads((directory / "manifest-evidence.json").read_text(encoding="utf-8"))
+        entries = json.loads((directory / "declaration-evidence.json").read_text(encoding="utf-8"))
         for name in sorted(entries):
             key = (directory / name).relative_to(model_root).as_posix()
             if retained is not None and key not in retained:
@@ -237,7 +237,7 @@ def _manifest_report(model_root, output, retained):
             header = text.split("\n---\n", 1)[0] if text.startswith("---\n") else ""
             atom_id = re.search(r"(?m)^Atom ID: (AN-S-[0-9]+)$", header)
             _, summary = text.split("## Summary\n", 1)
-            summary, formal = summary.split("## Formal Manifest\n", 1)
+            summary, formal = summary.split("## Formal Declaration\n", 1)
             summary = " ".join(summary.split("\n## ", 1)[0].split()).replace("|", r"\|")
             _, formal = formal.split("```lean\n", 1)
             lean, _ = formal.split("\n```", 1)
@@ -246,7 +246,7 @@ def _manifest_report(model_root, output, retained):
                 f"| [{source_id}]({source}) | {atom_id[1] if atom_id else '—'} "
                 f"| {summary} | {len(lean.splitlines())} |"
             )
-    (output / "manifest-inventory.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    (output / "declaration-inventory.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 def main():

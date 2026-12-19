@@ -39,7 +39,7 @@ class LocalLeanCompiler:
         result.check_returncode()
         return result.stdout
 
-    def check_endpoint(self, identity, contract, solution, *, component_endpoints=None):
+    def check_endpoint(self, identity, contract, solution, *, component_endpoints=None, access=None):
         module = f"ProjectEndpoint{identity['id']}"
         assert module.isidentifier()
         self.modules.pop(identity["id"], None)
@@ -48,14 +48,23 @@ class LocalLeanCompiler:
         contract_definition = "Contract.endpoint"
         proof_definition = "Solution.conforms_contract"
         declared_names = [identity["name"]]
-        if component_endpoints is not None:
+        if component_endpoints is not None or access is not None:
             if not identity["name"].isidentifier():
                 raise RejectedSpec("A direct Endpoint needs a Lean declaration name")
             member = identity["name"]
             contract_definition = f"Contract.«{member}»"
-            proof_definition = f"Solution.«{member}».conforms_contract"
-            declared_names = component_endpoints
+            if component_endpoints is not None:
+                proof_definition = f"Solution.«{member}».conforms_contract"
+                declared_names = component_endpoints
         names = ", ".join(_lean_string(item) for item in declared_names)
+        if access is not None:
+            contract = (
+                f"run_cmd _root_.FormalSpec.check_section_definitions \"Formal Access\" {_lean_string(access)} [\"access\"]\n"
+                f"run_cmd _root_.FormalSpec.check_section_definitions \"Formal Contract\" {_lean_string(contract)} [{names}]\n"
+                f"namespace Contract\n{access}\n{contract}\nend Contract\n"
+                f"def checked_contract := endpointBase% {contract_definition}\n"
+            )
+            contract_definition = "checked_contract"
         check_solution = ""
         if solution is not None:
             check_solution = (

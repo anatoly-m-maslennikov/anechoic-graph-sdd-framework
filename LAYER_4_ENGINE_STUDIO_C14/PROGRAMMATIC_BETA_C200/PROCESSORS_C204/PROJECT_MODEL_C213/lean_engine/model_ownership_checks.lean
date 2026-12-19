@@ -8,16 +8,16 @@ namespace Anechoic.ManifestChecks
 open Lean Anechoic.Model Anechoic.RelationModel
 
 private def source_template_kinds : List (String × List Name) := [
-  ("manifest", [``Manifest, ``PatternManifest, ``Project, ``Graph, ``AllowedValue]),
-  ("model_manifest", [``Model, ``ProjectModel]),
-  ("node_manifest", [``Node]),
-  ("property_manifest", [``PropertyManifest]),
-  ("derived_property_manifest", [``PropertyManifest]),
-  ("axis_manifest", [``AxisManifest]),
-  ("constraint_manifest", [``InstanceConstraint, ``PopulationConstraint]),
-  ("lifecycle_manifest", [``LifecycleManifest]),
-  ("relation_manifest", [``Relation]),
-  ("derived_relation_manifest", [``Relation, ``RelationCounterpart])
+  ("declaration", [``Anechoic.Model.Declaration, ``PatternDeclaration, ``Project, ``Graph, ``AllowedValue]),
+  ("model_declaration", [``Model, ``ProjectModel]),
+  ("node_declaration", [``Node]),
+  ("property_declaration", [``PropertyDeclaration]),
+  ("derived_property_declaration", [``PropertyDeclaration]),
+  ("axis_declaration", [``AxisDeclaration]),
+  ("constraint_declaration", [``InstanceConstraint, ``PopulationConstraint]),
+  ("lifecycle_declaration", [``LifecycleDeclaration]),
+  ("relation_declaration", [``Relation]),
+  ("derived_relation_declaration", [``Relation, ``RelationCounterpart])
 ]
 
 private def known_declaration_kinds : List Name :=
@@ -26,13 +26,13 @@ private def known_declaration_kinds : List Name :=
 private def source_declaration_issue (template : String) (declared : Option String)
     (resolved : Option Name) : Option String :=
   if declared == some "supporting" then
-    if !["manifest", "constraint_manifest"].contains template || resolved.isSome then
+    if !["declaration", "constraint_declaration"].contains template || resolved.isSome then
       some "supporting source must use a supporting template and contain no canonical declaration"
     else none
   else do
     let some (_, kinds) := source_template_kinds.find? (·.1 == template)
       | return s!"no canonical declaration rule for template {template}"
-    if declared.isNone && ["manifest", "model_manifest", "constraint_manifest"].contains template then
+    if declared.isNone && ["declaration", "model_declaration", "constraint_declaration"].contains template then
       return s!"template {template} requires an explicit declaration kind"
     let expected := kinds.filter fun kind =>
       declared.all (fun value => Name.str kind.getPrefix value == kind)
@@ -42,16 +42,16 @@ private def source_declaration_issue (template : String) (declared : Option Stri
       return s!"expected a canonical declaration of type {expected}, found {resolved}"
     none
 
-#guard (source_declaration_issue "node_manifest" none (some ``Node)).isNone
-#guard (source_declaration_issue "node_manifest" none (some ``PropertyManifest)).isSome
-#guard (source_declaration_issue "property_manifest" none (some ``PropertyManifest)).isNone
-#guard (source_declaration_issue "manifest" none (some ``Node)).isSome
-#guard (source_declaration_issue "manifest" (some "supporting") none).isNone
-#guard (source_declaration_issue "manifest" (some "supporting") (some ``Node)).isSome
-#guard (source_declaration_issue "constraint_manifest" (some "InstanceConstraint")
+#guard (source_declaration_issue "node_declaration" none (some ``Node)).isNone
+#guard (source_declaration_issue "node_declaration" none (some ``PropertyDeclaration)).isSome
+#guard (source_declaration_issue "property_declaration" none (some ``PropertyDeclaration)).isNone
+#guard (source_declaration_issue "declaration" none (some ``Node)).isSome
+#guard (source_declaration_issue "declaration" (some "supporting") none).isNone
+#guard (source_declaration_issue "declaration" (some "supporting") (some ``Node)).isSome
+#guard (source_declaration_issue "constraint_declaration" (some "InstanceConstraint")
   (some ``PopulationConstraint)).isSome
-#guard (source_declaration_issue "lifecycle_manifest" none (some ``LifecycleManifest)).isNone
-#guard (source_declaration_issue "lifecycle_manifest" none (some ``Node)).isSome
+#guard (source_declaration_issue "lifecycle_declaration" none (some ``LifecycleDeclaration)).isNone
+#guard (source_declaration_issue "lifecycle_declaration" none (some ``Node)).isSome
 
 private def declared_template (type : Expr) : Option Name :=
   match type with
@@ -75,7 +75,7 @@ private def validation_target (type : Expr) : Option Name :=
 
 private def check_validation_pattern : Elab.Command.CommandElabM Unit := do
   let env ← getEnv
-  let rules := manifest_validation_pattern.rules
+  let rules := declaration_validation_pattern.rules
   for kind in known_declaration_kinds do
     unless rules.any (·.kind == kind) do
       throwError "{kind}: missing Model validator"
@@ -83,13 +83,13 @@ private def check_validation_pattern : Elab.Command.CommandElabM Unit := do
     unless known_declaration_kinds.contains rule.kind do
       throwError "{rule.kind}: registered validator has no source template"
     let some validator := env.find? rule.validator
-      | throwError "{rule.kind}: unknown Manifest validator {rule.validator}"
+      | throwError "{rule.kind}: unknown Declaration validator {rule.validator}"
     unless validation_target validator.type == some rule.kind do
       throwError "{rule.kind}: {rule.validator} must be a Model validation for this template"
 
 private def check_template (source : BlockOrigin) (kind : Option Name) :
     Elab.Command.CommandElabM Unit := do
-  let is_relation_template := ["relation_manifest", "derived_relation_manifest"].contains source.template
+  let is_relation_template := ["relation_declaration", "derived_relation_declaration"].contains source.template
   if is_relation_template != (source.group_name == `relation_catalog) then
     throwError "{source.manifest}: Relation template and catalog placement disagree"
   if let some issue := source_declaration_issue source.template source.declaration_kind kind then
@@ -105,7 +105,7 @@ private def manifest_commands (path : System.FilePath) (code : String) :
   repeat
     let (command, next, messages) := Parser.parseCommand input { env, options } state {}
     if messages.hasErrors then
-      throwError "{path}: could not parse Manifest commands"
+      throwError "{path}: could not parse Declaration commands"
     if command.isOfKind `Lean.Parser.Command.eoi then break
     state := next
     commands := commands.push command
@@ -147,7 +147,7 @@ private def declaration_scopes (commands : List Syntax) : List (List String) := 
 
 private def parent_namespace_issue (namespaces : List String) (scopes : List (List String)) : Option String :=
   if scopes.all (fun scope => namespaces.any scope.contains) then none
-  else some s!"open the wider parent namespace {namespaces} before declaring the Manifest"
+  else some s!"open the wider parent namespace {namespaces} before declaring the Declaration"
 
 #guard (parent_namespace_issue ["Anechoic.Model.Atom"] [["Anechoic.Model.Atom", "Anechoic.Model"]]).isNone
 #guard (parent_namespace_issue ["Anechoic.Model.Atom"] [["Anechoic.Model"]]).isSome
@@ -170,7 +170,7 @@ private def check_property_commands (path : System.FilePath) :
   let evidence ← manifest_evidence path
   let carrier := (path.parent.getD ".") / evidence.carrier
   let text ← IO.FS.readFile carrier
-  let source ← IO.ofExcept (Stage2.formal_lean_source text "Formal Manifest")
+  let source ← IO.ofExcept (Stage2.formal_lean_source text "Formal Declaration")
   let commands ← manifest_commands path (manifest_code_and_imports source).1
   if let some issue := property_manifest_validation.check (command_kinds commands) then
     throwError "{path}: {issue}"
@@ -201,13 +201,13 @@ private def check_authority_template (source : BlockOrigin) (kind decl_name : Na
     Elab.Command.CommandElabM Unit := Elab.Command.liftTermElabM do
   let declaration := mkConst decl_name
   let expected :=
-    if kind == ``PropertyManifest then
-      some (mkApp (mkConst ``property_manifest_template_id) declaration)
+    if kind == ``PropertyDeclaration then
+      some (mkApp (mkConst ``property_declaration_template_id) declaration)
     else if kind == ``Relation then
-      some (mkApp (mkConst ``relation_manifest_template_id) declaration)
+      some (mkApp (mkConst ``relation_declaration_template_id) declaration)
     else if kind == ``RelationCounterpart then
       let reverse := mkApp (mkConst ``RelationCounterpart.source) declaration
-      some (mkApp (mkConst ``relation_manifest_template_id) reverse)
+      some (mkApp (mkConst ``relation_declaration_template_id) reverse)
     else none
   match expected with
   | some expected =>
@@ -227,7 +227,7 @@ private def resolve_property_owner (path : System.FilePath) (property : Name) (k
 
 run_cmd Elab.Command.liftTermElabM do
   for (parent, projection, kind) in [(``atom, ``Node.ref, "Node"),
-      (``Atom.Header.revision, ``PropertyManifest.ref, "Property")] do
+      (``Atom.Header.revision, ``PropertyDeclaration.ref, "Property")] do
     let reference := mkApp (mkConst projection) (mkConst parent)
     let copy ← normalize_value reference
     let providers := #[(parent, copy)]
@@ -240,7 +240,7 @@ run_cmd Elab.Command.liftTermElabM do
     unless failure.any (·.contains "use the direct owner's declaration") do
       throwError "A copied {kind} owner must fail the dependency check"
 
-private def node_declares_root (node : Node) (property : PropertyManifest) : Bool :=
+private def node_declares_root (node : Node) (property : PropertyDeclaration) : Bool :=
   node.properties.contains property.property.name
 
 private def check_root_property (path : System.FilePath) (name : Name) (property : Expr)
@@ -259,7 +259,7 @@ private def check_property_catalog (nodes : Array Name) (properties : Array (Blo
     for (origin, name) in properties do
       let property := mkConst name
       let path := origin.manifest
-      let reference ← normalize_value (mkApp (mkConst ``PropertyManifest.ref) property)
+      let reference ← normalize_value (mkApp (mkConst ``PropertyDeclaration.ref) property)
       if let some previous ← resolve_reference property_refs reference then
         throwError "{path}: {name}: duplicate Property reference already declared by {previous}"
       property_refs := property_refs.push (name, reference)
@@ -267,7 +267,7 @@ private def check_property_catalog (nodes : Array Name) (properties : Array (Blo
     for (origin, name) in properties do
       let property := mkConst name
       let path := origin.manifest
-      let subject := mkApp (mkConst ``PropertyManifest.subject) property
+      let subject := mkApp (mkConst ``PropertyDeclaration.subject) property
       let resolved_subject ← Meta.whnf subject
       if resolved_subject.isAppOfArity ``PropertySubject.owned 1 then
         let owner ← Meta.whnf resolved_subject.appArg!
@@ -282,11 +282,11 @@ private def check_property_catalog (nodes : Array Name) (properties : Array (Blo
       else unless resolved_subject.isConstOf ``PropertySubject.global do
         throwError "{path}: {name}: could not resolve Property subject"
 
-      let after ← Meta.whnf (mkApp (mkConst ``PropertyManifest.after) property)
+      let after ← Meta.whnf (mkApp (mkConst ``PropertyDeclaration.after) property)
       if after.isAppOfArity ``Option.some 2 then
         let some sibling ← resolve_reference property_refs after.appArg!
           | throwError "{path}: {name}: after points to an unknown Property"
-        let sibling_subject := mkApp (mkConst ``PropertyManifest.subject) (mkConst sibling)
+        let sibling_subject := mkApp (mkConst ``PropertyDeclaration.subject) (mkConst sibling)
         unless ← Meta.isDefEq (← normalize_value subject) (← normalize_value sibling_subject) do
           throwError "{path}: {name}: after must point to a sibling Property"
       else unless after.isAppOfArity ``Option.none 1 do
@@ -294,7 +294,7 @@ private def check_property_catalog (nodes : Array Name) (properties : Array (Blo
 
 private def compile_property_term (name : Name) (allowed_values : Array Name) : Elab.Command.CommandElabM (TSyntax `term) := do
   let format ← Elab.Command.liftTermElabM do
-    let declaration := mkApp (mkConst ``PropertyManifest.value) (mkConst name)
+    let declaration := mkApp (mkConst ``PropertyDeclaration.value) (mkConst name)
     Meta.whnf (mkApp (mkConst ``ValueDeclaration.format) declaration)
   let codec ← match format with
     | .const ``String _ => pure ``string_value_codec
@@ -427,7 +427,7 @@ private def dependency_text (field : Name) (declaration : Expr) : MetaM String :
 private def import_property_address (ref : PropertyRef) : String :=
   String.intercalate "." (ref.node.toList.map NodeRef.name ++ ref.path)
 
-private def import_property_address_of (property : PropertyManifest) : String :=
+private def import_property_address_of (property : PropertyDeclaration) : String :=
   import_property_address property.ref
 
 private def import_subject_parent (subject : PropertySubject) : String :=
@@ -436,7 +436,7 @@ private def import_subject_parent (subject : PropertySubject) : String :=
   | .owned (.property owner) => import_property_address owner
   | .global => "Model"
 
-private def import_property_parent (property : PropertyManifest) : String :=
+private def import_property_parent (property : PropertyDeclaration) : String :=
   import_subject_parent property.subject
 
 private def direct_manifest_imports (origins : Array BlockOrigin) :
@@ -448,7 +448,7 @@ private def direct_manifest_imports (origins : Array BlockOrigin) :
   let mut declarations : Array ConstantInfo := #[]
   for module_name in modules do
     let some index := env.getModuleIdx? module_name
-      | throwError "Missing compiled Manifest module {module_name}"
+      | throwError "Missing compiled Declaration module {module_name}"
     for declaration in env.header.moduleData[index]!.constants do
       if (← findDeclarationRanges? declaration.name).isNone then continue
       if let some origin ← source_origin origins module_name declaration.name then
@@ -471,29 +471,29 @@ private def wider_manifest_imports (placements property_placements : List (Strin
   let mut parents : Std.HashMap String String := {}
   for (key, providers) in direct do
     imports := imports.insert key providers
-  let mut placement_owners : Std.HashMap String String := ({} : Std.HashMap String String).insert "Model" "model-manifest.md"
-  placement_owners := placement_owners.insert "ProjectModel" "project-model-manifest.md"
-  let some relation_template := Stage2.lookup_template .spec .model "relation_manifest"
-    | throw "Missing compiled Relation Manifest template"
-  placement_owners := placement_owners.insert relation_template.address "relation-manifest.md"
+  let mut placement_owners : Std.HashMap String String := ({} : Std.HashMap String String).insert "Model" "model-declaration.md"
+  placement_owners := placement_owners.insert "ProjectModel" "project-model-declaration.md"
+  let some relation_template := Stage2.lookup_template .spec .model "relation_declaration"
+    | throw "Missing compiled Relation Declaration template"
+  placement_owners := placement_owners.insert relation_template.address "relation-declaration.md"
   for (path, address, _) in placements ++ property_placements do
     placement_owners := placement_owners.insert address path
-  placement_owners := placement_owners.insert relation_classifier "relation-declarations-manifest.md"
+  placement_owners := placement_owners.insert relation_classifier "relation-declarations-declaration.md"
   for (path, _, parent) in placements ++ property_placements do
     if let some provider := placement_owners[parent]? then
       if provider != path then
         imports := imports.insert path (provider :: imports[path]?.getD [])
         parents := parents.insert path provider
     else
-      throw s!"{path}: no formal Manifest owns wider parent {parent}"
+      throw s!"{path}: no formal Declaration owns wider parent {parent}"
   return (direct.map (fun (path, _) => (path, (imports[path]?.getD []).eraseDups)), parents)
 
 private def manifest_import_issue (expected actual : List String) : Option String :=
-  if !actual.Nodup then some "repeated Manifest import"
+  if !actual.Nodup then some "repeated Declaration import"
   else if let missing@(_ :: _) := expected.filter (!actual.contains ·) then
-    some s!"missing Manifest imports {missing}"
+    some s!"missing Declaration imports {missing}"
   else if let extra@(_ :: _) := actual.filter (!expected.contains ·) then
-    some s!"unneeded or unknown Manifest imports {extra}"
+    some s!"unneeded or unknown Declaration imports {extra}"
   else none
 
 #guard (manifest_import_issue ["parent", "property"] ["property", "parent"]).isNone
@@ -511,8 +511,8 @@ private def collect_manifest_statements (origins : Array BlockOrigin) :
     let evidence ← manifest_evidence file
     let carrier := file.parent.getD "." / evidence.carrier
     let source ← IO.FS.readFile carrier
-    let [before, after] := source.splitOn "\n## Formal Manifest\n\n```lean\n"
-      | throwError "{carrier}: expected one Formal Manifest"
+    let [before, after] := source.splitOn "\n## Formal Declaration\n\n```lean\n"
+      | throwError "{carrier}: expected one Formal Declaration"
     let code := (after.splitOn "\n```").head!
     let (body, _) := manifest_code_and_imports code
     let offset := (before.splitOn "\n").length + 3 +
@@ -526,7 +526,7 @@ private def emit_boilerplate_input (raw : Option String)
     (placements : List (String × String × String)) : IO Unit := do
   if let (some data, some output) ← pure (raw, ← IO.getEnv "ANECHOIC_BOILERPLATE_INPUT") then
     let statements ← IO.ofExcept (Json.parse data)
-    IO.FS.writeFile output ((Json.mkObj [("manifests", statements), ("placements", toJson placements)]).compress ++ "\n")
+    IO.FS.writeFile output ((Json.mkObj [("declarations", statements), ("placements", toJson placements)]).compress ++ "\n")
 
 private def check_manifest_import_lists (metadata : String)
     (placements property_placements : List (String × String × String)) (statements : Option String) :
@@ -544,16 +544,16 @@ private def check_manifest_import_lists (metadata : String)
     declaration_namespaces := declaration_namespaces.insert path scopes
     if let some previous := paths[module_import]? then
       unless previous == path do
-        throw (IO.userError s!"{path}: Manifest module {module_import} also names {previous}")
+        throw (IO.userError s!"{path}: Declaration module {module_import} also names {previous}")
     paths := paths.insert module_import path
     headers := headers.insert path (module_import, imports)
   let mut issues := []
   for (path, providers) in required do
     let some (_, actual) := headers[path]?
-      | throw (IO.userError s!"{path}: no authored Manifest import header")
+      | throw (IO.userError s!"{path}: no authored Declaration import header")
     let expected ← providers.mapM fun provider => do
       let some (name, _) := headers[provider]?
-        | throw (IO.userError s!"{path}: no module name for required Manifest {provider}")
+        | throw (IO.userError s!"{path}: no module name for required Declaration {provider}")
       pure name
     if let some issue := manifest_import_issue expected actual then
       issues := s!"{path}: {issue}" :: issues
@@ -565,7 +565,7 @@ private def check_manifest_import_lists (metadata : String)
   unless issues.isEmpty do
     throw (IO.userError (String.intercalate "\n" issues.reverse))
   emit_boilerplate_input statements (placements ++ property_placements)
-  IO.println s!"PASS explicit imports for {required.length} Model Manifests"
+  IO.println s!"PASS explicit imports for {required.length} Model Declarations"
 
 private def check_manifest_imports (origins : Array BlockOrigin)
     (placement_facts : Array (System.FilePath × Name)) (manifests : Array Name)
@@ -577,12 +577,12 @@ private def check_manifest_imports (origins : Array BlockOrigin)
   let env ← getEnv
   let rows ← origins.toList.mapM fun origin => do
     let path := manifest_import_path origin.manifest
-    let explicit := if origin.template == "node_manifest" then ["property-manifest.md"] else []
+    let explicit := if origin.template == "node_declaration" then ["property-declaration.md"] else []
     let providers := imports[path]?.getD []
     let direct := if [`lean_edsl, `anechoic_abstract_model].contains origin.group_name then providers
       else providers.filter (!edsl.contains ·)
     let some index := env.getModuleIdx? origin.module_name
-      | throwError "{path}: missing compiled Manifest module"
+      | throwError "{path}: missing compiled Declaration module"
     let declarations := env.header.moduleData[index]!.constants.toList.filter fun decl =>
       owners[decl.name]? == some path
     let canonical := declarations.filter fun decl => (declared_template decl.type).isSome
@@ -591,7 +591,7 @@ private def check_manifest_imports (origins : Array BlockOrigin)
     let evidence ← manifest_evidence origin.manifest
     let carrier := origin.manifest.parent.getD "." / evidence.carrier
     let text ← IO.FS.readFile carrier
-    let code ← IO.ofExcept (Stage2.formal_lean_source text "Formal Manifest")
+    let code ← IO.ofExcept (Stage2.formal_lean_source text "Formal Declaration")
     let scopes := declaration_scopes (← manifest_commands origin.manifest (manifest_code_and_imports code).1)
     return (path, origin.module_import, origin.declared_imports, explicit ++ direct, namespaces, scopes)
   let metadata := Syntax.mkStrLit (toJson rows.eraseDups).compress
@@ -600,7 +600,7 @@ private def check_manifest_imports (origins : Array BlockOrigin)
     let fact := mkIdent name
     `(($key, ($fact).source, ($fact).target))
   let manifest_placements ← manifests.mapM fun name => do
-    let some owner := owners[name]? | throwError "{name}: missing Manifest placement owner"
+    let some owner := owners[name]? | throwError "{name}: missing Declaration placement owner"
     let key := Syntax.mkStrLit owner
     let manifest := mkIdent name
     `(($key, ($manifest).parent_fact.source, ($manifest).parent_fact.target))
@@ -626,7 +626,7 @@ private structure RelationBinding where
 private def check_relation_bindings (actual : List RelationBinding) : IO Unit := do
   let names := actual.map (·.name)
   unless names.Nodup && names.isPerm (Anechoic.RelationModel.relation_catalog.map (·.name)) do
-    throw (IO.userError "Relation catalog does not match the compiled Manifest declarations")
+    throw (IO.userError "Relation catalog does not match the compiled Declaration declarations")
   IO.FS.writeFile "inventory.json" (toJson (actual.reverse)).pretty
 
 private def checked_relation_catalog (owners : Std.HashMap Name String)
@@ -676,7 +676,7 @@ private def check_node_dependencies (owners : Std.HashMap Name String) (authored
   let env ← getEnv
   let graph := manifest_dependencies env owners authored_unowned origins
   let base := "metamodel"
-  let root := "model-manifest.md"
+  let root := "model-declaration.md"
   let root_ref ← dependency_text ``Model.address (mkConst ``anechoic_model)
   let mut placements : Std.HashMap String (Array (System.FilePath × Name)) := {}
   for entry in parent_facts do
@@ -685,9 +685,9 @@ private def check_node_dependencies (owners : Std.HashMap Name String) (authored
   let relation_catalog ← checked_relation_catalog owners relations counterparts
   let graph_ref ← dependency_text ``Graph.name (mkConst ``graph)
   let node_ref ← dependency_text ``ModelRelationFact.source (mkConst ``node_parent)
-  let mut targets := #[(root, root_ref), ("graph-manifest.md", graph_ref), ("node-declarations-manifest.md", node_ref)]
+  let mut targets := #[(root, root_ref), ("graph-declaration.md", graph_ref), ("node-declarations-declaration.md", node_ref)]
   for node in nodes do
-    let some provider := owners[node]? | throwError "Missing Node Manifest owner for {node}"
+    let some provider := owners[node]? | throwError "Missing Node Declaration owner for {node}"
     let reference ← dependency_text ``NodeRef.name (mkApp (mkConst ``Node.ref) (mkConst node))
     targets := targets.push (provider, reference)
   for (manifest, source) in targets do
@@ -699,12 +699,12 @@ private def check_node_dependencies (owners : Std.HashMap Name String) (authored
       let #[(owner, name)] := placements[source]?.getD #[]
         | throwError "{manifest}: expected one direct parent relation for {source}"
       unless manifest_import_path owner == manifest do
-        throwError "{manifest}: its placement belongs in the same Manifest"
+        throwError "{manifest}: its placement belongs in the same Declaration"
       let fact := mkConst name
       let parent ← dependency_text ``ModelRelationFact.target fact
       let parent_provider ← if parent == root_ref then pure root else do
         let #[(path, _)] := placements[parent]?.getD #[]
-          | throwError "{manifest}: direct parent {parent} has no unique Manifest"
+          | throwError "{manifest}: direct parent {parent} has no unique Declaration"
         pure (manifest_import_path path)
       let relation := mkApp (mkConst ``ModelRelationFact.relation) fact
       let relation_name ← dependency_text ``Relation.name relation
@@ -716,19 +716,19 @@ private def check_node_dependencies (owners : Std.HashMap Name String) (authored
     let extra_imports := (← manifest_evidence (System.FilePath.mk manifest)).extra_imports.getD []
     let actual := (graph[manifest]?.getD #[]).toList
     if let some unowned := actual.find? (["model_manifests.lean", "relation_catalog.lean"].contains ·) then
-      throwError "{manifest}: reference in {unowned} has no source Manifest"
+      throwError "{manifest}: reference in {unowned} has no source Declaration"
     if let some issue := node_manifest_import_issue base placement actual extra_imports then
       throwError "{manifest}: {issue}; resolved imports: {actual}"
     if dependency_path graph manifest actual then
-      throwError "{manifest}: cyclic Manifest dependency"
-  logInfo m!"PASS Manifest imports for {targets.size} Node, classifier, and root Manifests"
+      throwError "{manifest}: cyclic Declaration dependency"
+  logInfo m!"PASS Declaration imports for {targets.size} Node, classifier, and root Declarations"
 
 private def base_declaration_owners : List (Name × List Name) := [
   (`lean_edsl, [``Cardinality, ``ValueDeclaration, ``RootProperties]),
   (`anechoic_abstract_model, [``Anechoic.AbstractModel.Node, ``Anechoic.AbstractModel.Property,
     ``Anechoic.AbstractModel.Relation, ``Anechoic.AbstractModel.Axis, ``Validation]),
-  (`project_kinds, [``Node, ``Property, ``Relation, ``AxisManifest]),
-  (`anechoic_project_model, [``Manifest, ``Model, ``ProjectModel])
+  (`project_kinds, [``Node, ``Property, ``Relation, ``AxisDeclaration]),
+  (`anechoic_project_model, [``Anechoic.Model.Declaration, ``Model, ``ProjectModel])
 ]
 
 private def require_layer_ownership (env : Environment) (origins : Array BlockOrigin) :
@@ -759,8 +759,8 @@ run_cmd do
   let abstract_sources := (origins.filter (·.group_name == `anechoic_abstract_model)).toList.map
     fun origin => manifest_import_path origin.manifest
   unless abstract_sources.isPerm
-      ["node-manifest.md", "relation-manifest.md", "property-manifest.md", "axis-manifest.md",
-        "validation-manifest.md"] do
+      ["node-declaration.md", "relation-declaration.md", "property-declaration.md", "axis-declaration.md",
+        "validation-declaration.md"] do
     throwError "L2 must assemble Node, Relation, Property, Axis, and Validation"
   let mut base_names : List Name := []
   for (module_name, _) in metamodel_sources do
@@ -770,7 +770,7 @@ run_cmd do
       (fun declaration => privateToUserName declaration.name)
     for native in ((origins.filter (·.group_name == module_name)).toList.map (·.module_name)).eraseDups do
       let some native_index := env.getModuleIdx? native
-        | throwError "Missing compiled Manifest {native}"
+        | throwError "Missing compiled Declaration {native}"
       for declaration in env.header.moduleData[native_index]!.constants do
         if (← source_origin origins native declaration.name).any (!model_declaration · declaration) then
           names := privateToUserName declaration.name :: names
@@ -805,7 +805,7 @@ run_cmd do
       if let some base_name := base_names.find? (·.isPrefixOf name) then
         throwError "{name}: only the metamodel may declare fields or definitions under {base_name}"
       if let .axiomInfo _ := declaration then
-        throwError "{name}: axioms are not permitted in authored Manifests"
+        throwError "{name}: axioms are not permitted in authored Declarations"
       let position ← findDeclarationRanges? declaration.name
       let kind := if (env.getProjectionFnInfo? declaration.name).isSome then none
         else declared_template declaration.type
@@ -832,14 +832,14 @@ run_cmd do
             else
               parent_facts := parent_facts.push (source.manifest, declaration.name)
         if kind.isNone then
-          if source.template == "node_manifest" then
+          if source.template == "node_declaration" then
             let type := declaration.type
             unless type.isConstOf ``PropertyRef || type.isConstOf ``ModelRelationFact ||
                 type == mkApp (mkConst ``List [Level.zero]) (mkConst ``ModelRelationFact) do
               throwError "{source.manifest}: {name} is not a Node identity or direct Model relation"
         if let some kind := kind then
           if entries.any (·.1 == source.manifest) then
-            throwError "{source.manifest}: expected one canonical Manifest declaration"
+            throwError "{source.manifest}: expected one canonical Declaration declaration"
           let .defnInfo definition := declaration
             | throwError "{source.manifest}: {name} must be an ordinary Lean definition"
           if let .safe := definition.safety then pure ()
@@ -847,30 +847,30 @@ run_cmd do
           let axioms ← collectAxioms declaration.name
           if axioms.contains ``sorryAx then
             throwError "{source.manifest}: {name} depends on an unproved declaration"
-          let some template := manifest_validation_pattern.rules.find? (·.kind == kind)
-            | throwError "{source.manifest}: Manifest template {kind} has no validation"
+          let some template := declaration_validation_pattern.rules.find? (·.kind == kind)
+            | throwError "{source.manifest}: Declaration template {kind} has no validation"
           check_authority_template source kind declaration.name
           template_checks := template_checks.push (source, declaration.name, template.validator)
           entries := entries.push (source.manifest, kind)
           if kind == ``AllowedValue then
             allowed_values := allowed_values.push declaration.name
-          if kind == ``PropertyManifest then
+          if kind == ``PropertyDeclaration then
             check_property_namespace source declaration.name
             properties := properties.push (source, declaration.name)
           if kind == ``Node then
             nodes := nodes.push declaration.name
           if kind == ``PopulationConstraint then
             population_constraints := population_constraints.push (source.manifest, declaration.name)
-          if kind == ``Manifest then
+          if kind == ``Anechoic.Model.Declaration then
             general_manifests := general_manifests.push declaration.name
-          if kind == ``AxisManifest then
+          if kind == ``AxisDeclaration then
             axes := axes.push (source.manifest, declaration.name)
           if kind == ``Relation then
             relations := relations.push (source.manifest, declaration.name)
           if kind == ``RelationCounterpart then
             counterparts := counterparts.push declaration.name
       else if kind.isSome then
-        throwError "{name}: canonical declaration has no source Manifest"
+        throwError "{name}: canonical declaration has no source Declaration"
   for origin in origins do
     if model_source origin || entries.any (·.1 == origin.manifest) then
       check_template origin ((entries.find? (·.1 == origin.manifest)).map Prod.snd)
@@ -900,7 +900,7 @@ run_cmd do
   let node_terms : Array (TSyntax `term) := nodes.map fun name => ⟨(mkIdent name).raw⟩
   let property_terms : Array (TSyntax `term) := properties.map fun entry => ⟨(mkIdent entry.2).raw⟩
   Elab.Command.elabCommand (← `(#eval (show IO Unit from do
-    let properties : List PropertyManifest := [$property_terms,*]
+    let properties : List PropertyDeclaration := [$property_terms,*]
     if properties.any (fun property =>
         property.child_names == some .relation_catalog && property.ref != Atom.Header.relations.ref) then
       throw (IO.userError "Only Atom.Header.Relations may use the Relation catalog for child Property names")
@@ -947,6 +947,6 @@ run_cmd do
     [$parent_terms,*] [$manifest_terms,*] [$node_terms,*] [$property_terms,*] $properties_name [$axis_terms,*]
     [$relation_terms,*] [$counterpart_terms,*] [$template_terms,*] [$constraint_terms,*]))
   if (← getThe Elab.Command.State).messages.hasErrors then return
-  logInfo m!"PASS {template_checks.size} Manifest declarations checked by {manifest_validation_pattern.rules.length} registered template validators ({properties.size} Properties)"
+  logInfo m!"PASS {template_checks.size} Declarations checked by {declaration_validation_pattern.rules.length} registered template validators ({properties.size} Properties)"
 
 end Anechoic.ManifestChecks

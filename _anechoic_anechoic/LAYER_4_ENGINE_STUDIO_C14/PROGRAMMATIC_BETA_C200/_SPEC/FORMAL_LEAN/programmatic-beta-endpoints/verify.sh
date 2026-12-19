@@ -479,7 +479,8 @@ set -- "$@" "$contract_modules/ModelEngineContract.lean" \
     "$scratch/c218_create_update.lean" "$scratch/c218_change_status.lean" \
     AtomLifecycleContractChecks.lean PilotParentChildChecks.lean PilotPeerChecks.lean \
     "$scratch/ProcessorsContract.lean" "$scratch/ToolsContract.lean" \
-    "$root/../policy-library/FormalSpecBackend.lean" "$root/../policy-library/EndpointContracts.lean" \
+    "$root/../policy-library/FormalSpecBackend.lean" "$root/../policy-library/EndpointAccess.lean" \
+    "$root/../policy-library/EndpointContracts.lean" \
     "$root/../policy-library/ParentChildContracts.lean" \
     "$root/../policy-library/PeerContracts.lean" "$root/../policy-library/IsolatedContractChecks.lean" \
     "$root/../policy-library/ParentChildContractChecks.lean" "$root/../policy-library/PeerContractChecks.lean" \

@@ -39,32 +39,32 @@ private def prepare_manifest (layers : Std.HashMap Lean.Name ModelLayer) (entry 
   if !issues.isEmpty then return .error (issues.map (manifest_diagnostic entry.source))
   if entry.family != .project_config then
     return .error [manifest_diagnostic entry.source
-      ⟨"Header", .error, "Expected a Project Config Manifest"⟩]
-  match formal_lean_source entry.body "Formal Manifest" with
+      ⟨"Header", .error, "Expected a Project Config Declaration"⟩]
+  match model_declaration_source entry.body with
   | .error issue =>
-    return .error [manifest_diagnostic entry.source ⟨"Formal Manifest", .error, issue⟩]
+    return .error [manifest_diagnostic entry.source ⟨"Formal Declaration", .error, issue⟩]
   | .ok code =>
     let input := Lean.Parser.mkInputContext code entry.source.path
     let (header, _, messages) ← Lean.Parser.parseHeader input
     if messages.hasErrors then
       let rendered ← messages.toList.mapM (m := BaseIO) Lean.Message.toString
       let diagnostic := String.intercalate "\n" rendered
-      return .error [manifest_diagnostic entry.source ⟨"Formal Manifest", .error, diagnostic⟩]
+      return .error [manifest_diagnostic entry.source ⟨"Formal Declaration", .error, diagnostic⟩]
     let imports := (Lean.Elab.headerToImports header (includeInit := false)).toList.map (·.module)
     if standard_module entry.module_name then
       return .error [manifest_diagnostic entry.source
-        ⟨"Formal Manifest", .error, s!"Reserved Lean standard module {entry.module_name}"⟩]
+        ⟨"Formal Declaration", .error, s!"Reserved Lean standard module {entry.module_name}"⟩]
     if !(decide imports.Nodup) then
-      return .error [manifest_diagnostic entry.source ⟨"Formal Manifest", .error, "Duplicate Manifest import"⟩]
+      return .error [manifest_diagnostic entry.source ⟨"Formal Declaration", .error, "Duplicate Declaration import"⟩]
     if let some target := imports.find? (fun name =>
         standard_module name || !(layers[name]?.any project_import_admitted)) then
       return .error [manifest_diagnostic entry.source
-        ⟨"Formal Manifest", .error, s!"Import {target} is outside the admitted Model layer dependencies"⟩]
+        ⟨"Formal Declaration", .error, s!"Import {target} is outside the admitted Model layer dependencies"⟩]
     return .ok (manifest_dependencies entry imports,
       ⟨entry.source, entry.module_name, .project, code, some entry.template_id⟩)
 
 private def admission_warning (entry : ManifestDependencies) : ManifestAdmissionIssue → ManifestWarning
-  | .rejected issue => manifest_diagnostic entry.source ⟨"Formal Manifest", .error, issue⟩
+  | .rejected issue => manifest_diagnostic entry.source ⟨"Formal Declaration", .error, issue⟩
   | .unavailable_dependency provider => ⟨entry.source, .unavailable_dependency provider⟩
   | .duplicate_module name provider => ⟨entry.source, .duplicate_module name provider⟩
   | .dependency_cycle waiting => ⟨entry.source, .dependency_cycle waiting⟩
@@ -74,14 +74,14 @@ private def check_model (compile_model : List ModelContribution → IO (Except M
   try compile_model model
   catch error => return .error (.compiler_unavailable error.toString)
 
--- One compiler validates the effective Model and the declared source Template of each Manifest.
+-- One compiler validates the effective Model and the declared source Template of each Declaration.
 -- The canonical base is validated before any Project extension is attempted.
 def build_stage2_project_model (canonical_hash : String) (serving : ServedModel)
     (canonical : List ModelContribution) (active : List ActiveModelManifest)
     (compile_model : List ModelContribution → IO (Except ModelCompileError ProjectModelPin)) :
     IO ProjectModelBuildDecision := do
   unless (canonical.map (·.module_name)).Nodup do
-    throw (IO.userError "Repeated canonical Manifest module")
+    throw (IO.userError "Repeated canonical Declaration module")
   let baseline ← check_model compile_model canonical
   let initial ← match baseline with
     | .error (.manifest_rejected issue) => return ⟨.failed (.canonical_validation_failed issue) serving, []⟩
@@ -100,7 +100,7 @@ def build_stage2_project_model (canonical_hash : String) (serving : ServedModel)
   let mut warnings := (active.filterMap fun entry =>
     if counts[entry.source.path]? == some 1 then none
     else some (manifest_diagnostic entry.source
-      ⟨"Formal Manifest", .warning, "Ambiguous Project Manifest source path"⟩)).eraseDups.toArray
+      ⟨"Formal Declaration", .warning, "Ambiguous Project Declaration source path"⟩)).eraseDups.toArray
   for entry in unique.mergeSort (fun left right => left.source.path ≤ right.source.path) do
     if let some retained := canonical.find? (·.module_name == entry.module_name) then
       warnings := warnings.push ⟨entry.source, .duplicate_module entry.module_name retained.source⟩

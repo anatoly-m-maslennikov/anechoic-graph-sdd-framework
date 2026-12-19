@@ -160,8 +160,8 @@
     "sources": [
       "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT/AN-S-2715-CONT-MANIFEST_RELATION--define-composition-and-its-inverse.md@22",
       "Operator decision, AN-T-4215",
-      "atom-parent-relations-constraint-manifest.md",
-      "package-model-manifest.md"
+      "atom-parent-relations-constraint-declaration.md",
+      "package-model-declaration.md"
     ],
     "path": "relations/is_contained_by.md",
     "from": 156,
@@ -174,8 +174,8 @@
     "sources": [
       "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT/AN-S-2715-CONT-MANIFEST_RELATION--define-composition-and-its-inverse.md@22",
       "Operator decision, AN-T-4215",
-      "atom-parent-relations-constraint-manifest.md",
-      "package-model-manifest.md"
+      "atom-parent-relations-constraint-declaration.md",
+      "package-model-declaration.md"
     ],
     "path": "relations/contains.md",
     "from": 174,
@@ -233,9 +233,9 @@
     "sources": [
       "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT/AN-S-3106-CONT-MANIFEST_RELATION--declare-is-child-of.md@8",
       "Operator decision, AN-T-4215",
-      "atom-parent-relations-constraint-manifest.md",
-      "package-model-manifest.md",
-      "component-parent-property-manifest.md"
+      "atom-parent-relations-constraint-declaration.md",
+      "package-model-declaration.md",
+      "component-parent-property-declaration.md"
     ],
     "path": "relations/is_child_of.md",
     "from": 212,
@@ -248,9 +248,9 @@
     "sources": [
       "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT/AN-S-3106-CONT-MANIFEST_RELATION--declare-is-child-of.md@8",
       "Operator decision, AN-T-4215",
-      "atom-parent-relations-constraint-manifest.md",
-      "package-model-manifest.md",
-      "component-parent-property-manifest.md"
+      "atom-parent-relations-constraint-declaration.md",
+      "package-model-declaration.md",
+      "component-parent-property-declaration.md"
     ],
     "path": "relations/is_parent_of.md",
     "from": 233,
@@ -558,7 +558,7 @@
     "authority": "SSOT",
     "counterpart_of": null,
     "sources": [
-      "__PROJECT_CONFIG/CUSTOM_MODEL/AN-C-3195-MANIFEST_RELATION--declare-applies.md@2"
+      "__PROJECT_CONFIG/CUSTOM_MODEL/AN-C-3195-DECLARATION_RELATION--declare-applies.md@2"
     ],
     "path": "relations/applies.md",
     "from": 444,
@@ -569,7 +569,7 @@
     "authority": "Derived",
     "counterpart_of": "APPLIES",
     "sources": [
-      "__PROJECT_CONFIG/CUSTOM_MODEL/AN-C-3195-MANIFEST_RELATION--declare-applies.md@2"
+      "__PROJECT_CONFIG/CUSTOM_MODEL/AN-C-3195-DECLARATION_RELATION--declare-applies.md@2"
     ],
     "path": "relations/is_applied_by.md",
     "from": 456,
@@ -613,7 +613,7 @@
     "authority": "Derived",
     "counterpart_of": null,
     "sources": [
-      "component-endpoint-references-manifest.md"
+      "component-endpoint-references-declaration.md"
     ],
     "path": "relations/has_endpoints.md",
     "from": 479,
@@ -624,8 +624,8 @@
     "authority": "SSOT",
     "counterpart_of": null,
     "sources": [
-      "atom-revision-identity-population-constraint-manifest.md",
-      "atom-summary-population-constraint-manifest.md"
+      "atom-revision-identity-population-constraint-declaration.md",
+      "atom-summary-population-constraint-declaration.md"
     ],
     "path": "relations/is_constraint_for.md",
     "from": 491,

@@ -3,11 +3,22 @@
 from collections import defaultdict
 
 
+ENDPOINT_PACKAGE_TEMPLATES = ("declared_package", "import_declaration")
 IDENTITY_FIELDS = {
-    "project_manifest": {"id", "name", "parameters"},
-    "component_manifest": {"id", "name", "parent", "parameters"},
-    "declared_package_manifest": {"id", "name", "owner"},
+    "project_declaration": {"id", "name", "parameters"},
+    "component_declaration": {"id", "name", "parent", "parameters"},
+    **{template: {"id", "name", "owner"} for template in ENDPOINT_PACKAGE_TEMPLATES},
 }
+
+LEGACY_STRUCTURE_TEMPLATES = {
+    "project_manifest": "project_declaration",
+    "component_manifest": "component_declaration",
+    "declared_package_manifest": "declared_package",
+}
+
+
+def structure_template_id(token):
+    return LEGACY_STRUCTURE_TEMPLATES.get(token, token) if isinstance(token, str) else None
 
 
 def _stable_id(identifier, prefix):
@@ -68,10 +79,10 @@ def _identity_issue(identity, template, rules, profiles):
         return "Incomplete Identity"
     if identity.keys() - fields:
         return "Unexpected Identity fields"
-    prefix = "EP" if template == "declared_package_manifest" else "C"
+    prefix = "EP" if template in ENDPOINT_PACKAGE_TEMPLATES else "C"
     if not _stable_id(identity["id"], prefix):
         return f"Invalid Identity ID: {identity['id']}"
-    if template == "component_manifest" or "parameters" in identity:
+    if template == "component_declaration" or "parameters" in identity:
         return _parameter_issue(identity.get("parameters"), rules, profiles)
     return None
 
@@ -102,14 +113,14 @@ def direct_endpoint_identities(declaration):
             yield None, "Expected a direct Endpoint ID and name"
             continue
         identity = {**member, "owner": owner}
-        yield identity, _identity_issue(identity, "declared_package_manifest", {}, [])
+        yield identity, _identity_issue(identity, "declared_package", {}, [])
 
 
 def compile_structure(model, declarations):
     """Return the usable Project, Components, Endpoints, and source warnings."""
     templates = defaultdict(list)
     for template in model.get("templates", []):
-        templates[template["id"]].append(template)
+        templates[structure_template_id(template["id"])].append(template)
     rules = {
         row["label"].lower().replace(" ", "_"): row["value_constraints"]
         for row in model.get("nodes", [])
@@ -129,8 +140,8 @@ def compile_structure(model, declarations):
             continue
         if declaration.get("status") != "active":
             continue
-        template = declaration.get("template")
-        if not isinstance(template, str):
+        template = structure_template_id(declaration.get("template"))
+        if template is None:
             warn("structure", "Expected a Template name")
             continue
         if template not in groups:
@@ -148,26 +159,26 @@ def compile_structure(model, declarations):
             warn(source, issue)
             continue
         carrier_parent = declaration.get("carrier_parent")
-        identity_parent = identity.get("owner" if template == "declared_package_manifest" else "parent")
+        identity_parent = identity.get("owner" if template in ENDPOINT_PACKAGE_TEMPLATES else "parent")
         if carrier_parent is not None and carrier_parent != identity_parent:
             warn(source, "Carrier and Formal Identity parents differ")
             continue
         row = {**identity, "source": source}
         groups[template].append(row)
-        if template == "component_manifest":
+        if template == "component_declaration":
             component_declarations.setdefault(identity["id"], declaration)
 
-    projects = groups["project_manifest"]
+    projects = groups["project_declaration"]
     project = projects[0] if len(projects) == 1 else None
     if project is None:
         for candidate in projects:
-            warn(candidate["source"], "More than one usable Active Project Manifest")
+            warn(candidate["source"], "More than one usable Active Project Declaration")
         if not projects:
-            warn("project_manifest", "No usable Active Project Manifest")
+            warn("project_declaration", "No usable Active Project Declaration")
     root = project["id"] if project is not None else None
 
     components = {}
-    for component in groups["component_manifest"]:
+    for component in groups["component_declaration"]:
         identifier = component["id"]
         if identifier == root or identifier in components:
             warn(component["source"], f"Repeated Component ID: {identifier}")
@@ -188,7 +199,8 @@ def compile_structure(model, declarations):
                 warn(component["source"], issue)
             else:
                 direct_endpoints.append({**endpoint, "source": component["source"]})
-    for endpoint in [*groups["declared_package_manifest"], *direct_endpoints]:
+    packages = [row for template in ENDPOINT_PACKAGE_TEMPLATES for row in groups[template]]
+    for endpoint in [*packages, *direct_endpoints]:
         identifier, owner, name = (endpoint[field] for field in ("id", "owner", "name"))
         if owner != root and owner not in components:
             warn(endpoint["source"], f"Unavailable Endpoint owner: {owner}")

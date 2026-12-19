@@ -40,7 +40,7 @@ structure CompiledPropertyRule where
   accepts : AtomFamily → Json → Except String Unit
   witness_candidates : AtomFamily → List Json
 
-def compile_property_rule (property : PropertyManifest) (codec : EntityValueCodec property.value.format)
+def compile_property_rule (property : PropertyDeclaration) (codec : EntityValueCodec property.value.format)
     (extensions : AtomFamily → List property.value.format := fun _ => []) :
     CompiledPropertyRule where
   ref := property.ref
@@ -82,7 +82,7 @@ def compile_instance_rule (scope : NodeRef) (constraint : InstanceConstraint α)
     (decode : Json → Except String α) (decision : DecidablePred constraint.holds) : EntityInstanceRule where
   scope := scope
   name := constraint.name
-  properties := constraint.properties.map PropertyManifest.ref
+  properties := constraint.properties.map PropertyDeclaration.ref
   check := fun input => do
     let instance_value ← decode input
     unless @decide _ (decision instance_value) do throw constraint.name
@@ -401,10 +401,10 @@ private def compile_inherited_instance_rules (lineage : List String)
 private def atom_instance_constraint_properties : List PropertyRef :=
   (atom_status_constraint.properties ++ atom_summary_status_constraint.properties ++ atom_template_constraint.properties ++
     ticket_navigation_label_constraint.properties ++ atom_parent_relations_constraint.properties ++
-    component_manifest_container_constraint.properties ++
+    component_declaration_container_constraint.properties ++
     spec_header_metadata_constraint.properties ++ atom_context_role_constraint.properties ++
     ticket_target_constraint.properties).map
-    PropertyManifest.ref
+    PropertyDeclaration.ref
 
 private def compile_model_entity (entity : ModelEntity) : Except String CompiledEntity := do
   let lineage ← atom_kind_lineage entity.parents entity.kind
@@ -586,8 +586,8 @@ private def validate_atom_parents (input : Json) (entity : CompiledEntity) (fact
   let atom_id ← atom_parent_target input is_child_of
   unless atom_parent_relations_admitted component_id atom_id do
     throw s!"Header.Relations: {atom_parent_relations_constraint.name}"
-  unless component_manifest_container_admitted (entity.template.map (·.ref)) component_id do
-    throw s!"Header.Relations: {component_manifest_container_constraint.name}"
+  unless component_declaration_container_admitted (entity.template.map (·.ref)) component_id do
+    throw s!"Header.Relations: {component_declaration_container_constraint.name}"
   if let some reference := atom_id then
     let stable_id := if exact_atom_revision reference then (reference.splitOn "@").head! else reference
     if is_child_of.acyclic && (← instance_values input Atom.Header.Identity.id.ref.path) == some #[.str stable_id] then
@@ -689,7 +689,7 @@ def validate_entity_instance (entity : ModelEntity) (input : Json)
   validate_compiled_instance compiled input entity.parents resolve_parent_kind resolve_relation_kind
 
 private def transition_basis (entity : ModelEntity) (revision : Json) :
-    Except String (AtomFamily × LifecycleManifest) := do
+    Except String (AtomFamily × LifecycleDeclaration) := do
   let lineage ← atom_kind_lineage entity.parents entity.kind
   let [binding] := atom_family_bindings.filter (fun binding => lineage.contains binding.node_ref.name)
     | throw s!"{entity.kind.name}: expected exactly one Atom family in its Model ancestry"
@@ -701,7 +701,7 @@ private def transition_basis (entity : ModelEntity) (revision : Json) :
   return (family, lifecycle)
 
 private def check_transition_revision (edge : LifecycleTransition) (entity : ModelEntity)
-    (revision : Json) (family : AtomFamily) (lifecycle : LifecycleManifest) : Except String Unit := do
+    (revision : Json) (family : AtomFamily) (lifecycle : LifecycleDeclaration) : Except String Unit := do
   unless (← instance_values revision Atom.Header.Revision.status.ref.path) == some #[.str edge.to_status] do
     throw "Header.Revision.status: does not match the lifecycle destination"
   unless atom_revision_status_move family edge do

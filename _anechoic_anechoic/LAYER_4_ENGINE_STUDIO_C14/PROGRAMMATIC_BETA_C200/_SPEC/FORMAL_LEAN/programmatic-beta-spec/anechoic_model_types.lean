@@ -1,5 +1,5 @@
 import Lean
-import LAYER_1_LEAN_EDSL_C224.model_manifest_anechoic_lean_edsl_manifest
+import LAYER_1_LEAN_EDSL_C224.model_declaration_anechoic_lean_edsl_declaration
 
 namespace Anechoic.Programmatic.Endpoint
 

@@ -1,0 +1,1497 @@
+{
+  "actor-declaration.md": {
+    "template": "declaration",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ACTORS_AND_SESSIONS_C233/_ONT/CONT/AN-S-5427-CONT-MODEL_DECLARATION--actor-declaration.md"
+  },
+  "ai-agent-declaration.md": {
+    "template": "declaration",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ACTORS_AND_SESSIONS_C233/_ONT/CONT/AN-S-5430-CONT-MODEL_DECLARATION--ai-agent-declaration.md"
+  },
+  "anechoic-lean-edsl-declaration.md": {
+    "template": "declaration",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_1_LEAN_EDSL_C224/_ONT/CONT/AN-S-5431-CONT-MODEL_DECLARATION--anechoic-lean-edsl-declaration.md"
+  },
+  "api-endpoint-declaration.md": {
+    "template": "declaration",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/PROJECT_STRUCTURE_C230/_ONT/CONT/AN-S-5432-CONT-MODEL_DECLARATION--api-endpoint.md"
+  },
+  "atom-content-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5438-CONT-PROPERTY_DECLARATION--atom-content-declaration.md"
+  },
+  "atom-content-summary-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5439-CONT-PROPERTY_DECLARATION--atom-content-summary-declaration.md"
+  },
+  "atom-family-format-declaration.md": {
+    "template": "declaration",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5458-CONT-MODEL_DECLARATION--atom-family-format.md"
+  },
+  "atom-header-atom-family-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5459-CONT-PROPERTY_DECLARATION--atom-header-atom-family-declaration.md"
+  },
+  "atom-header-atom-id-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5460-CONT-PROPERTY_DECLARATION--atom-header-atom-id-declaration.md"
+  },
+  "atom-header-concern-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5461-CONT-PROPERTY_DECLARATION--atom-header-concern-declaration.md"
+  },
+  "atom-header-concern-path-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5462-CONT-PROPERTY_DECLARATION--atom-header-concern-path-declaration.md"
+  },
+  "atom-header-concern-relation-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5463-CONT-PROPERTY_DECLARATION--atom-header-concern-relation-declaration.md"
+  },
+  "atom-header-concern-subject-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5464-CONT-PROPERTY_DECLARATION--atom-header-concern-subject-declaration.md"
+  },
+  "atom-header-context-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5465-CONT-PROPERTY_DECLARATION--atom-header-context-declaration.md"
+  },
+  "atom-header-context-template-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/DECLARATIONS_AND_TEMPLATES_C228/_ONT/CONT/AN-S-5466-CONT-PROPERTY_DECLARATION--atom-header-context-template-declaration.md"
+  },
+  "atom-header-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5469-CONT-PROPERTY_DECLARATION--atom-header-declaration.md"
+  },
+  "atom-header-state-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5470-CONT-PROPERTY_DECLARATION--atom-header-state-declaration.md"
+  },
+  "atom-header-state-status-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5471-CONT-PROPERTY_DECLARATION--atom-header-state-status-declaration.md"
+  },
+  "atom-header-state-version-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5472-CONT-PROPERTY_DECLARATION--atom-header-state-version-declaration.md"
+  },
+  "atom-declaration.md": {
+    "template": "node_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5473-CONT-NODE_DECLARATION--atom-declaration.md"
+  },
+  "atom-relation-pattern-declaration.md": {
+    "template": "declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5475-CONT-MODEL_DECLARATION--atom-relation-property-names.md",
+    "declaration_kind": "supporting"
+  },
+  "atom-revision-identity-population-constraint-declaration.md": {
+    "template": "constraint_declaration",
+    "declaration_kind": "PopulationConstraint",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5476-CONT-CONSTRAINT_DECLARATION--atom-revision-identity-population-constraint-declaration.md"
+  },
+  "atom-status-instance-constraint-declaration.md": {
+    "template": "constraint_declaration",
+    "declaration_kind": "InstanceConstraint",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5480-CONT-CONSTRAINT_DECLARATION--atom-status-instance-constraint-declaration.md"
+  },
+  "atom-status-instance-declaration.md": {
+    "template": "declaration",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5481-CONT-MODEL_DECLARATION--atom-status-instance.md"
+  },
+  "atom-template-instance-constraint-declaration.md": {
+    "template": "constraint_declaration",
+    "declaration_kind": "InstanceConstraint",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5484-CONT-CONSTRAINT_DECLARATION--atom-template-instance-constraint-declaration.md"
+  },
+  "atom-template-model-declaration.md": {
+    "template": "declaration",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5485-CONT-MODEL_DECLARATION--atom-template-model-declaration.md"
+  },
+  "authority-axis-declaration.md": {
+    "template": "axis_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5486-CONT-AXIS_DECLARATION--authority-axis-declaration.md"
+  },
+  "axis-declaration.md": {
+    "template": "declaration",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_2_ANECHOIC_ABSTRACT_MODEL_C225/_ONT/CONT/AN-S-5487-CONT-MODEL_DECLARATION--axis-declaration.md"
+  },
+  "obligatoriness-axis-declaration.md": {
+    "template": "axis_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5665-CONT-AXIS_DECLARATION--obligatoriness-axis-declaration.md"
+  },
+  "base-status-values-declaration.md": {
+    "template": "declaration",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5488-CONT-MODEL_DECLARATION--base-status-values-declaration.md"
+  },
+  "carrier-declaration.md": {
+    "template": "declaration",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CARRIERS_C232/_ONT/CONT/AN-S-5489-CONT-MODEL_DECLARATION--carrier-declaration.md"
+  },
+  "component-architecture-binding.md": {
+    "template": "declaration",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/PROJECT_STRUCTURE_C230/_ONT/CONT/AN-S-5492-CONT-MODEL_DECLARATION--component-formal-spec-references.md"
+  },
+  "component-id-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/PROJECT_STRUCTURE_C230/_ONT/CONT/AN-S-5495-CONT-PROPERTY_DECLARATION--component-id-declaration.md"
+  },
+  "component-language-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/PROJECT_STRUCTURE_C230/_ONT/CONT/AN-S-5496-CONT-PROPERTY_DECLARATION--component-language-declaration.md"
+  },
+  "component-order-constraint-declaration.md": {
+    "template": "constraint_declaration",
+    "declaration_kind": "InstanceConstraint",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/PROJECT_STRUCTURE_C230/_ONT/CONT/AN-S-5497-CONT-CONSTRAINT_DECLARATION--component-order-constraint-declaration.md"
+  },
+  "component-order-number-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/PROJECT_STRUCTURE_C230/_ONT/CONT/AN-S-5498-CONT-PROPERTY_DECLARATION--component-order-number-declaration.md"
+  },
+  "component-name-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/PROJECT_STRUCTURE_C230/_ONT/CONT/AN-S-5501-CONT-PROPERTY_DECLARATION--component-name-declaration.md"
+  },
+  "component-order-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/PROJECT_STRUCTURE_C230/_ONT/CONT/AN-S-5902-CONT-PROPERTY_DECLARATION--component-order-declaration.md"
+  },
+  "component-ordered-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/PROJECT_STRUCTURE_C230/_ONT/CONT/AN-S-5502-CONT-PROPERTY_DECLARATION--component-ordered-declaration.md"
+  },
+  "component-declaration-container-constraint-declaration.md": {
+    "template": "constraint_declaration",
+    "declaration_kind": "InstanceConstraint",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/PROJECT_STRUCTURE_C230/_ONT/CONT/AN-S-5499-CONT-CONSTRAINT_DECLARATION--component-declaration-container-instance-constraint-declaration.md"
+  },
+  "component-declaration.md": {
+    "template": "node_declaration",
+    "extra_imports": [
+      "relations/is_property_of.md"
+    ],
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/PROJECT_STRUCTURE_C230/_ONT/CONT/AN-S-5500-CONT-NODE_DECLARATION--component-declaration.md"
+  },
+  "constraint-declarations.md": {
+    "template": "declaration",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CONSTRAINTS_WORKFLOWS_AND_LIFECYCLE_C235/_ONT/CONT/AN-S-5510-CONT-MODEL_DECLARATION--constraint-declarations.md"
+  },
+  "control-flow-axis-declaration.md": {
+    "template": "axis_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5512-CONT-AXIS_DECLARATION--control-flow-axis-declaration.md"
+  },
+  "current-atom-population-constraint-declaration.md": {
+    "template": "constraint_declaration",
+    "declaration_kind": "PopulationConstraint",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5514-CONT-CONSTRAINT_DECLARATION--current-atom-population-constraint-declaration.md"
+  },
+  "database-declaration.md": {
+    "template": "declaration",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CARRIERS_C232/_ONT/CONT/AN-S-5515-CONT-MODEL_DECLARATION--database-declaration.md"
+  },
+  "database-record-declaration.md": {
+    "template": "declaration",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CARRIERS_C232/_ONT/CONT/AN-S-5516-CONT-MODEL_DECLARATION--database-record-declaration.md"
+  },
+  "file-declaration.md": {
+    "template": "declaration",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CARRIERS_C232/_ONT/CONT/AN-S-5526-CONT-MODEL_DECLARATION--file-declaration.md"
+  },
+  "filesystem-declaration.md": {
+    "template": "declaration",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CARRIERS_C232/_ONT/CONT/AN-S-5527-CONT-MODEL_DECLARATION--filesystem-declaration.md"
+  },
+  "folder-declaration.md": {
+    "template": "declaration",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CARRIERS_C232/_ONT/CONT/AN-S-5528-CONT-MODEL_DECLARATION--folder-declaration.md"
+  },
+  "functional-axis-declaration.md": {
+    "template": "axis_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5529-CONT-AXIS_DECLARATION--functional-axis-declaration.md"
+  },
+  "general-template-declaration.md": {
+    "template": "declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/DECLARATIONS_AND_TEMPLATES_C228/_ONT/CONT/AN-S-5530-CONT-MODEL_DECLARATION--general-declaration-template.md"
+  },
+  "graph-declaration.md": {
+    "template": "declaration",
+    "declaration_kind": "Graph",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_AND_GRAPH_C227/_ONT/CONT/AN-S-5647-CONT-MODEL_DECLARATION--graph-declaration.md"
+  },
+  "graph-scope-axis-declaration.md": {
+    "template": "axis_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5648-CONT-AXIS_DECLARATION--graph-scope-axis-declaration.md"
+  },
+  "instance-constraint-declaration.md": {
+    "template": "constraint_declaration",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CONSTRAINTS_WORKFLOWS_AND_LIFECYCLE_C235/_ONT/CONT/AN-S-5649-CONT-CONSTRAINT_DECLARATION--instance-constraint-declaration.md"
+  },
+  "declaration-validation-pattern-declaration.md": {
+    "template": "declaration",
+    "declaration_kind": "PatternDeclaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/DECLARATIONS_AND_TEMPLATES_C228/_ONT/CONT/AN-S-5654-CONT-MODEL_DECLARATION--declaration-validation-pattern-declaration.md"
+  },
+  "meta-axis-declaration.md": {
+    "template": "declaration",
+    "declaration_kind": "Declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5657-CONT-MODEL_DECLARATION--meta-axis-declaration.md"
+  },
+  "model-declaration.md": {
+    "template": "model_declaration",
+    "declaration_kind": "Model",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_AND_GRAPH_C227/_ONT/CONT/AN-S-5658-CONT-MODEL_DECLARATION--anechoic-canonical-model-declaration.md"
+  },
+  "model-template-declaration.md": {
+    "template": "declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_AND_GRAPH_C227/_ONT/CONT/AN-S-5660-CONT-MODEL_DECLARATION--model-template-declaration.md"
+  },
+  "node-declaration.md": {
+    "template": "declaration",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_2_ANECHOIC_ABSTRACT_MODEL_C225/_ONT/CONT/AN-S-5664-CONT-MODEL_DECLARATION--node-declaration.md"
+  },
+  "operator-declaration.md": {
+    "template": "declaration",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ACTORS_AND_SESSIONS_C233/_ONT/CONT/AN-S-5666-CONT-MODEL_DECLARATION--operator-declaration.md"
+  },
+  "pattern-template-declaration.md": {
+    "template": "declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/DECLARATIONS_AND_TEMPLATES_C228/_ONT/CONT/AN-S-5668-CONT-MODEL_DECLARATION--pattern-declaration-template.md"
+  },
+  "perspective-axis-declaration.md": {
+    "template": "axis_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5670-CONT-AXIS_DECLARATION--perspective-axis-declaration.md"
+  },
+  "population-constraint-declaration.md": {
+    "template": "constraint_declaration",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CONSTRAINTS_WORKFLOWS_AND_LIFECYCLE_C235/_ONT/CONT/AN-S-5674-CONT-CONSTRAINT_DECLARATION--population-constraint-declaration.md"
+  },
+  "project-config-atom-declaration.md": {
+    "template": "declaration",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5677-CONT-MODEL_DECLARATION--project-config-atom-declaration.md"
+  },
+  "project-config-status-values-declaration.md": {
+    "template": "declaration",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5678-CONT-MODEL_DECLARATION--project-config-status-values-declaration.md"
+  },
+  "project-declaration.md": {
+    "template": "declaration",
+    "declaration_kind": "Project",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_AND_GRAPH_C227/_ONT/CONT/AN-S-5679-CONT-MODEL_DECLARATION--anechoic-project-declaration.md"
+  },
+  "project-model-declaration.md": {
+    "family": "project_config",
+    "template": "model_declaration",
+    "declaration_kind": "ProjectModel",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_AND_GRAPH_C227/_ONT/CONT/AN-S-5680-CONT-MODEL_DECLARATION--anechoic-model-declaration.md"
+  },
+  "project-model-type-declaration.md": {
+    "template": "declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_AND_GRAPH_C227/_ONT/CONT/AN-S-5681-CONT-MODEL_DECLARATION--project-model-type-declaration.md"
+  },
+  "project-template-declaration.md": {
+    "template": "declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_AND_GRAPH_C227/_ONT/CONT/AN-S-5683-CONT-MODEL_DECLARATION--project-template-declaration.md"
+  },
+  "project-workflow-template-declaration.md": {
+    "template": "declaration",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CONSTRAINTS_WORKFLOWS_AND_LIFECYCLE_C235/_ONT/CONT/AN-S-5684-CONT-MODEL_DECLARATION--workflow-template-declaration.md"
+  },
+  "property-declaration.md": {
+    "template": "declaration",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_2_ANECHOIC_ABSTRACT_MODEL_C225/_ONT/CONT/AN-S-5686-CONT-MODEL_DECLARATION--property-declaration.md"
+  },
+  "relation-declaration.md": {
+    "template": "declaration",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_2_ANECHOIC_ABSTRACT_MODEL_C225/_ONT/CONT/AN-S-5694-CONT-MODEL_DECLARATION--relation-declaration.md"
+  },
+  "relations-property-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5695-CONT-PROPERTY_DECLARATION--header-relations.md"
+  },
+  "spec-atom-declaration.md": {
+    "template": "declaration",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5707-CONT-MODEL_DECLARATION--specification-atom-declaration.md"
+  },
+  "spec-axiom-template-declaration.md": {
+    "template": "declaration",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/DECLARATIONS_AND_TEMPLATES_C228/_ONT/CONT/AN-S-5708-CONT-MODEL_DECLARATION--axiom-template-declaration.md"
+  },
+  "spec-component-declaration-template-declaration.md": {
+    "template": "declaration",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/DECLARATIONS_AND_TEMPLATES_C228/_ONT/CONT/AN-S-5709-CONT-MODEL_DECLARATION--component-declaration-template-declaration.md"
+  },
+  "spec-decision-template-declaration.md": {
+    "template": "declaration",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/DECLARATIONS_AND_TEMPLATES_C228/_ONT/CONT/AN-S-5710-CONT-MODEL_DECLARATION--decision-template-declaration.md"
+  },
+  "spec-endpoint-template-declaration.md": {
+    "template": "declaration",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/DECLARATIONS_AND_TEMPLATES_C228/_ONT/CONT/AN-S-5711-CONT-MODEL_DECLARATION--declared-package-template.md"
+  },
+  "spec-header-metadata-constraint-declaration.md": {
+    "template": "constraint_declaration",
+    "declaration_kind": "InstanceConstraint",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5713-CONT-CONSTRAINT_DECLARATION--specification-tier-and-viewpoint-instance-constraint-declaration.md"
+  },
+  "spec-declaration-group-declaration.md": {
+    "template": "declaration",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/DECLARATIONS_AND_TEMPLATES_C228/_ONT/CONT/AN-S-5714-CONT-MODEL_DECLARATION--specification-declaration-group-declaration.md"
+  },
+  "table-ddl-template-declaration.md": {
+    "template": "declaration",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/DECLARATIONS_AND_TEMPLATES_C228/_ONT/CONT/AN-S-5852-CONT-MODEL_DECLARATION--table-ddl-template-declaration.md"
+  },
+  "spec-policy-template-declaration.md": {
+    "template": "declaration",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/DECLARATIONS_AND_TEMPLATES_C228/_ONT/CONT/AN-S-5715-CONT-MODEL_DECLARATION--policy-template-declaration.md"
+  },
+  "spec-method-standard-template-declaration.md": {
+    "template": "declaration",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/DECLARATIONS_AND_TEMPLATES_C228/_ONT/CONT/AN-S-5835-CONT-MODEL_DECLARATION--method-standard-template-declaration.md"
+  },
+  "spec-behavior-trait-template-declaration.md": {
+    "template": "declaration",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/DECLARATIONS_AND_TEMPLATES_C228/_ONT/CONT/AN-S-5836-CONT-MODEL_DECLARATION--behavior-trait-template-declaration.md"
+  },
+  "spec-solution-template-declaration.md": {
+    "template": "declaration",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/DECLARATIONS_AND_TEMPLATES_C228/_ONT/CONT/AN-S-5718-CONT-MODEL_DECLARATION--solution-template-declaration.md"
+  },
+  "specification-status-values-declaration.md": {
+    "template": "declaration",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5719-CONT-MODEL_DECLARATION--specification-status-values-declaration.md"
+  },
+  "status-group-declaration.md": {
+    "template": "declaration",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5721-CONT-MODEL_DECLARATION--status-group-declaration.md"
+  },
+  "template-scope-declaration.md": {
+    "template": "declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/DECLARATIONS_AND_TEMPLATES_C228/_ONT/CONT/AN-S-5724-CONT-MODEL_DECLARATION--template-scope-declaration.md"
+  },
+  "temporality-axis-declaration.md": {
+    "template": "axis_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5725-CONT-AXIS_DECLARATION--temporality-axis-declaration.md"
+  },
+  "ticket-analysis-report-template-declaration.md": {
+    "template": "declaration",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/DECLARATIONS_AND_TEMPLATES_C228/_ONT/CONT/AN-S-5728-CONT-MODEL_DECLARATION--analysis-report-template-declaration.md"
+  },
+  "ticket-asset-group-declaration.md": {
+    "template": "declaration",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5729-CONT-MODEL_DECLARATION--ticket-asset-group-declaration.md"
+  },
+  "ticket-atom-declaration.md": {
+    "template": "declaration",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5730-CONT-MODEL_DECLARATION--ticket-atom-declaration.md"
+  },
+  "ticket-bug-template-declaration.md": {
+    "template": "declaration",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/DECLARATIONS_AND_TEMPLATES_C228/_ONT/CONT/AN-S-5731-CONT-MODEL_DECLARATION--bug-template-declaration.md"
+  },
+  "ticket-epic-template-declaration.md": {
+    "template": "declaration",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/DECLARATIONS_AND_TEMPLATES_C228/_ONT/CONT/AN-S-5732-CONT-MODEL_DECLARATION--epic-template-declaration.md"
+  },
+  "ticket-issue-group-declaration.md": {
+    "template": "declaration",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5734-CONT-MODEL_DECLARATION--ticket-issue-group-declaration.md"
+  },
+  "ticket-navigation-label-constraint-declaration.md": {
+    "template": "constraint_declaration",
+    "declaration_kind": "InstanceConstraint",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5735-CONT-CONSTRAINT_DECLARATION--ticket-navigation-label-instance-constraint-declaration.md"
+  },
+  "ticket-opportunity-template-declaration.md": {
+    "template": "declaration",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/DECLARATIONS_AND_TEMPLATES_C228/_ONT/CONT/AN-S-5736-CONT-MODEL_DECLARATION--opportunity-template-declaration.md"
+  },
+  "ticket-problem-template-declaration.md": {
+    "template": "declaration",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/DECLARATIONS_AND_TEMPLATES_C228/_ONT/CONT/AN-S-5737-CONT-MODEL_DECLARATION--problem-template-declaration.md"
+  },
+  "ticket-question-template-declaration.md": {
+    "template": "declaration",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/DECLARATIONS_AND_TEMPLATES_C228/_ONT/CONT/AN-S-5738-CONT-MODEL_DECLARATION--question-template-declaration.md"
+  },
+  "ticket-risk-template-declaration.md": {
+    "template": "declaration",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/DECLARATIONS_AND_TEMPLATES_C228/_ONT/CONT/AN-S-5740-CONT-MODEL_DECLARATION--risk-template-declaration.md"
+  },
+  "ticket-spec-proposal-template-declaration.md": {
+    "template": "declaration",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/DECLARATIONS_AND_TEMPLATES_C228/_ONT/CONT/AN-S-5741-CONT-MODEL_DECLARATION--spec-proposal-template-declaration.md"
+  },
+  "ticket-status-values-declaration.md": {
+    "template": "declaration",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5742-CONT-MODEL_DECLARATION--ticket-status-values-declaration.md"
+  },
+  "ticket-task-template-declaration.md": {
+    "template": "declaration",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/DECLARATIONS_AND_TEMPLATES_C228/_ONT/CONT/AN-S-5744-CONT-MODEL_DECLARATION--task-template-declaration.md"
+  },
+  "ticket-work-report-template-declaration.md": {
+    "template": "declaration",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/DECLARATIONS_AND_TEMPLATES_C228/_ONT/CONT/AN-S-5745-CONT-MODEL_DECLARATION--work-report-template-declaration.md"
+  },
+  "transitive-axis-declaration.md": {
+    "template": "axis_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5747-CONT-AXIS_DECLARATION--transitive-axis-declaration.md"
+  },
+  "validation-declaration.md": {
+    "template": "validation_declaration",
+    "carrier": "../../LAYER_2_ANECHOIC_ABSTRACT_MODEL_C225/_ONT/CONT/AN-S-5752-CONT-VALIDATION_DECLARATION--validation-declaration.md"
+  },
+  "viewpoint-axis-declaration.md": {
+    "template": "axis_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5753-CONT-AXIS_DECLARATION--viewpoint-axis-declaration.md"
+  },
+  "artifact-model-declaration.md": {
+    "template": "node_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_AND_GRAPH_C227/_ONT/CONT/AN-S-5433-CONT-NODE_DECLARATION--artifact-model-declaration.md"
+  },
+  "ssot-artifact-model-declaration.md": {
+    "template": "node_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_AND_GRAPH_C227/_ONT/CONT/AN-S-5720-CONT-NODE_DECLARATION--ssot-model-declaration.md"
+  },
+  "executable-file-model-declaration.md": {
+    "template": "node_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CARRIERS_C232/_ONT/CONT/AN-S-5525-CONT-NODE_DECLARATION--executable-file-model-declaration.md"
+  },
+  "realization-model-declaration.md": {
+    "template": "node_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5691-CONT-NODE_DECLARATION--realization-model-declaration.md"
+  },
+  "content-artifacts-model-declaration.md": {
+    "template": "node_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5511-CONT-NODE_DECLARATION--content-artifacts-model-declaration.md"
+  },
+  "realization-structure-model-declaration.md": {
+    "template": "node_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5692-CONT-NODE_DECLARATION--structure-model-declaration.md"
+  },
+  "asset-model-declaration.md": {
+    "template": "node_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5436-CONT-NODE_DECLARATION--asset-model-declaration.md"
+  },
+  "module-model-declaration.md": {
+    "template": "node_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5662-CONT-NODE_DECLARATION--module-model-declaration.md"
+  },
+  "prompt-model-declaration.md": {
+    "template": "node_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5685-CONT-NODE_DECLARATION--prompt-model-declaration.md"
+  },
+  "package-model-declaration.md": {
+    "template": "node_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5667-CONT-NODE_DECLARATION--package-model-declaration.md"
+  },
+  "unit-model-declaration.md": {
+    "template": "node_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5751-CONT-NODE_DECLARATION--unit-model-declaration.md"
+  },
+  "asset-package-model-declaration.md": {
+    "template": "node_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5437-CONT-NODE_DECLARATION--asset-package-model-declaration.md"
+  },
+  "project-realization-model-declaration.md": {
+    "template": "node_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5682-CONT-NODE_DECLARATION--project-realization-model-declaration.md"
+  },
+  "agentic-package-model-declaration.md": {
+    "template": "node_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5429-CONT-NODE_DECLARATION--agentic-package-model-declaration.md"
+  },
+  "component-package-model-declaration.md": {
+    "template": "node_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/PROJECT_STRUCTURE_C230/_ONT/CONT/AN-S-5503-CONT-NODE_DECLARATION--component-package-model-declaration.md"
+  },
+  "module-language-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5661-CONT-PROPERTY_DECLARATION--language-property-declaration.md"
+  },
+  "unit-form-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5750-CONT-PROPERTY_DECLARATION--form-property-declaration.md"
+  },
+  "component-execution-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/PROJECT_STRUCTURE_C230/_ONT/CONT/AN-S-5494-CONT-PROPERTY_DECLARATION--execution-property-declaration.md"
+  },
+  "spec-project-declaration-template-declaration.md": {
+    "template": "declaration",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/DECLARATIONS_AND_TEMPLATES_C228/_ONT/CONT/AN-S-5716-CONT-MODEL_DECLARATION--project-declaration-template.md"
+  },
+  "programmatic-module-model-declaration.md": {
+    "template": "node_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5675-CONT-NODE_DECLARATION--programmatic-module-model-declaration.md"
+  },
+  "tests-module-model-declaration.md": {
+    "template": "node_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5726-CONT-NODE_DECLARATION--tests-module-model-declaration.md"
+  },
+  "agentic-module-model-declaration.md": {
+    "template": "node_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5428-CONT-NODE_DECLARATION--agentic-module-model-declaration.md"
+  },
+  "source-code-file-model-declaration.md": {
+    "template": "node_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CARRIERS_C232/_ONT/CONT/AN-S-5704-CONT-NODE_DECLARATION--source-code-file-model-declaration.md"
+  },
+  "compiled-binary-file-model-declaration.md": {
+    "template": "node_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CARRIERS_C232/_ONT/CONT/AN-S-5490-CONT-NODE_DECLARATION--compiled-binary-file-model-declaration.md"
+  },
+  "programmatic-package-model-declaration.md": {
+    "template": "node_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5676-CONT-NODE_DECLARATION--programmatic-package-model-declaration.md"
+  },
+  "tests-package-model-declaration.md": {
+    "template": "node_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5727-CONT-NODE_DECLARATION--tests-package-model-declaration.md"
+  },
+  "realization-classification-declaration.md": {
+    "template": "declaration",
+    "declaration_kind": "PatternDeclaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5690-CONT-MODEL_DECLARATION--realization-classification-pattern-declaration.md"
+  },
+  "ephemeral-model-declaration.md": {
+    "template": "node_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ACTORS_AND_SESSIONS_C233/_ONT/CONT/AN-S-5519-CONT-NODE_DECLARATION--ephemeral-model-declaration.md"
+  },
+  "session-context-model-declaration.md": {
+    "template": "node_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ACTORS_AND_SESSIONS_C233/_ONT/CONT/AN-S-5701-CONT-NODE_DECLARATION--session-context-model-declaration.md"
+  },
+  "recorded-model-declaration.md": {
+    "template": "node_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ACTORS_AND_SESSIONS_C233/_ONT/CONT/AN-S-5693-CONT-NODE_DECLARATION--recorded-model-declaration.md"
+  },
+  "event-record-model-declaration.md": {
+    "template": "node_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ACTORS_AND_SESSIONS_C233/_ONT/CONT/AN-S-5523-CONT-NODE_DECLARATION--event-record-model-declaration.md"
+  },
+  "markdown-file-model-declaration.md": {
+    "template": "node_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CARRIERS_C232/_ONT/CONT/AN-S-5655-CONT-NODE_DECLARATION--markdown-model-declaration.md"
+  },
+  "markdown-yaml-front-matter-model-declaration.md": {
+    "template": "node_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CARRIERS_C232/_ONT/CONT/AN-S-5656-CONT-NODE_DECLARATION--markdown-with-yaml-front-matter-model-declaration.md"
+  },
+  "plain-markdown-model-declaration.md": {
+    "template": "node_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CARRIERS_C232/_ONT/CONT/AN-S-5671-CONT-NODE_DECLARATION--plain-markdown-model-declaration.md"
+  },
+  "yaml-file-model-declaration.md": {
+    "template": "node_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CARRIERS_C232/_ONT/CONT/AN-S-5755-CONT-NODE_DECLARATION--yaml-model-declaration.md"
+  },
+  "toml-file-model-declaration.md": {
+    "template": "node_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CARRIERS_C232/_ONT/CONT/AN-S-5746-CONT-NODE_DECLARATION--toml-model-declaration.md"
+  },
+  "event-record-storage-declaration.md": {
+    "template": "declaration",
+    "declaration_kind": "PatternDeclaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ACTORS_AND_SESSIONS_C233/_ONT/CONT/AN-S-5524-CONT-MODEL_DECLARATION--event-record-storage-declaration.md"
+  },
+  "session-context-session-id-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ACTORS_AND_SESSIONS_C233/_ONT/CONT/AN-S-5703-CONT-PROPERTY_DECLARATION--graph-node-ephemeral-session-context-session-id-declaration.md"
+  },
+  "session-context-project-folder-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ACTORS_AND_SESSIONS_C233/_ONT/CONT/AN-S-5702-CONT-PROPERTY_DECLARATION--graph-node-ephemeral-session-context-project-folder-declaration.md"
+  },
+  "session-context-llm-provider-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ACTORS_AND_SESSIONS_C233/_ONT/CONT/AN-S-5700-CONT-PROPERTY_DECLARATION--graph-node-ephemeral-session-context-llm-provider-declaration.md"
+  },
+  "session-context-harness-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ACTORS_AND_SESSIONS_C233/_ONT/CONT/AN-S-5698-CONT-PROPERTY_DECLARATION--graph-node-ephemeral-session-context-harness-declaration.md"
+  },
+  "session-context-created-at-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ACTORS_AND_SESSIONS_C233/_ONT/CONT/AN-S-5697-CONT-PROPERTY_DECLARATION--graph-node-ephemeral-session-context-created-at-declaration.md"
+  },
+  "session-context-last-updated-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ACTORS_AND_SESSIONS_C233/_ONT/CONT/AN-S-5699-CONT-PROPERTY_DECLARATION--graph-node-ephemeral-session-context-last-updated-declaration.md"
+  },
+  "event-record-id-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ACTORS_AND_SESSIONS_C233/_ONT/CONT/AN-S-5521-CONT-PROPERTY_DECLARATION--graph-node-artifact-ssot-recorded-event-record-id-declaration.md"
+  },
+  "event-record-happened-at-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ACTORS_AND_SESSIONS_C233/_ONT/CONT/AN-S-5520-CONT-PROPERTY_DECLARATION--graph-node-artifact-ssot-recorded-event-record-happened-at-declaration.md"
+  },
+  "event-record-inserted-at-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ACTORS_AND_SESSIONS_C233/_ONT/CONT/AN-S-5522-CONT-PROPERTY_DECLARATION--graph-node-artifact-ssot-recorded-event-record-inserted-at-declaration.md"
+  },
+  "atom-context-specification-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5444-CONT-PROPERTY_DECLARATION--atom-header-context-specification-declaration.md"
+  },
+  "atom-context-ticket-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5448-CONT-PROPERTY_DECLARATION--atom-header-context-ticket-declaration.md"
+  },
+  "atom-context-asset-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5440-CONT-PROPERTY_DECLARATION--atom-header-context-asset-declaration.md"
+  },
+  "atom-context-project-config-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5441-CONT-PROPERTY_DECLARATION--atom-header-context-project-config-declaration.md"
+  },
+  "atom-context-specification-tier-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5445-CONT-PROPERTY_DECLARATION--atom-header-context-specification-tier-declaration.md"
+  },
+  "atom-context-specification-viewpoint-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5446-CONT-PROPERTY_DECLARATION--atom-header-context-specification-viewpoint-declaration.md"
+  },
+  "atom-context-project-config-viewpoint-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5442-CONT-PROPERTY_DECLARATION--atom-header-context-project-config-viewpoint-declaration.md"
+  },
+  "atom-context-ticket-label-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5447-CONT-PROPERTY_DECLARATION--atom-header-context-ticket-label-declaration.md"
+  },
+  "atom-context-ticket-priority-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5449-CONT-PROPERTY_DECLARATION--atom-header-context-ticket-priority-declaration.md"
+  },
+  "atom-context-ticket-target-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5452-CONT-PROPERTY_DECLARATION--atom-header-context-ticket-target-declaration.md"
+  },
+  "atom-context-ticket-target-component-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5450-CONT-PROPERTY_DECLARATION--atom-header-context-ticket-target-component-declaration.md"
+  },
+  "atom-context-ticket-target-endpoint-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5451-CONT-PROPERTY_DECLARATION--atom-header-context-ticket-target-endpoint-declaration.md"
+  },
+  "atom-context-role-constraint-declaration.md": {
+    "template": "constraint_declaration",
+    "declaration_kind": "InstanceConstraint",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5443-CONT-CONSTRAINT_DECLARATION--atom-context-role-constraint-declaration.md"
+  },
+  "ticket-target-instance-constraint-declaration.md": {
+    "template": "constraint_declaration",
+    "declaration_kind": "InstanceConstraint",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5743-CONT-CONSTRAINT_DECLARATION--ticket-target-constraint-declaration.md"
+  },
+  "python-source-file-model-declaration.md": {
+    "template": "node_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CARRIERS_C232/_ONT/CONT/AN-S-5689-CONT-NODE_DECLARATION--python-source-file-model-declaration.md"
+  },
+  "typescript-source-file-model-declaration.md": {
+    "template": "node_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CARRIERS_C232/_ONT/CONT/AN-S-5749-CONT-NODE_DECLARATION--typescript-source-file-model-declaration.md"
+  },
+  "javascript-source-file-model-declaration.md": {
+    "template": "node_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CARRIERS_C232/_ONT/CONT/AN-S-5650-CONT-NODE_DECLARATION--javascript-source-file-model-declaration.md"
+  },
+  "rust-source-file-model-declaration.md": {
+    "template": "node_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CARRIERS_C232/_ONT/CONT/AN-S-5696-CONT-NODE_DECLARATION--rust-source-file-model-declaration.md"
+  },
+  "json-file-model-declaration.md": {
+    "template": "node_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CARRIERS_C232/_ONT/CONT/AN-S-5652-CONT-NODE_DECLARATION--json-model-declaration.md"
+  },
+  "ndjson-file-model-declaration.md": {
+    "template": "node_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CARRIERS_C232/_ONT/CONT/AN-S-5663-CONT-NODE_DECLARATION--ndjson-model-declaration.md"
+  },
+  "plain-text-file-model-declaration.md": {
+    "template": "node_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CARRIERS_C232/_ONT/CONT/AN-S-5672-CONT-NODE_DECLARATION--plain-text-model-declaration.md"
+  },
+  "csv-file-model-declaration.md": {
+    "template": "node_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CARRIERS_C232/_ONT/CONT/AN-S-5513-CONT-NODE_DECLARATION--csv-model-declaration.md"
+  },
+  "tsv-file-model-declaration.md": {
+    "template": "node_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CARRIERS_C232/_ONT/CONT/AN-S-5748-CONT-NODE_DECLARATION--tsv-model-declaration.md"
+  },
+  "xml-file-model-declaration.md": {
+    "template": "node_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CARRIERS_C232/_ONT/CONT/AN-S-5754-CONT-NODE_DECLARATION--xml-model-declaration.md"
+  },
+  "png-file-model-declaration.md": {
+    "template": "node_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CARRIERS_C232/_ONT/CONT/AN-S-5673-CONT-NODE_DECLARATION--png-model-declaration.md"
+  },
+  "jpeg-file-model-declaration.md": {
+    "template": "node_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CARRIERS_C232/_ONT/CONT/AN-S-5651-CONT-NODE_DECLARATION--jpeg-model-declaration.md"
+  },
+  "gif-file-model-declaration.md": {
+    "template": "node_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CARRIERS_C232/_ONT/CONT/AN-S-5531-CONT-NODE_DECLARATION--gif-model-declaration.md"
+  },
+  "svg-file-model-declaration.md": {
+    "template": "node_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CARRIERS_C232/_ONT/CONT/AN-S-5722-CONT-NODE_DECLARATION--svg-model-declaration.md"
+  },
+  "pdf-file-model-declaration.md": {
+    "template": "node_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CARRIERS_C232/_ONT/CONT/AN-S-5669-CONT-NODE_DECLARATION--pdf-model-declaration.md"
+  },
+  "zip-file-model-declaration.md": {
+    "template": "node_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CARRIERS_C232/_ONT/CONT/AN-S-5756-CONT-NODE_DECLARATION--zip-model-declaration.md"
+  },
+  "asset-file-model-declaration.md": {
+    "template": "node_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CARRIERS_C232/_ONT/CONT/AN-S-5434-CONT-NODE_DECLARATION--asset-file-model-declaration.md"
+  },
+  "source-code-file-suffixes-declaration.md": {
+    "template": "declaration",
+    "declaration_kind": "PatternDeclaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CARRIERS_C232/_ONT/CONT/AN-S-5705-CONT-MODEL_DECLARATION--source-code-file-suffixes-declaration.md"
+  },
+  "compiled-binary-file-suffixes-declaration.md": {
+    "template": "declaration",
+    "declaration_kind": "PatternDeclaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CARRIERS_C232/_ONT/CONT/AN-S-5491-CONT-MODEL_DECLARATION--compiled-binary-file-suffixes-declaration.md"
+  },
+  "asset-file-suffixes-declaration.md": {
+    "template": "declaration",
+    "declaration_kind": "PatternDeclaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CARRIERS_C232/_ONT/CONT/AN-S-5435-CONT-MODEL_DECLARATION--asset-file-suffixes-declaration.md"
+  },
+  "git-object-id-format-declaration.md": {
+    "template": "declaration",
+    "declaration_kind": "PatternDeclaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5550-CONT-MODEL_DECLARATION--git-object-id-format-declaration.md"
+  },
+  "git-artifact-model-declaration.md": {
+    "template": "node_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5532-CONT-NODE_DECLARATION--git-artifact-model-declaration.md"
+  },
+  "git-repository-model-declaration.md": {
+    "template": "node_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5561-CONT-NODE_DECLARATION--git-repository-model-declaration.md"
+  },
+  "git-repository-location-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5560-CONT-PROPERTY_DECLARATION--git-repository-location-declaration.md"
+  },
+  "git-commit-model-declaration.md": {
+    "template": "node_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5542-CONT-NODE_DECLARATION--git-commit-model-declaration.md"
+  },
+  "git-commit-object-id-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5543-CONT-PROPERTY_DECLARATION--git-commit-object-id-declaration.md"
+  },
+  "git-commit-tree-id-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5545-CONT-PROPERTY_DECLARATION--git-commit-tree-id-declaration.md"
+  },
+  "git-commit-parent-ids-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5544-CONT-PROPERTY_DECLARATION--git-commit-parent-ids-declaration.md"
+  },
+  "git-commit-author-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5537-CONT-PROPERTY_DECLARATION--git-commit-author-declaration.md"
+  },
+  "git-commit-committer-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5540-CONT-PROPERTY_DECLARATION--git-commit-committer-declaration.md"
+  },
+  "git-commit-authored-at-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5538-CONT-PROPERTY_DECLARATION--git-commit-authored-at-declaration.md"
+  },
+  "git-commit-committed-at-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5539-CONT-PROPERTY_DECLARATION--git-commit-committed-at-declaration.md"
+  },
+  "git-commit-message-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5541-CONT-PROPERTY_DECLARATION--git-commit-message-declaration.md"
+  },
+  "git-branch-model-declaration.md": {
+    "template": "node_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5534-CONT-NODE_DECLARATION--git-branch-model-declaration.md"
+  },
+  "git-branch-repository-location-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5536-CONT-PROPERTY_DECLARATION--git-branch-repository-location-declaration.md"
+  },
+  "git-branch-ref-name-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5535-CONT-PROPERTY_DECLARATION--git-branch-ref-name-declaration.md"
+  },
+  "git-branch-commit-id-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5533-CONT-PROPERTY_DECLARATION--git-branch-commit-id-declaration.md"
+  },
+  "git-tag-model-declaration.md": {
+    "template": "node_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5567-CONT-NODE_DECLARATION--git-tag-model-declaration.md"
+  },
+  "git-tag-repository-location-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5569-CONT-PROPERTY_DECLARATION--git-tag-repository-location-declaration.md"
+  },
+  "git-tag-ref-name-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5568-CONT-PROPERTY_DECLARATION--git-tag-ref-name-declaration.md"
+  },
+  "git-tag-target-object-id-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5571-CONT-PROPERTY_DECLARATION--git-tag-target-object-id-declaration.md"
+  },
+  "git-tag-tag-object-id-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5570-CONT-PROPERTY_DECLARATION--git-tag-tag-object-id-declaration.md"
+  },
+  "git-worktree-model-declaration.md": {
+    "template": "node_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5574-CONT-NODE_DECLARATION--git-worktree-model-declaration.md"
+  },
+  "git-worktree-repository-location-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5576-CONT-PROPERTY_DECLARATION--git-worktree-repository-location-declaration.md"
+  },
+  "git-worktree-path-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5575-CONT-PROPERTY_DECLARATION--git-worktree-path-declaration.md"
+  },
+  "git-worktree-head-ref-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5573-CONT-PROPERTY_DECLARATION--git-worktree-head-ref-declaration.md"
+  },
+  "git-worktree-head-commit-id-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5572-CONT-PROPERTY_DECLARATION--git-worktree-head-commit-id-declaration.md"
+  },
+  "git-index-model-declaration.md": {
+    "template": "node_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5547-CONT-NODE_DECLARATION--git-index-model-declaration.md"
+  },
+  "git-index-repository-location-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5548-CONT-PROPERTY_DECLARATION--git-index-repository-location-declaration.md"
+  },
+  "git-index-worktree-path-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5549-CONT-PROPERTY_DECLARATION--git-index-worktree-path-declaration.md"
+  },
+  "git-index-entry-paths-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5546-CONT-PROPERTY_DECLARATION--git-index-entry-paths-declaration.md"
+  },
+  "git-stash-model-declaration.md": {
+    "template": "node_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5564-CONT-NODE_DECLARATION--git-stash-model-declaration.md"
+  },
+  "git-stash-repository-location-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5565-CONT-PROPERTY_DECLARATION--git-stash-repository-location-declaration.md"
+  },
+  "git-stash-selector-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5566-CONT-PROPERTY_DECLARATION--git-stash-selector-declaration.md"
+  },
+  "git-stash-commit-id-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5562-CONT-PROPERTY_DECLARATION--git-stash-commit-id-declaration.md"
+  },
+  "git-stash-message-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5563-CONT-PROPERTY_DECLARATION--git-stash-message-declaration.md"
+  },
+  "git-reflog-model-declaration.md": {
+    "template": "node_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5551-CONT-NODE_DECLARATION--git-reflog-model-declaration.md"
+  },
+  "git-reflog-repository-location-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5553-CONT-PROPERTY_DECLARATION--git-reflog-repository-location-declaration.md"
+  },
+  "git-reflog-ref-name-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5552-CONT-PROPERTY_DECLARATION--git-reflog-ref-name-declaration.md"
+  },
+  "git-reflog-worktree-path-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5554-CONT-PROPERTY_DECLARATION--git-reflog-worktree-path-declaration.md"
+  },
+  "git-remote-tracking-ref-model-declaration.md": {
+    "template": "node_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5556-CONT-NODE_DECLARATION--git-remote-tracking-ref-model-declaration.md"
+  },
+  "git-remote-tracking-ref-repository-location-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5559-CONT-PROPERTY_DECLARATION--git-remote-tracking-ref-repository-location-declaration.md"
+  },
+  "git-remote-tracking-ref-remote-name-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5558-CONT-PROPERTY_DECLARATION--git-remote-tracking-ref-remote-name-declaration.md"
+  },
+  "git-remote-tracking-ref-ref-name-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5557-CONT-PROPERTY_DECLARATION--git-remote-tracking-ref-ref-name-declaration.md"
+  },
+  "git-remote-tracking-ref-commit-id-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5555-CONT-PROPERTY_DECLARATION--git-remote-tracking-ref-commit-id-declaration.md"
+  },
+  "github-artifact-model-declaration.md": {
+    "template": "node_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5577-CONT-NODE_DECLARATION--github-artifact-model-declaration.md"
+  },
+  "github-pull-request-model-declaration.md": {
+    "template": "node_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5605-CONT-NODE_DECLARATION--github-pull-request-model-declaration.md"
+  },
+  "github-pull-request-id-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5603-CONT-PROPERTY_DECLARATION--github-pull-request-id-declaration.md"
+  },
+  "github-pull-request-repository-id-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5607-CONT-PROPERTY_DECLARATION--github-pull-request-repository-id-declaration.md"
+  },
+  "github-pull-request-number-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5606-CONT-PROPERTY_DECLARATION--github-pull-request-number-declaration.md"
+  },
+  "github-pull-request-title-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5609-CONT-PROPERTY_DECLARATION--github-pull-request-title-declaration.md"
+  },
+  "github-pull-request-state-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5608-CONT-PROPERTY_DECLARATION--github-pull-request-state-declaration.md"
+  },
+  "github-pull-request-draft-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5599-CONT-PROPERTY_DECLARATION--github-pull-request-draft-declaration.md"
+  },
+  "github-pull-request-base-branch-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5598-CONT-PROPERTY_DECLARATION--github-pull-request-base-branch-declaration.md"
+  },
+  "github-pull-request-head-branch-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5600-CONT-PROPERTY_DECLARATION--github-pull-request-head-branch-declaration.md"
+  },
+  "github-pull-request-head-repository-id-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5602-CONT-PROPERTY_DECLARATION--github-pull-request-head-repository-id-declaration.md"
+  },
+  "github-pull-request-head-commit-id-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5601-CONT-PROPERTY_DECLARATION--github-pull-request-head-commit-id-declaration.md"
+  },
+  "github-pull-request-merged-at-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5604-CONT-PROPERTY_DECLARATION--github-pull-request-merged-at-declaration.md"
+  },
+  "github-review-model-declaration.md": {
+    "template": "node_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5628-CONT-NODE_DECLARATION--github-review-model-declaration.md"
+  },
+  "github-review-id-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5627-CONT-PROPERTY_DECLARATION--github-review-id-declaration.md"
+  },
+  "github-review-repository-id-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5630-CONT-PROPERTY_DECLARATION--github-review-repository-id-declaration.md"
+  },
+  "github-review-pull-request-number-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5629-CONT-PROPERTY_DECLARATION--github-review-pull-request-number-declaration.md"
+  },
+  "github-review-state-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5631-CONT-PROPERTY_DECLARATION--github-review-state-declaration.md"
+  },
+  "github-review-commit-id-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5626-CONT-PROPERTY_DECLARATION--github-review-commit-id-declaration.md"
+  },
+  "github-review-body-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5625-CONT-PROPERTY_DECLARATION--github-review-body-declaration.md"
+  },
+  "github-comment-model-declaration.md": {
+    "template": "node_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5588-CONT-NODE_DECLARATION--github-comment-model-declaration.md"
+  },
+  "github-comment-id-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5586-CONT-PROPERTY_DECLARATION--github-comment-id-declaration.md"
+  },
+  "github-comment-repository-id-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5589-CONT-PROPERTY_DECLARATION--github-comment-repository-id-declaration.md"
+  },
+  "github-comment-kind-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5587-CONT-PROPERTY_DECLARATION--github-comment-kind-declaration.md"
+  },
+  "github-comment-subject-number-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5590-CONT-PROPERTY_DECLARATION--github-comment-subject-number-declaration.md"
+  },
+  "github-comment-body-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5585-CONT-PROPERTY_DECLARATION--github-comment-body-declaration.md"
+  },
+  "github-check-run-model-declaration.md": {
+    "template": "node_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5581-CONT-NODE_DECLARATION--github-check-run-model-declaration.md"
+  },
+  "github-check-run-id-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5580-CONT-PROPERTY_DECLARATION--github-check-run-id-declaration.md"
+  },
+  "github-check-run-repository-id-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5583-CONT-PROPERTY_DECLARATION--github-check-run-repository-id-declaration.md"
+  },
+  "github-check-run-commit-id-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5578-CONT-PROPERTY_DECLARATION--github-check-run-commit-id-declaration.md"
+  },
+  "github-check-run-name-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5582-CONT-PROPERTY_DECLARATION--github-check-run-name-declaration.md"
+  },
+  "github-check-run-status-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5584-CONT-PROPERTY_DECLARATION--github-check-run-status-declaration.md"
+  },
+  "github-check-run-conclusion-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5579-CONT-PROPERTY_DECLARATION--github-check-run-conclusion-declaration.md"
+  },
+  "github-issue-model-declaration.md": {
+    "template": "node_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5593-CONT-NODE_DECLARATION--github-issue-model-declaration.md"
+  },
+  "github-issue-id-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5592-CONT-PROPERTY_DECLARATION--github-issue-id-declaration.md"
+  },
+  "github-issue-repository-id-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5595-CONT-PROPERTY_DECLARATION--github-issue-repository-id-declaration.md"
+  },
+  "github-issue-number-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5594-CONT-PROPERTY_DECLARATION--github-issue-number-declaration.md"
+  },
+  "github-issue-title-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5597-CONT-PROPERTY_DECLARATION--github-issue-title-declaration.md"
+  },
+  "github-issue-state-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5596-CONT-PROPERTY_DECLARATION--github-issue-state-declaration.md"
+  },
+  "github-issue-body-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5591-CONT-PROPERTY_DECLARATION--github-issue-body-declaration.md"
+  },
+  "github-release-model-declaration.md": {
+    "template": "node_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5619-CONT-NODE_DECLARATION--github-release-model-declaration.md"
+  },
+  "github-release-id-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5618-CONT-PROPERTY_DECLARATION--github-release-id-declaration.md"
+  },
+  "github-release-repository-id-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5622-CONT-PROPERTY_DECLARATION--github-release-repository-id-declaration.md"
+  },
+  "github-release-tag-name-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5623-CONT-PROPERTY_DECLARATION--github-release-tag-name-declaration.md"
+  },
+  "github-release-title-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5624-CONT-PROPERTY_DECLARATION--github-release-title-declaration.md"
+  },
+  "github-release-draft-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5617-CONT-PROPERTY_DECLARATION--github-release-draft-declaration.md"
+  },
+  "github-release-prerelease-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5620-CONT-PROPERTY_DECLARATION--github-release-prerelease-declaration.md"
+  },
+  "github-release-published-at-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5621-CONT-PROPERTY_DECLARATION--github-release-published-at-declaration.md"
+  },
+  "github-release-asset-model-declaration.md": {
+    "template": "node_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5612-CONT-NODE_DECLARATION--github-release-asset-model-declaration.md"
+  },
+  "github-release-asset-id-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5611-CONT-PROPERTY_DECLARATION--github-release-asset-id-declaration.md"
+  },
+  "github-release-asset-repository-id-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5615-CONT-PROPERTY_DECLARATION--github-release-asset-repository-id-declaration.md"
+  },
+  "github-release-asset-release-id-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5614-CONT-PROPERTY_DECLARATION--github-release-asset-release-id-declaration.md"
+  },
+  "github-release-asset-name-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5613-CONT-PROPERTY_DECLARATION--github-release-asset-name-declaration.md"
+  },
+  "github-release-asset-size-bytes-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5616-CONT-PROPERTY_DECLARATION--github-release-asset-size-bytes-declaration.md"
+  },
+  "github-release-asset-download-url-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5610-CONT-PROPERTY_DECLARATION--github-release-asset-download-url-declaration.md"
+  },
+  "github-workflow-run-model-declaration.md": {
+    "template": "node_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5643-CONT-NODE_DECLARATION--github-workflow-run-model-declaration.md"
+  },
+  "github-workflow-run-id-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5642-CONT-PROPERTY_DECLARATION--github-workflow-run-id-declaration.md"
+  },
+  "github-workflow-run-repository-id-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5644-CONT-PROPERTY_DECLARATION--github-workflow-run-repository-id-declaration.md"
+  },
+  "github-workflow-run-commit-id-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5640-CONT-PROPERTY_DECLARATION--github-workflow-run-commit-id-declaration.md"
+  },
+  "github-workflow-run-workflow-id-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5646-CONT-PROPERTY_DECLARATION--github-workflow-run-workflow-id-declaration.md"
+  },
+  "github-workflow-run-attempt-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5639-CONT-PROPERTY_DECLARATION--github-workflow-run-attempt-declaration.md"
+  },
+  "github-workflow-run-status-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5645-CONT-PROPERTY_DECLARATION--github-workflow-run-status-declaration.md"
+  },
+  "github-workflow-run-conclusion-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5641-CONT-PROPERTY_DECLARATION--github-workflow-run-conclusion-declaration.md"
+  },
+  "github-workflow-artifact-model-declaration.md": {
+    "template": "node_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5634-CONT-NODE_DECLARATION--github-workflow-artifact-model-declaration.md"
+  },
+  "github-workflow-artifact-id-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5633-CONT-PROPERTY_DECLARATION--github-workflow-artifact-id-declaration.md"
+  },
+  "github-workflow-artifact-repository-id-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5636-CONT-PROPERTY_DECLARATION--github-workflow-artifact-repository-id-declaration.md"
+  },
+  "github-workflow-artifact-workflow-run-id-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5638-CONT-PROPERTY_DECLARATION--github-workflow-artifact-workflow-run-id-declaration.md"
+  },
+  "github-workflow-artifact-name-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5635-CONT-PROPERTY_DECLARATION--github-workflow-artifact-name-declaration.md"
+  },
+  "github-workflow-artifact-size-bytes-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5637-CONT-PROPERTY_DECLARATION--github-workflow-artifact-size-bytes-declaration.md"
+  },
+  "github-workflow-artifact-expired-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5632-CONT-PROPERTY_DECLARATION--github-workflow-artifact-expired-declaration.md"
+  },
+  "derived-property-template-declaration.md": {
+    "template": "declaration",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/DECLARATIONS_AND_TEMPLATES_C228/_ONT/CONT/AN-S-5517-CONT-MODEL_DECLARATION--derived-property-declaration.md"
+  },
+  "derived-relation-template-declaration.md": {
+    "template": "declaration",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/DECLARATIONS_AND_TEMPLATES_C228/_ONT/CONT/AN-S-5518-CONT-MODEL_DECLARATION--derived-relation-declaration.md"
+  },
+  "atom-revision-model-declaration.md": {
+    "template": "node_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5478-CONT-NODE_DECLARATION--atom-revision-declaration.md"
+  },
+  "atom-summary-status-constraint-declaration.md": {
+    "template": "constraint_declaration",
+    "declaration_kind": "InstanceConstraint",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5483-CONT-CONSTRAINT_DECLARATION--summary-by-revision-status.md"
+  },
+  "atom-summary-population-constraint-declaration.md": {
+    "template": "constraint_declaration",
+    "declaration_kind": "PopulationConstraint",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5482-CONT-CONSTRAINT_DECLARATION--atom-summary-consistency-population-constraint-declaration.md"
+  },
+  "property-order-declaration.md": {
+    "template": "declaration",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5687-CONT-MODEL_DECLARATION--property-order.md"
+  },
+  "component-parent-property-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/PROJECT_STRUCTURE_C230/_ONT/CONT/AN-S-5505-CONT-PROPERTY_DECLARATION--component-parent-property.md"
+  },
+  "component-parameters-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/PROJECT_STRUCTURE_C230/_ONT/CONT/AN-S-5504-CONT-PROPERTY_DECLARATION--component-parameters-property.md"
+  },
+  "component-relations-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/PROJECT_STRUCTURE_C230/_ONT/CONT/AN-S-5507-CONT-PROPERTY_DECLARATION--component-relations-property.md"
+  },
+  "component-runtime-role-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/PROJECT_STRUCTURE_C230/_ONT/CONT/AN-S-5509-CONT-PROPERTY_DECLARATION--component-runtime-role-property.md"
+  },
+  "component-runtime-role-constraint-declaration.md": {
+    "template": "constraint_declaration",
+    "declaration_kind": "InstanceConstraint",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/PROJECT_STRUCTURE_C230/_ONT/CONT/AN-S-5508-CONT-CONSTRAINT_DECLARATION--component-runtime-role-constraint.md"
+  },
+  "component-endpoint-references-declaration.md": {
+    "template": "declaration",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/PROJECT_STRUCTURE_C230/_ONT/CONT/AN-S-5493-CONT-MODEL_DECLARATION--component-endpoint-references.md"
+  },
+  "atom-revision-lifecycle-rules-declaration.md": {
+    "template": "declaration",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CONSTRAINTS_WORKFLOWS_AND_LIFECYCLE_C235/_ONT/CONT/AN-S-5477-CONT-MODEL_DECLARATION--atom-revision-lifecycle-rules.md"
+  },
+  "atom-revision-replacement-declaration.md": {
+    "template": "declaration",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CONSTRAINTS_WORKFLOWS_AND_LIFECYCLE_C235/_ONT/CONT/AN-S-5479-CONT-MODEL_DECLARATION--atom-revision-replacement.md"
+  },
+  "lifecycle-declaration-base-declaration.md": {
+    "template": "declaration",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CONSTRAINTS_WORKFLOWS_AND_LIFECYCLE_C235/_ONT/CONT/AN-S-5653-CONT-MODEL_DECLARATION--lifecycle-declaration-base-types.md"
+  },
+  "specification-atom-revision-lifecycle-declaration.md": {
+    "template": "lifecycle_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CONSTRAINTS_WORKFLOWS_AND_LIFECYCLE_C235/_ONT/OCCU/AN-S-5717-OCCU-LIFECYCLE_DECLARATION--specification-atom-revision-lifecycle-declaration.md"
+  },
+  "project-config-revision-lifecycle-declaration.md": {
+    "template": "lifecycle_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CONSTRAINTS_WORKFLOWS_AND_LIFECYCLE_C235/_ONT/OCCU/AN-S-5859-OCCU-LIFECYCLE_DECLARATION--project-config-revision-lifecycle-declaration.md"
+  },
+  "task-atom-revision-lifecycle-declaration.md": {
+    "template": "lifecycle_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CONSTRAINTS_WORKFLOWS_AND_LIFECYCLE_C235/_ONT/OCCU/AN-S-5739-OCCU-LIFECYCLE_DECLARATION--task-atom-revision-lifecycle-declaration.md"
+  },
+  "issue-atom-revision-lifecycle-declaration.md": {
+    "template": "lifecycle_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CONSTRAINTS_WORKFLOWS_AND_LIFECYCLE_C235/_ONT/OCCU/AN-S-5861-OCCU-LIFECYCLE_DECLARATION--issue-atom-revision-lifecycle-declaration.md"
+  },
+  "asset-atom-revision-lifecycle-declaration.md": {
+    "template": "lifecycle_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/CONSTRAINTS_WORKFLOWS_AND_LIFECYCLE_C235/_ONT/OCCU/AN-S-5862-OCCU-LIFECYCLE_DECLARATION--asset-atom-revision-lifecycle-declaration.md"
+  },
+  "ticket-filename-code-declaration.md": {
+    "template": "declaration",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5733-CONT-MODEL_DECLARATION--ticket-filename-code-declaration.md"
+  },
+  "atom-parent-relations-constraint-declaration.md": {
+    "template": "constraint_declaration",
+    "declaration_kind": "InstanceConstraint",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5474-CONT-CONSTRAINT_DECLARATION--atom-parent-relations-instance-constraint-declaration.md"
+  },
+  "source-domain-axis-declaration.md": {
+    "template": "axis_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5706-CONT-AXIS_DECLARATION--source-domain-axis-declaration.md"
+  },
+  "target-domain-axis-declaration.md": {
+    "template": "axis_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5723-CONT-AXIS_DECLARATION--target-domain-axis-declaration.md"
+  },
+  "node-declarations-declaration.md": {
+    "template": "declaration",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_AND_GRAPH_C227/_ONT/CONT/AN-S-5822-CONT-MODEL_DECLARATION--node-declarations.md"
+  },
+  "relation-declarations-declaration.md": {
+    "template": "declaration",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5823-CONT-MODEL_DECLARATION--relation-declarations.md"
+  },
+  "property-declarations-declaration.md": {
+    "template": "declaration",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_AND_GRAPH_C227/_ONT/CONT/AN-S-5824-CONT-MODEL_DECLARATION--property-declarations.md"
+  },
+  "axis-declarations-declaration.md": {
+    "template": "declaration",
+    "declaration_kind": "Declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5825-CONT-MODEL_DECLARATION--axis-declarations.md"
+  },
+  "instance-domain-classification.md": {
+    "template": "declaration",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5828-CONT-MODEL_DECLARATION--instance-domain-classification.md"
+  },
+  "lean-edsl-placement.md": {
+    "template": "declaration",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_AND_GRAPH_C227/_ONT/CONT/AN-S-5826-CONT-MODEL_DECLARATION--lean-edsl-placement.md"
+  },
+  "relation-placement.md": {
+    "template": "declaration",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5827-CONT-MODEL_DECLARATION--relation-placement.md"
+  },
+  "atom-header-identity-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5830-CONT-PROPERTY_DECLARATION--atom-header-identity-declaration.md"
+  },
+  "atom-header-identity-node-kind-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5831-CONT-PROPERTY_DECLARATION--atom-header-identity-node-kind-declaration.md"
+  },
+  "atom-header-revision-updated-at-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5832-CONT-PROPERTY_DECLARATION--atom-header-revision-updated-at-declaration.md"
+  },
+  "atom-role-consistency-population-constraint-declaration.md": {
+    "template": "constraint_declaration",
+    "declaration_kind": "PopulationConstraint",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5833-CONT-CONSTRAINT_DECLARATION--atom-role-consistency-population-constraint-declaration.md"
+  },
+  "atom-header-carrier-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5456-CONT-PROPERTY_DECLARATION--carrier-property-declaration.md"
+  },
+  "atom-header-carrier-file-declaration.md": {
+    "template": "property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5453-CONT-PROPERTY_DECLARATION--file-property-declaration.md"
+  },
+  "atom-header-carrier-file-path-declaration.md": {
+    "template": "derived_property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5455-CONT-DERIVED_PROPERTY_DECLARATION--path-property-declaration.md"
+  },
+  "atom-header-carrier-file-name-declaration.md": {
+    "template": "derived_property_declaration",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5454-CONT-DERIVED_PROPERTY_DECLARATION--name-property-declaration.md"
+  },
+  "package-model-address-declaration.md": {
+    "template": "model_declaration",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5834-CONT-MODEL_DECLARATION--package-model-address-declaration.md"
+  },
+  "atom-role-declaration.md": {
+    "template": "declaration",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5856-CONT-MODEL_DECLARATION--atom-role-declaration.md"
+  },
+  "import-declaration-template-declaration.md": {
+    "template": "declaration",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/DECLARATIONS_AND_TEMPLATES_C228/_ONT/CONT/AN-S-5867-CONT-MODEL_DECLARATION--import-declaration-template-declaration.md"
+  },
+  "view-ddl-template-declaration.md": {
+    "template": "declaration",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/DECLARATIONS_AND_TEMPLATES_C228/_ONT/CONT/AN-S-5893-CONT-MODEL_DECLARATION--view-ddl-template-declaration.md"
+  },
+  "declared-schema-template.md": {
+    "template": "declaration",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/DECLARATIONS_AND_TEMPLATES_C228/_ONT/CONT/AN-S-5900-CONT-MODEL_DECLARATION--declared-schema-template.md"
+  },
+  "materialized-view-ddl-template-declaration.md": {
+    "template": "declaration",
+    "declaration_kind": "supporting",
+    "carrier": "../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/DECLARATIONS_AND_TEMPLATES_C228/_ONT/CONT/AN-S-5901-CONT-MODEL_DECLARATION--materialized-view-ddl-template-declaration.md"
+  }
+}

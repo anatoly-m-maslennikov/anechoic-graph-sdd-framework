@@ -1,0 +1,226 @@
+{
+  "answers.md": {
+    "template": "relation_declaration",
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5757-CONT-RELATION_DECLARATION--answers.md"
+  },
+  "applies.md": {
+    "template": "relation_declaration",
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5758-CONT-RELATION_DECLARATION--applies.md"
+  },
+  "blocks.md": {
+    "template": "derived_relation_declaration",
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5759-CONT-DERIVED_RELATION_DECLARATION--blocks.md"
+  },
+  "calls_api_of.md": {
+    "template": "derived_relation_declaration",
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5760-CONT-DERIVED_RELATION_DECLARATION--calls-api-of.md"
+  },
+  "carries_ssot_for.md": {
+    "template": "relation_declaration",
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5761-CONT-RELATION_DECLARATION--carries-ssot-for.md"
+  },
+  "consumes_events_published_by.md": {
+    "template": "derived_relation_declaration",
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5762-CONT-DERIVED_RELATION_DECLARATION--consumes-events-published-by.md"
+  },
+  "contains.md": {
+    "template": "derived_relation_declaration",
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5763-CONT-DERIVED_RELATION_DECLARATION--contains.md"
+  },
+  "contains_recursively.md": {
+    "template": "derived_relation_declaration",
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5764-CONT-DERIVED_RELATION_DECLARATION--contains-recursively.md"
+  },
+  "contributes_to.md": {
+    "template": "relation_declaration",
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5765-CONT-RELATION_DECLARATION--contributes-to.md"
+  },
+  "has_api_caller.md": {
+    "template": "derived_relation_declaration",
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5766-CONT-DERIVED_RELATION_DECLARATION--has-api-caller.md"
+  },
+  "has_axis_value.md": {
+    "template": "relation_declaration",
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5767-CONT-RELATION_DECLARATION--has-axis-value.md"
+  },
+  "has_contribution.md": {
+    "template": "derived_relation_declaration",
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5768-CONT-DERIVED_RELATION_DECLARATION--has-contribution.md"
+  },
+  "has_endpoints.md": {
+    "template": "derived_relation_declaration",
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5769-CONT-DERIVED_RELATION_DECLARATION--has-endpoints.md"
+  },
+  "has_formal_spec.md": {
+    "template": "derived_relation_declaration",
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5770-CONT-DERIVED_RELATION_DECLARATION--has-formal-spec.md"
+  },
+  "has_instance.md": {
+    "template": "derived_relation_declaration",
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5771-CONT-DERIVED_RELATION_DECLARATION--has-instance.md"
+  },
+  "has_instantiation.md": {
+    "template": "derived_relation_declaration",
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5772-CONT-DERIVED_RELATION_DECLARATION--has-instantiation.md"
+  },
+  "has_narrower.md": {
+    "template": "derived_relation_declaration",
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5773-CONT-DERIVED_RELATION_DECLARATION--has-narrower.md"
+  },
+  "has_process_started_by.md": {
+    "template": "derived_relation_declaration",
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5774-CONT-DERIVED_RELATION_DECLARATION--has-process-started-by.md"
+  },
+  "has_property.md": {
+    "template": "derived_relation_declaration",
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5775-CONT-DERIVED_RELATION_DECLARATION--has-property.md"
+  },
+  "has_realization.md": {
+    "template": "relation_declaration",
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5776-CONT-RELATION_DECLARATION--has-realization.md"
+  },
+  "has_solution.md": {
+    "template": "derived_relation_declaration",
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5777-CONT-DERIVED_RELATION_DECLARATION--has-solution.md"
+  },
+  "has_ssot_carrier.md": {
+    "template": "derived_relation_declaration",
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5778-CONT-DERIVED_RELATION_DECLARATION--has-ssot-carrier.md"
+  },
+  "has_state_reader.md": {
+    "template": "derived_relation_declaration",
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5779-CONT-DERIVED_RELATION_DECLARATION--has-state-reader.md"
+  },
+  "has_state_writer.md": {
+    "template": "derived_relation_declaration",
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5780-CONT-DERIVED_RELATION_DECLARATION--has-state-writer.md"
+  },
+  "has_work_report.md": {
+    "template": "derived_relation_declaration",
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5781-CONT-DERIVED_RELATION_DECLARATION--has-work-report.md"
+  },
+  "imports.md": {
+    "template": "derived_relation_declaration",
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5782-CONT-DERIVED_RELATION_DECLARATION--imports.md"
+  },
+  "is_answered_by.md": {
+    "template": "derived_relation_declaration",
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5783-CONT-DERIVED_RELATION_DECLARATION--is-answered-by.md"
+  },
+  "is_applied_by.md": {
+    "template": "derived_relation_declaration",
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5784-CONT-DERIVED_RELATION_DECLARATION--is-applied-by.md"
+  },
+  "is_axis_value_for.md": {
+    "template": "derived_relation_declaration",
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5785-CONT-DERIVED_RELATION_DECLARATION--is-axis-value-for.md"
+  },
+  "is_blocked_by.md": {
+    "template": "relation_declaration",
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5786-CONT-RELATION_DECLARATION--is-blocked-by.md"
+  },
+  "is_child_of.md": {
+    "template": "relation_declaration",
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5787-CONT-RELATION_DECLARATION--is-child-of.md"
+  },
+  "is_constraint_for.md": {
+    "template": "relation_declaration",
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5788-CONT-RELATION_DECLARATION--is-constraint-for.md"
+  },
+  "is_contained_by.md": {
+    "template": "relation_declaration",
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5789-CONT-RELATION_DECLARATION--is-contained-by.md"
+  },
+  "is_derived_from.md": {
+    "template": "derived_relation_declaration",
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5790-CONT-DERIVED_RELATION_DECLARATION--is-derived-from.md"
+  },
+  "is_downstream_layer_for.md": {
+    "template": "derived_relation_declaration",
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5791-CONT-DERIVED_RELATION_DECLARATION--is-downstream-layer-for.md"
+  },
+  "is_imported_by.md": {
+    "template": "derived_relation_declaration",
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5792-CONT-DERIVED_RELATION_DECLARATION--is-imported-by.md"
+  },
+  "is_instance_of.md": {
+    "template": "relation_declaration",
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5793-CONT-RELATION_DECLARATION--is-instance-of.md"
+  },
+  "is_instantiation_of.md": {
+    "template": "relation_declaration",
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5794-CONT-RELATION_DECLARATION--is-instantiation-of.md"
+  },
+  "is_narrower_than.md": {
+    "template": "relation_declaration",
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5795-CONT-RELATION_DECLARATION--is-narrower-than.md"
+  },
+  "is_parent_of.md": {
+    "template": "derived_relation_declaration",
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5796-CONT-DERIVED_RELATION_DECLARATION--is-parent-of.md"
+  },
+  "is_property_of.md": {
+    "template": "relation_declaration",
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5797-CONT-RELATION_DECLARATION--is-property-of.md"
+  },
+  "is_realization_of.md": {
+    "template": "derived_relation_declaration",
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5798-CONT-DERIVED_RELATION_DECLARATION--is-realization-of.md"
+  },
+  "is_recursively_contained_by.md": {
+    "template": "derived_relation_declaration",
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5799-CONT-DERIVED_RELATION_DECLARATION--is-recursively-contained-by.md"
+  },
+  "is_replaced_by.md": {
+    "template": "derived_relation_declaration",
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5800-CONT-DERIVED_RELATION_DECLARATION--is-replaced-by.md"
+  },
+  "is_replacement_for.md": {
+    "template": "relation_declaration",
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5801-CONT-RELATION_DECLARATION--is-replacement-for.md"
+  },
+  "is_served_by.md": {
+    "template": "derived_relation_declaration",
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5802-CONT-DERIVED_RELATION_DECLARATION--is-served-by.md"
+  },
+  "is_sibling_of.md": {
+    "template": "derived_relation_declaration",
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5803-CONT-DERIVED_RELATION_DECLARATION--is-sibling-of.md"
+  },
+  "is_solution_for.md": {
+    "template": "relation_declaration",
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5804-CONT-RELATION_DECLARATION--is-solution-for.md"
+  },
+  "is_source_for.md": {
+    "template": "derived_relation_declaration",
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5805-CONT-DERIVED_RELATION_DECLARATION--is-source-for.md"
+  },
+  "is_upstream_layer_for.md": {
+    "template": "derived_relation_declaration",
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5806-CONT-DERIVED_RELATION_DECLARATION--is-upstream-layer-for.md"
+  },
+  "is_work_report_for.md": {
+    "template": "relation_declaration",
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5807-CONT-RELATION_DECLARATION--is-work-report-for.md"
+  },
+  "publishes_events_consumed_by.md": {
+    "template": "derived_relation_declaration",
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5808-CONT-DERIVED_RELATION_DECLARATION--publishes-events-consumed-by.md"
+  },
+  "reads_state_owned_by.md": {
+    "template": "derived_relation_declaration",
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5809-CONT-DERIVED_RELATION_DECLARATION--reads-state-owned-by.md"
+  },
+  "serves.md": {
+    "template": "relation_declaration",
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5810-CONT-RELATION_DECLARATION--serves.md"
+  },
+  "starts_process_of.md": {
+    "template": "derived_relation_declaration",
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5811-CONT-DERIVED_RELATION_DECLARATION--starts-process-of.md"
+  },
+  "writes_state_owned_by.md": {
+    "template": "derived_relation_declaration",
+    "carrier": "../../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MODEL_RELATIONS_AND_AXES_C234/_ONT/CONT/AN-S-5812-CONT-DERIVED_RELATION_DECLARATION--writes-state-owned-by.md"
+  }
+}

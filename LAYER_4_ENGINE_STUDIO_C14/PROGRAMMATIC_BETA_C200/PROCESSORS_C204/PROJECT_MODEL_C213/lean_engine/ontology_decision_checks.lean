@@ -43,7 +43,7 @@ private def parent_cases (containment : Relation) : List Case :=
    ⟨"Package cannot use containment for its Package parent", false, contained package.ref package.ref⟩,
    ⟨"Component cannot use containment to target a Package", false, contained component.ref package.ref⟩]
 
-private def spec_cases (lifecycle : LifecycleManifest) : List Case :=
+private def spec_cases (lifecycle : LifecycleDeclaration) : List Case :=
   let admits (from_status to_status : String) :=
     (find_lifecycle_transition lifecycle from_status to_status).isSome
   [⟨"Draft Specification can move to Ready", true, admits "draft" "ready"⟩,

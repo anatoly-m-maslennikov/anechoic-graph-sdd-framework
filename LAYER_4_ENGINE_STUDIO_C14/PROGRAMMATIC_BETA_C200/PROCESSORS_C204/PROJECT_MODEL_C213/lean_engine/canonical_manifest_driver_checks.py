@@ -112,8 +112,8 @@ def check_schedule(command, scratch, missing_source):
             assert retained == {independent, after}
             assert "environment already contains 'independent'" in rejected[conflict]
             assert not (scratch / paths[conflict].with_suffix(".olean")).exists()
-            assert "imports skipped Manifests" in rejected[consumer]
-            assert "imports skipped Manifests" in rejected[dependent]
+            assert "imports skipped Declarations" in rejected[consumer]
+            assert "imports skipped Declarations" in rejected[dependent]
             assert "import cycle" in rejected[first] and "import cycle" in rejected[second]
     assert "Type mismatch" in warnings.getvalue()
 
@@ -148,11 +148,11 @@ def check_discovery(scratch):
     ontology = scratch / LAYERS[2] / "_ONT" / "CONT"
     ontology.mkdir(parents=True)
 
-    def carrier(name, status, template="node_manifest"):
+    def carrier(name, status, template="node_declaration"):
         path = ontology / f"{name}.md"
         path.write_text(
             f"---\nContext:\n  Template: {template}\nState:\n  Status: {status}\n---\n"
-            f"\n## Summary\n\n{name}\n\n## Formal Manifest\n\n```lean\n"
+            f"\n## Summary\n\n{name}\n\n## Formal Declaration\n\n```lean\n"
             f"def {name} := true\n```\n"
         )
         return path
@@ -160,9 +160,9 @@ def check_discovery(scratch):
     active = carrier("new_node", "active")
     carrier("old_node", "archived")
     carrier("future_node", "ready")
-    carrier("new_relation", "active", "relation_manifest")
-    (blueprint / "manifest-evidence.json").write_text(json.dumps({
-        "missing.md": {"template": "node_manifest", "carrier": "missing.md"},
+    carrier("new_relation", "active", "relation_declaration")
+    (blueprint / "declaration-evidence.json").write_text(json.dumps({
+        "missing.md": {"template": "node_declaration", "carrier": "missing.md"},
     }))
     (blueprint / "inventory.json").write_text("[]")
     sources = scratch / "sources"

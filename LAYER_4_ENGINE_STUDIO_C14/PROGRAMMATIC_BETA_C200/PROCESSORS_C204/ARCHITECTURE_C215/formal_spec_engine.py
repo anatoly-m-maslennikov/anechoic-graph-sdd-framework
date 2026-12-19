@@ -2,19 +2,26 @@
 
 from collections import defaultdict, deque
 
-from PROJECT_STRUCTURE_C214.structure_engine import direct_endpoint_identities
+from PROJECT_STRUCTURE_C214.structure_engine import (
+    ENDPOINT_PACKAGE_TEMPLATES,
+    direct_endpoint_identities,
+    structure_template_id,
+)
 
 
 class RejectedSpec(ValueError):
     """The compiler or checker rejected an authored declaration."""
 
 
-def _admits_formal_spec(rules):
+def _admits_formal_spec(rules, separate_access):
     if len(rules) != 1:
         return False
     rule, = rules
     section_sets = [rule["sections"], *rule.get("section_alternatives", [])]
-    return any({"Formal Contract", "Formal Solution"} <= set(sections) for sections in section_sets)
+    required = {"Formal Contract", "Formal Solution"}
+    if separate_access:
+        required.add("Formal Access")
+    return any(required <= set(sections) for sections in section_sets)
 
 
 def compile_formal_specs(model, project, components, endpoints, declarations, check_endpoint, check_call):
@@ -22,7 +29,7 @@ def compile_formal_specs(model, project, components, endpoints, declarations, ch
     templates = defaultdict(list)
     for rule in model["templates"]:
         if rule["scope"] == "project":
-            templates[rule["id"]].append(rule)
+            templates[structure_template_id(rule["id"])].append(rule)
     active = defaultdict(list)
     for row in declarations:
         if row["status"] == "active":
@@ -42,37 +49,47 @@ def compile_formal_specs(model, project, components, endpoints, declarations, ch
     for identifier, endpoint in endpoints.items():
         matches = active.get(endpoint["source"], [])
         atom = matches[0] if len(matches) == 1 else None
-        template = atom.get("template") if atom is not None else None
-        rules = templates.get(template, []) if isinstance(template, str) else []
+        token = atom.get("template") if atom is not None else None
+        template = structure_template_id(token)
+        rules = templates.get(template, [])
+        separate_access = token == template
         endpoint_identity = {key: endpoint[key] for key in ("id", "owner", "name")}
         direct = None
-        if template == "component_manifest":
+        if template == "component_declaration":
             component = components.get(endpoint["owner"])
             identity = atom.get("identity")
             if isinstance(identity, dict) and component == {**identity, "source": atom["source"]}:
                 direct = [row for row, issue in direct_endpoint_identities(atom) if issue is None]
-        if template == "declared_package_manifest":
+        if template in ENDPOINT_PACKAGE_TEMPLATES:
             matched_identity = atom.get("identity") == endpoint_identity
         else:
             matched_identity = direct is not None and direct.count(endpoint_identity) == 1
-        if not _admits_formal_spec(rules) or endpoint["owner"] not in principals or not matched_identity:
+        if not _admits_formal_spec(rules, separate_access) or endpoint["owner"] not in principals or not matched_identity:
             warn(identifier, "Formal Spec source does not match its published Endpoint and Model")
             continue
         contract, solution = atom.get("formal_contract"), atom.get("formal_solution")
         if not all(isinstance(section, str) and section.strip() for section in (contract, solution)):
             warn(identifier, "Expected a Formal Contract and Formal Solution")
             continue
+        access = atom.get("formal_access")
+        if separate_access and (not isinstance(access, str) or not access.strip()):
+            warn(identifier, "Expected a Formal Access definition")
+            continue
+        if not separate_access and access is not None:
+            warn(identifier, "Use the Declaration template for a separate Formal Access section")
+            continue
+        scope = {} if direct is None else {"component_endpoints": [row["name"] for row in direct]}
+        if separate_access:
+            scope["access"] = access
         try:
-            if direct is None:
-                compiled = check_endpoint(endpoint, contract, solution)
-            else:
-                names = [row["name"] for row in direct]
-                compiled = check_endpoint(endpoint, contract, solution, component_endpoints=names)
+            compiled = check_endpoint(endpoint, contract, solution, **scope)
         except RejectedSpec as issue:
             warn(identifier, str(issue))
         else:
             checked[identifier] = {**compiled, "source": endpoint["source"],
                                    "formal_contract": contract, "formal_solution": solution}
+            if separate_access:
+                checked[identifier]["formal_access"] = access
 
     invalid = set()
     callers = {}

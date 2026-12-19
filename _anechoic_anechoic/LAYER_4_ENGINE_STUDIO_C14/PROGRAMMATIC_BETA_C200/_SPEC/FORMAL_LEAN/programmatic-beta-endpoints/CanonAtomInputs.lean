@@ -31,7 +31,7 @@ private def query (roles : List String) (fields : List (List String × String)) 
 def model : SqlStatement :=
   query project_config_atom_roles
     [(Atom.Header.Directive.«Project Config».viewpoint.ref.path, "viewpoint"),
-     body_section "Formal Manifest" "formal_manifest"]
+     body_section "Formal Declaration" "formal_manifest"]
 
 def structure_input : SqlStatement :=
   query [specification_atom_role] [body_section "Formal Identity" "formal_identity"]
@@ -39,6 +39,7 @@ def structure_input : SqlStatement :=
 def architecture : SqlStatement :=
   query [specification_atom_role]
     [body_section "Formal Identity" "formal_identity", body_section "Formal Endpoints" "formal_endpoints",
-     body_section "Formal Contract" "formal_contract", body_section "Formal Solution" "formal_solution"]
+     body_section "Formal Access" "formal_access", body_section "Formal Contract" "formal_contract",
+     body_section "Formal Solution" "formal_solution"]
 
 end Anechoic.CanonAtomInputs

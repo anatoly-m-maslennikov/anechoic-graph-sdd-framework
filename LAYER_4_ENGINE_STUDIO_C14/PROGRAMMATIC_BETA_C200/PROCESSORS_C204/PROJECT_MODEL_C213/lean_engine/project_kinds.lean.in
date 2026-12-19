@@ -1,10 +1,10 @@
-import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_RELATIONS_AND_AXES_C234.axis_manifest_authority_axis_manifest
-import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_RELATIONS_AND_AXES_C234.model_manifest_relation_declarations
-import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_manifest_node_declarations
-import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.REALIZATION_C231.model_manifest_package_model_address_manifest
-import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_manifest_property_declarations
-import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_RELATIONS_AND_AXES_C234.axis_manifest_obligatoriness_axis_manifest
-import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_RELATIONS_AND_AXES_C234.model_manifest_axis_declarations
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_RELATIONS_AND_AXES_C234.axis_declaration_authority_axis_declaration
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_RELATIONS_AND_AXES_C234.model_declaration_relation_declarations
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_declaration_node_declarations
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.REALIZATION_C231.model_declaration_package_model_address_declaration
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_declaration_property_declarations
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_RELATIONS_AND_AXES_C234.axis_declaration_obligatoriness_axis_declaration
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_RELATIONS_AND_AXES_C234.model_declaration_axis_declarations
 import anechoic_abstract_model
 
 namespace Anechoic.Model
@@ -17,7 +17,7 @@ namespace Anechoic.Model
 
 open Anechoic.RelationModel
 
-def node_manifest_validation : Validation .model Node where
+def node_declaration_validation : Validation .model Node where
   check := fun node =>
     Validation.require (!node.ref.name.trimAscii.isEmpty) "Node name must not be blank" <|>
     Validation.require (authority_values.contains node.authority) "Node Authority must be SSOT or Derived" <|>
@@ -27,20 +27,20 @@ def node_manifest_validation : Validation .model Node where
       "root Properties must be labels without a nested path" <|>
     Validation.require (decide node.properties.Nodup) "root Property names must be unique"
 
-def PropertyManifest.allows (property : PropertyManifest) (value : property.value.format)
+def PropertyDeclaration.allows (property : PropertyDeclaration) (value : property.value.format)
     (extensions : List (AllowedValue property) := []) : Prop :=
   property.value.allows value (extensions.map (·.value))
 
-def property_occurrence_validation (property : PropertyManifest) : Validation .real Nat :=
+def property_occurrence_validation (property : PropertyDeclaration) : Validation .real Nat :=
   cardinality_validation property.cardinality
 
-theorem PropertyManifest.owner_is_not_self (manifest : PropertyManifest) (owner : PropertyRef)
+theorem PropertyDeclaration.owner_is_not_self (manifest : PropertyDeclaration) (owner : PropertyRef)
     (bound : manifest.subject = .owned (.property owner)) : manifest.ref ≠ owner := by
   intro same
   have lengths := congrArg (fun ref : PropertyRef => ref.path.length) same
-  simp [PropertyManifest.ref, PropertyRef.child, bound] at lengths
+  simp [PropertyDeclaration.ref, PropertyRef.child, bound] at lengths
 
-def property_namespace (property : PropertyManifest) : Lean.Name :=
+def property_namespace (property : PropertyDeclaration) : Lean.Name :=
   match property.subject with
   | .global => `Anechoic.Model
   | .owned (.node node) => Lean.Name.str `Anechoic.Model node.name
@@ -64,7 +64,7 @@ private def named_property_occurrence_limit (bounds : Cardinality) : Option Stri
 def property_occurrence_bounds_validation : Validation .model Cardinality where
   check := fun bounds => property_cardinality_validation.check bounds <|> named_property_occurrence_limit bounds
 
-def property_values_validation (property : PropertyManifest)
+def property_values_validation (property : PropertyDeclaration)
     (extensions : List (AllowedValue property) := []) :
     Validation .real (List property.value.format) where
   check := fun values =>
@@ -74,7 +74,7 @@ def property_values_validation (property : PropertyManifest)
 def property_manifest_validation : Validation .model (List Lean.Name) where
   check := fun declarations =>
     if let some command := declarations.find? (fun kind => kind != `Lean.Parser.Command.definition) then
-      some (s!"{command} is not permitted in a Property Manifest. Only declare the Property here.")
+      some (s!"{command} is not permitted in a Property Declaration. Only declare the Property here.")
     else if declarations.length != 1 then
       some s!"expected exactly one Property definition, found {declarations.length}"
     else none
@@ -90,7 +90,7 @@ def named_property_validation (subject : PropertySubject) (name : String) (bound
   property_subject_validation.check subject <|> property_name_validation.check name <|>
   property_occurrence_bounds_validation.check bounds
 
-def property_declaration_validation : Validation .model PropertyManifest where
+def property_declaration_validation : Validation .model PropertyDeclaration where
   check := fun property =>
     named_property_validation property.base.owner property.base.name property.cardinality <|>
     Validation.require (match property.child_names with
@@ -104,11 +104,11 @@ def property_declaration_validation : Validation .model PropertyManifest where
     Validation.require (property.formula.isSome == (property.authority == "Derived"))
       "A Property must declare a formula exactly when its Authority is Derived"
 
-def allowed_value_validation {property : PropertyManifest} :
+def allowed_value_validation {property : PropertyDeclaration} :
     Validation .model (AllowedValue property) where
   check := fun _ => property_declaration_validation.check property
 
-def property_child_name_issue (properties : List PropertyManifest) : Option String := do
+def property_child_name_issue (properties : List PropertyDeclaration) : Option String := do
   for parent in properties do
     if let some (.closed_list names) := parent.child_names then
       if let some child := properties.find? (fun child =>
@@ -116,10 +116,10 @@ def property_child_name_issue (properties : List PropertyManifest) : Option Stri
         return s!"Property {parent.ref.path} refuses child {child.property.name}"
   none
 
-def AxisManifest.base (axis : AxisManifest) : Anechoic.AbstractModel.Axis :=
+def AxisDeclaration.base (axis : AxisDeclaration) : Anechoic.AbstractModel.Axis :=
   ⟨axis.name, axis.rule⟩
 
-def axis_manifest_validation : Validation .model AxisManifest where
+def axis_declaration_validation : Validation .model AxisDeclaration where
   check := fun axis =>
     Validation.require (!axis.base.name.trimAscii.isEmpty) "Axis name must not be blank" <|>
     Validation.require (axis_obligatoriness_values.contains axis.axes.obligatoriness)
@@ -131,7 +131,7 @@ def axis_manifest_validation : Validation .model AxisManifest where
         !paths.isEmpty && paths.all (fun path => !path.trimAscii.isEmpty) && decide paths.Nodup)
       "Axis applicability must list distinct nonblank paths"
 
-def axis_assignment_validation (axis : AxisManifest) :
+def axis_assignment_validation (axis : AxisDeclaration) :
     Validation .real (Option String) where
   check := fun assignment =>
     match assignment with
@@ -151,7 +151,7 @@ private def valid_relation_name (relation : Relation) : Bool :=
     | [] => false
     | first :: rest => letter first && rest.all (fun char => letter char || char.isDigit)
 
-def relation_manifest_validation : Validation .model Relation where
+def relation_declaration_validation : Validation .model Relation where
   check := fun relation =>
     let endpointKey (endpoint : Endpoint) : Endpoint :=
       { endpoint with allowed_types := endpoint.allowed_types.eraseDups.mergeSort }
@@ -181,10 +181,10 @@ namespace Anechoic.RelationModel
 
 open Anechoic.Model
 
-def counterpart_manifest_validation : Validation .model RelationCounterpart where
+def counterpart_declaration_validation : Validation .model RelationCounterpart where
   check := fun counterpart =>
-    relation_manifest_validation.check counterpart.source <|>
-    relation_manifest_validation.check counterpart.original <|>
+    relation_declaration_validation.check counterpart.source <|>
+    relation_declaration_validation.check counterpart.original <|>
     Validation.require (counterpart.source.name != counterpart.original.name)
       "Counterpart must have a distinct Relation name"
 

@@ -24,7 +24,7 @@ private def Case.describe (sample : Case) : Json :=
   Json.mkObj [
     ("case", toJson sample.name), ("entity", toJson sample.model.kind.name),
     ("target", toJson (if sample.input.isSome then "instance" else "model")),
-    ("generated_manifest", sample.declaration), ("input", toJson sample.input),
+    ("generated_declaration", sample.declaration), ("input", toJson sample.input),
     ("expected", toJson result), ("expected_detail", toJson detail)]
 
 private structure Selection where
@@ -48,7 +48,7 @@ private def seeded (seed salt : Nat) : Nat :=
 private def field (name : String) (values : Array Json := #[]) (children : Array Json := #[]) : Json :=
   .arr #[.str name, .arr values, .arr children]
 
-private def property (declaration : PropertyManifest) (values : Array Json) : Json :=
+private def property (declaration : PropertyDeclaration) (values : Array Json) : Json :=
   field declaration.property.name values
 
 private def change_values (rows : Array Json) (name : String) (values : Array Json) : Array Json :=
@@ -124,7 +124,7 @@ private def sample_input (selected : Selection) (seed : Nat) (generated : Array 
     ]
   let context := if selected.family == .spec then
       let tier : Int := if selected.kind == solution_template.ref || selected.kind == axiom_template.ref then 0 else 1
-      let viewpoint := if template_in_branch (some selected.kind) ⟨structure_manifest_parent.source⟩ then
+      let viewpoint := if template_in_branch (some selected.kind) ⟨structure_declaration_parent.source⟩ then
         "SWE" else "SPEC"
       context.push (field "Specification" #[] #[property Atom.Header.Directive.Specification.tier #[toJson tier],
           property Atom.Header.Directive.Specification.viewpoint #[.str viewpoint]])
@@ -146,7 +146,7 @@ private def basis (selected : Selection) : ModelEntity where
 private def describe_bounds (bounds : Cardinality) : Json :=
   Json.mkObj [("min", toJson bounds.minimum), ("max", toJson bounds.maximum)]
 
-private def describe_property (declaration : PropertyManifest) (format : Name)
+private def describe_property (declaration : PropertyDeclaration) (format : Name)
     (allowed_values : List Json) : Json :=
   Json.mkObj [
     ("path", toJson declaration.ref.path), ("scope", toJson (declaration.ref.node.map (·.name))),
@@ -165,7 +165,7 @@ private def cases (selected : Selection) (seed : Nat) : List Case := Id.run do
   let (decl, values, compiled, allowed, wrong_type) :=
     if seeded seed 59 % 2 == 0 then
       let number := seeded seed 71 % 10000
-      let decl : PropertyManifest := {
+      let decl : PropertyDeclaration := {
         property := ⟨name⟩
         subject := owner
         authority := "SSOT"
@@ -177,7 +177,7 @@ private def cases (selected : Selection) (seed : Nat) : List Case := Id.run do
       (decl, Array.replicate count allowed, compile_property_rule decl nat_value_codec, allowed, Json.str "invalid")
     else
       let word := s!"Value {seeded seed 71}"
-      let decl : PropertyManifest := {
+      let decl : PropertyDeclaration := {
         property := ⟨name⟩
         subject := owner
         authority := "SSOT"
@@ -194,15 +194,15 @@ private def cases (selected : Selection) (seed : Nat) : List Case := Id.run do
   let description := describe_property decl compiled.format [allowed]
   let test := fun title input expected =>
     (⟨label ++ ": " ++ title, model, description, input, expected⟩ : Case)
-  let malformed_cardinality : PropertyManifest := { decl with cardinality := ⟨2, some 1⟩ }
+  let malformed_cardinality : PropertyDeclaration := { decl with cardinality := ⟨2, some 1⟩ }
   -- The dependent codec is selected alongside the Property declaration above.
   let bad_bounds := { compiled with occurrences := malformed_cardinality.cardinality }
   let bad_values := { compiled with values := ⟨2, some 1⟩ }
-  let orphan : PropertyManifest := {
+  let orphan : PropertyDeclaration := {
     decl with subject := .owned (.property ⟨some selected.kind, ["Missing Parent"]⟩)
   }
   let invalid_authority := { compiled with authority := "Unknown" }
-  let conflicting_version : PropertyManifest := {
+  let conflicting_version : PropertyDeclaration := {
     Atom.Header.Revision.version with
     subject := .owned (.property ⟨some selected.kind, Atom.Header.revision.ref.path⟩)
     value := { format := Nat, cardinality := exactly 1, rule := some (.closed_list [0]) }
@@ -262,7 +262,7 @@ private def cases (selected : Selection) (seed : Nat) : List Case := Id.run do
     ⟨label ++ ": author Derived Property", derived_model, derived_description, some data,
       .invalid s!"Content.{name}: Derived Property cannot be authored"⟩
   ]
-  if selected.kind == task_template.ref || selected.kind == component_manifest_template.ref then
+  if selected.kind == task_template.ref || selected.kind == component_declaration_template.ref then
     let parent_id := s!"AN-T-{seed % 1000000 + 1000100}"
     let atom := field is_child_of.name #[.str parent_id]
     let component := field is_contained_by.name #[.str s!"C{seed % 20 + 1}"]
@@ -294,7 +294,7 @@ private def cases (selected : Selection) (seed : Nat) : List Case := Id.run do
       test "Tier format" (some invalid_tier) (.invalid "Header.Directive.Specification.Tier:"),
       test "Tier is required" (some absent_tier) (.invalid "Header.Directive.Specification.Tier:")
     ]
-  if selected.kind == axiom_template.ref || selected.kind == declared_package_manifest_template.ref then
+  if selected.kind == axiom_template.ref || selected.kind == declared_package_template.ref then
     let with_viewpoint := fun value : Json => under data ["Header", "Directive", "Specification"] (fun rows =>
       change_values rows Atom.Header.Directive.Specification.viewpoint.property.name #[value])
     generated := generated ++ [
@@ -346,7 +346,7 @@ private def cases (selected : Selection) (seed : Nat) : List Case := Id.run do
   return generated
 
 private def missing_templates : List Case :=
-  [(AtomFamily.spec, spec_atom_family.node_ref, "axiom"), (.spec, spec_atom_family.node_ref, "entry_manifest"),
+  [(AtomFamily.spec, spec_atom_family.node_ref, "axiom"), (.spec, spec_atom_family.node_ref, "entry_declaration"),
     (.ticket, ticket_atom_family.node_ref, "work_report"), (.project_config, project_config_atom_family.node_ref, "workflow")]
     |>.filterMap fun (family, kind, token) =>
       if atom_template_admitted family (some token) compiled_project_config_templates then none
