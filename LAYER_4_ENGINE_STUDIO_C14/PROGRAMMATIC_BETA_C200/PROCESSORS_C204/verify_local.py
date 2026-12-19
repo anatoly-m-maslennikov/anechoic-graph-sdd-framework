@@ -23,6 +23,12 @@ def _pin(text):
 def verify_local(model_source, snapshot, root, compiler):
     model = json.loads(model_source)
     rows = snapshot["declarations"]
+    required = snapshot.get("required_endpoints", None)
+    if "required_endpoints" in snapshot and (
+        not isinstance(required, list) or any(not isinstance(identifier, str) or not identifier
+                                               for identifier in required)
+    ):
+        raise ValueError("required_endpoints must be a list of Endpoint IDs")
     project, components, endpoints, structure_warnings = compile_structure(model, rows)
     principals = {component_id: identity["name"] for component_id, identity in components.items()}
     if project is not None:
@@ -39,6 +45,7 @@ def verify_local(model_source, snapshot, root, compiler):
     realization = check_spec_bind(
         root, snapshot["component_folders"], endpoints, snapshot["bindings"], specs,
         snapshot["exports"], compiler, principals,
+        required_endpoints=required,
     )
     structure = {"project": project, "components": components, "endpoints": endpoints}
     return {

@@ -108,12 +108,16 @@ def _sites(tree, unit, module):
             yield "call", statement, None if inside_nested else _call_target(statement.func, bindings)
 
 
-def check_spec_bind(source_root, component_folders, endpoints, bindings, specs, exports, compiler, principals):
+def check_spec_bind(source_root, component_folders, endpoints, bindings, specs, exports, compiler, principals,
+                    *, required_endpoints=None):
     """Return source coordinates and verdicts from actual captured sites and checked Contracts."""
     root = Path(source_root).resolve(strict=True)
     folders = [(_relative(path), component) for component, path in component_folders.items()]
     units = defaultdict(list)
     locations = Counter((item["path"], item["unit"]) for item in bindings)
+    binding_counts = Counter(item["endpoint_id"] for item in bindings)
+    required = sorted(endpoints if required_endpoints is None else set(required_endpoints))
+    bound = {}
     files = {}
     findings = []
 
@@ -122,6 +126,20 @@ def check_spec_bind(source_root, component_folders, endpoints, bindings, specs, 
             "endpoint_id": binding["endpoint_id"], "path": binding["path"], "unit": binding["unit"],
             "status": status, "reason": reason, **site,
         })
+
+    if not required:
+        record({"endpoint_id": None, "path": None, "unit": None}, "unverified",
+               "No Endpoints in the required realization scope", kind="binding")
+    for identifier in required:
+        if identifier not in endpoints:
+            reason = "Required Endpoint is missing from the published Structure"
+        elif not binding_counts[identifier]:
+            reason = "Required Endpoint has no source binding"
+        elif binding_counts[identifier] > 1:
+            reason = "Required Endpoint has multiple source bindings"
+        else:
+            continue
+        record({"endpoint_id": identifier, "path": None, "unit": None}, "unverified", reason, kind="binding")
 
     for binding in bindings:
         endpoint = endpoints.get(binding["endpoint_id"])
@@ -160,6 +178,8 @@ def check_spec_bind(source_root, component_folders, endpoints, bindings, specs, 
             if len(matches) != 1:
                 record(binding, "unverified", "Qualified Code Unit has multiple Endpoint bindings")
                 continue
+            if binding_counts[identifier] == 1 and identifier in required:
+                bound[identifier] = {key: binding[key] for key in ("path", "module", "unit", "sha256")}
             for kind, node, target in _sites(tree, unit, binding["module"]):
                 site = {"kind": kind, "line": node.lineno, "column": node.col_offset, "target": target}
                 if target is None:
@@ -182,4 +202,9 @@ def check_spec_bind(source_root, component_folders, endpoints, bindings, specs, 
                     record(binding, "violation", str(issue), **site)
                 else:
                     record(binding, "admitted", "Checked against the Endpoint Contract", **site)
-    return {"sources": {str(path): pin for path, (pin, _) in files.items()}, "findings": findings}
+    return {
+        "required_endpoints": required,
+        "bound_endpoints": bound,
+        "sources": {str(path): pin for path, (pin, _) in files.items()},
+        "findings": findings,
+    }

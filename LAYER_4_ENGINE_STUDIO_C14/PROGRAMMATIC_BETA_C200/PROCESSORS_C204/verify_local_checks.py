@@ -122,6 +122,37 @@ def negative_snapshot(original):
     return changed
 
 
+def check_binding_coverage(model, original, root, compiler):
+    def verify(bindings, **scope):
+        return verify_local(model, {**original, "bindings": bindings, **scope}, root, compiler)["realization"]
+
+    missing = verify([])
+    assert missing["bound_endpoints"] == {}, missing
+    assert [(row["endpoint_id"], row["status"], row["reason"]) for row in missing["findings"]] == [
+        (identifier, "unverified", "Required Endpoint has no source binding")
+        for identifier in ("EP11", "EP12", "EP13")
+    ], missing
+
+    provider = next(row for row in original["bindings"] if row["endpoint_id"] == "EP11")
+    isolated = verify([provider], required_endpoints=["EP11"])
+    assert isolated["required_endpoints"] == ["EP11"] and isolated["findings"] == [], isolated
+    assert isolated["bound_endpoints"]["EP11"]["sha256"] == provider["sha256"], isolated
+
+    duplicate = verify([provider, provider], required_endpoints=["EP11"])
+    assert duplicate["bound_endpoints"] == {}, duplicate
+    assert any(row["reason"] == "Required Endpoint has multiple source bindings"
+               for row in duplicate["findings"]), duplicate
+
+    for scope, diagnostic in (
+        (["EP99"], "Required Endpoint is missing from the published Structure"),
+        ([], "No Endpoints in the required realization scope"),
+    ):
+        receipt = verify([], required_endpoints=scope)
+        assert [(row["status"], row["reason"]) for row in receipt["findings"]] == [
+            ("unverified", diagnostic),
+        ], receipt
+
+
 def run_controls(model, destination, compiler):
     root = destination / "source"
     root.mkdir(parents=True)
@@ -129,6 +160,7 @@ def run_controls(model, destination, compiler):
     with (destination / "snapshot.json").open("x") as document:
         json.dump(original, document, indent=2)
     positive = verify_local(model, original, root, compiler)
+    assert set(positive["realization"]["bound_endpoints"]) == {"EP11", "EP12", "EP13"}
     negative = verify_local(model, negative_snapshot(original), root, compiler)
     check_realization(positive)
     assert set(negative["formal_specs"]) == {"EP13"}, negative["spec_warnings"]
@@ -154,10 +186,11 @@ def run_controls(model, destination, compiler):
     ]
 
     check_graph_mutations(compiler)
+    check_binding_coverage(model, original, root, compiler)
     for key, evidence in (("positive", positive), ("negative", negative), ("stale", stale_result)):
         with (destination / f"{key}.json").open("x") as report:
             report.write(json.dumps(evidence, indent=2) + "\n")
-    print("PASS local Solution graphs, provider and caller permissions, dynamic sites, stale binding, and dependent exclusion")
+    print("PASS local Solution graphs, provider and caller permissions, dynamic sites, binding coverage, and dependent exclusion")
 
 
 def main():

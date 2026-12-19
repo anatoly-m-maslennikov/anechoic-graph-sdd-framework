@@ -314,7 +314,10 @@ Check the Contract first for inputs, outcomes, and effects. Check the Solution f
    with the compiled Model JSON, local declaration and binding snapshot,
    staged source directory, receipt path, and Lean executable. The
    command writes the receipt before returning a distinct result for a
-   violation or an unverified site. The first local source resolver
+   violation or an unverified finding. Supply `required_endpoints` in
+   the snapshot to check a named local slice. By default the verifier
+   requires a unique source binding for each Endpoint in the published
+   Structure. The first local source resolver
    covers direct Python imports and calls in bound functions and methods.
    A supported non-basic Solution has a Lean conformance proof for its
    exact graph and Contract. The existing Draft builder proofs continue
