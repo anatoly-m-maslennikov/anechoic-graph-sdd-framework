@@ -46,18 +46,41 @@ private def settled_runtime : RuntimeState :=
   | .error (.internal_error .watcher_unavailable "trace") => true
   | _ => false
 
-#guard match _root_.stop_project live_registry live_runtime
+private def with_live_admission (check : RuntimeProjectAdmission.ProjectAdmission → Bool) : Bool :=
+  (_root_.admit_project admission_inputs {} "trace" ⟨"/project", startupInput.manifest⟩).toOption.any check
+
+#guard with_live_admission fun admission =>
+  let stop_loaders := fun request : RuntimeEndpoint.StopLoadersRequest =>
+    if request.project_folder == "/project" then .ok () else .error (.invalid_input "Wrong folder")
+  match _root_.stop_project admission live_registry live_runtime stop_loaders
     (fun scope => .stopped scope (some "watcher") settled_runtime) "trace" runtimeScope with
   | .ok stopped => stopped.scope == runtimeScope && stopped.registry.scopes.isEmpty
   | _ => false
 
-#guard match _root_.stop_project live_registry live_runtime
+#guard with_live_admission fun admission =>
+  let config := live_runtime.config.map fun boot => { boot with manifest := "reloaded-manifest" }
+  let reloaded := { live_runtime with config := config }
+  match _root_.stop_project admission live_registry reloaded (fun _ => .ok ())
+    (fun scope => .stopped scope (some "watcher") settled_runtime) "trace" runtimeScope with
+  | .ok stopped => stopped.registry.scopes.isEmpty
+  | _ => false
+
+#guard with_live_admission fun admission =>
+  match _root_.stop_project admission live_registry live_runtime (fun _ => .ok ())
     (fun scope => .stopped scope (some "other-watcher") settled_runtime) "trace" runtimeScope with
   | .error (.internal_error (.stop_outcome_unknown scope) "trace") => scope == runtimeScope
   | _ => false
 
-#guard match _root_.stop_project live_registry live_runtime (fun _ => .unknown) "trace"
-    { runtimeScope with instanceId := "foreign" } with
+#guard with_live_admission fun admission =>
+  match _root_.stop_project admission live_registry live_runtime
+    (fun _ => .error (.internal_error .stop_refused "loader-trace"))
+    (fun scope => .stopped scope (some "watcher") settled_runtime) "trace" runtimeScope with
+  | .error (.internal_error .stop_refused "loader-trace") => true
+  | _ => false
+
+#guard with_live_admission fun admission =>
+  match _root_.stop_project admission live_registry live_runtime (fun _ => .ok ())
+    (fun _ => .unknown) "trace" { runtimeScope with instanceId := "foreign" } with
   | .error (.invalid_input _) => true
   | _ => false
 

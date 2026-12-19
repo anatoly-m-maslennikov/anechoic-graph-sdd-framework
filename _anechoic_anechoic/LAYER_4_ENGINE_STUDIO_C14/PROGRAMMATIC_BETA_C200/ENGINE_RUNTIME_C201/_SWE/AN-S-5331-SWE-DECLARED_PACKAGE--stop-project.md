@@ -19,7 +19,8 @@ stop_project
 
 ## Purpose
 
-Release the Project binding after the serving owner confirms shutdown of that Runtime and its watcher.
+Stop the Project loaders. Release the Project binding after the serving
+owner confirms shutdown of that Runtime and its watcher.
 
 ## Formal Identity
 
@@ -51,8 +52,10 @@ def stop_project (binding : Api.IpcBinding) : RuntimeEndpoint.Contract access :=
 
 ```lean
 @[endpoint]
-def stop_project (registry : ServingRegistry) (state : RuntimeState)
+def stop_project (admission : RuntimeProjectAdmission.ProjectAdmission)
+    (registry : ServingRegistry) (state : RuntimeState)
+    (stop_loaders : RuntimeEndpoint.StopLoadersRequest → RuntimeEndpoint.Reply Unit)
     (stop : RuntimeScope → OwnerObservation) (trace : String)
     (scope : RuntimeScope) : RuntimeEndpoint.Reply StoppedProject :=
-  stop_owned_project registry state stop trace scope
+  stop_owned_project admission registry state stop_loaders stop trace scope
 ```

@@ -41,9 +41,11 @@ Map Programmatic Beta Studio from the compiled Model, Project Structure, and For
 
 1. Start one disposable local Project. Open or create its database and
    install the owner catalog. Use its committed Model or publish the shipped
-   Canonical Model and Templates when absent. Start the shared watcher and
-   C211. Record Project readiness after C217 commits the initial Atom
-   projection for that staging batch.
+   Canonical Model and Templates when absent. Start the shared watcher.
+   Call C203 to start C211 with the Project folder, ANECHOIC folder, and
+   Project prefix. Record Project readiness after C217 commits the initial
+   Atom projection for that staging batch. Then start and probe Backend,
+   followed by MCP.
 2. Use a Project with changed formal sections that trigger a Model build.
    Use the committed projection as input. Commit the Model and Templates
    with the applied hashes, refresh the Atom projection when the full

@@ -27,6 +27,21 @@ def typed_errors (Value : Type) : Api.TypedErrorOutput (Reply Value) where
 
 def access : Api.Access := {}
 
+structure StartLoadersRequest where
+  project_folder : String
+  anechoic_folder : String
+  project_prefix : String
+  deriving DecidableEq, Repr
+
+def StartLoadersRequest.valid (request : StartLoadersRequest) : Bool :=
+  !request.project_folder.trimAscii.isEmpty && !request.project_prefix.trimAscii.isEmpty &&
+    request.anechoic_folder != "." && request.anechoic_folder != ".." &&
+    (request.anechoic_folder.startsWith "." || request.anechoic_folder.startsWith "_") &&
+    !request.anechoic_folder.contains '/' && !request.anechoic_folder.contains '\\'
+
+structure StopLoadersRequest where
+  project_folder : String
+
 inductive OwnerEffect where
   | bind_project
   | start_project

@@ -34,9 +34,11 @@ import C204
 import ServingOwnership
 import C211
 import C217
+import RuntimeEndpoint
 
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 open Anechoic.Foreground (PipelineReply ProjectDatabase)
+open Anechoic.Programmatic.RuntimeEndpoint (StartLoadersRequest)
 open Anechoic.SchemaInstallation (PrepareRequest InstalledSchema)
 open Anechoic.BootstrapModel (StartupBasis)
 open Anechoic.AnechoicLoad (StagingCommit)
@@ -47,6 +49,8 @@ structure c201_enabled_project_database where
   project_root : String
   database_path : String
   existing_database_at_path : Except String Bool
+  anechoic_folder : String
+  project_prefix : String
 
 inductive c201_startup_step where
   | read_startup_file (input : RuntimeStartupRead)
@@ -55,7 +59,8 @@ inductive c201_startup_step where
   | open_all_project_databases (calls : List (String × List RuntimeDatabaseStart))
   | install_project_schema (project_root : String) (database_path : String) (objects : List DataObject)
   | ensure_project_basis (project_root : String) (database_path : String)
-  | start_watcher_and_anechoic_loader (project_root : String)
+  | start_watcher (project_root : String)
+  | start_loaders (request : StartLoadersRequest)
   | await_foreground_staging_commit (project_root : String)
   | publish_initial_atoms_and_record_project_readiness (project_root : String)
   deriving DecidableEq, Repr
@@ -79,7 +84,9 @@ private def plan_project_bootstrap (databases : List c201_enabled_project_databa
   databases.flatMap (fun project =>
     [.install_project_schema project.project_root project.database_path stageOneStartupCatalog,
      .ensure_project_basis project.project_root project.database_path]) ++
-  databases.map (fun project => .start_watcher_and_anechoic_loader project.project_root)
+  databases.flatMap (fun project =>
+    [.start_watcher project.project_root,
+     .start_loaders ⟨project.project_root, project.anechoic_folder, project.project_prefix⟩])
 
 private def plan_foreground_publication
     (databases : List c201_enabled_project_database) : List c201_startup_step :=
@@ -93,9 +100,9 @@ def enabled_project_startup_steps (settings : GlobalProjectSettings) (databases 
   let openings ← plan_database_openings settings databases
   pure (reads ++ [.start_service .dbServer, .await_service_health .dbServer,
     .open_all_project_databases openings] ++
-    plan_project_bootstrap databases ++
+    plan_project_bootstrap databases ++ plan_foreground_publication databases ++
     [.start_service .apiBackend, .await_service_health .apiBackend,
-     .start_service .mcp, .await_service_health .mcp] ++ plan_foreground_publication databases)
+     .start_service .mcp, .await_service_health .mcp])
 
 def run_startup_steps (steps : List c201_startup_step)
     (perform : c201_startup_step → Except String Unit) : Except String Unit :=
@@ -167,7 +174,8 @@ example :
 
 example :
     (enabled_project_startup_steps ⟨["/a", "/b"]⟩
-      [⟨"/a", "/a/data.db", .ok true⟩, ⟨"/b", "/b/data.db", .ok false⟩]).toOption =
+      [⟨"/a", "/a/data.db", .ok true, ".anechoic", "AA"⟩,
+       ⟨"/b", "/b/data.db", .ok false, "_anechoic_b", "BB"⟩]).toOption =
       some [.read_startup_file .globalSettings, .read_startup_file (.projectManifestIdentity "/a"),
         .read_startup_file (.projectManifestIdentity "/b"),
         .start_service .dbServer, .await_service_health .dbServer, .open_all_project_databases
@@ -176,16 +184,16 @@ example :
         .ensure_project_basis "/a" "/a/data.db",
         .install_project_schema "/b" "/b/data.db" stageOneStartupCatalog,
         .ensure_project_basis "/b" "/b/data.db",
-        .start_watcher_and_anechoic_loader "/a", .start_watcher_and_anechoic_loader "/b",
+        .start_watcher "/a", .start_loaders ⟨"/a", ".anechoic", "AA"⟩,
+        .start_watcher "/b", .start_loaders ⟨"/b", "_anechoic_b", "BB"⟩,
+        .await_foreground_staging_commit "/a", .publish_initial_atoms_and_record_project_readiness "/a",
+        .await_foreground_staging_commit "/b", .publish_initial_atoms_and_record_project_readiness "/b",
         .start_service .apiBackend, .await_service_health .apiBackend,
-        .start_service .mcp, .await_service_health .mcp, .await_foreground_staging_commit "/a",
-        .publish_initial_atoms_and_record_project_readiness "/a",
-        .await_foreground_staging_commit "/b",
-        .publish_initial_atoms_and_record_project_readiness "/b"] := by decide
+        .start_service .mcp, .await_service_health .mcp] := by decide
 
 example :
-    (enabled_project_startup_steps ⟨["/a", "/b"]⟩ [⟨"/a", "/a/data.db", .ok true⟩]).toOption = none ∧
-    (enabled_project_startup_steps ⟨["/a"]⟩ [⟨"/a", "/a/data.db", .error "Path check failed"⟩]).toOption =
+    (enabled_project_startup_steps ⟨["/a", "/b"]⟩ [⟨"/a", "/a/data.db", .ok true, ".anechoic", "AA"⟩]).toOption = none ∧
+    (enabled_project_startup_steps ⟨["/a"]⟩ [⟨"/a", "/a/data.db", .error "Path check failed", ".anechoic", "AA"⟩]).toOption =
       none := by decide
 
 example :

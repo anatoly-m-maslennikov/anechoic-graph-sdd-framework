@@ -1,8 +1,9 @@
-import RuntimeEndpoint
+import RuntimeProjectAdmission
 
 namespace Anechoic.Programmatic.RuntimeStop
 
 open FormalSpec RuntimeEndpoint
+open RuntimeProjectAdmission (ProjectAdmission)
 
 /-- Only the serving process owner can observe settlement for the requested Runtime. -/
 inductive OwnerObservation where
@@ -26,13 +27,17 @@ def contract (binding : Api.IpcBinding) : RuntimeEndpoint.Contract where
   owner_effect := .stop_owned_project
 
 def solution_type (contract : RuntimeEndpoint.Contract) : Type :=
-  ServingRegistry → RuntimeState → (RuntimeScope → OwnerObservation) → String →
+  ProjectAdmission → ServingRegistry → RuntimeState →
+    (StopLoadersRequest → Reply Unit) → (RuntimeScope → OwnerObservation) → String →
     contract.input.parameters → contract.output
 
-def stop_owned_project (registry : ServingRegistry) (state : RuntimeState)
-    (stop : RuntimeScope → OwnerObservation) (trace : String) (scope : RuntimeScope) : Reply StoppedProject := do
-  if !ownsServingProject registry scope || state.config.map BootInput.scope != some scope then
+def stop_owned_project (admission : ProjectAdmission) (registry : ServingRegistry) (state : RuntimeState)
+    (stop_loaders : StopLoadersRequest → Reply Unit) (stop : RuntimeScope → OwnerObservation) (trace : String) (scope : RuntimeScope) : Reply StoppedProject := do
+  if !ownsServingProject registry scope || admission.project.boot.scope != scope ||
+      state.config.map BootInput.scope != some scope then
     throw (.invalid_input "Invalid Project stop scope")
+  if state.watcher.isSome then
+    stop_loaders ⟨admission.project.root⟩
   let unknown := CallError.internal_error (.stop_outcome_unknown scope) trace
   match stop scope with
   | .refused => throw (.internal_error .stop_refused trace)

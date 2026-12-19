@@ -59,14 +59,20 @@ An existing host can run any of these invocations in process.
 
 Engine Runtime is the startup entry point. It reads global settings and
 the enabled Project Manifest identities before starting and probing the
-DB Server. After launching the Project watchers and ANECHOIC Loaders,
-it starts and probes Backend, then MCP. Backend uses `GET /health`.
+DB Server. After opening the databases and preparing each Project basis,
+Runtime starts one watcher per Project. It calls C203 `start_loaders`
+with the Project folder, ANECHOIC folder, and Project prefix. Stage 1
+starts the ANECHOIC Loader on that watcher. After C217 confirms each
+enabled Project's initial projection, Runtime starts and probes Backend,
+then MCP. Backend uses `GET /health`.
 The DB Server and MCP expose private `health` Endpoints to Engine Runtime.
 These probes report service readiness without Project input.
 
 Engine Runtime starts a replacement when an owned service exits
 unexpectedly. A health check failure reports unavailability. A
-requested stop ends supervision. A missing reply after a dispatched
+requested stop ends supervision. A requested Project stop calls C203 `stop_loaders` for the admitted folder
+before stopping the owned watcher and releasing the Project binding.
+A missing reply after a dispatched
 write leaves its outcome unknown. A later attempt requires a
 separate request.
 

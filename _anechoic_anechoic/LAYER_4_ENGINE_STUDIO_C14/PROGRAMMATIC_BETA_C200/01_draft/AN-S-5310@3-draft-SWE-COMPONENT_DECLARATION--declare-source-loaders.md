@@ -28,6 +28,7 @@ import BetaComponentIdentity
 import RuntimeEndpoint
 
 open Anechoic.Programmatic FormalSpec FormalSpec.Api
+open Anechoic.Programmatic.RuntimeEndpoint (StartLoadersRequest StopLoadersRequest)
 
 def componentIdentity : AuthoredComponentIdentity where
   component_id := "C203"
@@ -36,20 +37,6 @@ def componentIdentity : AuthoredComponentIdentity where
   ordered := true
   layer := some 2
   viewpoint_whitelist := ["SWE"]
-structure StartLoadersRequest where
-  project_folder : String
-  anechoic_folder : String
-  project_prefix : String
-
-def StartLoadersRequest.valid (request : StartLoadersRequest) : Bool :=
-  !request.project_folder.trimAscii.isEmpty && !request.project_prefix.trimAscii.isEmpty &&
-    request.anechoic_folder != "." && request.anechoic_folder != ".." &&
-    (request.anechoic_folder.startsWith "." || request.anechoic_folder.startsWith "_") &&
-    !request.anechoic_folder.contains '/' && !request.anechoic_folder.contains '\\'
-
-structure StopLoadersRequest where
-  project_folder : String
-
 def direct_endpoints : List (String × String) :=
   [("EP38", "start_loaders"), ("EP39", "stop_loaders")]
 ```
