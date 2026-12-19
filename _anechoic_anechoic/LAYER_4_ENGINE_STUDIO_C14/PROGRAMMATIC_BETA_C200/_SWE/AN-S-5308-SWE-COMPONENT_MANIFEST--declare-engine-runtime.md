@@ -1,0 +1,237 @@
+---
+atom_family: SPEC
+atom_id: AN-S-5308
+container:
+  component: C200
+tier: 1
+context:
+  template: component_manifest
+  viewpoint: SWE
+state:
+  status: active
+  version: 2
+  updated_at: '2026-12-19T11:44:07Z'
+---
+
+## Summary
+
+Declare Engine Runtime
+
+## Purpose
+
+Keep enabled Projects and their shared services running.
+
+## Formal Identity
+
+```lean
+import BetaComponentIdentity
+
+open Anechoic.Programmatic
+
+def componentIdentity : AuthoredComponentIdentity where
+  component_id := "C201"
+  parent := "C200"
+  name := "Engine Runtime"
+  ordered := true
+  layer := some 1
+  viewpoint_whitelist := ["SWE"]
+```
+
+## Formal Contract
+
+```lean
+import C200
+import Manifest
+import ErrorPolicy
+import EndpointAdmission
+import RuntimeSupervision
+
+open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
+
+def supervised_services (service : Component) : Bool := runtimeServiceStartup.contains service
+def access := (manifest .engineRuntime).contract.access
+def db_adapter_access : List Access := [.dbRead, .dbWrite, .dbProvision]
+def file_adapter_access : List Access := [.fileRead, .fileFind]
+
+def component_api := activeComponentInventory .engineRuntime
+
+abbrev c201_start_input := Unit
+
+inductive c201_database_outcome where
+  | opened_existing | created_and_opened
+
+inductive c201_startup_outcome where
+  | shared_services_ready
+  | project_ready (database : c201_database_outcome) (publication : ForegroundReceipt)
+  | failed (project : Option String) (error : SharedFailure)
+
+def service_restart := restartsRuntimeChild
+```
+
+## Formal Solution
+
+```lean
+import c201_contract
+import C204
+import ServingOwnership
+import C211
+import C217
+
+open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
+open Anechoic.Foreground (PipelineReply ProjectDatabase)
+open Anechoic.SchemaInstallation (PrepareRequest InstalledSchema)
+open Anechoic.BootstrapModel (StartupBasis)
+open Anechoic.AnechoicLoad (StagingCommit)
+open Anechoic.AtomPublication (ProjectionCommit)
+
+
+structure c201_enabled_project_database where
+  project_root : String
+  database_path : String
+  existing_database_at_path : Except String Bool
+
+inductive c201_startup_step where
+  | read_startup_file (input : RuntimeStartupRead)
+  | start_service (service : Component)
+  | await_service_health (service : Component)
+  | open_all_project_databases (calls : List (String × List RuntimeDatabaseStart))
+  | install_project_schema (project_root : String) (database_path : String) (objects : List DataObject)
+  | ensure_project_basis (project_root : String) (database_path : String)
+  | start_watcher_and_anechoic_loader (project_root : String)
+  | await_foreground_staging_commit (project_root : String)
+  | publish_initial_atoms_and_record_project_readiness (project_root : String)
+  deriving DecidableEq, Repr
+
+def db_adapter_calls : List Contract := [provision_database, open_read, read_sql, open_write, write_sql]
+def file_adapter_calls : List Contract := [open_file_read, read_file, find_files]
+def loader_calls : List Contract := [load_anechoic]
+def builder_calls : List Contract :=
+  [build_model, endpointContract compileStructure, endpointContract publishToBeGraph]
+
+private def plan_database_openings (settings : GlobalProjectSettings)
+    (databases : List c201_enabled_project_database) :
+    Except String (List (String × List RuntimeDatabaseStart)) := do
+  if databases.map c201_enabled_project_database.project_root != startupProjectRoots settings then
+    throw "Startup database list must match the enabled Projects"
+  databases.mapM fun project => do
+    let operations ← runtimeDatabaseStartup project.database_path project.existing_database_at_path
+    pure (project.project_root, operations)
+
+private def plan_project_bootstrap (databases : List c201_enabled_project_database) : List c201_startup_step :=
+  databases.flatMap (fun project =>
+    [.install_project_schema project.project_root project.database_path stageOneStartupCatalog,
+     .ensure_project_basis project.project_root project.database_path]) ++
+  databases.map (fun project => .start_watcher_and_anechoic_loader project.project_root)
+
+private def plan_foreground_publication
+    (databases : List c201_enabled_project_database) : List c201_startup_step :=
+  databases.flatMap fun project =>
+    [.await_foreground_staging_commit project.project_root,
+     .publish_initial_atoms_and_record_project_readiness project.project_root]
+
+def enabled_project_startup_steps (settings : GlobalProjectSettings) (databases : List c201_enabled_project_database) :
+    Except String (List c201_startup_step) := do
+  let reads := (runtimeStartupReads settings).map c201_startup_step.read_startup_file
+  let openings ← plan_database_openings settings databases
+  pure (reads ++ [.start_service .dbServer, .await_service_health .dbServer,
+    .open_all_project_databases openings] ++
+    plan_project_bootstrap databases ++
+    [.start_service .apiBackend, .await_service_health .apiBackend,
+     .start_service .mcp, .await_service_health .mcp] ++ plan_foreground_publication databases)
+
+def run_startup_steps (steps : List c201_startup_step)
+    (perform : c201_startup_step → Except String Unit) : Except String Unit :=
+  steps.forM perform
+
+def start_watcher_after_basis (registry : ServingRegistry) (installed : InstalledFramework) (boot : BootInput)
+    (state : RuntimeState) (database : ProjectDatabase) (schema_request : PrepareRequest)
+    (schema_reply : PipelineReply InstalledSchema) (basis_reply : PipelineReply StartupBasis)
+    (watcher_id : String) : Option RuntimeState := do
+  let schema ← schema_reply.result.toOption
+  let basis ← basis_reply.result.toOption
+  if !validBoot installed boot || state.stage != .databaseOpen || state.config != some boot || !state.databaseOpening.any (verifiesOpening boot.openingCall) ||
+    database.scope != boot.scope || schema_request.scope != boot.scope ||
+    schema.request != schema_request || schema_request.schema_version != installed.schemaVersion ||
+    !acceptsStageOneSchema schema.objects || schema.database_commit.connection != database.writer ||
+    basis.scope != boot.scope || basis.schema_commit.connection != schema.database_commit.connection ||
+    basis.schema_commit.transaction_id != schema.database_commit.transaction_id ||
+    basis.schema_commit.commit_id != schema.database_commit.commit_id then none
+  else
+    let ready := { state with
+      stage := .schemaReady
+      startupModel := some basis.model_pin
+      startupStructure := basis.structure_basis }
+    startOwnedWatcher registry installed boot ready watcher_id
+
+structure c201_committed_foreground where
+  private mk ::
+  dispatch_state : RuntimeState
+  staged : StagingCommit
+
+def settle_project_foreground_staging (state : RuntimeState) (batch : LoaderBatch)
+    (assigned : LoaderIssueTable) (response : PipelineReply StagingCommit) : Option c201_committed_foreground := do
+  if batch.phase != .foreground then none
+  else
+    let committed ← response.result.toOption
+    let staged_state ← settleAnechoicLoad state batch assigned committed.batch_commit
+    some ⟨staged_state, committed⟩
+
+def record_project_ready_from_atom_commit (state : RuntimeState) (foreground : c201_committed_foreground)
+    (request : AtomProjectionRequest) (response : PipelineReply ProjectionCommit) :
+    Option RuntimeState := do
+  let committed ← response.result.toOption
+  if committed.database_commit.connection != foreground.staged.database_commit.connection ||
+      committed.objects != atomPublicationCatalog then none
+  else
+    let ready ← foregroundPublication foreground.dispatch_state foreground.staged.batch_commit.receipt
+      request committed.publication
+    commitForeground state ready
+
+def settle_scheduled_atom_projection (state : RuntimeState) (request : AtomProjectionRequest)
+    (response : PipelineReply ProjectionCommit) : Option RuntimeState :=
+  let settlement := match response.result with
+    | .ok committed => .committed committed.publication
+    | .error _ => if response.is_unknown then .unknown else .failed
+  settleAtomProjection state request settlement
+
+example :
+    db_adapter_calls.all (fun call =>
+      (adapterAction call.owner call.name).any db_adapter_access.contains) &&
+    file_adapter_calls.all (fun call =>
+      (adapterAction call.owner call.name).any file_adapter_access.contains) &&
+    component_api.component.direct.any (fun endpoint =>
+      endpoint.name == project_readiness.name &&
+      endpoint.callers.contains (.component .apiBackend) &&
+      access endpoint.work) = true := by decide
+
+example :
+    (enabled_project_startup_steps ⟨["/a", "/b"]⟩
+      [⟨"/a", "/a/data.db", .ok true⟩, ⟨"/b", "/b/data.db", .ok false⟩]).toOption =
+      some [.read_startup_file .globalSettings, .read_startup_file (.projectManifestIdentity "/a"),
+        .read_startup_file (.projectManifestIdentity "/b"),
+        .start_service .dbServer, .await_service_health .dbServer, .open_all_project_databases
+          [("/a", [.openAt "/a/data.db"]), ("/b", [.createAt "/b/data.db", .openAt "/b/data.db"])],
+        .install_project_schema "/a" "/a/data.db" stageOneStartupCatalog,
+        .ensure_project_basis "/a" "/a/data.db",
+        .install_project_schema "/b" "/b/data.db" stageOneStartupCatalog,
+        .ensure_project_basis "/b" "/b/data.db",
+        .start_watcher_and_anechoic_loader "/a", .start_watcher_and_anechoic_loader "/b",
+        .start_service .apiBackend, .await_service_health .apiBackend,
+        .start_service .mcp, .await_service_health .mcp, .await_foreground_staging_commit "/a",
+        .publish_initial_atoms_and_record_project_readiness "/a",
+        .await_foreground_staging_commit "/b",
+        .publish_initial_atoms_and_record_project_readiness "/b"] := by decide
+
+example :
+    (enabled_project_startup_steps ⟨["/a", "/b"]⟩ [⟨"/a", "/a/data.db", .ok true⟩]).toOption = none ∧
+    (enabled_project_startup_steps ⟨["/a"]⟩ [⟨"/a", "/a/data.db", .error "Path check failed"⟩]).toOption =
+      none := by decide
+
+example :
+    run_startup_steps [.start_service .apiBackend, .await_service_health .apiBackend,
+      .start_service .mcp, .await_service_health .mcp]
+      (fun step => match step with
+        | .await_service_health .apiBackend => .error "Backend health failed"
+        | .start_service .mcp => .error "MCP must not start"
+        | _ => .ok ()) = .error "Backend health failed" := rfl
+```

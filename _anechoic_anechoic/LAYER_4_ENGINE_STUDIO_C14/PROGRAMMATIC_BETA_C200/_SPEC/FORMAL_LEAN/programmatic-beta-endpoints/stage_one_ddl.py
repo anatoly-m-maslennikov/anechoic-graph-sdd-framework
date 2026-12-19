@@ -6,6 +6,9 @@ import re
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "policy-library"))
+from beta_atoms import atoms
+
 STAGE_ONE_OWNERS = {
     "anechoic_loader": ("anechoicLoader", {211}),
     "atom_processor": ("atomProcessor", {217}),
@@ -15,8 +18,9 @@ STAGE_ONE_OWNERS = {
 
 def definitions(project: Path, *, projection: bool = False) -> list[tuple[str, str, bool, str]]:
     rows = {}
+    selected = atoms(project)
     for template in ("TABLE", "VIEW"):
-        for path in sorted(project.rglob(f"*-SPEC-{template}_DDL--*.md")):
+        for path in (path for path in selected if path.match(f"*-{template}_DDL--*.md")):
             prefix, sep, body = path.read_text(encoding="utf-8").partition("\n## Formal DDL\n")
             component = re.search(r"^container:\n  component: C(\d+)$", prefix, re.MULTILINE)
             if not component:

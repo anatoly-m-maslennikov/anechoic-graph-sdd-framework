@@ -1,10 +1,10 @@
-"""Read Programmatic Beta Behavior Trait sources from their Draft Atoms."""
-from pathlib import Path
+"""Read Programmatic Beta Behavior Traits from the selected source Atoms."""
 import re
 
+from beta_atoms import STUDIO, atoms
 
-DRAFTS = Path(__file__).resolve().parents[3] / "01_draft"
-FILENAME = re.compile(r".+-SPEC-BEHAVIOR_TRAIT--([a-z0-9]+(?:-[a-z0-9]+)*)\.md")
+
+FILENAME = re.compile(r".+-(?:SPEC|SWE)-BEHAVIOR_TRAIT--([a-z0-9]+(?:-[a-z0-9]+)*)\.md")
 
 
 def rule_claim_source(atom, body):
@@ -28,11 +28,14 @@ def rule_claim_source(atom, body):
     raise ValueError(f"{atom}: expected Formal Claim or prose Details")
 
 
-def trait_sources(slug=None):
+def trait_sources(slug=None, *, drafts=None):
     pattern = slug if slug is not None else "*"
     sources = {}
     names = set()
-    for atom in sorted(DRAFTS.glob(f"*-SPEC-BEHAVIOR_TRAIT--{pattern}.md")):
+    candidates = sorted(drafts.glob("*.md")) if drafts is not None else atoms(STUDIO)
+    for atom in candidates:
+        if not atom.match(f"*-BEHAVIOR_TRAIT--{pattern}.md"):
+            continue
         match = FILENAME.fullmatch(atom.name)
         if match is None:
             raise ValueError(f"{atom}: expected a Lean-compatible Trait slug")
@@ -42,8 +45,8 @@ def trait_sources(slug=None):
         names.add(module)
         body = atom.read_text()
         _, header, claim_body = body.split("---\n", 2)
-        if not {"  component: C200", "  template: behavior_trait", "  status: draft"} <= set(header.splitlines()):
-            raise ValueError(f"{atom}: expected a C200 Behavior Trait Draft")
+        if not {"  component: C200", "  template: behavior_trait"} <= set(header.splitlines()):
+            raise ValueError(f"{atom}: expected a C200 Behavior Trait")
         code = rule_claim_source(atom, claim_body)
         if code is not None:
             sources[module] = code

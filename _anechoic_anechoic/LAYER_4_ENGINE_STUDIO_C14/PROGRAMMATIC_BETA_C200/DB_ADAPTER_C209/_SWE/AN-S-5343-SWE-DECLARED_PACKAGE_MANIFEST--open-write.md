@@ -1,0 +1,49 @@
+---
+atom_family: SPEC
+atom_id: AN-S-5343
+container:
+  component: C209
+tier: 2
+context:
+  template: declared_package_manifest
+  viewpoint: SWE
+state:
+  status: active
+  version: 2
+  updated_at: '2026-12-19T11:44:07Z'
+---
+
+## Summary
+
+open_write
+
+## Purpose
+
+Give an admitted DB client a read/write handle.
+
+## Formal Identity
+
+```lean
+import C209
+
+open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
+open Anechoic.LocalDatabase Anechoic.DbAdapter.Solution
+
+def entryIdentity : EntryIdentity := ⟨.dbAdapter, "open_write", .endpoint⟩
+```
+
+## Formal Contract
+
+```lean
+def entryContract (binding : Anechoic.LocalDatabase.LocalBinding) :=
+  Anechoic.DbAdapter.open_write binding
+```
+
+## Formal Solution
+
+```lean
+@[endpoint]
+def open_write (exchange : Exchange) (server : ServerCalls) (database : DatabasePath) :
+    DatabaseReply (Connection .rw) :=
+  open_on_server exchange server .rw database
+```

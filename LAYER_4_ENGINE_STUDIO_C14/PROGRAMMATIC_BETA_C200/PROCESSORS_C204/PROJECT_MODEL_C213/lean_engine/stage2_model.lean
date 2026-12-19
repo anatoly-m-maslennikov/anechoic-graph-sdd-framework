@@ -93,6 +93,9 @@ def structure_templates : List Template :=
   [{ component with section_alternatives := [component.sections ++ [FormalSpecSection.solution.heading]] },
    atom_template_at .project project_manifest_template component.sections project_manifest_template_parent,
    package,
+   atom_template_at .project import_manifest_template
+     ["Purpose", "Formal Identity", FormalSpecSection.contract.heading,
+       FormalSpecSection.solution.heading] import_manifest_template_parent,
    schema schema_manifest_template "Formal Schema" schema_manifest_template_parent,
    schema table_ddl_template "Formal DDL" table_ddl_template_parent,
    schema view_ddl_template "Formal DDL" view_ddl_template_parent,

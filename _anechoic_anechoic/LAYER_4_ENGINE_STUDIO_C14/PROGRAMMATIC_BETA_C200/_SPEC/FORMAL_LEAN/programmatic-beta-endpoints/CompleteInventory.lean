@@ -24,7 +24,8 @@ structure AuthoredEndpointManifest where
   carrier_owner : String
   entry : EntryIdentity
 
-def checkAuthoredEndpointManifests (manifests : List AuthoredEndpointManifest) : Except String Unit := do
+def checkAuthoredEndpointManifests (manifests : List AuthoredEndpointManifest)
+    (complete : Bool := true) : Except String Unit := do
   let carriers := manifests.map (·.source)
   unless carriers == carriers.eraseDups do
     throw "A Declared Package must name exactly one Endpoint"
@@ -39,7 +40,7 @@ def checkAuthoredEndpointManifests (manifests : List AuthoredEndpointManifest) :
     if seen.contains entry then
       throw s!"{manifest.source}: duplicate Declared Package Manifest for {reprStr entry}"
     seen := entry :: seen
-  if let some missing := expected.find? (fun entry => !seen.contains entry) then
+  if let some missing := expected.find? (fun entry => complete && !seen.contains entry) then
     throw s!"Missing Declared Package Manifest for {reprStr missing}"
 
 structure SpecInventory where

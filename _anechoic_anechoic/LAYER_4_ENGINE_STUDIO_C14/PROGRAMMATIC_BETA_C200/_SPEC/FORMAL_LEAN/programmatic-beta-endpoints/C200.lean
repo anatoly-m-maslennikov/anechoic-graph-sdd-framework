@@ -1,5 +1,6 @@
 import BehaviorTraits
 import EndpointAdmission
+import ActiveEndpointSources
 import EndpointContracts
 import Manifest
 import ServiceEntries

@@ -50,6 +50,21 @@ def admittedComponentInventory (component : Component) : SpecInventory :=
       let members := (group.members.filter isAdmittedEndpoint).map endpointContract
       if members.isEmpty then none else some { group with members := members } }
 
+def selectedEndpoints (selected : List EntryIdentity) : List Contract :=
+  (endpointDeclarations.filter (fun entry => selected.contains entry.identity)).map
+    (fun entry => (admittedEntry entry).declaration)
+
+def selectedComponentInventory (selected : List EntryIdentity) (component : Component) : SpecInventory :=
+  let all := componentInventory component
+  let includes := fun (spec : Contract) => selected.contains ⟨spec.owner, spec.name, .endpoint⟩
+  { all with
+    component := { all.component with direct := (all.component.direct.filter includes).map endpointContract }
+    direct := (all.direct.filter (fun entry => selected.contains entry.identity)).map admittedEntry
+    groups := all.groups.filterMap fun group =>
+      let members := (group.members.filter includes).map endpointContract
+      if members.isEmpty then none else some { group with members := members }
+    seeds := all.seeds.filter (fun seed => selected.contains seed.identity) }
+
 def directPaths : List (String × String) :=
   ("status", "iwe_console_status") ::
     admittedEndpoints.filterMap (fun spec => match spec.route with

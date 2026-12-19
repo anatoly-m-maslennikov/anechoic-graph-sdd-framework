@@ -10,7 +10,8 @@ import re
 import subprocess
 from tempfile import TemporaryDirectory
 
-from behavior_traits import DRAFTS, rule_claim_source, trait_sources
+from behavior_traits import rule_claim_source, trait_sources
+from beta_atoms import STUDIO, atoms as beta_atoms, include_drafts, selected, status
 from contract_mutations import verify_contract_mutations
 
 ROOT = Path(__file__).resolve().parent
@@ -21,7 +22,7 @@ SOLUTION = "ModelCompilerSolution"
 CHECKS = "SpecConsistency"
 IDEMPOTENCY = "IdempotencyControl"
 ERROR_POLICY = "Policies/classify_invalid_input_and_internal_errors"
-POLICY_FILENAME = re.compile(r".+-draft-(?:[A-Z0-9_]+-)*POLICY--([a-z0-9]+(?:-[a-z0-9]+)*)\.md")
+POLICY_FILENAME = re.compile(r".+-(?:[A-Z0-9_]+-)*POLICY--([a-z0-9]+(?:-[a-z0-9]+)*)\.md")
 LIBRARY_IMPORT = re.compile(r"^[ \t]*(?:(?:public|meta)[ \t]+)*import[ \t]+((?:BehaviorTraits|Policies)(?:\.\w+)*)(?=\s|$)", re.M)
 CONTRACT_CHECKS = ("IsolatedContractChecks", "ParentChildContractChecks", "PeerContractChecks", "ReplyTraitChecks")
 CONSUMERS = ("SolutionEntryChecks", "ModelCompilerRecords", SOLUTION, CHECKS, *CONTRACT_CHECKS, "CheckDeclaredBehavior", "PilotGuarantees",
@@ -46,20 +47,23 @@ def lean_block(atom, heading, section):
 
 
 def component_contract(folder, pattern):
-    atom, = (ROOT.parents[2] / folder / "01_draft").glob(pattern)
-    return lean_section(atom, "Component Contract")
+    atom, = (path for path in beta_atoms(STUDIO / folder) if path.match(pattern))
+    return lean_section(atom, "Formal Contract" if status(atom) == "active" else "Component Contract")
 
 
-def policy_sources(drafts=DRAFTS):
+def policy_sources(drafts=None):
     policies = {}
     names = set()
-    for atom in sorted(drafts.glob("*-POLICY--*.md")):
+    candidates = sorted(drafts.glob("*.md")) if drafts is not None else beta_atoms(STUDIO)
+    for atom in candidates:
+        if not atom.match("*-POLICY--*.md"):
+            continue
         source = atom.read_text()
         match = POLICY_FILENAME.fullmatch(atom.name)
         prefix, boundary, rest = source.partition("---\n")
         header, closing, body = rest.partition("\n---\n")
         if prefix or not boundary or not closing or not match or not {
-            "Atom Family: SPEC", "  Template: policy", "  IS_CONTAINED_BY: C200", "  Status: draft"
+            "Atom Family: SPEC", "  Template: policy", "  IS_CONTAINED_BY: C200"
         } <= set(header.splitlines()):
             raise ValueError(f"{atom}: expected a C200 Policy Draft with a Lean-compatible slug")
         module = "Policies/" + match[1].replace("-", "_")
@@ -105,20 +109,18 @@ SOLUTION_IMPORTS = re.compile(
 )
 
 
-def beta_atom_drafts():
-    return sorted(ROOT.parents[2].glob("**/01_draft/*.md"))
-
-
-def authored_endpoint_checks():
+def authored_endpoint_records(*, active_only=False):
     studio = ROOT.parents[2]
     rows = []
     marked = []
-    for atom in beta_atom_drafts():
-        if "-SPEC-DECLARED_PACKAGE_MANIFEST--" not in atom.name:
+    for atom in beta_atoms():
+        if "-SPEC-DECLARED_PACKAGE_MANIFEST--" not in atom.name and "-SWE-DECLARED_PACKAGE_MANIFEST--" not in atom.name:
+            continue
+        if active_only and status(atom) != "active":
             continue
         source = atom.read_text()
         carrier = ENDPOINT_CARRIER.findall(source.partition("\n---\n")[0])
-        identity = lean_section(atom, "Identity").strip()
+        identity = lean_section(atom, "Formal Identity" if status(atom) == "active" else "Identity").strip()
         declaration = ENDPOINT_IDENTITY.search(identity)
         if len(carrier) != 1 or declaration is None:
             raise ValueError(f"{atom}: expected one entryIdentity and one carrier owner")
@@ -126,16 +128,34 @@ def authored_endpoint_checks():
         rows.append(f"  ⟨{label}, {json.dumps(carrier[0])}, ({declaration[1]})⟩")
         if ENDPOINT_MARKER.search(source):
             marked.append(str(atom))
-    records = ",\n".join(rows)
+    return ",\n".join(rows), marked
+
+
+def authored_endpoint_checks():
+    records, marked = authored_endpoint_records()
+    complete = "true" if include_drafts() else "false"
     checks = (
         "import CompleteInventory\nopen Anechoic.Programmatic Anechoic.Programmatic.Endpoint\n"
         f"def authoredEndpoints : List AuthoredEndpointManifest := [\n{records}]\n"
         "#eval do\n"
-        "  match checkAuthoredEndpointManifests authoredEndpoints with\n"
+        f"  match checkAuthoredEndpointManifests authoredEndpoints {complete} with\n"
         "  | .ok () => IO.println s!\"PASS {authoredEndpoints.length} Endpoint and Seed identities in Declared Packages\"\n"
         "  | .error diagnostic => throw (IO.userError diagnostic)\n"
     )
     return checks, "".join(path + "\n" for path in marked)
+
+
+def active_endpoint_sources():
+    records, _ = authored_endpoint_records(active_only=True)
+    return (
+        "import EndpointAdmission\n\nnamespace Anechoic.Programmatic.Endpoint\n"
+        f"def activeEndpointSources : List AuthoredEndpointManifest := [\n{records}]\n"
+        "def activeComponentInventory (owner : Component) : SpecInventory :=\n"
+        "  selectedComponentInventory (activeEndpointSources.map (·.entry)) owner\n"
+        "def activeEndpoints : List Contract :=\n"
+        "  selectedEndpoints (activeEndpointSources.map (·.entry))\n"
+        "end Anechoic.Programmatic.Endpoint\n"
+    )
 
 
 def validate_atom_body(atom, source):
@@ -149,14 +169,33 @@ def validate_atom_body(atom, source):
     return body
 
 
-def component_identity_checks():
-    studio = ROOT.parents[2]
-    project = studio.parents[2]
+def registered_components():
+    project = STUDIO.parents[2]
     entries = json.loads((ROOT.parent / "REGISTRATION.json").read_text())["components"]
+    return [(entry, project / entry["path"]) for entry in entries if selected(project / entry["path"])]
+
+
+def component_identity_checks():
     parents = {}
-    guards = ["import project.anechoic_structure", "open Anechoic.Programmatic", ""]
-    for entry in entries:
-        atom = project / entry["path"]
+    guards = ["import project.anechoic_structure", "import BetaComponentIdentity", "open Anechoic.Programmatic", ""]
+    for entry, atom in registered_components():
+        if status(atom) == "active":
+            source = lean_section(atom, "Formal Identity")
+            prefix = "import BetaComponentIdentity\n"
+            if not source.startswith(prefix):
+                raise ValueError(f"{atom}: Formal Identity must import BetaComponentIdentity")
+            scope = "Identity_" + entry["component_id"]
+            key = entry["key"]
+            guards.extend([
+                f"namespace {scope}", source.removeprefix(prefix),
+                f'#guard componentIdentity.component_id == (identity .{key}).id',
+                f'#guard componentIdentity.parent == (identity .{key}).parentId',
+                f'#guard componentIdentity.name == (identity .{key}).label',
+                f'#guard componentIdentity.layer == some {entry["layer"]} && componentIdentity.ordered',
+                '#guard componentIdentity.viewpoint_whitelist == ["SWE"]', f"end {scope}", "",
+            ])
+            parents[entry["component_id"]] = entry["parent"]
+            continue
         identity = ast.parse(component_identity_source(atom))
         declarations = [
             node.value for node in identity.body if isinstance(node, ast.Expr)
@@ -222,27 +261,28 @@ def validate_atom_layouts():
             raise ValueError(f"{module}: declare @[endpoint] in its Component or Declared Package Solution")
     for atom in sorted(studio.rglob("*.md")):
         folders = atom.relative_to(studio).parts[:-1]
-        if "_SPEC" in folders or "09_archived" in folders:
+        if "FORMAL_LEAN" in folders or not selected(atom):
             continue
         source = atom.read_text()
         if not source.startswith("---\n"):
             continue
         body = validate_atom_body(atom, source)
         marked = ENDPOINT_MARKER.findall(body)
-        component = "-SPEC-COMPONENT_MANIFEST--" in atom.name
-        package = "-SPEC-DECLARED_PACKAGE_MANIFEST--" in atom.name
-        if marked and (atom.parent.name != "01_draft" or not (component or package)):
+        component = "-COMPONENT_MANIFEST--" in atom.name
+        package = "-DECLARED_PACKAGE_MANIFEST--" in atom.name
+        if marked and not (component or package):
             raise ValueError(f"{atom}: declare @[endpoint] in its Component or Declared Package Solution")
-        if atom.parent.name != "01_draft":
-            continue
-
+        active = status(atom) == "active"
+        solution = "Formal Solution" if active else "Solution"
         if component:
-            expected = ["Summary", "Purpose", "Component Identity", "Component Contract"]
-            if "\n## Solution\n" in body:
-                expected.append("Solution")
+            expected = ["Summary", "Purpose",
+                        *(["Formal Identity", "Formal Contract"] if active else ["Component Identity", "Component Contract"])]
+            if f"\n## {solution}\n" in body:
+                expected.append(solution)
             formal = expected[2:]
-        elif any(kind in atom.name for kind in ("-SPEC-DECLARED_PACKAGE_MANIFEST--", "-SPEC-IMPORT_MANIFEST--")):
-            expected = ["Summary", "Purpose", "Identity", "Contract", "Solution"]
+        elif package or "-IMPORT_MANIFEST--" in atom.name:
+            expected = ["Summary", "Purpose",
+                        *(["Formal Identity", "Formal Contract"] if active else ["Identity", "Contract"]), solution]
             formal = expected[2:]
         else:
             continue
@@ -259,22 +299,26 @@ def validate_atom_layouts():
                 raise ValueError(f"{atom}: expected exactly one formal block in {heading}")
         if "```" in contents["Purpose"] or not contents["Purpose"].strip():
             raise ValueError(f"{atom}: expected prose Purpose")
-        if "Component Contract" in contents and not re.search(r"^def access\b", contents["Component Contract"], re.M):
+        contract_heading = "Formal Contract" if active else "Component Contract"
+        if component and not re.search(r"^def access\b", contents[contract_heading], re.M):
             raise ValueError(f"{atom}: declare Access inside the Component Contract")
-        if len(marked) != len(ENDPOINT_MARKER.findall(contents.get("Solution", ""))):
+        if len(marked) != len(ENDPOINT_MARKER.findall(contents.get(solution, ""))):
             raise ValueError(f"{atom}: use @[endpoint] inside the Solution")
-        if source.count("@[imports]") != contents.get("Solution", "").count("@[imports]"):
+        if source.count("@[imports]") != contents.get(solution, "").count("@[imports]"):
             raise ValueError(f"{atom}: use @[imports] inside the Solution")
 
 
 def library_import_sources():
-    libraries = {"IweConsoleBrowserTestImports": (ROOT / "IweConsoleBrowserTestImports.lean").read_text()}
-    for atom in beta_atom_drafts():
-        if "-SPEC-DECLARED_PACKAGE_MANIFEST--" not in atom.name:
+    libraries = {}
+    if include_drafts():
+        libraries["IweConsoleBrowserTestImports"] = (ROOT / "IweConsoleBrowserTestImports.lean").read_text()
+    for atom in beta_atoms():
+        if "-DECLARED_PACKAGE_MANIFEST--" not in atom.name:
             continue
-        if "\n## Solution\n" not in atom.read_text():
+        heading = "Formal Solution" if status(atom) == "active" else "Solution"
+        if f"\n## {heading}\n" not in atom.read_text():
             continue
-        solution = lean_section(atom, "Solution")
+        solution = lean_section(atom, heading)
         declarations = SOLUTION_IMPORTS.findall(solution)
         if len(declarations) != solution.count("@[imports]"):
             raise ValueError(f"{atom}: expected each @[imports] declaration in its Endpoint namespace")
@@ -302,15 +346,19 @@ def library_import_checks(libraries):
 
 def main_import_manifest_sources():
     manifests = {}
-    for atom in sorted(ROOT.parents[2].rglob("*-draft-SPEC-IMPORT_MANIFEST--*.md")):
-        if atom.parent.name != "01_draft":
+    for atom in beta_atoms():
+        if "-IMPORT_MANIFEST--" not in atom.name:
             continue
-        slug = atom.stem.split("--", 1)[1].replace("-", "_")
-        if not re.fullmatch(r"[a-z][a-z0-9_]*", slug) or slug in manifests:
-            raise ValueError(f"{atom}: invalid or duplicate Import Manifest slug")
-        manifests[slug] = "\n".join(
-            lean_section(atom, heading) for heading in ("Identity", "Contract", "Solution")
-        )
+        prefix = "Formal " if status(atom) == "active" else ""
+        sections = [lean_section(atom, prefix + heading) for heading in ("Identity", "Contract", "Solution")]
+        namespaces = [re.findall(r"^namespace MainImports\.([a-z][a-z0-9_]*)$", section, re.M)
+                      for section in sections]
+        if len(namespaces[0]) != 1 or any(item != namespaces[0] for item in namespaces):
+            raise ValueError(f"{atom}: expected one common Import Manifest namespace")
+        slug, = namespaces[0]
+        if slug in manifests:
+            raise ValueError(f"{atom}: duplicate Import Manifest namespace {slug}")
+        manifests[slug] = "\n".join(sections)
     return manifests
 
 
@@ -332,10 +380,11 @@ def compile_sources():
             "EndpointContracts": (ROOT / "EndpointContracts.lean").read_text(),
             "ParentChildContracts": (ROOT / "ParentChildContracts.lean").read_text(),
             "PeerContracts": (ROOT / "PeerContracts.lean").read_text(),
-            CONTRACT: component_contract("PROCESSORS_C204", "AN-S-5320@2-draft-SPEC-COMPONENT_MANIFEST--*.md"),
+            "BetaComponentIdentity": (ROOT / "BetaComponentIdentity.lean").read_text(),
+            CONTRACT: component_contract("PROCESSORS_C204", "AN-S-5320*-COMPONENT_MANIFEST--*.md"),
             "LocalDatabase": (ROOT / "LocalDatabase.lean").read_text(),
-            "DbServerContract": component_contract(".", "AN-S-5309@2-draft-SPEC-COMPONENT_MANIFEST--*.md"),
-            "DbAdapterContract": component_contract(".", "AN-S-5316@2-draft-SPEC-COMPONENT_MANIFEST--*.md"),
+            "DbServerContract": component_contract(".", "AN-S-5309*-COMPONENT_MANIFEST--*.md"),
+            "DbAdapterContract": component_contract(".", "AN-S-5316*-COMPONENT_MANIFEST--*.md"),
             "LocalDatabaseContractChecks": (ROOT / "LocalDatabaseContractChecks.lean").read_text(),
             "SolutionEntry": (ROOT / "SolutionEntry.lean").read_text(),
             "LocalSolution": (ROOT / "LocalSolution.lean").read_text(),
@@ -523,9 +572,11 @@ def verify(lean, root, mutations):
     receipt = root / "runs"
     receipt.mkdir()
     (root / "component_identities.lean").write_text(component_identity_checks())
+    (root / "component_contract_paths.txt").write_text("".join(f"{atom}\n" for _, atom in registered_components()))
     sources = compile_sources()
     endpoint_checks, marked_paths = authored_endpoint_checks()
     (root / "authored_endpoints.lean").write_text(endpoint_checks)
+    (root / "ActiveEndpointSources.lean").write_text(active_endpoint_sources())
     (root / "marked_endpoint_paths.txt").write_text(marked_paths)
     failed_module, failure = compile_case(lean, receipt / "baseline", sources)
     if failed_module is not None:

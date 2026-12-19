@@ -2,7 +2,6 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
-from unittest.mock import patch
 
 import behavior_traits
 
@@ -64,8 +63,7 @@ class PolicyImports(unittest.TestCase):
         prose = self.drafts / "AN-S-2@1-draft-SPEC-BEHAVIOR_TRAIT--prose.md"
         formal.write_text(header + "\n## Formal Claim\n\n```lean\n#guard true\n```\n")
         prose.write_text(header + "\n## Details\n\nUse the terminal result.\n")
-        with patch.object(behavior_traits, "DRAFTS", self.drafts):
-            traits = behavior_traits.trait_sources()
+        traits = behavior_traits.trait_sources(drafts=self.drafts)
         self.assertEqual(traits, {"BehaviorTraits/formal": "#guard true\n"})
 
     def test_rejects_unclosed_lean_block(self):

@@ -55,6 +55,8 @@ private def check_endpoint_languages : IO Unit := do
     ([table_ddl_template, view_ddl_template, materialized_view_ddl_template].all
       (fun template => template.parent.name == schema_manifest_template.ref.name))
   require "Endpoint accepts Lean with inline SQL" ((diagnostics "declared_package_manifest" endpoint).isEmpty)
+  require "Import Manifest accepts the declared package sections"
+    ((diagnostics "import_manifest" endpoint).isEmpty)
   let schema_identity := formal_block "Formal Identity" "lean" "def schemaIdentity := (\"C217\", \"projection\")"
   let json := formal_block "Formal Schema" "json" "{\"type\":\"object\"}"
   for token in ["table_ddl", "view_ddl", "materialized_view_ddl"] do

@@ -2,9 +2,12 @@
 
 Full Draft baseline seal before Endpoint admission refinement f95c5cc194829fd7909c137d1838ee24b5d2c8e118c0217610f793f6bf9baebd.
 
-Use Lean 4.31.0 to run both verify.sh scripts. The full inventory is
-the Draft design. The [Endpoint admission](programmatic-beta-endpoints/EndpointAdmission.lean)
-defines the first admission scope. See the [Runtime Spec](RUNTIME-SPEC.md) and
+Use Lean 4.31.0 to run the verification scripts. Programmatic Beta
+verification selects Active Specs by default. The verifier extracts the
+Active Declared Package identities and uses them to project the Component API.
+Set `ANECHOIC_BETA_INCLUDE_DRAFTS=1` for an explicit full authoring review.
+That review includes later Drafts in its checks. The Active API projection
+still uses Active identities. See the [Runtime Spec](RUNTIME-SPEC.md) and
 [call errors](ERROR-CONTRACT.md).
 
 The stable namespace is `Anechoic.Programmatic`. API declarations
@@ -165,40 +168,40 @@ operation deadline. Typed Errors applies to every API Endpoint Contract.
 Each other Trait is available to its owning Component and descendants
 and applies where a Boundary, Contract, or Solution explicitly adopts it.
 The verifier extracts
-the Lean modules from the C200 Draft Atoms.
+the Lean modules from the Active C200 Atoms.
 The separate Beta Endpoint rules for lifecycle, routes, and replies
 also remain behavioral. The source check for direct timeout calls and
 the Solution rule against elapsed deadlines each retain their own scope.
 
-### Method Standard Drafts
+### Method Standards
 
-- [AN-S-5837@1-draft · Bound authored module size](../../01_draft/AN-S-5837@1-draft-SPEC-METHOD_STANDARD--bound-authored-module-size.md)
-- [AN-S-5838@1-draft · Bound authored Lean statements](../../01_draft/AN-S-5838@1-draft-SPEC-METHOD_STANDARD--bound-authored-lean-statements.md)
-- [AN-S-5839@1-draft · Use the official technical logging API](../../01_draft/AN-S-5839@1-draft-SPEC-METHOD_STANDARD--use-the-official-technical-logging-api.md)
-- [AN-S-5840@1-draft · Avoid direct elapsed operation deadlines](../../01_draft/AN-S-5840@1-draft-SPEC-METHOD_STANDARD--avoid-direct-elapsed-operation-deadlines.md)
+- [AN-S-5837@1 · Bound authored module size](../../_SWE/AN-S-5837-SWE-METHOD_STANDARD--bound-authored-module-size.md)
+- [AN-S-5838@1 · Bound authored Lean statements](../../_SWE/AN-S-5838-SWE-METHOD_STANDARD--bound-authored-lean-statements.md)
+- [AN-S-5839@1 · Use the official technical logging API](../../_SWE/AN-S-5839-SWE-METHOD_STANDARD--use-the-official-technical-logging-api.md)
+- [AN-S-5840@1 · Avoid direct elapsed operation deadlines](../../_SWE/AN-S-5840-SWE-METHOD_STANDARD--avoid-direct-elapsed-operation-deadlines.md)
 
-### Policy Drafts
+### Policies
 
-- [AN-S-5847@1-draft · Classify invalid input and internal errors](../../01_draft/AN-S-5847@1-draft-SWE-POLICY--classify-invalid-input-and-internal-errors.md)
-- [AN-S-5850@1-draft · End failed invocations without retry or fallback](../../01_draft/AN-S-5850@1-draft-SWE-POLICY--end-failed-invocations-without-retry-or-fallback.md)
+- [AN-S-5847@1 · Classify invalid input and internal errors](../../_SWE/AN-S-5847-SWE-POLICY--classify-invalid-input-and-internal-errors.md)
+- [AN-S-5850@1 · End failed invocations without retry or fallback](../../_SWE/AN-S-5850-SWE-POLICY--end-failed-invocations-without-retry-or-fallback.md)
 
-### Behavior Trait Drafts
+### Behavior Traits
 
-- [AN-S-5841@1-draft · Preserve native database transaction abort](../../01_draft/AN-S-5841@1-draft-SPEC-BEHAVIOR_TRAIT--preserve-native-database-transaction-abort.md)
-- [AN-S-5842@1-draft · Complete every Solution branch](../../01_draft/AN-S-5842@1-draft-SPEC-BEHAVIOR_TRAIT--complete-every-solution-branch.md)
-- [AN-S-5843@1-draft · Confirm effects before reporting success](../../01_draft/AN-S-5843@1-draft-SPEC-BEHAVIOR_TRAIT--confirm-effects-before-reporting-success.md)
-- [AN-S-5844@1-draft · Keep observable behavior within its authority](../../01_draft/AN-S-5844@1-draft-SPEC-BEHAVIOR_TRAIT--keep-observable-behavior-within-its-authority.md)
-- [AN-S-5845@1-draft · Declare calls and effects](../../01_draft/AN-S-5845@1-draft-SPEC-BEHAVIOR_TRAIT--declare-calls-and-effects.md)
-- [AN-S-5846@1-draft · Deliver every failure to the caller](../../01_draft/AN-S-5846@1-draft-SPEC-BEHAVIOR_TRAIT--deliver-every-failure-to-the-caller.md)
-- [AN-S-5848@1-draft · Derive status from errors](../../01_draft/AN-S-5848@1-draft-SPEC-BEHAVIOR_TRAIT--derive-status-from-errors.md)
-- [AN-S-5849@1-draft · Prove any declared idempotency](../../01_draft/AN-S-5849@1-draft-SPEC-BEHAVIOR_TRAIT--prove-any-declared-idempotency.md)
-- [AN-S-5851@1-draft · Settle operations without elapsed deadlines](../../01_draft/AN-S-5851@1-draft-SPEC-BEHAVIOR_TRAIT--settle-operations-without-elapsed-deadlines.md)
-- [AN-S-5857@1-draft · Typed Errors](../../01_draft/AN-S-5857@1-draft-SPEC-BEHAVIOR_TRAIT--typed-errors.md)
-- [AN-S-5858@1-draft · Reply Correlation](../../01_draft/AN-S-5858@1-draft-SPEC-BEHAVIOR_TRAIT--reply-correlation.md)
-- [AN-S-5860@1-draft · Use Declared Model](../../01_draft/AN-S-5860@1-draft-SPEC-BEHAVIOR_TRAIT--use-declared-model.md)
-- [AN-S-5863@1-draft · Build on Runtime triggers](../../01_draft/AN-S-5863@1-draft-SPEC-BEHAVIOR_TRAIT--build-on-runtime-triggers.md)
-- [AN-S-5904@1-draft · Report skipped Manifests](../../01_draft/AN-S-5904@1-draft-SPEC-BEHAVIOR_TRAIT--report-skipped-manifests.md)
-- [AN-S-5903@1-draft · Retain ownership until matching settlement](../../01_draft/AN-S-5903@1-draft-SPEC-BEHAVIOR_TRAIT--retain-ownership-until-matching-settlement.md)
+- [AN-S-5841@1 · Preserve native database transaction abort](../../_SWE/AN-S-5841-SWE-BEHAVIOR_TRAIT--preserve-native-database-transaction-abort.md)
+- [AN-S-5842@1 · Complete every Solution branch](../../_SWE/AN-S-5842-SWE-BEHAVIOR_TRAIT--complete-every-solution-branch.md)
+- [AN-S-5843@1 · Confirm effects before reporting success](../../_SWE/AN-S-5843-SWE-BEHAVIOR_TRAIT--confirm-effects-before-reporting-success.md)
+- [AN-S-5844@1 · Keep observable behavior within its authority](../../_SWE/AN-S-5844-SWE-BEHAVIOR_TRAIT--keep-observable-behavior-within-its-authority.md)
+- [AN-S-5845@1 · Declare calls and effects](../../_SWE/AN-S-5845-SWE-BEHAVIOR_TRAIT--declare-calls-and-effects.md)
+- [AN-S-5846@1 · Deliver every failure to the caller](../../_SWE/AN-S-5846-SWE-BEHAVIOR_TRAIT--deliver-every-failure-to-the-caller.md)
+- [AN-S-5848@1 · Derive status from errors](../../_SWE/AN-S-5848-SWE-BEHAVIOR_TRAIT--derive-status-from-errors.md)
+- [AN-S-5849@1 · Prove any declared idempotency](../../_SWE/AN-S-5849-SWE-BEHAVIOR_TRAIT--prove-any-declared-idempotency.md)
+- [AN-S-5851@1 · Settle operations without elapsed deadlines](../../_SWE/AN-S-5851-SWE-BEHAVIOR_TRAIT--settle-operations-without-elapsed-deadlines.md)
+- [AN-S-5857@1 · Typed Errors](../../_SWE/AN-S-5857-SWE-BEHAVIOR_TRAIT--typed-errors.md)
+- [AN-S-5858@1 · Reply Correlation](../../_SWE/AN-S-5858-SWE-BEHAVIOR_TRAIT--reply-correlation.md)
+- [AN-S-5860@1 · Use Declared Model](../../_SWE/AN-S-5860-SWE-BEHAVIOR_TRAIT--use-declared-model.md)
+- [AN-S-5863@1 · Build on Runtime triggers](../../_SWE/AN-S-5863-SWE-BEHAVIOR_TRAIT--build-on-runtime-triggers.md)
+- [AN-S-5904@1 · Report skipped Manifests](../../_SWE/AN-S-5904-SWE-BEHAVIOR_TRAIT--report-skipped-manifests.md)
+- [AN-S-5903@1 · Retain ownership until matching settlement](../../_SWE/AN-S-5903-SWE-BEHAVIOR_TRAIT--retain-ownership-until-matching-settlement.md)
 
 The broader Static and QA Policy Atoms mix source evidence rules and
 behavioral evidence. Their revision history and configured checks stay

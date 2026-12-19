@@ -99,7 +99,7 @@ Map Programmatic Beta Studio from the compiled Model, Project Structure, and For
 
    Reuse [C59's path staging pattern](../../../../LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/kernel_runtime/atom_staging.py#L187) where it fits C211. Bind C211's model-agnostic staging and C217's Model-based projection to the same C209 database. Check the DuckDB lowering of C217 validation against the [C213 Model validator](../../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/PROJECT_MODEL_C213/lean_engine/entity_validation.lean). Check the actual DB commits and C206 readiness readback in the disposable Project.
 
-   The typed C211 and C217 Drafts use the owner table lists from the Beta data flow. The Lean fixture passes C211's committed staging receipt to C217 and then passes C217's matching commit to C201. Bind the C211 commit to the retained STG snapshot in the C217 writing transaction. Bind the owner SQL compiler and C209 commit path on the selected database.
+   The typed C211 and C217 Specs use the owner table lists from the Beta data flow. The Lean fixture passes C211's committed staging receipt to C217 and then passes C217's matching commit to C201. Bind the C211 commit to the retained STG snapshot in the C217 writing transaction. Bind the owner SQL compiler and C209 commit path on the selected database.
 
    Admit the watcher on the verified database, catalog, and committed Model
    basis. Use the startup Solution's committed basis on reopen. Use the
@@ -197,15 +197,15 @@ Map Programmatic Beta Studio from the compiled Model, Project Structure, and For
 
 ### Finalize the Model Engine formal Spec pilot
 
-Use [C213's Component Draft](../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/01_draft/AN-S-5320@2-draft-SPEC-COMPONENT_MANIFEST--declare-project-model.md) and [the `build_model` Endpoint](../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/PROJECT_MODEL_C213/01_draft/AN-S-5359@2-draft-SPEC-DECLARED_PACKAGE_MANIFEST--build-model.md) as the review basis.
+Use [C213's Component Manifest](../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/_SWE/AN-S-5320-SWE-COMPONENT_MANIFEST--declare-project-model.md) and [the `build_model` Endpoint](../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/PROJECT_MODEL_C213/_SWE/AN-S-5359-SWE-DECLARED_PACKAGE_MANIFEST--build-model.md) as the review basis.
 
 Complete the C213 Access, Endpoint Contract, typed Solution, and applicable Behavior Trait proofs. Check the bootstrap handoff, read, compile, publish, record, and reply paths in Lean. Keep runtime wiring and disposable database qualification as implementation work after this Spec check.
 
-Load C200's formal Policy Drafts into Spec validation through the generated `Policies` import. Check each Lean module and its dependencies. Use each Policy's declared scope.
+Load C200's Active formal Policies into Spec validation through the generated `Policies` import. Check each Lean module and its dependencies. Use each Policy's declared scope.
 
 Use the typed Endpoint reply as the pilot target. The older Canon comparison still exposes commit details. Verify the wire shape against the pilot Contract when the Runtime transport is bound.
 
-Engine Runtime owns change detection and triggers the builders. Apply [Build on Runtime triggers](../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/01_draft/AN-S-5863@1-draft-SPEC-BEHAVIOR_TRAIT--build-on-runtime-triggers.md) to their Solutions. C213 commits the Model, Templates, and Last handled hashes together after a successful build.
+Engine Runtime owns change detection and triggers the builders. Apply [Build on Runtime triggers](../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/_SWE/AN-S-5863-SWE-BEHAVIOR_TRAIT--build-on-runtime-triggers.md) to their Solutions. C213 commits the Model, Templates, and Last handled hashes together after a successful build.
 
 C213 reads `atom_processor.mrt_atoms`, which C217 initially publishes from staged Atoms using the bootstrap Model. Verify that input handoff before binding C213. The Current DB Adapter has no C213 read or write handle. Bind the required model input read and publication through C209.
 
@@ -242,6 +242,8 @@ Include a valid formal change that produces the same Model and Templates. Check 
 ### Map Beta Studio from declarations to code
 
 Use the [Beta formal inventory](../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/_SPEC/FORMAL_LEAN/README.md) as the starting point. Pin the exact Model, Structure, Spec revisions, and source commit. Derive the Component and API Endpoint inventory from the declarations. Record Draft and Active status.
+
+Stage 1 verification selects Active Specs by default. Use the explicit Draft review to include later stages. C201 declares startup in its Component Manifest's Formal Solution.
 
 The starting map is C200 Programmatic Beta with these owners. Verify the map against the formal inventory before changing it.
 
@@ -320,7 +322,7 @@ Check the Contract first for inputs, outcomes, and effects. Check the Solution f
    Structure. The first local source resolver
    covers direct Python imports and calls in bound functions and methods.
    A supported non-basic Solution has a Lean conformance proof for its
-   exact graph and Contract. The existing Draft builder proofs continue
+   exact graph and Contract. The existing builder proofs continue
    to cover the authored C213, C214, and C215 Solutions.
 
 ### Verify declarations and realization
@@ -406,9 +408,9 @@ happy path and test the declared refusals without adding product safeguards.
 
 ### Select the ANECHOIC Loader implementation for the MVP
 
-Use C211's [load_anechoic Contract](../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/SOURCE_LOADERS_C203/ANECHOIC_LOADER_C211/01_draft/AN-S-5352@2-draft-SPEC-DECLARED_PACKAGE_MANIFEST--load-anechoic.md) and the [proposed Beta catalog](../AN-T-3463-EPIC--move-dbt-style-data-pipelines-into-duckdb/ASSETS/01_draft/AN-T-4513@1-draft-SPEC_PROPOSAL--define-the-programmatic-beta-project-database-schema.md) as the comparison basis. Resolve differences between the Contract, Solution, and Table DDL before implementation.
+Use C211's [load_anechoic Contract](../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/SOURCE_LOADERS_C203/ANECHOIC_LOADER_C211/_SWE/AN-S-5352-SWE-DECLARED_PACKAGE_MANIFEST--load-anechoic.md) and the [proposed Beta catalog](../AN-T-3463-EPIC--move-dbt-style-data-pipelines-into-duckdb/ASSETS/01_draft/AN-T-4513@1-draft-SPEC_PROPOSAL--define-the-programmatic-beta-project-database-schema.md) as the comparison basis. Resolve differences between the Contract, Solution, and Table DDL before implementation.
 
-Use C211's Draft Table DDL for staged Atoms, load attempts, and [ingestion issues](../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/SOURCE_LOADERS_C203/ANECHOIC_LOADER_C211/01_draft/AN-S-5865@1-draft-SPEC-TABLE_DDL--define-anechoic-ingestion-issues.md) in the staging test.
+Use C211's Table DDL for staged Atoms, load attempts, and [ingestion issues](../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/SOURCE_LOADERS_C203/ANECHOIC_LOADER_C211/_SWE/AN-S-5865-SWE-TABLE_DDL--define-anechoic-ingestion-issues.md) in the staging test.
 
 After bootstrap, consume events from the shared watcher and run initial and incremental capture. Parse the carrier format and stage filename, filepath, header JSON, and content JSON through the RW DB Adapter. Write ingestion issues and attempt outcomes to C211's own tables.
 
