@@ -40,16 +40,15 @@ def entryContract := AtomLifecycle.Contract.atom_lifecycle_create_update_atom
 ## Solution
 
 ```lean
-open Anechoic.Model
+open Anechoic.Model AtomLifecycle.Solution
 
 @[endpoint]
-def atom_lifecycle_create_update_atom (entity : ModelEntity) (mode : AuthoringMode)
-    (apply_and_read : AuthoringMode → CompiledEntity → List Step →
-      Except FormalSpec.Api.Failure { value // conforms 32 authoredAtom value }) :
-    Except FormalSpec.Api.Failure Value := do
-  let schema ← (validate_model_entity entity).mapError fun diagnostic => ⟨"invalid_model_entity", diagnostic⟩
+def atom_lifecycle_create_update_atom (ports : AuthoringPorts entryContract.input.parameters)
+    (request : entryContract.input.parameters) : entryContract.output := settle do
+  let (entity, mode) ← (ports.read_basis request).mapError Subtype.val
+  let schema ← (validate_model_entity entity).mapError invalid_model
   let some entry := toolEntries.find? (fun candidate => candidate.identity == entryIdentity)
-    | throw ⟨"internal_error", "The Endpoint has no registered Solution."⟩
-  let saved ← apply_and_read mode schema entry.solution
-  return .object [("source", saved.val)]
+    | throw missing_authoring_solution
+  let saved ← ports.apply_and_read request mode schema entry.solution
+  return source_reply saved
 ```

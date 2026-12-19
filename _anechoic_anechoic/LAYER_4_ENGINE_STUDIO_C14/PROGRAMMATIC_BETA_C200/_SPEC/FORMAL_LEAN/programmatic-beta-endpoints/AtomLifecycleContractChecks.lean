@@ -43,11 +43,11 @@ namespace AtomLifecycle.Solution
 #guard (resolve_status_move "Task" "draft" "in_queue").isOk
 
 #guard match resolve_status_move "Task" "done" "resolved" with
-  | .error problem => problem.code == "invalid_input"
-  | .ok _ => false
+  | .error .invalid_move => true
+  | _ => false
 
 #guard match resolve_status_move "fixture_unknown_role" "draft" "in_queue" with
-  | .error problem => problem.code == "unresolved_model_rule"
-  | .ok _ => false
+  | .error .unresolved_model_rule => true
+  | _ => false
 
 end AtomLifecycle.Solution

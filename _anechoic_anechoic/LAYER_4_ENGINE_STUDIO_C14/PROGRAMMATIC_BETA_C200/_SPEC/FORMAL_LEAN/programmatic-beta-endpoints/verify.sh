@@ -126,7 +126,7 @@ check_entry_manifest() {
             contract_args=binding
             solution_type="$6"
             ;;
-        gateway_endpoint)
+        gateway_endpoint|lifecycle_endpoint)
             solution_type="$6"
             ;;
         file_endpoint)
@@ -173,6 +173,31 @@ EOF
         check_component_imports "$scratch/entry_identity.lean" "$scratch/entry_contract.lean" "$scratch/entry_solution.lean"
     fi
     "$lean" --root="$scratch" -DwarningAsError=true "$scratch/$entry_module.lean"
+    if [ "$entry_kind" = lifecycle_endpoint ]; then
+        {
+            printf '%s\n' 'import SolutionImports'
+            cat "$scratch/entry_identity.lean" "$scratch/entry_contract.lean"
+            cat <<EOF
+
+@[endpoint]
+def $5 : Nat := 42
+def entrySolution := @_root_.$5
+def expectedSolutionType := $solution_type entryContract
+run_cmd FormalSpec.check_endpoint_solutions (some [entryIdentity.name])
+EOF
+            printf '%s\n' 'run_cmd FormalSpec.check_exact_solution_type `entrySolution `expectedSolutionType'
+        } > "$scratch/wrong_$entry_module.lean"
+        if "$lean" --root="$scratch" -DwarningAsError=true "$scratch/wrong_$entry_module.lean" \
+                > "$scratch/wrong_$entry_module.log" 2>&1; then
+            printf 'Accepted the wrong Solution type for %s\n' "$entry_source" >&2
+            return 1
+        fi
+        if ! rg -q 'error: Solution has type Nat, expected' "$scratch/wrong_$entry_module.log"; then
+            cat "$scratch/wrong_$entry_module.log" >&2
+            return 1
+        fi
+        printf 'PASS %s Contract signature and wrong-type control\n' "$5"
+    fi
     if rg -q '^[[:space:]]*@\[[^]]*\bendpoint\b' "$scratch/entry_solution.lean"; then
         printf '%s\n' "$entry_source" >> "$checked_endpoint_paths"
     fi
@@ -439,8 +464,10 @@ done
 printf '%s\n' 'PASS Pilot Component Access fits the declared parent limits'
 "$lean" -DwarningAsError=true PilotPeerChecks.lean
 printf '%s\n' 'PASS Pilot peer calls and adapter import admission'
-check_entry_manifest "$c218_entries/AN-S-5366@2-draft-SPEC-DECLARED_PACKAGE_MANIFEST--atom-lifecycle-create-update-atom.md" c218_create_update component_endpoint
-check_entry_manifest "$c218_entries/AN-S-5367@2-draft-SPEC-DECLARED_PACKAGE_MANIFEST--atom-lifecycle-change-atom-status.md" c218_change_status component_endpoint
+check_entry_manifest "$c218_entries/AN-S-5366@2-draft-SPEC-DECLARED_PACKAGE_MANIFEST--atom-lifecycle-create-update-atom.md" \
+    c218_create_update lifecycle_endpoint atomLifecycle atom_lifecycle_create_update_atom AtomLifecycle.Solution.create_update_type
+check_entry_manifest "$c218_entries/AN-S-5367@2-draft-SPEC-DECLARED_PACKAGE_MANIFEST--atom-lifecycle-change-atom-status.md" \
+    c218_change_status lifecycle_endpoint atomLifecycle atom_lifecycle_change_atom_status AtomLifecycle.Solution.change_status_type
 set -- "$@" "$contract_modules/ModelEngineContract.lean" \
     "$scratch/c213_endpoint.lean" "$scratch/c213_bootstrap.lean" \
     "$scratch/AtomLifecycleContract.lean" "$scratch/AtomLifecycleSolution.lean" \

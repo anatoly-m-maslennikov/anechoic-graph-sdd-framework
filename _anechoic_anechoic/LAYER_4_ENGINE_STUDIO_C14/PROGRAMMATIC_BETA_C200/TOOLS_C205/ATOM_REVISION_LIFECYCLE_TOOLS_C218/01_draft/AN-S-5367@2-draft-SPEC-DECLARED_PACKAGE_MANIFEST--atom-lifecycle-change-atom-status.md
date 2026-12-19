@@ -41,19 +41,15 @@ def entryContract := AtomLifecycle.Contract.atom_lifecycle_change_atom_status
 ## Solution
 
 ```lean
-open Anechoic.Model Anechoic.RelationModel
+open AtomLifecycle.Solution
 
 @[endpoint]
-def atom_lifecycle_change_atom_status (role to_status : String) (entity : ModelEntity)
-    (source : AtomRevision) (before candidate : Lean.Json) (population : List LifecyclePopulationEntry)
-    (validate_formal : Lean.Json → Except String Unit) (replacement_links : List (String × Nat))
-    (apply_and_read : LifecycleTransition → List Step → Except FormalSpec.Api.Failure AtomPolicy.AtomRef) :
-    Except FormalSpec.Api.Failure Value := do
-  let move ← AtomLifecycle.Solution.resolve_status_move role source.status to_status
-  (validate_lifecycle_transition move entity candidate before source population validate_formal replacement_links)
-    |>.mapError (fun diagnostic => ⟨"invalid_input", diagnostic⟩)
+def atom_lifecycle_change_atom_status (ports : StatusPorts entryContract.input.parameters)
+    (request : entryContract.input.parameters) : entryContract.output := settle do
+  let basis ← (ports.read_basis request).mapError Subtype.val
+  let move ← validate_status_request request.val basis
   let some entry := toolEntries.find? (fun candidate => candidate.identity == entryIdentity)
-    | throw ⟨"internal_error", "The Endpoint has no registered Solution."⟩
-  let saved ← apply_and_read move entry.solution
-  return statusChangeReference saved
+    | throw missing_status_solution
+  let saved ← ports.apply_and_read request move entry.solution
+  return status_reply saved
 ```
