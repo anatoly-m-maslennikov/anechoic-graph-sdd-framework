@@ -17,7 +17,7 @@ def _identity(source, template, **identity):
 
 
 def _endpoint(identifier, owner, name, **sections):
-    row = _identity(identifier + ".md", "endpoint_manifest", id=identifier, owner=owner, name=name)
+    row = _identity(identifier + ".md", "declared_package_manifest", id=identifier, owner=owner, name=name)
     return {**row, **(sections or declare_endpoint(name))}
 
 

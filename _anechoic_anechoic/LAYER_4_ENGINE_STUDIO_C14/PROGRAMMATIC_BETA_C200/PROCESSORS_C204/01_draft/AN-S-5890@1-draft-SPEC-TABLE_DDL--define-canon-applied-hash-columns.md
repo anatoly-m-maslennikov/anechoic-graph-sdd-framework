@@ -20,6 +20,14 @@ Define Canon applied hash columns
 
 Store the last handled formal hash for each Atom and section. The owning builder changes its rows in the same transaction as successful publication.
 
+## Formal Identity
+
+```lean
+import C213
+
+def schemaIdentity : Anechoic.Model.SchemaIdentity := ⟨"C204", "canon.ops_canon_applied"⟩
+```
+
 ## Formal DDL
 
 ```sql

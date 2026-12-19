@@ -33,6 +33,14 @@ def definitions(project: Path, *, projection: bool = False) -> list[tuple[str, s
             if not target or target[1] not in STAGE_ONE_OWNERS:
                 raise ValueError(f"{path}: expected named Stage 1 object")
             schema, name = target.groups()
+            identity = re.search(
+                r'\n## Formal Identity\n\s*```lean\nimport C213\n\s*'
+                r'def schemaIdentity : Anechoic\.Model\.SchemaIdentity := '
+                r'⟨"C(\d+)", "([a-z_]+\.[a-z_]+)"⟩\n```\s*$',
+                prefix,
+            )
+            if not identity or identity.groups() != (str(component_id), f"{schema}.{name}"):
+                raise ValueError(f"{path}: Schema Identity must match its owner and DDL object")
             owner, owners = STAGE_ONE_OWNERS[schema]
             if component_id not in owners or f"{schema}.{name}" in rows:
                 raise ValueError(f"{path}: foreign owner or duplicate object")

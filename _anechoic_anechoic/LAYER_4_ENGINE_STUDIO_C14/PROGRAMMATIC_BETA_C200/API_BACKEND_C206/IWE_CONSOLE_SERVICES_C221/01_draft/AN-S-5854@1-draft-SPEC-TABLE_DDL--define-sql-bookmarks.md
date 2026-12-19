@@ -20,6 +20,14 @@ Define SQL Bookmarks
 
 Store named SQL queries independently of a Console session.
 
+## Formal Identity
+
+```lean
+import C213
+
+def schemaIdentity : Anechoic.Model.SchemaIdentity := ⟨"C221", "iwe.bookmarks"⟩
+```
+
 ## Formal DDL
 
 ```sql

@@ -7,7 +7,7 @@ namespace FormalSpec
 open Lean Elab Command Meta
 
 initialize endpoint_attribute : TagAttribute ←
-  registerTagAttribute `endpoint "marks the function declared by an Endpoint Manifest"
+  registerTagAttribute `endpoint "marks the function implementing a declared Endpoint"
 
 def check_solution_name (solution : Name) (endpoint : String) : CommandElabM Unit := do
   unless solution.getString! == endpoint do
@@ -46,7 +46,7 @@ private def is_contract_declaration (name : Name) : Bool :=
     | .str _ "Contract" => true
     | _ => false
 
-def check_endpoint_solutions (manifest_endpoint : Option String := none) : CommandElabM Unit := do
+def check_endpoint_solutions (declared_names : Option (List String) := none) : CommandElabM Unit := do
   let env ← getEnv
   let local_declarations := env.constants.map₂.toList
   let definitions := local_declarations.filterMap fun (name, info) =>
@@ -59,9 +59,9 @@ def check_endpoint_solutions (manifest_endpoint : Option String := none) : Comma
     throwError "formal Solution requires at least one Endpoint Contract"
   unless endpoints.eraseDups == endpoints do
     throwError "formal Contract declares a duplicate Endpoint name"
-  if let some manifest_name := manifest_endpoint then
-    unless endpoints == [manifest_name] do
-      throwError "Endpoint Manifest {manifest_name} must declare exactly its own Contract"
+  if let some names := declared_names then
+    unless names == names.eraseDups && names.length == endpoints.length && names.all endpoints.contains do
+      throwError "Endpoint Contracts must match the names declared by their owner"
   let tagged := local_declarations.map Prod.fst |>.filter (endpoint_attribute.hasTag env)
   let bound ← if definitions.contains `entrySolution then
     pure [← solution_binding `entrySolution]

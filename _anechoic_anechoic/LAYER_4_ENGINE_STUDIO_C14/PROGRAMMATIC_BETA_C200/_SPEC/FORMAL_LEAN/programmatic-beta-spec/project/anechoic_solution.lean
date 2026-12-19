@@ -66,13 +66,13 @@ inductive Step where
   | recordTrace | preserveConfirmedEffects | returnError
   deriving DecidableEq, Repr
 
-structure EndpointManifest where
+structure EndpointDeclaration where
   declaration : Contract
   purpose : String
   solution : List Step
   deriving BEq, Repr
 
-def EndpointManifest.identity (entry : EndpointManifest) : EntryIdentity :=
+def EndpointDeclaration.identity (entry : EndpointDeclaration) : EntryIdentity :=
   ⟨entry.declaration.owner, entry.declaration.name, .endpoint⟩
 
 end Anechoic.Programmatic.Endpoint

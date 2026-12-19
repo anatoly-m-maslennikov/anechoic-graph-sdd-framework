@@ -96,6 +96,7 @@ def rule_libraries(traits, policies):
 
 ENDPOINT_MARKER = re.compile(r"^[ \t]*@\[[^\]\n]*\bendpoint\b", re.M)
 ENDPOINT_IDENTITY = re.compile(r"^def entryIdentity\s*:\s*EntryIdentity\s*:=\s*(.+)\Z", re.M | re.S)
+ENTRY_IDENTITIES = re.compile(r"^def entryIdentities\s*:\s*List EntryIdentity\s*:=\s*(.+)\Z", re.M | re.S)
 ENDPOINT_CARRIER = re.compile(r"^  (?:component|IS_CONTAINED_BY): (C[0-9]+)[ \t]*$", re.M)
 ATOM_ID = re.compile(r"\b[A-Z][A-Z0-9]*-[A-Z][A-Z0-9]*-\d+\b")
 SOLUTION_IMPORTS = re.compile(
@@ -114,24 +115,27 @@ def authored_endpoint_checks():
     rows = []
     marked = []
     for atom in beta_atom_drafts():
-        if "-SPEC-ENDPOINT_MANIFEST--" not in atom.name:
+        if "-SPEC-DECLARED_PACKAGE_MANIFEST--" not in atom.name:
             continue
         source = atom.read_text()
         carrier = ENDPOINT_CARRIER.findall(source.partition("\n---\n")[0])
-        declaration = ENDPOINT_IDENTITY.search(lean_section(atom, "Identity").strip())
-        if len(carrier) != 1 or declaration is None:
-            raise ValueError(f"{atom}: expected one Endpoint Identity and carrier owner")
+        identity = lean_section(atom, "Identity").strip()
+        declaration = ENDPOINT_IDENTITY.search(identity)
+        declarations = ENTRY_IDENTITIES.search(identity)
+        if len(carrier) != 1 or (declaration is None) == (declarations is None):
+            raise ValueError(f"{atom}: expected entryIdentity or entryIdentities and one carrier owner")
         label = json.dumps(atom.relative_to(studio).as_posix(), ensure_ascii=False)
-        rows.append(f"  ⟨{label}, {json.dumps(carrier[0])}, ({declaration[1]})⟩")
+        entries = f"[({declaration[1]})]" if declaration else f"({declarations[1]})"
+        rows.append(f"  ({entries} : List EntryIdentity).map (fun entry => ⟨{label}, {json.dumps(carrier[0])}, entry⟩)")
         if ENDPOINT_MARKER.search(source):
             marked.append(str(atom))
     records = ",\n".join(rows)
     checks = (
         "import CompleteInventory\nopen Anechoic.Programmatic Anechoic.Programmatic.Endpoint\n"
-        f"def authoredEndpoints : List AuthoredEndpointManifest := [\n{records}]\n"
+        f"def authoredEndpoints : List AuthoredEndpointManifest := List.flatten [\n{records}]\n"
         "#eval do\n"
         "  match checkAuthoredEndpointManifests authoredEndpoints with\n"
-        "  | .ok () => IO.println s!\"PASS {authoredEndpoints.length} standalone Endpoint and Seed Manifests\"\n"
+        "  | .ok () => IO.println s!\"PASS {authoredEndpoints.length} Endpoint and Seed identities in Declared Packages\"\n"
         "  | .error diagnostic => throw (IO.userError diagnostic)\n"
     )
     return checks, "".join(path + "\n" for path in marked)
@@ -218,7 +222,7 @@ def validate_atom_layouts():
     studio = ROOT.parents[2]
     for module in sorted(ROOT.parent.rglob("*.lean")):
         if module != ROOT / "SolutionEntryChecks.lean" and ENDPOINT_MARKER.search(module.read_text()):
-            raise ValueError(f"{module}: declare @[endpoint] in its standalone Endpoint Manifest")
+            raise ValueError(f"{module}: declare @[endpoint] in its Component or Declared Package Solution")
     for atom in sorted(studio.rglob("*.md")):
         folders = atom.relative_to(studio).parts[:-1]
         if "_SPEC" in folders or "09_archived" in folders:
@@ -228,15 +232,19 @@ def validate_atom_layouts():
             continue
         body = validate_atom_body(atom, source)
         marked = ENDPOINT_MARKER.findall(body)
-        if marked and (atom.parent.name != "01_draft" or "-SPEC-ENDPOINT_MANIFEST--" not in atom.name):
-            raise ValueError(f"{atom}: declare @[endpoint] in its standalone Endpoint Manifest")
+        component = "-SPEC-COMPONENT_MANIFEST--" in atom.name
+        package = "-SPEC-DECLARED_PACKAGE_MANIFEST--" in atom.name
+        if marked and (atom.parent.name != "01_draft" or not (component or package)):
+            raise ValueError(f"{atom}: declare @[endpoint] in its Component or Declared Package Solution")
         if atom.parent.name != "01_draft":
             continue
 
-        if "-SPEC-COMPONENT_MANIFEST--" in atom.name:
+        if component:
             expected = ["Summary", "Purpose", "Component Identity", "Component Contract"]
+            if "\n## Solution\n" in body:
+                expected.append("Solution")
             formal = expected[2:]
-        elif any(kind in atom.name for kind in ("-SPEC-ENDPOINT_MANIFEST--", "-SPEC-IMPORT_MANIFEST--")):
+        elif any(kind in atom.name for kind in ("-SPEC-DECLARED_PACKAGE_MANIFEST--", "-SPEC-IMPORT_MANIFEST--")):
             expected = ["Summary", "Purpose", "Identity", "Contract", "Solution"]
             formal = expected[2:]
         else:
@@ -244,8 +252,6 @@ def validate_atom_layouts():
 
         sections = re.split(r"^## (.+)\n", body, flags=re.M)
         headings = sections[1::2]
-        if "-SPEC-ENDPOINT_MANIFEST--" in atom.name and headings == expected[:-1]:
-            expected, formal = expected[:-1], formal[:-1]
         if headings != expected:
             raise ValueError(f"{atom}: expected sections {', '.join(expected)} in order")
         contents = dict(zip(headings, sections[2::2], strict=True))
@@ -267,7 +273,7 @@ def validate_atom_layouts():
 def library_import_sources():
     libraries = {"IweConsoleBrowserTestImports": (ROOT / "IweConsoleBrowserTestImports.lean").read_text()}
     for atom in beta_atom_drafts():
-        if "-SPEC-ENDPOINT_MANIFEST--" not in atom.name:
+        if "-SPEC-DECLARED_PACKAGE_MANIFEST--" not in atom.name:
             continue
         if "\n## Solution\n" not in atom.read_text():
             continue

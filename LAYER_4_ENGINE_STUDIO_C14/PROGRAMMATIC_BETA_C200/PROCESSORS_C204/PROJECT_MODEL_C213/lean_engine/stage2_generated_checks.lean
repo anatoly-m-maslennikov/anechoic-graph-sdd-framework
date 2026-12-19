@@ -5,7 +5,7 @@ open Anechoic.Model (ticket_atom_parent ticket_asset_parent work_report_template
   analysis_report_template spec_proposal_template ticket_filename_code task_template
   epic_template ticket_issue_parent ticket_filename_code_at question_template bug_template
   problem_template risk_template opportunity_template decision_template project_config_atom_parent
-  axiom_template anechoic_project_model endpoint_manifest_template FormalLanguage
+  axiom_template anechoic_project_model declared_package_manifest_template FormalLanguage
   atom_role_names role_midfix role_midfixes_are_unique)
 
 #guard (ticket_templates.map fun template => (template.id, template.parent)) ==
@@ -85,7 +85,7 @@ open Anechoic.Model (ticket_atom_parent ticket_asset_parent work_report_template
 #guard (templates_for .project_config .model).any (·.id == "model_manifest")
 #guard revision_diagnostics .project_config .model "project_model_manifest" (some "ONT")
   canonical_revision_validation true true "" == [⟨"Template", .error, "Template is not admitted in this scope"⟩]
-#guard (templates_for .spec .project).any (·.id == endpoint_manifest_template.token)
+#guard (templates_for .spec .project).any (·.id == declared_package_manifest_template.token)
 #guard revision_diagnostics .spec .project "component_seed_manifest" (some "SWE")
   canonical_revision_validation true true "" == [⟨"Template", .error, "Template is not admitted in this scope"⟩]
 
@@ -95,9 +95,10 @@ private def mix (seed salt : Nat) : Nat :=
 private def render_section (seed : Nat) (name : String) (language : FormalLanguage := .lean) : String :=
   if (name.splitOn " ").contains "Formal" then
     let code := match language with
-      | .lean => s!"def value_{seed} := {seed}"
-      | .sql => s!"CREATE TABLE value_{seed} (id INTEGER);"
-    s!"## {name}\n\n~~~{language.fence_tag}\n-- ## Hidden {seed}\n{code}\n~~~\n\n"
+      | .lean => s!"-- ## Hidden {seed}\ndef value_{seed} := {seed}"
+      | .sql => s!"-- ## Hidden {seed}\nCREATE TABLE value_{seed} (id INTEGER);"
+      | .json => "{\"type\":\"object\"}"
+    s!"## {name}\n\n~~~{language.fence_tag}\n{code}\n~~~\n\n"
   else s!"## {name}\n\nText {seed}\n\n"
 
 private def require (name : String) (condition : Bool) : IO Unit :=
@@ -106,7 +107,7 @@ private def require (name : String) (condition : Bool) : IO Unit :=
 private def check_template (seed : Nat) (template : Template) : IO Nat := do
   let sections := "Summary" :: template.sections
   let shuffled := if seed % 2 == 0 then sections else sections.reverse
-  let render := fun name => render_section seed name template.formal_language
+  let render := fun name => render_section seed name (template.language_for name)
   let compose (names : List String) := String.join (names.map render)
   let valid := compose shuffled
   let check := content_diagnostics template false canonical_revision_validation
@@ -119,7 +120,10 @@ private def check_template (seed : Nat) (template : Template) : IO Nat := do
     let expected := if name == "Summary" then
       Diagnostic.mk name .error "Summary is required for the filename"
       else Diagnostic.mk name .warning "Missing section"
-    require (template.id ++ " missing " ++ name) (check omitted == [expected])
+    let remaining := template.sections.filter (· != name)
+    let admitted_alternate := name != "Summary" && template.section_alternatives.contains remaining
+    require (template.id ++ " missing " ++ name)
+      (check omitted == (if admitted_alternate then [] else [expected]))
     require (template.id ++ " duplicate " ++ name) (check (valid ++ render name) ==
       [⟨name, .warning, "Repeated section"⟩])
     count := count + 2
@@ -128,7 +132,7 @@ private def check_template (seed : Nat) (template : Template) : IO Nat := do
         canonical_revision_validation omitted).isEmpty
       count := count + 1
     if (name.splitOn " ").contains "Formal" then
-      let warning := [⟨name, .warning, s!"Expected exactly one fenced {template.formal_language.display_name} block"⟩]
+      let warning := [⟨name, .warning, s!"Expected exactly one fenced {(template.language_for name).display_name} block"⟩]
       let formal_body := omitted ++ s!"## {name}\n\n"
       require (template.id ++ " no block " ++ name) (check formal_body == warning)
       require (template.id ++ " two blocks " ++ name)
@@ -161,7 +165,7 @@ private def check_viewpoint_branches (seed : Nat) : IO Unit := do
   let occurrent := ["ONT/OCCURRENT", "ONT/OCCU", "DOM/OCCU", "SPEC//DES//DOM//OCCURRENT"]
   let cases := [
     (.project, "component_manifest", ["SWE", "SPEC//SWE//QA", "SWE/SWD/SWA"], ["ONT/CONT", "SWE/Unknown", "SWEX"]),
-    (.project, "endpoint_manifest", ["SWE/DevOps", "SWE/SWD/Internal API/IPC"], ["DOM/OCCU", "SWE///QA"]),
+    (.project, "declared_package_manifest", ["SWE/DevOps", "SWE/SWD/Internal API/IPC"], ["DOM/OCCU", "SWE///QA"]),
     (.project, "table_ddl", ["SWE", "SWE/SWD"], ["ONT", "SPEC"]),
     (.project, "view_ddl", ["SWE", "SWE/SWD"], ["ONT", "SPEC"]),
     (.project, "materialized_view_ddl", ["SWE", "SWE/SWD"], ["ONT", "SPEC"]),
@@ -173,7 +177,7 @@ private def check_viewpoint_branches (seed : Nat) : IO Unit := do
   for (scope, id, accepted, refused) in cases do
     let some template := lookup_template .spec scope id
       | throw (IO.userError s!"Missing Template {id}")
-    let body := String.join (("Summary" :: template.sections).map (fun name => render_section seed name template.formal_language))
+    let body := String.join (("Summary" :: template.sections).map (fun name => render_section seed name (template.language_for name)))
     for family in (if scope == .model then [.spec, .project_config] else [.spec]) do
       let location := if family == .project_config then "Header.Directive.Project Config.Viewpoint"
         else "Header.Directive.Specification.Viewpoint"
@@ -239,9 +243,9 @@ private def check_fences (seed : Nat) : IO Nat := do
       match validate_endpoint_signatures signatures [endpoint] with
       | .error message => message == "Repeated Endpoint ID in Manifests"
       | .ok _ => false
-    require "duplicate Endpoint Manifest IDs with distinct outputs"
+    require "duplicate Declared Package Manifest IDs with distinct outputs"
       (rejects_duplicate [endpoint, conflicting])
-    require "duplicate Endpoint Manifest IDs with identical signatures"
+    require "duplicate Declared Package Manifest IDs with identical signatures"
       (rejects_duplicate [endpoint, endpoint])
     let incomplete := { endpoint with output_type := "" }
     require "Endpoint output must be present in both Manifests"

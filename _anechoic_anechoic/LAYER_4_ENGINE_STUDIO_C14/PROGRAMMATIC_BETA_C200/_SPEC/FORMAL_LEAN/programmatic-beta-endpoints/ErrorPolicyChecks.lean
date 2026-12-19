@@ -35,12 +35,12 @@ def checksErrorContract (spec : Contract) : Bool :=
     (sharedFailure spec context .running badInput none).isNone &&
     (sharedFailure spec context .running subsystemFailure none).isNone
 
-def checksErrorSolution (entry : EndpointManifest) : Bool :=
+def checksErrorSolution (entry : EndpointDeclaration) : Bool :=
   checksErrorContract entry.declaration && !entry.solution.isEmpty &&
   entry.onFailure .invalidInput == [.verifyPreconditions, .returnError] &&
   entry.onFailure .internalError == [.recordTrace, .preserveConfirmedEffects, .returnError]
 
-#guard endpointManifests.all checksErrorSolution
+#guard endpointDeclarations.all checksErrorSolution
 
 #guard !checksTypedErrors { invoke_tool with cases := [{ kind := .failed }] }
 
@@ -133,7 +133,7 @@ example : classifyError .validating .refused .grantDenied = some (.declaredCondi
 end Anechoic.Programmatic.Endpoint
 
 def main : IO Unit := do
-  let entries := Anechoic.Programmatic.Endpoint.endpointManifests
+  let entries := Anechoic.Programmatic.Endpoint.endpointDeclarations
   for entry in entries do
     unless Anechoic.Programmatic.Endpoint.checksErrorSolution entry do
       throw (IO.userError s!"Missing common error rule: {entry.declaration.name}")

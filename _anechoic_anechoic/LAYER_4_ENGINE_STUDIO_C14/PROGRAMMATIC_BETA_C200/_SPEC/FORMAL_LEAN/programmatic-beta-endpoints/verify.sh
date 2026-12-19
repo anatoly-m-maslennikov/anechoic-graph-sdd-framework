@@ -160,7 +160,7 @@ EOF
                     cat "$root/$7.lean"
                 fi
             fi
-            printf '\n%s\n' 'run_cmd FormalSpec.check_endpoint_solutions (some entryIdentity.name)'
+            printf '\n%s\n' 'run_cmd FormalSpec.check_endpoint_solutions (some [entryIdentity.name])'
         else
             if [ -n "$solution_type" ]; then
                 printf 'Missing required Solution declaration in %s\n' "$entry_source" >&2
@@ -184,23 +184,23 @@ for module in C202 C209; do
 done
 server_entries="$project/DB_SERVER_C202/01_draft"
 adapter_entries="$project/DB_ADAPTER_C209/01_draft"
-check_entry_manifest "$server_entries/AN-S-5339@2-draft-SPEC-ENDPOINT_MANIFEST--create-database.md" \
+check_entry_manifest "$server_entries/AN-S-5339@2-draft-SPEC-DECLARED_PACKAGE_MANIFEST--create-database.md" \
     c202_create_database database_endpoint dbServer create_database server
-check_entry_manifest "$server_entries/AN-S-5340@2-draft-SPEC-ENDPOINT_MANIFEST--open-database.md" \
+check_entry_manifest "$server_entries/AN-S-5340@2-draft-SPEC-DECLARED_PACKAGE_MANIFEST--open-database.md" \
     c202_open_database database_endpoint dbServer open_database open_connection
-check_entry_manifest "$server_entries/AN-S-5341@2-draft-SPEC-ENDPOINT_MANIFEST--execute-query.md" \
+check_entry_manifest "$server_entries/AN-S-5341@2-draft-SPEC-DECLARED_PACKAGE_MANIFEST--execute-query.md" \
     c202_execute_query database_endpoint dbServer execute_query execute_sql
-check_entry_manifest "$server_entries/AN-S-5418@1-draft-SPEC-ENDPOINT_MANIFEST--health.md" \
+check_entry_manifest "$server_entries/AN-S-5418@1-draft-SPEC-DECLARED_PACKAGE_MANIFEST--health.md" \
     c202_health database_endpoint dbServer health server
-check_entry_manifest "$adapter_entries/AN-S-5342@2-draft-SPEC-ENDPOINT_MANIFEST--open-read.md" \
+check_entry_manifest "$adapter_entries/AN-S-5342@2-draft-SPEC-DECLARED_PACKAGE_MANIFEST--open-read.md" \
     c209_open_read database_endpoint dbAdapter open_read adapter
-check_entry_manifest "$adapter_entries/AN-S-5343@2-draft-SPEC-ENDPOINT_MANIFEST--open-write.md" \
+check_entry_manifest "$adapter_entries/AN-S-5343@2-draft-SPEC-DECLARED_PACKAGE_MANIFEST--open-write.md" \
     c209_open_write database_endpoint dbAdapter open_write adapter
-check_entry_manifest "$adapter_entries/AN-S-5344@2-draft-SPEC-ENDPOINT_MANIFEST--read-sql.md" \
+check_entry_manifest "$adapter_entries/AN-S-5344@2-draft-SPEC-DECLARED_PACKAGE_MANIFEST--read-sql.md" \
     c209_read_sql database_endpoint dbAdapter read_sql adapter
-check_entry_manifest "$adapter_entries/AN-S-5345@2-draft-SPEC-ENDPOINT_MANIFEST--write-sql.md" \
+check_entry_manifest "$adapter_entries/AN-S-5345@2-draft-SPEC-DECLARED_PACKAGE_MANIFEST--write-sql.md" \
     c209_write_sql database_endpoint dbAdapter write_sql adapter
-check_entry_manifest "$adapter_entries/AN-S-5346@2-draft-SPEC-ENDPOINT_MANIFEST--provision-database.md" \
+check_entry_manifest "$adapter_entries/AN-S-5346@2-draft-SPEC-DECLARED_PACKAGE_MANIFEST--provision-database.md" \
     c209_provision_database database_endpoint dbAdapter provision_database adapter
 set -- "$@" "$scratch"/c202_*.lean "$scratch"/c209_*.lean
 set -- "$@" "$contract_modules/LocalDatabase.lean" "$contract_modules/DbServerContract.lean" \
@@ -210,8 +210,8 @@ set -- "$@" "$contract_modules/LocalDatabase.lean" "$contract_modules/DbServerCo
     "$contract_modules/DatabaseConnectionChecks.lean" "$contract_modules/DatabaseSolutionSignature.lean"
 printf '%s\n' 'PASS nine C202 and C209 Endpoint Solutions, signatures and settlement checks'
 
-c211_entry="$project/SOURCE_LOADERS_C203/ANECHOIC_LOADER_C211/01_draft/AN-S-5352@2-draft-SPEC-ENDPOINT_MANIFEST--load-anechoic.md"
-c217_entry="$project/PROCESSORS_C204/ATOM_AND_RELATION_PROJECTION_C217/01_draft/AN-S-5364@2-draft-SPEC-ENDPOINT_MANIFEST--publish-atoms-and-relations.md"
+c211_entry="$project/SOURCE_LOADERS_C203/ANECHOIC_LOADER_C211/01_draft/AN-S-5352@2-draft-SPEC-DECLARED_PACKAGE_MANIFEST--load-anechoic.md"
+c217_entry="$project/PROCESSORS_C204/ATOM_AND_RELATION_PROJECTION_C217/01_draft/AN-S-5364@2-draft-SPEC-DECLARED_PACKAGE_MANIFEST--publish-atoms-and-relations.md"
 check_entry_manifest "$c211_entry" \
     c211_load foreground_endpoint anechoicLoader load_anechoic Anechoic.AnechoicLoad.solution_type
 check_entry_manifest "$c217_entry" \
@@ -237,7 +237,7 @@ set -- "$@" ProjectionSqlFixture.lean
 "$lean" -DwarningAsError=true --run ProjectionSqlFixture.lean > "${STAGE_ONE_SQL_PROJECTION_RECEIPT:-/dev/null}"
 printf '%s\n' 'PASS typed SQL Atom publication, basis guards, and layout plans'
 
-c204_entry="$project/PROCESSORS_C204/01_draft/AN-S-5354@2-draft-SPEC-ENDPOINT_MANIFEST--prepare-schema.md"
+c204_entry="$project/PROCESSORS_C204/01_draft/AN-S-5354@2-draft-SPEC-DECLARED_PACKAGE_MANIFEST--prepare-schema.md"
 check_entry_manifest "$c204_entry" \
     c204_prepare_schema foreground_endpoint processors prepare_schema Anechoic.SchemaInstallation.solution_type
 extract_lean_section "$c204_entry" '## Solution' "$scratch/prepare_schema_solution.lean"
@@ -267,11 +267,11 @@ fi
 printf '%s\n' 'PASS typed C204 Stage 1 owner DDL installation and commit settlement'
 
 file_entries="$project/FILE_ADAPTER_C210/01_draft"
-c210_open_ro="$file_entries/AN-S-5347@2-draft-SPEC-ENDPOINT_MANIFEST--open-file-read.md"
-c210_open_rw="$file_entries/AN-S-5348@2-draft-SPEC-ENDPOINT_MANIFEST--open-file-write.md"
-c210_find="$file_entries/AN-S-5349@2-draft-SPEC-ENDPOINT_MANIFEST--find-files.md"
-c210_read="$file_entries/AN-S-5350@2-draft-SPEC-ENDPOINT_MANIFEST--read-file.md"
-c210_apply="$file_entries/AN-S-5351@2-draft-SPEC-ENDPOINT_MANIFEST--apply-file-effects.md"
+c210_open_ro="$file_entries/AN-S-5347@2-draft-SPEC-DECLARED_PACKAGE_MANIFEST--open-file-read.md"
+c210_open_rw="$file_entries/AN-S-5348@2-draft-SPEC-DECLARED_PACKAGE_MANIFEST--open-file-write.md"
+c210_find="$file_entries/AN-S-5349@2-draft-SPEC-DECLARED_PACKAGE_MANIFEST--find-files.md"
+c210_read="$file_entries/AN-S-5350@2-draft-SPEC-DECLARED_PACKAGE_MANIFEST--read-file.md"
+c210_apply="$file_entries/AN-S-5351@2-draft-SPEC-DECLARED_PACKAGE_MANIFEST--apply-file-effects.md"
 check_entry_manifest "$c210_open_ro" \
     c210_open_read file_endpoint fileAdapter open_file_read open_read_type
 check_entry_manifest "$c210_open_rw" \
@@ -300,9 +300,9 @@ for module in CanonAtomInputs CanonBuildRun CanonModelEndpoint; do
     set -- "$@" "$module.lean"
 done
 
-c213_endpoint="$project/PROCESSORS_C204/PROJECT_MODEL_C213/01_draft/AN-S-5359@2-draft-SPEC-ENDPOINT_MANIFEST--build-model.md"
+c213_endpoint="$project/PROCESSORS_C204/PROJECT_MODEL_C213/01_draft/AN-S-5359@2-draft-SPEC-DECLARED_PACKAGE_MANIFEST--build-model.md"
 check_entry_manifest "$c213_endpoint" c213_endpoint
-c213_bootstrap="$project/PROCESSORS_C204/PROJECT_MODEL_C213/01_draft/AN-S-5416@2-draft-SPEC-ENDPOINT_MANIFEST--bootstrap-model.md"
+c213_bootstrap="$project/PROCESSORS_C204/PROJECT_MODEL_C213/01_draft/AN-S-5416@2-draft-SPEC-DECLARED_PACKAGE_MANIFEST--bootstrap-model.md"
 check_entry_manifest "$c213_bootstrap" \
     c213_bootstrap bootstrap_seed projectModel bootstrap_model Anechoic.BootstrapModel.solution_type
 {
@@ -314,13 +314,13 @@ check_entry_manifest "$c213_bootstrap" \
 } > "$scratch/bootstrap_publication.lean"
 "$lean" --root="$scratch" -DwarningAsError=true "$scratch/bootstrap_publication.lean"
 set -- "$@" "$scratch/bootstrap_publication.lean"
-check_entry_manifest "$project/ENGINE_RUNTIME_C201/01_draft/AN-S-5338@2-draft-SPEC-ENDPOINT_MANIFEST--project-readiness.md" \
+check_entry_manifest "$project/ENGINE_RUNTIME_C201/01_draft/AN-S-5338@2-draft-SPEC-DECLARED_PACKAGE_MANIFEST--project-readiness.md" \
     c201_project_readiness foreground_endpoint engineRuntime project_readiness Anechoic.Programmatic.RuntimeReadiness.solution_type
 runtime_entries="$project/ENGINE_RUNTIME_C201/01_draft"
-runtime_admit="$runtime_entries/AN-S-5329@2-draft-SPEC-ENDPOINT_MANIFEST--admit-project.md"
-runtime_start="$runtime_entries/AN-S-5330@2-draft-SPEC-ENDPOINT_MANIFEST--start-project.md"
-runtime_stop="$runtime_entries/AN-S-5331@2-draft-SPEC-ENDPOINT_MANIFEST--stop-project.md"
-runtime_watcher="$runtime_entries/AN-S-5332@2-draft-SPEC-ENDPOINT_MANIFEST--attach-shared-watcher.md"
+runtime_admit="$runtime_entries/AN-S-5329@2-draft-SPEC-DECLARED_PACKAGE_MANIFEST--admit-project.md"
+runtime_start="$runtime_entries/AN-S-5330@2-draft-SPEC-DECLARED_PACKAGE_MANIFEST--start-project.md"
+runtime_stop="$runtime_entries/AN-S-5331@2-draft-SPEC-DECLARED_PACKAGE_MANIFEST--stop-project.md"
+runtime_watcher="$runtime_entries/AN-S-5332@2-draft-SPEC-DECLARED_PACKAGE_MANIFEST--attach-shared-watcher.md"
 check_entry_manifest "$runtime_admit" \
     c201_admit_project foreground_endpoint engineRuntime admit_project Anechoic.Programmatic.RuntimeProjectAdmission.solution_type
 check_entry_manifest "$runtime_stop" \
@@ -358,7 +358,7 @@ check_entry_manifest "$runtime_start" \
 } > "$scratch/runtime_start_checks.lean"
 "$lean" --root="$scratch" -DwarningAsError=true "$scratch/runtime_start_checks.lean"
 set -- "$@" "$scratch/c201_start_project.lean" "$scratch/runtime_start_checks.lean"
-runtime_hashes="$runtime_entries/AN-S-5334@2-draft-SPEC-ENDPOINT_MANIFEST--find-pending-formal-work.md"
+runtime_hashes="$runtime_entries/AN-S-5334@2-draft-SPEC-DECLARED_PACKAGE_MANIFEST--find-pending-formal-work.md"
 check_entry_manifest "$runtime_hashes" \
     c201_find_pending_work foreground_endpoint engineRuntime find_pending_formal_work Anechoic.Programmatic.RuntimeHashDiscovery.solution_type
 {
@@ -371,7 +371,7 @@ check_entry_manifest "$runtime_hashes" \
 } > "$scratch/runtime_hash_checks.lean"
 "$lean" --root="$scratch" -DwarningAsError=true "$scratch/runtime_hash_checks.lean"
 set -- "$@" "$scratch/c201_find_pending_work.lean" "$scratch/runtime_hash_checks.lean"
-runtime_dispatch="$runtime_entries/AN-S-5333@2-draft-SPEC-ENDPOINT_MANIFEST--dispatch-processor.md"
+runtime_dispatch="$runtime_entries/AN-S-5333@2-draft-SPEC-DECLARED_PACKAGE_MANIFEST--dispatch-processor.md"
 check_entry_manifest "$runtime_dispatch" \
     c201_dispatch_processor foreground_endpoint engineRuntime dispatch_processor Anechoic.Programmatic.RuntimeFormalDispatch.solution_type
 {
@@ -383,7 +383,7 @@ check_entry_manifest "$runtime_dispatch" \
 } > "$scratch/runtime_dispatch_checks.lean"
 "$lean" --root="$scratch" -DwarningAsError=true "$scratch/runtime_dispatch_checks.lean"
 set -- "$@" "$scratch/c201_dispatch_processor.lean" "$scratch/runtime_dispatch_checks.lean"
-runtime_reload="$runtime_entries/AN-S-5336@2-draft-SPEC-ENDPOINT_MANIFEST--reload-project-manifest.md"
+runtime_reload="$runtime_entries/AN-S-5336@2-draft-SPEC-DECLARED_PACKAGE_MANIFEST--reload-project-manifest.md"
 check_entry_manifest "$runtime_reload" \
     c201_reload_project_manifest foreground_endpoint engineRuntime reload_project_manifest Anechoic.Programmatic.RuntimeManifestReload.solution_type
 {
@@ -402,8 +402,8 @@ for module in CanonDeclarations CanonBuilder C214 C215 CanonStageFixtures; do
     "$lean" -DwarningAsError=true -o "$scratch/$module.olean" "$module.lean"
     set -- "$@" "$module.lean"
 done
-check_entry_manifest "$project/PROCESSORS_C204/PROJECT_STRUCTURE_C214/01_draft/AN-S-5360@2-draft-SPEC-ENDPOINT_MANIFEST--compilestructure.md" c214_endpoint canon_builder projectStructure compileStructure StructureBuilder StructureBuilderChecks
-check_entry_manifest "$project/PROCESSORS_C204/ARCHITECTURE_C215/01_draft/AN-S-5361@2-draft-SPEC-ENDPOINT_MANIFEST--publishtobegraph.md" c215_endpoint canon_builder architecture publishToBeGraph FormalSpecBuilder FormalSpecBuilderChecks
+check_entry_manifest "$project/PROCESSORS_C204/PROJECT_STRUCTURE_C214/01_draft/AN-S-5360@2-draft-SPEC-DECLARED_PACKAGE_MANIFEST--compilestructure.md" c214_endpoint canon_builder projectStructure compileStructure StructureBuilder StructureBuilderChecks
+check_entry_manifest "$project/PROCESSORS_C204/ARCHITECTURE_C215/01_draft/AN-S-5361@2-draft-SPEC-DECLARED_PACKAGE_MANIFEST--publishtobegraph.md" c215_endpoint canon_builder architecture publishToBeGraph FormalSpecBuilder FormalSpecBuilderChecks
 set -- "$@" "$scratch/c214_endpoint.lean" "$scratch/c215_endpoint.lean"
 "$lean" -DwarningAsError=true -o "$scratch/RealizationConformance.olean" RealizationConformance.lean
 "$lean" -DwarningAsError=true RealizationConformanceChecks.lean
@@ -439,8 +439,8 @@ done
 printf '%s\n' 'PASS Pilot Component Access fits the declared parent limits'
 "$lean" -DwarningAsError=true PilotPeerChecks.lean
 printf '%s\n' 'PASS Pilot peer calls and adapter import admission'
-check_entry_manifest "$c218_entries/AN-S-5366@2-draft-SPEC-ENDPOINT_MANIFEST--atom-lifecycle-create-update-atom.md" c218_create_update component_endpoint
-check_entry_manifest "$c218_entries/AN-S-5367@2-draft-SPEC-ENDPOINT_MANIFEST--atom-lifecycle-change-atom-status.md" c218_change_status component_endpoint
+check_entry_manifest "$c218_entries/AN-S-5366@2-draft-SPEC-DECLARED_PACKAGE_MANIFEST--atom-lifecycle-create-update-atom.md" c218_create_update component_endpoint
+check_entry_manifest "$c218_entries/AN-S-5367@2-draft-SPEC-DECLARED_PACKAGE_MANIFEST--atom-lifecycle-change-atom-status.md" c218_change_status component_endpoint
 set -- "$@" "$contract_modules/ModelEngineContract.lean" \
     "$scratch/c213_endpoint.lean" "$scratch/c213_bootstrap.lean" \
     "$scratch/AtomLifecycleContract.lean" "$scratch/AtomLifecycleSolution.lean" \
@@ -473,23 +473,23 @@ for atom in "$project"/01_draft/AN-S-531[34]@2-draft-SPEC-COMPONENT_MANIFEST--*.
 done
 "$lean" -DwarningAsError=true Stage1ToolPeerChecks.lean
 set -- "$@" Stage1ToolPeerChecks.lean
-check_entry_manifest "$project/API_BACKEND_C206/01_draft/AN-S-5370@2-draft-SPEC-ENDPOINT_MANIFEST--tool-catalog.md" \
+check_entry_manifest "$project/API_BACKEND_C206/01_draft/AN-S-5370@2-draft-SPEC-DECLARED_PACKAGE_MANIFEST--tool-catalog.md" \
     c206_tool_catalog gateway_endpoint apiBackend tool_catalog Anechoic.Programmatic.Endpoint.Stage1.catalog_type
-check_entry_manifest "$project/API_BACKEND_C206/01_draft/AN-S-5371@2-draft-SPEC-ENDPOINT_MANIFEST--invoke-tool.md" \
+check_entry_manifest "$project/API_BACKEND_C206/01_draft/AN-S-5371@2-draft-SPEC-DECLARED_PACKAGE_MANIFEST--invoke-tool.md" \
     c206_invoke_tool gateway_endpoint apiBackend invoke_tool Anechoic.Programmatic.Endpoint.Stage1.invoke_type
-check_entry_manifest "$project/API_BACKEND_C206/01_draft/AN-S-5373@2-draft-SPEC-ENDPOINT_MANIFEST--health.md" \
+check_entry_manifest "$project/API_BACKEND_C206/01_draft/AN-S-5373@2-draft-SPEC-DECLARED_PACKAGE_MANIFEST--health.md" \
     c206_health gateway_endpoint apiBackend health Anechoic.Programmatic.Endpoint.Stage1.backend_health_type
-check_entry_manifest "$project/MCP_C207/01_draft/AN-S-5377@2-draft-SPEC-ENDPOINT_MANIFEST--mcp-list-tools.md" \
+check_entry_manifest "$project/MCP_C207/01_draft/AN-S-5377@2-draft-SPEC-DECLARED_PACKAGE_MANIFEST--mcp-list-tools.md" \
     c207_mcp_list_tools gateway_endpoint mcp mcp_list_tools Anechoic.Programmatic.Endpoint.Stage1.mcp_catalog_type
-check_entry_manifest "$project/MCP_C207/01_draft/AN-S-5378@2-draft-SPEC-ENDPOINT_MANIFEST--mcp-call-tool.md" \
+check_entry_manifest "$project/MCP_C207/01_draft/AN-S-5378@2-draft-SPEC-DECLARED_PACKAGE_MANIFEST--mcp-call-tool.md" \
     c207_mcp_call_tool gateway_endpoint mcp mcp_call_tool Anechoic.Programmatic.Endpoint.Stage1.mcp_invoke_type
-check_entry_manifest "$project/MCP_C207/01_draft/AN-S-5419@1-draft-SPEC-ENDPOINT_MANIFEST--health.md" \
+check_entry_manifest "$project/MCP_C207/01_draft/AN-S-5419@1-draft-SPEC-DECLARED_PACKAGE_MANIFEST--health.md" \
     c207_health foreground_endpoint mcp health Anechoic.Programmatic.Endpoint.Stage1.mcp_health_type
 {
     printf '%s\n' 'import SolutionEntry' 'import C207' \
         'open FormalSpec Anechoic.Programmatic Anechoic.Programmatic.Endpoint' \
         'open Anechoic.Programmatic.Endpoint.Stage1'
-    for atom in "$project"/MCP_C207/01_draft/AN-S-537[78]@2-draft-SPEC-ENDPOINT_MANIFEST--*.md; do
+    for atom in "$project"/MCP_C207/01_draft/AN-S-537[78]@2-draft-SPEC-DECLARED_PACKAGE_MANIFEST--*.md; do
         extract_lean_section "$atom" '## Solution' "$scratch/mcp_solution.lean"
         cat "$scratch/mcp_solution.lean"
     done
@@ -501,7 +501,7 @@ set -- "$@" "$scratch"/c206_*.lean "$scratch"/c207_*.lean "$scratch/stage1_tool_
     printf '%s\n' 'import SolutionEntry' 'import C206' 'import ServiceRoutingChecks' \
         'open FormalSpec Anechoic.Programmatic Anechoic.Programmatic.Endpoint' \
         'open Anechoic.Programmatic.Endpoint.Stage1'
-    for atom in "$project"/API_BACKEND_C206/01_draft/AN-S-537[01]@2-draft-SPEC-ENDPOINT_MANIFEST--*.md; do
+    for atom in "$project"/API_BACKEND_C206/01_draft/AN-S-537[01]@2-draft-SPEC-DECLARED_PACKAGE_MANIFEST--*.md; do
         extract_lean_section "$atom" '## Solution' "$scratch/backend_solution.lean"
         cat "$scratch/backend_solution.lean"
     done

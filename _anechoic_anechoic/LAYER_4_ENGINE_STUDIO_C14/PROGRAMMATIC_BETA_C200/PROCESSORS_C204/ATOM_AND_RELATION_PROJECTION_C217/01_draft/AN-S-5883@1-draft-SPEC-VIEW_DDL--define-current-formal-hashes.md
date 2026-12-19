@@ -20,6 +20,14 @@ Define Current formal hashes
 
 Use the active published revision and its admitted formal sections. Hash the section text in DuckDB. Use the parsed row's stored update time.
 
+## Formal Identity
+
+```lean
+import C213
+
+def schemaIdentity : Anechoic.Model.SchemaIdentity := ⟨"C217", "atom_processor.mrt_current_hashes"⟩
+```
+
 ## Formal DDL
 
 ```sql

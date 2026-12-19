@@ -20,7 +20,7 @@ def ProjectionTemplate.from_resolved (template : Stage2.Template) : ProjectionTe
   let bindings := match template.id.toLower with
     | "component_manifest" | "project_manifest" =>
       [("Component Identity", "Formal Identity"), ("Component Contract", "Formal Contract")]
-    | "endpoint_manifest" | "import_manifest" =>
+    | "declared_package_manifest" | "import_manifest" =>
       [("Identity", "Formal Identity"), ("Contract", "Formal Contract"), ("Solution", "Formal Solution")]
     | _ => []
   let sections := template.all_sections

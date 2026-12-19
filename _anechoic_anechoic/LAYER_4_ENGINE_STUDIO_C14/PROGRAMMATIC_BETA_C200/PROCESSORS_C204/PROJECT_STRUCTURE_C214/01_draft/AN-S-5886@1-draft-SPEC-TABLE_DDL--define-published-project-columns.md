@@ -20,6 +20,14 @@ Define published Project columns
 
 Publish the Project Identity and its Structure input basis.
 
+## Formal Identity
+
+```lean
+import C213
+
+def schemaIdentity : Anechoic.Model.SchemaIdentity := ⟨"C214", "canon.mrt_project"⟩
+```
+
 ## Formal DDL
 
 ```sql

@@ -35,7 +35,7 @@ namespace Anechoic.Model
 open Anechoic.RelationModel
 
 inductive ComponentKind where
-  | component | api_endpoint
+  | component | declared_package | api_endpoint
   deriving DecidableEq
 
 structure ComponentIdentity where
@@ -52,7 +52,7 @@ def FormalSpecSection.heading : FormalSpecSection → String
   | .solution => "Formal Solution"
 
 inductive ComponentSpecTemplate where
-  | component_manifest | endpoint_manifest | component_solution
+  | component_manifest | declared_package_manifest | component_solution
   deriving DecidableEq
 
 structure FormalSpecSectionRef where
@@ -79,17 +79,20 @@ inductive FormalSpecLookupError where
 private def component_spec_section_ref (identity : ComponentIdentity) (requested_section : FormalSpecSection)
     (atoms : List ComponentSpecAtom) : Except FormalSpecLookupError (Option FormalSpecSectionRef) := do
   let template := match identity.kind, requested_section with
-    | .api_endpoint, _ => ComponentSpecTemplate.endpoint_manifest
+    | .declared_package, _ | .api_endpoint, _ => ComponentSpecTemplate.declared_package_manifest
     | .component, .solution => .component_solution
     | .component, .contract => .component_manifest
-  match atoms.filter (fun atom => atom.identity == identity && atom.template == template &&
+  let uses_component_solution := identity.kind == .component && requested_section == .solution
+  match atoms.filter (fun atom => atom.identity == identity &&
+      (atom.template == template || (uses_component_solution && atom.template == .component_manifest &&
+        atom.sections.contains .solution)) &&
       atom.revision.family == .spec && atom.revision.status == "active") with
   | [] => .ok none
   | [atom] =>
     if atom.sections.contains requested_section then
       .ok (some ⟨atom.revision.atom_id, atom.revision.version, requested_section⟩)
-    else
-      .error .missing_section
+    else if requested_section == .solution then .ok none
+    else .error .missing_section
   | _ => .error .ambiguous
 
 def derive_formal_spec_refs (identity : ComponentIdentity) (atoms : List ComponentSpecAtom) :

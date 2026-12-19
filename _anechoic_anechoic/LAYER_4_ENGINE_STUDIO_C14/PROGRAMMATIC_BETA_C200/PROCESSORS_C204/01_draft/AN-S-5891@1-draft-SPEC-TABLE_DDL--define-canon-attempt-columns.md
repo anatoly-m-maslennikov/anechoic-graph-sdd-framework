@@ -20,6 +20,14 @@ Define Canon attempt columns
 
 Keep one attempt under its existing Runtime instance and attempt ID. The builder records the input basis at start and updates that row at settlement.
 
+## Formal Identity
+
+```lean
+import C213
+
+def schemaIdentity : Anechoic.Model.SchemaIdentity := ⟨"C204", "canon.ops_canon_attempts"⟩
+```
+
 ## Formal DDL
 
 ```sql

@@ -20,6 +20,14 @@ Define Canon compile issue columns
 
 Record one warning or error per diagnostic of the exact Canon attempt.
 
+## Formal Identity
+
+```lean
+import C213
+
+def schemaIdentity : Anechoic.Model.SchemaIdentity := ⟨"C204", "canon.ops_canon_compile_issues"⟩
+```
+
 ## Formal DDL
 
 ```sql

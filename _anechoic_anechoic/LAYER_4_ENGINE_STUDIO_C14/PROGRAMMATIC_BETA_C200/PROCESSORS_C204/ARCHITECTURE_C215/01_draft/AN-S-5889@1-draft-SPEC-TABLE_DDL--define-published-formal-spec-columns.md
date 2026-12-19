@@ -20,6 +20,14 @@ Define published Formal Spec columns
 
 Store each checked Endpoint Spec with the Model and Structure bases used to compile it.
 
+## Formal Identity
+
+```lean
+import C213
+
+def schemaIdentity : Anechoic.Model.SchemaIdentity := ⟨"C215", "canon.mrt_formal_spec"⟩
+```
+
 ## Formal DDL
 
 ```sql

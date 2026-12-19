@@ -40,16 +40,18 @@ namespace Anechoic.Model
 open Anechoic.RelationModel
 
 inductive FormalLanguage where
-  | lean | sql
+  | lean | sql | json
   deriving DecidableEq, Repr
 
 def FormalLanguage.fence_tag : FormalLanguage → String
   | .lean => "lean"
   | .sql => "sql"
+  | .json => "json"
 
 def FormalLanguage.display_name : FormalLanguage → String
   | .lean => "Lean"
   | .sql => "SQL"
+  | .json => "JSON"
 
 structure AtomTemplate where
   name : String

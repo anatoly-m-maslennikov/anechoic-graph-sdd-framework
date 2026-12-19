@@ -127,7 +127,7 @@ request, declares its reply, and selects possible writes with
 `side_effects := .from_access (.db .rw)`. The Endpoint and the existing
 execution checks share that table scope.
 
-Each Endpoint has one standalone Endpoint Manifest. Its Solution function,
+Each Endpoint has one declaring Component or Declared Package. Its Solution function,
 when present, carries `@[endpoint]`. The verifier matches the marker to the
 name in the Manifest Identity and its Contract, regardless of protocol.
 A Component can declare shared Access. An Endpoint can have a Contract

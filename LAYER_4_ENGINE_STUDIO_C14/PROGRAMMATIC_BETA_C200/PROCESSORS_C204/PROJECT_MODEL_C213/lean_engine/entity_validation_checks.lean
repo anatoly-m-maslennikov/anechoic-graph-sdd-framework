@@ -422,7 +422,7 @@ private def expect_result (label : String) (result : Except String α)
       (some "Header.Directive.Template:")
   expect_result "Declared Template cannot select a sibling" (validate_model_entity {
     entity_model component_manifest_template.ref with
-      template := some ⟨endpoint_manifest_template.token, spec_atom_family.node_ref, []⟩
+      template := some ⟨declared_package_manifest_template.token, spec_atom_family.node_ref, []⟩
   }) (some "Header.Directive.Template:")
   expect_result "The Beta Model refuses the Seed Template selector" (validate_model_entity {
     entity_model spec_atom_family.node_ref with
@@ -869,11 +869,11 @@ example : ¬ component_runtime_role_constraint.holds ("In-Process", some "Root R
     (some "Header.Relations: Template requires a Component container")
   expect_result "Component Manifest can name an Atom parent alongside its Component container"
     (validate_entity_instance component (fixture { component_sample with parent_relations := #[comp, atom] }))
-  let endpoint := entity_model endpoint_manifest_template.ref
-  let endpoint_sample : AtomFixture := { template := some endpoint_manifest_template.token, viewpoint := some (.str "SWE") }
-  expect_result "Endpoint Manifest accepts its Component container"
+  let endpoint := entity_model declared_package_manifest_template.ref
+  let endpoint_sample : AtomFixture := { template := some declared_package_manifest_template.token, viewpoint := some (.str "SWE") }
+  expect_result "Declared Package Manifest accepts its Component container"
     (validate_entity_instance endpoint (fixture endpoint_sample))
-  expect_result "Endpoint Manifest requires a Component container"
+  expect_result "Declared Package Manifest requires a Component container"
     (validate_entity_instance endpoint (fixture { endpoint_sample with parent_relations := #[atom] }))
     (some "Header.Relations: Template requires a Component container")
   let decision := entity_model decision_template.ref

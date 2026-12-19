@@ -25,7 +25,7 @@ def identity_model : StructureBuilder.IdentityModel where
     let id := match kind with
       | .project => "project_manifest"
       | .component => "component_manifest"
-      | .endpoint => "endpoint_manifest"
+      | .endpoint => "declared_package_manifest"
     Anechoic.Model.Stage2.template_catalog.any fun template =>
       template.id == id && template.scope == .project && template.sections.contains "Formal Identity"
   validate_parameters := fun parameters => do

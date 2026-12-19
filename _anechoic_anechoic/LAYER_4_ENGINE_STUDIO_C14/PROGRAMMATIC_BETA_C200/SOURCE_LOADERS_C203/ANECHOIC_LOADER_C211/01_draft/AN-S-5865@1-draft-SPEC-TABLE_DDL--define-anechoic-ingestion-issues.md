@@ -21,6 +21,14 @@ Define ANECHOIC ingestion issues
 Record a carrier format failure with its load attempt ID, source filename and
 filepath, diagnostic code, and message.
 
+## Formal Identity
+
+```lean
+import C213
+
+def schemaIdentity : Anechoic.Model.SchemaIdentity := ⟨"C211", "anechoic_loader.stg_ops_ingestion_issues_atoms"⟩
+```
+
 ## Formal DDL
 
 ```sql

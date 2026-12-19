@@ -20,6 +20,14 @@ Define published Component columns
 
 Store each compiled Component Identity under its Component ID and Structure basis.
 
+## Formal Identity
+
+```lean
+import C213
+
+def schemaIdentity : Anechoic.Model.SchemaIdentity := ⟨"C214", "canon.mrt_components"⟩
+```
+
 ## Formal DDL
 
 ```sql

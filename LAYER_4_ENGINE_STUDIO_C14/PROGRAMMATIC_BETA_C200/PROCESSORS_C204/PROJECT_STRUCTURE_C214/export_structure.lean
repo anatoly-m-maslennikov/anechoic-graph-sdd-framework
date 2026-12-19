@@ -20,7 +20,7 @@ private def component_json (component : Component) : Json :=
     ("name", toJson entry.label),
     ("parent_id", toJson entry.parentId),
     ("component_ids", toJson ((children component).map componentId)),
-    ("endpoints", toJson (inventory.direct.map (endpoint_json ∘ EndpointManifest.declaration))),
+    ("endpoints", toJson (inventory.direct.map (endpoint_json ∘ EndpointDeclaration.declaration))),
     ("api_groups", toJson (inventory.groups.map group_json)),
     ("bootstrap_seeds", toJson (inventory.seeds.map (·.identity.name)))]
 

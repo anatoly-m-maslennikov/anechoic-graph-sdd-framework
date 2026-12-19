@@ -29,8 +29,9 @@ Solution Template Manifest
 
 ## Meaning
 
-A Solution describes how a Component satisfies its API Contract.
-The Solution is a separate Spec Atom.
+A Solution describes how its owner satisfies its Endpoint Contracts.
+A Component or Declared Package may carry a Solution for several
+Endpoints. A separate Solution Spec Atom may cite the same Endpoints.
 
 ## Formal Manifest
 

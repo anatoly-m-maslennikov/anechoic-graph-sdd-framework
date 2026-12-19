@@ -200,7 +200,7 @@ def verify(model_path, lean=None, package=None):
     model = json.loads(model_text)
     templates = {row["id"]: row for row in model["templates"]}
     assert templates["component_manifest"]["sections"] == ["Purpose", "Formal Identity", "Formal Contract"]
-    assert templates["endpoint_manifest"]["sections"] == [
+    assert templates["declared_package_manifest"]["sections"] == [
         "Purpose", "Formal Identity", "Formal Contract", "Formal Solution",
     ]
 
@@ -211,11 +211,11 @@ def verify(model_path, lean=None, package=None):
         identity("FX-S-113@1", "component_manifest", id="C204", name="Processors", parent="C14",
                  parameters={"order": {"ordered": True, "number": 3}, "execution": "In-Process"}),
         identity("FX-S-114@1", "component_manifest", id="C205", name="Tools", parent="C14"),
-        {**identity("FX-S-103@1", "endpoint_manifest", id="EP1", name="build_model", owner="C213"),
+        {**identity("FX-S-103@1", "declared_package_manifest", id="EP1", name="build_model", owner="C213"),
          **declare_endpoint("build_model")},
-        {**identity("FX-S-104@1", "endpoint_manifest", id="EP2", name="atom_lifecycle_create_update_atom", owner="C218"),
+        {**identity("FX-S-104@1", "declared_package_manifest", id="EP2", name="atom_lifecycle_create_update_atom", owner="C218"),
          **declare_endpoint("atom_lifecycle_create_update_atom", wrong_solution=True)},
-        {**identity("FX-S-105@1", "endpoint_manifest", id="EP3", name="atom_lifecycle_change_atom_status", owner="C218"),
+        {**identity("FX-S-105@1", "declared_package_manifest", id="EP3", name="atom_lifecycle_change_atom_status", owner="C218"),
          **declare_endpoint("atom_lifecycle_change_atom_status", ("C218", "atom_lifecycle_create_update_atom"))},
         identity("FX-S-120@1", "component_manifest", id="C220", name="Missing Order Number", parent="C14",
                  parameters={"order": {"ordered": True}, "execution": "In-Process"}),
@@ -225,9 +225,9 @@ def verify(model_path, lean=None, package=None):
                  parameters={"order": {"ordered": False, "number": 3}, "execution": "In-Process"}),
         identity("FX-S-121@1", "component_manifest", id="C221", name="Child", parent="C220"),
         identity("FX-S-122@1", "component_manifest", id="C222", name="Grandchild", parent="C221"),
-        identity("FX-S-123@1", "endpoint_manifest", id="EP20", name="Skipped Endpoint", owner="C222"),
+        identity("FX-S-123@1", "declared_package_manifest", id="EP20", name="Skipped Endpoint", owner="C222"),
         {
-            **identity("FX-S-106@1", "endpoint_manifest", id="EP4", name="draft_only", owner="C999"),
+            **identity("FX-S-106@1", "declared_package_manifest", id="EP4", name="draft_only", owner="C999"),
             "status": "draft",
         },
     ]
@@ -311,18 +311,18 @@ def verify(model_path, lean=None, package=None):
                  [*active, identity("FX-S-108@1", "component_manifest", id="C216", name="Cycle", parent="C216")],
                  "FX-S-108@1"),
                 ("unknown Endpoint owner", resolved_model,
-                 [*active, identity("FX-S-109@1", "endpoint_manifest", id="EP5", name="Wrong owner", owner="C999")],
+                 [*active, identity("FX-S-109@1", "declared_package_manifest", id="EP5", name="Wrong owner", owner="C999")],
                  "FX-S-109@1"),
                 ("carrier owner disagrees with Endpoint Identity", resolved_model,
-                 [*active, {**identity("FX-S-126@1", "endpoint_manifest", id="EP8", name="Wrong carrier", owner="C213"),
+                 [*active, {**identity("FX-S-126@1", "declared_package_manifest", id="EP8", name="Wrong carrier", owner="C213"),
                             "carrier_parent": "C218"}], "FX-S-126@1"),
                 ("missing Endpoint owner", resolved_model,
-                 [*active, identity("FX-S-112@1", "endpoint_manifest", id="EP7", name="Missing owner")], "FX-S-112@1"),
+                 [*active, identity("FX-S-112@1", "declared_package_manifest", id="EP7", name="Missing owner")], "FX-S-112@1"),
                 ("duplicate Endpoint identity", resolved_model,
-                 [*active, identity("FX-S-110@1", "endpoint_manifest", id="EP1", name="Duplicate", owner="C213")],
+                 [*active, identity("FX-S-110@1", "declared_package_manifest", id="EP1", name="Duplicate", owner="C213")],
                  "FX-S-110@1"),
                 ("Contract content passed as Identity", resolved_model,
-                 [*active, identity("FX-S-111@1", "endpoint_manifest", id="EP6", name="Mixed",
+                 [*active, identity("FX-S-111@1", "declared_package_manifest", id="EP6", name="Mixed",
                                     owner="C213", contract="not an Identity field")], "FX-S-111@1"),
             )
             warning_controls = []

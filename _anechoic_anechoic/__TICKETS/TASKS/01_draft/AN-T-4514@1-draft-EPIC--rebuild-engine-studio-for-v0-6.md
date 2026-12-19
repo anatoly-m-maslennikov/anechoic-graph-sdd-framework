@@ -197,7 +197,7 @@ Map Programmatic Beta Studio from the compiled Model, Project Structure, and For
 
 ### Finalize the Model Engine formal Spec pilot
 
-Use [C213's Component Draft](../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/01_draft/AN-S-5320@2-draft-SPEC-COMPONENT_MANIFEST--declare-project-model.md) and [the `build_model` Endpoint](../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/PROJECT_MODEL_C213/01_draft/AN-S-5359@2-draft-SPEC-ENDPOINT_MANIFEST--build-model.md) as the review basis.
+Use [C213's Component Draft](../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/01_draft/AN-S-5320@2-draft-SPEC-COMPONENT_MANIFEST--declare-project-model.md) and [the `build_model` Endpoint](../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/PROJECT_MODEL_C213/01_draft/AN-S-5359@2-draft-SPEC-DECLARED_PACKAGE_MANIFEST--build-model.md) as the review basis.
 
 Complete the C213 Access, Endpoint Contract, typed Solution, and applicable Behavior Trait proofs. Check the bootstrap handoff, read, compile, publish, record, and reply paths in Lean. Keep runtime wiring and disposable database qualification as implementation work after this Spec check.
 
@@ -267,7 +267,14 @@ Reuse the Realization Graph and Spec Bind checks from [AN-T-4321](AN-T-4321@1-dr
 Apply them to the Stage 1 slice without waiting for Studio-wide Realization
 coverage or the Stage 2 implementation analysis pipeline.
 
-Use a Component for a distinct responsibility with its own boundary. Use an Endpoint for a callable capability of that Component. A Basic Endpoint owns its full implementation. An Endpoint with sub-endpoints owns its own logic and calls. Each sub-endpoint owns its source region.
+Use a Component for a distinct responsibility. A Component contains
+Packages and may declare several Endpoints and Schemas directly. A
+Declared Package has its own Manifest and may also declare several
+Endpoints and Schemas. A Solution can implement multiple Endpoints.
+
+An Endpoint declares the input and output of a callable protocol binding.
+Map each Endpoint to its actual implementation. A Schema declares data
+shape in SQL DDL or JSON Schema. Map it to its definition and owner.
 
 Apply authored size standards to those regions. Keep private helpers with their owner. Apply inherited Method Standards, governing Policies, and the Behavior Traits adopted by each Contract or Solution.
 
@@ -391,7 +398,7 @@ happy path and test the declared refusals without adding product safeguards.
 
 ### Select the ANECHOIC Loader implementation for the MVP
 
-Use C211's [load_anechoic Contract](../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/SOURCE_LOADERS_C203/ANECHOIC_LOADER_C211/01_draft/AN-S-5352@2-draft-SPEC-ENDPOINT_MANIFEST--load-anechoic.md) and the [proposed Beta catalog](../AN-T-3463-EPIC--move-dbt-style-data-pipelines-into-duckdb/ASSETS/01_draft/AN-T-4513@1-draft-SPEC_PROPOSAL--define-the-programmatic-beta-project-database-schema.md) as the comparison basis. Resolve differences between the Contract, Solution, and Table DDL before implementation.
+Use C211's [load_anechoic Contract](../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/SOURCE_LOADERS_C203/ANECHOIC_LOADER_C211/01_draft/AN-S-5352@2-draft-SPEC-DECLARED_PACKAGE_MANIFEST--load-anechoic.md) and the [proposed Beta catalog](../AN-T-3463-EPIC--move-dbt-style-data-pipelines-into-duckdb/ASSETS/01_draft/AN-T-4513@1-draft-SPEC_PROPOSAL--define-the-programmatic-beta-project-database-schema.md) as the comparison basis. Resolve differences between the Contract, Solution, and Table DDL before implementation.
 
 Use C211's Draft Table DDL for staged Atoms, load attempts, and [ingestion issues](../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/SOURCE_LOADERS_C203/ANECHOIC_LOADER_C211/01_draft/AN-S-5865@1-draft-SPEC-TABLE_DDL--define-anechoic-ingestion-issues.md) in the staging test.
 

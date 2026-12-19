@@ -34,7 +34,7 @@ import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.model_manifest_atom_templa
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.CONSTRAINTS_WORKFLOWS_AND_LIFECYCLE_C235.constraint_manifest_instance_constraint_manifest
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_axiom_template_manifest
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_component_manifest_template_manifest
-import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_endpoint_manifest_template
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MANIFESTS_AND_TEMPLATES_C228.model_manifest_declared_package_manifest_template
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_RELATIONS_AND_AXES_C234.relation_manifest_is_contained_by
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_manifest_node_declarations
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_manifest_property_declarations
@@ -42,7 +42,7 @@ namespace Anechoic.Model
 open Anechoic.RelationModel
 
 def component_manifest_container_admitted (template : Option NodeRef) (component_id : Option String) : Bool :=
-  component_id.isSome || ![component_manifest_template.ref, endpoint_manifest_template.ref,
+  component_id.isSome || ![component_manifest_template.ref, declared_package_manifest_template.ref,
     axiom_template.ref].any (template_in_branch template)
 
 def component_manifest_container_constraint : InstanceConstraint (Option NodeRef × Option String) where
@@ -55,6 +55,6 @@ end Anechoic.Model
 
 ### Meaning
 
-Component and Endpoint Manifests and their narrower Templates belong directly to a Component.
+Component and Declared Package Manifests belong directly to a Component.
 An Axiom belongs to the Project Component, whose role is resolved by the Project.
 These Atoms can also declare a parent Atom through IS_CHILD_OF.

@@ -103,7 +103,7 @@ def content_diagnostics (template : Template) (is_draft : Bool)
     observed_headings.all headings.contains && headings.all observed_headings.contains
   let expected := "Summary" :: alternate.getD template.sections
   let language := template.formal_language
-  let endpoint := template_in_branch (some ⟨template.address⟩) endpoint_manifest_template.ref
+  let endpoint := template_in_branch (some ⟨template.address⟩) declared_package_manifest_template.ref
   let mut issues := []
   if unterminated then
     issues := [⟨"Content", policy.content, "Unterminated code fence"⟩]
@@ -120,6 +120,7 @@ def content_diagnostics (template : Template) (is_draft : Bool)
         if !observed.blocks.isEmpty || !observed.text.any (fun line => !line.trimAscii.isEmpty) then
           issues := ⟨name, policy.content, "Expected nonempty prose"⟩ :: issues
     if (name.splitOn " ").contains "Formal" then
+      let language := template.language_for name
       for observed in found do
         if observed.blocks.map (·.info) != [language.fence_tag] then
           issues := ⟨name, policy.content, s!"Expected exactly one fenced {language.display_name} block"⟩ :: issues

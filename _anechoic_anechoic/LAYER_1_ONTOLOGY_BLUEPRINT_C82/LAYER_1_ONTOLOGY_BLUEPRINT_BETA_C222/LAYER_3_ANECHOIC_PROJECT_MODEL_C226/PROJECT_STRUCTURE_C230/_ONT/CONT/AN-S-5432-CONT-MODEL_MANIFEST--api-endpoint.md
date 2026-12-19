@@ -2,8 +2,8 @@
 Atom Family: SPEC
 Atom ID: AN-S-5432
 Concern:
-  Subject: API Endpoint
-  Path: Component
+  Subject: Endpoint
+  Path: Graph/Node
   Relation: IS_NARROWER_THAN
 Context:
   Template: model_manifest
@@ -28,13 +28,15 @@ API Endpoint
 
 ## Meaning
 
-An API Endpoint is a narrower type of Component. It is a named operation owned by a Component.
-The Endpoint Manifest declares its ID, parameters, output, Contract, and Solution.
+An Endpoint is a callable operation with a protocol binding, input, and
+output. A Component or one of its Declared Packages may declare it.
+A Schema declares a data shape. A Declared Package is a Package explicitly
+specified by its owner.
 
 ## Formal Manifest
 
 ```lean
-import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.PROJECT_STRUCTURE_C230.node_manifest_component_manifest
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.REALIZATION_C231.node_manifest_package_model_manifest
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_RELATIONS_AND_AXES_C234.relation_manifest_is_narrower_than
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_manifest_node_declarations
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_RELATIONS_AND_AXES_C234.model_manifest_relation_declarations
@@ -42,7 +44,35 @@ namespace Anechoic.Model
 open Anechoic.RelationModel
 
 def api_endpoint_parent : ModelRelationFact :=
-  ⟨"API Endpoint", is_narrower_than, component.ref.name⟩
+  ⟨"Endpoint", is_narrower_than, node_parent.source⟩
+
+def declared_package_parent : ModelRelationFact :=
+  ⟨"Declared Package", is_narrower_than, package.ref.name⟩
+
+def schema_parent : ModelRelationFact :=
+  ⟨"Schema", is_narrower_than, node_parent.source⟩
+
+structure BoundEndpoint where
+  name : String
+  protocol : String
+  input : Type
+  output : Type
+
+inductive SchemaDeclaration where
+  | ddl (name sql : String)
+  | json_schema (name json : String)
+
+structure InterfaceDeclarations where
+  endpoints : List BoundEndpoint := []
+  schemas : List SchemaDeclaration := []
+
+structure DeclaredPackage where
+  name : String
+  declarations : InterfaceDeclarations
+
+structure ComponentInterfaces where
+  direct : InterfaceDeclarations
+  packages : List DeclaredPackage := []
 
 end Anechoic.Model
 ```

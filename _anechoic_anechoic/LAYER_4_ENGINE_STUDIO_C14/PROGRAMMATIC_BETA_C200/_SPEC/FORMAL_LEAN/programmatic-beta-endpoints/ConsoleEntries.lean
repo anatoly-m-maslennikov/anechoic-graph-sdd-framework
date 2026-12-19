@@ -2,7 +2,7 @@ import EntryManifest
 
 namespace Anechoic.Programmatic.Endpoint
 
-def consoleQueryEntries : List EndpointManifest := [
+def consoleQueryEntries : List EndpointDeclaration := [
   ⟨queryRun, "Run read-only SQL and retain its Result.",
     [.bindExactScope, .readDataSnapshot, .dispatchSql, .manageResult]⟩,
   ⟨queryRunSaved, "Run read-only SQL and save its SQL definition.",
@@ -25,7 +25,7 @@ def consoleQueryEntries : List EndpointManifest := [
   ⟨viewRunSaved, "Clear the View, run its SQL, and save the definition.",
     [.bindExactScope, .readWorkspace, .clearPreviousResult, .dispatchSql, .manageResult, .writeWorkspace, .saveSql]⟩]
 
-def consoleWorkspaceEntries : List EndpointManifest := [
+def consoleWorkspaceEntries : List EndpointDeclaration := [
   ⟨workspaceOpen, "Open the session's Project Workspace.", [.bindExactScope, .readWorkspace, .writeWorkspace]⟩,
   ⟨workspaceList, "List available Workspaces.", [.bindExactScope, .readWorkspace]⟩,
   ⟨workspaceGet, "Read the selected Workspace.", [.bindExactScope, .readWorkspace]⟩,
@@ -39,13 +39,13 @@ def consoleWorkspaceEntries : List EndpointManifest := [
   ⟨viewRemove, "Remove the View and settle Result cleanup.",
     [.bindExactScope, .writeWorkspace, .manageResult, .checkReceipts]⟩]
 
-def consoleSavedEntries : List EndpointManifest := [
+def consoleSavedEntries : List EndpointDeclaration := [
   ⟨viewSaveSql, "Save a supplied SQL definition.", [.bindExactScope, .saveSql]⟩,
   ⟨queryLoad, "Load a named Bookmark or saved View.", [.bindExactScope, .readSavedSql]⟩,
   ⟨querySavedList, "List saved SQL definitions.", [.bindExactScope, .readSavedSql]⟩,
   ⟨viewSaveExisting, "Save the SQL from an existing View.", [.bindExactScope, .readWorkspace, .saveSql]⟩]
 
-def consoleLogEntries : List EndpointManifest := [
+def consoleLogEntries : List EndpointDeclaration := [
   ⟨queryLogList, "List retained query attempts.", [.bindExactScope, .readQueryLog]⟩,
   ⟨queryLogGet, "Read the specified query attempt.", [.bindExactScope, .readQueryLog]⟩]
 

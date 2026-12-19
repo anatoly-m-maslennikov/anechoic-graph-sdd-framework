@@ -22,6 +22,14 @@ Record each authored outgoing Relation name and target reference. Use
 `source` and `source_version` to join the edge to the parsed Atom's
 `id` and `version`.
 
+## Formal Identity
+
+```lean
+import C213
+
+def schemaIdentity : Anechoic.Model.SchemaIdentity := ⟨"C217", "atom_processor.int_parsed_atom_relations"⟩
+```
+
 ## Formal DDL
 
 ```sql

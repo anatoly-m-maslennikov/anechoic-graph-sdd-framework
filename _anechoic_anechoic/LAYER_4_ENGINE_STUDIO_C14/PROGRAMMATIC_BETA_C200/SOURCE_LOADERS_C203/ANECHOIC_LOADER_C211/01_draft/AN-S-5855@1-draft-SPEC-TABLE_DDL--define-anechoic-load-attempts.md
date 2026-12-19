@@ -22,6 +22,14 @@ Record load attempts and their committed generations. Keep the attempt to
 generation binding after release. A retained generation remains readable
 by C217.
 
+## Formal Identity
+
+```lean
+import C213
+
+def schemaIdentity : Anechoic.Model.SchemaIdentity := ⟨"C211", "anechoic_loader.stg_ops_load_attempts"⟩
+```
+
 ## Formal DDL
 
 ```sql

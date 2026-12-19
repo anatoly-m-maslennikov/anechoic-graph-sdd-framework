@@ -22,6 +22,14 @@ Store filepath, filename, header, and content per parsed carrier version.
 Each version is visible from valid_from until the exclusive valid_until.
 C211 owns these rows.
 
+## Formal Identity
+
+```lean
+import C213
+
+def schemaIdentity : Anechoic.Model.SchemaIdentity := ⟨"C211", "anechoic_loader.stg_atoms"⟩
+```
+
 ## Formal DDL
 
 ```sql

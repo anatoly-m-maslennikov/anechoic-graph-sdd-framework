@@ -2,7 +2,7 @@ import EntryManifest
 
 namespace Anechoic.Programmatic.Endpoint
 
-def loaderEntries : List EndpointManifest := [
+def loaderEntries : List EndpointDeclaration := [
   ⟨load_anechoic, "Capture and stage ANECHOIC source and format parse issues.",
     [.bindExactScope, .subscribeWatcher, .captureFiles, .parseSource, .commitStaging]⟩,
   ⟨load_implementation, "Capture and stage code, imports, calls, and parse issues.",
@@ -16,7 +16,7 @@ def formalBuildSteps : List Step :=
 def projectionSteps : List Step :=
   [.bindExactScope, .readDataSnapshot, .validateInputs, .buildOutput, .inspectOutput, .loadTables]
 
-def processorEntries : List EndpointManifest := [
+def processorEntries : List EndpointDeclaration := [
   ⟨prepare_schema, "Install the admitted Project database schema.",
     [.bindExactScope, .validateInputs, .loadTables, .checkReceipts]⟩,
   ⟨cleanup_staging, "Remove staging that no retained or in-flight work needs.",

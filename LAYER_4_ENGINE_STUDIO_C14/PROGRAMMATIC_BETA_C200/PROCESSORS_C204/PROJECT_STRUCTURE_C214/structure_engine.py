@@ -6,7 +6,7 @@ from collections import defaultdict
 IDENTITY_FIELDS = {
     "project_manifest": {"id", "name", "parameters"},
     "component_manifest": {"id", "name", "parent", "parameters"},
-    "endpoint_manifest": {"id", "name", "owner"},
+    "declared_package_manifest": {"id", "name", "owner"},
 }
 
 
@@ -68,7 +68,7 @@ def _identity_issue(identity, template, rules, profiles):
         return "Incomplete Identity"
     if identity.keys() - fields:
         return "Unexpected Identity fields"
-    prefix = "EP" if template == "endpoint_manifest" else "C"
+    prefix = "EP" if template == "declared_package_manifest" else "C"
     if not _stable_id(identity["id"], prefix):
         return f"Invalid Identity ID: {identity['id']}"
     if template == "component_manifest" or "parameters" in identity:
@@ -132,7 +132,7 @@ def compile_structure(model, declarations):
             warn(source, issue)
             continue
         carrier_parent = declaration.get("carrier_parent")
-        identity_parent = identity.get("owner" if template == "endpoint_manifest" else "parent")
+        identity_parent = identity.get("owner" if template == "declared_package_manifest" else "parent")
         if carrier_parent is not None and carrier_parent != identity_parent:
             warn(source, "Carrier and Formal Identity parents differ")
             continue
@@ -162,7 +162,7 @@ def compile_structure(model, declarations):
 
     endpoints = {}
     endpoint_names = set()
-    for endpoint in groups["endpoint_manifest"]:
+    for endpoint in groups["declared_package_manifest"]:
         identifier, owner, name = (endpoint[field] for field in ("id", "owner", "name"))
         if owner != root and owner not in components:
             warn(endpoint["source"], f"Unavailable Endpoint owner: {owner}")

@@ -5,7 +5,7 @@ import ConsoleEntries
 
 namespace Anechoic.Programmatic.Endpoint
 
-def apiGroup (name purpose : String) (members : List EndpointManifest) : ApiGroupManifest :=
+def apiGroup (name purpose : String) (members : List EndpointDeclaration) : ApiGroupManifest :=
   ⟨⟨.workbench, name, .apiGroup⟩, purpose, members.map (·.declaration)⟩
 
 def consoleGroups : List ApiGroupManifest := [
@@ -14,7 +14,7 @@ def consoleGroups : List ApiGroupManifest := [
   apiGroup "saved_sql" "Keep and retrieve named SQL definitions." consoleSavedEntries,
   apiGroup "query_logs" "Read retained query attempts." consoleLogEntries]
 
-def endpointManifests : List EndpointManifest :=
+def endpointDeclarations : List EndpointDeclaration :=
   runtimeEntries ++ storageEntries ++ loaderEntries ++ processorEntries ++ toolEntries ++
     backendEntries ++ clientEntries ++ consoleQueryEntries ++ consoleWorkspaceEntries ++
     consoleSavedEntries ++ consoleLogEntries
@@ -25,7 +25,7 @@ structure AuthoredEndpointManifest where
   entry : EntryIdentity
 
 def checkAuthoredEndpointManifests (manifests : List AuthoredEndpointManifest) : Except String Unit := do
-  let expected := endpointManifests.map (·.identity) ++ (components.flatMap seedEntries).map (·.identity)
+  let expected := endpointDeclarations.map (·.identity) ++ (components.flatMap seedEntries).map (·.identity)
   let mut seen : List EntryIdentity := []
   for manifest in manifests do
     let entry := manifest.entry
@@ -34,19 +34,19 @@ def checkAuthoredEndpointManifests (manifests : List AuthoredEndpointManifest) :
     unless expected.contains entry do
       throw s!"{manifest.source}: unexpected Endpoint identity {reprStr entry}"
     if seen.contains entry then
-      throw s!"{manifest.source}: duplicate Endpoint Manifest for {reprStr entry}"
+      throw s!"{manifest.source}: duplicate Declared Package Manifest for {reprStr entry}"
     seen := entry :: seen
   if let some missing := expected.find? (fun entry => !seen.contains entry) then
-    throw s!"Missing Endpoint Manifest for {reprStr missing}"
+    throw s!"Missing Declared Package Manifest for {reprStr missing}"
 
 structure SpecInventory where
   component : ComponentContract
-  direct : List EndpointManifest
+  direct : List EndpointDeclaration
   groups : List ApiGroupManifest
   seeds : List SeedManifest
 
 def componentInventory (component : Component) : SpecInventory :=
-  ⟨componentContract component, endpointManifests.filter fun manifest =>
+  ⟨componentContract component, endpointDeclarations.filter fun manifest =>
       manifest.identity.owner == component && component != .workbench,
     if component == .workbench then consoleGroups else [], seedEntries component⟩
 
@@ -77,18 +77,18 @@ def isComplete (inventory : SpecInventory) : Bool :=
       !seed.identity.name.isEmpty && !seed.purpose.isEmpty && !seed.solution.isEmpty)
 
 def checkCompleteInventory : IO Unit := do
-  unless endpointManifests.all (fun manifest =>
+  unless endpointDeclarations.all (fun manifest =>
     !manifest.purpose.isEmpty && !manifest.solution.isEmpty && validContract manifest.declaration) do
     throw (IO.userError "Endpoint purpose, Solution or contract is missing")
-  let declared := endpointManifests.map (·.declaration)
+  let declared := endpointDeclarations.map (·.declaration)
   unless allEndpoints.length == declared.length && allEndpoints.all declared.contains do
-    throw (IO.userError "Endpoint Manifest inventory does not match the API")
+    throw (IO.userError "Endpoint declaration inventory does not match the API")
   for component in components do
     let inventory := componentInventory component
     unless isComplete inventory do
       throw (IO.userError s!"Incomplete inventory for {displayName component}")
     IO.println s!"{displayName component}: {inventory.direct.length} direct, {inventory.groups.map (fun group => (group.identity.name, group.members.length))}, {inventory.seeds.length} Seed"
-  IO.println s!"{components.length} Component identities, {declared.length} Endpoint Manifests, {consoleGroups.length} API groups, {(components.flatMap seedEntries).length} Seed."
+  IO.println s!"{components.length} Component identities, {declared.length} Endpoint declarations, {consoleGroups.length} API groups, {(components.flatMap seedEntries).length} Seed."
 
 example :
     let installed := InstalledFramework.mk "framework" "bootstrap" "schema" []
@@ -102,7 +102,7 @@ example :
   seeds := [bootstrapModelSeed, bootstrapModelSeed] }
 
 #guard
-  let entries := endpointManifests.map (·.identity) ++ (components.flatMap seedEntries).map (·.identity)
+  let entries := endpointDeclarations.map (·.identity) ++ (components.flatMap seedEntries).map (·.identity)
   let manifests := entries.map fun entry =>
     (⟨entry.name, (identity entry.owner).id, entry⟩ : AuthoredEndpointManifest)
   match manifests with

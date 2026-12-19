@@ -46,7 +46,9 @@ The formal Component Identity shall declare its Model-defined Parameters.
   For Programmatic Beta these include Lean, Python, TypeScript, and Rust.
   A Component with no implementation may omit Language.
 
-The Component Contract declares Access and the Component API. Endpoint Manifests carry Solutions.
+The Component Contract declares Access and may declare several Endpoints and
+Schemas directly. The Component Solution may implement those Endpoints.
+The Component contains Packages. A Declared Package has its own Manifest.
 
 ## Formal Manifest
 

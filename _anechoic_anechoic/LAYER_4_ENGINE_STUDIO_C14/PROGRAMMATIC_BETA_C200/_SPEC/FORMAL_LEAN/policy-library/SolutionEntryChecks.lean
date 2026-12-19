@@ -45,13 +45,13 @@ private def write_helper : Unit := ()
 end Solution
 
 run_cmd do
-  FormalSpec.check_endpoint_solutions
+  FormalSpec.check_endpoint_solutions (some ["read", "write", "health"])
   FormalSpec.check_solution_imports ``Solution.read "read"
   FormalSpec.check_solution_imports ``Solution.write "write"
 
-/-- error: Endpoint Manifest wrong_manifest must declare exactly its own Contract -/
+/-- error: Endpoint Contracts must match the names declared by their owner -/
 #guard_msgs in
-run_cmd FormalSpec.check_endpoint_solutions (some "wrong_manifest")
+run_cmd FormalSpec.check_endpoint_solutions (some ["wrong_manifest"])
 
 example :
     Solution.read.imports.within access = true ∧

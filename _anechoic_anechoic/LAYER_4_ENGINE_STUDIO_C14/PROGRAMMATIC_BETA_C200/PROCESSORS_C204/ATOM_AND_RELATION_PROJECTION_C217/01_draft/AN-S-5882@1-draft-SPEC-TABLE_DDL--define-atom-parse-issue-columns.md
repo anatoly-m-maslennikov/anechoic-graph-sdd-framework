@@ -20,6 +20,14 @@ Define Atom parse issue columns
 
 Record a Model or parse diagnostic against its file carrier. Include the ID and version when they can be decoded.
 
+## Formal Identity
+
+```lean
+import C213
+
+def schemaIdentity : Anechoic.Model.SchemaIdentity := ⟨"C217", "atom_processor.ops_parse_atom_issues"⟩
+```
+
 ## Formal DDL
 
 ```sql

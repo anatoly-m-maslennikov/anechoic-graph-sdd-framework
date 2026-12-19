@@ -24,7 +24,7 @@ def isAdmittedEndpoint (spec : Contract) : Bool := !deferredEndpoints.contains (
 
 def admittedEndpoints : List Contract := (allEndpoints.filter isAdmittedEndpoint).map endpointContract
 
-def admittedEntry (entry : EndpointManifest) : EndpointManifest :=
+def admittedEntry (entry : EndpointDeclaration) : EndpointDeclaration :=
   let spec := entry.declaration
   let solution :=
     if isStorage spec then entry.solution.filter (· != .checkAdmittedGrant)
@@ -45,7 +45,7 @@ def admittedComponentInventory (component : Component) : SpecInventory :=
   let all := componentInventory component
   { all with
     component := { all.component with direct := (all.component.direct.filter isAdmittedEndpoint).map endpointContract }
-    direct := (all.direct.filter (isAdmittedEndpoint ∘ EndpointManifest.declaration)).map admittedEntry
+    direct := (all.direct.filter (isAdmittedEndpoint ∘ EndpointDeclaration.declaration)).map admittedEntry
     groups := all.groups.filterMap fun group =>
       let members := (group.members.filter isAdmittedEndpoint).map endpointContract
       if members.isEmpty then none else some { group with members := members } }

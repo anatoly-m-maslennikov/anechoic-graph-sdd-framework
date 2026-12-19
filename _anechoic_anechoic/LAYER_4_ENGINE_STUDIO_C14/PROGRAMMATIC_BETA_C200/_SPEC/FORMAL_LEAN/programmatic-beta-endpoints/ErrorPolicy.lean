@@ -136,7 +136,7 @@ def errorSolution : FailureClass → List Step
 def ComponentContract.onFailure (_component : ComponentContract) : FailureClass → List Step :=
   errorSolution
 
-def EndpointManifest.onFailure (_entry : EndpointManifest) : FailureClass → List Step :=
+def EndpointDeclaration.onFailure (_entry : EndpointDeclaration) : FailureClass → List Step :=
   errorSolution
 
 def ApiGroupManifest.onFailure (_group : ApiGroupManifest) : FailureClass → List Step :=

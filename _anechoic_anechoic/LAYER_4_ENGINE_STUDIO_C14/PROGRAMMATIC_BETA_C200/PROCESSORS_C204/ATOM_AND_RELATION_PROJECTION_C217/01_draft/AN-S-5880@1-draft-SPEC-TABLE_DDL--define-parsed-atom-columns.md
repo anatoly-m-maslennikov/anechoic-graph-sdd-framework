@@ -20,6 +20,14 @@ Define parsed Atom columns
 
 Store parsed revision data for Atom publication.
 
+## Formal Identity
+
+```lean
+import C213
+
+def schemaIdentity : Anechoic.Model.SchemaIdentity := ⟨"C217", "atom_processor.int_parsed_atoms"⟩
+```
+
 ## Formal DDL
 
 ```sql

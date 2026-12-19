@@ -20,6 +20,14 @@ Define published Endpoint columns
 
 Store each compiled Endpoint Identity under its Endpoint ID and Structure basis.
 
+## Formal Identity
+
+```lean
+import C213
+
+def schemaIdentity : Anechoic.Model.SchemaIdentity := ⟨"C214", "canon.mrt_endpoints"⟩
+```
+
 ## Formal DDL
 
 ```sql

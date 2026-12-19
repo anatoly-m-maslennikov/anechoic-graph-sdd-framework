@@ -70,7 +70,7 @@ example : (⟨"Example", .project, ⟨"Family"⟩, "example", ["EXAMPLE"], false
 #guard spec_manifest_parent.target == spec_atom_family.node_ref.name
 #guard decision_template.accepts "DECISION"
 #guard component_manifest_template.accepts "component_manifest"
-#guard endpoint_manifest_template.accepts "endpoint_manifest"
+#guard declared_package_manifest_template.accepts "declared_package_manifest"
 #guard solution_template.accepts "solution"
 #guard policy_template.accepts "policy"
 #guard !policy_template.accepts "POLICY"
@@ -87,14 +87,14 @@ example : (⟨"Example", .project, ⟨"Family"⟩, "example", ["EXAMPLE"], false
 
 #guard axiom_template.accepts "axiom"
 
-#guard endpoint_manifest_template.accepts "endpoint_manifest"
+#guard declared_package_manifest_template.accepts "declared_package_manifest"
 #guard !atom_template_admitted .spec (some "entry_manifest") []
-#guard import_manifest_template.parent == endpoint_manifest_template.ref
-#guard ddl_manifest_parent.target == endpoint_manifest_template.ref.name
+#guard import_manifest_template.parent == declared_package_manifest_template.ref
+#guard schema_manifest_template.parent == declared_package_manifest_template.parent
 #guard !atom_template_admitted .spec (some "ddl_manifest") []
-#guard table_ddl_template.parent.name == ddl_manifest_parent.source
-#guard view_ddl_template.parent.name == ddl_manifest_parent.source
-#guard materialized_view_ddl_template.parent.name == ddl_manifest_parent.source
+#guard table_ddl_template.parent.name == schema_manifest_template.ref.name
+#guard view_ddl_template.parent.name == schema_manifest_template.ref.name
+#guard materialized_view_ddl_template.parent.name == schema_manifest_template.ref.name
 
 #guard work_report_template.accepts "work_report"
 
@@ -175,7 +175,7 @@ example : atom_summary_consistency.holds
 
 #guard spec_header_metadata_admitted .spec (some axiom_template.ref) (some 0) (some "SPEC")
 #guard !spec_header_metadata_admitted .spec (some axiom_template.ref) (some 1) (some "SPEC")
-#guard !spec_header_metadata_admitted .spec (some endpoint_manifest_template.ref) (some 2) (some "DES")
+#guard !spec_header_metadata_admitted .spec (some declared_package_manifest_template.ref) (some 2) (some "DES")
 #guard !spec_header_metadata_admitted .ticket none (some 1) none
 
 #guard (atom_relation_names.contains is_blocked_by.name &&
@@ -201,7 +201,7 @@ example : component_property_relations.map
   ] := rfl
 
 example : (api_endpoint_parent.source, api_endpoint_parent.relation.name,
-    api_endpoint_parent.target) = ("API Endpoint", "IS_NARROWER_THAN", "Component") := rfl
+    api_endpoint_parent.target) = ("Endpoint", "IS_NARROWER_THAN", "Graph/Node") := rfl
 
 private def declared_atom_roots : List AtomRootProperty :=
   [Atom.header, Atom.content].map atom_root_property
@@ -413,7 +413,7 @@ private def sample_component_solution : ComponentSpecAtom :=
   ⟨⟨.component, "C1"⟩, .component_solution, ⟨"AN-S-101", 2, .spec, "active"⟩, [.solution]⟩
 
 private def sample_endpoint_manifest : ComponentSpecAtom :=
-  ⟨⟨.api_endpoint, "EP1"⟩, .endpoint_manifest, ⟨"AN-S-102", 4, .spec, "active"⟩,
+  ⟨⟨.api_endpoint, "EP1"⟩, .declared_package_manifest, ⟨"AN-S-102", 4, .spec, "active"⟩,
     [.contract, .solution]⟩
 
 example : derive_formal_spec_refs ⟨.component, "C1"⟩

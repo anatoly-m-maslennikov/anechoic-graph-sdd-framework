@@ -60,18 +60,24 @@ Run `python3 policy-library/verify.py /absolute/path/to/lean`. Add
 and deliberately conflicting controls.
 
 
-## API Endpoint manifest languages
+## Components, Declared Packages, Endpoints, and Schemas
 
-The Endpoint Manifest uses Lean in its formal sections. It represents
-embedded SQL using the Lean `InlineSql` type, whose proof rejects CR and
-LF in the SQL text. Separate SQL blocks belong in the Table DDL subtype.
+A Component can declare multiple Endpoints and Schemas in its own Spec.
+It also contains Packages. Give a Package a Declared Package Manifest when
+it has its own formal declaration. Its Identity, Contract with Access,
+and Solution may declare multiple
+Endpoints and Schemas. One Solution can implement several Endpoints.
 
-`table_ddl` narrows `endpoint_manifest` in the SWE Structure branch.
-A Table DDL Atom declares its purpose and places its table creation,
-alteration, or removal SQL in one `Formal DDL` block. SQL can span lines
-within that block. Component ownership follows the Endpoint Manifest
-rule. The template validator checks the block language. SQL statement
-classification and execution are separate checks.
+An Endpoint is a callable input and output with a protocol binding such
+as an import, IPC, or HTTP. Mark its Solution function with `@[endpoint]`.
+The migrated packages retain their existing Endpoint identities and
+contracts.
+
+A Schema has a Lean Identity that names its owner and its qualified
+object. A JSON Schema uses a JSON block in
+`Formal Schema`. Table DDL, View DDL, and Materialized View DDL are SQL
+Schema templates. Their multiline SQL belongs in `Formal DDL`. Use
+single-line `InlineSql` for SQL embedded in Lean.
 
 ## Project database schema and write ownership
 

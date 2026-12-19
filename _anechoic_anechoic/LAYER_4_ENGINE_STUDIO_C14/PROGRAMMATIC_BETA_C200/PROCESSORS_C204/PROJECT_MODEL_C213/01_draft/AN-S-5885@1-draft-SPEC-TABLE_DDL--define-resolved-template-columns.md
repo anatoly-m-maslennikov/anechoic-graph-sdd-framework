@@ -20,6 +20,14 @@ Define resolved Template columns
 
 Store each resolved Template and the Model publication basis that produced it.
 
+## Formal Identity
+
+```lean
+import C213
+
+def schemaIdentity : Anechoic.Model.SchemaIdentity := ⟨"C213", "canon.mrt_resolved_templates"⟩
+```
+
 ## Formal DDL
 
 ```sql

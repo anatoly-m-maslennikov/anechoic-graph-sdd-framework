@@ -7,7 +7,7 @@ inductive Section where
   deriving DecidableEq, Repr
 
 /-- Model Manifests declare entities, relations, and Occurrents.
-    The Endpoint kind covers callable Endpoint Manifests and API groups. -/
+    The Endpoint kind covers callable Declared Package Manifests and API groups. -/
 inductive ManifestKind where
   | model | project | component | seed | endpoint | solution | otherManifest | otherAtom
   deriving DecidableEq, Repr

@@ -2,7 +2,7 @@ import EntryManifest
 
 namespace Anechoic.Programmatic.Endpoint
 
-def runtimeEntries : List EndpointManifest := [
+def runtimeEntries : List EndpointDeclaration := [
   ⟨admit_project, "Bind one Project to its admitted Runtime.",
     [.bindProject, .useInstalledSettings, .checkAdmittedGrant]⟩,
   ⟨start_project, "Start the Project and publish bootstrap readiness.",
@@ -24,7 +24,7 @@ def runtimeEntries : List EndpointManifest := [
   ⟨project_readiness, "Report whether the serving Project has reached readiness.",
     [.bindExactScope, .checkReceipts]⟩]
 
-def storageEntries : List EndpointManifest := [
+def storageEntries : List EndpointDeclaration := [
   ⟨create_database, "Provision a new database at the admitted target.",
     [.checkAdmittedGrant, .createDb, .checkReceipts]⟩,
   ⟨open_database, "Open the admitted database with the selected access mode.",

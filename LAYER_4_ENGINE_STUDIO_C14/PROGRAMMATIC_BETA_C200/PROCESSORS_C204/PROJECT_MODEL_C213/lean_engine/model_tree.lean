@@ -637,6 +637,9 @@ def verify_model_tree (facts : List ModelRelationFact) (manifests : List Manifes
             | .project_config => "project_config")),
           ("sections", toJson template.sections),
           ("formal_language", toJson template.formal_language.fence_tag)] ++
+          (if template.formal_section_languages.isEmpty then [] else
+            [("formal_section_languages", Json.mkObj
+              (template.formal_section_languages.map fun (name, language) => (name, toJson language.fence_tag)))]) ++
           (if template.section_alternatives.isEmpty then [] else
             [("section_alternatives", toJson template.section_alternatives)]))))
     IO.FS.writeFile path (annotated.pretty ++ "\n")

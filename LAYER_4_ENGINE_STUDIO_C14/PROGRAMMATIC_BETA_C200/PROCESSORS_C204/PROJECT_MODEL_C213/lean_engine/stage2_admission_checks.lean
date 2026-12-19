@@ -1,7 +1,7 @@
 import stage2_manifest_admission
 
-open Anechoic.Model (InlineSql ddl_manifest_parent endpoint_manifest_template table_ddl_template
-  view_ddl_template materialized_view_ddl_template)
+open Anechoic.Model (InlineSql schema_manifest_template declared_package_manifest_template table_ddl_template
+  view_ddl_template materialized_view_ddl_template BoundEndpoint ComponentInterfaces)
 open Anechoic.Model.Stage2
 
 private def require (name : String) (condition : Bool) : IO Unit :=
@@ -49,23 +49,41 @@ private def check_endpoint_languages : IO Unit := do
     formal_block "Formal Contract" "lean" "def input := Unit" ++
     formal_block "Formal Solution" "lean" "def sql : InlineSql := ⟨\"SELECT 1\", by decide⟩"
   let diagnostics := fun template body => build_diagnostics .spec .project template (some "SWE") true body
-  require "DDL Manifest belongs to Endpoint Manifest"
-    (ddl_manifest_parent.target == endpoint_manifest_template.ref.name)
+  require "Schema and Declared Package are separate Structure templates"
+    (schema_manifest_template.parent == declared_package_manifest_template.parent)
   require "DDL Templates share a direct parent"
     ([table_ddl_template, view_ddl_template, materialized_view_ddl_template].all
-      (fun template => template.parent.name == ddl_manifest_parent.source))
-  require "Endpoint accepts Lean with inline SQL" ((diagnostics "endpoint_manifest" endpoint).isEmpty)
+      (fun template => template.parent.name == schema_manifest_template.ref.name))
+  require "Endpoint accepts Lean with inline SQL" ((diagnostics "declared_package_manifest" endpoint).isEmpty)
+  let schema_identity := formal_block "Formal Identity" "lean" "def schemaIdentity := (\"C217\", \"projection\")"
+  let json := formal_block "Formal Schema" "json" "{\"type\":\"object\"}"
   for token in ["table_ddl", "view_ddl", "materialized_view_ddl"] do
-    require s!"{token} accepts a multiline SQL block" ((diagnostics token (title ++ sql)).isEmpty)
+    require s!"{token} accepts a multiline SQL block" ((diagnostics token (title ++ schema_identity ++ sql)).isEmpty)
+  require "Schema accepts a JSON Schema block" ((diagnostics "schema_manifest" (title ++ schema_identity ++ json)).isEmpty)
+  require "Schema rejects a SQL block"
+    ((diagnostics "schema_manifest" (title ++ schema_identity ++ json.replace "~~~json" "~~~sql")).contains
+      ⟨"Formal Schema", .warning, "Expected exactly one fenced JSON block"⟩)
+  require "The former Endpoint carrier token is retired"
+    (!(diagnostics "endpoint_manifest" endpoint).isEmpty)
   require "Endpoint refuses an SQL formal block"
-    ((diagnostics "endpoint_manifest" (endpoint.replace "~~~lean" "~~~sql")).contains
+    ((diagnostics "declared_package_manifest" (endpoint.replace "~~~lean" "~~~sql")).contains
       ⟨"Formal Solution", .warning, "Expected exactly one fenced Lean block"⟩)
   require "Table DDL refuses a Lean formal block"
-    ((diagnostics "table_ddl" (title ++ sql.replace "~~~sql" "~~~lean")).contains
+    ((diagnostics "table_ddl" (title ++ schema_identity ++ sql.replace "~~~sql" "~~~lean")).contains
       ⟨"Formal DDL", .warning, "Expected exactly one fenced SQL block"⟩)
   require "Endpoint refuses a separate SQL block in Purpose"
-    ((diagnostics "endpoint_manifest" (endpoint.replace "Install the table." "Install the table.\n~~~sql\nSELECT 1\n~~~")).contains
+    ((diagnostics "declared_package_manifest" (endpoint.replace "Install the table." "Install the table.\n~~~sql\nSELECT 1\n~~~")).contains
       ⟨"Purpose", .warning, "Expected Lean in every code fence"⟩)
+
+example :
+    let read : BoundEndpoint := ⟨"read", "REST", String, Nat⟩
+    let write : BoundEndpoint := ⟨"write", "IPC", Nat, Unit⟩
+    let declarations : Anechoic.Model.InterfaceDeclarations :=
+      ⟨[read, write], [.ddl "rows" "CREATE TABLE rows (id INT)", .json_schema "input" "{}"]⟩
+    let component : ComponentInterfaces := ⟨declarations, [⟨"operations", declarations⟩]⟩
+    component.direct.endpoints.length = 2 ∧ component.direct.schemas.length = 2 ∧
+      component.packages.map (fun package => package.declarations.endpoints.length) = [2] ∧
+      component.packages.map (fun package => package.declarations.schemas.length) = [2] := by decide
 
 example : InlineSql := ⟨"SELECT 1", by decide⟩
 example : ¬ ∃ sql : InlineSql, sql.text = "SELECT\n1" := by

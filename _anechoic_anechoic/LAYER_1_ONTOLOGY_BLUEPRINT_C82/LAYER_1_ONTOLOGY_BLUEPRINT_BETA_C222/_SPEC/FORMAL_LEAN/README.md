@@ -56,7 +56,7 @@ directory contains the source bindings used to verify those Atoms.
       - [Manifest Validation Pattern](../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MANIFESTS_AND_TEMPLATES_C228/_ONT/CONT/AN-S-5654-CONT-MODEL_MANIFEST--manifest-validation-pattern-manifest.md)
       - [Atom Relation Property Names](../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ATOMS_C229/_ONT/CONT/AN-S-5475-CONT-MODEL_MANIFEST--atom-relation-property-names.md)
 - [Component](../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/PROJECT_STRUCTURE_C230/_ONT/CONT/AN-S-5500-CONT-NODE_MANIFEST--component-manifest.md)
-- [API Endpoint](../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/PROJECT_STRUCTURE_C230/_ONT/CONT/AN-S-5432-CONT-MODEL_MANIFEST--api-endpoint.md)
+- [Endpoint](../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/PROJECT_STRUCTURE_C230/_ONT/CONT/AN-S-5432-CONT-MODEL_MANIFEST--api-endpoint.md)
 - [Component Formal Spec References](../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/PROJECT_STRUCTURE_C230/_ONT/CONT/AN-S-5492-CONT-MODEL_MANIFEST--component-formal-spec-references.md)
 - [Git Artifact](../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5532-CONT-NODE_MANIFEST--git-artifact-model-manifest.md) and [GitHub Artifact](../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/REALIZATION_C231/_ONT/CONT/AN-S-5577-CONT-NODE_MANIFEST--github-artifact-model-manifest.md)
 - [Session Context](../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/ACTORS_AND_SESSIONS_C233/_ONT/CONT/AN-S-5701-CONT-NODE_MANIFEST--session-context-model-manifest.md)
@@ -66,7 +66,7 @@ directory contains the source bindings used to verify those Atoms.
     - [Decision](../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MANIFESTS_AND_TEMPLATES_C228/_ONT/CONT/AN-S-5710-CONT-MODEL_MANIFEST--decision-template-manifest.md)
     - [Manifest group](../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MANIFESTS_AND_TEMPLATES_C228/_ONT/CONT/AN-S-5714-CONT-MODEL_MANIFEST--specification-manifest-group-manifest.md)
       - [Component Manifest](../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MANIFESTS_AND_TEMPLATES_C228/_ONT/CONT/AN-S-5709-CONT-MODEL_MANIFEST--component-manifest-template-manifest.md)
-      - [Endpoint Manifest](../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MANIFESTS_AND_TEMPLATES_C228/_ONT/CONT/AN-S-5711-CONT-MODEL_MANIFEST--endpoint-manifest-template.md)
+      - [Declared Package Manifest](../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MANIFESTS_AND_TEMPLATES_C228/_ONT/CONT/AN-S-5711-CONT-MODEL_MANIFEST--declared-package-manifest-template.md)
         - [Import Manifest](../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MANIFESTS_AND_TEMPLATES_C228/_ONT/CONT/AN-S-5867-CONT-MODEL_MANIFEST--import-manifest-template-manifest.md)
         - [DDL Manifest](../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MANIFESTS_AND_TEMPLATES_C228/_ONT/CONT/AN-S-5900-CONT-MODEL_MANIFEST--ddl-manifest-group-manifest.md)
           - [Table DDL](../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/MANIFESTS_AND_TEMPLATES_C228/_ONT/CONT/AN-S-5852-CONT-MODEL_MANIFEST--table-ddl-template-manifest.md)
@@ -238,7 +238,7 @@ The optional constraints tree shows each declared Property and Axis cardinality,
 
 Model covers templates for ontology declarations such as Node, Property, Relation, and Axis. Project covers the Project root and the built-in Spec Atom templates. Ticket covers the Task and Issue templates. In MVP, Project Config uses `model_manifest` to add Atom Templates to the Project Model.
 
-Structure Manifest groups Component and Endpoint Manifests. They require `SWE` or a declared SWE subviewpoint. The selector `manifest` selects Model Manifest.
+Structure Manifest groups Component, Declared Package, and Schema Manifests. They require `SWE` or a declared SWE subviewpoint. The selector `manifest` selects Model Manifest.
 
 Anechoic Abstract Model (`C225`) governs the Entity Manifest templates. Anechoic Project Model (`C226`) governs Model, Constraint, Workflow, and Lifecycle. Lean eDSL (`C224`) governs Validation.
 

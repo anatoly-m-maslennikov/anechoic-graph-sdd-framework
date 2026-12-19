@@ -11,7 +11,7 @@ def compile_formal_specs(model, project, components, endpoints, declarations, ch
     """Build the valid Formal Spec set and report source warnings for excluded Specs."""
     templates = [
         rule for rule in model["templates"]
-        if rule["id"] == "endpoint_manifest" and rule["scope"] == "project"
+        if rule["id"] == "declared_package_manifest" and rule["scope"] == "project"
         and "Formal Contract" in rule["sections"]
     ]
     active = defaultdict(list)
@@ -37,7 +37,7 @@ def compile_formal_specs(model, project, components, endpoints, declarations, ch
             len(templates) != 1
             or atom is None
             or endpoint["owner"] not in principals
-            or atom.get("template") != "endpoint_manifest"
+            or atom.get("template") != "declared_package_manifest"
             or atom.get("identity") != {key: endpoint[key] for key in ("id", "owner", "name")}
         ):
             warn(identifier, "Formal Spec source does not match its published Endpoint and Model")

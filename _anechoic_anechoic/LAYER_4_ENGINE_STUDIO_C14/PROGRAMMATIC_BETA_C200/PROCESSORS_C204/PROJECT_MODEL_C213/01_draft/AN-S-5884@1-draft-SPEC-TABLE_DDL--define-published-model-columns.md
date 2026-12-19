@@ -22,6 +22,14 @@ Store the compiled Model. Use the SHA-256 of the full applicable Model and
 resolved Templates as the publication basis. Publish both in one database
 transaction.
 
+## Formal Identity
+
+```lean
+import C213
+
+def schemaIdentity : Anechoic.Model.SchemaIdentity := ⟨"C213", "canon.mrt_model"⟩
+```
+
 ## Formal DDL
 
 ```sql

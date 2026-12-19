@@ -43,7 +43,7 @@ def has_endpoints : Relation where
   name := "has_endpoints"
   endpoints := [
     { source := { level := .instances, allowed_types := ["Component"] }
-      target := { level := .instances, allowed_types := ["API Endpoint"] } }
+      target := { level := .instances, allowed_types := ["Endpoint"] } }
   ]
   definition := .from_evidence "Component Endpoint References"
 
