@@ -30,7 +30,9 @@ abbrev SavedSource :=
 
 structure AuthoringPorts (Request : Type) where
   read_basis : Request → Except (PreflightFailure create_spec) AuthoringBasis
-  apply_and_read : Request → AuthoringMode → CompiledEntity → List Step →
+  plan_destination : Request → AuthoringBasis → CompiledEntity →
+    Except (PreflightFailure create_spec) AtomRevision
+  apply_and_read : Request → AuthoringMode → CompiledEntity → AtomRevision → List Step →
     Except (FailureReply create_spec) SavedSource
 
 structure StatusBasis where
@@ -60,8 +62,15 @@ def create_update_type (contract : Api.ApcContract access) : Type :=
 def change_status_type (contract : Api.ApcContract access) : Type :=
   StatusPorts contract.input.parameters → contract.input.parameters → contract.output
 
-def source_reply (saved : SavedSource) : AdmittedReply create_spec :=
-  ⟨.succeeded (.object [("source", saved.val)]), by
+def source_reply (expected : AtomRevision) (saved : SavedSource) : AdmittedReply create_spec :=
+  if workbenchText saved.val "atom_id" != some expected.atom_id ||
+      workbenchText saved.val "ref_id" != some (atom_revision_ref_id expected) ||
+      workbenchText saved.val "status" != some expected.status ||
+      !(match workbenchField saved.val "version" with
+        | some (.integer version) => version == Int.ofNat expected.version
+        | _ => false) then
+    ⟨.unknown ⟨.outcomeUnknown, "outcome_unknown", "Readback differs from the planned revision."⟩, by decide⟩
+  else ⟨.succeeded (.object [("source", saved.val)]), by
     have valid : conforms 32 create_spec.output (.object [("source", saved.val)]) = true := saved.property
     simp only [acceptsReply, replyKind, confirmedSuccessEffects, valid, Bool.not_true]
     rfl⟩
@@ -71,8 +80,8 @@ def status_reply (saved : AtomPolicy.AtomRef) : AdmittedReply change_spec :=
   if accepted : acceptsReply change_spec reply then ⟨reply, accepted⟩
   else ⟨.unknown ⟨.outcomeUnknown, "outcome_unknown", "Saved revision has an invalid Ref ID."⟩, by decide⟩
 
-def invalid_edit : FailureReply create_spec :=
-  ⟨⟨.refused ⟨.invalidInput, "invalid_input", "The selected revision does not admit this edit."⟩, by decide⟩, by decide⟩
+def invalid_authoring_basis : FailureReply create_spec :=
+  ⟨⟨.refused ⟨.invalidInput, "invalid_input", "The selected revision does not match the requested Atom operation."⟩, by decide⟩, by decide⟩
 
 private def diagnostic_message (message : String) : String :=
   if message.isEmpty then "No diagnostic was supplied." else message

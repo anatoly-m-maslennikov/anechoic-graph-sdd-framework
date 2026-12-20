@@ -25,7 +25,7 @@ private def review_contract (owner name : String) (access : FormalSpec.Api.Acces
   ⟨⟨owner, access, {
     input := .call name, output := BuildReply
     typed_errors := FormalSpec.Api.Reply.typed_errors (.invalid_input "fixture")
-    side_effects := .none, caller, calls }, none⟩, "checked contract source", none, none⟩
+    side_effects := .none, caller, calls }, none⟩, "checked contract source", none, none, none⟩
 
 private def compile_spec := review_contract "C214" "compileStructure"
 
@@ -122,19 +122,26 @@ private def compile_specs (input : SpecInput) (entries : List (Declaration Revie
 
 #guard
   structure_candidate.toOption.any fun rows =>
-    let spec := { compile_spec with formal_solution := some "checked solution source" }
+    let spec := { compile_spec with
+      formal_access := some "checked access source"
+      formal_solution := some "checked solution source" }
     let input := inputs rows
     let review : SolutionReview :=
-      ⟨spec.contract.ref, spec.formal_contract, "checked solution source", [], [], ["example_trait"]⟩
+      ⟨spec.contract.ref, spec.formal_contract, "checked solution source", [], [], ["example_trait"], spec.formal_access⟩
     let adopted := { input with traits := [⟨"example_trait", .only [.component "Structure"]⟩] }
     let entries : List (Declaration ReviewedContract) := [⟨"EP1", "EP1.md", [], .ok spec⟩]
     let check := fun basis => (compile_specs basis entries).toOption.any
-    check { adopted with solutions := [review] } (fun c => c.formal_specs.rows.map Prod.fst == ["EP1"]) &&
+    check { adopted with solutions := [review] } (fun c =>
+      c.formal_specs.rows.map (fun (id, published) => (id, published.formal_access)) ==
+        [("EP1", spec.formal_access)]) &&
     check { input with solutions := [review] }
       (fun c => c.formal_specs.rejected.map (·.reason) == ["Unadmitted Solution Behavior Trait"]) &&
+    check { adopted with solutions := [{ review with access_source := none }] }
+      (fun c => c.formal_specs.rejected.map (·.reason) ==
+        ["Checked Solution does not match the submitted Access, Contract, and Solution"]) &&
     check { adopted with solutions := [{ review with contract_source := "stale" }] }
       (fun c => c.formal_specs.rejected.map (·.reason) ==
-        ["Checked Solution does not match the submitted Contract and Solution"]) &&
+        ["Checked Solution does not match the submitted Access, Contract, and Solution"]) &&
     check { adopted with solutions := [{ review with calls := [(⟨"C215", "publishToBeGraph"⟩, none)] }] }
       (fun c => c.formal_specs.rejected.map (·.reason) ==
         ["Solution calls an Endpoint not declared by its Contract"]) &&

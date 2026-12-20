@@ -559,6 +559,12 @@ printf '%s\n' 'PASS Pilot Component Access fits the declared parent limits'
 printf '%s\n' 'PASS Pilot peer calls and adapter import admission'
 check_entry_manifest "$(beta_atom AN-S-5366)" \
     c218_create_update lifecycle_endpoint atomLifecycle atom_lifecycle_create_update_atom AtomLifecycle.Solution.create_update_type
+{
+    printf '%s\n' 'import atom_validation_fixtures'
+    cat "$scratch/c218_create_update.lean" AtomAuthoringCorrelationChecks.lean
+} > "$scratch/authoring_correlation_checks.lean"
+"$lean" --root="$scratch" -DwarningAsError=true "$scratch/authoring_correlation_checks.lean"
+set -- "$@" AtomAuthoringCorrelationChecks.lean
 check_entry_manifest "$(beta_atom AN-S-5367)" \
     c218_change_status lifecycle_endpoint atomLifecycle atom_lifecycle_change_atom_status AtomLifecycle.Solution.change_status_type
 set -- "$@" "$contract_modules/ModelEngineContract.lean" \

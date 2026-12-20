@@ -1,4 +1,5 @@
 import parent_relation_admission
+import stage2_model
 
 namespace Anechoic.Model
 
@@ -363,7 +364,11 @@ def project_template_parents (parents : List ModelRelationFact) (templates : Lis
 def validate_project_template_additions (parents : List ModelRelationFact)
     (canonical_templates additions : List AtomTemplate) : Except String (List ModelRelationFact) := do
   let combined ← project_template_parents parents additions
-  validate_model_template_catalog combined (canonical_templates ++ additions)
+  let effective := canonical_templates ++ additions
+  validate_model_template_catalog combined effective
+  let canonical_headings := Stage2.template_catalog.flatMap Stage2.Template.all_sections
+  Stage2.validate_projected_headings ([Atom.Content.summary.property.name] ++ canonical_headings ++
+    effective.flatMap (fun template => (Stage2.project_template_view template).all_sections))
   return combined
 
 def check_compiled_project_templates (modules : List Name)

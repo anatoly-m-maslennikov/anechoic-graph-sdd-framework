@@ -48,8 +48,8 @@ private def merge_column (columns : List Column) (next : Column) : Except String
   let name := column_name next.path
   if name.isEmpty || (next.path.any fun label => label.isEmpty || label.contains '\x00') then
     throw "The Model declares an empty or invalid published column name"
-  let key := name.toLower
-  match columns.find? (fun column => (column_name column.path).toLower == key) with
+  let key := Stage2.projected_column_key name
+  match columns.find? (fun column => Stage2.projected_column_key (column_name column.path) == key) with
   | none => return next :: columns
   | some existing =>
     if existing.path != next.path || existing.scalar != next.scalar || existing.derived != next.derived then

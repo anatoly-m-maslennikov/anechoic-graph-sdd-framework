@@ -26,6 +26,20 @@ structure Template where
 def Template.all_sections (template : Template) : List String :=
   (template.sections ++ template.section_alternatives.flatten).eraseDups
 
+/-- Use the same identifier comparison for Template admission and the Atom projection. -/
+def projected_column_key (name : String) : String := name.toLower
+
+def validate_projected_headings (headings : List String) : Except String Unit := do
+  let mut names : Std.HashMap String String := {}
+  for heading in headings do
+    if heading.isEmpty || heading.contains '\x00' then
+      throw "The Model declares an empty or invalid projected Content column name"
+    let key := projected_column_key heading
+    if let some existing := names[key]? then
+      if existing != heading then
+        throw s!"Content.{heading}: conflicting published column with Content.{existing}"
+    names := names.insert key heading
+
 def Template.language_for (template : Template) (heading : String) : FormalLanguage :=
   ((template.formal_section_languages.find? (·.1 == heading)).map (·.2)).getD template.formal_language
 

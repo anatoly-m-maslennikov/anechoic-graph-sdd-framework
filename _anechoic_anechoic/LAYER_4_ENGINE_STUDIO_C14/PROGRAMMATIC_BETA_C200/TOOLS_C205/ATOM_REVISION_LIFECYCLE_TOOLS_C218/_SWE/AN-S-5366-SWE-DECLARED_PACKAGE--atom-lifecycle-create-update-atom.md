@@ -9,8 +9,8 @@ context:
   viewpoint: SWE
 state:
   status: active
-  version: 2
-  updated_at: '2026-12-19T11:44:07Z'
+  version: 3
+  updated_at: '2026-12-20T21:58:07Z'
 ---
 
 ## Summary
@@ -53,10 +53,14 @@ open Anechoic.Model AtomLifecycle.Solution
 def atom_lifecycle_create_update_atom (ports : AuthoringPorts Contract.atom_lifecycle_create_update_atom.input.parameters)
     (request : Contract.atom_lifecycle_create_update_atom.input.parameters) : Contract.atom_lifecycle_create_update_atom.output := settle do
   let basis ← (ports.read_basis request).mapError Subtype.val
-  unless admits_edit_basis request.val basis.mode basis.edit do throw invalid_edit
+  unless admits_authoring_basis request.val basis.mode basis.selected do throw invalid_authoring_basis
   let schema ← (validate_model_entity basis.entity).mapError invalid_model
   let some entry := toolEntries.find? (fun candidate => candidate.identity == endpoint_identity.key)
     | throw missing_authoring_solution
-  let saved ← ports.apply_and_read request basis.mode schema entry.solution
-  return source_reply saved
+  let destination ← (ports.plan_destination request basis schema).mapError Subtype.val
+  unless destination.family == schema.family &&
+      admits_authoring_destination basis.mode basis.selected destination do
+    throw (invalid_model "The selected operation does not admit this destination revision.")
+  let saved ← ports.apply_and_read request basis.mode schema destination entry.solution
+  return source_reply destination saved
 ```

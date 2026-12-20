@@ -20,6 +20,7 @@ structure ReviewedContract where
   formal_contract : String
   formal_solution : Option String := none
   flow : Option EndpointFlow := none
+  formal_access : Option String := none
 
 structure PublishedSpec where
   source : String
@@ -28,6 +29,7 @@ structure PublishedSpec where
   formal_contract : String
   formal_solution : Option String
   calls : List (EndpointRef × Option FormalSpec.AccessMode)
+  formal_access : Option String
 
 structure CallSignature (call : CallDeclaration) (target : ContractEntry) : Type where
   request : call.request = target.contract.input.parameters
@@ -44,6 +46,7 @@ structure SolutionReview where
   calls : List (EndpointRef × Option FormalSpec.AccessMode)
   effects : List DeclaredEffect
   traits : List String := []
+  access_source : Option String := none
 
 structure SpecInput where
   structure_pin : String
@@ -77,8 +80,9 @@ private def check_solution (input : SpecInput) (principal : Caller) (spec : Revi
   let ref := spec.contract.ref
   let [review] := input.solutions.filter (·.endpoint == ref)
     | throw "Expected one checked Solution for the Endpoint"
-  unless review.contract_source == spec.formal_contract && review.solution_source == code do
-    throw "Checked Solution does not match the submitted Contract and Solution"
+  unless review.access_source == spec.formal_access &&
+      review.contract_source == spec.formal_contract && review.solution_source == code do
+    throw "Checked Solution does not match the submitted Access, Contract, and Solution"
   let contract := spec.contract.contract
   unless review.calls.all (fun route => contract.calls.any (fun call => (call.target, call.mode) == route)) do
     throw "Solution calls an Endpoint not declared by its Contract"
@@ -96,6 +100,7 @@ private def admit_spec (input : SpecInput) (catalog : List (Declaration Reviewed
     | throw "No published Component owns this Endpoint"
   let some principal := owner.name? | throw "Published owner has no name"
   unless spec.contract.contract.valid && !spec.formal_contract.trimAscii.isEmpty &&
+      spec.formal_access.all (fun code => !code.trimAscii.isEmpty) &&
       spec.formal_solution.all (fun code => !code.trimAscii.isEmpty) do throw "Invalid Contract or Solution"
   unless spec.contract.contract.traits.all (fun trait => admits_trait input.traits (.component principal) trait.name) do
     throw "Unadmitted Contract Behavior Trait"
@@ -120,7 +125,7 @@ private def admit_spec (input : SpecInput) (catalog : List (Declaration Reviewed
       throw "Call does not meet caller, Access, effect, or signature requirements"
     requires := target.id :: requires
   let calls := spec.contract.contract.calls.map (fun call => (call.target, call.mode))
-  return (⟨entry.source, spec.contract.owner, spec.contract.ref.name, spec.formal_contract, spec.formal_solution, calls⟩,
+  return (⟨entry.source, spec.contract.owner, spec.contract.ref.name, spec.formal_contract, spec.formal_solution, calls, spec.formal_access⟩,
     requires)
 
 private def check_spec (input : SpecInput) (catalog : List (Declaration ReviewedContract))

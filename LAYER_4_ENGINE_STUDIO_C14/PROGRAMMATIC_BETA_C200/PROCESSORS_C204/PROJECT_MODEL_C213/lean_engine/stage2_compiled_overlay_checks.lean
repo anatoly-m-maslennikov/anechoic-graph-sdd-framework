@@ -264,7 +264,25 @@ private def check_atom_families : IO Unit := do
     ((result.warnings.map (·.source)) == [shadow.source, wrong_scope.source])
   IO.println "PASS compiled Project Config Template additions in all Atom families"
 
+private def check_projected_headings : IO Unit := do
+  let fixture := fun path module_name name token (heading : String) =>
+    project path module_name ("import Base\n" ++ template_code name token ++ s!"\n  sections := [{repr heading}]")
+  let first := fixture "a-first.md" `First "first_review" "\"FIRST\"" "Reviewer note"
+  let conflict := fixture "b-conflict.md" `Conflict "later_review" "\"LATER\"" "reviewer note"
+  let reused := fixture "c-reused.md" `Reused "other_review" "\"OTHER\"" "Reviewer note"
+  let result ← build_stage2_project_model "canonical" (.canonical "canonical") [base]
+    [reused, conflict, first] compile
+  let retained ← build_stage2_project_model "canonical" (.canonical "canonical") [base] [reused, first] compile
+  require "first projected spelling is retained, and an exact reuse still publishes"
+    (result.result == retained.result && retained.warnings.isEmpty &&
+      (match retained.result with | .publish _ => true | _ => false) && result.warnings.any fun warning =>
+      warning.source == conflict.source && match warning.reason with
+      | .diagnostic issue => (issue.message.splitOn "conflicting published column").length > 1
+      | _ => false)
+  require "only the later incompatible declaration warns" (result.warnings.length == 1)
+
 run_cmd do
+  check_projected_headings
   check_order_and_skips
   check_template_additions
   check_import_layers
