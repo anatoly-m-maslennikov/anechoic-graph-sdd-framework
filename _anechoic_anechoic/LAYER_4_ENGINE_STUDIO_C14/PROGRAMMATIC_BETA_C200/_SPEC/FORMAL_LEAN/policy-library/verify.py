@@ -160,9 +160,9 @@ def active_endpoint_sources():
         "import EndpointAdmission\n\nnamespace Anechoic.Programmatic.Endpoint\n"
         f"def activeEndpointSources : List AuthoredEndpointManifest := [\n{records}]\n"
         "def activeComponentInventory (owner : Component) : SpecInventory :=\n"
-        "  selectedComponentInventory (activeEndpointSources.map (·.entry)) owner\n"
+        "  selectedComponentInventory (activeEndpointSources.map (·.entry.key)) owner\n"
         "def activeEndpoints : List Contract :=\n"
-        "  selectedEndpoints (activeEndpointSources.map (·.entry))\n"
+        "  selectedEndpoints (activeEndpointSources.map (·.entry.key))\n"
         "end Anechoic.Programmatic.Endpoint\n"
     )
 

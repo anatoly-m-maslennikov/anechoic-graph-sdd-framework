@@ -80,8 +80,10 @@ A Schema package has a Lean Identity and one native Schema definition.
 
 An Endpoint is a callable input and output with a protocol binding such
 as an import, IPC, or HTTP. Mark its Solution function with `@[endpoint]`.
-The migrated packages retain their existing Endpoint identities and
-contracts.
+Formal Identity gives each Endpoint one required flow. Use
+`runtime_start_stop`, `background`, `end_user_request`, or `service`.
+Direct Component Endpoints declare their flows in `direct_endpoints`.
+The flow describes the Endpoint's role. Access controls calls.
 
 A Schema has a Lean Identity that names its owner and its qualified
 object. A JSON Schema uses a JSON block in

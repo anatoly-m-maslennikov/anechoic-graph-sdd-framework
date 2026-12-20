@@ -30,7 +30,7 @@ open FormalSpec Anechoic.Programmatic
 open Anechoic.Programmatic.Endpoint (EndpointIdentity FormalTrigger)
 open Anechoic.Programmatic.RuntimeHashDiscovery
 
-def endpoint_identity : EndpointIdentity := ⟨.engineRuntime, "find_pending_formal_work"⟩
+def endpoint_identity : EndpointIdentity := ⟨.engineRuntime, "find_pending_formal_work", .background⟩
 def endpoint_id : String := "EP15"
 ```
 

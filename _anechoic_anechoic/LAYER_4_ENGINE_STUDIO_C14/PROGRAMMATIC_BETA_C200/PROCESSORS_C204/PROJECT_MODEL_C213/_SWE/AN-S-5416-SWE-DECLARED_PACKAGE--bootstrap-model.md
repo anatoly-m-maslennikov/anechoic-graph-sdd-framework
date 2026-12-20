@@ -30,7 +30,7 @@ open FormalSpec Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 open Anechoic.Foreground Anechoic.BootstrapModel
 open Anechoic.SchemaInstallation (InstalledSchema)
 
-def endpoint_identity : EndpointIdentity := ⟨.projectModel, "bootstrap_model"⟩
+def endpoint_identity : EndpointIdentity := ⟨.projectModel, "bootstrap_model", .runtime_start_stop⟩
 def endpoint_id : String := "EP37"
 ```
 

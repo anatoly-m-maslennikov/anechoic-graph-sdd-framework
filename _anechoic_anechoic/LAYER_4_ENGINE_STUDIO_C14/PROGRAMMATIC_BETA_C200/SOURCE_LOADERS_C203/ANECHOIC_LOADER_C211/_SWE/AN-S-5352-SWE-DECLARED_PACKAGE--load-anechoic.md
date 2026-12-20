@@ -30,7 +30,7 @@ open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 open Anechoic.Programmatic (WatcherAdmission)
 open Anechoic.Foreground Anechoic.AnechoicLoad
 
-def endpoint_identity : EndpointIdentity := ⟨.anechoicLoader, "load_anechoic"⟩
+def endpoint_identity : EndpointIdentity := ⟨.anechoicLoader, "load_anechoic", .background⟩
 def endpoint_id : String := "EP23"
 ```
 

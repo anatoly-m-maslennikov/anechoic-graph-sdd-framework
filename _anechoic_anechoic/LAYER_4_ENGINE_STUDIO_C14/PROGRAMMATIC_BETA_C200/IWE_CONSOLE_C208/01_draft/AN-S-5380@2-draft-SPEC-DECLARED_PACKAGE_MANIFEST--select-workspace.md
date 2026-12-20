@@ -29,7 +29,7 @@ import ErrorPolicy
 
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 
-def endpoint_identity : EndpointIdentity := ⟨.iweConsole, "select_workspace"⟩
+def endpoint_identity : EndpointIdentity := ⟨.iweConsole, "select_workspace", .end_user_request⟩
 ```
 
 ## Formal Contract
@@ -42,5 +42,5 @@ def entryContract : Contract := select_workspace
 
 ```lean
 def entrySolution : Option (List Step) :=
-  (clientEntries.find? (fun candidate => candidate.identity == endpoint_identity)).map (·.solution)
+  (clientEntries.find? (fun candidate => candidate.identity == endpoint_identity.key)).map (·.solution)
 ```

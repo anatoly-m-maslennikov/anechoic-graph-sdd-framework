@@ -29,7 +29,7 @@ import ErrorPolicy
 
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 
-def endpoint_identity : EndpointIdentity := ⟨.componentLifecycle, "rename_component_directory"⟩
+def endpoint_identity : EndpointIdentity := ⟨.componentLifecycle, "rename_component_directory", .end_user_request⟩
 ```
 
 ## Formal Contract
@@ -42,5 +42,5 @@ def entryContract : Contract := rename_component_directory
 
 ```lean
 def entrySolution : Option (List Step) :=
-  (toolEntries.find? (fun candidate => candidate.identity == endpoint_identity)).map (·.solution)
+  (toolEntries.find? (fun candidate => candidate.identity == endpoint_identity.key)).map (·.solution)
 ```

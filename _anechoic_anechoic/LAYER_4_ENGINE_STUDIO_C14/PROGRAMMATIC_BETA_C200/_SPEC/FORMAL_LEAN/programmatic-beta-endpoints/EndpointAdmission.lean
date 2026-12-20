@@ -50,11 +50,11 @@ def admittedComponentInventory (component : Component) : SpecInventory :=
       let members := (group.members.filter isAdmittedEndpoint).map endpointContract
       if members.isEmpty then none else some { group with members := members } }
 
-def selectedEndpoints (selected : List EndpointIdentity) : List Contract :=
+def selectedEndpoints (selected : List EndpointKey) : List Contract :=
   (endpointDeclarations.filter (fun entry => selected.contains entry.identity)).map
     (fun entry => (admittedEntry entry).declaration)
 
-def selectedComponentInventory (selected : List EndpointIdentity) (component : Component) : SpecInventory :=
+def selectedComponentInventory (selected : List EndpointKey) (component : Component) : SpecInventory :=
   let all := componentInventory component
   let includes := fun (spec : Contract) => selected.contains ⟨spec.owner, spec.name⟩
   { all with

@@ -31,7 +31,7 @@ open FormalSpec Anechoic.Programmatic
 open Anechoic.Programmatic.Endpoint (EndpointIdentity)
 open Anechoic.Programmatic.RuntimeStop
 
-def endpoint_identity : EndpointIdentity := ⟨.engineRuntime, "stop_project"⟩
+def endpoint_identity : EndpointIdentity := ⟨.engineRuntime, "stop_project", .runtime_start_stop⟩
 def endpoint_id : String := "EP12"
 ```
 

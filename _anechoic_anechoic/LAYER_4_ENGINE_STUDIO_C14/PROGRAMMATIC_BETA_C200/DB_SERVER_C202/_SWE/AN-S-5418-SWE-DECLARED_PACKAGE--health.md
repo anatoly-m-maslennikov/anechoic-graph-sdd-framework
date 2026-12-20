@@ -30,7 +30,7 @@ import C202
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 open Anechoic.LocalDatabase Anechoic.DbServer.Solution
 
-def endpoint_identity : EndpointIdentity := ⟨.dbServer, "health"⟩
+def endpoint_identity : EndpointIdentity := ⟨.dbServer, "health", .runtime_start_stop⟩
 def endpoint_id : String := "EP4"
 ```
 

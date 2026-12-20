@@ -28,6 +28,7 @@ import BetaComponentIdentity
 import RuntimeEndpoint
 
 open Anechoic.Programmatic FormalSpec FormalSpec.Api
+open Anechoic.Programmatic.Endpoint (EndpointIdentity)
 open Anechoic.Programmatic.RuntimeEndpoint (StartLoadersRequest StopLoadersRequest)
 
 def componentIdentity : AuthoredComponentIdentity where
@@ -37,8 +38,9 @@ def componentIdentity : AuthoredComponentIdentity where
   ordered := true
   layer := some 2
   viewpoint_whitelist := ["SWE"]
-def direct_endpoints : List (String × String) :=
-  [("EP38", "start_loaders"), ("EP39", "stop_loaders")]
+def direct_endpoints : List (String × EndpointIdentity) :=
+  [("EP38", ⟨.sourceLoaders, "start_loaders", .runtime_start_stop⟩),
+   ("EP39", ⟨.sourceLoaders, "stop_loaders", .runtime_start_stop⟩)]
 ```
 
 ## Formal Access

@@ -30,7 +30,7 @@ open FormalSpec Anechoic.Programmatic
 open Anechoic.Programmatic.Endpoint (EndpointIdentity)
 open Anechoic.Programmatic.RuntimeManifestReload
 
-def endpoint_identity : EndpointIdentity := ⟨.engineRuntime, "reload_project_manifest"⟩
+def endpoint_identity : EndpointIdentity := ⟨.engineRuntime, "reload_project_manifest", .background⟩
 def endpoint_id : String := "EP16"
 ```
 

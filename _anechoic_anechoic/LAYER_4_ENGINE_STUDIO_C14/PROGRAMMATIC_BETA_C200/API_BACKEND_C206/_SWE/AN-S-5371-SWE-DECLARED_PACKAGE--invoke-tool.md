@@ -29,7 +29,7 @@ import C206
 open FormalSpec Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 open Anechoic.Programmatic.Endpoint.Stage1
 
-def endpoint_identity : EndpointIdentity := ⟨.apiBackend, "invoke_tool"⟩
+def endpoint_identity : EndpointIdentity := ⟨.apiBackend, "invoke_tool", .end_user_request⟩
 def endpoint_id : String := "EP32"
 ```
 

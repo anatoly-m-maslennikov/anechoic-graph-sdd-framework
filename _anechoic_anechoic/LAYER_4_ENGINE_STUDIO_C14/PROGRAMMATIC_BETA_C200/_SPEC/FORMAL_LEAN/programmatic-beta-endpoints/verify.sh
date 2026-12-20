@@ -127,7 +127,7 @@ if [ "${ANECHOIC_BETA_INCLUDE_DRAFTS:-0}" = 1 ]; then
         printf '%s\n' 'end Contract'
         awk '!/^import /' "$scratch/source_loader_startup.lean"
         cat SourceLoaderStartupChecks.lean
-        printf '%s\n' 'run_cmd FormalSpec.check_endpoint_solutions (some ["start_loaders", "stop_loaders"])'
+        printf '%s\n' 'run_cmd FormalSpec.check_endpoint_solutions (some (direct_endpoints.map fun endpoint => endpoint.2.name))'
     } > "$scratch/checked_source_loader_startup.lean"
     check_component_imports "$scratch/source_loader_startup.lean"
     "$lean" --root="$scratch" -DwarningAsError=true "$scratch/checked_source_loader_startup.lean"
@@ -212,7 +212,7 @@ check_entry_manifest() {
                 cat <<EOF
 
 def entrySolution := @_root_.$5
-example : endpoint_identity = ⟨.$4, "$5"⟩ := rfl
+example : endpoint_identity.key = ⟨.$4, "$5"⟩ := rfl
 def expectedSolutionType $signature_binder :=
   $solution_type ($contract_name $contract_args)
 EOF

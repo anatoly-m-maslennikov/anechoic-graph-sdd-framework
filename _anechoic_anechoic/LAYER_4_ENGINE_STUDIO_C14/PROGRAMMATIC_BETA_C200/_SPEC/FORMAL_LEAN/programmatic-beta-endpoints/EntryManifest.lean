@@ -19,7 +19,7 @@ structure SeedContract where
   deriving BEq, Repr
 
 structure SeedManifest where
-  identity : EndpointIdentity
+  identity : EndpointKey
   purpose : String
   consumer : Component
   solution : List Step

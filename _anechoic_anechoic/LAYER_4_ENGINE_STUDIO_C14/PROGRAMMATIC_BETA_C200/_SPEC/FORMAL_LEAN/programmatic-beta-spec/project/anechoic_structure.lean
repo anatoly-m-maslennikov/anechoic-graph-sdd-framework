@@ -108,9 +108,25 @@ namespace Anechoic.Programmatic.Endpoint
 
 open Anechoic.Programmatic
 
-structure EndpointIdentity where
+structure EndpointKey where
   owner : Component
   name : String
   deriving DecidableEq, Repr
+
+inductive EndpointFlow where
+  | runtime_start_stop
+  | background
+  | end_user_request
+  | service
+  deriving DecidableEq, Repr
+
+structure EndpointIdentity where
+  owner : Component
+  name : String
+  flow : EndpointFlow
+  deriving DecidableEq, Repr
+
+def EndpointIdentity.key (endpoint : EndpointIdentity) : EndpointKey :=
+  ⟨endpoint.owner, endpoint.name⟩
 
 end Anechoic.Programmatic.Endpoint

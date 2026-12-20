@@ -30,7 +30,7 @@ open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 open Anechoic.Foreground Anechoic.AtomPublication
 open Anechoic.LocalDatabase (Connection)
 
-def endpoint_identity : EndpointIdentity := ⟨.atomProjection, "publish_atoms_and_relations"⟩
+def endpoint_identity : EndpointIdentity := ⟨.atomProjection, "publish_atoms_and_relations", .background⟩
 def endpoint_id : String := "EP28"
 ```
 

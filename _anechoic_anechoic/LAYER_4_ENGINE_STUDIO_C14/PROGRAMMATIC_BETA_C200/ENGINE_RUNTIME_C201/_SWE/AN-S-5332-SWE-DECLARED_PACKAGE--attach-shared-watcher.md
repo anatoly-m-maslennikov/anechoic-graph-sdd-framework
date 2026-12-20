@@ -30,7 +30,7 @@ open FormalSpec Anechoic.Programmatic
 open Anechoic.Programmatic.Endpoint (EndpointIdentity)
 open Anechoic.Programmatic.RuntimeWatcher
 
-def endpoint_identity : EndpointIdentity := ⟨.engineRuntime, "attach_shared_watcher"⟩
+def endpoint_identity : EndpointIdentity := ⟨.engineRuntime, "attach_shared_watcher", .runtime_start_stop⟩
 def endpoint_id : String := "EP13"
 ```
 

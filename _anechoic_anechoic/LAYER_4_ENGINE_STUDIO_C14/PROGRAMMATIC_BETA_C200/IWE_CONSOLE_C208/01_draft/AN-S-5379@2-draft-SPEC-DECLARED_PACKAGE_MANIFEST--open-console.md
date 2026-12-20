@@ -30,7 +30,7 @@ import ErrorPolicy
 
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 
-def endpoint_identity : EndpointIdentity := ⟨.iweConsole, "open_console"⟩
+def endpoint_identity : EndpointIdentity := ⟨.iweConsole, "open_console", .end_user_request⟩
 ```
 
 ## Formal Contract
@@ -50,5 +50,5 @@ namespace IweConsole.open_console
 end IweConsole.open_console
 
 def entrySolution : Option (List Step) :=
-  (clientEntries.find? (fun candidate => candidate.identity == endpoint_identity)).map (·.solution)
+  (clientEntries.find? (fun candidate => candidate.identity == endpoint_identity.key)).map (·.solution)
 ```

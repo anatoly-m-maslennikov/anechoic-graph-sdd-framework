@@ -30,9 +30,9 @@ def checkAuthoredEndpointManifests (manifests : List AuthoredEndpointManifest)
   unless carriers == carriers.eraseDups do
     throw "A Declared Package must name exactly one Endpoint"
   let expected := endpointDeclarations.map (·.identity) ++ (components.flatMap seedEntries).map (·.identity)
-  let mut seen : List EndpointIdentity := []
+  let mut seen : List EndpointKey := []
   for manifest in manifests do
-    let entry := manifest.entry
+    let entry := manifest.entry.key
     unless (identity entry.owner).id == manifest.carrier_owner do
       throw s!"{manifest.source}: Endpoint owner disagrees with the carrier"
     unless expected.contains entry do
@@ -108,7 +108,7 @@ example :
   let entries := endpointDeclarations.map (·.identity) ++ (components.flatMap seedEntries).map (·.identity)
   let manifests := entries.map fun entry =>
     let owner := (identity entry.owner).id
-    (⟨owner ++ "/" ++ entry.name, owner, entry⟩ : AuthoredEndpointManifest)
+    (⟨owner ++ "/" ++ entry.name, owner, ⟨entry.owner, entry.name, .service⟩⟩ : AuthoredEndpointManifest)
   match manifests with
   | [] => false
   | first :: rest =>

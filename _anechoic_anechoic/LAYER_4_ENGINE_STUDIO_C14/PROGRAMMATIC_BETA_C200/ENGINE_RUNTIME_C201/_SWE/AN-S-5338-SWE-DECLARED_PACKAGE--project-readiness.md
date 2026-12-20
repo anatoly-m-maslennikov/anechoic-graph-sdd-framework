@@ -29,7 +29,7 @@ import C201
 open FormalSpec Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 open Anechoic.Programmatic.RuntimeReadiness
 
-def endpoint_identity : EndpointIdentity := ⟨.engineRuntime, "project_readiness"⟩
+def endpoint_identity : EndpointIdentity := ⟨.engineRuntime, "project_readiness", .runtime_start_stop⟩
 def endpoint_id : String := "EP17"
 ```
 

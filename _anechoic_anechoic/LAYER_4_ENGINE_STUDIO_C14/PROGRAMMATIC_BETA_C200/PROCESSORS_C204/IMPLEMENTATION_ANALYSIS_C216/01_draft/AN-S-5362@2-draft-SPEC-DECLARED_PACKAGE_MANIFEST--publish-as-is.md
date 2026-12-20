@@ -30,7 +30,7 @@ import ErrorPolicy
 
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 
-def endpoint_identity : EndpointIdentity := ⟨.implementationAnalysis, "publish_as_is"⟩
+def endpoint_identity : EndpointIdentity := ⟨.implementationAnalysis, "publish_as_is", .background⟩
 ```
 
 ## Formal Contract
@@ -43,5 +43,5 @@ def entryContract : Contract := endpointContract publish_as_is
 
 ```lean
 def entrySolution : Option (List Step) :=
-  ((admittedComponentInventory .implementationAnalysis).direct.find? (fun candidate => candidate.identity == endpoint_identity)).map (·.solution)
+  ((admittedComponentInventory .implementationAnalysis).direct.find? (fun candidate => candidate.identity == endpoint_identity.key)).map (·.solution)
 ```

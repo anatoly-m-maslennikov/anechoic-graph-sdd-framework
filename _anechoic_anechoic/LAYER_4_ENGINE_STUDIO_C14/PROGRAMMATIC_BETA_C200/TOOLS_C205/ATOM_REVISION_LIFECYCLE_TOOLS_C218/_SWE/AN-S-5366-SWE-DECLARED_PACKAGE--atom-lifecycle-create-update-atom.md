@@ -28,7 +28,7 @@ import C218
 
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 
-def endpoint_identity : EndpointIdentity := ⟨.atomLifecycle, "atom_lifecycle_create_update_atom"⟩
+def endpoint_identity : EndpointIdentity := ⟨.atomLifecycle, "atom_lifecycle_create_update_atom", .end_user_request⟩
 def endpoint_id : String := "EP29"
 ```
 
@@ -54,7 +54,7 @@ def atom_lifecycle_create_update_atom (ports : AuthoringPorts Contract.atom_life
     (request : Contract.atom_lifecycle_create_update_atom.input.parameters) : Contract.atom_lifecycle_create_update_atom.output := settle do
   let (entity, mode) ← (ports.read_basis request).mapError Subtype.val
   let schema ← (validate_model_entity entity).mapError invalid_model
-  let some entry := toolEntries.find? (fun candidate => candidate.identity == endpoint_identity)
+  let some entry := toolEntries.find? (fun candidate => candidate.identity == endpoint_identity.key)
     | throw missing_authoring_solution
   let saved ← ports.apply_and_read request mode schema entry.solution
   return source_reply saved
