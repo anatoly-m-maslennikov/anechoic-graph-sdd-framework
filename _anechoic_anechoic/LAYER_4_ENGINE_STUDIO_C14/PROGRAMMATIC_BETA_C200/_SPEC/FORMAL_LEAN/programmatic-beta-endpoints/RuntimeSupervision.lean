@@ -35,10 +35,17 @@ inductive RuntimeChildEvent where
   | unexpectedExit | requestedStop | healthReply (ready : Bool) | probeError
   deriving DecidableEq, Repr
 
--- Probe the replacement. A dispatched request keeps its settled or unknown outcome.
--- On shutdown, stop the Project watcher and settle the owned services.
-def restartsRuntimeChild (service : Component) (event : RuntimeChildEvent) : Bool :=
-  runtimeServiceStartup.contains service && event == .unexpectedExit
+inductive RuntimeServiceStatus where
+  | ready | unavailable | stopped
+  deriving DecidableEq, Repr
+
+/-- A service exit updates its reported status. An operator starts the service again. -/
+def reportRuntimeChild (service : Component) (event : RuntimeChildEvent) : Option RuntimeServiceStatus :=
+  if !runtimeServiceStartup.contains service then none
+  else some (match event with
+    | .unexpectedExit | .healthReply false | .probeError => .unavailable
+    | .requestedStop => .stopped
+    | .healthReply true => .ready)
 
 example : runtimeStartupReads ⟨["/a", "/b"]⟩ =
     [.globalSettings, .projectManifestIdentity "/a", .projectManifestIdentity "/b"] := by decide
@@ -49,10 +56,12 @@ example : runtimeHealthCalls.all (admitsRuntimeHealth (.component .engineRuntime
     !admitsRuntimeHealth (.component .engineRuntime) execute_query &&
     !admitsRuntimeHealth .agent mcp_health = true := by decide
 
-example : runtimeServiceStartup.all (restartsRuntimeChild · .unexpectedExit) &&
-    !restartsRuntimeChild .dbServer (.healthReply false) &&
-    !restartsRuntimeChild .apiBackend .probeError &&
-    !restartsRuntimeChild .mcp .requestedStop &&
-    !restartsRuntimeChild .atomLifecycle .unexpectedExit = true := by decide
+example : runtimeServiceStartup.all (fun service =>
+    reportRuntimeChild service .unexpectedExit == some .unavailable) &&
+    reportRuntimeChild .dbServer (.healthReply false) == some .unavailable &&
+    reportRuntimeChild .apiBackend .probeError == some .unavailable &&
+    reportRuntimeChild .mcp .requestedStop == some .stopped &&
+    reportRuntimeChild .mcp (.healthReply true) == some .ready &&
+    (reportRuntimeChild .atomLifecycle .unexpectedExit).isNone = true := by decide
 
 end Anechoic.Programmatic.Endpoint

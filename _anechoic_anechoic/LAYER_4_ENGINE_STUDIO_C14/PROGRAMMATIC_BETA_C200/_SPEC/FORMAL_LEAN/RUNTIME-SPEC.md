@@ -68,13 +68,11 @@ then MCP. Backend uses `GET /health`.
 The DB Server and MCP expose private `health` Endpoints to Engine Runtime.
 These probes report service readiness without Project input.
 
-Engine Runtime starts a replacement when an owned service exits
-unexpectedly. A health check failure reports unavailability. A
-requested stop ends supervision. A requested Project stop calls C203 `stop_loaders` for the admitted folder
-before stopping the owned watcher and releasing the Project binding.
-A missing reply after a dispatched
-write leaves its outcome unknown. A later attempt requires a
-separate request.
+Engine Runtime reports an unexpected service exit or a failed health check
+as unavailable. The operator restarts the stopped service. A requested
+Project stop calls C203 `stop_loaders` before stopping the owned watcher
+and releasing the Project binding. A missing reply after a dispatched
+write leaves its outcome unknown. A later attempt requires a separate request.
 
 ## Pipeline
 
@@ -83,7 +81,9 @@ settings through File Adapter RO. It uses the same adapter to read only the
 Project Manifest Identity at each listed root. The same selection
 supplies the direct control-folder name from the Manifest location and the
 prefix from its Identity. Runtime checks both before starting the watcher.
-Changes to the enabled list take effect on restart.
+Apply changes to the enabled list on Engine Runtime restart. Apply changes
+to Project Manifest settings on explicit Project restart. Stage 1 excludes
+`reload_project_manifest` and its Project Manifest publication path.
 
 For each enabled Project, Runtime checks the database path through
 File Adapter RO. Open an existing database at that path. For an absent
@@ -121,12 +121,12 @@ it as Project readiness. Backend reads that state via `project_readiness`.
   `mrt_components`, and `mrt_endpoints`. Formal Spec publishes
   `mrt_formal_spec`. Derive the To-Be graph from that output when
   conformance is introduced.
-- **Implementation Loader** starts after the applicable Model, Structure,
-  and Formal Spec are available. It stages source and extracts import and
-  call facts using that basis. It owns its own parse issues.
-- **Realization Processor** uses the implementation staging rows to
-  publish the As-Is graph in `mrt_realization`. Retain source coordinates
-  and unresolved sites. Spec-Code conformance is deferred.
+The first Realization delivery starts the Implementation Loader once the
+applicable Model, Structure, and Formal Spec are available. The Loader stages
+source, imports, calls, and parse issues. The Realization Processor publishes
+the SQL-queryable As-Is graph in `mrt_realization`, including source coordinates
+and unresolved sites. Preserve existing Spec Bind links. Defer automatic
+conformance publication and Component and Spec Bind editing tools.
 
 Each owner writes its own tables. Canon uses one applied table, one
 attempt table, and one compile-issue table across its builders. Each
@@ -151,7 +151,7 @@ builder kinds for added, changed, and removed hashes. Runtime queues
 those kinds for the admitted Project. A version or timestamp change with
 the same hash leaves the queue as it is. The in-memory queue holds one
 pending trigger per Project and builder. Updates to several manifests
-share that trigger. An update during a build can queue one follow-up.
+share that trigger.
 
 C211 continues committing STG while a Canon chain runs. C201 defers normal
 STG-to-MRT publication until the chain settles. If Model and Templates change,
@@ -193,11 +193,13 @@ Execute those two named operations as the existing parameterized
 Python SQL through DB Adapter RO. Keep generation pins. The File
 Adapter supplies current file contents and edits.
 
-Retain Backend HTTP, MCP tools/list and tools/call, and the standalone
-IWE Console. The packaged OpenAPI describes the admitted Backend
-surface. MCP advertises and dispatches only the two Atom Lifecycle
-Tools, SQL Run, and SQL Page.
-Workspace and View operations remain on the Backend for the Console.
+Stage 1 exposes Backend HTTP and MCP tools/list and tools/call for the two
+Atom Revision Lifecycle Tools. Its database catalog excludes Console storage.
+Packaged OpenAPI describes the applicable Backend profile.
+
+A later Console delivery adds the standalone IWE Console and its Backend routes.
+The broader Beta MCP profile also admits SQL Run and SQL Page. Workspace and
+View operations remain on the Backend for the Console.
 Open tabs, the selected tab, and unsaved SQL are session-local. The Console
 persists named SQL as Bookmarks in `iwe.bookmarks`. Project IWE Settings are deferred. Console and MCP share native DuckDB query logging.
 CodexHook supplies Project folder and session.
@@ -269,48 +271,39 @@ same fields in its Tool error.
 
 ## Build and acceptance
 
-1. Start Engine Runtime with a fresh disposable Project in
-   `enabled_projects` and explicit Beta selection. Verify its Manifest
-   and the DB Server, Backend, and MCP health responses. Observe
-   replacement after an owned child exits unexpectedly and confirm a
-   previously dispatched request is not replayed.
-2. Enable two Projects. Observe Open for an existing database and Create
-   followed by Open at the same path for an absent database. Verify both
-   Opens succeed before either bootstrap Model is published. Commit an
-   STG batch over RW and read the same rows over RO. Refuse a write over RO.
-3. After schema installation and bootstrap Model publication, start the
-   watchers and ANECHOIC Loaders. Verify that Backend admits the Project
-   after reading Engine Runtime readiness based on the committed Atom
-   and Relation Projection receipt.
-   Verify the three formal triggers. Compare a changed hash and an
-   unchanged hash on a new Atom version. Change two manifests for one
-   builder and confirm a single pending trigger and a build from its
-   complete manifest set. Verify its Last handled rows update on commit.
-   Observe the Implementation Loader on the same watcher. Query the
-   Realization Graph for an import and a call with source locations.
-4. Call both Beta Tools through the normal Backend and MCP. Verify
-   files, then observe the watcher-driven DB update separately. Verify
-   SQL Run and Page in the Console, including Grid sorting, filtering,
-   and grouping. Run invalid SQL and verify the DuckDB error reaches
-   the caller. Observe a View Run failure after clear. Verify that
-   an ordinary publication preserves the
-   prior Result snapshot and that a separate Run reads the new data.
-5. Match packaged OpenAPI to the Backend profile and verify MCP
-   advertises only its four tools. Refuse Workspace and View commands
-   through MCP and verify them through the Console's HTTP route.
-   Verify the default SQL editor sends no standalone Check, saved SQL,
-   history, manual rebuild, or graphical explorer requests.
-   Check inline JSON paging and refuse deferred delivery options.
-   Use a Beta canary for the retained routes and keep Current checks
-   on the Current profile. Refuse deferred operations before dispatch.
-   Verify one explicit error per failed invocation. On a partial
-   file failure, check the returned changes against confirmed writes.
-   If startup schedules automatically, check that it skips a previously
-   started invocation with the same inputs.
+### Stage 1
+
+1. Start one disposable Project with explicit Beta selection. Verify DB Server,
+   Backend, and MCP health and Project readiness after the initial Atom
+   projection commits. Read Project settings on start. Check the service-exit
+   status and admission rules in focused checks.
+2. Verify the three formal triggers, including an unchanged formal-section hash
+   on a new Atom revision. Commit Model, Structure, and Formal Spec in order.
+   While the chain runs, commit two staging updates. Verify that normal
+   STG-to-MRT projection waits and that a required Model refresh uses the
+   original staging generation. After the chain settles, verify one projection
+   of the newest generation and one chain from its published inputs.
+3. Through Backend and MCP, create a Draft, edit it, and change its status.
+   Verify the two-tool catalog, saved replies, files, and published Atom and
+   Relation rows. Exclude Console routes and Bookmark storage.
+4. Require generated property-based and model-based tests, broad source-to-Lean
+   checks, and exact source bindings. Record unsupported claims as unverified.
+   Verify typed errors and native transaction settlement in focused checks.
+
+### First Realization delivery
+
+Query the SQL As-Is graph for an import and a call with their source locations.
+Verify that existing Spec Bind links remain available. Keep automated
+conformance publication outside this delivery.
+
+### Later Console delivery
+
+Verify the Console and its Backend routes under a separate scope. Include
+SQL Run and Page, Grid behavior, and Result handling in that scope.
 
 The [Lean call checks](programmatic-beta-endpoints/ComponentWiring.lean)
 verify the declared edges. The [SQL checks](programmatic-beta-endpoints/StorageSqlChecks.lean)
 verify the three operations and distinguish read and transaction
 outcomes. The [execution checks](programmatic-beta-endpoints/PipelineExecutionChecks.lean)
 verify RO/RW, schema success, formal hash comparison, trigger
-coalescing, restart suppression, and partial file failure. Actual process, SQL, and file evidence belongs to the runtime build.
+coalescing, suppression of invocation replay, and partial file failure. Actual process, SQL, and file evidence belongs to the runtime build.

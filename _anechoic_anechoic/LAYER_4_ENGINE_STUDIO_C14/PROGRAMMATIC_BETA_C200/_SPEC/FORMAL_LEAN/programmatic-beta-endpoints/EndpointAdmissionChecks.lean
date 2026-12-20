@@ -132,8 +132,12 @@ example : components.all (fun caller =>
     build_model.callers.contains (.component caller) &&
       permitsComponentEdge caller .projectModel build_model.name) &&
     sectionBuilder .model .identity == none &&
-    !(admittedEndpoints.any fun endpoint => endpoint.name == "compileModelAndTemplates") &&
-    !isAdmittedEndpoint check_spec_bind := by decide
+    !(admittedEndpoints.any fun endpoint => endpoint.name == "compileModelAndTemplates") := by decide
+
+example : [load_implementation, publish_as_is].all isAdmittedEndpoint &&
+    [check_spec_bind, rename_component_directory, edit_spec_bind, reload_project_manifest,
+     publish_project_manifest].all (fun endpoint => !isAdmittedEndpoint endpoint) &&
+    !(stageOneDataCatalog.any fun object => object.qualifiedName == "iwe.bookmarks") = true := by decide
 
 example :
     let scope : RuntimeScope := ⟨"project-a", "runtime-a", "instance-a"⟩

@@ -1,6 +1,9 @@
-# Admitted Entry inventory
+# Beta Endpoint inventory
 
-The Lean declaration links the Contract and Solution for each Entry.
+This inventory includes later delivery scopes. The
+[admission rules](programmatic-beta-endpoints/EndpointAdmission.lean) identify
+deferred Endpoints. The Lean declaration links the Contract and Solution for
+each Endpoint.
 The [Component inventory](programmatic-beta-endpoints/CompleteInventory.lean)
 checks complete membership and the Entry cap on all 22 Components.
 
@@ -13,7 +16,7 @@ checks complete membership and the Entry cap on all 22 Components.
 - `dispatch_processor`. Start one queued Processor invocation on pinned inputs. [Declaration](programmatic-beta-endpoints/RuntimeEntries.lean#L14)
 - `find_pending_formal_work`. Find work from changes to formal section hashes. [Declaration](programmatic-beta-endpoints/RuntimeEntries.lean#L16)
 - `activate_formal_basis`. Activate the compatible Model, Structure, and Architecture. [Declaration](programmatic-beta-endpoints/RuntimeEntries.lean#L18)
-- `reload_project_manifest`. Apply committed Project Manifest settings. [Declaration](programmatic-beta-endpoints/RuntimeEntries.lean#L20)
+- `reload_project_manifest`. Apply committed Project Manifest settings in a later scope. [Declaration](programmatic-beta-endpoints/RuntimeEntries.lean#L20)
 - `request_data_rebuild`. Dispatch one registered data rebuild target. [Declaration](programmatic-beta-endpoints/RuntimeEntries.lean#L22)
 - `project_readiness`. Report whether the serving Project has reached readiness. [Declaration](programmatic-beta-endpoints/RuntimeEntries.lean#L24)
 

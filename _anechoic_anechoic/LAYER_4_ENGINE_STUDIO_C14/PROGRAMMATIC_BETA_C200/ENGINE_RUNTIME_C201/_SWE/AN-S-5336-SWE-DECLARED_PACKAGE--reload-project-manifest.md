@@ -19,7 +19,7 @@ reload_project_manifest
 
 ## Purpose
 
-Accept committed Project Manifest settings for the serving Project.
+Define live Project settings reload for a later scope.
 
 ## Formal Identity
 

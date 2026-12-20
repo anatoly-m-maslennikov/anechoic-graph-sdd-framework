@@ -19,7 +19,7 @@ Declare Engine Runtime
 
 ## Purpose
 
-Keep enabled Projects and their shared services running.
+Start enabled Projects and shared services, report service status, and schedule processing.
 
 ## Formal Identity
 
@@ -53,7 +53,13 @@ def access := (manifest .engineRuntime).contract.access
 def db_adapter_access : List Access := [.dbRead, .dbWrite, .dbProvision]
 def file_adapter_access : List Access := [.fileRead, .fileFind]
 
-def component_api := activeComponentInventory .engineRuntime
+def component_api :=
+  selectedComponentInventory
+    ((activeEndpoints.filter isAdmittedEndpoint).map fun endpoint => ⟨endpoint.owner, endpoint.name⟩)
+    .engineRuntime
+
+#guard component_api.direct.any (fun entry => entry.declaration.name == "start_project")
+#guard !component_api.direct.any (fun entry => entry.declaration.name == "reload_project_manifest")
 
 abbrev c201_start_input := Unit
 
@@ -65,7 +71,7 @@ inductive c201_startup_outcome where
   | project_ready (database : c201_database_outcome) (publication : ForegroundReceipt)
   | failed (project : Option String) (error : SharedFailure)
 
-def service_restart := restartsRuntimeChild
+def report_service_status := reportRuntimeChild
 ```
 
 ## Formal Solution
