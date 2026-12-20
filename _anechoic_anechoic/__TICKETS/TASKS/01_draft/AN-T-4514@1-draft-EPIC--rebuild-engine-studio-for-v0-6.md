@@ -241,6 +241,9 @@ Include a valid formal change that produces the same Model and Templates. Check 
 - Complete C210's RO file reads for startup and capture, and its RW operations for the Atom Revision Lifecycle Tools. Preserve the verified readback and the exact prefix of completed edits on failure.
 - Check the C213 bootstrap and Canon builder sequence through C214 and C215 against the published table interfaces and the declared Runtime triggers.
 - Verify C214 and C215 against their authored Solutions, including Model and Structure basis, admitted rows, skipped dependencies, warnings, and exact commit effects. Bind the verified read, compile, and commit ports to the Stage 1 implementation.
+  Run Component reachability and unique Active source and package Identity matching in DuckDB.
+  The local builder checks exercise these queries with normalized snapshots.
+  Bind them to the selected Project database and committed bases for Stage 1.
 - Check both C218 Solution signatures against their own Contracts.
   Verify create or edit and change status through C206 and C207. Stage 1
   covers the lifecycle tool catalog, invocation and service health. Keep

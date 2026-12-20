@@ -2,6 +2,8 @@
 
 from collections import defaultdict
 
+from local_duckdb import query_rows
+
 
 ENDPOINT_FLOWS = ("runtime_start_stop", "background", "end_user_request", "service")
 ENDPOINT_PACKAGE_TEMPLATES = ("declared_package", "import_declaration")
@@ -101,18 +103,25 @@ def _identity_issue(identity, template, rules, profiles):
     return None
 
 
-def _reachable_components(root, components):
-    children = defaultdict(list)
-    for identifier, component in components.items():
-        children[component["parent"]].append(identifier)
-    reachable = set()
-    pending = [root] if root is not None else []
-    while pending:
-        parent = pending.pop()
-        for child in children[parent]:
-            reachable.add(child)
-            pending.append(child)
-    return reachable
+REACHABLE_COMPONENTS = """
+WITH RECURSIVE parent_edges AS (
+    SELECT unnest(?::VARCHAR[]) AS id, unnest(?::VARCHAR[]) AS parent
+), reachable(id) AS (
+    SELECT ?::VARCHAR WHERE ?::VARCHAR IS NOT NULL
+    UNION
+    SELECT edge.id FROM parent_edges AS edge
+    JOIN reachable AS parent ON edge.parent = parent.id
+)
+SELECT id FROM reachable WHERE id <> ?
+"""
+
+
+def _reachable_components(root, components, query):
+    identifiers = list(components)
+    parents = [row["parent"] for row in components.values()]
+    return {identifier for (identifier,) in query(
+        REACHABLE_COMPONENTS, [identifiers, parents, root, root, root]
+    )}
 
 
 def direct_endpoint_identities(declaration):
@@ -130,7 +139,7 @@ def direct_endpoint_identities(declaration):
         yield identity, _identity_issue(identity, "declared_package", {}, [])
 
 
-def compile_structure(model, declarations):
+def compile_structure(model, declarations, *, query=query_rows):
     """Return the usable Project, Components, Endpoints, and source warnings."""
     templates = defaultdict(list)
     for template in model.get("templates", []):
@@ -199,7 +208,7 @@ def compile_structure(model, declarations):
             warn(component["source"], f"Repeated Component ID: {identifier}")
             continue
         components[identifier] = component
-    reachable = _reachable_components(root, components)
+    reachable = _reachable_components(root, components, query)
     for identifier, component in list(components.items()):
         if identifier not in reachable:
             warn(component["source"], f"Parent {component['parent']} does not lead to the Project")

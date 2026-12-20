@@ -1,6 +1,9 @@
 """Select the checked Formal Specs for the published Endpoint identities."""
 
 from collections import defaultdict, deque
+import json
+
+from local_duckdb import query_rows
 
 from PROJECT_STRUCTURE_C214.structure_engine import (
     ENDPOINT_PACKAGE_TEMPLATES,
@@ -24,16 +27,49 @@ def _admits_formal_spec(rules, separate_access):
     return any(required <= set(sections) for sections in section_sets)
 
 
-def compile_formal_specs(model, project, components, endpoints, declarations, check_endpoint, check_call):
+MATCH_ACTIVE_SOURCES = """
+WITH active AS (
+    SELECT unnest(?::VARCHAR[]) AS source, unnest(?::VARCHAR[]) AS identity_payload,
+           generate_subscripts(?::VARCHAR[], 1) AS position
+), unique_source AS (
+    SELECT source, min(position) AS position, min(identity_payload) AS identity_payload
+    FROM active
+    GROUP BY source
+    HAVING count(*) = 1
+), endpoints AS (
+    SELECT unnest(?::VARCHAR[]) AS source, unnest(?::VARCHAR[]) AS identity_payload,
+           generate_subscripts(?::VARCHAR[], 1) AS position
+)
+SELECT unique_source.position,
+       coalesce(unique_source.identity_payload = endpoints.identity_payload, false)
+FROM endpoints LEFT JOIN unique_source ON endpoints.source = unique_source.source
+ORDER BY endpoints.position
+"""
+
+
+def _endpoint_identity(endpoint):
+    return {key: endpoint[key] for key in ("id", "owner", "name", "flow") if key in endpoint}
+
+
+def _match_active_sources(active, endpoints, query):
+    active_sources = [row["source"] for row in active]
+    endpoint_sources = [row["source"] for row in endpoints.values()]
+    return query(MATCH_ACTIVE_SOURCES, [
+        active_sources, [json.dumps(row.get("identity"), sort_keys=True) for row in active], active_sources,
+        endpoint_sources, [json.dumps(_endpoint_identity(row), sort_keys=True) for row in endpoints.values()],
+        endpoint_sources,
+    ])
+
+
+def compile_formal_specs(model, project, components, endpoints, declarations, check_endpoint, check_call,
+                         *, query=query_rows):
     """Build the valid Formal Spec set and report source warnings for excluded Specs."""
     templates = defaultdict(list)
     for rule in model["templates"]:
         if rule["scope"] == "project":
             templates[structure_template_id(rule["id"])].append(rule)
-    active = defaultdict(list)
-    for row in declarations:
-        if row["status"] == "active":
-            active[row["source"]].append(row)
+    active = [row for row in declarations if row["status"] == "active"]
+    source_matches = _match_active_sources(active, endpoints, query)
     identities = {(row["owner"], row["name"]): identifier for identifier, row in endpoints.items()}
     principals = {identifier: row["name"] for identifier, row in components.items()}
     if project is not None:
@@ -46,16 +82,12 @@ def compile_formal_specs(model, project, components, endpoints, declarations, ch
         warnings.append({"source": endpoints[identifier]["source"], "endpoint_id": identifier,
                          "diagnostic": diagnostic})
 
-    for identifier, endpoint in endpoints.items():
-        matches = active.get(endpoint["source"], [])
-        atom = matches[0] if len(matches) == 1 else None
+    for (identifier, endpoint), (position, matched_package) in zip(endpoints.items(), source_matches, strict=True):
+        atom = active[position - 1] if position is not None else None
         token = atom.get("template") if atom is not None else None
         template = structure_template_id(token)
         rules = templates.get(template, [])
         separate_access = token == template
-        endpoint_identity = {key: endpoint[key] for key in ("id", "owner", "name")}
-        if "flow" in endpoint:
-            endpoint_identity["flow"] = endpoint["flow"]
         direct = None
         if template == "component_declaration":
             component = components.get(endpoint["owner"])
@@ -63,9 +95,9 @@ def compile_formal_specs(model, project, components, endpoints, declarations, ch
             if isinstance(identity, dict) and component == {**identity, "source": atom["source"]}:
                 direct = [row for row, issue in direct_endpoint_identities(atom) if issue is None]
         if template in ENDPOINT_PACKAGE_TEMPLATES:
-            matched_identity = atom.get("identity") == endpoint_identity
+            matched_identity = matched_package
         else:
-            matched_identity = direct is not None and direct.count(endpoint_identity) == 1
+            matched_identity = direct is not None and direct.count(_endpoint_identity(endpoint)) == 1
         if not _admits_formal_spec(rules, separate_access) or endpoint["owner"] not in principals or not matched_identity:
             warn(identifier, "Formal Spec source does not match its published Endpoint and Model")
             continue
