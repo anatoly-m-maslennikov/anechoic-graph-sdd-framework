@@ -8,7 +8,7 @@ context:
   template: import_manifest
   viewpoint: SWE
 state:
-  status: active
+  status: archived
   version: 1
 ---
 

@@ -20,7 +20,7 @@ def native : NativeOperations where
   accepting_requests := true
   create_exclusive := fun _ => .ok .created
   connect_existing := fun mode path =>
-    .ok ⟨if mode == .ro then "reader" else "writer", path.path, true, true⟩
+    .ok ⟨if mode == .ro then "reader" else "writer", path.path⟩
   read_one_in_read_only_transaction := fun _ => .ok rows
   write_transaction := fun _ => .ok (.committed commit)
 

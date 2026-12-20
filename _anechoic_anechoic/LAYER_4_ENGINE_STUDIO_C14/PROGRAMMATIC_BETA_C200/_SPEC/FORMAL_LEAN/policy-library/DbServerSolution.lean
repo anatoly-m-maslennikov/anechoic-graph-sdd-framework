@@ -42,8 +42,6 @@ inductive CreateObservation where
 structure NativeConnectionOpen where
   id : String
   native_database : String
-  duckpgq_loaded : Bool
-  duckpgq_grammar_enabled : Bool
 
 structure NativeOperations where
   accepting_requests : Bool
@@ -91,8 +89,7 @@ def open_in_requested_mode (exchange : Exchange) (native : NativeOperations)
   match native.connect_existing mode database with
   | .ok opened =>
     let id := opened.id
-    if !opened.duckpgq_loaded || !opened.duckpgq_grammar_enabled ||
-        id.trimAscii.isEmpty || opened.native_database.trimAscii.isEmpty ||
+    if id.trimAscii.isEmpty || opened.native_database.trimAscii.isEmpty ||
         registry.entries.any (fun entry => entry.id == id ||
           (entry.database == database && entry.native_database != opened.native_database)) then
       fail exchange (.open_failed database)

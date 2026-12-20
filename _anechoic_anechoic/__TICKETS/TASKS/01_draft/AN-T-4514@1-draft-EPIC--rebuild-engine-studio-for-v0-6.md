@@ -34,8 +34,10 @@ Map Programmatic Beta Studio from the compiled Model, Project Structure, and For
    [AN-T-4515](../../ISSUES/01_draft/AN-T-4515@1-draft-PROBLEM--stage-1-formal-spec-checks-miss-required-evidence.md).
 
 2. **First Realization delivery.** Ship the Implementation Loader and
-   the SQL-queryable Realization Graph. Keep existing Spec Bind links
-   available. Defer automatic conformance publication and the
+   the SQL-queryable Realization Graph. Add DuckPGQ in this stage.
+   Verify `CREATE PROPERTY GRAPH` and `GRAPH_TABLE` on the shipped
+   DuckDB build. Keep existing Spec Bind links available.
+   Defer automatic conformance publication and the
    Component and Spec Bind editing tools to follow-up work.
 
 IWE Console is outside Stage 1, including its Backend routes and
@@ -104,6 +106,8 @@ from the Stage 1 route and Solution checks.
    server instance. Both modes connect to the same native database and
    configuration. Qualify reuse, commit visibility, and the one-statement
    native read-only transaction on the exact Rust-linked DuckDB build.
+   Qualify Stage 1 startup with base DuckDB and project Atom Relations
+   with ordinary SQL.
 
    Keep each RW connection with its active transaction until confirmed
    settlement. If it is still owned, return `write_connection_busy` for the

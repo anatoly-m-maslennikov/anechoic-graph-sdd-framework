@@ -9,8 +9,11 @@ context:
   viewpoint: SWE
 state:
   status: active
-  version: 2
-  updated_at: '2026-12-19T11:44:07Z'
+  version: 3
+  updated_at: '2026-12-20T20:52:50Z'
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-5340@2
 ---
 
 ## Summary
@@ -52,7 +55,7 @@ def open_database (binding : Anechoic.LocalDatabase.LocalBinding) (mode : Formal
 namespace Anechoic.DbServer.open_database
 
 @[imports] def imports : FormalSpec.SolutionImports :=
-  [.module "libduckdb_sys", .module "duckpgq"]
+  [.module "libduckdb_sys"]
 
 end Anechoic.DbServer.open_database
 
