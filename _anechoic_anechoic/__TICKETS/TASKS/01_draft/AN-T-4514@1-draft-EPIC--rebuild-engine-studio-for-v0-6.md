@@ -33,9 +33,27 @@ Map Programmatic Beta Studio from the compiled Model, Project Structure, and For
    remaining proof gaps in
    [AN-T-4515](../../ISSUES/01_draft/AN-T-4515@1-draft-PROBLEM--stage-1-formal-spec-checks-miss-required-evidence.md).
 
-2. **Remaining Beta Studio.** Bring in the Components and Endpoints outside
-   the MVP, including the remaining projection and analysis work,
-   Implementation Loader, Component and Spec Bind tools, and IWE Console.
+2. **First Realization delivery.** Ship the Implementation Loader and
+   the SQL-queryable Realization Graph. Keep existing Spec Bind links
+   available. Defer automatic conformance publication and the
+   Component and Spec Bind editing tools to follow-up work.
+
+IWE Console is outside Stage 1, including its Backend routes and
+Bookmark storage. Scope its delivery separately. When Console ships,
+verify that ending a session clears its Workspace and preserves other
+sessions, other Projects, and Bookmarks.
+
+### Stage 1 runtime limits
+
+Read Project Manifest settings when the Project starts. Apply changes
+to those settings on an explicit Project restart. File watching, Atom
+projection, and formal-section build triggers remain active.
+
+Keep startup health probes and explicit shutdown. If an owned service
+exits unexpectedly, report the failure and leave restart to the operator.
+Align the Stage 1 formal inventory and C201 Solution before implementation.
+Exclude `reload_project_manifest` and the automatic child restart branch
+from the Stage 1 route and Solution checks.
 
 ### Stage 1 acceptance trace
 
@@ -199,10 +217,9 @@ Map Programmatic Beta Studio from the compiled Model, Project Structure, and For
    Reuse the public tool HTTP route and MCP Backend client. Limit the
    installed Stage 1 registry to the two lifecycle tools. Verify the
    declared refusal and unchanged files in the focused Contract checks.
-5. **Remaining Beta Studio.** Review the next stage by the same procedure. Start with the Implementation Loader and As-Is publication, then bind Spec–Realization evidence and the remaining lifecycle and Console capabilities under their own Contracts.
-
-   Check that ending a Console session clears its Workspace and preserves
-   other sessions, other Projects, and Bookmarks.
+5. **First Realization delivery.** Verify that the Implementation Loader
+   and As-Is publication make the Realization Graph queryable through
+   SQL and keep existing Spec Bind links available.
 
 ### Finalize the Model Engine formal Spec pilot
 
@@ -248,7 +265,7 @@ Include a valid formal change that produces the same Model and Templates. Check 
 - Check both C218 Solution signatures against their own Contracts.
   Verify create or edit and change status through C206 and C207. Stage 1
   covers the lifecycle tool catalog, invocation and service health. Keep
-  Console work and the other tool families in Stage 2.
+  Console work and the other tool families outside Stage 1.
 - Review the complete set against the Model, Structure, Component Access, Endpoint replies and existing source. Record implementation gaps in this roadmap. Keep live qualification as separate evidence.
 
 ### Map Beta Studio from declarations to code
@@ -259,7 +276,7 @@ Stage 1 verification selects Active Specs by default. Use the explicit Draft rev
 
 The starting map is C200 Programmatic Beta with these owners. Verify the map against the formal inventory before changing it.
 
-- C201 Engine Runtime owns bootstrap, service startup and supervision, and scheduling.
+- C201 Engine Runtime owns bootstrap, service startup and health, and scheduling.
 - C202 DB Server owns database create, open, SQL execution, and health. C209 DB Adapter and C210 File Adapter expose the shared RO and RW modes. Map catalog installation and maintenance to their declared owner.
 - C203 Source Loaders contains C211 ANECHOIC Loader and C212 Implementation Loader. They share the watcher and stage their inputs independently.
 - C204 Processors contains C213 Project Model, C214 Project Structure, C215 Architecture, C216 Implementation Analysis, and C217 Atom and Relation Projection. Map the work to each processor's published inputs and outputs.
@@ -279,7 +296,7 @@ verification evidence to the same source revision.
 
 Reuse the Realization Graph and Spec Bind checks from [AN-T-4321](AN-T-4321@1-draft-EPIC--lean-spec-and-realization-validation.md).
 Apply them to the Stage 1 slice without waiting for Studio-wide Realization
-coverage or the Stage 2 implementation analysis pipeline.
+coverage or automatic conformance publication.
 
 Use a Component for a distinct responsibility. Its Contract includes
 Access and may declare several Endpoints, which its Solution may
@@ -343,8 +360,10 @@ C213 checks Model Manifests and their import graph. C214 checks published
 Identity and parentage against that Model. C215 checks Formal Spec
 admission and Solution evidence on the published Structure. C216 owns
 Spec–Realization Conformance through `check_spec_bind`. Apply its
-binding and comparison rules locally in Stage 1. Route C216 and publish
-its conformance results through the Stage 2 pipeline.
+binding and comparison rules locally in Stage 1. Defer automatic
+conformance publication. Require generated property-based and model-based
+tests and broad source-to-Lean checks for Stage 1. Record unsupported
+source behavior as unverified.
 
 1. **Formal Manifests.** Check the compiled Canonical and Project Model,
    including schema, inheritance, constraints, and reference resolution.
