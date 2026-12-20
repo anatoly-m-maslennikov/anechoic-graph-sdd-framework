@@ -70,3 +70,44 @@ def stop_loaders (binding : IpcBinding) : RuntimeEndpoint.Contract access where
   side_effects := .none
   owner_effect := .stop_source_loaders
 ```
+
+## Formal Solution
+
+```lean
+import C201
+
+
+-- C211 owns this operation. It attaches as C211 and starts the foreground load.
+abbrev StartAnechoicLoader :=
+  RuntimeEndpoint.StartLoadersRequest → RuntimeWatcher.Request → RuntimeEndpoint.Reply RuntimeWatcher.Subscription
+
+-- C211 acknowledges only after its work and subscription have settled.
+abbrev StopAnechoicLoader := RuntimeScope → RuntimeEndpoint.Reply Unit
+
+private def owns_loader_scope (admission : RuntimeProjectAdmission.ProjectAdmission) (state : RuntimeState) : Bool :=
+  let scope := admission.project.boot.scope
+  ownsServingProject admission.registry scope && state.config.map BootInput.scope == some scope
+
+@[endpoint]
+def start_loaders (admission : RuntimeProjectAdmission.ProjectAdmission) (state : RuntimeState) (trace : String)
+    (start_anechoic_loader : StartAnechoicLoader) (request : RuntimeEndpoint.StartLoadersRequest) : RuntimeEndpoint.Reply Unit := do
+  if !owns_loader_scope admission state || !request.valid || request != admission.project.loader_request then
+    throw (.invalid_input "Loader request does not match the admitted Project")
+  let scope := admission.project.boot.scope
+  let unavailable := FormalSpec.CallError.internal_error RuntimeEndpoint.Fault.watcher_unavailable trace
+  let some watcher := state.watcher | throw unavailable
+  if state.stage != .anechoicRunning || watcher.scope != scope || watcher.id.trimAscii.isEmpty then
+    throw unavailable
+  let roots := watcher.roots .anechoic
+  let subscription ← start_anechoic_loader request ⟨scope, roots⟩
+  if subscription != ⟨scope, watcher.id, roots⟩ then
+    throw (.internal_error (.loader_start_outcome_unknown scope) trace)
+  pure ()
+
+@[endpoint]
+def stop_loaders (admission : RuntimeProjectAdmission.ProjectAdmission) (state : RuntimeState)
+    (stop_anechoic_loader : StopAnechoicLoader) (request : RuntimeEndpoint.StopLoadersRequest) : RuntimeEndpoint.Reply Unit := do
+  if !owns_loader_scope admission state || request.project_folder != admission.project.root then
+    throw (.invalid_input "Loader stop does not match the admitted Project")
+  stop_anechoic_loader admission.project.boot.scope
+```

@@ -80,8 +80,10 @@ separate request.
 
 At startup, Engine Runtime reads `enabled_projects` from global
 settings through File Adapter RO. It uses the same adapter to read only the
-Project Manifest Identity at each listed root. Changes to the enabled list
-take effect on restart.
+Project Manifest Identity at each listed root. The same selection
+supplies the direct control-folder name from the Manifest location and the
+prefix from its Identity. Runtime checks both before starting the watcher.
+Changes to the enabled list take effect on restart.
 
 For each enabled Project, Runtime checks the database path through
 File Adapter RO. Open an existing database at that path. For an absent
@@ -94,10 +96,12 @@ Runtime can use DB Adapter RO and RW. Processors open their own RW
 handle to the same database.
 Database Maintenance installs the [Project database catalog](programmatic-beta-endpoints/ProjectDataCatalog.lean)
 from the owning Components' Table DDL and the Atom Processor's hash view
-declaration. Startup checks the exact catalog. Project Model writes
-the shipped bootstrap Model to its tables through DB Adapter RW. After the
-bootstrap writes commit, Engine Runtime starts the shared watchers and the
-ANECHOIC Loaders.
+declaration. Startup checks the exact catalog and reads the committed
+Model and Structure basis. If the Model is absent, Project Model publishes
+the shipped Canonical Model and Templates through DB Adapter RW.
+When the basis is available, Engine Runtime starts the shared watchers.
+C203 starts C211, which attaches under its own identity and begins the
+foreground load. Runtime waits for the staging commit separately.
 
 After a Loader commits the initial foreground STG batch, Engine Runtime
 calls Atom and Relation Projection. Projection returns the receipt for

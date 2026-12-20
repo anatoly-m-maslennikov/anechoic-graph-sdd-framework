@@ -112,6 +112,29 @@ extract_lean_section "$c201_manifest" '## Formal Solution' "$scratch/c201_soluti
 "$lean" --root="$scratch" -o "$scratch/c201_solution.olean" "$scratch/c201_solution.lean"
 set -- "$@" "$scratch/c201_contract.lean" "$scratch/c201_solution.lean"
 
+if [ "${ANECHOIC_BETA_INCLUDE_DRAFTS:-0}" = 1 ]; then
+    loader_manifest="$project/01_draft/AN-S-5310@3-draft-SWE-COMPONENT_DECLARATION--declare-source-loaders.md"
+    extract_lean_section "$loader_manifest" '## Formal Identity' "$scratch/source_loader_identity.lean"
+    extract_lean_section "$loader_manifest" '## Formal Access' "$scratch/source_loader_access.lean"
+    extract_lean_section "$loader_manifest" '## Formal Contract' "$scratch/source_loader_contract.lean"
+    extract_lean_section "$loader_manifest" '## Formal Solution' "$scratch/source_loader_startup.lean"
+    {
+        printf '%s\n' 'import SolutionEntry' 'import RuntimeChecks'
+        awk '/^import /' "$scratch/source_loader_identity.lean" "$scratch/source_loader_startup.lean"
+        awk '!/^import /' "$scratch/source_loader_identity.lean"
+        printf '%s\n' 'namespace Contract'
+        cat "$scratch/source_loader_access.lean" "$scratch/source_loader_contract.lean"
+        printf '%s\n' 'end Contract'
+        awk '!/^import /' "$scratch/source_loader_startup.lean"
+        cat SourceLoaderStartupChecks.lean
+        printf '%s\n' 'run_cmd FormalSpec.check_endpoint_solutions (some ["start_loaders", "stop_loaders"])'
+    } > "$scratch/checked_source_loader_startup.lean"
+    check_component_imports "$scratch/source_loader_startup.lean"
+    "$lean" --root="$scratch" -DwarningAsError=true "$scratch/checked_source_loader_startup.lean"
+    set -- "$@" "$scratch/checked_source_loader_startup.lean"
+    printf '%s\n' 'PASS C203 Draft loader lifecycle Solution'
+fi
+
 emit_entry_contract() {
         if [ "$1" = entryContract ]; then
             cat "$scratch/entry_contract.lean"

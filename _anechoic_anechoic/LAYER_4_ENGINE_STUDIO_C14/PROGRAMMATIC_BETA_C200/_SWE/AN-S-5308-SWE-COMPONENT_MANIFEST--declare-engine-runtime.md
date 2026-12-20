@@ -76,11 +76,12 @@ import C204
 import ServingOwnership
 import C211
 import C217
-import RuntimeEndpoint
+import RuntimeProjectAdmission
 
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 open Anechoic.Foreground (PipelineReply ProjectDatabase)
 open Anechoic.Programmatic.RuntimeEndpoint (StartLoadersRequest)
+open Anechoic.Programmatic.RuntimeProjectAdmission (ConfiguredProject)
 open Anechoic.SchemaInstallation (PrepareRequest InstalledSchema)
 open Anechoic.BootstrapModel (StartupBasis)
 open Anechoic.AnechoicLoad (StagingCommit)
@@ -93,6 +94,9 @@ structure c201_enabled_project_database where
   existing_database_at_path : Except String Bool
   anechoic_folder : String
   project_prefix : String
+
+private def c201_enabled_project_database.loader_request (project : c201_enabled_project_database) : StartLoadersRequest :=
+  ⟨project.project_root, project.anechoic_folder, project.project_prefix⟩
 
 inductive c201_startup_step where
   | read_startup_file (input : RuntimeStartupRead)
@@ -119,6 +123,8 @@ private def plan_database_openings (settings : GlobalProjectSettings)
   if databases.map c201_enabled_project_database.project_root != startupProjectRoots settings then
     throw "Startup database list must match the enabled Projects"
   databases.mapM fun project => do
+    if !project.loader_request.valid then
+      throw s!"Invalid loader inputs for {project.project_root}"
     let operations ← runtimeDatabaseStartup project.database_path project.existing_database_at_path
     pure (project.project_root, operations)
 
@@ -128,7 +134,7 @@ private def plan_project_bootstrap (databases : List c201_enabled_project_databa
      .ensure_project_basis project.project_root project.database_path]) ++
   databases.flatMap (fun project =>
     [.start_watcher project.project_root,
-     .start_loaders ⟨project.project_root, project.anechoic_folder, project.project_prefix⟩])
+     .start_loaders project.loader_request])
 
 private def plan_foreground_publication
     (databases : List c201_enabled_project_database) : List c201_startup_step :=
@@ -150,13 +156,14 @@ def run_startup_steps (steps : List c201_startup_step)
     (perform : c201_startup_step → Except String Unit) : Except String Unit :=
   steps.forM perform
 
-def start_watcher_after_basis (registry : ServingRegistry) (installed : InstalledFramework) (boot : BootInput)
+def start_watcher_after_basis (registry : ServingRegistry) (installed : InstalledFramework) (project : ConfiguredProject)
     (state : RuntimeState) (database : ProjectDatabase) (schema_request : PrepareRequest)
     (schema_reply : PipelineReply InstalledSchema) (basis_reply : PipelineReply StartupBasis)
     (watcher_id : String) : Option RuntimeState := do
+  let boot := project.boot
   let schema ← schema_reply.result.toOption
   let basis ← basis_reply.result.toOption
-  if !validBoot installed boot || state.stage != .databaseOpen || state.config != some boot || !state.databaseOpening.any (verifiesOpening boot.openingCall) ||
+  if !project.loader_request.valid || !validBoot installed boot || state.stage != .databaseOpen || state.config != some boot || !state.databaseOpening.any (verifiesOpening boot.openingCall) ||
     database.scope != boot.scope || schema_request.scope != boot.scope ||
     schema.request != schema_request || schema_request.schema_version != installed.schemaVersion ||
     !acceptsStageOneSchema schema.objects || schema.database_commit.connection != database.writer ||
@@ -211,7 +218,7 @@ example :
       endpoint.callers.contains (.component .apiBackend) &&
       access endpoint.work) = true := by decide
 
-example :
+#guard
     (enabled_project_startup_steps ⟨["/a", "/b"]⟩
       [⟨"/a", "/a/data.db", .ok true, ".anechoic", "AA"⟩,
        ⟨"/b", "/b/data.db", .ok false, "_anechoic_b", "BB"⟩]).toOption =
@@ -228,12 +235,15 @@ example :
         .await_foreground_staging_commit "/a", .publish_initial_atoms_and_record_project_readiness "/a",
         .await_foreground_staging_commit "/b", .publish_initial_atoms_and_record_project_readiness "/b",
         .start_service .apiBackend, .await_service_health .apiBackend,
-        .start_service .mcp, .await_service_health .mcp] := by decide
+        .start_service .mcp, .await_service_health .mcp]
 
-example :
+#guard
     (enabled_project_startup_steps ⟨["/a", "/b"]⟩ [⟨"/a", "/a/data.db", .ok true, ".anechoic", "AA"⟩]).toOption = none ∧
     (enabled_project_startup_steps ⟨["/a"]⟩ [⟨"/a", "/a/data.db", .error "Path check failed", ".anechoic", "AA"⟩]).toOption =
-      none := by decide
+      none
+
+#guard !(enabled_project_startup_steps ⟨["/a"]⟩
+  [⟨"/a", "/a/data.db", .ok true, ".anechoic", ""⟩]).isOk
 
 example :
     run_startup_steps [.start_service .apiBackend, .await_service_health .apiBackend,

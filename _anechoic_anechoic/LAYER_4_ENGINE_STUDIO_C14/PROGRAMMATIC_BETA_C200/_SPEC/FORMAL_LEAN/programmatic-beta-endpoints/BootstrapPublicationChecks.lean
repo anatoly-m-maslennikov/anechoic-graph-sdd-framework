@@ -52,9 +52,9 @@ private def ensure (schema : InstalledSchema) (read : ReadStartupBasis)
         .ok (some ⟨saved_structure.model_pin, some saved_structure⟩)
       else .failure (.invalid_input "Unexpected startup basis read"))
       (fun _ => .failure (.invalid_input "The test must not initialize an existing Model"))
-    let reopened ← start_watcher_after_basis ⟨[startup.scope]⟩ installed_framework startup opened_state fixture_database
+    let reopened ← start_watcher_after_basis ⟨[startup.scope]⟩ installed_framework ⟨"/project", startup, ".anechoic", "AN"⟩ opened_state fixture_database
       fixture_request schema_reply reused "watcher"
-    let watching ← start_watcher_after_basis ⟨[startup.scope]⟩ installed_framework startup opened_state fixture_database
+    let watching ← start_watcher_after_basis ⟨[startup.scope]⟩ installed_framework ⟨"/project", startup, ".anechoic", "AN"⟩ opened_state fixture_database
       fixture_request schema_reply model "watcher"
     let another_schema_request := { fixture_request with invocation_id := "other-schema-attempt" }
     let another_schema := _root_.prepare_schema fixture_database fixture_catalog fixture_commit "trace" another_schema_request
@@ -101,9 +101,9 @@ private def ensure (schema : InstalledSchema) (read : ReadStartupBasis)
       receipt.schema_commit_id == schema.database_commit.commit_id &&
       receipt.database_commit.transaction_id == "load-model/bootstrap" &&
       watching.watcher.any (·.id == "watcher") && !watching.apiReady &&
-      (start_watcher_after_basis {} installed_framework startup opened_state fixture_database
+      (start_watcher_after_basis {} installed_framework ⟨"/project", startup, ".anechoic", "AN"⟩ opened_state fixture_database
         fixture_request schema_reply model "watcher").isNone &&
-      (start_watcher_after_basis ⟨[startup.scope]⟩ installed_framework startup opened_state fixture_database
+      (start_watcher_after_basis ⟨[startup.scope]⟩ installed_framework ⟨"/project", startup, ".anechoic", "AN"⟩ opened_state fixture_database
         another_schema_request another_schema model "watcher").isNone &&
       reopened.projectionModel == some "already-committed-project-model" &&
       watching.projectionModel == some startup.shippedModel && watching.startupStructure.isNone)
@@ -118,5 +118,5 @@ private def ensure (schema : InstalledSchema) (read : ReadStartupBasis)
     let missing := publish schema installed_bundle { model_writer with
       commit := fun request => model_writer.commit { request with transaction_id := "old-commit" } }
     !wrong.result.isOk && wrong.confirmed_effects.isEmpty && missing.is_unknown &&
-      (start_watcher_after_basis ⟨[startup.scope]⟩ installed_framework startup opened_state fixture_database
+      (start_watcher_after_basis ⟨[startup.scope]⟩ installed_framework ⟨"/project", startup, ".anechoic", "AN"⟩ opened_state fixture_database
         fixture_request schema_reply (ensure schema (fun _ _ => .ok none) (fun _ => missing)) "watcher").isNone
