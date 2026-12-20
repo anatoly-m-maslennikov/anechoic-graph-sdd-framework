@@ -230,6 +230,7 @@ end Solution
         specs, warnings = compile_formal_specs(
             json.loads(model_json), json.loads(project_json), published_components, published, rows,
             compiler.check_endpoint, compiler.check_call,
+            query=lambda sql, parameters: connection.execute(sql, parameters).fetchall(),
         )
         assert not warnings and set(specs) == {"EP31", "EP32"}, (specs, warnings)
         assert specs["EP31"]["calls"] == [] and specs["EP32"]["calls"] == [["C301", "read"]], specs
@@ -288,6 +289,7 @@ def publish_formal_specs(database, scratch, lean, model_basis, structure_basis):
         ).fetchall()]
         specs, warnings = compile_formal_specs(
             model, project, components, endpoints, declarations, compiler.check_endpoint, compiler.check_call,
+            query=lambda sql, parameters: connection.execute(sql, parameters).fetchall(),
         )
         assert set(specs) == {"EP1"}
         assert {warning["endpoint_id"] for warning in warnings} == {"EP2", "EP3"}
@@ -398,7 +400,10 @@ def verify(model_path, lean=None, package=None):
             active = [json.loads(row[0]) for row in connection.execute(
                 "SELECT manifest FROM atom_processor.mrt_atoms ORDER BY source",
             ).fetchall()]
-            project, components, endpoints, warnings = compile_structure(resolved_model, active)
+            project, components, endpoints, warnings = compile_structure(
+                resolved_model, active,
+                query=lambda sql, parameters: connection.execute(sql, parameters).fetchall(),
+            )
             assert project is not None
             assert set(components) == {"C204", "C205", "C213", "C218"}
             assert set(endpoints) == {"EP1", "EP2", "EP3"}

@@ -99,7 +99,7 @@ def prepare_projection (ports : ProjectionPorts) (input : ProjectionInput) (basi
     | .error diagnostic => .failure (.internal_error (.projection_rule_unavailable diagnostic) trace)
     | .ok program =>
       let retained : RetainedStage := ⟨input.staged.attempt_id, staging.generation, basis.staging_commit.commit_id⟩
-      match projection_statements columns basis.model_basis retained mode program with
+      match projection_statements columns basis.model_basis retained mode program basis.templates with
       | .error diagnostic => .failure (.internal_error (.projection_shape diagnostic) trace)
       | .ok statements => .ok (program.generation, statements)
 

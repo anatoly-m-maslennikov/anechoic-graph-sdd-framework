@@ -65,6 +65,9 @@ private def verified_sql : Except String Json := do
       statements[1]?.any (fun step => step.sql.startsWith "CREATE TEMP TABLE c217_staging_pin" &&
         step.parameters == [toJson retained.attempt_id, toJson retained.generation]) &&
       statements[2]?.any (·.sql.startsWith "CREATE TEMP VIEW c217_staged_atoms") &&
+      statements[3]?.any (·.sql.startsWith "CREATE TEMP TABLE c217_template_bindings") &&
+      statements[4]?.any (·.sql == normalized_staged_atoms.sql) &&
+      statements.any (·.sql == "DROP VIEW temp.main.c217_normalized_atoms;") &&
       rebuilt[3]?.any (·.sql == "DROP VIEW atom_processor.mrt_current_hashes;") &&
       rebuilt.any (·.sql == extended) &&
       !(projection_statements canonical_columns "canonical" { retained with commit_id := "other-commit" } delta program).isOk do

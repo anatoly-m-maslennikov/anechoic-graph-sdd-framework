@@ -115,8 +115,54 @@ private def model_only :=
       (.commitStructure { structureCommit with model := some published.request.model })
     let architecture := _root_.dispatch_processor structure_state published
       after_structure handoff "trace" { request with kind := .architecture }
-    settle_dispatched architecture .architecture .committed
-  finished.any (fun result => result.pending == [.model] && result.in_flight.isNone)
+    let newer_stage := { stagedForeground with
+      generation := "latest-stage", phase := .continuous,
+      previousGeneration := some stagedForeground.generation, effects := [.changed "atoms/model.md"] }
+    let editing ← step shipped startupInput structure_state (.commitStaging newer_stage)
+    let queued_while_building ← enqueue_discovered_triggers architecture.queue
+      [⟨runtimeScope.project, .model⟩, ⟨runtimeScope.project, .model⟩]
+    let settled ← settle_dispatched { architecture with queue := queued_while_building } .architecture .committed
+    let first_arch := { architectureCommit with model := some published.request.model }
+    let first_finished ← step shipped startupInput editing (.commitArchitecture first_arch)
+    let .staged first_basis := first_finished.formalBuild | none
+    let idle ← step shipped startupInput first_finished (.activateFormal first_basis exampleActivation)
+    let latest_request := { published.request with
+      jobId := "latest-projection", anechoicGeneration := newer_stage.generation }
+    let latest := { published with request := latest_request, generation := "latest-atoms" }
+    let reserved ← Anechoic.Programmatic.Endpoint.reserveAtomProjection idle newer_stage latest_request
+    let available ← Anechoic.Programmatic.Endpoint.settleAtomProjection reserved latest_request (.committed latest)
+    let followup := { formalInput with
+      invocationId := "follow-up", anechoicGeneration := newer_stage.generation,
+      hashes := { formalInput.hashes with modelManifests := "latest-model-inputs", templates := "latest-templates" } }
+    let running ← beginFormal available followup (some newer_stage.generation)
+    let issued := _root_.dispatch_processor running latest settled handoff "trace" request
+    let started ← issued.result.toOption
+    let received := { model_receipt with
+      invocationId := followup.invocationId,
+      anechoicGeneration := followup.anechoicGeneration }
+    let committed ← step shipped startupInput running (.commitModel received)
+    let after_followup ← settle_dispatched issued .projectModel .committed
+    let next_structure := _root_.dispatch_processor committed latest
+      after_followup handoff "trace" { request with kind := .structureIdentity }
+    let next_structure_queue ← settle_dispatched next_structure .projectStructure .committed
+    let followup_receipt := fun publisher output model structurePin =>
+      FormalReceipt.mk followup.scope followup.invocationId followup.manifest followup.anechoicGeneration
+        publisher output model structurePin
+    let latest_structure ← step shipped startupInput committed
+      (.commitStructure (followup_receipt .projectStructure "latest-structure" (some latest.request.model) none))
+    let next_architecture := _root_.dispatch_processor latest_structure latest
+      next_structure_queue handoff "trace" { request with kind := .architecture }
+    let final_queue ← settle_dispatched next_architecture .architecture .committed
+    let final_state ← step shipped startupInput latest_structure
+      (.commitArchitecture (followup_receipt .architecture "latest-architecture"
+        (some latest.request.model) (some "latest-structure")))
+    let .staged latest_basis := final_state.formalBuild | none
+    pure (settled.pending == [.model] && started.projection == latest &&
+      started.work == .model followup.hashes.modelManifests followup.hashes.templates &&
+      issued.queue.pending.isEmpty && after_followup.pending == [.structureIdentity, .architecture] &&
+      latest_basis.input == followup && latest_basis.architecturePin == "latest-architecture" &&
+      final_queue.pending.isEmpty && final_queue.in_flight.isNone)
+  finished == some true
 
 #guard (settle_dispatched model_only .projectModel (.failed "compile failed")).any
   (fun result => result.pending.isEmpty && result.in_flight.isNone)

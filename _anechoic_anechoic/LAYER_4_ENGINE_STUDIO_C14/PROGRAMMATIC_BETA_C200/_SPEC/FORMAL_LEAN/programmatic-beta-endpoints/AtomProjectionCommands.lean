@@ -38,7 +38,8 @@ def projection_mode (definition model_basis : String) (staging : StagingReceipt)
   return if prior.table_definition == definition then .reconcile else .replace_schema
 
 /-- The owner compiler lowers the complete applicable Model and resolved Templates.
-    Preparation reads temp.main.c217_staged_atoms, evaluates rules, derives the graph, writes owned INT rows,
+    Preparation reads temp.main.c217_normalized_atoms, records section errors per path, evaluates the remaining
+    Model rules, derives the graph, writes owned INT rows,
     deletes superseded MRT keys, and materializes the connection-local publication inputs.
     Every changed candidate has one outcome, including row rejection or accepted unchanged.
     An unavailable rule lowering is a compile failure before the transaction. -/
@@ -116,7 +117,7 @@ structure RetainedStage where
   commit_id : String
 
 def projection_statements (columns : List Schema.Column) (model_basis : String) (staged : RetainedStage) (mode : ProjectionMode)
-    (program : ProjectionSqlProgram) : Except String (List SqlStatement) := do
+    (program : ProjectionSqlProgram) (templates : List ProjectionTemplate := []) : Except String (List SqlStatement) := do
   unless program.model_basis == model_basis && program.staging_commit_id == staged.commit_id &&
       program.mode == mode &&
       !program.generation.trimAscii.isEmpty &&
@@ -131,9 +132,11 @@ def projection_statements (columns : List Schema.Column) (model_basis : String) 
   return [require_model_basis model_basis,
       Anechoic.AnechoicLoad.StageSql.pin_generation staged.attempt_id staged.generation,
       Anechoic.AnechoicLoad.StageSql.staged_rows] ++ definitions ++
-    [⟨Schema.create_projection_rows columns, []⟩, create_projection_attempts] ++
+    [stage_template_bindings templates, normalized_staged_atoms,
+     ⟨Schema.create_projection_rows columns, []⟩, create_projection_attempts] ++
     (program.prepare :: program.rest) ++ [publish_rows_and_rejections] ++ view ++
     [⟨"DROP TABLE temp.main.c217_rows;", []⟩, ⟨"DROP TABLE temp.main.c217_attempts;", []⟩,
+     ⟨"DROP VIEW temp.main.c217_normalized_atoms;", []⟩, ⟨"DROP TABLE temp.main.c217_template_bindings;", []⟩,
      ⟨"DROP VIEW temp.main.c217_staged_atoms;", []⟩, ⟨"DROP TABLE temp.main.c217_staging_pin;", []⟩]
 
 end Anechoic.AtomPublication

@@ -159,9 +159,10 @@ Map Programmatic Beta Studio from the compiled Model, Project Structure, and For
    Model after a later staging commit. Preserve a single published Atom
    table. Use the formal checks for staging release and uncertain settlement.
 
-   C217 maps supported authored headings through the resolved Template before
-   validation, publication, and formal section hashing. Canon reads the canonical
-   columns. C217 declares the two schema effects separately from row writes and
+   C217 maps supported authored headings through the resolved Template in a
+   DuckDB view of the retained staging generation. It exposes normalized content,
+   formal sections, and per-path section errors to the projection program.
+   Canon reads the canonical columns. C217 declares the two schema effects separately from row writes and
    uses the same transaction for its table, rows, and view.
 
    Use the Lean-generated DuckDB table definition. Keep row movement
