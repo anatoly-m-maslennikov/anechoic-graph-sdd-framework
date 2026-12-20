@@ -29,7 +29,7 @@ import C214
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 open FormalSpec.Api CanonBuilder StructureBuilder
 
-def endpoint_identity : EndpointIdentity := ⟨.projectStructure, "compileStructure", .background⟩
+def endpoint_identity : EndpointIdentity := ⟨.projectStructure, "compileStructure", some .background⟩
 def endpoint_id : String := "EP26"
 ```
 

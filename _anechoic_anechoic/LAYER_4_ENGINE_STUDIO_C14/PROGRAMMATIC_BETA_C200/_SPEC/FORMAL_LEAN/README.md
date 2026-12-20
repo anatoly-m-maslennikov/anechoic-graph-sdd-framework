@@ -80,9 +80,12 @@ A Schema package has a Lean Identity and one native Schema definition.
 
 An Endpoint is a callable input and output with a protocol binding such
 as an import, IPC, or HTTP. Mark its Solution function with `@[endpoint]`.
-Formal Identity gives each Endpoint one required flow. Use
+Formal Identity can give an Endpoint one flow. Use
 `runtime_start_stop`, `background`, `end_user_request`, or `service`.
-Direct Component Endpoints declare their flows in `direct_endpoints`.
+Direct Component Endpoints can declare their flows in `direct_endpoints`.
+A Project can set `parameters.require_endpoint_flow` to `true` in its
+Project Declaration. Structure then skips Endpoints with missing flows
+and warns on their source declarations. The default allows omission.
 The flow describes the Endpoint's role. Access controls calls.
 
 A Schema has a Lean Identity that names its owner and its qualified

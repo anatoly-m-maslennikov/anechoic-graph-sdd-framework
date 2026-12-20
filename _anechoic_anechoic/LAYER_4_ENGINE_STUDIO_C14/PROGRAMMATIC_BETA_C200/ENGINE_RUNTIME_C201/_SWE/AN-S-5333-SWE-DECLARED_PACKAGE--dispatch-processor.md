@@ -31,7 +31,7 @@ open FormalSpec Anechoic.Programmatic
 open Anechoic.Programmatic.Endpoint (EndpointIdentity)
 open Anechoic.Programmatic.RuntimeFormalDispatch
 
-def endpoint_identity : EndpointIdentity := ⟨.engineRuntime, "dispatch_processor", .background⟩
+def endpoint_identity : EndpointIdentity := ⟨.engineRuntime, "dispatch_processor", some .background⟩
 def endpoint_id : String := "EP14"
 ```
 

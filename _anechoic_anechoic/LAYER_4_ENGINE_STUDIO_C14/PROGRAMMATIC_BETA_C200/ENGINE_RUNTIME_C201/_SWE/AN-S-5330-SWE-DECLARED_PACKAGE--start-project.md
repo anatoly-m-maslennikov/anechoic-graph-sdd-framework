@@ -31,7 +31,7 @@ open Anechoic.Programmatic.Endpoint (EndpointIdentity)
 open Anechoic.Programmatic.RuntimeStart
 open Anechoic.Programmatic.RuntimeProjectAdmission (ProjectAdmission)
 
-def endpoint_identity : EndpointIdentity := ⟨.engineRuntime, "start_project", .runtime_start_stop⟩
+def endpoint_identity : EndpointIdentity := ⟨.engineRuntime, "start_project", some .runtime_start_stop⟩
 def endpoint_id : String := "EP11"
 ```
 

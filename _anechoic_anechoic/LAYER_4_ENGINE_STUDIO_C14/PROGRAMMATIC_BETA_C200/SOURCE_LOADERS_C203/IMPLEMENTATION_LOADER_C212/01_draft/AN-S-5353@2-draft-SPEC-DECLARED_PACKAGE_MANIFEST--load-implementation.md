@@ -31,7 +31,7 @@ import ErrorPolicy
 
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 
-def endpoint_identity : EndpointIdentity := ⟨.implementationLoader, "load_implementation", .background⟩
+def endpoint_identity : EndpointIdentity := ⟨.implementationLoader, "load_implementation", some .background⟩
 ```
 
 ## Formal Contract

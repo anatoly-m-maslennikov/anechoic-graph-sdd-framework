@@ -29,7 +29,7 @@ import ErrorPolicy
 
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 
-def endpoint_identity : EndpointIdentity := ⟨.implementationAnalysis, "check_spec_bind", .background⟩
+def endpoint_identity : EndpointIdentity := ⟨.implementationAnalysis, "check_spec_bind", some .background⟩
 ```
 
 ## Formal Contract

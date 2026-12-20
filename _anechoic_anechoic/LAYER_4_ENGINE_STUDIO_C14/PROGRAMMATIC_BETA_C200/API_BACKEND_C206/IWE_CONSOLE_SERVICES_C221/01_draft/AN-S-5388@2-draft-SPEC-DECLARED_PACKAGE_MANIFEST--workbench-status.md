@@ -29,7 +29,7 @@ import ErrorPolicy
 
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 
-def endpoint_identity : EndpointIdentity := ⟨.workbench, "workbench_status", .end_user_request⟩
+def endpoint_identity : EndpointIdentity := ⟨.workbench, "workbench_status", some .end_user_request⟩
 ```
 
 ## Formal Contract

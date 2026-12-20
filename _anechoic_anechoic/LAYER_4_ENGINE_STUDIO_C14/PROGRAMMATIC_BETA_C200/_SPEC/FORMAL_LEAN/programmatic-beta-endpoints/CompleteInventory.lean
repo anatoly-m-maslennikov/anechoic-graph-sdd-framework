@@ -25,7 +25,7 @@ structure AuthoredEndpointManifest where
   entry : EndpointIdentity
 
 def checkAuthoredEndpointManifests (manifests : List AuthoredEndpointManifest)
-    (complete : Bool := true) : Except String Unit := do
+    (complete : Bool := true) (settings : ProjectEndpointSettings := {}) : Except String Unit := do
   let carriers := manifests.map (·.source)
   unless carriers == carriers.eraseDups do
     throw "A Declared Package must name exactly one Endpoint"
@@ -33,6 +33,8 @@ def checkAuthoredEndpointManifests (manifests : List AuthoredEndpointManifest)
   let mut seen : List EndpointKey := []
   for manifest in manifests do
     let entry := manifest.entry.key
+    unless settings.accepts manifest.entry do
+      throw s!"{manifest.source}: Endpoint flow required by Project settings"
     unless (identity entry.owner).id == manifest.carrier_owner do
       throw s!"{manifest.source}: Endpoint owner disagrees with the carrier"
     unless expected.contains entry do
@@ -108,11 +110,14 @@ example :
   let entries := endpointDeclarations.map (·.identity) ++ (components.flatMap seedEntries).map (·.identity)
   let manifests := entries.map fun entry =>
     let owner := (identity entry.owner).id
-    (⟨owner ++ "/" ++ entry.name, owner, ⟨entry.owner, entry.name, .service⟩⟩ : AuthoredEndpointManifest)
+    (⟨owner ++ "/" ++ entry.name, owner, ⟨entry.owner, entry.name, some .service⟩⟩ : AuthoredEndpointManifest)
   match manifests with
   | [] => false
   | first :: rest =>
-    (checkAuthoredEndpointManifests manifests).isOk &&
+    let without_flow := { first with entry := { first.entry with flow := none } } :: rest
+    (checkAuthoredEndpointManifests without_flow).isOk &&
+      !(checkAuthoredEndpointManifests without_flow true ⟨true⟩).isOk &&
+      (checkAuthoredEndpointManifests manifests true ⟨true⟩).isOk &&
       !(checkAuthoredEndpointManifests rest).isOk &&
       !(checkAuthoredEndpointManifests ({ first with source := "duplicate-entry" } :: manifests)).isOk &&
       !(checkAuthoredEndpointManifests

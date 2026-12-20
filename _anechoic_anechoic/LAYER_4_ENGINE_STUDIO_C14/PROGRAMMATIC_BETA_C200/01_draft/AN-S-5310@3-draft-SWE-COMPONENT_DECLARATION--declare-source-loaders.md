@@ -39,8 +39,8 @@ def componentIdentity : AuthoredComponentIdentity where
   layer := some 2
   viewpoint_whitelist := ["SWE"]
 def direct_endpoints : List (String × EndpointIdentity) :=
-  [("EP38", ⟨.sourceLoaders, "start_loaders", .runtime_start_stop⟩),
-   ("EP39", ⟨.sourceLoaders, "stop_loaders", .runtime_start_stop⟩)]
+  [("EP38", ⟨.sourceLoaders, "start_loaders", some .runtime_start_stop⟩),
+   ("EP39", ⟨.sourceLoaders, "stop_loaders", some .runtime_start_stop⟩)]
 ```
 
 ## Formal Access

@@ -29,7 +29,7 @@ import ErrorPolicy
 
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 
-def endpoint_identity : EndpointIdentity := ⟨.engineRuntime, "request_data_rebuild", .service⟩
+def endpoint_identity : EndpointIdentity := ⟨.engineRuntime, "request_data_rebuild", some .service⟩
 ```
 
 ## Formal Contract

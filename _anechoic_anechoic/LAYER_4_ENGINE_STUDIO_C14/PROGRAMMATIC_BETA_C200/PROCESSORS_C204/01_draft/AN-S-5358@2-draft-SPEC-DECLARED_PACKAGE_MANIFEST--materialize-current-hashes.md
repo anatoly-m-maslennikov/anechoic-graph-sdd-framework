@@ -29,7 +29,7 @@ import ErrorPolicy
 
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 
-def endpoint_identity : EndpointIdentity := ⟨.processors, "materialize_current_hashes", .background⟩
+def endpoint_identity : EndpointIdentity := ⟨.processors, "materialize_current_hashes", some .background⟩
 ```
 
 ## Formal Contract

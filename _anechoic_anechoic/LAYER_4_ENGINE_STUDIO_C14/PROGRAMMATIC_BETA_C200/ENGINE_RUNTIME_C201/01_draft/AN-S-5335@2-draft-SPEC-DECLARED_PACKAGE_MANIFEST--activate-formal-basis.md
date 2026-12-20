@@ -29,7 +29,7 @@ import ErrorPolicy
 
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 
-def endpoint_identity : EndpointIdentity := ⟨.engineRuntime, "activate_formal_basis", .background⟩
+def endpoint_identity : EndpointIdentity := ⟨.engineRuntime, "activate_formal_basis", some .background⟩
 ```
 
 ## Formal Contract

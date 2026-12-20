@@ -3,6 +3,7 @@
 from collections import defaultdict
 
 
+ENDPOINT_FLOWS = ("runtime_start_stop", "background", "end_user_request", "service")
 ENDPOINT_PACKAGE_TEMPLATES = ("declared_package", "import_declaration")
 IDENTITY_FIELDS = {
     "project_declaration": {"id", "name", "parameters"},
@@ -77,13 +78,26 @@ def _identity_issue(identity, template, rules, profiles):
         for field in fields - {"parameters"}
     ):
         return "Incomplete Identity"
+    if template in ENDPOINT_PACKAGE_TEMPLATES:
+        fields = fields | {"flow"}
+        if "flow" in identity and identity["flow"] not in ENDPOINT_FLOWS:
+            return "Unknown Endpoint flow"
     if identity.keys() - fields:
         return "Unexpected Identity fields"
+    if template == "project_declaration":
+        parameters = identity.get("parameters", {})
+        if not isinstance(parameters, dict) or type(parameters.get("require_endpoint_flow", False)) is not bool:
+            return "Project require_endpoint_flow must be Boolean"
     prefix = "EP" if template in ENDPOINT_PACKAGE_TEMPLATES else "C"
     if not _stable_id(identity["id"], prefix):
         return f"Invalid Identity ID: {identity['id']}"
     if template == "component_declaration" or "parameters" in identity:
-        return _parameter_issue(identity.get("parameters"), rules, profiles)
+        parameters = identity.get("parameters")
+        if template == "project_declaration" and "require_endpoint_flow" in parameters:
+            parameters = {key: value for key, value in parameters.items() if key != "require_endpoint_flow"}
+            if not parameters:
+                return None
+        return _parameter_issue(parameters, rules, profiles)
     return None
 
 
@@ -109,7 +123,7 @@ def direct_endpoint_identities(declaration):
         yield None, "Expected a list of direct Endpoint identities"
         return
     for member in members:
-        if not isinstance(member, dict) or member.keys() != {"id", "name"}:
+        if not isinstance(member, dict) or member.keys() - {"id", "name", "flow"}:
             yield None, "Expected a direct Endpoint ID and name"
             continue
         identity = {**member, "owner": owner}
@@ -176,6 +190,7 @@ def compile_structure(model, declarations):
         if not projects:
             warn("project_declaration", "No usable Active Project Declaration")
     root = project["id"] if project is not None else None
+    require_endpoint_flow = project is not None and project.get("parameters", {}).get("require_endpoint_flow", False)
 
     components = {}
     for component in groups["component_declaration"]:
@@ -204,6 +219,8 @@ def compile_structure(model, declarations):
         identifier, owner, name = (endpoint[field] for field in ("id", "owner", "name"))
         if owner != root and owner not in components:
             warn(endpoint["source"], f"Unavailable Endpoint owner: {owner}")
+        elif require_endpoint_flow and "flow" not in endpoint:
+            warn(endpoint["source"], f"Endpoint flow required by Project settings: {identifier} ({owner}.{name})")
         elif identifier in endpoints or (owner, name) in endpoint_names:
             warn(endpoint["source"], f"Repeated Endpoint ID or name: {identifier} ({owner}.{name})")
         else:

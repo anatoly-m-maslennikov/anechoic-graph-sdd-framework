@@ -29,7 +29,7 @@ import ErrorPolicy
 
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 
-def endpoint_identity : EndpointIdentity := ⟨.apiBackend, "discover_tool_metadata", .service⟩
+def endpoint_identity : EndpointIdentity := ⟨.apiBackend, "discover_tool_metadata", some .service⟩
 ```
 
 ## Formal Contract

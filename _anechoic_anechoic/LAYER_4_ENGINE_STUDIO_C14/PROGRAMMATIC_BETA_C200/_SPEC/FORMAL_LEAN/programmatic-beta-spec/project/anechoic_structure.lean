@@ -123,10 +123,16 @@ inductive EndpointFlow where
 structure EndpointIdentity where
   owner : Component
   name : String
-  flow : EndpointFlow
+  flow : Option EndpointFlow := none
   deriving DecidableEq, Repr
 
 def EndpointIdentity.key (endpoint : EndpointIdentity) : EndpointKey :=
   ⟨endpoint.owner, endpoint.name⟩
+
+structure ProjectEndpointSettings where
+  require_endpoint_flow : Bool := false
+
+def ProjectEndpointSettings.accepts (settings : ProjectEndpointSettings) (endpoint : EndpointIdentity) : Bool :=
+  !settings.require_endpoint_flow || endpoint.flow.isSome
 
 end Anechoic.Programmatic.Endpoint

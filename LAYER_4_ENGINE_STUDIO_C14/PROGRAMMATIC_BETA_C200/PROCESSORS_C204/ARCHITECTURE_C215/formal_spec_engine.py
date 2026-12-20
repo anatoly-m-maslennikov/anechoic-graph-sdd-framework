@@ -54,6 +54,8 @@ def compile_formal_specs(model, project, components, endpoints, declarations, ch
         rules = templates.get(template, [])
         separate_access = token == template
         endpoint_identity = {key: endpoint[key] for key in ("id", "owner", "name")}
+        if "flow" in endpoint:
+            endpoint_identity["flow"] = endpoint["flow"]
         direct = None
         if template == "component_declaration":
             component = components.get(endpoint["owner"])

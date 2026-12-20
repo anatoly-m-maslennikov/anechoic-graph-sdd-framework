@@ -29,7 +29,7 @@ import C209
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 open Anechoic.LocalDatabase Anechoic.DbAdapter.Solution
 
-def endpoint_identity : EndpointIdentity := ⟨.dbAdapter, "open_write", .service⟩
+def endpoint_identity : EndpointIdentity := ⟨.dbAdapter, "open_write", some .service⟩
 def endpoint_id : String := "EP7"
 ```
 

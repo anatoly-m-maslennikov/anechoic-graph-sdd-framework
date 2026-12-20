@@ -177,6 +177,17 @@ end Solution
     assert not warnings and set(endpoints) == {"EP31", "EP32"}, (endpoints, warnings)
     assert {(row["owner"], row["source"]) for row in endpoints.values()} == {("C301", "component.md")}
 
+    project_row["identity"]["parameters"] = {"require_endpoint_flow": True}
+    _, _, untagged, warnings = compile_structure(model, rows)
+    assert not untagged and len(warnings) == 2, (untagged, warnings)
+    assert all("Endpoint flow required by Project settings" in row["diagnostic"] for row in warnings)
+    component["direct_endpoints"][0]["flow"] = "service"
+    component["direct_endpoints"][1]["flow"] = "end_user_request"
+    project, components, endpoints, warnings = compile_structure(model, rows)
+    assert not warnings and {key: row["flow"] for key, row in endpoints.items()} == {
+        "EP31": "service", "EP32": "end_user_request",
+    }, (endpoints, warnings)
+
     model_basis = digest(document(model))
     structure_basis = digest(document([model_basis, project, components, endpoints]))
     identity_basis = digest(document(rows))

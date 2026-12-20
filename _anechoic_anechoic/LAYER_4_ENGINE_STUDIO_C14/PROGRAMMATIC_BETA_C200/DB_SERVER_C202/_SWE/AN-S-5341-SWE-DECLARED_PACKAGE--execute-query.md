@@ -29,7 +29,7 @@ import C202
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 open Anechoic.LocalDatabase Anechoic.DbServer.Solution
 
-def endpoint_identity : EndpointIdentity := ⟨.dbServer, "execute_query", .service⟩
+def endpoint_identity : EndpointIdentity := ⟨.dbServer, "execute_query", some .service⟩
 def endpoint_id : String := "EP3"
 ```
 

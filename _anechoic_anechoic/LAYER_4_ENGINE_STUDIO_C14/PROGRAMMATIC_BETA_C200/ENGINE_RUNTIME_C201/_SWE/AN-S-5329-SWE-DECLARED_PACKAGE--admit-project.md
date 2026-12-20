@@ -30,7 +30,7 @@ open FormalSpec Anechoic.Programmatic
 open Anechoic.Programmatic.Endpoint (EndpointIdentity)
 open Anechoic.Programmatic.RuntimeProjectAdmission
 
-def endpoint_identity : EndpointIdentity := ⟨.engineRuntime, "admit_project", .runtime_start_stop⟩
+def endpoint_identity : EndpointIdentity := ⟨.engineRuntime, "admit_project", some .runtime_start_stop⟩
 def endpoint_id : String := "EP10"
 ```
 

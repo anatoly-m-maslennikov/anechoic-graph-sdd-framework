@@ -30,7 +30,7 @@ import ErrorPolicy
 
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 
-def endpoint_identity : EndpointIdentity := ⟨.processors, "apply_retention", .background⟩
+def endpoint_identity : EndpointIdentity := ⟨.processors, "apply_retention", some .background⟩
 ```
 
 ## Formal Contract

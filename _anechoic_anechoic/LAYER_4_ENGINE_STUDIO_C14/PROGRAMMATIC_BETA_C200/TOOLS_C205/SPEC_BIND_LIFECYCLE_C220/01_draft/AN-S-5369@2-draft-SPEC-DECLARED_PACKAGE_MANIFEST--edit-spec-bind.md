@@ -29,7 +29,7 @@ import ErrorPolicy
 
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
 
-def endpoint_identity : EndpointIdentity := ⟨.specBindLifecycle, "edit_spec_bind", .end_user_request⟩
+def endpoint_identity : EndpointIdentity := ⟨.specBindLifecycle, "edit_spec_bind", some .end_user_request⟩
 ```
 
 ## Formal Contract
