@@ -153,6 +153,13 @@ the same hash leaves the queue as it is. The in-memory queue holds one
 pending trigger per Project and builder. Updates to several manifests
 share that trigger. An update during a build can queue one follow-up.
 
+C211 continues committing STG while a Canon chain runs. C201 defers normal
+STG-to-MRT publication until the chain settles. If Model and Templates change,
+C217 refreshes the chain's retained staging generation before Structure.
+Once the chain settles, C201 projects the newest unpublished STG generation
+once. If several commits were coalesced, C217 reconciles from that snapshot.
+C201 discovers new formal work from the resulting MRT publication.
+
 A trigger identifies the Project and builder. The builder reads all
 its active manifests and relevant formal sections from the DB, builds
 and checks the output, then publishes it. The trigger carries no

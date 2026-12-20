@@ -12,6 +12,14 @@ private def admits_model_refresh (state : RuntimeState) (request : AtomProjectio
     request == modelRefreshRequest input model
   | _ => false
 
+/-- The staging-driven scheduler runs only the newest unpublished generation after Canon settles. -/
+def pendingStagedAtomProjection (state : RuntimeState) : Option String := do
+  let generation ← state.anechoicPin
+  if state.stage == .anechoicRunning && state.apiReady && state.formalBuild == .idle &&
+      state.atomProjectionJob.isNone && state.publishedAtomStage != some generation then
+    some generation
+  else none
+
 /-- A Canon refresh uses the retained Stage 1 generation while newer staging can continue. -/
 def admitsAtomProjection (state : RuntimeState) (staged : StagingReceipt) (request : AtomProjectionRequest) : Bool :=
   state.stage == .anechoicRunning && state.atomProjectionJob.isNone && state.config.any (fun boot =>

@@ -1,5 +1,6 @@
 open Anechoic.Programmatic Anechoic.Programmatic.RuntimeFormalDispatch
-open Anechoic.Programmatic.Endpoint (FormalKind)
+open Anechoic.Programmatic.Endpoint (FormalKind pendingStagedAtomProjection projectionAfterModel
+  admitsAtomProjection reserveAtomProjection settleAtomProjection suppliesCanonProjection)
 
 private def ready_state : RuntimeState := (run shipped startupInput {} (bootstrapReady ++ [.beginFormal formalInput])).getD {}
 private def queue : Queue := ⟨runtimeScope, [.model, .structureIdentity], none, 5, none⟩
@@ -109,7 +110,7 @@ private def model_only :=
     let model_receipt := { modelCommit with output := published.request.model }
     let after_model ← step shipped startupInput ready_state (.commitModel model_receipt)
     let structure_reply := _root_.dispatch_processor after_model published
-      { queued with pending := .model :: queued.pending } handoff "trace" { request with kind := .structureIdentity }
+      queued handoff "trace" { request with kind := .structureIdentity }
     let after_structure ← settle_dispatched structure_reply .projectStructure .committed
     let structure_state ← step shipped startupInput after_model
       (.commitStructure { structureCommit with model := some published.request.model })
@@ -119,9 +120,7 @@ private def model_only :=
       generation := "latest-stage", phase := .continuous,
       previousGeneration := some stagedForeground.generation, effects := [.changed "atoms/model.md"] }
     let editing ← step shipped startupInput structure_state (.commitStaging newer_stage)
-    let queued_while_building ← enqueue_discovered_triggers architecture.queue
-      [⟨runtimeScope.project, .model⟩, ⟨runtimeScope.project, .model⟩]
-    let settled ← settle_dispatched { architecture with queue := queued_while_building } .architecture .committed
+    let settled ← settle_dispatched architecture .architecture .committed
     let first_arch := { architectureCommit with model := some published.request.model }
     let first_finished ← step shipped startupInput editing (.commitArchitecture first_arch)
     let .staged first_basis := first_finished.formalBuild | none
@@ -134,8 +133,10 @@ private def model_only :=
     let followup := { formalInput with
       invocationId := "follow-up", anechoicGeneration := newer_stage.generation,
       hashes := { formalInput.hashes with modelManifests := "latest-model-inputs", templates := "latest-templates" } }
+    let pending ← enqueue_discovered_triggers settled
+      [⟨runtimeScope.project, .model⟩, ⟨runtimeScope.project, .model⟩]
     let running ← beginFormal available followup (some newer_stage.generation)
-    let issued := _root_.dispatch_processor running latest settled handoff "trace" request
+    let issued := _root_.dispatch_processor running latest pending handoff "trace" request
     let started ← issued.result.toOption
     let received := { model_receipt with
       invocationId := followup.invocationId,
@@ -157,7 +158,7 @@ private def model_only :=
       (.commitArchitecture (followup_receipt .architecture "latest-architecture"
         (some latest.request.model) (some "latest-structure")))
     let .staged latest_basis := final_state.formalBuild | none
-    pure (settled.pending == [.model] && started.projection == latest &&
+    pure (settled.pending.isEmpty && pending.pending == [.model] && started.projection == latest &&
       started.work == .model followup.hashes.modelManifests followup.hashes.templates &&
       issued.queue.pending.isEmpty && after_followup.pending == [.structureIdentity, .architecture] &&
       latest_basis.input == followup && latest_basis.architecturePin == "latest-architecture" &&
@@ -219,19 +220,35 @@ private def model_only :=
     let newest := { second with generation := "anechoic-3", previousGeneration := some second.generation }
     let staged ← step shipped startupInput ready_state (.commitStaging second)
     let staged ← step shipped startupInput staged (.commitStaging newest)
-    let projected_model := published.request.model
-    let next := { published.request with jobId := "next", anechoicGeneration := newest.generation }
+    let projected_model := "updated-model-and-templates"
+    let next := { published.request with
+      jobId := "next", anechoicGeneration := newest.generation, model := projected_model }
     let after_model ← step shipped startupInput staged (.commitModel { modelCommit with output := projected_model })
-    let after_structure ← step shipped startupInput after_model
+    let some (.refresh refresh) := projectionAfterModel after_model published | none
+    let refreshed := { published with request := refresh, generation := "refreshed-atoms" }
+    let refreshing ← reserveAtomProjection after_model stagedForeground refresh
+    let before_structure ← settleAtomProjection refreshing refresh (.committed refreshed)
+    let after_structure ← step shipped startupInput before_structure
       (.commitStructure { structureCommit with model := some projected_model })
     let after_spec ← step shipped startupInput after_structure
       (.commitArchitecture { architectureCommit with model := some projected_model })
     let .staged basis := after_spec.formalBuild | none
     let active ← step shipped startupInput after_spec
       (.activateFormal basis ⟨runtimeScope, formalInput.manifest, formalInput.anechoicGeneration, formalInput.hashes⟩)
-    return (Anechoic.Programmatic.Endpoint.suppliesCanonProjection after_model published &&
-      Anechoic.Programmatic.Endpoint.suppliesCanonProjection after_structure published &&
-      !(Anechoic.Programmatic.Endpoint.admitsAtomProjection after_spec newest next) &&
-      active.activeBasis == some basis && active.anechoicPin == some newest.generation &&
-      Anechoic.Programmatic.Endpoint.admitsAtomProjection active newest next)
+    let catching_up ← reserveAtomProjection active newest next
+    let caught_up ← settleAtomProjection catching_up next (.committed {
+      published with request := next, generation := "caught-up-atoms" })
+    return (([staged, after_model, before_structure, after_structure, after_spec].all fun state =>
+        (pendingStagedAtomProjection state).isNone && !admitsAtomProjection state newest next) &&
+      refresh.anechoicGeneration == stagedForeground.generation &&
+      !admitsAtomProjection after_model newest refresh &&
+      !suppliesCanonProjection after_model published &&
+      suppliesCanonProjection before_structure refreshed &&
+      suppliesCanonProjection after_structure refreshed &&
+      basis.input.anechoicGeneration == stagedForeground.generation &&
+      active.activeBasis == some basis &&
+      pendingStagedAtomProjection active == some newest.generation &&
+      !admitsAtomProjection active second { next with anechoicGeneration := second.generation } &&
+      (pendingStagedAtomProjection catching_up).isNone &&
+      (pendingStagedAtomProjection caught_up).isNone)
   finished == some true

@@ -70,10 +70,12 @@ from the Stage 1 route and Solution checks.
    applicable Model and resolved Templates hash changes, and commit
    Structure and Formal Spec. Read back the outputs on the matching basis.
 3. Make a valid incremental edit and verify the affected Atom and Relation
-   rows. Submit a valid Model change during a running build. Verify from
-   actual commit receipts that the running chain reaches Formal Spec on
-   its admitted inputs. Through the same Runtime queue, verify that one
-   pending chain uses the latest complete inputs and publishes its outputs.
+   rows. Make two valid edits during a running Model chain. Use commit
+   receipts to verify that staging continues and normal projection waits.
+   Verify that the chain reaches Formal Spec on its admitted generation,
+   including any required projection refresh before Structure. Then verify
+   one projection of the newest generation and one follow-up chain on those
+   published inputs.
 4. Through MCP and the Backend, create a Draft, edit it, and change its
    Status. Check the two-tool catalog, the saved replies, and the
    resulting files, staged rows, and published Atom and Relation rows.
@@ -170,12 +172,15 @@ from the Stage 1 route and Solution checks.
    After the chain finishes, run that pending build once on the latest
    complete inputs. A later edit or revert updates the pending inputs
    through the same rule.
-   C211 can commit newer staging during the chain. Retain the staged row
-   versions that the admitted projection needs. Bind each C217 projection
-   to its exact C211 attempt and generation in the writing transaction.
-   Verify that C217 can read the earlier generation with a newly committed
-   Model after a later staging commit. Preserve a single published Atom
-   table. Use the formal checks for staging release and uncertain settlement.
+   C211 continues committing staging while the chain runs. Pause normal
+   STG-to-MRT projection. If the chain needs a Model refresh before Structure,
+   C217 reads its retained staging generation. After the chain settles, project
+   the newest unpublished staging generation once. Use snapshot reconciliation
+   when intervening commits were coalesced, then discover any follow-up build
+   from the published Atom rows. Verify this ordering with two staging commits
+   during one chain. Bind each C217 write to its exact C211 attempt and generation.
+   Preserve a single published Atom table. Keep the focused checks for staging
+   release and uncertain settlement.
 
    C217 maps supported authored headings through the resolved Template in a
    DuckDB view of the retained staging generation. It exposes normalized content,
