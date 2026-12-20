@@ -84,6 +84,7 @@ inductive Fault where
   | create_outcome_unknown (database : DatabasePath)
   | open_failed (database : DatabasePath)
   | read_failed (database : DatabasePath)
+  | write_connection_busy (transaction_id : String)
   | transaction_aborted (transaction_id : String)
   | database (failure : DatabaseFailure)
 

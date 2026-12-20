@@ -19,8 +19,9 @@ def commit : CommitReceipt := ⟨writer, "tx-1", "commit-1"⟩
 def native : NativeOperations where
   accepting_requests := true
   create_exclusive := fun _ => .ok .created
-  open_existing := fun mode _ => .ok ⟨if mode == .ro then "reader" else "writer", true, true⟩
-  read_one := fun _ => .ok rows
+  connect_existing := fun mode path =>
+    .ok ⟨if mode == .ro then "reader" else "writer", path.path, true, true⟩
+  read_one_in_read_only_transaction := fun _ => .ok rows
   write_transaction := fun _ => .ok (.committed commit)
 
 def connections : ConnectionRegistry :=
@@ -50,14 +51,26 @@ def server : ServerCalls where
     let lost := settle_native_write active write_request (.missing_reply "trace")
     let foreign := settle_native_write active write_request (.aborted write_request.connection "foreign" "trace")
     let uncertain := { native with write_transaction := fun _ => .error (.refused_input "Rejected SQL" false) }
-    let cannot_release := (execute_owned_write exchange uncertain connections [] write_request).any fun (held, response) =>
-      response.is_unknown && (execute_owned_write exchange native connections held second).isNone
+    let busy := fun held =>
+      let (unchanged, response) := execute_owned_write exchange native connections held second
+      unchanged == held && match response.result with
+      | .error ⟨.internal_error (.write_connection_busy tx) trace, []⟩ =>
+        tx == second.transaction_id && trace == exchange.trace_id
+      | _ => false
+    let (held, response) := execute_owned_write exchange uncertain connections [] write_request
     let done := settle_native_write active write_request
       (.aborted write_request.connection write_request.transaction_id "trace")
-    cannot_release && (execute_owned_write exchange native connections active second).isNone &&
+    response.is_unknown && busy held && busy active && busy lost && busy foreign &&
       (reserve_native_write active unrelated).isSome &&
-      (execute_owned_write exchange native connections lost second).isNone &&
-      (execute_owned_write exchange native connections foreign second).isNone &&
-      (execute_owned_write exchange native connections done second).isSome
+      (execute_owned_write exchange native connections done write_request).2.result.isOk
+
+#guard
+  let active : List NativeWrite := [⟨writer, "prior-tx"⟩]
+  let (held, result) := execute_owned_write exchange native connections active write_request
+  let forwarded := correlated_reply exchange (.write write_request) (·.matches write_request) (returned result)
+  held == active && !forwarded.is_unknown && match forwarded.result with
+  | .error ⟨.internal_error (.write_connection_busy id) trace, []⟩ =>
+    id == write_request.transaction_id && trace == exchange.trace_id
+  | _ => false
 
 end Anechoic.DatabaseSolutionFixture

@@ -28,7 +28,13 @@ Every database served by C115 is accessible through the DB Adapter
 from any Project context. DuckDB enforces the opened handle's mode
 and its external-access settings. Drop Project-specific DB grants,
 per-table permission lists, and SQL inspection used to enforce them.
-Use the transaction path for RW, including a single statement.
+
+Use one native DuckDB database and configuration per path. Keep one live
+connection per logical mode until the server restarts. An RO invocation runs
+one bound statement in a native read-only transaction and settles that
+transaction before replying. RW uses an ordered native transaction, including
+for a single statement. If a prior write still owns the RW connection, return
+one typed error before dispatch and retain the prior ownership.
 
 Reuse C115's Rust DuckDB integration, private transport, and owned
 database creation. The inspected candidate opens Project data RO

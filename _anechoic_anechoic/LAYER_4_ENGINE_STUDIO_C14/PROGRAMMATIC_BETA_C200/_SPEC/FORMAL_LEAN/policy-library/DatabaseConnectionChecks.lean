@@ -9,7 +9,7 @@ private def restarted_server : Exchange :=
   ⟨"next-server", "next-exchange", "next-trace", by decide, by decide, by decide⟩
 
 #guard
-  let no_open := { native with open_existing := fun _ _ => .error (.refused_input "Native open ran" true) }
+  let no_open := { native with connect_existing := fun _ _ => .error (.refused_input "Native open ran" true) }
   match open_in_requested_mode exchange no_open connections .ro database,
         open_in_requested_mode exchange no_open connections .rw database with
   | .ok (ro_state, ro), .ok (rw_state, rw) =>
@@ -17,7 +17,7 @@ private def restarted_server : Exchange :=
   | _, _ => false
 
 #guard
-  let open_other := { native with open_existing := fun _ _ => .ok ⟨"other-writer", true, true⟩ }
+  let open_other := { native with connect_existing := fun _ path => .ok ⟨"other-writer", path.path, true, true⟩ }
   match open_in_requested_mode exchange open_other connections .rw other_database with
   | .ok (updated, other) =>
     updated.issued_id .rw database == some writer.connection_id &&
@@ -26,7 +26,7 @@ private def restarted_server : Exchange :=
   | _ => false
 
 #guard ["", " ", reader.connection_id, writer.connection_id].all fun invalid_id =>
-  let invalid_open := { native with open_existing := fun _ _ => .ok ⟨invalid_id, true, true⟩ }
+  let invalid_open := { native with connect_existing := fun _ path => .ok ⟨invalid_id, path.path, true, true⟩ }
   match open_in_requested_mode exchange invalid_open connections .ro other_database with
   | .error (.internal_error (.open_failed path) trace) =>
     path == other_database && trace == exchange.trace_id
@@ -34,11 +34,23 @@ private def restarted_server : Exchange :=
 
 #guard [(false, false), (false, true), (true, false)].all fun (loaded, grammar) =>
   [.ro, .rw].all fun mode =>
-    let incomplete := { native with open_existing := fun _ _ => .ok ⟨"other", loaded, grammar⟩ }
+    let incomplete := { native with connect_existing := fun _ path => .ok ⟨"other", path.path, loaded, grammar⟩ }
     match open_in_requested_mode exchange incomplete connections mode other_database with
     | .error (.internal_error (.open_failed path) trace) =>
       path == other_database && trace == exchange.trace_id
     | _ => false
+
+#guard
+  match open_in_requested_mode exchange native (.start exchange) .rw database with
+  | .ok (with_writer, _) =>
+    let separate := { native with connect_existing := fun _ _ => .ok ⟨"reader", "other-native", true, true⟩ }
+    match open_in_requested_mode exchange separate with_writer .ro database,
+          open_in_requested_mode exchange native with_writer .ro database with
+    | .error (.internal_error (.open_failed path) _), .ok (registry, connection) =>
+      path == database && connection == reader &&
+        (registry.entries.map (·.native_database)).eraseDups == [database.path]
+    | _, _ => false
+  | .error _ => false
 
 private def refuses_handle (result : Except (CallError Fault) Value) : Bool :=
   match result with

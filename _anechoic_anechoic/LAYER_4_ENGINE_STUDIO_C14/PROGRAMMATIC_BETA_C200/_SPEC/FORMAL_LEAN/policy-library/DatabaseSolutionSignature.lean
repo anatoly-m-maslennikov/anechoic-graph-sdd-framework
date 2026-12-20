@@ -14,7 +14,7 @@ def open_connection (contract : AccessMode → IpcContract access) : Type :=
 
 def execute_sql (contract : AccessMode → IpcContract access) : Type :=
   Exchange → NativeOperations → ConnectionRegistry → List NativeWrite → (mode : AccessMode) →
-    (contract mode).input.parameters → Option (List NativeWrite × (contract mode).output)
+    (contract mode).input.parameters → List NativeWrite × (contract mode).output
 
 def adapter (contract : ImportContract access) : Type :=
   Exchange → ServerCalls → contract.input.parameters → contract.output

@@ -59,8 +59,8 @@ end Anechoic.DbServer.execute_query
 @[endpoint]
 def execute_query (exchange : Exchange) (native : NativeOperations) (registry : ConnectionRegistry)
     (active : List NativeWrite) (mode : FormalSpec.AccessMode) :
-    (sql_signature mode).1 → Option (List NativeWrite × DatabaseReply (sql_signature mode).2) :=
+    (sql_signature mode).1 → List NativeWrite × DatabaseReply (sql_signature mode).2 :=
   match mode with
-  | .ro => fun request => some (active, reply (read_from_open_connection exchange native registry request))
+  | .ro => fun request => (active, reply (read_from_open_connection exchange native registry request))
   | .rw => execute_owned_write exchange native registry active
 ```

@@ -1,7 +1,15 @@
-import EndpointAdmission
+import ActiveEndpointSources
 import ServiceRoutingChecks
 
 namespace Anechoic.Programmatic.Endpoint
+
+#guard
+  let tagged := fun owner name flow => activeEndpointSources.any fun source =>
+    source.entry.key == ⟨owner, name⟩ && source.entry.flow == some flow
+  tagged .engineRuntime "project_readiness" .service &&
+    tagged .dbAdapter "provision_database" .runtime_start_stop &&
+    tagged .dbServer "create_database" .runtime_start_stop &&
+    tagged .dbServer "open_database" .service && tagged .dbServer "execute_query" .service
 
 private def statusRequest : RequestedTool :=
   { modelRequest with name := "iwe_console_status", arguments := .object [] }

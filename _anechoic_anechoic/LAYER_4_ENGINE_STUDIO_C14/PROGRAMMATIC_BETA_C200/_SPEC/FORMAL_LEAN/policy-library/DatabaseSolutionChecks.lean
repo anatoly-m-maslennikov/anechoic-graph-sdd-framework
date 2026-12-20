@@ -31,7 +31,7 @@ open Anechoic.DbServer.Solution Anechoic.DbAdapter.Solution
     created.matches database exchange.server_instance && trace == exchange.trace_id && !failed.is_unknown
   | _ => false
 #guard match read_from_open_connection exchange
-    { native with read_one := fun _ => .ok ⟨[], [[.null]]⟩ } connections read_request with
+    { native with read_one_in_read_only_transaction := fun _ => .ok ⟨[], [[.null]]⟩ } connections read_request with
   | .error (.internal_error (.read_failed _) trace) => trace == exchange.trace_id
   | _ => false
 #guard match commit_ordered_transaction exchange

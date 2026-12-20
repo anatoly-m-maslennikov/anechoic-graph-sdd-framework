@@ -100,12 +100,15 @@ from the Stage 1 route and Solution checks.
    settle a possibly dispatched create or write, report its outcome as
    unknown.
 
-   C202 keeps one live connection per path and access mode for each server
-   instance. Check reuse and separation between RO, RW and database paths.
+   C202 keeps one live connection per path and logical access mode for each
+   server instance. Both modes connect to the same native database and
+   configuration. Qualify reuse, commit visibility, and the one-statement
+   native read-only transaction on the exact Rust-linked DuckDB build.
 
    Keep each RW connection with its active transaction until confirmed
-   settlement. Preserve the declared refusal rules. Use the local DB checks
-   for concurrency and transaction contracts.
+   settlement. If it is still owned, return `write_connection_busy` for the
+   new invocation before dispatch. Preserve the prior write's settlement
+   and keep the declared refusal rules.
 
    Check C209 provider caller declarations against the admitted inventory
    and check each caller's RO or RW Access separately.

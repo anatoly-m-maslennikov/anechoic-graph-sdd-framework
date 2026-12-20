@@ -9,6 +9,7 @@ structure RegisteredConnection where
   database : DatabasePath
   mode : AccessMode
   id : String
+  native_database : String
 
 structure ConnectionRegistry where
   private mk ::
@@ -40,14 +41,18 @@ inductive CreateObservation where
 -- Refusal and a definite create failure require evidence that no creation or write committed.
 structure NativeConnectionOpen where
   id : String
+  native_database : String
   duckpgq_loaded : Bool
   duckpgq_grammar_enabled : Bool
 
 structure NativeOperations where
   accepting_requests : Bool
   create_exclusive : DatabasePath → Except NativeFailure CreateObservation
-  open_existing : AccessMode → DatabasePath → Except NativeFailure NativeConnectionOpen
-  read_one : ReadRequest → Except NativeFailure QueryRows
+  -- Both logical modes connect to the same native database and configuration.
+  connect_existing : AccessMode → DatabasePath → Except NativeFailure NativeConnectionOpen
+  -- DuckDB runs one bound statement in an engine-enforced read-only transaction.
+  -- Settle the transaction before returning the rows or an error.
+  read_one_in_read_only_transaction : ReadRequest → Except NativeFailure QueryRows
   write_transaction : TransactionRequest → Except NativeFailure TransactionObservation
 
 private def report_native_failure (exchange : Exchange) (operation : Operation) :
@@ -55,6 +60,7 @@ private def report_native_failure (exchange : Exchange) (operation : Operation) 
   | .refused_input diagnostic confirmed_no_effects =>
     if confirmed_no_effects && !diagnostic.trimAscii.isEmpty then reject diagnostic else fail exchange operation.unsettled
   | .operation_failed (.create_cleanup_failed _)
+  | .operation_failed (.write_connection_busy _)
   | .operation_failed (.transaction_aborted _)
   | .operation_failed (.database (.table_write_failed ..)) =>
     fail exchange operation.unsettled
@@ -82,21 +88,23 @@ def open_in_requested_mode (exchange : Exchange) (native : NativeOperations)
     return ← fail exchange (.open_failed database)
   if let some id := registry.issued_id mode database then
     return (registry, ⟨database, registry.server_instance, id⟩)
-  match native.open_existing mode database with
+  match native.connect_existing mode database with
   | .ok opened =>
     let id := opened.id
     if !opened.duckpgq_loaded || !opened.duckpgq_grammar_enabled ||
-        id.trimAscii.isEmpty || registry.entries.any (fun entry => entry.id == id) then
+        id.trimAscii.isEmpty || opened.native_database.trimAscii.isEmpty ||
+        registry.entries.any (fun entry => entry.id == id ||
+          (entry.database == database && entry.native_database != opened.native_database)) then
       fail exchange (.open_failed database)
     else
-      let updated := { registry with entries := ⟨database, mode, id⟩ :: registry.entries }
+      let updated := { registry with entries := ⟨database, mode, id, opened.native_database⟩ :: registry.entries }
       pure (updated, ⟨database, registry.server_instance, id⟩)
   | .error failure => report_native_failure exchange (.open_database database) failure
 
 def read_from_open_connection (exchange : Exchange) (native : NativeOperations)
     (registry : ConnectionRegistry) (request : ReadRequest) : Except (CallError Fault) QueryRows := do
   require_issued_connection exchange registry request.connection
-  match native.read_one request with
+  match native.read_one_in_read_only_transaction request with
   | .ok rows =>
     if rows.aligned then pure rows else fail exchange (.read_failed request.connection.database)
   | .error failure => report_native_failure exchange (.read request.connection.database) failure
@@ -122,31 +130,30 @@ def settle_native_write (active : List NativeWrite) (request : TransactionReques
 
 def execute_owned_write (exchange : Exchange) (native : NativeOperations) (registry : ConnectionRegistry)
     (active : List NativeWrite) (request : TransactionRequest) :
-    Option (List NativeWrite × DatabaseReply CommitReceipt) :=
+    List NativeWrite × DatabaseReply CommitReceipt :=
   let admission : Except (CallError Fault) Unit := do
     require_issued_connection exchange registry request.connection
     require_transaction_id request.transaction_id
   match admission with
-  | .error error => some (active, reply (.error error))
-  | .ok () => do
-    let reserved ← reserve_native_write active request
+  | .error error => (active, reply (.error error))
+  | .ok () => Id.run do
+    let some reserved := reserve_native_write active request
+      | return (active, reply (fail exchange (.write_connection_busy request.transaction_id)))
     let operation := Operation.write request
     match native.write_transaction request with
     | .ok observed =>
       let settled := settle_native_write reserved request observed
       let result := (classify_transaction request observed).getD (fail exchange operation.unsettled)
-      some (settled, reply result)
+      return (settled, reply result)
     | .error failure =>
       let settled := match failure with
         | .refused_input diagnostic confirmed_no_effects =>
           if confirmed_no_effects && !diagnostic.trimAscii.isEmpty then active else reserved
         | .operation_failed _ => reserved
-      some (settled, reply (report_native_failure exchange operation failure))
+      return (settled, reply (report_native_failure exchange operation failure))
 
 def commit_ordered_transaction (exchange : Exchange) (native : NativeOperations)
     (registry : ConnectionRegistry) (request : TransactionRequest) : Except (CallError Fault) CommitReceipt :=
-  match execute_owned_write exchange native registry [] request with
-  | some (_, response) => response.result.mapError (·.first)
-  | none => fail exchange (Operation.write request).unsettled
+  (execute_owned_write exchange native registry [] request).2.result.mapError (·.first)
 
 end Anechoic.DbServer.Solution

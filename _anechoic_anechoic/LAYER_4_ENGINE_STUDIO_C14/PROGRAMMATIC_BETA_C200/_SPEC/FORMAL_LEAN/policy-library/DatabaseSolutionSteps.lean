@@ -28,6 +28,7 @@ def Operation.matches_fault (server_instance : String) : Operation → Fault →
   | .read expected, .read_failed path => path == expected
   | .read _, .database (failure@(.table_read_failed _))
   | .read _, .database (failure@(.unexpected_table_structure ..)) => failure.valid
+  | .write request, .write_connection_busy transaction_id
   | .write request, .transaction_aborted transaction_id =>
     !transaction_id.trimAscii.isEmpty && transaction_id == request.transaction_id
   | .write request, .database (failure@(.table_write_failed _ transaction_id))
