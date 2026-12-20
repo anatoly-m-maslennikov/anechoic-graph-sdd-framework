@@ -567,6 +567,12 @@ check_entry_manifest "$(beta_atom AN-S-5366)" \
 set -- "$@" AtomAuthoringCorrelationChecks.lean
 check_entry_manifest "$(beta_atom AN-S-5367)" \
     c218_change_status lifecycle_endpoint atomLifecycle atom_lifecycle_change_atom_status AtomLifecycle.Solution.change_status_type
+{
+    printf '%s\n' 'import atom_validation_fixtures'
+    cat "$scratch/c218_change_status.lean" AtomStatusDestinationChecks.lean
+} > "$scratch/status_destination_checks.lean"
+"$lean" --root="$scratch" -DwarningAsError=true "$scratch/status_destination_checks.lean"
+set -- "$@" AtomStatusDestinationChecks.lean
 set -- "$@" "$contract_modules/ModelEngineContract.lean" \
     "$scratch/c213_endpoint.lean" "$scratch/c213_bootstrap.lean" \
     "$scratch/AtomLifecycleContract.lean" "$scratch/AtomLifecycleSolution.lean" \

@@ -67,6 +67,8 @@ private def verified_sql : Except String Json := do
       statements[2]?.any (·.sql.startsWith "CREATE TEMP VIEW c217_staged_atoms") &&
       statements[3]?.any (·.sql.startsWith "CREATE TEMP TABLE c217_template_bindings") &&
       statements[4]?.any (·.sql == normalized_staged_atoms.sql) &&
+      ((statements.dropWhile (·.sql != "fixture prep")).take 3 |>.map (·.sql)) ==
+        ["fixture prep", (check_projection_coverage delta).sql, publish_rows_and_rejections.sql] &&
       statements.any (·.sql == "DROP VIEW temp.main.c217_normalized_atoms;") &&
       rebuilt[3]?.any (·.sql == "DROP VIEW atom_processor.mrt_current_hashes;") &&
       rebuilt.any (·.sql == extended) &&

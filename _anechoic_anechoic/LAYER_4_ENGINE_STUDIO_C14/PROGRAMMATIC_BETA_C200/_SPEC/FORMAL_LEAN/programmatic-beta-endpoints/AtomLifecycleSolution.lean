@@ -31,19 +31,9 @@ abbrev SavedSource :=
 structure AuthoringPorts (Request : Type) where
   read_basis : Request → Except (PreflightFailure create_spec) AuthoringBasis
   plan_destination : Request → AuthoringBasis → CompiledEntity →
-    Except (PreflightFailure create_spec) AtomRevision
-  apply_and_read : Request → AuthoringMode → CompiledEntity → AtomRevision → List Step →
+    Except (PreflightFailure create_spec) AuthoringPlan
+  apply_and_read : Request → AuthoringMode → CompiledEntity → AuthoringPlan → List Step →
     Except (FailureReply create_spec) SavedSource
-
-structure StatusBasis where
-  role : String
-  entity : ModelEntity
-  source : AtomRevision
-  before : Lean.Json
-  candidate : Lean.Json
-  population : List LifecyclePopulationEntry
-  validate_formal : Lean.Json → Except String Unit
-  replacement_links : List (String × Nat)
 
 structure SavedStatus where
   ref : AtomPolicy.AtomRef
@@ -52,8 +42,8 @@ structure SavedStatus where
 structure StatusPorts (Request : Type) where
   read_basis : Request → Except (PreflightFailure change_spec) StatusBasis
   plan_destination : Request → StatusBasis → LifecycleTransition →
-    Except (PreflightFailure change_spec) AtomPolicy.AtomRef
-  apply_and_read : StatusBasis → LifecycleTransition → AtomPolicy.AtomRef → List Step →
+    Except (PreflightFailure change_spec) Lean.Json
+  apply_and_read : StatusBasis → LifecycleTransition → Lean.Json → AtomRevision → List Step →
     Except (FailureReply change_spec) SavedStatus
 
 def create_update_type (contract : Api.ApcContract access) : Type :=
@@ -62,12 +52,16 @@ def create_update_type (contract : Api.ApcContract access) : Type :=
 def change_status_type (contract : Api.ApcContract access) : Type :=
   StatusPorts contract.input.parameters → contract.input.parameters → contract.output
 
-def source_reply (expected : AtomRevision) (saved : SavedSource) : AdmittedReply create_spec :=
-  if workbenchText saved.val "atom_id" != some expected.atom_id ||
-      workbenchText saved.val "ref_id" != some (atom_revision_ref_id expected) ||
-      workbenchText saved.val "status" != some expected.status ||
+def source_reply (expected : AuthoringPlan) (saved : SavedSource) : AdmittedReply create_spec :=
+  let revision := expected.revision
+  if workbenchText saved.val "atom_id" != some revision.atom_id ||
+      workbenchText saved.val "ref_id" != some (atom_revision_ref_id revision) ||
+      workbenchText saved.val "status" != some revision.status ||
+      workbenchText saved.val "path" != some expected.path ||
+      workbenchText saved.val "header" != some expected.header ||
+      workbenchText saved.val "content" != some expected.content ||
       !(match workbenchField saved.val "version" with
-        | some (.integer version) => version == Int.ofNat expected.version
+        | some (.integer version) => version == Int.ofNat revision.version
         | _ => false) then
     ⟨.unknown ⟨.outcomeUnknown, "outcome_unknown", "Readback differs from the planned revision."⟩, by decide⟩
   else ⟨.succeeded (.object [("source", saved.val)]), by
@@ -124,8 +118,6 @@ def validate_status_request (request : Value) (basis : StatusBasis) :
   let move ← (resolve_status_move basis.role basis.source.status target).mapError fun
     | .unresolved_model_rule => unresolved_status_rule
     | .invalid_move => invalid_move "The admitted Model refuses this Status move."
-  (validate_lifecycle_transition move basis.entity basis.candidate basis.before basis.source
-    basis.population basis.validate_formal basis.replacement_links).mapError invalid_move
   return move
 
 end AtomLifecycle.Solution

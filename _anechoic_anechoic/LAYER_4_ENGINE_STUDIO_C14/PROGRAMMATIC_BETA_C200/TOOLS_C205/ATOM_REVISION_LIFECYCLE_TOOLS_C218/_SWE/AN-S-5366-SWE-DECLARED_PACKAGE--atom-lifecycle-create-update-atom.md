@@ -9,8 +9,11 @@ context:
   viewpoint: SWE
 state:
   status: active
-  version: 3
-  updated_at: '2026-12-20T21:58:07Z'
+  version: 4
+  updated_at: '2026-12-20T22:48:15Z'
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-5366@3
 ---
 
 ## Summary
@@ -58,8 +61,8 @@ def atom_lifecycle_create_update_atom (ports : AuthoringPorts Contract.atom_life
   let some entry := toolEntries.find? (fun candidate => candidate.identity == endpoint_identity.key)
     | throw missing_authoring_solution
   let destination ← (ports.plan_destination request basis schema).mapError Subtype.val
-  unless destination.family == schema.family &&
-      admits_authoring_destination basis.mode basis.selected destination do
+  unless matches_authoring_entity schema destination.revision &&
+      admits_authoring_destination basis.mode basis.selected destination.revision do
     throw (invalid_model "The selected operation does not admit this destination revision.")
   let saved ← ports.apply_and_read request basis.mode schema destination entry.solution
   return source_reply destination saved

@@ -6,12 +6,13 @@ private def selected_revision : AuthoringEditBasis :=
   ⟨⟨source_ref.atomId, source_ref.version, .spec, "draft"⟩, "Specification", "t1"⟩
 
 private def edit_request : Contract.atom_lifecycle_create_update_atom.input.parameters :=
-  ⟨.object [("atom_id", .text "AN-S-123@1-draft"), ("edit", .boolean true)], by decide⟩
+  ⟨.object [("atom_id", .text "AN-S-123@1-draft"), ("edit", .boolean true), ("content", .text "new body")], by decide⟩
 
-private def saved_source (id status ref : String) (version : Int) : SavedSource :=
+private def saved_source (id status ref : String) (version : Int)
+    (content := "new body") (header := "{}") (path := "atoms/revision.md") : SavedSource :=
   let source := Value.object [("atom_id", .text id), ("ref_id", .text ref), ("status", .text status),
     ("version", .integer version), ("updated_at", .text "t2"), ("filename", .text "revision.md"),
-    ("path", .text "atoms/revision.md"), ("header", .text "{}"), ("content", .text "content")]
+    ("path", .text path), ("header", .text header), ("content", .text content)]
   if valid : conforms 32 authoredAtomResult (.object [("source", source)]) then ⟨source, valid⟩
   else ⟨.object [("atom_id", .text "none"), ("ref_id", .text "none"), ("status", .text "none"),
     ("version", .integer 1), ("updated_at", .text "t2"), ("filename", .text "revision.md"),
@@ -21,7 +22,7 @@ private def edit_ports (destination : AtomRevision) (saved : SavedSource) :
     AuthoringPorts Contract.atom_lifecycle_create_update_atom.input.parameters where
   read_basis := fun _ => .ok ⟨Anechoic.AtomValidationFixtures.entity_model decision_template.ref,
     .edit source_ref, some selected_revision⟩
-  plan_destination := fun _ _ _ => .ok destination
+  plan_destination := fun _ _ _ => .ok ⟨destination, "atoms/revision.md", "{}", "new body"⟩
   apply_and_read := fun _ _ _ _ _ => .ok saved
 
 #guard
@@ -34,6 +35,9 @@ private def edit_ports (destination : AtomRevision) (saved : SavedSource) :
     replyKind (_root_.atom_lifecycle_create_update_atom (edit_ports destination saved) edit_request).val
   run expected exact == .succeeded && run expected foreign == .unknown &&
     run expected wrong_status == .unknown && run expected wrong_ref == .unknown &&
+    run expected (saved_source "AN-S-123" "draft" "AN-S-123@1-draft" 1 "previous body") == .unknown &&
+    run expected (saved_source "AN-S-123" "draft" "AN-S-123@1-draft" 1 "new body" "stale") == .unknown &&
+    run expected (saved_source "AN-S-123" "draft" "AN-S-123@1-draft" 1 "new body" "{}" "other.md") == .unknown &&
     run { expected with version := 7 } foreign == .failed
 
 #guard
@@ -53,3 +57,17 @@ private def edit_ports (destination : AtomRevision) (saved : SavedSource) :
     !admits_authoring_destination (.copy selector) selected draft &&
     admits_authoring_destination (.revise selector) selected { draft with version := 2 } &&
     !admits_authoring_destination (.revise selector) selected { draft with atom_id := "AN-S-456", version := 2 }
+
+
+#guard
+  let request : Contract.atom_lifecycle_create_update_atom.input.parameters :=
+    ⟨.object [("summary", .text "Task")], by decide⟩
+  let run := fun id ref =>
+    let ports : AuthoringPorts Contract.atom_lifecycle_create_update_atom.input.parameters := {
+      read_basis := fun _ => .ok ⟨Anechoic.AtomValidationFixtures.entity_model task_template.ref, .create, none⟩
+      plan_destination := fun _ _ _ =>
+        .ok ⟨⟨id, 1, .ticket, "draft"⟩, "atoms/revision.md", "{}", "new body"⟩
+      apply_and_read := fun _ _ _ _ _ => .ok (saved_source id "draft" ref 1) }
+    replyKind (_root_.atom_lifecycle_create_update_atom ports request).val
+  run "AN-T-456" "AN-T-456@1-draft" == .succeeded &&
+    run "AN-I-456" "AN-I-456@1-draft" == .failed

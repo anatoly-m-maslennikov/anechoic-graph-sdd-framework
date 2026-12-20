@@ -41,7 +41,7 @@ def projection_mode (definition model_basis : String) (staging : StagingReceipt)
     Preparation reads temp.main.c217_normalized_atoms, records section errors per path, evaluates the remaining
     Model rules, derives the graph, writes owned INT rows,
     deletes superseded MRT keys, and materializes the connection-local publication inputs.
-    Every changed candidate has one outcome, including row rejection or accepted unchanged.
+    Every candidate path has one recorded attempt. Unchanged results carry their computed row.
     An unavailable rule lowering is a compile failure before the transaction. -/
 structure ProjectionSqlProgram where
   model_basis : String
@@ -90,12 +90,38 @@ private def require_model_basis (basis : String) : SqlStatement :=
 def create_projection_attempts : SqlStatement :=
   ⟨"CREATE TEMP TABLE c217_attempts (path VARCHAR PRIMARY KEY, id VARCHAR, " ++
     "version UBIGINT CHECK (version > 0), code VARCHAR, message VARCHAR, " ++
+    "unchanged BOOLEAN NOT NULL DEFAULT false, CHECK (NOT unchanged OR code IS NULL), " ++
     "CHECK ((code IS NULL) = (message IS NULL)), " ++
     "CHECK (code IS NOT NULL OR (id IS NOT NULL AND version IS NOT NULL)));", []⟩
 
-/-- Preparation supplies temp c217_rows(path, atom) and c217_attempts(path, id, version, code, message).
-    The attempts are row changes and rejected candidates. Unchanged rows and source removals
-    are settled in preparation. An admitted Atom can also carry Relation issues from preparation. -/
+/-- Check the retained candidates independently of the owner's preparation SQL. -/
+def check_projection_coverage (mode : ProjectionMode) : SqlStatement :=
+  let path := Schema.quote_identifier Anechoic.Model.Atom.Header.Carrier.File.path.ref.path
+  let id := Schema.quote_identifier Anechoic.Model.Atom.Header.Identity.id.ref.path
+  let version := Schema.quote_identifier Anechoic.Model.Atom.Header.Revision.version.ref.path
+  let affected := " IN (SELECT unnest(?::JSON::VARCHAR[]))"
+  let (delimited, removed_scope, parameters) := match mode with
+    | .affected paths => ("WHERE filepath" ++ affected, " AND published." ++ path ++ affected,
+        [toJson (toJson paths).compress, toJson (toJson paths).compress])
+    | _ => ("", "", [])
+  ⟨"WITH candidates AS (SELECT filepath FROM temp.main.c217_staged_atoms " ++ delimited ++ ") " ++
+    "SELECT CASE WHEN EXISTS (SELECT 1 FROM candidates " ++
+    "ANTI JOIN temp.main.c217_attempts AS attempt ON candidates.filepath = attempt.path) " ++
+    "THEN error('Staged Atom has no projection outcome') " ++
+    "WHEN EXISTS (SELECT 1 FROM temp.main.c217_attempts AS attempt " ++
+    "ANTI JOIN temp.main.c217_staged_atoms AS staged ON attempt.path = staged.filepath) " ++
+    "THEN error('Atom projection outcome has no staged source') " ++
+    "WHEN EXISTS (SELECT 1 FROM temp.main.c217_attempts AS attempt WHERE attempt.unchanged AND NOT EXISTS (" ++
+    "SELECT 1 FROM temp.main.c217_rows AS projected JOIN atom_processor.mrt_atoms AS published " ++
+    "ON published." ++ path ++ " = projected.path " ++
+    "WHERE projected.path = attempt.path AND published." ++ id ++ " = attempt.id " ++
+    "AND published." ++ version ++ " = attempt.version AND published IS NOT DISTINCT FROM projected.atom)) " ++
+    "THEN error('Unchanged Atom has no matching published row') " ++
+    "WHEN EXISTS (SELECT 1 FROM atom_processor.mrt_atoms AS published WHERE NOT EXISTS (" ++
+    "SELECT 1 FROM temp.main.c217_staged_atoms AS staged WHERE staged.filepath = published." ++ path ++
+    ")" ++ removed_scope ++ ") THEN error('Removed Atom still has a published row') ELSE true END;", parameters⟩
+
+/-- An admitted Atom can also carry Relation issues recorded in preparation. -/
 def publish_rows_and_rejections : SqlStatement :=
   let path := Schema.quote_identifier Anechoic.Model.Atom.Header.Carrier.File.path.ref.path
   let id := Schema.quote_identifier Anechoic.Model.Atom.Header.Identity.id.ref.path
@@ -103,13 +129,13 @@ def publish_rows_and_rejections : SqlStatement :=
   ⟨"WITH written AS (INSERT INTO atom_processor.mrt_atoms BY NAME " ++
     "SELECT unnest(rows.atom) FROM temp.main.c217_rows AS rows " ++
     "JOIN temp.main.c217_attempts AS attempt ON rows.path = attempt.path " ++
-    "WHERE attempt.code IS NULL AND rows.atom." ++ path ++ " = attempt.path " ++
+    "WHERE attempt.code IS NULL AND NOT attempt.unchanged AND rows.atom." ++ path ++ " = attempt.path " ++
     "AND rows.atom." ++ id ++ " = attempt.id AND rows.atom." ++ version ++ " = attempt.version " ++
     "RETURNING " ++ path ++ " AS path) " ++
     "INSERT INTO atom_processor.ops_parse_atom_issues (path, id, version, code, message) " ++
     "SELECT attempt.path, attempt.id, attempt.version, " ++
     "COALESCE(attempt.code, error('Admitted Atom did not publish')), attempt.message " ++
-    "FROM temp.main.c217_attempts AS attempt ANTI JOIN written USING (path);", []⟩
+    "FROM temp.main.c217_attempts AS attempt ANTI JOIN written USING (path) WHERE NOT attempt.unchanged;", []⟩
 
 structure RetainedStage where
   attempt_id : String
@@ -134,7 +160,7 @@ def projection_statements (columns : List Schema.Column) (model_basis : String) 
       Anechoic.AnechoicLoad.StageSql.staged_rows] ++ definitions ++
     [stage_template_bindings templates, normalized_staged_atoms,
      ⟨Schema.create_projection_rows columns, []⟩, create_projection_attempts] ++
-    (program.prepare :: program.rest) ++ [publish_rows_and_rejections] ++ view ++
+    (program.prepare :: program.rest) ++ [check_projection_coverage mode, publish_rows_and_rejections] ++ view ++
     [⟨"DROP TABLE temp.main.c217_rows;", []⟩, ⟨"DROP TABLE temp.main.c217_attempts;", []⟩,
      ⟨"DROP VIEW temp.main.c217_normalized_atoms;", []⟩, ⟨"DROP TABLE temp.main.c217_template_bindings;", []⟩,
      ⟨"DROP VIEW temp.main.c217_staged_atoms;", []⟩, ⟨"DROP TABLE temp.main.c217_staging_pin;", []⟩]

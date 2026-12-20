@@ -16,6 +16,15 @@ structure AuthoringBasis where
   mode : AuthoringMode
   selected : Option AuthoringEditBasis := none
 
+def revision_role (revision : AtomRevision) : Option String :=
+  atom_role_names.find? fun role =>
+    atom_role_family role == some revision.family &&
+      (revision.atom_id.splitOn "-")[1]? == some (role_midfix role)
+
+def matches_authoring_entity (schema : CompiledEntity) (revision : AtomRevision) : Bool :=
+  schema.family == revision.family && (revision_role revision).any fun role =>
+    schema.family == .project_config || role == atom_role schema.family schema.kind
+
 def admits_edit_basis (request : Value) (mode : AuthoringMode) (selected : Option AuthoringEditBasis) : Bool :=
   let editing := (workbenchField request "edit").any (conforms 1 (.literalBool true))
   match mode with
@@ -24,7 +33,7 @@ def admits_edit_basis (request : Value) (mode : AuthoringMode) (selected : Optio
       selected.any fun selected =>
         let revision := selected.revision
         exact == ⟨revision.atom_id, revision.version⟩ && AtomPolicy.validVersion revision.version &&
-          atom_role_family selected.role == some revision.family &&
+          revision_role revision == some selected.role &&
           workbenchText request "atom_id" == some (atom_revision_ref_id revision) &&
           (workbenchText request "expected_updated_at").all (· == selected.updated_at) &&
           atom_revision_editable revision.family (selected.role == TicketAtomRole.asset.role_name) revision.status
@@ -56,15 +65,13 @@ def admits_authoring_basis (request : Value) (mode : AuthoringMode)
         let row : AtomPolicy.Revision :=
           ⟨⟨revision.atom_id, revision.version⟩, .atom revision.family, revision.status⟩
         AtomPolicy.validVersion revision.version &&
-          atom_role_family basis.role == some revision.family &&
+          revision_role revision == some basis.role &&
           AtomPolicy.selectAuthoringSource source [row] == some row
 
 def admits_authoring_destination (mode : AuthoringMode) (selected : Option AuthoringEditBasis)
     (destination : AtomRevision) : Bool :=
   let revision := AtomPolicy.validAtomRevisionRef s!"{destination.atom_id}@{destination.version}"
-  let role := atom_role_names.find? fun role =>
-    atom_role_family role == some destination.family &&
-      (destination.atom_id.splitOn "-")[1]? == some (role_midfix role)
+  let role := revision_role destination
   let new_revision := (role.bind find_atom_revision_lifecycle).any fun rule =>
     (atom_status_groups_for_role rule.atom_role).any fun (status, group) =>
       status == destination.status && group.is_within rule.initial_group
@@ -76,6 +83,21 @@ def admits_authoring_destination (mode : AuthoringMode) (selected : Option Autho
       destination.atom_id == source.revision.atom_id && source.revision.version < destination.version)
   | .edit ref => destination.atom_id == ref.atomId && destination.version == ref.version &&
       selected.any fun source => destination.status == source.revision.status
+
+structure AuthoringPlan where
+  revision : AtomRevision
+  path : String
+  header : String
+  content : String
+
+structure StatusBasis where
+  role : String
+  entity : ModelEntity
+  source : AtomRevision
+  before : Lean.Json
+  population : List LifecyclePopulationEntry
+  validate_formal : Lean.Json → Except String Unit
+  replacement_links : List (String × Nat)
 
 inductive StatusMoveFailure where
   | unresolved_model_rule
@@ -109,5 +131,10 @@ def matches_requested_revision (request : Value) (source : AtomRevision) : Bool 
     | some (.integer version) => version == Int.ofNat source.version
     | _ => false
 
+
+def validate_status_destination (basis : StatusBasis) (move : LifecycleTransition) (candidate : Lean.Json) :
+    Except String AtomRevision :=
+  validate_lifecycle_destination move basis.entity candidate basis.before basis.source
+    basis.population basis.validate_formal basis.replacement_links
 
 end AtomLifecycle.Solution

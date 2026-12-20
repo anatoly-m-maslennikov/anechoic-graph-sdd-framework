@@ -759,16 +759,41 @@ private def validate_transition_population (population : List LifecyclePopulatio
   unless @decide _ summary_check do
     throw atom_summary_consistency.name
 
-def validate_lifecycle_transition (edge : LifecycleTransition) (entity : ModelEntity)
+def validate_lifecycle_destination (edge : LifecycleTransition) (entity : ModelEntity)
     (revision source_revision : Json) (source : AtomRevision) (population : List LifecyclePopulationEntry)
     (validate_formal : Json → Except String Unit)
-    (replacement_links : List (String × Nat) := []) : Except String Unit := do
+    (replacement_links : List (String × Nat) := []) : Except String AtomRevision := do
   let (family, lifecycle) ← transition_basis entity revision
   check_transition_revision edge entity revision family lifecycle
   let status := Atom.Header.Revision.status.ref.path
+  let id_path := Atom.Header.Identity.id.ref.path
+  let version_path := Atom.Header.Revision.version.ref.path
   unless (← instance_values source_revision status) == some #[.str edge.from_status] do
     throw "Header.Revision.status: does not match the lifecycle source"
-  unless (← clear_occurrence_value source_revision status) == (← clear_occurrence_value revision status) do
+  unless (← instance_values source_revision id_path) == some #[.str source.atom_id] &&
+      (← instance_values source_revision version_path) == some #[toJson source.version] do
+    throw "Lifecycle source does not match the selected Atom ID and Version"
+  let some #[.str destination_id] ← instance_values revision id_path
+    | throw "Lifecycle destination must identify one Atom ID"
+  let some #[encoded_version] ← instance_values revision version_path
+    | throw "Lifecycle destination must identify one Version"
+  let destination_version ← encoded_version.getNat?
+  let rekey := destination_id != source.atom_id
+  if rekey then
+    let valid_id := match Atom.Header.Identity.id.value.rule with
+      | some (.predicate accepts decision _) => @decide (accepts destination_id) (decision destination_id)
+      | _ => false
+    unless edge.archive_replaced_revisions && destination_version == 1 &&
+        valid_id &&
+        (destination_id.splitOn "-").head? == (source.atom_id.splitOn "-").head? &&
+        (destination_id.splitOn "-")[1]? == some (role_midfix lifecycle.atom_role) &&
+        !(population.any fun entry => entry.revision.atom_id == destination_id) do
+      throw "A promotion can rekey only to a fresh ID in the same Project and Role at Version 1"
+  else
+    unless destination_version == source.version do throw "A status move must preserve the Version"
+  let allowed_changes := if rekey then [status, id_path, version_path] else [status]
+  let unchanged := fun input => allowed_changes.foldlM clear_occurrence_value input
+  unless (← unchanged source_revision) == (← unchanged revision) do
     throw "A status move must preserve the other authored fields"
   let reference := exact_revision_ref source
   let [entry] := population.filter (fun row => exact_revision_ref row.revision == reference)
@@ -776,20 +801,26 @@ def validate_lifecycle_transition (edge : LifecycleTransition) (entity : ModelEn
   unless source.family == family && entry.revision.family == family && source.status == edge.from_status &&
       entry.revision.status == source.status && entry.role == lifecycle.atom_role do
     throw "Lifecycle source does not match its declared family, role and status"
-  unless (← instance_values revision Atom.Header.Identity.id.ref.path) == some #[.str source.atom_id] &&
-      (← instance_values revision Atom.Header.Revision.version.ref.path) == some #[toJson source.version] do
-    throw "Lifecycle destination does not match the source Atom ID and Version"
   unless (← instance_values revision Atom.Content.summary.ref.path) ==
       entry.summary.map (fun summary => #[.str summary]) do
     throw "Lifecycle destination does not preserve the source Summary"
   if transition_requires_revision_validation family edge then validate_formal revision
   let archived ← replacement_archival_targets edge source replacement_links (population.map (·.revision))
+  let destination : AtomRevision := ⟨destination_id, destination_version, family, edge.to_status⟩
   let after := population.map fun entry =>
     let ref := exact_revision_ref entry.revision
-    if ref == reference then { entry with revision.status := edge.to_status }
+    if ref == reference then { entry with revision := destination }
     else if archived.contains ref then { entry with revision.status := "archived" }
     else entry
   validate_transition_population after
+  return destination
+
+def validate_lifecycle_transition (edge : LifecycleTransition) (entity : ModelEntity)
+    (revision source_revision : Json) (source : AtomRevision) (population : List LifecyclePopulationEntry)
+    (validate_formal : Json → Except String Unit)
+    (replacement_links : List (String × Nat) := []) : Except String Unit :=
+  (validate_lifecycle_destination edge entity revision source_revision source population validate_formal replacement_links).map
+    (fun _ => ())
 
 def verify_compiled_entities (parents : List ModelRelationFact)
     (properties : List CompiledPropertyRule) (model_config_templates : List AtomTemplate)
