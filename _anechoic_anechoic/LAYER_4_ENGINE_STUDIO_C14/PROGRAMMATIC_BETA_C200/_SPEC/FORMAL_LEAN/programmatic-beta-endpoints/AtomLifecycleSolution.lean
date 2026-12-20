@@ -29,7 +29,7 @@ abbrev SavedSource :=
   { source : Value // conforms 32 authoredAtomResult (.object [("source", source)]) }
 
 structure AuthoringPorts (Request : Type) where
-  read_basis : Request → Except (PreflightFailure create_spec) (ModelEntity × AuthoringMode)
+  read_basis : Request → Except (PreflightFailure create_spec) AuthoringBasis
   apply_and_read : Request → AuthoringMode → CompiledEntity → List Step →
     Except (FailureReply create_spec) SavedSource
 
@@ -61,7 +61,12 @@ def source_reply (saved : SavedSource) : AdmittedReply create_spec :=
     rfl⟩
 
 def status_reply (saved : AtomPolicy.AtomRef) : AdmittedReply change_spec :=
-  ⟨.succeeded (statusChangeReference saved), rfl⟩
+  let reply := Reply.succeeded (statusChangeReference saved)
+  if accepted : acceptsReply change_spec reply then ⟨reply, accepted⟩
+  else ⟨.unknown ⟨.outcomeUnknown, "outcome_unknown", "Saved revision has an invalid Ref ID."⟩, by decide⟩
+
+def invalid_edit : FailureReply create_spec :=
+  ⟨⟨.refused ⟨.invalidInput, "invalid_input", "The selected revision does not admit this edit."⟩, by decide⟩, by decide⟩
 
 private def diagnostic_message (message : String) : String :=
   if message.isEmpty then "No diagnostic was supplied." else message
@@ -89,31 +94,6 @@ def missing_authoring_solution : FailureReply create_spec :=
 
 def missing_status_solution : FailureReply change_spec :=
   ⟨⟨.failed ⟨.internalError, "internal_error", "The Endpoint has no registered Solution."⟩, by decide⟩, by decide⟩
-
-inductive StatusMoveFailure where
-  | unresolved_model_rule
-  | invalid_move
-
-def resolve_status_move (role from_status to_status : String) :
-    Except StatusMoveFailure LifecycleTransition :=
-  match find_atom_revision_lifecycle role with
-  | none => .error .unresolved_model_rule
-  | some lifecycle =>
-    match find_lifecycle_transition lifecycle from_status to_status with
-    | none => .error .invalid_move
-    | some move => .ok move
-
-theorem status_move_uses_declared_model (from_status : String) :
-    uses_declared_model
-      (fun lifecycle_role target => (find_atom_revision_lifecycle lifecycle_role).bind
-        (fun lifecycle => find_lifecycle_transition lifecycle from_status target))
-      (fun lifecycle_role target => (resolve_status_move lifecycle_role from_status target).toOption) := by
-  intro lifecycle_role target
-  cases source : find_atom_revision_lifecycle lifecycle_role with
-  | none => simp [resolve_status_move, source, Except.toOption]
-  | some lifecycle =>
-    cases move : find_lifecycle_transition lifecycle from_status target <;>
-      simp [resolve_status_move, source, move, Except.toOption]
 
 def validate_status_request (request : Value) (basis : StatusBasis) :
     Except (FailureReply change_spec) LifecycleTransition := do

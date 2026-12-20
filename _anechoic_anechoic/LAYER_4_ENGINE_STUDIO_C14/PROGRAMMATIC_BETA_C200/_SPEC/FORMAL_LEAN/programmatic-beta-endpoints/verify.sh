@@ -58,6 +58,8 @@ done
 "$lean" --root="$scratch" -DwarningAsError=true "$scratch/contract-check/authored_endpoints.lean"
 cp "$scratch/contract-check/ActiveEndpointSources.lean" "$scratch/ActiveEndpointSources.lean"
 "$lean" --root="$scratch" -DwarningAsError=true -o "$scratch/ActiveEndpointSources.olean" "$scratch/ActiveEndpointSources.lean"
+"$lean" -DwarningAsError=true -o "$scratch/AtomLifecycleModelRules.olean" AtomLifecycleModelRules.lean
+set -- "$@" AtomLifecycleModelRules.lean
 "$lean" --root="$root" -DwarningAsError=true -o "$scratch/C200.olean" "$root/C200.lean"
 
 checked_endpoint_paths="$scratch/checked_endpoint_paths.txt"

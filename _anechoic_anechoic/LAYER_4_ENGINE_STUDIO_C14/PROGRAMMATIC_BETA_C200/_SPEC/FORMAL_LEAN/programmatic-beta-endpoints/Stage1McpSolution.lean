@@ -10,7 +10,6 @@ structure McpContext where
   deriving DecidableEq
 
 structure McpBackendTarget where
-  project_folder : String
   catalog_request : CatalogRequest
   public_base_url : Option String
 
@@ -35,7 +34,7 @@ def CorrelatedReply.accept (receipt : CorrelatedReply Payload) (context : McpCon
   observation.accept exchange_id (fun _ => receipt.context == context)
 
 def McpBackendTarget.matches (target : McpBackendTarget) (context : McpContext) : Bool :=
-  target.project_folder == context.project_folder &&
+  target.catalog_request.project_root == some context.project_folder &&
     !target.catalog_request.instance_id.trimAscii.isEmpty
 
 def to_backend_invocation (target : McpBackendTarget) (request : McpRequest) (exchange_id : String) :

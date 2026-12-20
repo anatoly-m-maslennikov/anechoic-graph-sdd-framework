@@ -25,7 +25,7 @@ def authoredAtom : Shape := .record
 
 def authoredAtomResult : Shape := .record [("source", authoredAtom)] []
 
-def changedAtomStatusResult : Shape := .record [("ref_id", .text)] []
+def changedAtomStatusResult : Shape := .record [("ref_id", .atomRevisionRef)] []
 
 /-- The argument is the revision read back after applying the requested status change. -/
 def statusChangeReference (saved : AtomRef) : Value :=
@@ -41,7 +41,7 @@ def selectAuthoringMode (source : Option SourceSelector) (copy edit : Bool)
   | none, false, false, none => some .create
   | some selector, false, false, none => some (.revise selector)
   | some selector, true, false, none => some (.copy selector)
-  | some (.draft exact), false, true, _ => some (.edit exact)
+  | some (.draft exact), false, true, _ | some (.nonDraft exact), false, true, _ => some (.edit exact)
   | _, _, _, _ => none
 
 def exactDraftReference (ref : AtomPolicy.AtomRef) : String := s!"{ref.atomId}@{ref.version}-draft"
@@ -71,7 +71,9 @@ def atomLifecycleEndpoints : List Contract :=
 example : selectAuthoringMode (some (.draft ⟨"A", 2⟩)) false true (some "previous") =
     some (.edit ⟨"A", 2⟩) := by decide
 
-example : selectAuthoringMode (some (.nonDraft ⟨"A", 2⟩)) false true none = none := by decide
+example : selectAuthoringMode (some (.nonDraft ⟨"A", 2⟩)) false true none =
+    some (.edit ⟨"A", 2⟩) := by decide
+example : selectAuthoringMode (some (.active "A")) false true none = none := by decide
 example : selectAuthoringMode (some (.draft ⟨"A", 2⟩)) true true none = none := by decide
 example : selectAuthoringMode none false false (some "previous") = none := by decide
 example : editDraftAdmitted ⟨"A", 2⟩ ⟨⟨"A", 2⟩, .atom .spec, "draft"⟩ true "new" (some "stale") = false := by decide

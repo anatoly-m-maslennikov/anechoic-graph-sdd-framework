@@ -2,7 +2,7 @@ open FormalSpec Anechoic.Programmatic.Endpoint Anechoic.Programmatic.Endpoint.St
 
 private def test_context : McpContext := ⟨"/project", "agent-session"⟩
 private def test_target : McpBackendTarget :=
-  ⟨"/project", ⟨some "/project", "runtime-instance"⟩, none⟩
+  ⟨⟨some "/project", "runtime-instance"⟩, none⟩
 private def test_request : McpRequest :=
   ⟨test_context, atom_lifecycle_create_update_atom.name, .object []⟩
 
@@ -38,6 +38,13 @@ private def test_request : McpRequest :=
     (fun _ => .terminal_unavailable) with
   | .error (.invalid_input "Invalid Project target") => true
   | _ => false
+
+#guard
+  [none, some "/foreign"].all fun root =>
+    let target := { test_target with catalog_request := { test_target.catalog_request with project_root := root } }
+    match _root_.mcp_call_tool target test_request "exchange" "trace" (fun _ => .terminal_unavailable) with
+    | .failed (.invalid_input "Invalid Project target") => true
+    | _ => false
 
 #guard
   let name := atom_lifecycle_change_atom_status.name

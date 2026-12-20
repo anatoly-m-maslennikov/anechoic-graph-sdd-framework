@@ -52,10 +52,11 @@ open Anechoic.Model AtomLifecycle.Solution
 @[endpoint]
 def atom_lifecycle_create_update_atom (ports : AuthoringPorts Contract.atom_lifecycle_create_update_atom.input.parameters)
     (request : Contract.atom_lifecycle_create_update_atom.input.parameters) : Contract.atom_lifecycle_create_update_atom.output := settle do
-  let (entity, mode) ← (ports.read_basis request).mapError Subtype.val
-  let schema ← (validate_model_entity entity).mapError invalid_model
+  let basis ← (ports.read_basis request).mapError Subtype.val
+  unless admits_edit_basis request.val basis.mode basis.edit do throw invalid_edit
+  let schema ← (validate_model_entity basis.entity).mapError invalid_model
   let some entry := toolEntries.find? (fun candidate => candidate.identity == endpoint_identity.key)
     | throw missing_authoring_solution
-  let saved ← ports.apply_and_read request mode schema entry.solution
+  let saved ← ports.apply_and_read request basis.mode schema entry.solution
   return source_reply saved
 ```

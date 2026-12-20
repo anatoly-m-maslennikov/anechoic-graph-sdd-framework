@@ -4,3 +4,4 @@ import ActiveEndpointSources
 import EndpointContracts
 import Manifest
 import ServiceEntries
+import AtomLifecycleModelRules

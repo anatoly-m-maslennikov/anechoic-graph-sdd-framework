@@ -4,7 +4,7 @@ import LAYER_1_LEAN_EDSL_C224.model_declaration_anechoic_lean_edsl_declaration
 namespace Anechoic.Programmatic.Endpoint
 
 inductive Shape where
-  | text | boolean | u64 | i64 | nullValue | json
+  | text | boolean | u64 | i64 | nullValue | json | atomRevisionRef
   | literal (value : String) | literalBool (value : Bool)
   | enum (values : List String) | range (minimum maximum : Nat)
   | array (item : Shape) | nonemptyArray (item : Shape) | tuple (items : List Shape) | dictionary (value : Shape)

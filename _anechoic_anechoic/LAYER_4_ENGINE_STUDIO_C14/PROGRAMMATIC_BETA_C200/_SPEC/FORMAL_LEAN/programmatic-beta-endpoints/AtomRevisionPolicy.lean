@@ -1,4 +1,5 @@
 import project.anechoic_model
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.property_declaration_atom_header_atom_id_declaration
 
 namespace Anechoic.Programmatic.Endpoint.AtomPolicy
 
@@ -10,6 +11,15 @@ inductive SourceSelector where
 
 def validVersion (version : Nat) : Bool :=
   ontologyVersionAdmitted version && version <= 18446744073709551615
+
+def validAtomRevisionRef (reference : String) : Bool :=
+  match reference.splitOn "@" with
+  | [id, digits] =>
+    let validId := match Anechoic.Model.Atom.Header.Identity.id.value.rule with
+      | some (.predicate accepts decision _) => @decide (accepts id) (decision id)
+      | _ => false
+    validId && (digits.toNat?).any (fun version => validVersion version && toString version == digits)
+  | _ => false
 
 def selectOne (choose : Revision → Bool) (revisions : List Revision) : Option Revision :=
   match revisions.filter choose with

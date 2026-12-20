@@ -31,6 +31,7 @@ def conforms : Nat → Shape → Value → Bool
     match shape, value with
     | .json, _ => true
     | .text, .text _ | .boolean, .boolean _ | .nullValue, .nullValue => true
+    | .atomRevisionRef, .text value => AtomPolicy.validAtomRevisionRef value
     | .u64, .integer n => 0 <= n && n <= 18446744073709551615
     | .i64, .integer n => -9223372036854775808 <= n && n <= 9223372036854775807
     | .range low high, .integer n => Int.ofNat low <= n && n <= Int.ofNat high
@@ -58,6 +59,7 @@ def witness : Nat → Shape → Option Value
   | fuel + 1, shape =>
     match shape with
     | .text => some (.text "value")
+    | .atomRevisionRef => some (.text "AN-S-100@1")
     | .boolean => some (.boolean false)
     | .u64 | .i64 => some (.integer 0)
     | .nullValue | .json => some .nullValue
