@@ -111,6 +111,9 @@ def check_projection_coverage (mode : ProjectionMode) : SqlStatement :=
     "WHEN EXISTS (SELECT 1 FROM temp.main.c217_attempts AS attempt " ++
     "ANTI JOIN temp.main.c217_staged_atoms AS staged ON attempt.path = staged.filepath) " ++
     "THEN error('Atom projection outcome has no staged source') " ++
+    "WHEN EXISTS (SELECT 1 FROM temp.main.c217_attempts AS attempt JOIN atom_processor.mrt_atoms AS published " ++
+    "ON attempt.path = published." ++ path ++ " WHERE attempt.code IS NOT NULL) " ++
+    "THEN error('Rejected Atom still has a published row') " ++
     "WHEN EXISTS (SELECT 1 FROM temp.main.c217_attempts AS attempt WHERE attempt.unchanged AND NOT EXISTS (" ++
     "SELECT 1 FROM temp.main.c217_rows AS projected JOIN atom_processor.mrt_atoms AS published " ++
     "ON published." ++ path ++ " = projected.path " ++

@@ -25,10 +25,11 @@ The Stage 1 Lean suite passed at `ca9b165492d21db8f3824051f217832d841eebb4`. Tar
 ## Evidence
 
 - **C215.** The local Solution checker now rejects a success reply after a failed call and reports effectful graphs without receipt evidence as unverified. The Canon builders retain their typed publication proofs for the exact invocation and candidate. [Local Solution checker](../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/_SPEC/FORMAL_LEAN/policy-library/LocalSolution.lean)
-- **C216.** A fixture with three compiled Specs and no implementation bindings previously produced zero findings. The local verifier now reports a missing binding for each required Endpoint and exits 2. The checked slice records the exact bound Code Units and source hashes. [Local verifier](../../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/verify_local.py)
+- **C216.** A fixture with three compiled Specs and no implementation bindings previously produced zero findings. The local verifier now reports a missing binding for each required Endpoint and exits 2. The checked slice records the exact bound Code Units and source hashes. Its receipt marks implementation behavior unverified. [Local verifier](../../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/verify_local.py)
 - **C218.** The Endpoint verifier checks both authored Solutions against their own Contract request and reply types. Both previously passed with a correctly named `Nat` in the Solution slot. The verifier now rejects that control for each Endpoint. [Endpoint verifier](../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/_SPEC/FORMAL_LEAN/programmatic-beta-endpoints/verify.sh)
-- **C201 happy path.** Separate checks retain newer staging and admit a follow-up, but no single check exercises the running chain followed by one queued build through the same Runtime queue. [Runtime dispatch checks](../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/_SPEC/FORMAL_LEAN/programmatic-beta-endpoints/RuntimeFormalDispatchChecks.lean)
-- **C201 failure follow-up.** A Lean control reproduced a committed Model followed by a Structure error. Architecture stayed queued after Runtime returned to idle, so it could not run. [Runtime dispatch](../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/_SPEC/FORMAL_LEAN/programmatic-beta-endpoints/RuntimeFormalDispatch.lean)
+- **C201 happy path.** The local Lean trace composes the Model, Structure, and Formal Spec owner receipts and admits one follow-up. AN-T-4514 still requires the joined trace with actual Runtime, SQL, and file effects. [Runtime dispatch checks](../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/_SPEC/FORMAL_LEAN/programmatic-beta-endpoints/RuntimeFormalDispatchChecks.lean)
+- **C201 failure follow-up.** The typed dispatch check now clears queued Architecture after a Structure error. The Runtime failure trace remains follow-up evidence. [Runtime dispatch checks](../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/_SPEC/FORMAL_LEAN/programmatic-beta-endpoints/RuntimeFormalDispatchChecks.lean)
+- **C217.** The local foundation verifier replays the generated projection transaction against DuckDB. It checks covered paths, unchanged rows, rejected rows, removals, and retained staging generations. Complete Model-rule parity remains in AN-T-4514. [Foundation verifier](../../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/verify_foundation.py)
 
 ## Resolution criteria
 
@@ -58,7 +59,6 @@ failure scenarios here, outside the Stage 1 acceptance trace.
   reservation through exact removal settlement.
 - C206 and C207. Loss after Tool dispatch and preservation of an unknown
   outcome across the forwarding boundary.
-- C217. Keep the proposed missing-path-outcome safeguard deferred.
 
 These proofs preserve the existing outcome rules. A later invocation
 requires an independent trigger or request.

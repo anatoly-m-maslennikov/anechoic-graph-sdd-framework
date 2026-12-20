@@ -3,6 +3,7 @@ import atom_validation_fixtures
 
 open Anechoic.AtomPublication Anechoic.Model Anechoic.ManifestChecks
 open Anechoic.LocalDatabase (SqlStatement)
+open Anechoic.AnechoicLoad.StageSql (finish_attempt write_versions)
 open Anechoic.Programmatic (StagingReceipt)
 open Lean (Json toJson)
 
@@ -28,6 +29,35 @@ private def compiled_shapes (extended : Bool) : Except String (List CompiledEnti
 private def columns (extended : Bool) : Except String (List Schema.Column) := do
   let (entities, sections) ← compiled_shapes extended
   Schema.columns entities (sections.flatMap ProjectionTemplate.column_headings)
+
+private def statement_json (statement : SqlStatement) : Json :=
+  Json.mkObj [("sql", toJson statement.sql), ("params", toJson statement.parameters)]
+
+private def coverage_plans : Except String Json := do
+  let fields ← columns false
+  let extension ← columns true
+  let (_, templates) ← compiled_shapes false
+  let (_, extended_templates) ← compiled_shapes true
+  let retained : RetainedStage := ⟨"first", "g1", "stage-commit"⟩
+  let captured := fun (path summary : String) =>
+    Json.mkObj [("filepath", toJson path), ("filename", toJson ((path.splitOn "/").getLastD path)),
+      ("header", Json.mkObj []), ("content", Json.mkObj [("Summary", .str summary)])]
+  let capture := finish_attempt retained.attempt_id retained.generation none true ::
+    write_versions retained.attempt_id true (.arr #[captured "atoms/a.md" "Original", captured "atoms/b.md" "Other"])
+  let newer := finish_attempt "second" "g2" (some retained.generation) false ::
+    write_versions "second" false (.arr #[captured "atoms/a.md" "Updated", captured "atoms/c.md" "New"])
+  let preparation := "SELECT 937;"
+  let plan := fun basis mode columns bindings =>
+    (projection_statements columns basis retained mode
+      ⟨basis, retained.commit_id, mode, "projected", ⟨preparation, []⟩, []⟩ bindings).map
+      (fun statements => toJson (statements.map statement_json))
+  let install ← plan "canonical" .install fields templates
+  let reconcile ← plan "canonical" .reconcile fields templates
+  let affected ← plan "canonical" (.affected ["atoms/a.md", "atoms/removed.md"]) fields templates
+  let replace ← plan "extended" .replace_schema extension extended_templates
+  return Json.mkObj [("capture", toJson (capture.map statement_json)), ("newer_capture", toJson (newer.map statement_json)),
+    ("preparation_sql", toJson preparation), ("install", install), ("reconcile", reconcile),
+    ("affected", affected), ("replace", replace)]
 
 private def verified_sql : Except String Json := do
   let canonical_columns ← columns false
@@ -74,7 +104,9 @@ private def verified_sql : Except String Json := do
       rebuilt.any (·.sql == extended) &&
       !(projection_statements canonical_columns "canonical" { retained with commit_id := "other-commit" } delta program).isOk do
     throw "Projection transaction misordered its guard or physical layout changes"
+  let coverage ← coverage_plans
   return Json.mkObj [("canonical_ddl", toJson canonical), ("extended_ddl", toJson extended),
+    ("coverage", coverage),
     ("canonical_int_rows_ddl", toJson (Schema.create_projection_rows canonical_columns)),
     ("extended_int_rows_ddl", toJson (Schema.create_projection_rows extended_columns)),
     ("int_attempts_ddl", toJson create_projection_attempts.sql),

@@ -1,4 +1,4 @@
-"""Run the Beta Structure, Architecture and source checks on a local Project snapshot."""
+"""Run Beta Structure, Architecture and static import and call checks on a local Project snapshot."""
 
 import argparse
 import hashlib
@@ -54,6 +54,10 @@ def verify_local(model_source, snapshot, root, compiler):
             "architecture": _pin(_json(specs)), "snapshot": _pin(_json(snapshot)),
         },
         "structure": structure, "formal_specs": specs, "realization": realization,
+        "implementation_behavior": {
+            "status": "unverified",
+            "reason": "Static import and call checks do not execute the bound code or compare its results and effects.",
+        },
         "structure_warnings": structure_warnings, "spec_warnings": spec_warnings,
     }
 

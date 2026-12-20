@@ -206,6 +206,23 @@ def check_binding_coverage(model, original, root, compiler):
     assert isolated["required_endpoints"] == ["EP11"] and isolated["findings"] == [], isolated
     assert isolated["bound_endpoints"]["EP11"]["sha256"] == provider["sha256"], isolated
 
+    path = root / provider["path"]
+    source = path.read_bytes()
+    changed = source.replace(b"return True", b"return False", 1)
+    assert changed != source
+    try:
+        for code in (source, changed):
+            path.write_bytes(code)
+            binding = {**provider, "sha256": hashlib.sha256(code).hexdigest()}
+            report = verify_local(model, {
+                **original, "bindings": [binding], "required_endpoints": ["EP11"],
+            }, root, compiler)
+            assert report["realization"]["findings"] == [], report
+            assert report["realization"]["bound_endpoints"]["EP11"]["sha256"] == binding["sha256"], report
+            assert report["implementation_behavior"]["status"] == "unverified", report
+    finally:
+        path.write_bytes(source)
+
     duplicate = verify([provider, provider], required_endpoints=["EP11"])
     assert duplicate["bound_endpoints"] == {}, duplicate
     assert any(row["reason"] == "Required Endpoint has multiple source bindings"

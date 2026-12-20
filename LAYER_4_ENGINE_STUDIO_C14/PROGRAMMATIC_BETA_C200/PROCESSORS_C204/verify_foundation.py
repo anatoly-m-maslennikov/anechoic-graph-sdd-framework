@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import os
 import subprocess
 from pathlib import Path
 import sys
@@ -17,6 +18,7 @@ sys.path.insert(0, str(BETA_SPEC / "programmatic-beta-endpoints"))
 from ARCHITECTURE_C215.formal_spec_engine import compile_formal_specs
 from ARCHITECTURE_C215.local_lean_compiler import LocalLeanCompiler
 from formal_spec_fixture import declare_endpoint
+from projection_regression import check_projection
 from source_binding_fixture import source_bindings
 from PROJECT_STRUCTURE_C214.structure_engine import compile_structure
 from stage_one_ddl import definitions
@@ -39,11 +41,14 @@ def identity(source, template, **fields):
 def compare_contracts(database, scratch, lean, model_basis, structure_basis, package=None):
     verifier = BETA_SPEC / "programmatic-beta-endpoints/verify.sh"
     report = scratch / "compiled-contracts.json"
+    projection = scratch / "projection-sql.json"
     command = ["sh", verifier, lean, report]
     if package is not None:
         command.append(package)
-    subprocess.run(command, check=True)
+    env = {**os.environ, "STAGE_ONE_SQL_PROJECTION_RECEIPT": str(projection)}
+    subprocess.run(command, check=True, env=env)
     compiled = json.loads(report.read_text())
+    projection_controls = check_projection(json.loads(projection.read_text()), BETA_SPEC.parents[1])
 
     with duckdb.connect(str(database)) as connection:
         if connection.execute("SELECT basis FROM canon.mrt_model").fetchall() != [(model_basis,)]:
@@ -70,7 +75,8 @@ def compare_contracts(database, scratch, lean, model_basis, structure_basis, pac
         if any(parents.get(row["component_id"]) != row["access_parent"] for row in compiled):
             raise ValueError("The checked parent access limits do not match the published Structure")
 
-        return [{**row, "endpoint_id": endpoints[key]} for key, row in zip(compiled_keys, compiled, strict=True)]
+        compared = [{**row, "endpoint_id": endpoints[key]} for key, row in zip(compiled_keys, compiled, strict=True)]
+        return compared, projection_controls
 
 
 def formal_spec_controls(model, project, components, endpoints, declarations, compiler):
@@ -474,10 +480,10 @@ def verify(model_path, lean=None, package=None):
             assert reader.execute("SELECT id, basis FROM canon.mrt_endpoints ORDER BY id").fetchall() == [
                 (key, structure_hash) for key in sorted(endpoints)
             ]
-        contract_comparison = None
+        contract_comparison = projection_controls = None
         formal_specs = formal_spec_warnings = spec_controls = rebuild_trace = direct_component = None
         if lean is not None:
-            contract_comparison = compare_contracts(
+            contract_comparison, projection_controls = compare_contracts(
                 database, Path(directory), lean, model_hash, structure_hash, package,
             )
             formal_specs, formal_spec_warnings, spec_controls, rebuild_trace, direct_component = publish_formal_specs(
@@ -494,6 +500,7 @@ def verify(model_path, lean=None, package=None):
         "warnings": warnings,
         "warning_controls": warning_controls,
         "contract_comparison": contract_comparison,
+        "projection_controls": projection_controls,
         "formal_specs": formal_specs,
         "direct_component": direct_component,
         "formal_spec_warnings": formal_spec_warnings,
