@@ -44,8 +44,12 @@ inductive LoadWrite where
   | start_attempt (attempt_id : String)
   | fail_attempt (attempt_id : String)
 
+structure Capture where
+  changes : List CapturedChange
+  enumerated_roots : Option (List String) := none
+
 structure LoadPorts where
-  capture : LoaderBatch → Except (CallError Failure) (List CapturedChange)
+  capture : LoaderBatch → Except (CallError Failure) Capture
   writes : WritePort LoadWrite
 
 def access : Api.Access where
@@ -56,7 +60,7 @@ def access : Api.Access where
 def contract (binding : Api.IpcBinding) : Api.IpcContract access where
   binding := binding
   call_scope := .project_runtime_instance
-  caller := .only [.component "Engine Runtime"]
+  caller := .only [.component "Engine Runtime", .component "Source Loaders"]
   input := .call "load_anechoic" LoadRequest
   output := PipelineReply StagingCommit
   typed_errors := PipelineReply.typed_errors StagingCommit
@@ -71,7 +75,8 @@ def admits_load (database : ProjectDatabase) (watcher : WatcherAdmission) (reque
     batch.previousGeneration != some batch.generation && batch.basis.isNone &&
     ((batch.phase == .foreground) == batch.previousGeneration.isNone) &&
     batch.scope == database.scope && batch.scope == watcher.scope && batch.watcher == watcher.id &&
-    batch.coveredPaths.all (withinRoots (watcher.roots .anechoic)) &&
+    (if batch.phase == .foreground then batch.coveredPaths == watcher.roots .anechoic
+      else batch.coveredPaths.all (withinRoots (watcher.roots .anechoic))) &&
     (batch.observedEffects.flatMap ChangeEffect.paths).all (withinRoots batch.coveredPaths)
 
 private def matches_capture (captured : CapturedChange) : Bool :=
@@ -92,8 +97,11 @@ def capture_carriers (ports : LoadPorts) (request : LoadRequest) (trace : String
     PipelineReply (List CapturedChange) :=
   match ports.capture request.batch with
   | .error error => .failure (required_step_error trace error)
-  | .ok changes =>
-    if changes.map (·.change) == request.batch.observedEffects && changes.all matches_capture then .ok changes
+  | .ok captured =>
+    let complete := request.batch.phase != .foreground ||
+      captured.enumerated_roots == some request.batch.coveredPaths
+    if complete && captured.changes.map (·.change) == request.batch.observedEffects &&
+        captured.changes.all matches_capture then .ok captured.changes
     else .failure (.internal_error .invalid_capture trace)
 
 def record_started (ports : LoadPorts) (database : ProjectDatabase) (request : LoadRequest) (trace : String) :

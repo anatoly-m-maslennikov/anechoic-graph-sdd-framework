@@ -31,6 +31,15 @@ structure IdentityModel where
 def Identity.name? (identity : Identity) : Option String :=
   (identity.body.getObjValAs? String "name").toOption
 
+def flow_tag : EndpointFlow → String
+  | .runtime_start_stop => "runtime_start_stop"
+  | .background => "background"
+  | .end_user_request => "end_user_request"
+  | .service => "service"
+
+def Identity.flow? (identity : Identity) : Option String :=
+  (identity.body.getObjValAs? String "flow").toOption
+
 def valid_identity_id (stem identifier : String) : Bool :=
   let suffix := (identifier.drop stem.length).toString
   identifier.startsWith stem && !suffix.isEmpty &&
@@ -43,7 +52,7 @@ private def check_body (model : IdentityModel) (identifier : String) (identity :
   let expected := match identity.kind with
     | .project => ["id", "name", "parameters"]
     | .component => ["id", "name", "parent", "parameters"]
-    | .endpoint => ["id", "name", "owner"]
+    | .endpoint => ["id", "name", "owner", "flow"]
   unless fields.toList.all (fun field => expected.contains field.1) do throw "Unexpected Identity field"
   unless (identity.body.getObjValAs? String "id").toOption == some identifier &&
       valid_identity_id (if identity.kind == .endpoint then "EP" else "C") identifier &&
@@ -53,8 +62,17 @@ private def check_body (model : IdentityModel) (identifier : String) (identity :
     let field := if identity.kind == .component then "parent" else "owner"
     unless identity.parent.isSome && (identity.body.getObjValAs? String field).toOption == identity.parent do
       throw "Identity parent or owner does not match"
+  if identity.kind == .endpoint && (identity.body.getObjVal? "flow").isOk then
+    let flow ← identity.body.getObjValAs? String "flow"
+    unless ([.runtime_start_stop, .background, .end_user_request, .service].map flow_tag).contains flow do
+      throw "Unknown Endpoint flow"
   if identity.kind == .component || (identity.body.getObjVal? "parameters").isOk then
-    model.validate_parameters (← identity.body.getObjVal? "parameters")
+    let parameters ← identity.body.getObjVal? "parameters"
+    if identity.kind == .project && (parameters.getObjVal? "require_endpoint_flow").isOk then
+      let _ ← parameters.getObjValAs? Bool "require_endpoint_flow"
+      model.validate_parameters (Lean.Json.mkObj ((← parameters.getObj?).toList.filter
+        (fun field => field.1 != "require_endpoint_flow")))
+    else model.validate_parameters parameters
 
 structure Candidate where
   private mk ::
@@ -93,6 +111,10 @@ def compile_identities (basis : Basis) (model : IdentityModel) (entries : List (
   let checked := entries.map (check_identity model)
   let projects := checked.filter (fun entry => entry.checked.toOption.any (·.kind == .project))
   let project_ids := projects.map (·.id)
+  let requires_flow := projects.any fun entry =>
+    entry.checked.toOption.any fun identity =>
+      (identity.body.getObjVal? "parameters" >>= fun parameters =>
+        parameters.getObjValAs? Bool "require_endpoint_flow").toOption == some true
   let components := checked.filter fun entry =>
     entry.checked.toOption.any (·.kind == .component) && !project_ids.contains entry.id
   let parents := projects ++ components
@@ -107,7 +129,9 @@ def compile_identities (basis : Basis) (model : IdentityModel) (entries : List (
           existing.checked.toOption.any fun prior => identity.kind == .endpoint && prior.kind == .endpoint &&
             identity.parent == prior.parent && identity.name? == prior.name?))
       let parent_kind := identity.parent.bind (checked_kind parents)
-      if duplicate then
+      if identity.kind == .endpoint && requires_flow && identity.flow?.isNone then
+        rejected := rejected ++ [⟨entry.id, entry.source, "Endpoint flow required by Project settings"⟩]
+      else if duplicate then
         rejected := rejected ++ [⟨entry.id, entry.source, "Repeated Identity ID or Endpoint name"⟩]
       else if identity.kind != .project &&
           (!(parent_kind == some .project || parent_kind == some .component) ||

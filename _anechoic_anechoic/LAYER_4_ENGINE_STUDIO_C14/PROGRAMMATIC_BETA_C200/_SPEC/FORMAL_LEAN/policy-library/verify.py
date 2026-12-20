@@ -117,6 +117,27 @@ def authored_endpoint_records(*, active_only=False):
     rows = []
     marked = []
     ids = set()
+    for entry, atom in registered_components():
+        if active_only and status(atom) != "active":
+            continue
+        identity = lean_section(atom, "Formal Identity")
+        if "def direct_endpoints :" not in identity:
+            continue
+        declaration = re.search(
+            r'^def direct_endpoints : List \(String × EndpointIdentity\) :=\s*\[(.+?)\]', identity, re.M | re.S)
+        if declaration is None:
+            raise ValueError(f"{atom}: expected direct Endpoint identities")
+        members = re.findall(r'\("(EP[0-9]+)", (⟨[^⟩]+⟩)\)', declaration[1])
+        if not members or re.sub(r'\("(EP[0-9]+)", (⟨[^⟩]+⟩)\)|[\s,]', "", declaration[1]):
+            raise ValueError(f"{atom}: invalid direct Endpoint identity")
+        for endpoint_id, endpoint in members:
+            if endpoint_id in ids:
+                raise ValueError(f"{atom}: repeated {endpoint_id}")
+            ids.add(endpoint_id)
+            label = json.dumps(f"{atom.relative_to(studio).as_posix()}#{endpoint_id}", ensure_ascii=False)
+            rows.append(f"  ⟨{label}, {json.dumps(entry['component_id'])}, ({endpoint})⟩")
+        if ENDPOINT_MARKER.search(atom.read_text()):
+            marked.append(str(atom))
     for atom in beta_atoms():
         if not package_carrier(atom):
             continue
@@ -148,7 +169,7 @@ def authored_endpoint_checks():
         f"def authoredEndpoints : List AuthoredEndpointManifest := [\n{records}]\n"
         "#eval do\n"
         f"  match checkAuthoredEndpointManifests authoredEndpoints {complete} with\n"
-        "  | .ok () => IO.println s!\"PASS {authoredEndpoints.length} Endpoint and Seed identities in Declared Packages\"\n"
+        "  | .ok () => IO.println s!\"PASS {authoredEndpoints.length} Endpoint and Seed identities in selected Declarations\"\n"
         "  | .error diagnostic => throw (IO.userError diagnostic)\n"
     )
     return checks, "".join(path + "\n" for path in marked)

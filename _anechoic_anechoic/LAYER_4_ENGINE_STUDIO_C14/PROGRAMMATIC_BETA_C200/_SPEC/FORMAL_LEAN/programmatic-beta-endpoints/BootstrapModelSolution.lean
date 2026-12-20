@@ -82,13 +82,14 @@ structure StartupBasis where
   private mk ::
   scope : RuntimeScope
   schema_commit : CommitReceipt
+  reader : Connection .ro
   model_pin : String
   structure_basis : Option CommittedStructureBasis
 
 def ensure_project_basis (database : ProjectDatabase) (reader : Connection .ro) (schema : InstalledSchema)
     (trace : String) (read : ReadStartupBasis) (publish_bootstrap : Unit → PipelineReply BootstrapCommit) :
     PipelineReply StartupBasis :=
-  let basis := fun pin structure_basis => StartupBasis.mk database.scope schema.database_commit pin structure_basis
+  let basis := fun pin structure_basis => StartupBasis.mk database.scope schema.database_commit reader pin structure_basis
   if !reader.matches database.writer.database database.writer.server_instance ||
       reader.connection_id == database.writer.connection_id || schema.request.scope != database.scope ||
       schema.database_commit.connection != database.writer then

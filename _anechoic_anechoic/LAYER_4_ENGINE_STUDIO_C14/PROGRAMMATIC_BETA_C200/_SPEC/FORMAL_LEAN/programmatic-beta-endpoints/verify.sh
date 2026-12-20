@@ -56,7 +56,12 @@ for m in $modules ForegroundTransactions AnechoicStageSql AnechoicLoadSolution P
 done
 
 "$lean" --root="$scratch" -DwarningAsError=true "$scratch/contract-check/authored_endpoints.lean"
-cp "$scratch/contract-check/ActiveEndpointSources.lean" "$scratch/ActiveEndpointSources.lean"
+{
+    cat "$scratch/contract-check/ActiveEndpointSources.lean"
+    printf '%s\n' 'open Anechoic.Programmatic Anechoic.Programmatic.Endpoint' \
+        '#guard activeEndpoints.length == 37 && activeEndpoints.all isAdmittedEndpoint' \
+        '#guard (activeComponentInventory .sourceLoaders).direct.map (·.declaration.name) == ["start_loaders", "stop_loaders"]'
+} > "$scratch/ActiveEndpointSources.lean"
 "$lean" --root="$scratch" -DwarningAsError=true -o "$scratch/ActiveEndpointSources.olean" "$scratch/ActiveEndpointSources.lean"
 "$lean" -DwarningAsError=true -o "$scratch/AtomLifecycleModelRules.olean" AtomLifecycleModelRules.lean
 set -- "$@" AtomLifecycleModelRules.lean
@@ -114,28 +119,6 @@ extract_lean_section "$c201_manifest" '## Formal Solution' "$scratch/c201_soluti
 "$lean" --root="$scratch" -o "$scratch/c201_solution.olean" "$scratch/c201_solution.lean"
 set -- "$@" "$scratch/c201_contract.lean" "$scratch/c201_solution.lean"
 
-if [ "${ANECHOIC_BETA_INCLUDE_DRAFTS:-0}" = 1 ]; then
-    loader_manifest="$project/01_draft/AN-S-5310@3-draft-SWE-COMPONENT_DECLARATION--declare-source-loaders.md"
-    extract_lean_section "$loader_manifest" '## Formal Identity' "$scratch/source_loader_identity.lean"
-    extract_lean_section "$loader_manifest" '## Formal Access' "$scratch/source_loader_access.lean"
-    extract_lean_section "$loader_manifest" '## Formal Contract' "$scratch/source_loader_contract.lean"
-    extract_lean_section "$loader_manifest" '## Formal Solution' "$scratch/source_loader_startup.lean"
-    {
-        printf '%s\n' 'import SolutionEntry' 'import RuntimeChecks'
-        awk '/^import /' "$scratch/source_loader_identity.lean" "$scratch/source_loader_startup.lean"
-        awk '!/^import /' "$scratch/source_loader_identity.lean"
-        printf '%s\n' 'namespace Contract'
-        cat "$scratch/source_loader_access.lean" "$scratch/source_loader_contract.lean"
-        printf '%s\n' 'end Contract'
-        awk '!/^import /' "$scratch/source_loader_startup.lean"
-        cat SourceLoaderStartupChecks.lean
-        printf '%s\n' 'run_cmd FormalSpec.check_endpoint_solutions (some (direct_endpoints.map fun endpoint => endpoint.2.name))'
-    } > "$scratch/checked_source_loader_startup.lean"
-    check_component_imports "$scratch/source_loader_startup.lean"
-    "$lean" --root="$scratch" -DwarningAsError=true "$scratch/checked_source_loader_startup.lean"
-    set -- "$@" "$scratch/checked_source_loader_startup.lean"
-    printf '%s\n' 'PASS C203 Draft loader lifecycle Solution'
-fi
 
 emit_entry_contract() {
         if [ "$1" = entryContract ]; then
@@ -330,6 +313,29 @@ extract_lean_section "$c217_entry" '## Solution' "$scratch/projection_solution.l
 set -- "$@" "$scratch/c211_load.lean" "$scratch/c217_projection.lean" \
     "$scratch/ForegroundPipelineFixtures.lean" "$scratch/foreground_pipeline.lean"
 printf '%s\n' 'PASS typed C211 staging and C217 projection through the same database'
+
+loader_manifest="$(beta_atom AN-S-5310)"
+extract_lean_section "$loader_manifest" '## Formal Identity' "$scratch/source_loader_identity.lean"
+extract_lean_section "$loader_manifest" '## Formal Access' "$scratch/source_loader_access.lean"
+extract_lean_section "$loader_manifest" '## Formal Contract' "$scratch/source_loader_contract.lean"
+extract_lean_section "$loader_manifest" '## Formal Solution' "$scratch/source_loader_startup.lean"
+{
+    printf '%s\n' 'import SolutionEntry' 'import RuntimeChecks' 'import RuntimeWatcher' 'import ForegroundPipelineFixtures'
+    awk '/^import /' "$scratch/source_loader_identity.lean" "$scratch/source_loader_startup.lean"
+    awk '!/^import /' "$scratch/source_loader_identity.lean"
+    printf '%s\n' 'namespace Contract'
+    cat "$scratch/source_loader_access.lean" "$scratch/source_loader_contract.lean"
+    printf '%s\n' 'end Contract'
+    awk '!/^import /' "$scratch/source_loader_startup.lean"
+    cat SourceLoaderStartupChecks.lean
+    printf '%s\n' 'run_cmd FormalSpec.check_endpoint_solutions (some (direct_endpoints.map fun endpoint => endpoint.2.name))'
+} > "$scratch/checked_source_loader_startup.lean"
+check_component_imports "$scratch/source_loader_startup.lean"
+"$lean" --root="$scratch" -DwarningAsError=true "$scratch/checked_source_loader_startup.lean"
+set -- "$@" "$scratch/checked_source_loader_startup.lean"
+printf '%s\n' "$loader_manifest" >> "$checked_endpoint_paths"
+printf '%s\n' 'PASS C203 Active loader lifecycle Solution'
+
 set -- "$@" ProjectionSqlFixture.lean
 "$lean" -DwarningAsError=true --run ProjectionSqlFixture.lean > "${STAGE_ONE_SQL_PROJECTION_RECEIPT:-/dev/null}"
 printf '%s\n' 'PASS typed SQL Atom publication, basis guards, and layout plans'
@@ -478,17 +484,19 @@ check_entry_manifest "$runtime_dispatch" \
 } > "$scratch/runtime_dispatch_checks.lean"
 "$lean" --root="$scratch" -DwarningAsError=true "$scratch/runtime_dispatch_checks.lean"
 set -- "$@" "$scratch/c201_dispatch_processor.lean" "$scratch/runtime_dispatch_checks.lean"
-runtime_reload="$(beta_atom AN-S-5336)"
-check_entry_manifest "$runtime_reload" \
-    c201_reload_project_manifest foreground_endpoint engineRuntime reload_project_manifest Anechoic.Programmatic.RuntimeManifestReload.solution_type
-{
-    printf '%s\n' 'import SolutionEntry' 'import C201' 'import RuntimeChecks' \
-        'open FormalSpec Anechoic.Programmatic Anechoic.Programmatic.RuntimeManifestReload'
-    extract_lean_section "$runtime_reload" '## Solution' "$scratch/runtime_reload_solution.lean"
-    cat "$scratch/runtime_reload_solution.lean" RuntimeManifestReloadChecks.lean
-} > "$scratch/runtime_reload_checks.lean"
-"$lean" --root="$scratch" -DwarningAsError=true "$scratch/runtime_reload_checks.lean"
-set -- "$@" "$scratch/c201_reload_project_manifest.lean" "$scratch/runtime_reload_checks.lean"
+if [ "${ANECHOIC_BETA_INCLUDE_DRAFTS:-0}" = 1 ]; then
+    runtime_reload="$(beta_atom AN-S-5336)"
+    check_entry_manifest "$runtime_reload" \
+        c201_reload_project_manifest foreground_endpoint engineRuntime reload_project_manifest Anechoic.Programmatic.RuntimeManifestReload.solution_type
+    {
+        printf '%s\n' 'import SolutionEntry' 'import C201' 'import RuntimeChecks' \
+            'open FormalSpec Anechoic.Programmatic Anechoic.Programmatic.RuntimeManifestReload'
+        extract_lean_section "$runtime_reload" '## Solution' "$scratch/runtime_reload_solution.lean"
+        cat "$scratch/runtime_reload_solution.lean" RuntimeManifestReloadChecks.lean
+    } > "$scratch/runtime_reload_checks.lean"
+    "$lean" --root="$scratch" -DwarningAsError=true "$scratch/runtime_reload_checks.lean"
+    set -- "$@" "$scratch/c201_reload_project_manifest.lean" "$scratch/runtime_reload_checks.lean"
+fi
 printf '%s\n' 'PASS Runtime ownership, startup, and formal trigger discovery and dispatch'
 set -- "$@" "$scratch/c201_project_readiness.lean"
 printf '%s\n' 'PASS typed bootstrap publication, watcher admission, and Project readiness'
@@ -501,6 +509,22 @@ check_entry_manifest "$(beta_atom AN-S-5360)" c214_endpoint canon_builder projec
 check_entry_manifest "$(beta_atom AN-S-5361)" c215_endpoint canon_builder architecture publishToBeGraph FormalSpecBuilder FormalSpecBuilderChecks
 set -- "$@" "$scratch/c214_endpoint.lean" "$scratch/c214_endpoint_checks.lean" \
     "$scratch/c215_endpoint.lean" "$scratch/c215_endpoint_checks.lean"
+{
+    printf '%s\n' 'import CanonStageFixtures' 'import RuntimeChecks' 'import CanonModelEndpoint' \
+        'import ModelEngineFixtures' 'import AtomProjection' 'import RuntimeFormalDispatch' 'import RuntimeHashDiscovery' \
+        'open FormalSpec.Api CanonBuilder' \
+        'namespace Stage1StructureSolution' 'open StructureBuilder'
+    extract_lean_section "$(beta_atom AN-S-5360)" '## Formal Solution' "$scratch/structure_owner_solution.lean"
+    cat "$scratch/structure_owner_solution.lean"
+    printf '%s\n' 'end Stage1StructureSolution' 'namespace Stage1ArchitectureSolution' 'open FormalSpecBuilder'
+    extract_lean_section "$(beta_atom AN-S-5361)" '## Formal Solution' "$scratch/architecture_owner_solution.lean"
+    cat "$scratch/architecture_owner_solution.lean"
+    printf '%s\n' 'end Stage1ArchitectureSolution'
+    cat CanonOwnerHandoffChecks.lean
+} > "$scratch/checked_canon_owner_handoff.lean"
+"$lean" --root="$scratch" -DwarningAsError=true "$scratch/checked_canon_owner_handoff.lean"
+set -- "$@" "$scratch/checked_canon_owner_handoff.lean"
+printf '%s\n' 'PASS Structure and Formal Spec owner receipts advance the same Canon chain'
 "$lean" -DwarningAsError=true -o "$scratch/RealizationConformance.olean" RealizationConformance.lean
 "$lean" -DwarningAsError=true RealizationConformanceChecks.lean
 python3 "$repo/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/source_binding_fixture.py" --lean > "$scratch/real_code_bindings.lean"
@@ -612,6 +636,7 @@ set -- "$@" "$scratch/stage1_backend_checks.lean"
 printf '%s\n' 'PASS typed C206 and C207 Stage 1 lifecycle routes and peer calls'
 
 while IFS= read -r atom; do
+    [ "$atom" != "$loader_manifest" ] || continue
     name=$(basename "$atom" .md)
     extract_lean_section "$atom" '## Component Contract' "$scratch/$name.lean"
     "$lean" --root="$scratch" -DwarningAsError=true "$scratch/$name.lean"

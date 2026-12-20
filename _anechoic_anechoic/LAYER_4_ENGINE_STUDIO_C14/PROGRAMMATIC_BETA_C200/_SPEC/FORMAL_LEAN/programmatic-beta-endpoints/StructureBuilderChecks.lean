@@ -30,13 +30,16 @@ example (binding : IpcBinding) (invocation : Invocation StructureBuilder.Basis) 
       result.execution.confirmed_effects ==
           [.db "canon.ops_canon_attempts" .rw] ++ publication_effects StructureBuilder.access ++
           [.db "canon.ops_canon_compile_issues" .rw] &&
-        result.terminal.any (·.outcome == .committed)
+        result.terminal.any (·.outcome == .committed) &&
+        result.runtime_commit.any (fun receipt =>
+          receipt.publisher == .projectStructure && receipt.model == some "model" &&
+          receipt.output == "published-pin" && receipt.anechoicGeneration == "source")
 
 #guard
   let draft := _root_.compileStructure structure_invocation
   structure_candidate.toOption.any fun candidate =>
     (run_builder draft candidate (some (.internal_error .publish_failed "trace"))).any fun result =>
-      result.execution.reply.errors.length == 1 &&
+      result.execution.reply.errors.length == 1 && result.runtime_commit.isNone &&
       result.terminal.any (·.outcome == .failed "publish_failed") &&
       !(result.execution.confirmed_effects.contains (.db "canon.mrt_project" .rw))
 
@@ -72,3 +75,19 @@ example (binding : IpcBinding) (invocation : Invocation StructureBuilder.Basis) 
   valid.toOption.any (fun c => c.identities.rows.any (·.1 == id)) &&
     invalid.toOption.any (fun c => c.identities.rejected.any (·.id == id) &&
       !c.identities.rows.any (·.1 == id))
+
+#guard
+  let endpoint (id : String) (flow : Lean.Json) : Declaration StructureBuilder.Identity :=
+    ⟨id, id ++ ".md", [], .ok ⟨.endpoint, some "C214", some "C214", Lean.Json.mkObj
+      [("id", .str id), ("name", .str id), ("owner", .str "C214"), ("flow", flow)]⟩⟩
+  let rows := roster ++ [endpoint "EP50" (.str "background"), endpoint "EP51" (.str "unknown"),
+    endpoint "EP52" (.num ⟨1, 0⟩)]
+  (StructureBuilder.compile_identities structure_invocation.basis identity_model rows []).toOption.any fun built =>
+    built.identities.rows.any (fun row => row.1 == "EP50" && row.2.flow? == some "background") &&
+    ["EP51", "EP52"].all (fun id => built.identities.rejected.any (·.id == id))
+
+#guard
+  let wrong_writer : Anechoic.LocalDatabase.Connection .rw := ⟨⟨"/project/other.duckdb"⟩, "db-server", "writer"⟩
+  structure_candidate.toOption.any fun candidate =>
+    (run_builder (_root_.compileStructure structure_invocation) candidate (writer := some wrong_writer)).any fun build =>
+      build.runtime_commit.isNone && build.execution.reply.errors.any is_unknown_commit

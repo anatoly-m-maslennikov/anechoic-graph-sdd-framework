@@ -54,7 +54,7 @@ private def ready_state : RuntimeState := (run shipped startupInput {} bootstrap
   | .ok [] => true
   | _ => false
 
-private def queues_only_on_section_changes (part : Section) : Bool :=
+private def queues_only_on_section_changes (part : Section) (builder : FormalKind) : Bool :=
   let body := row "AN-S-123" .solution "same-body"
   let before := row "AN-S-123" part "before"
   let after := row "AN-S-123" part "after"
@@ -62,10 +62,10 @@ private def queues_only_on_section_changes (part : Section) : Bool :=
     (_root_.find_pending_formal_work ready_state
       (read_fixture { hash_snapshot with current := body :: live, last_handled := body :: prior })
       "trace" runtimeScope).toOption.map (·.map (·.kind))
-  run [before] [] == some [.architecture] &&
-    run [after] [before] == some [.architecture] &&
-    run [] [after] == some [.architecture] &&
+  run [before] [] == some [builder] &&
+    run [after] [before] == some [builder] &&
+    run [] [after] == some [builder] &&
     run [{ after with atomVersion := 2 }] [after] == some []
 
-#guard queues_only_on_section_changes .formalEndpoints
-#guard queues_only_on_section_changes .access
+#guard queues_only_on_section_changes .formalEndpoints .structureIdentity
+#guard queues_only_on_section_changes .access .architecture

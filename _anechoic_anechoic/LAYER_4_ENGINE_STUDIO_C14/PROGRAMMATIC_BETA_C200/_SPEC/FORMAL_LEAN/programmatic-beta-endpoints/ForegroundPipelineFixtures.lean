@@ -34,9 +34,9 @@ def fixture_atom : StagedAtom :=
   ⟨"one.md", "atoms/one.md", header, .mkObj [("Summary", .str "First Spec")]⟩
 
 def fixture_ports : LoadPorts where
-  capture := fun _ => .ok [
+  capture := fun batch => .ok ⟨[
     ⟨.created "atoms/one.md", .parsed fixture_atom⟩,
-    ⟨.changed "atoms/broken.md", .malformed ⟨"broken.md", "atoms/broken.md", "malformed", "Invalid carrier framing"⟩⟩]
+    ⟨.changed "atoms/broken.md", .malformed ⟨"broken.md", "atoms/broken.md", "malformed", "Invalid carrier framing"⟩⟩], some batch.coveredPaths⟩
   writes := ⟨prepare_fixture, commit_fixture⟩
 
 def fixture_entities : List Anechoic.Model.CompiledEntity :=
@@ -62,7 +62,9 @@ def fixture_runtime : RuntimeState :=
   let boot : BootInput := ⟨fixture_database.scope, "framework", "settings", fixture_projection.manifest,
     fixture_projection.model, ["atoms"], [], ⟨"project-db", "store"⟩, "open", .existing, []⟩
   { stage := .anechoicRunning, config := some boot, bootstrapManifest := some boot.manifest,
-    watcher := some fixture_watcher }
+    watcher := some fixture_watcher,
+    startupWriter := some ⟨fixture_database.writer.database.path, fixture_database.writer.server_instance,
+      fixture_database.writer.connection_id⟩ }
 
 def fixture_issues : LoaderIssueTable :=
   ⟨fixture_database.scope, ⟨"anechoic_loader.stg_ops_ingestion_issues_atoms", .anechoicParseIssues, false⟩⟩

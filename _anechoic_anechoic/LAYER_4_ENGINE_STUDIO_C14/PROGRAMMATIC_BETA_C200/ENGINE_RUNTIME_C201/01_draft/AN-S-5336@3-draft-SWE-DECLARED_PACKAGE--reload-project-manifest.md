@@ -8,8 +8,8 @@ context:
   template: declared_package
   viewpoint: SWE
 state:
-  status: active
-  version: 2
+  status: draft
+  version: 3
   updated_at: '2026-12-19T11:44:07Z'
 ---
 

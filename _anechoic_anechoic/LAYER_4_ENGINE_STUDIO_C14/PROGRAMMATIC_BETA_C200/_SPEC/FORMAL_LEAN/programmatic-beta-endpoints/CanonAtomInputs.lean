@@ -34,7 +34,8 @@ def model : SqlStatement :=
      body_section "Formal Declaration" "formal_manifest"]
 
 def structure_input : SqlStatement :=
-  query [specification_atom_role] [body_section "Formal Identity" "formal_identity"]
+  query [specification_atom_role]
+    [body_section "Formal Identity" "formal_identity", body_section "Formal Endpoints" "formal_endpoints"]
 
 def architecture : SqlStatement :=
   query [specification_atom_role]

@@ -35,9 +35,10 @@ def defaultSectionOwner (kind : ManifestKind) (part : Section) : Option Componen
   match kind, part with
   | .model, .formalClaim => some .projectModel
   | .project, .identity | .component, .identity | .endpoint, .identity => some .projectStructure
+  | .component, .formalEndpoints | .solution, .formalEndpoints => some .projectStructure
   | .component, .access | .project, .access | .endpoint, .access => some .architecture
   | .component, .contract | .project, .contract | .endpoint, .contract
-  | .endpoint, .solution | .solution, .solution | .solution, .formalEndpoints => some .architecture
+  | .endpoint, .solution | .solution, .solution => some .architecture
   | _, _ => none
 
 /-- The Processor-owned SQL view supplies each staged typed section and the SQL hash and clock. -/

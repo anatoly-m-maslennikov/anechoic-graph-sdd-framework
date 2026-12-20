@@ -19,7 +19,7 @@
       "layer": 1,
       "folder": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/ENGINE_RUNTIME_C201",
       "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/_SWE/AN-S-5308-SWE-COMPONENT_MANIFEST--declare-engine-runtime.md",
-      "ref": "AN-S-5308@2"
+      "ref": "AN-S-5308@3"
     },
     {
       "key": "dbServer",
@@ -38,8 +38,8 @@
       "parent": "C200",
       "layer": 2,
       "folder": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/SOURCE_LOADERS_C203",
-      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/_SWE/AN-S-5310-SWE-COMPONENT_MANIFEST--declare-source-loaders.md",
-      "ref": "AN-S-5310@2"
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/_SWE/AN-S-5310-SWE-COMPONENT_DECLARATION--declare-source-loaders.md",
+      "ref": "AN-S-5310@3"
     },
     {
       "key": "processors",

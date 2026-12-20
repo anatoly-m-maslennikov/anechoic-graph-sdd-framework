@@ -19,6 +19,7 @@ structure ReviewedContract where
   contract : ContractEntry
   formal_contract : String
   formal_solution : Option String := none
+  flow : Option EndpointFlow := none
 
 structure PublishedSpec where
   source : String
@@ -60,6 +61,7 @@ private def verify_identity (structure_rows : StructureBuilder.Candidate)
     | throw "No published Endpoint for this Spec"
   unless endpoint.kind == .endpoint && endpoint.name? == some spec.contract.ref.name &&
       endpoint.parent == some spec.contract.ref.owner &&
+      endpoint.flow? == spec.flow.map StructureBuilder.flow_tag &&
       (structure_rows.sources.find? (·.1 == entry.id)).map Prod.snd == some entry.source do
     throw "Contract does not match the published Endpoint"
   return endpoint

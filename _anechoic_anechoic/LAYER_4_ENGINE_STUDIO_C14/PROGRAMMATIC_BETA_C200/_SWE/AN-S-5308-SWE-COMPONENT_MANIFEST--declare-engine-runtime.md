@@ -9,8 +9,11 @@ context:
   viewpoint: SWE
 state:
   status: active
-  version: 2
-  updated_at: '2026-12-19T11:44:07Z'
+  version: 3
+  updated_at: '2026-12-20T20:42:57Z'
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-5308@2
 ---
 
 ## Summary
@@ -82,10 +85,11 @@ import C204
 import ServingOwnership
 import C211
 import C217
-import RuntimeProjectAdmission
+import C201
 
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
-open Anechoic.Foreground (PipelineReply ProjectDatabase)
+open Anechoic.Foreground (PipelineReply ProjectDatabase startup_writer)
+open Anechoic.Programmatic.RuntimeStart (OpenedProjectConnections)
 open Anechoic.Programmatic.RuntimeEndpoint (StartLoadersRequest)
 open Anechoic.Programmatic.RuntimeProjectAdmission (ConfiguredProject)
 open Anechoic.SchemaInstallation (PrepareRequest InstalledSchema)
@@ -119,7 +123,7 @@ inductive c201_startup_step where
 
 def db_adapter_calls : List Contract := [provision_database, open_read, read_sql, open_write, write_sql]
 def file_adapter_calls : List Contract := [open_file_read, read_file, find_files]
-def loader_calls : List Contract := [load_anechoic]
+def loader_calls : List Contract := [start_loaders, stop_loaders, load_anechoic]
 def builder_calls : List Contract :=
   [build_model, endpointContract compileStructure, endpointContract publishToBeGraph]
 
@@ -163,22 +167,24 @@ def run_startup_steps (steps : List c201_startup_step)
   steps.forM perform
 
 def start_watcher_after_basis (registry : ServingRegistry) (installed : InstalledFramework) (project : ConfiguredProject)
-    (state : RuntimeState) (database : ProjectDatabase) (schema_request : PrepareRequest)
+    (state : RuntimeState) (connections : OpenedProjectConnections) (database : ProjectDatabase) (schema_request : PrepareRequest)
     (schema_reply : PipelineReply InstalledSchema) (basis_reply : PipelineReply StartupBasis)
     (watcher_id : String) : Option RuntimeState := do
   let boot := project.boot
   let schema ← schema_reply.result.toOption
   let basis ← basis_reply.result.toOption
-  if !project.loader_request.valid || !validBoot installed boot || state.stage != .databaseOpen || state.config != some boot || !state.databaseOpening.any (verifiesOpening boot.openingCall) ||
+  if !project.loader_request.valid || !validBoot installed boot || state.stage != .databaseOpen || state.config != some boot || !connections.matches project state database ||
     database.scope != boot.scope || schema_request.scope != boot.scope ||
     schema.request != schema_request || schema_request.schema_version != installed.schemaVersion ||
     !acceptsStageOneSchema schema.objects || schema.database_commit.connection != database.writer ||
-    basis.scope != boot.scope || basis.schema_commit.connection != schema.database_commit.connection ||
+    basis.scope != boot.scope || basis.reader != connections.reader ||
+    basis.schema_commit.connection != schema.database_commit.connection ||
     basis.schema_commit.transaction_id != schema.database_commit.transaction_id ||
     basis.schema_commit.commit_id != schema.database_commit.commit_id then none
   else
     let ready := { state with
       stage := .schemaReady
+      startupWriter := some (startup_writer database.writer)
       startupModel := some basis.model_pin
       startupStructure := basis.structure_basis }
     startOwnedWatcher registry installed boot ready watcher_id
@@ -193,14 +199,26 @@ def settle_project_foreground_staging (state : RuntimeState) (batch : LoaderBatc
   if batch.phase != .foreground then none
   else
     let committed ← response.result.toOption
+    if state.startupWriter != some (startup_writer committed.database_commit.connection) then none else
     let staged_state ← settleAnechoicLoad state batch assigned committed.batch_commit
     some ⟨staged_state, committed⟩
+
+def start_project_loaders (admission : RuntimeProjectAdmission.ProjectAdmission) (state : RuntimeState)
+    (batch : LoaderBatch) (assigned : LoaderIssueTable)
+    (start_source_loaders : StartLoadersRequest → RuntimeEndpoint.Reply StagingCommit)
+    (trace : String) : RuntimeEndpoint.Reply c201_committed_foreground := do
+  let committed ← start_source_loaders admission.project.loader_request
+  let scope := admission.project.boot.scope
+  match settle_project_foreground_staging state batch assigned (.ok committed) with
+  | some foreground => pure foreground
+  | none => throw (.internal_error (.loader_start_outcome_unknown scope) trace)
 
 def record_project_ready_from_atom_commit (state : RuntimeState) (foreground : c201_committed_foreground)
     (request : AtomProjectionRequest) (response : PipelineReply ProjectionCommit) :
     Option RuntimeState := do
   let committed ← response.result.toOption
-  if committed.database_commit.connection != foreground.staged.database_commit.connection ||
+  if state.startupWriter != some (startup_writer committed.database_commit.connection) ||
+      committed.database_commit.connection != foreground.staged.database_commit.connection ||
       committed.objects != atomPublicationCatalog then none
   else
     let ready ← foregroundPublication foreground.dispatch_state foreground.staged.batch_commit.receipt

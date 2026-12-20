@@ -8,8 +8,8 @@ context:
   template: table_ddl
   viewpoint: SWE
 state:
-  status: active
-  version: 1
+  status: draft
+  version: 2
   updated_at: '2026-12-19T11:44:07Z'
 ---
 ## Summary

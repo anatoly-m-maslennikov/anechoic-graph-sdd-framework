@@ -51,7 +51,9 @@ def forward_catalog (target : McpBackendTarget) (context : McpContext) (exchange
     let unavailable : GatewayReply (List FormalToolDescriptor) :=
       .error (.internal_error .catalog_unavailable trace)
     (read target.catalog_request).deliver
-      (fun receipt => (receipt.accept context exchange_id).map (·.map Prod.snd)) unavailable unavailable
+      (fun receipt => (receipt.accept context exchange_id).map fun reply => do
+        let (_, tools) ← reply
+        if complete_lifecycle_catalog tools then .ok tools else unavailable) unavailable unavailable
 
 def forward_invocation (target : McpBackendTarget) (request : McpRequest) (exchange_id trace : String)
     (send : InvokeRequest → BackendObservation InvocationReply) : InvocationReply :=

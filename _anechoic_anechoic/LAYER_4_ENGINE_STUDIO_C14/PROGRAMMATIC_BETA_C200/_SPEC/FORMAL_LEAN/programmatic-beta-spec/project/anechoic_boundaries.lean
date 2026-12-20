@@ -5,7 +5,7 @@ namespace Anechoic.Programmatic
 inductive Work where
   | admitProject | superviseRuntime | sharedWatcher | ownQueues | hotReloadManifest
   | createDatabase | openDatabase | executeSql | dbServerHealth
-  | stageAnechoic | stageImplementation
+  | manageSourceLoaders | stageAnechoic | stageImplementation
   | setupSchema | manageRetention | publishProjectManifest | hashFormalSections
   | compileModelAndTemplates | compileStructure | publishToBeGraph
   | publishAsIsGraph | checkSpecBindings | publishAtomsAndRelations | publishAudits
@@ -18,6 +18,7 @@ inductive Work where
 def owner : Work → Component
   | .admitProject | .superviseRuntime | .sharedWatcher | .ownQueues | .hotReloadManifest => .engineRuntime
   | .createDatabase | .openDatabase | .executeSql | .dbServerHealth => .dbServer
+  | .manageSourceLoaders => .sourceLoaders
   | .stageAnechoic => .anechoicLoader
   | .stageImplementation => .implementationLoader
   | .setupSchema | .manageRetention | .publishProjectManifest | .hashFormalSections => .processors

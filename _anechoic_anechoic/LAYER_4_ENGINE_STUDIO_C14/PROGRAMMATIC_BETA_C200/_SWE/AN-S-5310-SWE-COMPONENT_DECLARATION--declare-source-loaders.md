@@ -8,9 +8,12 @@ context:
   template: component_declaration
   viewpoint: SWE
 state:
-  status: draft
+  status: active
   version: 3
-  updated_at: '2026-12-19T16:35:43Z'
+  updated_at: '2026-12-20T20:24:50Z'
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-5310@2
 ---
 
 ## Summary
@@ -25,11 +28,9 @@ Keep staging current with changes to the Project's source files.
 
 ```lean
 import BetaComponentIdentity
-import RuntimeEndpoint
 
-open Anechoic.Programmatic FormalSpec FormalSpec.Api
+open Anechoic.Programmatic
 open Anechoic.Programmatic.Endpoint (EndpointIdentity)
-open Anechoic.Programmatic.RuntimeEndpoint (StartLoadersRequest StopLoadersRequest)
 
 def componentIdentity : AuthoredComponentIdentity where
   component_id := "C203"
@@ -46,7 +47,13 @@ def direct_endpoints : List (String × EndpointIdentity) :=
 ## Formal Access
 
 ```lean
-def access : Api.Access := {}
+open FormalSpec FormalSpec.Api
+open Anechoic.Programmatic.RuntimeEndpoint (StartLoadersRequest StopLoadersRequest)
+open Anechoic.AnechoicLoad (LoadRequest StagingCommit)
+open Anechoic.Foreground (PipelineReply)
+
+def access : Api.Access where
+  calls := [⟨"C211", "load_anechoic"⟩]
 ```
 
 ## Formal Contract
@@ -57,8 +64,10 @@ def start_loaders (binding : IpcBinding) : RuntimeEndpoint.Contract access where
   call_scope := .project_runtime_instance
   caller := .only [.component "Engine Runtime"]
   input := .call "start_loaders" StartLoadersRequest
-  output := RuntimeEndpoint.Reply Unit
-  typed_errors := RuntimeEndpoint.typed_errors Unit
+  output := RuntimeEndpoint.Reply StagingCommit
+  typed_errors := RuntimeEndpoint.typed_errors StagingCommit
+  calls := [⟨⟨"C211", "load_anechoic"⟩, LoadRequest, PipelineReply StagingCommit, none⟩]
+  delegated_effects := Anechoic.AnechoicLoad.access.db.rw.map Api.DeclaredEffect.write_db
   side_effects := .none
   owner_effect := .start_source_loaders
 
@@ -77,11 +86,13 @@ def stop_loaders (binding : IpcBinding) : RuntimeEndpoint.Contract access where
 
 ```lean
 import C201
+import C211
 
+open Anechoic.AnechoicLoad (LoadRequest StagingCommit)
+open Anechoic.Foreground (PipelineReply)
 
--- C211 owns this operation. It attaches as C211 and starts the foreground load.
-abbrev StartAnechoicLoader :=
-  RuntimeEndpoint.StartLoadersRequest → RuntimeWatcher.Request → RuntimeEndpoint.Reply RuntimeWatcher.Subscription
+-- The C211 owner uses the shared watcher for this foreground request.
+abbrev StartAnechoicLoader := LoadRequest → PipelineReply StagingCommit
 
 -- C211 acknowledges only after its work and subscription have settled.
 abbrev StopAnechoicLoader := RuntimeScope → RuntimeEndpoint.Reply Unit
@@ -92,7 +103,8 @@ private def owns_loader_scope (admission : RuntimeProjectAdmission.ProjectAdmiss
 
 @[endpoint]
 def start_loaders (admission : RuntimeProjectAdmission.ProjectAdmission) (state : RuntimeState) (trace : String)
-    (start_anechoic_loader : StartAnechoicLoader) (request : RuntimeEndpoint.StartLoadersRequest) : RuntimeEndpoint.Reply Unit := do
+    (foreground : LoadRequest) (start_anechoic_loader : StartAnechoicLoader)
+    (request : RuntimeEndpoint.StartLoadersRequest) : RuntimeEndpoint.Reply StagingCommit := do
   if !owns_loader_scope admission state || !request.valid || request != admission.project.loader_request then
     throw (.invalid_input "Loader request does not match the admitted Project")
   let scope := admission.project.boot.scope
@@ -101,10 +113,25 @@ def start_loaders (admission : RuntimeProjectAdmission.ProjectAdmission) (state 
   if state.stage != .anechoicRunning || watcher.scope != scope || watcher.id.trimAscii.isEmpty then
     throw unavailable
   let roots := watcher.roots .anechoic
-  let subscription ← start_anechoic_loader request ⟨scope, roots⟩
-  if subscription != ⟨scope, watcher.id, roots⟩ then
-    throw (.internal_error (.loader_start_outcome_unknown scope) trace)
-  pure ()
+  let batch := foreground.batch
+  if batch.scope != scope || batch.watcher != watcher.id || batch.phase != .foreground ||
+      batch.coveredPaths != roots then
+    throw (.invalid_input "Foreground batch does not match the admitted watcher")
+  let loaded := start_anechoic_loader foreground
+  match loaded.result with
+  | .error errors =>
+    if loaded.is_unknown then throw (.internal_error (.loader_start_outcome_unknown scope) trace)
+    else
+      match Anechoic.Foreground.required_step_error trace errors.first with
+      | .invalid_input issue => throw (.invalid_input issue)
+      | .internal_error failure cause_trace =>
+        throw (.internal_error (.loader_start_failed failure) cause_trace)
+  | .ok committed =>
+    let receipt := committed.batch_commit.receipt
+    if receipt.loader != .anechoic || !Anechoic.Programmatic.Endpoint.matchesLoaderBatch batch receipt ||
+        committed.attempt_id != foreground.attempt_id then
+      throw (.internal_error (.loader_start_outcome_unknown scope) trace)
+    pure committed
 
 @[endpoint]
 def stop_loaders (admission : RuntimeProjectAdmission.ProjectAdmission) (state : RuntimeState)

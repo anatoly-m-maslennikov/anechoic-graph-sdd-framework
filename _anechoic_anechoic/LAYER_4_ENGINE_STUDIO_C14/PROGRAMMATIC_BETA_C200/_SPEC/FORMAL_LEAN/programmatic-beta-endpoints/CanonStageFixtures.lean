@@ -61,18 +61,28 @@ def structure_candidate : Except BuildFailure StructureBuilder.Candidate :=
 def run_builder {invocation : Invocation Basis}
     (solution : BuildSolution invocation Candidate) (candidate : Candidate)
     (failure : Option BuildError := none)
-    (record : TransactionRequest → DatabaseReply CommitReceipt := CanonAttemptFixtures.commit) :
-    Option (Anechoic.CanonBuildRun.Completion BuildError Api.Warning) := do
-  let store := CanonAttemptFixtures.store invocation.scope ⟨"fixture-project", "store"⟩
-  let work := CanonAttemptFixtures.invocation invocation.scope solution.owner 7
+    (record : TransactionRequest → DatabaseReply CommitReceipt := CanonAttemptFixtures.commit)
+    (writer : Option (Anechoic.LocalDatabase.Connection .rw) := none)
+    (target : DatabaseTarget := ⟨"fixture-project", "store"⟩)
+    (input : FormalInput := ⟨invocation.scope, "run-chain", "manifest", "source",
+      ⟨"model-manifests", "templates", "source", "source"⟩⟩) :
+    Option BuildCompletion := do
+  let store := CanonAttemptFixtures.store invocation.scope target
+  let attempt_id ← invocation.attempt_id.toNat?
+  let prior := CanonAttemptFixtures.invocation invocation.scope solution.owner attempt_id
+  let work : Anechoic.Programmatic.Invocation :=
+    { prior with basis := { prior.basis with
+      generationPins := [input.anechoicGeneration]
+      formalInputs := some ⟨input.manifest, solution.work⟩ } }
   let admitted ← (Anechoic.CanonBuildRun.start solution.plan store "trace" work).result.toOption
-  return solution.execute admitted { store with commit := record } "trace" (fun {output} (step : Step invocation Candidate output) =>
+  return solution.execute input admitted { store with commit := record } "trace" (fun {output} (step : Step invocation Candidate output) =>
     match step with
     | .read _ => ⟨.ok ⟨invocation.basis, rfl, []⟩, [], []⟩
     | .compile _ => ⟨.ok candidate, [], []⟩
     | .publish result =>
       match failure with
       | some error => ⟨.error ⟨error, []⟩, [], []⟩
-      | none => ⟨.ok ⟨invocation, result, "commit", rfl, rfl, by decide⟩, [], []⟩)
+      | none => ⟨.ok ⟨invocation, result, ⟨writer.getD store.project.writer, invocation.attempt_id ++ "/publish", "commit"⟩,
+        "published-pin", rfl, rfl, by change "commit" ≠ ""; decide, by decide⟩, [], []⟩)
 
 end CanonStageFixtures

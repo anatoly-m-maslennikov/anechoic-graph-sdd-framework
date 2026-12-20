@@ -31,7 +31,16 @@ private def test_request : McpRequest :=
       if input.instance_id == "runtime-instance" && input.project_root == some "/project" then
         .received ⟨test_context, "exchange", .ok (⟨"PROJECT", "runtime-instance"⟩, [])⟩
       else .not_dispatched) with
-  | .ok [] => true
+  | .error (.internal_error .catalog_unavailable "trace") => true
+  | _ => false
+
+#guard
+  let tools : List FormalToolDescriptor := publicTools.filter admits_tool |>.filterMap fun tool =>
+    admittedEndpoints.find? (fun endpoint => endpoint.owner == tool.provider && endpoint.name == tool.publicName)
+    |>.map fun endpoint => ⟨tool.publicName, none, [⟨endpoint.owner, endpoint.name, endpoint.input, endpoint.output⟩]⟩
+  match _root_.mcp_list_tools test_target test_context "exchange" "trace" (fun _ =>
+      .received ⟨test_context, "exchange", .ok (⟨"PROJECT", "runtime-instance"⟩, tools)⟩) with
+  | .ok observed => complete_lifecycle_catalog observed
   | _ => false
 
 #guard match _root_.mcp_list_tools test_target { test_context with project_folder := "/foreign" } "exchange" "trace"

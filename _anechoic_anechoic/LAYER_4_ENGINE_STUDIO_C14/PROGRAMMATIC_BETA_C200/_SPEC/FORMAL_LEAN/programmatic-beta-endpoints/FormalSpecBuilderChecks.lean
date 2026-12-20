@@ -25,7 +25,7 @@ private def review_contract (owner name : String) (access : FormalSpec.Api.Acces
   ⟨⟨owner, access, {
     input := .call name, output := BuildReply
     typed_errors := FormalSpec.Api.Reply.typed_errors (.invalid_input "fixture")
-    side_effects := .none, caller, calls }, none⟩, "checked contract source", none⟩
+    side_effects := .none, caller, calls }, none⟩, "checked contract source", none, none⟩
 
 private def compile_spec := review_contract "C214" "compileStructure"
 

@@ -57,6 +57,14 @@ open ForegroundPipelineFixtures
       projected.publication.request == fixture_projection && projected.publication.generation == "projected"
 
 #guard
+  let batch := { fixture_load.batch with observedEffects := [] }
+  let request := { fixture_load with batch }
+  let scan := fun roots => { fixture_ports with capture := fun _ => .ok ⟨[], roots⟩ }
+  let load := fun roots => _root_.load_anechoic fixture_database fixture_watcher (scan roots) "trace" request
+  !(load none).result.isOk && !(load (some [])).result.isOk &&
+    (load (some batch.coveredPaths)).result.isOk
+
+#guard
   let broken := { fixture_ports with capture := fun _ => .error (.internal_error (.read_source "atoms") "trace") }
   let failed := _root_.load_anechoic fixture_database fixture_watcher broken "trace" fixture_load
   match failed.result with
@@ -66,10 +74,11 @@ open ForegroundPipelineFixtures
 
 #guard
   let wrong := { fixture_ports with capture := fun batch =>
-    (fixture_ports.capture batch).map (·.map fun captured =>
-      match captured.carrier with
-      | .malformed issue => { captured with carrier := .malformed { issue with filename := "other.md" } }
-      | _ => captured) }
+    (fixture_ports.capture batch).map fun capture =>
+      { capture with changes := capture.changes.map fun captured =>
+        match captured.carrier with
+        | .malformed issue => { captured with carrier := .malformed { issue with filename := "other.md" } }
+        | _ => captured } }
   match (capture_carriers wrong fixture_load "trace").result with
   | .error ⟨.internal_error .invalid_capture _, []⟩ => true
   | _ => false

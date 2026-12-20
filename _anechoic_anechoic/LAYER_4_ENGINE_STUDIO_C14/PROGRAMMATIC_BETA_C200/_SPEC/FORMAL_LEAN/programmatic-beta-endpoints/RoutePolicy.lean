@@ -33,7 +33,9 @@ def permitsComponentEdge (caller provider : Component) (name : String) : Bool :=
         caller == .apiBackend
       else ["dispatch_processor", "find_pending_formal_work", "reload_project_manifest"].contains name &&
         caller == .engineRuntime
-    | .anechoicLoader | .implementationLoader | .processors | .projectModel | .projectStructure
+    | .sourceLoaders => caller == .engineRuntime && ["start_loaders", "stop_loaders"].contains name
+    | .anechoicLoader => name == "load_anechoic" && [Component.engineRuntime, .sourceLoaders].contains caller
+    | .implementationLoader | .processors | .projectModel | .projectStructure
     | .architecture | .implementationAnalysis | .atomProjection =>
       caller == .engineRuntime
     | .componentLifecycle => name == "rename_component_directory" && caller == .engineRuntime

@@ -9,8 +9,11 @@ context:
   viewpoint: SWE
 state:
   status: active
-  version: 2
-  updated_at: '2026-12-19T11:44:07Z'
+  version: 3
+  updated_at: '2026-12-20T20:42:57Z'
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-5367@2
 ---
 
 ## Summary
@@ -57,6 +60,7 @@ def atom_lifecycle_change_atom_status (ports : StatusPorts Contract.atom_lifecyc
   let move ← validate_status_request request.val basis
   let some entry := toolEntries.find? (fun candidate => candidate.identity == endpoint_identity.key)
     | throw missing_status_solution
-  let saved ← ports.apply_and_read request move entry.solution
-  return status_reply saved
+  let destination ← (ports.plan_destination request basis move).mapError Subtype.val
+  let saved ← ports.apply_and_read basis move destination entry.solution
+  return settle_saved_status move destination saved
 ```

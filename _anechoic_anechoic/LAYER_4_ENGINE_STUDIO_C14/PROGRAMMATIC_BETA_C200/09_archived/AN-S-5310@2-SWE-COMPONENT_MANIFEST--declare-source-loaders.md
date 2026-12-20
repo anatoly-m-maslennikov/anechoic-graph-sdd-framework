@@ -8,7 +8,7 @@ context:
   template: component_manifest
   viewpoint: SWE
 state:
-  status: active
+  status: archived
   version: 2
   updated_at: '2026-12-19T11:44:07Z'
 ---

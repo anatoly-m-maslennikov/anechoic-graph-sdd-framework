@@ -2,7 +2,7 @@ open Anechoic.Programmatic
 open Anechoic.Programmatic.RuntimeProjectAdmission (ProjectAdmission StartupInputs)
 
 private def inputs : StartupInputs :=
-  ⟨⟨["/project"]⟩, startupInput.settings, shipped, [⟨"/project", startupInput, ".anechoic", "AN"⟩]⟩
+  ⟨⟨["/project"]⟩, startupInput.settings, shipped, [⟨"/project", startupInput, ".anechoic", "AN", "/project/atoms.duckdb"⟩]⟩
 
 private def selected : Option ProjectAdmission :=
   (_root_.admit_project inputs {} "trace" ⟨"/project", startupInput.manifest⟩).toOption

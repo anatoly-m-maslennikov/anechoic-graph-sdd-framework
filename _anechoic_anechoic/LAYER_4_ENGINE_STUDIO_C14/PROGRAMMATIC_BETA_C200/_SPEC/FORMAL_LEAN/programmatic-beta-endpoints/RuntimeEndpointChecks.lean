@@ -3,7 +3,7 @@ open Anechoic.Programmatic.RuntimeProjectAdmission (ConfiguredProject StartupInp
 open Anechoic.Programmatic.RuntimeStop (OwnerObservation)
 
 private def admission_inputs : StartupInputs :=
-  ⟨⟨["/project"]⟩, startupInput.settings, shipped, [⟨"/project", startupInput, ".anechoic", "AN"⟩]⟩
+  ⟨⟨["/project"]⟩, startupInput.settings, shipped, [⟨"/project", startupInput, ".anechoic", "AN", "/project/atoms.duckdb"⟩]⟩
 
 private def live_registry : ServingRegistry := ⟨[runtimeScope]⟩
 
@@ -92,7 +92,7 @@ private def with_live_admission (check : RuntimeProjectAdmission.ProjectAdmissio
 #guard
   let alias := { admission_inputs with
     settings := ⟨["/project", "/alternate"]⟩
-    projects := admission_inputs.projects ++ [⟨"/alternate", startupInput, ".anechoic", "AN"⟩] }
+    projects := admission_inputs.projects ++ [⟨"/alternate", startupInput, ".anechoic", "AN", "/project/atoms.duckdb"⟩] }
   match _root_.admit_project alias {} "trace" ⟨"/project", startupInput.manifest⟩ with
   | .error (.internal_error .invalid_settings_basis "trace") => true
   | _ => false

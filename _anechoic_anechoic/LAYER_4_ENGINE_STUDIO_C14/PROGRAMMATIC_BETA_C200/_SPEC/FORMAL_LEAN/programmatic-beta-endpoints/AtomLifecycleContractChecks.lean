@@ -30,11 +30,11 @@ example : atom_lifecycle_change_atom_status.output =
 #guard acceptsReply change (.partiallySucceeded none ⟨.io, "write_failed", "Write failed"⟩)
 #guard acceptsReply change (.unknown ⟨.outcomeUnknown, "unknown", "Outcome unknown"⟩)
 
-#guard atom_lifecycle_create_update_atom.input.endpoint == create.name
-#guard atom_lifecycle_change_atom_status.input.endpoint == change.name
+#guard atom_lifecycle_create_update_atom.input.endpoint == create.name &&
+  atom_lifecycle_change_atom_status.input.endpoint == change.name
 #guard atom_lifecycle_create_update_atom.valid && atom_lifecycle_change_atom_status.valid
-#guard atom_lifecycle_create_update_atom.traits.map (·.name) == ["reply_correlation"]
-#guard atom_lifecycle_change_atom_status.traits.map (·.name) == ["reply_correlation"]
+#guard atom_lifecycle_create_update_atom.traits.map (·.name) == ["reply_correlation"] &&
+  atom_lifecycle_change_atom_status.traits.map (·.name) == ["reply_correlation"]
 #guard !atom_lifecycle_create_update_atom.caller.permits (.external "operator") &&
   !atom_lifecycle_change_atom_status.caller.permits (.external "operator")
 
@@ -71,5 +71,21 @@ namespace AtomLifecycle.Solution
 #guard match resolve_status_move "fixture_unknown_role" "draft" "in_queue" with
   | .error .unresolved_model_rule => true
   | _ => false
+
+
+#guard
+  let source : Anechoic.Model.AtomRevision := ⟨"AN-S-123", 3, .spec, "draft"⟩
+  let select (id : String) (version : Int) : Value :=
+    .object [("atom_id", .text id), ("version", .integer version)]
+  matches_requested_revision (select "AN-S-123" 3) source &&
+    !matches_requested_revision (select "AN-S-456" 3) source &&
+    !matches_requested_revision (select "AN-S-123" 2) source
+
+#guard
+  let edge : Anechoic.Model.LifecycleTransition := ⟨"draft", "active", true⟩
+  let planned : AtomPolicy.AtomRef := ⟨"AN-S-456", 3⟩
+  replyKind (settle_saved_status edge planned ⟨planned, "active"⟩).val == .succeeded &&
+    replyKind (settle_saved_status edge planned ⟨⟨"AN-S-123", 3⟩, "active"⟩).val == .unknown &&
+    replyKind (settle_saved_status edge planned ⟨planned, "draft"⟩).val == .unknown
 
 end AtomLifecycle.Solution

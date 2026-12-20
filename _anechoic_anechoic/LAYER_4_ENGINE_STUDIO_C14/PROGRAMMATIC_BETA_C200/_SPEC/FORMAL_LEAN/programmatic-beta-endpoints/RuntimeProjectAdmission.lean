@@ -1,4 +1,5 @@
 import RuntimeEndpoint
+import LocalDatabase
 
 namespace Anechoic.Programmatic.RuntimeProjectAdmission
 
@@ -14,6 +15,7 @@ structure ConfiguredProject where
   boot : BootInput
   anechoic_folder : String
   project_prefix : String
+  database_path : String
 
 def ConfiguredProject.loader_request (project : ConfiguredProject) : StartLoadersRequest :=
   ⟨project.root, project.anechoic_folder, project.project_prefix⟩
@@ -51,8 +53,8 @@ private def bind_enabled_project (inputs : StartupInputs) (request : Request) (t
     let bindings := inputs.projects.filter (fun candidate => candidate.boot.scope.project == project.boot.scope.project)
     if bindings.length != 1 || project.boot.settings != inputs.settings_basis || !validBoot inputs.installed project.boot then
       throw (.internal_error .invalid_settings_basis trace)
-    if !project.loader_request.valid then
-      throw (.invalid_input "Invalid ANECHOIC folder or Project prefix")
+    if !project.loader_request.valid || !(Anechoic.LocalDatabase.DatabasePath.valid ⟨project.database_path⟩) then
+      throw (.invalid_input "Invalid ANECHOIC folder, Project prefix, or database path")
     if project.boot.manifest != request.manifest_sha256 then
       throw (.invalid_input "The Project Manifest changed")
     pure project

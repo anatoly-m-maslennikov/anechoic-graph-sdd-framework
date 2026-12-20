@@ -26,7 +26,7 @@ abbrev ReadHashes := RuntimeScope → SqlStatement → Except DatabaseFailure Ha
 def pending_formal_work_sql : SqlStatement :=
   ⟨r#"WITH routes(section, builder_rank) AS (
     VALUES ('formal_claim', 0), ('identity', 1), ('access', 2),
-           ('contract', 2), ('solution', 2), ('formal_endpoints', 2)
+           ('contract', 2), ('solution', 2), ('formal_endpoints', 1)
 ), hash_rows AS (
     SELECT id, section, version, hash, true AS live FROM atom_processor.mrt_current_hashes
     UNION ALL

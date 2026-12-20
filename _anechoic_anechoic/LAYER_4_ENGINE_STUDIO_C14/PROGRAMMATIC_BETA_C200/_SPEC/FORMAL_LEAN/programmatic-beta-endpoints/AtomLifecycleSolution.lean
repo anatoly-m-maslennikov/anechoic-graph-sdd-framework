@@ -43,10 +43,16 @@ structure StatusBasis where
   validate_formal : Lean.Json → Except String Unit
   replacement_links : List (String × Nat)
 
+structure SavedStatus where
+  ref : AtomPolicy.AtomRef
+  status : String
+
 structure StatusPorts (Request : Type) where
   read_basis : Request → Except (PreflightFailure change_spec) StatusBasis
-  apply_and_read : Request → LifecycleTransition → List Step →
-    Except (FailureReply change_spec) AtomPolicy.AtomRef
+  plan_destination : Request → StatusBasis → LifecycleTransition →
+    Except (PreflightFailure change_spec) AtomPolicy.AtomRef
+  apply_and_read : StatusBasis → LifecycleTransition → AtomPolicy.AtomRef → List Step →
+    Except (FailureReply change_spec) SavedStatus
 
 def create_update_type (contract : Api.ApcContract access) : Type :=
   AuthoringPorts contract.input.parameters → contract.input.parameters → contract.output
@@ -95,8 +101,15 @@ def missing_authoring_solution : FailureReply create_spec :=
 def missing_status_solution : FailureReply change_spec :=
   ⟨⟨.failed ⟨.internalError, "internal_error", "The Endpoint has no registered Solution."⟩, by decide⟩, by decide⟩
 
+def settle_saved_status (move : LifecycleTransition) (expected : AtomPolicy.AtomRef)
+    (saved : SavedStatus) : AdmittedReply change_spec :=
+  if saved.ref == expected && saved.status == move.to_status then status_reply saved.ref
+  else ⟨.unknown ⟨.outcomeUnknown, "outcome_unknown", "Readback differs from the planned revision."⟩, by decide⟩
+
 def validate_status_request (request : Value) (basis : StatusBasis) :
     Except (FailureReply change_spec) LifecycleTransition := do
+  unless matches_requested_revision request basis.source do
+    throw (invalid_move "The selected revision does not match the requested ID and Version.")
   let some target := workbenchText request "target_status"
     | throw (invalid_move "Missing target_status")
   let move ← (resolve_status_move basis.role basis.source.status target).mapError fun

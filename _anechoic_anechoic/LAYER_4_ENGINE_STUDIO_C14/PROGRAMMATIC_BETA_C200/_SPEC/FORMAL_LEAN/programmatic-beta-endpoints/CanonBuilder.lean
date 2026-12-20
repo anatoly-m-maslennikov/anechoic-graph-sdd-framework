@@ -11,7 +11,8 @@ import BehaviorTraits.confirm_effects_before_reporting_success
 namespace CanonBuilder
 
 open FormalSpec
-open Anechoic.Programmatic (RuntimeScope FormalWork DatabaseFailure Component)
+open Anechoic.Programmatic (RuntimeScope FormalWork DatabaseFailure Component FormalInput FormalReceipt
+  Attempt RuntimeState InstalledFramework BootInput step)
 open Anechoic.CanonAttempt (Store Diagnostic)
 open Anechoic.LocalDatabase (SqlStatement)
 open Anechoic.CanonBuildRun (Admission Completion)
@@ -40,10 +41,12 @@ structure ReadInputs (basis : Basis) where
 structure PublicationReceipt (invocation : Invocation Basis) (candidate : Candidate) where
   committed_invocation : Invocation Basis
   installed_candidate : Candidate
-  commit_id : String
+  database_commit : Anechoic.LocalDatabase.CommitReceipt
+  output_pin : String
   matches_invocation : committed_invocation = invocation
   matches_candidate : installed_candidate = candidate
-  commit_id_present : commit_id ≠ ""
+  commit_id_present : database_commit.commit_id ≠ ""
+  output_pin_present : output_pin ≠ ""
 
 inductive Step (invocation : Invocation Basis) (Candidate : Type) : Type → Type where
   | read (query : SqlStatement) : Step invocation Candidate (ReadInputs invocation.basis)
@@ -93,11 +96,6 @@ def publication_matches (query : SqlStatement) (effects : List Access) :
       | _ => False
   | _ => False
 
-def reply (build : BuildExecution) : BuildReply :=
-  match build.reply.errors with
-  | [] => { result := .success, warnings := build.reply.warnings }
-  | first :: rest => { result := .fail ⟨first, rest⟩, warnings := build.reply.warnings }
-
 structure BuildSolution (invocation : Invocation Basis) (Candidate : Type) where
   owner : Component
   work : FormalWork
@@ -125,24 +123,72 @@ private def diagnostics (report : Report BuildError Api.Warning) : List Diagnost
       | .invalid_input message => ⟨.error, "invalid_input", message, none, none⟩
       | .internal_error cause trace => ⟨.error, error_code cause, error_code cause, some trace, none⟩
 
+structure BuildCompletion extends Completion BuildError Api.Warning where
+  runtime_commit : Option FormalReceipt
+
+private def observe_publication {output : Type} (observed : Option String)
+    (endpoint : Step invocation Candidate output) (result : output) : Option String :=
+  match endpoint with
+  | .publish _ => some result.output_pin
+  | _ => observed
+
+private def runtime_receipt (input : FormalInput) (plan : Anechoic.CanonBuildRun.Plan)
+    (started : Anechoic.CanonAttempt.Started) (pin : String) : Option FormalReceipt := do
+  let submitted := started.witness.invocation
+  if input.scope != plan.scope || submitted.basis.generationPins != [input.anechoicGeneration] ||
+      !submitted.basis.formalInputs.any (·.manifest == input.manifest) then none else
+  match plan.owner, plan.work with
+  | .projectStructure, .structure model identities =>
+    if identities == input.hashes.componentIdentities then
+      some ⟨input.scope, input.invocationId, input.manifest, input.anechoicGeneration,
+        .projectStructure, pin, some model, none⟩
+    else none
+  | .architecture, .architecture model structure_pin declarations =>
+    if declarations == input.hashes.architectureDeclarations then
+      some ⟨input.scope, input.invocationId, input.manifest, input.anechoicGeneration,
+        .architecture, pin, some model, some structure_pin⟩
+    else none
+  | _, _ => none
+
 def BuildSolution.execute {invocation : Invocation Basis} (solution : BuildSolution invocation Candidate)
-    (admitted : Admission solution.plan) (store : Store) (trace : String)
+    (input : FormalInput) (admitted : Admission solution.plan) (store : Store) (trace : String)
     (observe : {output : Type} → Step invocation Candidate output → Observation output BuildError Api.Warning Access) :
-    Completion BuildError Api.Warning :=
+    BuildCompletion :=
   let perform := fun {output : Type} (step : Step invocation Candidate output) =>
     match step with
     | .compile inputs =>
       let observed := observe (.compile inputs)
       let warnings := observed.result.toOption.toList.flatMap solution.candidate_warnings
       { observed with warnings := observed.warnings ++ warnings }
+    | .publish candidate =>
+      let observed := observe (.publish candidate)
+      if observed.result.toOption.any (fun receipt =>
+          receipt.database_commit.connection != store.project.writer ||
+          receipt.database_commit.transaction_id != invocation.attempt_id ++ "/publish") then
+        let fault := BuildFailure.database (.commit_outcome_unknown (invocation.attempt_id ++ "/publish"))
+        { observed with result := .error ⟨.internal_error fault trace, []⟩, confirmed_effects := [] }
+      else observed
     | step => observe step
   let record_error := Anechoic.CanonBuildRun.record_failure store .database .record_attempt_failed
-  Anechoic.CanonBuildRun.execute admitted store trace (fun () => solution.publication.run perform)
+  let (completed, evidence) := Anechoic.CanonBuildRun.execute_observed admitted store trace
+    (fun () => solution.publication.run_observed perform observe_publication none)
     (fun error =>
         let code := match error with
           | .invalid_input message => message
           | .internal_error cause _ => error_code cause
         (code, is_unknown_commit error))
     diagnostics record_error
+  let receipt := if completed.terminal.any (·.outcome == .committed) then
+    evidence.join.bind (runtime_receipt input solution.plan admitted.attempt)
+  else none
+  ⟨completed, receipt⟩
+
+def BuildCompletion.advance_runtime (completion : BuildCompletion)
+    (installed : InstalledFramework) (boot : BootInput) (state : RuntimeState) : Option RuntimeState := do
+  let receipt ← completion.runtime_commit
+  match receipt.publisher with
+  | .projectStructure => step installed boot state (.commitStructure receipt)
+  | .architecture => step installed boot state (.commitArchitecture receipt)
+  | _ => none
 
 end CanonBuilder

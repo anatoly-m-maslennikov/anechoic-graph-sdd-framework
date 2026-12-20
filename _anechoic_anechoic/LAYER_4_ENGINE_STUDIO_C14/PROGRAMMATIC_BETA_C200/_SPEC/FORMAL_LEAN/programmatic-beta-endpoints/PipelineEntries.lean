@@ -3,6 +3,10 @@ import EntryManifest
 namespace Anechoic.Programmatic.Endpoint
 
 def loaderEntries : List EndpointDeclaration := [
+  ⟨start_loaders, "Start the admitted Loader and confirm its foreground staging.",
+    [.bindExactScope, .dispatchToOwner, .checkReceipts]⟩,
+  ⟨stop_loaders, "Stop and settle the Project Loader.",
+    [.bindExactScope, .dispatchToOwner, .checkReceipts]⟩,
   ⟨load_anechoic, "Capture and stage ANECHOIC source and format parse issues.",
     [.bindExactScope, .subscribeWatcher, .captureFiles, .parseSource, .commitStaging]⟩,
   ⟨load_implementation, "Capture and stage code, imports, calls, and parse issues.",

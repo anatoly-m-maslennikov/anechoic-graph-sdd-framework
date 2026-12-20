@@ -55,4 +55,12 @@ theorem status_move_uses_declared_model (from_status : String) :
     cases move : find_lifecycle_transition lifecycle from_status target <;>
       simp [resolve_status_move, source, move, Except.toOption]
 
+def matches_requested_revision (request : Value) (source : AtomRevision) : Bool :=
+  workbenchText request "atom_id" == some source.atom_id &&
+    match workbenchField request "version" with
+    | none | some .nullValue => true
+    | some (.integer version) => version == Int.ofNat source.version
+    | _ => false
+
+
 end AtomLifecycle.Solution

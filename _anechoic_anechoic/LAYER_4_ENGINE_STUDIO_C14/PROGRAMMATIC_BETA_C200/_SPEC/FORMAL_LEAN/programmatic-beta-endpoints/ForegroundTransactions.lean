@@ -4,7 +4,7 @@ import PipelineDataFlow
 namespace Anechoic.Foreground
 
 open FormalSpec FormalSpec.Api
-open Anechoic.Programmatic (RuntimeScope)
+open Anechoic.Programmatic (RuntimeScope StartupWriter)
 open Anechoic.LocalDatabase
 
 inductive Failure where
@@ -55,6 +55,9 @@ def PipelineReply.is_unknown (reply : PipelineReply Value) : Bool :=
   | .error errors => errors.to_list.any fun
     | .internal_error (.database (.database (.commit_outcome_unknown _))) _ => true
     | _ => false
+
+def startup_writer (writer : Connection .rw) : StartupWriter :=
+  ⟨writer.database.path, writer.server_instance, writer.connection_id⟩
 
 structure ProjectDatabase where
   scope : RuntimeScope

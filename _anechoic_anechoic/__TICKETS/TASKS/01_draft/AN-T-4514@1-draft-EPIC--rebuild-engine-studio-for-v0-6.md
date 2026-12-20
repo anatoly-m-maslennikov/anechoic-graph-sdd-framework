@@ -266,7 +266,7 @@ Include a valid formal change that produces the same Model and Templates. Check 
 - Bind C217's generated schema, rows, and Current formal hash view to the same committed Model basis. Verify fresh startup, a Model extension, a failed refresh, and the named publication inputs for C213, C214, and C215.
 - Complete C210's RO file reads for startup and capture, and its RW operations for the Atom Revision Lifecycle Tools. Preserve the verified readback and the exact prefix of completed edits on failure.
 - Check the C213 bootstrap and Canon builder sequence through C214 and C215 against the published table interfaces and the declared Runtime triggers.
-- Verify C214 and C215 against their authored Solutions, including Model and Structure basis, admitted rows, skipped dependencies, warnings, and exact commit effects. Bind the verified read, compile, and commit ports to the Stage 1 implementation.
+- Verify C214 and C215 against their authored Solutions, including Endpoint Flow, Model and Structure basis, admitted rows, skipped dependencies, warnings, and exact commit effects. Changes to direct Endpoint membership go through C214 before C215. C201 advances from each owner's committed output pin. Bind the verified read, compile, and commit ports to the Stage 1 implementation.
   Run Component reachability and unique Active source and package Identity matching in DuckDB.
   The local builder checks exercise these queries with normalized snapshots.
   Bind them to the selected Project database and committed bases for Stage 1.
@@ -280,7 +280,7 @@ Include a valid formal change that produces the same Model and Templates. Check 
 
 Use the [Beta formal inventory](../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/_SPEC/FORMAL_LEAN/README.md) as the starting point. Pin the exact Model, Structure, Spec revisions, and source commit. Derive the Component and API Endpoint inventory from the declarations. Record Draft and Active status.
 
-Stage 1 verification selects Active Specs by default. Use the explicit Draft review to include later stages. C201 declares startup in its Component Manifest's Formal Solution.
+Stage 1 verification selects Active Specs by default. Use the explicit Draft review to include later stages. C201 declares startup in its Component Declaration's Formal Solution. C203 owns start_loaders and stop_loaders. Its first C211 load confirms enumeration of all admitted roots before it reconciles the staging table. Startup binds the issued database handles to schema, Model, staging, and initial Atom publication.
 
 The starting map is C200 Programmatic Beta with these owners. Verify the map against the formal inventory before changing it.
 
@@ -447,7 +447,7 @@ happy path and test the declared refusals without adding product safeguards.
 
 ### Select the ANECHOIC Loader implementation for the MVP
 
-Use C211's [load_anechoic Contract](../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/SOURCE_LOADERS_C203/ANECHOIC_LOADER_C211/_SWE/AN-S-5352-SWE-DECLARED_PACKAGE_MANIFEST--load-anechoic.md) and the [proposed Beta catalog](../AN-T-3463-EPIC--move-dbt-style-data-pipelines-into-duckdb/ASSETS/01_draft/AN-T-4513@1-draft-SPEC_PROPOSAL--define-the-programmatic-beta-project-database-schema.md) as the comparison basis. Resolve differences between the Contract, Solution, and Table DDL before implementation.
+Use C211's [load_anechoic Contract](../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/SOURCE_LOADERS_C203/ANECHOIC_LOADER_C211/_SWE/AN-S-5352-SWE-DECLARED_PACKAGE--load-anechoic.md) and the [proposed Beta catalog](../AN-T-3463-EPIC--move-dbt-style-data-pipelines-into-duckdb/ASSETS/01_draft/AN-T-4513@1-draft-SPEC_PROPOSAL--define-the-programmatic-beta-project-database-schema.md) as the comparison basis. Resolve differences between the Contract, Solution, and Table DDL before implementation.
 
 Use C211's Table DDL for staged Atoms, load attempts, and [ingestion issues](../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/SOURCE_LOADERS_C203/ANECHOIC_LOADER_C211/_SWE/AN-S-5865-SWE-TABLE_DDL--define-anechoic-ingestion-issues.md) in the staging test.
 

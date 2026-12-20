@@ -13,7 +13,7 @@ def componentContract (component : Component) : ComponentContract :=
 
 def coveredWork : List Work := [
   .admitProject, .superviseRuntime, .sharedWatcher, .ownQueues, .hotReloadManifest,
-  .createDatabase, .openDatabase, .executeSql, .dbServerHealth, .stageAnechoic, .stageImplementation,
+  .createDatabase, .openDatabase, .executeSql, .dbServerHealth, .manageSourceLoaders, .stageAnechoic, .stageImplementation,
   .setupSchema, .manageRetention, .publishProjectManifest, .hashFormalSections,
   .compileModelAndTemplates, .compileStructure, .publishToBeGraph, .publishAsIsGraph,
   .checkSpecBindings, .publishAtomsAndRelations, .publishAudits, .atomLifecycle,

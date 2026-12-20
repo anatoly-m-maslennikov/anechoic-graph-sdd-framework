@@ -147,7 +147,7 @@ def validateOwnerReply (selected : SelectedTool) (reply : ReceivedOwnerReply) :
       | _ => some checked
     else some checked
 
-example : admittedEndpoints.length = 53 ∧ deferredEndpoints.length = 32 ∧
+example : admittedEndpoints.length = 55 ∧ deferredEndpoints.length = 32 ∧
     (components.flatMap (fun c => (admittedComponentInventory c).seeds)).length = 1 := by decide
 example : (admittedComponentInventory .workbench).groups.map (·.name) =
     ["queries", "workspaces"] := by decide

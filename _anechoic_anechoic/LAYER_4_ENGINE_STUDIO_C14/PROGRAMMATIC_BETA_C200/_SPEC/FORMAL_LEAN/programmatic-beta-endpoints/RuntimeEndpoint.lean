@@ -1,4 +1,5 @@
 import EndpointContracts
+import ForegroundTransactions
 import RuntimeEntries
 import ServingOwnership
 import EnabledProjects
@@ -11,6 +12,7 @@ inductive Fault where
   | invalid_settings_basis
   | conflicting_project_binding (project : String)
   | watcher_unavailable
+  | loader_start_failed (cause : Anechoic.Foreground.Failure)
   | loader_start_outcome_unknown (scope : RuntimeScope)
   | stop_refused
   | stop_outcome_unknown (scope : RuntimeScope)

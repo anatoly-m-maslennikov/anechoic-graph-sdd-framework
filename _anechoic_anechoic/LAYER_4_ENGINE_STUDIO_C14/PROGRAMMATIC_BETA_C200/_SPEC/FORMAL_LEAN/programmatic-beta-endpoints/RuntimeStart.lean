@@ -1,9 +1,40 @@
 import RuntimeProjectAdmission
+import BootstrapModelSolution
 
 namespace Anechoic.Programmatic.RuntimeStart
 
 open FormalSpec RuntimeEndpoint
 open RuntimeProjectAdmission (ProjectAdmission ConfiguredProject)
+open Anechoic.LocalDatabase (Connection)
+open Anechoic.Foreground (PipelineReply ProjectDatabase)
+open Anechoic.SchemaInstallation (InstalledSchema)
+open Anechoic.BootstrapModel (StartupBasis)
+
+structure OpenedProjectConnections where
+  opening : DatabaseOpening
+  reader : Connection .ro
+  writer : Connection .rw
+
+def OpenedProjectConnections.matches (connections : OpenedProjectConnections)
+    (project : ConfiguredProject) (state : RuntimeState) (database : ProjectDatabase) : Bool :=
+  state.databaseOpening == some connections.opening &&
+    verifiesOpening project.boot.openingCall connections.opening &&
+    connections.reader.connection_id == connections.opening.connection.handle &&
+    connections.reader.matches ⟨project.database_path⟩ connections.writer.server_instance &&
+    connections.writer.matches ⟨project.database_path⟩ connections.reader.server_instance &&
+    connections.writer.connection_id != connections.reader.connection_id &&
+    connections.writer == database.writer && database.scope == project.boot.scope
+
+def initialize_project_catalog (project : ConfiguredProject) (state : RuntimeState)
+    (connections : OpenedProjectConnections) (database : ProjectDatabase)
+    (install : ProjectDatabase → PipelineReply InstalledSchema)
+    (load_basis : ProjectDatabase → Connection .ro → InstalledSchema → PipelineReply StartupBasis)
+    (trace : String) : PipelineReply (InstalledSchema × StartupBasis) :=
+  if state.stage != .databaseOpen || state.config != some project.boot ||
+      !connections.matches project state database then
+    .failure (.internal_error .wrong_database_request trace)
+  else (install database).and_then fun schema =>
+    (load_basis database connections.reader schema).and_then fun basis => .ok (schema, basis)
 
 structure Request where
   scope : RuntimeScope

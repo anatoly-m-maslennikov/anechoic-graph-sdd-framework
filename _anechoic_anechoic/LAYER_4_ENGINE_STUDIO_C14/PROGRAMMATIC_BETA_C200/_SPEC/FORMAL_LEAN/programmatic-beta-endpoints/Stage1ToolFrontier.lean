@@ -13,9 +13,16 @@ def admits_tool (tool : RegistryTool) : Bool :=
 def lifecycle_registry (registry : ScopedToolRegistry) : ScopedToolRegistry :=
   { registry with tools := registry.tools.filter admits_tool }
 
+def complete_lifecycle_catalog (tools : List FormalToolDescriptor) : Bool :=
+  tools.length == lifecycle_tool_names.length && lifecycle_tool_names.all fun name =>
+    tools.any fun tool => tool.name == name && match tool.variants with
+      | [variant] => variant.provider == .atomLifecycle && variant.endpoint == name
+      | _ => false
+
 def lifecycle_catalog (access : PublicAccess) (registry : ScopedToolRegistry) :
-    Option (ProjectReceipt × List FormalToolDescriptor) :=
-  admittedCatalogFor access (lifecycle_registry registry)
+    Option (ProjectReceipt × List FormalToolDescriptor) := do
+  let (project, tools) ← admittedCatalogFor access (lifecycle_registry registry)
+  if complete_lifecycle_catalog tools then some (project, tools) else none
 
 def select_lifecycle_tool (runtime : RuntimeState) (access : PublicAccess) (registry : ScopedToolRegistry)
     (request : RequestedTool) (delegation : EndpointGrant) : Option SelectedTool :=

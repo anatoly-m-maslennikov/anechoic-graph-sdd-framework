@@ -24,6 +24,12 @@ structure CommittedStructureBasis where
   identity_pin : String
   deriving DecidableEq, Repr
 
+structure StartupWriter where
+  path : String
+  server_instance : String
+  connection_id : String
+  deriving DecidableEq, Repr
+
 structure RuntimeState where
   stage : BootStage := .stopped
   stoppedScope : Option RuntimeScope := none
@@ -31,6 +37,7 @@ structure RuntimeState where
   bootstrapManifest : Option String := none
   databaseOpening : Option DatabaseOpening := none
   databaseProvision : Option DatabaseProvisionCommit := none
+  startupWriter : Option StartupWriter := none
   watcher : Option WatcherAdmission := none
   anechoicPin : Option String := none
   startupModel : Option String := none
