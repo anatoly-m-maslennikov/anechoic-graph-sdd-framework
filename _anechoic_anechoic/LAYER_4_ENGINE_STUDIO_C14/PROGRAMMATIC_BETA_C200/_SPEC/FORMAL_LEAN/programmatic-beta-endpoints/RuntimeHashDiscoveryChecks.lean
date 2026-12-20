@@ -17,9 +17,15 @@ private def applied_rows :=
 
 private def hash_snapshot : HashSnapshot := ⟨runtimeScope, startupInput.database, current_rows, applied_rows⟩
 
+private def read_fixture (snapshot : HashSnapshot) : ReadHashes :=
+  fun _ statement => .ok ⟨snapshot.scope, snapshot.database,
+    statement.sql == pending_formal_work_sql.sql &&
+      valid_hash_rows snapshot.current && valid_hash_rows snapshot.last_handled,
+    changed_builders snapshot⟩
+
 private def ready_state : RuntimeState := (run shipped startupInput {} bootstrapReady).getD {}
 
-#guard match _root_.find_pending_formal_work ready_state (fun _ => .ok hash_snapshot) "trace" runtimeScope with
+#guard match _root_.find_pending_formal_work ready_state (read_fixture hash_snapshot) "trace" runtimeScope with
   | .ok found => found.map (·.kind) == [.model, .structureIdentity, .architecture]
   | .error _ => false
 
@@ -27,24 +33,24 @@ private def ready_state : RuntimeState := (run shipped startupInput {} bootstrap
   let single := { hash_snapshot with
     current := [row "prose-edit" .identity "same" 2]
     last_handled := [row "prose-edit" .identity "same"] }
-  match _root_.find_pending_formal_work ready_state (fun _ => .ok single) "trace" runtimeScope with
+  match _root_.find_pending_formal_work ready_state (read_fixture single) "trace" runtimeScope with
   | .ok [] => true
   | _ => false
 
 #guard match _root_.find_pending_formal_work ready_state
-    (fun _ => .ok { hash_snapshot with database := { startupInput.database with storageId := "foreign" } })
+    (read_fixture { hash_snapshot with database := { startupInput.database with storageId := "foreign" } })
     "trace" runtimeScope with
   | .error (.internal_error .invalid_hash_snapshot "trace") => true
   | _ => false
 
 #guard match _root_.find_pending_formal_work ready_state
-    (fun _ => .ok { hash_snapshot with current := current_rows ++ current_rows })
+    (read_fixture { hash_snapshot with current := current_rows ++ current_rows })
     "trace" runtimeScope with
   | .error (.internal_error .invalid_hash_snapshot "trace") => true
   | _ => false
 
 #guard match _root_.find_pending_formal_work { ready_state with foreground := none }
-    (fun _ => .ok hash_snapshot) "trace" runtimeScope with
+    (read_fixture hash_snapshot) "trace" runtimeScope with
   | .ok [] => true
   | _ => false
 
@@ -54,7 +60,7 @@ private def queues_only_on_section_changes (part : Section) : Bool :=
   let after := row "AN-S-123" part "after"
   let run := fun (live prior : List FormalSectionRow) =>
     (_root_.find_pending_formal_work ready_state
-      (fun _ => .ok { hash_snapshot with current := body :: live, last_handled := body :: prior })
+      (read_fixture { hash_snapshot with current := body :: live, last_handled := body :: prior })
       "trace" runtimeScope).toOption.map (·.map (·.kind))
   run [before] [] == some [.architecture] &&
     run [after] [before] == some [.architecture] &&

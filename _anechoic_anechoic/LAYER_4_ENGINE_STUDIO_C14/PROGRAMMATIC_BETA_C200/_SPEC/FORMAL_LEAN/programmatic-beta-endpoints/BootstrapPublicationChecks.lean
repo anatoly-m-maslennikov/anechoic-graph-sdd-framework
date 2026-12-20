@@ -76,7 +76,9 @@ private def ensure (schema : InstalledSchema) (read : ReadStartupBasis)
     let snapshot : Anechoic.Programmatic.RuntimeHashDiscovery.HashSnapshot :=
       ⟨startup.scope, startup.database, [edited], [{ edited with hash := "prior-contract" }]⟩
     let triggers ← (Anechoic.Programmatic.RuntimeHashDiscovery.discover_owned_triggers ready
-      (fun _ => .ok snapshot) "trace" startup.scope).toOption
+      (fun _ statement => .ok ⟨snapshot.scope, snapshot.database,
+        statement.sql == Anechoic.Programmatic.RuntimeHashDiscovery.pending_formal_work_sql.sql,
+        Anechoic.Programmatic.RuntimeHashDiscovery.changed_builders snapshot⟩) "trace" startup.scope).toOption
     let queue ← Anechoic.Programmatic.RuntimeFormalDispatch.enqueue_discovered_triggers
       { scope := startup.scope } triggers
     let changed := { input with invocationId := "contract-only", anechoicGeneration := staged.generation }

@@ -167,6 +167,12 @@ Map Programmatic Beta Studio from the compiled Model, Project Structure, and For
    Use the Lean-generated DuckDB table definition. Keep row movement
    from STG through INT to MRT inside DuckDB. Publish from INT with
    INSERT BY NAME and correlate rejected candidates by source path.
+   Compute formal section hashes in the existing SQL view. Run one
+   DuckDB query to compare Current with Last handled and return the
+   distinct affected builder kinds. Keep dispatch and pending builds in
+   Engine Runtime. Use the published Atom table as the materialized
+   result of the C217 transaction. Preserve that transaction's choice
+   between an incremental write and a schema replacement.
    Verify complete SQL-to-Lean Model parity, including custom predicates,
    Template admission, typed references, derived Properties, direct
    counterparts, and transitive Relations. Refuse preparation of a SQL

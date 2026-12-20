@@ -145,9 +145,10 @@ SQL sets `updated_at` when it writes the row. Last handled records the
 version and hash the builder actually used. A successful build removes
 Last handled rows for sections that no longer exist.
 
-Engine Runtime compares Current and Last handled by Atom ID and
-section. A new, changed, or confirmed removed hash triggers the
-builder that owns the section. A version or timestamp change with
+Engine Runtime runs one DuckDB query that compares Current and Last
+handled by Atom ID and section. DuckDB returns the distinct affected
+builder kinds for added, changed, and removed hashes. Runtime queues
+those kinds for the admitted Project. A version or timestamp change with
 the same hash leaves the queue as it is. The in-memory queue holds one
 pending trigger per Project and builder. Updates to several manifests
 share that trigger. An update during a build can queue one follow-up.

@@ -1,9 +1,11 @@
 import RuntimeEndpoint
 import FormalProcessing
+import LocalDatabase
 
 namespace Anechoic.Programmatic.RuntimeHashDiscovery
 
 open FormalSpec RuntimeEndpoint
+open Anechoic.LocalDatabase (SqlStatement)
 open Endpoint (FormalKind FormalTrigger FormalSectionRow sectionBuilder formalBuilderOrder)
 
 structure HashSnapshot where
@@ -12,8 +14,38 @@ structure HashSnapshot where
   current : List FormalSectionRow
   last_handled : List FormalSectionRow
 
-/-- The DB Adapter returns both complete row sets from one read snapshot. -/
-abbrev ReadHashes := RuntimeScope → Except DatabaseFailure HashSnapshot
+structure HashDiff where
+  scope : RuntimeScope
+  database : DatabaseTarget
+  valid : Bool
+  builders : List FormalKind
+
+/-- Read one row from the exact SQL statement. Decode builder ranks in formalBuilderOrder. -/
+abbrev ReadHashes := RuntimeScope → SqlStatement → Except DatabaseFailure HashDiff
+
+def pending_formal_work_sql : SqlStatement :=
+  ⟨r#"WITH routes(section, builder_rank) AS (
+    VALUES ('formal_claim', 0), ('identity', 1), ('access', 2),
+           ('contract', 2), ('solution', 2), ('formal_endpoints', 2)
+), hash_rows AS (
+    SELECT id, section, version, hash, true AS live FROM atom_processor.mrt_current_hashes
+    UNION ALL
+    SELECT id, section, version, hash, false AS live FROM canon.ops_canon_applied
+), keyed AS (
+    SELECT id, section,
+           count(*) FILTER (WHERE live) AS live_count,
+           count(*) FILTER (WHERE NOT live) AS applied_count,
+           max(hash) FILTER (WHERE live) AS live_hash,
+           max(hash) FILTER (WHERE NOT live) AS applied_hash,
+           bool_and(coalesce(version > 0 AND regexp_matches(id, '[^\x09\x0A\x0D\x20]') AND regexp_matches(hash, '[^\x09\x0A\x0D\x20]'), false)) AS valid
+    FROM hash_rows GROUP BY id, section
+)
+SELECT coalesce(bool_and(keyed.valid AND live_count <= 1 AND applied_count <= 1
+                         AND builder_rank IS NOT NULL), true) AS valid,
+       coalesce(list(DISTINCT builder_rank ORDER BY builder_rank)
+                FILTER (WHERE live_hash IS DISTINCT FROM applied_hash AND builder_rank IS NOT NULL),
+                []::INTEGER[]) AS builder_ranks
+FROM keyed LEFT JOIN routes USING (section);"#, []⟩
 
 def access : Api.Access where
   imports := [.db_adapter .ro]
@@ -39,7 +71,7 @@ def section_kind (part : Section) : Option FormalKind :=
 private def row_hash (rows : List FormalSectionRow) (key : SectionKey) : Option String :=
   (rows.find? (·.key == key)).map (·.hash)
 
-private def valid_hash_rows (rows : List FormalSectionRow) : Bool :=
+def valid_hash_rows (rows : List FormalSectionRow) : Bool :=
   let keys := rows.map (·.key)
   keys.eraseDups.length == keys.length &&
     rows.all (fun row => row.atomVersion > 0 && !row.key.atomId.trimAscii.isEmpty &&
@@ -58,12 +90,12 @@ def discover_owned_triggers (state : RuntimeState) (read : ReadHashes) (trace : 
   if boot.scope != scope then throw (.invalid_input "Invalid Project scope")
   if !state.foregroundReadyFor scope then pure []
   else
-    match read scope with
+    match read scope pending_formal_work_sql with
     | .error cause => throw (.internal_error (.hash_read_failed cause) trace)
-    | .ok snapshot =>
-      if snapshot.scope != scope || snapshot.database != boot.database ||
-          !valid_hash_rows snapshot.current || !valid_hash_rows snapshot.last_handled then
+    | .ok diff =>
+      if diff.scope != scope || diff.database != boot.database || !diff.valid ||
+          diff.builders != formalBuilderOrder.filter diff.builders.contains then
         throw (.internal_error .invalid_hash_snapshot trace)
-      pure ((changed_builders snapshot).map (FormalTrigger.mk scope.project))
+      pure (diff.builders.map (FormalTrigger.mk scope.project))
 
 end Anechoic.Programmatic.RuntimeHashDiscovery
