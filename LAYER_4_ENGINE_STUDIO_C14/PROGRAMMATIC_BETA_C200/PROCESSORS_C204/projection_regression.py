@@ -69,7 +69,8 @@ def check_projection(receipt, project):
     a, b, removed = "atoms/a.md", "atoms/b.md", "atoms/removed.md"
     results = {}
 
-    def run(name, mode, prepare, *, installed=(), newer=False, expected=None, refusal=None):
+    def run(name, mode, prepare, *, installed=(), newer=False, expected=None, refusal=None,
+            before_transaction=None):
         with duckdb.connect(":memory:", config={
             "autoload_known_extensions": "false", "autoinstall_known_extensions": "false",
         }) as database:
@@ -83,15 +84,20 @@ def check_projection(receipt, project):
             _capture(database, "first", coverage["capture"])
             if newer:
                 _capture(database, "second", coverage["newer_capture"])
-            before = None
+            previous_rows = None
             previous_columns = None
             if mode != "install":
                 database.execute(receipt["canonical_ddl"])
                 database.execute(hash_view[3])
                 for index, path in enumerate(installed, 101):
                     _published(database, path, f"AN-S-{index}")
-                before = _readback(database)
+                previous_rows = database.execute("SELECT * FROM atom_processor.mrt_atoms ORDER BY ALL").fetchall()
                 previous_columns = database.execute("DESCRIBE atom_processor.mrt_atoms").fetchall()
+            previous_issues = database.execute(
+                "SELECT * FROM atom_processor.ops_parse_atom_issues ORDER BY ALL"
+            ).fetchall()
+            if before_transaction is not None:
+                before_transaction(database)
 
             statements = coverage[mode]
             marker = coverage["preparation_sql"]
@@ -107,8 +113,13 @@ def check_projection(receipt, project):
                 database.execute("ROLLBACK")
                 if refusal is None or refusal not in str(error):
                     raise
-                if before is not None:
-                    assert _readback(database) == before, name
+                assert database.execute(
+                    "SELECT * FROM atom_processor.ops_parse_atom_issues ORDER BY ALL"
+                ).fetchall() == previous_issues, name
+                if previous_rows is not None:
+                    assert database.execute(
+                        "SELECT * FROM atom_processor.mrt_atoms ORDER BY ALL"
+                    ).fetchall() == previous_rows, name
                     assert database.execute("DESCRIBE atom_processor.mrt_atoms").fetchall() == previous_columns, name
                 else:
                     assert not database.execute(
@@ -149,6 +160,21 @@ def check_projection(receipt, project):
         _accept(database, a, unchanged=True)
         _remove(database, removed)
 
+    def mismatched_identity(database):
+        _accept(database, a)
+        _reject(database, b)
+        database.execute("UPDATE c217_attempts SET id = 'AN-S-999' WHERE path = ?", [a])
+
+    def foreign_outcome(database):
+        one_row_one_issue(database)
+        _reject(database, removed)
+
+    def release_generation(database):
+        database.execute("UPDATE anechoic_loader.stg_ops_load_attempts SET retained = false WHERE attempt_id = 'first'")
+
+    def foreign_templates(database):
+        database.execute("INSERT INTO canon.mrt_resolved_templates VALUES ('Other', 'foreign', '{}'::JSON)")
+
     one_outcome_each = {"rows": [a], "issues": [[b, "invalid_atom"]]}
     no_outcome = "Staged Atom has no projection outcome"
     run("initial: missing all outcomes", "install", lambda _: None, refusal=no_outcome)
@@ -158,6 +184,14 @@ def check_projection(receipt, project):
         expected=one_outcome_each)
     run("replace: missing outcomes keep the old layout", "replace", lambda _: None,
         installed=(a,), newer=True, refusal=no_outcome)
+    run("replace: mixed Template bases", "replace", retained_snapshot, installed=(a,), newer=True,
+        before_transaction=foreign_templates, refusal="Atom projection Model basis is no longer published")
+    run("replace: released generation with newer capture", "replace", one_row_one_issue, installed=(a,), newer=True,
+        before_transaction=release_generation, refusal="Exact staged generation is unavailable")
+    run("initial: admitted row has the wrong ID", "install", mismatched_identity,
+        refusal="Admitted Atom did not publish")
+    run("initial: result has no staged source", "install", foreign_outcome,
+        refusal="Atom projection outcome has no staged source")
     run("reconcile: missing outcome rolls back writes", "reconcile", lambda db: _remove(db, a),
         installed=(a,), refusal=no_outcome)
     run("affected: unchanged and removed", "affected", unchanged_with_removal, installed=(a, removed),
