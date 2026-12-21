@@ -22,7 +22,9 @@ Reply Correlation
 Accept a reply only when the observed exchange identifies the exact
 invocation. Reuse an invocation or attempt ID where the Contract
 already has one. Check the owner, route, and payload evidence required by
-the Contract before forwarding the original typed reply.
+the Contract before forwarding the original typed reply. Creation replies
+also correlate the requested path and created file identity; open and query
+replies correlate the same expected admitted identity.
 
 ## Formal Claim
 

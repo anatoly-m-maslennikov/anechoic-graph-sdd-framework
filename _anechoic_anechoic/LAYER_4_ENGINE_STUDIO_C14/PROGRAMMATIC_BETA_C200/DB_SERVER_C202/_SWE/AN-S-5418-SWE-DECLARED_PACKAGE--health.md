@@ -22,6 +22,14 @@ health
 Report readiness of the local Rust DB Server on its Unix socket before
 any Project database has to be open.
 
+### Acceptance
+
+- Health does not admit, open, create, or query a Project database.
+- Report a server fault through the existing typed health failure and, where an
+  inventory check applies, report an inventory health issue separately; do not
+  infer one from the other.
+- This Endpoint does not add or prescribe a transport response schema.
+
 ## Formal Identity
 
 ```lean

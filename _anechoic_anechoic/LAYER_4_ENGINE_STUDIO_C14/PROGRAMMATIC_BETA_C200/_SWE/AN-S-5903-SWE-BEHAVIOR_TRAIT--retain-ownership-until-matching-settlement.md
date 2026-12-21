@@ -20,7 +20,9 @@ Retain ownership until matching settlement
 ## Claim
 
 Release an owned reservation after matching terminal evidence of success
-or confirmed failure. Keep ownership when settlement is missing, foreign,
+or confirmed failure. A confirmed native abort or pre-dispatch busy refusal
+is terminal failure; a possibly dispatched transaction with no matching
+settlement remains unknown. Keep ownership when settlement is missing, foreign,
 or unknown.
 
 ## Formal Claim

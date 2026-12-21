@@ -223,6 +223,11 @@ def main():
             raise ValueError("source must be an implementation file")
         if args.output.suffix != ".lean" or args.output.resolve() in sources:
             raise ValueError("output must be a separate .lean file")
+        if args.translator == "autoform" and any(source.suffix.lower() == ".rs" for source in sources):
+            raise ValueError(
+                "Joern can parse Rust, but this Autoform exporter cannot render a Rust model. "
+                "Use Autoform's Charon/Aeneas path: autoform source <Cargo-library> <Module> --lang rust."
+            )
         languages = {
             _JOERN_LANGUAGES.get(source.suffix.lower()) for source in sources
         }

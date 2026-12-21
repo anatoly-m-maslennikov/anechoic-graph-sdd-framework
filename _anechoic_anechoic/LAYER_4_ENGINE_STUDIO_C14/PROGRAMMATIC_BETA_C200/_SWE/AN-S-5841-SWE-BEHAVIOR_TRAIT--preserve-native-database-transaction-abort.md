@@ -20,9 +20,11 @@ Preserve native database transaction abort
 ## Claim
 
 Use the database's own transaction abort when a transaction fails. Do not
-compensate for a failed invocation with application undo. Report confirmed
-partial effects and distinguish an unknown commit outcome from a known
-refusal.
+compensate for a failed invocation with application undo. A confirmed native
+abort, or a pre-dispatch busy refusal, is a known failure with no commit
+receipt; it is not an uncertain settlement. Only a dispatched transaction
+whose settlement cannot be observed remains uncertain. Report confirmed
+partial effects and distinguish that unknown outcome from a known refusal.
 
 ## Formal Claim
 

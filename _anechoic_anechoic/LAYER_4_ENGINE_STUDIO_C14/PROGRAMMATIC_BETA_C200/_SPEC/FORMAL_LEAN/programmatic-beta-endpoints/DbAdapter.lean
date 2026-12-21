@@ -1,5 +1,4 @@
 import DbServer
-import DataRoles
 import RoutePolicy
 
 namespace Anechoic.Programmatic.Endpoint
@@ -29,7 +28,7 @@ def read_sql : Contract :=
 def write_sql : Contract :=
   contract .dbAdapter "write_sql" .adaptDatabase .library (dbCallers .dbWrite)
     { required := dbCallFields ++ [("handle", .text), ("transaction_id", .text),
-        ("statements", .array sqlStatement)] }
+        ("statements", .nonemptyArray sqlStatement)] }
     transactionReplyShape
     [success [.database], { failure [.sql, .io] with database_failures :=
       [.database_unavailable, .unexpected_table_structure, .table_write_failed] },
@@ -49,6 +48,15 @@ def dbRoutes : DatabaseOperation → Contract × Contract
   | .query .. => (read_sql, execute_query)
   | .transaction .. => (write_sql, execute_query)
 
+/-- A Runtime-owned configuration for an atomic Stage 1 batch. It is resolved
+    with the authenticated admission, rather than supplied in the SQL request. -/
+structure InternalBatchCapability where
+  owner : Component
+  scope : AccessScope
+  database : DatabaseTarget
+  operation : String
+  deriving DecidableEq, Repr
+
 structure DatabaseAdmission where
   call : DatabaseCall
   observedScope : Scope
@@ -57,10 +65,10 @@ structure DatabaseAdmission where
   adapterGrant : EndpointGrant
   serverGrant : EndpointGrant
   databaseGrant : DatabaseGrant
-  roleAuthority : Option (DataRoleCatalog × DatabaseRoleIssuance)
+  internalBatch : Option InternalBatchCapability
 
-/-- Authentication binds the endpoint grants and the DB grant to both hops.
-    For SQL it also resolves the active role catalog and grant issuance. -/
+/-- Authentication binds both endpoint grants and the database grant to the
+    original caller and the Runtime scope at both hops. -/
 private def admitsDbRoute (admission : DatabaseAdmission) : Bool :=
   let scope := admission.call.request.scope
   let observed := admission.observedScope
@@ -83,13 +91,54 @@ def admitsDbOpen (admission : DatabaseAdmission) : Bool :=
 def admitsDbOpening (admission : DatabaseAdmission) (opening : DatabaseOpening) : Bool :=
   admitsDbOpen admission && verifiesOpening admission.call opening
 
+/-- The finite set of Runtime-owned Stage 1 operations permitted to issue an
+    atomic internal batch. A write grant alone never selects this path. -/
+def namedInternalBatch (owner : Component) (operation : String) : Bool :=
+  match owner with
+  | .engineRuntime => ["start_project", "dispatch_processor"].contains operation
+  | .anechoicLoader => operation == "load_anechoic"
+  | .processors => ["prepare_schema", "materialize_current_hashes", "cleanup_staging",
+      "apply_retention"].contains operation
+  | .atomProjection => operation == "publish_atoms_and_relations"
+  | .projectModel => operation == "build_model"
+  | .projectStructure => operation == "compileStructure"
+  | .architecture => operation == "publishToBeGraph"
+  | _ => false
+
+/-- The capability is issued outside the caller-controlled SQL payload and is
+    pinned to this owner, full operation scope, and database. -/
+def admitsInternalBatch (admission : DatabaseAdmission) : Bool :=
+  admission.internalBatch.any fun capability =>
+    capability.owner == admission.originalCaller &&
+      capability.scope == admission.call.request.scope &&
+      capability.database == admission.call.database &&
+      capability.operation == admission.call.request.scope.operation &&
+      namedInternalBatch capability.owner capability.operation
+
+def admitsSqlInventory (admission : DatabaseAdmission) : Bool :=
+  match admission.call.operation with
+  | .query _ statement => !statement.text.trimAscii.isEmpty
+  | .transaction _ transactionId statements =>
+    !transactionId.trimAscii.isEmpty && !statements.isEmpty &&
+      statements.all (fun statement => !statement.text.trimAscii.isEmpty) &&
+      (statements.length == 1 || admitsInternalBatch admission)
+  | _ => false
+
+/-- Bind execution to the authenticated native opening. SQL text is deliberately
+    opaque here: DuckDB validates syntax and statement semantics. In particular,
+    generic endpoint admission does not use object inventories, footprints, or
+    role catalogs. -/
+def matchesOpenedConnection (call : DatabaseCall) (connection : ConnectionBinding) : Bool :=
+  bindsConnection connection call &&
+    match call.operation with
+    | .query handle _ => connection.mode == .ro && handle == connection.handle
+    | .transaction handle _ _ => connection.mode == .rw && handle == connection.handle
+    | _ => false
+
 def admitsDbSql (admission openingAdmission : DatabaseAdmission)
-    (opening : DatabaseOpening) (inspection : SqlInspection) : Bool :=
-  admitsDbRoute admission && admitsDbOpening openingAdmission opening &&
-    admission.roleAuthority.any (fun (catalog, issued) =>
-      verifiesRoleIssuance catalog admission.databaseGrant issued &&
-        fitsRoleInspection issued.action inspection) &&
-    matchesInspection admission.databaseGrant admission.call opening.connection inspection
+    (opening : DatabaseOpening) : Bool :=
+  admitsSqlInventory admission && admitsDbRoute admission && admitsDbOpening openingAdmission opening &&
+    matchesOpenedConnection admission.call opening.connection
 
 def dispatchDbLifecycle (admission : DatabaseAdmission) (attempt : DbAttempt) : Option DbAttempt :=
   if admitsDbProvision admission || admitsDbOpen admission then
@@ -97,9 +146,8 @@ def dispatchDbLifecycle (admission : DatabaseAdmission) (attempt : DbAttempt) : 
   else none
 
 def dispatchDbSql (admission openingAdmission : DatabaseAdmission)
-    (opening : DatabaseOpening) (inspection : SqlInspection) (attempt : DbAttempt) :
-    Option DbAttempt :=
-  if admitsDbSql admission openingAdmission opening inspection then
+    (opening : DatabaseOpening) (attempt : DbAttempt) : Option DbAttempt :=
+  if admitsDbSql admission openingAdmission opening then
     dispatchDbAttempt admission.call attempt
   else none
 

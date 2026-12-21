@@ -78,12 +78,18 @@ from the Stage 1 route and Solution checks.
    applicable Model and resolved Templates hash changes, and commit
    Structure and Formal Spec. Read back the outputs on the matching basis.
 3. Make a valid incremental edit and verify the affected Atom and Relation
-   rows. Make two valid edits during a running Model chain. Use commit
-   receipts to verify that staging continues and normal projection waits.
-   Verify that the chain reaches Formal Spec on its admitted generation,
-   including any required projection refresh before Structure. Then verify
-   one projection of the newest generation and one follow-up chain on those
-   published inputs.
+   rows. In the test harness, pause the Model build after its durable start
+   receipt pins the input basis at staging generation G, before it settles.
+   Make two distinct valid edits to a Model Manifest's formal section and
+   wait for a separate C211 commit receipt after each edit (G1, then G2).
+   Use distinct formal hashes and leave a Model change pending at G2.
+   Verify that neither G1 nor G2 reaches normal projection while paused.
+   Release the build and verify from receipts that the original chain
+   reaches Formal Spec on G, including any required projection refresh.
+   With no further edits, verify one normal projection of G2, none of G1,
+   and exactly one follow-up chain consuming the published G2 inputs. Read
+   back the final applied formal hash and publications. Synchronize on the
+   harness pause and receipts, not elapsed time.
 4. Through MCP and the Backend, create a Draft, edit it, and change its
    Status. Check the two-tool catalog, the saved replies, and the
    resulting files, staged rows, and published Atom and Relation rows.
@@ -101,7 +107,14 @@ from the Stage 1 route and Solution checks.
 
 1. **Local database boundary.** Bind C202 health, create, open and execute to the Rust DB Server. Bind the five C209 operations to those calls in the shared Python Adapter. Reuse compatible DuckDB and socket code. Check exclusive create, RO and RW opens, parameterized reads, native transaction settlement, and reply correlation against the Contracts.
 
-   The RW reply returns one receipt for the committed batch. Use RO queries to return rows.
+   Ordinary RO and RW calls each execute one bound statement. RO uses a native
+   read-only transaction. RW trusts the authenticated local DuckDB administrator
+   and does not impose per-object or cross-database SQL restrictions. It returns
+   one result slot with a matching receipt after commit. Keep atomic batches
+   only for authorized internal operations such as catalog installation and
+   publication, returning their ordered results with the matching receipt.
+   Exercise ordinary multi-statement refusal, authorized atomic batches, and
+   local cross-database SQL in disposable functional checks.
 
    Keep error payload correlation at both hops. Require native abort
    evidence for the exact connection and transaction. If a reply cannot
@@ -239,7 +252,7 @@ from the Stage 1 route and Solution checks.
 
 ### Finalize the Model Engine formal Spec pilot
 
-Use [C213's Component Manifest](../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/_SWE/AN-S-5320-SWE-COMPONENT_MANIFEST--declare-project-model.md) and [the `build_model` Endpoint](../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/PROJECT_MODEL_C213/_SWE/AN-S-5359-SWE-DECLARED_PACKAGE_MANIFEST--build-model.md) as the review basis.
+Use [C213's Component Manifest](../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/_SWE/AN-S-5320-SWE-COMPONENT_MANIFEST--declare-project-model.md) and [the `build_model` Endpoint](../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/PROJECT_MODEL_C213/_SWE/AN-S-5359-SWE-DECLARED_PACKAGE--build-model.md) as the review basis.
 
 Complete the C213 Access, Endpoint Contract, typed Solution, and applicable Behavior Trait proofs. Check the bootstrap handoff, read, compile, publish, record, and reply paths in Lean. Keep runtime wiring and disposable database qualification as implementation work after this Spec check.
 
@@ -483,16 +496,35 @@ Read back staging rows, issues, and attempt outcomes. Check the same committed s
 
 ## Definition of Done
 
-- For each delivered Component and Endpoint, the pinned Model, Structure,
-  and Formal Specs agree. The source map resolves its folders, modules, and
-  Code Units. The verification record links checkable claims to passing
-  static or implementation evidence. Report open violations and unverified
-   claims explicitly and keep any affected acceptance claim open. Apply the
-   extra behavior review to the exact paths used by the Stage 1 acceptance trace.
-- The C211 decision records the source and fixture evidence for reuse or a fresh implementation. The selected loader passes the shared fixture set and writes only its declared staging and operational records.
-- Record one successful local Stage 1 acceptance trace through the builder
-  chain, the queued follow-up, and MCP lifecycle tools, with file and
-  database readback.
+- [ ] **Native database boundary.** Record the candidate commit, exact
+  shipped Rust-linked DuckDB build, and focused C202/C209 results for
+  create/open, RO and RW modes, connection reuse and commit visibility,
+  native transaction settlement, and correlated replies. Include catalog
+  checks on fresh and compatible reopened databases.
+- [ ] **SQL-to-Model parity.** Publish comparison results and diagnostics
+  for canonical and extended Templates. Cover validation, custom predicates,
+  Template admission, typed references, derived Properties, direct
+  counterparts, and transitive Relations. Include incremental projection,
+  coalesced staging, and same-layout and changed-layout Model updates.
+- [ ] **Declared behavior and source conformance.** Pin the agreeing Model,
+  Structure, Formal Specs, and candidate source. Map delivered Components
+  and Endpoints to exact source and Code Units. Link each in-scope claim to
+  its check and result, including generated property-based and model-based
+  tests, source-to-Spec checks, and the independent extra-behavior review of
+  the paths used by the acceptance trace. Record test seeds, explored
+  bounds, and unsupported source behavior.
+- [ ] **C211 Loader.** Record the selected implementation and reuse decision.
+  Link the shared fixture results and committed readbacks showing that the
+  Loader writes only its declared staging and operational records.
+- [ ] **Joined Runtime-to-MCP trace.** Attach one successful disposable
+  Project trace with startup and readiness receipts, builder publications,
+  the deterministic two-edit follow-up, and both MCP lifecycle routes.
+  Include the two-tool catalog, saved replies, and matching file and
+  database readbacks.
+
+Keep the affected gate open when evidence is missing or an in-scope claim
+is violated or unverified. Track extended failure scenarios in AN-T-4515;
+keep Stage 1's focused Contract checks and declared refusals in scope.
 
 Continue with [AN-T-4517 · Stage 2](AN-T-4517@1-draft-EPIC--deliver-the-v0-6-stage-2-realization-graph.md) and
 [AN-T-4518 · Stage 3](AN-T-4518@1-draft-EPIC--deliver-the-v0-6-stage-3-studio-tools-and-console.md) in their own Epics.

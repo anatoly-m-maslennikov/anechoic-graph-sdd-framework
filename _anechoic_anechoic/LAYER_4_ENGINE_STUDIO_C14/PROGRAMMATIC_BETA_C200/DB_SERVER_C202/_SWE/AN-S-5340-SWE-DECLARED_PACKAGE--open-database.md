@@ -22,7 +22,16 @@ open_database
 
 ## Purpose
 
-Open the requested database connection in the selected access mode.
+Open the requested existing database in the selected access mode, pinned to
+its expected admitted file identity.
+
+### Acceptance
+
+- Admit with a native no-create open that verifies the expected identity; a
+  path check before or after a create-capable open is insufficient.
+- A missing or replaced target fails without creating a replacement or issuing
+  or reusing a handle. Recheck that identity before reuse or query.
+- The same admitted identity backs both logical RO and RW connections.
 
 ## Formal Identity
 

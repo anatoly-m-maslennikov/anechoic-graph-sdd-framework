@@ -49,7 +49,7 @@ def read_on_server (exchange : Exchange) (server : ServerCalls) (request : ReadR
       QueryRows.aligned (server.execute_query .ro exchange request)
 
 def write_on_server (exchange : Exchange) (server : ServerCalls) (request : TransactionRequest) :
-    DatabaseReply CommitReceipt :=
+    DatabaseReply TransactionResult :=
   match require_transaction exchange request with
   | .error error => reply (.error error)
   | .ok () => correlated_reply exchange (.write request)

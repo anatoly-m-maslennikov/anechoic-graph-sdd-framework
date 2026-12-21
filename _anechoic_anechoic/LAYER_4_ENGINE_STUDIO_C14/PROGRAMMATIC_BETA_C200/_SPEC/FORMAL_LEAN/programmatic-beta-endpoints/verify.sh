@@ -264,10 +264,21 @@ EOF
     fi
 }
 
-for module in C202 C209; do
+for module in C202 C209 C202C209SidecarChecks; do
     "$lean" -DwarningAsError=true -o "$scratch/$module.olean" "$module.lean"
     set -- "$@" "$module.lean"
 done
+source_binding_tool="$repo/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/c202_c209_source_extractor.py"
+if ! command -v python3 >/dev/null 2>&1 || ! python3 -c 'import sys; raise SystemExit(sys.version_info < (3, 11))'; then
+    printf '%s\n' 'C202/C209 source evidence requires Python 3.11+ standard library.' >&2
+    exit 1
+fi
+python3 "$source_binding_tool" extract --repo "$repo" --output "$scratch/c202_c209_source_evidence.json"
+python3 "$source_binding_tool" lean-evidence --evidence "$scratch/c202_c209_source_evidence.json" \
+    --output "$scratch/C202C209SourceEvidence.lean"
+"$lean" --root="$scratch" -DwarningAsError=true "$scratch/C202C209SourceEvidence.lean"
+set -- "$@" "$scratch/C202C209SourceEvidence.lean"
+printf '%s\n' 'PASS exact C202/C209 source units and canonical package sidecars (structural identity only)'
 check_entry_manifest "$(beta_atom AN-S-5339)" \
     c202_create_database database_endpoint dbServer create_database server
 check_entry_manifest "$(beta_atom AN-S-5340)" \

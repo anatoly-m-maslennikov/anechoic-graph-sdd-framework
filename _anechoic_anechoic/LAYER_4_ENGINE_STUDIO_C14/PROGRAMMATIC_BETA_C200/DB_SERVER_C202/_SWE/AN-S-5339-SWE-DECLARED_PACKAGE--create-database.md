@@ -19,8 +19,15 @@ create_database
 
 ## Purpose
 
-Create an empty database at the admitted path. If cleanup fails after
-confirmed creation, retain the database and report its creation receipt.
+Create an empty database at the admitted path without overwriting an
+existing target. If cleanup fails after confirmed creation, retain the database
+and report its creation receipt.
+
+### Acceptance
+
+- Native creation is exclusive: an existing target is refused, never replaced.
+- A successful reply correlates the invocation, requested path, and server
+  instance; cleanup failure retains that same creation receipt.
 
 ## Formal Identity
 

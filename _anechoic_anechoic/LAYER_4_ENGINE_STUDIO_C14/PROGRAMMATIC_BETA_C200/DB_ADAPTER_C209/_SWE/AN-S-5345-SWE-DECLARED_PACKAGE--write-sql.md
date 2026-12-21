@@ -19,7 +19,20 @@ write_sql
 
 ## Purpose
 
-Run an owned ordered write batch through the DB Adapter.
+Run an owned RW statement for a trusted local DuckDB administrator. Native
+DuckDB may read, write, or administer data, including across local databases.
+Retain ordered atomic batches only for authorized internal operations.
+
+### Acceptance
+
+- Submit one bound statement for an ordinary RW call. Reject empty requests
+  and reject ordinary requests with more than one statement before dispatch.
+  Admit a multi-statement batch only for the original caller's authorized
+  internal operation, and preserve that authority at the C202 hop.
+- Forward the matching commit receipt and ordered statement results unchanged
+  after validating correlation, count, and row shape. Do not strip query rows.
+- Preserve C202's confirmed abort or busy result distinctly from an outcome
+  that remains uncertain after dispatch. Do not forward partial results.
 
 ## Formal Identity
 
@@ -51,6 +64,6 @@ def write_sql (binding : Anechoic.LocalDatabase.LocalBinding) : FormalSpec.Api.I
 ```lean
 @[endpoint]
 def write_sql (exchange : Exchange) (server : ServerCalls) (request : TransactionRequest) :
-    DatabaseReply CommitReceipt :=
+    DatabaseReply TransactionResult :=
   write_on_server exchange server request
 ```

@@ -20,7 +20,13 @@ Classify invalid input and internal errors
 ## Claim
 
 Report invalid caller input as invalid_input and operational failure as
-internal_error with a trace. Use HTTP 400 and 500 at HTTP boundaries.
+internal_error with a trace. Reject an empty write batch as invalid input
+before dispatch. A missing or replaced expected database target, native
+no-create admission failure, or confirmed native abort or busy refusal is a
+typed operational outcome, not a fabricated success. Where health evaluates
+an inventory, report an inventory health issue separately from a typed server
+health failure. Use HTTP 400 and 500 at HTTP boundaries without prescribing a
+new health transport schema.
 
 ## Formal Claim
 

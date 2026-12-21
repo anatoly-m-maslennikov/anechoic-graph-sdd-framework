@@ -17,7 +17,24 @@ open Anechoic.DbServer.Solution Anechoic.DbAdapter.Solution
   | .ok result => result.aligned && result.rows.length == 1
   | .error _ => false
 #guard match (write_on_server exchange server write_request).result with
-  | .ok receipt => receipt.matches write_request
+  | .ok result => result.matches write_request && result.results.length == 1
+  | .error _ => false
+
+#guard
+  let request := { write_request with rest := [⟨"SELECT ?", [.null]⟩, ⟨"SELECT 1 WHERE false", []⟩] }
+  let empty_rows := { rows with rows := [] }
+  let collected := [none, some rows, some empty_rows]
+  let owner := { native with write_transaction := fun _ => .ok (.committed commit collected) }
+  let receiver := { server with
+    execute_query := fun
+      | .ro, _, _ => .reply_unavailable
+      | .rw, _, request => returned (reply (commit_ordered_transaction exchange owner connections request)) }
+  match (write_on_server exchange receiver request).result with
+  | .ok result =>
+    match result.results with
+    | [none, some first, some second] =>
+      result.matches request && first.rows.length == 1 && second.rows.isEmpty && !second.columns.isEmpty
+    | _ => false
   | .error _ => false
 
 #guard match create_at_unoccupied_path exchange native ⟨"relative"⟩ with
@@ -40,6 +57,11 @@ open Anechoic.DbServer.Solution Anechoic.DbAdapter.Solution
   | .error (.internal_error (.database (.commit_outcome_unknown tx)) trace) =>
     tx == write_request.transaction_id && trace == exchange.trace_id
   | _ => false
+#guard
+  let owner := { native with write_transaction := fun _ => .ok (.committed commit []) }
+  let (active, response) := execute_owned_write exchange owner connections [] write_request
+  active.isEmpty && !response.result.isOk
+
 #guard match commit_ordered_transaction exchange
     { native with write_transaction := fun _ => .error (.refused_input "Invalid SQL" true) } connections write_request with
   | .error (.invalid_input diagnostic) => diagnostic == "Invalid SQL"
@@ -60,7 +82,7 @@ open Anechoic.DbServer.Solution Anechoic.DbAdapter.Solution
   | .error ⟨.internal_error .server_unavailable _, []⟩ => true
   | _ => false
 #guard
-  let failed : DatabaseReply CommitReceipt :=
+  let failed : DatabaseReply TransactionResult :=
     { result := .error ⟨.internal_error (.transaction_aborted "tx-1") "native-trace", []⟩
       warnings := [⟨"native warning", none⟩] }
   let observed := correlated_reply exchange (.write write_request)
@@ -70,7 +92,7 @@ open Anechoic.DbServer.Solution Anechoic.DbAdapter.Solution
     tx == "tx-1" && trace == "native-trace" && observed.warnings.length == 1
   | _ => false
 
-private def unknown_submitted_write (observed : DatabaseReply CommitReceipt) : Bool :=
+private def unknown_submitted_write (observed : DatabaseReply TransactionResult) : Bool :=
   match observed.result with
   | .error ⟨.internal_error (.database (.commit_outcome_unknown tx)) trace, []⟩ =>
     tx == write_request.transaction_id && trace == exchange.trace_id
@@ -83,19 +105,21 @@ private def unknown_submitted_write (observed : DatabaseReply CommitReceipt) : B
     (.transaction_aborted "tx-1", " "),
     (.server_unavailable, "native-trace")
   ].all fun (fault, trace) =>
-    let failed := returned ({ result := .error ⟨.internal_error fault trace, []⟩ } : DatabaseReply CommitReceipt)
+    let failed := returned ({ result := .error ⟨.internal_error fault trace, []⟩ } : DatabaseReply TransactionResult)
     unknown_submitted_write (correlated_reply exchange (.write write_request) (·.matches write_request) failed)
 
 #guard
   let errors : FormalSpec.Errors (FormalSpec.CallError Fault) :=
     ⟨.internal_error (.transaction_aborted "tx-1") "trace",
       [.internal_error (.database (.commit_outcome_unknown "other")) "trace"]⟩
-  let observed := returned ({ result := .error errors } : DatabaseReply CommitReceipt)
+  let observed := returned ({ result := .error errors } : DatabaseReply TransactionResult)
   unknown_submitted_write (correlated_reply exchange (.write write_request) (·.matches write_request) observed)
 
 #guard [
-    .reply_received "foreign" ⟨"exchange-1", reply (.ok commit)⟩,
-    .reply_received "db-server" ⟨"other-exchange", reply (.ok commit)⟩,
+    .reply_received "foreign" ⟨"exchange-1", reply (.ok ⟨commit, [none]⟩)⟩,
+    .reply_received "db-server" ⟨"other-exchange", reply (.ok ⟨commit, [none]⟩)⟩,
+    returned (reply (.ok ⟨commit, []⟩)),
+    returned (reply (.ok ⟨commit, [some ⟨[], [[.null]]⟩]⟩)),
     returned (reply (fail exchange (.database (.commit_outcome_unknown "tx-1"))))
   ].all fun observed =>
     unknown_submitted_write (correlated_reply exchange (.write write_request) (·.matches write_request) observed)

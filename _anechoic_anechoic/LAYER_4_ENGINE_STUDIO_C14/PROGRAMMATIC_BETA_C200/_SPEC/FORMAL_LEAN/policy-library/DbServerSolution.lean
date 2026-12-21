@@ -10,6 +10,7 @@ structure RegisteredConnection where
   mode : AccessMode
   id : String
   native_database : String
+  file_identity : String
 
 structure ConnectionRegistry where
   private mk ::
@@ -23,13 +24,6 @@ def ConnectionRegistry.issued_id (registry : ConnectionRegistry) (mode : AccessM
     (database : DatabasePath) : Option String :=
   (registry.entries.find? fun entry => entry.database == database && entry.mode == mode).map (·.id)
 
-private def require_issued_connection (exchange : Exchange) (registry : ConnectionRegistry)
-    (connection : Connection mode) : Except (CallError Fault) Unit :=
-  if registry.server_instance == exchange.server_instance &&
-      connection.server_instance == registry.server_instance &&
-      registry.issued_id mode connection.database == some connection.connection_id then pure ()
-  else reject "Expected a live connection for this server, path and mode"
-
 inductive NativeFailure where
   | refused_input (diagnostic : String) (confirmed_no_effects : Bool)
   | operation_failed (fault : Fault)
@@ -42,16 +36,31 @@ inductive CreateObservation where
 structure NativeConnectionOpen where
   id : String
   native_database : String
+  file_identity : String
+  no_create : Bool
 
 structure NativeOperations where
   accepting_requests : Bool
   create_exclusive : DatabasePath → Except NativeFailure CreateObservation
+  existing_file_identity : DatabasePath → Option String
+  -- Open without creation, tied to the supplied existing-file identity.
   -- Both logical modes connect to the same native database and configuration.
-  connect_existing : AccessMode → DatabasePath → Except NativeFailure NativeConnectionOpen
+  connect_existing : AccessMode → DatabasePath → String → Except NativeFailure NativeConnectionOpen
   -- DuckDB runs one bound statement in an engine-enforced read-only transaction.
   -- Settle the transaction before returning the rows or an error.
   read_one_in_read_only_transaction : ReadRequest → Except NativeFailure QueryRows
+  -- Run as the trusted local DuckDB administrator on the issued RW connection.
+  -- Collect one result per statement before commit; deliver only after commit.
   write_transaction : TransactionRequest → Except NativeFailure TransactionObservation
+
+private def require_issued_connection (exchange : Exchange) (native : NativeOperations)
+    (registry : ConnectionRegistry) (connection : Connection mode) : Except (CallError Fault) Unit :=
+  if registry.server_instance == exchange.server_instance &&
+      connection.server_instance == registry.server_instance &&
+      registry.entries.any (fun entry => entry.database == connection.database &&
+        entry.mode == mode && entry.id == connection.connection_id &&
+        native.existing_file_identity connection.database == some entry.file_identity) then pure ()
+  else reject "Expected a live connection for this server, path and mode"
 
 private def report_native_failure (exchange : Exchange) (operation : Operation) :
     NativeFailure → Except (CallError Fault) Value
@@ -84,23 +93,30 @@ def open_in_requested_mode (exchange : Exchange) (native : NativeOperations)
   require_path database
   if registry.server_instance != exchange.server_instance then
     return ← fail exchange (.open_failed database)
+  let some identity := native.existing_file_identity database
+    | return ← fail exchange (.database_missing database)
+  if identity.trimAscii.isEmpty || registry.entries.any (fun entry =>
+      (entry.database == database && entry.file_identity != identity) ||
+      (entry.database != database && entry.file_identity == identity)) then
+    return ← fail exchange (.open_failed database)
   if let some id := registry.issued_id mode database then
     return (registry, ⟨database, registry.server_instance, id⟩)
-  match native.connect_existing mode database with
+  match native.connect_existing mode database identity with
   | .ok opened =>
     let id := opened.id
-    if id.trimAscii.isEmpty || opened.native_database.trimAscii.isEmpty ||
+    if !opened.no_create || opened.file_identity != identity ||
+        id.trimAscii.isEmpty || opened.native_database.trimAscii.isEmpty ||
         registry.entries.any (fun entry => entry.id == id ||
-          (entry.database == database && entry.native_database != opened.native_database)) then
+          ((entry.database == database) != (entry.native_database == opened.native_database))) then
       fail exchange (.open_failed database)
     else
-      let updated := { registry with entries := ⟨database, mode, id, opened.native_database⟩ :: registry.entries }
+      let updated := { registry with entries := ⟨database, mode, id, opened.native_database, identity⟩ :: registry.entries }
       pure (updated, ⟨database, registry.server_instance, id⟩)
   | .error failure => report_native_failure exchange (.open_database database) failure
 
 def read_from_open_connection (exchange : Exchange) (native : NativeOperations)
     (registry : ConnectionRegistry) (request : ReadRequest) : Except (CallError Fault) QueryRows := do
-  require_issued_connection exchange registry request.connection
+  require_issued_connection exchange native registry request.connection
   match native.read_one_in_read_only_transaction request with
   | .ok rows =>
     if rows.aligned then pure rows else fail exchange (.read_failed request.connection.database)
@@ -127,9 +143,9 @@ def settle_native_write (active : List NativeWrite) (request : TransactionReques
 
 def execute_owned_write (exchange : Exchange) (native : NativeOperations) (registry : ConnectionRegistry)
     (active : List NativeWrite) (request : TransactionRequest) :
-    List NativeWrite × DatabaseReply CommitReceipt :=
+    List NativeWrite × DatabaseReply TransactionResult :=
   let admission : Except (CallError Fault) Unit := do
-    require_issued_connection exchange registry request.connection
+    require_issued_connection exchange native registry request.connection
     require_transaction_id request.transaction_id
   match admission with
   | .error error => (active, reply (.error error))
@@ -140,7 +156,7 @@ def execute_owned_write (exchange : Exchange) (native : NativeOperations) (regis
     match native.write_transaction request with
     | .ok observed =>
       let settled := settle_native_write reserved request observed
-      let result := (classify_transaction request observed).getD (fail exchange operation.unsettled)
+      let result := (classify_transaction_result request observed).getD (fail exchange operation.unsettled)
       return (settled, reply result)
     | .error failure =>
       let settled := match failure with
@@ -150,7 +166,7 @@ def execute_owned_write (exchange : Exchange) (native : NativeOperations) (regis
       return (settled, reply (report_native_failure exchange operation failure))
 
 def commit_ordered_transaction (exchange : Exchange) (native : NativeOperations)
-    (registry : ConnectionRegistry) (request : TransactionRequest) : Except (CallError Fault) CommitReceipt :=
+    (registry : ConnectionRegistry) (request : TransactionRequest) : Except (CallError Fault) TransactionResult :=
   (execute_owned_write exchange native registry [] request).2.result.mapError (·.first)
 
 end Anechoic.DbServer.Solution

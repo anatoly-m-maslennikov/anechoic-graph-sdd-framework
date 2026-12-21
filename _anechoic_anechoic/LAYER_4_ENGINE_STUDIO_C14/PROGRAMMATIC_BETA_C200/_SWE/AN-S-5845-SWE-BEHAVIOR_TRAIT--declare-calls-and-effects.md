@@ -21,7 +21,10 @@ Declare calls and effects
 
 A Solution may invoke only Endpoints allowed by its Boundary and may produce
 only effects declared by its Contract. Check each reachable declared branch
-and bind implementation evidence to the same authority.
+and bind implementation evidence to the same authority. C209 may forward only
+the declared C202 edge: no-create existing opens produce no creation effect,
+while creation and committed nonempty writes retain their correlated native
+identity or transaction evidence.
 
 ## Formal Claim
 

@@ -33,7 +33,11 @@ def open_database : Contract :=
 
 def queryReplyShape : Shape := .record [("invocation_id", .text), ("data", sqlData)] []
 
-def transactionReplyShape : Shape := .record [("invocation_id", .text), ("outcome", sqlCommitReceipt)] []
+/-- One ordered slot per submitted statement. A non-row-producing statement has a
+    null slot; a query returning zero rows still has column metadata in sqlData. -/
+def transactionReplyShape : Shape := .record
+  [("invocation_id", .text), ("outcome", sqlCommitReceipt),
+   ("results", .nonemptyArray (nullable sqlData))] []
 
 def sqlExecutionShape : Shape := .alternatives [
   .record [("kind", .literal "read"), ("statement", sqlStatement)] [],

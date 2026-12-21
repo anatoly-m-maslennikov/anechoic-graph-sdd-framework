@@ -20,8 +20,10 @@ Deliver every failure to the caller
 ## Claim
 
 Return one failure report with every error, warning, and confirmed effect.
-Forward the admitted owner reply intact. After possible dispatch, missing
-or inadmissible evidence yields an unknown outcome for an unsettled effect.
+Forward the admitted owner reply intact. Preserve a confirmed abort, busy
+refusal, missing target, or replaced identity as a known failure; do not
+relabel it as unknown. After possible dispatch, missing or inadmissible
+settlement evidence yields an unknown outcome for an unsettled effect.
 
 ## Formal Claim
 

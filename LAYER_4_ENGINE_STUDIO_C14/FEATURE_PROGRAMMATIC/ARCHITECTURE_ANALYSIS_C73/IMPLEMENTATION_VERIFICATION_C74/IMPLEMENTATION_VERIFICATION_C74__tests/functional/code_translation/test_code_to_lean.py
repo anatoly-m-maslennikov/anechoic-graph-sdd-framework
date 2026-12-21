@@ -51,6 +51,14 @@ class CodeToLeanTests(unittest.TestCase):
                     calls[0][calls[0].index("--language") + 1], frontend
                 )
 
+    def test_rust_reports_the_separate_autoform_path(self):
+        source = self._source("entry.rs", "pub fn entry() -> u32 { 1 }\n")
+        result, output = _translate(self.folder, self.env, [source])
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("Charon/Aeneas", result.stderr)
+        self.assertFalse(output.exists())
+        self.assertFalse(_calls(self.log))
+
     def test_autoform_preserves_the_tree_of_selected_files(self):
         _tool(
             Path(self.env["JOERN_HOME"]) / "joern-parse",

@@ -59,30 +59,34 @@ implementation.
   Access and both Contracts now use the same section parser as C215.
   The exact C203 sections passed. The controls reject an extra Access
   definition, a missing Endpoint definition, and a `set_option` command.
-  [Lean log](/Users/am/.bb/thread-storage/thr_2d6vbk8kxn/stage1-c203-section-fix.kPdrT9/active-lean-final.log)
+  [Lean log](stage-1-evidence/active-lean.txt)
 - The prior Foundation run at `a338280e87f6267f80b9e99fce053c2e321d8b0e`
   passed 15 DuckDB projection cases.
   Both lifecycle reply shapes matched. The comparison recorded a
   legacy-to-typed C213 reply difference, so use the typed Active C213
-  Contract as authority. [Foundation receipt](/Users/am/.bb/thread-storage/thr_2d6vbk8kxn/stage1-last-review.EycySB/foundation.json)
+  Contract as authority. [Foundation receipt](stage-1-evidence/foundation.json)
 - Local C215 and C216 controls passed for Solution graphs, calls,
   dependencies and source bindings. Access and binding evidence leaves
   returned values and effects unverified until a proof or execution covers
-  them. [Local conformance log](/Users/am/.bb/thread-storage/thr_2d6vbk8kxn/stage1-last-review.EycySB/local-controls-retry.log)
+  them. [Local conformance log](stage-1-evidence/local-conformance.txt)
 
 Use [the Active Lean verifier](../../../../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/_SPEC/FORMAL_LEAN/programmatic-beta-endpoints/verify.sh),
 [Foundation verification](../../../../../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/verify_foundation.py), and
 [the local conformance controls](../../../../../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/verify_local_checks.py).
-The linked receipts above are local to the review host.
+The linked evidence is copied from the review runs. The Lean log replaces
+host-specific path prefixes with `<repo>` and `<temp>`. These are baseline
+results, not acceptance evidence for the delivered implementation.
 
 ### Evidence required to close Stage 1
 
 Run one disposable Project through startup, Model → Structure → Formal
 Spec publication, incremental edits, and both lifecycle tool routes.
-During a running chain, make two valid edits. Confirm staging continues,
-the admitted chain finishes, and the newest generation drives exactly
-one follow-up. Read back files and committed database rows. Record the
-exact Model, Structure, Formal Spec, code bindings, and receipts.
+Use the Epic's deterministic two-edit test: pause the admitted Model
+build, wait for both staging commits, then release it. Prove from receipts
+that the original chain used its pinned inputs and exactly one follow-up
+used the newest generation. Read back files and committed database rows.
+Record the exact Model, Structure, Formal Spec, code bindings, and receipts
+against the Epic's Definition of Done.
 
 Keep generated property-based and model-based tests, broad source-to-Lean
 checks, and the review of extra behavior on the bound implementation in

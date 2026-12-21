@@ -1,0 +1,399 @@
+Lean (version 4.31.0, arm64-apple-darwin24.6.0, commit 68218e876d2a38b1985b8590fff244a83c321783, Release)
+PASS isolated, parent–child, and peer Contract checks
+PASS local DB Server and DB Adapter Contract checks
+PASS 2 Policy Atoms, 15 Behavior Trait Atoms, and Model Compiler guarantees
+PASS 38 Endpoint and Seed identities in selected Declarations
+PASS nine C202 and C209 Endpoint Solutions, signatures and settlement checks
+PASS typed C211 staging and C217 projection through the same database
+PASS C203 Active loader lifecycle Solution
+PASS typed SQL Atom publication, basis guards, and layout plans
+PASS typed C204 Stage 1 owner DDL installation and commit settlement
+PASS typed C210 File Adapter authorization and settlement checks
+PASS Runtime ownership, startup, and formal trigger discovery and dispatch
+PASS typed bootstrap publication, watcher admission, and Project readiness
+PASS Structure and Formal Spec owner receipts advance the same Canon chain
+PASS C214 and C215 acceptance and Spec–Realization source binding checks
+PASS Current lifecycle policy matches the compiled C213 Model
+PASS Pilot Component Access fits the declared parent limits
+PASS Pilot peer calls and adapter import admission
+PASS atom_lifecycle_create_update_atom Contract signature and wrong-type control
+PASS atom_lifecycle_change_atom_status Contract signature and wrong-type control
+PASS C213 and C218 Component Contracts and Endpoint Drafts
+PASS typed C206 and C207 Stage 1 lifecycle routes and peer calls
+PASS selected Component Contracts
+PASS every marked Endpoint Solution has its own checked Manifest
+PASS Topology and exact Endpoint ownership
+PASS At most fifteen entries in each Workbench API group
+PASS Qualified Endpoint names are unique
+PASS Typed request, reply, defaults, grant owner and outcome declarations
+PASS Constructed accepted request and response shape for every Endpoint
+PASS One typed reply witness for each declared outcome
+PASS Current Workbench operations in both directions
+PASS Current dedicated Workbench routes in both directions
+PASS Current primary Tool HTTP routes in both directions
+PASS Two approved Atom lifecycle operations
+PASS Current public Atom lifecycle request keys and create copy alias
+87 qualified Endpoint contracts, 324 declared reply cases, 27 Current Workbench bindings.
+Programmatic Beta: 0 direct, [], 0 Seed
+Engine Runtime: 10 direct, [], 0 Seed
+DB Server: 4 direct, [], 0 Seed
+Source Loaders: 2 direct, [], 0 Seed
+Processors: 5 direct, [], 0 Seed
+Tools: 0 direct, [], 0 Seed
+API Backend: 7 direct, [], 0 Seed
+MCP: 3 direct, [], 0 Seed
+IWE Console: 3 direct, [], 0 Seed
+DB Adapter: 5 direct, [], 0 Seed
+File Adapter: 5 direct, [], 0 Seed
+ANECHOIC Loader: 1 direct, [], 0 Seed
+Implementation Loader: 1 direct, [], 0 Seed
+Project Model: 1 direct, [], 1 Seed
+Project Structure: 1 direct, [], 0 Seed
+Architecture: 1 direct, [], 0 Seed
+Implementation Analysis: 2 direct, [], 0 Seed
+Atom and Relation Projection: 2 direct, [], 0 Seed
+Atom Revision Lifecycle Tools: 2 direct, [], 0 Seed
+Component Lifecycle: 1 direct, [], 0 Seed
+Spec Bind Lifecycle: 1 direct, [], 0 Seed
+IWE Console Services: 0 direct, [(queries, 13), (workspaces, 11), (saved_sql, 4), (query_logs, 2)], 0 Seed
+22 Component identities, 87 Endpoint declarations, 4 API groups, 1 Seed.
+Anechoic.Programmatic.Component.engineRuntime.admit_project status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.engineRuntime.start_project status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.engineRuntime.stop_project status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.engineRuntime.attach_shared_watcher status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.engineRuntime.dispatch_processor status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.engineRuntime.find_pending_formal_work status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.engineRuntime.activate_formal_basis status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.engineRuntime.reload_project_manifest status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.engineRuntime.request_data_rebuild status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.engineRuntime.project_readiness status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.dbServer.create_database status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.dbServer.open_database status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.dbServer.execute_query status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.dbAdapter.open_read status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.dbAdapter.open_write status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.dbAdapter.read_sql status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.dbAdapter.write_sql status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.dbAdapter.provision_database status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.fileAdapter.open_file_read status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.fileAdapter.open_file_write status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.fileAdapter.find_files status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.fileAdapter.read_file status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.fileAdapter.apply_file_effects status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.dbServer.health status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.sourceLoaders.start_loaders status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.sourceLoaders.stop_loaders status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.anechoicLoader.load_anechoic status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.implementationLoader.load_implementation status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.processors.prepare_schema status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.processors.cleanup_staging status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.processors.apply_retention status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.processors.publish_project_manifest status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.processors.materialize_current_hashes status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.projectModel.build_model status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.projectStructure.compileStructure status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.architecture.publishToBeGraph status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.implementationAnalysis.publish_as_is status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.implementationAnalysis.check_spec_bind status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.atomProjection.publish_atoms_and_relations status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.atomProjection.publish_audit status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.atomLifecycle.atom_lifecycle_create_update_atom status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.atomLifecycle.atom_lifecycle_change_atom_status status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.componentLifecycle.rename_component_directory status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.specBindLifecycle.edit_spec_bind status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.apiBackend.tool_catalog status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.apiBackend.invoke_tool status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.apiBackend.project_selection status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.apiBackend.health status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.apiBackend.discover_tool_metadata status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.apiBackend.export_openapi status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.apiBackend.route_workbench status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.mcp.mcp_list_tools status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.mcp.mcp_call_tool status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.iweConsole.open_console status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.iweConsole.select_workspace status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.iweConsole.submit_workspace_action status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.mcp.health status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.workbench.query_run status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.workbench.query_run_saved status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.workbench.query_page status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.workbench.query_check status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.workbench.query_schema status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.workbench.query_rebuild status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.workbench.workbench_status status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.workbench.iwe_console_status status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.workbench.iwe_console_atom_document status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.workbench.view_check status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.workbench.view_fetch status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.workbench.view_run status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.workbench.view_run_saved status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.workbench.workspace_open status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.workbench.workspace_list status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.workbench.workspace_get status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.workbench.view_create status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.workbench.view_duplicate status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.workbench.view_list status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.workbench.view_get status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.workbench.view_update status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.workbench.view_focus status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.workbench.view_rename status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.workbench.view_remove status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.workbench.view_save_sql status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.workbench.query_load status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.workbench.query_saved_list status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.workbench.view_save_existing status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.workbench.query_log_list status=400 invalid_input status=500 internal_error trace_id
+Anechoic.Programmatic.Component.workbench.query_log_get status=400 invalid_input status=500 internal_error trace_id
+PASS 87 Endpoint Contracts and Solutions
+<repo>/_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/_SPEC/FORMAL_LEAN/programmatic-beta-endpoints/../programmatic-beta-spec/DatabaseFailure.lean: 10 authored statements
+<temp>/contract-check/runs/baseline/Policies/classify_invalid_input_and_internal_errors.lean: 9 authored statements
+<temp>/contract-check/runs/baseline/Policies/end_failed_invocations_without_retry_or_fallback.lean: 3 authored statements
+RebuildTargets.lean: 8 authored statements
+RoutePolicy.lean: 11 authored statements
+BetaShapes.lean: 23 authored statements
+LifecycleFilePlan.lean: 7 authored statements
+Processors.lean: 17 authored statements
+EngineRuntime.lean: 24 authored statements
+LoaderContracts.lean: 18 authored statements
+DbServer.lean: 19 authored statements
+AnechoicLoader.lean: 5 authored statements
+ImplementationLoader.lean: 3 authored statements
+ProjectModel.lean: 2 authored statements
+ProjectStructure.lean: 2 authored statements
+Architecture.lean: 2 authored statements
+ImplementationAnalysis.lean: 25 authored statements
+AtomProjection.lean: 24 authored statements
+AtomRevisionPolicy.lean: 21 authored statements
+AtomArchivePolicy.lean: 8 authored statements
+EpicLifecyclePolicy.lean: 18 authored statements
+AtomLifecycle.lean: 22 authored statements
+ComponentLifecycle.lean: 5 authored statements
+SpecBindLifecycle.lean: 6 authored statements
+ApiBackend.lean: 11 authored statements
+Mcp.lean: 5 authored statements
+IweConsole.lean: 4 authored statements
+DbAdapter.lean: 16 authored statements
+FileAdapter.lean: 7 authored statements
+FileRouting.lean: 1 authored statements
+WorkbenchInputs.lean: 19 authored statements
+WorkbenchShapes.lean: 11 authored statements
+WorkbenchQuery.lean: 19 authored statements
+WorkbenchWorkspace.lean: 20 authored statements
+Inventory.lean: 9 authored statements
+CurrentBindings.lean: 6 authored statements
+SchemaChecks.lean: 14 authored statements
+WorkbenchReplySemantics.lean: 12 authored statements
+ReplyChecks.lean: 18 authored statements
+RebuildDispatch.lean: 4 authored statements
+LifecycleFileOutcome.lean: 23 authored statements
+LifecycleFileBatch.lean: 10 authored statements
+WorkbenchHandoff.lean: 19 authored statements
+ServiceRouting.lean: 25 authored statements
+CatalogBindings.lean: 12 authored statements
+ServiceRoutingChecks.lean: 25 authored statements
+OwnerHandoff.lean: 9 authored statements
+EpicPromotion.lean: 4 authored statements
+WorkbenchViewState.lean: 25 authored statements
+ComponentContracts.lean: 12 authored statements
+EntryManifest.lean: 8 authored statements
+RuntimeEntries.lean: 2 authored statements
+PipelineEntries.lean: 4 authored statements
+ServiceEntries.lean: 4 authored statements
+ConsoleEntries.lean: 4 authored statements
+CompleteInventory.lean: 13 authored statements
+ErrorPolicy.lean: 22 authored statements
+StorageContract.lean: 5 authored statements
+ProjectDataCatalog.lean: 18 authored statements
+PipelineDataFlow.lean: 14 authored statements
+FormalProcessing.lean: 14 authored statements
+ToolFileOutcome.lean: 1 authored statements
+ResultDelivery.lean: 10 authored statements
+EndpointAdmission.lean: 23 authored statements
+C221.lean: 3 authored statements
+RuntimeSupervision.lean: 14 authored statements
+LifecycleChecks.lean: 25 authored statements
+ForegroundTransactions.lean: 14 authored statements
+AnechoicStageSql.lean: 8 authored statements
+AnechoicLoadSolution.lean: 21 authored statements
+PublishedAtomSchema.lean: 17 authored statements
+ParsedAtomRows.lean: 6 authored statements
+AtomSectionProjection.lean: 8 authored statements
+AtomProjectionCommands.lean: 15 authored statements
+AtomProjectionSolution.lean: 11 authored statements
+PrepareSchemaSolution.lean: 14 authored statements
+BootstrapModelSolution.lean: 14 authored statements
+C204.lean: 0 authored statements
+C211.lean: 0 authored statements
+C217.lean: 0 authored statements
+FileAdapterTypes.lean: 23 authored statements
+FileAdapterReadSolution.lean: 10 authored statements
+FileAdapterWriteSolution.lean: 6 authored statements
+C210.lean: 0 authored statements
+CanonAttemptStore.lean: 21 authored statements
+CanonAttemptFixtures.lean: 4 authored statements
+RuntimeReadiness.lean: 7 authored statements
+RuntimeEndpoint.lean: 9 authored statements
+RuntimeProjectAdmission.lean: 9 authored statements
+RuntimeWatcher.lean: 6 authored statements
+RuntimeStop.lean: 5 authored statements
+RuntimeStart.lean: 11 authored statements
+RuntimeHashDiscovery.lean: 12 authored statements
+RuntimeFormalDispatch.lean: 17 authored statements
+RuntimeManifestReload.lean: 4 authored statements
+C201.lean: 0 authored statements
+AtomLifecycleModelRules.lean: 15 authored statements
+<temp>/AN-S-5837-SWE-METHOD_STANDARD--bound-authored-module-size.lean: 1 authored statements
+<temp>/AN-S-5838-SWE-METHOD_STANDARD--bound-authored-lean-statements.lean: 2 authored statements
+<temp>/AN-S-5839-SWE-METHOD_STANDARD--use-the-official-technical-logging-api.lean: 1 authored statements
+<temp>/AN-S-5840-SWE-METHOD_STANDARD--avoid-direct-elapsed-operation-deadlines.lean: 1 authored statements
+<temp>/c201_contract.lean: 11 authored statements
+<temp>/c201_solution.lean: 23 authored statements
+C202.lean: 0 authored statements
+C209.lean: 0 authored statements
+<temp>/c202_create_database.lean: 13 authored statements
+<temp>/c202_execute_query.lean: 13 authored statements
+<temp>/c202_health.lean: 12 authored statements
+<temp>/c202_open_database.lean: 13 authored statements
+<temp>/c209_open_read.lean: 12 authored statements
+<temp>/c209_open_write.lean: 12 authored statements
+<temp>/c209_provision_database.lean: 12 authored statements
+<temp>/c209_read_sql.lean: 12 authored statements
+<temp>/c209_write_sql.lean: 12 authored statements
+<temp>/contract-check/runs/baseline/LocalDatabase.lean: 25 authored statements
+<temp>/contract-check/runs/baseline/DbServerContract.lean: 5 authored statements
+<temp>/contract-check/runs/baseline/DbAdapterContract.lean: 6 authored statements
+<temp>/contract-check/runs/baseline/DatabaseSolutionSteps.lean: 13 authored statements
+<temp>/contract-check/runs/baseline/DbServerSolution.lean: 20 authored statements
+<temp>/contract-check/runs/baseline/DbAdapterSolution.lean: 7 authored statements
+<temp>/contract-check/runs/baseline/DatabaseSolutionFixtures.lean: 14 authored statements
+<temp>/contract-check/runs/baseline/DatabaseSolutionChecks.lean: 25 authored statements
+<temp>/contract-check/runs/baseline/DatabaseConnectionChecks.lean: 11 authored statements
+<temp>/contract-check/runs/baseline/DatabaseSolutionSignature.lean: 4 authored statements
+<temp>/c211_load.lean: 12 authored statements
+<temp>/c217_projection.lean: 15 authored statements
+<temp>/ForegroundPipelineFixtures.lean: 20 authored statements
+<temp>/foreground_pipeline.lean: 17 authored statements
+<temp>/checked_source_loader_startup.lean: 23 authored statements
+ProjectionSqlFixture.lean: 7 authored statements
+<temp>/c204_prepare_schema.lean: 12 authored statements
+<temp>/schema_installation.lean: 12 authored statements
+<temp>/c210_apply.lean: 12 authored statements
+<temp>/c210_find.lean: 12 authored statements
+<temp>/c210_open_read.lean: 12 authored statements
+<temp>/c210_open_write.lean: 12 authored statements
+<temp>/c210_read.lean: 12 authored statements
+<temp>/file_adapter_checks.lean: 18 authored statements
+CanonAtomInputs.lean: 6 authored statements
+CanonBuildRun.lean: 9 authored statements
+CanonModelEndpoint.lean: 13 authored statements
+<temp>/bootstrap_publication.lean: 25 authored statements
+<temp>/c201_admit_project.lean: 12 authored statements
+<temp>/c201_stop_project.lean: 12 authored statements
+<temp>/c201_attach_watcher.lean: 12 authored statements
+<temp>/runtime_endpoint_checks.lean: 22 authored statements
+<temp>/c201_start_project.lean: 12 authored statements
+<temp>/runtime_start_checks.lean: 10 authored statements
+<temp>/c201_find_pending_work.lean: 12 authored statements
+<temp>/runtime_hash_checks.lean: 16 authored statements
+<temp>/c201_dispatch_processor.lean: 12 authored statements
+<temp>/runtime_dispatch_checks.lean: 25 authored statements
+<temp>/c201_project_readiness.lean: 12 authored statements
+CanonDeclarations.lean: 6 authored statements
+CanonBuilder.lean: 25 authored statements
+C214.lean: 17 authored statements
+C215.lean: 17 authored statements
+CanonStageFixtures.lean: 9 authored statements
+<temp>/c214_endpoint.lean: 12 authored statements
+<temp>/c214_endpoint_checks.lean: 11 authored statements
+<temp>/c215_endpoint.lean: 12 authored statements
+<temp>/c215_endpoint_checks.lean: 16 authored statements
+<temp>/checked_canon_owner_handoff.lean: 5 authored statements
+RealizationConformance.lean: 9 authored statements
+RealizationConformanceChecks.lean: 6 authored statements
+<temp>/real_code_bindings.lean: 4 authored statements
+AtomAuthoringCorrelationChecks.lean: 8 authored statements
+AtomStatusDestinationChecks.lean: 8 authored statements
+<temp>/contract-check/runs/baseline/ModelEngineContract.lean: 5 authored statements
+<temp>/c213_endpoint.lean: 8 authored statements
+<temp>/c213_bootstrap.lean: 12 authored statements
+<temp>/AtomLifecycleContract.lean: 4 authored statements
+<temp>/AtomLifecycleSolution.lean: 24 authored statements
+<temp>/c218_create_update.lean: 12 authored statements
+<temp>/c218_change_status.lean: 12 authored statements
+AtomLifecycleContractChecks.lean: 25 authored statements
+PilotParentChildChecks.lean: 12 authored statements
+PilotPeerChecks.lean: 11 authored statements
+<temp>/ProcessorsContract.lean: 7 authored statements
+<temp>/ToolsContract.lean: 3 authored statements
+<repo>/_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/_SPEC/FORMAL_LEAN/programmatic-beta-endpoints/../policy-library/FormalSpecBackend.lean: 24 authored statements
+<repo>/_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/_SPEC/FORMAL_LEAN/programmatic-beta-endpoints/../policy-library/EndpointAccess.lean: 6 authored statements
+<repo>/_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/_SPEC/FORMAL_LEAN/programmatic-beta-endpoints/../policy-library/EndpointContracts.lean: 20 authored statements
+<repo>/_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/_SPEC/FORMAL_LEAN/programmatic-beta-endpoints/../policy-library/ParentChildContracts.lean: 3 authored statements
+<repo>/_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/_SPEC/FORMAL_LEAN/programmatic-beta-endpoints/../policy-library/PeerContracts.lean: 10 authored statements
+<repo>/_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/_SPEC/FORMAL_LEAN/programmatic-beta-endpoints/../policy-library/IsolatedContractChecks.lean: 19 authored statements
+<repo>/_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/_SPEC/FORMAL_LEAN/programmatic-beta-endpoints/../policy-library/ParentChildContractChecks.lean: 6 authored statements
+<repo>/_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/_SPEC/FORMAL_LEAN/programmatic-beta-endpoints/../policy-library/PeerContractChecks.lean: 21 authored statements
+<repo>/_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/_SPEC/FORMAL_LEAN/programmatic-beta-endpoints/../policy-library/ReplyTraitChecks.lean: 14 authored statements
+<repo>/_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/_SPEC/FORMAL_LEAN/programmatic-beta-endpoints/../policy-library/SolutionEntry.lean: 11 authored statements
+<repo>/_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/_SPEC/FORMAL_LEAN/programmatic-beta-endpoints/../policy-library/SolutionEntryChecks.lean: 25 authored statements
+<repo>/_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/_SPEC/FORMAL_LEAN/programmatic-beta-endpoints/../policy-library/ModelCompilerSolution.lean: 22 authored statements
+<repo>/_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/_SPEC/FORMAL_LEAN/programmatic-beta-endpoints/../policy-library/ModelCompilerRecords.lean: 10 authored statements
+<repo>/_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/_SPEC/FORMAL_LEAN/programmatic-beta-endpoints/../policy-library/SpecConsistency.lean: 12 authored statements
+<repo>/_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/_SPEC/FORMAL_LEAN/programmatic-beta-endpoints/../policy-library/PilotGuarantees.lean: 4 authored statements
+<repo>/_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/_SPEC/FORMAL_LEAN/programmatic-beta-endpoints/../policy-library/ModelEngineFixtures.lean: 6 authored statements
+<repo>/_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/_SPEC/FORMAL_LEAN/programmatic-beta-endpoints/../policy-library/ModelEngineChecks.lean: 19 authored statements
+Stage1ToolFrontier.lean: 9 authored statements
+Stage1BackendSolution.lean: 19 authored statements
+Stage1BackendEndpoints.lean: 9 authored statements
+C206.lean: 0 authored statements
+Stage1McpSolution.lean: 11 authored statements
+Stage1McpContracts.lean: 8 authored statements
+C207.lean: 0 authored statements
+<temp>/AN-S-5313-SWE-COMPONENT_MANIFEST--declare-api-backend.lean: 3 authored statements
+<temp>/AN-S-5314-SWE-COMPONENT_MANIFEST--declare-mcp.lean: 3 authored statements
+Stage1ToolPeerChecks.lean: 3 authored statements
+<temp>/c206_health.lean: 12 authored statements
+<temp>/c206_invoke_tool.lean: 12 authored statements
+<temp>/c206_tool_catalog.lean: 12 authored statements
+<temp>/c207_health.lean: 12 authored statements
+<temp>/c207_mcp_call_tool.lean: 12 authored statements
+<temp>/c207_mcp_list_tools.lean: 12 authored statements
+<temp>/stage1_tool_checks.lean: 13 authored statements
+<temp>/stage1_backend_checks.lean: 14 authored statements
+<temp>/AN-S-5307-SWE-COMPONENT_MANIFEST--declare-programmatic-beta.lean: 3 authored statements
+<temp>/AN-S-5308-SWE-COMPONENT_MANIFEST--declare-engine-runtime.lean: 11 authored statements
+<temp>/AN-S-5309-SWE-COMPONENT_MANIFEST--declare-db-server.lean: 5 authored statements
+<temp>/AN-S-5311-SWE-COMPONENT_MANIFEST--declare-processors.lean: 7 authored statements
+<temp>/AN-S-5312-SWE-COMPONENT_MANIFEST--declare-tools.lean: 3 authored statements
+<temp>/AN-S-5313-SWE-COMPONENT_MANIFEST--declare-api-backend.lean: 3 authored statements
+<temp>/AN-S-5314-SWE-COMPONENT_MANIFEST--declare-mcp.lean: 3 authored statements
+<temp>/AN-S-5316-SWE-COMPONENT_MANIFEST--declare-db-adapter.lean: 6 authored statements
+<temp>/AN-S-5317-SWE-COMPONENT_MANIFEST--declare-file-adapter.lean: 2 authored statements
+<temp>/AN-S-5318-SWE-COMPONENT_MANIFEST--declare-anechoic-loader.lean: 2 authored statements
+<temp>/AN-S-5320-SWE-COMPONENT_MANIFEST--declare-project-model.lean: 5 authored statements
+<temp>/AN-S-5321-SWE-COMPONENT_MANIFEST--declare-project-structure.lean: 2 authored statements
+<temp>/AN-S-5322-SWE-COMPONENT_MANIFEST--declare-architecture.lean: 2 authored statements
+<temp>/AN-S-5324-SWE-COMPONENT_MANIFEST--declare-atom-and-relation-projection.lean: 2 authored statements
+<temp>/AN-S-5325-SWE-COMPONENT_MANIFEST--declare-atom-revision-lifecycle-tools.lean: 4 authored statements
+EpicPromotionChecks.lean: 14 authored statements
+RebuildRetirementChecks.lean: 18 authored statements
+RouteChecks.lean: 19 authored statements
+FileChecks.lean: 16 authored statements
+DatabaseChecks.lean: 25 authored statements
+CatalogBindingChecks.lean: 17 authored statements
+PublicAdmissionChecks.lean: 16 authored statements
+LoaderChecks.lean: 25 authored statements
+AnalysisProjectionChecks.lean: 25 authored statements
+WorkbenchResultState.lean: 19 authored statements
+WorkbenchBindingChecks.lean: 21 authored statements
+WorkbenchReplyChecks.lean: 24 authored statements
+WorkbenchReplyBindingChecks.lean: 6 authored statements
+StorageSqlChecks.lean: 20 authored statements
+PipelineExecutionChecks.lean: 12 authored statements
+ComponentWiring.lean: 13 authored statements
+EndpointAdmissionChecks.lean: 19 authored statements
+InvokeToolBinding.lean: 5 authored statements
+Stage1HashRoutingChecks.lean: 1 authored statements
+CanonBuilderChecks.lean: 13 authored statements
+ContractChecks.lean: 23 authored statements
+ErrorPolicyChecks.lean: 24 authored statements

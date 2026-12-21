@@ -1,0 +1,290 @@
+"""Private C209 Stage 1 forwarding to the C202 DB Server.
+
+The Runtime issues the bearer and admits the immutable scope; this module neither
+selects database files nor manufactures grants. SQL forwarding requires an
+independent C202 statement authority and is not enabled by lifecycle grants.
+"""
+
+from dataclasses import dataclass, field
+from http.client import HTTPConnection, HTTPException
+import json
+from pathlib import Path
+import socket
+
+from ._c209_request import rows as _rows, statement as _statement
+from .open_read import open_read
+from .open_write import open_write
+from .provision_database import provision_database
+from .read_sql import read_sql
+from .write_sql import write_sql
+
+_MAX_REPLY = 8 * 1024 * 1024
+
+
+@dataclass(frozen=True)
+class AdmissionContext:
+    project: str
+    runtime: str
+    instance_id: str
+    database: str
+    storage_id: str
+    target: str
+    operation: str
+    authority_ref: str
+
+    def __post_init__(self):
+        if any(not isinstance(value, str) or not value for value in vars(self).values()):
+            raise ValueError("Invalid C209 admission context")
+
+
+@dataclass(frozen=True)
+class BatchAdmissionContext(AdmissionContext):
+    """Separately granted internal batch scope, never inferred from RW access."""
+
+
+@dataclass(frozen=True)
+class Connection:
+    invocation_id: str
+    database: str
+    storage_id: str
+    project: str
+    runtime: str
+    instance_id: str
+    connection_id: str
+    mode: str
+    _owner: object = field(repr=False, compare=False)
+
+    def receipt(self):
+        return {key: getattr(self, key) for key in (
+            "invocation_id", "database", "storage_id", "project", "runtime",
+            "instance_id", "connection_id", "mode",
+        )}
+
+
+class DatabaseCallError(Exception):
+    """A correlated, complete C202 failure response (not a transport guess)."""
+
+    def __init__(self, reply):
+        self.reply = reply
+        self.code = reply["error"]["code"]
+        self.invocation_id = reply["invocation_id"]
+        super().__init__(self.code)
+
+
+class DatabaseNotDispatched(Exception):
+    """Connection failed before any request could be dispatched."""
+
+
+class DatabaseOutcomeUnknown(Exception):
+    """The write outcome is uncertain; do not retry provision or write."""
+
+    def __init__(self, message, *, reply=None):
+        self.reply = reply
+        super().__init__(message)
+
+
+class DatabaseUnavailable(Exception):
+    """A read/open reply was unavailable or invalid."""
+
+
+class _SocketHTTP(HTTPConnection):
+    def __init__(self, path):
+        super().__init__("private", timeout=30)
+        self.path = str(path)
+        self.connected = False
+
+    def connect(self):
+        stream = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        stream.settimeout(self.timeout)
+        try:
+            stream.connect(self.path)
+        except OSError:
+            stream.close()
+            raise
+        self.sock = stream
+        self.connected = True
+
+
+def _text(value):
+    return isinstance(value, str) and bool(value)
+
+
+class C209Adapter:
+    """One Runtime-issued C209 credential and one admitted database scope."""
+
+    def __init__(self, socket_path, context: AdmissionContext, *, credential, server_instance):
+        path = Path(socket_path)
+        if (type(context) is not AdmissionContext or not path.is_absolute()
+                or credential.socket_path != path
+                or credential.instance_id != context.instance_id
+                or credential.component != "C209"
+                or not _text(server_instance)
+                or not _text(credential.token)
+                or "\r" in credential.token or "\n" in credential.token
+                or not isinstance(credential.operations, tuple)
+                or any(not _text(op) for op in credential.operations)
+                or len(set(credential.operations)) != len(credential.operations)):
+            raise ValueError("C209 credential binding denied")
+        self._path = path
+        self._context = context
+        self._credential = credential
+        self._server_instance = server_instance
+        self._owner = object()
+
+    def _scope(self, context, invocation_id):
+        if not _text(invocation_id):
+            raise ValueError("Invalid C209 invocation")
+        return {**{key: getattr(context, key) for key in (
+            "project", "runtime", "instance_id", "database", "storage_id",
+            "target", "operation", "authority_ref",
+        )}, "invocation_id": invocation_id}
+
+    def _call(self, endpoint, request, *, effectful, verify):
+        if endpoint.removeprefix("/") not in self._credential.operations:
+            raise ValueError("C209 operation denied")
+        # Serialize before connecting: invalid JSON cannot become an uncertain effect.
+        try:
+            payload = json.dumps(request, allow_nan=False, separators=(",", ":"))
+        except (TypeError, ValueError) as exc:
+            raise ValueError("Invalid C209 JSON request") from exc
+        connection = _SocketHTTP(self._path)
+        try:
+            connection.request("POST", endpoint, body=payload.encode("utf-8"), headers={
+                "Content-Type": "application/json",
+                "Accept": "application/json",
+                "X-Anechoic-Component": "C209",
+                "Authorization": "Bearer " + self._credential.token,
+            })
+            response = connection.getresponse()
+            raw = response.read(_MAX_REPLY + 1)
+            if len(raw) > _MAX_REPLY:
+                raise ValueError("Oversized C202 reply")
+            reply = json.loads(raw)
+            if not isinstance(reply, dict):
+                raise ValueError("Invalid C202 reply")
+            invocation_id = request["invocation_id"]
+            if not 200 <= response.status < 300:
+                error = reply.get("error")
+                if (reply.get("invocation_id") != invocation_id
+                        or not isinstance(error, dict)
+                        or not _text(error.get("code"))
+                        or not isinstance(error.get("message"), str)):
+                    raise ValueError("Uncorrelated C202 failure")
+                if "receipt" in error:
+                    receipt = error["receipt"]
+                    if (endpoint != "/create_database" or error["code"] != "create_cleanup_failed"
+                            or not self._valid_create(receipt, request)):
+                        raise ValueError("Invalid C202 cleanup receipt")
+                if endpoint == "/execute_query" and request["execution"]["kind"] == "transaction":
+                    transaction_id = request["execution"]["transaction_id"]
+                    for identity in (reply, error):
+                        if ("transaction_id" in identity
+                                and identity["transaction_id"] != transaction_id):
+                            raise ValueError("Uncorrelated C202 transaction failure")
+                        if ("connection_id" in identity
+                                and identity["connection_id"] != request["connection_id"]):
+                            raise ValueError("Uncorrelated C202 connection failure")
+                    if error["code"] == "commit_outcome_unknown":
+                        raise DatabaseOutcomeUnknown("C202 commit outcome unknown", reply=reply)
+                raise DatabaseCallError(reply)
+            if reply.get("invocation_id") != invocation_id or not verify(reply, request):
+                raise ValueError("Uncorrelated C202 success")
+            return reply
+        except (DatabaseCallError, DatabaseOutcomeUnknown):
+            raise
+        except (OSError, HTTPException, ValueError) as exc:
+            if not connection.connected:
+                raise DatabaseNotDispatched("C202 connection was not established") from exc
+            kind = DatabaseOutcomeUnknown if effectful else DatabaseUnavailable
+            raise kind("C202 reply unavailable or invalid") from exc
+        finally:
+            connection.close()
+
+    def _valid_create(self, reply, request):
+        return (isinstance(reply, dict) and reply.get("invocation_id") == request["invocation_id"]
+                and reply.get("database") == request["database"]
+                and reply.get("server_instance") == self._server_instance)
+
+    def _connection(self, reply, request, mode):
+        return (all(reply.get(key) == request[key] for key in (
+            "invocation_id", "database", "storage_id", "project", "runtime", "instance_id"))
+            and reply.get("mode") == mode and _text(reply.get("connection_id")))
+
+    def provision_database(self, invocation_id):
+        return provision_database(self, invocation_id)
+
+    def _open(self, invocation_id, mode):
+        request = {**self._scope(self._context, invocation_id), "mode": mode}
+        reply = self._call("/open_database", request, effectful=False,
+                           verify=lambda result, sent: self._connection(result, sent, mode))
+        return Connection(**{key: reply[key] for key in (
+            "invocation_id", "database", "storage_id", "project", "runtime",
+            "instance_id", "connection_id", "mode")}, _owner=self._owner)
+
+    def open_read(self, invocation_id):
+        return open_read(self, invocation_id)
+
+    def open_write(self, invocation_id):
+        return open_write(self, invocation_id)
+
+    def _check_handle(self, handle, mode):
+        scope = self._context
+        if (not isinstance(handle, Connection) or handle._owner is not self._owner
+                or handle.mode != mode or not _text(handle.connection_id)
+                or any(getattr(handle, key) != getattr(scope, key) for key in (
+                    "database", "storage_id", "project", "runtime", "instance_id"))):
+            raise ValueError("C209 connection binding denied")
+
+    def _execute_context(self, context):
+        # The lifecycle context is only a fallback: C202 must independently
+        # grant its authority_ref for execute_query. No local grant is minted here.
+        if context is None:
+            return self._context
+        if (type(context) is not AdmissionContext
+                or any(getattr(context, key) != getattr(self._context, key) for key in (
+                    "project", "runtime", "instance_id", "database", "storage_id", "target"))):
+            raise ValueError("C209 execute grant denied")
+        return context
+
+    def read_sql(self, handle, invocation_id, sql, parameters=(), *, context=None):
+        return read_sql(self, handle, invocation_id, sql, parameters, context=context)
+
+    def _write(self, handle, invocation_id, transaction_id, statements, context):
+        self._check_handle(handle, "RW")
+        if not _text(transaction_id) or not transaction_id.strip() or not statements:
+            raise ValueError("Invalid C209 transaction")
+        request = {**self._scope(context, invocation_id),
+                   "connection_id": handle.connection_id,
+                   "execution": {"kind": "transaction", "transaction_id": transaction_id,
+                                 "statements": statements}}
+
+        def verify(reply, sent):
+            outcome = reply.get("outcome")
+            results = reply.get("results")
+            return (isinstance(outcome, dict)
+                    and outcome.get("connection_id") == handle.connection_id
+                    and outcome.get("transaction_id") == transaction_id
+                    and _text(outcome.get("commit_id"))
+                    and outcome.get("settlement") == "committed"
+                    and isinstance(results, list) and len(results) == len(statements)
+                    and all(item is None or _rows(item) for item in results))
+
+        return self._call("/execute_query", request, effectful=True, verify=verify)
+
+    def write_sql(self, handle, invocation_id, transaction_id, sql, parameters=(), *, context=None):
+        return write_sql(self, handle, invocation_id, transaction_id, sql, parameters, context=context)
+
+    def internal_batch(self, handle, invocation_id, transaction_id, statements,
+                       *, batch_context: BatchAdmissionContext):
+        """Only an independently admitted internal batch may contain multiple statements."""
+        if (type(batch_context) is not BatchAdmissionContext
+                or "execute_query_batch" not in self._credential.operations
+                or batch_context.authority_ref == self._context.authority_ref
+                or any(getattr(batch_context, key) != getattr(self._context, key) for key in (
+                    "project", "runtime", "instance_id", "database", "storage_id", "target"))):
+            raise ValueError("C209 batch grant denied")
+        if not isinstance(statements, (tuple, list)) or len(statements) < 2:
+            raise ValueError("C209 batch requires multiple statements")
+        prepared = [_statement(sql, parameters) for sql, parameters in statements]
+        return self._write(handle, invocation_id, transaction_id, prepared, batch_context)
+

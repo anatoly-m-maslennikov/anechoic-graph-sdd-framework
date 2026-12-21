@@ -19,10 +19,11 @@ def commit : CommitReceipt := ⟨writer, "tx-1", "commit-1"⟩
 def native : NativeOperations where
   accepting_requests := true
   create_exclusive := fun _ => .ok .created
-  connect_existing := fun mode path =>
-    .ok ⟨if mode == .ro then "reader" else "writer", path.path⟩
+  existing_file_identity := fun path => some ("fixture-file:" ++ path.path)
+  connect_existing := fun mode path identity =>
+    .ok ⟨if mode == .ro then "reader" else "writer", path.path, identity, true⟩
   read_one_in_read_only_transaction := fun _ => .ok rows
-  write_transaction := fun _ => .ok (.committed commit)
+  write_transaction := fun request => .ok (.committed commit (List.replicate (request.rest.length + 1) none))
 
 def connections : ConnectionRegistry :=
   let opened : Except (CallError Fault) ConnectionRegistry := do

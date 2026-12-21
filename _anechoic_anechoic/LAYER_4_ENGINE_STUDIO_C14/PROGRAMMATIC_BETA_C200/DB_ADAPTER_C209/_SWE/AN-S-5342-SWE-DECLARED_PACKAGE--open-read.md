@@ -19,7 +19,14 @@ open_read
 
 ## Purpose
 
-Give an admitted DB client a read-only handle.
+Give an admitted DB client a read-only handle for the expected existing
+file identity.
+
+### Acceptance
+
+- Forward only C202's native no-create, identity-pinned RO admission.
+- On a missing or replaced target, return failure without creating a file or
+  issuing or reusing a handle.
 
 ## Formal Identity
 

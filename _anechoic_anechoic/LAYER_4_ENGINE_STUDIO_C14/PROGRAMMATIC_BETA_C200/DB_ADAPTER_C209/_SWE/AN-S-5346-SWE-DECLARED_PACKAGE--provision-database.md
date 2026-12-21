@@ -19,7 +19,14 @@ provision_database
 
 ## Purpose
 
-Forward authorized database creation to the DB Server.
+Forward authorized exclusive database creation to the DB Server.
+
+### Acceptance
+
+- Preserve C202's no-overwrite refusal and the creation reply's invocation,
+  path, and server-instance correlation.
+- After confirmed creation, forward a cleanup failure with its matching receipt
+  rather than treating the retained database as absent.
 
 ## Formal Identity
 

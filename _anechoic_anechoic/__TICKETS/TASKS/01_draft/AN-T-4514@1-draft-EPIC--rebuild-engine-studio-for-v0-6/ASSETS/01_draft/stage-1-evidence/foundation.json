@@ -1,0 +1,729 @@
+{
+  "model_basis": "6c1d14ac74fe0a13b595044fd810dae0a9a38e15d881e42d9ba85da14b5f22ca",
+  "structure_basis": "a4d81c9a65997cc0e3841c7c4f7acadb65c71f88baa3b1baed5852f58d7776cd",
+  "identity_basis": "f1e1dbb69149f0f547bcab5e25f3ef6c7a3891fa3bbf7d34c4d686d889d49c12",
+  "project": {
+    "id": "C14",
+    "name": "Foundation fixture",
+    "source": "FX-S-100@1"
+  },
+  "components": {
+    "C213": {
+      "id": "C213",
+      "name": "Project Model",
+      "parameters": {
+        "execution": "In-Process",
+        "order": {
+          "ordered": false
+        }
+      },
+      "parent": "C204",
+      "source": "FX-S-101@1"
+    },
+    "C218": {
+      "id": "C218",
+      "name": "Atom Revision Lifecycle Tools",
+      "parameters": {
+        "execution": "In-Process",
+        "order": {
+          "ordered": false
+        }
+      },
+      "parent": "C205",
+      "source": "FX-S-102@1"
+    },
+    "C204": {
+      "id": "C204",
+      "name": "Processors",
+      "parameters": {
+        "execution": "In-Process",
+        "order": {
+          "number": 3,
+          "ordered": true
+        }
+      },
+      "parent": "C14",
+      "source": "FX-S-113@1"
+    },
+    "C205": {
+      "id": "C205",
+      "name": "Tools",
+      "parameters": {
+        "execution": "In-Process",
+        "order": {
+          "ordered": false
+        }
+      },
+      "parent": "C14",
+      "source": "FX-S-114@1"
+    }
+  },
+  "endpoints": {
+    "EP1": {
+      "id": "EP1",
+      "name": "build_model",
+      "owner": "C213",
+      "source": "FX-S-103@1"
+    },
+    "EP2": {
+      "id": "EP2",
+      "name": "atom_lifecycle_create_update_atom",
+      "owner": "C218",
+      "source": "FX-S-104@1"
+    },
+    "EP3": {
+      "id": "EP3",
+      "name": "atom_lifecycle_change_atom_status",
+      "owner": "C218",
+      "source": "FX-S-105@1"
+    }
+  },
+  "templates": 30,
+  "warnings": [
+    {
+      "source": "FX-S-120@1",
+      "diagnostic": "Parameters violate the Model's Order or Execution/Runtime Role rule"
+    },
+    {
+      "source": "FX-S-124@1",
+      "diagnostic": "Expected Order with a Boolean ordered flag and an integer number when present"
+    },
+    {
+      "source": "FX-S-125@1",
+      "diagnostic": "Parameters violate the Model's Order or Execution/Runtime Role rule"
+    },
+    {
+      "source": "FX-S-121@1",
+      "diagnostic": "Parent C220 does not lead to the Project"
+    },
+    {
+      "source": "FX-S-122@1",
+      "diagnostic": "Parent C221 does not lead to the Project"
+    },
+    {
+      "source": "FX-S-123@1",
+      "diagnostic": "Unavailable Endpoint owner: C222"
+    }
+  ],
+  "warning_controls": [
+    {
+      "case": "missing Project Model template",
+      "source": "FX-S-100@1",
+      "diagnostic": "Published Model does not admit project_declaration Identity"
+    },
+    {
+      "case": "unknown component parent",
+      "source": "FX-S-107@1",
+      "diagnostic": "Parent C999 does not lead to the Project"
+    },
+    {
+      "case": "component parent cycle",
+      "source": "FX-S-108@1",
+      "diagnostic": "Parent C216 does not lead to the Project"
+    },
+    {
+      "case": "unknown Endpoint owner",
+      "source": "FX-S-109@1",
+      "diagnostic": "Unavailable Endpoint owner: C999"
+    },
+    {
+      "case": "carrier owner disagrees with Endpoint Identity",
+      "source": "FX-S-126@1",
+      "diagnostic": "Carrier and Formal Identity parents differ"
+    },
+    {
+      "case": "missing Endpoint owner",
+      "source": "FX-S-112@1",
+      "diagnostic": "Incomplete Identity"
+    },
+    {
+      "case": "duplicate Endpoint identity",
+      "source": "FX-S-110@1",
+      "diagnostic": "Repeated Endpoint ID or name: EP1 (C213.Duplicate)"
+    },
+    {
+      "case": "Contract content passed as Identity",
+      "source": "FX-S-111@1",
+      "diagnostic": "Unexpected Identity fields"
+    }
+  ],
+  "contract_comparison": [
+    {
+      "same_reply": false,
+      "same_db_access": true,
+      "same_callers": true,
+      "public_success": "done_with_warnings",
+      "project_context_declared": true,
+      "endpoint": "build_model",
+      "component_id": "C213",
+      "commit_evidence": "internal; formal publication proof, live binding unverified",
+      "canonical": {
+        "route": "Anechoic.Programmatic.Endpoint.Route.internal",
+        "required_fields": [
+          "scope"
+        ],
+        "reply": "Anechoic.Programmatic.Endpoint.Shape.record\n  [(\"attempt_id\", Anechoic.Programmatic.Endpoint.Shape.text),\n   (\"warnings\",\n    Anechoic.Programmatic.Endpoint.Shape.array\n      (Anechoic.Programmatic.Endpoint.Shape.record\n        [(\"source\", Anechoic.Programmatic.Endpoint.Shape.text),\n         (\"diagnostic\", Anechoic.Programmatic.Endpoint.Shape.text)]\n        []))]\n  []",
+        "outcome_effects": "[{ kind := Anechoic.Programmatic.Endpoint.ResultKind.refused,\n   faults := [Anechoic.Programmatic.Endpoint.Fault.invalidInput,\n              Anechoic.Programmatic.Endpoint.Fault.grantDenied,\n              Anechoic.Programmatic.Endpoint.Fault.unready],\n   effects := [],\n   database_failures := [] },\n { kind := Anechoic.Programmatic.Endpoint.ResultKind.succeeded,\n   faults := [],\n   effects := [Anechoic.Programmatic.Endpoint.Effect.derived,\n               Anechoic.Programmatic.Endpoint.Effect.appliedHash,\n               Anechoic.Programmatic.Endpoint.Effect.buildRecords],\n   database_failures := [] },\n { kind := Anechoic.Programmatic.Endpoint.ResultKind.failed,\n   faults := [Anechoic.Programmatic.Endpoint.Fault.invalidBasis,\n              Anechoic.Programmatic.Endpoint.Fault.sourceRead,\n              Anechoic.Programmatic.Endpoint.Fault.sql,\n              Anechoic.Programmatic.Endpoint.Fault.internalError],\n   effects := [],\n   database_failures := [] },\n { kind := Anechoic.Programmatic.Endpoint.ResultKind.unknown,\n   faults := [Anechoic.Programmatic.Endpoint.Fault.outcomeUnknown],\n   effects := [],\n   database_failures := [] }]",
+        "optional_fields": [],
+        "callers": [
+          "Programmatic Beta",
+          "Engine Runtime",
+          "DB Server",
+          "Source Loaders",
+          "Processors",
+          "Tools",
+          "API Backend",
+          "MCP",
+          "IWE Console",
+          "DB Adapter",
+          "File Adapter",
+          "ANECHOIC Loader",
+          "Implementation Loader",
+          "Project Model",
+          "Project Structure",
+          "Architecture",
+          "Implementation Analysis",
+          "Atom and Relation Projection",
+          "Atom Revision Lifecycle Tools",
+          "Component Lifecycle",
+          "Spec Bind Lifecycle",
+          "IWE Console Services"
+        ]
+      },
+      "candidate": {
+        "transport": "IPC",
+        "traits": [
+          "derive_status_from_errors",
+          "reply_correlation",
+          "preserve_settlement"
+        ],
+        "declared_db_effects": [
+          "canon.mrt_model",
+          "canon.mrt_resolved_templates",
+          "canon.ops_canon_applied",
+          "canon.ops_canon_attempts",
+          "canon.ops_canon_compile_issues"
+        ],
+        "binding_resolved": false
+      },
+      "access_parent": "C204",
+      "endpoint_id": "EP1"
+    },
+    {
+      "same_request": true,
+      "same_reply": true,
+      "same_callers": true,
+      "file_operation_receipts": "internal",
+      "endpoint": "atom_lifecycle_create_update_atom",
+      "component_id": "C218",
+      "canonical": {
+        "route": "Anechoic.Programmatic.Endpoint.Route.internal",
+        "required_fields": [],
+        "reply": "Anechoic.Programmatic.Endpoint.Shape.record\n  [(\"source\",\n    Anechoic.Programmatic.Endpoint.Shape.record\n      [(\"atom_id\", Anechoic.Programmatic.Endpoint.Shape.text),\n       (\"ref_id\", Anechoic.Programmatic.Endpoint.Shape.text),\n       (\"status\", Anechoic.Programmatic.Endpoint.Shape.text),\n       (\"version\", Anechoic.Programmatic.Endpoint.Shape.range 1 18446744073709551615),\n       (\"updated_at\", Anechoic.Programmatic.Endpoint.Shape.text),\n       (\"filename\", Anechoic.Programmatic.Endpoint.Shape.text),\n       (\"path\", Anechoic.Programmatic.Endpoint.Shape.text),\n       (\"header\", Anechoic.Programmatic.Endpoint.Shape.text),\n       (\"content\", Anechoic.Programmatic.Endpoint.Shape.text)]\n      [])]\n  []",
+        "outcome_effects": "[{ kind := Anechoic.Programmatic.Endpoint.ResultKind.refused,\n   faults := [Anechoic.Programmatic.Endpoint.Fault.invalidInput,\n              Anechoic.Programmatic.Endpoint.Fault.grantDenied,\n              Anechoic.Programmatic.Endpoint.Fault.unready],\n   effects := [],\n   database_failures := [] },\n { kind := Anechoic.Programmatic.Endpoint.ResultKind.succeeded,\n   faults := [],\n   effects := [Anechoic.Programmatic.Endpoint.Effect.file],\n   database_failures := [] },\n { kind := Anechoic.Programmatic.Endpoint.ResultKind.failed,\n   faults := [Anechoic.Programmatic.Endpoint.Fault.validation,\n              Anechoic.Programmatic.Endpoint.Fault.sourceRead,\n              Anechoic.Programmatic.Endpoint.Fault.conflict,\n              Anechoic.Programmatic.Endpoint.Fault.io,\n              Anechoic.Programmatic.Endpoint.Fault.internalError],\n   effects := [],\n   database_failures := [] },\n { kind := Anechoic.Programmatic.Endpoint.ResultKind.unknown,\n   faults := [Anechoic.Programmatic.Endpoint.Fault.outcomeUnknown],\n   effects := [],\n   database_failures := [] },\n { kind := Anechoic.Programmatic.Endpoint.ResultKind.partiallySucceeded,\n   faults := [Anechoic.Programmatic.Endpoint.Fault.conflict,\n              Anechoic.Programmatic.Endpoint.Fault.io,\n              Anechoic.Programmatic.Endpoint.Fault.outcomeUnknown],\n   effects := [Anechoic.Programmatic.Endpoint.Effect.file],\n   database_failures := [] }]",
+        "optional_fields": [
+          "atom_id",
+          "copy",
+          "edit",
+          "expected_updated_at",
+          "remove_relations",
+          "header",
+          "summary",
+          "content"
+        ],
+        "callers": [
+          "API Backend"
+        ]
+      },
+      "candidate_success": "Anechoic.Programmatic.Endpoint.Shape.record\n  [(\"source\",\n    Anechoic.Programmatic.Endpoint.Shape.record\n      [(\"atom_id\", Anechoic.Programmatic.Endpoint.Shape.text),\n       (\"ref_id\", Anechoic.Programmatic.Endpoint.Shape.text),\n       (\"status\", Anechoic.Programmatic.Endpoint.Shape.text),\n       (\"version\", Anechoic.Programmatic.Endpoint.Shape.range 1 18446744073709551615),\n       (\"updated_at\", Anechoic.Programmatic.Endpoint.Shape.text),\n       (\"filename\", Anechoic.Programmatic.Endpoint.Shape.text),\n       (\"path\", Anechoic.Programmatic.Endpoint.Shape.text),\n       (\"header\", Anechoic.Programmatic.Endpoint.Shape.text),\n       (\"content\", Anechoic.Programmatic.Endpoint.Shape.text)]\n      [])]\n  []",
+      "access_parent": "C205",
+      "endpoint_id": "EP2"
+    },
+    {
+      "same_request": true,
+      "same_reply": true,
+      "same_callers": true,
+      "file_operation_receipts": "internal",
+      "endpoint": "atom_lifecycle_change_atom_status",
+      "component_id": "C218",
+      "canonical": {
+        "route": "Anechoic.Programmatic.Endpoint.Route.internal",
+        "required_fields": [
+          "atom_id",
+          "target_status"
+        ],
+        "reply": "Anechoic.Programmatic.Endpoint.Shape.record [(\"ref_id\", Anechoic.Programmatic.Endpoint.Shape.atomRevisionRef)] []",
+        "outcome_effects": "[{ kind := Anechoic.Programmatic.Endpoint.ResultKind.refused,\n   faults := [Anechoic.Programmatic.Endpoint.Fault.invalidInput,\n              Anechoic.Programmatic.Endpoint.Fault.grantDenied,\n              Anechoic.Programmatic.Endpoint.Fault.unready],\n   effects := [],\n   database_failures := [] },\n { kind := Anechoic.Programmatic.Endpoint.ResultKind.succeeded,\n   faults := [],\n   effects := [Anechoic.Programmatic.Endpoint.Effect.file],\n   database_failures := [] },\n { kind := Anechoic.Programmatic.Endpoint.ResultKind.failed,\n   faults := [Anechoic.Programmatic.Endpoint.Fault.validation,\n              Anechoic.Programmatic.Endpoint.Fault.sourceRead,\n              Anechoic.Programmatic.Endpoint.Fault.conflict,\n              Anechoic.Programmatic.Endpoint.Fault.io,\n              Anechoic.Programmatic.Endpoint.Fault.internalError],\n   effects := [],\n   database_failures := [] },\n { kind := Anechoic.Programmatic.Endpoint.ResultKind.unknown,\n   faults := [Anechoic.Programmatic.Endpoint.Fault.outcomeUnknown],\n   effects := [],\n   database_failures := [] },\n { kind := Anechoic.Programmatic.Endpoint.ResultKind.partiallySucceeded,\n   faults := [Anechoic.Programmatic.Endpoint.Fault.conflict,\n              Anechoic.Programmatic.Endpoint.Fault.io,\n              Anechoic.Programmatic.Endpoint.Fault.outcomeUnknown],\n   effects := [Anechoic.Programmatic.Endpoint.Effect.file],\n   database_failures := [] }]",
+        "optional_fields": [
+          "version"
+        ],
+        "callers": [
+          "API Backend"
+        ]
+      },
+      "candidate_success": "Anechoic.Programmatic.Endpoint.Shape.record [(\"ref_id\", Anechoic.Programmatic.Endpoint.Shape.atomRevisionRef)] []",
+      "access_parent": "C205",
+      "endpoint_id": "EP3"
+    }
+  ],
+  "projection_controls": {
+    "initial: missing all outcomes": {
+      "refused": "Staged Atom has no projection outcome"
+    },
+    "initial: missing one outcome": {
+      "refused": "Staged Atom has no projection outcome"
+    },
+    "initial: retained generation": {
+      "rows": [
+        "atoms/a.md"
+      ],
+      "issues": [
+        [
+          "atoms/b.md",
+          "invalid_atom"
+        ]
+      ]
+    },
+    "replace: extended Model on retained generation": {
+      "rows": [
+        "atoms/a.md"
+      ],
+      "issues": [
+        [
+          "atoms/b.md",
+          "invalid_atom"
+        ]
+      ]
+    },
+    "replace: missing outcomes keep the old layout": {
+      "refused": "Staged Atom has no projection outcome"
+    },
+    "replace: mixed Template bases": {
+      "refused": "Atom projection Model basis is no longer published"
+    },
+    "replace: released generation with newer capture": {
+      "refused": "Exact staged generation is unavailable"
+    },
+    "initial: admitted row has the wrong ID": {
+      "refused": "Admitted Atom did not publish"
+    },
+    "initial: result has no staged source": {
+      "refused": "Atom projection outcome has no staged source"
+    },
+    "reconcile: missing outcome rolls back writes": {
+      "refused": "Staged Atom has no projection outcome"
+    },
+    "affected: unchanged and removed": {
+      "rows": [
+        "atoms/a.md"
+      ],
+      "issues": []
+    },
+    "affected: false unchanged": {
+      "refused": "Unchanged Atom has no matching published row"
+    },
+    "affected: missing removal": {
+      "refused": "Removed Atom still has a published row"
+    },
+    "affected: stale rejected row": {
+      "refused": "Rejected Atom still has a published row"
+    },
+    "affected: rejected row retired": {
+      "rows": [],
+      "issues": [
+        [
+          "atoms/a.md",
+          "invalid_atom"
+        ]
+      ]
+    }
+  },
+  "formal_specs": {
+    "EP1": {
+      "calls": [],
+      "formal_contract": "namespace Contract\ndef access : Api.Access where\n  calls := []\ndef endpoint : ApcContract access where\n  input := .call \"build_model\" Unit\n  output := Reply (CallError Failure) Warning\n  typed_errors := Reply.typed_errors (.invalid_input \"Invalid fixture request\")\n  side_effects := .none\n  caller := .any_component\nend Contract\n",
+      "formal_solution": "namespace Solution\n@[endpoint] def build_model (_ : Contract.endpoint.input.parameters) : Contract.endpoint.output := { result := .success }\nend Solution\n",
+      "has_solution": true,
+      "source": "FX-S-103@1"
+    }
+  },
+  "direct_component": {
+    "model_basis": "2a0ed523af3a44d7e9b2bc1709089325b1f593075c34284d5a560bcc2f034f3c",
+    "structure_basis": "59020f5bf2987b618e0962c4251c5f65d0471e15235d8e399a8064eae501d97d",
+    "endpoints": {
+      "EP31": {
+        "flow": "service",
+        "id": "EP31",
+        "name": "read",
+        "owner": "C301",
+        "source": "component.md"
+      },
+      "EP32": {
+        "flow": "end_user_request",
+        "id": "EP32",
+        "name": "status",
+        "owner": "C301",
+        "source": "component.md"
+      }
+    },
+    "formal_specs": {
+      "EP31": {
+        "calls": [],
+        "formal_access": "def access : Api.Access where\n  calls := [\u27e8\"C301\", \"read\"\u27e9]\n",
+        "formal_contract": "def read : endpoint_contract access where\n  input := .call \"read\" Unit\n  output := Reply (CallError Failure) Warning\n  typed_errors := Reply.typed_errors (.invalid_input \"Invalid request\")\n  side_effects := .none\n  caller := .any_component\ndef status : endpoint_contract access where\n  input := .call \"status\" Bool\n  output := Reply (CallError Failure) Warning\n  typed_errors := Reply.typed_errors (.invalid_input \"Invalid request\")\n  side_effects := .none\n  caller := .any_component\n  calls := [\u27e8\u27e8\"C301\", \"read\"\u27e9, Unit, Reply (CallError Failure) Warning, none\u27e9]\n",
+        "formal_solution": "namespace Solution\n@[endpoint] def read (_ : Unit) : Contract.read.output := { result := .success }\n@[endpoint] def status (_ : Bool) : LocalSolution.Body Contract.status.output :=\n  .call (.invoke \u27e8\"C301\", \"read\"\u27e9 (.report : LocalSolution.ReplyShape (Reply (CallError Failure) Warning)) ())\n    fun reply => .call (.respond .report reply) fun _ => .finish []\ntheorem status.conforms_contract (request : Bool) :\n    LocalSolution.conforms Contract.status (status request) := by\n  simp [status, LocalSolution.conforms, LocalSolution.follows_replies, Contract.status]\nend Solution\n",
+        "has_solution": true,
+        "source": "component.md"
+      },
+      "EP32": {
+        "calls": [
+          [
+            "C301",
+            "read"
+          ]
+        ],
+        "formal_access": "def access : Api.Access where\n  calls := [\u27e8\"C301\", \"read\"\u27e9]\n",
+        "formal_contract": "def read : endpoint_contract access where\n  input := .call \"read\" Unit\n  output := Reply (CallError Failure) Warning\n  typed_errors := Reply.typed_errors (.invalid_input \"Invalid request\")\n  side_effects := .none\n  caller := .any_component\ndef status : endpoint_contract access where\n  input := .call \"status\" Bool\n  output := Reply (CallError Failure) Warning\n  typed_errors := Reply.typed_errors (.invalid_input \"Invalid request\")\n  side_effects := .none\n  caller := .any_component\n  calls := [\u27e8\u27e8\"C301\", \"read\"\u27e9, Unit, Reply (CallError Failure) Warning, none\u27e9]\n",
+        "formal_solution": "namespace Solution\n@[endpoint] def read (_ : Unit) : Contract.read.output := { result := .success }\n@[endpoint] def status (_ : Bool) : LocalSolution.Body Contract.status.output :=\n  .call (.invoke \u27e8\"C301\", \"read\"\u27e9 (.report : LocalSolution.ReplyShape (Reply (CallError Failure) Warning)) ())\n    fun reply => .call (.respond .report reply) fun _ => .finish []\ntheorem status.conforms_contract (request : Bool) :\n    LocalSolution.conforms Contract.status (status request) := by\n  simp [status, LocalSolution.conforms, LocalSolution.follows_replies, Contract.status]\nend Solution\n",
+        "has_solution": true,
+        "source": "component.md"
+      }
+    },
+    "wrong_direct_solution": [
+      {
+        "source": "component.md",
+        "endpoint_id": "EP31",
+        "diagnostic": "ProjectEndpointEP31.lean:38:0: error: Solution has type Nat \u2192 Contract.read.output, expected the Contract's reply or Solution graph\n[]"
+      },
+      {
+        "source": "component.md",
+        "endpoint_id": "EP32",
+        "diagnostic": "Unavailable Formal Spec for C301.read"
+      }
+    ]
+  },
+  "formal_spec_warnings": [
+    {
+      "source": "FX-S-104@1",
+      "endpoint_id": "EP2",
+      "diagnostic": "ProjectEndpointEP2.lean:19:0: error: Solution function ProjectEndpointEP2.Solution.wrong_endpoint has no matching Contract Endpoint\nProjectEndpointEP2.lean:20:0: error(lean.unknownIdentifier): Unknown constant `ProjectEndpointEP2.Solution.atom_lifecycle_create_update_atom`\n[]"
+    },
+    {
+      "source": "FX-S-105@1",
+      "endpoint_id": "EP3",
+      "diagnostic": "Unavailable Formal Spec for C218.atom_lifecycle_create_update_atom"
+    }
+  ],
+  "formal_spec_controls": [
+    {
+      "case": "matching peer call",
+      "admitted": [
+        "EP1",
+        "EP2",
+        "EP3"
+      ],
+      "warnings": []
+    },
+    {
+      "case": "caller refused",
+      "admitted": [
+        "EP1",
+        "EP2"
+      ],
+      "warnings": [
+        {
+          "source": "FX-S-105@1",
+          "endpoint_id": "EP3",
+          "diagnostic": "CheckEP3ToEP2.lean:8:0: error: Expression\n  call_admitted ProjectEndpointEP3.entry ProjectEndpointEP2.entry (Caller.component \"Atom Revision Lifecycle Tools\")\n    call\ndid not evaluate to `true`"
+        }
+      ]
+    },
+    {
+      "case": "wrong request type",
+      "admitted": [
+        "EP1",
+        "EP2"
+      ],
+      "warnings": [
+        {
+          "source": "FX-S-105@1",
+          "endpoint_id": "EP3",
+          "diagnostic": "CheckEP3ToEP2.lean:9:79: error: Type mismatch\n  rfl\nhas type\n  ?m.4 = ?m.4\nbut is expected to have type\n  call.request = ProjectEndpointEP2.entry.contract.input.parameters"
+        }
+      ]
+    },
+    {
+      "case": "wrong Solution type",
+      "admitted": [
+        "EP1"
+      ],
+      "warnings": [
+        {
+          "source": "FX-S-104@1",
+          "endpoint_id": "EP2",
+          "diagnostic": "ProjectEndpointEP2.lean:20:0: error: Solution has type Nat, expected the Contract's reply or Solution graph\n[]"
+        },
+        {
+          "source": "FX-S-105@1",
+          "endpoint_id": "EP3",
+          "diagnostic": "Unavailable Formal Spec for C218.atom_lifecycle_create_update_atom"
+        }
+      ]
+    },
+    {
+      "case": "duplicate active source",
+      "admitted": [
+        "EP1"
+      ],
+      "warnings": [
+        {
+          "source": "FX-S-104@1",
+          "endpoint_id": "EP2",
+          "diagnostic": "Formal Spec source does not match its published Endpoint and Model"
+        },
+        {
+          "source": "FX-S-105@1",
+          "endpoint_id": "EP3",
+          "diagnostic": "Unavailable Formal Spec for C218.atom_lifecycle_create_update_atom"
+        }
+      ]
+    },
+    {
+      "case": "foreign Identity at published source",
+      "admitted": [
+        "EP1"
+      ],
+      "warnings": [
+        {
+          "source": "FX-S-104@1",
+          "endpoint_id": "EP2",
+          "diagnostic": "Formal Spec source does not match its published Endpoint and Model"
+        },
+        {
+          "source": "FX-S-105@1",
+          "endpoint_id": "EP3",
+          "diagnostic": "Unavailable Formal Spec for C218.atom_lifecycle_create_update_atom"
+        }
+      ]
+    }
+  ],
+  "rebuild_trace": [
+    {
+      "provider_active": true,
+      "wrong_solution_type": false,
+      "structure": [
+        "EP1",
+        "EP2",
+        "EP3"
+      ],
+      "formal_specs": [
+        "EP1",
+        "EP2",
+        "EP3"
+      ],
+      "structure_warnings": [
+        {
+          "source": "FX-S-120@1",
+          "diagnostic": "Parameters violate the Model's Order or Execution/Runtime Role rule"
+        },
+        {
+          "source": "FX-S-124@1",
+          "diagnostic": "Expected Order with a Boolean ordered flag and an integer number when present"
+        },
+        {
+          "source": "FX-S-125@1",
+          "diagnostic": "Parameters violate the Model's Order or Execution/Runtime Role rule"
+        },
+        {
+          "source": "FX-S-121@1",
+          "diagnostic": "Parent C220 does not lead to the Project"
+        },
+        {
+          "source": "FX-S-122@1",
+          "diagnostic": "Parent C221 does not lead to the Project"
+        },
+        {
+          "source": "FX-S-123@1",
+          "diagnostic": "Unavailable Endpoint owner: C222"
+        }
+      ],
+      "formal_spec_warnings": []
+    },
+    {
+      "provider_active": false,
+      "wrong_solution_type": false,
+      "structure": [
+        "EP1",
+        "EP3"
+      ],
+      "formal_specs": [
+        "EP1"
+      ],
+      "structure_warnings": [
+        {
+          "source": "FX-S-120@1",
+          "diagnostic": "Parameters violate the Model's Order or Execution/Runtime Role rule"
+        },
+        {
+          "source": "FX-S-124@1",
+          "diagnostic": "Expected Order with a Boolean ordered flag and an integer number when present"
+        },
+        {
+          "source": "FX-S-125@1",
+          "diagnostic": "Parameters violate the Model's Order or Execution/Runtime Role rule"
+        },
+        {
+          "source": "FX-S-121@1",
+          "diagnostic": "Parent C220 does not lead to the Project"
+        },
+        {
+          "source": "FX-S-122@1",
+          "diagnostic": "Parent C221 does not lead to the Project"
+        },
+        {
+          "source": "FX-S-123@1",
+          "diagnostic": "Unavailable Endpoint owner: C222"
+        }
+      ],
+      "formal_spec_warnings": [
+        {
+          "source": "FX-S-105@1",
+          "endpoint_id": "EP3",
+          "diagnostic": "Unavailable Formal Spec for C218.atom_lifecycle_create_update_atom"
+        }
+      ]
+    },
+    {
+      "provider_active": true,
+      "wrong_solution_type": true,
+      "structure": [
+        "EP1",
+        "EP2",
+        "EP3"
+      ],
+      "formal_specs": [
+        "EP1"
+      ],
+      "structure_warnings": [
+        {
+          "source": "FX-S-120@1",
+          "diagnostic": "Parameters violate the Model's Order or Execution/Runtime Role rule"
+        },
+        {
+          "source": "FX-S-124@1",
+          "diagnostic": "Expected Order with a Boolean ordered flag and an integer number when present"
+        },
+        {
+          "source": "FX-S-125@1",
+          "diagnostic": "Parameters violate the Model's Order or Execution/Runtime Role rule"
+        },
+        {
+          "source": "FX-S-121@1",
+          "diagnostic": "Parent C220 does not lead to the Project"
+        },
+        {
+          "source": "FX-S-122@1",
+          "diagnostic": "Parent C221 does not lead to the Project"
+        },
+        {
+          "source": "FX-S-123@1",
+          "diagnostic": "Unavailable Endpoint owner: C222"
+        }
+      ],
+      "formal_spec_warnings": [
+        {
+          "source": "FX-S-104@1",
+          "endpoint_id": "EP2",
+          "diagnostic": "ProjectEndpointEP2.lean:20:0: error: Solution has type Nat, expected the Contract's reply or Solution graph\n[]"
+        },
+        {
+          "source": "FX-S-105@1",
+          "endpoint_id": "EP3",
+          "diagnostic": "Unavailable Formal Spec for C218.atom_lifecycle_create_update_atom"
+        }
+      ]
+    },
+    {
+      "provider_active": true,
+      "wrong_solution_type": false,
+      "structure": [
+        "EP1",
+        "EP2",
+        "EP3"
+      ],
+      "formal_specs": [
+        "EP1",
+        "EP2",
+        "EP3"
+      ],
+      "structure_warnings": [
+        {
+          "source": "FX-S-120@1",
+          "diagnostic": "Parameters violate the Model's Order or Execution/Runtime Role rule"
+        },
+        {
+          "source": "FX-S-124@1",
+          "diagnostic": "Expected Order with a Boolean ordered flag and an integer number when present"
+        },
+        {
+          "source": "FX-S-125@1",
+          "diagnostic": "Parameters violate the Model's Order or Execution/Runtime Role rule"
+        },
+        {
+          "source": "FX-S-121@1",
+          "diagnostic": "Parent C220 does not lead to the Project"
+        },
+        {
+          "source": "FX-S-122@1",
+          "diagnostic": "Parent C221 does not lead to the Project"
+        },
+        {
+          "source": "FX-S-123@1",
+          "diagnostic": "Unavailable Endpoint owner: C222"
+        }
+      ],
+      "formal_spec_warnings": []
+    }
+  ],
+  "compiler_source_units": [
+    {
+      "component": "C213",
+      "formal_endpoint": "build_model",
+      "endpoint_id": null,
+      "folder": "PROJECT_MODEL_C213",
+      "path": "PROJECT_MODEL_C213/lean_engine/verify.py",
+      "module": "lean_engine.verify",
+      "qualified_unit": "verify",
+      "line": 391,
+      "end_line": 445,
+      "source_sha256": "7ad04f62d0662096ba2cb8f76e9d8d368ca38098da56f4c0d02a2728a66c3b93",
+      "evidence": "compiler Code Unit located"
+    },
+    {
+      "component": "C214",
+      "formal_endpoint": "compileStructure",
+      "endpoint_id": null,
+      "folder": "PROJECT_STRUCTURE_C214",
+      "path": "PROJECT_STRUCTURE_C214/structure_engine.py",
+      "module": "structure_engine",
+      "qualified_unit": "compile_structure",
+      "line": 142,
+      "end_line": 238,
+      "source_sha256": "44a26f7d7559146f8e94963be03ff7764b2f8b074edd1a9fe3f68a8a8aaf564f",
+      "evidence": "compiler Code Unit located"
+    },
+    {
+      "component": "C215",
+      "formal_endpoint": "publishToBeGraph",
+      "endpoint_id": null,
+      "folder": "ARCHITECTURE_C215",
+      "path": "ARCHITECTURE_C215/formal_spec_engine.py",
+      "module": "formal_spec_engine",
+      "qualified_unit": "compile_formal_specs",
+      "line": 64,
+      "end_line": 151,
+      "source_sha256": "7a712d5f44d4623b98971a8b0235a9adcbae63839ef40cc3c1c00149d0dd39cd",
+      "evidence": "compiler Code Unit located"
+    }
+  ]
+}

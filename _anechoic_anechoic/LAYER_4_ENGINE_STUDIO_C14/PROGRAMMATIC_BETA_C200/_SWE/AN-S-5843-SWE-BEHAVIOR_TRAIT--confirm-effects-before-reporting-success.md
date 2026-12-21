@@ -20,8 +20,10 @@ Confirm effects before reporting success
 ## Claim
 
 Report success only after the declared work is confirmed. For a publication,
-require a commit receipt for the exact invocation and candidate. Allow an
-effect-free success only when the Contract explicitly admits that outcome.
+require a commit receipt for the exact invocation and candidate. For database
+creation, require the matching path and created file identity; for an existing
+open or query, require the admitted identity still match. An effect-free
+success is allowed only when the Contract explicitly admits that outcome.
 
 ## Formal Claim
 

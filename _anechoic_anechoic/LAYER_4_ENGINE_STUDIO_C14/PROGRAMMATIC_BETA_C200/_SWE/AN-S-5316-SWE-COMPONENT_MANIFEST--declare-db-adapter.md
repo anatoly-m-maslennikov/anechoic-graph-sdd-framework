@@ -67,7 +67,7 @@ def read_sql (binding : LocalBinding) : ImportContract access :=
 
 def write_sql (binding : LocalBinding) : ImportContract access :=
   import_endpoint access .any_component "FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.write"
-    "write_sql" TransactionRequest CommitReceipt (DbServer.execute_query binding .rw) (some .rw)
+    "write_sql" TransactionRequest TransactionResult (DbServer.execute_query binding .rw) (some .rw)
 
 end Anechoic.DbAdapter
 ```

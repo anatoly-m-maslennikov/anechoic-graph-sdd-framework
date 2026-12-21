@@ -22,3 +22,66 @@ private build storage. Run `cargo check --locked` and focused `cargo test
 The process control in `tests/test_multi_database.py` checks two databases in
 one process. Set `C115_TEST_BINARY`, `C115_TEST_GENERATION`, and
 `C115_TEST_EXTENSION_DIRECTORY` to the built binary and owned test assets.
+
+## Programmatic Beta DB Server (C202)
+
+The same Rust binary has a separate, opt-in `--c202 /absolute/path/db.sock`
+mode. Supply a fresh, owner-only socket directory and a process-scoped
+`ANECHOIC_C202_RUNTIME_TOKEN` (at least 32 URL-safe characters). The owner
+is responsible for stopping the process and removing its run directory.
+The default C115 routes and launch arguments are unchanged.
+
+The first C202 route is `POST /health` with body `{}`, component `C201`,
+and the runtime bearer token. It reports `{"ready":true}` before any
+Project database is open. Without a grants file, only health is served.
+Run the health check against the linked binary:
+
+```sh
+python3 tests/c202_health_process.py /path/to/anechoic-db-kernel-beta
+```
+
+The experimental `c202-native-open` Cargo feature builds the existing-only
+bridge beside the pinned DuckDB library. It is off by default. Set
+`C202_DUCKDB_SOURCE_PACKAGE` to the locked
+`libduckdb-sys` 1.20000.2 source directory containing `.duckdb-release` and
+`duckdb.tar.gz`, and `DUCKDB_LIB_DIR` to the matching DuckDB v2.0.0 native
+library. The bridge is only supported when built and linked against that
+exact source pin. C202 does not accept a custom extension directory.
+
+```sh
+cargo build --locked --features c202-native-open
+```
+
+With that feature, `--c202 /absolute/path/db.sock /absolute/path/grants.json`
+enables `POST /create_database`, `POST /open_database`, and `POST /execute_query`.
+The Runtime must
+write the grants as an owner-only regular file in a private, canonical
+directory. It supplies a fresh `server_instance` v4 UUID for each launch and
+`create_database` and `open_database` arrays. Each entry has `caller` (`C209`),
+`bearer`, `project`, `runtime`, `instance_id`, `database`, `storage_id`, `target`,
+`operation`, `authority_ref`, and a pinned absolute `path`. Open grants also
+have `mode` (`RO` or `RW`). Callers send scope fields and an authority reference,
+not a filesystem path. An optional `execute_query` array uses the same scope
+fields and `mode`, omits `path`, and sets `open_authority_ref` to the matching
+open grant. For a Runtime-owned internal atomic batch, the owner may set
+`internal_batch: true` on its execution grant. Ordinary requests cannot set it.
+
+RW is trusted local DuckDB admin: it can attach other local databases and use
+resources accessible to the server process. RO runs one statement in a native
+read-only transaction. Ordinary RW runs one statement and returns one result
+slot and a matching commit receipt. Internal batches return ordered slots.
+C202 owns transaction control, and database rollback does not undo effects
+outside the database. Keep the credentials and socket private.
+
+For C202 and C209, each bound endpoint uses its exact formal name for its
+package and entry function. The package sidecar `<endpoint>__spec_bind.yaml`
+pins the exact Active declaration revision. The Stage 1 Lean verifier checks
+this binding evidence separately from the real-process behavior check.
+
+Run the disposable functional check through the real C209 Python adapter:
+
+```sh
+python3 tests/c202_c209_lifecycle_process.py /path/to/anechoic-db-kernel-beta --sql
+# From a Git archive copy with the DB candidate overlaid and built:
+python3 tests/c202_c209_lifecycle_process.py /path/to/anechoic-db-kernel-beta --project-copy /path/to/copy
+```

@@ -1,4 +1,9 @@
 mod retained_stream;
+mod c202_execution;
+
+pub(crate) use c202_execution::{
+    C202BatchError, C202Settlement, C202StatementResult, C202_REPLY_LIMIT,
+};
 
 use libduckdb_sys as d;
 use serde_json::{Value, json};
@@ -20,6 +25,12 @@ pub struct Database(d::duckdb_database);
 unsafe impl Send for Database {}
 unsafe impl Sync for Database {}
 impl Database {
+    /// Take ownership of a non-null handle allocated as a DuckDB C API database.
+    #[cfg(feature = "c202-native-open")]
+    pub(crate) unsafe fn from_c202_raw(raw: d::duckdb_database) -> Self {
+        Self(raw)
+    }
+
     pub fn open(path: &str, extension_dir: &str) -> Result<Self> {
         Self::open_with_access(path, extension_dir, false)
     }

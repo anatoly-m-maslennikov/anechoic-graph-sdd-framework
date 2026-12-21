@@ -21,8 +21,13 @@ Keep observable behavior within its authority
 
 Bind each consequential source effect to the exact Endpoint and reviewed
 Contract or Boundary. Compare the operation and its operands. An unbound
-call or unresolved operand remains unverified. Check new evidence against
-the governing rule before admitting it.
+call or unresolved operand remains unverified. For an existing database open,
+the authority must name native no-create admission and the expected file
+identity; a path check surrounding a create-capable open does not authorize
+it. The private C202 RW endpoint trusts its authenticated local administrator
+and authorizes native DuckDB SQL on the issued connection, not a list of
+individual SQL objects. Where a higher-level operation has a narrower
+Contract, check its effects against that Contract.
 
 ## Formal Claim
 

@@ -22,6 +22,13 @@ read_sql
 Run one scoped read through the DB Adapter. Return rows that fit the
 reported columns so the caller can check the declared table structure.
 
+### Acceptance
+
+- Dispatch only through an RO handle whose admitted identity C202 verifies
+  before reuse or query.
+- C202 executes the read in its native read-only transaction and settles it
+  before the reply is forwarded.
+
 ## Formal Identity
 
 ```lean

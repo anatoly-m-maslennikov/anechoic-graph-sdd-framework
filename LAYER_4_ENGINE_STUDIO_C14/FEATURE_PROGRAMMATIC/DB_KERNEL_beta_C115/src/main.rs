@@ -1,4 +1,5 @@
 mod admission;
+mod c202;
 mod database;
 mod delivery;
 mod diagnostic;
@@ -277,6 +278,10 @@ fn write_response(
 
 fn run(phase: &mut &'static str) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     let args: Vec<String> = env::args().collect();
+    if args.get(1).is_some_and(|arg| arg == "--c202") {
+        *phase = "c202_start";
+        return c202::run(&args[2..]);
+    }
     if args.get(1).is_some_and(|arg| arg == "--databases") {
         return multi_database::run(&args, phase);
     }
