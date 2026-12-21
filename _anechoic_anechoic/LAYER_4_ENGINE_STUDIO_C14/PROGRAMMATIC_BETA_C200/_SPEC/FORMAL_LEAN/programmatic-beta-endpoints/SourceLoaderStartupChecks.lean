@@ -46,3 +46,27 @@ example (binding : FormalSpec.Api.IpcBinding) :
     (Contract.start_loaders binding).output = RuntimeEndpoint.Reply StagingCommit ∧
     (Contract.stop_loaders binding).input.parameters = RuntimeEndpoint.StopLoadersRequest ∧
     (Contract.stop_loaders binding).output = RuntimeEndpoint.Reply Unit := ⟨rfl, rfl, rfl, rfl⟩
+
+run_cmd do
+  FormalSpec.check_section_definitions "Formal Access"
+    "open FormalSpec.Api\ndef access : Api.Access := {}" ["access"]
+  FormalSpec.check_section_definitions "Formal Contract"
+    "open FormalSpec.Api\ndef start_loaders := ()\ndef stop_loaders := ()" ["start_loaders", "stop_loaders"]
+
+/-- error: Formal Access must define exactly [access] -/
+#guard_msgs in
+run_cmd do
+  FormalSpec.check_section_definitions "Formal Access"
+    "open FormalSpec.Api\ndef access := ()\ndef extra := ()" ["access"]
+
+/-- error: Formal Contract must define exactly [start_loaders, stop_loaders] -/
+#guard_msgs in
+run_cmd do
+  FormalSpec.check_section_definitions "Formal Contract"
+    "open FormalSpec.Api\ndef start_loaders := ()" ["start_loaders", "stop_loaders"]
+
+/-- error: Formal Access must contain only definitions -/
+#guard_msgs in
+run_cmd do
+  FormalSpec.check_section_definitions "Formal Access"
+    "set_option autoImplicit true\ndef access := ()" ["access"]

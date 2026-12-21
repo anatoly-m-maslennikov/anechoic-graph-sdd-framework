@@ -64,13 +64,15 @@ def check_section_definitions (heading source : String) (names : List String) : 
     let (command, next, messages) := Parser.parseCommand input context state {}
     if messages.hasErrors then throwError "{heading} has invalid Lean syntax"
     if command.isOfKind `Lean.Parser.Command.eoi then break
+    state := next
+    if definitions.isEmpty && command.isOfKind `Lean.Parser.Command.open then
+      continue
     unless command.isOfKind `Lean.Parser.Command.declaration &&
         command[1].isOfKind `Lean.Parser.Command.definition && command[1][1][0].isIdent do
       throwError "{heading} must contain only definitions"
     let .str .anonymous name := command[1][1][0].getId
       | throwError "{heading} requires an unqualified definition name"
     definitions := name :: definitions
-    state := next
   unless !names.isEmpty && definitions.isPerm names do
     throwError "{heading} must define exactly {names}"
 

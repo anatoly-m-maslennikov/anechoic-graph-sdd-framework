@@ -120,11 +120,8 @@ extract_lean_section "$c201_manifest" '## Formal Solution' "$scratch/c201_soluti
 set -- "$@" "$scratch/c201_contract.lean" "$scratch/c201_solution.lean"
 
 
-emit_entry_contract() {
-        if [ "$1" = entryContract ]; then
-            cat "$scratch/entry_contract.lean"
-        else
-            python3 - "$scratch/entry_access.lean" "$scratch/entry_contract.lean" "$2" <<'PYTHON'
+emit_split_contract() {
+    python3 - "$@" <<'PYTHON'
 import json
 from pathlib import Path
 import sys
@@ -132,13 +129,20 @@ import sys
 access, contract = (Path(path).read_text() for path in sys.argv[1:3])
 for heading, source, names in (
     ("Formal Access", access, ["access"]),
-    ("Formal Contract", contract, [sys.argv[3]]),
+    ("Formal Contract", contract, sys.argv[3:]),
 ):
     print(f"run_cmd FormalSpec.check_section_definitions {json.dumps(heading)} "
           f"{json.dumps(source, ensure_ascii=False)} {json.dumps(names)}")
 print(f"namespace Contract\n{access}{contract}end Contract")
 PYTHON
-        fi
+}
+
+emit_entry_contract() {
+    if [ "$1" = entryContract ]; then
+        cat "$scratch/entry_contract.lean"
+    else
+        emit_split_contract "$scratch/entry_access.lean" "$scratch/entry_contract.lean" "$2"
+    fi
 }
 
 check_entry_manifest() {
@@ -323,9 +327,8 @@ extract_lean_section "$loader_manifest" '## Formal Solution' "$scratch/source_lo
     printf '%s\n' 'import SolutionEntry' 'import RuntimeChecks' 'import RuntimeWatcher' 'import ForegroundPipelineFixtures'
     awk '/^import /' "$scratch/source_loader_identity.lean" "$scratch/source_loader_startup.lean"
     awk '!/^import /' "$scratch/source_loader_identity.lean"
-    printf '%s\n' 'namespace Contract'
-    cat "$scratch/source_loader_access.lean" "$scratch/source_loader_contract.lean"
-    printf '%s\n' 'end Contract'
+    emit_split_contract "$scratch/source_loader_access.lean" "$scratch/source_loader_contract.lean" \
+        start_loaders stop_loaders
     awk '!/^import /' "$scratch/source_loader_startup.lean"
     cat SourceLoaderStartupChecks.lean
     printf '%s\n' 'run_cmd FormalSpec.check_endpoint_solutions (some (direct_endpoints.map fun endpoint => endpoint.2.name))'
