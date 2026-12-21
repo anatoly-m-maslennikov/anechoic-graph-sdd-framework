@@ -459,15 +459,20 @@ After bootstrap, consume events from the shared watcher and run initial and incr
 
 C217 validates Atoms against the Model and publishes the Atom projection. C202 executes the SQL.
 
-Compare two implementations on the same fixtures.
+Use a narrow C211 Loader that receives events from the shared watcher,
+parses the carrier format, and writes to the Project database through the
+DB Adapter. Reuse compatible pieces from C30's
+[Rust carrier parser and event source](../../../../LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/atom_ingest/src/atom_ingest__shared.rs).
+Reuse the path-delta pattern from
+[C59 staging](../../../../LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/kernel_runtime/atom_staging.py)
+where it fits. C59's full staging path takes a Model hash and writes
+containment and admission fields. C30's standalone path opens a separate
+capture database.
 
-1. **Extract existing code.** Inspect C30's [Rust carrier parser and event source](../../../../LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/atom_ingest/src/atom_ingest__shared.rs) and C59's [path-delta staging](../../../../LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/kernel_runtime/atom_staging.py). Keep the parts that fit the C211 Contract.
-
-   The C59 staging function currently takes a Model hash and writes containment and admission fields. The C30 standalone path opens a separate capture database.
-
-2. **Build a narrow loader.** Use the shared watcher, a format parser, and the DB Adapter. Reuse individual parser or watcher modules where they fit. Choose this path if extracting the kernel code keeps unnecessary dependencies or requires more work to isolate and verify.
-
-Use a disposable Project and the real Beta staging catalog to select the path. Test an initial load, create, edit, move, delete, malformed format, parseable content that violates the Model, and database failure.
+Run the shared fixtures and the disposable Project acceptance trace on
+the selected implementation using the real Beta staging catalog. Test an
+initial load, create, edit, move, delete, malformed format, parseable
+content that violates the Model, and database failure.
 
 Read back staging rows, issues, and attempt outcomes. Check the same committed state after a full scan and the equivalent incremental sequence. On failure, deliver the declared error and record only confirmed effects.
 
