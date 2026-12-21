@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-12-16T16:49:59Z'
+  updated_at: '2026-12-21T07:06:32Z'
 ---
 
 ## Summary
@@ -44,6 +44,19 @@ IWE Console is outside Stage 1, including its Backend routes and
 Bookmark storage. Scope its delivery separately. When Console ships,
 verify that ending a session clears its Workspace and preserves other
 sessions, other Projects, and Bookmarks.
+
+### Stage 1 implementation handoff
+
+Use the Active Programmatic Beta Spec at `9c8009e04490200e7c02755e152af28c6b235a1e` as
+the verified implementation baseline. The Active inventory has 37 callable Endpoints
+and one bootstrap Seed. C211 uses one narrow Loader. Begin with the DB
+Server and Adapters, then wire staging and Atom projection, the three
+builders, and the lifecycle tools through Backend and MCP.
+
+Local Lean, Foundation, and conformance receipts support this handoff.
+Stage 1 acceptance still requires the linked Rust database checks,
+SQL-to-Model parity, bound source evidence, and the disposable Project
+trace. See [AN-T-4516 · Stage 1 MVP handoff](AN-T-4514@1-draft-EPIC--rebuild-engine-studio-for-v0-6/ASSETS/01_draft/AN-T-4516@1-draft-WORK_REPORT--hand-off-the-v0-6-stage-1-mvp.md).
 
 ### Stage 1 runtime limits
 
@@ -150,8 +163,9 @@ from the Stage 1 route and Solution checks.
    together, leaving the running build on its original inputs.
 
    Track Formal Endpoints separately from Formal Solution. Adding, editing,
-   or removing that admitted section queues C215. Dispatch requires the
-   selected builder's durable start receipt for the same attempt.
+   or removing an admitted Formal Endpoints section queues C214. Its
+   confirmed Structure commit queues C215. Dispatch requires the selected
+   builder's durable start receipt for the same attempt.
 
    When a Model build commits, C201 queues Structure and Formal Spec in order,
    even if their formal-section hashes match. Every confirmed Structure
@@ -310,10 +324,11 @@ Reuse the Realization Graph and Spec Bind checks from [AN-T-4321](AN-T-4321@1-dr
 Apply them to the Stage 1 slice without waiting for Studio-wide Realization
 coverage or automatic conformance publication.
 
-Use a Component for a distinct responsibility. Its Contract includes
-Access and may declare several Endpoints, which its Solution may
-implement. A Component also contains Packages. Each Declared Package
-declares one Endpoint or one Schema. Each Schema has its own Package.
+Use a Component for a distinct responsibility. In the Declaration format,
+Formal Access and Formal Contract have separate sections. A Component
+Contract may declare several Endpoints, which its Solution may implement.
+A Component also contains Packages. Each Declared Package declares one
+Endpoint or one Schema. Each Schema has its own Package.
 
 An Endpoint declares the input and output of a callable protocol binding.
 Map each Endpoint to its actual implementation. A Schema declares data
