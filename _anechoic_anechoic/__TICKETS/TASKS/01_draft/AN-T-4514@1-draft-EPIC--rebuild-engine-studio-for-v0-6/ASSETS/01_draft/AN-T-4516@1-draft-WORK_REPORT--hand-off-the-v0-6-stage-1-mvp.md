@@ -12,7 +12,7 @@ relations:
 state:
   status: draft
   version: 1
-  updated_at: '2026-12-21T07:06:32Z'
+  updated_at: '2026-12-21T07:30:55Z'
 ---
 
 ## Summary
@@ -91,6 +91,7 @@ The shared section, per-Declaration, and whole-inventory reporting
 proposal remains in the formal review. Extended failure evidence stays in
 [AN-T-4515](../../../../../ISSUES/01_draft/AN-T-4515@1-draft-PROBLEM--stage-1-formal-spec-checks-miss-required-evidence.md).
 
-Stage 2 owns the Implementation Loader, the SQL-queryable Realization
-Graph, and DuckPGQ. IWE Console, automatic conformance publication, and
-the Component and Spec Bind editing tools have separate follow-up scope.
+[AN-T-4517 · Stage 2](../../../AN-T-4517@1-draft-EPIC--deliver-the-v0-6-stage-2-realization-graph.md) owns the Implementation Loader,
+SQL-queryable Realization Graph, and DuckPGQ.
+[AN-T-4518 · Stage 3](../../../AN-T-4518@1-draft-EPIC--deliver-the-v0-6-stage-3-studio-tools-and-console.md) owns IWE Console, automatic
+conformance publication, and the Component and Spec Bind editing tools.

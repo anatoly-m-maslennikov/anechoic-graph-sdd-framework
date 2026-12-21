@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-12-21T07:06:32Z'
+  updated_at: '2026-12-21T07:30:55Z'
 ---
 
 ## Summary
@@ -23,27 +23,20 @@ Map Programmatic Beta Studio from the compiled Model, Project Structure, and For
 
 ## Decomposition
 
-### Delivery stages
+### MVP scope
 
-1. **MVP.** Finish the DB Server and DB Adapter from the existing database work. Prepare the Project database and use its committed Model, initializing it with the shipped Canonical Model when needed. Wire the ANECHOIC Loader, Atom projection, and the Model, Structure, and Formal Spec builders. Verify their published outputs before wiring the Atom Revision Lifecycle Tools, Backend API, and MCP.
+Finish the DB Server and DB Adapter from the existing database work.
+Prepare the Project database and use its committed Model. Initialize it
+with the shipped Canonical Model when needed. Wire the ANECHOIC Loader,
+Atom projection, and the Model, Structure, and Formal Spec builders.
+Verify their published outputs before wiring the Atom Revision Lifecycle
+Tools, Backend API, and MCP.
 
-   Use the Stage 1 acceptance trace below. Fix observed defects in the
-   step that caused them. Keep the declared typed errors and native
-   transaction behavior. Track extended failure scenarios and the
-   remaining proof gaps in
-   [AN-T-4515](../../ISSUES/01_draft/AN-T-4515@1-draft-PROBLEM--stage-1-formal-spec-checks-miss-required-evidence.md).
-
-2. **First Realization delivery.** Ship the Implementation Loader and
-   the SQL-queryable Realization Graph. Add DuckPGQ in this stage.
-   Verify `CREATE PROPERTY GRAPH` and `GRAPH_TABLE` on the shipped
-   DuckDB build. Keep existing Spec Bind links available.
-   Defer automatic conformance publication and the
-   Component and Spec Bind editing tools to follow-up work.
-
-IWE Console is outside Stage 1, including its Backend routes and
-Bookmark storage. Scope its delivery separately. When Console ships,
-verify that ending a session clears its Workspace and preserves other
-sessions, other Projects, and Bookmarks.
+Use the Stage 1 acceptance trace below. Fix observed defects in the
+step that caused them. Keep the declared typed errors and native
+transaction behavior. Track extended failure scenarios and remaining
+proof gaps in
+[AN-T-4515](../../ISSUES/01_draft/AN-T-4515@1-draft-PROBLEM--stage-1-formal-spec-checks-miss-required-evidence.md).
 
 ### Stage 1 implementation handoff
 
@@ -96,7 +89,7 @@ from the Stage 1 route and Solution checks.
    resulting files, staged rows, and published Atom and Relation rows.
    Review the exact code used by this trace for extra behavior.
 
-### Work through each delivery stage
+### Work through the Stage 1 scope
 
 1. Check the Component structure and the purpose of each owner. Resolve missing owners, overlaps, and unnecessary Components.
 2. Create or update the Endpoint Contracts. Review the whole stage together. Check caller and provider agreement, parent Access limits, inputs, outputs, errors, and side effects.
@@ -243,9 +236,6 @@ from the Stage 1 route and Solution checks.
    Reuse the public tool HTTP route and MCP Backend client. Limit the
    installed Stage 1 registry to the two lifecycle tools. Verify the
    declared refusal and unchanged files in the focused Contract checks.
-5. **First Realization delivery.** Verify that the Implementation Loader
-   and As-Is publication make the Realization Graph queryable through
-   SQL and keep existing Spec Bind links available.
 
 ### Finalize the Model Engine formal Spec pilot
 
@@ -298,15 +288,15 @@ Include a valid formal change that produces the same Model and Templates. Check 
 
 Use the [Beta formal inventory](../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/_SPEC/FORMAL_LEAN/README.md) as the starting point. Pin the exact Model, Structure, Spec revisions, and source commit. Derive the Component and API Endpoint inventory from the declarations. Record Draft and Active status.
 
-Stage 1 verification selects Active Specs by default. Use the explicit Draft review to include later stages. C201 declares startup in its Component Declaration's Formal Solution. C203 owns start_loaders and stop_loaders. Its first C211 load confirms enumeration of all admitted roots before it reconciles the staging table. Startup binds the issued database handles to schema, Model, staging, and initial Atom publication.
+Stage 1 verification selects Active Specs by default. C201 declares startup in its Component Declaration's Formal Solution. C203 owns start_loaders and stop_loaders. Its first C211 load confirms enumeration of all admitted roots before it reconciles the staging table. Startup binds the issued database handles to schema, Model, staging, and initial Atom publication.
 
 The starting map is C200 Programmatic Beta with these owners. Verify the map against the formal inventory before changing it.
 
 - C201 Engine Runtime owns bootstrap, service startup and health, and scheduling.
 - C202 DB Server owns database create, open, SQL execution, and health. C209 DB Adapter and C210 File Adapter expose the shared RO and RW modes. Map catalog installation and maintenance to their declared owner.
-- C203 Source Loaders contains C211 ANECHOIC Loader and C212 Implementation Loader. They share the watcher and stage their inputs independently.
+- C203 Source Loaders starts and stops the C211 ANECHOIC Loader on the shared watcher.
 - C204 Processors contains C213 Project Model, C214 Project Structure, C215 Architecture, C216 Implementation Analysis, and C217 Atom and Relation Projection. Map the work to each processor's published inputs and outputs.
-- C205 Tools contains C218 Atom Revision Lifecycle Tools, C219 Component Lifecycle, and C220 Spec Bind Lifecycle. C206 API Backend contains C221 IWE Console Services. C207 MCP and C208 IWE Console use the Backend.
+- C205 Tools contains the C218 Atom Revision Lifecycle Tools for the MVP. C207 MCP exposes those tools through C206 API Backend.
 
 Bind each Component ID to the folder or package roots it owns. Check folder
 ownership against Project Structure, including nested Components. Bind each
@@ -502,4 +492,7 @@ Read back staging rows, issues, and attempt outcomes. Check the same committed s
 - The C211 decision records the source and fixture evidence for reuse or a fresh implementation. The selected loader passes the shared fixture set and writes only its declared staging and operational records.
 - Record one successful local Stage 1 acceptance trace through the builder
   chain, the queued follow-up, and MCP lifecycle tools, with file and
-  database readback. Verify the remaining Studio scope separately.
+  database readback.
+
+Continue with [AN-T-4517 · Stage 2](AN-T-4517@1-draft-EPIC--deliver-the-v0-6-stage-2-realization-graph.md) and
+[AN-T-4518 · Stage 3](AN-T-4518@1-draft-EPIC--deliver-the-v0-6-stage-3-studio-tools-and-console.md) in their own Epics.
