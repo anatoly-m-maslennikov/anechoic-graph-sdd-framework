@@ -20,8 +20,8 @@ Release improvement
 ## Objective
 
 Keep Local Release resumable and replace the manual steps found in the
-[release audit](../../../LAYER_9_OPERATOR_DOCUMENTATION_C25/README.md)
-with maintained Release commands.
+release audit with maintained Release commands. See the current
+[release documentation](../../../LAYER_8_PROJECT_DOCUMENTATION_C97/README.md#release-and-operations).
 
 ## Baseline
 

@@ -3,6 +3,9 @@ use super::lifecycle::{State, Reply, ExecuteCall, Execution, Statement, failure}
 use crate::database::{Connection, C202BatchError, C202Settlement, C202StatementResult};
 use serde_json::{Value, json};
 
+mod write_statement_count;
+use write_statement_count::write_statement_count_allowed;
+
 pub(super) fn execute_query(state: &mut State, caller: Option<&str>, bearer: Option<&str>, body: &[u8]) -> Reply {
     let (connection, mode, internal_batch, call) = match state.admit_execution(caller, bearer, body) {
         Ok(admitted) => admitted,
@@ -19,15 +22,18 @@ fn result_json(result: C202StatementResult) -> Value {
     json!({"column_names":result.columns,"rows":result.rows})
 }
 
-fn execution_failure(error: C202BatchError, invocation: &str, transaction: Option<&str>) -> Reply {
+fn execution_failure(error: C202BatchError, invocation: &str, write: Option<(&str, &str)>) -> Reply {
     let (status, reason, code, message) = match error.settlement {
         C202Settlement::PredispatchInvalid => (400, "Bad Request", "invalid_input", "Invalid SQL statement"),
-        C202Settlement::ConfirmedRollback if transaction.is_some() => (409, "Conflict", "transaction_aborted", "Database operation rolled back"),
-        C202Settlement::Unknown if transaction.is_some() => (503, "Service Unavailable", "commit_outcome_unknown", "Database outcome uncertain; do not retry"),
+        C202Settlement::ConfirmedRollback if write.is_some() => (409, "Conflict", "transaction_aborted", "Database operation rolled back"),
+        C202Settlement::Unknown if write.is_some() => (503, "Service Unavailable", "commit_outcome_unknown", "Database outcome uncertain; do not retry"),
         _ => (503, "Service Unavailable", "read_failed", "Database read unavailable"),
     };
     let mut reply = failure(status, reason, code, message, Some(invocation));
-    if let Some(id) = transaction { reply.2["error"]["transaction_id"] = json!(id); }
+    if let Some((connection, transaction)) = write {
+        reply.2["error"]["connection_id"] = json!(connection);
+        reply.2["error"]["transaction_id"] = json!(transaction);
+    }
     if let Some(index) = error.statement_index { reply.2["error"]["statement_index"] = json!(index); }
     reply
 }
@@ -48,10 +54,10 @@ fn run(connection: &Connection, mode: &str, internal_batch: bool, call: ExecuteC
             }
         }
         Execution::Transaction { transaction_id, statements } => {
-            if transaction_id.trim().is_empty() || transaction_id.len() > 256 || statements.is_empty()
+            let count_allowed = u32::try_from(statements.len())
+                .is_ok_and(|count| write_statement_count_allowed(count, internal_batch));
+            if transaction_id.trim().is_empty() || transaction_id.len() > 256 || !count_allowed
                 || statements.iter().any(|s| !valid_statement(s))
-                || (!internal_batch && statements.len() != 1)
-                || (internal_batch && statements.len() < 2)
             {
                 return failure(400, "Bad Request", "invalid_input", "Invalid transaction", Some(id));
             }
@@ -70,7 +76,7 @@ fn run(connection: &Connection, mode: &str, internal_batch: bool, call: ExecuteC
                     "outcome":{"connection_id":call.connection_id,"transaction_id":transaction_id,
                         "commit_id":uuid::Uuid::new_v4().to_string(),"settlement":"committed"},
                     "results":results.into_iter().map(|r| r.map(result_json)).collect::<Vec<_>>()})),
-                Err(error) => execution_failure(error, id, Some(&transaction_id)),
+                Err(error) => execution_failure(error, id, Some((&call.connection_id, &transaction_id))),
             }
         }
     }

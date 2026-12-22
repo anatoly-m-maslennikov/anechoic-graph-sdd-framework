@@ -9,6 +9,16 @@ open Anechoic.LocalDatabase (SqlStatement TransactionRequest TransactionObservat
 open Anechoic.Foreground (ProjectDatabase)
 open Lean (Json toJson)
 
+def start_attempt (attempt_id : String) : SqlStatement :=
+  ⟨"INSERT INTO anechoic_loader.stg_ops_load_attempts " ++
+    "(attempt_id, status) VALUES (?, 'started');", [toJson attempt_id]⟩
+
+def fail_attempt (attempt_id : String) : SqlStatement :=
+  ⟨"WITH failed AS (UPDATE anechoic_loader.stg_ops_load_attempts SET status = 'failed' " ++
+    "WHERE attempt_id = ? AND status = 'started' RETURNING attempt_id) " ++
+    "SELECT CASE WHEN count(*) = 1 THEN true ELSE error('Invalid failed load attempt') END FROM failed;",
+    [toJson attempt_id]⟩
+
 def finish_attempt (attempt_id generation : String) (previous : Option String) (foreground : Bool) : SqlStatement :=
   ⟨"WITH staged AS (UPDATE anechoic_loader.stg_ops_load_attempts SET status = 'done', " ++
     "generation = ?, generation_no = (SELECT COALESCE(max(generation_no), 0) + 1 " ++
@@ -22,9 +32,11 @@ def finish_attempt (attempt_id generation : String) (previous : Option String) (
 
 def write_versions (attempt_id : String) (foreground : Bool) (rows : Json) : List SqlStatement :=
   let serial := "(SELECT generation_no FROM anechoic_loader.stg_ops_load_attempts WHERE attempt_id = ?)"
-  [⟨"CREATE TEMP TABLE c211_capture AS SELECT unnest(carrier) FROM " ++
-      "(SELECT unnest(json_transform_strict(?::JSON, " ++
-      "'[{\"filepath\":\"VARCHAR\",\"filename\":\"VARCHAR\",\"header\":\"JSON\",\"content\":\"JSON\"}]')) AS carrier);",
+  -- DuckDB's JSON transform otherwise turns JSON null into SQL NULL.
+  [⟨"CREATE TEMP TABLE c211_capture AS SELECT filepath, filename, " ++
+      "coalesce(header, 'null'::JSON) AS header, coalesce(content, 'null'::JSON) AS content FROM " ++
+      "(SELECT unnest(carrier) FROM (SELECT unnest(json_transform_strict(?::JSON, " ++
+      "'[{\"filepath\":\"VARCHAR\",\"filename\":\"VARCHAR\",\"header\":\"JSON\",\"content\":\"JSON\"}]')) AS carrier));",
       [toJson rows.compress]⟩,
    ⟨"UPDATE anechoic_loader.stg_atoms AS old SET valid_until = " ++ serial ++
       " WHERE old.valid_until IS NULL AND (EXISTS " ++

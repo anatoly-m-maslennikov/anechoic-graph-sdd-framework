@@ -31,8 +31,9 @@ Retain ordered atomic batches only for authorized internal operations.
   internal operation, and preserve that authority at the C202 hop.
 - Forward the matching commit receipt and ordered statement results unchanged
   after validating correlation, count, and row shape. Do not strip query rows.
-- Preserve C202's confirmed abort or busy result distinctly from an outcome
-  that remains uncertain after dispatch. Do not forward partial results.
+- Accept confirmed abort or busy evidence only for the exact invocation,
+  connection, and transaction. After possible dispatch, missing or foreign
+  evidence leaves the outcome unknown. Do not retry or forward partial results.
 
 ## Formal Identity
 

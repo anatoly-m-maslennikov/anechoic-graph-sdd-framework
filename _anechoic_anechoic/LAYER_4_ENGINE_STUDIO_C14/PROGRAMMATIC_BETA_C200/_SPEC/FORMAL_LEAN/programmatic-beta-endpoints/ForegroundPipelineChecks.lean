@@ -84,21 +84,37 @@ open ForegroundPipelineFixtures
   | _ => false
 
 #guard
-  let ports := { fixture_ports with writes := ⟨prepare_fixture, fun request =>
+  let ports := { fixture_ports with commit := (fun request =>
     if request.transaction_id == "load-attempt/stage" then
       ⟨.done, .error ⟨.internal_error (.database (.commit_outcome_unknown request.transaction_id)) "trace", []⟩, []⟩
-    else commit_fixture request⟩ }
+    else commit_fixture request) }
   let failed := _root_.load_anechoic fixture_database fixture_watcher ports "trace" fixture_load
   failed.is_unknown && failed.confirmed_effects.map (·.transaction_id) == ["load-attempt/start"]
+
+-- The caller sees uncertainty if the failure marker's settlement is lost,
+-- even though the original capture failure remains the primary error.
+#guard
+  let ports := { fixture_ports with
+    capture := fun _ => .ok ⟨[], none⟩
+    commit := fun request =>
+      if request.transaction_id == "load-attempt/failed" then
+        ⟨.done, .error ⟨.internal_error (.database (.commit_outcome_unknown request.transaction_id)) "trace", []⟩, []⟩
+      else commit_fixture request }
+  let failed := _root_.load_anechoic fixture_database fixture_watcher ports "trace" fixture_load
+  failed.is_unknown && failed.confirmed_effects.map (·.transaction_id) == ["load-attempt/start"] &&
+    (match failed.result with
+     | .error ⟨.internal_error .invalid_capture _,
+         [.internal_error (.database (.database (.commit_outcome_unknown transaction))) _]⟩ =>
+       transaction == "load-attempt/failed"
+     | _ => false)
 
 #guard
   let foreign := { fixture_database with writer :=
     { fixture_database.writer with database := ⟨"/other/atoms.duckdb"⟩ } }
-  let ports := { fixture_ports with writes := ⟨fun _ => prepare_fixture foreign.writer, commit_fixture⟩ }
+  let ports := { fixture_ports with commit := (fun request =>
+    commit_fixture { request with connection := foreign.writer }) }
   let failed := _root_.load_anechoic fixture_database fixture_watcher ports "trace" fixture_load
-  match failed.result with
-  | .error ⟨.internal_error .wrong_database_request _, []⟩ => failed.confirmed_effects.isEmpty
-  | _ => false
+  failed.is_unknown && failed.confirmed_effects.isEmpty
 
 #guard
   match first_load.result with
@@ -181,8 +197,8 @@ open ForegroundPipelineFixtures
     (settle_project_foreground_staging fixture_runtime foreign fixture_issues first_load).isNone
 
 #guard
-  let ports := { fixture_ports with writes := ⟨prepare_fixture, fun _ =>
-    ⟨.done, .error ⟨.invalid_input "Invalid generated statement", []⟩, []⟩⟩ }
+  let ports := { fixture_ports with commit := (fun _ =>
+    ⟨.done, .error ⟨.invalid_input "Invalid generated statement", []⟩, []⟩) }
   let outcome := _root_.load_anechoic fixture_database fixture_watcher ports "trace" fixture_load
   match outcome.result with
   | .error ⟨.internal_error (.required_request_refused "Invalid generated statement") "trace", []⟩ =>

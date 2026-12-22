@@ -11,14 +11,16 @@ must point to the directory **containing** `joern` and `joern-parse` (usually
 the extracted `joern-cli` directory). `AUTOFORM_CHECKOUT` points to the root
 containing `cartographer/`. Set `JAVA_HOME` to an installed JDK as needed.
 
-From the project root:
+From the project root, use the Engine's Python environment (Python 3.14+ with
+its dependencies, including Pydantic):
 
 ```sh
 export AUTOFORM_CHECKOUT=/path/to/autoform
 export JOERN_HOME=/path/to/joern-cli
+ENGINE_PYTHON=/path/to/engine/.venv/bin/python
 studio=LAYER_4_ENGINE_STUDIO_C14
 programmatic="$studio/FEATURE_PROGRAMMATIC"
-PYTHONPATH="$studio" python3 \
+PYTHONPATH="$studio" "$ENGINE_PYTHON" \
   "$programmatic/ARCHITECTURE_ANALYSIS_C73/IMPLEMENTATION_VERIFICATION_C74/code_to_lean.py" \
   "$programmatic/DATABASE_ADAPTER/_c209_request.py" --output /tmp/SqlRequest.lean
 ```

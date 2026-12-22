@@ -20,9 +20,6 @@ def fixture_load : LoadRequest :=
 def fixture_projection : AtomProjectionRequest :=
   ⟨fixture_database.scope, "project-atoms", fixture_load.batch.generation, "manifest", "model", some "framework"⟩
 
-def prepare_fixture (connection : Connection .rw) (id : String) (_ : Write) : TransactionRequest :=
-  ⟨connection, id, ⟨"fixture statement", []⟩, []⟩
-
 def commit_fixture (request : TransactionRequest) : DatabaseReply CommitReceipt :=
   ⟨.done, .ok ⟨request.connection, request.transaction_id, "commit:" ++ request.transaction_id⟩, []⟩
 
@@ -37,7 +34,7 @@ def fixture_ports : LoadPorts where
   capture := fun batch => .ok ⟨[
     ⟨.created "atoms/one.md", .parsed fixture_atom⟩,
     ⟨.changed "atoms/broken.md", .malformed ⟨"broken.md", "atoms/broken.md", "malformed", "Invalid carrier framing"⟩⟩], some batch.coveredPaths⟩
-  writes := ⟨prepare_fixture, commit_fixture⟩
+  commit := commit_fixture
 
 def fixture_entities : List Anechoic.Model.CompiledEntity :=
   let compiled := Anechoic.Model.validate_model_entity

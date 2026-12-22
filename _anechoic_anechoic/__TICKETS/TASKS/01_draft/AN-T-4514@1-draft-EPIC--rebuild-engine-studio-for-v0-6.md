@@ -429,6 +429,42 @@ source behavior as unverified.
    behavior and undeclared behavior. Reuse
    [AN-T-4325](AN-T-4321@1-draft-EPIC--lean-spec-and-realization-validation/01_draft/AN-T-4325@1-draft-TASK--compare-ast-behavior-with-lean-solutions.md) and [AN-T-4326](AN-T-4321@1-draft-EPIC--lean-spec-and-realization-validation/01_draft/AN-T-4326@1-draft-TASK--pilot-direct-lean-verification-of-a-pure-function.md).
 
+### C202 Rust-to-Lean pilot
+
+- Use Autoform's Rust route: Charon extracts Rust MIR and Aeneas translates it
+  to Lean. Pin the Autoform revision, Rust extraction toolchain, Aeneas,
+  Charon, Lean, and the compiled input source. Do not switch the C202
+  production toolchain to the translator's nightly.
+- Start with the pure write statement-count decision called by the bound
+  `execute_query` entry point. Feed the actual production source into a
+  disposable Cargo library; do not prove a hand-written substitute for it.
+  Compare the generated Lean definition with the ordinary-singleton and
+  authorized-internal-batch rule in `DbAdapter.lean`. Cover zero, one, and
+  multiple statements in both invocation classes. Keep an out-of-bounds or
+  wrong-authority control that the check must reject.
+- Record translation success, Lean comparison, and runtime evidence as
+  separate results. Keep named holes and out-of-scope behavior visible;
+  this pilot does not prove socket I/O, authentication, DuckDB FFI, or
+  transaction settlement. Keep the real-process and copied-Project checks.
+
+Pilot evidence: C202's one arity helper translated without holes, and Lean
+proved agreement with `writeStatementCountAllowed` for every `u32` and both
+internal-grant values. The ordinary two-statement acceptance control was
+rejected. See the [proof and reproduction instructions](../../../../LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/DB_KERNEL_beta_C115/verification/README.md).
+
+### Generate functional cases for unproved DB behavior
+
+Use the formal settlement and dispatch rules to generate C202/C209 reply
+cases. Run them through the real C209 adapter and a real C202 rollback on
+a disposable database. A test-only relay varies or drops the reply after
+settlement. Check the caller's classification, exactly one write submission,
+and unchanged database state. The copied-Project DB acceptance canary must
+compile and run the generator from the candidate spec in the copy and execute
+the resulting cases. A standalone SQL smoke run or a pre-generated fixture
+cannot satisfy this gate. Do not generate function-level tests for the
+already-proved Rust arity helper. Retain the native canary checks for effects
+the Lean model does not execute.
+
 ### Check for extra MVP behavior
 
 For each named Stage 1 slice, trace the actual startup and request entry
@@ -493,6 +529,10 @@ initial load, create, edit, move, delete, malformed format, parseable
 content that violates the Model, and database failure.
 
 Read back staging rows, issues, and attempt outcomes. Check the same committed state after a full scan and the equivalent incremental sequence. On failure, deliver the declared error and record only confirmed effects.
+
+Selected implementation: the [Beta C211 port](../../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/SOURCE_LOADERS_C203/ANECHOIC_LOADER_C211/README.md) copies the bounded C30 carrier parser and uses C209 for its three declared tables. Its generated cases check the real endpoint against Lean, and its isolated native process check reads back retained staging, issues, attempts and uncertain settlement. The canary also drives create, edit, and move through the real C30 watcher and bounded reader. Keep the gate open for Beta C201/C203 startup ownership, the C210 endpoint binding, and the joined C217 publication trace.
+
+Check the C211 → C209/C202 composition separately in `C211DatabaseAlignmentChecks.lean`: use the staging transaction produced by the Loader, require the named batch authority for the same Project, Runtime, and database, and validate the full transaction result before projecting its receipt. Incomplete post-dispatch settlement must stay unknown rather than causing a failed-attempt write. This is spec-to-spec evidence, not evidence of a live Loader or SQL execution.
 
 ## Definition of Done
 

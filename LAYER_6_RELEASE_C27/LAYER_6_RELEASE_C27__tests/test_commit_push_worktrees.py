@@ -7,7 +7,7 @@ import sys
 import tempfile
 import unittest
 
-SCRIPT = Path(__file__).with_name("commit_push_worktrees.py")
+SCRIPT = Path(__file__).resolve().parents[1] / "commit_push_worktrees.py"
 
 
 class WorktreePushTests(unittest.TestCase):

@@ -115,13 +115,18 @@ def admitsInternalBatch (admission : DatabaseAdmission) : Bool :=
       capability.operation == admission.call.request.scope.operation &&
       namedInternalBatch capability.owner capability.operation
 
+/-- Pure arity part of the C202/C209 write rule. The Boolean must come
+    from the authenticated internal batch grant, not the SQL body. -/
+def writeStatementCountAllowed (statementCount : Nat) (internalBatchGranted : Bool) : Bool :=
+  statementCount != 0 && (statementCount == 1 || internalBatchGranted)
+
 def admitsSqlInventory (admission : DatabaseAdmission) : Bool :=
   match admission.call.operation with
   | .query _ statement => !statement.text.trimAscii.isEmpty
   | .transaction _ transactionId statements =>
-    !transactionId.trimAscii.isEmpty && !statements.isEmpty &&
+    !transactionId.trimAscii.isEmpty &&
       statements.all (fun statement => !statement.text.trimAscii.isEmpty) &&
-      (statements.length == 1 || admitsInternalBatch admission)
+      writeStatementCountAllowed statements.length (admitsInternalBatch admission)
   | _ => false
 
 /-- Bind execution to the authenticated native opening. SQL text is deliberately

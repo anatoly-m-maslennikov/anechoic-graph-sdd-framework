@@ -9,8 +9,11 @@ context:
   viewpoint: SWE
 state:
   status: active
-  version: 2
-  updated_at: '2026-12-19T11:44:07Z'
+  version: 3
+  updated_at: '2026-12-22T00:38:20Z'
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-5352@2
 ---
 
 ## Summary
@@ -19,7 +22,15 @@ load_anechoic
 
 ## Purpose
 
-Stage parsed ANECHOIC carriers and record format failures.
+Stage parsed ANECHOIC Atoms and record format failures. Preserve authored
+header keys and top-level section names and bodies without interpreting them
+against a Project Model. Normalize line endings and outer section newlines
+without removing Markdown indentation or trailing spaces.
+
+An uncertain staging write produces no failed marker. If settlement of a
+failure-marker write is itself unknown, retain the original error as primary,
+report the overall outcome as unknown, and report only confirmed receipts. Do
+not retry either write.
 
 ## Formal Identity
 

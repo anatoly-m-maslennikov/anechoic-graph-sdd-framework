@@ -364,9 +364,11 @@ def compile_sources():
             "PeerContracts": (ROOT / "PeerContracts.lean").read_text(),
             "BetaComponentIdentity": (ROOT / "BetaComponentIdentity.lean").read_text(),
             CONTRACT: component_contract("PROCESSORS_C204", "AN-S-5320*-COMPONENT_MANIFEST--*.md"),
+            "LocalDatabaseTypes": (ROOT / "LocalDatabaseTypes.lean").read_text(),
             "LocalDatabase": (ROOT / "LocalDatabase.lean").read_text(),
             "DbServerContract": component_contract(".", "AN-S-5309*-COMPONENT_MANIFEST--*.md"),
             "DbAdapterContract": component_contract(".", "AN-S-5316*-COMPONENT_MANIFEST--*.md"),
+            "LocalDatabaseAccessChecks": (ROOT / "LocalDatabaseAccessChecks.lean").read_text(),
             "LocalDatabaseContractChecks": (ROOT / "LocalDatabaseContractChecks.lean").read_text(),
             "SolutionEntry": (ROOT / "SolutionEntry.lean").read_text(),
             "LocalSolution": (ROOT / "LocalSolution.lean").read_text(),
@@ -378,7 +380,7 @@ def compile_sources():
             "LibraryImportChecks": library_import_checks(library_imports),
             **{name: (ROOT / f"{name}.lean").read_text() for name in
                ("DatabaseSolutionSteps", "DbServerSolution", "DbAdapterSolution",
-                "DatabaseSolutionFixtures", "DatabaseSolutionChecks", "DatabaseConnectionChecks",
+                "DatabaseSolutionFixtures", "DatabaseSolutionReadWriteChecks", "DatabaseSolutionChecks", "DatabaseConnectionChecks",
                 "DatabaseSolutionSignature")},
             MANIFEST: (ROOT / f"{MANIFEST}.lean").read_text(),
             **{name: (ROOT / f"{name}.lean").read_text() for name in CONSUMERS}}

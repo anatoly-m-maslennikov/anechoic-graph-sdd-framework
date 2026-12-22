@@ -31,6 +31,8 @@ pub(super) fn run(args: &[String]) -> Result<(), Box<dyn std::error::Error + Sen
         return Err("C202 lifecycle requires the c202-native-open feature".into());
     }
     let mut lifecycle = grants.map(|file| lifecycle::State::load(Path::new(file))).transpose()?;
+    let server_instance = lifecycle.as_ref().map(|state| state.server_instance().to_owned())
+        .unwrap_or_else(|| uuid::Uuid::new_v4().to_string());
     let path = Path::new(socket);
     let parent = path.parent().ok_or("C202 socket directory is required")?;
     if !path.is_absolute() || path.file_name().is_none() {
@@ -56,7 +58,7 @@ pub(super) fn run(args: &[String]) -> Result<(), Box<dyn std::error::Error + Sen
     for stream in listener.incoming() {
         match stream {
             Ok(stream) => {
-                let _ = serve(stream, &token, lifecycle.as_mut());
+                let _ = serve(stream, &token, &server_instance, lifecycle.as_mut());
             }
             Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
             Err(error) => return Err(error.into()),
@@ -65,16 +67,18 @@ pub(super) fn run(args: &[String]) -> Result<(), Box<dyn std::error::Error + Sen
     Ok(())
 }
 
-fn serve(mut stream: UnixStream, token: &str, lifecycle: Option<&mut lifecycle::State>) -> io::Result<()> {
+fn serve(mut stream: UnixStream, token: &str, server_instance: &str, lifecycle: Option<&mut lifecycle::State>) -> io::Result<()> {
     let timeout = Some(Duration::from_secs(2));
     stream.set_read_timeout(timeout)?;
     stream.set_write_timeout(timeout)?;
-    let (mut status, mut reason, mut body) = read_request(&mut stream, token, lifecycle).unwrap_or_else(|| {
+    let (mut status, mut reason, mut body) = read_request(&mut stream, token, server_instance, lifecycle).unwrap_or_else(|| {
         (400, "Bad Request", json!({"error":{"code":"invalid_input","message":"Invalid HTTP request"}}))
     });
     let mut encoded = serde_json::to_vec(&body).map_err(io::Error::other)?;
     if encoded.len() > C202_REPLY_LIMIT {
-        let transaction = body.get("outcome").and_then(|v| v.get("transaction_id")).cloned();
+        let outcome = body.get("outcome");
+        let transaction = outcome.and_then(|v| v.get("transaction_id")).cloned();
+        let connection = outcome.and_then(|v| v.get("connection_id")).cloned();
         let invocation = body.get("invocation_id").cloned();
         status = if transaction.is_some() { 503 } else { 413 };
         reason = if transaction.is_some() { "Service Unavailable" } else { "Content Too Large" };
@@ -82,6 +86,7 @@ fn serve(mut stream: UnixStream, token: &str, lifecycle: Option<&mut lifecycle::
             "message":"Database reply exceeds transport limit; do not retry writes"}});
         if let Some(id) = invocation { body["invocation_id"] = id; }
         if let Some(id) = transaction { body["error"]["transaction_id"] = id; }
+        if let Some(id) = connection { body["error"]["connection_id"] = id; }
         encoded = serde_json::to_vec(&body).map_err(io::Error::other)?;
     }
     if let Some((_, error)) = super::write_response(&mut stream, status, reason, &encoded) {
@@ -90,7 +95,7 @@ fn serve(mut stream: UnixStream, token: &str, lifecycle: Option<&mut lifecycle::
     Ok(())
 }
 
-fn read_request(stream: &mut UnixStream, token: &str, lifecycle: Option<&mut lifecycle::State>) -> Option<(u16, &'static str, Value)> {
+fn read_request(stream: &mut UnixStream, token: &str, server_instance: &str, lifecycle: Option<&mut lifecycle::State>) -> Option<(u16, &'static str, Value)> {
     let mut bytes = [0; CONTROL_LIMIT];
     let mut used = 0;
     let (end, length, admitted, route, caller, bearer) = loop {
@@ -179,5 +184,5 @@ fn read_request(stream: &mut UnixStream, token: &str, lifecycle: Option<&mut lif
             _ => unreachable!("validated route"),
         });
     }
-    health::health(&bytes[end..total])
+    health::health(&bytes[end..total], server_instance)
 }

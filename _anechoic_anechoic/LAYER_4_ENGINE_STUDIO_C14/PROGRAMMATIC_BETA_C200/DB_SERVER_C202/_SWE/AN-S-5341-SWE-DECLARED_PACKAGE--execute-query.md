@@ -46,7 +46,9 @@ identity still matches, and report its outcome.
   order, only after commit. The ordinary reply has one slot. A row-producing
   statement retains its columns even if it returns zero rows; a statement
   without a row result has a null slot. On abort, busy refusal, or uncertainty,
-  return no statement results and preserve the declared outcome.
+  return no statement results and preserve the declared outcome. A write error
+  reporting settlement must identify the exact invocation, connection, and
+  transaction.
 
 ## Formal Identity
 

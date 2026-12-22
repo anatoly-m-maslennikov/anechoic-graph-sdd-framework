@@ -2,7 +2,9 @@
 
 The Lean Ontology Engine compiles and validates this Blueprint.
 The authored Declarations are Active Beta Atoms in their owning layers. This
-directory contains the source bindings used to verify those Atoms.
+directory contains the source bindings used to verify those Atoms. Run
+[`ontology_blueprint_inventory.py`](../../ontology_blueprint_inventory.py) with
+`--output <path>` to report the declarations and their source evidence.
 
 - [Component Declaration AN-S-5420](../../../01_TIER_1_ARCHITECTURE/AN-S-5420-SPEC-COMPONENT_DECLARATION--declare-ontology-blueprint-beta.md)
 - [General Declaration Template](../../LAYER_3_ANECHOIC_PROJECT_MODEL_C226/DECLARATIONS_AND_TEMPLATES_C228/_ONT/CONT/AN-S-5530-CONT-MODEL_DECLARATION--general-declaration-template.md)

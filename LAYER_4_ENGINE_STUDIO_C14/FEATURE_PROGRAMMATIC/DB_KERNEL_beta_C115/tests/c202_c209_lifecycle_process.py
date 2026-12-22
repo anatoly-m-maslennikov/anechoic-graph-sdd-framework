@@ -1,13 +1,18 @@
 """Exercise C209 against the real C202 process on disposable databases."""
 
 import argparse
+import http.client
+import http.server
 import json
 import os
 from pathlib import Path
 import secrets
+import socket
+import socketserver
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from dataclasses import replace
 from types import SimpleNamespace
@@ -17,7 +22,93 @@ import uuid
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from DATABASE_ADAPTER._c209 import (
     AdmissionContext, BatchAdmissionContext, C209Adapter, DatabaseCallError,
+    DatabaseOutcomeUnknown,
 )
+
+
+class UnixHttp(http.client.HTTPConnection):
+    def __init__(self, path):
+        super().__init__("localhost", timeout=5)
+        self.path = path
+
+    def connect(self):
+        self.sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        self.sock.settimeout(self.timeout)
+        self.sock.connect(str(self.path))
+
+
+class AbortRelay(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
+    daemon_threads = True
+
+    def __init__(self, path, upstream, invocation_id, transaction_id, connection_id, case):
+        self.upstream = upstream
+        self.invocation_id = invocation_id
+        self.transaction_id = transaction_id
+        self.connection_id = connection_id
+        self.case = case
+        self.forward_attempts = 0
+        self.confirmed_reply = None
+        self.failures = []
+        super().__init__(str(path), AbortHandler)
+
+
+class AbortHandler(http.server.BaseHTTPRequestHandler):
+    def do_POST(self):
+        upstream = UnixHttp(self.server.upstream)
+        try:
+            payload = self.rfile.read(int(self.headers["Content-Length"]))
+            request = json.loads(payload)
+            target = request.get("invocation_id") == self.server.invocation_id
+            if target:
+                assert self.path == "/execute_query"
+                assert request["connection_id"] == self.server.connection_id
+                assert request["execution"]["transaction_id"] == self.server.transaction_id
+                self.server.forward_attempts += 1
+            upstream.request("POST", self.path, body=payload, headers=dict(self.headers))
+            response = upstream.getresponse()
+            status = response.status
+            body = response.read()
+            if target:
+                reply = json.loads(body)
+                assert 400 <= status < 500
+                assert reply["invocation_id"] == self.server.invocation_id
+                assert reply["error"]["code"] == "transaction_aborted"
+                assert reply["error"]["connection_id"] == self.server.connection_id
+                assert reply["error"]["transaction_id"] == self.server.transaction_id
+                self.server.confirmed_reply = reply
+                # The Rust server actually rolled back. Mutate only the caller's
+                # view, after settlement, according to the Lean-generated case.
+                case = self.server.case
+                if case["response"] == "drop":
+                    self.close_connection = True
+                    return
+                reply = {**reply, "error": dict(reply["error"])}
+                if case["response"] == "unknown":
+                    status = 503
+                    reply["error"]["code"] = "commit_outcome_unknown"
+                for source, field, owner in (
+                    ("invocation", "invocation_id", reply),
+                    ("connection", "connection_id", reply["error"]),
+                    ("transaction", "transaction_id", reply["error"]),
+                ):
+                    if case[source] == "missing":
+                        del owner[field]
+                    elif case[source] == "foreign":
+                        owner[field] += "-unrelated"
+                body = json.dumps(reply).encode("utf-8")
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+        except Exception as exc:
+            self.server.failures.append(exc)
+            self.send_error(502)
+        finally:
+            upstream.close()
+
+    def log_message(self, format, *args):
+        pass
 
 
 def expect_failure(code, action):
@@ -29,12 +120,63 @@ def expect_failure(code, action):
         raise AssertionError(f"Expected {code}")
 
 
-def check(binary, *, with_sql=False, project_copy=None):
+def read_settlement_cases(path):
+    document = json.loads(path.read_text(encoding="utf-8"))
+    cases = document["cases"]
+    if document["schema"] != "c202-c209-settlement-cases/v1" or not isinstance(cases, list) or not cases:
+        raise ValueError("Expected a nonempty Lean-generated settlement case file")
+    names = set()
+    for case in cases:
+        name = case["name"]
+        if (not isinstance(name, str) or not name or len(name) > 64 or name in names
+                or not all(c.isascii() and (c.isalnum() or c in "-_") for c in name)
+                or case["response"] not in {"abort", "unknown", "drop"}
+                or any(case[key] not in {"match", "missing", "foreign"}
+                       for key in ("invocation", "connection", "transaction"))
+                or case["expected"] not in {"confirmed_abort", "outcome_unknown"}
+                or type(case["attempts"]) is not int or case["attempts"] < 1):
+            raise ValueError(f"Invalid Lean-generated settlement case: {name!r}")
+        names.add(name)
+    return cases
+
+
+def validate_project_copy(project_copy):
+    project_copy = project_copy.resolve(strict=True)
+    source_root = Path(__file__).resolve().parents[4]
+    if project_copy != source_root or (project_copy / ".git").exists():
+        raise ValueError("Run the canary script from the root of a Git archive copy")
+    return project_copy
+
+
+def generate_settlement_cases(lean, project_copy):
+    formal = (project_copy / "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14"
+              / "PROGRAMMATIC_BETA_C200/_SPEC/FORMAL_LEAN")
+    endpoints = formal / "programmatic-beta-endpoints"
+    with tempfile.TemporaryDirectory(prefix="c202-lean-cases-") as tmp:
+        scratch = Path(tmp)
+        env = {**os.environ, "LEAN_PATH": os.pathsep.join(filter(None, (
+            str(scratch), os.environ.get("LEAN_PATH"),
+        )))}
+        # Rebuild the generator's direct project modules from the candidate
+        # so stale endpoint objects on LEAN_PATH cannot supply its oracle.
+        for directory, module in (
+            (formal / "programmatic-beta-spec", "DatabaseAuthority"),
+            (endpoints, "BetaShapes"),
+            (endpoints, "DbServer"),
+        ):
+            subprocess.run([lean, "-DwarningAsError=true", "-o", scratch / f"{module}.olean",
+                            f"{module}.lean"], cwd=directory, env=env, check=True)
+        output = scratch / "settlement.json"
+        subprocess.run([lean, "-DwarningAsError=true", "--run", "C202SettlementCases.lean", output],
+                       cwd=endpoints, env=env, check=True)
+        return read_settlement_cases(output)
+
+
+def check(binary, *, with_sql=False, project_copy=None, settlement_cases=()):
     if project_copy is not None:
-        project_copy = project_copy.resolve(strict=True)
-        source_root = Path(__file__).resolve().parents[4]
-        if project_copy != source_root or (project_copy / ".git").exists():
-            raise ValueError("Run the canary script from the root of a Git archive copy")
+        project_copy = validate_project_copy(project_copy)
+        if not with_sql or not settlement_cases:
+            raise ValueError("The copied-project canary requires generated SQL settlement cases")
     with (tempfile.TemporaryDirectory(prefix="c202-life-", dir="/tmp") as tmp,
           tempfile.TemporaryDirectory(prefix=".c202-db-canary-", dir=project_copy) as data):
         root = Path(tmp).resolve()
@@ -58,14 +200,15 @@ def check(binary, *, with_sql=False, project_copy=None):
                 row["mode"] = mode
             return row
 
-        def adapter(scope):
+        def adapter(scope, *, via=None):
             operations = ("create_database", "open_database")
             if with_sql:
                 operations += ("execute_query", "execute_query_batch")
-            credential = SimpleNamespace(socket_path=socket_path, instance_id=runtime_instance,
+            path = via or socket_path
+            credential = SimpleNamespace(socket_path=path, instance_id=runtime_instance,
                                          component="C209", token=caller_token,
                                          operations=operations)
-            return C209Adapter(socket_path, scope, credential=credential,
+            return C209Adapter(path, scope, credential=credential,
                                server_instance=server_instance)
 
         create_scope = context("provision_database", "test-create")
@@ -120,7 +263,8 @@ def check(binary, *, with_sql=False, project_copy=None):
                 assert write.open_write("reopen-write").connection_id == rw.connection_id
                 if with_sql:
                     adapter(secondary_create).provision_database("create-secondary")
-                    check_sql(read, write, ro, rw, ro_sql, rw_sql, batch, second)
+                    check_sql(read, write, ro, rw, ro_sql, rw_sql, batch, second,
+                              adapter, rw_scope, socket_path, root, settlement_cases)
                     write.write_sql(rw, "before-restart", "tx-before-restart",
                                     "INSERT INTO demo VALUES (17)", context=rw_sql)
                     # Leave a committed WAL for the next process to recover.
@@ -165,7 +309,8 @@ def check(binary, *, with_sql=False, project_copy=None):
                             restarted.wait()
 
 
-def check_sql(read, write, ro, rw, ro_scope, rw_scope, batch, second):
+def check_sql(read, write, ro, rw, ro_scope, rw_scope, batch, second,
+              adapter, rw_open_scope, socket_path, root, settlement_cases):
     def statement(tag, sql, parameters=()):
         reply = write.write_sql(rw, tag, "tx-" + tag, sql, parameters, context=rw_scope)
         assert reply["outcome"]["settlement"] == "committed"
@@ -184,10 +329,61 @@ def check_sql(read, write, ro, rw, ro_scope, rw_scope, batch, second):
         ("INSERT INTO demo VALUES (8)", []), ("SELECT id FROM demo ORDER BY id", []),
     ], batch_context=batch)["results"]
     assert results == [None, {"column_names": ["id"], "rows": [[7], [8]]}]
-    expect_failure("transaction_aborted", lambda: write.internal_batch(rw, "rollback", "tx-rollback", [
-        ("INSERT INTO demo VALUES (9)", []), ("INSERT INTO demo VALUES (7)", []),
-    ], batch_context=batch))
+    singleton = write.internal_batch(rw, "singleton-batch", "tx-singleton-batch", [
+        ("SELECT count(*) AS n FROM demo", []),
+    ], batch_context=batch)
+    assert singleton["results"] == [{"column_names": ["n"], "rows": [[2]]}]
+    try:
+        write.internal_batch(rw, "rollback", "tx-rollback", [
+            ("INSERT INTO demo VALUES (9)", []), ("INSERT INTO demo VALUES (7)", []),
+        ], batch_context=batch)
+    except DatabaseCallError as exc:
+        assert exc.code == "transaction_aborted"
+        assert exc.reply["invocation_id"] == "rollback"
+        assert exc.reply["error"]["connection_id"] == rw.connection_id
+        assert exc.reply["error"]["transaction_id"] == "tx-rollback"
+    else:
+        raise AssertionError("Expected verified transaction abort")
     assert statement("check-rollback", "SELECT id FROM demo ORDER BY id")["rows"] == [[7], [8]]
+
+    # Lean supplies both the reply variation and the expected adapter verdict.
+    for case in settlement_cases:
+        name = case["name"]
+        relay_path = root / "abort-relay.sock"
+        invocation = "relay-rollback-" + name
+        transaction = "tx-" + invocation
+        relay = AbortRelay(relay_path, socket_path, invocation, transaction,
+                           rw.connection_id, case)
+        thread = threading.Thread(target=relay.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True)
+        thread.start()
+        try:
+            via_relay = adapter(rw_open_scope, via=relay_path)
+            relay_rw = via_relay.open_write("relay-open-" + name)
+            assert relay_rw.connection_id == rw.connection_id
+            try:
+                via_relay.internal_batch(relay_rw, invocation, transaction, [
+                    ("INSERT INTO demo VALUES (9)", []), ("INSERT INTO demo VALUES (7)", []),
+                ], batch_context=batch)
+            except DatabaseOutcomeUnknown:
+                observed = "outcome_unknown"
+            except DatabaseCallError as exc:
+                assert exc.code == "transaction_aborted", (name, exc.code)
+                observed = "confirmed_abort"
+            else:
+                raise AssertionError(f"{name}: an abort produced a success reply")
+            assert relay.failures == [], (name, relay.failures)
+            assert relay.confirmed_reply is not None, name
+            assert observed == case["expected"], (name, observed, case["expected"])
+            assert relay.forward_attempts == case["attempts"], (name, relay.forward_attempts)
+        finally:
+            relay.shutdown()
+            relay.server_close()
+            thread.join(timeout=5)
+            relay_path.unlink()
+        assert statement("check-relay-rollback-" + name,
+                         "SELECT id FROM demo ORDER BY id")["rows"] == [[7], [8]], name
+    if settlement_cases:
+        print(f"PASS {len(settlement_cases)} Lean-generated C209 settlement cases")
     expect_failure("transaction_aborted", lambda: write.internal_batch(
         rw, "oversized-result", "tx-oversized-result",
         [("INSERT INTO demo VALUES (9)", []), ("SELECT repeat('x', 9000000)", [])],
@@ -226,12 +422,23 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("binary", type=Path)
     parser.add_argument("--sql", action="store_true")
-    parser.add_argument("--project-copy", type=Path)
+    parser.add_argument("--project-copy", type=Path, help="isolated Git archive copy (DB acceptance)")
+    parser.add_argument("--lean", type=Path, help="Lean executable required for --project-copy")
+    parser.add_argument("--settlement-cases", type=Path, help="pre-generated JSON for standalone checks only")
     args = parser.parse_args()
-    check(args.binary.resolve(strict=True), with_sql=args.sql or args.project_copy is not None,
-          project_copy=args.project_copy)
+    binary = args.binary.resolve(strict=True)
+    if args.project_copy is not None:
+        if args.lean is None or args.settlement_cases is not None:
+            parser.error("--project-copy requires --lean and does not accept --settlement-cases")
+        args.project_copy = validate_project_copy(args.project_copy)
+        cases = generate_settlement_cases(args.lean.resolve(strict=True), args.project_copy)
+    else:
+        if args.lean is not None:
+            parser.error("--lean is only used with --project-copy")
+        cases = read_settlement_cases(args.settlement_cases) if args.settlement_cases else ()
+    check(binary, with_sql=args.sql or bool(cases), project_copy=args.project_copy, settlement_cases=cases)
     if args.project_copy is not None:
         print("C202/C209 copied-project DB canary passed")
     else:
-        print("C202/C209 lifecycle and SQL checks passed" if args.sql else
+        print("C202/C209 lifecycle and SQL checks passed" if args.sql or cases else
               "C202/C209 lifecycle process checks passed")

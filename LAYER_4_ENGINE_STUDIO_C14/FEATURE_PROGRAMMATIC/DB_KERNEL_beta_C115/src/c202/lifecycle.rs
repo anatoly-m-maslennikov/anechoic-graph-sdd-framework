@@ -130,6 +130,10 @@ pub(super) struct State {
 }
 
 impl State {
+    pub(super) fn server_instance(&self) -> &str {
+        &self.server_instance
+    }
+
     pub(super) fn load(file: &Path) -> Result<Self, Box<dyn std::error::Error + Send + Sync>> {
         let metadata = fs::symlink_metadata(file)?;
         let parent = file.parent().ok_or("C202 grants need a parent directory")?;

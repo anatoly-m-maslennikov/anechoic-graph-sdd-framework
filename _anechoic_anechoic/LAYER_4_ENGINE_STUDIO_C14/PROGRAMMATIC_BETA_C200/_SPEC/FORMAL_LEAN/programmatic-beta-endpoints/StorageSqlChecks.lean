@@ -19,9 +19,11 @@ def matchesExecutionPayload (call : DatabaseCall) (value : Value) : Bool :=
     | .query .. => (workbenchField value "data").any alignedSqlData
     | .transaction handle transactionId statements =>
       (workbenchField value "outcome").any (fun outcome =>
-        workbenchText outcome "connection_id" == some handle &&
-          workbenchText outcome "transaction_id" == some transactionId &&
-          (workbenchText outcome "commit_id").any (fun id => !id.isEmpty)) &&
+        match workbenchText outcome "connection_id", workbenchText outcome "transaction_id",
+              workbenchText outcome "commit_id", workbenchText outcome "settlement" with
+        | some connection, some transaction, some commit, some settlement =>
+          writeReceiptMatches handle transactionId connection transaction commit settlement
+        | _, _, _, _ => false) &&
       match workbenchField value "results" with
       | some (.array items) => items.length == statements.length &&
           items.all fun item =>
@@ -62,6 +64,19 @@ example : conforms 32 sqlExecutionShape (.object [("kind", .text "read"),
 private def readCall : DatabaseCall :=
   ⟨"read", ⟨"db", "storage"⟩, ⟨⟨"project", "runtime", "instance", .workbench,
     "published", "read"⟩, .dbAdapter, .dbRead⟩, .query "conn" ⟨"SELECT 1", "parameters"⟩⟩
+
+#guard
+  conforms 32 db_server_health.output (.object [("ready", .boolean true), ("server_instance", .text "server")]) &&
+    !conforms 32 db_server_health.output (.object [("ready", .boolean true)])
+
+#guard
+  writeFailureMatches "inv" "conn" "tx" (some "inv") (some "conn") (some "tx") &&
+    !writeFailureMatches "inv" "conn" "tx" none (some "conn") (some "tx") &&
+    !writeFailureMatches "inv" "conn" "tx" (some "inv") none (some "tx") &&
+    !writeFailureMatches "inv" "conn" "tx" (some "inv") (some "conn") none &&
+    !writeFailureMatches "inv" "conn" "tx" (some "other") (some "conn") (some "tx") &&
+    !writeFailureMatches "inv" "conn" "tx" (some "inv") (some "other") (some "tx") &&
+    !writeFailureMatches "inv" "conn" "tx" (some "inv") (some "conn") (some "other")
 
 private def txCall : DatabaseCall :=
   { readCall with invocationId := "write", operation := .transaction "conn" "tx" [⟨"INSERT INTO stg.atoms SELECT 1", "parameters"⟩] }

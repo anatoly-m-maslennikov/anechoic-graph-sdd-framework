@@ -28,7 +28,9 @@ any Project database has to be open.
 - Report a server fault through the existing typed health failure and, where an
   inventory check applies, report an inventory health issue separately; do not
   infer one from the other.
-- This Endpoint does not add or prescribe a transport response schema.
+- The successful socket reply carries `ready` and `server_instance`, matching
+  `StartupHealth`. Its instance is stable for the lifetime of the process
+  and identifies the same server as a creation receipt.
 
 ## Formal Identity
 

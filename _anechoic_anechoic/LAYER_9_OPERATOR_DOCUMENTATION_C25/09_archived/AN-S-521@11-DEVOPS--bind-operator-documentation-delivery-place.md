@@ -10,7 +10,7 @@ relations:
   IS_REPLACEMENT_FOR:
   - AN-S-521@10
 state:
-  status: active
+  status: archived
   version: 11
   updated_at: '2026-12-08T19:22:37.758944+00:00'
 ---

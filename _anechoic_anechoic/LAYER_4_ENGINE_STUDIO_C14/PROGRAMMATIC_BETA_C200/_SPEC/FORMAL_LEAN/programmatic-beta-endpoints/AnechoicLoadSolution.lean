@@ -9,6 +9,9 @@ open Anechoic.Programmatic (WatcherAdmission StagingReceipt ChangeEffect withinR
 open Lean (Json toJson)
 open Anechoic.Programmatic.Endpoint (LoaderBatch LoaderCommit loaderEffects)
 
+/-- C211 stages the authored carrier payload from the parser, not a Model
+    instance. Header keys and section values are passed to staging unchanged;
+    interpreting them against a Template is not a C211 effect. -/
 structure StagedAtom where
   filename : String
   filepath : String
@@ -40,17 +43,13 @@ structure StagingCommit where
   batch_commit : LoaderCommit
   database_commit : LocalDatabase.CommitReceipt
 
-inductive LoadWrite where
-  | start_attempt (attempt_id : String)
-  | fail_attempt (attempt_id : String)
-
 structure Capture where
   changes : List CapturedChange
   enumerated_roots : Option (List String) := none
 
 structure LoadPorts where
   capture : LoaderBatch → Except (CallError Failure) Capture
-  writes : WritePort LoadWrite
+  commit : LocalDatabase.TransactionRequest → LocalDatabase.DatabaseReply LocalDatabase.CommitReceipt
 
 def access : Api.Access where
   imports := [.file_adapter .ro, .db_adapter .rw]
@@ -106,7 +105,9 @@ def capture_carriers (ports : LoadPorts) (request : LoadRequest) (trace : String
 
 def record_started (ports : LoadPorts) (database : ProjectDatabase) (request : LoadRequest) (trace : String) :
     PipelineReply LocalDatabase.CommitReceipt :=
-  submit_write ports.writes database trace (request.attempt_id ++ "/start") (.start_attempt request.attempt_id)
+  let tx := request.attempt_id ++ "/start"
+  submit_transaction ports.commit database trace tx
+    ⟨database.writer, tx, StageSql.start_attempt request.attempt_id, []⟩
 
 private def stage_carriers (changes : List CapturedChange) : Json :=
   let captures := changes.foldl (init := ({} : Std.HashMap String CarrierCapture)) fun rows item =>
@@ -145,7 +146,7 @@ def stage_transaction (writer : LocalDatabase.Connection .rw) (request : LoadReq
 def commit_staging (ports : LoadPorts) (database : ProjectDatabase) (request : LoadRequest)
     (trace : String) (changes : List CapturedChange) : PipelineReply StagingCommit :=
   let plan := stage_transaction database.writer request changes
-  (submit_transaction ports.writes.commit database trace plan.transaction_id plan).and_then fun committed =>
+  (submit_transaction ports.commit database trace plan.transaction_id plan).and_then fun committed =>
       let batch := request.batch
       let issues := (changes.filterMap fun change => match change.carrier with
         | .malformed issue => some issue.filepath
@@ -155,6 +156,10 @@ def commit_staging (ports : LoadPorts) (database : ProjectDatabase) (request : L
         none, batch.coveredSince, batch.coveredThrough⟩
       .ok ⟨request.attempt_id, ⟨staged, "anechoic_loader.stg_ops_ingestion_issues_atoms"⟩, committed⟩
 
+/-- The staging error remains primary. If writing the failure marker itself
+    has unknown settlement, its error is retained, making the whole reply
+    unknown to the caller without claiming that the marker committed. An
+    already-unknown staging operation never triggers a failure-marker write. -/
 def record_confirmed_failure (ports : LoadPorts) (database : ProjectDatabase) (request : LoadRequest)
     (trace : String) (staging : PipelineReply StagingCommit) : PipelineReply StagingCommit :=
   match staging.result with
@@ -162,8 +167,9 @@ def record_confirmed_failure (ports : LoadPorts) (database : ProjectDatabase) (r
   | .error errors =>
     if staging.is_unknown then staging
     else
-      let recorded := submit_write ports.writes database trace (request.attempt_id ++ "/failed")
-        (.fail_attempt request.attempt_id)
+      let tx := request.attempt_id ++ "/failed"
+      let recorded := submit_transaction ports.commit database trace tx
+        ⟨database.writer, tx, StageSql.fail_attempt request.attempt_id, []⟩
       let extra := match recorded.result with
         | .ok _ => []
         | .error problem => problem.to_list

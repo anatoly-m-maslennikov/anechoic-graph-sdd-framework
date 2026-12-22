@@ -33,6 +33,20 @@ def open_database : Contract :=
 
 def queryReplyShape : Shape := .record [("invocation_id", .text), ("data", sqlData)] []
 
+/-- Correlation of a decoded successful write receipt. Invocation, row shape,
+    and number of results are checked separately. -/
+def writeReceiptMatches (expectedConnection expectedTransaction actualConnection actualTransaction
+    commitId settlement : String) : Bool :=
+  actualConnection == expectedConnection && actualTransaction == expectedTransaction &&
+    !commitId.isEmpty && settlement == "committed"
+
+/-- A definite failure for a dispatched write requires all three identities.
+    Incomplete or mismatching evidence cannot confirm rollback. -/
+def writeFailureMatches (expectedInvocation expectedConnection expectedTransaction : String)
+    (invocation connection transaction : Option String) : Bool :=
+  invocation == some expectedInvocation && connection == some expectedConnection &&
+    transaction == some expectedTransaction
+
 /-- One ordered slot per submitted statement. A non-row-producing statement has a
     null slot; a query returning zero rows still has column metadata in sqlData. -/
 def transactionReplyShape : Shape := .record
@@ -53,7 +67,7 @@ def execute_query : Contract :=
 
 def db_server_health : Contract :=
   contract .dbServer "health" .dbServerHealth .internal [.component .engineRuntime]
-    {} (.record [("ready", .boolean)] []) [success, failure [.io]]
+    {} (.record [("ready", .boolean), ("server_instance", .text)] []) [success, failure [.io]]
 
 def dbServerEndpoints : List Contract := [create_database, open_database, execute_query, db_server_health]
 

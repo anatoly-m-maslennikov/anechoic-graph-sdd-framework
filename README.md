@@ -33,8 +33,8 @@ Anechoic stores project knowledge as small artifacts connected by typed links. H
 
 ## Why Anechoic works this way (chains-of-thoughts)
 
-See the [Axioms](LAYER_9_OPERATOR_DOCUMENTATION_C25/AXIOMS.md) and
-[Applicable Principles](LAYER_9_OPERATOR_DOCUMENTATION_C25/APPLICABLE_PRINCIPLES.md)
+See the [Axioms](LAYER_8_PROJECT_DOCUMENTATION_C97/AXIOMS.md) and
+[Applicable Principles](LAYER_8_PROJECT_DOCUMENTATION_C97/APPLICABLE_PRINCIPLES.md)
 for the premises and decision rules behind the framework.
 
 Prompts/Skills, MCP, Apps and execution Tools form the harness →\

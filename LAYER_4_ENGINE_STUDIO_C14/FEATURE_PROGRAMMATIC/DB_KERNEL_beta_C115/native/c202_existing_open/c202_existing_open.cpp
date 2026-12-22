@@ -5,6 +5,7 @@
 #include "duckdb/common/file_system.hpp"
 #include "duckdb/common/virtual_file_system.hpp"
 #include "duckdb/main/config.hpp"
+#include "duckdb/main/extension_helper.hpp"
 
 #include <cerrno>
 #include <cstring>
@@ -558,6 +559,12 @@ Opened OpenExistingShared(const std::string &canonical_primary, FileIdentity exp
 
 	Opened result;
 	result.database = std::make_unique<duckdb::DuckDB>(canonical_primary, &config);
+	// The Stage 1 catalog requires JSON. This API only searches the compiled-in
+	// registry; it does not resolve, install, autoload, or load a file extension.
+	if (duckdb::ExtensionHelper::LoadExtension(*result.database, "json") !=
+	    duckdb::ExtensionLoadResult::LOADED_EXTENSION) {
+		Fail("the pinned DuckDB library must have statically linked JSON support");
+	}
 	result.ro = std::make_unique<duckdb::Connection>(*result.database);
 	result.rw = std::make_unique<duckdb::Connection>(*result.database);
 	return result;

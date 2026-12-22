@@ -11,6 +11,7 @@ import json
 from pathlib import Path
 import socket
 
+from ._c209_receipt import write_receipt_matches
 from ._c209_request import rows as _rows, statement as _statement
 from .open_read import open_read
 from .open_write import open_write
@@ -19,6 +20,10 @@ from .read_sql import read_sql
 from .write_sql import write_sql
 
 _MAX_REPLY = 8 * 1024 * 1024
+_WRITE_FAILURES_WITH_IDENTITY = frozenset({
+    "transaction_aborted", "table_write_failed", "write_connection_busy", "commit_outcome_unknown",
+})
+_WRITE_REFUSALS = frozenset({"invalid_input", "database_grant_denied", "database_unavailable"})
 
 
 @dataclass(frozen=True)
@@ -170,21 +175,25 @@ class C209Adapter:
                         or not _text(error.get("code"))
                         or not isinstance(error.get("message"), str)):
                     raise ValueError("Uncorrelated C202 failure")
-                if "receipt" in error:
-                    receipt = error["receipt"]
-                    if (endpoint != "/create_database" or error["code"] != "create_cleanup_failed"
-                            or not self._valid_create(receipt, request)):
+                code = error["code"]
+                if code == "create_cleanup_failed" or "receipt" in error:
+                    if (endpoint != "/create_database" or code != "create_cleanup_failed"
+                            or not self._valid_create(error.get("receipt"), request)):
                         raise ValueError("Invalid C202 cleanup receipt")
                 if endpoint == "/execute_query" and request["execution"]["kind"] == "transaction":
                     transaction_id = request["execution"]["transaction_id"]
+                    connection_id = request["connection_id"]
+                    if code in _WRITE_FAILURES_WITH_IDENTITY:
+                        if (error.get("transaction_id") != transaction_id
+                                or error.get("connection_id") != connection_id):
+                            raise ValueError("C202 did not settle this exact write")
+                    elif code not in _WRITE_REFUSALS:
+                        raise ValueError("Unrecognized C202 write failure")
                     for identity in (reply, error):
-                        if ("transaction_id" in identity
-                                and identity["transaction_id"] != transaction_id):
-                            raise ValueError("Uncorrelated C202 transaction failure")
-                        if ("connection_id" in identity
-                                and identity["connection_id"] != request["connection_id"]):
-                            raise ValueError("Uncorrelated C202 connection failure")
-                    if error["code"] == "commit_outcome_unknown":
+                        if (identity.get("transaction_id", transaction_id) != transaction_id
+                                or identity.get("connection_id", connection_id) != connection_id):
+                            raise ValueError("Uncorrelated C202 write failure")
+                    if code == "commit_outcome_unknown":
                         raise DatabaseOutcomeUnknown("C202 commit outcome unknown", reply=reply)
                 raise DatabaseCallError(reply)
             if reply.get("invocation_id") != invocation_id or not verify(reply, request):
@@ -261,11 +270,13 @@ class C209Adapter:
         def verify(reply, sent):
             outcome = reply.get("outcome")
             results = reply.get("results")
-            return (isinstance(outcome, dict)
-                    and outcome.get("connection_id") == handle.connection_id
-                    and outcome.get("transaction_id") == transaction_id
-                    and _text(outcome.get("commit_id"))
-                    and outcome.get("settlement") == "committed"
+            if not isinstance(outcome, dict):
+                return False
+            receipt_fields = tuple(outcome.get(key) for key in (
+                "connection_id", "transaction_id", "commit_id", "settlement",
+            ))
+            return (all(isinstance(value, str) for value in receipt_fields)
+                    and write_receipt_matches(handle.connection_id, transaction_id, *receipt_fields)
                     and isinstance(results, list) and len(results) == len(statements)
                     and all(item is None or _rows(item) for item in results))
 
@@ -283,8 +294,8 @@ class C209Adapter:
                 or any(getattr(batch_context, key) != getattr(self._context, key) for key in (
                     "project", "runtime", "instance_id", "database", "storage_id", "target"))):
             raise ValueError("C209 batch grant denied")
-        if not isinstance(statements, (tuple, list)) or len(statements) < 2:
-            raise ValueError("C209 batch requires multiple statements")
+        if not isinstance(statements, (tuple, list)) or not statements:
+            raise ValueError("C209 batch requires at least one statement")
         prepared = [_statement(sql, parameters) for sql, parameters in statements]
         return self._write(handle, invocation_id, transaction_id, prepared, batch_context)
 

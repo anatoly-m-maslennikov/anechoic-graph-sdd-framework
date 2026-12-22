@@ -32,8 +32,9 @@ is responsible for stopping the process and removing its run directory.
 The default C115 routes and launch arguments are unchanged.
 
 The first C202 route is `POST /health` with body `{}`, component `C201`,
-and the runtime bearer token. It reports `{"ready":true}` before any
-Project database is open. Without a grants file, only health is served.
+and the runtime bearer token. It reports `ready` and the stable
+`server_instance` before any Project database is open. Without a grants file,
+only health is served.
 Run the health check against the linked binary:
 
 ```sh
@@ -70,6 +71,8 @@ RW is trusted local DuckDB admin: it can attach other local databases and use
 resources accessible to the server process. RO runs one statement in a native
 read-only transaction. Ordinary RW runs one statement and returns one result
 slot and a matching commit receipt. Internal batches return ordered slots.
+Confirmed write failures identify the invocation, connection, and transaction;
+C209 reports an unknown outcome if that settlement evidence is incomplete.
 C202 owns transaction control, and database rollback does not undo effects
 outside the database. Keep the credentials and socket private.
 
@@ -82,6 +85,33 @@ Run the disposable functional check through the real C209 Python adapter:
 
 ```sh
 python3 tests/c202_c209_lifecycle_process.py /path/to/anechoic-db-kernel-beta --sql
-# From a Git archive copy with the DB candidate overlaid and built:
-python3 tests/c202_c209_lifecycle_process.py /path/to/anechoic-db-kernel-beta --project-copy /path/to/copy
+# DB acceptance: run this script from an isolated Git archive copy with the
+# candidate spec and implementation overlaid and the DB binary built there.
+# Set LEAN_PATH to the compiled Stage 1 dependencies first.
+python3 tests/c202_c209_lifecycle_process.py /path/to/anechoic-db-kernel-beta \
+  --project-copy /path/to/copy --lean /path/to/lean
 ```
+
+### Lean-generated settlement cases
+
+DB acceptance always generates a fresh fixture from the spec in the copy. It
+fails if Lean or case generation fails, or if any case fails in the real-process
+suite. `--sql` alone is a smoke test, not DB acceptance.
+
+For standalone runs, set `ANECHOIC_DB_SETTLEMENT_CASES` to an absolute JSON output path when running
+`programmatic-beta-endpoints/verify.sh`. It runs `C202SettlementCases.lean`
+against the same checked DB spec and writes deterministic caller-visible
+expectations. To emit the file without the rest of Stage 1, run
+`lean --run C202SettlementCases.lean /absolute/path/settlement.json` with
+`LEAN_PATH` set to the current compiled endpoint and C9 dependencies.
+
+```sh
+python3 tests/c202_c209_lifecycle_process.py /path/to/anechoic-db-kernel-beta \
+  --settlement-cases /absolute/path/settlement.json
+```
+
+The runner performs real rollbacks on a disposable database, then uses a local
+relay to vary or drop the replies as the cases specify. It compares the adapter's
+verdict and number of write submissions with the Lean output and reads back the
+unchanged database. This covers transport behavior not proved by the translated
+arity or receipt helpers; it does not synthesize native DuckDB failure modes.

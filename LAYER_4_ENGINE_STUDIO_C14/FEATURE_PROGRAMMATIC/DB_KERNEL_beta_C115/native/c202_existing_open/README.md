@@ -27,6 +27,7 @@ The adjacent crate's `.duckdb-release` identifies that archive as DuckDB `v2.0.0
 - rejects create, truncate/overwrite, exclusive-create, append, non-regular-file, symlink, and identity mismatch for the pinned primary;
 - permits only the DuckDB 2.0.0 sidecar names `primary.wal`, `primary.wal.checkpoint`, and `primary.wal.recovery`. Their open/create/remove/rename actions use `openat`/`unlinkat`/`renameat` on the retained parent FD, and opened descriptors are checked against an `fstatat(..., AT_SYMLINK_NOFOLLOW)` of that directory entry;
 - rejects `MemoryMapFile` and `DIRECT_IO`, so no unanchored mmap/direct-I/O alternative is available;
+- requires and explicitly registers the compiled-in JSON extension used by Stage 1; autoload, autoinstall, and loading external extension files stay disabled;
 - creates exactly one `duckdb::DuckDB` object and creates both logical RO and RW `Connection`s from it. RO is deliberately not a separate native `READ_ONLY` database. The C202 statement/batch policy must enforce its RO semantics before using `Opened::ro`.
 
 The anchored rules apply to the primary and its recognized WAL files, not to

@@ -6,6 +6,11 @@ case "$#" in
     *) printf '%s\n' 'Usage: sh verify.sh LEAN [CONTRACT_COMPARISON_JSON [VERIFIED_C213_PACKAGE]]' >&2; exit 2 ;;
 esac
 contract_comparison=${2-}
+settlement_cases=${ANECHOIC_DB_SETTLEMENT_CASES-}
+case "$settlement_cases" in
+    ''|/*) ;;
+    *) printf '%s\n' 'ANECHOIC_DB_SETTLEMENT_CASES must be an absolute output path.' >&2; exit 2 ;;
+esac
 lean=$1
 root=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 base="$root/../programmatic-beta-spec"
@@ -298,12 +303,21 @@ check_entry_manifest "$(beta_atom AN-S-5345)" \
 check_entry_manifest "$(beta_atom AN-S-5346)" \
     c209_provision_database database_endpoint dbAdapter provision_database adapter
 set -- "$@" "$scratch"/c202_*.lean "$scratch"/c209_*.lean
-set -- "$@" "$contract_modules/LocalDatabase.lean" "$contract_modules/DbServerContract.lean" \
+set -- "$@" "$contract_modules/LocalDatabaseTypes.lean" "$contract_modules/LocalDatabase.lean" \
+    "$contract_modules/DbServerContract.lean" \
     "$contract_modules/DbAdapterContract.lean" "$contract_modules/DatabaseSolutionSteps.lean" \
     "$contract_modules/DbServerSolution.lean" "$contract_modules/DbAdapterSolution.lean" \
-    "$contract_modules/DatabaseSolutionFixtures.lean" "$contract_modules/DatabaseSolutionChecks.lean" \
+    "$contract_modules/DatabaseSolutionFixtures.lean" "$contract_modules/DatabaseSolutionReadWriteChecks.lean" \
+    "$contract_modules/DatabaseSolutionChecks.lean" "$contract_modules/LocalDatabaseAccessChecks.lean" \
+    "$contract_modules/LocalDatabaseContractChecks.lean" \
     "$contract_modules/DatabaseConnectionChecks.lean" "$contract_modules/DatabaseSolutionSignature.lean"
 printf '%s\n' 'PASS nine C202 and C209 Endpoint Solutions, signatures and settlement checks'
+"$lean" -DwarningAsError=true C202SettlementCases.lean
+set -- "$@" C202SettlementCases.lean
+if [ -n "$settlement_cases" ]; then
+    "$lean" -DwarningAsError=true --run C202SettlementCases.lean "$settlement_cases"
+    printf 'Wrote Lean-generated DB settlement cases: %s\n' "$settlement_cases"
+fi
 
 c211_entry="$(beta_atom AN-S-5352)"
 c217_entry="$(beta_atom AN-S-5364)"
@@ -328,6 +342,17 @@ extract_lean_section "$c217_entry" '## Solution' "$scratch/projection_solution.l
 set -- "$@" "$scratch/c211_load.lean" "$scratch/c217_projection.lean" \
     "$scratch/ForegroundPipelineFixtures.lean" "$scratch/foreground_pipeline.lean"
 printf '%s\n' 'PASS typed C211 staging and C217 projection through the same database'
+for module in C211DatabaseAlignmentFixtures C211LoadCaseFixtures; do
+    "$lean" -DwarningAsError=true -o "$scratch/$module.olean" "$module.lean"
+    set -- "$@" "$module.lean"
+done
+"$lean" -DwarningAsError=true C211DatabaseAlignmentChecks.lean
+set -- "$@" C211DatabaseAlignmentChecks.lean
+printf '%s\n' 'PASS C211 staging against C209/C202 formal admission and settlement'
+"$lean" -DwarningAsError=true --run C211LoadCases.lean "$scratch/c211-load-cases.json"
+python3 -B "$repo/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/SOURCE_LOADERS_C203/ANECHOIC_LOADER_C211/tests/c211_generated.py" \
+    "$c211_entry" "$scratch/c211-load-cases.json"
+set -- "$@" C211LoadCases.lean
 
 loader_manifest="$(beta_atom AN-S-5310)"
 extract_lean_section "$loader_manifest" '## Formal Identity' "$scratch/source_loader_identity.lean"
