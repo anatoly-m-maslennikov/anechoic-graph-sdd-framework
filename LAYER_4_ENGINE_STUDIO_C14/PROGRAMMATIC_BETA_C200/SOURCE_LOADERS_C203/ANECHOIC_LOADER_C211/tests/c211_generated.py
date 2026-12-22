@@ -1,6 +1,7 @@
 """Run fresh Lean-generated fixtures through the bound load_anechoic entry."""
 
 import ast
+from dataclasses import replace
 import json
 from pathlib import Path
 import sys
@@ -10,14 +11,14 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[4]))
 
 from LAYER_4_ENGINE_STUDIO_C14.PROGRAMMATIC_BETA_C200.SOURCE_LOADERS_C203.ANECHOIC_LOADER_C211 import load_anechoic as c211
-from LAYER_4_ENGINE_STUDIO_C14.FEATURE_PROGRAMMATIC.DATABASE_ADAPTER._c209 import DatabaseOutcomeUnknown
+from LAYER_4_ENGINE_STUDIO_C14.FEATURE_PROGRAMMATIC.DATABASE_ADAPTER._c209 import DatabaseCallError, DatabaseOutcomeUnknown
 
 
 def check_source(active):
     package = HERE.parent / "load_anechoic"
     sidecar = package / "load_anechoic__spec_bind.yaml"
     assert list(HERE.parent.rglob("*__spec_bind.yaml")) == [sidecar]
-    assert sidecar.read_text() == "implements:\n  - AN-S-5352@3\n"
+    assert sidecar.read_text() == "implements:\n  - AN-S-5352@3\n", "C211: incorrect Active Atom pin"
     atom = active.read_text()
     front = atom.split("\n---\n", 1)[0]
     assert all(line in front.splitlines() for line in (
@@ -31,7 +32,7 @@ def check_source(active):
     db_calls = [node.func.attr for node in ast.walk(entry) if isinstance(node, ast.Call)
                 and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name)
                 and node.func.value.id == "adapter"]
-    assert sorted(db_calls) == ["internal_batch", "write_sql"]
+    assert db_calls == ["write_sql", "write_sql"], "C211 DB writes bypass the bound C209 write_sql endpoint"
     # C211 may call its ports, but its package has no direct filesystem, native
     # DB, network, or subprocess client. This is a static check, not a sandbox.
     for path in package.glob("*.py"):
@@ -84,16 +85,18 @@ class Recorder:
         self.scenario = scenario
 
     def _reply(self, writer, tx):
+        if self.scenario == "refused-start" and tx.endswith("/start"):
+            raise DatabaseCallError({"invocation_id": tx, "error": {"code": "invalid_input"}})
         if self.scenario and tx.endswith("/" + self.scenario):
             raise DatabaseOutcomeUnknown("fixture interrupted write reply")
         return {"outcome": {"connection_id": writer.connection_id, "commit_id": "commit:" + tx}}
 
-    def write_sql(self, writer, invocation, tx, sql, params, *, context):
-        self.calls.append(("write", invocation, tx, [(sql, params)], context.operation))
-        return self._reply(writer, tx)
-
-    def internal_batch(self, writer, invocation, tx, statements, *, batch_context):
-        self.calls.append(("batch", invocation, tx, statements, batch_context.operation))
+    def write_sql(self, writer, invocation, tx, sql=None, params=(), *, context=None,
+                  statements=None, batch_context=None):
+        if statements is None:
+            self.calls.append(("write", invocation, tx, [(sql, params)], context.operation))
+        else:
+            self.calls.append(("batch", invocation, tx, statements, batch_context.operation))
         return self._reply(writer, tx)
 
 
@@ -114,15 +117,16 @@ def check_cases(path):
     assert document["schema"] == "c211-load-cases/v1" and document["cases"]
     scope = document["database"]["scope"]
     c209_scope = dict(**scope, database="fixture", storage_id="fixture-store", target="fixture-db",
-                      operation="load_anechoic")
+                      operation="load_anechoic", original_component="C211")
     writer = SimpleNamespace(**scope, database="fixture", storage_id="fixture-store", mode="RW",
+                             original_component="C211",
                              connection_id=document["database"]["writer"]["connection_id"])
     statement = c211.AdmissionContext(**c209_scope, authority_ref="statements")
     batch = c211.BatchAdmissionContext(**c209_scope, authority_ref="batch")
     w = document["watcher"]
     watcher = c211.WatcherAdmission(c211.Scope(**w["scope"]), w["id"], tuple(w["anechoic_roots"]))
 
-    def exercise(case, scenario=None):
+    def exercise(case, scenario=None, *, statement_grant=statement):
         adapter = Recorder(scenario)
         req = request(case["request"])
         observed = capture(case["capture"])
@@ -132,12 +136,18 @@ def check_cases(path):
             assert received == req
             return observed
 
-        try:
-            result = c211.load_anechoic(adapter, writer, watcher, req, read,
-                                       statement_grant=statement, batch_grant=batch)
-        except c211.LoadError as exc:
-            result = exc
-        return req, result, adapter.calls
+        reply = c211.load_anechoic(adapter, writer, watcher, req, read,
+                                  statement_grant=statement_grant, batch_grant=batch, trace="generated-trace")
+        assert isinstance(reply, c211.PipelineReply), "C211 callable omitted PipelineReply"
+        assert reply.warnings == ()
+        assert reply.result is None or reply.error is None
+        if reply.error is not None:
+            assert reply.error.trace == (None if reply.error.code == "invalid_input" else "generated-trace")
+            assert all(error.trace == "generated-trace" for error in reply.additional_errors)
+            assert reply.confirmed_effects == reply.error.confirmed_effects
+        else:
+            assert reply.confirmed_effects == reply.result.confirmed_effects
+        return req, reply, adapter.calls
 
     def write(step, req, statement):
         tx = f"{req.attempt_id}/{step}"
@@ -145,10 +155,16 @@ def check_cases(path):
 
     cases = document["cases"]
     assert len({c["name"] for c in cases}) == len(cases)
+    model_verdicts = {c["name"]: c["c213_model_accepts"] for c in cases if "c213_model_accepts" in c}
+    assert model_verdicts == {
+        "model_valid_decision": True, "model_revision_zero": False, "model_missing_id": False,
+    }
     for case in cases:
-        req, result, calls = exercise(case)
+        req, reply, calls = exercise(case)
+        result = reply.error if reply.error is not None else reply.result
         expected = case["expected"]
         if not expected["admitted"]:
+            assert isinstance(result, c211.LoadError), f"C211 admitted refused request: {case['name']}"
             assert result.code == "invalid_input" and not result.is_unknown, case["name"]
             assert calls == [] and not result.confirmed_effects, case["name"]
         elif expected["capture"] == "invalid_capture":
@@ -164,18 +180,44 @@ def check_cases(path):
             assert (kind, inv, tx, operation) == ("batch", case["stage"]["transaction_id"],
                                                    case["stage"]["transaction_id"], "load_anechoic")
             assert result.database_commit.transaction_id == tx and len(result.confirmed_effects) == 2
-            assert normalize(actual) == normalize((s["sql"], s["params"]) for s in case["stage"]["statements"])
+            expected_sql = normalize((s["sql"], s["params"]) for s in case["stage"]["statements"])
+            assert normalize(actual) == expected_sql, f"C211 stage SQL or parameters differ: {case['name']}"
+        if case["name"] in model_verdicts:
+            # The verdict is for the corresponding typed C213 Decision, not a
+            # loader input. A Model refusal must not become an ingestion issue.
+            assert isinstance(result, c211.StagingCommit) and not result.format_issues, case["name"]
     good = next(case for case in cases if case["name"] == "initial")
+    _, foreign, calls = exercise(good, statement_grant=replace(statement, original_component="C204"))
+    assert foreign.error is not None and foreign.error.code == "invalid_input" and not calls, "C211 accepted foreign grant owner"
+    _, refused, calls = exercise(good, "refused-start")
+    assert refused.error is not None and refused.error.code == "required_request_refused", "C211 leaked a required DB refusal as caller input error"
+    assert not refused.is_unknown and not refused.confirmed_effects and len(calls) == 1
     invalid = next(case for case in cases if case["name"] == "incomplete_enumeration")
     for case, step, count in ((good, "start", 1), (good, "stage", 3), (invalid, "failed", 3)):
-        _, result, calls = exercise(case, step)
-        assert len(calls) == count and result.is_unknown, (step, calls, result)
+        _, reply, calls = exercise(case, step)
+        result = reply.error
+        assert len(calls) == count, (step, calls, result)
+        assert reply.is_unknown, f"C211 failed to propagate unknown settlement: {step}"
         if step == "failed":
             assert result.code == "invalid_capture" and result.additional_errors[0].code == "commit_outcome_unknown"
         else:
             assert result.code == "commit_outcome_unknown" and not result.additional_errors
         assert len(result.confirmed_effects) == (0 if step == "start" else 1)
-    print(f"PASS {len(cases)} Lean-generated C211 endpoint cases and 3 settlement controls")
+    # A Python programming fault is not a domain reply and must never be hidden.
+    class BrokenRecorder(Recorder):
+        def write_sql(self, *args, **kwargs):
+            raise RuntimeError("unexpected Python fault")
+
+    try:
+        c211.load_anechoic(BrokenRecorder(), writer, watcher, request(good["request"]),
+                           lambda _: capture(good["capture"]), statement_grant=statement,
+                           batch_grant=batch, trace="generated-trace")
+    except RuntimeError as fault:
+        assert str(fault) == "unexpected Python fault"
+    else:
+        raise AssertionError("C211 concealed unexpected Python fault")
+    print(f"PASS {len(cases)} Lean-generated C211 endpoint cases and 3 settlement controls "
+          f"(including {len(model_verdicts)} C213 Model boundary cases)")
 
 
 if __name__ == "__main__":

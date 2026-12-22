@@ -95,14 +95,41 @@ class StagingCommit:
 
 
 class LoadError(Exception):
-    def __init__(self, code, *, cause=None, confirmed_effects=(), additional_errors=()):
+    def __init__(self, code, *, cause=None, confirmed_effects=(), additional_errors=(), trace=None):
         super().__init__(code)
         self.code = code
         self.cause = cause
         self.confirmed_effects = confirmed_effects
         self.additional_errors = additional_errors
+        self.trace = trace
 
     @property
     def is_unknown(self) -> bool:
         """Match Lean's PipelineReply.is_unknown without discarding the primary error."""
         return self.code == "commit_outcome_unknown" or any(error.is_unknown for error in self.additional_errors)
+
+
+@dataclass(frozen=True)
+class PipelineReply:
+    """The callable EP23 observation: one result or a primary typed error.
+
+    Additional errors retain failure-marker faults without replacing the primary
+    staging/capture error. Warnings are empty until the C209 port exposes them.
+    """
+
+    result: StagingCommit | None = None
+    error: LoadError | None = None
+    warnings: tuple[object, ...] = ()
+    confirmed_effects: tuple[CommitReceipt, ...] = ()
+
+    def __post_init__(self):
+        if (self.result is None) == (self.error is None):
+            raise ValueError("PipelineReply requires exactly one result or error")
+
+    @property
+    def additional_errors(self) -> tuple[LoadError, ...]:
+        return () if self.error is None else self.error.additional_errors
+
+    @property
+    def is_unknown(self) -> bool:
+        return self.error is not None and self.error.is_unknown

@@ -12,6 +12,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from time import monotonic
 
 from model_build_receipt import record_model_build
 
@@ -258,7 +259,7 @@ def _assemble_package(source_root, catalogs, accepted):
             target.write_text(imports + templates[module])
         else:
             shutil.copyfile(ENGINE / name, target)
-    for suite in SUITES:
+    for suite in (*SUITES, "stage2_overlay_compile_driver.lean"):
         shutil.copyfile(ENGINE / suite, source_root / suite)
 
 
@@ -432,7 +433,10 @@ def verify(blueprint: Path, lean: Path, output: Path | None, boilerplate_input: 
         for module in MODULES:
             _compile_module(command, scratch, sources, env, Path(f"{module}.lean"))
         for suite in SUITES:
+            print(f"RUN C213 {suite}", flush=True)
+            started = monotonic()
             subprocess.run([*command, suite], check=True, cwd=sources, env=env)
+            print(f"DONE C213 {suite} ({monotonic() - started:.1f}s)", flush=True)
         if output is not None:
             shutil.move(tree, output)
         if boilerplate_input is not None:

@@ -9,13 +9,15 @@ def dbCallers (access : Access) : List Principal :=
 def open_read : Contract :=
   contract .dbAdapter "open_read" .adaptDatabase .library (dbCallers .dbRead)
     { required := dbCallFields ++ [("credential_ref", .text)] }
-    (.record [("invocation_id", .text), ("handle", .text), ("mode", .literal "RO")] [])
+    (.record [("invocation_id", .text), ("handle", .text), ("mode", .literal "RO"),
+      ("original_component", .text)] [])
     [success, { failure [.missing, .io] with database_failures := [.database_unavailable] }]
 
 def open_write : Contract :=
   contract .dbAdapter "open_write" .adaptDatabase .library (dbCallers .dbWrite)
     { required := dbCallFields ++ [("credential_ref", .text)] }
-    (.record [("invocation_id", .text), ("handle", .text), ("mode", .literal "RW")] [])
+    (.record [("invocation_id", .text), ("handle", .text), ("mode", .literal "RW"),
+      ("original_component", .text)] [])
     [success, { failure [.missing, .io] with database_failures := [.database_unavailable] }]
 
 def read_sql : Contract :=

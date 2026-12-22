@@ -3,9 +3,11 @@ import DatabaseAuthority
 
 namespace Anechoic.Programmatic.Endpoint
 
+/-- The original component is a checked projection of Runtime-issued scope,
+    not the authenticated transport peer (C209) or a self-issued authority. -/
 def dbCallFields : List (String × Shape) := scopeFields ++
   [("invocation_id", .text), ("database", .text), ("storage_id", .text),
-   ("target", .text), ("operation", .text)]
+   ("target", .text), ("operation", .text), ("original_component", .text)]
 
 def dbTargetFields : List (String × Shape) := [("database", .text), ("storage_id", .text)]
 
@@ -28,7 +30,7 @@ def open_database : Contract :=
   contract .dbServer "open_database" .openDatabase .internal [.component .dbAdapter]
     { required := dbCallFields ++ [("authority_ref", .text), ("mode", dbMode)] }
     (.record (dbTargetFields ++ scopeFields ++
-      [("invocation_id", .text), ("connection_id", .text), ("mode", dbMode)]) [])
+      [("invocation_id", .text), ("connection_id", .text), ("mode", dbMode), ("original_component", .text)]) [])
     [success, failure [.missing, .io]]
 
 def queryReplyShape : Shape := .record [("invocation_id", .text), ("data", sqlData)] []

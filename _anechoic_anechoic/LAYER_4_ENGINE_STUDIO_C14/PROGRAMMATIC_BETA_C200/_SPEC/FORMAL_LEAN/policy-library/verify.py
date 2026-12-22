@@ -7,6 +7,7 @@ from graphlib import CycleError, TopologicalSorter
 from pathlib import Path
 import re
 import subprocess
+import sys
 from tempfile import TemporaryDirectory
 
 from behavior_traits import rule_claim_source, trait_sources
@@ -22,7 +23,7 @@ CHECKS = "SpecConsistency"
 IDEMPOTENCY = "IdempotencyControl"
 ERROR_POLICY = "Policies/classify_invalid_input_and_internal_errors"
 POLICY_FILENAME = re.compile(r".+-(?:[A-Z0-9_]+-)*POLICY--([a-z0-9]+(?:-[a-z0-9]+)*)\.md")
-LIBRARY_IMPORT = re.compile(r"^[ \t]*(?:(?:public|meta)[ \t]+)*import[ \t]+((?:BehaviorTraits|Policies)(?:\.\w+)*)(?=\s|$)", re.M)
+RULE_FOUNDATION = {"Lean", BACKEND}
 CONTRACT_CHECKS = ("IsolatedContractChecks", "ParentChildContractChecks", "PeerContractChecks", "ReplyTraitChecks")
 CONSUMERS = ("SolutionEntryChecks", "ModelCompilerRecords", SOLUTION, CHECKS, *CONTRACT_CHECKS, "CheckDeclaredBehavior", "PilotGuarantees",
              "ModelEngineFixtures", "ModelEngineChecks", IDEMPOTENCY, "IdempotencyCounterexample", "FixtureTrait", "ExtensionControl")
@@ -75,21 +76,43 @@ def policy_sources(drafts=None):
     return policies
 
 
-def rule_libraries(traits, policies):
+def rule_imports(lean, libraries):
+    # Use the pinned Lean parser (comments, import modifiers, module headers).
+    # The parser does not load or elaborate any of the authored modules.
+    with TemporaryDirectory(prefix="lean-rule-imports-") as scratch:
+        path = Path(scratch)
+        request, report = path / "rules.json", path / "imports.json"
+        request.write_text(json.dumps(libraries))
+        result = subprocess.run(
+            [lean, "--run", str(ROOT / "RuleImports.lean"), str(request), str(report)],
+            cwd=path, env={**os.environ, "LEAN_PATH": ""}, capture_output=True, text=True,
+        )
+        if result.returncode or not report.is_file():
+            raise ValueError(f"Cannot read Rule import headers: {result.stdout}{result.stderr}")
+        return json.loads(report.read_text())
+
+
+def rule_libraries(lean, traits, policies):
     libraries = {
         **traits,
         **policies,
         "BehaviorTraits": "".join(f"import {name.replace('/', '.')}\n" for name in sorted(traits)),
         "Policies": "".join(f"import {name.replace('/', '.')}\n" for name in sorted(policies)),
     }
-    dependencies = {
-        name: [dep.replace(".", "/") for dep in LIBRARY_IMPORT.findall(code)]
-        for name, code in libraries.items()
-    }
-    for name, imports in dependencies.items():
-        missing = set(imports) - libraries.keys()
-        if missing:
-            raise ValueError(f"{name}: unknown rule import {', '.join(sorted(missing))}")
+    dependencies = {}
+    for name, imports in rule_imports(lean, libraries).items():
+        dependencies[name] = []
+        for imported in imports:
+            if imported in RULE_FOUNDATION:
+                continue
+            dependency = imported.replace(".", "/")
+            if dependency in libraries:
+                dependencies[name].append(dependency)
+            elif imported.startswith(("Policies.", "BehaviorTraits.")):
+                raise ValueError(f"{name}: unknown rule import {dependency}")
+            else:
+                raise ValueError(f"{name}: forbidden rule import {imported}; "
+                                 "Rules may import only rule foundations and other Rules")
     try:
         ordered = list(TopologicalSorter(dependencies).static_order())
     except CycleError as error:
@@ -350,13 +373,14 @@ def main_import_manifest_checks(manifests):
             "#guard FormalSpec.import_manifests_valid mainImportManifests\n")
 
 
-def compile_sources():
+def compile_sources(lean):
+    rules = rule_libraries(lean, trait_sources(), policy_sources())
     import_manifests = main_import_manifest_sources()
     validate_atom_layouts()
     library_imports = library_import_sources()
     return {"DatabaseFailure": (ROOT.parent / "programmatic-beta-spec/DatabaseFailure.lean").read_text(),
             BACKEND: (ROOT / f"{BACKEND}.lean").read_text(),
-            **rule_libraries(trait_sources(), policy_sources()),
+            **rules,
             "SchemaDefinition": (ROOT / "SchemaDefinition.lean").read_text(),
             "EndpointAccess": (ROOT / "EndpointAccess.lean").read_text(),
             "EndpointContracts": (ROOT / "EndpointContracts.lean").read_text(),
@@ -557,7 +581,7 @@ def verify(lean, root, mutations):
     receipt.mkdir()
     (root / "component_identities.lean").write_text(component_identity_checks())
     (root / "component_contract_paths.txt").write_text("".join(f"{atom}\n" for _, atom in registered_components()))
-    sources = compile_sources()
+    sources = compile_sources(lean)
     endpoint_checks, marked_paths = authored_endpoint_checks()
     (root / "authored_endpoints.lean").write_text(endpoint_checks)
     (root / "ActiveEndpointSources.lean").write_text(active_endpoint_sources())
@@ -572,6 +596,8 @@ def verify(lean, root, mutations):
     print(f"PASS {policies} Policy Atoms, {count} Behavior Trait Atoms, and Model Compiler guarantees",
           flush=True)
     if mutations:
+        subprocess.run([sys.executable, "-B", ROOT / "verify_bound_regression.py", lean,
+                        root / "bound-regression"], check=True)
         verify_contract_mutations(lean, root, receipt / "baseline")
         with ThreadPoolExecutor(max_workers=2) as pool:
             rows = list(pool.map(lambda mutation: check_mutation(lean, receipt, sources, mutation), MUTATIONS))

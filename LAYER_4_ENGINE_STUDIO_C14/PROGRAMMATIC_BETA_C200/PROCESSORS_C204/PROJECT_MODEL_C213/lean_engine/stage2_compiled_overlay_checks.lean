@@ -25,55 +25,31 @@ private def run_lean (root : System.FilePath) (args : Array String) : IO IO.Proc
     env := #[("LEAN_PATH", some (System.SearchPath.separator.toString.intercalate (root.toString :: search_path.toList)))],
     args := #["-DwarningAsError=true"] ++ args }
 
-private def required_imports (manifest : ModelContribution) : IO (List Lean.Name) := do
-  let (header, _, _) ← Lean.Parser.parseHeader (Lean.Parser.mkInputContext manifest.code manifest.source.path)
-  return (Lean.Elab.headerToImports header (includeInit := false)).toList.map (·.module)
-
-private def compile_error (result : IO.Process.Output) : ModelCompileError :=
-  let diagnostic := result.stdout ++ result.stderr
-  if result.exitCode == 1 then .manifest_rejected diagnostic else .compiler_unavailable diagnostic
-
-private def compile_manifest (root : System.FilePath) (entry : ModelContribution)
-    (basis : Option EffectiveManifestImports) :
-    IO (Except ModelCompileError EffectiveManifestImports) := do
-  let module_name := entry.module_name.toString
-  let source := root / s!"{module_name}.lean"
-  let destination := root / s!"{module_name}.olean"
-  let receipt := root / s!"{module_name}.outcome.json"
-  let runner := (← IO.currentDir) / "run_canonical_manifest.lean"
-  IO.FS.writeFile source entry.code
-  match ← compile_manifest_addition (run_lean root) runner basis entry.module_name source destination receipt with
-  | .accepted effective => return .ok effective
-  | .rejected diagnostic => return .error (.manifest_rejected diagnostic)
-  | .stopped (phase, diagnostic) => return .error (.compiler_unavailable s!"{phase}: {diagnostic}")
-
+/-- Do not keep the import states of multiple candidate Models in the suite's
+    Lean process. The driver still uses the real Manifest compiler. -/
 private def compile (model : List ModelContribution) : IO (Except ModelCompileError ProjectModelPin) :=
   IO.FS.withTempDir fun root => do
-    let paths ← Lean.searchPathRef.get
-    Lean.searchPathRef.set (root :: paths)
+    let suite ← IO.currentDir
+    let driver := suite / "stage2_overlay_compile_driver.lean"
+    let runner := suite / "run_canonical_manifest.lean"
+    let request := root / "candidate.json"
+    let reply := root / "outcome.json"
+    IO.FS.writeFile request (Lean.toJson (model.map fun entry => Lean.Json.mkObj [
+      ("module_name", Lean.toJson entry.module_name), ("code", Lean.toJson entry.code),
+      ("template_id", Lean.toJson entry.template_id)])).compress
+    let result ← run_lean root #["--run", driver.toString, request.toString, reply.toString, runner.toString]
+    if result.exitCode != 0 then
+      return .error (.compiler_unavailable s!"Candidate driver exited {result.exitCode}: {result.stdout}{result.stderr}")
     try
-      let mut pending ← model.mapM fun manifest => do pure (manifest, ← required_imports manifest)
-      let mut effective := none
-      for _ in [:model.length] do
-        let some (entry, _) := pending.find? (fun (_, imports) =>
-          !imports.any (fun dependency => pending.any (fun (candidate, _) => candidate.module_name == dependency)))
-          | return .error (.manifest_rejected "Fixture compiler received an import cycle")
-        match ← compile_manifest root entry effective with
-        | .ok next => effective := some next
-        | .error error => return .error error
-        pending := pending.filter (fun (candidate, _) => candidate.module_name != entry.module_name)
-    finally Lean.searchPathRef.set paths
-    let imports := String.join (model.map fun item => s!"import {item.module_name}\n")
-    let additions := model.filterMap fun item =>
-      item.template_id.map (fun _ => item.module_name.toString)
-    let checks := if additions.isEmpty then "" else
-      let modules := String.intercalate ", " (additions.map ("`" ++ ·))
-      s!"import model_ownership_checks\nrun_cmd Anechoic.Model.check_compiled_project_templates [{modules}] " ++
-        "`Anechoic.ManifestChecks.compiled_atom_parents `Anechoic.ManifestChecks.compiled_project_config_templates\n"
-    IO.FS.writeFile (root / "FixtureModel.lean") (imports ++ checks)
-    let combined ← run_lean root #["-o", "FixtureModel.olean", "FixtureModel.lean"]
-    if combined.exitCode != 0 then return .error (compile_error combined)
-    return .ok ⟨"canonical", toString (hash (model.map (·.code)))⟩
+      let outcome ← IO.ofExcept (Lean.Json.parse (← IO.FS.readFile reply))
+      let status ← IO.ofExcept (outcome.getObjValAs? String "status")
+      let diagnostic ← IO.ofExcept (outcome.getObjValAs? String "diagnostic")
+      match status with
+      | "accepted" => return .ok ⟨"canonical", toString (hash (model.map (·.code)))⟩
+      | "manifest_rejected" => return .error (.manifest_rejected diagnostic)
+      | "compiler_unavailable" => return .error (.compiler_unavailable diagnostic)
+      | _ => return .error (.compiler_unavailable s!"Unexpected candidate driver status: {status}")
+    catch error => return .error (.compiler_unavailable s!"Invalid candidate driver reply: {error}")
 
 private def base : ModelContribution :=
   ⟨⟨"canonical/Base.md", none⟩, `Base, .project, "import model_manifests\ndef canonical_value : String := \"base\"", none⟩

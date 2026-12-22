@@ -104,7 +104,10 @@ Database Maintenance installs the [Project database catalog](programmatic-beta-e
 from the owning Components' Table DDL and the Atom Processor's hash view
 declaration. Startup checks the exact catalog and reads the committed
 Model and Structure basis. If the Model is absent, Project Model publishes
-the shipped Canonical Model and Templates through DB Adapter RW.
+the shipped Canonical Model and Templates through DB Adapter RW. The
+Canonical Model supplies the shared schemas for Model definitions, Structure
+identities, and Architecture/Formal Spec. These schemas are not the Project's
+Component identities or authored Formal Specs.
 When the basis is available, Engine Runtime starts the shared watchers.
 C203 starts C211, which attaches under its own identity and begins the
 foreground load. Runtime waits for the staging commit separately.
@@ -124,9 +127,13 @@ it as Project readiness. Backend reads that state via `project_readiness`.
 - **Canon Processor** runs Model, Structure, and Formal Spec in dependency
   order as needed. The main Model Endpoint is `build_model` and any
   Component may call it. Structure publishes `mrt_project`,
-  `mrt_components`, and `mrt_endpoints`. Formal Spec publishes
-  `mrt_formal_spec`. Derive the To-Be graph from that output when
-  conformance is introduced.
+  `mrt_components`, and `mrt_endpoints`. Before checking any authored Access,
+  Contract, or Solution, Formal Spec loads the selected Active Policies and
+  Behavior Traits in rule-import order. Formal rules may depend on the shared
+  rule foundations and other rules, never on a Component or Declared Package's
+  Access, Contract, or Solution. The authored sections use those rules and the
+  resolved Structure identities. Formal Spec publishes `mrt_formal_spec`.
+  Derive the To-Be graph from that output when conformance is introduced.
 The first Realization delivery starts the Implementation Loader once the
 applicable Model, Structure, and Formal Spec are available. The Loader stages
 source, imports, calls, and parse issues. The Realization Processor publishes
@@ -276,6 +283,56 @@ service calls. HTTP mirrors the typed status and MCP preserves the
 same fields in its Tool error.
 
 ## Build and acceptance
+
+### Stage 1 local Runtime, Loader, and DB slice
+
+The slice exercises live C201 → C203 → C211 and C209 → native C202
+for one admitted disposable Project. It is an internal staging lifecycle,
+not the complete public Start or Ready transition. Fixture ports supply the
+Project admission and storage identity, the private server configuration
+and issued grants, and C211 catalog preparation or verification. The catalog
+fixture uses real C209/C202 against the same database; it does not stand in
+for a live C204. Canon, C217, Backend, and MCP stay disconnected. Any
+separate Runtime contract test using one of their replies labels it as a
+fixture. Neither service health nor a staging commit establishes readiness.
+
+1. Reserve the admitted Project for this owner. Validate the canonical roots,
+   Project/runtime/instance, selected database, expected C202 instance, and
+   the presence and scope of its issued capabilities before dispatch. This
+   private owning start may only be invoked once on an owner; a second call
+   cannot launch another child. This does not change the public C201
+   same-scope repeat-start status reply. Start and track one C202 child on
+   its private socket. Proceed only after authenticated C201 health reports
+   `ready` and the expected instance while that child is alive.
+2. Select exactly one DB startup mode. **Fresh** calls C209 provision once;
+   an occupied database is a refusal. **Reopen** opens the existing primary
+   only; an absent database is a refusal. Do not retry, substitute another
+   path, or fall back to the other mode. Prepare or verify the catalog by the
+   fixture port and acquire the issued C211 RW connection. No watcher starts
+   until this DB startup has succeeded.
+3. With the same scope and database, start one shared C30 watcher and let
+   C203 submit foreground inventory to C211. Confirm staging only from the
+   matching receipt. Consume incremental edit and rename events only against
+   the last correlated generation; retain a submitted but unsettled batch
+   without advancing. A lost write reply is outcome unknown even if readback
+   shows a commit. Do not replay the operation or fabricate a failed marker.
+4. Stop dispatch, settle the Loader and watcher, and only then stop and reap
+   the owned C202 child. Do not announce a completed stop or release local
+   ownership while watcher close or child settlement is unconfirmed. Report
+   known startup refusal, unexpected child exit, and unknown DB settlement
+   separately. Stop preserves the last confirmed generation and pending
+   uncertainty; reconciliation and restart after unknown settlement are not
+   automatic. A clean stop allows a separately requested existing-only reopen.
+
+Run the joined native process tests in an isolated archive with private
+sockets and disposable databases. Include fresh startup and compatible
+reopen with the previous staged history intact, missing-file reopen and
+occupied-file create without fallback, wrong scope or server health, early
+child exit, the watched edit and rename, confirmed stop, a known DB
+refusal, and a committed write whose reply is dropped. Read staged rows and
+attempt status through C209. Run the existing strict native DB and C211
+canaries and the full Stage 1 formal verifier separately; passing the local
+slice does not attest to the full Runtime-to-MCP product trace.
 
 ### Stage 1
 

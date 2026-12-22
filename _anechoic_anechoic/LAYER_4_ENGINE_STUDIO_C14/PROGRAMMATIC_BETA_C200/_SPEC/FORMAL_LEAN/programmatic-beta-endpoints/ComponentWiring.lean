@@ -26,6 +26,9 @@ def requiredCalls : List RequiredCall := [
   ⟨.dbAdapter, .dbServer, "execute_query"⟩,
   ⟨.anechoicLoader, .engineRuntime, "attach_shared_watcher"⟩,
   ⟨.implementationLoader, .engineRuntime, "attach_shared_watcher"⟩,
+  ⟨.engineRuntime, .sourceLoaders, "start_loaders"⟩,
+  ⟨.engineRuntime, .sourceLoaders, "stop_loaders"⟩,
+  ⟨.sourceLoaders, .anechoicLoader, "load_anechoic"⟩,
   ⟨.engineRuntime, .anechoicLoader, "load_anechoic"⟩,
   ⟨.engineRuntime, .implementationLoader, "load_implementation"⟩,
   ⟨.anechoicLoader, .dbAdapter, "write_sql"⟩, ⟨.implementationLoader, .dbAdapter, "write_sql"⟩,
@@ -57,6 +60,24 @@ def edgeDeclared (edge : RequiredCall) : Bool :=
       permitsComponentEdge edge.caller edge.provider edge.name
 
 example : requiredCalls.all edgeDeclared = true := by decide
+
+/-- C203's call into C211 must be both listed and admitted for this caller. -/
+def c203C211LoadEdge : RequiredCall := ⟨.sourceLoaders, .anechoicLoader, "load_anechoic"⟩
+
+def sameCall (edge target : RequiredCall) : Bool :=
+  edge.caller == target.caller && edge.provider == target.provider && edge.name == target.name
+
+def requiredAndDeclared (calls : List RequiredCall) (target : RequiredCall) : Bool :=
+  calls.any (sameCall · target) && edgeDeclared target
+
+theorem c203C211LoadWired : requiredAndDeclared requiredCalls c203C211LoadEdge = true := by decide
+
+/-- Deleting that one required edge makes the guard fail, even though admission remains. -/
+example : requiredAndDeclared (requiredCalls.filter (fun edge => !sameCall edge c203C211LoadEdge))
+    c203C211LoadEdge = false := by decide
+
+example : requiredAndDeclared requiredCalls ⟨.engineRuntime, .sourceLoaders, "start_loaders"⟩ &&
+    requiredAndDeclared requiredCalls ⟨.engineRuntime, .sourceLoaders, "stop_loaders"⟩ = true := by decide
 
 example :
     let canon : List Component := [.projectModel, .projectStructure, .architecture]

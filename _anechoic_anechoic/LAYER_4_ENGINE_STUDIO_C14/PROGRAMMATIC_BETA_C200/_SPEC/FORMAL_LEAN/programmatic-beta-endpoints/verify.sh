@@ -11,10 +11,17 @@ case "$settlement_cases" in
     ''|/*) ;;
     *) printf '%s\n' 'ANECHOIC_DB_SETTLEMENT_CASES must be an absolute output path.' >&2; exit 2 ;;
 esac
+c211_load_cases=${ANECHOIC_C211_LOAD_CASES-}
+case "$c211_load_cases" in
+    ''|/*) ;;
+    *) printf '%s\n' 'ANECHOIC_C211_LOAD_CASES must be an absolute output path.' >&2; exit 2 ;;
+esac
 lean=$1
-root=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
+# Match the physical paths emitted by the policy verifier's Path.resolve(),
+# including when an archive is launched through a symlink such as /tmp.
+root=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd -P)
 base="$root/../programmatic-beta-spec"
-project=$(CDPATH='' cd -- "$root/../../.." && pwd)
+project=$(CDPATH='' cd -- "$root/../../.." && pwd -P)
 repo=$(git -C "$root" rev-parse --show-toplevel)
 c213_package=${3:-"$repo/LAYER_1_META_ONTOLOGY_C9/.lean-build"}
 if [ ! -f "$c213_package/C213.olean" ]; then
@@ -350,8 +357,14 @@ done
 set -- "$@" C211DatabaseAlignmentChecks.lean
 printf '%s\n' 'PASS C211 staging against C209/C202 formal admission and settlement'
 "$lean" -DwarningAsError=true --run C211LoadCases.lean "$scratch/c211-load-cases.json"
-python3 -B "$repo/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/SOURCE_LOADERS_C203/ANECHOIC_LOADER_C211/tests/c211_generated.py" \
-    "$c211_entry" "$scratch/c211-load-cases.json"
+c211_tests="$repo/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/SOURCE_LOADERS_C203/ANECHOIC_LOADER_C211/tests"
+python3 -B "$c211_tests/c211_generated.py" "$c211_entry" "$scratch/c211-load-cases.json"
+python3 -B "$c211_tests/c211_validation_controls.py" "$c211_entry" "$scratch/c211-load-cases.json" \
+    --lean "$lean"
+if [ -n "$c211_load_cases" ]; then
+    cp "$scratch/c211-load-cases.json" "$c211_load_cases"
+    printf 'Wrote Lean-generated C211 load cases: %s\n' "$c211_load_cases"
+fi
 set -- "$@" C211LoadCases.lean
 
 loader_manifest="$(beta_atom AN-S-5310)"

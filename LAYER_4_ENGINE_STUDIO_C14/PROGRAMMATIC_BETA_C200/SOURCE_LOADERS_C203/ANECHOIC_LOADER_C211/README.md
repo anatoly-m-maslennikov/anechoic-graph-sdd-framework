@@ -6,7 +6,9 @@
 
 The adjacent sidecar pins the exact revision. The Runtime supplies the admitted
 watcher batch, the already-issued Project RW handle, and separate C209 grants
-for the single write and the named atomic stage transaction. The default
+for the single write and the named atomic stage transaction, both bound to
+original component `C211` and its writer. Both branches call C209's bound
+`write_sql`; only the atomic branch supplies the separate batch context. The default
 capture port uses the existing bounded C30 File Adapter; a foreground load
 independently inventories the admitted roots, matches the proposed paths, and
 rechecks them after capture. C211 does not open files or databases directly and
@@ -34,7 +36,10 @@ retains the subscription, cursors, and settlement state.
 - **Added:** C209 attempt/start and confirmed-failure writes and an atomic
   versioned staging batch. C211 writes only its three declared tables and uses
   one connection-local temporary capture table. It returns the exact staging
-  generation and the C209-confirmed commit. An uncertain stage write ends the
+  generation and the C209-confirmed commit in `PipelineReply`. Expected
+  failures use the same reply with primary/additional errors, trace and
+  confirmed receipts; only unexpected implementation faults propagate.
+  An uncertain stage write ends the
   request with the confirmed start receipt but no failed marker or retry. If
   the failure-marker write itself becomes uncertain, `LoadError.is_unknown`
   is true even though the original capture or staging error remains primary.
@@ -46,12 +51,20 @@ retains the subscription, cursors, and settlement state.
 ## Verification
 
 - `C211DatabaseAlignmentChecks.lean` checks spec-to-spec admission and receipt
-  settlement. `verify.sh` also generates 25 deterministic cases with
+  settlement. `verify.sh` also generates 28 deterministic cases with
   `C211LoadCases.lean` and runs `tests/c211_generated.py`. That executes the
   bound Python endpoint against Lean's admission and capture verdicts and exact
   ordered staging SQL/parameters (ignoring non-semantic JSON ordering). The
   test also checks refused calls never capture/write and injected uncertainty
-  never causes a retry or a failed marker. Source binding is a separate AST check.
+  never causes a retry or a failed marker. Three cases derive verdicts from the
+  compiled C213 Decision Model: valid, zero revision, and missing ID. All three
+  must stage as parsed carriers without format issues. Source binding is a separate AST check.
+- `tests/c211_validation_controls.py`, run by `verify.sh`, checks deliberate
+  violations in temporary copies. Controls cover the pin, typed reply, watcher
+  and original-component scope, bound DB endpoint, declared SQL, uncertainty,
+  refusal lifting, Model-independent staging, batch authority, transaction-result
+  validation and the required C203 → C211 edge. A control's setup failure does
+  not count as a rejection.
 - `tests/c211_process.py PATH_TO_C202_BINARY` runs from an isolated Git archive
   copy with the candidate spec and implementation overlaid. Use the Engine
   Python environment (PyYAML, markdown-it-py, Pydantic, and watchdog), set
@@ -65,7 +78,10 @@ retains the subscription, cursors, and settlement state.
   reads back retained generations, issues, model-independent rows, failures, and literal
   JSON null. The relay drops actual committed replies for stage and failure-marker
   writes. Both report uncertainty without retry; a lost failure-marker reply
-  retains the original error and claims no marker receipt.
+  retains the original error and claims no marker receipt. Set
+  `ANECHOIC_C211_LOAD_CASES=/absolute/path/cases.json` for `verify.sh`, then pass
+  `--model-cases /absolute/path/cases.json` to `c211_process.py` to replay all
+  three Model vectors as real carriers through the parser and database.
 
 These are bounded behavioral and structural checks, not a universal Python
 proof. The canary supplies watcher ownership and admission; C201/C203 product

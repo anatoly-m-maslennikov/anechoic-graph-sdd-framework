@@ -56,6 +56,9 @@ def access : Api.Access where
   db.rw := ["anechoic_loader.stg_atoms", "anechoic_loader.stg_ops_ingestion_issues_atoms",
     "anechoic_loader.stg_ops_load_attempts"]
 
+/-- The callable endpoint returns the observation on both branches. A Python
+    realization may use internal exceptions to compose steps, but must convert
+    declared faults to this reply before returning to the caller. -/
 def contract (binding : Api.IpcBinding) : Api.IpcContract access where
   binding := binding
   call_scope := .project_runtime_instance

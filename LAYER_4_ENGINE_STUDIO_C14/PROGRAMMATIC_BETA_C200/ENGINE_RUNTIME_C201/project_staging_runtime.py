@@ -1,0 +1,188 @@
+"""One Project's bounded, private live staging owner (not an EP11 endpoint).
+
+Caller supplies an existing disposable Project, prepared C202/C211 catalog, and
+C209-issued RW connection and independent statement/batch authorities. This
+owner neither issues grants nor provisions a database. No retry/reconciliation
+is inferred from a failed or uncertain C211 attempt.
+"""
+
+from dataclasses import dataclass
+from threading import RLock
+from uuid import uuid4
+
+from LAYER_4_ENGINE_STUDIO_C14.FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.watch.source_watcher__pub import SourceWatcher
+from LAYER_4_ENGINE_STUDIO_C14.PROGRAMMATIC_BETA_C200.SOURCE_LOADERS_C203.ANECHOIC_LOADER_C211.load_anechoic import (
+    LoadRequest, PipelineReply, WatcherAdmission, load_anechoic,
+)
+from LAYER_4_ENGINE_STUDIO_C14.PROGRAMMATIC_BETA_C200.SOURCE_LOADERS_C203.staging_sources import (
+    ProjectionError, initial_changes, watched_changes,
+)
+
+from ._staging_binding import ProjectStagingBinding, identifier
+
+
+class StagingUncertain(RuntimeError):
+    """The owner cannot certify settlement; inspect status, do not retry."""
+
+
+@dataclass(frozen=True)
+class StagingStatus:
+    active: bool
+    frozen: bool
+    uncertain: bool
+    generation: str | None
+    watcher_id: str
+    pending: LoadRequest | None
+    in_flight: bool
+    last_reply: PipelineReply | None
+    raw_events: tuple[dict, ...]
+    reason: str | None
+
+
+class ProjectStagingRuntime:
+    """A serialized, single-use owner of one real SourceWatcher and C211 cursor.
+
+    `start` begins observation *before* initial inventory. `poll` never drains
+    another batch until the previous one has an exact successful stage receipt.
+    A non-success freezes dispatch; `stop` closes the observer but retains the
+    failed/uncertain request and reply for the caller's reconciliation policy.
+    """
+
+    def __init__(self, binding: ProjectStagingBinding, *, watcher_id=None, _watcher_factory=None):
+        binding.verify()
+        if watcher_id is not None and not identifier(watcher_id):
+            raise ValueError("Invalid watcher identity")
+        self._binding = binding
+        self.watcher_id = watcher_id or f"c201-{uuid4().hex}"
+        self.admission = WatcherAdmission(binding.scope, self.watcher_id, (str(binding.control_root),))
+        self._watcher_factory = _watcher_factory or SourceWatcher
+        self._watcher = None
+        self._lock = RLock()
+        self._active = False
+        self._closed = False
+        self._frozen = False
+        self._uncertain = False
+        self._reason = None
+        self._generation = None
+        self._pending = None
+        self._raw_events = ()
+        self._in_flight = False
+        self._last_reply = None
+        self._attempts = set()
+        self._generations = set()
+
+    @property
+    def status(self):
+        with self._lock:
+            return StagingStatus(self._active, self._frozen, self._uncertain,
+                                 self._generation, self.watcher_id, self._pending,
+                                 self._in_flight, self._last_reply, tuple(dict(event) for event in self._raw_events),
+                                 self._reason)
+
+    def _new_request(self, attempt_id, generation, phase, changes):
+        if (not identifier(attempt_id) or not identifier(generation)
+                or attempt_id in self._attempts or generation in self._generations):
+            raise ValueError("Invalid or reused staging identity")
+        return LoadRequest(attempt_id, self.admission.scope, self.watcher_id, generation,
+                           self._generation, phase, self.admission.roots, changes)
+
+    def _freeze(self, reason, *, uncertain=False):
+        self._frozen = True
+        self._uncertain = uncertain
+        self._reason = reason
+
+    def _dispatch(self, request, events=()):
+        self._pending = request
+        self._raw_events = events
+        self._attempts.add(request.attempt_id)
+        self._generations.add(request.generation)
+        self._in_flight = True
+        try:
+            binding = self._binding
+            reply = load_anechoic(binding.adapter, binding.writer, self.admission, request,
+                                  statement_grant=binding.statement_grant, batch_grant=binding.batch_grant)
+        except BaseException:
+            self._freeze("staging invocation did not settle", uncertain=True)
+            raise
+        finally:
+            self._in_flight = False
+        self._last_reply = reply
+        if reply.error is not None:
+            self._freeze("staging attempt did not succeed", uncertain=reply.is_unknown)
+            return reply
+        commit = reply.result
+        effects = commit.confirmed_effects
+        if (commit.request != request or commit.database_commit.transaction_id != request.attempt_id + "/stage"
+                or len(effects) != 2 or reply.confirmed_effects != effects
+                or effects[0].transaction_id != request.attempt_id + "/start"
+                or effects[1] != commit.database_commit
+                or any(effect.connection_id != self._binding.writer.connection_id or not effect.commit_id
+                       for effect in effects)):
+            self._freeze("uncorrelated staging receipts", uncertain=True)
+            raise StagingUncertain(self._reason)
+        self._generation = request.generation
+        self._pending = None
+        self._raw_events = ()
+        return reply
+
+    def start(self, attempt_id, generation):
+        with self._lock:
+            if self._active or self._closed or self._frozen:
+                raise RuntimeError("This staging owner cannot start again")
+            # Validate the caller's identities before constructing/starting a watcher.
+            self._new_request(attempt_id, generation, "foreground", ())
+            watcher = self._watcher_factory(self._binding.project_root, self._binding.control_root)
+            self._watcher = watcher
+            # Hold ownership even if startup raises and cleanup cannot settle.
+            self._active = True
+            try:
+                watcher.start()
+            except BaseException:
+                try:
+                    watcher.close()
+                except BaseException:
+                    self._freeze("watcher startup close did not settle", uncertain=True)
+                    raise
+                self._active = False
+                self._closed = True
+                raise
+            try:
+                changes = initial_changes(self.admission)
+            except BaseException:
+                self._freeze("foreground inventory did not complete")
+                raise
+            return self._dispatch(self._new_request(attempt_id, generation, "foreground", changes))
+
+    def poll(self, attempt_id, generation, timeout=0.0):
+        with self._lock:
+            if not self._active or self._frozen or self._generation is None:
+                raise RuntimeError("Staging is not ready to consume watcher events")
+            if not isinstance(timeout, (int, float)) or not 0 <= timeout <= 30:
+                raise ValueError("Invalid bounded watcher timeout")
+            self._new_request(attempt_id, generation, "continuous", ())
+            try:
+                events, changes = watched_changes(self._watcher, self._binding.project_root,
+                                                   self.admission.roots, timeout)
+            except ProjectionError as error:
+                self._raw_events = error.events
+                self._freeze("watcher batch could not be projected")
+                raise
+            except BaseException:
+                self._freeze("watcher read did not settle", uncertain=True)
+                raise
+            if not changes:
+                return None
+            return self._dispatch(self._new_request(attempt_id, generation, "continuous", changes), events)
+
+    def stop(self):
+        with self._lock:
+            if self._active:
+                # Do not announce release if close/join did not actually settle.
+                try:
+                    self._watcher.close()
+                except BaseException:
+                    self._freeze("watcher shutdown did not settle", uncertain=True)
+                    raise
+                self._active = False
+            self._closed = True
+            return self.status

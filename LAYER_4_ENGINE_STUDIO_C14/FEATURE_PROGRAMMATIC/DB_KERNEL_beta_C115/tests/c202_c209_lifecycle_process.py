@@ -123,7 +123,7 @@ def expect_failure(code, action):
 def read_settlement_cases(path):
     document = json.loads(path.read_text(encoding="utf-8"))
     cases = document["cases"]
-    if document["schema"] != "c202-c209-settlement-cases/v1" or not isinstance(cases, list) or not cases:
+    if document["schema"] != "c202-c209-settlement-cases/v2" or not isinstance(cases, list) or not cases:
         raise ValueError("Expected a nonempty Lean-generated settlement case file")
     names = set()
     for case in cases:
@@ -137,7 +137,10 @@ def read_settlement_cases(path):
                 or type(case["attempts"]) is not int or case["attempts"] < 1):
             raise ValueError(f"Invalid Lean-generated settlement case: {name!r}")
         names.add(name)
-    return cases
+    grants = document["caller_grants"]
+    if not isinstance(grants, list) or not grants or {case["expected"] for case in grants} != {True, False}:
+        raise ValueError("Expected positive and negative Lean-generated original-caller grants")
+    return cases, grants
 
 
 def validate_project_copy(project_copy):
@@ -163,6 +166,7 @@ def generate_settlement_cases(lean, project_copy):
             (formal / "programmatic-beta-spec", "DatabaseAuthority"),
             (endpoints, "BetaShapes"),
             (endpoints, "DbServer"),
+            (endpoints, "DbAdapter"),
         ):
             subprocess.run([lean, "-DwarningAsError=true", "-o", scratch / f"{module}.olean",
                             f"{module}.lean"], cwd=directory, env=env, check=True)
@@ -172,11 +176,55 @@ def generate_settlement_cases(lean, project_copy):
         return read_settlement_cases(output)
 
 
-def check(binary, *, with_sql=False, project_copy=None, settlement_cases=()):
+def startup_denied(process, socket_path):
+    # Startup logging intentionally redacts the grants parser's internal error.
+    return process.returncode != 0 and not socket_path.exists() and any(
+        event.get("event") == "startup_failure" and event.get("phase") == "c202_start"
+        for event in (json.loads(line) for line in process.stderr.splitlines())
+    )
+
+
+def check_owner_grants(binary, root, env, config, grant_cases):
+    for index, case in enumerate(grant_cases):
+        sock, path = root / f"grant-{index}.sock", root / f"grant-{index}.json"
+        component, mode = case["original_component"], case["mode"]
+        candidate = {"server_instance": config["server_instance"],
+                     "create_database": [], "open_database": [], "execute_query": []}
+        if mode == "PROVISION":
+            candidate["create_database"] = [dict(config["create_database"][0], original_component=component)]
+        else:
+            opening = next(grant for grant in config["open_database"] if grant["mode"] == mode)
+            execution = next(grant for grant in config["execute_query"] if grant["mode"] == mode)
+            candidate["open_database"] = [dict(opening, original_component=component)]
+            candidate["execute_query"] = [dict(execution, original_component=component,
+                operation=case["operation"], internal_batch=case["internal_batch"],
+                open_authority_ref=opening["authority_ref"])]
+        with open(path, "x", encoding="utf-8", opener=private_file) as file:
+            json.dump(candidate, file)
+        args = [binary, "--c202", sock, path]
+        if not case["expected"]:
+            denied = subprocess.run(args, cwd=root, env=env, capture_output=True, text=True, timeout=5)
+            assert startup_denied(denied, sock), (case, denied.stderr)
+        else:
+            with subprocess.Popen(args, cwd=root, env=env, stderr=subprocess.PIPE) as process:
+                try:
+                    deadline = time.monotonic() + 5
+                    while not sock.exists():
+                        if process.poll() is not None or time.monotonic() >= deadline:
+                            raise AssertionError(f"C202 refused a Lean-admitted caller grant: {case}")
+                        time.sleep(0.02)
+                finally:
+                    if process.poll() is None:
+                        process.terminate()
+    if grant_cases:
+        print(f"PASS {len(grant_cases)} Lean-generated original-component grant cases")
+
+
+def check(binary, *, with_sql=False, project_copy=None, settlement_cases=(), grant_cases=()):
     if project_copy is not None:
         project_copy = validate_project_copy(project_copy)
-        if not with_sql or not settlement_cases:
-            raise ValueError("The copied-project canary requires generated SQL settlement cases")
+        if not with_sql or not settlement_cases or not grant_cases:
+            raise ValueError("The copied-project canary requires generated SQL settlement and caller grant cases")
     with (tempfile.TemporaryDirectory(prefix="c202-life-", dir="/tmp") as tmp,
           tempfile.TemporaryDirectory(prefix=".c202-db-canary-", dir=project_copy) as data):
         root = Path(tmp).resolve()
@@ -188,9 +236,10 @@ def check(binary, *, with_sql=False, project_copy=None, settlement_cases=()):
         caller_token = secrets.token_urlsafe(32)
         runtime_instance = str(uuid.uuid4())
 
-        def context(operation, ref):
+        def context(operation, ref, component="C204"):
             return AdmissionContext("test-project", "test-runtime", runtime_instance,
-                                    "project", "test-storage", "project-db", operation, ref)
+                                    "project", "test-storage", "project-db", operation, ref,
+                                    original_component=component)
 
         def grant(scope, mode=None, *, path=target):
             row = {**vars(scope), "caller": "C209", "bearer": caller_token}
@@ -211,7 +260,7 @@ def check(binary, *, with_sql=False, project_copy=None, settlement_cases=()):
             return C209Adapter(path, scope, credential=credential,
                                server_instance=server_instance)
 
-        create_scope = context("provision_database", "test-create")
+        create_scope = context("provision_database", "test-create", "C201")
         ro_scope = context("open_read", "test-ro")
         rw_scope = context("open_write", "test-rw")
         ro_sql = context("read_sql", "test-ro-sql")
@@ -235,6 +284,17 @@ def check(binary, *, with_sql=False, project_copy=None, settlement_cases=()):
             json.dump(config, file)
         args = [binary, "--c202", socket_path, grants_file]
         env = {**os.environ, "ANECHOIC_C202_RUNTIME_TOKEN": secrets.token_urlsafe(32)}
+        if with_sql:
+            # The opening and execution grants agree on C204. Only the named
+            # batch owner check can reject assigning C211's operation to it.
+            invalid = {**config, "execute_query": [dict(config["execute_query"][-1], operation="load_anechoic")]}
+            invalid_file = root / "invalid-grants.json"
+            with open(invalid_file, "x", encoding="utf-8", opener=private_file) as file:
+                json.dump(invalid, file)
+            refused = subprocess.run([binary, "--c202", socket_path, invalid_file], cwd=root, env=env,
+                                     capture_output=True, text=True, timeout=5)
+            assert startup_denied(refused, socket_path), refused.stderr
+            check_owner_grants(binary, root, env, config, grant_cases)
         with subprocess.Popen(args, cwd=root, env=env) as process:
             try:
                 deadline = time.monotonic() + 5
@@ -262,6 +322,30 @@ def check(binary, *, with_sql=False, project_copy=None, settlement_cases=()):
                 assert read.open_read("reopen-read").connection_id == ro.connection_id
                 assert write.open_write("reopen-write").connection_id == rw.connection_id
                 if with_sql:
+                    # Same bearer, operation and handle, but the caller claim
+                    # does not match this Runtime-issued scope. Test the server
+                    # separately from the adapter's local context check.
+                    wrong_owner = {**vars(rw_sql), "original_component": "C211", "invocation_id": "wrong-owner",
+                                   "connection_id": rw.connection_id,
+                                   "execution": {"kind": "transaction", "transaction_id": "tx-wrong-owner",
+                                                 "statements": [{"sql": "SELECT 1"}]}}
+                    conn = UnixHttp(socket_path)
+                    try:
+                        conn.request("POST", "/execute_query", json.dumps(wrong_owner), {
+                            "Content-Type": "application/json", "X-Anechoic-Component": "C209",
+                            "Authorization": "Bearer " + caller_token,
+                        })
+                        reply = conn.getresponse()
+                        assert reply.status == 403 and json.loads(reply.read())["error"]["code"] == "database_grant_denied"
+                    finally:
+                        conn.close()
+                    try:
+                        write.write_sql(rw, "foreign-owner-local", "tx-foreign-owner-local", "SELECT 1",
+                                        context=replace(rw_sql, original_component="C211"))
+                    except ValueError as error:
+                        assert str(error) == "C209 execute grant denied"
+                    else:
+                        raise AssertionError("C209 accepted a foreign original component")
                     adapter(secondary_create).provision_database("create-secondary")
                     check_sql(read, write, ro, rw, ro_sql, rw_sql, batch, second,
                               adapter, rw_scope, socket_path, root, settlement_cases)
@@ -431,12 +515,13 @@ if __name__ == "__main__":
         if args.lean is None or args.settlement_cases is not None:
             parser.error("--project-copy requires --lean and does not accept --settlement-cases")
         args.project_copy = validate_project_copy(args.project_copy)
-        cases = generate_settlement_cases(args.lean.resolve(strict=True), args.project_copy)
+        cases, grants = generate_settlement_cases(args.lean.resolve(strict=True), args.project_copy)
     else:
         if args.lean is not None:
             parser.error("--lean is only used with --project-copy")
-        cases = read_settlement_cases(args.settlement_cases) if args.settlement_cases else ()
-    check(binary, with_sql=args.sql or bool(cases), project_copy=args.project_copy, settlement_cases=cases)
+        cases, grants = read_settlement_cases(args.settlement_cases) if args.settlement_cases else ((), ())
+    check(binary, with_sql=args.sql or bool(cases), project_copy=args.project_copy,
+          settlement_cases=cases, grant_cases=grants)
     if args.project_copy is not None:
         print("C202/C209 copied-project DB canary passed")
     else:

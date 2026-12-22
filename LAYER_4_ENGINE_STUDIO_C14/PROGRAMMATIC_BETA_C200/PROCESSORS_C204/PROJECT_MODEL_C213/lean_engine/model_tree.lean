@@ -575,6 +575,50 @@ private def instantiation_bindings (nodes : List Node) (properties : List Proper
     property.source == property_address Atom.header.ref && property.target == property_parent.source
   | _ => false
 
+/-- The canonical type index is a checked projection of the pinned ontology and Template catalog,
+not a Project Architecture instance or an additional ontology declaration. -/
+def canonical_model_schema (catalog : List Stage2.Template) (edges : List ModelTreeEdge) :
+    Except String Json := do
+  let require (id : String) (scope : TemplateScope) (sections : List String) : Except String Stage2.Template := do
+    let [template] := catalog.filter (fun item => item.id == id && item.scope == scope)
+      | throw s!"Canonical Model facet requires exactly one {id} Template"
+    unless (template.sections :: template.section_alternatives).any (fun layout =>
+        layout.filter sections.contains == sections) do
+      throw s!"Canonical Model facet {id} is missing or reorders a required section"
+    unless edges.any (fun edge => edge.child == template.address &&
+        edge.parent == template.parent && edge.relation == template.parent_relation) do
+      throw s!"Canonical Model facet {id} has no matching ontology placement"
+    return template
+  let reference (template : Stage2.Template) := Json.mkObj [
+    ("id", toJson template.id), ("address", toJson template.address)]
+  let ontology ← ["model_declaration", "node_declaration", "relation_declaration",
+    "property_declaration", "axis_declaration", "derived_property_declaration",
+    "derived_relation_declaration", "workflow_declaration", "lifecycle_declaration",
+    "constraint_declaration", "validation_declaration"].mapM fun id => require id .model ["Formal Declaration"]
+  let identities ← ["project_declaration", "component_declaration", "declared_package",
+    "import_declaration"].mapM fun id => require id .project ["Formal Identity"]
+  let sections := ["Formal Access", "Formal Contract", "Formal Solution"]
+  let manifests ← ["declared_package", "import_declaration", "component_declaration"].mapM fun id =>
+    require id .project sections
+  let rules ← ["policy", "behavior_trait"].mapM fun id => require id .project ["Formal Claim"]
+  return Json.mkObj [
+    ("model", Json.mkObj [("ontology_definitions", toJson (ontology.map reference))]),
+    ("structure_model", Json.mkObj [("identity_templates", toJson (identities.map reference))]),
+    ("architecture_formal_spec_model", Json.mkObj [
+      ("rule_templates", toJson (rules.map reference)),
+      ("manifest_templates", toJson (manifests.map reference)), ("sections", toJson sections)])]
+
+private def canonical_schema_test_edges : List ModelTreeEdge :=
+  Stage2.template_catalog.map fun template =>
+    ⟨template.address, template.name, template.parent, template.parent_relation⟩
+
+#guard (canonical_model_schema Stage2.template_catalog canonical_schema_test_edges).isOk
+#guard !(canonical_model_schema Stage2.template_catalog []).isOk
+#guard !(canonical_model_schema
+  (Stage2.template_catalog.map fun template =>
+    if template.id == "declared_package" then { template with sections := ["Formal Identity"] }
+    else template) canonical_schema_test_edges).isOk
+
 private def binding_json (binding : ModelRelationFact) : Json :=
   Json.mkObj [("source", .str binding.source), ("relation", .str binding.relation.name),
     ("target", .str binding.target)]
@@ -618,6 +662,7 @@ def verify_model_tree (facts : List ModelRelationFact) (manifests : List Declara
   let endpoints ← IO.ofExcept (relation_endpoint_fields direct_edges templates axes originals pairing)
   let tree ← IO.ofExcept (model_tree model_roots edges axis_values pairing templates
     (parent_notations originals pairing) value_constraints endpoints)
+  let schema ← IO.ofExcept (canonical_model_schema catalog edges)
   let atom_schemas ← verify_atom_schemas direct_edges nodes properties
   let constraint_keys := constraint_bindings.map fun binding => (binding.source, binding.target)
   unless constraint_keys.Nodup do
@@ -627,6 +672,7 @@ def verify_model_tree (facts : List ModelRelationFact) (manifests : List Declara
       throw (IO.userError s!"{binding.source}: unknown Constraint subject {binding.target}")
   if let some path ← IO.getEnv "ANECHOIC_MODEL_TREE_OUTPUT" then
     let annotated := tree
+      |>.setObjVal! "canonical_model_schema" schema
       |>.setObjVal! "constraint_bindings" (toJson (constraint_bindings.map binding_json))
       |>.setObjVal! "instantiation_bindings" (toJson (instantiations.map binding_json))
       |>.setObjVal! "component_parameter_profiles" (component_parameter_profiles compiled_properties)

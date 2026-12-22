@@ -12,7 +12,7 @@ from pathlib import Path
 import socket
 
 from ._c209_receipt import write_receipt_matches
-from ._c209_request import rows as _rows, statement as _statement
+from ._c209_request import rows as _rows
 from .open_read import open_read
 from .open_write import open_write
 from .provision_database import provision_database
@@ -36,6 +36,7 @@ class AdmissionContext:
     target: str
     operation: str
     authority_ref: str
+    original_component: str = field(kw_only=True)
 
     def __post_init__(self):
         if any(not isinstance(value, str) or not value for value in vars(self).values()):
@@ -57,12 +58,13 @@ class Connection:
     instance_id: str
     connection_id: str
     mode: str
+    original_component: str
     _owner: object = field(repr=False, compare=False)
 
     def receipt(self):
         return {key: getattr(self, key) for key in (
             "invocation_id", "database", "storage_id", "project", "runtime",
-            "instance_id", "connection_id", "mode",
+            "instance_id", "connection_id", "mode", "original_component",
         )}
 
 
@@ -141,7 +143,7 @@ class C209Adapter:
             raise ValueError("Invalid C209 invocation")
         return {**{key: getattr(context, key) for key in (
             "project", "runtime", "instance_id", "database", "storage_id",
-            "target", "operation", "authority_ref",
+            "target", "operation", "authority_ref", "original_component",
         )}, "invocation_id": invocation_id}
 
     def _call(self, endpoint, request, *, effectful, verify):
@@ -216,7 +218,7 @@ class C209Adapter:
 
     def _connection(self, reply, request, mode):
         return (all(reply.get(key) == request[key] for key in (
-            "invocation_id", "database", "storage_id", "project", "runtime", "instance_id"))
+            "invocation_id", "database", "storage_id", "project", "runtime", "instance_id", "original_component"))
             and reply.get("mode") == mode and _text(reply.get("connection_id")))
 
     def provision_database(self, invocation_id):
@@ -228,7 +230,7 @@ class C209Adapter:
                            verify=lambda result, sent: self._connection(result, sent, mode))
         return Connection(**{key: reply[key] for key in (
             "invocation_id", "database", "storage_id", "project", "runtime",
-            "instance_id", "connection_id", "mode")}, _owner=self._owner)
+            "instance_id", "connection_id", "mode", "original_component")}, _owner=self._owner)
 
     def open_read(self, invocation_id):
         return open_read(self, invocation_id)
@@ -241,7 +243,7 @@ class C209Adapter:
         if (not isinstance(handle, Connection) or handle._owner is not self._owner
                 or handle.mode != mode or not _text(handle.connection_id)
                 or any(getattr(handle, key) != getattr(scope, key) for key in (
-                    "database", "storage_id", "project", "runtime", "instance_id"))):
+                    "database", "storage_id", "project", "runtime", "instance_id", "original_component"))):
             raise ValueError("C209 connection binding denied")
 
     def _execute_context(self, context):
@@ -251,7 +253,7 @@ class C209Adapter:
             return self._context
         if (type(context) is not AdmissionContext
                 or any(getattr(context, key) != getattr(self._context, key) for key in (
-                    "project", "runtime", "instance_id", "database", "storage_id", "target"))):
+                    "project", "runtime", "instance_id", "database", "storage_id", "target", "original_component"))):
             raise ValueError("C209 execute grant denied")
         return context
 
@@ -282,20 +284,24 @@ class C209Adapter:
 
         return self._call("/execute_query", request, effectful=True, verify=verify)
 
-    def write_sql(self, handle, invocation_id, transaction_id, sql, parameters=(), *, context=None):
-        return write_sql(self, handle, invocation_id, transaction_id, sql, parameters, context=context)
+    def write_sql(self, handle, invocation_id, transaction_id, sql=None, parameters=(), *,
+                  context=None, statements=None, batch_context=None):
+        return write_sql(self, handle, invocation_id, transaction_id, sql, parameters,
+                         context=context, statements=statements, batch_context=batch_context)
 
-    def internal_batch(self, handle, invocation_id, transaction_id, statements,
-                       *, batch_context: BatchAdmissionContext):
-        """Only an independently admitted internal batch may contain multiple statements."""
+    def _execute_batch_context(self, batch_context):
+        """Only an independently issued grant may select write_sql's batch path."""
         if (type(batch_context) is not BatchAdmissionContext
                 or "execute_query_batch" not in self._credential.operations
                 or batch_context.authority_ref == self._context.authority_ref
                 or any(getattr(batch_context, key) != getattr(self._context, key) for key in (
-                    "project", "runtime", "instance_id", "database", "storage_id", "target"))):
+                    "project", "runtime", "instance_id", "database", "storage_id", "target", "original_component"))):
             raise ValueError("C209 batch grant denied")
-        if not isinstance(statements, (tuple, list)) or not statements:
-            raise ValueError("C209 batch requires at least one statement")
-        prepared = [_statement(sql, parameters) for sql, parameters in statements]
-        return self._write(handle, invocation_id, transaction_id, prepared, batch_context)
+        return batch_context
+
+    def internal_batch(self, handle, invocation_id, transaction_id, statements,
+                       *, batch_context: BatchAdmissionContext):
+        """Compatibility wrapper for the admitted batch path of write_sql."""
+        return self.write_sql(handle, invocation_id, transaction_id, statements=statements,
+                              batch_context=batch_context)
 

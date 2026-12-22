@@ -60,12 +60,17 @@ write the grants as an owner-only regular file in a private, canonical
 directory. It supplies a fresh `server_instance` v4 UUID for each launch and
 `create_database` and `open_database` arrays. Each entry has `caller` (`C209`),
 `bearer`, `project`, `runtime`, `instance_id`, `database`, `storage_id`, `target`,
-`operation`, `authority_ref`, and a pinned absolute `path`. Open grants also
-have `mode` (`RO` or `RW`). Callers send scope fields and an authority reference,
+`operation`, `authority_ref`, `original_component` (canonical component ID),
+and a pinned absolute `path`. Open grants also have `mode` (`RO` or `RW`).
+C209 remains the authenticated transport peer. C202 matches the original
+component in the request to the Runtime-issued grant and echoes it on open.
+Callers send scope fields and an authority reference,
 not a filesystem path. An optional `execute_query` array uses the same scope
 fields and `mode`, omits `path`, and sets `open_authority_ref` to the matching
-open grant. For a Runtime-owned internal atomic batch, the owner may set
-`internal_batch: true` on its execution grant. Ordinary requests cannot set it.
+open grant, including the same original component. For a Runtime-owned internal
+atomic batch, an allowed original component and operation must match as a pair;
+only that execution grant may set `internal_batch: true`. Ordinary requests
+cannot set it. A trusted Runtime must still issue the grant for the real caller.
 
 RW is trusted local DuckDB admin: it can attach other local databases and use
 resources accessible to the server process. RO runs one statement in a native

@@ -1,4 +1,4 @@
-import DbServer
+import DbAdapter
 
 /-! Deterministic settlement inputs for a controlled, benign transaction rollback fixture.
     These are transport observations, not authorization to execute SQL or retry a write. -/
@@ -106,11 +106,32 @@ private def validCases : Bool :=
 
 #guard validCases
 
+-- Authorization probes start the server with a single candidate owner grant;
+-- they do not dispatch SQL. Positive and negative verdicts come from the
+-- same component-access and named-batch rules as admission.
+private def callerCase (owner : Component) (access : Access) (operation : String) (batch : Bool) : Json :=
+  let mode := if access == .dbProvision then "PROVISION" else if access == .dbRead then "RO" else "RW"
+  Json.mkObj [("original_component", .str (componentId owner)), ("mode", .str mode),
+    ("operation", .str operation), ("internal_batch", toJson batch),
+    ("expected", toJson (permitsCaller owner access && (!batch ||
+      (access == .dbWrite && namedInternalBatch owner operation))))]
+
+private def callerCases : List Json := [
+  callerCase .engineRuntime .dbProvision "provision_database" false,
+  callerCase .anechoicLoader .dbProvision "provision_database" false,
+  callerCase .apiBackend .dbRead "read_sql" false,
+  callerCase .apiBackend .dbWrite "write_sql" false,
+  callerCase .anechoicLoader .dbWrite "load_anechoic" true,
+  callerCase .processors .dbWrite "load_anechoic" true,
+  callerCase .processors .dbWrite "prepare_schema" true,
+  callerCase .anechoicLoader .dbWrite "prepare_schema" true,
+  callerCase .anechoicLoader .dbRead "load_anechoic" true]
+
 private def document : Option Json := do
   if !validCases then none else
   let rows ← cases.mapM jsonCase
-  return Json.mkObj [("schema", .str "c202-c209-settlement-cases/v1"),
-    ("cases", toJson rows)]
+  return Json.mkObj [("schema", .str "c202-c209-settlement-cases/v2"),
+    ("cases", toJson rows), ("caller_grants", toJson callerCases)]
 
 end C202SettlementCases
 

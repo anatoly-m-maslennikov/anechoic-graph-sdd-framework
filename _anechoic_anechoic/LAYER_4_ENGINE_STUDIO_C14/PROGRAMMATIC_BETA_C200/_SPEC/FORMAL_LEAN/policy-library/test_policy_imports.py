@@ -1,11 +1,16 @@
 """Check that Policy Drafts enter the generated Spec validation library."""
+import os
 from pathlib import Path
+import shutil
 from tempfile import TemporaryDirectory
 import unittest
 
 import behavior_traits
 
 from verify import policy_sources, rule_libraries
+
+
+LEAN = os.environ.get("LEAN") or shutil.which("lean") or "lean"
 
 
 class PolicyImports(unittest.TestCase):
@@ -27,7 +32,7 @@ class PolicyImports(unittest.TestCase):
         self.policy("a-consumer", "```lean\nimport Policies.z_provider\n#guard available\n```")
         self.policy("z-provider", "```lean\ndef available := true\n```")
         self.policy("prose-only", "A Policy with no Lean block.")
-        libraries = rule_libraries({}, policy_sources(self.drafts))
+        libraries = rule_libraries(LEAN, {}, policy_sources(self.drafts))
         self.assertEqual(libraries["Policies"], "import Policies.a_consumer\nimport Policies.z_provider\n")
         self.assertLess(list(libraries).index("Policies/z_provider"), list(libraries).index("Policies/a_consumer"))
         self.assertNotIn("Policies/prose_only", libraries)
@@ -43,12 +48,27 @@ class PolicyImports(unittest.TestCase):
 
     def test_rejects_missing_or_cyclic_rule_imports(self):
         with self.assertRaisesRegex(ValueError, "unknown rule import Policies/missing"):
-            rule_libraries({}, {"Policies/test": "import Policies.missing\n"})
+            rule_libraries(LEAN, {}, {"Policies/test": "import Policies.missing\n"})
         with self.assertRaisesRegex(ValueError, "Rule import cycle"):
             rule_libraries(
-                {"BehaviorTraits/test": "import Policies.test\n"},
+                LEAN, {"BehaviorTraits/test": "import Policies.test\n"},
                 {"Policies/test": "import BehaviorTraits.test\n"},
             )
+
+    def test_rules_cannot_import_an_authored_spec_even_after_a_valid_import(self):
+        for module in ("EndpointAccess", "EndpointContracts", "LocalSolution", "Other.ProjectSpec"):
+            with self.subTest(module=module), self.assertRaisesRegex(ValueError, f"forbidden rule import {module}"):
+                rule_libraries(LEAN, {"BehaviorTraits/test": f"import Lean\nimport /- comment -/ {module}\n"}, {})
+        with self.assertRaisesRegex(ValueError, "Policies/test: forbidden rule import EndpointContracts"):
+            rule_libraries(LEAN, {}, {"Policies/test": "module\npublic import EndpointContracts\n"})
+
+    def test_ignores_commented_import_and_sorts_cross_rule_dependency(self):
+        rules = rule_libraries(LEAN, {"BehaviorTraits/consumer": """
+/- import EndpointContracts -/
+import FormalSpecBackend
+import Policies.provider
+"""}, {"Policies/provider": "import Lean\n"})
+        self.assertLess(list(rules).index("Policies/provider"), list(rules).index("BehaviorTraits/consumer"))
 
     def test_rejects_multiple_layouts_and_lean_in_details(self):
         self.policy("mixed", "A prose detail.\n\n## Formal Claim\n\n```lean\n#guard true\n```", heading="Details")

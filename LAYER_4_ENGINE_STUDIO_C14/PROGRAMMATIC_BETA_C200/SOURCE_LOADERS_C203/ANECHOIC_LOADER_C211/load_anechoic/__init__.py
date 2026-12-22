@@ -8,7 +8,7 @@ from LAYER_4_ENGINE_STUDIO_C14.FEATURE_PROGRAMMATIC.DATABASE_ADAPTER._c209 impor
 from ._staging import FAIL_ATTEMPT, START_ATTEMPT, stage_transaction
 from ._types import (
     Capture, CapturedChange, Change, CommitReceipt, IngestionIssue, LoadError,
-    LoadRequest, Removed, Scope, StagedAtom, StagingCommit, WatcherAdmission,
+    LoadRequest, PipelineReply, Removed, Scope, StagedAtom, StagingCommit, WatcherAdmission,
 )
 
 
@@ -60,11 +60,12 @@ def _writer_admitted(writer, statement_grant, batch_grant, scope):
     if type(statement_grant) is not AdmissionContext or type(batch_grant) is not BatchAdmissionContext:
         return False
     return (writer.mode == "RW" and Scope(writer.project, writer.runtime, writer.instance_id) == scope
+            and writer.original_component == "C211"
             and statement_grant.operation == batch_grant.operation == "load_anechoic"
             and statement_grant.authority_ref != batch_grant.authority_ref
             and all(getattr(writer, key) == getattr(grant, key)
                     for grant in (statement_grant, batch_grant)
-                    for key in ("project", "runtime", "instance_id", "database", "storage_id"))
+                    for key in ("project", "runtime", "instance_id", "database", "storage_id", "original_component"))
             and statement_grant.target == batch_grant.target)
 
 
@@ -76,7 +77,10 @@ def _commit(transaction_id, operation):
     except DatabaseNotDispatched as err:
         raise LoadError("server_unavailable", cause=err) from err
     except DatabaseCallError as err:
-        raise LoadError(err.code, cause=err) from err
+        # A required internal DB operation being refused is not a mistake in
+        # the caller's load request. Match Lean's required_step_error lifting.
+        code = "required_request_refused" if err.code == "invalid_input" else err.code
+        raise LoadError(code, cause=err) from err
     except ValueError as err:
         raise LoadError("wrong_database_request", cause=err) from err
     # The C209 endpoint validated invocation, receipt and every result slot.
@@ -84,8 +88,8 @@ def _commit(transaction_id, operation):
     return CommitReceipt(outcome["connection_id"], transaction_id, outcome["commit_id"])
 
 
-def load_anechoic(adapter, writer, watcher, request, capture=None, *, statement_grant, batch_grant):
-    """Load one admitted watcher batch; return its exact committed generation."""
+def _load_anechoic(adapter, writer, watcher, request, capture=None, *, statement_grant, batch_grant):
+    """Exception-based internal implementation of one admitted watcher batch."""
     if (not _admitted(watcher.scope, watcher, request)
             or not _writer_admitted(writer, statement_grant, batch_grant, request.scope)):
         raise LoadError("invalid_input")
@@ -115,8 +119,8 @@ def load_anechoic(adapter, writer, watcher, request, capture=None, *, statement_
             statements = stage_transaction(request, captured.changes)
         except (ValueError, TypeError) as err:
             raise LoadError("invalid_capture", cause=err) from err
-        staged = _commit(transaction, lambda: adapter.internal_batch(
-            writer, transaction, transaction, statements, batch_context=batch_grant,
+        staged = _commit(transaction, lambda: adapter.write_sql(
+            writer, transaction, transaction, statements=statements, batch_context=batch_grant,
         ))
     except LoadError as err:
         confirmed = (started,)
@@ -131,3 +135,23 @@ def load_anechoic(adapter, writer, watcher, request, capture=None, *, statement_
     issue_paths = tuple(dict.fromkeys(item.carrier.filepath for item in captured.changes
                                       if isinstance(item.carrier, IngestionIssue)))
     return StagingCommit(request, staged, issue_paths, (started, staged))
+
+
+def load_anechoic(adapter, writer, watcher, request, capture=None, *, statement_grant, batch_grant,
+                  trace="") -> PipelineReply:
+    """Return the EP23 pipeline observation, including typed failures and confirmed effects.
+
+    Only domain LoadError is converted; unexpected Python defects must remain visible.
+    """
+    try:
+        committed = _load_anechoic(adapter, writer, watcher, request, capture,
+                                   statement_grant=statement_grant, batch_grant=batch_grant)
+    except LoadError as error:
+        # Propagate the call trace to each internal fault, without erasing a
+        # separately supplied trace or the primary/additional error order.
+        if error.code != "invalid_input":
+            error.trace = error.trace if error.trace is not None else trace
+        for additional in error.additional_errors:
+            additional.trace = additional.trace if additional.trace is not None else trace
+        return PipelineReply(error=error, confirmed_effects=error.confirmed_effects)
+    return PipelineReply(result=committed, confirmed_effects=committed.confirmed_effects)

@@ -29,7 +29,7 @@ from LAYER_4_ENGINE_STUDIO_C14.FEATURE_PROGRAMMATIC.DATABASE_ADAPTER._c209 impor
     AdmissionContext, BatchAdmissionContext, C209Adapter, DatabaseCallError,
 )
 from LAYER_4_ENGINE_STUDIO_C14.PROGRAMMATIC_BETA_C200.SOURCE_LOADERS_C203.ANECHOIC_LOADER_C211.load_anechoic import (
-    Capture, CapturedChange, Change, LoadError, LoadRequest,
+    Capture, CapturedChange, Change, LoadRequest, PipelineReply,
     Removed, Scope, StagedAtom, WatcherAdmission, load_anechoic,
 )
 
@@ -113,29 +113,35 @@ def _ddl(name):
     return sql[7:-4]
 
 
+def _success(reply):
+    assert isinstance(reply, PipelineReply) and reply.error is None, reply
+    assert reply.result is not None and reply.confirmed_effects == reply.result.confirmed_effects
+    return reply.result
+
+
 def _fail(code, call):
-    try:
-        call()
-    except LoadError as exc:
-        assert exc.code == code, (code, exc.code)
-        return exc
-    raise AssertionError(f"Expected {code}")
+    reply = call()
+    assert isinstance(reply, PipelineReply) and reply.result is None, reply
+    assert reply.error is not None and reply.error.code == code, (code, reply)
+    assert reply.confirmed_effects == reply.error.confirmed_effects
+    return reply.error
 
 
-def check(binary):
+def check(binary, *, model_cases=None):
     with tempfile.TemporaryDirectory(prefix="c211-process-", dir="/tmp") as directory:
         root = Path(directory).resolve()
         sock, database, grants_file = root / "server.sock", root / "project.duckdb", root / "grants.json"
         instance, server_instance, token = str(uuid.uuid4()), str(uuid.uuid4()), secrets.token_urlsafe(32)
         scope = Scope("c211-test", "native-test", instance)
         watcher = WatcherAdmission(scope, "watcher", ("/sources",))
-        def context(operation, authority):
+        def context(operation, authority, component="C211"):
             return AdmissionContext(*vars(scope).values(), "project", "storage", "project-db",
-                                    operation, authority)
-        create = context("provision_database", "create")
+                                    operation, authority, original_component=component)
+        create = context("provision_database", "create", "C201")
         open_rw = context("open_write", "open-rw")
         open_ro = context("open_read", "open-ro")
-        schema = context("prepare_schema", "schema")
+        schema_open = context("open_write", "schema-open", "C204")
+        schema = context("prepare_schema", "schema", "C204")
         read = context("read_sql", "read")
         statement = context("load_anechoic", "load-single")
         batch = BatchAdmissionContext(**vars(context("load_anechoic", "load-batch")))
@@ -147,14 +153,16 @@ def check(binary):
             if path:
                 row["path"] = str(database)
             if not path and mode:
-                row["open_authority_ref"] = open_ro.authority_ref if mode == "RO" else open_rw.authority_ref
+                opening = schema_open if ctx is schema else open_ro if mode == "RO" else open_rw
+                row["open_authority_ref"] = opening.authority_ref
             if internal:
                 row["internal_batch"] = True
             return row
 
         config = {"server_instance": server_instance,
                   "create_database": [grant(create, path=True)],
-                  "open_database": [grant(open_rw, "RW", path=True), grant(open_ro, "RO", path=True)],
+                  "open_database": [grant(open_rw, "RW", path=True), grant(open_ro, "RO", path=True),
+                                    grant(schema_open, "RW", path=True)],
                   "execute_query": [grant(schema, "RW"), grant(read, "RO"),
                                     grant(statement, "RW"), grant(batch, "RW", internal=True)]}
         fd = os.open(grants_file, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
@@ -179,11 +187,13 @@ def check(binary):
                 read_adapter = adapter(open_ro)
                 writer = write_adapter.open_write("writer")
                 reader = read_adapter.open_read("reader")
-                write_adapter.write_sql(writer, "ddl-schema", "ddl-schema-tx",
+                installer = adapter(schema_open)
+                installer_writer = installer.open_write("installer-writer")
+                installer.write_sql(installer_writer, "ddl-schema", "ddl-schema-tx",
                                         "CREATE SCHEMA IF NOT EXISTS anechoic_loader", context=schema)
                 for number, name in enumerate(("AN-S-5855", "AN-S-5853", "AN-S-5865")):
                     try:
-                        write_adapter.write_sql(writer, f"table-{number}", f"table-tx-{number}",
+                        installer.write_sql(installer_writer, f"table-{number}", f"table-tx-{number}",
                                                 _ddl(name), context=schema)
                     except DatabaseCallError as exc:
                         raise AssertionError(f"active {name} DDL rejected by C202: {exc.reply}") from exc
@@ -229,7 +239,7 @@ def check(binary):
                     "/sources/a.md": "---\nid: A\noptional: null\n---\n## Summary\nold\n",
                     "/sources/b.md": "---\nid: B\n---\n## Summary\nkeep\n",
                 }, roots=("/sources",))
-                result = load(first, first_carriers)
+                result = _success(load(first, first_carriers))
                 assert result.request == first and len(result.confirmed_effects) == 2
                 assert result.database_commit.transaction_id == "a1/stage"
                 assert result.format_issues == ()
@@ -257,7 +267,7 @@ def check(binary):
                     "/sources/bad.md": "---\nbroken: [\n---\n## Summary\ninvalid\n",
                     "/sources/model.md": "---\nnot: a model\noptional: null\n---\n## Summary\nparseable but invalid model\n",
                 })
-                result = load(second, second_carriers)
+                result = _success(load(second, second_carriers))
                 assert result.format_issues == ("/sources/bad.md",)
                 assert rows("SELECT filepath, valid_from, valid_until FROM anechoic_loader.stg_atoms "
                             "ORDER BY filepath, valid_from") == [
@@ -273,7 +283,7 @@ def check(binary):
                                        "WHERE filepath = '/sources/model.md'")[0][0]) == {
                     "Summary": "parseable but invalid model"}
                 third = request("a3", "g3", "g2", [Change("removed", "/sources/moved.md")])
-                load(third, [Removed("/sources/moved.md")])
+                _success(load(third, [Removed("/sources/moved.md")]))
                 assert rows("SELECT filepath FROM anechoic_loader.stg_atoms WHERE valid_until IS NULL "
                             "ORDER BY filepath") == [["/sources/a.md"], ["/sources/model.md"]]
                 assert rows("SELECT valid_until FROM anechoic_loader.stg_atoms WHERE filepath = '/sources/moved.md'") == [[3]]
@@ -356,6 +366,8 @@ def check(binary):
                     ["autoinstall_known_extensions", "false"], ["autoload_known_extensions", "false"],
                 ]
                 check_live_sources(root, scope, rows, write_adapter, writer, statement, batch)
+                if model_cases is not None:
+                    check_model_sources(model_cases, root, scope, rows, write_adapter, writer, statement, batch)
             finally:
                 if process.poll() is None:
                     process.terminate()
@@ -402,7 +414,7 @@ def check_live_sources(root, scope, rows, adapter, writer, statement, batch):
         assert len(error.confirmed_effects) == 2
         paths = FileCapture(admission).initial_paths()
         assert paths == (str(source),)
-        first = load("watched-initial", "g5", None, tuple(Change("created", path) for path in paths))
+        first = _success(load("watched-initial", "g5", None, tuple(Change("created", path) for path in paths)))
         assert first.database_commit.transaction_id == "watched-initial/stage"
         (implementations / "ignored.md").write_text("Not an ANECHOIC source\n")
         # Change only the isolated copy. Indentation and trailing spaces are
@@ -411,11 +423,11 @@ def check_live_sources(root, scope, rows, adapter, writer, statement, batch):
         source.write_bytes(authored.rstrip(b"\n") + f"\n\n## Fixture Evidence\n\n{evidence}\n".encode())
         updated, _ = await_changes(lambda events: Change("changed", str(source)) in events)
         assert all(str(implementations) not in path for event in updated for path in event.paths)
-        second = load("watched-edit", "g6", first.request.generation, updated)
+        second = _success(load("watched-edit", "g6", first.request.generation, updated))
         dest = atoms / "moved.md"
         source.rename(dest)
         moved, _ = await_changes(lambda events: Change("renamed", str(source), str(dest)) in events)
-        third = load("watched-move", "g7", second.request.generation, moved)
+        third = _success(load("watched-move", "g7", second.request.generation, moved))
         assert third.database_commit.transaction_id == "watched-move/stage"
         history = rows("SELECT filename, header, content, valid_from, valid_until "
                        "FROM anechoic_loader.stg_atoms WHERE valid_from >= 5 ORDER BY valid_from")
@@ -438,11 +450,47 @@ def check_live_sources(root, scope, rows, adapter, writer, statement, batch):
         watch.close()
 
 
+def check_model_sources(path, root, scope, rows, adapter, writer, statement, batch):
+    document = json.loads(path.read_text(encoding="utf-8"))
+    assert document["schema"] == "c211-load-cases/v1"
+    vectors = [case for case in document["cases"] if "c213_model_accepts" in case]
+    assert {case["name"]: case["c213_model_accepts"] for case in vectors} == {
+        "model_valid_decision": True, "model_revision_zero": False, "model_missing_id": False,
+    }
+    atoms = root / "model-boundary-atoms"
+    atoms.mkdir()
+    expected = {}
+    for case in vectors:
+        # A JSON object is valid YAML front matter. Build real Markdown from
+        # the oracle's authored representation, not a hand-copied case.
+        source = atoms / (case["name"] + ".md")
+        carrier = case["capture"]["changes"][0]["carrier"]
+        assert carrier["kind"] == "parsed"
+        header, content = carrier["header"], carrier["content"]
+        sections = "\n\n".join(f"## {name}\n\n{body}" for name, body in content.items())
+        source.write_text(f"---\n{json.dumps(header)}\n---\n\n{sections}\n", encoding="utf-8")
+        expected[str(source)] = (header, content)
+    watcher = WatcherAdmission(scope, "model-boundary-watcher", (str(atoms),))
+    discovered = FileCapture(watcher).initial_paths()
+    assert set(discovered) == set(expected)
+    request = LoadRequest("model-boundary", scope, watcher.watcher_id, "model-boundary", None,
+                          "foreground", watcher.roots, tuple(Change("created", path) for path in discovered))
+    committed = _success(load_anechoic(adapter, writer, watcher, request, statement_grant=statement, batch_grant=batch))
+    assert not committed.format_issues and committed.database_commit.transaction_id == "model-boundary/stage"
+    observed = rows("SELECT filepath, header, content FROM anechoic_loader.stg_atoms WHERE valid_until IS NULL")
+    assert len(observed) == len(expected)
+    assert {path: (json.loads(header), json.loads(content)) for path, header, content in observed} == expected
+    assert rows("SELECT count(*) FROM anechoic_loader.stg_ops_ingestion_issues_atoms "
+                "WHERE attempt_id = 'model-boundary'") == [[0]]
+    print(f"PASS {len(vectors)} generated C213 Model inputs through native C211 staging")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("binary", type=Path)
+    parser.add_argument("--model-cases", type=Path, help="fresh JSON from C211LoadCases.lean")
     args = parser.parse_args()
     if (ROOT / ".git").exists():
         parser.error("Run the canary from an isolated Git archive copy")
-    check(args.binary.resolve(strict=True))
+    check(args.binary.resolve(strict=True), model_cases=args.model_cases)
     print("C211 real-process functional checks passed")

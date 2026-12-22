@@ -1,0 +1,123 @@
+"""Disposable C202 server and genuinely issued C211 C209 grants for Runtime tests."""
+
+from contextlib import contextmanager
+from dataclasses import dataclass
+import json
+import os
+from pathlib import Path
+import secrets
+import subprocess
+from tempfile import TemporaryDirectory
+from threading import Thread
+import time
+from types import SimpleNamespace
+from uuid import uuid4
+
+from LAYER_4_ENGINE_STUDIO_C14.FEATURE_PROGRAMMATIC.DATABASE_ADAPTER._c209 import (
+    AdmissionContext, BatchAdmissionContext, C209Adapter,
+)
+from ...SOURCE_LOADERS_C203.ANECHOIC_LOADER_C211.load_anechoic._types import Scope
+from ...SOURCE_LOADERS_C203.ANECHOIC_LOADER_C211.tests.c211_process import DropRelay, _ddl
+
+
+@dataclass(frozen=True)
+class Grants:
+    create: AdmissionContext
+    writer: AdmissionContext
+    reader: AdmissionContext
+    installer: AdmissionContext
+    schema: AdmissionContext
+    read: AdmissionContext
+    statement: AdmissionContext
+    batch: BatchAdmissionContext
+
+
+def contexts(scope):
+    def make(operation, authority, component="C211"):
+        return AdmissionContext(scope.project, scope.runtime, scope.instance_id, "project", "storage", "project-db",
+                                operation, authority, original_component=component)
+
+    return Grants(make("provision_database", "create", "C201"), make("open_write", "writer"),
+                  make("open_read", "reader"), make("open_write", "installer", "C204"),
+                  make("prepare_schema", "schema", "C204"), make("read_sql", "read"),
+                  make("load_anechoic", "statement"),
+                  BatchAdmissionContext(**vars(make("load_anechoic", "batch"))))
+
+
+def write_grants(path, grants, database, server_instance, bearer):
+    def grant(ctx, mode=None, *, opening=None):
+        row = {**vars(ctx), "caller": "C209", "bearer": bearer}
+        if mode:
+            row["mode"] = mode
+        if opening:
+            row["open_authority_ref"] = opening.authority_ref
+        else:
+            row["path"] = str(database)
+        if ctx is grants.batch:
+            row["internal_batch"] = True
+        return row
+
+    config = {"server_instance": server_instance, "create_database": [grant(grants.create)],
+              "open_database": [grant(grants.writer, "RW"), grant(grants.reader, "RO"), grant(grants.installer, "RW")],
+              "execute_query": [grant(grants.schema, "RW", opening=grants.installer),
+                                grant(grants.read, "RO", opening=grants.reader),
+                                grant(grants.statement, "RW", opening=grants.writer),
+                                grant(grants.batch, "RW", opening=grants.writer)]}
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as stream:
+        json.dump(config, stream)
+
+
+def prepare_catalog(adapter, grants):
+    adapter(grants.create).provision_database("create")
+    installer = adapter(grants.installer)
+    handle = installer.open_write("installer-open")
+    for number, sql in enumerate(("CREATE SCHEMA anechoic_loader", *map(_ddl, ("AN-S-5855", "AN-S-5853", "AN-S-5865")))):
+        installer.write_sql(handle, f"schema-{number}", f"schema-{number}-tx", sql, context=grants.schema)
+
+
+@contextmanager
+def drop_relay(path, upstream, invocation):
+    relay = DropRelay(path, upstream, invocation)
+    thread = Thread(target=relay.serve_forever, kwargs={"poll_interval": 0.02}, daemon=True)
+    thread.start()
+    try:
+        yield relay
+    finally:
+        relay.shutdown()
+        relay.server_close()
+        thread.join(timeout=8)
+
+
+@contextmanager
+def native_project(binary):
+    with TemporaryDirectory(prefix="c201-", dir="/tmp") as name:
+        root = Path(name).resolve()
+        sock, grant_path = root / "serve.sock", root / "grants.json"
+        scope = Scope("runtime-test", "staging-test", str(uuid4()))
+        grants, server_instance, bearer = contexts(scope), str(uuid4()), secrets.token_urlsafe(32)
+        write_grants(grant_path, grants, root / "project.duckdb", server_instance, bearer)
+
+        def adapter(context, endpoint=sock):
+            credential = SimpleNamespace(socket_path=endpoint, instance_id=scope.instance_id, component="C209",
+                                         token=bearer, operations=("create_database", "open_database",
+                                                                    "execute_query", "execute_query_batch"))
+            return C209Adapter(endpoint, context, credential=credential, server_instance=server_instance)
+
+        env = {**os.environ, "ANECHOIC_C202_RUNTIME_TOKEN": secrets.token_urlsafe(32)}
+        with subprocess.Popen([binary, "--c202", sock, grant_path], cwd=root, env=env) as process:
+            try:
+                deadline = time.monotonic() + 8
+                while not sock.exists():
+                    if process.poll() is not None or time.monotonic() > deadline:
+                        raise RuntimeError(f"Native server did not start: {process.poll()}")
+                    time.sleep(0.03)
+                prepare_catalog(adapter, grants)
+                yield root, scope, sock, grants, adapter
+            finally:
+                process.terminate()
+                try:
+                    process.wait(timeout=8)
+                except subprocess.TimeoutExpired:
+                    process.kill()
+                    process.wait(timeout=8)

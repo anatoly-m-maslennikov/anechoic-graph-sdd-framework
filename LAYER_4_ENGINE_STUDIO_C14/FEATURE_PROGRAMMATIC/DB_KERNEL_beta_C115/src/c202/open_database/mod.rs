@@ -24,7 +24,7 @@ pub(super) fn open_database(state: &mut State, caller: Option<&str>, bearer: Opt
                 let connection_id = &issued.connection_id;
                 (200, "OK", json!({"invocation_id":id,"database":call.database,"storage_id":call.storage_id,
                     "project":call.project,"runtime":call.runtime,"instance_id":call.instance_id,
-                    "connection_id":connection_id,"mode":call.mode}))
+                    "original_component":call.original_component,"connection_id":connection_id,"mode":call.mode}))
             }
             Err(error) if error.downcast_ref::<std::io::Error>().is_some_and(|e| e.kind() == std::io::ErrorKind::NotFound) =>
                 failure(404, "Not Found", "database_missing", "Database missing", Some(id)),

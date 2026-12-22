@@ -60,5 +60,14 @@ failure scenarios here, outside the Stage 1 acceptance trace.
 - C206 and C207. Loss after Tool dispatch and preservation of an unknown
   outcome across the forwarding boundary.
 
+### DB and Loader review issues
+
+- **Original caller at C209/C202.** The first implementation authenticated C209 and compared operation names, but did not bind the original component. Require matching origin on the Runtime grants and the wire, named batch-owner authorization, and negative controls for a foreign owner and owner/operation mismatch. Product Runtime grant issuance and ownership still require a joined trace.
+- **C211 typed observation.** The bound Python function previously raised domain failures. Exercise both reply branches and prove that neither a raw expected exception nor an unwrapped success satisfies the validator. Keep primary/additional error and receipt semantics on uncertain marker writes.
+- **Loader call inventory.** The formal required-call list omitted C201 → C203 start/stop and C203 → C211 load. Check both inventory and admission, and reject a removed edge. General completeness of authored calls versus the required-call inventory remains open.
+- **C209 batch call boundary.** Validate that C211 calls the bound `write_sql` endpoint for both branches and that the batch branch requires its separately issued context. Reject a bypass of the bound entry.
+- **SQL and Model evidence.** Keep native one-statement parsing and bounded staging SQL comparison distinct from Lean's string-based abstraction or a general object-footprint proof. Drive Model-accepted and Model-refused carriers through native C211; only format failures go in the ingestion issue table.
+- **Translation coverage.** Preserve the universal Rust arity-helper evidence and bounded Python receipt cases. The remaining C209/C211 call path, C202 admission/settlement and native effects are not covered by whole-program code-to-Lean equivalence. Preserve unsupported clauses and tool failures in the evidence report.
+
 These proofs preserve the existing outcome rules. A later invocation
 requires an independent trigger or request.

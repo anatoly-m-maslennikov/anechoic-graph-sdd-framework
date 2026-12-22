@@ -19,6 +19,7 @@ struct Config {
 #[serde(deny_unknown_fields)]
 pub(super) struct Binding {
     caller: String,
+    original_component: String,
     bearer: String,
     project: String,
     runtime: String,
@@ -36,6 +37,7 @@ pub(super) struct Binding {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct Call {
+    pub(super) original_component: String,
     pub(super) project: String,
     pub(super) runtime: String,
     pub(super) instance_id: String,
@@ -53,6 +55,7 @@ pub(super) struct Call {
 #[serde(deny_unknown_fields)]
 struct ExecutionBinding {
     caller: String,
+    original_component: String,
     bearer: String,
     project: String,
     runtime: String,
@@ -86,6 +89,7 @@ pub(super) enum Execution {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct ExecuteCall {
+    original_component: String,
     project: String,
     runtime: String,
     instance_id: String,
@@ -106,13 +110,25 @@ pub(super) fn failure(status: u16, reason: &'static str, code: &str, message: &s
     (status, reason, body)
 }
 
-// The owner assigns the operation to an issued C209 grant, not to the request.
-// Keep this operational inventory in step with DbAdapter.lean.
-fn stage_one_batch_operation(operation: &str) -> bool {
-    matches!(operation,
-        "start_project" | "dispatch_processor" | "load_anechoic" | "prepare_schema"
-        | "materialize_current_hashes" | "cleanup_staging" | "apply_retention"
-        | "publish_atoms_and_relations" | "build_model" | "compileStructure" | "publishToBeGraph")
+// C209 is the authenticated transport peer. The Runtime grants carry the
+// original component; an individual request cannot change that binding.
+fn admitted_component(component: &str, mode: Option<&str>) -> bool {
+    let writes = matches!(component,
+        "C201" | "C204" | "C211" | "C212" | "C213" | "C214" | "C215" | "C216" | "C217" | "C221");
+    match mode {
+        None => component == "C201", // provision
+        Some("RO") => writes || matches!(component, "C206" | "C218"),
+        Some("RW") => writes,
+        _ => false,
+    }
+}
+
+fn stage_one_batch_operation(component: &str, operation: &str) -> bool {
+    matches!((component, operation),
+        ("C201", "start_project" | "dispatch_processor") | ("C211", "load_anechoic") |
+        ("C204", "prepare_schema" | "materialize_current_hashes" | "cleanup_staging" | "apply_retention") |
+        ("C217", "publish_atoms_and_relations") | ("C213", "build_model") |
+        ("C214", "compileStructure") | ("C215", "publishToBeGraph"))
 }
 
 pub(super) struct IssuedHandle {
@@ -154,6 +170,7 @@ impl State {
                     || [binding.project.as_str(), &binding.runtime, &binding.instance_id,
                         &binding.database, &binding.storage_id, &binding.target, &binding.operation,
                         &binding.authority_ref].iter().any(|v| v.is_empty())
+                    || !admitted_component(&binding.original_component, binding.mode.as_deref())
                     || !binding.path.is_absolute() || binding.path.file_name().is_none()
                     || (route == "create_database" && binding.mode.is_some())
                     || (route == "open_database" && !matches!(binding.mode.as_deref(), Some("RO" | "RW")))
@@ -171,11 +188,12 @@ impl State {
                 || [binding.project.as_str(), &binding.runtime, &binding.instance_id,
                     &binding.database, &binding.storage_id, &binding.target, &binding.operation,
                     &binding.authority_ref, &binding.open_authority_ref].iter().any(|v| v.is_empty())
-                || !matches!(binding.mode.as_str(), "RO" | "RW")
-                || (binding.internal_batch && (binding.mode != "RW" || !stage_one_batch_operation(&binding.operation)))
+                || !admitted_component(&binding.original_component, Some(binding.mode.as_str()))
+                || (binding.internal_batch && (binding.mode != "RW"
+                    || !stage_one_batch_operation(&binding.original_component, &binding.operation)))
                 || !execute_refs.insert(binding.authority_ref.as_str())
                 || !opening.is_some_and(|open| open.caller == binding.caller
-                    && open.project == binding.project && open.runtime == binding.runtime
+                    && open.original_component == binding.original_component && open.project == binding.project && open.runtime == binding.runtime
                     && open.instance_id == binding.instance_id && open.database == binding.database
                     && open.storage_id == binding.storage_id && open.target == binding.target
                     && open.mode.as_deref() == Some(binding.mode.as_str()))
@@ -201,13 +219,14 @@ impl State {
         let id = call.invocation_id.as_str();
         if id.trim().is_empty() || id.len() > 256 || [call.project.as_str(), &call.runtime, &call.instance_id,
             &call.database, &call.storage_id, &call.target, &call.operation,
-            &call.authority_ref, &call.connection_id].iter().any(|v| v.is_empty()) {
+            &call.authority_ref, &call.connection_id, &call.original_component].iter().any(|v| v.is_empty()) {
             return Err(failure(400, "Bad Request", "invalid_input", "Invalid execution call", Some(id)));
         }
         let Some(binding) = self.config.execute_query.iter().find(|b| b.authority_ref == call.authority_ref
             && b.project == call.project && b.runtime == call.runtime && b.instance_id == call.instance_id
             && b.database == call.database && b.storage_id == call.storage_id && b.target == call.target
-            && b.operation == call.operation && caller == Some(b.caller.as_str())
+            && b.operation == call.operation && b.original_component == call.original_component
+            && caller == Some(b.caller.as_str())
             && bearer.is_some_and(|token| crate::admission::equal(token.as_bytes(), b.bearer.as_bytes()))) else {
             return Err(failure(403, "Forbidden", "database_grant_denied", "Database grant denied", Some(id)));
         };
@@ -235,7 +254,8 @@ impl State {
         };
         let id = call.invocation_id.as_str();
         if id.is_empty() || [call.project.as_str(), &call.runtime, &call.instance_id, &call.database,
-            &call.storage_id, &call.target, &call.operation, &call.authority_ref].iter().any(|v| v.is_empty())
+            &call.storage_id, &call.target, &call.operation, &call.authority_ref, &call.original_component]
+                .iter().any(|v| v.is_empty())
             || (route == "create_database" && call.mode.is_some())
             || (route == "open_database" && !matches!(call.mode.as_deref(), Some("RO" | "RW")))
         {
@@ -245,7 +265,8 @@ impl State {
         let Some(binding) = bindings.iter().find(|b| b.authority_ref == call.authority_ref
             && b.project == call.project && b.runtime == call.runtime && b.instance_id == call.instance_id
             && b.database == call.database && b.storage_id == call.storage_id && b.target == call.target
-            && b.operation == call.operation && b.mode == call.mode && caller == Some(b.caller.as_str())
+            && b.operation == call.operation && b.mode == call.mode && b.original_component == call.original_component
+            && caller == Some(b.caller.as_str())
             && bearer.is_some_and(|token| crate::admission::equal(token.as_bytes(), b.bearer.as_bytes()))) else {
             return Err(failure(403, "Forbidden", "database_grant_denied", "Database grant denied", Some(id)));
         };

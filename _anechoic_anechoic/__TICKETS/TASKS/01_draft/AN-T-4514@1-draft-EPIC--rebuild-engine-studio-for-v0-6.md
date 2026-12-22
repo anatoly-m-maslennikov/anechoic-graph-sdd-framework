@@ -63,6 +63,51 @@ Align the Stage 1 formal inventory and C201 Solution before implementation.
 Exclude `reload_project_manifest` and the automatic child restart branch
 from the Stage 1 route and Solution checks.
 
+### Current work package: live Runtime, Loader, and DB
+
+- [x] Record this work package and its acceptance boundary before changing the Spec.
+- [x] Specify Runtime-owned DB startup, foreground staging, incremental loading, and shutdown.
+- [x] Review the Spec against the existing C201, C203, C211, C209, and C202 contracts before implementation. Resolved the repeat-start finding: the private owner launches once, while public same-scope C201 Start retains its status reply.
+- [x] Implement the reviewed slice without changing unrelated Stage 1 paths. C201 owns the private C202 child, explicit fresh/reopen DB admission, C211 staging, and watcher-before-child stop.
+- [x] Run the full verification suite for this slice. Joined Runtime, strict native DB, and C211 native checks passed (`/tmp/c201-runtime-full.IkL0aG`). Post-implementation Stage 1 formal verification exited 0 (`/tmp/stage1-current-archive.BF4UvZ/stage1-post-review-final.iYtnRE/`). These runs do not establish live Canon, C217, Backend, or MCP behavior.
+
+Run C201, C203, C211, C209, and native C202 against one disposable Project.
+Fixtures may supply Project admission, issued grants, and the C211 catalog.
+Canon, C217, Backend, and MCP are excluded from the live scope; if a Runtime
+contract check needs one of their replies, use a labeled fixture. This work
+package does not replace the broader Stage 1 acceptance trace below.
+
+Require separate fresh-create and existing-only reopen cases; neither may
+fall back to the other. Observe staging, a watched edit and rename, retention,
+and stop settlement through the real boundary. Add startup refusal and child
+exit, mismatched scope, known database refusal, and lost settlement controls.
+Health or staging alone is not Project readiness. The full suite includes the
+focused joined Runtime process tests, strict copied-project DB and C211 native
+canaries, and the Stage 1 formal verifier using verified C213 artifacts.
+
+### Next work package: live Atom and Relation Projection (C217)
+
+- [x] Record the work package and acceptance boundary before changing the Spec.
+- [x] Review the existing C217 Contract, Solution, catalog, and Model interface. The current SQL fixture exercises transaction mechanics, not the live Model-to-SQL compiler.
+- [x] Confirm first-slice Model/Relation scope with the Operator: a named subset of the installed bootstrap Model; unsupported applicable rules block readiness, not silently skip validation. Initial publication makes Manifest inputs available for a later applicable Project Model build.
+- [x] Confirm bootstrap storage with the Operator: the Project DB is disposable and is not the durable source of the Canonical Model. Use the verified Canonical Model shipped with the image for bootstrap; exclude reopen readiness attestation and durable projection receipts from this slice.
+- [x] Record the reviewed handoff in manual Draft revisions `AN-S-5364@3` (C217) and `AN-S-5308@4` (C201). Active revisions are unchanged.
+- [ ] Pin the exact first-slice template and Relation support list. Reconcile the existing Lean shared-writer assumption with component-scoped C211/C217 DB handles, then review the revised predicates before implementation.
+- [ ] Implement Runtime dispatch to C217 for the exact retained C211 generation and the installed verified bootstrap Model.
+- [ ] Pass the joined native projection and readiness tests and rerun the Runtime/Loader/DB and formal regression suites.
+
+Run Runtime, C211 Loader, C217 Projection, C209 and native C202 live on one
+isolated Project with a fresh disposable DB. Fixtures may install the
+reviewed catalog and load the image's verified bootstrap Model into the
+DB, and supply scoped grants. Keep Canon builders, Backend and MCP out of
+this live slice. C217 owns Atom and Relation publication and its transaction;
+C211 continues to stage without applying the Model. Record readiness only
+for an exact matching, settled projection; preserve and report unknown
+settlement without retry. Verify both valid and invalid carriers, retained
+generation selection, published Atom/Relation rows and hash view, and
+known refusal or lost reply without false readiness. Model → Structure →
+Formal Spec builder integration follows this work package.
+
 ### Stage 1 acceptance trace
 
 1. Start one disposable local Project. Open or create its database and
@@ -533,6 +578,30 @@ Read back staging rows, issues, and attempt outcomes. Check the same committed s
 Selected implementation: the [Beta C211 port](../../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/SOURCE_LOADERS_C203/ANECHOIC_LOADER_C211/README.md) copies the bounded C30 carrier parser and uses C209 for its three declared tables. Its generated cases check the real endpoint against Lean, and its isolated native process check reads back retained staging, issues, attempts and uncertain settlement. The canary also drives create, edit, and move through the real C30 watcher and bounded reader. Keep the gate open for Beta C201/C203 startup ownership, the C210 endpoint binding, and the joined C217 publication trace.
 
 Check the C211 → C209/C202 composition separately in `C211DatabaseAlignmentChecks.lean`: use the staging transaction produced by the Loader, require the named batch authority for the same Project, Runtime, and database, and validate the full transaction result before projecting its receipt. Incomplete post-dispatch settlement must stay unknown rather than causing a failed-attempt write. This is spec-to-spec evidence, not evidence of a live Loader or SQL execution.
+
+### DB and C211 review issues and regression gates
+
+Record the review findings under [AN-T-4515](../../ISSUES/01_draft/AN-T-4515@1-draft-PROBLEM--stage-1-formal-spec-checks-miss-required-evidence.md). For each closed finding, keep the spec obligation, the live or formal validator, and a deliberately invalid control that the validator must reject. A rejected setup or an unavailable tool is not evidence of rejection.
+
+| Finding | Specification and verification requirement |
+| --- | --- |
+| Original DB caller lost at the transport | Bind the Runtime-issued original component to the open grant, connection, execution grant, and request. C209 remains the authenticated peer; the request cannot grant itself a different origin. Check allowed and refused owners from Lean, wrong-owner requests on the private socket, and owner/operation pairs for internal batches. |
+| EP23 returned exceptions instead of its typed reply | Return one pipeline observation, keeping primary and additional errors, trace, uncertainty, and confirmed receipts. Reject a raw domain exception or a missing reply wrapper. Do not convert unexpected code faults into successful endpoint replies. |
+| C203 wiring omitted a declared edge | Require C201 → C203 `start_loaders` and `stop_loaders`, and C203 → C211 `load_anechoic` to be both inventoried and admitted. Deleting the C203 → C211 edge must fail the verifier. This is not Runtime wiring. |
+| C211 used a separate batch method | Select the independently granted batch path of bound C209 `write_sql`, not an alternate endpoint. The C211 source check rejects a bypass. |
+| Model and source-format decisions could be conflated | Generate C213 accepted and refused Decision cases, stage each well-formed carrier through C211/C209/C202, and check readback and absence of a format issue. Reject Model filtering in C211. |
+| Claims could exceed their evidence | Retain source binding, Lean composition, translation, generated tests, and native observations as separate evidence. Native SQL parsing checks one statement per entry; the Lean `String` abstraction does not. Keep native effects, original-caller issuance by product Runtime, full authored-edge inventory completeness, and unsupported translation obligations open until proved or directly checked. |
+
+#### Engine and policy follow-up
+
+- **Model engine:** reuse the compiled Component identity and existing permission rules for caller grants. Do not put transport-grant fields into the Atom carrier Model. Check that Model-valid and Model-refused typed Decisions remain equally stageable when their carriers parse.
+- **Structure engine:** compare the selected required-call inventory with authoritative declared calls, not just a hand-written subset. Add omitted-edge and undeclared-edge controls, distinguish the original caller from an intermediary, and do not add implementation-only helpers as endpoint declarations. The C201/C203/C211 guard is a focused check, not general inventory completeness.
+- **Formal Spec and conformance engines:** record evidence kind, exact source/Spec pin, obligation and unsupported status separately. Reject stale bindings, omitted checked edges and claims of behavioral proof based only on AST identity or a partial translation. Require each mutation to fail its named obligation rather than its setup.
+- **Policies and traits:** reuse authority containment (`AN-S-5844`), failure delivery (`AN-S-5846`), no retry/fallback (`AN-S-5850`), and the existing typed-error and reply-correlation traits. Apply and test those obligations at the DB/Loader boundary. Generalize original-caller propagation into a cross-adapter policy only after checking it at a second delegated boundary; do not create a duplicate policy just for C211.
+
+The [generated core verifier](../../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/CORE_TESTS.md) exercises Model declarations and instances, Model → Structure, Structure → Formal Spec, Formal Spec → static realization, and the Python, JavaScript, and Rust code-to-Lean paths. It records the supplied or rebuilt Model basis, keeps unsupported behavior separate from checked claims, and does not mark an omitted translator as passed. Retain it alongside—not instead of—the joined and native acceptance gates.
+
+Re-review of the boundary candidate: the full Stage 1 verifier passed and rejected all 13 intentional controls. The isolated C202/C209 canary matched 9 Lean-generated caller grants and 15 settlement cases. The native C211 canary staged all 3 generated C213 Model vectors. The repaired boundary has no known failing in-scope check. Runtime grant issuance and publication, general Structure inventory completeness, and unproved translator coverage remain open. Do not mark the joined Beta Runtime-to-MCP trace complete on the strength of boundary canaries.
 
 ## Definition of Done
 

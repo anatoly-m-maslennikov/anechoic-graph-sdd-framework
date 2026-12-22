@@ -24,6 +24,38 @@ def structure_template_id(token):
     return LEGACY_STRUCTURE_TEMPLATES.get(token, token) if isinstance(token, str) else None
 
 
+def canonical_facet_templates(model, facet, field, required_sections):
+    """Resolve a pinned C213 type index against its actual published Template catalog.
+
+    Old exports without an index remain readable for compatibility; an index that is
+    present but incomplete or inconsistent is never treated as a legacy export.
+    """
+    if "canonical_model_schema" not in model:
+        return None  # Legacy C213 export compatibility only.
+    schema = model["canonical_model_schema"]
+    if not isinstance(schema, dict) or not isinstance(schema.get(facet), dict):
+        raise ValueError(f"Published Model lacks canonical {facet} facet")
+    entries = schema[facet].get(field)
+    if not isinstance(entries, list) or not entries:
+        raise ValueError(f"Published Model lacks canonical {facet}.{field}")
+    catalog = model.get("templates", [])
+    result = {}
+    for entry in entries:
+        if not isinstance(entry, dict) or not isinstance(entry.get("id"), str) or not isinstance(entry.get("address"), str):
+            raise ValueError(f"Invalid canonical {facet} Template reference")
+        identifier, address = entry["id"], entry["address"]
+        matches = [row for row in catalog if row.get("id") == identifier and row.get("address") == address
+                   and row.get("scope") == ("model" if facet == "model" else "project")]
+        if identifier in result or len(matches) != 1:
+            raise ValueError(f"Canonical {facet} Template {identifier} differs from the published Model")
+        layouts = [matches[0]["sections"], *matches[0].get("section_alternatives", [])]
+        if not any([section for section in layout if section in required_sections] == list(required_sections)
+                   for layout in layouts):
+            raise ValueError(f"Canonical {facet} Template {identifier} is missing or reorders a required section")
+        result[identifier] = matches[0]
+    return result
+
+
 def _stable_id(identifier, prefix):
     suffix = identifier.removeprefix(prefix)
     return suffix != identifier and suffix.isascii() and suffix.isdecimal()
@@ -141,6 +173,9 @@ def direct_endpoint_identities(declaration):
 
 def compile_structure(model, declarations, *, query=query_rows):
     """Return the usable Project, Components, Endpoints, and source warnings."""
+    identities = canonical_facet_templates(model, "structure_model", "identity_templates", ("Formal Identity",))
+    if identities is not None and set(IDENTITY_FIELDS) - identities.keys():
+        raise ValueError("Published Model lacks a canonical Structure identity Template")
     templates = defaultdict(list)
     for template in model.get("templates", []):
         templates[structure_template_id(template["id"])].append(template)
@@ -174,7 +209,9 @@ def compile_structure(model, declarations, *, query=query_rows):
             warn("structure", f"Missing source for {template} Identity")
             continue
         matches = templates[template]
-        if len(matches) != 1 or matches[0]["scope"] != "project" or "Formal Identity" not in matches[0]["sections"]:
+        if (identities is not None and template not in identities) or len(matches) != 1 or (
+            identities is not None and matches[0] != identities[template]
+        ) or matches[0]["scope"] != "project" or "Formal Identity" not in matches[0]["sections"]:
             warn(source, f"Published Model does not admit {template} Identity")
             continue
         identity = declaration.get("identity")

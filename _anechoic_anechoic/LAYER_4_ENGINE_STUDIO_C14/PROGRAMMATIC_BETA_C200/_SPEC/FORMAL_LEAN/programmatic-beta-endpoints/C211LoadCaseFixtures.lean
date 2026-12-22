@@ -1,10 +1,12 @@
 import C211
+import atom_validation_fixtures
 
 /-! Deterministic typed C211 admission/capture/staging vectors; no SQL is executed. -/
 namespace C211LoadCaseFixtures
 
 open Lean Anechoic.AnechoicLoad Anechoic.Foreground Anechoic.LocalDatabase
 open Anechoic.Programmatic Anechoic.Programmatic.Endpoint
+open Anechoic.Model Anechoic.ManifestChecks Anechoic.RelationModel
 
 def scope : RuntimeScope := ⟨"project", "runtime", "instance"⟩
 def database : ProjectDatabase :=
@@ -85,6 +87,33 @@ def cases : List Case := [
       initialCapture.changes[1]!] }, true⟩,
   ⟨"malformed_carrier_valid", initial, { initialCapture with changes :=
     [⟨.created "atoms/a", malformed "atoms/a"⟩, initialCapture.changes[1]!] }, true⟩
+]
+
+/-- One authored input variation, with the C213 verdict for its corresponding
+    typed Decision. The verdict is evidence, not input to C211. -/
+private def modelCase (name : String) (version : Nat) (includeId : Bool) : Case × Bool :=
+  let authoredId := "AN-S-100"
+  let typed : Anechoic.AtomValidationFixtures.AtomFixture :=
+    { template := some "decision", version := toJson version, include_id := includeId,
+      id := some #[.str authoredId] }
+  let model := Anechoic.AtomValidationFixtures.entity_model decision_template.ref
+  let accepted := (Anechoic.Model.validate_entity_instance model
+    (Anechoic.AtomValidationFixtures.fixture typed)).isOk
+  let header := Json.mkObj ([
+    ("atom_family", .str "SPEC"), ("tier", toJson (1 : Nat)),
+    ("container", Json.mkObj [("component", .str "C1")]),
+    ("context", Json.mkObj [("template", .str "decision"), ("viewpoint", .str "SPEC")]),
+    ("state", Json.mkObj [("status", .str "ready"), ("version", toJson version)])] ++
+    (if includeId then [("atom_id", .str authoredId)] else []))
+  let path := "atoms/a"
+  let captured := ⟨.created path, .parsed ⟨"a", path, header, Json.mkObj [("Summary", .str "Summary")]⟩⟩
+  (⟨name, { initial with attempt_id := name },
+    { initialCapture with changes := [captured, initialCapture.changes[1]!] }, true⟩, accepted)
+
+def modelCases : List (Case × Bool) := [
+  modelCase "model_valid_decision" 1 true,
+  modelCase "model_revision_zero" 0 true,
+  modelCase "model_missing_id" 1 false
 ]
 
 end C211LoadCaseFixtures

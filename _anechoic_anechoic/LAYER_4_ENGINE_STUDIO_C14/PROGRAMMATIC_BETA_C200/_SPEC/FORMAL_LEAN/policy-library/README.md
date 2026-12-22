@@ -8,9 +8,10 @@ A Method Standard applies automatically to its Component and
 descendants, outside Access, Contracts, and Solutions.
 
 The [Beta rule inventory](../README.md#programmatic-beta-rules) links
-each Draft Atom. Its Formal Claim block contains the authoritative
-Lean definition. The verifier extracts modules from the C200 Drafts,
-checks their imports, and compiles the Model Engine's explicit uses.
+the rule Atoms. A Formal Claim block contains the authoritative Lean
+claim. The verifier selects Active C200 rules by default, extracts their
+modules, and compiles the rule layer before Access, Contracts, and
+Solutions. The Draft preview is opt-in.
 It generates `BehaviorTraits.lean` with an import for each extracted
 Trait module. Specs can use `import BehaviorTraits` and `open FormalSpec`.
 Each Contract or Solution selects the Traits it adopts.
@@ -20,11 +21,13 @@ Endpoints by scope. The shared Graph evaluator terminates on a typed error
 and preserves the warnings and confirmed effects already gathered. Lean
 checks this for declared Graphs. Calls inside concrete ports still require
 source conformance evidence.
-The verifier discovers C200 Policy Drafts with one Lean block in Formal Claim.
-It derives the module name from the filename slug, compiles dependencies
-first, and generates the common `Policies` import. The Endpoint validator
-imports that module. A prose-only Policy or Behavior Trait has no Lean module. Policy scope
-continues to come from the declaration.
+The verifier derives each rule's module name from the filename slug, orders
+rules by their Lean import dependencies, and generates the common `Policies`
+and `BehaviorTraits` imports. Rule modules may import each other and the
+shared foundation (`Lean` and `FormalSpecBackend`), but cannot import authored
+Access, Contract, or Solution modules. The Endpoint validator imports the
+rule layer, not the reverse. Prose-only rules have no Lean module, and scope
+still comes from the declaration.
 
 - `FormalSpecBackend.lean` supplies typed Contracts, graphs, observations,
   reports, and a way to carry evidence for a selected Trait.
@@ -36,6 +39,34 @@ continues to come from the declaration.
 A Policy or Behavior Trait has one prose Claim and one supporting section.
 Formal Claim contains exactly one Lean block. Details contains prose. The
 Beta Draft importer checks the layout before it generates rule modules.
+
+## Bound regression evidence pilot
+
+`verify.py --mutations` also runs `verify_bound_regression.py LEAN REPORT_DIR`.
+This pilot applies the proposed AN-S-5422 receipt rule to Active
+`AN-S-5847@1` and its `CallError.invalid_input_http` theorem. It binds the
+Atom revision and bytes, theorem, evidence kind, Lean version, and both
+compiler input sets. The real valid theorem compiles; a mutation returning
+500 instead of 400 must fail at that theorem. A stale revision, swapped
+input digest, wrong evidence kind, skipped valid control, failure at a
+different theorem, and broken setup are all non-passes. The report retains
+the inputs, commands, compiler logs, and Lean receipt verdicts. This checks
+one kernel obligation, not observed HTTP behavior or all regression receipts.
+The receipt rule is a candidate, not an Active C200 Policy Atom.
+
+## Static size Policy pilot
+
+`verify_static_sizes.py LEAN REPORT_DIR` uses Engine Python and the existing
+C96 counters, with Node and the frontend's lockfile-matched TypeScript and
+Svelte parsers. It loads the original Lean claims from exact Active C15
+revisions `AN-S-5050@4` and `AN-S-5051@6`; it does not declare new limits or
+change C96's selected warning/error settings. It checks the measured source,
+checker, scope, and Policy pins before classifying a measurement. A valid
+measurement over its bound is a violation; an unresolved or mismatched
+measurement is unverified, never a pass. The pilot generates positive and
+negative boundaries across Python, JavaScript, TypeScript, and Svelte, but
+does not claim that the Beta codebase is under the limits. These rules have
+not yet been promoted or selected as Active C200 Policies.
 
 ## Contract checks
 

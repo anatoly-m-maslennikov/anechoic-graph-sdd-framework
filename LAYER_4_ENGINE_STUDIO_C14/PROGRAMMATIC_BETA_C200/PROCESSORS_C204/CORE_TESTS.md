@@ -18,9 +18,21 @@ unattested artifacts, a swapped export, or changed compiled files before
 running the engine or Rust checks. This is local build provenance, not a
 signed attestation. The report fingerprints the pair and records whether it
 was built in the current run. Allow a longer per-suite `--timeout` for a
-fresh Blueprint build. `--engines-only` explicitly omits both translator
-suites and cannot set `full_core_passed`. Failed or blocked suites are not
-passes. `summary.json` links the per-suite JSON evidence and logs.
+fresh Blueprint build. The Model verifier logs the start and elapsed time of
+each C213 suite. Its compiled-overlay tests compile each candidate in a
+separate process so imported Lean environments are released between cases.
+`--engines-only` explicitly omits both translator suites and cannot set
+`full_core_passed`. Failed or blocked suites are not passes. `summary.json`
+links the per-suite JSON evidence and logs.
+
+A fresh C213 export includes `canonical_model_schema`: the Model definition
+catalog, the Structure identity layouts, and the Architecture/Formal Spec
+layouts for rules and for Access → Contract → Solution. The index references
+canonical Templates; it is not a Project Architecture instance. C214 and
+C215 validate and use their corresponding layouts. Before checking authored
+Formal Specs, the local Lean compiler builds Active Policy and Behavior
+Trait modules in import order. Rule imports cannot point back at authored
+Access, Contract, or Solution modules.
 
 | Suite | Generated input and expected comparison |
 | --- | --- |
