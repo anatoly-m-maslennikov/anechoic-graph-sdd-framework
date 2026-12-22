@@ -25,6 +25,13 @@ PYTHONPATH="$studio" "$ENGINE_PYTHON" \
   "$programmatic/DATABASE_ADAPTER/_c209_request.py" --output /tmp/SqlRequest.lean
 ```
 
+JavaScript and TypeScript require Joern's `JSSRC` frontend (`jssrc2cpg.sh`),
+not the retired `JAVASCRIPT` backend. The real bounded comparison runner is
+`verification/core_generated_translation.py`. It requires both frontends,
+Node, and a compiled Autoform Lean Core (`AUTOFORM_CORE`) compatible with
+`--lean`. It emits interpreter comparison evidence for Python and JS and
+fails if either language has holes or cannot be exercised.
+
 Review and report every `Stmt.hole` and `Expr.hole` before using generated
 Lean as comparison evidence. Generating a file does not establish type
 correctness or prove that implementation behavior matches the formal spec.

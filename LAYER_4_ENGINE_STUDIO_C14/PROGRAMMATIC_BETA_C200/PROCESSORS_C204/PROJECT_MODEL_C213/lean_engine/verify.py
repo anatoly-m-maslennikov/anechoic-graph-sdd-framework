@@ -13,6 +13,8 @@ import subprocess
 import sys
 import tempfile
 
+from model_build_receipt import record_model_build
+
 
 ENGINE = Path(__file__).resolve().parent
 MODULES = (
@@ -421,7 +423,9 @@ def verify(blueprint: Path, lean: Path, output: Path | None, boilerplate_input: 
         if output is not None:
             env["ANECHOIC_MODEL_TREE_OUTPUT"] = str(tree)
 
-        subprocess.run([lean, "--version"], check=True, cwd=sources, env=env)
+        version = subprocess.run([lean, "--version"], check=True, cwd=sources, env=env,
+                                 stdout=subprocess.PIPE, text=True).stdout.strip()
+        print(version, flush=True)
         command = [lean, "-DwarningAsError=true", "-Dlinter.unusedVariables=true"]
         accepted = _compile_manifests(command, scratch, sources, env, graph, paths, manifests, rejected)
         _assemble_package(sources, catalogs, accepted)
@@ -440,6 +444,8 @@ def verify(blueprint: Path, lean: Path, output: Path | None, boilerplate_input: 
             (sources_output / "manifest-import-graph.json").write_text(json.dumps(retained_graph, indent=2) + "\n")
         if package_output is not None:
             shutil.copytree(scratch, package_output, ignore=shutil.ignore_patterns("sources", "*.json"))
+            if output is not None:
+                record_model_build(output, package_output, version)
         if delivery_output is not None:
             export_ontology_delivery(sources, scratch, delivery_output, retained_graph)
     print("PASS Lean Ontology Engine Lean Model and all Relation Manifests")

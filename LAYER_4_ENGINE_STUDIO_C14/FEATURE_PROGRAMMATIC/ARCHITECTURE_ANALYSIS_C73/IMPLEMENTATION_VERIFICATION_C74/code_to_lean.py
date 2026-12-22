@@ -13,10 +13,11 @@ from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 _JOERN_LANGUAGES = {
     ".py": "PYTHONSRC",
-    ".js": "JAVASCRIPT",
-    ".jsx": "JAVASCRIPT",
-    ".ts": "JAVASCRIPT",
-    ".tsx": "JAVASCRIPT",
+    # Joern's legacy JAVASCRIPT backend looks for the retired js2cpg.sh.
+    ".js": "JSSRC",
+    ".jsx": "JSSRC",
+    ".ts": "JSSRC",
+    ".tsx": "JSSRC",
 }
 
 

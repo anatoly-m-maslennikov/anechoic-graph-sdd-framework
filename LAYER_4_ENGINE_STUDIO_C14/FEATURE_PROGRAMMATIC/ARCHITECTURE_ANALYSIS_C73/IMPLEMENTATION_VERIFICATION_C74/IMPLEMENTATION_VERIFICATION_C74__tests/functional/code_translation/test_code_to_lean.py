@@ -31,8 +31,8 @@ class CodeToLeanTests(unittest.TestCase):
     def test_default_uses_autoform(self):
         for suffix, frontend in [
             (".py", "PYTHONSRC"),
-            (".js", "JAVASCRIPT"),
-            (".ts", "JAVASCRIPT"),
+            (".js", "JSSRC"),
+            (".ts", "JSSRC"),
         ]:
             with self.subTest(suffix=suffix):
                 self.log.unlink(missing_ok=True)

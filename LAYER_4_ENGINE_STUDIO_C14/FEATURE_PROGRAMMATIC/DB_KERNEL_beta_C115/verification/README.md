@@ -16,7 +16,12 @@ Keep the extraction toolchain separate from the C202 production toolchain.
 Set `AUTOFORM_HOME`, `AENEAS_HOME`, and `AUTOFORM_RUST_LEAN_PROJECT` to the
 prepared directories from [Autoform's Rust instructions](https://github.com/mbhatt1/autoform/blob/2aea8bee73d176b659c1f77e70e8de6799abec76/docs/rust.md).
 
-From this crate, make a disposable library from the production helper:
+For the automated run, use `verification/core_generated_rust.py REPORT.json
+--lean LEAN --package VERIFIED_C213_PACKAGE`. It extracts fresh source, runs
+generated native comparisons, compiles the current DB arity rule, and checks
+both the universal comparison and a deliberately wrong arity verdict.
+
+For a manual reproduction, make a disposable library from the production helper:
 
 ```sh
 crate=$(pwd -P)

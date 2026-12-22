@@ -1,0 +1,166 @@
+name: Beta core verification (manual)
+
+# Opt-in evidence only; repository validators remain suspended as PR checks.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    env:
+      REPORT_DIR: ${{ runner.temp }}/beta-core-report
+      AUTOFORM_COMMIT: 2aea8bee73d176b659c1f77e70e8de6799abec76
+      JOERN_VERSION: 4.0.606
+      # Digest published by the official joernio/joern v4.0.606 GitHub release asset.
+      JOERN_SHA256: d0422be3ba2ea9edfba7ae1b818eb2e3b0ad3564aabd408487716ce62fc76f09
+      AENEAS_RELEASE: nightly-2026.10.10-d119a47
+      # Official Aeneas release assets, also pinned by Autoform rust-pins.json.
+      AENEAS_SHA256: 152a5747b0f90f4e110034af6c533ba85e3367a4693a9720f9f67baa63da3ea4
+      AENEAS_LEAN_SHA256: 5a0a33243602bc43368c601b65ae2c3ab8787b994a88108c7921dbbc2ac3b891
+      RUST_TOOLCHAIN: nightly-2026-09-17
+      # Official leanprover/lean4 Linux x86-64 release digests.
+      LEAN430_SHA256: 37c2913cf41b49f33ab2eebc449d12394081817315c9f915af1ff43f1642de42
+      LEAN431_SHA256: 07a633cc8d9151cbc08825ea4cdda50d4b02a2c9cb852c0131b13046f49cad7f
+    steps:
+      - name: Check out the dispatch commit
+        # v7.0.0
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
+        with:
+          persist-credentials: false
+      - name: Install locked Engine Python environment
+        # v9.0.0, same setup-uv pin and version as publish-release.yml
+        uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9
+        with:
+          version: "0.12.18"
+      - name: Install the native JavaScript oracle
+        # v4.4.0
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.17.1'
+      - name: Prepare hosted-runner tools and sandbox
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$REPORT_DIR"
+          exec > >(tee "$REPORT_DIR/host.log") 2>&1
+          # Mathlib, rustc-dev and Joern need considerable disk space.
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo apt-get update -q
+          sudo apt-get install -y -q bubblewrap openjdk-21-jdk unzip zstd
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          bwrap --unshare-net --ro-bind / / true
+          echo 'JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64' >> "$GITHUB_ENV"
+          echo '/usr/lib/jvm/java-21-openjdk-amd64/bin' >> "$GITHUB_PATH"
+          java -version
+          df -h /
+      - name: Fetch pinned Autoform and both Lean compilers
+        shell: bash
+        run: |
+          set -euo pipefail
+          exec > >(tee "$REPORT_DIR/lean-autoform.log") 2>&1
+          git clone --filter=blob:none --no-checkout https://github.com/mbhatt1/autoform.git "$RUNNER_TEMP/autoform"
+          git -C "$RUNNER_TEMP/autoform" checkout --detach "$AUTOFORM_COMMIT"
+          test "$(git -C "$RUNNER_TEMP/autoform" rev-parse HEAD)" = "$AUTOFORM_COMMIT"
+          test "$(< "$RUNNER_TEMP/autoform/lean-toolchain")" = 'leanprover/lean4:v4.30.0-rc1'
+          echo "AUTOFORM_CHECKOUT=$RUNNER_TEMP/autoform" >> "$GITHUB_ENV"
+          echo "AUTOFORM_HOME=$RUNNER_TEMP/autoform" >> "$GITHUB_ENV"
+          echo "AUTOFORM_CORE=$RUNNER_TEMP/autoform" >> "$GITHUB_ENV"
+          fetch_lean() {
+            version="$1" digest="$2" directory="$3"
+            archive="$RUNNER_TEMP/lean-$version.tar.zst"
+            curl -sSfL --retry 5 --retry-all-errors -o "$archive" \
+              "https://github.com/leanprover/lean4/releases/download/v$version/lean-$version-linux.tar.zst"
+            echo "$digest  $archive" | sha256sum -c -
+            mkdir -p "$directory"
+            tar --zstd -xf "$archive" --strip-components=1 -C "$directory"
+            test -x "$directory/bin/lean"
+            "$directory/bin/lean" --version
+          }
+          prefix430="$RUNNER_TEMP/lean430"
+          prefix431="$RUNNER_TEMP/lean431"
+          fetch_lean 4.30.0-rc1 "$LEAN430_SHA256" "$prefix430"
+          fetch_lean 4.31.0 "$LEAN431_SHA256" "$prefix431"
+          echo "LEAN430=$prefix430/bin/lean" >> "$GITHUB_ENV"
+          echo "LEAN431=$prefix431/bin/lean" >> "$GITHUB_ENV"
+          echo "$prefix431/bin" >> "$GITHUB_PATH"
+          (cd "$RUNNER_TEMP/autoform" && PATH="$prefix430/bin:$PATH" "$prefix430/bin/lake" build Autoform.Lang.Core.Semantics)
+          test -s "$RUNNER_TEMP/autoform/.lake/build/lib/lean/Autoform/Lang/Core/Semantics.olean"
+      - name: Download real Joern PYTHONSRC and JSSRC installation
+        shell: bash
+        run: |
+          set -euo pipefail
+          exec > >(tee "$REPORT_DIR/joern.log") 2>&1
+          test "$(< "$RUNNER_TEMP/autoform/joern-version")" = "$JOERN_VERSION"
+          curl -sSfL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/joern.zip" \
+            "https://github.com/joernio/joern/releases/download/v${JOERN_VERSION}/joern-cli-linux-x86_64.zip"
+          echo "$JOERN_SHA256  $RUNNER_TEMP/joern.zip" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/joern-install"
+          unzip -q "$RUNNER_TEMP/joern.zip" -d "$RUNNER_TEMP/joern-install"
+          joern="$RUNNER_TEMP/joern-install/joern-cli"
+          test -x "$joern/joern"
+          test -x "$joern/joern-parse"
+          test -x "$joern/jssrc2cpg.sh"
+          test -f "$joern/lib/io.joern.joern-cli-${JOERN_VERSION}.jar"
+          # The verifier invokes both real frontends through joern-parse;
+          # missing frontend bundles are failures, never substituted or skipped.
+          echo "JOERN_HOME=$joern" >> "$GITHUB_ENV"
+      - name: Install Aeneas/Charon release and pinned Rust nightly
+        shell: bash
+        run: |
+          set -euo pipefail
+          exec > >(tee "$REPORT_DIR/rust.log") 2>&1
+          python3 - "$RUNNER_TEMP/autoform/rust-pins.json" <<'PY'
+          import json, os, sys
+          pins = json.load(open(sys.argv[1], encoding='utf-8'))
+          assert pins['aeneas_release'] == os.environ['AENEAS_RELEASE']
+          assert pins['charon_version'] == '0.1.281'
+          assert pins['charon_commit'] == '798016509139eb51f0d764645f76d068d34ba5f6'
+          assert pins['rust_toolchain'] == os.environ['RUST_TOOLCHAIN']
+          assert pins['lean_toolchain'] == 'leanprover/lean4:v4.31.0'
+          assert pins['assets']['aeneas-linux-x86_64.tar.gz'] == os.environ['AENEAS_SHA256']
+          PY
+          base="https://github.com/AeneasVerif/aeneas/releases/download/${AENEAS_RELEASE}"
+          curl -sSfL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/aeneas.tgz" "$base/aeneas-linux-x86_64.tar.gz"
+          echo "$AENEAS_SHA256  $RUNNER_TEMP/aeneas.tgz" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/aeneas"
+          tar xzf "$RUNNER_TEMP/aeneas.tgz" -C "$RUNNER_TEMP/aeneas"
+          "$RUNNER_TEMP/aeneas/aeneas" -version
+          "$RUNNER_TEMP/aeneas/charon" version
+          test "$(< "$RUNNER_TEMP/aeneas/rust-toolchain")" = "$RUST_TOOLCHAIN"
+          echo "AENEAS_HOME=$RUNNER_TEMP/aeneas" >> "$GITHUB_ENV"
+          # Hosted Ubuntu has rustup. Do not pipe an unpinned installer into a shell.
+          command -v rustup
+          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal -c rustc-dev -c llvm-tools -c rust-src
+          rustc "+$RUST_TOOLCHAIN" -vV
+          project="$RUNNER_TEMP/aeneas-lean"
+          cp -R "$RUNNER_TEMP/aeneas/backends/lean" "$project"
+          curl -sSfL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/aeneas-lean.tgz" \
+            "$base/lean-build-aeneas-x86_64-unknown-linux-gnu.tar.gz"
+          echo "$AENEAS_LEAN_SHA256  $RUNNER_TEMP/aeneas-lean.tgz" | sha256sum -c -
+          mkdir -p "$project/.lake/build"
+          tar xzf "$RUNNER_TEMP/aeneas-lean.tgz" -C "$project/.lake/build"
+          bash "$RUNNER_TEMP/autoform/scripts/rust_setup.sh" "$RUNNER_TEMP/aeneas" "$project"
+          echo "AUTOFORM_RUST_LEAN_PROJECT=$project" >> "$GITHUB_ENV"
+      - name: Run bounded core verifier (all translators required)
+        shell: bash
+        env:
+          RUSTUP_TOOLCHAIN: nightly-2026-09-17
+        run: |
+          set -euo pipefail
+          exec > >(tee "$REPORT_DIR/verifier.log") 2>&1
+          uv run --project LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/engine \
+            --locked --no-compile-bytecode --no-default-groups --group runtime \
+            python -B LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/verify_core.py \
+            "$REPORT_DIR/core" --lean "$LEAN431" --autoform-lean "$LEAN430" --require-autoform-pin --timeout 3600
+      - name: Upload evidence and provisioning failures
+        if: always()
+        # v4.6.2
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: beta-core-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/beta-core-report/
+          if-no-files-found: warn
