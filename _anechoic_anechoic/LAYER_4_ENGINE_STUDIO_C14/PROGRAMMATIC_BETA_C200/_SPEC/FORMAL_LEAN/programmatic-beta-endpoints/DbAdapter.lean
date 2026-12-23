@@ -103,8 +103,8 @@ def namedInternalBatch (owner : Component) (operation : String) : Bool :=
       "apply_retention"].contains operation
   | .atomProjection => ["publish_atoms_and_relations", "prepare_schema"].contains operation
   | .projectModel => ["build_model", "bootstrap_model", "prepare_schema"].contains operation
-  | .projectStructure => operation == "compileStructure"
-  | .architecture => operation == "publishToBeGraph"
+  | .projectStructure => ["compileStructure", "prepare_schema"].contains operation
+  | .architecture => ["publishToBeGraph", "prepare_schema"].contains operation
   | _ => false
 
 /-- The capability is issued outside the caller-controlled SQL payload and is

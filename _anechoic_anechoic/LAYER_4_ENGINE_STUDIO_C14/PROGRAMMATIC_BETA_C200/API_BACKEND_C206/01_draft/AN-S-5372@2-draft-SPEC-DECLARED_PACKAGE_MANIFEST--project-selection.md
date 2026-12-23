@@ -19,7 +19,14 @@ project_selection
 
 ## Purpose
 
-Resolve the caller's Project binding.
+Resolve the caller's Project binding. One Backend and one MCP process in
+one container serve multiple explicitly admitted Project owners. Select only
+an exact Project root and instance pair; never substitute another Project.
+Authenticate the caller's authority for that pair before consulting C201.
+Read current Project readiness from C201 for each request. An unavailable
+Project cannot make a different admitted Project unavailable. Process health
+and MCP ping are not Project readiness. The shared-routing milestone uses
+read-only readiness; it does not enable C218 tools.
 
 ## Formal Identity
 

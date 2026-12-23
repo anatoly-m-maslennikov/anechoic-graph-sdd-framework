@@ -24,14 +24,17 @@ def _admitted(scope, watcher, request):
             or request.scope != scope or request.scope != watcher.scope
             or request.watcher_id != watcher.watcher_id):
         return False
+    exact = watcher.project_declaration
     if request.phase == "foreground":
-        if request.covered_paths != watcher.roots:
+        if request.covered_paths != watcher.coverage:
             return False
-    elif not all(_within_roots(watcher.roots, path) for path in request.covered_paths):
+    elif not all(path == exact or _within_roots(watcher.roots, path) for path in request.covered_paths):
         return False
+    directories = tuple(path for path in request.covered_paths if path != exact)
     return all(change.kind in ("created", "changed", "removed", "renamed")
                and (change.to_path is not None) == (change.kind == "renamed")
-               and all(_within_roots(request.covered_paths, path) for path in change.paths)
+               and all((path == exact and exact in request.covered_paths) or _within_roots(directories, path)
+                       for path in change.paths)
                for change in request.changes)
 
 
@@ -48,7 +51,7 @@ def _capture_matches(request, captured):
                 return False
             continue
         expected = change.to_path if change.kind == "renamed" else change.path
-        if (not isinstance(carrier, (StagedAtom, IngestionIssue)) or carrier.filepath != expected
+        if (expected is None or not isinstance(carrier, (StagedAtom, IngestionIssue)) or carrier.filepath != expected
                 or carrier.filename != expected.rsplit("/", 1)[-1]):
             return False
         if isinstance(carrier, IngestionIssue) and (not carrier.code.strip() or not carrier.message.strip()):

@@ -9,11 +9,11 @@ context:
   viewpoint: SWE
 state:
   status: active
-  version: 4
-  updated_at: '2026-12-20T22:48:15Z'
+  version: 5
+  updated_at: '2026-12-23T19:51:03Z'
 relations:
   IS_REPLACEMENT_FOR:
-  - AN-S-5366@3
+  - AN-S-5366@4
 ---
 
 ## Summary
@@ -22,7 +22,20 @@ atom_lifecycle_create_update_atom
 
 ## Purpose
 
-Create or edit the requested Atom revision.
+Create or edit the requested Atom revision. Take the admitted Project binding
+from Backend, not a caller-supplied file path or a process-wide default. Read
+only that Project's committed basis. Resolve the exact owner and destination;
+only C218 performs and confirms the authorized file effect. Return the existing
+`source` reply with authored header text, not the Current service wrapper.
+File settlement is not staging or publication settlement. After a confirmed
+save, Runtime's watcher stages and publishes the change independently.
+
+The first live Stage 1 binding admits only fresh Decision Draft creation
+and edit of the exact existing Decision Draft. The edit preserves its Atom
+ID, revision, and owner and requires the exact last confirmed update marker.
+Do not offer copy, revise, or another template in this live slice. Decline an
+unsupported input before any file effect; keep the broader typed Endpoint
+Contract for later bindings.
 
 ## Formal Identity
 

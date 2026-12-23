@@ -19,13 +19,17 @@ private structure Request where
   bootstrap_version : String
   job : String
   component_id : String
+  project_declaration_path : Option String := none
+  reconcile : Bool := false
   model_rows : String
   template_rows : String
   candidates : List Anechoic.C217.Bootstrap.Carrier
   deriving FromJson
 
 private def columnsAndBasis (job : Request) : Except String (List Schema.Column × ProjectionBasis) := do
-  let selected ← ["decision", "model_declaration"].mapM Anechoic.C217.Bootstrap.supportedTemplate
+  let ids := ["decision", "model_declaration"] ++
+    (if job.project_declaration_path.isSome then ["project_declaration", "component_declaration", "declared_package", "solution"] else [])
+  let selected ← ids.mapM Anechoic.C217.Bootstrap.supportedTemplate
   let entities ← selected.mapM fun template => do
     validate_model_entity (← Anechoic.C217.Bootstrap.modelEntity template)
   let templates := (Stage2.template_catalog ++ compiled_project_config_templates.map Stage2.project_template_view).map
@@ -46,13 +50,20 @@ private def projection (job : Request) : Except String Json := do
   let (columns, basis) ← columnsAndBasis job
   let candidates : List Candidate := job.candidates.map fun row => ⟨row.path, row.filename, row.header, row.content⟩
   let snapshot : Snapshot := ⟨basis, candidates, job.model_rows, job.template_rows, job.component_id⟩
-  let outcomes ← job.candidates.mapM (Anechoic.C217.Bootstrap.validate job.component_id)
+  let outcomes ← Anechoic.C217.Bootstrap.validateBatch job.component_id job.project_declaration_path job.candidates
   let verdicts := candidates.zip outcomes |>.map fun (row, outcome) =>
     (⟨row, basis.staging_commit, job.model_basis, job.model_basis, outcome.issue⟩ : Verdict)
   let (prepare, rest) ← lowering columns outcomes
   let generation := job.job ++ "/atoms"
-  let program : ProjectionSqlProgram := ⟨job.model_basis, job.stage_commit, .install, generation, prepare, rest⟩
-  let statements ← guarded_statements job.attempt snapshot verdicts .install program
+  let mode := if job.reconcile then ProjectionMode.reconcile else .install
+  let clear : List SqlStatement := if job.reconcile then
+    [⟨"DELETE FROM atom_processor.int_parsed_atom_relations;", []⟩,
+     ⟨"DELETE FROM atom_processor.int_parsed_atoms;", []⟩,
+     ⟨"DELETE FROM atom_processor.ops_parse_atom_issues;", []⟩,
+     ⟨"DELETE FROM atom_processor.mrt_atoms;", []⟩]
+    else []
+  let program : ProjectionSqlProgram := ⟨job.model_basis, job.stage_commit, mode, generation, prepare, clear ++ rest⟩
+  let statements ← guarded_statements job.attempt snapshot verdicts mode program
   return Json.mkObj [("generation", toJson generation), ("statements", toJson (statements.map statementJson))]
 
 def main (args : List String) : IO Unit := do

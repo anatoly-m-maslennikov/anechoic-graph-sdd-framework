@@ -8,8 +8,8 @@
       "parent": "C14",
       "layer": 1,
       "folder": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200",
-      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/_SWE/AN-S-5307-SWE-COMPONENT_MANIFEST--declare-programmatic-beta.md",
-      "ref": "AN-S-5307@2"
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/_SWE/AN-S-5307-SWE-COMPONENT_DECLARATION--declare-programmatic-beta.md",
+      "ref": "AN-S-5307@3"
     },
     {
       "key": "engineRuntime",
@@ -18,8 +18,8 @@
       "parent": "C200",
       "layer": 1,
       "folder": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/ENGINE_RUNTIME_C201",
-      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/_SWE/AN-S-5308-SWE-COMPONENT_MANIFEST--declare-engine-runtime.md",
-      "ref": "AN-S-5308@3"
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/_SWE/AN-S-5308-SWE-COMPONENT_DECLARATION--declare-engine-runtime.md",
+      "ref": "AN-S-5308@7"
     },
     {
       "key": "dbServer",
@@ -28,8 +28,8 @@
       "parent": "C200",
       "layer": 2,
       "folder": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/DB_SERVER_C202",
-      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/_SWE/AN-S-5309-SWE-COMPONENT_MANIFEST--declare-db-server.md",
-      "ref": "AN-S-5309@2"
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/_SWE/AN-S-5309-SWE-COMPONENT_DECLARATION--declare-db-server.md",
+      "ref": "AN-S-5309@4"
     },
     {
       "key": "sourceLoaders",
@@ -48,8 +48,8 @@
       "parent": "C200",
       "layer": 2,
       "folder": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204",
-      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/_SWE/AN-S-5311-SWE-COMPONENT_MANIFEST--declare-processors.md",
-      "ref": "AN-S-5311@2"
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/_SWE/AN-S-5311-SWE-COMPONENT_DECLARATION--declare-processors.md",
+      "ref": "AN-S-5311@4"
     },
     {
       "key": "tools",
@@ -58,8 +58,8 @@
       "parent": "C200",
       "layer": 2,
       "folder": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/TOOLS_C205",
-      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/_SWE/AN-S-5312-SWE-COMPONENT_MANIFEST--declare-tools.md",
-      "ref": "AN-S-5312@2"
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/_SWE/AN-S-5312-SWE-COMPONENT_DECLARATION--declare-tools.md",
+      "ref": "AN-S-5312@3"
     },
     {
       "key": "apiBackend",
@@ -68,8 +68,8 @@
       "parent": "C200",
       "layer": 2,
       "folder": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/API_BACKEND_C206",
-      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/_SWE/AN-S-5313-SWE-COMPONENT_MANIFEST--declare-api-backend.md",
-      "ref": "AN-S-5313@2"
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/_SWE/AN-S-5313-SWE-COMPONENT_DECLARATION--declare-api-backend.md",
+      "ref": "AN-S-5313@4"
     },
     {
       "key": "mcp",
@@ -78,8 +78,8 @@
       "parent": "C200",
       "layer": 2,
       "folder": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/MCP_C207",
-      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/_SWE/AN-S-5314-SWE-COMPONENT_MANIFEST--declare-mcp.md",
-      "ref": "AN-S-5314@2"
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/_SWE/AN-S-5314-SWE-COMPONENT_DECLARATION--declare-mcp.md",
+      "ref": "AN-S-5314@4"
     },
     {
       "key": "iweConsole",
@@ -98,8 +98,8 @@
       "parent": "C200",
       "layer": 2,
       "folder": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/DB_ADAPTER_C209",
-      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/_SWE/AN-S-5316-SWE-COMPONENT_MANIFEST--declare-db-adapter.md",
-      "ref": "AN-S-5316@2"
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/_SWE/AN-S-5316-SWE-COMPONENT_DECLARATION--declare-db-adapter.md",
+      "ref": "AN-S-5316@3"
     },
     {
       "key": "fileAdapter",
@@ -108,8 +108,8 @@
       "parent": "C200",
       "layer": 2,
       "folder": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/FILE_ADAPTER_C210",
-      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/_SWE/AN-S-5317-SWE-COMPONENT_MANIFEST--declare-file-adapter.md",
-      "ref": "AN-S-5317@2"
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/_SWE/AN-S-5317-SWE-COMPONENT_DECLARATION--declare-file-adapter.md",
+      "ref": "AN-S-5317@3"
     },
     {
       "key": "anechoicLoader",
@@ -118,8 +118,8 @@
       "parent": "C203",
       "layer": 3,
       "folder": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/SOURCE_LOADERS_C203/ANECHOIC_LOADER_C211",
-      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/SOURCE_LOADERS_C203/_SWE/AN-S-5318-SWE-COMPONENT_MANIFEST--declare-anechoic-loader.md",
-      "ref": "AN-S-5318@2"
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/SOURCE_LOADERS_C203/_SWE/AN-S-5318-SWE-COMPONENT_DECLARATION--declare-anechoic-loader.md",
+      "ref": "AN-S-5318@3"
     },
     {
       "key": "implementationLoader",
@@ -138,8 +138,8 @@
       "parent": "C204",
       "layer": 3,
       "folder": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/PROJECT_MODEL_C213",
-      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/_SWE/AN-S-5320-SWE-COMPONENT_MANIFEST--declare-project-model.md",
-      "ref": "AN-S-5320@2"
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/_SWE/AN-S-5320-SWE-COMPONENT_DECLARATION--declare-project-model.md",
+      "ref": "AN-S-5320@3"
     },
     {
       "key": "projectStructure",
@@ -148,8 +148,8 @@
       "parent": "C204",
       "layer": 3,
       "folder": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/PROJECT_STRUCTURE_C214",
-      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/_SWE/AN-S-5321-SWE-COMPONENT_MANIFEST--declare-project-structure.md",
-      "ref": "AN-S-5321@2"
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/_SWE/AN-S-5321-SWE-COMPONENT_DECLARATION--declare-project-structure.md",
+      "ref": "AN-S-5321@3"
     },
     {
       "key": "architecture",
@@ -158,8 +158,8 @@
       "parent": "C204",
       "layer": 3,
       "folder": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/ARCHITECTURE_C215",
-      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/_SWE/AN-S-5322-SWE-COMPONENT_MANIFEST--declare-architecture.md",
-      "ref": "AN-S-5322@2"
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/_SWE/AN-S-5322-SWE-COMPONENT_DECLARATION--declare-architecture.md",
+      "ref": "AN-S-5322@3"
     },
     {
       "key": "implementationAnalysis",
@@ -178,8 +178,8 @@
       "parent": "C204",
       "layer": 3,
       "folder": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/ATOM_AND_RELATION_PROJECTION_C217",
-      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/_SWE/AN-S-5324-SWE-COMPONENT_MANIFEST--declare-atom-and-relation-projection.md",
-      "ref": "AN-S-5324@2"
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/_SWE/AN-S-5324-SWE-COMPONENT_DECLARATION--declare-atom-and-relation-projection.md",
+      "ref": "AN-S-5324@3"
     },
     {
       "key": "atomLifecycle",
@@ -188,8 +188,8 @@
       "parent": "C205",
       "layer": 3,
       "folder": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/TOOLS_C205/ATOM_REVISION_LIFECYCLE_TOOLS_C218",
-      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/TOOLS_C205/_SWE/AN-S-5325-SWE-COMPONENT_MANIFEST--declare-atom-revision-lifecycle-tools.md",
-      "ref": "AN-S-5325@2"
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/TOOLS_C205/_SWE/AN-S-5325-SWE-COMPONENT_DECLARATION--declare-atom-revision-lifecycle-tools.md",
+      "ref": "AN-S-5325@3"
     },
     {
       "key": "componentLifecycle",
@@ -609,8 +609,8 @@
       "kind": "endpoint",
       "purpose": "Create or edit the requested Atom revision.",
       "group": null,
-      "ref": "AN-S-5366@2-draft",
-      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/TOOLS_C205/ATOM_REVISION_LIFECYCLE_TOOLS_C218/01_draft/AN-S-5366@2-draft-SPEC-DECLARED_PACKAGE_MANIFEST--atom-lifecycle-create-update-atom.md",
+      "ref": "AN-S-5366@5",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/TOOLS_C205/ATOM_REVISION_LIFECYCLE_TOOLS_C218/_SWE/AN-S-5366-SWE-DECLARED_PACKAGE--atom-lifecycle-create-update-atom.md",
       "owner_id": "C218"
     },
     {
@@ -619,8 +619,8 @@
       "kind": "endpoint",
       "purpose": "Apply the admitted Atom status transition.",
       "group": null,
-      "ref": "AN-S-5367@2-draft",
-      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/TOOLS_C205/ATOM_REVISION_LIFECYCLE_TOOLS_C218/01_draft/AN-S-5367@2-draft-SPEC-DECLARED_PACKAGE_MANIFEST--atom-lifecycle-change-atom-status.md",
+      "ref": "AN-S-5367@5",
+      "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/TOOLS_C205/ATOM_REVISION_LIFECYCLE_TOOLS_C218/_SWE/AN-S-5367-SWE-DECLARED_PACKAGE--atom-lifecycle-change-atom-status.md",
       "owner_id": "C218"
     },
     {

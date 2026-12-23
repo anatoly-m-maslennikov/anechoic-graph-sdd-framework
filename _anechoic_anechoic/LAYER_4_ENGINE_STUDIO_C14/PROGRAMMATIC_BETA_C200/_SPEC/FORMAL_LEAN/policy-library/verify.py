@@ -48,7 +48,8 @@ def lean_block(atom, heading, section):
 
 def component_contract(folder, pattern):
     atom, = (path for path in beta_atoms(STUDIO / folder) if path.match(pattern))
-    return lean_section(atom, "Formal Contract")
+    access = lean_section(atom, "Formal Access") if "-COMPONENT_DECLARATION--" in atom.name else ""
+    return access + lean_section(atom, "Formal Contract")
 
 
 def policy_sources(drafts=None):
@@ -387,11 +388,11 @@ def compile_sources(lean):
             "ParentChildContracts": (ROOT / "ParentChildContracts.lean").read_text(),
             "PeerContracts": (ROOT / "PeerContracts.lean").read_text(),
             "BetaComponentIdentity": (ROOT / "BetaComponentIdentity.lean").read_text(),
-            CONTRACT: component_contract("PROCESSORS_C204", "AN-S-5320*-COMPONENT_MANIFEST--*.md"),
+            CONTRACT: component_contract("PROCESSORS_C204", "AN-S-5320-SWE-COMPONENT_DECLARATION--*.md"),
             "LocalDatabaseTypes": (ROOT / "LocalDatabaseTypes.lean").read_text(),
             "LocalDatabase": (ROOT / "LocalDatabase.lean").read_text(),
-            "DbServerContract": component_contract(".", "AN-S-5309*-COMPONENT_MANIFEST--*.md"),
-            "DbAdapterContract": component_contract(".", "AN-S-5316*-COMPONENT_MANIFEST--*.md"),
+            "DbServerContract": component_contract(".", "AN-S-5309-SWE-COMPONENT_DECLARATION--*.md"),
+            "DbAdapterContract": component_contract(".", "AN-S-5316-SWE-COMPONENT_DECLARATION--*.md"),
             "LocalDatabaseAccessChecks": (ROOT / "LocalDatabaseAccessChecks.lean").read_text(),
             "LocalDatabaseContractChecks": (ROOT / "LocalDatabaseContractChecks.lean").read_text(),
             "SolutionEntry": (ROOT / "SolutionEntry.lean").read_text(),

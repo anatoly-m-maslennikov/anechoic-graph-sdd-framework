@@ -14,6 +14,16 @@ OWNED_TABLES = {
                        "atom_processor.ops_parse_atom_issues")),
     "C213": frozenset(("canon.mrt_model", "canon.mrt_resolved_templates")),
 }
+CANON_OUTPUTS = {
+    "C213": OWNED_TABLES["C213"],
+    "C214": frozenset(("canon.mrt_project", "canon.mrt_components", "canon.mrt_endpoints")),
+    "C215": frozenset(("canon.mrt_formal_spec",)),
+}
+CANON_LABELS = {"C213": "model", "C214": "structure", "C215": "formal_spec"}
+CANON_TABLES = {
+    owner: outputs | {f"canon.ops_{CANON_LABELS[owner]}_{kind}" for kind in ("applied", "attempts", "compile_issues")}
+    for owner, outputs in CANON_OUTPUTS.items()
+}
 CREATE = re.compile(r"^CREATE TABLE IF NOT EXISTS ([a-z_]+\.[a-z_]+)\s*\(")
 VERIFY = ("SELECT CASE WHEN count(*) = 1 AND coalesce(bool_and(sql = ?),false) "
           "THEN true ELSE error('Owner table definition differs') END FROM duckdb_tables() "
@@ -33,6 +43,7 @@ class Declaration:
 class OwnerCatalog:
     owner: str
     declarations: tuple[Declaration, ...]
+    regular_canon: bool = False
 
     @property
     def tables(self):
@@ -44,8 +55,9 @@ class OwnerCatalog:
         return sha256(json.dumps(payload, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
 
     def verify(self, expected_basis):
-        if (not isinstance(expected_basis, str) or self.basis != expected_basis or self.owner not in OWNED_TABLES
-                or len(set(self.tables)) != len(self.tables) or set(self.tables) != OWNED_TABLES[self.owner]):
+        required = (CANON_TABLES if self.regular_canon else OWNED_TABLES).get(self.owner)
+        if (not isinstance(expected_basis, str) or self.basis != expected_basis or required is None
+                or len(set(self.tables)) != len(self.tables) or set(self.tables) != required):
             raise ValueError("Missing, duplicate, foreign, or unpinned owner catalog")
         for row in self.declarations:
             target = CREATE.match(row.sql)

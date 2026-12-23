@@ -22,10 +22,10 @@ class ProjectionError(ValueError):
         self.events = events
 
 
-def watched_changes(watcher, project_root, roots, timeout):
+def watched_changes(watcher, project_root, roots, timeout, *, project_declaration=None):
     """Return both the consumed raw batch and its admitted C211 projection."""
     events = tuple(watcher.changes(timeout=timeout))
     try:
-        return events, anechoic_changes(project_root, roots, events)
+        return events, anechoic_changes(project_root, roots, events, project_declaration=project_declaration)
     except (ValueError, KeyError, TypeError) as error:
         raise ProjectionError(events) from error

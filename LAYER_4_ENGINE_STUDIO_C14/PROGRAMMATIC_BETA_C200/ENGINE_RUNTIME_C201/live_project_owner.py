@@ -115,7 +115,10 @@ class LiveProjectOwner:
 
     def _install_loader_catalog(self, adapter, writer, mode):
         invocation = "loader-setup-" + uuid4().hex
-        settled = self.admission.catalog(adapter, writer, mode, invocation)
+        install = self.admission.catalog
+        if not callable(install):
+            raise RuntimeError("C211 catalog installer was not admitted")
+        settled = install(adapter, writer, mode, invocation)
         if (not isinstance(settled, OwnerSetupReceipt) or settled.owner != "C211"
                 or settled.basis != self.admission.catalog_basis or settled.writer != writer
                 or settled.writer.original_component != "C211"
@@ -136,7 +139,8 @@ class LiveProjectOwner:
         self._alive()
         self._install_loader_catalog(writer_adapter, writer, mode)
         binding = ProjectStagingBinding(selected.project_root, selected.control_root, selected.scope,
-                                        writer_adapter, writer, selected.statement, selected.batch)
+                                        writer_adapter, writer, selected.statement, selected.batch,
+                                        project_declaration=selected.project_declaration)
         binding.verify()
         self._alive()
         self.staging = ProjectStagingRuntime(binding, _watcher_factory=self._watcher_factory)

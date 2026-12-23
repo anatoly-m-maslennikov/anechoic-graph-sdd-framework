@@ -19,7 +19,8 @@ scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
 mkdir "$scratch/project"
 export LEAN_PATH="$scratch:$c213_package"
-export PATH="$(dirname -- "$lean"):$PATH"
+lean_dir=$(dirname -- "$lean")
+export PATH="$lean_dir:$PATH"
 cd "$root"
 "$lean" --version
 
@@ -32,18 +33,18 @@ for module in $foundation; do
     case "$module" in
         anechoic_model_types)
             expected=$(printf '%s\n' 'import Lean' \
-                'import LAYER_1_LEAN_EDSL_C224.model_manifest_anechoic_lean_edsl_manifest')
+                'import LAYER_1_LEAN_EDSL_C224.model_declaration_anechoic_lean_edsl_declaration')
             ;;
         compiled_atom_model)
             expected=$(printf '%s\n' "$expected" \
-                'import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.model_manifest_atom_family_format' \
-                'import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.node_manifest_atom_manifest' \
-                'import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.property_manifest_atom_header_state_version_manifest' \
-                'import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_manifest_property_declarations')
+                'import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.model_declaration_atom_family_format' \
+                'import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.node_declaration_atom_declaration' \
+                'import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.property_declaration_atom_header_state_version_declaration' \
+                'import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.MODEL_AND_GRAPH_C227.model_declaration_property_declarations')
             ;;
         project.anechoic_model)
             expected=$(printf '%s\n' 'import anechoic_model' 'import project.compiled_model' \
-                'import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.constraint_manifest_atom_status_instance_constraint_manifest')
+                'import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.ATOMS_C229.constraint_declaration_atom_status_instance_constraint_declaration')
             ;;
     esac
     if [ "$module" = project.anechoic_contract ]; then

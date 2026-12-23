@@ -1,17 +1,18 @@
 """Create a fresh Draft, a same-ID revision, or an independent copy."""
 
-from datetime import datetime, timezone
 import re
+from datetime import UTC, datetime
 from pathlib import Path
 
 from ..ATOM_FILE_READER.atom_file_reader__pub import (
-    AtomFileReader,
     FAMILY_MARKERS,
+    AtomFileReader,
     enclosing_carrier,
     summary_heading_end,
 )
 from ..ATOM_FILE_WRITER.atom_file_writer__pub import AtomFileWriter
 from ..ATOM_FILE_WRITER.project_mount_grant import require_project_grant
+from .edit_asset import edit_ticket_asset
 from .edit_draft import StaleDraft as StaleDraft
 from .edit_draft import (
     companion_moves,
@@ -19,7 +20,6 @@ from .edit_draft import (
     prepare_edit,
     remove_authored_relations,
 )
-from .edit_asset import edit_ticket_asset
 
 
 def run_create_update(
@@ -67,6 +67,7 @@ def create_update_atom(
     summary=None,
     content=None,
     read_mode="filesystem",
+    clock=None,
 ):
     """Write one Draft and return its verified native carrier receipt.
 
@@ -92,7 +93,7 @@ def create_update_atom(
             draft_id = reference.atom_id
         else:
             draft_id = reader.next_id(FAMILY_MARKERS[fields["atom_family"]])
-        fields = _identify(fields, draft_id, next_version)
+        fields = _identify(fields, draft_id, next_version, clock=clock)
         title, body = _draft_body(source, summary, content)
         if edit:
             prepare_edit(fields, body, source, expected_updated_at)
@@ -212,7 +213,7 @@ def _draft_fields(changes, source):
     return fields
 
 
-def _identify(fields, atom_id, version):
+def _identify(fields, atom_id, version, *, clock=None):
     family = fields.pop("atom_family")
     fields.pop("atom_id", None)
     fields.pop("state", None)
@@ -233,7 +234,7 @@ def _identify(fields, atom_id, version):
         "state": {
             "status": "draft",
             "version": version,
-            "updated_at": datetime.now(timezone.utc).isoformat(),
+            "updated_at": datetime.now(UTC).isoformat() if clock is None else clock(),
         },
     }
 

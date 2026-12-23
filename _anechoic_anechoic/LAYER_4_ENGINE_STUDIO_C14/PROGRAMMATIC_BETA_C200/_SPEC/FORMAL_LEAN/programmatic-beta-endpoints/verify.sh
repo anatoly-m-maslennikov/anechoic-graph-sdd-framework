@@ -57,11 +57,14 @@ beta_atom() {
 "$lean" --root="$scratch" -DwarningAsError=true "$scratch/contract-check/component_identities.lean"
 
 cd "$root"
+python3 "$root/process_lifecycle_checks.py" "$repo" "$root/../REGISTRATION.json" > "$scratch/ProcessRoleAdoption.lean"
+"$lean" --root="$scratch" -DwarningAsError=true "$scratch/ProcessRoleAdoption.lean"
+printf '%s\n' 'PASS exact top-level process lifecycle adoptions'
 python3 "$root/stage_one_ddl.py" "$project" --hash-view > "$scratch/CurrentFormalHashesDDL.lean"
 "$lean" --root="$scratch" -DwarningAsError=true -o "$scratch/CurrentFormalHashesDDL.olean" "$scratch/CurrentFormalHashesDDL.lean"
 modules='RebuildTargets RoutePolicy BetaShapes LifecycleFilePlan Processors EngineRuntime LoaderContracts DbServer AnechoicLoader ImplementationLoader ProjectModel ProjectStructure Architecture ImplementationAnalysis AtomProjection AtomRevisionPolicy AtomArchivePolicy EpicLifecyclePolicy AtomLifecycle ComponentLifecycle SpecBindLifecycle ApiBackend Mcp IweConsole DbAdapter FileAdapter FileRouting WorkbenchInputs WorkbenchShapes WorkbenchQuery WorkbenchWorkspace Inventory CurrentBindings SchemaChecks WorkbenchReplySemantics ReplyChecks RebuildDispatch LifecycleFileOutcome LifecycleFileBatch WorkbenchHandoff ServiceRouting CatalogBindings ServiceRoutingChecks OwnerHandoff EpicPromotion WorkbenchViewState ComponentContracts EntryManifest RuntimeEntries PipelineEntries ServiceEntries ConsoleEntries CompleteInventory ErrorPolicy StorageContract ProjectDataCatalog PipelineDataFlow FormalProcessing ToolFileOutcome ResultDelivery EndpointAdmission C221 RuntimeSupervision LifecycleChecks'
 set -- "$base/DatabaseFailure.lean" "$contract_modules"/Policies/*.lean
-for m in $modules ForegroundTransactions AnechoicStageSql AnechoicLoadSolution PublishedAtomSchema ParsedAtomRows AtomSectionProjection AtomProjectionCommands AtomProjectionSolution AtomProjectionScoped PrepareSchemaSolution OwnedSchemaAdmission OwnedSchemaSolution BootstrapModelSolution C204 C211 C217 \
+for m in $modules ForegroundTransactions AnechoicStageSql AnechoicLoadSolution PublishedAtomSchema ParsedAtomRows AtomSectionProjection AtomProjectionCommands AtomProjectionSolution AtomProjectionScoped PrepareSchemaSolution CanonOwnedTables OwnedSchemaAdmission OwnedSchemaSolution BootstrapModelSolution C204 C211 C217 \
     FileAdapterTypes FileAdapterReadSolution FileAdapterWriteSolution C210 CanonAttemptStore CanonAttemptFixtures RuntimeReadiness RuntimeEndpoint RuntimeProjectAdmission RuntimeWatcher RuntimeStop RuntimeStart RuntimeHashDiscovery RuntimeFormalDispatch RuntimeManifestReload C201; do
     "$lean" -o "$scratch/$m.olean" "$m.lean"
     set -- "$@" "$m.lean"
@@ -83,6 +86,12 @@ checked_endpoint_paths="$scratch/checked_endpoint_paths.txt"
 : > "$checked_endpoint_paths"
 
 extract_lean_section() {
+    if [ "$2" = '## Component Contract' ] && grep -qx '## Formal Access' "$1"; then
+        extract_lean_section "$1" '## Formal Access' "$3.access"
+        extract_lean_section "$1" '## Formal Contract' "$3.contract"
+        cat "$3.access" "$3.contract" > "$3"
+        return
+    fi
     awk -v heading="$2" '
         $0 == heading || ("## Formal " substr(heading, 4)) == $0 ||
             (heading == "## Component Contract" && $0 == "## Formal Contract") { in_section = 1; next }
@@ -424,7 +433,7 @@ def main : IO Unit := do
 EOF
     "$lean" --root="$scratch" --run "$scratch/catalog_statements.lean" > "$STAGE_ONE_SQL_RECEIPT"
 fi
-for check in OwnedSchemaAdmissionChecks.lean OwnedSchemaSettlementChecks.lean; do
+for check in OwnedSchemaAdmissionChecks.lean OwnedSchemaSettlementChecks.lean CanonSchemaAdmissionChecks.lean; do
     "$lean" -DwarningAsError=true "$check"
     set -- "$@" "$check"
 done
@@ -536,12 +545,15 @@ check_entry_manifest "$runtime_hashes" \
 } > "$scratch/runtime_hash_checks.lean"
 "$lean" --root="$scratch" -DwarningAsError=true "$scratch/runtime_hash_checks.lean"
 set -- "$@" "$scratch/c201_find_pending_work.lean" "$scratch/runtime_hash_checks.lean"
-for module in CanonOwnedTables RuntimeHashDiscoveryPerBuilder; do
+set -- "$@" CanonOwnedTables.lean
+for module in RuntimeHashDiscoveryPerBuilder CanonExecutionMode; do
     "$lean" -DwarningAsError=true -o "$scratch/$module.olean" "$module.lean"
     set -- "$@" "$module.lean"
 done
-"$lean" -DwarningAsError=true CanonOwnedTablesChecks.lean
-set -- "$@" CanonOwnedTablesChecks.lean
+for check in CanonOwnedTablesChecks.lean CanonExecutionModeChecks.lean; do
+    "$lean" -DwarningAsError=true "$check"
+    set -- "$@" "$check"
+done
 python3 "$root/canon_ddl_checks.py" "$project" > "$scratch/CanonActiveDdlChecks.lean"
 "$lean" --root="$scratch" -DwarningAsError=true "$scratch/CanonActiveDdlChecks.lean"
 set -- "$@" "$scratch/CanonActiveDdlChecks.lean"

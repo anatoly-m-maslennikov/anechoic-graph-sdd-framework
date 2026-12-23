@@ -14,7 +14,7 @@ import sys
 import tempfile
 from time import monotonic
 
-from model_build_receipt import record_model_build
+from model_build_receipt import record_model_build, require_model_build
 
 
 ENGINE = Path(__file__).resolve().parent
@@ -132,7 +132,11 @@ def _carrier_annotations(blueprint):
         path = directory / "declaration-evidence.json"
         if not path.is_file():
             continue
-        for name, evidence in json.loads(path.read_text()).items():
+        try:
+            evidence_by_name = json.loads(path.read_text())
+        except (OSError, ValueError) as error:
+            raise ValueError(f"Cannot read Manifest annotations at {path}: {error}") from error
+        for name, evidence in evidence_by_name.items():
             carrier = (directory / evidence["carrier"]).resolve()
             if carrier in annotations:
                 raise ValueError(f"{carrier}: multiple Manifest annotations")
@@ -391,20 +395,49 @@ def export_ontology_delivery(sources, compiled, destination, retained_graph):
                 (stage / name).rename(destination / name)
 
 
+def check_source_rosters(blueprint):
+    for root in (blueprint, ENGINE):
+        for line in (root / "SHA256SUMS").read_text().splitlines():
+            expected, name = line.split("  ", 1)
+            if hashlib.sha256((root / name).read_bytes()).hexdigest() != expected:
+                raise ValueError(f"Checksum mismatch: {root / name}")
+
+
+def rebuild_with_verified_imports(blueprint, lean, output, model, package):
+    """Elaborate the Model compiler again; reuse only verified canonical modules."""
+    check_source_rosters(blueprint)
+    version = subprocess.check_output([lean, "--version"], text=True).strip()
+    receipt = require_model_build(model, package, version)
+    with tempfile.TemporaryDirectory() as directory:
+        sources = Path(directory)
+        catalogs, manifests, _, rejected = prepare_sources(blueprint, sources)
+        compiled = {path.relative_to(package).with_suffix("").as_posix().replace("/", ".")
+                    for layer in LAYERS for path in (package / layer).rglob("*.olean")}
+        if not compiled or compiled - manifests.keys() or compiled & rejected.keys():
+            raise ValueError("Verified canonical imports disagree with the pinned Blueprint roster")
+        _assemble_package(sources, catalogs, compiled)
+        candidate = sources / "rebuilt.json"
+        environment = {**os.environ, "LEAN_PATH": str(package), "ANECHOIC_MODEL_TREE_OUTPUT": str(candidate)}
+        environment.pop("ANECHOIC_BOILERPLATE_INPUT", None)
+        subprocess.run([lean, "-DwarningAsError=true", "-Dlinter.unusedVariables=true", "model_ownership_checks.lean"],
+                       cwd=sources, env=environment, check=True)
+        rebuilt = candidate.read_bytes()
+        if hashlib.sha256(rebuilt).hexdigest() != receipt["model_json_sha256"]:
+            raise ValueError("Rebuilt Model differs from the admitted extension-free basis")
+        with output.open("xb") as stream:
+            stream.write(rebuilt)
+
+
 def verify(blueprint: Path, lean: Path, output: Path | None, boilerplate_input: Path | None = None,
            sources_output: Path | None = None, package_output: Path | None = None,
-           delivery_output: Path | None = None) -> None:
+           delivery_output: Path | None = None, *, compile_only: bool = False) -> None:
     if sources_output is not None and sources_output.exists():
         raise ValueError(f"Manifest export directory already exists: {sources_output}")
     if package_output is not None and package_output.exists():
         raise ValueError(f"Model package export directory already exists: {package_output}")
     if delivery_output is not None:
         _check_delivery_directory(delivery_output)
-    for root in (blueprint, ENGINE):
-        for line in (root / "SHA256SUMS").read_text().splitlines():
-            expected, name = line.split("  ", 1)
-            if hashlib.sha256((root / name).read_bytes()).hexdigest() != expected:
-                raise ValueError(f"Checksum mismatch: {root / name}")
+    check_source_rosters(blueprint)
 
     with tempfile.TemporaryDirectory() as directory:
         scratch = Path(directory)
@@ -432,15 +465,18 @@ def verify(blueprint: Path, lean: Path, output: Path | None, boilerplate_input: 
         _assemble_package(sources, catalogs, accepted)
         for module in MODULES:
             _compile_module(command, scratch, sources, env, Path(f"{module}.lean"))
-        for suite in SUITES:
+        for suite in (() if compile_only else SUITES):
             print(f"RUN C213 {suite}", flush=True)
             started = monotonic()
             subprocess.run([*command, suite], check=True, cwd=sources, env=env)
             print(f"DONE C213 {suite} ({monotonic() - started:.1f}s)", flush=True)
-        if output is not None:
-            shutil.move(tree, output)
-        if boilerplate_input is not None:
-            shutil.move(scratch / "formal-statements.json", boilerplate_input)
+        try:
+            if output is not None:
+                shutil.move(tree, output)
+            if boilerplate_input is not None:
+                shutil.move(scratch / "formal-statements.json", boilerplate_input)
+        except OSError as error:
+            raise ValueError(f"Cannot publish C213 compiler exports: {error}") from error
         retained_graph = {name: imports for name, imports in graph.items() if name in accepted}
         if sources_output is not None:
             sources_output.mkdir(parents=True)
@@ -452,7 +488,10 @@ def verify(blueprint: Path, lean: Path, output: Path | None, boilerplate_input: 
                 record_model_build(output, package_output, version)
         if delivery_output is not None:
             export_ontology_delivery(sources, scratch, delivery_output, retained_graph)
-    print("PASS Lean Ontology Engine Lean Model and all Relation Manifests")
+    if compile_only:
+        print("PASS Lean Model and Manifest compilation (standalone regression suites not run)")
+    else:
+        print("PASS Lean Ontology Engine Lean Model and all Relation Manifests")
 
 
 def main() -> int:
@@ -464,13 +503,24 @@ def main() -> int:
     parser.add_argument("--sources-dir", type=Path, help="export verified Manifest sources and imports to a new directory")
     parser.add_argument("--package-dir", type=Path, help="export the verified compiled Model to a new directory")
     parser.add_argument("--delivery-dir", type=Path, help="deliver the Lean layers into an existing Component directory")
+    parser.add_argument("--compile-only", action="store_true",
+                        help="compile the Model and Manifests without running standalone regression suites")
+    parser.add_argument("--verified-imports", type=Path, nargs=2, metavar=("MODEL", "PACKAGE"),
+                        help="rebuild the Model with verified, unchanged canonical Lean imports")
     args = parser.parse_args()
     try:
+        if args.verified_imports is not None:
+            if args.output is None or any((args.package_dir, args.sources_dir, args.delivery_dir, args.boilerplate_input)):
+                raise ValueError("Verified-imports mode only exports a rebuilt Model")
+            rebuild_with_verified_imports(args.blueprint.resolve(), args.lean.absolute(), args.output.absolute(),
+                                          *(path.resolve(strict=True) for path in args.verified_imports))
+            return 0
         verify(args.blueprint.resolve(), args.lean.absolute(), args.output.absolute() if args.output is not None else None,
                args.boilerplate_input.absolute() if args.boilerplate_input is not None else None,
                args.sources_dir.absolute() if args.sources_dir is not None else None,
                args.package_dir.absolute() if args.package_dir is not None else None,
-               args.delivery_dir.absolute() if args.delivery_dir is not None else None)
+               args.delivery_dir.absolute() if args.delivery_dir is not None else None,
+               compile_only=args.compile_only)
     except subprocess.CalledProcessError as error:
         return error.returncode if error.returncode > 0 else 128 - error.returncode
     except (OSError, ValueError) as error:

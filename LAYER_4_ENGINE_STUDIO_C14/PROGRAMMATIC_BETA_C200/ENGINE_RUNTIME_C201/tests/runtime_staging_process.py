@@ -1,16 +1,21 @@
 """Joined C201/C203/C211 native staging checks; run from a disposable Git archive."""
 
 import argparse
-from dataclasses import replace
 import json
-from pathlib import Path
 import time
+from dataclasses import replace
+from pathlib import Path
 from uuid import uuid4
 
 from watchdog.observers.polling import PollingObserver
 
-from LAYER_4_ENGINE_STUDIO_C14.FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.watch.source_watcher__pub import SourceWatcher
-from ...SOURCE_LOADERS_C203.ANECHOIC_LOADER_C211.load_anechoic._staging import START_ATTEMPT
+from LAYER_4_ENGINE_STUDIO_C14.FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.watch.source_watcher__pub import (
+    SourceWatcher,
+)
+
+from ...SOURCE_LOADERS_C203.ANECHOIC_LOADER_C211.load_anechoic._staging import (
+    START_ATTEMPT,
+)
 from ...SOURCE_LOADERS_C203.ANECHOIC_LOADER_C211.tests.c211_process import C211_ATOMS
 from ..project_staging_runtime import ProjectStagingBinding, ProjectStagingRuntime
 from .native_fixture import drop_relay, native_project
@@ -106,14 +111,19 @@ def check_start_edit_stop(binary):
         owner = make_owner(binding, observers)
         try:
             first = owner.start("foreground", "g1")
+            assert first.result is not None, first
             assert first.result.request.generation == "g1" and len(observers) == 1
             assert owner.status.active and owner.status.generation == "g1" and owner.status.pending is None
             evidence = "    authored code\n\ntrailing spaces  "
             source.write_text(authored.rstrip("\n") + f"\n\n## Runtime Fixture\n\n{evidence}\n")
-            assert await_batch(owner, "edit", "g2").result.request.previous_generation == "g1"
+            edit = await_batch(owner, "edit", "g2")
+            assert edit.result is not None, edit
+            assert edit.result.request.previous_generation == "g1"
             moved = atoms / "moved.md"
             source.rename(moved)
-            assert await_batch(owner, "move", "g3").result.request.previous_generation == "g2"
+            move = await_batch(owner, "move", "g3")
+            assert move.result is not None, move
+            assert move.result.request.previous_generation == "g2"
             assert owner.status.generation == "g3" and not owner.status.frozen
             verify_staged_history(reader(adapter, grants), source, moved, evidence)
         finally:
@@ -136,6 +146,7 @@ def check_refused_attempt(binary):
             assert reply.error is not None and not reply.is_unknown and reply.confirmed_effects == ()
             status = owner.status
             assert status.frozen and not status.uncertain and status.generation == "r1"
+            assert status.pending is not None, status
             assert status.pending.attempt_id == "occupied" and status.raw_events
             assert_frozen(owner)
             assert reader(adapter, grants)("SELECT attempt_id, status, generation FROM "
@@ -160,14 +171,17 @@ def check_unknown_commit(binary):
                 source.rename(atoms / "rename.md")
                 reply = await_batch(owner, "uncertain", "u2")
                 assert reply.is_unknown and len(reply.confirmed_effects) == 1
-                assert owner.status.uncertain and owner.status.generation == "u1"
-                assert owner.status.pending.generation == "u2" and owner.status.raw_events
+                status = owner.status
+                assert status.uncertain and status.generation == "u1"
+                assert status.pending is not None, status
+                assert status.pending.generation == "u2" and status.raw_events
                 assert_frozen(owner)
                 assert relay.settled and relay.forwards == 1 and not relay.failures
                 assert reader(adapter, grants)("SELECT status, generation FROM anechoic_loader.stg_ops_load_attempts "
                                               "WHERE attempt_id = 'uncertain'") == [["done", "u2"]]
             finally:
                 stopped = owner.stop()
+            assert stopped.pending is not None, stopped
             assert not stopped.active and stopped.uncertain and stopped.pending.generation == "u2"
 
 

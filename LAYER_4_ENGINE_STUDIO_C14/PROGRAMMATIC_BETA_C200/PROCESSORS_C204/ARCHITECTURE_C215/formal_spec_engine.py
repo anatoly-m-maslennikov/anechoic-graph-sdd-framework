@@ -62,20 +62,31 @@ def _match_active_sources(active, endpoints, query):
     ])
 
 
+def declaration_template_index(model, facet_name, sections):
+    schema = model.get("canonical_model_schema")
+    facet = schema.get(facet_name) if isinstance(schema, dict) else None
+    field = "declaration_templates"
+    if isinstance(facet, dict) and "manifest_templates" in facet:
+        if field in facet:
+            raise ValueError("Published Model has ambiguous Formal Spec template indexes")
+        field = "manifest_templates"  # Intake of older verified Model exports only.
+    return canonical_facet_templates(model, facet_name, field, sections)
+
+
 def compile_formal_specs(model, project, components, endpoints, declarations, check_endpoint, check_call,
                          *, query=query_rows):
     """Build the valid Formal Spec set and report source warnings for excluded Specs."""
     sections = ("Formal Access", "Formal Contract", "Formal Solution")
     facet_name = "architecture_formal_spec_model"
-    manifest_index = canonical_facet_templates(model, facet_name, "manifest_templates", sections)
-    if manifest_index is not None:
+    declaration_index = declaration_template_index(model, facet_name, sections)
+    if declaration_index is not None:
         rules = canonical_facet_templates(model, facet_name, "rule_templates", ("Formal Claim",))
         if not {"policy", "behavior_trait"} <= rules.keys():
             raise ValueError("Published Model lacks canonical Policy or Behavior Trait Templates")
         if model["canonical_model_schema"][facet_name].get("sections") != list(sections) or not {
             "component_declaration", *ENDPOINT_PACKAGE_TEMPLATES
-        } <= manifest_index.keys():
-            raise ValueError("Published Model lacks canonical Formal Spec manifests or sections")
+        } <= declaration_index.keys():
+            raise ValueError("Published Model lacks canonical Formal Spec declarations or sections")
     templates = defaultdict(list)
     for rule in model["templates"]:
         if rule["scope"] == "project":
@@ -99,7 +110,7 @@ def compile_formal_specs(model, project, components, endpoints, declarations, ch
         token = atom.get("template") if atom is not None else None
         template = structure_template_id(token)
         rules = templates.get(template, [])
-        if manifest_index is not None and template not in manifest_index:
+        if declaration_index is not None and template not in declaration_index:
             rules = []
         separate_access = token == template
         direct = None

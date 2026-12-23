@@ -1,16 +1,12 @@
 """Resolve grouped Static check severities for a source checkout."""
 
+import sys
+import tomllib
 from contextlib import contextmanager, redirect_stderr, redirect_stdout
 from contextvars import ContextVar
 from io import StringIO
-import sys
-import tomllib
 
-
-_PATH = (
-    "LAYER_5_QUALITY_ASSURANCE_C223/"
-    "LAYER_1_TEST_GATES_C96/test_gates.toml"
-)
+_PATH = "LAYER_5_QUALITY_ASSURANCE_C223/LAYER_1_TEST_GATES_C96/test_gates.toml"
 _GROUPS = {
     "tests": {"suite_coverage", "static_tests"},
     "format": {"ruff_format", "prose_comments"},
@@ -21,6 +17,7 @@ _GROUPS = {
         "function_statements",
         "nesting",
         "parameters",
+        "technical_debt",
     },
     "boundaries": {
         "python_roots",
@@ -45,8 +42,25 @@ _OPTIONAL = {
     "python_dead_ends",
     "failure_paths",
     "hidden_failures",
+    "technical_debt",
 }
 _RESULTS = ContextVar("static_check_results", default=None)
+
+
+def _check_mode(group, name, mode, default):
+    if name == "technical_debt":
+        if mode not in ("off", "report"):
+            raise ValueError(
+                f"static_checks.{group}.{name}: expected off or report"
+            )
+        return mode
+    if mode == "default":
+        return default
+    if mode not in _MODES:
+        raise ValueError(
+            f"static_checks.{group}.{name}: expected default or {_MODES}"
+        )
+    return mode
 
 
 def load(root):
@@ -76,14 +90,9 @@ def load(root):
                 f"static_checks.{group}.status: expected {_MODES}"
             )
         for name in names:
-            mode = checks.get(name, "off")
-            if mode == "default":
-                mode = default
-            if mode not in _MODES:
-                raise ValueError(
-                    f"static_checks.{group}.{name}: expected default or {_MODES}"
-                )
-            modes[name] = mode
+            modes[name] = _check_mode(
+                group, name, checks.get(name, "off"), default
+            )
     return modes
 
 
@@ -100,7 +109,9 @@ def collecting():
     return _RESULTS.get() is not None
 
 
-def record(name, mode, status, *, stdout="", stderr="", findings=None):
+def record(
+    name, mode, status, *, stdout="", stderr="", findings=None, metrics=None
+):
     results = _RESULTS.get()
     if results is None:
         return
@@ -120,6 +131,7 @@ def record(name, mode, status, *, stdout="", stderr="", findings=None):
             "findings": findings,
             "stdout": stdout,
             "stderr": stderr,
+            **({"metrics": metrics} if metrics is not None else {}),
         }
     )
 

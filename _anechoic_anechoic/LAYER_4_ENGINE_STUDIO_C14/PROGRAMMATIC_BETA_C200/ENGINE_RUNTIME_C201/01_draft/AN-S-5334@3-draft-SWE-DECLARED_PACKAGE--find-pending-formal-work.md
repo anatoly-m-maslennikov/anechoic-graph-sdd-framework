@@ -24,7 +24,7 @@ find_pending_formal_work
 
 Compare Current and Last handled formal-section hashes for the admitted Project. Return one trigger per changed builder, in Model, Structure, Formal Spec order.
 
-Use Runtime's issued read-only grant to read C217's current formal hashes and the applied hashes owned by C213, C214, and C215 (`AN-S-5905@1`, `AN-S-5908@1`, `AN-S-5911@1`). Retain the source builder in the applied union. Reject an invalid snapshot if a hash is stored under the wrong builder, a section cannot be routed, or a key is duplicated. Neither Runtime nor the read union creates, alters, or writes any Canon table.
+Use Runtime's issued read-only grant to read C217's current formal hashes and the applied hashes owned by C213, C214, and C215, respectively `canon.ops_model_applied`, `canon.ops_structure_applied`, and `canon.ops_formal_spec_applied`. Retain the source builder in the applied union. Reject an invalid snapshot if a hash is stored under the wrong builder, a section cannot be routed, or a key is duplicated. Neither Runtime nor the read union creates, alters, or writes any Canon table.
 
 ## Formal Identity
 

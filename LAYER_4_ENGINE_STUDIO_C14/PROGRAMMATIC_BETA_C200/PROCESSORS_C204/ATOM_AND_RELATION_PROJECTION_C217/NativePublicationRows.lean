@@ -9,16 +9,11 @@ open Anechoic.C217.Bootstrap (Carrier Result)
 
 private def key (fields : List String) : String := Schema.column_name fields
 
-private def authored (content : Json) : Except String (List (String × Json)) := do
-  let fields ← content.getObj?
-  return fields.toList.map fun (heading, text) => (key ["Content", heading], text)
-
 private def publishedAtom (row : Carrier) (header : Json) (revision : AtomRevision)
     (component_id : String) : Except String Json := do
-  let sections ← authored (← Json.parse row.content)
   let directive ← header.getObjVal? "context"
   let state ← header.getObjVal? "state"
-  return Json.mkObj (sections ++ [
+  return Json.mkObj [
     (key Atom.Header.Carrier.File.path.ref.path, toJson row.path),
     (key Atom.Header.Carrier.File.name.ref.path, toJson row.filename),
     (key Atom.Header.Identity.node_kind.ref.path, toJson atom.ref.name),
@@ -31,9 +26,9 @@ private def publishedAtom (row : Carrier) (header : Json) (revision : AtomRevisi
     (key Atom.Header.Directive.Specification.tier.ref.path, ← header.getObjVal? "tier"),
     (key Atom.Header.Directive.Specification.viewpoint.ref.path, ← directive.getObjVal? "viewpoint"),
     (key Atom.Header.Directive.template.ref.path, ← directive.getObjVal? "template"),
-    (key (Atom.Header.relations.ref.path ++ [is_contained_by.name]), toJson component_id)])
+    (key (Atom.Header.relations.ref.path ++ [is_contained_by.name]), toJson component_id)]
 
-private def planRow (columns : List Schema.Column) (result : Result) : Except String Json := do
+private def planRow (result : Result) : Except String Json := do
   let row := result.source
   let path := ("path", toJson row.path)
   if let some message := result.issue then
@@ -45,11 +40,8 @@ private def planRow (columns : List Schema.Column) (result : Result) : Except St
   let revision : AtomRevision := ⟨← header.getObjValAs? String "atom_id", ← state.getObjValAs? Nat "version",
     .spec, ← state.getObjValAs? String "status"⟩
   let projected ← publishedAtom row header revision component_id
-  let filled := Json.mkObj (columns.map fun column =>
-    let name := key column.path
-    (name, (projected.getObjVal? name).toOption.getD .null))
   return Json.mkObj [path, ("id", toJson revision.atom_id), ("version", toJson revision.version),
-    ("component", toJson component_id), ("atom", filled), ("code", .null), ("message", .null)]
+    ("component", toJson component_id), ("atom", projected), ("code", .null), ("message", .null)]
 
 private def stageRows (rows : List Json) : SqlStatement :=
   ⟨"CREATE TEMP TABLE c217_plan_rows AS SELECT unnest(item) FROM (SELECT unnest(json_transform_strict(?::JSON, " ++
@@ -57,7 +49,7 @@ private def stageRows (rows : List Json) : SqlStatement :=
     [toJson (toJson rows).compress]⟩
 
 def lowering (columns : List Schema.Column) (results : List Result) : Except String (SqlStatement × List SqlStatement) := do
-  let rows ← results.mapM (planRow columns)
+  let rows ← results.mapM planRow
   -- JSON's strict transformer has no BIGNUM codec. Pass its exact decimal text
   -- and let the already typed c217_rows STRUCT do the checked BIGNUM cast.
   let shape := (Json.mkObj (columns.map fun column =>
@@ -66,8 +58,14 @@ def lowering (columns : List Schema.Column) (results : List Result) : Except Str
   let shapeLiteral := "'" ++ shape.replace "'" "''" ++ "'"
   return (stageRows rows, [
     ⟨"INSERT INTO temp.main.c217_attempts (path,id,version,code,message) SELECT path,id,version,code,message FROM temp.main.c217_plan_rows;", []⟩,
-    ⟨"INSERT INTO temp.main.c217_rows SELECT path, json_transform_strict(atom, " ++ shapeLiteral ++ ") " ++
-      "FROM temp.main.c217_plan_rows WHERE code IS NULL;", []⟩,
+    -- The exact source guard has already compared staged content to the
+    -- validated bytes. Read that content in-place rather than sending it twice.
+    ⟨"INSERT INTO temp.main.c217_rows SELECT p.path, json_transform_strict((SELECT json_group_object(k.key, " ++
+      "CASE WHEN starts_with(k.key, 'Content.') THEN json_extract(s.content, '/' || replace(replace(substr(k.key, 9), '~', '~0'), '/', '~1')) " ++
+      "ELSE json_extract(p.atom, '/' || replace(replace(k.key, '~', '~0'), '/', '~1')) END) " ++
+      "FROM json_each(" ++ shapeLiteral ++ ") k), " ++ shapeLiteral ++ ") " ++
+      "FROM temp.main.c217_plan_rows p JOIN temp.main.c217_staged_atoms s " ++
+      "ON s.filepath = p.path WHERE p.code IS NULL;", []⟩,
     ⟨"INSERT INTO atom_processor.int_parsed_atoms (id,version,path,formal_sections,relations) " ++
       "SELECT p.id,p.version,p.path,n.formal_sections,json_object('IS_CONTAINED_BY',p.component) " ++
       "FROM temp.main.c217_plan_rows p JOIN temp.main.c217_normalized_atoms n ON n.filepath = p.path WHERE p.code IS NULL;", []⟩,

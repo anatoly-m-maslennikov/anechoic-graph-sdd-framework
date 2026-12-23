@@ -20,15 +20,9 @@ def _pin(text):
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
-def verify_local(model_source, snapshot, root, compiler):
+def compile_local_canon(model_source, snapshot, compiler):
     model = json.loads(model_source)
     rows = snapshot["declarations"]
-    required = snapshot.get("required_endpoints", None)
-    if "required_endpoints" in snapshot and (
-        not isinstance(required, list) or any(not isinstance(identifier, str) or not identifier
-                                               for identifier in required)
-    ):
-        raise ValueError("required_endpoints must be a list of Endpoint IDs")
     project, components, endpoints, structure_warnings = compile_structure(model, rows)
     principals = {component_id: identity["name"] for component_id, identity in components.items()}
     if project is not None:
@@ -42,12 +36,23 @@ def verify_local(model_source, snapshot, root, compiler):
     specs, spec_warnings = compile_formal_specs(
         model, project, components, endpoints, rows, check_endpoint, compiler.check_call,
     )
+    structure = {"project": project, "components": components, "endpoints": endpoints}
+    return structure, specs, (structure_warnings, spec_warnings), principals
+
+
+def verify_local(model_source, snapshot, root, compiler):
+    required = snapshot.get("required_endpoints", None)
+    if "required_endpoints" in snapshot and (
+        not isinstance(required, list) or any(not isinstance(identifier, str) or not identifier
+                                               for identifier in required)
+    ):
+        raise ValueError("required_endpoints must be a list of Endpoint IDs")
+    structure, specs, warnings, principals = compile_local_canon(model_source, snapshot, compiler)
     realization = check_spec_bind(
-        root, snapshot["component_folders"], endpoints, snapshot["bindings"], specs,
+        root, snapshot["component_folders"], structure["endpoints"], snapshot["bindings"], specs,
         snapshot["exports"], compiler, principals,
         required_endpoints=required,
     )
-    structure = {"project": project, "components": components, "endpoints": endpoints}
     return {
         "basis": {
             "model": _pin(model_source), "structure": _pin(_json(structure)),
@@ -58,7 +63,7 @@ def verify_local(model_source, snapshot, root, compiler):
             "status": "unverified",
             "reason": "Static import and call checks do not execute the bound code or compare its results and effects.",
         },
-        "structure_warnings": structure_warnings, "spec_warnings": spec_warnings,
+        "structure_warnings": warnings[0], "spec_warnings": warnings[1],
     }
 
 

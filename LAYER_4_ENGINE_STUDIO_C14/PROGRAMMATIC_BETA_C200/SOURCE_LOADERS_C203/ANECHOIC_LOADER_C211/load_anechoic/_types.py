@@ -16,6 +16,11 @@ class WatcherAdmission:
     scope: Scope
     watcher_id: str
     roots: tuple[str, ...]
+    project_declaration: str | None = None
+
+    @property
+    def coverage(self):
+        return self.roots if self.project_declaration is None else (*self.roots, self.project_declaration)
 
 
 @dataclass(frozen=True)

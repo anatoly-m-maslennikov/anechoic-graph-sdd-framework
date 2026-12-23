@@ -598,7 +598,7 @@ def canonical_model_schema (catalog : List Stage2.Template) (edges : List ModelT
   let identities ← ["project_declaration", "component_declaration", "declared_package",
     "import_declaration"].mapM fun id => require id .project ["Formal Identity"]
   let sections := ["Formal Access", "Formal Contract", "Formal Solution"]
-  let manifests ← ["declared_package", "import_declaration", "component_declaration"].mapM fun id =>
+  let declarations ← ["declared_package", "import_declaration", "component_declaration"].mapM fun id =>
     require id .project sections
   let rules ← ["policy", "behavior_trait"].mapM fun id => require id .project ["Formal Claim"]
   return Json.mkObj [
@@ -606,7 +606,7 @@ def canonical_model_schema (catalog : List Stage2.Template) (edges : List ModelT
     ("structure_model", Json.mkObj [("identity_templates", toJson (identities.map reference))]),
     ("architecture_formal_spec_model", Json.mkObj [
       ("rule_templates", toJson (rules.map reference)),
-      ("manifest_templates", toJson (manifests.map reference)), ("sections", toJson sections)])]
+      ("declaration_templates", toJson (declarations.map reference)), ("sections", toJson sections)])]
 
 private def canonical_schema_test_edges : List ModelTreeEdge :=
   Stage2.template_catalog.map fun template =>

@@ -52,7 +52,7 @@ def _structure_node(identity, row, root):
     node = {
         "id": f"component:{identity}",
         "label": row["fields"]["name"],
-        "kind": "component_manifest",
+        "kind": "component_declaration",
         "parent": root if parent == "C00" else f"component:{parent}",
         "source_ref": row["ref"],
         "source_path": row["source_path"],

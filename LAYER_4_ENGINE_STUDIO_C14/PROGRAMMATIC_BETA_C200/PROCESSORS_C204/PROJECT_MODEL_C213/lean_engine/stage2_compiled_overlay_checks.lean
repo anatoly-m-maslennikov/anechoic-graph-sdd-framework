@@ -9,7 +9,7 @@ private def formal_body (name code : String) : String :=
   s!"## Summary\n{name}\n\n## Meaning\nFixture.\n\n## Formal Declaration\n\n```lean\n{code}\n```\n"
 
 private def project (file : String) (name : Lean.Name) (code : String)
-    (parent : Option ManifestSource := none) : ActiveModelManifest :=
+    (parent : Option ManifestSource := none) : ActiveProjectModelDeclaration :=
   ⟨⟨file, none⟩, name, .project_config, "model_declaration", some "ONT/CONT", true, formal_body name.toString code, parent⟩
 
 private def template_code (name token : String) (scope := "project_config")

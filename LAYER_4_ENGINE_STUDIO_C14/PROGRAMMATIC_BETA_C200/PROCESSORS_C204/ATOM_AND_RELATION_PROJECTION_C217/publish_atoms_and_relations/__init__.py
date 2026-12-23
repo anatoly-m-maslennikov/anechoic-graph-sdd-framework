@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 from pathlib import Path
 import subprocess
+from typing import TYPE_CHECKING
 
 from LAYER_4_ENGINE_STUDIO_C14.FEATURE_PROGRAMMATIC.DATABASE_ADAPTER._c209 import (
     AdmissionContext, BatchAdmissionContext, C209Adapter, Connection, DatabaseCallError,
@@ -11,6 +12,9 @@ from LAYER_4_ENGINE_STUDIO_C14.FEATURE_PROGRAMMATIC.DATABASE_ADAPTER._c209 impor
 from ....SOURCE_LOADERS_C203.ANECHOIC_LOADER_C211.load_anechoic._types import CommitReceipt, Scope, StagingCommit
 from ._compiler import ImageBasis, compile_publication
 from ._snapshot import read_snapshot
+
+if TYPE_CHECKING:
+    from ...PROJECT_MODEL_C213.regular_model import ModelCommit
 
 
 @dataclass(frozen=True)
@@ -26,6 +30,9 @@ class ProjectionBinding:
     read_context: AdmissionContext
     batch_context: BatchAdmissionContext
     fixture_component: str
+    project_declaration: str | None = None
+    prior_publication: "ProjectionCommit | None" = None
+    canon_model_commit: "ModelCommit | None" = None
 
     def verify(self, staged):
         # C201 supplies the settled foreground from its owning state. The
@@ -36,6 +43,8 @@ class ProjectionBinding:
                    (self.reader_adapter, self.reader, "RO", "C217"),
                    (self.writer_adapter, self.writer, "RW", "C217"))
         request, receipt = staged.request, staged.database_commit
+        if self.project_declaration is not None and self.project_declaration not in request.covered_paths:
+            raise ValueError("Project Declaration is not part of the confirmed staging coverage")
         if not self.database_path.is_absolute() or not self.fixture_component.strip():
             raise ValueError("Projection requires the selected database and pinned Component")
         server, storage = self.writer_adapter._server_instance, (self.writer.database, self.writer.storage_id)
@@ -47,7 +56,6 @@ class ProjectionBinding:
                     or Scope(connection.project, connection.runtime, connection.instance_id) != request.scope):
                 raise ValueError("Projection requires separately issued handles on the same scoped database")
         if (len({connection.connection_id for _, connection, _, _ in members}) != 3
-                or request.phase != "foreground" or request.previous_generation is not None
                 or receipt.connection_id != self.staging_writer.connection_id
                 or receipt.transaction_id != f"{request.attempt_id}/stage" or not receipt.commit_id
                 or len(staged.confirmed_effects) != 2 or staged.confirmed_effects[1] != receipt
@@ -89,6 +97,36 @@ class ProjectionReply:
             raise ValueError("Projection reply must report one commit or failure")
 
 
+def follows_publication(binding, job, staged, prior):
+    model = binding.canon_model_commit
+    if model is None:
+        request = staged.request
+        return request.phase == "continuous" and request.previous_generation == prior.staged.request.generation
+    scope = ("project", "runtime", "instance_id", "database", "storage_id")
+    return (staged == prior.staged and model.basis == job.model_basis and bool(model.commit_id.strip())
+            and model.writer.original_component == "C213" and model.writer.mode == "RW"
+            and model.server_instance == binding.writer_adapter._server_instance and model.transaction.endswith("/model")
+            and all(getattr(model.writer, key) == getattr(binding.writer, key) for key in scope))
+
+
+def verify_generation(binding, job, staged):
+    request, prior = staged.request, binding.prior_publication
+    if prior is None:
+        if (binding.canon_model_commit is not None or request.phase != "foreground"
+                or request.previous_generation is not None):
+            raise ValueError("Initial projection requires a foreground C211 receipt")
+        return
+    commit = prior.database_commit
+    same_basis = (job.model_basis, job.manifest, job.bootstrap_version) == (
+        prior.job.model_basis, prior.job.manifest, prior.job.bootstrap_version)
+    if (not follows_publication(binding, job, staged, prior) or request.scope != prior.staged.request.scope
+            or job.job_id == prior.job.job_id or not same_basis
+            or prior.generation != f"{prior.job.job_id}/atoms" or not commit.commit_id
+            or commit.connection_id != binding.writer.connection_id
+            or commit.transaction_id != f"{prior.job.job_id}/projection"):
+        raise ValueError("Reconciliation requires the exact predecessor publication on the same verified Model basis")
+
+
 def _compile_args(binding, job, staged, snapshot):
     request = staged.request
     return {**vars(request.scope), "database_path": str(binding.database_path),
@@ -96,7 +134,8 @@ def _compile_args(binding, job, staged, snapshot):
             "stage_commit": staged.database_commit.commit_id, "attempt": request.attempt_id,
             "staged_generation": request.generation, "model_basis": job.model_basis, "manifest": job.manifest,
             "bootstrap_version": job.bootstrap_version, "job": job.job_id, "component_id": binding.fixture_component,
-            **vars(snapshot)}
+            "project_declaration_path": binding.project_declaration,
+            "reconcile": binding.prior_publication is not None, **vars(snapshot)}
 
 
 def publish_atoms_and_relations(binding: ProjectionBinding, job: ProjectionJob, staged: StagingCommit,
@@ -107,6 +146,7 @@ def publish_atoms_and_relations(binding: ProjectionBinding, job: ProjectionJob, 
         if "/" in job.job_id or "\\" in job.job_id:
             raise ValueError("Invalid projection job ID")
         binding.verify(staged)
+        verify_generation(binding, job, staged)
         verified = image.verify()
         if job.model_basis != verified.basis:
             raise ValueError("Projection Model basis does not match the verified image")

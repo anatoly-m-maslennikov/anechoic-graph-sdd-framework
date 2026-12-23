@@ -39,6 +39,7 @@ module_statements = "default"
 function_statements = "default"
 nesting = "default"
 parameters = "default"
+technical_debt = "report"
 
 [static_checks.boundaries]
 status = "warning"

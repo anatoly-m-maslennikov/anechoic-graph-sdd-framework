@@ -2,15 +2,15 @@
 
 import ast
 import json
-from pathlib import Path
 import subprocess
 import sys
 import tokenize
+from pathlib import Path
 
 from pydantic import TypeAdapter
 
+from . import source_debt
 from . import source_inventory__shared as sources
-
 
 LIMITS = {
     "module_statements": 150,
@@ -35,7 +35,17 @@ _CONTROL_FLOW = (
     ast.TryStar,
     ast.Match,
 )
-_WEB = set(".js .mjs .cjs .jsx .ts .mts .cts .tsx .svelte".split())
+_WEB = {
+    ".js",
+    ".mjs",
+    ".cjs",
+    ".jsx",
+    ".ts",
+    ".mts",
+    ".cts",
+    ".tsx",
+    ".svelte",
+}
 type FunctionSize = tuple[int, str, int, int, int]
 type SourceSize = tuple[int, list[FunctionSize]]
 _WEB_SIZES = TypeAdapter(list[SourceSize])
@@ -193,6 +203,8 @@ def _diagnostics(root, enabled):
 
 def check(root: Path, modes=None, *, record=None) -> int:
     selected = modes or {}
+    if selected.get("technical_debt") == "report":
+        source_debt.check(root, record=record)
     enabled = {
         name: selected.get(name, "warning")
         for name in LIMITS

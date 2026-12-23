@@ -5,13 +5,15 @@ import re
 
 import yaml
 
-from . import CREATE, OWNED_TABLES, Declaration, OwnerCatalog
+from . import CANON_LABELS, CANON_TABLES, CREATE, OWNED_TABLES, Declaration, OwnerCatalog
 
-DEPENDENCY_FIRST = {"anechoic_loader.stg_ops_load_attempts"}
+DEPENDENCY_FIRST = {"anechoic_loader.stg_ops_load_attempts"} | {
+    f"canon.ops_{label}_attempts" for label in CANON_LABELS.values()
+}
 IDENTITY = re.compile(r'SchemaIdentity := ⟨"(C\d+)", "([a-z_]+\.[a-z_]+)"⟩')
 
 
-def extract(path, component):
+def extract(path, component, required):
     _, header, body = path.read_text(encoding="utf-8").split("---\n", 2)
     data = yaml.safe_load(header)
     if data["state"]["status"] != "active" or data.get("container", {}).get("component") != component:
@@ -21,7 +23,7 @@ def extract(path, component):
     if not identity or not block or identity[1] != component:
         raise ValueError(f"Invalid DDL identity for {path}")
     name, sql = identity[2], block[1]
-    if name not in OWNED_TABLES[component]:
+    if name not in required:
         return None
     target = CREATE.match(sql)
     if not target or target[1] != name:
@@ -48,13 +50,14 @@ def reflected(catalog):
                                                 for row in catalog.declarations))
 
 
-def owner_catalog(beta_atoms_root, owner):
-    if owner not in OWNED_TABLES:
-        raise ValueError(f"Component {owner} has no Stage 1 fixed catalog")
+def owner_catalog(beta_atoms_root, owner, *, regular_canon=False):
+    required = (CANON_TABLES if regular_canon else OWNED_TABLES).get(owner)
+    if required is None:
+        raise ValueError(f"Component {owner} has no fixed catalog for this mode")
     rows = [row for path in beta_atoms_root.rglob("*-SWE-TABLE_DDL--*.md")
             if not {"09_archived", "01_draft", "02_ready"}.intersection(path.relative_to(beta_atoms_root).parts)
-            if (row := extract(path, owner)) is not None]
+            if (row := extract(path, owner, required)) is not None]
     rows.sort(key=lambda row: (row.name not in DEPENDENCY_FIRST, row.name))
-    catalog = reflected(OwnerCatalog(owner, tuple(rows)))
+    catalog = reflected(OwnerCatalog(owner, tuple(rows), regular_canon))
     catalog.verify(catalog.basis)
     return catalog

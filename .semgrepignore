@@ -1,0 +1,9 @@
+# Prune Anechoic's control tree and local artifacts before OpenGrep's LSP walk.
+/_anechoic_anechoic/
+.anechoic_tmp/
+/.anechoic_runtime/
+/.venv/
+/.venv-*/
+/LAYER_4_ENGINE_STUDIO_C14/.venv-*/
+/LAYER_6_RELEASE_C27/.venv-release/
+/LAYER_7_USER_SETUP_C65/.venv-setup/

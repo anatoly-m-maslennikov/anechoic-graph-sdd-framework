@@ -12,7 +12,7 @@ structure ModelContribution where
   code : String
   template_id : Option String := none
 
-structure ActiveModelManifest where
+structure ActiveProjectModelDeclaration where
   source : ManifestSource
   module_name : Lean.Name
   family : AtomFamily
@@ -22,7 +22,7 @@ structure ActiveModelManifest where
   body : String
   project_parent : Option ManifestSource := none
 
-private def manifest_dependencies (entry : ActiveModelManifest) (imports : List Lean.Name) :
+private def declaration_dependencies (entry : ActiveProjectModelDeclaration) (imports : List Lean.Name) :
     ManifestDependencies :=
   ⟨entry.source, entry.module_name, imports, entry.project_parent⟩
 
@@ -33,7 +33,7 @@ private def project_import_admitted : ModelLayer → Bool
   | .abstract | .project => true
   | .edsl => false
 
-private def prepare_manifest (layers : Std.HashMap Lean.Name ModelLayer) (entry : ActiveModelManifest) :
+private def prepare_declaration (layers : Std.HashMap Lean.Name ModelLayer) (entry : ActiveProjectModelDeclaration) :
     IO (Except (List ManifestWarning) (ManifestDependencies × ModelContribution)) := do
   let issues := build_diagnostics entry.family .model entry.template_id entry.viewpoint entry.header_valid entry.body
   if !issues.isEmpty then return .error (issues.map (manifest_diagnostic entry.source))
@@ -60,7 +60,7 @@ private def prepare_manifest (layers : Std.HashMap Lean.Name ModelLayer) (entry 
         standard_module name || !(layers[name]?.any project_import_admitted)) then
       return .error [manifest_diagnostic entry.source
         ⟨"Formal Declaration", .error, s!"Import {target} is outside the admitted Model layer dependencies"⟩]
-    return .ok (manifest_dependencies entry imports,
+    return .ok (declaration_dependencies entry imports,
       ⟨entry.source, entry.module_name, .project, code, some entry.template_id⟩)
 
 private def admission_warning (entry : ManifestDependencies) : ManifestAdmissionIssue → ManifestWarning
@@ -77,7 +77,7 @@ private def check_model (compile_model : List ModelContribution → IO (Except M
 -- One compiler validates the effective Model and the declared source Template of each Declaration.
 -- The canonical base is validated before any Project extension is attempted.
 def build_stage2_project_model (canonical_hash : String) (serving : ServedModel)
-    (canonical : List ModelContribution) (active : List ActiveModelManifest)
+    (canonical : List ModelContribution) (active : List ActiveProjectModelDeclaration)
     (compile_model : List ModelContribution → IO (Except ModelCompileError ProjectModelPin)) :
     IO ProjectModelBuildDecision := do
   unless (canonical.map (·.module_name)).Nodup do
@@ -105,11 +105,11 @@ def build_stage2_project_model (canonical_hash : String) (serving : ServedModel)
     if let some retained := canonical.find? (·.module_name == entry.module_name) then
       warnings := warnings.push ⟨entry.source, .duplicate_module entry.module_name retained.source⟩
     else
-      match ← prepare_manifest layers entry with
+      match ← prepare_declaration layers entry with
       | .ok prepared => pending := prepared :: pending
       | .error issues => warnings := warnings ++ issues.toArray
   let basis := canonical.map fun manifest => ⟨manifest.source, manifest.module_name, [], none⟩
-  let roster := unique.map fun entry => manifest_dependencies entry []
+  let roster := unique.map fun entry => declaration_dependencies entry []
   let result ← apply_manifests basis roster pending.reverse (canonical, initial) fun (effective, _) _ manifest => do
     let next := effective ++ [manifest]
     match ← check_model compile_model next with

@@ -9,11 +9,11 @@ context:
   viewpoint: SWE
 state:
   status: active
-  version: 4
-  updated_at: '2026-12-20T22:50:11Z'
+  version: 5
+  updated_at: '2026-12-23T19:51:03Z'
 relations:
   IS_REPLACEMENT_FOR:
-  - AN-S-5367@3
+  - AN-S-5367@4
 ---
 
 ## Summary
@@ -22,8 +22,18 @@ atom_lifecycle_change_atom_status
 
 ## Purpose
 
-Apply the admitted Model transition to the Atom revision. Return the Ref ID
-of the saved revision.
+Apply the admitted Model transition to the exact Atom revision in the
+Project binding admitted by Backend. Select by bare Atom ID and version, not
+by an alternate suffixed selector or a file path. Return only the saved
+revision's Ref ID in the existing reply shape. Confirmed file settlement does
+not establish that C211 staged or C217 published the new revision. If write
+settlement is unknown, preserve the unknown outcome through Backend and MCP;
+do not retry or infer success from later publication.
+
+The first live Stage 1 binding admits only Decision Draft to Ready. Require
+an explicit version and consistent admitted Model, authority, selected Draft,
+and destination. Leave promotion to Active outside this slice; reject it
+before any file effect.
 
 ## Formal Identity
 

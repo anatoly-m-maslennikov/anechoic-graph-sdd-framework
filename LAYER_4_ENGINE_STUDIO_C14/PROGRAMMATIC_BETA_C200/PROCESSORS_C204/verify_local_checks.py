@@ -17,15 +17,16 @@ def _identity(source, template, **identity):
 
 
 def _endpoint(identifier, owner, name, **sections):
+    # This fixture intentionally exercises intake of the historical combined contract layout.
     row = _identity(identifier + ".md", "declared_package_manifest", id=identifier, owner=owner, name=name)
     return {**row, **(sections or declare_endpoint(name))}
 
 
 def snapshot(root):
-    rows = [_identity("project.md", "project_manifest", id="C300", name="Verification Project")]
+    rows = [_identity("project.md", "project_declaration", id="C300", name="Verification Project")]
     for identifier, name in (("C301", "Provider"), ("C302", "Consumer")):
         rows.append(_identity(
-            identifier + ".md", "component_manifest", id=identifier, name=name, parent="C300",
+            identifier + ".md", "component_declaration", id=identifier, name=name, parent="C300",
             parameters={"order": {"ordered": False}, "execution": "In-Process"},
         ))
     provider = _endpoint("EP11", "C301", "serve", **declare_endpoint("serve", callers=["Consumer"]))

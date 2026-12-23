@@ -9,6 +9,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C229
   IS_REPLACEMENT_FOR:
+  - AN-S-5713@11
   - AN-S-5713@10
   - AN-S-5713@9
   - AN-S-5713@8
@@ -21,7 +22,7 @@ Relations:
   - AN-S-5713@3
 State:
   Status: active
-  Version: 11
+  Version: 12
 ---
 
 ## Summary
@@ -42,6 +43,7 @@ import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.CONSTRAINTS_WORKFLOWS_AND_LIFECYCLE_C
 import LAYER_2_ANECHOIC_ABSTRACT_MODEL_C225.model_declaration_node_declaration
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.DECLARATIONS_AND_TEMPLATES_C228.model_declaration_axiom_template_declaration
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.DECLARATIONS_AND_TEMPLATES_C228.model_declaration_component_declaration_template_declaration
+import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.DECLARATIONS_AND_TEMPLATES_C228.model_declaration_project_declaration_template
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.DECLARATIONS_AND_TEMPLATES_C228.model_declaration_declared_package_template
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.DECLARATIONS_AND_TEMPLATES_C228.model_declaration_declared_schema_template
 import LAYER_3_ANECHOIC_PROJECT_MODEL_C226.DECLARATIONS_AND_TEMPLATES_C228.model_declaration_specification_declaration_group_declaration
@@ -59,6 +61,7 @@ def atom_context_viewpoint (family : AtomFamily) : PropertyDeclaration :=
 
 def spec_tier_admitted (family : AtomFamily) (template : Option NodeRef) (tier : Option Int) : Bool :=
   if family != .spec then tier.isNone
+  else if template == some project_declaration_template.ref then tier == some (-1) || tier == some 1
   else if template_in_branch template component_declaration_template.ref then tier == some 1
   else if template_in_branch template solution_template.ref || template_in_branch template axiom_template.ref then
     tier == some 0
@@ -94,5 +97,8 @@ end Anechoic.Model
 ### Meaning
 
 Each Specification requires a Tier and a nonblank Viewpoint. Its Template can restrict the Viewpoint.
+A Project Declaration may use tier −1 for the root carrier or tier 1 for
+historical Project carriers. Other Component Declarations require tier 1.
+This rule validates metadata only; it does not select or authorize a root.
 Structure Declarations use SWE. Declared Packages also admit SPEC.
 Project Config uses ONT when it supplies a Viewpoint.

@@ -1,6 +1,7 @@
 """C211's production read port over the existing bounded C30 File Adapter."""
 
 from pathlib import Path
+import stat
 
 from ....LIBRARIES.FILE_ADAPTER_C210 import CEILINGS, LimitReached, ReadContext
 
@@ -22,7 +23,7 @@ class FileCapture:
         self.watcher = watcher
 
     def _reader(self):
-        roots = [_absolute(root) for root in self.watcher.roots]
+        roots = [_absolute(root) for root in self.watcher.coverage]
         return ReadContext(roots=[str(root) for root in roots], limits=dict(CEILINGS))
 
     def _inventory(self, reader):
@@ -32,6 +33,15 @@ class FileCapture:
             # Passing versions makes a missing root or vanished entry a read
             # failure, never proof of complete enumeration of an empty root.
             paths.update(str(path) for path in reader.inventory(_absolute(root), versions=versions))
+            if len(paths) > reader.limits["max_candidates"]:
+                raise LimitReached("max_candidates")
+        if (exact := self.watcher.project_declaration) is not None:
+            reader.checkpoint()
+            info = reader.allowed(_absolute(exact)).lstat()
+            if not stat.S_ISREG(info.st_mode):
+                raise OSError("The admitted Project Declaration is not a regular file")
+            paths.add(exact)
+            versions[exact] = reader.version(info)
             if len(paths) > reader.limits["max_candidates"]:
                 raise LimitReached("max_candidates")
         return paths, versions
@@ -54,8 +64,9 @@ class FileCapture:
         if request.scope != self.watcher.scope or request.watcher_id != self.watcher.watcher_id:
             raise OSError("Capture request is not for the bound watcher")
         reader = self._reader()
-        if request.phase == "foreground":
-            paths, observed_versions = self._inventory(reader)
+        initial_inventory = self._inventory(reader) if request.phase == "foreground" else None
+        if initial_inventory is not None:
+            paths, observed_versions = initial_inventory
             expected = set()
             for change in request.changes:
                 if change.kind in ("removed", "renamed"):
@@ -77,8 +88,8 @@ class FileCapture:
             return raw
 
         captured = capture_carriers(request, read, enumerated_roots=(
-            self.watcher.roots if observed_versions is not None else None
+            self.watcher.coverage if observed_versions is not None else None
         ))
-        if observed_versions is not None and self._inventory(reader) != (paths, observed_versions):
+        if initial_inventory is not None and self._inventory(reader) != initial_inventory:
             raise OSError("ANECHOIC source inventory changed during capture")
         return captured

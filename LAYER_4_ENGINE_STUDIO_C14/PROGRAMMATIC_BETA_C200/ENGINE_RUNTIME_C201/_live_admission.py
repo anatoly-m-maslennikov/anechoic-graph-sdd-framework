@@ -8,7 +8,7 @@ from LAYER_4_ENGINE_STUDIO_C14.FEATURE_PROGRAMMATIC.DATABASE_ADAPTER._c209 impor
     AdmissionContext, BatchAdmissionContext,
 )
 from ..SOURCE_LOADERS_C203.ANECHOIC_LOADER_C211.load_anechoic import Scope
-from ._staging_binding import canonical_directory, identifier
+from ._staging_binding import canonical_directory, identifier, verify_project_declaration
 
 
 @dataclass(frozen=True)
@@ -32,6 +32,7 @@ class LiveProjectAdmission:
     catalog: object
     environment: dict
     catalog_basis: str
+    project_declaration: Path | None = None
 
     def verify(self):
         roots = (self.project_root, self.control_root, self.socket_path.parent, self.database_path.parent)
@@ -55,6 +56,7 @@ class LiveProjectAdmission:
                 or not callable(self.catalog) or not isinstance(self.environment, dict)
                 or not isinstance(self.catalog_basis, str) or not self.catalog_basis.strip()):
             raise ValueError("Invalid admitted C201 Project or private server configuration")
+        verify_project_declaration(self.project_root, self.control_root, self.project_declaration)
         grants = (self.create, self.writer, self.statement, self.batch)
         if (type(self.create) is not AdmissionContext or type(self.writer) is not AdmissionContext
                 or type(self.statement) is not AdmissionContext or type(self.batch) is not BatchAdmissionContext

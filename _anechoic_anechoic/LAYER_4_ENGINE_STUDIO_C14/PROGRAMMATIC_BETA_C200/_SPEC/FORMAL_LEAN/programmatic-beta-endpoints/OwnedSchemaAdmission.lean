@@ -1,4 +1,5 @@
 import ProjectDataCatalog
+import CanonOwnedTables
 
 /-! Draft AN-S-5354@3: pure admission of one owner's fixed Stage 1 DDL roster.
     `trustedCaller` and `issuedWriter` are authenticated inputs supplied outside
@@ -6,6 +7,7 @@ import ProjectDataCatalog
 namespace Anechoic.SchemaInstallation.Owned
 
 open Anechoic.Programmatic.Endpoint (DataObject SchemaOwner stageOneStartupCatalog)
+open Anechoic.Programmatic.Endpoint.CanonOwnedTables (builders)
 
 /-- Exact component IDs; no shared Schema Setup owner or aliases. -/
 def ownerForComponent : String → Option SchemaOwner
@@ -56,10 +58,9 @@ structure Request where
 
 /-- Exact membership and cardinality plus independent qualified-name uniqueness.
     This is only admission: no DDL execution or commit settlement is modeled. -/
-def admits (trustedCaller : TrustedCaller) (request : Request) : Bool :=
-  let expected := requiredObjects request.ownerComponentId
+private def admitsRoster (expected : List DataObject) (trustedCaller : TrustedCaller) (request : Request) : Bool :=
   let actual := request.declarations.map (·.object)
-  (ownerForComponent request.ownerComponentId).isSome &&
+  !expected.isEmpty &&
     trustedCaller.componentId == request.ownerComponentId &&
     trustedCaller.projectId == request.projectId &&
     !trustedCaller.issuedWriterId.isEmpty &&
@@ -70,5 +71,18 @@ def admits (trustedCaller : TrustedCaller) (request : Request) : Bool :=
       declaration.declaredOwnerComponentId == request.ownerComponentId) &&
     actual.length == expected.length && expected.all actual.contains &&
     (actual.map DataObject.qualifiedName).eraseDups.length == actual.length
+
+def admits (trustedCaller : TrustedCaller) (request : Request) : Bool :=
+  admitsRoster (requiredObjects request.ownerComponentId) trustedCaller request
+
+/-- `canon` here is the SQL namespace. The builder's exact component ID is
+    independently checked against caller, issued writer, and every declaration. -/
+def requiredRegularCanonObjects (componentId : String) : List DataObject :=
+  match builders.find? (fun builder => builder.componentId == componentId) with
+  | none => []
+  | some builder => builder.tables.map fun table => ⟨.canon, (table.drop 6).toString, false⟩
+
+def admitsRegularCanon (trustedCaller : TrustedCaller) (request : Request) : Bool :=
+  admitsRoster (requiredRegularCanonObjects request.ownerComponentId) trustedCaller request
 
 end Anechoic.SchemaInstallation.Owned

@@ -34,6 +34,17 @@ its own status. The source checkout supplies these settings.
 The size group warns above 150 statements per Module, 25 per function,
 four nested control-flow levels, or five explicit parameters.
 
+`technical_debt = "report"` adds a Python Technical Debt Index to Static.
+It measures first-party Python files from the source inventory on each run,
+using the standard library only. It reports the file counts, average
+Maintainability Index (MI), total cognitive complexity, and normalized debt
+from MI, cognitive complexity, nesting, maximum cyclomatic complexity, and
+token entropy. Their respective weights in the score are 45%, 30%, 10%, 10%,
+and 5%. Lower is better. Its Python AST and token measurements can differ
+from Pi Lens, and scores from partial scans are not comparable to full scans.
+The JSON result is `size_and_complexity/technical_debt.json`. The score never
+fails Static; set `technical_debt = "off"` to omit the report.
+
 Each Test Suite command writes JSON results and logs under
 `.anechoic_tmp/test_runs/YY-MM-DD_HH-MM-<run-id>/<group>/`.
 Local Release writes them in the target checkout.

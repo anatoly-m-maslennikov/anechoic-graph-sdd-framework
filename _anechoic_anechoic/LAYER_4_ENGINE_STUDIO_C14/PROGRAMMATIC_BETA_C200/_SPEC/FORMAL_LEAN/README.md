@@ -7,8 +7,11 @@ verification selects Active Specs by default. The verifier extracts the
 Active Declared Package identities and uses them to project the Component API.
 Set `ANECHOIC_BETA_INCLUDE_DRAFTS=1` for an explicit full authoring review.
 That review includes later Drafts in its checks. The Active API projection
-still uses Active identities. See the [Runtime Spec](RUNTIME-SPEC.md) and
-[call errors](ERROR-CONTRACT.md).
+still uses Active identities. Read the [Engine Runtime Component Declaration](../../_SWE/AN-S-5308-SWE-COMPONENT_DECLARATION--declare-engine-runtime.md),
+the [error classification Policy](../../_SWE/AN-S-5847-SWE-POLICY--classify-invalid-input-and-internal-errors.md),
+and the [Stage 1 acceptance trace](../../../../__TICKETS/TASKS/01_draft/AN-T-4514@1-draft-EPIC--rebuild-engine-studio-for-v0-6.md#stage-1-acceptance-trace).
+Author requirements in their owning Atoms; use this directory for the
+executable checks and verification instructions.
 
 The stable namespace is `Anechoic.Programmatic`. API declarations
 are under `Anechoic.Programmatic.Endpoint`.

@@ -336,22 +336,7 @@ slice does not attest to the full Runtime-to-MCP product trace.
 
 ### Stage 1
 
-1. Start one disposable Project with explicit Beta selection. Verify DB Server,
-   Backend, and MCP health and Project readiness after the initial Atom
-   projection commits. Read Project settings on start. Check the service-exit
-   status and admission rules in focused checks.
-2. Verify the three formal triggers, including an unchanged formal-section hash
-   on a new Atom revision. Commit Model, Structure, and Formal Spec in order.
-   While the chain runs, commit two staging updates. Verify that normal
-   STG-to-MRT projection waits and that a required Model refresh uses the
-   original staging generation. After the chain settles, verify one projection
-   of the newest generation and one chain from its published inputs.
-3. Through Backend and MCP, create a Draft, edit it, and change its status.
-   Verify the two-tool catalog, saved replies, files, and published Atom and
-   Relation rows. Exclude Console routes and Bookmark storage.
-4. Require generated property-based and model-based tests, broad source-to-Lean
-   checks, and exact source bindings. Record unsupported claims as unverified.
-   Verify typed errors and native transaction settlement in focused checks.
+See the [Stage 1 acceptance trace in the Epic Atom](../../../../__TICKETS/TASKS/01_draft/AN-T-4514@1-draft-EPIC--rebuild-engine-studio-for-v0-6.md#stage-1-acceptance-trace).
 
 ### First Realization delivery
 

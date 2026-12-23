@@ -54,7 +54,8 @@ class ProjectStagingRuntime:
             raise ValueError("Invalid watcher identity")
         self._binding = binding
         self.watcher_id = watcher_id or f"c201-{uuid4().hex}"
-        self.admission = WatcherAdmission(binding.scope, self.watcher_id, (str(binding.control_root),))
+        declaration = str(binding.project_declaration) if binding.project_declaration is not None else None
+        self.admission = WatcherAdmission(binding.scope, self.watcher_id, (str(binding.control_root),), declaration)
         self._watcher_factory = _watcher_factory or SourceWatcher
         self._watcher = None
         self._lock = RLock()
@@ -84,7 +85,7 @@ class ProjectStagingRuntime:
                 or attempt_id in self._attempts or generation in self._generations):
             raise ValueError("Invalid or reused staging identity")
         return LoadRequest(attempt_id, self.admission.scope, self.watcher_id, generation,
-                           self._generation, phase, self.admission.roots, changes)
+                           self._generation, phase, self.admission.coverage, changes)
 
     def _freeze(self, reason, *, uncertain=False):
         self._frozen = True
@@ -111,6 +112,9 @@ class ProjectStagingRuntime:
             self._freeze("staging attempt did not succeed", uncertain=reply.is_unknown)
             return reply
         commit = reply.result
+        if commit is None:
+            self._freeze("staging reply omitted settlement", uncertain=True)
+            raise StagingUncertain("staging reply omitted settlement")
         effects = commit.confirmed_effects
         if (commit.request != request or commit.database_commit.transaction_id != request.attempt_id + "/stage"
                 or len(effects) != 2 or reply.confirmed_effects != effects
@@ -131,7 +135,9 @@ class ProjectStagingRuntime:
                 raise RuntimeError("This staging owner cannot start again")
             # Validate the caller's identities before constructing/starting a watcher.
             self._new_request(attempt_id, generation, "foreground", ())
-            watcher = self._watcher_factory(self._binding.project_root, self._binding.control_root)
+            root, control = self._binding.project_root, self._binding.control_root
+            watcher = (self._watcher_factory(root, control) if self.admission.project_declaration is None
+                       else self._watcher_factory(root, control, watch_root_files=True))
             self._watcher = watcher
             # Hold ownership even if startup raises and cleanup cannot settle.
             self._active = True
@@ -160,9 +166,13 @@ class ProjectStagingRuntime:
             if not isinstance(timeout, (int, float)) or not 0 <= timeout <= 30:
                 raise ValueError("Invalid bounded watcher timeout")
             self._new_request(attempt_id, generation, "continuous", ())
+            watcher = self._watcher
+            if watcher is None:
+                raise RuntimeError("Active staging requires an owned watcher")
             try:
-                events, changes = watched_changes(self._watcher, self._binding.project_root,
-                                                   self.admission.roots, timeout)
+                events, changes = watched_changes(watcher, self._binding.project_root,
+                                                   self.admission.roots, timeout,
+                                                   project_declaration=self.admission.project_declaration)
             except ProjectionError as error:
                 self._raw_events = error.events
                 self._freeze("watcher batch could not be projected")
@@ -178,8 +188,11 @@ class ProjectStagingRuntime:
         with self._lock:
             if self._active:
                 # Do not announce release if close/join did not actually settle.
+                watcher = self._watcher
+                if watcher is None:
+                    raise RuntimeError("Active staging requires an owned watcher")
                 try:
-                    self._watcher.close()
+                    watcher.close()
                 except BaseException:
                     self._freeze("watcher shutdown did not settle", uncertain=True)
                     raise

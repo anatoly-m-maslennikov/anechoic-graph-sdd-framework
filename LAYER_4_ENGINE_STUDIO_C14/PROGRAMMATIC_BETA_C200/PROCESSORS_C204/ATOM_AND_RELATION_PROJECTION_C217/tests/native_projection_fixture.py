@@ -81,7 +81,7 @@ def contexts(scope):
     )
 
 
-def write_grants(path, grants, database, server_instance, bearer):
+def write_grants(path, grants, database, server_instance, bearer, *, extra=()):
     def grant(context, mode=None, *, opening=None):
         row = {**vars(context), "caller": "C209", "bearer": bearer}
         if mode is not None:
@@ -115,6 +115,9 @@ def write_grants(path, grants, database, server_instance, bearer):
             grant(grants.projection_batch, "RW", opening=grants.projection_rw),
         ],
     }
+    for opening, mode, execute in extra:
+        config["open_database"].append(grant(opening, mode))
+        config["execute_query"].extend(grant(context, mode, opening=opening) for context in execute)
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     with os.fdopen(fd, "w", encoding="utf-8") as stream:
         json.dump(config, stream)
@@ -154,14 +157,15 @@ def prepare_catalog(adapter, grants, model_path):
 
 
 @contextmanager
-def native_projection_project(binary, model_path):
+def native_projection_project(binary, model_path, *, extra_grants=None):
     """Yield (root, scope, socket_path, grants, adapter); see module docstring."""
     with TemporaryDirectory(prefix="c217-projection-", dir="/tmp") as name:
         root = Path(name).resolve()
         socket_path, grants_path = root / "serve.sock", root / "grants.json"
         scope = Scope("projection-test", "native-test", str(uuid4()))
         grants, server_instance, bearer = contexts(scope), str(uuid4()), secrets.token_urlsafe(32)
-        write_grants(grants_path, grants, root / "project.duckdb", server_instance, bearer)
+        extra = () if extra_grants is None else extra_grants(scope)
+        write_grants(grants_path, grants, root / "project.duckdb", server_instance, bearer, extra=extra)
 
         def adapter(context, endpoint=None):
             destination = socket_path if endpoint is None else Path(endpoint)
@@ -180,7 +184,10 @@ def native_projection_project(binary, model_path):
                     if process.poll() is not None or time.monotonic() > deadline:
                         raise RuntimeError(f"Native C202 did not start: {process.poll()}")
                     time.sleep(0.03)
-                prepare_catalog(adapter, grants, model_path)
+                if model_path is None:
+                    adapter(grants.create).provision_database("create")
+                else:
+                    prepare_catalog(adapter, grants, model_path)
                 yield root, scope, socket_path, grants, adapter
             finally:
                 process.terminate()

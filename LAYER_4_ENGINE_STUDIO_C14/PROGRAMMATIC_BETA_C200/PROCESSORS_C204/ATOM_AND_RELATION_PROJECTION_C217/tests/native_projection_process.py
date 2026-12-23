@@ -40,8 +40,8 @@ def projection_binding(database, admitted_stage, grants, adapter, endpoint=None)
                              grants.projection_read, grants.projection_batch, "C1")
 
 
-def read(binding, sql):
-    reply = binding.reader_adapter.read_sql(binding.reader, f"verify-{uuid4().hex}", sql,
+def read(binding, sql, parameters=()):
+    reply = binding.reader_adapter.read_sql(binding.reader, f"verify-{uuid4().hex}", sql, parameters,
                                            context=binding.read_context)
     return reply["data"]["rows"]
 
@@ -71,7 +71,8 @@ def preflight_controls(binding, job, staged, image):
     )
     for rejected_job, rejected_stage, diagnostic in cases:
         result = publish_atoms_and_relations(binding, rejected_job, rejected_stage, image)
-        assert result.result is None and not result.is_unknown and diagnostic in result.error, result
+        assert result.result is None and not result.is_unknown and result.error is not None, result
+        assert diagnostic in result.error, result
     assert read(binding, "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'atom_processor' "
                          "AND table_name IN ('mrt_atoms', 'mrt_current_hashes')") == [[0]]
 

@@ -970,7 +970,12 @@ private def ticket_revision_bound (scope : NodeRef) (name : String) (minimum max
   expect_result "Project Declaration inherits its Component requirements" (validate_entity_instance project (fixture manifest))
   expect_result "Project Declaration refuses an Atom container" (validate_entity_instance project
     (fixture { manifest with parent_relations := #[atom_parent_occurrence "AN-S-001"] })) (some "Header.Relations:")
-  expect_result "Project Declaration refuses a Tier other than one" (validate_entity_instance project
+  expect_result "Root Project Declaration admits Tier minus one" (validate_entity_instance project
+    (fixture { manifest with tier := some (some (toJson (-1 : Int))) }))
+  expect_result "Component Declaration refuses the root's Tier" (validate_entity_instance component
+    (fixture { manifest with template := some "component_declaration", tier := some (some (toJson (-1 : Int))) }))
+    (some "Header.Directive.Specification.Tier:")
+  expect_result "Project Declaration refuses an unrelated Tier" (validate_entity_instance project
     (fixture { manifest with tier := some (some (toJson (99 : Int))) })) (some "Header.Directive.Specification.Tier:")
   expect_result "Structure Declaration requires its Viewpoint" (validate_entity_instance project
     (fixture { manifest with omit_viewpoint := true })) (some "Header.Directive.Specification.Viewpoint:")

@@ -127,7 +127,7 @@ fn stage_one_batch_operation(component: &str, operation: &str) -> bool {
     matches!((component, operation),
         ("C201", "start_project" | "dispatch_processor") | ("C211", "load_anechoic") |
         ("C204", "prepare_schema" | "materialize_current_hashes" | "cleanup_staging" | "apply_retention") |
-        ("C211" | "C213" | "C217", "prepare_schema") |
+        ("C211" | "C213" | "C214" | "C215" | "C217", "prepare_schema") |
         ("C217", "publish_atoms_and_relations") | ("C213", "build_model" | "bootstrap_model") |
         ("C214", "compileStructure") | ("C215", "publishToBeGraph"))
 }

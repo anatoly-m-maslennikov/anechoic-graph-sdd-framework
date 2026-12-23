@@ -143,20 +143,51 @@ does not satisfy that rule. No Backend or MCP work is included here.
 - [x] Manually promote all nine per-builder Table DDL Atoms to Active at revision 1. The verifier now extracts the 15 Active DDL identities and checks them against the Lean ownership roster. The historical startup fixture still excludes the nine new records. DuckDB candidate regression and the full post-promotion Stage 1 verifier passed (`canon-owner-ddl.Vf6wP4/`, `canon-ddl-promoted-formal.f0wzsO/`).
 - [ ] Cut over the schema and builder writer paths together, then retire shared writes and promote the three builder manifests and the draft read-only discovery. Test native issued-grant admission and settlement before wiring live Canon. Candidate target checks do not constitute SQL admission or native grant enforcement.
 
+### Canon execution modes
+
+- [x] Draft bootstrap (local inputs and artifacts, no Project DB access) and regular (admitted Project DB inputs and owner-scoped publication) in `AN-S-5320@3`, `AN-S-5321@3`, and `AN-S-5322@3`.
+- [x] Operator confirmed both modes run the full Model → Structure → Formal Spec pipeline: local reads and writes files, regular reads and writes the Project database. EP37 remains a separate existing image installation operation, not a local-to-DB transfer step of either build mode.
+- [x] Review and fix the executable mode contract to reject mixed or reordered pipeline stages, foreign scopes, and wrong-mode settlement. Manually promote parent Component Manifest `AN-S-5311@3`, archive `@2`; full Stage 1 formal verification passed (`canon-modes-promoted.oIOOrC/`). The still-Draft builder manifests also carry the regular writer cutover and were not promoted piecemeal.
+- [x] Add the local entry path `PROCESSORS_C204/canon_bootstrap.py`. Fresh Model/Template compile completed; the combined CLI run reached the tool time limit in Architecture verification. The Structure/Formal Spec and local artifact publication stages passed in a separate invocation with that same fresh Model output and package. The existing local regression passed (`canon-files-native.QHgxiZ/`).
+- [x] Implement separate regular Canon setup rosters for C213/C214/C215; retain C213's smaller image bootstrap profile. Native C202/C209 installed 15 tables with three owner-specific receipts and refused foreign rosters, grants, and issued handles (`canon-regular-schema.T1CsOg/`). The full formal verifier including regular-roster checks passed (`canon-regular-schema-formal.ytBYCD/`). This tests schema setup, not arbitrary SQL confinement or builder publication.
+- [ ] Extend validator-backed C217 beyond Decision and Model Declaration to publish the Manifest inputs required by regular Canon; define the retained-input contract first. Do not silently skip unsupported carriers or substitute fixture rows for native projection.
+- [ ] Adapt that native snapshot to the C213 Project Model compiler and feed committed bases to C214/C215. Test owner-atomic output/hash settlement, refusal, and lost reply, then compare with the file pipeline on equivalent declarations. The full local CLI must also pass in one invocation.
+
+### Model terminology before Beta declaration projection
+
+- [x] Operator decision: use **Manifest** for the shared ontology's authored Model artifacts; use **Declaration** for real Project artifacts. **Declared Package** remains the project-side name and template, not “Package Manifest”.
+- [x] Draft the Model's origin-based naming rule in `AN-S-5724@4`; focused Lean checks passed (`terminology-model.xGJfde/`). The rule applies by authorship, not by Template Scope: a real Project's Model extension is a Declaration, and a shared ontology Manifest can define its Template.
+- [x] Inventory the cutover: 404 Active shared ontology carriers and 14 Active Beta carriers with legacy Project tokens (`terminology-model.xGJfde/inventory.json`). The Model draft now has checked origin-specific canonical token pairs, including the unchanged `declared_package` token. The inventory is read-only; a module-name collision check with existing summaries does not establish an import or evidence migration.
+- [x] Scope the first migration to Programmatic Beta. Manually replace all 15 legacy Active Component Manifests with Component Declarations, preserve their Solutions byte-for-byte, and pin the current registrations. Rebase the three ownership drafts as `AN-S-5320@4`, `AN-S-5321@4`, and `AN-S-5322@4` (still Draft). Active Declared Packages retain their names and revisions. Full Stage 1 formal verification passed (`beta-declarations-formal.zZfpPJ/`).
+- [x] Migrate Beta implementation names at the Project boundary: the Structure renderer emits `component_declaration`, C213 uses `ActiveProjectModelDeclaration`, and the Architecture Model index emits `declaration_templates`. Older Model exports and historical carrier layouts remain intake compatibility only. Seven schema tests, 35 boundary cases, and the real C213 overlay checks passed. This pass did not rewrite the Ontology Blueprint carriers, unrelated inventories, or archived revisions.
+- [x] Trace the real ancestors: `C00` Anechoic Project (`AN-S-3037@25`) → `C14` Engine Studio (`AN-S-3039@10`) → `C200` Programmatic Beta (`AN-S-5307@3`). Test the canonical three-node topology with the paired Model and DuckDB in `PROJECT_STRUCTURE_C214/project_ancestry_checks.py`; legacy Project input agrees, missing parent, parented root, and duplicate roots fail closed. This is normalized row evidence, not native root carrier migration.
+- [x] Manually promote the actual parent chain: `AN-S-3037@26` Active Project Declaration and `AN-S-3039@11` Active Component Declaration; archive the prior revisions. Lean checks the three authored IDs and preserves the exact prior bootstrap values, Studio layer and viewpoint placement, boundary imports, and guarantee (`ancestor-cutover.4QsK6A/`). A C214/DuckDB control admits those parent identities; C200 has fixture parameters in that control. The Operator explicitly did not require legacy runtime compatibility before the cutover.
+- [x] Prototype the exact root Project Declaration intake in private C201/C211 (`AN-S-5352@4`, Draft). A native case stages the actual promoted carrier beside the control directory at `g1` and stages an observed edit at `g2`, preserving both revisions. Missing or nonregular selections and foreign sibling/descendant reads are refused. Existing native Runtime lifecycle cases passed (`exact-declaration-stage.uXNzfw/`). This is not the formal endpoint cutover.
+- [x] Publish the exact staged root in the candidate C217 native slice (`c217-root-declaration.5qUU5F/`). Active Model constraint `AN-S-5713@12` admits tier −1 for Project Declaration only within the Component branch; legacy tier 1 remains valid and ordinary Components still reject −1. Fresh C213 Model/package verification, C217 wrong-root/parent/history and inert-code controls, and native `mrt_atoms` readback of the actual root passed. The header containment targets C00; its authored Project Identity is parentless.
+- [x] Extend the candidate C217 slice (`AN-S-5364@5`, Draft) to publish the actual C00 → C14 → C200 → C201 declarations and EP15 into native `mrt_atoms`, preserving Formal Solutions. The retained-chain controls reject missing, duplicate, cyclic and mismatched identities and foreign package owners. A standalone Solution remains inert. Remove duplicate authored section payload by reading the exactly checked retained rows inside the publication transaction; keep the C202 request ceiling and no-replay semantics (`c217-retained-chain.WeKxSz/`).
+- [x] Reconcile native `mrt_atoms` for regular C211 successors on the same verified bootstrap Model. `native-regular-settlement.log` joined the actual declaration chain at `g1`, an edited Formal Solution at `g2`, and removed EP15 at `g3`, along with regular lost-reply/no-replay and the earlier publication controls. The watcher uses filesystem polling for reproducibility. No new Model template was added.
+- [x] Verify the owner-scoped extension-free native cycle: initial `g1` and regular `g2` into staging and MRT; real Lean C213 rebuild using verified canonical imports; confirmed C214 and C215 commits; exact `g2` refresh without a new stage; settled watcher `g3`. The rebuilt content digest is unchanged but the Model commit is new. `native-runtime-verified-imports.BVWNgz/retry.log` exited 0; see `c217-retained-chain.WeKxSz/full-cycle-checklist.md`. Changed-digest/Project Config extension support and remaining Epic work are not closed by this check.
+
 ### Stage 1 acceptance trace
 
-1. Start one disposable local Project. Open or create its database and
+1. Start one disposable local Project with explicit Beta selection and read
+   its settings. Confirm DB Server health, open or create its database, and
    install the owner catalog. Use its committed Model or publish the shipped
    Canonical Model and Templates when absent. Start the shared watcher.
    Call C203 to start C211 with the Project folder, ANECHOIC folder, and
    Project prefix. Record Project readiness after C217 commits the initial
-   Atom projection for that staging batch. Then start and probe Backend,
-   followed by MCP.
+   Atom projection for that staging batch. Start C206 Backend and then C207
+   MCP as separate processes in one container. Correlate each health reply
+   to the live child just launched. MCP calls private Backend HTTP over
+   loopback; agents use MCP Streamable HTTP. Verify `initialize`,
+   `notifications/initialized`, and `ping`. stdio is outside this slice.
 2. Use a Project with changed formal sections that trigger a Model build.
    Use the committed projection as input. Commit the Model and Templates
    with the applied hashes, refresh the Atom projection when the full
    applicable Model and resolved Templates hash changes, and commit
-   Structure and Formal Spec. Read back the outputs on the matching basis.
+   Structure and Formal Spec. Verify all three builder triggers, including
+   that an unchanged formal-section hash on a new Atom revision does not
+   trigger a rebuild. Read back the outputs on the matching basis.
 3. Make a valid incremental edit and verify the affected Atom and Relation
    rows. In the test harness, pause the Model build after its durable start
    receipt pins the input basis at staging generation G, before it settles.
@@ -173,7 +204,136 @@ does not satisfy that rule. No Backend or MCP work is included here.
 4. Through MCP and the Backend, create a Draft, edit it, and change its
    Status. Check the two-tool catalog, the saved replies, and the
    resulting files, staged rows, and published Atom and Relation rows.
-   Review the exact code used by this trace for extra behavior.
+   Review the exact code used by this trace for extra behavior. Implement
+   these tools after the Backend and MCP service slice is verified. Exclude
+   Console routes and Bookmark storage.
+5. With the same Backend and MCP children and client session, run the real
+   Model, Structure, and Formal Spec builders, verify the same-generation
+   refresh, and ping again. Stop only C202; C201 must cease reporting that
+   Project Ready without restarting C202 or replaying work. Service health
+   and MCP ping are not Project readiness. Project-dependent routes must
+   consult current Project readiness.
+6. Keep a second Project admitted concurrently under its own root, database,
+   grants, and instance ID. The first Project's DB exit must not affect the
+   second Project's Ready status or its next staging and projection commit.
+   This checks independent owners, not shared Backend/MCP routing. At stop,
+   confirm the service children, watchers, and both DB children have settled.
+7. Require generated property-based and model-based tests, broad source-to-Lean
+   checks, and exact source bindings. Record unsupported claims as unverified.
+   Check typed errors and native transaction settlement directly.
+
+The native service lifecycle run (`native-service-lifecycle.H6YVuW/native-final.log`,
+exit `0`) verifies the happy-path service session, same-generation rebuild and
+refresh, DB exit, peer edit, and cleanup. It does not verify shared routing,
+container startup, the three-trigger queue trace, or live C218 tools.
+
+### Shared Project routing milestone
+
+Run two admitted native Project owners behind one Backend and one MCP process.
+Read current readiness over the private Backend HTTP route and the MCP
+`anechoic://project/readiness` resource. Both use an explicit root and instance
+pair and that Project's admission credential. Read A, B, then A through the
+same service processes. Reject an A-root/B-instance pair and a credential for
+the other Project. Stop A's C202; A reports not Ready and B stays Ready. Neither
+service restarts, and the MCP client can still ping. No implicit default,
+Project discovery, or lifecycle tool invocation is part of this milestone.
+
+Native verification: `shared-routing.GPhAH7/native.log` and `native.exit` (0).
+Two fresh databases and independent grants were used. This verifies the
+readiness routes through two child processes, not a packaged Beta container
+or tool routing. The owning Backend selection revision is still Draft.
+
+### Settings-driven multi-Project startup milestone
+
+- [x] Review the existing Global Runtime settings, Project Declaration, C201
+  admission and C206 selection Atoms. Update and review the owning Drafts
+  before implementation. Do not add a standalone Spec document.
+- [x] Start C201 from one explicit global settings carrier. Select only its
+  enabled Project roots, read each exact Project Declaration, and create a
+  separate admitted runtime context for each root. Do not let Backend or MCP
+  discover roots, choose a default, or issue DB grants. Startup-triggered
+  work receives its scope from C201; request-triggered work receives the
+  admitted binding through C206. Each component uses its own issued handles.
+- [x] Open one shared C206/C207 pair after confirmed Project startup. Use real
+  C202 databases and C211/C217 receipts. Include a valid unlisted Project
+  on disk and verify it is neither started nor routable. Verify a listed
+  root with no matching declaration is rejected before service launch.
+- [x] Add these cases to the repeatable native end-to-end suite alongside
+  initial settings and declaration intake, bootstrap and regular staging and
+  publication, the real Canon rebuild and exact retained refresh with the
+  services alive, MCP initialization and ping, A → B → A readiness routing,
+  mismatched and foreign bindings, stopping only A's DB, a successful edit
+  and publication for B after A stops, and orderly shutdown. Report each
+  case and do not substitute an earlier scoped pass for the joined run.
+
+The C201 candidate passed the Active endpoint suite with the candidate body
+in an isolated overlay (`c201-discovery-spec-review.ud1uOW/verify.log`, exit
+`0`). The revision was subsequently promoted with the process lifecycle
+adoption. The native joined discovery case and all five cases
+in `verify_stage1_e2e.py` passed (`settings-driven-e2e.XJgF8z/discovery.log`
+and `suite.log`, both exit `0`). Discovery ran from TOML and real declarations;
+only issued grants and the bootstrap image were provided by the trusted test
+port. Production grant issuance, the packaged Beta container, and C218 tool
+calls are separate.
+
+### Top-level process lifecycle traits
+
+The Active process lifecycle traits distinguish task, resident request, and
+resident event-source processes. The Runtime, DB Server, Backend, and MCP
+Component Declarations adopt the resident request role; their predecessors
+are archived and their registration pins updated. In-process watchers,
+loaders, builders and tool calls are not process-role adopters.
+
+The Stage 1 verifier checks the registered adoption roster. The focused
+mutation run (`process-roles-promoted.9FkhK2/mutations.log`, exit `0`)
+rejected six deliberate violations of the declarations and modeled
+transitions. It does not claim live process conformance.
+
+### Live Atom lifecycle tools milestone
+
+- [x] Review the two registered C218 Endpoint Atoms and their C206 and C207
+  peer contracts against the installed implementation. Check request and
+  reply shapes, lifecycle legality, carrier rendering, file authority, and
+  stage/publication settlement. Resolve gaps in the owning Atoms, then
+  review the updated Contracts and Solutions before exposing a live tool.
+  Keep unresolved semantic decisions explicit; no standalone Spec.
+- [x] Expose only create/update Atom and change Atom status in the Stage 1
+  tool catalog. C207 forwards the selected Project binding, C206 admits it
+  against current C201 readiness, and C218 alone executes the file effects.
+  Do not add a tool process, a default Project, or a direct database writer.
+- [x] In the shared-pair native suite, create one Decision Draft, edit the
+  exact same Draft, then change it from Draft to Ready. Promotion to Active,
+  other Templates, and copy or revise modes are outside the first live slice. Correlate the three tool replies
+  to the correct Project and owner operations. Verify exact file effects,
+  retained staging generations, and the Atom and Relation publication or
+  exclusion required by each status. Verify that the other Project is
+  unaffected and that its credential cannot dispatch against the target.
+- [x] Keep transport and catalog checks separate from actual file and native
+  publication evidence. An MCP handshake, typed Lean fixture, or file-only
+  change is not acceptance for this slice. Add the joined tool case to
+  `verify_stage1_e2e.py` and preserve the existing native cases.
+
+Before the implementation, Beta dispatch stopped at readiness and the
+Current file helpers used different wire replies and catalog bindings. The
+Active C218 successors preserve the Beta reply shapes; their predecessor
+revisions are archived and their registration pins are updated. The native
+Decision preflight (`lifecycle-decision-preflight.OlSBsK/native.log`) confirmed
+Draft and Ready publication and containment to the retained Component, after
+correcting C217's use of fixture containment for exact-root Decisions. This
+used direct fixture file changes, not a live tool invocation.
+
+The joined native run in `stage1-decision-tools.D2lCz1/native-final.log`
+(exit `0`) verifies two actual service processes, the exact catalog,
+credential isolation, all three correlated file replies, and native retained
+staging and publication at `g2`–`g4`. C218 used a separately issued read-only
+handle and the verified Model validator; it did not write Canon or staging
+rows. The six-case suite is reproduced by `stage1-decision-tools.D2lCz1/run.sh`
+and passed (`suite.log`, exit `0`). The post-promotion Active formal suite
+passed as well (`stage1-tools-active.1Q3PwK/verify.log`, exit `0`).
+The approved native MVP scope excludes
+production grant issuance, a packaged Beta container launch, promotion to
+Active for tool-authored Decisions, changed-digest Model refresh, and the
+broader trigger-queue and source-to-Lean acceptance work.
 
 ### Work through the Stage 1 scope
 
