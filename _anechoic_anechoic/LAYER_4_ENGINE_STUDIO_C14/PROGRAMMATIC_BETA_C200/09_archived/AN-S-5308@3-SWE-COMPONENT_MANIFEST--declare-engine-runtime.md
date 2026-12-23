@@ -8,12 +8,12 @@ context:
   template: component_manifest
   viewpoint: SWE
 state:
-  status: draft
-  version: 4
-  updated_at: '2026-12-22T20:29:53Z'
+  status: archived
+  version: 3
+  updated_at: '2026-12-22T20:51:52Z'
 relations:
   IS_REPLACEMENT_FOR:
-  - AN-S-5308@3
+  - AN-S-5308@2
 ---
 
 ## Summary
@@ -23,27 +23,6 @@ Declare Engine Runtime
 ## Purpose
 
 Start enabled Projects and shared services, report service status, and schedule processing.
-
-For the initial Atom publication slice, the Project database is disposable.
-Install the image's verified Canonical Model and bootstrap Templates in the
-fresh DB. An isolated live test may supply that image payload, the reviewed
-catalog, and issued grants through fixtures; DB operations, staging, and
-projection still run for real. Canon builders, Backend, and MCP do not run
-live in this slice. There is no prior-publication attestation on reopen.
-
-Reserve the first C217 job from the exact C211 foreground stage receipt and
-the installed bootstrap basis. Runtime becomes Ready only after a matching
-C217 publication and C209 commit settle for that job. Match the Project,
-Runtime, instance, database/storage, server, selected generation and Model
-basis. Verify the stage receipt against C211's issued writer and the
-projection receipt against C217's issued writer; their connection IDs are
-not interchangeable. A refusal leaves Runtime not Ready; an unknown commit
-retains the job without retry or inferred readiness from table reads.
-
-This revision is not ready for promotion while the Formal Solution below
-still checks equality of the projection and staging writer. Align that
-predicate and its controls with the separate issued authorities before
-binding a live endpoint.
 
 ## Formal Identity
 

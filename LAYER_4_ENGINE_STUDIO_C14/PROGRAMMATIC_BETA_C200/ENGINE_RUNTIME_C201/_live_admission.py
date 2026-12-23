@@ -31,6 +31,7 @@ class LiveProjectAdmission:
     batch: BatchAdmissionContext
     catalog: object
     environment: dict
+    catalog_basis: str
 
     def verify(self):
         roots = (self.project_root, self.control_root, self.socket_path.parent, self.database_path.parent)
@@ -51,7 +52,8 @@ class LiveProjectAdmission:
                 or not isinstance(self.runtime_token, str) or len(self.runtime_token) < 32
                 or not all(c.isascii() and (c.isalnum() or c in "-_") for c in self.runtime_token)
                 or not isinstance(self.c209_bearer, str) or len(self.c209_bearer) < 32
-                or not callable(self.catalog) or not isinstance(self.environment, dict)):
+                or not callable(self.catalog) or not isinstance(self.environment, dict)
+                or not isinstance(self.catalog_basis, str) or not self.catalog_basis.strip()):
             raise ValueError("Invalid admitted C201 Project or private server configuration")
         grants = (self.create, self.writer, self.statement, self.batch)
         if (type(self.create) is not AdmissionContext or type(self.writer) is not AdmissionContext

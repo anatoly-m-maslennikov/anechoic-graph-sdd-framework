@@ -17,7 +17,17 @@ from LAYER_4_ENGINE_STUDIO_C14.FEATURE_PROGRAMMATIC.DATABASE_ADAPTER._c209 impor
     AdmissionContext, BatchAdmissionContext, C209Adapter,
 )
 from ...SOURCE_LOADERS_C203.ANECHOIC_LOADER_C211.load_anechoic._types import Scope
-from ...SOURCE_LOADERS_C203.ANECHOIC_LOADER_C211.tests.c211_process import DropRelay, _ddl
+from ...SOURCE_LOADERS_C203.ANECHOIC_LOADER_C211.tests.c211_process import DropRelay
+from ...LIBRARIES.schema_setup import OwnerSetup, prepare_owned_schema
+from ...LIBRARIES.schema_setup.declarations import owner_catalog
+
+ATOM_ROOT = Path(__file__).resolve().parents[4] / "_anechoic_anechoic" / (
+    "LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200"
+)
+
+
+def owned_loader_catalog():
+    return owner_catalog(ATOM_ROOT, "C211")
 
 
 @dataclass(frozen=True)
@@ -25,8 +35,7 @@ class Grants:
     create: AdmissionContext
     writer: AdmissionContext
     reader: AdmissionContext
-    installer: AdmissionContext
-    schema: AdmissionContext
+    loader_setup: BatchAdmissionContext
     read: AdmissionContext
     statement: AdmissionContext
     batch: BatchAdmissionContext
@@ -38,8 +47,8 @@ def contexts(scope):
                                 operation, authority, original_component=component)
 
     return Grants(make("provision_database", "create", "C201"), make("open_write", "writer"),
-                  make("open_read", "reader"), make("open_write", "installer", "C204"),
-                  make("prepare_schema", "schema", "C204"), make("read_sql", "read"),
+                  make("open_read", "reader"), BatchAdmissionContext(**vars(make("prepare_schema", "loader-setup"))),
+                  make("read_sql", "read"),
                   make("load_anechoic", "statement"),
                   BatchAdmissionContext(**vars(make("load_anechoic", "batch"))))
 
@@ -53,13 +62,13 @@ def write_grants(path, grants, database, server_instance, bearer):
             row["open_authority_ref"] = opening.authority_ref
         else:
             row["path"] = str(database)
-        if ctx is grants.batch:
+        if isinstance(ctx, BatchAdmissionContext):
             row["internal_batch"] = True
         return row
 
     config = {"server_instance": server_instance, "create_database": [grant(grants.create)],
-              "open_database": [grant(grants.writer, "RW"), grant(grants.reader, "RO"), grant(grants.installer, "RW")],
-              "execute_query": [grant(grants.schema, "RW", opening=grants.installer),
+              "open_database": [grant(grants.writer, "RW"), grant(grants.reader, "RO")],
+              "execute_query": [grant(grants.loader_setup, "RW", opening=grants.writer),
                                 grant(grants.read, "RO", opening=grants.reader),
                                 grant(grants.statement, "RW", opening=grants.writer),
                                 grant(grants.batch, "RW", opening=grants.writer)]}
@@ -70,10 +79,10 @@ def write_grants(path, grants, database, server_instance, bearer):
 
 def prepare_catalog(adapter, grants):
     adapter(grants.create).provision_database("create")
-    installer = adapter(grants.installer)
-    handle = installer.open_write("installer-open")
-    for number, sql in enumerate(("CREATE SCHEMA anechoic_loader", *map(_ddl, ("AN-S-5855", "AN-S-5853", "AN-S-5865")))):
-        installer.write_sql(handle, f"schema-{number}", f"schema-{number}-tx", sql, context=grants.schema)
+    loader = adapter(grants.writer)
+    handle = loader.open_write("loader-setup-writer")
+    catalog = owned_loader_catalog()
+    return prepare_owned_schema(OwnerSetup(loader, handle, grants.loader_setup, catalog, catalog.basis), "schema-fixture")
 
 
 @contextmanager

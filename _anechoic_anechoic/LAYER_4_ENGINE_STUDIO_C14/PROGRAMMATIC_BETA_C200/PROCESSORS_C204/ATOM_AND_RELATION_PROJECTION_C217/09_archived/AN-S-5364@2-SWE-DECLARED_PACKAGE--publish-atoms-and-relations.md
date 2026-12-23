@@ -8,12 +8,9 @@ context:
   template: declared_package
   viewpoint: SWE
 state:
-  status: draft
-  version: 3
-  updated_at: '2026-12-22T20:29:53Z'
-relations:
-  IS_REPLACEMENT_FOR:
-  - AN-S-5364@2
+  status: archived
+  version: 2
+  updated_at: '2026-12-22T20:51:52Z'
 ---
 
 ## Summary
@@ -23,34 +20,6 @@ publish_atoms_and_relations
 ## Purpose
 
 Publish the validated Atom projection from staged carriers in DuckDB.
-
-For the first live slice, read the Canonical Model and bootstrap Templates
-installed from the verified image payload. Consume the exact retained C211
-foreground staging generation and its receipt. A newer staging commit does
-not substitute for that generation. In one C217 transaction, recheck the
-installed Model and Template basis and retained staging attempt, validate
-carriers, and publish parsed Atoms, Relations, issues, `mrt_atoms`, and
-`mrt_current_hashes`. The published active Model Manifests are the inputs to
-a later C213 applicable Project Model build. This endpoint does not run
-Canon builders itself.
-
-Admit only a named subset of bootstrap Model and Relation rules in this
-slice. Record the supported templates and applicable rules explicitly before
-implementation. A supported rule's invalid carrier yields a parse issue
-and is excluded from published Atoms. An unsupported applicable rule blocks
-the publication and readiness; do not publish partial results as success.
-The synthetic preparation-row fixture does not establish live validation.
-
-Use C217's separately issued read and write authorities on the same selected
-Project database as C211. Correlate the staging receipt to the issued C211
-writer and the `<jobId>/projection` receipt to the issued C217 writer. A
-known refusal is not a publication. Unknown settlement is not retried even
-if the published table can be read back.
-
-This revision is not ready for promotion while `admits_projection` in the
-Formal Solution below requires the C211 staging writer to equal the C217
-publication writer. The revised formal predicate and controls must preserve
-same-database and exact-receipt matching without sharing privileges.
 
 ## Formal Identity
 

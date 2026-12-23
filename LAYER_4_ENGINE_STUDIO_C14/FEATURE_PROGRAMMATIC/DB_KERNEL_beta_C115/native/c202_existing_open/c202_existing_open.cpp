@@ -559,11 +559,14 @@ Opened OpenExistingShared(const std::string &canonical_primary, FileIdentity exp
 
 	Opened result;
 	result.database = std::make_unique<duckdb::DuckDB>(canonical_primary, &config);
-	// The Stage 1 catalog requires JSON. This API only searches the compiled-in
-	// registry; it does not resolve, install, autoload, or load a file extension.
-	if (duckdb::ExtensionHelper::LoadExtension(*result.database, "json") !=
-	    duckdb::ExtensionLoadResult::LOADED_EXTENSION) {
-		Fail("the pinned DuckDB library must have statically linked JSON support");
+	// The Stage 1 catalog uses JSON and core functions (including CURRENT_TIMESTAMP).
+	// This API searches only the compiled-in registry, without resolving, installing,
+	// autoloading, or loading an extension file.
+	for (const auto *extension : {"core_functions", "json"}) {
+		if (duckdb::ExtensionHelper::LoadExtension(*result.database, extension) !=
+		    duckdb::ExtensionLoadResult::LOADED_EXTENSION) {
+			Fail(std::string("the pinned DuckDB library must statically link ") + extension);
+		}
 	}
 	result.ro = std::make_unique<duckdb::Connection>(*result.database);
 	result.rw = std::make_unique<duckdb::Connection>(*result.database);

@@ -59,7 +59,8 @@ PYTHON_CONTROLS = (
 
 LEAN_CONTROLS = (
     ("loader_batch_authority_removed", ENDPOINTS / "DbAdapter.lean",
-     '| .anechoicLoader => operation == "load_anechoic"', '| .anechoicLoader => false'),
+     '| .anechoicLoader => ["load_anechoic", "prepare_schema"].contains operation',
+     '| .anechoicLoader => operation == "prepare_schema"'),
     ("transaction_result_validation_bypassed", FORMAL / "policy-library/DbAdapterSolution.lean",
      "(·.matches request) (server.execute_query .rw exchange request)",
      "(fun result => result.receipt.matches request) (server.execute_query .rw exchange request)"),

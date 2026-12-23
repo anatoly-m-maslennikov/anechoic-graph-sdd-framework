@@ -53,7 +53,10 @@ open ForegroundPipelineFixtures
       ⟨fixture_projection, staged⟩).result with
     | .error _ => false
     | .ok projected =>
-      projected.database_commit.connection == staged.database_commit.connection &&
+      staged.database_commit.connection == fixture_staging_database.writer &&
+      projected.database_commit.connection == fixture_database.writer &&
+      projected.database_commit.connection != staged.database_commit.connection &&
+      projected.database_commit.transaction_id == fixture_projection.jobId ++ "/projection" &&
       projected.publication.request == fixture_projection && projected.publication.generation == "projected"
 
 #guard
@@ -137,10 +140,25 @@ open ForegroundPipelineFixtures
         compile_sql := fun basis staged mode =>
           (fixture_projection_ports.compile_sql basis staged mode).map edit }
       !(run fixture_reader ports fixture_projection).isOk
+    let foreign_path := { fixture_staging_database with writer :=
+      { fixture_staging_database.writer with database := ⟨"/other/atoms.duckdb"⟩ } }
+    let foreign_server := { fixture_staging_database with writer :=
+      { fixture_staging_database.writer with server_instance := "other-server" } }
+    let stage_at := fun database =>
+      (_root_.load_anechoic database fixture_watcher fixture_ports "trace" fixture_load).result.toOption
     bad_plans.all rejects_plan &&
     (run wrong_reader fixture_projection_ports fixture_projection).isOk == false &&
       (run fixture_reader fixture_projection_ports wrong_request).isOk == false &&
-      (run fixture_reader wrong_snapshot fixture_projection).isOk == false
+      (run fixture_reader wrong_snapshot fixture_projection).isOk == false &&
+      (stage_at foreign_path).all (fun foreign =>
+        !(_root_.publish_atoms_and_relations fixture_database fixture_reader fixture_projection_ports "trace"
+          ⟨fixture_projection, foreign⟩).result.isOk) &&
+      (stage_at foreign_server).all (fun foreign =>
+        !(_root_.publish_atoms_and_relations fixture_database fixture_reader fixture_projection_ports "trace"
+          ⟨fixture_projection, foreign⟩).result.isOk) &&
+      (stage_at fixture_database).all (fun shared =>
+        !(_root_.publish_atoms_and_relations fixture_database fixture_reader fixture_projection_ports "trace"
+          ⟨fixture_projection, shared⟩).result.isOk)
 
 #guard
   match first_load.result with
@@ -163,7 +181,13 @@ open ForegroundPipelineFixtures
     let ports := { fixture_projection_ports with commit := foreign_commit }
     let outcome := _root_.publish_atoms_and_relations fixture_database fixture_reader ports "trace"
       ⟨fixture_projection, staged⟩
-    outcome.is_unknown && outcome.confirmed_effects.isEmpty
+    let foreign_writer := { fixture_database.writer with connection_id := "other-writer" }
+    let forged_ports := { fixture_projection_ports with commit := (fun request =>
+      commit_fixture { request with connection := foreign_writer }) }
+    let forged := _root_.publish_atoms_and_relations fixture_database fixture_reader forged_ports "trace"
+      ⟨fixture_projection, staged⟩
+    outcome.is_unknown && outcome.confirmed_effects.isEmpty &&
+      forged.is_unknown && forged.confirmed_effects.isEmpty
 
 #guard
   let load := pipelineData.find? (·.component == .anechoicLoader)
@@ -182,12 +206,38 @@ open ForegroundPipelineFixtures
     let receipt := foreground.staged.batch_commit.receipt
     let later ← commitStaging state { receipt with
       phase := .continuous, generation := "later", previousGeneration := some receipt.generation }
-    let ready ← record_project_ready_from_atom_commit later foreground fixture_projection observation
+    let ready ← record_project_ready_from_atom_commit later foreground fixture_database fixture_projection observation
+    let foreign_database := { fixture_database with writer :=
+      { fixture_database.writer with database := ⟨"/other/atoms.duckdb"⟩ } }
+    let foreign_observation := _root_.publish_atoms_and_relations foreign_database fixture_reader fixture_projection_ports
+      "trace" ⟨fixture_projection, foreground.staged⟩
+    let wrong_writer_database := { fixture_database with writer :=
+      { fixture_database.writer with connection_id := "wrong-projection-writer" } }
+    let wrong_writer_observation := _root_.publish_atoms_and_relations wrong_writer_database fixture_reader
+      fixture_projection_ports "trace" ⟨fixture_projection, foreground.staged⟩
+    let stale_ports := { fixture_projection_ports with commit := (fun request =>
+      commit_fixture { request with transaction_id := "old/projection" }) }
+    let stale_observation := _root_.publish_atoms_and_relations fixture_database fixture_reader stale_ports
+      "trace" ⟨fixture_projection, foreground.staged⟩
     pure (!state.apiReady && ready.foregroundReadyFor fixture_database.scope && ready.anechoicPin == some "later" &&
-      (record_project_ready_from_atom_commit state foreground
+      (record_project_ready_from_atom_commit state foreground fixture_database
         { fixture_projection with jobId := "other-projection" } observation).isNone &&
       (record_project_ready_from_atom_commit { state with foregroundPin := none }
-        foreground fixture_projection observation).isNone)
+        foreground fixture_database fixture_projection observation).isNone &&
+      (record_project_ready_from_atom_commit state foreground fixture_database fixture_projection foreign_observation).isNone &&
+      wrong_writer_observation.result.isOk &&
+      (record_project_ready_from_atom_commit state foreground fixture_database fixture_projection wrong_writer_observation).isNone &&
+      (record_project_ready_from_atom_commit state foreground wrong_writer_database fixture_projection observation).isNone &&
+      (record_project_ready_from_atom_commit state foreground { fixture_database with scope :=
+        { fixture_database.scope with project := "foreign" } } fixture_projection observation).isNone &&
+      stale_observation.is_unknown &&
+      (record_project_ready_from_atom_commit state foreground fixture_database fixture_projection stale_observation).isNone &&
+      (record_project_ready_from_atom_commit { state with startupWriter := some ⟨"/other/atoms.duckdb", "db-server", "stage-writer"⟩ }
+        foreground fixture_database fixture_projection observation).isNone &&
+      (record_project_ready_from_atom_commit state foreground fixture_database fixture_projection
+        { observation with confirmed_effects := [] }).isNone &&
+      (record_project_ready_from_atom_commit state foreground fixture_database fixture_projection
+        { observation with result := .error ⟨.invalid_input "refused", []⟩ }).isNone)
   checked.getD false
 
 #guard
@@ -213,7 +263,7 @@ open ForegroundPipelineFixtures
     let observation := _root_.publish_atoms_and_relations fixture_database fixture_reader fixture_projection_ports
       "trace" ⟨fixture_projection, foreground.staged⟩
     let previous ← observation.result.toOption
-    let ready ← record_project_ready_from_atom_commit state foreground fixture_projection observation
+    let ready ← record_project_ready_from_atom_commit state foreground fixture_database fixture_projection observation
     let input : FormalInput := ⟨fixture_projection.scope, "model-job", fixture_projection.manifest,
       fixture_projection.anechoicGeneration, ⟨"model-inputs", "templates", "identities", "declarations"⟩⟩
     let same := { ready with formalBuild := .structureNext input fixture_projection.model }
@@ -240,7 +290,7 @@ open ForegroundPipelineFixtures
     let staged := foreground.staged.batch_commit.receipt
     let publication := _root_.publish_atoms_and_relations fixture_database fixture_reader fixture_projection_ports
       "trace" ⟨fixture_projection, foreground.staged⟩
-    let ready ← record_project_ready_from_atom_commit state foreground fixture_projection publication
+    let ready ← record_project_ready_from_atom_commit state foreground fixture_database fixture_projection publication
     let completed ← publication.result.toOption
     let newer := { staged with phase := .continuous, generation := "newer", previousGeneration := some staged.generation }
     let staged_again ← commitStaging ready newer

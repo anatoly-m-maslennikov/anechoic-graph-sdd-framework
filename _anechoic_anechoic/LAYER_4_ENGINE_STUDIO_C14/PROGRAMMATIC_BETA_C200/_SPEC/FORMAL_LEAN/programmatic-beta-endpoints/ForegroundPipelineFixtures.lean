@@ -8,6 +8,9 @@ namespace ForegroundPipelineFixtures
 def fixture_database : ProjectDatabase :=
   ⟨⟨"project", "runtime", "instance"⟩, ⟨⟨"/project/atoms.duckdb"⟩, "db-server", "writer"⟩⟩
 
+def fixture_staging_database : ProjectDatabase :=
+  { fixture_database with writer := { fixture_database.writer with connection_id := "stage-writer" } }
+
 def fixture_reader : Connection .ro :=
   ⟨fixture_database.writer.database, fixture_database.writer.server_instance, "reader"⟩
 
@@ -53,15 +56,15 @@ def fixture_projection_ports : ProjectionPorts where
   commit := commit_fixture
 
 def first_load : PipelineReply StagingCommit :=
-  _root_.load_anechoic fixture_database fixture_watcher fixture_ports "trace" fixture_load
+  _root_.load_anechoic fixture_staging_database fixture_watcher fixture_ports "trace" fixture_load
 
 def fixture_runtime : RuntimeState :=
   let boot : BootInput := ⟨fixture_database.scope, "framework", "settings", fixture_projection.manifest,
     fixture_projection.model, ["atoms"], [], ⟨"project-db", "store"⟩, "open", .existing, []⟩
   { stage := .anechoicRunning, config := some boot, bootstrapManifest := some boot.manifest,
     watcher := some fixture_watcher,
-    startupWriter := some ⟨fixture_database.writer.database.path, fixture_database.writer.server_instance,
-      fixture_database.writer.connection_id⟩ }
+    startupWriter := some ⟨fixture_staging_database.writer.database.path, fixture_staging_database.writer.server_instance,
+      fixture_staging_database.writer.connection_id⟩ }
 
 def fixture_issues : LoaderIssueTable :=
   ⟨fixture_database.scope, ⟨"anechoic_loader.stg_ops_ingestion_issues_atoms", .anechoicParseIssues, false⟩⟩

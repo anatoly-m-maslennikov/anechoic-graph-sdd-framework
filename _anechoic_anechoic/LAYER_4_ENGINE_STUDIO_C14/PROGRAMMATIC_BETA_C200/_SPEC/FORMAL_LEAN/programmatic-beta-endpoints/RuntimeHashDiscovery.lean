@@ -84,18 +84,22 @@ def changed_builders (snapshot : HashSnapshot) : List FormalKind :=
     else none
   formalBuilderOrder.filter changed.contains
 
-def discover_owned_triggers (state : RuntimeState) (read : ReadHashes) (trace : String)
-    (scope : RuntimeScope) : Reply (List FormalTrigger) := do
+def discover_triggers_from (statement : SqlStatement) (state : RuntimeState) (read : ReadHashes)
+    (trace : String) (scope : RuntimeScope) : Reply (List FormalTrigger) := do
   let some boot := state.config | throw (.invalid_input "Invalid Project scope")
   if boot.scope != scope then throw (.invalid_input "Invalid Project scope")
   if !state.foregroundReadyFor scope then pure []
   else
-    match read scope pending_formal_work_sql with
+    match read scope statement with
     | .error cause => throw (.internal_error (.hash_read_failed cause) trace)
     | .ok diff =>
       if diff.scope != scope || diff.database != boot.database || !diff.valid ||
           diff.builders != formalBuilderOrder.filter diff.builders.contains then
         throw (.internal_error .invalid_hash_snapshot trace)
       pure (diff.builders.map (FormalTrigger.mk scope.project))
+
+def discover_owned_triggers (state : RuntimeState) (read : ReadHashes) (trace : String)
+    (scope : RuntimeScope) : Reply (List FormalTrigger) :=
+  discover_triggers_from pending_formal_work_sql state read trace scope
 
 end Anechoic.Programmatic.RuntimeHashDiscovery

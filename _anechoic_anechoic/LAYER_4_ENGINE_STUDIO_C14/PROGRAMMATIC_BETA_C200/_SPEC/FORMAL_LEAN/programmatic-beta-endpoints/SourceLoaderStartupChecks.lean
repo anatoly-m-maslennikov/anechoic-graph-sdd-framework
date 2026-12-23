@@ -19,7 +19,7 @@ private def watching : RuntimeState :=
       (.component (displayName .anechoicLoader)) "trace" ⟨foreground.batch.scope, foreground.batch.coveredPaths⟩ with
     | .error _ => .failure (.invalid_input "Fixture watcher attachment failed")
     | .ok subscription =>
-      let database := { ForegroundPipelineFixtures.fixture_database with scope := subscription.scope }
+      let database := { ForegroundPipelineFixtures.fixture_staging_database with scope := subscription.scope }
       let ports := { ForegroundPipelineFixtures.fixture_ports with
         capture := fun batch => .ok ⟨[], some batch.coveredPaths⟩ }
       _root_.load_anechoic database

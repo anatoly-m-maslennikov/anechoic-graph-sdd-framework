@@ -2,9 +2,7 @@
 
 from pathlib import Path
 
-from LAYER_4_ENGINE_STUDIO_C14.FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__pub import (
-    CEILINGS, LimitReached, ReadContext,
-)
+from ....LIBRARIES.FILE_ADAPTER_C210 import CEILINGS, LimitReached, ReadContext
 
 from ._capture import capture_carriers
 from ._types import Capture

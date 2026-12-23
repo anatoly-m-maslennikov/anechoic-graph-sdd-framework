@@ -16,6 +16,7 @@ from uuid import uuid4
 from LAYER_4_ENGINE_STUDIO_C14.FEATURE_PROGRAMMATIC.DATABASE_ADAPTER._c209 import (
     C209Adapter, DatabaseOutcomeUnknown,
 )
+from ..LIBRARIES.schema_setup import OWNED_TABLES, OwnerSetupReceipt
 from ._live_admission import LiveProjectAdmission
 from ._staging_binding import ProjectStagingBinding, identifier
 from .project_staging_runtime import ProjectStagingRuntime
@@ -112,6 +113,17 @@ class LiveProjectOwner:
         with self._lifecycle:
             return self._start(mode, attempt_id, generation, readiness_timeout)
 
+    def _install_loader_catalog(self, adapter, writer, mode):
+        invocation = "loader-setup-" + uuid4().hex
+        settled = self.admission.catalog(adapter, writer, mode, invocation)
+        if (not isinstance(settled, OwnerSetupReceipt) or settled.owner != "C211"
+                or settled.basis != self.admission.catalog_basis or settled.writer != writer
+                or settled.writer.original_component != "C211"
+                or set(settled.tables) != OWNED_TABLES["C211"] or len(settled.tables) != len(OWNED_TABLES["C211"])
+                or settled.transaction_id != f"{invocation}/schema" or not settled.commit_id):
+            raise RuntimeError("C211 catalog setup did not return the expected owner receipt")
+        return settled
+
     def _prepare_staging(self, mode, attempt_id, generation):
         selected = self.admission
         self._alive()
@@ -122,7 +134,7 @@ class LiveProjectOwner:
         writer_adapter = self._adapter(selected.writer)
         writer = writer_adapter.open_write("writer-" + uuid4().hex)
         self._alive()
-        selected.catalog(self._adapter, mode)
+        self._install_loader_catalog(writer_adapter, writer, mode)
         binding = ProjectStagingBinding(selected.project_root, selected.control_root, selected.scope,
                                         writer_adapter, writer, selected.statement, selected.batch)
         binding.verify()
@@ -150,7 +162,7 @@ class LiveProjectOwner:
             return self._prepare_staging(mode, attempt_id, generation)
         except DatabaseOutcomeUnknown as error:
             self.uncertain = True
-            raise StartupUncertain("C202 create outcome unknown; no automatic reopen") from error
+            raise StartupUncertain("C202 startup write outcome unknown; no automatic replay") from error
         except BaseException:
             if self.staging is None or not self.staging.status.active:
                 self.stop()

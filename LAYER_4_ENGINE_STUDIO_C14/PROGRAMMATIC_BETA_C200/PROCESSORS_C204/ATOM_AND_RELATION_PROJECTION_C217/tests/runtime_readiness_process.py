@@ -1,0 +1,153 @@
+"""Real C201 startup and readiness through C211/C217 and native C202."""
+
+import argparse
+from contextlib import nullcontext
+from dataclasses import replace
+from pathlib import Path
+import os
+import secrets
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
+from unittest.mock import patch
+from uuid import uuid4
+
+from bootstrap_validation_process import populate
+from native_projection_process import ImageBasis
+from LAYER_4_ENGINE_STUDIO_C14.FEATURE_PROGRAMMATIC.DATABASE_ADAPTER._c209 import C209Adapter
+from LAYER_4_ENGINE_STUDIO_C14.PROGRAMMATIC_BETA_C200.ENGINE_RUNTIME_C201 import foreground_projection
+from LAYER_4_ENGINE_STUDIO_C14.PROGRAMMATIC_BETA_C200.ENGINE_RUNTIME_C201.foreground_projection import (
+    ProjectionStartup, ProjectingRuntime,
+)
+from LAYER_4_ENGINE_STUDIO_C14.PROGRAMMATIC_BETA_C200.ENGINE_RUNTIME_C201.live_project_owner import LiveProjectAdmission
+from LAYER_4_ENGINE_STUDIO_C14.PROGRAMMATIC_BETA_C200.ENGINE_RUNTIME_C201.tests.native_fixture import drop_relay
+from LAYER_4_ENGINE_STUDIO_C14.PROGRAMMATIC_BETA_C200.ENGINE_RUNTIME_C201.tests.runtime_staging_process import ObservedWatcher
+from LAYER_4_ENGINE_STUDIO_C14.PROGRAMMATIC_BETA_C200.LIBRARIES.schema_setup import OwnerSetup, prepare_owned_schema
+from LAYER_4_ENGINE_STUDIO_C14.PROGRAMMATIC_BETA_C200.LIBRARIES.schema_setup.declarations import owner_catalog
+from LAYER_4_ENGINE_STUDIO_C14.PROGRAMMATIC_BETA_C200.SOURCE_LOADERS_C203.ANECHOIC_LOADER_C211.load_anechoic import Scope
+from LAYER_4_ENGINE_STUDIO_C14.PROGRAMMATIC_BETA_C200.PROCESSORS_C204.ATOM_AND_RELATION_PROJECTION_C217.publish_atoms_and_relations import ProjectionJob
+from LAYER_4_ENGINE_STUDIO_C14.PROGRAMMATIC_BETA_C200.PROCESSORS_C204.ATOM_AND_RELATION_PROJECTION_C217.tests.native_projection_fixture import (
+    SPEC, contexts, install_model, install_owner, write_grants,
+)
+
+
+def setup(binary, root, image, disposition):
+    project = root / "project"
+    control = project / "atoms"
+    control.mkdir(parents=True)
+    populate(control)
+    scope = Scope("c201-native", "readiness", str(uuid4()))
+    grants = contexts(scope)
+    db_path, socket, grants_path = root / "project.duckdb", root / "db.sock", root / "grants.json"
+    server_instance, bearer = str(uuid4()), secrets.token_urlsafe(32)
+    write_grants(grants_path, grants, db_path, server_instance, bearer)
+    definitions = owner_catalog(SPEC.parent, "C211")
+    relay_path = root / "relay.sock" if disposition == "lost" else None
+    job = ProjectionJob("foreground", "admitted-manifest", "image-1",
+                        "foreign-basis" if disposition == "refused" else image.verify().basis)
+
+    def catalog(loader, writer, mode, invocation):
+        assert mode == "fresh"
+        result = prepare_owned_schema(OwnerSetup(loader, writer, grants.loader_setup, definitions, definitions.basis), invocation)
+        install_owner(owner._adapter, grants.projection_rw, grants.projection_setup)
+        install_model(owner._adapter, grants, image.model)
+        return result
+
+    class RelayedRuntime(ProjectingRuntime):
+        def _adapter(self, context):
+            adapter = super()._adapter(context)
+            if relay_path is None or context != grants.projection_rw or not getattr(self, "projecting", False):
+                return adapter
+            credential = SimpleNamespace(**{**vars(adapter._credential), "socket_path": relay_path})
+            return C209Adapter(relay_path, context, credential=credential, server_instance=server_instance)
+
+        def _publish_foreground(self):
+            self.projecting = True
+            return super()._publish_foreground()
+
+    admission = LiveProjectAdmission(project, control, db_path, scope, binary, socket, grants_path,
+                                    server_instance, secrets.token_urlsafe(32), bearer, grants.create,
+                                    grants.writer, grants.statement, grants.batch, catalog, dict(os.environ), definitions.basis)
+    projection = ProjectionStartup(job, image, grants.projection_ro, grants.projection_rw,
+                                   grants.projection_read, grants.projection_batch, "C1")
+    owner = RelayedRuntime(admission, projection, watcher_factory=ObservedWatcher)
+    return owner, grants, relay_path
+
+
+def read_projection(owner, grants):
+    adapter = owner._adapter(grants.projection_ro)
+    reader = adapter.open_read("check-ready")
+    return adapter.read_sql(reader, "read-visible", "SELECT count(*) FROM atom_processor.mrt_atoms",
+                            context=grants.projection_read)["data"]["rows"]
+
+
+def wrong_commit(*args):
+    reply = publish_live(*args)
+    assert reply.result is not None, reply
+    foreign = replace(reply.result.database_commit, connection_id="different-issued-handle")
+    return replace(reply, result=replace(reply.result, database_commit=foreign))
+
+
+publish_live = foreground_projection.publish_atoms_and_relations
+
+
+def assert_refusal(owner, grants, reply, relay):
+    assert owner.readiness is None and reply.result is None
+    if relay is not None:
+        assert reply.is_unknown and owner.uncertain and owner.reserved_projection is not None
+        assert relay.settled and relay.forwards == 1 and not relay.failures
+        # A readback is not a substitute for the lost correlated commit reply.
+        assert read_projection(owner, grants) == [[2]] and owner.readiness is None
+    elif reply.error == "uncorrelated_projection":
+        assert reply.is_unknown and owner.uncertain and owner.reserved_projection is not None
+        assert read_projection(owner, grants) == [[2]] and owner.readiness is None
+    else:
+        assert not reply.is_unknown and "verified image" in reply.error and owner.reserved_projection is None
+    try:
+        owner.poll("no-dispatch", "g2")
+    except RuntimeError as error:
+        assert "did not settle as Ready" in str(error)
+    else:
+        raise AssertionError("Not-Ready Runtime dispatched a later batch")
+
+
+def run_case(binary, image, disposition):
+    with TemporaryDirectory(prefix="c201-ready-", dir="/tmp") as location:
+        root = Path(location).resolve()
+        owner, grants, path = setup(binary, root, image, disposition)
+        relay = drop_relay(path, owner.admission.socket_path, "foreground/projection") if path else nullcontext(None)
+        alteration = patch.object(foreground_projection, "publish_atoms_and_relations", wrong_commit) \
+            if disposition == "wrong_commit" else nullcontext()
+        with relay as response_drop, alteration:
+            assert owner.readiness is None
+            try:
+                startup = owner.start("fresh", "initial", "g1")
+                assert startup.staging_reply.result is not None and startup.projection_reply is not None
+                reply = startup.projection_reply
+                if disposition == "ready":
+                    assert reply.result and owner.readiness == reply.result and owner.reserved_projection is None
+                    assert reply.result.staged == startup.staging_reply.result
+                    assert reply.result.database_commit.transaction_id == "foreground/projection"
+                    assert read_projection(owner, grants) == [[2]]
+                else:
+                    assert_refusal(owner, grants, reply, response_drop)
+            finally:
+                owner.stop()
+            assert owner.readiness is None and owner.process.poll() is not None
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    for field in ("binary", "model", "package", "lean", "formal_package", "rule_package"):
+        parser.add_argument(field, type=Path)
+    args = parser.parse_args()
+    if (Path(__file__).resolve().parents[5] / ".git").exists():
+        parser.error("Run only from an isolated Git archive")
+    image = ImageBasis(*(getattr(args, field).resolve(strict=True) for field in (
+        "model", "package", "lean", "formal_package", "rule_package")))
+    for disposition in ("ready", "refused", "wrong_commit", "lost"):
+        run_case(args.binary.resolve(strict=True), image, disposition)
+        print(f"PASS C201 native foreground {disposition}", flush=True)
+
+
+if __name__ == "__main__":
+    main()

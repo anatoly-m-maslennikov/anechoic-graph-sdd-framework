@@ -10,6 +10,7 @@ from uuid import uuid4
 from LAYER_4_ENGINE_STUDIO_C14.FEATURE_PROGRAMMATIC.DATABASE_ADAPTER._c209 import DatabaseCallError
 from ..live_project_owner import LiveProjectOwner, ServerUnavailable
 from ._live_fixture import selected
+from ._owner_receipt_control import check_foreign_setup_receipt
 from .runtime_staging_process import ObservedWatcher, reader
 
 
@@ -180,7 +181,7 @@ def main():
         parser.error("Run only in an isolated archive")
     binary = args.binary.resolve(strict=True)
     for check in (check_fresh_reopen, check_stop_before_start, check_missing_reopen_and_scope,
-                  check_health_and_exit, check_exit_after_staging):
+                  check_health_and_exit, check_foreign_setup_receipt, check_exit_after_staging):
         check(binary)
         print(f"PASS {check.__name__}", flush=True)
 

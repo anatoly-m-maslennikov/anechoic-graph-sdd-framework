@@ -61,7 +61,7 @@ python3 "$root/stage_one_ddl.py" "$project" --hash-view > "$scratch/CurrentForma
 "$lean" --root="$scratch" -DwarningAsError=true -o "$scratch/CurrentFormalHashesDDL.olean" "$scratch/CurrentFormalHashesDDL.lean"
 modules='RebuildTargets RoutePolicy BetaShapes LifecycleFilePlan Processors EngineRuntime LoaderContracts DbServer AnechoicLoader ImplementationLoader ProjectModel ProjectStructure Architecture ImplementationAnalysis AtomProjection AtomRevisionPolicy AtomArchivePolicy EpicLifecyclePolicy AtomLifecycle ComponentLifecycle SpecBindLifecycle ApiBackend Mcp IweConsole DbAdapter FileAdapter FileRouting WorkbenchInputs WorkbenchShapes WorkbenchQuery WorkbenchWorkspace Inventory CurrentBindings SchemaChecks WorkbenchReplySemantics ReplyChecks RebuildDispatch LifecycleFileOutcome LifecycleFileBatch WorkbenchHandoff ServiceRouting CatalogBindings ServiceRoutingChecks OwnerHandoff EpicPromotion WorkbenchViewState ComponentContracts EntryManifest RuntimeEntries PipelineEntries ServiceEntries ConsoleEntries CompleteInventory ErrorPolicy StorageContract ProjectDataCatalog PipelineDataFlow FormalProcessing ToolFileOutcome ResultDelivery EndpointAdmission C221 RuntimeSupervision LifecycleChecks'
 set -- "$base/DatabaseFailure.lean" "$contract_modules"/Policies/*.lean
-for m in $modules ForegroundTransactions AnechoicStageSql AnechoicLoadSolution PublishedAtomSchema ParsedAtomRows AtomSectionProjection AtomProjectionCommands AtomProjectionSolution PrepareSchemaSolution BootstrapModelSolution C204 C211 C217 \
+for m in $modules ForegroundTransactions AnechoicStageSql AnechoicLoadSolution PublishedAtomSchema ParsedAtomRows AtomSectionProjection AtomProjectionCommands AtomProjectionSolution AtomProjectionScoped PrepareSchemaSolution OwnedSchemaAdmission OwnedSchemaSolution BootstrapModelSolution C204 C211 C217 \
     FileAdapterTypes FileAdapterReadSolution FileAdapterWriteSolution C210 CanonAttemptStore CanonAttemptFixtures RuntimeReadiness RuntimeEndpoint RuntimeProjectAdmission RuntimeWatcher RuntimeStop RuntimeStart RuntimeHashDiscovery RuntimeFormalDispatch RuntimeManifestReload C201; do
     "$lean" -o "$scratch/$m.olean" "$m.lean"
     set -- "$@" "$m.lean"
@@ -331,9 +331,11 @@ c217_entry="$(beta_atom AN-S-5364)"
 check_entry_manifest "$c211_entry" \
     c211_load foreground_endpoint anechoicLoader load_anechoic Anechoic.AnechoicLoad.solution_type
 check_entry_manifest "$c217_entry" \
-    c217_projection foreground_endpoint atomProjection publish_atoms_and_relations Anechoic.AtomPublication.solution_type
+    c217_projection foreground_endpoint atomProjection publish_atoms_and_relations Anechoic.AtomPublication.Scoped.solution_type
 extract_lean_section "$c211_entry" '## Solution' "$scratch/load_solution.lean"
-extract_lean_section "$c217_entry" '## Solution' "$scratch/projection_solution.lean"
+# The older transaction/Runtime fixtures exercise the prior SQL port, not the active C213 validation handoff.
+legacy_c217="$project/PROCESSORS_C204/ATOM_AND_RELATION_PROJECTION_C217/09_archived/AN-S-5364@3-SWE-DECLARED_PACKAGE--publish-atoms-and-relations.md"
+extract_lean_section "$legacy_c217" '## Solution' "$scratch/projection_solution.lean"
 {
     printf '%s\n' 'import SolutionImports' 'import C211' 'import C217' 'import c201_solution' 'import atom_validation_fixtures' \
         'open Anechoic.Foreground Anechoic.AnechoicLoad Anechoic.AtomPublication' \
@@ -346,9 +348,10 @@ extract_lean_section "$c217_entry" '## Solution' "$scratch/projection_solution.l
     cat ForegroundPipelineChecks.lean
 } > "$scratch/foreground_pipeline.lean"
 "$lean" --root="$scratch" -DwarningAsError=true "$scratch/foreground_pipeline.lean"
+"$lean" -DwarningAsError=true AtomProjectionScopedChecks.lean
 set -- "$@" "$scratch/c211_load.lean" "$scratch/c217_projection.lean" \
-    "$scratch/ForegroundPipelineFixtures.lean" "$scratch/foreground_pipeline.lean"
-printf '%s\n' 'PASS typed C211 staging and C217 projection through the same database'
+    "$scratch/ForegroundPipelineFixtures.lean" "$scratch/foreground_pipeline.lean" AtomProjectionScopedChecks.lean
+printf '%s\n' 'PASS typed C211 staging, publication transactions, and C217 scoped C213 validation handoff'
 for module in C211DatabaseAlignmentFixtures C211LoadCaseFixtures; do
     "$lean" -DwarningAsError=true -o "$scratch/$module.olean" "$module.lean"
     set -- "$@" "$module.lean"
@@ -394,8 +397,10 @@ printf '%s\n' 'PASS typed SQL Atom publication, basis guards, and layout plans'
 
 c204_entry="$(beta_atom AN-S-5354)"
 check_entry_manifest "$c204_entry" \
-    c204_prepare_schema foreground_endpoint processors prepare_schema Anechoic.SchemaInstallation.solution_type
-extract_lean_section "$c204_entry" '## Solution' "$scratch/prepare_schema_solution.lean"
+    c204_prepare_schema foreground_endpoint processors prepare_schema Anechoic.SchemaInstallation.Owned.solution_type
+# The whole-catalog and legacy Bootstrap fixtures are version-pinned regression tests.
+legacy_schema="$project/PROCESSORS_C204/09_archived/AN-S-5354@2-SWE-DECLARED_PACKAGE--prepare-schema.md"
+extract_lean_section "$legacy_schema" '## Solution' "$scratch/prepare_schema_solution.lean"
 if [ -n "${STAGE_ONE_SQL_RECEIPT-}" ]; then
     python3 "$root/stage_one_ddl.py" "$project" --duckdb > "$scratch/owner_ddl.lean"
 else
@@ -419,7 +424,11 @@ def main : IO Unit := do
 EOF
     "$lean" --root="$scratch" --run "$scratch/catalog_statements.lean" > "$STAGE_ONE_SQL_RECEIPT"
 fi
-printf '%s\n' 'PASS typed C204 Stage 1 owner DDL installation and commit settlement'
+for check in OwnedSchemaAdmissionChecks.lean OwnedSchemaSettlementChecks.lean; do
+    "$lean" -DwarningAsError=true "$check"
+    set -- "$@" "$check"
+done
+printf '%s\n' 'PASS owner-scoped C204 setup and C201 receipt checks; legacy catalog regression'
 
 c210_open_ro="$(beta_atom AN-S-5347)"
 c210_open_rw="$(beta_atom AN-S-5348)"
@@ -459,8 +468,11 @@ check_entry_manifest "$c213_endpoint" c213_endpoint endpoint projectModel build_
 c213_bootstrap="$(beta_atom AN-S-5416)"
 check_entry_manifest "$c213_bootstrap" \
     c213_bootstrap bootstrap_seed projectModel bootstrap_model Anechoic.BootstrapModel.solution_type
+legacy_runtime="$project/09_archived/AN-S-5308@4-SWE-COMPONENT_MANIFEST--declare-engine-runtime.md"
+extract_lean_section "$legacy_runtime" '## Formal Solution' "$scratch/c201_legacy_bootstrap.lean"
+"$lean" --root="$scratch" -DwarningAsError=true -o "$scratch/c201_legacy_bootstrap.olean" "$scratch/c201_legacy_bootstrap.lean"
 {
-    printf '%s\n' 'import SolutionEntry' 'import C201' 'import CanonAttemptFixtures' 'import c201_solution' \
+    printf '%s\n' 'import SolutionEntry' 'import C201' 'import CanonAttemptFixtures' 'import c201_legacy_bootstrap' \
         'open FormalSpec Anechoic.Programmatic Anechoic.Foreground Anechoic.BootstrapModel Anechoic.SchemaInstallation'
     cat "$scratch/prepare_schema_solution.lean"
     extract_lean_section "$c213_bootstrap" '## Solution' "$scratch/bootstrap_solution.lean"
@@ -524,6 +536,16 @@ check_entry_manifest "$runtime_hashes" \
 } > "$scratch/runtime_hash_checks.lean"
 "$lean" --root="$scratch" -DwarningAsError=true "$scratch/runtime_hash_checks.lean"
 set -- "$@" "$scratch/c201_find_pending_work.lean" "$scratch/runtime_hash_checks.lean"
+for module in CanonOwnedTables RuntimeHashDiscoveryPerBuilder; do
+    "$lean" -DwarningAsError=true -o "$scratch/$module.olean" "$module.lean"
+    set -- "$@" "$module.lean"
+done
+"$lean" -DwarningAsError=true CanonOwnedTablesChecks.lean
+set -- "$@" CanonOwnedTablesChecks.lean
+python3 "$root/canon_ddl_checks.py" "$project" > "$scratch/CanonActiveDdlChecks.lean"
+"$lean" --root="$scratch" -DwarningAsError=true "$scratch/CanonActiveDdlChecks.lean"
+set -- "$@" "$scratch/CanonActiveDdlChecks.lean"
+printf '%s\n' 'PASS Canon owner-roster checks against Active DDL (not live builder integration)'
 runtime_dispatch="$(beta_atom AN-S-5333)"
 check_entry_manifest "$runtime_dispatch" \
     c201_dispatch_processor foreground_endpoint engineRuntime dispatch_processor Anechoic.Programmatic.RuntimeFormalDispatch.solution_type
@@ -551,7 +573,7 @@ if [ "${ANECHOIC_BETA_INCLUDE_DRAFTS:-0}" = 1 ]; then
 fi
 printf '%s\n' 'PASS Runtime ownership, startup, and formal trigger discovery and dispatch'
 set -- "$@" "$scratch/c201_project_readiness.lean"
-printf '%s\n' 'PASS typed bootstrap publication, watcher admission, and Project readiness'
+printf '%s\n' 'PASS legacy bootstrap publication, watcher admission, and readiness regression'
 
 for module in CanonDeclarations CanonBuilder C214 C215 CanonStageFixtures; do
     "$lean" -DwarningAsError=true -o "$scratch/$module.olean" "$module.lean"

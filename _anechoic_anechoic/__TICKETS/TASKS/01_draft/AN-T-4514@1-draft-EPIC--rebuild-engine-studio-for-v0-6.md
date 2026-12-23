@@ -65,11 +65,15 @@ from the Stage 1 route and Solution checks.
 
 ### Current work package: live Runtime, Loader, and DB
 
+Local evidence paths in these work packages are relative to the Project's
+`.anechoic_tmp/AN-T-4514@1-draft-EPIC--rebuild-engine-studio-for-v0-6.md/`.
+The artifact index records the original paths in retained logs.
+
 - [x] Record this work package and its acceptance boundary before changing the Spec.
 - [x] Specify Runtime-owned DB startup, foreground staging, incremental loading, and shutdown.
 - [x] Review the Spec against the existing C201, C203, C211, C209, and C202 contracts before implementation. Resolved the repeat-start finding: the private owner launches once, while public same-scope C201 Start retains its status reply.
 - [x] Implement the reviewed slice without changing unrelated Stage 1 paths. C201 owns the private C202 child, explicit fresh/reopen DB admission, C211 staging, and watcher-before-child stop.
-- [x] Run the full verification suite for this slice. Joined Runtime, strict native DB, and C211 native checks passed (`/tmp/c201-runtime-full.IkL0aG`). Post-implementation Stage 1 formal verification exited 0 (`/tmp/stage1-current-archive.BF4UvZ/stage1-post-review-final.iYtnRE/`). These runs do not establish live Canon, C217, Backend, or MCP behavior.
+- [x] Run the full verification suite for this slice. Joined Runtime, strict native DB, and C211 native checks passed (`c201-runtime-full.IkL0aG/`). Post-implementation Stage 1 formal verification exited 0 (`stage1-current-archive.BF4UvZ/stage1-post-review-final.iYtnRE/`). These runs do not establish live Canon, C217, Backend, or MCP behavior.
 
 Run C201, C203, C211, C209, and native C202 against one disposable Project.
 Fixtures may supply Project admission, issued grants, and the C211 catalog.
@@ -91,10 +95,16 @@ canaries, and the Stage 1 formal verifier using verified C213 artifacts.
 - [x] Review the existing C217 Contract, Solution, catalog, and Model interface. The current SQL fixture exercises transaction mechanics, not the live Model-to-SQL compiler.
 - [x] Confirm first-slice Model/Relation scope with the Operator: a named subset of the installed bootstrap Model; unsupported applicable rules block readiness, not silently skip validation. Initial publication makes Manifest inputs available for a later applicable Project Model build.
 - [x] Confirm bootstrap storage with the Operator: the Project DB is disposable and is not the durable source of the Canonical Model. Use the verified Canonical Model shipped with the image for bootstrap; exclude reopen readiness attestation and durable projection receipts from this slice.
-- [x] Record the reviewed handoff in manual Draft revisions `AN-S-5364@3` (C217) and `AN-S-5308@4` (C201). Active revisions are unchanged.
-- [ ] Pin the exact first-slice template and Relation support list. Reconcile the existing Lean shared-writer assumption with component-scoped C211/C217 DB handles, then review the revised predicates before implementation.
-- [ ] Implement Runtime dispatch to C217 for the exact retained C211 generation and the installed verified bootstrap Model.
-- [ ] Pass the joined native projection and readiness tests and rerun the Runtime/Loader/DB and formal regression suites.
+- [x] Pin first-slice support to Decision, Model Declaration, and direct fixture-component containment. Reconcile the Lean shared-writer assumption with component-scoped C211/C217 handles; verify same-DB handoff, exact projection-writer correlation, and no false Ready on refusal or uncertainty.
+- [x] Promote `AN-S-5364@3` (C217) and `AN-S-5308@4` (C201); archive their predecessors. Active revision selection, focused Lean checks, and the full formal Stage 1 suite passed (`stage1-current-archive.BF4UvZ/stage1-active-full.9RQcv6/stage1-source-loader-duckdb-full.hTCAOt/`).
+- [x] Select validation implementation with the Operator: reuse C213's verified instance validator for the named subset; do not run the C213 builder or execute carrier declarations.
+- [x] Promote `AN-S-5364@4` as the validator-backed Spec; archive `@3`. The active entry signature, focused Lean controls, and statement cap passed (`c217-promotion-check.D4lNDy/`).
+- [x] Verify the scoped C213 validation adapter. Five Decision/Model Declaration carriers traversed native C211, C209 readback, and the verifier-paired C213 package; unsupported Relation input refused the whole batch (`c217-bootstrap-process.kgPVYh/report/`). A Model Declaration's inert formal text was preserved, never executed.
+- [x] Verify live C217 publication through native C209/C202. Install the paired image Model via the fixture, validate the selected retained C211 foreground rows with C213, and write valid Atoms, direct Relations, issues, and the formal-hash view in one transaction. A newer staged generation does not replace the selected one; wrong basis and foreign staging receipt are refused before publication. Lost native commit reply produces unknown without retry. Strict native DB and C211 regressions passed with the rebuilt C202 (`c217-native-publication.cKoL02/`).
+- [x] Resolve the C201/C217 readiness review: Active C201 separates the owner-scoped DDL receipts; C217 verifies the exact owner-held foreground receipt and emits a parse issue for an undeclared section in a supported carrier. A same-connection forged commit ID with matching supplied effects is refused.
+- [x] Wire the live C201 foreground owner to retain the actual C211 result, reserve the C217 job, and report Ready only on the exact matching projection commit against the installed verified bootstrap Model.
+- [x] Join native Runtime/C211/C217/DB: actual commit becomes Ready; known refusal, altered C217 receipt after commit, and dropped native commit reply do not. The dropped reply retains the reservation without retry or inferred Ready from readback. Runtime/Loader/native projection regression and joined evidence: `c201-c217-ready.MH65lU/` and `owned-setup-native.HtzjYN/`.
+- [x] Rerun the full formal regression on the post-readiness candidate. Stage 1 formal verification exited 0 (`c201-c217-ready-formal.0qKaNh/`), including named refusals and the Lean statement cap. This is bootstrap publication and Ready for the scoped fixture, not live Canon or incremental C217 publication.
 
 Run Runtime, C211 Loader, C217 Projection, C209 and native C202 live on one
 isolated Project with a fresh disposable DB. Fixtures may install the
@@ -107,6 +117,31 @@ settlement without retry. Verify both valid and invalid carriers, retained
 generation selection, published Atom/Relation rows and hash view, and
 known refusal or lost reply without false readiness. Model → Structure →
 Formal Spec builder integration follows this work package.
+
+### Stage 1 follow-up: one table, one owner
+
+- [x] Confirm the rule: one component owns both a table's DDL and its row writes. C201 coordinates startup but does not create another component's tables; C209/C202 execute, not own, the DDL.
+- [x] Select one shared Schema Setup library. It consumes the governing Table DDL and View DDL Spec Atoms, applies one owner's declarations per call under that owner's authority, and returns the owner's setup receipt. The library does not own or write another component's tables under its own identity.
+- [x] Use a Beta-only Libraries grouping for the adapters and shared Schema Setup. Preserve C209/C210 identities, the old import paths, and Current compatibility.
+- [x] Revise Draft `AN-S-5354@3` and `AN-S-5308@5` and verify them with pinned Lean. The ownership predicate uses component IDs, not shared SQL schema names; the fixed `stg_atoms` payload is unchanged. Focused proofs and statement counts: `owned-setup-spec.z0tjcO/`.
+- [x] Add Beta `LIBRARIES` facades for C209 and the existing bounded file-reader surface, plus shared Schema Setup. C201 checks the C211-owned setup receipt before staging. The native projection fixture installs fixed C211/C217/C213 tables under each owner's grant and writes the verified image bootstrap Model under C213, without running a Canon builder.
+- [x] Verify mixed/duplicate/foreign ownership controls, foreign setup receipt refusal, joined native Runtime/C211/C217, and strict DB grant/settlement controls (`owned-setup-native.HtzjYN/`).
+- [x] Promote Active `AN-S-5354@3` and `AN-S-5308@5` (archive the predecessors). Runtime's formal startup schedules distinct fixed rosters for C211, C217, and C213 and correlates each setup receipt to its issued writer. Full Stage 1 formal verification exited 0 (`owned-setup-promoted-formal.k8TvuL/`); the older whole-catalog bootstrap remains a separately labeled historical regression.
+
+Keep the shared Canon records (`ops_canon_applied`, `ops_canon_attempts`,
+`ops_canon_compile_issues`) out of the preceding live setup change. They must
+each have one writer component before live Canon acceptance; a shared schema
+does not satisfy that rule. No Backend or MCP work is included here.
+
+### Next work package: Canon table ownership
+
+- [x] Identify the collision: the three shared Canon record tables declare C204, but the C213, C214, and C215 builder flows each write them.
+- [x] Confirm per-builder ownership with the Operator. C213, C214, and C215 each own creation, alteration, and row writes for their own output tables and applied-hash, attempt, and issue tables. Preserve one native transaction for each builder's output and applied hashes. Runtime reads the three applied-hash sets; the shared SQL namespace does not confer write authority.
+- [x] Draft component ownership revisions `AN-S-5320@3`, `AN-S-5321@3`, and `AN-S-5322@3`; focused Lean checks passed (`canon-ownership-drafts.71oN3R/`). These drafts do not replace the shared record tables yet.
+- [x] Allocate and draft nine Table DDL Atoms: C213 `AN-S-5905`–`5907`, C214 `AN-S-5908`–`5910`, C215 `AN-S-5911`–`5913`. Native DuckDB checks over the draft DDL and existing output schemas exercised separate attempts, same-owner issue references, and publication/hash rollback in both directions (`canon-owner-ddl.Vf6wP4/`).
+- [x] Draft Runtime's read-only discovery as `AN-S-5334@3`. The candidate Lean roster proves 15 unique table names and checks declared create/alter/write targets against component ownership; focused checks matched all 15 DDL Atoms (`canon-owned-contract.AbyEEa/`). Native DuckDB ran the exact candidate query. The full Stage 1 verifier passed with a separately reported candidate-roster check (`canon-owned-formal.KjzMoG/`).
+- [x] Manually promote all nine per-builder Table DDL Atoms to Active at revision 1. The verifier now extracts the 15 Active DDL identities and checks them against the Lean ownership roster. The historical startup fixture still excludes the nine new records. DuckDB candidate regression and the full post-promotion Stage 1 verifier passed (`canon-owner-ddl.Vf6wP4/`, `canon-ddl-promoted-formal.f0wzsO/`).
+- [ ] Cut over the schema and builder writer paths together, then retire shared writes and promote the three builder manifests and the draft read-only discovery. Test native issued-grant admission and settlement before wiring live Canon. Candidate target checks do not constitute SQL admission or native grant enforcement.
 
 ### Stage 1 acceptance trace
 

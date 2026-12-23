@@ -1,2 +1,2 @@
-import AtomProjectionSolution
+import AtomProjectionScoped
 import EntryManifest

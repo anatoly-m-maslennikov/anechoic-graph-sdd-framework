@@ -65,11 +65,14 @@ def admits_projection (database : ProjectDatabase) (reader : Connection .ro) (in
     request.anechoicGeneration == receipt.generation && !request.anechoicGeneration.trimAscii.isEmpty &&
     !request.jobId.trimAscii.isEmpty && !request.model.trimAscii.isEmpty && !request.manifest.trimAscii.isEmpty &&
     (!request.bootstrapVersion.isSome || receipt.phase == .foreground) &&
-    input.staged.database_commit.connection == database.writer &&
+    input.staged.database_commit.connection.matches database.writer.database database.writer.server_instance &&
+    input.staged.database_commit.connection.connection_id != database.writer.connection_id &&
+    database.writer.matches database.writer.database database.writer.server_instance &&
     input.staged.database_commit.transaction_id == input.staged.attempt_id ++ "/stage" &&
     !input.staged.database_commit.commit_id.isEmpty &&
     reader.matches database.writer.database database.writer.server_instance &&
-    reader.connection_id != database.writer.connection_id
+    reader.connection_id != database.writer.connection_id &&
+    reader.connection_id != input.staged.database_commit.connection.connection_id
 
 def read_basis (reader : Connection .ro) (ports : ProjectionPorts) (input : ProjectionInput)
     (trace : String) : PipelineReply ProjectionBasis :=

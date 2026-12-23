@@ -98,11 +98,11 @@ def admitsDbOpening (admission : DatabaseAdmission) (opening : DatabaseOpening) 
 def namedInternalBatch (owner : Component) (operation : String) : Bool :=
   match owner with
   | .engineRuntime => ["start_project", "dispatch_processor"].contains operation
-  | .anechoicLoader => operation == "load_anechoic"
+  | .anechoicLoader => ["load_anechoic", "prepare_schema"].contains operation
   | .processors => ["prepare_schema", "materialize_current_hashes", "cleanup_staging",
       "apply_retention"].contains operation
-  | .atomProjection => operation == "publish_atoms_and_relations"
-  | .projectModel => operation == "build_model"
+  | .atomProjection => ["publish_atoms_and_relations", "prepare_schema"].contains operation
+  | .projectModel => ["build_model", "bootstrap_model", "prepare_schema"].contains operation
   | .projectStructure => operation == "compileStructure"
   | .architecture => operation == "publishToBeGraph"
   | _ => false

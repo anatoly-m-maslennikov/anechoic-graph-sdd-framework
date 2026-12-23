@@ -1,4 +1,4 @@
-"""Extract the owner-authored Stage 1 DDL for the Lean startup check."""
+"""Extract the historical startup roster and C217 hash view for regression checks."""
 
 import hashlib
 import json
@@ -16,9 +16,14 @@ STAGE_ONE_OWNERS = {
 }
 
 
+# Fixed historical roster: the newly Active per-builder records are tested
+# independently until the builder endpoints select them together.
+PER_BUILDER_RECORD_ATOMS = {f"AN-S-{number}" for number in range(5905, 5914)}
+
+
 def definitions(project: Path, *, projection: bool = False) -> list[tuple[str, str, bool, str]]:
     rows = {}
-    selected = atoms(project)
+    selected = [path for path in atoms(project) if path.name.split("-SWE-", 1)[0] not in PER_BUILDER_RECORD_ATOMS]
     for template in ("TABLE", "VIEW"):
         for path in (path for path in selected if path.match(f"*-{template}_DDL--*.md")):
             prefix, sep, body = path.read_text(encoding="utf-8").partition("\n## Formal DDL\n")

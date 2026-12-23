@@ -125,6 +125,10 @@ private def callerCases : List Json := [
   callerCase .processors .dbWrite "load_anechoic" true,
   callerCase .processors .dbWrite "prepare_schema" true,
   callerCase .anechoicLoader .dbWrite "prepare_schema" true,
+  callerCase .atomProjection .dbWrite "prepare_schema" true,
+  callerCase .projectModel .dbWrite "prepare_schema" true,
+  callerCase .projectModel .dbWrite "bootstrap_model" true,
+  callerCase .engineRuntime .dbWrite "prepare_schema" true,
   callerCase .anechoicLoader .dbRead "load_anechoic" true]
 
 private def document : Option Json := do
