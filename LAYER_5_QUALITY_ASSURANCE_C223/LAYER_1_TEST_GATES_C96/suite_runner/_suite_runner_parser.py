@@ -28,6 +28,11 @@ def _suite_parser(description):
         choices=(*SUITE_PHASES, "image"),
     )
     parser.add_argument(
+        "--beta-source-scope",
+        action="store_true",
+        help="use Beta source roots for Static checks that accept a source scope",
+    )
+    parser.add_argument(
         "--functional-suite", choices=("full", "fast"), default="full"
     )
     parser.add_argument(

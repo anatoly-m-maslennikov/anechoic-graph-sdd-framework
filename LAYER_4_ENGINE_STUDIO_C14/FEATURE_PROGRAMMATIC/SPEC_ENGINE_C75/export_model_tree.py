@@ -2,9 +2,9 @@
 
 import argparse
 import json
-from pathlib import Path
 import subprocess
 import sys
+from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from .compile_project__pub import compile_static_structure
@@ -23,7 +23,7 @@ def main():
     compiled = compile_static_structure(str(project_root))
     model = Path(compiled["control_root"]) / "LAYER_1_ONTOLOGY_BLUEPRINT_C82/LAYER_1_ONTOLOGY_BLUEPRINT_BETA_C222/_SPEC/FORMAL_LEAN"
     engine = (
-        project_root / "LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200"
+        project_root / "ENGINE_STUDIO_BETA_C200"
         / "PROCESSORS_C204/PROJECT_MODEL_C213/lean_engine"
     )
 

@@ -1,8 +1,8 @@
 """Resolve Test Suite phase and module selections."""
 
-from pathlib import Path
 import re
 import tomllib
+from pathlib import Path
 
 from LAYER_1_TEST_GATES_C96.suite_config import (
     load_suite_config,
@@ -15,21 +15,26 @@ WORKBENCH = Path(
 )
 WORKBENCH_TESTS = WORKBENCH / (WORKBENCH.name + "__tests")
 MCP_TESTS = APP / (APP.name + "__tests")
-_FAST_BOUNDARY = MCP_TESTS / "image/test_packaged_boundary_docker_e2e.py"
-_FAST_IMAGE_MODULES = (
-    _FAST_BOUNDARY.as_posix(),
-    (
-        MCP_TESTS / "runtime/images/group_4/test_project_http_docker_e2e.py"
-    ).as_posix(),
+STUDIO_ROOTS = (
+    Path("LAYER_4_ENGINE_STUDIO_C14"),
+    Path("ENGINE_STUDIO_BETA_C200"),
 )
-_CANARY_TEST_DIRECTORY = (
-    "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_PROJECT_TOOLS/FEAT"
-    "URE_PROJECT_TOOLS__tests/release"
-)
-_CANARY_TEST_MODULES = (
-    f"{_CANARY_TEST_DIRECTORY}/test_release_canary.py",
-    f"{_CANARY_TEST_DIRECTORY}/test_release_canary_retry.py",
-)
+
+
+def _studio_module(module):
+    return any(Path(module).is_relative_to(root) for root in STUDIO_ROOTS)
+
+
+HOST_MODULE_PHASES = ("static", "functional", "unit")
+
+
+def host_module_candidates(root, discovered):
+    """Studio has separate process gates, not a host Python module suite."""
+    return [
+        path
+        for path in discovered
+        if not _studio_module(path.relative_to(root))
+    ]
 
 
 def _test_phase(root: Path, module: Path) -> str:
@@ -108,7 +113,11 @@ def _required_unit_modules(root, discovered):
         ]
         if not isinstance(selected, list):
             raise ValueError("functional_test_modules must be a list")
-        modules = _select_test_modules(root, discovered, tuple(selected))
+        modules = _select_test_modules(
+            root,
+            discovered,
+            tuple(path for path in selected if not _studio_module(path)),
+        )
         phases = {_test_phase(root, module) for module in modules}
         if not phases <= {"unit", "functional"}:
             raise ValueError(
@@ -124,18 +133,12 @@ def _required_unit_modules(root, discovered):
 def select_phase_modules(
     root, discovered, phase, focused, required, *, image_suite="full"
 ):
-    if image_suite == "fast":
-        return _select_test_modules(root, discovered, _FAST_IMAGE_MODULES)
-    if focused is None:
-        discovered = [
-            module for module in discovered if module != root / _FAST_BOUNDARY
-        ]
-    if phase == "canary":
-        return _select_test_modules(root, discovered, _CANARY_TEST_MODULES)
+    if phase not in (*HOST_MODULE_PHASES, "full") or image_suite == "fast":
+        raise ValueError("Current Studio image and canary tests are disabled")
+    discovered = host_module_candidates(root, discovered)
     if required or phase == "functional":
         return _required_unit_modules(root, discovered)
     if phase != "full":
-        phase = "image" if phase == "e2e" else phase
         allowed = {"unit", "functional"} if phase == "unit" else {phase}
         discovered = [
             module

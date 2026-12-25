@@ -161,11 +161,9 @@ def web_sizes(root, files):
     return _WEB_SIZES.validate_json(result.stdout)
 
 
-def _measurements(root):
+def _measurements(root, *, roots=sources.CODE_ROOTS):
     web = []
-    for relative in sources.source_paths(
-        root, _WEB | {".py"}, sources.CODE_ROOTS
-    ):
+    for relative in sources.source_paths(root, _WEB | {".py"}, roots):
         path = root / relative
         if path.resolve() != path:
             raise ValueError(
@@ -188,8 +186,13 @@ def _measurements(root):
             yield file["path"], size
 
 
-def _diagnostics(root, enabled):
-    for path, (module, functions) in _measurements(root):
+def _diagnostics(root, enabled, *, roots=None):
+    measurements = (
+        _measurements(root, roots=roots)
+        if roots is not None
+        else _measurements(root)
+    )
+    for path, (module, functions) in measurements:
         if (
             "module_statements" in enabled
             and module > LIMITS["module_statements"]
@@ -201,10 +204,11 @@ def _diagnostics(root, enabled):
                     yield metric, f"{path}:{line}", name, size
 
 
-def check(root: Path, modes=None, *, record=None) -> int:
+def check(root: Path, modes=None, *, record=None, roots=None) -> int:
     selected = modes or {}
+    scope = {"roots": roots} if roots is not None else {}
     if selected.get("technical_debt") == "report":
-        source_debt.check(root, record=record)
+        source_debt.check(root, record=record, **scope)
     enabled = {
         name: selected.get(name, "warning")
         for name in LIMITS
@@ -215,7 +219,9 @@ def check(root: Path, modes=None, *, record=None) -> int:
     findings = {name: [] for name in enabled}
     try:
         print("Static check: size and complexity", flush=True)
-        for metric, location, name, size in _diagnostics(root, enabled):
+        for metric, location, name, size in _diagnostics(
+            root, enabled, **scope
+        ):
             mode = enabled[metric]
             line = (
                 f"{location}: {mode}: {name} has {size} {_LABELS[metric]} "

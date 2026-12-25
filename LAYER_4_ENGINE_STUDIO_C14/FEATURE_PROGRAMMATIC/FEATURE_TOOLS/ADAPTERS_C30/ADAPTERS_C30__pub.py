@@ -11,7 +11,7 @@ import stat
 import sys
 from threading import Lock
 import time
-from typing import Any
+from typing import Any, overload
 
 from pydantic import (
     ConfigDict,
@@ -190,6 +190,28 @@ class ReadContext(_ReaderFilesystem):
             self.allowed(path)
             raise
 
+    @overload
+    def read(
+        self,
+        path: Path,
+        *,
+        remember: bool = True,
+        directory_fd: int | None = None,
+        metadata_guard: bool = False,
+        skip_version: None = None,
+    ) -> bytes: ...
+
+    @overload
+    def read(
+        self,
+        path: Path,
+        *,
+        remember: bool = True,
+        directory_fd: int | None = None,
+        metadata_guard: bool = False,
+        skip_version: tuple[int, ...] | None,
+    ) -> bytes | None: ...
+
     def read(
         self,
         path: Path,
@@ -258,9 +280,11 @@ class ReadContext(_ReaderFilesystem):
         )
 
     def check_size(self, size: int) -> None:
-        if size > self.limits["max_file_bytes"]:
+        file_limit = self.limits.get("max_file_bytes")
+        if file_limit is not None and size > file_limit:
             raise LimitReached("max_file_bytes")
-        if self.bytes_read + size > self.limits["max_total_read_bytes"]:
+        total_limit = self.limits.get("max_total_read_bytes")
+        if total_limit is not None and self.bytes_read + size > total_limit:
             raise LimitReached("max_total_read_bytes")
 
 

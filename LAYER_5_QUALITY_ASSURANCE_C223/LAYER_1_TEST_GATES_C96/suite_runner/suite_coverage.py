@@ -1,10 +1,12 @@
 """Check that runnable tests and Test Package entries belong to suites."""
 
-from collections import Counter
-from pathlib import Path
 import sys
 import tomllib
+from collections import Counter
+from pathlib import Path
 
+from ..functional_suite import HOST_MODULE_PHASES, host_module_candidates
+from ..LAYER_1_TEST_GATES_C96__shared import GateSettings
 from ._suite_runner_inputs import _discover_test_files, discover_test_modules
 from ._suite_runner_parser import SUITE_PHASES
 from .console_suite import registered_web_tests
@@ -27,15 +29,7 @@ def _read(path):
 
 def _switch_findings(root):
     plan = _read(root / _SWITCHES)
-    for key in sorted(
-        plan.keys()
-        - {
-            "functional_mode",
-            "suites",
-            "static_checks",
-            "storage_import_owners",
-        }
-    ):
+    for key in sorted(plan.keys() - GateSettings.model_fields.keys()):
         yield f"{_SWITCHES}: unknown setting {key}"
     if plan.get("functional_mode") not in ("full", "fast"):
         yield f"{_SWITCHES}: functional_mode must be full or fast"
@@ -79,17 +73,12 @@ def _package_findings(root):
 
 
 def _python_findings(root, select_phase_modules):
-    modules = discover_test_modules(root)
+    modules = host_module_candidates(root, discover_test_modules(root))
     selected = set()
-    for phase in ("static", "functional", "unit", "image", "canary"):
+    for phase in HOST_MODULE_PHASES:
         selected.update(
             select_phase_modules(root, modules, phase, None, False)
         )
-    selected.update(
-        select_phase_modules(
-            root, modules, "image", None, False, image_suite="fast"
-        )
-    )
     for path in sorted(set(modules) - selected):
         yield f"{path.relative_to(root)}: test is outside every suite"
 

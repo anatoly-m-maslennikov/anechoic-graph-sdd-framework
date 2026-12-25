@@ -34,10 +34,11 @@ _GROUPS = {
         "hidden_failures",
         "encapsulation_contracts",
     },
-    "python_runtime": {"timeouts", "launches", "bytecode"},
+    "python_runtime": {"timeouts", "launches", "bytecode", "beta_resource_caps"},
 }
 _MODES = ("off", "warning", "error")
 _OPTIONAL = {
+    "beta_resource_caps",
     "prose_writing",
     "python_dead_ends",
     "failure_paths",

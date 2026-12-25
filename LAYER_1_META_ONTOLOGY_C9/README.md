@@ -21,7 +21,7 @@ Run from the repository root with Lean 4.31.0. The command delivers to an
 existing Component directory with no previous generated package.
 
 ```sh
-engine=LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/PROJECT_MODEL_C213/lean_engine
+engine=ENGINE_STUDIO_BETA_C200/PROCESSORS_C204/PROJECT_MODEL_C213/lean_engine
 blueprint=_anechoic_anechoic/LAYER_1_ONTOLOGY_BLUEPRINT_C82/LAYER_1_ONTOLOGY_BLUEPRINT_BETA_C222/_SPEC/FORMAL_LEAN
 python3 "$engine/verify.py" /absolute/path/to/lean --blueprint "$blueprint" \
   --delivery-dir LAYER_1_META_ONTOLOGY_C9

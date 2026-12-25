@@ -57,10 +57,32 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry,sharing=locked \
     DUCKDB_LIB_DIR=/usr/local/lib cargo build --locked --release \
     && install -s target/release/anechoic-db-kernel-beta /anechoic-db-kernel-beta
 
+# Native kernel for the Beta package; the Current image does not use this stage.
+FROM rust_build AS beta_db_kernel
+ARG TARGETARCH
+WORKDIR /db-kernel
+RUN apt-get update && apt-get install -y --no-install-recommends g++ \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=graph_loader /libduckdb.so /usr/local/lib/libduckdb.so
+COPY LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/DB_KERNEL_beta_C115/Cargo.toml \
+    LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/DB_KERNEL_beta_C115/Cargo.lock \
+    LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/DB_KERNEL_beta_C115/rust-toolchain.toml \
+    LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/DB_KERNEL_beta_C115/build.rs ./
+COPY LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/DB_KERNEL_beta_C115/src ./src
+COPY LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/DB_KERNEL_beta_C115/native/c202_existing_open ./native/c202_existing_open
+RUN --mount=type=cache,target=/usr/local/cargo/registry,sharing=locked \
+    --mount=type=cache,id=anechoic-c202-target-${TARGETARCH},target=/db-kernel/target,sharing=locked \
+    cargo fetch --locked \
+    && set -- /usr/local/cargo/registry/src/*/libduckdb-sys-1.20000.2 \
+    && test "$#" -eq 1 && test -f "$1/.duckdb-release" \
+    && C202_DUCKDB_SOURCE_PACKAGE="$1" DUCKDB_LIB_DIR=/usr/local/lib \
+    cargo build --locked --offline --release --features c202-native-open \
+    && install -s target/release/anechoic-db-kernel-beta /anechoic-db-kernel-beta
+
 FROM \
     python:3.14.7-slim@sha256:\
 51dafde81dbdb6ebde285137a295cf18a47ca95234fe388a343719cb97305b3d \
-    AS runtime_build
+    AS runtime_dependencies
 ARG RUNTIME_UID=1000
 ARG RUNTIME_GID=1000
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -85,6 +107,8 @@ _rust.abi3.so \
     /opt/venv/lib/python3.14/site-packages/cryptography/hazmat/bindings/\
 _rust.abi3.so \
     && apt-get purge -y --auto-remove binutils
+
+FROM runtime_dependencies AS runtime_build
 RUN /opt/venv/bin/python -B -c \
     "import duckdb; \
 c=duckdb.connect(':memory:',config={\
@@ -161,6 +185,39 @@ ENTRYPOINT ["/opt/venv/bin/python", "-B", \
 "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/docker/entrypoint.py"]
 USER anechoic
 
+
+# Opt-in local Studio image. The beta_canon build context is a pinned artifact bundle.
+FROM runtime_dependencies AS beta
+ARG RUNTIME_UID=1000
+ARG RUNTIME_GID=1000
+WORKDIR /workspace
+RUN --mount=type=cache,id=anechoic-uv,target=/tmp/uv-cache uv sync --project \
+    LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/engine --locked --inexact \
+    --no-compile-bytecode --no-default-groups --group runtime --group beta-runtime
+LABEL org.anechoic.runtime.stack=beta
+ENV ANECHOIC_RUNTIME_STACK=beta PYTHONDONTWRITEBYTECODE=1 \
+    PATH=/opt/venv/bin:/usr/local/bin:/usr/bin:/bin \
+    PYTHONPATH=/workspace:/workspace/LAYER_4_ENGINE_STUDIO_C14:/workspace/ENGINE_STUDIO_BETA_C200/PROCESSORS_C204
+COPY --from=beta_canon / /opt/anechoic-beta/
+COPY --from=beta_db_kernel /anechoic-db-kernel-beta /opt/anechoic-beta/bin/anechoic-db-kernel-beta
+COPY --from=beta_db_kernel /usr/local/lib/libduckdb.so /usr/local/lib/libduckdb.so
+COPY ENGINE_STUDIO_BETA_C200 ./ENGINE_STUDIO_BETA_C200
+COPY LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/ARTIFACTS_LIFECYCLE_TOOLS/ATOM_LIFECYCLE_TOOLS \
+    ./LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/ARTIFACTS_LIFECYCLE_TOOLS/ATOM_LIFECYCLE_TOOLS
+COPY LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/DATABASE_ADAPTER \
+    ./LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/DATABASE_ADAPTER
+COPY LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30 \
+    ./LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30
+COPY LAYER_4_ENGINE_STUDIO_C14/runtime_settings_CS7 ./LAYER_4_ENGINE_STUDIO_C14/runtime_settings_CS7
+COPY LICENSE LICENSE.TLDR.md version.toml ./
+RUN chmod -R a+rX /opt/anechoic-beta \
+    && /sbin/ldconfig \
+    && install -d -m 0700 -o ${RUNTIME_UID} -g ${RUNTIME_GID} /var/lib/anechoic
+USER anechoic
+RUN cd /opt/anechoic-beta && sha256sum -c SHA256SUMS >/dev/null && lean/bin/lean --version
+RUN /opt/venv/bin/python -B -m ENGINE_STUDIO_BETA_C200.ENGINE_RUNTIME_C201.container_start --help
+EXPOSE 8000
+ENTRYPOINT ["/opt/venv/bin/python", "-B", "-m", "ENGINE_STUDIO_BETA_C200.ENGINE_RUNTIME_C201.container_start"]
 
 FROM current AS openapi_build
 USER root

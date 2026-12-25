@@ -1,8 +1,10 @@
 """Inventory and currentness operations for bounded readers."""
 
-from collections.abc import Callable
 import sys
-from typing import Any
+from collections.abc import Callable
+from os import stat_result
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
 
 if not getattr(sys.modules["__main__"], "__file__", "").endswith(
     "ADAPTERS_C30__pub.py"
@@ -19,7 +21,26 @@ class InventoryReadError(OSError):
 
 
 class _ReaderFilesystem:
-    def _inspect_inventory(self, path, versions):
+    if TYPE_CHECKING:
+        limits: dict[str, int]
+        fingerprints: dict[str, str]
+        versions: dict[str, tuple[int, ...]]
+        metadata_inputs: set[str]
+        inventories: dict[str, tuple[str, ...]]
+        inventory_prunes: dict[str, Callable[[Path], bool]]
+        shallow_inventories: dict[str, tuple[str, ...]]
+
+        def checkpoint(self) -> None: ...
+        def allowed(self, path: Path) -> Path: ...
+        def _allowed_lexical(self, path: Path) -> Path: ...
+        def _open_input(self, path: Path) -> tuple[Path, int]: ...
+        def read(self, path: Path, *, remember: bool) -> bytes: ...
+        @staticmethod
+        def version(info: stat_result) -> tuple[int, ...]: ...
+
+    def _inspect_inventory(
+        self, path: Path, versions: dict[str, tuple[int, ...]] | None
+    ) -> tuple[Path, stat_result | None]:
         self.checkpoint()
         try:
             return path, path.lstat()
@@ -32,25 +53,32 @@ class _ReaderFilesystem:
 
     def inventory(
         self,
-        root: _pub.Path,
+        root: Path,
         *,
         remember: bool = True,
         versions: dict[str, tuple[int, ...]] | None = None,
-        prune: Callable[[_pub.Path], bool] | None = None,
-    ) -> list[_pub.Path]:
+        prune: Callable[[Path], bool] | None = None,
+    ) -> list[Path]:
         root = self.allowed(root)
         pending = [root]
-        found: list[_pub.Path] = []
+        found: list[Path] = []
+        limit = self.limits.get("max_candidates")
 
         with _pub.ThreadPoolExecutor(max_workers=8) as pool:
             while pending:
                 batch = pending[-128:]
                 del pending[-128:]
-                inspected = pool.map if len(batch) >= 16 else map
-                for path, info in inspected(
-                    lambda path: self._inspect_inventory(path, versions),
-                    reversed(batch),
-                ):
+
+                def inspect(path: Path) -> tuple[Path, stat_result | None]:
+                    return self._inspect_inventory(path, versions)
+
+                ordered = reversed(batch)
+                inspected = (
+                    pool.map(inspect, ordered)
+                    if len(batch) >= 16
+                    else map(inspect, ordered)
+                )
+                for path, info in inspected:
                     mode = info.st_mode if info is not None else 0
                     if _pub.stat.S_ISDIR(mode):
                         if prune is not None and prune(path):
@@ -64,16 +92,19 @@ class _ReaderFilesystem:
                         found.append(path)
                         if versions is not None and info is not None:
                             versions[str(path)] = self.version(info)
-                    if len(found) > self.limits["max_candidates"]:
+                    if limit is not None and len(found) > limit:
                         raise _pub.LimitReached("max_candidates")
         names = tuple(sorted(str(path) for path in found))
         if remember:
-            self.inventories[str(root)] = names
-            if prune is not None:
-                self.inventory_prunes[str(root)] = prune
-            else:
-                self.inventory_prunes.pop(str(root), None)
+            self._remember_inventory(root, names, prune)
         return [_pub.Path(name) for name in names]
+
+    def _remember_inventory(self, root, names, prune):
+        self.inventories[str(root)] = names
+        if prune is not None:
+            self.inventory_prunes[str(root)] = prune
+        else:
+            self.inventory_prunes.pop(str(root), None)
 
     def _inventory_directory(self, path, pending):
         try:
@@ -85,7 +116,10 @@ class _ReaderFilesystem:
                         self.checkpoint()
                         if entry.name != ".DS_Store":
                             pending.append(path / entry.name)
-                        if len(pending) > 1_000_000:
+                        if (
+                            "max_candidates" in self.limits
+                            and len(pending) > 1_000_000
+                        ):
                             raise _pub.ReadFailure(
                                 "Directory traversal exceeds host ceiling."
                             )
@@ -94,25 +128,27 @@ class _ReaderFilesystem:
         except OSError as error:
             raise InventoryReadError(path, error) from error
 
-    def discover(self, roots: list[str]) -> list[_pub.Path]:
+    def discover(self, roots: list[str]) -> list[Path]:
         found = set()
+        limit = self.limits.get("max_candidates")
         for root in sorted(roots):
             found.update(self.inventory(_pub.Path(root)))
-            if len(found) > self.limits["max_candidates"]:
+            if limit is not None and len(found) > limit:
                 raise _pub.LimitReached("max_candidates")
         return sorted(found)
 
     def inventory_shallow(
-        self, root: _pub.Path, *, remember: bool = True
-    ) -> list[_pub.Path]:
+        self, root: Path, *, remember: bool = True
+    ) -> list[Path]:
         root = self.allowed(root)
         descriptor = _pub.open_regular(root, directory=True)
         try:
             names = []
+            limit = self.limits.get("max_candidates")
             with _pub.os.scandir(descriptor) as entries:
                 for count, entry in enumerate(entries, 1):
                     self.checkpoint()
-                    if count > self.limits["max_candidates"]:
+                    if limit is not None and count > limit:
                         raise _pub.LimitReached("max_candidates")
                     if entry.name.endswith(".md"):
                         names.append(str(root / entry.name))
@@ -190,7 +226,7 @@ class _ReaderFilesystem:
         return observed
 
     def _directory_versions(
-        self, parent: _pub.Path, paths: list[_pub.Path]
+        self, parent: Path, paths: list[Path]
     ) -> dict[str, tuple[int, ...] | None]:
         descriptor = _pub.open_regular(
             self._allowed_lexical(parent), directory=True
@@ -227,7 +263,7 @@ class _ReaderFilesystem:
         finally:
             _pub.os.close(descriptor)
 
-    def _input_version(self, path: _pub.Path) -> tuple[int, ...] | None:
+    def _input_version(self, path: Path) -> tuple[int, ...] | None:
         try:
             _, descriptor = self._open_input(path)
             try:

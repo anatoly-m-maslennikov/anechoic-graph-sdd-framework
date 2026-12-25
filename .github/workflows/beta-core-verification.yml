@@ -113,7 +113,9 @@ jobs:
         run: |
           set -euo pipefail
           exec > >(tee "$REPORT_DIR/rust.log") 2>&1
-          python3 - "$RUNNER_TEMP/autoform/rust-pins.json" <<'PY'
+          uv run --project LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/engine \
+            --locked --no-compile-bytecode --no-default-groups --group runtime \
+            python -B - "$RUNNER_TEMP/autoform/rust-pins.json" <<'PY'
           import json, os, sys
           pins = json.load(open(sys.argv[1], encoding='utf-8'))
           assert pins['aeneas_release'] == os.environ['AENEAS_RELEASE']
@@ -154,7 +156,7 @@ jobs:
           exec > >(tee "$REPORT_DIR/verifier.log") 2>&1
           uv run --project LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/engine \
             --locked --no-compile-bytecode --no-default-groups --group runtime \
-            python -B LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/verify_core.py \
+            python -B ENGINE_STUDIO_BETA_C200/PROCESSORS_C204/verify_core.py \
             "$REPORT_DIR/core" --lean "$LEAN431" --autoform-lean "$LEAN430" --require-autoform-pin --timeout 3600
       - name: Upload evidence and provisioning failures
         if: always()

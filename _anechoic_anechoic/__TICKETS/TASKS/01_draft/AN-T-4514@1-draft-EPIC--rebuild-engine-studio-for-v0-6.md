@@ -38,6 +38,59 @@ transaction behavior. Track extended failure scenarios and remaining
 proof gaps in
 [AN-T-4515](../../ISSUES/01_draft/AN-T-4515@1-draft-PROBLEM--stage-1-formal-spec-checks-miss-required-evidence.md).
 
+### Beta-only DevOps cutover
+
+All supported Studio delivery paths must build, select, launch, verify and
+release Programmatic Beta only. Do not keep a Current Studio mode, selector,
+image target, launch path or fallback. Keep shared source dependencies that
+Beta imports; this is not a source-tree deletion or a change to unrelated
+DevOps products. Do not add Console, stdio, or other non-Stage-1 features to
+replace retired Current routes.
+
+- [ ] Package C200, its shared dependencies, the native C202-enabled C115
+  binary, and the pinned Canonical Model/compiler and schema artifacts.
+  Provide a foreground C201 launcher that reads explicit settings, admits
+  Projects with startup-owned grants, and supervises native DB, watcher,
+  Backend and MCP processes. Only C207 Streamable HTTP is public; readiness
+  is tied to the admitted Project, not just child HTTP health. For the fresh
+  startup path, C201 issues only its fixed provision grant and the C211,
+  C213 and C217 owner authorities needed to install, stage and project.
+  The grant file is created once in the admitted private runtime directory;
+  it is not read from a Project carrier or reused across launches.
+- [ ] Make the release and Studio image builders explicitly select the same
+  Beta target. Bind stack identity into image metadata, input fingerprints,
+  immutable candidate selection and launch admission. Reject Current images
+  and modes rather than translating or falling back to them.
+- [ ] Cut over Setup, supported Compose paths, Local Release's direct
+  container invocation, and CI/package/publish automation together. Remove
+  or explicitly retire Current-only Compose, stdio, Console and OpenAPI
+  delivery contracts that Beta does not provide. Update commands and operator
+  docs; keep repository tooling unrelated to Studio unchanged.
+- [ ] Build the actual candidate with OrbStack. From that image and the
+  supported DevOps entrypoints, start a disposable Project from settings,
+  confirm grants and native readiness, perform the MCP Streamable HTTP
+  handshake and run the packaged Stage 1 trace. Verify teardown, structured
+  startup logs, refusal of Current, and the release candidate's exact image
+  identity. Verify release automation without publishing a release.
+
+Native kernel prerequisite: OrbStack built the isolated `beta_db_kernel`
+target as `anechoic-beta-kernel:stage1-devops`, with the locked DuckDB source
+package and `c202-native-open`. The build exited `0` and image inspection
+matched digest `sha256:2bdd26ddb935d376159ceae94e2cae63047cd216a6e9ad1e6572ec285fb2cd08`
+(`beta-kernel-orbstack.ZSiUkZ/{build.log,exit}`). This is a build-stage image,
+not a runnable Beta Studio image or a packaged startup check.
+
+C201's `startup_grants.py` now issues the fresh bootstrap roster. The native
+`native_startup_grants.py` check verified real C202/C209 provisioning, three
+owner schema receipts, and C217 read-only access with those grants
+(`stage1-startup-grants.ntxglw/native-fresh.log`, exit `0`). This does not yet
+connect grant issuance to the packaged launcher or exercise MCP startup.
+
+Do not flip shared delivery defaults until the Beta candidate passes the
+packaged startup check. The cutover is not complete until Current cannot
+start through supported Studio delivery paths. Record commands, image
+identity and actual coverage in the completion audit.
+
 ### Stage 1 implementation handoff
 
 Use the Active Programmatic Beta Spec at `9c8009e04490200e7c02755e152af28c6b235a1e` as
@@ -227,6 +280,28 @@ exit `0`) verifies the happy-path service session, same-generation rebuild and
 refresh, DB exit, peer edit, and cleanup. It does not verify shared routing,
 container startup, the three-trigger queue trace, or live C218 tools.
 
+#### MVP completion audit
+
+Keep the existing Stage 1 boundary: one successful native path, explicit
+errors, and no retries, fallback, recovery, or inferred settlement. Do not
+add tools or product capabilities beyond those needed by the acceptance trace.
+
+| Step | Evidence | Remaining for the trace |
+| --- | --- | --- |
+| 1 | `verify_stage1_e2e.py`: settings-driven fresh Projects, issued test grants, native owner setup, initial publication, authenticated child health and MCP handshake | Same path from a packaged Beta container with startup-owned grant issuance |
+| 2 | `runtime_canon_refresh_process.py` and `runtime_project_config_intake_process.py`: unchanged and changed Model commits, exact applied hashes, refreshed retained generation before downstream builders. EP15 returned all three initial triggers on the native Project DB. | The new EP15 check fails after the manual rebuild (`stage1-formal-triggers.5G7oKJ/native-unmatched.log`): the Project `AN-S-3037@26` and Studio Component `AN-S-3039@11` still have pending Access and Contract hashes. C215's regular pipeline checks Endpoints only. Resolve that Spec boundary before testing revision-only suppression and automatic dispatch. |
+| 3 | Native watcher edits publish retained staging and Atom changes | Receipt-synchronized pending build, G1/G2 coalescing, and exact follow-up chain |
+| 4 | `runtime_decision_tools_process.py` and `runtime_project_config_intake_process.py`: the two-tool catalog and Specification Draft/Ready on Canonical and Project-only Templates, followed by native staging and Atom/Relation readback | Full Model lifecycle acceptance for other families, transitions and population; effective Template isolation in the joined peer case |
+| 5–6 | `runtime_service_lifecycle_process.py` and `runtime_shared_routing_process.py`: live MCP session, DB exit, independent peer edit and cleanup | Run the same acceptance from the packaged startup path |
+| 7 | Active formal checks, generated cases, and native settlement checks are separate evidence | Remaining exact source bindings and broader source-to-Lean coverage |
+
+C201's staging-only `start` and `poll` convenience methods now raise
+`ForegroundProjectionError` when staging settled but projection did not.
+The error retains the staging receipt and the original projection outcome,
+including unknown settlement. `test_foreground_projection_reply.py` checks
+both entry points dispatch once. The native Decision and Canon refresh trace
+still passed (`stage1-explicit-errors.Gz0Qsh/native.log`, exit `0`).
+
 ### Shared Project routing milestone
 
 Run two admitted native Project owners behind one Backend and one MCP process.
@@ -265,6 +340,19 @@ or tool routing. The owning Backend selection revision is still Draft.
   mismatched and foreign bindings, stopping only A's DB, a successful edit
   and publication for B after A stops, and orderly shutdown. Report each
   case and do not substitute an earlier scoped pass for the joined run.
+- [x] Verify C201 startup diagnostic records against `AN-S-5839`, `AN-S-5187`,
+  and `AN-S-1902`: settings/discovery, issued admissions, each Project's
+  foreground readiness, and shared service startup emit `started` and one
+  terminal `done` or `failed` record. Use INFO for routine steps and ERROR
+  for a failed step, UTC timestamps, monotonic elapsed time, and one startup
+  correlation ID. Attach only the validated prefix and Project ordinal to
+  Project-bound steps. Report no raw paths, inputs, credentials, or exception
+  text; do not change startup outcome or owner settlement for logging.
+  `runtime_discovery_process.py` asserted these records on the native
+  settings-driven path (`stage1-startup-diagnostics.9YPkCC/native.log`, exit
+  `0`), and `test_startup_diagnostics.py` checks preservation of the primary
+  outcome if a handler raises. Packaged sink routing is not verified by
+  capture of the Python `LogRecord` objects.
 
 The C201 candidate passed the Active endpoint suite with the candidate body
 in an isolated overlay (`c201-discovery-spec-review.ud1uOW/verify.log`, exit
@@ -334,6 +422,323 @@ The approved native MVP scope excludes
 production grant issuance, a packaged Beta container launch, promotion to
 Active for tool-authored Decisions, changed-digest Model refresh, and the
 broader trigger-queue and source-to-Lean acceptance work.
+
+### Effective Project Model milestone
+
+The native Decision-only MVP is the regression baseline. Extend it to the
+full Canonical Model plus the admitted Project Config extension, without a
+second schema, a parallel tool implementation, or standalone Spec prose.
+
+- [ ] Review the owning Model, Config admission, C213 build, C217 projection,
+  C201 scheduling, and C218 authoring Atoms. Correct conflicting contracts
+  before implementation; review the amended Atoms and executable claims.
+- [ ] In a fresh native Project, retain all authored inputs once in C211.
+  On the verified Canonical basis, expose only the configuration and context
+  C213 can consume; do not report Ready while the publication is partial.
+  Resolve the exact admitted Project Config from committed inputs. Build and
+  check the effective Project Model using C213, not by patching Model JSON.
+- [ ] Publish the rebuilt Model, its resolved Templates and applied hashes
+  under C213's writer and bind the result to the matching compiled validator.
+  Confirm a changed basis. Revalidate the same retained generation and
+  publish complete Atom, Relation, issue and hash outputs under C217 before
+  downstream builders rely on that basis. Do not reload source or fall back.
+- [ ] C218 must read the same committed Model/Templates as C217 and validate
+  authorized create, edit and status requests against them. Exercise a
+  Canonical Atom and a real Project-only Template, including an Atom the
+  Canonical Model would not admit and the effective Model does. Preserve
+  authored source and typed settlement; do not hard-code allowed Templates.
+- [ ] Add one joined native case to `verify_stage1_e2e.py`: Canonical intake,
+  changed Model commit, exact-generation reprojection, Structure/Architecture,
+  Project-scoped MCP authoring, ordinary edit, and a second Project retaining
+  its own basis. Record the exact retained generations, Model/validator pins,
+  confirmed effects and published rows. Keep all six native cases green.
+
+Check the effective Model at each boundary, without giving every component
+its own Model implementation:
+
+- [ ] **C211 Loader → C217 projection:** C211 retains both Canonical and
+  Project-only carriers with exact authored headers and sections. It does not
+  decide Template validity. C217 uses the paired effective validator, and the
+  joined test reads back the retained sources and published Atoms, Relations
+  and issues on the same basis.
+- [ ] **C218 tools → C206 Backend → C207 MCP:** Run the two existing tool
+  operations against both Template kinds. C218 validates the exact carrier
+  against the committed effective Model. C206 and C207 preserve Project
+  routing, replies and errors; neither loads a second Model or adds a tool
+  per Template. Verify the peer Project cannot use the other Project's
+  Template or credentials.
+- [ ] **C216 realization (separate evidence):** Where Stage 1 claims source
+  conformance, bind the required Endpoint Code Units to the matching
+  published Structure and checked Formal Spec, with exact source hashes.
+  Report unsupported or missing bindings as unverified. An Atom Template
+  addition alone neither creates a Code Unit nor requires a Realization
+  Graph; do not put realization on the Loader or tool request path. The
+  existing Stage 1 source-conformance requirements remain separate.
+
+Candidate native acceptance case: an Active Project Config Model Declaration
+adds the `project_axiom` Specification Template using the existing `AtomTemplate`
+declaration rules. A carrier explicitly selecting `project_axiom` must be
+rejected by the Canonical validator and accepted by the paired effective
+validator. Use that contrast to distinguish an actual Model change from a new
+commit of unchanged bytes. The example does not narrow the supported catalog.
+
+First implementation increment: C217 now requires a C213 commit that names
+both the preceding and next basis, and refuses a basis change on ordinary
+staging ingestion. C217 and C218 compare Model and Template rows to the
+paired validator using the same C213-owned check; C218 reads both in one SQL
+statement. `test_model_transition.py` verifies the receipt and catalog guards.
+The existing native MCP Decision trace passed with these changes
+(`effective-basis-baseline.lBPHyo/native.log`, exit `0`); this is unchanged-basis
+regression evidence, not evidence of an extension build. The proposed native
+handoff is recorded in C213 `AN-S-5359@3` and C217 `AN-S-5364@5`, both Draft.
+
+C201 now waits for C217's exact-generation refresh after C213 commits and
+before C214/C215 run. It does not report Ready mid-chain. The native refresh
+case checked that Structure had not dispatched when the actual C217 reply
+settled. `test_canon_refresh.py` checks that known or unknown refresh failure
+preserves the Model commit and runs neither downstream builder nor a retry.
+`stage1-refresh-before-builders.3cnQ4p/suite.log` records five passing cases
+before the command timeout; the sixth (Decision tools) passed in a separate
+fresh run (`decision.log`, exit `0`). This remains unchanged-basis evidence;
+C213 still needs the retained Project Config compiler and package handoff.
+
+`stage2_project_export_checks.lean` now runs in the C213 compiler suite. It
+exports the Canonical catalog and then the effective catalog from compiled
+Project declarations, and checks a separate compiled consumer can resolve
+`project_axiom` only on the effective catalog. The Canonical re-elaboration
+remained byte-identical. C217's carrier validator now accepts an explicit
+compiled Project Template catalog for a Project-scoped batch.
+`c213-checked-export.Cu91hV/projection.log` confirms the same Project-only
+carrier was refused on Canonical and accepted intact on the effective catalog;
+`native-decision.log` (exit `0`) verifies unchanged-basis regression. Neither
+run establishes a changed-basis native database commit or tool invocation.
+Native lowering consumes the paired package. C217 now pins the installed
+MRT table and hash-view definitions in the publication receipt. The next
+transaction guards those exact definitions and replaces the table and view
+only if the settled Model basis and generated definition both changed.
+
+C213's `project_model_package.py` now seals compiled Project modules, the
+exported effective Model, and the `effective_project_model` validator entry
+in one verified package. `check_project_model_package.py` verifies a changed
+basis, an untouched Canonical package, and a separately loaded effective
+validator. `c213-effective-package.710iLk/package.log` passed using the verified
+Canonical re-elaboration; the from-scratch Canonical build command timed out
+before exporting artifacts. The package test receives compiled fixtures and
+is not evidence of retained-input selection or a native C213 commit.
+
+`runtime_effective_projection_process.py` passed with an explicitly selected,
+verified effective C213 package (`c217-effective-lowering.Ndg6gG/native.log`,
+exit `0`). Native C211 retained the Project-only `project_axiom`; C217 used
+the package's compiled Template for validation and derived `Content.Axiom`,
+then the test read the exact value back from `mrt_atoms`. The Canonical MCP
+Decision and same-generation refresh regression passed separately
+(`canonical.log`, exit `0`). The effective case starts from an already built
+package; it does not close the retained Project Config → C213 commit →
+changed-basis end-to-end or effective-model C218 acceptance items.
+
+The C217 changed-layout case now also passes
+(`c217-changed-layout.F9BuCn/native-final.log`, exit `0`). Under a real C213
+owner-issued write receipt from the test fixture, C217 replaced its table
+and dependent hash view once, adding `Content.Project Axiom Text` on the
+same retained `g1`. The published Decision and exact formal-hash values
+remained readable. The Canonical Decision/MCP regression passed again
+(`canonical.log`, exit `0`). This proves the C217 end of the handoff; the
+fixture is not the production C213 retained-input build.
+
+C213 now has a closed compiler port for exact admitted Project Config
+records (`project_declarations.py`, `compile_project_declarations.lean`).
+It uses the existing Lean Model declaration and layer checks, admits imports
+only from the verified Canonical roster or the admitted Project roster, and
+seals an effective package only when the complete roster compiles. It does
+not read the source paths or substitute the Canonical package on failure.
+`c213-project-declarations.yHyvX7/{compiler-final,package-check,native}.log`
+records actual source elaboration, export with the paired validator, and a
+native C217 run with that compiler-produced package. In that earlier run the
+input record and C213 database write came from the test harness.
+
+`runtime_project_config_intake_process.py` now exercises the production
+C217→C213 handoff. Native C211 staged the Active Project Config carrier at
+`g1`; C217 published its identity and exact formal source without executing
+it. C213 read the settled projection, compiled the source, and committed a
+changed Model, complete Template catalog, and exact applied formal hash in
+one guarded owner transaction. C201 refreshed the same `g1` with the paired
+package, then committed C214/C215 before returning Ready. The ordinary
+watcher published the Project-only Template at `g2` on the new basis.
+Both this case and the unchanged Canonical MCP regression passed
+(`c217-config-intake.pdnOrO/{native-chain-g2,canonical-decision}.log`, exit `0`).
+The harness supplies the exact source-revision/module admission and explicitly
+invokes the rebuild. Automatic trigger/queue evidence and the joined packaged
+Stage 1 run remain open.
+
+C218 now selects the Runtime-held effective package on each admitted request,
+including for a C218 binding established before the Model change. No Template
+allowlist remains in the Specification Draft parser; the existing two tools
+validate through the paired compiler and use the matching C214 placement.
+`runtime_project_config_intake_process.py` exercises actual Backend/MCP
+create, exact edit and Ready for `project_axiom`, followed by settled C211/C217
+`g3`–`g5` and exact Template/content readback. Both standalone observations
+passed (`stage1-effective-tools.wpP3xl/{native,diagnostic-fresh}.log`). This
+checks Specification Draft/Ready, not all families, transitions or population.
+
+The new case is mandatory in `verify_stage1_e2e.py`. A previous combined run
+stopped on C211 `read_source` during the Ready move. The deterministic
+`settled-watcher-move.0pcOJ0/reproduction.log` shows the same failure mechanism:
+an earlier update in the ordered batch caused a read of the old path after
+its reported move. C203 now retains the raw events but projects only final
+path effects within that batch. Its focused tests check that C211 reads the
+actual destination once, without retrying or inferring a removal from an
+open failure. A subsequent native run showed the test could also dispatch on
+a removal before observing the settled move's destination. The happy-path
+test now waits for both real notifications without draining the event queue
+before one load dispatch. All seven cases passed together
+(`settled-watcher-move.0pcOJ0/suite-settled.log`, exit `0`). No production
+change here makes a multi-batch watcher move indivisible.
+
+### Full Model lifecycle acceptance
+
+The native Decision-only slice remains regression evidence. It is not the
+completion boundary. The two existing C218 endpoints must use the complete
+applicable Model and resolved Templates, including Specification, Ticket and
+Project Config, without family, Template, or status allowlists in C218, C206
+or C207. Admit only operations declared by the Model and Endpoint contracts.
+
+- [ ] Update and review C218 authoring and status Specs before changing code.
+  Correlate a single Project, effective Model, exact retained publication,
+  source revision, authorized file scope, and destination. Preserve typed
+  Project/Model errors, confirmed effects and unknown settlement without
+  retrying or inferring success.
+- [ ] Drive the authoring and transition checks from the applicable Model:
+  validate the actual carrier, inherited section and Relation rules, declared
+  lifecycle edge, and any required formal checks. Evaluate population rules
+  over the exact applicable revisions and planned effects, including revision
+  and Current uniqueness, Role and Summary consistency, replacement links,
+  archive effects and rekey where the Model permits them. Do not equate a
+  successful move with later staging and publication settlement.
+- [ ] Derive an executable coverage matrix from the effective compiler
+  output: every Template/family layout, the declared lifecycle edges and
+  population constraints. Record unsupported claims as unverified. Join a
+  real second Template and a promotion that requires population validation
+  through both tool endpoints, followed by C211/C217 readback, on the same
+  changed Project basis. Keep the existing native cases passing.
+
+C218 `AN-S-5366@6` and `AN-S-5367@6` are candidate Drafts. The contract
+review found a gap: the status Solution explicitly checks `StatusBasis`
+with the Model transition and population, but the authoring Solution does
+not yet expose a checked pre-mutation instance/Formal Spec/population
+obligation in `AuthoringPorts`. Fix that formal boundary and check the
+candidate before wiring native authoring. The published tool names, request
+shapes and correlation are protocol; Template, Role, legal status,
+placement and population rules are Model/Structure inputs, not tool policy.
+
+- [ ] Adopt the hardened `Use Declared Model` trait (`AN-S-5860@2`, Draft)
+  on C218 and on C217 publication for its applicable checks. Derive the
+  required checks and their exact subject independently from the committed
+  Model, then verify preflight and the owner-boundary recheck before one
+  dispatch. Preserve the existing settlement traits separately. To prove
+  the implementation is not hard-coded, change and remove rules with the
+  same binaries and observe different outcomes attributable to those rules.
+- [x] Verify the candidate trait shape in Lean. `ModelPreflightChecks.lean`
+  passed eleven assertions against the extracted Draft with warnings fatal
+  (`model-preflight-trait.6PVp0z/checks.exit`). The controls cover changed
+  and missing Model rules, skipped formal/population checks, foreign Project
+  and stale population, failed recheck, early/double dispatch, and a typed
+  population refusal. This is trait-level evidence, not source or native
+  enforcement. Register and run it in the normal verifier when the trait
+  and endpoint adoptions are ready to promote.
+- [x] Bind the current native Decision write to its checked candidate,
+  Project publication, validator receipt, and exact retained source when
+  editing or changing status. A stale or unvalidated effect does not
+  dispatch; a previous interrupted transaction is checked under the writer
+  lock and is not recovered by C218. C217 rechecks the validator receipt
+  after lowering and retains its transactional SQL input guards. The writer
+  and projection controls passed, and the live MCP Decision create/edit/Ready
+  trace passed (`model-preflight-native.NT8jWv/native.log`, exit `0`). This
+  does not yet validate a general multi-effect plan, population, or changed
+  rule in the native tools; do not promote the Draft trait from this evidence.
+
+### Read-only Canon projections and native cutover
+
+Extend Stage 1 with named read surfaces over the existing committed Canon.
+Keep the existing C202/C209 scope, C211 capture, C206 Backend, and C207 MCP
+protocols; fix a real integration defect if the joined test exposes one,
+not by redesigning those owners. C216 source conformance remains separate.
+
+- [ ] C213 exposes resolved Template identity, section and Relation catalog
+  views, with the Model basis. C214 exposes component ancestry, source
+  ownership and Endpoint ownership with Model/Structure basis. C215 exposes
+  checked Endpoint contracts, declared imports and peer access with the
+  matching Model/Structure basis. Views are read-only derived interfaces;
+  each belongs to the owner of its committed source. Do not infer authority
+  from a convenience view or store a parallel copy of Canon. Use an owned
+  transaction and matching basis if materialization is necessary.
+- [ ] Update and verify the owning Atom contracts and schema registration.
+  Query the installed views through a read-only native handle. Check exact
+  rows against the committed source, both before and after a real basis
+  change, and verify a stale or foreign basis is not accepted as current.
+- [ ] C213 publishes the effective Model, complete resolved Templates and
+  applied hashes from checked retained input, with its paired validator.
+  C217 performs a complete exact-generation refresh before downstream
+  publication, changing the physical layout only when its checked
+  definition requires replacement. Keep one dispatch and explicit outcomes.
+- [ ] C218 uses the same effective Model as C217 for the full lifecycle
+  acceptance above. Keep the existing two tool names and Beta reply shapes.
+  Verify isolation with a peer Project and retain all six native cases.
+
+C215 prerequisite: `native_formal_spec_handoff.py` compiled EP91 with a
+nonempty import list and declared peer target but no referenced calls; native
+readback confirmed all three lists separately, the matching bases, and the
+C215-owned applied hashes (`stage1-c215-declared-access.XNyLmZ/native.log`,
+exit `0`). C215's candidate `AN-S-5918@1` projects the contract and declaration
+lists only on matching current upstream bases. The exact Draft DDL passed a
+DuckDB rehearsal with stale and matching fixture rows (`view-draft.log`).
+The standalone native `native_formal_spec_handoff.py --draft-view` review
+then installed the exact Draft definition under C215's issued schema grant,
+confirmed its receipt, and read the view through the separate issued RO handle.
+It observed no row before C215 published and then the exact contract, imports,
+peer access, and both bases (`stage1-c215-native-view.XXEiNR/native.log`,
+exit `0`). The same CLI now exercises a real watcher edit at `g2`: C214
+commits a new Structure basis for the changed Endpoint flow while the Model
+basis stays fixed. The read-only view returns no row while the old C215 row
+is still stored, then returns the newly checked Contract and exact declaration
+lists after C215 commits on the new Structure basis
+(`stage1-c215-view-transition.xdYpNz/native.log`, exit `0`). Owner catalog
+registration, a changed Model basis and peer isolation remain open; this is
+not production startup DDL or joined Stage 1 acceptance.
+
+Schema Setup's `AN-S-5354@4` Draft records the view-bearing image contract.
+`schema_setup` now binds tables and views by owner, kind and exact reflection;
+only the owner's objects enter its write transaction. The native C215 review
+uses that same catalog transaction (not a separate view write), checks its
+correlated receipt, and still reads the exact view across the C214 handoff
+(`stage1-c215-owner-view-catalog.hkscuM/native.log`, exit `0`). The isolated
+Active-selection rehearsal rejects a missing Active view for the view-bearing
+image; its explicit table-only image keeps the same catalog pin. Production
+registration, promoted formal Solution evidence, and the C213/C214 views
+remain open.
+
+`OwnedCanonViewChecks.lean` now guards the Draft EP24 image-mode roster,
+transaction ordering, per-kind reflection, and correlated receipt, and is
+wired into `programmatic-beta-endpoints/verify.sh`. Focused Lean checks,
+checksum validation, the exact Draft Solution type, and the 25-statement cap
+for the changed modules passed (`stage1-formal-view-catalog.yR43P9/`). The
+first full Active command timed out after process-role checks. A fresh full
+Active gate with a longer command budget passed (`stage1-active-full.cTkcmE/verify.exit`,
+`0`), including the exact owner setup check group (`verify.log:2032–2045`)
+and the final statement-count gate. This supersedes the earlier cached
+`DbAdapter.olean` guard result. The gate covers Active endpoints and the new
+Lean view-catalog checks; it does not promote either Draft or register the
+new views in the installed image.
+
+C213/C214 now have five owner DDL Drafts (`AN-S-5919@1`–`AN-S-5923@1`).
+`canon_view_draft_review.py` checks the pinned Draft catalog through owner
+schema statements in a disposable DuckDB. It compares all 30 Template
+identities, 87 ordered section rows and 30 Relation declarations to the
+compiler export, and checks C214 fixture ancestry and shared source/Endpoint
+ownership. It also confirms the views hide stale rows across a fixture Model
+basis switch (`stage1-c213-c214-view-review.Ah2J6U/review-final.log`, exit `0`).
+All five exact Formal Identity blocks elaborate (`identities.log`). This is
+not a real C213/C214 owner publication or native RO trace. Production
+registration and joined changed-basis/peer verification remain open.
 
 ### Work through the Stage 1 scope
 

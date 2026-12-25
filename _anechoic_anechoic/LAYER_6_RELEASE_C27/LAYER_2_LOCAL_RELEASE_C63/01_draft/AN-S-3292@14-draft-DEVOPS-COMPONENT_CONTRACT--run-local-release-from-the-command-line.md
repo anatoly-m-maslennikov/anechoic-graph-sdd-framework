@@ -24,8 +24,15 @@ Run Local Release from the command line
 ## Guarantee
 
 Local Release checkpoints Git, bumps the candidate version, and selects
-Active source Atoms.
-Selecting a test module leaves both required gates in force.
+Active source Atoms. For the Beta cutover, select only Programmatic Beta;
+refuse Current and do not fall back to it. Selecting a test module does not
+skip any required gate.
+
+After preflight and Static, run the required local functional tool checks
+against the production launcher before building. Require verified query and
+Atom create, status change, new revision and copy results and effects. After
+that gate passes, the remaining registered local functional checks may run in
+parallel with the image build. Both branches must pass before candidate launch.
 
 Use `prepare-local` with an exact base commit, literal changed paths, and
 an isolated loopback port to prepare a private checkout for Local Release.
@@ -58,11 +65,14 @@ If Project selection fails before execution, report
 
 ### Prose Claim
 
-`exact_candidate` requires passing end-to-end and canary checks on the image
-built for this release and installed by this release. The workflow uses the same
-symbolic image reference for build, verification, and installation.
-Both completion outcomes require the candidate image and a healthy MCP
-endpoint confirmed for that release.
+`exact_candidate` requires the short two-Project smoke and live-Project
+canary from the candidate verification policy. Keep production running during
+both checks. The candidate listens on non-production ports. Verify successful
+cleanup of all temporary canary effects before delivery; unknown settlement
+blocks promotion without replay. Verify the same immutable image identity at
+build, smoke, canary and installation. Neither a healthy endpoint alone nor a
+mutable tag is promotion evidence. Both completion outcomes require the tested
+image and a healthy production MCP endpoint confirmed for this release.
 
 ### Formal Claim
 
@@ -75,7 +85,9 @@ declare_cli_contract(
     command='local',
     checks={
         'guarantees': {
-            'host_checks_before_build': 'static_then_dev_e2e_canary',
+            'host_checks_before_build': 'static_then_local_tool_effects',
+            'remaining_local_checks': 'parallel_with_build_before_candidate_launch',
+            'release_stack': 'programmatic_beta_only',
             'image_checks_before_install': 'exact_candidate',
             'build_owner': 'C81',
             'install_owner': 'C63',

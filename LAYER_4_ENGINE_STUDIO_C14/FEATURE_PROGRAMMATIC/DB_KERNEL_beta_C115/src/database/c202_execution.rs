@@ -3,9 +3,7 @@ use super::{Connection, Error, Result, ResultSet, c, native_error};
 use libduckdb_sys as d;
 use serde::Serialize;
 use serde_json::Value;
-use std::{error::Error as StdError, ffi::CStr, fmt, io};
-
-pub(crate) const C202_REPLY_LIMIT: usize = 8 * 1024 * 1024;
+use std::{error::Error as StdError, ffi::CStr, fmt};
 
 #[derive(Debug, PartialEq, Serialize)]
 pub(crate) struct C202StatementResult {
@@ -103,21 +101,6 @@ fn validate(statements: &[(&str, &[Value])]) -> std::result::Result<(), C202Batc
     Ok(())
 }
 
-// Count result bytes before COMMIT, leaving room for IDs, receipt and delimiters.
-// Do not commit a transaction whose required rows cannot be returned.
-struct ReplyBudget(usize);
-
-impl io::Write for ReplyBudget {
-    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
-        self.0 = self.0.checked_sub(bytes.len()).ok_or_else(|| io::Error::other("C202 result exceeds reply limit"))?;
-        Ok(bytes.len())
-    }
-
-    fn flush(&mut self) -> io::Result<()> {
-        Ok(())
-    }
-}
-
 impl Connection {
     /// The caller has authenticated C209 authority for this connection. RO
     /// remains native read-only; the connection must not already be in a
@@ -135,17 +118,21 @@ impl Connection {
             self.1.set(false);
             return Err(failure(C202Settlement::Unknown, None, source));
         }
-        let buffered = (|| -> Result<C202StatementResult> {
-            let stmt = self.prepare(sql, &[d::duckdb_statement_type_DUCKDB_STATEMENT_TYPE_SELECT])?;
-            self.bind(&stmt, parameters)?;
-            let mut result = ResultSet(unsafe { std::mem::zeroed() });
-            if unsafe { d::duckdb_execute_prepared(stmt.0, &mut result.0) } != 0 {
-                return Err(native_error(unsafe { d::duckdb_result_error(&mut result.0) }));
-            }
-            match collect(&mut result)? {
-                Some(output) => Ok(output),
-                None => Err("read produced no row result".into()),
-            }
+        let buffered = (|| -> std::result::Result<_, C202BatchError> {
+            let stmt = self.prepare(sql, &[d::duckdb_statement_type_DUCKDB_STATEMENT_TYPE_SELECT])
+                .map_err(|source| failure(C202Settlement::PredispatchInvalid, Some(0), source))?;
+            let read = (|| -> Result<C202StatementResult> {
+                self.bind(&stmt, parameters)?;
+                let mut result = ResultSet(unsafe { std::mem::zeroed() });
+                if unsafe { d::duckdb_execute_prepared(stmt.0, &mut result.0) } != 0 {
+                    return Err(native_error(unsafe { d::duckdb_result_error(&mut result.0) }));
+                }
+                match collect(&mut result)? {
+                    Some(output) => Ok(output),
+                    None => Err("read produced no row result".into()),
+                }
+            })();
+            read.map_err(|source| failure(C202Settlement::ConfirmedRollback, Some(0), source))
         })();
         // Even a successful read must settle the read-only transaction before
         // any buffered rows become visible to the caller.
@@ -153,7 +140,7 @@ impl Connection {
             self.1.set(false);
             return Err(failure(C202Settlement::Unknown, None, source));
         }
-        buffered.map_err(|source| failure(C202Settlement::ConfirmedRollback, Some(0), source))
+        buffered
     }
 
     /// Atomic ordered batch primitive for trusted C209 RW administration.
@@ -175,7 +162,6 @@ impl Connection {
             return Err(failure(C202Settlement::Unknown, None, source));
         }
         let mut buffered = Vec::with_capacity(statements.len());
-        let mut reply_budget = ReplyBudget(C202_REPLY_LIMIT - 4096);
         for (index, (sql, parameters)) in statements.iter().enumerate() {
             let outcome = (|| -> Result<Option<C202StatementResult>> {
                 let statement = self.prepare(sql, C202_ADMIN_STATEMENTS)?;
@@ -184,9 +170,7 @@ impl Connection {
                 if unsafe { d::duckdb_execute_prepared(statement.0, &mut result.0) } != 0 {
                     return Err(native_error(unsafe { d::duckdb_result_error(&mut result.0) }));
                 }
-                let output = collect(&mut result)?;
-                serde_json::to_writer(&mut reply_budget, &output)?;
-                Ok(output)
+                collect(&mut result)
             })();
             match outcome {
                 Ok(output) => buffered.push(output),
@@ -241,7 +225,7 @@ fn collect(result: &mut ResultSet) -> Result<Option<C202StatementResult>> {
                 }
                 columns.push(unsafe { CStr::from_ptr(ptr) }.to_str()?.to_owned());
             }
-            let rows = crate::output::rows(&mut result.0, true)?;
+            let rows = crate::output::materialized_rows(&mut result.0, true, None)?;
             Ok(Some(C202StatementResult { columns, rows }))
         }
         _ => Err("invalid native result type".into()),

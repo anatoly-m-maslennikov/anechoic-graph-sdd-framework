@@ -1,23 +1,23 @@
 """Measure structured Python models and JavaScript source in suite roots."""
 
-from pathlib import Path
 import subprocess
 import sys
 import tokenize
+from pathlib import Path
 
 from ..source_inventory import source_inventory__shared as source_comments
+from ..suite_config import load_suite_config
 from . import source_python_models, source_web_languages
 from .test_package_access import (
     test_package_access__shared as test_package_access__shared,
 )
-from ..suite_config import load_suite_config
 
 SUFFIXES = {".py", ".js", ".jsx", ".mjs", ".cjs", ".html", ".htm", ".svelte"}
 
 
-def source_language_findings(root: Path) -> list[str]:
+def source_language_findings(root: Path, *, roots=(".",)) -> list[str]:
     findings, svelte = [], []
-    for relative in source_comments.source_paths(root, SUFFIXES, (".",)):
+    for relative in source_comments.source_paths(root, SUFFIXES, roots):
         path = root / relative
         if path.resolve() != path:
             raise ValueError(
@@ -56,10 +56,14 @@ def _enabled(root: Path) -> bool:
     return enabled
 
 
-def check(root: Path, *, force=False) -> int:
+def check(root: Path, *, force=False, roots=None) -> int:
     try:
         enabled = force or _enabled(root)
-        findings = source_language_findings(root)
+        findings = (
+            source_language_findings(root, roots=roots)
+            if roots is not None
+            else source_language_findings(root)
+        )
     except (
         OSError,
         ValueError,

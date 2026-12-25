@@ -9,7 +9,70 @@ Run from the Project that owns the production port. Put Rustup's Cargo on
 
 Pass `--status`, `--continue`, or `--abort` to control a run.
 
-## Default flow
+## Beta-only cutover gate (not enabled yet)
+
+The candidate release policy is `AN-S-4737@3`. After Static passes, require
+the real local query and Atom effect checks before Docker. The remaining
+registered local checks may overlap the build. On non-production ports,
+run a short two-Project packaged smoke with inline read-only queries and Atom
+lifecycle calls, then a live-Project canary limited to temporary Atoms in an
+existing admitted fixture Component. Verify cleanup before replacing production
+with the exact tested image. No saved SQL, retained Results, pagination,
+export, Console, or old full packaged E2E suite is part of this MVP.
+
+Do not use the existing Current-only release command as a Beta fallback.
+The Beta cutover is blocked if the candidate lacks required MCP tools or
+if the supported Beta gate and promotion path are not wired.
+
+The Beta candidate builder, `ENGINE_STUDIO_BETA_C200/ENGINE_RUNTIME_C201/build_beta_candidate.sh`,
+runs configured Static (`--phase static --beta-source-scope`) and then
+`local_mcp_tool_gate` before it invokes Docker. Run from a clean, committed
+source checkout. It records `source.revision`, `static.log`, and `static.exit`,
+and uses the extracted Git archive for both gates and the Docker context. It
+does not change your checkout. It takes a verified host-native startup bundle, the Linux Canon
+build context, an image tag, and a fresh evidence directory. Use a host Python
+with the Engine dependencies installed (`ENGINE_PYTHON` overrides the default
+Studio virtual environment). When the host C202 binary needs an explicit
+DuckDB library path on macOS, set `BETA_HOST_DYLD_LIBRARY_PATH`. The gate starts
+the production launcher against disposable Projects and requires the exact MCP
+catalog, real inline query rows, and all four Atom effects. The wrapper does
+not replace the remaining registered Beta checks, the short packaged smoke,
+or the live-Project canary.
+After a successful build, pass the full ID recorded in `image.id` to the
+packaged smoke runner:
+
+```sh
+sh "$BETA_RUNTIME/tests/run_orbstack_smoke.sh" "$IMAGE_ID" "$SMOKE_EVIDENCE" "$SMOKE_PORT" --require-tools
+```
+
+`BETA_RUNTIME` is the `ENGINE_RUNTIME_C201` directory above. Tool-effect smoke
+does not accept an image tag.
+
+### Stage 1 scope and outstanding gates
+
+- Bring up the Active Model and Active Studio Beta declarations, including
+  every Template used by at least one Active Atom in those scopes. Defer
+  archived migration and unused Templates. Keep archival carriers and
+  lifecycle Drafts intact; the Active Canon selection does not stop the MCP
+  lifecycle tools from producing Drafts.
+- The host launcher binds `query_run` through the selected Project's native
+  RO adapter. DuckDB admits one parsed `SELECT`, including CTEs, and rejects
+  write statements. Stage 1 has no separate external-read filter. The native
+  two-Project host result is not an OrbStack image or live canary result.
+- The full C211 staging request exceeded C202's original frame limit
+  (`AN-T-4520`). The private Beta path does not set fixed RAM, CPU, or disk
+  quotas or byte budgets for complete staging and projection. Static checks
+  for these caps. The public MCP envelopes and inline-result contract remain
+  bounded. A disposable native rehearsal has now committed the full C217
+  inventory and C214 Structure, including the typed Active identities.
+  The packaged smoke and live canary still need to run. C200 is declared under the
+  Project as the unordered, multi-process root Runtime `ENGINE_STUDIO_BETA`.
+  Rebuild the paired Model and Canon bundle from Active sources after the move.
+- Do not use a smaller fixture as the live canary or promote a readiness-only
+  image. Keep production unchanged until the release gates pass; failed or
+  uncertain writes are not replayed, and this flow adds no rollback.
+
+## Existing Current flow
 
 1. Commit pending changes and freeze a private checkout at the candidate
    version. Keep the Project you started from as the delivery target.

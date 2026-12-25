@@ -1,20 +1,19 @@
 """Check authored code and state boundaries against the admitted Project Structure."""
 
-from argparse import ArgumentParser
 import json
 import os
-from pathlib import Path
 import shutil
 import subprocess
 import sys
 import tomllib
-
-from .static_check_settings import _PATH
+from argparse import ArgumentParser
+from pathlib import Path
 
 from release_runtime_settings.release_runtime_settings__shared import (
     runtime_timeout,
 )
 
+from .static_check_settings import _PATH
 
 _ENGINE = Path(__file__).resolve().parents[2] / "LAYER_4_ENGINE_STUDIO_C14"
 _COMPILER = "FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.formal_runtime"
@@ -176,8 +175,11 @@ def _run_lint(args):
             check_calls,
             **({"storage_import_owners": owners} if check_storage else {}),
         )
-        imports, state, calls = result[:3]
-        storage = result[3] if check_storage else 0
+        imports, state, calls, *storage_result = result
+        if check_storage:
+            (storage,) = storage_result
+        else:
+            storage = 0
     except (
         OSError,
         ValueError,

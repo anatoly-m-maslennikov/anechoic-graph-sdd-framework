@@ -216,7 +216,9 @@ def _project_carrier(row, containment, names, inverse):
         raise ValueError("Invalid native Tier for the indexed range")
     viewpoint = context.get("viewpoint")
     if viewpoint is not None and (
-        not isinstance(viewpoint, str) or not viewpoint.strip() or viewpoint != viewpoint.strip()
+        not isinstance(viewpoint, str)
+        or not viewpoint.strip()
+        or viewpoint != viewpoint.strip()
     ):
         raise ValueError("Invalid native lifecycle Viewpoint")
     path = PurePosixPath(row["source_path"])

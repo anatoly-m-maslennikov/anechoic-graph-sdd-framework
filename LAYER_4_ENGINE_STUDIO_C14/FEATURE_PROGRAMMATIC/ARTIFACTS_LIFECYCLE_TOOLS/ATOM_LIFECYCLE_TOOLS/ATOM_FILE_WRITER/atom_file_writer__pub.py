@@ -62,7 +62,7 @@ class AtomFileWriter:
         )
 
     @contextmanager
-    def guard(self, preflight=None):
+    def guard(self, preflight=None, *, recover_interrupted=True):
         if self._write_grant is not None:
             self.effect_path(_TEMP_ROOT)
             self.effect_path(_TEMP_ROOT / "write.lock")
@@ -77,7 +77,7 @@ class AtomFileWriter:
             except ProjectWriteDenied:
                 raise
             except FileNotFoundError, ValueError:
-                if not pending:
+                if not (recover_interrupted and pending):
                     raise
         with self._directory(_TEMP_ROOT) as directory:
             fd = _open_lock(directory)
@@ -88,7 +88,12 @@ class AtomFileWriter:
                         "Atom lifecycle lock must be a regular file with one link"
                     )
                 fcntl.flock(fd, fcntl.LOCK_EX)
-                recover_pending(self)
+                if recover_interrupted:
+                    recover_pending(self)
+                elif self.occupied(TRANSACTION):
+                    raise ProjectWriteDenied(
+                        "Previous file transaction requires separate settlement"
+                    )
                 yield
             finally:
                 os.close(fd)

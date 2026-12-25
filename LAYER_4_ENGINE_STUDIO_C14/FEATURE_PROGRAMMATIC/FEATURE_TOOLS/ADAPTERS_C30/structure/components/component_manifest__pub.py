@@ -7,9 +7,8 @@ import re
 from markdown_it import MarkdownIt
 
 from ...model.claims.native_model_claim__pub import parse_manifest_declaration
-from ...model.formal_claim__pub import formal_claim
 from ...model.claims.native_model_claim_values import _dictionary
-
+from ...model.formal_claim__pub import formal_claim
 
 _CANONICAL_SECTIONS = {
     "component identity",
@@ -41,15 +40,7 @@ def _claim_headings(tokens, body):
             yield title, "\n".join(lines[token.map[1] : end]).strip()
 
 
-def _formal_component_instance(tokens, body, source=None):
-    if source is None:
-        if not any(
-            token.type == "heading_open"
-            and tokens[i + 1].content.strip().casefold() == "formal claim"
-            for i, token in enumerate(tokens)
-        ):
-            return None
-        source = formal_claim(body)
+def _decode_component_instance(source):
     return parse_manifest_declaration(
         source,
         entity_name="Component Manifest",
@@ -58,9 +49,12 @@ def _formal_component_instance(tokens, body, source=None):
 
 
 def _legacy_manifest_fields(tokens, body):
-    fields = _formal_component_instance(tokens, body)
-    if fields is not None:
-        return fields
+    if any(
+        token.type == "heading_open"
+        and tokens[i + 1].content.strip().casefold() == "formal claim"
+        for i, token in enumerate(tokens)
+    ):
+        return _decode_component_instance(formal_claim(body))
     sections = {}
     for title, value in _claim_headings(tokens, body):
         key = {
@@ -72,7 +66,9 @@ def _legacy_manifest_fields(tokens, body):
         if key is None or key in sections:
             raise ValueError("Unknown or duplicate Component Manifest field")
         sections[key] = (
-            json.loads(value) if key in {"layer", "viewpoint_whitelist"} else value
+            json.loads(value)
+            if key in {"layer", "viewpoint_whitelist"}
+            else value
         )
     if not {"component_id", "name"} <= sections.keys():
         raise ValueError("Missing Component Manifest fields")
@@ -118,9 +114,7 @@ def _parse_legacy_manifest(tokens, body):
         section = [
             t for t in tokens[formal_index + 1 :] if t.map and t.map[0] < end
         ]
-        return _formal_component_instance(
-            tokens, body, _formal_fence(section)
-        ), purpose
+        return _decode_component_instance(_formal_fence(section)), purpose
     return _legacy_manifest_fields(tokens, body), purpose
 
 
@@ -168,10 +162,7 @@ def _canonical_sections(tokens):
             continue
         if i not in ends or tokens[i].tag != "h2" or title in sections:
             raise ValueError(
-                (
-                    "Expected unique top-level Component Manifest heading: "
-                    f"{title}"
-                )
+                f"Expected unique top-level Component Manifest heading: {title}"
             )
         sections[title] = tokens[i + 3 : ends[i]]
     if "component identity" not in sections:
@@ -230,25 +221,17 @@ def _require_prose(section, title):
         raise ValueError(f"Expected prose under {title}")
 
 
-def parse_component_manifest(body, *, tier=None):
-    tokens = MarkdownIt("commonmark").parse(body)
-    sections = _canonical_sections(tokens)
-    if sections is None:
-        if tier == 1:
-            raise ValueError(
-                "Tier 1 Component Manifest requires canonical sections"
-            )
-        return _parse_legacy_manifest(tokens, body)
-    if tier == 4:
-        raise ValueError("Canonical Component Manifest requires Tier 1")
-    for title in ("summary", "purpose"):
-        if title in sections:
-            _require_prose(sections[title], title)
-    fields = _formal_component_instance(
-        tokens, body, _python_section(sections, "component identity")
-    )
+def _validate_identity_fields(fields):
     if (
-        fields.keys() - {"component_id", "name", "layer", "order", "viewpoint_whitelist", "parent"}
+        fields.keys()
+        - {
+            "component_id",
+            "name",
+            "layer",
+            "order",
+            "viewpoint_whitelist",
+            "parent",
+        }
         or any(
             not isinstance(fields.get(key), str) or not fields[key].strip()
             for key in ("component_id", "name")
@@ -277,6 +260,26 @@ def parse_component_manifest(body, *, tier=None):
         or parent == fields["component_id"]
     ):
         raise ValueError("Invalid Component Identity parent ID")
+
+
+def parse_component_manifest(body, *, tier=None):
+    tokens = MarkdownIt("commonmark").parse(body)
+    sections = _canonical_sections(tokens)
+    if sections is None:
+        if tier == 1:
+            raise ValueError(
+                "Tier 1 Component Manifest requires canonical sections"
+            )
+        return _parse_legacy_manifest(tokens, body)
+    if tier == 4:
+        raise ValueError("Canonical Component Manifest requires Tier 1")
+    for title in ("summary", "purpose"):
+        if title in sections:
+            _require_prose(sections[title], title)
+    fields = _decode_component_instance(
+        _python_section(sections, "component identity")
+    )
+    _validate_identity_fields(fields)
     if "component boundaries" in sections:
         fields["boundaries"] = _literal_boundaries(
             _python_section(sections, "component boundaries")
@@ -286,13 +289,11 @@ def parse_component_manifest(body, *, tier=None):
     purpose = sections.get("purpose")
     if purpose is None:
         return fields, None
-    return fields, "\n".join(
-        body.splitlines()[
-            purpose[0].map[0] : max(
-                token.map[1] for token in purpose if token.map
-            )
-        ]
-    ).strip()
+    start = purpose[0].map
+    if start is None:
+        raise ValueError("Missing source range under Purpose")
+    end = max(token.map[1] for token in purpose if token.map)
+    return fields, "\n".join(body.splitlines()[start[0] : end]).strip()
 
 
 def parse_component_manifest_fields(body, *, tier=None):

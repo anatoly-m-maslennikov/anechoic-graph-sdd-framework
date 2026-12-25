@@ -80,5 +80,6 @@ def validate_viewpoint_whitelist(viewpoints, groups):
 
 def viewpoint_is_allowed(viewpoint, viewpoints, groups):
     return any(
-        _covers(groups.get(name, (name,)), viewpoint) for name in viewpoints or ()
+        _covers(groups.get(name, (name,)), viewpoint)
+        for name in viewpoints or ()
     )

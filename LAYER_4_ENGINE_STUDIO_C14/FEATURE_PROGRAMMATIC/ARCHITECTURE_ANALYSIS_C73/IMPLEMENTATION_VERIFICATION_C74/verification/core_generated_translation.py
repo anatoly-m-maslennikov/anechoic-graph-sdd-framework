@@ -1,10 +1,9 @@
-#!/usr/bin/env python3
 """Bounded, live C74 Autoform/Joern translation and Lean-interpreter differential check.
 
-Invocation (from any directory):
+Invocation with the locked Engine interpreter (from any directory):
   JOERN_HOME=/path/to/joern-cli AUTOFORM_CHECKOUT=/path/to/autoform \
   AUTOFORM_CORE=/path/to/compiled-autoform-checkout \
-  python core_generated_translation.py OUTPUT_JSON --lean /path/to/lean
+  "$ENGINE_PYTHON" -B core_generated_translation.py OUTPUT_JSON --lean /path/to/lean
 
 AUTOFORM_CORE defaults to AUTOFORM_CHECKOUT. The core must already have compiled
 Autoform/Lang/Core oleans for the *same* Lean executable. No installed/stubbed
@@ -68,7 +67,7 @@ def native(language, source, work):
         code = ("import importlib.util,json,sys; s=importlib.util.spec_from_file_location('sample',sys.argv[1]); "
                 "m=importlib.util.module_from_spec(s); s.loader.exec_module(m); "
                 "print(json.dumps([m.adjust(x) for x in json.loads(sys.argv[2])]))")
-        command = [sys.executable, "-c", code, source, json.dumps(CASES)]
+        command = [sys.executable, "-B", "-c", code, source, json.dumps(CASES)]
     else:
         # The source remains exactly the Joern input; require() needs an export,
         # so evaluate that file as a script in a fresh VM context instead.
@@ -90,7 +89,7 @@ def check_language(language, source_name, text, frontend, work, env, lean, core)
     source.write_text(text)
     (work / "source" / source_name).write_text(text)
     generated = work / "Implementation.lean"
-    command = [sys.executable, "-m", MODULE, str(source), "--output", str(generated),
+    command = [sys.executable, "-B", "-m", MODULE, str(source), "--output", str(generated),
                "--sha256", sha(source)]
     run(command, cwd=work, env=env, timeout=240)
     if not generated.is_file() or not generated.stat().st_size:

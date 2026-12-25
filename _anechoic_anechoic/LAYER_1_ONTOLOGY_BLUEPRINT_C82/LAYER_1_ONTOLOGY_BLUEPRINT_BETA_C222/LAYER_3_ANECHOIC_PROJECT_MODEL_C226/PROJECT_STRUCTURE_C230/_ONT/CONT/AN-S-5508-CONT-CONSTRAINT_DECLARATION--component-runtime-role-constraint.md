@@ -9,13 +9,14 @@ Context:
 Relations:
   IS_CONTAINED_BY: C230
   IS_REPLACEMENT_FOR:
+  - AN-S-5508@5
   - AN-S-5508@4
   - AN-S-5508@1
   - AN-S-5508@2
   - AN-S-5508@3
 State:
   Status: active
-  Version: 5
+  Version: 6
 ---
 
 ## Summary
@@ -33,13 +34,14 @@ namespace Anechoic.Model
 open Anechoic.RelationModel
 
 def component_runtime_role_constraint : InstanceConstraint (String × Option String) where
-  name := "Root Runtime runs in its own process"
+  name := "Root Runtime owns or coordinates processes"
   properties := [Component.Parameters.execution, Component.Parameters.runtime_role]
-  holds := fun (execution, role) => role.isSome → execution = "Process"
+  holds := fun (execution, role) => role.isSome → execution = "Process" ∨ execution = "Multi-Process"
 
 end Anechoic.Model
 ```
 
 ### Meaning
 
-Only a Component that runs in a Process can carry the Root Runtime role.
+A Root Runtime can own one process or coordinate multiple child processes.
+An In-Process Component cannot carry the Root Runtime role.

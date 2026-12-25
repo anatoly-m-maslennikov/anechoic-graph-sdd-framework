@@ -65,7 +65,10 @@ def capture_indexed_lifecycle(
             for value in max_numbers.values()
         )
         or not isinstance(viewpoints, (list, tuple))
-        or any(not isinstance(viewpoint, str) or not viewpoint for viewpoint in viewpoints)
+        or any(
+            not isinstance(viewpoint, str) or not viewpoint
+            for viewpoint in viewpoints
+        )
     ):
         raise ValueError("Invalid indexed lifecycle facts")
     descriptors = _validate_descriptors(selection, carriers, domains)
@@ -177,7 +180,12 @@ def _validate_descriptor_path(selection, path, paths):
 
 
 def _capture(
-    selection, descriptors, max_numbers, viewpoints, max_archived_version, domains
+    selection,
+    descriptors,
+    max_numbers,
+    viewpoints,
+    max_archived_version,
+    domains,
 ):
     wanted = {
         PurePosixPath(row["source_path"]) for row in descriptors if row["read"]

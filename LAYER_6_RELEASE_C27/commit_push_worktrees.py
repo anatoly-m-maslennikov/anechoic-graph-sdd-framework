@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Commit changes in each Git worktree and push its branch."""
 
 import argparse

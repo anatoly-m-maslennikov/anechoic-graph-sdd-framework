@@ -14,13 +14,14 @@ Context:
 Relations:
   IS_CONTAINED_BY: C228
   IS_REPLACEMENT_FOR:
+  - AN-S-5709@9
   - AN-S-5709@8
   - AN-S-5709@7
   - AN-S-5709@6
   - AN-S-5709@5
 State:
   Status: active
-  Version: 9
+  Version: 10
 ---
 
 ## Summary
@@ -41,8 +42,8 @@ The formal Component Identity shall declare its Model-defined Parameters.
 - Declare `order` with the Boolean field `ordered`. If `ordered` is true,
   include an integer `number` for the position among siblings. If
   `ordered` is false, omit `number`.
-- Declare Execution as `In-Process` or `Process`. Declare Runtime Role
-  when the Component has a Model-defined role.
+- Declare Execution as `In-Process`, `Process`, or `Multi-Process`. Declare
+  Runtime Role when the Component has a Model-defined role.
 - Declare the implementation languages of each implemented Component.
   For Programmatic Beta these include Lean, Python, TypeScript, and Rust.
   A Component with no implementation may omit Language.

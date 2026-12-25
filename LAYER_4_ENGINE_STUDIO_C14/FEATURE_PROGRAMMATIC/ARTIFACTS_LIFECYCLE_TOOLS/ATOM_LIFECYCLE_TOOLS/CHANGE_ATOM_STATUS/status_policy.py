@@ -69,7 +69,6 @@ def _role(header):
 
 
 def _model_status(role, token):
-    # The Current carrier and its catalog still spell In Work as active.
     if role in {"Task", "Issue", "Asset"} and token == "active":
         return "in_work"
     if role == "Asset" and token == "complete":

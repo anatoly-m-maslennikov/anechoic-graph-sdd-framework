@@ -76,22 +76,33 @@ class ComponentManifestTests(unittest.TestCase):
                 fields, _ = parse_component_manifest(body, tier=1)
                 self.assertEqual(fields["order"], order)
 
-        for order in ({}, {"ordered": True}, {"ordered": False, "number": 3},
-                      {"ordered": 1, "number": 3}, {"ordered": True, "number": True}):
+        for order in (
+            {},
+            {"ordered": True},
+            {"ordered": False, "number": 3},
+            {"ordered": 1, "number": 3},
+            {"ordered": True, "number": True},
+        ):
             with self.subTest(order=order):
                 body = CANONICAL.replace("layer=4", f"order={order!r}")
-                with self.assertRaisesRegex(ValueError, "Invalid Component Identity order"):
+                with self.assertRaisesRegex(
+                    ValueError, "Invalid Component Identity order"
+                ):
                     parse_component_manifest(body, tier=1)
 
     def test_identity_accepts_a_direct_parent_component_id(self):
-        body = CANONICAL.replace("component_id='C14',", "component_id='C14', parent='C1',")
+        body = CANONICAL.replace(
+            "component_id='C14',", "component_id='C14', parent='C1',"
+        )
         fields, _ = parse_component_manifest(body, tier=1)
         self.assertEqual(fields["parent"], "C1")
 
         for parent in ("AN-S-14", "Example", "C14"):
             invalid = body.replace("parent='C1'", f"parent='{parent}'")
             with self.subTest(parent=parent):
-                with self.assertRaisesRegex(ValueError, "Invalid Component Identity parent ID"):
+                with self.assertRaisesRegex(
+                    ValueError, "Invalid Component Identity parent ID"
+                ):
                     parse_component_manifest(invalid, tier=1)
 
     def test_legacy_manifest_remains_readable_at_tier_four(self):

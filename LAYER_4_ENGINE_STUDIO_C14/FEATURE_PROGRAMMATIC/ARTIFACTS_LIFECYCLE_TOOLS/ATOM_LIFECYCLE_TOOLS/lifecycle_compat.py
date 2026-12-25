@@ -91,7 +91,9 @@ def _new_atom(raw, *, asset=False):
         raise ValueError("Create Asset requires a Ticket Asset Template")
     family = "TKT" if template in _TICKETS else "SPEC"
     context = {
-        key: raw[key] for key in ("template", "viewpoint", "label") if key in raw
+        key: raw[key]
+        for key in ("template", "viewpoint", "label")
+        if key in raw
     }
     if family == "TKT":
         context["template"] = template

@@ -1,38 +1,50 @@
 """Run source gates used by the Test Suite and Local Release."""
 
 import json
-from functools import partial
 import os
-from pathlib import Path
 import subprocess
 import sys
+from functools import partial
+from pathlib import Path
+
 import tomllib
 
 from . import boundary_lint, static_check_settings
 from .encapsulation_contracts import encapsulation_contracts__shared
 from .failure_paths import failure_paths__shared, hidden_failures__shared
 from .language_checks import (
+    beta_resource_caps,
     python_boundaries,
     python_bytecode,
     python_launch_policy,
-    language_checks__shared as source_languages,
 )
+from .language_checks import language_checks__shared as source_languages
 from .module_encapsulation import module_encapsulation__shared
 from .resource_obligations import resource_obligations__shared
-from .source_inventory import source_inventory__shared as source_comments
 from .source_inventory import prose_lint, source_dead_ends, source_sizes
+from .source_inventory import source_inventory__shared as source_comments
 from .source_inventory.source_timeouts import check as check_source_timeouts
 from .source_inventory.source_write_encapsulation import (
     check as check_write_encapsulation,
 )
 from .suite_config import load_suite_config
 
-
 CODE_ROOTS = (
     "LAYER_4_ENGINE_STUDIO_C14",
     "LAYER_6_RELEASE_C27",
     "LAYER_7_USER_SETUP_C65",
     "LAYER_5_QUALITY_ASSURANCE_C223",
+    "ENGINE_STUDIO_BETA_C200",
+)
+# Source directory COPY inputs of the MCP Dockerfile's `beta` stage.
+# Build-stage inputs, generated artifacts, and Current-only code are not roots.
+BETA_CODE_ROOTS = (
+    "ENGINE_STUDIO_BETA_C200",
+    "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/"
+    "ARTIFACTS_LIFECYCLE_TOOLS/ATOM_LIFECYCLE_TOOLS",
+    "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/DATABASE_ADAPTER",
+    "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30",
+    "LAYER_4_ENGINE_STUDIO_C14/runtime_settings_CS7",
 )
 FRAMEWORK = Path(__file__).resolve().parents[2]
 ENGINE_CONFIG = (
@@ -54,9 +66,9 @@ ESLINT_CONFIGS = (
 )
 
 
-def npm_static_commands(root):
+def npm_static_commands(root, *, code_roots=CODE_ROOTS):
     "Find package-owned type checks and configured TypeScript lint commands."
-    for name in CODE_ROOTS:
+    for name in code_roots:
         for folder, dirs, files in os.walk(root / name, followlinks=False):
             dirs[:] = sorted(
                 d
@@ -68,9 +80,13 @@ def npm_static_commands(root):
             if "package.json" not in files:
                 continue
             package = Path(folder)
-            data = json.loads(
-                (package / "package.json").read_text(encoding="utf-8")
-            )
+            manifest = package / "package.json"
+            try:
+                data = json.loads(manifest.read_text(encoding="utf-8"))
+            except (OSError, ValueError) as error:
+                raise ValueError(
+                    f"Invalid Static package manifest {manifest}: {error}"
+                ) from error
             scripts = data.get("scripts", {})
             if scripts.get("check:types"):
                 yield package, "check:types"
@@ -127,7 +143,12 @@ def _boundary_results(stdout, stderr):
     entries = []
     for line in stdout.splitlines(keepends=True):
         if line.startswith(marker):
-            entries.extend(json.loads(line[len(marker) :]))
+            try:
+                entries.extend(json.loads(line[len(marker) :]))
+            except (TypeError, ValueError) as error:
+                raise ValueError(
+                    "Invalid Static manifest-boundary report"
+                ) from error
         else:
             output.append(line)
     stdout = "".join(output)
@@ -144,7 +165,7 @@ def _command(modes, name, *args):
     )
 
 
-def _python_quality(root, modes):
+def _python_quality(root, modes, code_roots=CODE_ROOTS):
     ruff = (sys.executable, "-B", "-m", "ruff")
     yield _command(
         modes,
@@ -158,7 +179,7 @@ def _python_quality(root, modes):
             "--extend-select",
             "F401,B006",
             "--no-fix",
-            *CODE_ROOTS,
+            *code_roots,
         ),
         root,
         60,
@@ -176,10 +197,12 @@ def _python_quality(root, modes):
         )
         yield 1
         return
-    yield from _configured_python_quality(root, config, ruff, modes)
+    yield from _configured_python_quality(
+        root, config, ruff, modes, code_roots
+    )
 
 
-def _configured_python_quality(root, config, ruff, modes):
+def _configured_python_quality(root, config, ruff, modes, code_roots):
     if "ruff" in config:
         yield _command(
             modes,
@@ -191,7 +214,7 @@ def _configured_python_quality(root, config, ruff, modes):
                 "--check",
                 "--config",
                 ENGINE_CONFIG,
-                *CODE_ROOTS,
+                *code_roots,
             ),
             root,
             60,
@@ -214,11 +237,12 @@ def _configured_python_quality(root, config, ruff, modes):
         )
 
 
-def _typed_web(root, modes):
+def _typed_web(root, modes, code_roots=CODE_ROOTS):
     if modes.get("web_types") == modes.get("web_lint") == "off":
         return
     try:
-        for package, command in npm_static_commands(root):
+        commands = npm_static_commands(root, code_roots=code_roots)
+        for package, command in commands:
             name = "web_types" if command == "check:types" else "web_lint"
             yield _command(
                 modes,
@@ -322,9 +346,9 @@ def _boundary_checks(root, modes=None):
     )
 
 
-def _prose_checks(root):
+def _prose_checks(root, *, roots=None):
     try:
-        findings = source_comments.check_sources(root)
+        findings = source_comments.check_sources(root, roots=roots)
     except (
         OSError,
         ValueError,
@@ -374,19 +398,21 @@ def _contract_check(root, checker):
     return checker(root, static_check_settings._PATH, resolve)
 
 
-def _source_checks(root, modes):
+def _source_checks(root, modes, *, code_roots=None):
+    scope = {"roots": code_roots} if code_roots is not None else {}
     checks = {
-        "timeouts": check_source_timeouts,
+        "timeouts": partial(check_source_timeouts, **scope),
         "python_roots": python_boundaries.check,
         "launches": python_launch_policy.check,
         "bytecode": python_bytecode.check,
         "source_languages": partial(
-            source_languages.check, force="source_languages" in modes
+            source_languages.check, force="source_languages" in modes, **scope
         ),
     }
     optional = {
+        "beta_resource_caps": beta_resource_caps.check,
         "prose_writing": prose_lint.check,
-        "prose_comments": _prose_checks,
+        "prose_comments": partial(_prose_checks, **scope),
         "python_dead_ends": source_dead_ends.check,
         "python_write_encapsulation": check_write_encapsulation,
         "python_module_encapsulation": _module_encapsulation,
@@ -410,10 +436,13 @@ def _source_checks(root, modes):
         yield static_check_settings.run(
             name, modes.get(name, "error"), scan, root
         )
-    yield source_sizes.check(root, modes, record=static_check_settings.record)
+    yield source_sizes.check(
+        root, modes, record=static_check_settings.record, **scope
+    )
 
 
-def check(root):
+def check(root, *, beta_only: bool = False):
+    """Run Static, optionally narrowing checks that accept an explicit source scope."""
     try:
         selected = static_check_settings.load(root)
     except (OSError, ValueError) as error:
@@ -426,11 +455,20 @@ def check(root):
             ("bytecode", "ruff_format", "source_languages"),
             "warning",
         )
+    code_roots = BETA_CODE_ROOTS if beta_only else CODE_ROOTS
+    if beta_only:
+        print(
+            "Static scope: Beta plus shared source for Ruff, typed-web, languages, comments, sizes, and timeouts; "
+            "mypy, suite, boundaries, and remaining checks keep their existing scope.",
+            flush=True,
+        )
     statuses = [
         *_suite_checks(root, modes),
-        *_python_quality(root, modes),
-        *_typed_web(root, modes),
+        *_python_quality(root, modes, code_roots),
+        *_typed_web(root, modes, code_roots),
         *_boundary_checks(root, selected),
-        *_source_checks(root, modes),
+        *_source_checks(
+            root, modes, **({"code_roots": code_roots} if beta_only else {})
+        ),
     ]
     return int(any(statuses))

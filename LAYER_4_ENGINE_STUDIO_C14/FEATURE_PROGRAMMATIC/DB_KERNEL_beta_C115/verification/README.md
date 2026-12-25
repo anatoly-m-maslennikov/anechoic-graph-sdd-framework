@@ -36,8 +36,11 @@ name = "c202_write_statement_count"
 version = "0.1.0"
 edition = "2024"
 TOML
-PYTHONPATH="$AUTOFORM_HOME/src" python3 -m autoform --workspace "$probe/work" \
-  source "$probe" C202WriteStatementCount --lang rust \
+ENGINE_PROJECT="$(cd ../../.. && pwd -P)/LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/engine"
+PYTHONPATH="$AUTOFORM_HOME/src" \
+  uv run --project "$ENGINE_PROJECT" --locked --no-compile-bytecode \
+  --no-default-groups --group runtime \
+  python -B -m autoform --workspace "$probe/work" source "$probe" C202WriteStatementCount --lang rust \
   --rust-lean-project "$AUTOFORM_RUST_LEAN_PROJECT"
 ```
 

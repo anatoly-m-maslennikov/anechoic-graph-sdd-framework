@@ -3,12 +3,14 @@ functional_mode = "full"
 [suites]
 preflight = true
 static = true
-dev-canary = true
+# The registered canary commands still launch Current Studio. Keep them off
+# until the Beta functional, end-to-end and canary entrypoints are registered.
+dev-canary = false
 functional = false
 unit = false
 console = false
 image-tests = false
-canary = true
+canary = false
 
 [static_checks.tests]
 status = "error"
@@ -62,6 +64,7 @@ status = "error"
 timeouts = "default"
 launches = "default"
 bytecode = "default"
+beta_resource_caps = "error"
 
 [[failure_paths]]
 name = "Atom revision source recheck"

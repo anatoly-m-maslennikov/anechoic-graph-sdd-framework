@@ -4,21 +4,22 @@ from __future__ import annotations
 
 import argparse
 import ast
-from io import BytesIO, StringIO
 import json
-from pathlib import Path
 import re
 import stat
 import subprocess
 import sys
-from tempfile import NamedTemporaryFile
 import tokenize
+from io import BytesIO, StringIO
+from pathlib import Path
+from tempfile import NamedTemporaryFile
 
 from . import encapsulation_bindings as encapsulation_bindings
 from . import encapsulation_ownership as encapsulation_ownership
 
 CODE_ROOTS = (
     "LAYER_4_ENGINE_STUDIO_C14",
+    "ENGINE_STUDIO_BETA_C200",
     "LAYER_6_RELEASE_C27",
     "LAYER_7_USER_SETUP_C65",
     "LAYER_5_QUALITY_ASSURANCE_C223",
@@ -97,10 +98,8 @@ def docker_comments(path: Path, source: str) -> list[tuple[int, int]]:
                 ranges.append((start, offset + len(line.rstrip("\r\n"))))
             elif "<<" in stripped and not stripped.startswith("#"):
                 raise ValueError(
-                    (
-                        f"{path}"
-                        ": Dockerfile heredoc requires a syntax-aware parser"
-                    )
+                    f"{path}"
+                    ": Dockerfile heredoc requires a syntax-aware parser"
                 )
         elif line.startswith("#"):
             ranges.append((offset, offset + len(line.rstrip("\r\n"))))
@@ -160,8 +159,8 @@ def source_paths(
     )
 
 
-def python_paths(root):
-    for relative in source_paths(root, {".py"}):
+def python_paths(root, *, roots=CODE_ROOTS):
+    for relative in source_paths(root, {".py"}, roots):
         path = root / relative
         if path.resolve() != path:
             raise ValueError(
@@ -190,9 +189,13 @@ def web_edits(
     )
     if result.returncode:
         raise ValueError(result.stderr.strip())
+    try:
+        payload = json.loads(result.stdout)
+    except json.JSONDecodeError as error:
+        raise ValueError("Static web comment scanner returned invalid JSON") from error
     return [
         [(start, end, replacement) for start, end, replacement in edits]
-        for edits in json.loads(result.stdout)
+        for edits in payload
     ]
 
 
@@ -212,10 +215,10 @@ def replace_source(path: Path, before: bytes, after: bytes) -> None:
             staged.unlink(missing_ok=True)
 
 
-def collect_edits(root: Path):
+def collect_edits(root: Path, *, roots=CODE_ROOTS):
     pending = []
     web = []
-    for relative in source_paths(root):
+    for relative in source_paths(root, roots=roots):
         path = root / relative
         if path.resolve() != path:
             raise ValueError(
@@ -257,10 +260,15 @@ def collect_edits(root: Path):
     return sorted(pending)
 
 
-def check_sources(root: Path, *, fix: bool = False) -> list[str]:
+def check_sources(root: Path, *, fix: bool = False, roots=None) -> list[str]:
     findings = []
     updates = []
-    for relative, raw, encoding, source, edits in collect_edits(root):
+    pending = (
+        collect_edits(root, roots=roots)
+        if roots is not None
+        else collect_edits(root)
+    )
+    for relative, raw, encoding, source, edits in pending:
         for start, _, replacement in edits:
             line = len(StringIO(source[:start], newline="").readlines())
             if start == 0 or source[start - 1] in "\r\n":
@@ -307,12 +315,10 @@ def main() -> int:
     if findings:
         print(*findings, sep="\n")
     print(
-        (
-            "Source comments "
-            f"{('removed' if args.fix else 'found')}"
-            ": "
-            f"{len(findings)}"
-        )
+        "Source comments "
+        f"{('removed' if args.fix else 'found')}"
+        ": "
+        f"{len(findings)}"
     )
     return int(bool(findings) and not args.fix)
 

@@ -184,9 +184,14 @@ def summarize(files: list[FileDebt]) -> DebtReport:
     )
 
 
-def _inventory(root: Path) -> tuple[list[Path], str | None]:
+def _inventory(root: Path, *, roots=None) -> tuple[list[Path], str | None]:
     try:
-        return list(sources.python_paths(root)), None
+        paths = (
+            sources.python_paths(root, roots=roots)
+            if roots is not None
+            else sources.python_paths(root)
+        )
+        return list(paths), None
     except (OSError, ValueError, subprocess.SubprocessError) as error:
         return [], f"Static technical debt inventory failed: {error}"
 
@@ -229,9 +234,13 @@ def _summary_lines(report: DebtReport, status: str, skipped: int) -> list[str]:
     ]
 
 
-def check(root: Path, *, record=None) -> None:
+def check(root: Path, *, record=None, roots=None) -> None:
     root = root.resolve()
-    paths, inventory_error = _inventory(root)
+    paths, inventory_error = (
+        _inventory(root, roots=roots)
+        if roots is not None
+        else _inventory(root)
+    )
     files, errors = _scan(root, paths)
     status = "complete"
     if not files:

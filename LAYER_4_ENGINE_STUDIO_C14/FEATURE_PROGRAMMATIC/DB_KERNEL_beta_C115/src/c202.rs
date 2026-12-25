@@ -5,7 +5,6 @@ mod create_database;
 mod open_database;
 mod execute_query;
 mod health;
-use crate::database::C202_REPLY_LIMIT;
 use serde_json::{Value, json};
 use std::{
     env, fs,
@@ -15,11 +14,9 @@ use std::{
         net::{UnixListener, UnixStream},
     },
     path::Path,
-    time::Duration,
 };
 
 const CONTROL_LIMIT: usize = 4096;
-const EXECUTE_LIMIT: usize = 256 * 1024;
 
 pub(super) fn run(args: &[String]) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     let (socket, grants) = match args {
@@ -68,27 +65,10 @@ pub(super) fn run(args: &[String]) -> Result<(), Box<dyn std::error::Error + Sen
 }
 
 fn serve(mut stream: UnixStream, token: &str, server_instance: &str, lifecycle: Option<&mut lifecycle::State>) -> io::Result<()> {
-    let timeout = Some(Duration::from_secs(2));
-    stream.set_read_timeout(timeout)?;
-    stream.set_write_timeout(timeout)?;
-    let (mut status, mut reason, mut body) = read_request(&mut stream, token, server_instance, lifecycle).unwrap_or_else(|| {
+    let (status, reason, body) = read_request(&mut stream, token, server_instance, lifecycle).unwrap_or_else(|| {
         (400, "Bad Request", json!({"error":{"code":"invalid_input","message":"Invalid HTTP request"}}))
     });
-    let mut encoded = serde_json::to_vec(&body).map_err(io::Error::other)?;
-    if encoded.len() > C202_REPLY_LIMIT {
-        let outcome = body.get("outcome");
-        let transaction = outcome.and_then(|v| v.get("transaction_id")).cloned();
-        let connection = outcome.and_then(|v| v.get("connection_id")).cloned();
-        let invocation = body.get("invocation_id").cloned();
-        status = if transaction.is_some() { 503 } else { 413 };
-        reason = if transaction.is_some() { "Service Unavailable" } else { "Content Too Large" };
-        body = json!({"error":{"code":if transaction.is_some() { "commit_outcome_unknown" } else { "result_too_large" },
-            "message":"Database reply exceeds transport limit; do not retry writes"}});
-        if let Some(id) = invocation { body["invocation_id"] = id; }
-        if let Some(id) = transaction { body["error"]["transaction_id"] = id; }
-        if let Some(id) = connection { body["error"]["connection_id"] = id; }
-        encoded = serde_json::to_vec(&body).map_err(io::Error::other)?;
-    }
+    let encoded = serde_json::to_vec(&body).map_err(io::Error::other)?;
     if let Some((_, error)) = super::write_response(&mut stream, status, reason, &encoded) {
         return Err(error);
     }
@@ -154,10 +134,10 @@ fn read_request(stream: &mut UnixStream, token: &str, server_instance: &str, lif
     }
     let mut extended = Vec::new();
     if route == "execute_query" {
-        if total > EXECUTE_LIMIT { return Some((413, "Content Too Large", json!({"error":{"code":"invalid_input","message":"Execution request too large"}}))); }
         extended.extend_from_slice(&bytes[..used]);
-        extended.resize(total, 0);
-        if used < total { stream.read_exact(&mut extended[used..total]).ok()?; }
+        // Grow with received bytes, not the peer's declared Content-Length.
+        stream.take((total - used) as u64).read_to_end(&mut extended).ok()?;
+        if extended.len() != total { return None; }
     } else if used < total {
         stream.read_exact(&mut bytes[used..total]).ok()?;
     }

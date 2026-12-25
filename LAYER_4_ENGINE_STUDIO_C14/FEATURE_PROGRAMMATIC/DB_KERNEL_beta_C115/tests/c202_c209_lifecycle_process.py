@@ -54,16 +54,18 @@ class AbortRelay(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
 
 class AbortHandler(http.server.BaseHTTPRequestHandler):
     def do_POST(self):
-        upstream = UnixHttp(self.server.upstream)
+        if not isinstance(relay := self.server, AbortRelay):
+            raise TypeError("AbortHandler requires an AbortRelay")
+        upstream = UnixHttp(relay.upstream)
         try:
             payload = self.rfile.read(int(self.headers["Content-Length"]))
             request = json.loads(payload)
-            target = request.get("invocation_id") == self.server.invocation_id
+            target = request.get("invocation_id") == relay.invocation_id
             if target:
                 assert self.path == "/execute_query"
-                assert request["connection_id"] == self.server.connection_id
-                assert request["execution"]["transaction_id"] == self.server.transaction_id
-                self.server.forward_attempts += 1
+                assert request["connection_id"] == relay.connection_id
+                assert request["execution"]["transaction_id"] == relay.transaction_id
+                relay.forward_attempts += 1
             upstream.request("POST", self.path, body=payload, headers=dict(self.headers))
             response = upstream.getresponse()
             status = response.status
@@ -71,14 +73,14 @@ class AbortHandler(http.server.BaseHTTPRequestHandler):
             if target:
                 reply = json.loads(body)
                 assert 400 <= status < 500
-                assert reply["invocation_id"] == self.server.invocation_id
+                assert reply["invocation_id"] == relay.invocation_id
                 assert reply["error"]["code"] == "transaction_aborted"
-                assert reply["error"]["connection_id"] == self.server.connection_id
-                assert reply["error"]["transaction_id"] == self.server.transaction_id
-                self.server.confirmed_reply = reply
+                assert reply["error"]["connection_id"] == relay.connection_id
+                assert reply["error"]["transaction_id"] == relay.transaction_id
+                relay.confirmed_reply = reply
                 # The Rust server actually rolled back. Mutate only the caller's
                 # view, after settlement, according to the Lean-generated case.
-                case = self.server.case
+                case = relay.case
                 if case["response"] == "drop":
                     self.close_connection = True
                     return
@@ -102,7 +104,7 @@ class AbortHandler(http.server.BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(body)
         except Exception as exc:
-            self.server.failures.append(exc)
+            relay.failures.append(exc)
             self.send_error(502)
         finally:
             upstream.close()
@@ -152,8 +154,7 @@ def validate_project_copy(project_copy):
 
 
 def generate_settlement_cases(lean, project_copy):
-    formal = (project_copy / "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14"
-              / "PROGRAMMATIC_BETA_C200/_SPEC/FORMAL_LEAN")
+    formal = project_copy / "_anechoic_anechoic/ENGINE_STUDIO_BETA_C200/_SPEC/FORMAL_LEAN"
     endpoints = formal / "programmatic-beta-endpoints"
     with tempfile.TemporaryDirectory(prefix="c202-lean-cases-") as tmp:
         scratch = Path(tmp)
@@ -241,7 +242,7 @@ def check(binary, *, with_sql=False, project_copy=None, settlement_cases=(), gra
                                     "project", "test-storage", "project-db", operation, ref,
                                     original_component=component)
 
-        def grant(scope, mode=None, *, path=target):
+        def grant(scope, mode=None, *, path: Path | None = target):
             row = {**vars(scope), "caller": "C209", "bearer": caller_token}
             if path is not None:
                 row["path"] = str(path)
@@ -382,7 +383,7 @@ def check(binary, *, with_sql=False, project_copy=None, settlement_cases=(), gra
                     assert recovered.connection_id != ro.connection_id
                     result = read.read_sql(recovered, "read-recovered", "SELECT id FROM demo ORDER BY id",
                                            context=ro_sql)
-                    assert result["data"]["rows"] == [[7], [8], [17]]
+                    assert result["data"]["rows"] == [[7], [8], [10], [17]]
                 finally:
                     if restarted.poll() is None:
                         restarted.terminate()
@@ -408,6 +409,25 @@ def check_sql(read, write, ro, rw, ro_scope, rw_scope, batch, second,
                          context=ro_scope)["data"] == {"column_names": ["id"], "rows": [[7]]}
     assert read.read_sql(ro, "zero-rows", "SELECT id FROM demo WHERE FALSE",
                          context=ro_scope)["data"] == {"column_names": ["id"], "rows": []}
+    assert read.read_sql(ro, "cte-select", "/* query */ WITH q AS (SELECT id FROM demo) SELECT * FROM q",
+                         context=ro_scope)["data"]["rows"] == [[7]]
+    for index, sql in enumerate((
+        "INSERT INTO demo VALUES (99)", "UPDATE demo SET id = 99", "DELETE FROM demo",
+        "ALTER TABLE demo ADD COLUMN extra INTEGER", "CREATE TABLE refused (id INTEGER)",
+        "DROP TABLE demo", "WITH q AS (SELECT 99 AS id) INSERT INTO demo SELECT id FROM q",
+        "SELECT 1; SELECT 2",
+    )):
+        invocation = f"read-refusal-{index}"
+        try:
+            read.read_sql(ro, invocation, sql, context=ro_scope)
+        except DatabaseCallError as exc:
+            assert exc.code == "invalid_input" and exc.invocation_id == invocation
+            assert exc.reply["error"]["message"] == "RO requires one valid SELECT statement"
+        else:
+            raise AssertionError(f"RO accepted non-SELECT case {index}")
+    assert read.read_sql(ro, "after-refusals", "SELECT * FROM demo", context=ro_scope)["data"] == {
+        "column_names": ["id"], "rows": [[7]],
+    }
 
     results = write.internal_batch(rw, "batch", "tx-batch", [
         ("INSERT INTO demo VALUES (8)", []), ("SELECT id FROM demo ORDER BY id", []),
@@ -468,11 +488,13 @@ def check_sql(read, write, ro, rw, ro_scope, rw_scope, batch, second,
                          "SELECT id FROM demo ORDER BY id")["rows"] == [[7], [8]], name
     if settlement_cases:
         print(f"PASS {len(settlement_cases)} Lean-generated C209 settlement cases")
-    expect_failure("transaction_aborted", lambda: write.internal_batch(
-        rw, "oversized-result", "tx-oversized-result",
-        [("INSERT INTO demo VALUES (9)", []), ("SELECT repeat('x', 9000000)", [])],
-        batch_context=batch))
-    assert statement("check-budget-rollback", "SELECT count(*) FROM demo WHERE id = 9")["rows"] == [[0]]
+    large = write.internal_batch(
+        rw, "large-result", "tx-large-result",
+        [("INSERT INTO demo VALUES (10)", []), ("SELECT repeat('x', 9000000)", [])],
+        batch_context=batch)
+    assert large["outcome"]["settlement"] == "committed"
+    assert large["results"][0] is None and large["results"][1]["rows"] == [["x" * 9_000_000]]
+    assert statement("check-large-result-commit", "SELECT id FROM demo WHERE id = 10")["rows"] == [[10]]
     expect_failure("database_grant_denied", lambda: write.internal_batch(
         rw, "wrong-batch-grant", "tx-wrong-batch",
         [("SELECT 1", []), ("SELECT 2", [])],

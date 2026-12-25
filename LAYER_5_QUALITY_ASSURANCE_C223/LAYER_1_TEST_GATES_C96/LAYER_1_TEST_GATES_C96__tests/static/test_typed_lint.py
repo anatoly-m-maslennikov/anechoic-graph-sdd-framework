@@ -28,6 +28,8 @@ class TypedLintTests(unittest.TestCase):
             .replace('prose_writing = "warning"', 'prose_writing = "off"')
             .replace('state_boundaries = "error"', 'state_boundaries = "off"')
             .replace('python_dead_ends = "warning"', 'python_dead_ends = "off"')
+            .replace('beta_resource_caps = "error"', 'beta_resource_caps = "off"')
+            .replace('technical_debt = "report"', 'technical_debt = "off"')
         )
         plan = root / settings._PATH
         plan.parent.mkdir(parents=True)
@@ -72,6 +74,7 @@ class TypedLintTests(unittest.TestCase):
             source.replace('parameters = "default"', 'parameters = "off"')
         )
         modes = settings.load(root)
+        assert modes is not None
         self.assertEqual("warning", modes["module_statements"])
         self.assertEqual("warning", modes["nesting"])
         self.assertEqual("off", modes["parameters"])
@@ -90,6 +93,7 @@ class TypedLintTests(unittest.TestCase):
     def test_call_boundaries_can_run_without_import_or_state_checks(self):
         settings = static_checks.static_check_settings
         modes = settings.load(static_checks.FRAMEWORK)
+        assert modes is not None
         modes.update(
             code_access="off",
             state_boundaries="off",
@@ -140,6 +144,7 @@ class TypedLintTests(unittest.TestCase):
         modes = static_checks.static_check_settings.load(
             static_checks.FRAMEWORK
         )
+        assert modes is not None
         modes.update(
             code_access="off",
             state_boundaries="off",

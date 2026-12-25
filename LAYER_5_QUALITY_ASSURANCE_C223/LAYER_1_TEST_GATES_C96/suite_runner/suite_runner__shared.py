@@ -5,8 +5,8 @@ import sys
 
 from ..functional_suite import valid_test_request
 from .console_suite import run_console
-from .suite_coverage import check as check_suite_coverage
 from .studio_canary import run_studio_canary
+from .suite_coverage import check as check_suite_coverage
 
 __all__ = ["check_suite_coverage", "run_phase"]
 
@@ -102,6 +102,11 @@ def _run_standard_phase(
         required=arguments.required,
         report=report,
         **(
+            {"beta_source_scope": True}
+            if getattr(arguments, "beta_source_scope", False)
+            else {}
+        ),
+        **(
             {"functional_suite": functional_suite}
             if functional_suite != "full"
             else {}
@@ -145,6 +150,27 @@ def _run_dev_canary(root, arguments, report):
 
 def run_phase(root, arguments, report, run_full_suite):
     phase = arguments.phase
+    if getattr(arguments, "beta_source_scope", False) and (
+        phase != "static" or arguments.test_modules is not None
+    ):
+        message = (
+            "--beta-source-scope requires --phase static without --test-module"
+        )
+        report.update(step="selection", error=message)
+        print(message, file=sys.stderr)
+        return 1
+    if phase in {
+        "console",
+        "dev-canary",
+        "canary",
+        "image",
+        "image-tests",
+        "e2e",
+    }:
+        message = "Current Studio test phases are disabled; use the explicit Programmatic Beta checks"
+        report.update(step="selection", error=message)
+        print(message, file=sys.stderr)
+        return 1
     choices = _suite_choices(arguments, phase)
     if choices is None:
         return 1

@@ -158,7 +158,7 @@ The Metamodel builds in three ordered Components.
 
 Node and Axis have open root Property lists. Relation has exactly Name, Source, and Target. Property has exactly Name, Owner, Value Format, and Value Cardinality.
 
-The [Lean Ontology Engine](../../../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/PROJECT_MODEL_C213/lean_engine/) belongs to Programmatic Beta's Project Model Processor (C213). It extracts each Active Formal Declaration into a separate `<template>_<summary>.lean` file under its L1, L2, or L3 Component path and compiles the files in dependency order.
+The [Lean Ontology Engine](../../../../../ENGINE_STUDIO_BETA_C200/PROCESSORS_C204/PROJECT_MODEL_C213/lean_engine/) belongs to Programmatic Beta's Project Model Processor (C213). It extracts each Active Formal Declaration into a separate `<template>_<summary>.lean` file under its L1, L2, or L3 Component path and compiles the files in dependency order.
 
 Lean imports use the generated Component path and filename without the extension. The compiler derives these names from the Template and Summary. It refuses path collisions, cycles, illegal layer edges, and unresolved imports. Lean checks the exact imports against each elaborated declaration and its direct Model parent. Atom IDs remain carrier metadata.
 
@@ -187,7 +187,7 @@ Real Validation states conditions on typed values and instances. The suite check
 From the repository root, set the Studio engine and Blueprint directories.
 
 ```sh
-engine=LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/PROJECT_MODEL_C213/lean_engine
+engine=ENGINE_STUDIO_BETA_C200/PROCESSORS_C204/PROJECT_MODEL_C213/lean_engine
 blueprint=_anechoic_anechoic/LAYER_1_ONTOLOGY_BLUEPRINT_C82/LAYER_1_ONTOLOGY_BLUEPRINT_BETA_C222/_SPEC/FORMAL_LEAN
 python3 "$engine/verify.py" /absolute/path/to/lean --blueprint "$blueprint"
 ```

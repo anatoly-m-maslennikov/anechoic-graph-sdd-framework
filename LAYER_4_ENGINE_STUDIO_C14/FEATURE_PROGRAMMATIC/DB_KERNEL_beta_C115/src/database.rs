@@ -2,7 +2,7 @@ mod retained_stream;
 mod c202_execution;
 
 pub(crate) use c202_execution::{
-    C202BatchError, C202Settlement, C202StatementResult, C202_REPLY_LIMIT,
+    C202BatchError, C202Settlement, C202StatementResult,
 };
 
 use libduckdb_sys as d;

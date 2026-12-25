@@ -88,7 +88,9 @@ def _literal_instance_field(value, field, field_value):
         if literal is not None and (
             not isinstance(literal, list)
             or any(
-                not isinstance(viewpoint, str) or not viewpoint or viewpoint != viewpoint.strip()
+                not isinstance(viewpoint, str)
+                or not viewpoint
+                or viewpoint != viewpoint.strip()
                 for viewpoint in literal
             )
         ):

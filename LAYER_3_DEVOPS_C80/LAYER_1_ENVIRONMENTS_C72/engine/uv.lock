@@ -8,6 +8,9 @@ version = "0.0.0"
 source = { virtual = "." }
 
 [package.dev-dependencies]
+beta-runtime = [
+    { name = "httpx" },
+]
 dev = [
     { name = "duckdb" },
     { name = "dulwich" },
@@ -46,6 +49,9 @@ runtime = [
 [package.metadata]
 
 [package.metadata.requires-dev]
+beta-runtime = [
+    { name = "httpx", specifier = "==0.28.1" },
+]
 dev = [
     { name = "duckdb", specifier = "==2.0.0" },
     { name = "dulwich", specifier = "==1.2.21" },

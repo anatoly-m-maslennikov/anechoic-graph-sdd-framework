@@ -13,8 +13,7 @@ import tempfile
 
 CRATE = Path(__file__).resolve().parents[1]
 STUDIO = CRATE.parents[1]
-FORMAL = (STUDIO.parent / "_anechoic_anechoic" / STUDIO.name / "PROGRAMMATIC_BETA_C200"
-          / "_SPEC/FORMAL_LEAN")
+FORMAL = STUDIO.parent / "_anechoic_anechoic/ENGINE_STUDIO_BETA_C200/_SPEC/FORMAL_LEAN"
 AUTOFORM_PIN = "2aea8bee73d176b659c1f77e70e8de6799abec76"
 MODULE = "CoreGeneratedArity"
 
@@ -87,7 +86,7 @@ def verify(lean, package, work):
     (library / "Cargo.toml").write_text('[package]\nname = "c202_write_statement_count"\n'
                                        'version = "0.1.0"\nedition = "2024"\n', encoding="utf-8")
     workspace = work / "autoform"
-    result = run([sys.executable, "-m", "autoform", "--workspace", workspace, "source", library,
+    result = run([sys.executable, "-B", "-m", "autoform", "--workspace", workspace, "source", library,
                   MODULE, "--lang", "rust", "--rust-lean-project", project], env=env)
     print(result.stdout, end="")
     evidence = workspace / "artifacts/pipeline" / MODULE

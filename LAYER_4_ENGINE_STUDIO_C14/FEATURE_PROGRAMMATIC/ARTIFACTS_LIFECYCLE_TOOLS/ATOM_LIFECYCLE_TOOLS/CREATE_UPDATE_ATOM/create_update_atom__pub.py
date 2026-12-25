@@ -234,7 +234,9 @@ def _identify(fields, atom_id, version, *, clock=None):
         "state": {
             "status": "draft",
             "version": version,
-            "updated_at": datetime.now(UTC).isoformat() if clock is None else clock(),
+            "updated_at": datetime.now(UTC).isoformat()
+            if clock is None
+            else clock(),
         },
     }
 

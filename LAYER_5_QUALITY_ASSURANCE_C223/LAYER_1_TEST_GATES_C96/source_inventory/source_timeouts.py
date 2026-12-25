@@ -1,10 +1,10 @@
 """Find ad-hoc Python timeouts."""
 
 import ast
-from pathlib import Path
-from subprocess import SubprocessError
 import sys
 import tokenize
+from pathlib import Path
+from subprocess import SubprocessError
 
 from . import source_inventory__shared as sources
 from .timeout_syntax import _violations as _violations
@@ -24,9 +24,10 @@ def _test_file(path):
     )
 
 
-def findings(root: Path) -> list[str]:
+def findings(root: Path, *, roots=None) -> list[str]:
     reports = []
-    for relative in sources.source_paths(root, {".py"}):
+    scope = {"roots": roots} if roots is not None else {}
+    for relative in sources.source_paths(root, {".py"}, **scope):
         if _test_file(relative) or relative.name == "_timeout_settings.py":
             continue
         path = root / relative
@@ -38,16 +39,21 @@ def findings(root: Path) -> list[str]:
             continue
         with tokenize.open(path) as file:
             tree = ast.parse(file.read(), filename=str(relative))
-        reports.extend(
-            f"{relative}:{node.lineno}: {use} sets an ad-hoc timeout"
-            for node, use in _violations(tree)
-        )
+        for node, use in _violations(tree):
+            assert node is not None
+            reports.append(
+                f"{relative}:{node.lineno}: {use} sets an ad-hoc timeout"
+            )
     return sorted(set(reports))
 
 
-def check(root: Path) -> int:
+def check(root: Path, *, roots=None) -> int:
     try:
-        reports = findings(root)
+        reports = (
+            findings(root, roots=roots)
+            if roots is not None
+            else findings(root)
+        )
     except (OSError, ValueError, SyntaxError, SubprocessError) as error:
         print(f"Static timeout check failed: {error}", file=sys.stderr)
         return 2

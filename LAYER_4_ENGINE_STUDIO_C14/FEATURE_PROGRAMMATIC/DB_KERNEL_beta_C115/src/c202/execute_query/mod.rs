@@ -24,6 +24,7 @@ fn result_json(result: C202StatementResult) -> Value {
 
 fn execution_failure(error: C202BatchError, invocation: &str, write: Option<(&str, &str)>) -> Reply {
     let (status, reason, code, message) = match error.settlement {
+        C202Settlement::PredispatchInvalid if write.is_none() => (400, "Bad Request", "invalid_input", "RO requires one valid SELECT statement"),
         C202Settlement::PredispatchInvalid => (400, "Bad Request", "invalid_input", "Invalid SQL statement"),
         C202Settlement::ConfirmedRollback if write.is_some() => (409, "Conflict", "transaction_aborted", "Database operation rolled back"),
         C202Settlement::Unknown if write.is_some() => (503, "Service Unavailable", "commit_outcome_unknown", "Database outcome uncertain; do not retry"),

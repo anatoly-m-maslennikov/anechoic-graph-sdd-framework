@@ -40,7 +40,7 @@ class WorktreePushTests(unittest.TestCase):
 
     def run_script(self, *args):
         return subprocess.run(
-            [sys.executable, str(SCRIPT), "--repo", str(self.repo), *args],
+            [sys.executable, "-B", str(SCRIPT), "--repo", str(self.repo), *args],
             capture_output=True,
             text=True,
             check=False,

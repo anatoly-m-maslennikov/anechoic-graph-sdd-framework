@@ -35,10 +35,15 @@ The first C202 route is `POST /health` with body `{}`, component `C201`,
 and the runtime bearer token. It reports `ready` and the stable
 `server_instance` before any Project database is open. Without a grants file,
 only health is served.
-Run the health check against the linked binary:
+Run the health check against the linked binary. From the crate directory,
+set `ENGINE_PROJECT` to the locked Engine project, and keep it for the other
+examples below:
 
 ```sh
-python3 tests/c202_health_process.py /path/to/anechoic-db-kernel-beta
+ENGINE_PROJECT="$(cd ../../.. && pwd -P)/LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/engine"
+uv run --project "$ENGINE_PROJECT" --locked --no-compile-bytecode \
+  --no-default-groups --group runtime \
+  python -B tests/c202_health_process.py /path/to/anechoic-db-kernel-beta
 ```
 
 The experimental `c202-native-open` Cargo feature builds the existing-only
@@ -89,11 +94,15 @@ this binding evidence separately from the real-process behavior check.
 Run the disposable functional check through the real C209 Python adapter:
 
 ```sh
-python3 tests/c202_c209_lifecycle_process.py /path/to/anechoic-db-kernel-beta --sql
+uv run --project "$ENGINE_PROJECT" --locked --no-compile-bytecode \
+  --no-default-groups --group runtime \
+  python -B tests/c202_c209_lifecycle_process.py /path/to/anechoic-db-kernel-beta --sql
 # DB acceptance: run this script from an isolated Git archive copy with the
 # candidate spec and implementation overlaid and the DB binary built there.
 # Set LEAN_PATH to the compiled Stage 1 dependencies first.
-python3 tests/c202_c209_lifecycle_process.py /path/to/anechoic-db-kernel-beta \
+uv run --project "$ENGINE_PROJECT" --locked --no-compile-bytecode \
+  --no-default-groups --group runtime \
+  python -B tests/c202_c209_lifecycle_process.py /path/to/anechoic-db-kernel-beta \
   --project-copy /path/to/copy --lean /path/to/lean
 ```
 
@@ -111,7 +120,9 @@ expectations. To emit the file without the rest of Stage 1, run
 `LEAN_PATH` set to the current compiled endpoint and C9 dependencies.
 
 ```sh
-python3 tests/c202_c209_lifecycle_process.py /path/to/anechoic-db-kernel-beta \
+uv run --project "$ENGINE_PROJECT" --locked --no-compile-bytecode \
+  --no-default-groups --group runtime \
+  python -B tests/c202_c209_lifecycle_process.py /path/to/anechoic-db-kernel-beta \
   --settlement-cases /absolute/path/settlement.json
 ```
 

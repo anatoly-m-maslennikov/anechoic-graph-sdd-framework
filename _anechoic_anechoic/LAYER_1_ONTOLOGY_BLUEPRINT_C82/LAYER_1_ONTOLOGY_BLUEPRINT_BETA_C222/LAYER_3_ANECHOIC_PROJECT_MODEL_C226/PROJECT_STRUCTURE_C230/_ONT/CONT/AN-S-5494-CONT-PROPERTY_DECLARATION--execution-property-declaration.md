@@ -13,6 +13,7 @@ Context:
 Relations:
   IS_CONTAINED_BY: C230
   IS_REPLACEMENT_FOR:
+  - AN-S-5494@8
   - AN-S-5494@7
   - AN-S-5494@6
   - AN-S-5494@5
@@ -22,7 +23,7 @@ Relations:
   - AN-S-5494@3
 State:
   Status: active
-  Version: 8
+  Version: 9
 ---
 
 ## Summary
@@ -31,7 +32,7 @@ Execution Property Declaration
 
 ## Meaning
 
-In-Process Components share a process. A Process Component owns a process.
+In-Process Components share a process. A Process Component owns one process. A Multi-Process Component coordinates multiple child processes.
 
 ## Formal Declaration
 
@@ -52,7 +53,7 @@ def execution : PropertyDeclaration where
   value := {
     format := String
     cardinality := exactly 1
-    rule := some (.closed_list ["In-Process", "Process"])
+    rule := some (.closed_list ["In-Process", "Process", "Multi-Process"])
   }
 
 end Component.Parameters

@@ -3,72 +3,107 @@
 from __future__ import annotations
 
 import argparse as argparse
-from concurrent.futures import ThreadPoolExecutor, as_completed
-from contextlib import nullcontext
 import json as json
 import os
-from pathlib import Path
 import subprocess as subprocess
 import sys
 import time as time
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from contextlib import nullcontext
+from pathlib import Path
 
-from . import (
-    static_check_settings,
-    static_checks as static_checks,
-)
-
-from .source_inventory import (
-    source_inventory__shared as source_comments,  # noqa: F401
-)
-from .suite_runner import suite_preflight as suite_preflight
-from .suite_runner import (
-    suite_images as full_suite_docker,  # noqa: F401
-)
-from .language_checks.python_bytecode import (
-    python_findings as python_findings,
-    shell_findings as shell_findings,
-    unsafe as unsafe,
-    yaml_findings as yaml_findings,
-)
 from LAYER_1_TEST_GATES_C96.functional_suite import (
     MCP_TESTS as MCP_TESTS,
+)
+from LAYER_1_TEST_GATES_C96.functional_suite import (
     WORKBENCH as WORKBENCH,
+)
+from LAYER_1_TEST_GATES_C96.functional_suite import (
     _test_phase,
     select_phase_modules,
     valid_test_request,
 )
-from .suite_runner.suite_images import (
-    APP as APP,
-    IMAGE_DEADLINES as IMAGE_DEADLINES,
-    candidate_test_image,
-    current_code_test_image,
-    image_deadline_mode as image_deadline_mode,
-)
 from LAYER_1_TEST_GATES_C96.static_checks import (
     CODE_ROOTS as CODE_ROOTS,
+)
+from LAYER_1_TEST_GATES_C96.static_checks import (
     check as _run_static_checks,
 )
-from .suite_runner.suite_runner__shared import run_phase
-from .suite_runner.suite_preflight import run_preflight
 from LAYER_1_TEST_GATES_C96.suite_runner.suite_report import (
     record_module,
     suite_report,
 )
 
-from .suite_runner._suite_runner_module import (
-    discover_selected as _discover_selected,
-    finish_suite as _finish_suite,
-    run_module as _run_module,
-    schedule_modules as _schedule_modules,
+from . import (
+    static_check_settings,
 )
+from . import (
+    static_checks as static_checks,
+)
+from .language_checks.python_bytecode import (
+    python_findings as python_findings,
+)
+from .language_checks.python_bytecode import (
+    shell_findings as shell_findings,
+)
+from .language_checks.python_bytecode import (
+    unsafe as unsafe,
+)
+from .language_checks.python_bytecode import (
+    yaml_findings as yaml_findings,
+)
+from .source_inventory import (
+    source_inventory__shared as source_comments,  # noqa: F401
+)
+from .suite_runner import (
+    suite_images as full_suite_docker,  # noqa: F401
+)
+from .suite_runner import suite_preflight as suite_preflight
 from .suite_runner._suite_runner_inputs import (
     CHILD as CHILD,
-    _suite_parser as _suite_parser,
+)
+from .suite_runner._suite_runner_inputs import (
     _module_command as _module_command,
+)
+from .suite_runner._suite_runner_inputs import (
     _module_environment as _module_environment,
+)
+from .suite_runner._suite_runner_inputs import (
     _report_scope as _report_scope,
+)
+from .suite_runner._suite_runner_inputs import (
+    _suite_parser as _suite_parser,
+)
+from .suite_runner._suite_runner_inputs import (
     discover_test_modules as discover_test_modules,
 )
+from .suite_runner._suite_runner_module import (
+    discover_selected as _discover_selected,
+)
+from .suite_runner._suite_runner_module import (
+    finish_suite as _finish_suite,
+)
+from .suite_runner._suite_runner_module import (
+    run_module as _run_module,
+)
+from .suite_runner._suite_runner_module import (
+    schedule_modules as _schedule_modules,
+)
+from .suite_runner.suite_images import (
+    APP as APP,
+)
+from .suite_runner.suite_images import (
+    IMAGE_DEADLINES as IMAGE_DEADLINES,
+)
+from .suite_runner.suite_images import (
+    candidate_test_image,
+    current_code_test_image,
+)
+from .suite_runner.suite_images import (
+    image_deadline_mode as image_deadline_mode,
+)
+from .suite_runner.suite_preflight import run_preflight
+from .suite_runner.suite_runner__shared import run_phase
 
 MODULE_TIMEOUT_SECONDS = 3600
 RESULT_MARKER = "ANECHOIC_TEST_COUNTS "
@@ -127,6 +162,17 @@ def _valid_phase_request(
     return True
 
 
+def _run_static_phase(root, report, beta_source_scope):
+    report["step"] = "static_checks"
+    with static_check_settings.collect(
+        report.setdefault("static_check_results", [])
+    ):
+        if beta_source_scope:
+            report["static_source_scope"] = "beta"
+            return _run_static_checks(root, beta_only=True)
+        return _run_static_checks(root)
+
+
 def run_full_suite(
     root: Path,
     test_modules: tuple[str, ...] | None = None,
@@ -138,9 +184,16 @@ def run_full_suite(
     report: dict | None = None,
     functional_suite: str = "full",
     image_suite: str = "full",
+    beta_source_scope: bool = False,
 ) -> int:
     """Run a source phase and retain legacy Python phase names."""
     report = {} if report is None else report
+    if beta_source_scope and (phase != "static" or test_modules is not None):
+        print(
+            "Beta source scope requires the unfiltered Static phase",
+            file=sys.stderr,
+        )
+        return 1
     request = (phase, candidate_image, test_modules, required)
     if not _valid_phase_request(*request, functional_suite, image_suite):
         return 1
@@ -148,11 +201,7 @@ def run_full_suite(
         return run_preflight(root, report)
     static_tests = "error"
     if phase in ("full", "static") and test_modules is None:
-        report["step"] = "static_checks"
-        with static_check_settings.collect(
-            report.setdefault("static_check_results", [])
-        ):
-            status = _run_static_checks(root)
+        status = _run_static_phase(root, report, beta_source_scope)
         if status:
             return status
         if phase == "static":

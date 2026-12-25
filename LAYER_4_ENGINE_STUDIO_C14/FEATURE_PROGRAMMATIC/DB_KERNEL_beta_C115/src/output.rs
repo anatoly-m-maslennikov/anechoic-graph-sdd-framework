@@ -247,6 +247,12 @@ impl Layout {
 }
 
 pub fn rows(result: &mut d::duckdb_result, workbench: bool) -> Result<Vec<Vec<Value>>> {
+    materialized_rows(result, workbench, Some(8 * 1024 * 1024 - 1024))
+}
+
+pub(crate) fn materialized_rows(
+    result: &mut d::duckdb_result, workbench: bool, byte_limit: Option<usize>,
+) -> Result<Vec<Vec<Value>>> {
     let layout = result_layout(result)?;
     let mut output = Vec::new();
     let mut bytes = 0usize;
@@ -256,10 +262,12 @@ pub fn rows(result: &mut d::duckdb_result, workbench: bool) -> Result<Vec<Vec<Va
             return Err("native result chunk unavailable".into());
         }
         visit_chunk(&chunk, &layout, workbench, &mut |values| {
-            for value in &values {
-                bytes = bytes.saturating_add(serde_json::to_vec(value)?.len() + 1);
-                if bytes > 8 * 1024 * 1024 - 1024 {
-                    return Err("read result exceeds limit".into());
+            if let Some(limit) = byte_limit {
+                for value in &values {
+                    bytes = bytes.saturating_add(serde_json::to_vec(value)?.len() + 1);
+                    if bytes > limit {
+                        return Err("read result exceeds limit".into());
+                    }
                 }
             }
             output.push(values);
