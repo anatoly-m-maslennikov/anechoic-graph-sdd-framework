@@ -17,7 +17,7 @@ WORKBENCH_TESTS = WORKBENCH / (WORKBENCH.name + "__tests")
 MCP_TESTS = APP / (APP.name + "__tests")
 STUDIO_ROOTS = (
     Path("LAYER_4_ENGINE_STUDIO_C14"),
-    Path("ENGINE_STUDIO_BETA_C200"),
+    Path("ENGINE_STUDIO_C200"),
 )
 
 

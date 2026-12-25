@@ -266,7 +266,7 @@ def _manifest_rebind_owner(tmp_path, carrier):
     from hashlib import sha256
     from pathlib import Path
 
-    from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_TOOLS__shared import (
+    from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import (
         NativeProjectSelection,
     )
 

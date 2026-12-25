@@ -90,7 +90,7 @@ class NativeImageBackendTests(unittest.TestCase):
     def _write_kernel_assets(self):
         kernel = (
             self.package
-            / "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/DB_KERNEL_beta_C115"
+            / "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/DB_KERNEL_C115"
         )
         (kernel / "src").mkdir(parents=True)
         for name in (

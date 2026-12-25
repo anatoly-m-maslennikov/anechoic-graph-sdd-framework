@@ -8,7 +8,7 @@ version = "0.0.0"
 source = { virtual = "." }
 
 [package.dev-dependencies]
-beta-runtime = [
+studio-runtime = [
     { name = "httpx" },
 ]
 dev = [
@@ -49,7 +49,7 @@ runtime = [
 [package.metadata]
 
 [package.metadata.requires-dev]
-beta-runtime = [
+studio-runtime = [
     { name = "httpx", specifier = "==0.28.1" },
 ]
 dev = [

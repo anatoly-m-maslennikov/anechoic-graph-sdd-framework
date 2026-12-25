@@ -28,7 +28,7 @@ def _suite_parser(description):
         choices=(*SUITE_PHASES, "image"),
     )
     parser.add_argument(
-        "--beta-source-scope",
+        "--studio-source-scope",
         action="store_true",
         help="use Beta source roots for Static checks that accept a source scope",
     )

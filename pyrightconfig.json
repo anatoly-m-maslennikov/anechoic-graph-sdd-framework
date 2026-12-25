@@ -2,6 +2,6 @@
   "venvPath": "LAYER_4_ENGINE_STUDIO_C14",
   "venv": ".venv-dev",
   "extraPaths": [
-    "_anechoic_anechoic/ENGINE_STUDIO_BETA_C200/_SPEC/FORMAL_LEAN/policy-library"
+    "_anechoic_anechoic/ENGINE_STUDIO_C200/_SPEC/FORMAL_LEAN/policy-library"
   ]
 }

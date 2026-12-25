@@ -73,7 +73,11 @@ def _report_ancestor_imports(sites, sources):
     depths = Counter()
     for (path, _, _), statement in _statement_sites(sites).items():
         source = PurePosixPath(path).parent
-        targets = {_provider(site, sources) for site in statement} - {None}
+        targets = {
+            target
+            for site in statement
+            if (target := _provider(site, sources)) is not None
+        }
         for target in targets:
             entry = PurePosixPath(target)
             if (
@@ -160,14 +164,62 @@ def check(sources, sites):
                 yield site, name, owner
 
 
+def _dependency_scope(sources, sites, roots):
+    """Select root sources and the resolved source providers they import."""
+    prefixes = tuple(PurePosixPath(root) for root in roots)
+    selected = set()
+    paths = {PurePosixPath(path): path for path in sources}
+    for prefix in prefixes:
+        if prefix.is_absolute() or ".." in prefix.parts:
+            raise ValueError(f"Invalid import ownership source root: {prefix}")
+        matches = {
+            path for file, path in paths.items() if file.is_relative_to(prefix)
+        }
+        if not matches:
+            raise ValueError(f"No source files under import root: {prefix}")
+        selected.update(matches)
+    by_source = defaultdict(set)
+    for site in sites:
+        provider = _provider(site, sources)
+        if provider is not None:
+            by_source[site.source_path].add(provider)
+    entries = defaultdict(set)
+    for path in sources:
+        file = PurePosixPath(path)
+        if file.stem.endswith(("__shared", "__public")):
+            entries[file.parent].add(path)
+    pending = list(selected)
+    seen_folders = set()
+    while pending:
+        path = pending.pop()
+        required = set(by_source[path])
+        for folder in PurePosixPath(path).parents:
+            if folder not in seen_folders:
+                required.update(entries[folder])
+                seen_folders.add(folder)
+        for provider in required - selected:
+            selected.add(provider)
+            pending.append(provider)
+    return (
+        {path: source for path, source in sources.items() if path in selected},
+        tuple(site for site in sites if site.source_path in selected),
+    )
+
+
 def main():
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("project_root", type=Path)
+    parser.add_argument("--source-root", action="append", default=[])
+    parser.add_argument("--python-root", action="append", default=[])
     args = parser.parse_args()
     try:
         root = args.project_root.resolve(strict=True)
         sources = capture(root, None)
-        _, sites = code_access_occurrences(root, sources, None)
+        _, sites = code_access_occurrences(
+            root, sources, tuple(args.python_root) or None
+        )
+        if args.source_root:
+            sources, sites = _dependency_scope(sources, sites, args.source_root)
         entry_problems = check_realization_access(None, sources)
     except (OSError, ValueError, RuntimeError) as error:
         print(f"import ownership: {error}", file=sys.stderr)

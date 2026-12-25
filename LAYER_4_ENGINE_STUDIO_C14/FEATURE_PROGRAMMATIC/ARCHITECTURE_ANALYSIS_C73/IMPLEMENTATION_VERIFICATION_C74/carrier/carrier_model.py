@@ -4,7 +4,9 @@ import ast
 import hashlib
 from pathlib import Path
 
-from ..source_analysis.code_units__shared import python_code_units
+from FEATURE_PROGRAMMATIC.realization_contracts.source_graph.source_graph__shared import (
+    python_code_units,
+)
 
 _SOURCE = (
     "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/"
@@ -27,11 +29,11 @@ def _digest(node):
     ).hexdigest()
 
 
-def _validate_context(tree, mode):
+def _validate_context(tree: ast.Module, mode):
     expected = "from pathlib import Path\nimport re\n"
     if mode == "pos":
         expected += '_CLOSING_DELIMITER = re.compile(rb"\\r?\\n---\\r?\\n")\n'
-    other = [
+    other: list[ast.stmt] = [
         n
         for n in tree.body
         if not isinstance(n, ast.FunctionDef)
@@ -53,11 +55,14 @@ def _opening_patterns(tree, f, mode):
     if mode == "flags":
         pattern = f.body[1].value.args[0].value
     else:
-        pattern = (
-            next(n for n in tree.body if isinstance(n, ast.Assign))
-            .value.args[0]
-            .value
-        )
+        value = next(n for n in tree.body if isinstance(n, ast.Assign)).value
+        if (
+            not isinstance(value, ast.Call)
+            or not value.args
+            or not isinstance(value.args[0], ast.Constant)
+        ):
+            raise ValueError("unsupported closing regex declaration")
+        pattern = value.args[0].value
     if pattern != rb"\r?\n---\r?\n":
         raise ValueError("unsupported closing regex")
     return opening_lf, opening_crlf

@@ -74,7 +74,7 @@ _SECRETS = frozenset(
         ".DS_Store",
     }
 )
-_C115_ROOT = ENGINE + "/FEATURE_PROGRAMMATIC/DB_KERNEL_beta_C115"
+_C115_ROOT = ENGINE + "/FEATURE_PROGRAMMATIC/DB_KERNEL_C115"
 _REQUIRED = (
     _C115_ROOT + "/Cargo.toml",
     _C115_ROOT + "/Cargo.lock",

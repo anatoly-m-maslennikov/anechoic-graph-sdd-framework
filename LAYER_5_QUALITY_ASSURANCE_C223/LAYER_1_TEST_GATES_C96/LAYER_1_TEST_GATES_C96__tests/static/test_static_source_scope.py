@@ -15,8 +15,8 @@ from LAYER_1_TEST_GATES_C96.suite_runner import suite_coverage
 
 _STUDIO = "LAYER_4_ENGINE_STUDIO_C14"
 _PROGRAMMATIC = f"{_STUDIO}/FEATURE_PROGRAMMATIC"
-_BETA_ROOTS = (
-    "ENGINE_STUDIO_BETA_C200",
+_STUDIO_ROOTS = (
+    "ENGINE_STUDIO_C200",
     f"{_PROGRAMMATIC}/ARTIFACTS_LIFECYCLE_TOOLS/ATOM_LIFECYCLE_TOOLS",
     f"{_PROGRAMMATIC}/DATABASE_ADAPTER",
     f"{_PROGRAMMATIC}/FEATURE_TOOLS/ADAPTERS_C30",
@@ -27,11 +27,11 @@ _DEFAULT_ROOTS = (
     "LAYER_6_RELEASE_C27",
     "LAYER_7_USER_SETUP_C65",
     "LAYER_5_QUALITY_ASSURANCE_C223",
-    "ENGINE_STUDIO_BETA_C200",
+    "ENGINE_STUDIO_C200",
 )
-_BETA_PACKAGES = tuple(f"{name}/web" for name in _BETA_ROOTS)
+_STUDIO_PACKAGES = tuple(f"{name}/web" for name in _STUDIO_ROOTS)
 _DEFAULT_PACKAGES = (
-    *_BETA_PACKAGES,
+    *_STUDIO_PACKAGES,
     f"{_PROGRAMMATIC}/IWE_CONSOLE_C43/APP_IWE_CONSOLE/"
     "FEATURE_IWE_CONSOLE_FRONTEND",
     "LAYER_6_RELEASE_C27/other-product",
@@ -67,7 +67,7 @@ class StaticSourceScopeTests(unittest.TestCase):
         self._assert_scope({}, _DEFAULT_ROOTS, _DEFAULT_PACKAGES)
 
     def test_beta_limits_scoped_checks_to_beta_and_shared_roots(self):
-        self._assert_scope({"beta_only": True}, _BETA_ROOTS, _BETA_PACKAGES)
+        self._assert_scope({"studio_only": True}, _STUDIO_ROOTS, _STUDIO_PACKAGES)
 
     def test_beta_cli_keeps_static_failure_and_rejects_partial_selection(self):
         parser = gate_suite._suite_parser(None)
@@ -78,7 +78,7 @@ class StaticSourceScopeTests(unittest.TestCase):
         )
         for flags, allowed in cases:
             with self.subTest(flags=flags):
-                args = parser.parse_args(["--beta-source-scope", *flags])
+                args = parser.parse_args(["--studio-source-scope", *flags])
                 report = {}
                 with (
                     patch.object(
@@ -93,15 +93,15 @@ class StaticSourceScopeTests(unittest.TestCase):
                         ),
                     )
                 if allowed:
-                    static.assert_called_once_with(self.root, beta_only=True)
-                    self.assertEqual("beta", report["static_source_scope"])
+                    static.assert_called_once_with(self.root, studio_only=True)
+                    self.assertEqual("studio", report["static_source_scope"])
                 else:
                     static.assert_not_called()
                     self.assertEqual("selection", report["step"])
 
     def test_beta_source_checks_do_not_use_current_web_parsers(self):
         subprocess.run(["git", "init", "-q", str(self.root)], check=True)
-        beta = self.root / _BETA_ROOTS[0] / "example.py"
+        beta = self.root / _STUDIO_ROOTS[0] / "example.py"
         beta.write_text("def listen():\n    return 1\n", encoding="utf-8")
         web = self.root / _DEFAULT_PACKAGES[-2] / "Current.svelte"
         web.write_text("<p>Current only</p>\n", encoding="utf-8")
@@ -117,17 +117,17 @@ class StaticSourceScopeTests(unittest.TestCase):
                 languages.source_web_languages, "svelte_language_findings"
             ) as language_parser,
         ):
-            comments.check_sources(self.root, roots=_BETA_ROOTS)
+            comments.check_sources(self.root, roots=_STUDIO_ROOTS)
             self.assertEqual(
                 [beta.relative_to(self.root).as_posix()],
                 [
                     name
                     for name, _ in sizes._measurements(
-                        self.root, roots=_BETA_ROOTS
+                        self.root, roots=_STUDIO_ROOTS
                     )
                 ],
             )
-            languages.source_language_findings(self.root, roots=_BETA_ROOTS)
+            languages.source_language_findings(self.root, roots=_STUDIO_ROOTS)
         comment_parser.assert_called_once_with(self.root, [])
         size_parser.assert_not_called()
         language_parser.assert_not_called()
@@ -138,7 +138,7 @@ class StaticSourceScopeTests(unittest.TestCase):
         host_test = self.root / "Example/Example__tests/static/test_host.py"
         studio_tests = [
             self.root / name / "test_studio.py"
-            for name in (_STUDIO, _BETA_ROOTS[0])
+            for name in (_STUDIO, _STUDIO_ROOTS[0])
         ]
         uncovered = (
             self.root / "Example/Example__tests/image/test_uncovered.py"
@@ -170,12 +170,12 @@ class StaticSourceScopeTests(unittest.TestCase):
         current = self.root / _DEFAULT_PACKAGES[-2] / "current.py"
         current.write_text(source, encoding="utf-8")
         self.assertEqual(
-            [], source_timeouts.findings(self.root, roots=_BETA_ROOTS)
+            [], source_timeouts.findings(self.root, roots=_STUDIO_ROOTS)
         )
         self.assertTrue(source_timeouts.findings(self.root))
-        beta = self.root / _BETA_ROOTS[0] / "runtime.py"
+        beta = self.root / _STUDIO_ROOTS[0] / "runtime.py"
         beta.write_text(source, encoding="utf-8")
-        selected = source_timeouts.findings(self.root, roots=_BETA_ROOTS)
+        selected = source_timeouts.findings(self.root, roots=_STUDIO_ROOTS)
         self.assertEqual(1, len(selected))
         self.assertIn(beta.relative_to(self.root).as_posix(), selected[0])
 

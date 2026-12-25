@@ -1,12 +1,12 @@
 """Tests for the configured typed-lint static-phase hook."""
 
+import json
+import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
-import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
-import unittest
 from unittest.mock import patch
 
 from LAYER_1_TEST_GATES_C96 import boundary_lint
@@ -27,8 +27,13 @@ class TypedLintTests(unittest.TestCase):
             .replace('status = "warning"', 'status = "off"')
             .replace('prose_writing = "warning"', 'prose_writing = "off"')
             .replace('state_boundaries = "error"', 'state_boundaries = "off"')
-            .replace('python_dead_ends = "warning"', 'python_dead_ends = "off"')
-            .replace('beta_resource_caps = "error"', 'beta_resource_caps = "off"')
+            .replace(
+                'python_dead_ends = "warning"', 'python_dead_ends = "off"'
+            )
+            .replace(
+                'studio_resource_caps = "error"',
+                'studio_resource_caps = "off"',
+            )
             .replace('technical_debt = "report"', 'technical_debt = "off"')
         )
         plan = root / settings._PATH
@@ -188,6 +193,48 @@ class TypedLintTests(unittest.TestCase):
             )
         self.assertEqual(
             owners, request.call_args.args[1]["storage_import_owners"]
+        )
+
+    def test_unavailable_structure_reports_error_for_each_enabled_boundary(
+        self,
+    ):
+        root = Path(self.enterContext(TemporaryDirectory())).resolve()
+        args = [
+            "boundary_lint",
+            str(root),
+            "--import-component",
+            "C14",
+            "--import-severity",
+            "warning",
+            "--state-severity",
+            "off",
+            "--call-severity",
+            "warning",
+            "--storage-import-severity",
+            "error",
+            "--report",
+        ]
+        output, diagnostics = StringIO(), StringIO()
+        with (
+            patch("sys.argv", args),
+            patch.object(
+                boundary_lint,
+                "_analyze",
+                side_effect=ValueError("No admitted Structure"),
+            ),
+            redirect_stdout(output),
+            redirect_stderr(diagnostics),
+        ):
+            self.assertEqual(2, boundary_lint.main())
+        self.assertIn("No admitted Structure", diagnostics.getvalue())
+        _, report = output.getvalue().split(" ", 1)
+        self.assertEqual(
+            [
+                ["code_access", "warning", 2],
+                ["call_boundaries", "warning", 2],
+                ["storage_imports", "error", 2],
+            ],
+            json.loads(report),
         )
 
     def test_storage_modes_and_report(self):

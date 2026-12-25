@@ -134,10 +134,10 @@ class DockerfileUVEntrypointTests(unittest.TestCase):
         )
         self.assertIn("/v2.0.0/libduckdb.so", dockerfile)
         self.assertIn("RUN /sbin/ldconfig", dockerfile)
-        binary = "/usr/local/bin/anechoic-db-kernel-beta"
+        binary = "/usr/local/bin/anechoic-db-kernel"
         self.assertEqual(
             re.findall(r"(?m)^COPY --from=db_kernel .+$", dockerfile),
-            [f"COPY --from=db_kernel /anechoic-db-kernel-beta {binary}"],
+            [f"COPY --from=db_kernel /anechoic-db-kernel {binary}"],
         )
         self.assertIn(f"ANECHOIC_C115_BINARY={binary}", dockerfile)
         self.assertIn(

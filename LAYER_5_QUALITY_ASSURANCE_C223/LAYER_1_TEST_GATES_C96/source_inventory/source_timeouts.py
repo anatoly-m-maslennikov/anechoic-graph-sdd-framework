@@ -14,6 +14,11 @@ def _test_file(path):
     test_owned = {"source_inventory", "language_checks", "suite_runner"}
     if "LAYER_1_TEST_GATES_C96" in path.parts:
         return True
+    if path.parts[0] == "ENGINE_STUDIO_C200" and (
+        "tests" in path.parts[:-1]
+        or path.parts[1:] == ("PROCESSORS_C204", "verify_core.py")
+    ):
+        return True
     if path.name.startswith("test_") or any(
         part.endswith("__tests") for part in path.parts
     ):

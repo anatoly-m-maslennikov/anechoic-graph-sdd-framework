@@ -150,7 +150,7 @@ class ImageFixture:
             (exporter / name).write_text("fixture")
         kernel = (
             root
-            / "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/DB_KERNEL_beta_C115"
+            / "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/DB_KERNEL_C115"
         )
         (kernel / "src").mkdir(parents=True)
         for name in (

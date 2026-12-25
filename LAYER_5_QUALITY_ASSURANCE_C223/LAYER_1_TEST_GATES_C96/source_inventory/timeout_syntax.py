@@ -4,7 +4,6 @@ import ast
 
 from .source_inventory__shared import ROOT
 
-
 _POSITIONAL_TIMEOUTS = {
     "asyncio.timeout": 0,
     "asyncio.timeout_at": 0,
@@ -28,10 +27,7 @@ _DURATION_NAMES = (
 
 
 def _runtime_timeout_keys():
-    source = (
-        ROOT
-        / "LAYER_4_ENGINE_STUDIO_C14/runtime_settings_CS7/_timeout_settings.py"
-    )
+    source = ROOT / "ENGINE_STUDIO_C200/LIBRARIES/_timeout_settings.py"
     model = next(
         node
         for node in ast.parse(source.read_text(encoding="utf-8")).body

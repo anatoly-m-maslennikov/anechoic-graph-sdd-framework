@@ -22,7 +22,7 @@ studio=LAYER_4_ENGINE_STUDIO_C14
 programmatic="$studio/FEATURE_PROGRAMMATIC"
 PYTHONPATH="$studio" "$ENGINE_PYTHON" \
   "$programmatic/ARCHITECTURE_ANALYSIS_C73/IMPLEMENTATION_VERIFICATION_C74/code_to_lean.py" \
-  "$programmatic/DATABASE_ADAPTER/_c209_request.py" --output /tmp/SqlRequest.lean
+  ENGINE_STUDIO_C200/LIBRARIES/DB_ADAPTER_C209/_c209_request.py --output /tmp/SqlRequest.lean
 ```
 
 JavaScript and TypeScript require Joern's `JSSRC` frontend (`jssrc2cpg.sh`),

@@ -54,7 +54,7 @@ class ReleaseImageCompatibilityTests(unittest.TestCase):
             **dict.fromkeys(
                 (
                     ENGINE
-                    + "/FEATURE_PROGRAMMATIC/DB_KERNEL_beta_C115/"
+                    + "/FEATURE_PROGRAMMATIC/DB_KERNEL_C115/"
                     + name
                     for name in (
                         "Cargo.toml",
@@ -151,7 +151,7 @@ class ReleaseImageCompatibilityTests(unittest.TestCase):
         self.assertEqual(rows[TOOL_REGISTRY], 0o644)
         self.assertIn(ENGINE + "/mod/.pyc", rows)
 
-        kernel = ENGINE + "/FEATURE_PROGRAMMATIC/DB_KERNEL_beta_C115"
+        kernel = ENGINE + "/FEATURE_PROGRAMMATIC/DB_KERNEL_C115"
         capture = kernel + "/src/capture.sql"
         self.assertIn(kernel + "/Cargo.lock", rows)
         self.assertIn(capture, rows)

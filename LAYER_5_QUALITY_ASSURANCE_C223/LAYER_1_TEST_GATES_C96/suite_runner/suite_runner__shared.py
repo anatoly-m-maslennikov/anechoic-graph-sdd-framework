@@ -102,8 +102,8 @@ def _run_standard_phase(
         required=arguments.required,
         report=report,
         **(
-            {"beta_source_scope": True}
-            if getattr(arguments, "beta_source_scope", False)
+            {"studio_source_scope": True}
+            if getattr(arguments, "studio_source_scope", False)
             else {}
         ),
         **(
@@ -150,11 +150,11 @@ def _run_dev_canary(root, arguments, report):
 
 def run_phase(root, arguments, report, run_full_suite):
     phase = arguments.phase
-    if getattr(arguments, "beta_source_scope", False) and (
+    if getattr(arguments, "studio_source_scope", False) and (
         phase != "static" or arguments.test_modules is not None
     ):
         message = (
-            "--beta-source-scope requires --phase static without --test-module"
+            "--studio-source-scope requires --phase static without --test-module"
         )
         report.update(step="selection", error=message)
         print(message, file=sys.stderr)
@@ -167,7 +167,7 @@ def run_phase(root, arguments, report, run_full_suite):
         "image-tests",
         "e2e",
     }:
-        message = "Current Studio test phases are disabled; use the explicit Programmatic Beta checks"
+        message = "Current Studio test phases are disabled; use the explicit Studio checks"
         report.update(step="selection", error=message)
         print(message, file=sys.stderr)
         return 1

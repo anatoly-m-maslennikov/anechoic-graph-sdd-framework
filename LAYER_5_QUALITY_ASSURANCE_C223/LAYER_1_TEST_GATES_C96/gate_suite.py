@@ -162,14 +162,14 @@ def _valid_phase_request(
     return True
 
 
-def _run_static_phase(root, report, beta_source_scope):
+def _run_static_phase(root, report, studio_source_scope):
     report["step"] = "static_checks"
     with static_check_settings.collect(
         report.setdefault("static_check_results", [])
     ):
-        if beta_source_scope:
-            report["static_source_scope"] = "beta"
-            return _run_static_checks(root, beta_only=True)
+        if studio_source_scope:
+            report["static_source_scope"] = "studio"
+            return _run_static_checks(root, studio_only=True)
         return _run_static_checks(root)
 
 
@@ -184,11 +184,11 @@ def run_full_suite(
     report: dict | None = None,
     functional_suite: str = "full",
     image_suite: str = "full",
-    beta_source_scope: bool = False,
+    studio_source_scope: bool = False,
 ) -> int:
     """Run a source phase and retain legacy Python phase names."""
     report = {} if report is None else report
-    if beta_source_scope and (phase != "static" or test_modules is not None):
+    if studio_source_scope and (phase != "static" or test_modules is not None):
         print(
             "Beta source scope requires the unfiltered Static phase",
             file=sys.stderr,
@@ -201,7 +201,7 @@ def run_full_suite(
         return run_preflight(root, report)
     static_tests = "error"
     if phase in ("full", "static") and test_modules is None:
-        status = _run_static_phase(root, report, beta_source_scope)
+        status = _run_static_phase(root, report, studio_source_scope)
         if status:
             return status
         if phase == "static":

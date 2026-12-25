@@ -121,7 +121,7 @@ class ReleaseImagesTests(ReleaseImageFixture):
 
     def test_current_image_copies_and_hashes_only_c115_build_inputs(self):
         manager = self.make_manager()
-        relative = images.ENGINE + "/FEATURE_PROGRAMMATIC/DB_KERNEL_beta_C115"
+        relative = images.ENGINE + "/FEATURE_PROGRAMMATIC/DB_KERNEL_C115"
         kernel = self.package / relative
         source = (
             "src/typed_publication/audit.sql",
@@ -171,7 +171,7 @@ class ReleaseImagesTests(ReleaseImageFixture):
         kernel = (
             self.package
             / images.ENGINE
-            / "FEATURE_PROGRAMMATIC/DB_KERNEL_beta_C115"
+            / "FEATURE_PROGRAMMATIC/DB_KERNEL_C115"
         )
         lock = kernel / "Cargo.lock"
         lock.unlink()

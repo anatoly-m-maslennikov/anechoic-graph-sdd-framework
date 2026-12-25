@@ -46,12 +46,12 @@ technical_debt = "report"
 [static_checks.boundaries]
 status = "warning"
 python_roots = "default"
-import_ownership = "default"
-test_package_access = "default"
-code_access = "default"
+import_ownership = "error"
+test_package_access = "error"
+code_access = "error"
 call_boundaries = "default"
 state_boundaries = "error"
-storage_imports = "default"
+storage_imports = "error"
 python_write_encapsulation = "off"
 python_module_encapsulation = "off"
 resource_obligations = "default"
@@ -64,7 +64,7 @@ status = "error"
 timeouts = "default"
 launches = "default"
 bytecode = "default"
-beta_resource_caps = "error"
+studio_resource_caps = "error"
 
 [[failure_paths]]
 name = "Atom revision source recheck"
@@ -91,7 +91,7 @@ owned_values = [
 [[encapsulation_contracts]]
 name = "Atom File Writer read-only Header"
 sources = [
-    "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/ARTIFACTS_LIFECYCLE_TOOLS/ATOM_LIFECYCLE_TOOLS/ATOM_FILE_WRITER/atom_file_writer__pub.py",
+    "ENGINE_STUDIO_C200/TOOLS_C205/ATOM_REVISION_LIFECYCLE_TOOLS_C218/ATOM_FILE_WRITER/atom_file_writer__pub.py",
 ]
 read_only_inputs = [{unit = "AtomFileWriter.create", parameter = "header"}]
 input_dispatch = [
@@ -137,8 +137,8 @@ operations = [
 
 [storage_import_owners]
 filesystem = [
-    "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/ARTIFACTS_LIFECYCLE_TOOLS/ATOM_LIFECYCLE_TOOLS/ATOM_FILE_READER",
-    "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/ARTIFACTS_LIFECYCLE_TOOLS/ATOM_LIFECYCLE_TOOLS/ATOM_FILE_WRITER",
+    "ENGINE_STUDIO_C200/TOOLS_C205/ATOM_REVISION_LIFECYCLE_TOOLS_C218/ATOM_FILE_READER",
+    "ENGINE_STUDIO_C200/TOOLS_C205/ATOM_REVISION_LIFECYCLE_TOOLS_C218/ATOM_FILE_WRITER",
     "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/sources/inventory",
     "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/sources/watch",
     "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/ADAPTERS_C30__pub.py",

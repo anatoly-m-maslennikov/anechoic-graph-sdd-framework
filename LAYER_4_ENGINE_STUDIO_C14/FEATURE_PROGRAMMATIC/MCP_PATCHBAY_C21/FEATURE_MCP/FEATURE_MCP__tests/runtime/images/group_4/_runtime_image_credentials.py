@@ -57,7 +57,7 @@ class ImageCredentialCases:
         docker = source / images.DOCKER_ROOT
         docker.mkdir(parents=True)
         for relative in images._REQUIRED:
-            if "/DB_KERNEL_beta_C115/" in relative:
+            if "/DB_KERNEL_C115/" in relative:
                 path = source / relative
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text("fixture")

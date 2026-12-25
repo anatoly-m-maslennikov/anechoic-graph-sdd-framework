@@ -1,7 +1,7 @@
 """Parse bounded YAML carrier syntax without interpreting its properties."""
 
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import yaml
 from yaml.events import AliasEvent, MappingStartEvent, SequenceStartEvent
@@ -9,7 +9,10 @@ from yaml.events import MappingEndEvent, SequenceEndEvent
 from yaml.nodes import MappingNode
 
 
-_SAFE_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+if TYPE_CHECKING:
+    from yaml import SafeLoader as _SAFE_LOADER
+else:
+    _SAFE_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
 
 
 class CarrierError(ValueError):

@@ -54,7 +54,7 @@ _GENERATED_ASSETS = frozenset({TOOL_REGISTRY})
 SCHEMA_LABEL = "org.anechoic.runtime.schema"
 FINGERPRINT_LABEL = "org.anechoic.runtime.fingerprint"
 SCHEMA = "1"
-_C115_ROOT = ENGINE_ROOT + "/FEATURE_PROGRAMMATIC/DB_KERNEL_beta_C115"
+_C115_ROOT = ENGINE_ROOT + "/FEATURE_PROGRAMMATIC/DB_KERNEL_C115"
 _REQUIRED = (
     _C115_ROOT + "/Cargo.toml",
     _C115_ROOT + "/Cargo.lock",

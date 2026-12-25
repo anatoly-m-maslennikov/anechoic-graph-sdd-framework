@@ -8,23 +8,23 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
-from ..inventory.native_carrier_inventory import startup_reader
-from ..inventory.reader_filesystem import InventoryReadError
-from ..inventory.native_source_rows__pub import (
+from ...settings.project.manifest_pin__pub import (
     NativeManifestChanged,
-    capture_native,
     check_native_manifest,
 )
+from ..inventory.native_carrier_inventory import startup_reader
+from ..inventory.native_source_rows__pub import capture_native
+from ..inventory.reader_filesystem import InventoryReadError
 from ..snapshots.native_snapshot_paths import (
     _archive_directories,
     _relative,
     _selection,
 )
-from .native_capture_types import NativeCapture
 from .lifecycle_capture_wire__pub import (
     _pack,
     lifecycle_capture_records,
 )
+from .native_capture_types import NativeCapture
 
 
 class PriorMetadata(BaseModel):

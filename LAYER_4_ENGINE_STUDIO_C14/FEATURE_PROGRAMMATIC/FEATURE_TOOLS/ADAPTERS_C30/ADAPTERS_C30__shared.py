@@ -256,10 +256,12 @@ from .carriers.header.native_status_domains import (
 from .sources.capture.native_capture_types import (
     NativeCapture as NativeCapture,
 )
-from .sources.inventory.native_source_rows__pub import (
+from .settings.project.manifest_pin__pub import (
     NativeManifestChanged as NativeManifestChanged,
-    capture_native as capture_native,
     check_native_manifest as check_native_manifest,
+)
+from .sources.inventory.native_source_rows__pub import (
+    capture_native as capture_native,
     revalidate_native as revalidate_native,
 )
 from .model.python.python_claim__pub import (

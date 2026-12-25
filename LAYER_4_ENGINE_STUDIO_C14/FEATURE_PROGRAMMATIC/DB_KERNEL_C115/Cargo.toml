@@ -1,0 +1,17 @@
+[package]
+name = "anechoic-db-kernel"
+version = "0.1.0"
+edition = "2024"
+
+[features]
+c202-native-open = []
+duckdb-download = ["libduckdb-sys/download-lib"]
+
+[dependencies]
+libduckdb-sys = { version = "=1.20000.2", default-features = false, features = ["capi-v1"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["raw_value"] }
+sha2 = "0.10"
+tempfile = "3"
+httparse = "1"
+uuid = { version = "=1.29.3", features = ["v4", "v7"] }

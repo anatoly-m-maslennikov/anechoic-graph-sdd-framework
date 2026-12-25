@@ -1,16 +1,19 @@
 """Support native snapshot projection."""
 
 import base64
+
 from ...ADAPTERS_C30__pub import CEILINGS, ReadContext
 from ...carriers.content.carrier_read__pub import parse_carrier
-from ...sources.snapshots.native_generation_snapshot import row_summary
-from ...sources.inventory.native_source_rows__pub import check_native_manifest
+from ...settings.project.manifest_pin__pub import check_native_manifest
 from ...settings.project.project_manifest__pub import manifest_inputs
+from ...sources.snapshots.native_generation_snapshot import row_summary
 
 
 def _graph_config(selection):
     reader = ReadContext(roots=[str(selection.root)], limits=dict(CEILINGS))
     raw = check_native_manifest(reader, selection, None)
+    if raw is None:
+        raise ValueError("Project Manifest bytes missing from snapshot capture")
     path = selection.manifest_path
     fields, _ = manifest_inputs(path, parse_carrier(raw, path))
     config = fields.get("parameters", {})

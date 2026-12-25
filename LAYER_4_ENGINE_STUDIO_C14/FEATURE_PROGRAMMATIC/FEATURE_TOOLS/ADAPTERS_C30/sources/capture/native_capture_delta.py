@@ -2,15 +2,13 @@
 
 from pathlib import Path
 
+from ...settings.project.manifest_pin__pub import check_native_manifest
 from ..inventory.native_carrier_inventory import startup_reader
-from ..inventory.native_source_rows__pub import (
-    _capture_changed,
-    check_native_manifest,
-)
+from ..inventory.native_source_rows__pub import _capture_changed
 from ..snapshots.native_snapshot_paths import _relative
 from .native_capture_changes import _changed_paths, _changed_scopes
-from .native_capture_types import NativeCapture
 from .native_capture_readers import _capture_inputs
+from .native_capture_types import NativeCapture
 
 
 def _prior(selection, prior):

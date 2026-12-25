@@ -13,7 +13,7 @@ from . import boundary_lint, static_check_settings
 from .encapsulation_contracts import encapsulation_contracts__shared
 from .failure_paths import failure_paths__shared, hidden_failures__shared
 from .language_checks import (
-    beta_resource_caps,
+    studio_resource_caps,
     python_boundaries,
     python_bytecode,
     python_launch_policy,
@@ -34,12 +34,12 @@ CODE_ROOTS = (
     "LAYER_6_RELEASE_C27",
     "LAYER_7_USER_SETUP_C65",
     "LAYER_5_QUALITY_ASSURANCE_C223",
-    "ENGINE_STUDIO_BETA_C200",
+    "ENGINE_STUDIO_C200",
 )
-# Source directory COPY inputs of the MCP Dockerfile's `beta` stage.
+# Source directory COPY inputs of the Studio image.
 # Build-stage inputs, generated artifacts, and Current-only code are not roots.
-BETA_CODE_ROOTS = (
-    "ENGINE_STUDIO_BETA_C200",
+STUDIO_CODE_ROOTS = (
+    "ENGINE_STUDIO_C200",
     "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/"
     "ARTIFACTS_LIFECYCLE_TOOLS/ATOM_LIFECYCLE_TOOLS",
     "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/DATABASE_ADAPTER",
@@ -297,7 +297,22 @@ def _boundary_scope(modes):
     return scope
 
 
-def _boundary_checks(root, modes=None):
+def _studio_import_scope():
+    roots = (
+        item for path in STUDIO_CODE_ROOTS for item in ("--source-root", path)
+    )
+    return (
+        *roots,
+        "--python-root",
+        ".",
+        "--python-root",
+        "LAYER_4_ENGINE_STUDIO_C14",
+        "--python-root",
+        "ENGINE_STUDIO_C200/PROCESSORS_C204",
+    )
+
+
+def _boundary_checks(root, modes=None, *, studio_only=False):
     if modes is None:
         imports, scope = _legacy_boundary_scope(root)
     else:
@@ -315,6 +330,7 @@ def _boundary_checks(root, modes=None):
                 "FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE."
                 "FEATURE_IMPORT_GRAPH_C61.import_ownership",
                 str(root.resolve()),
+                *(_studio_import_scope() if studio_only else ()),
             ),
             FRAMEWORK / CODE_ROOTS[0],
             90,
@@ -410,7 +426,7 @@ def _source_checks(root, modes, *, code_roots=None):
         ),
     }
     optional = {
-        "beta_resource_caps": beta_resource_caps.check,
+        "studio_resource_caps": studio_resource_caps.check,
         "prose_writing": prose_lint.check,
         "prose_comments": partial(_prose_checks, **scope),
         "python_dead_ends": source_dead_ends.check,
@@ -441,7 +457,7 @@ def _source_checks(root, modes, *, code_roots=None):
     )
 
 
-def check(root, *, beta_only: bool = False):
+def check(root, *, studio_only: bool = False):
     """Run Static, optionally narrowing checks that accept an explicit source scope."""
     try:
         selected = static_check_settings.load(root)
@@ -455,20 +471,20 @@ def check(root, *, beta_only: bool = False):
             ("bytecode", "ruff_format", "source_languages"),
             "warning",
         )
-    code_roots = BETA_CODE_ROOTS if beta_only else CODE_ROOTS
-    if beta_only:
+    code_roots = STUDIO_CODE_ROOTS if studio_only else CODE_ROOTS
+    if studio_only:
         print(
-            "Static scope: Beta plus shared source for Ruff, typed-web, languages, comments, sizes, and timeouts; "
-            "mypy, suite, boundaries, and remaining checks keep their existing scope.",
+            "Static scope: Studio plus shared source for Ruff, typed-web, languages, comments, sizes, and timeouts. "
+            "Import ownership covers Studio source and resolved dependencies.",
             flush=True,
         )
     statuses = [
         *_suite_checks(root, modes),
         *_python_quality(root, modes, code_roots),
         *_typed_web(root, modes, code_roots),
-        *_boundary_checks(root, selected),
+        *_boundary_checks(root, selected, studio_only=studio_only),
         *_source_checks(
-            root, modes, **({"code_roots": code_roots} if beta_only else {})
+            root, modes, **({"code_roots": code_roots} if studio_only else {})
         ),
     ]
     return int(any(statuses))

@@ -1,15 +1,14 @@
 "Shared TOML Settings Carrier I/O; callers retain their own schemas and paths."
 
-from pathlib import Path
-import tomllib
 import os
 import tempfile
 from collections.abc import Callable
+from pathlib import Path
 from typing import Any
 
-
-def parse_settings_carrier(raw: bytes) -> dict[str, Any]:
-    return tomllib.loads(raw.decode("utf-8"))
+from ENGINE_STUDIO_C200.LIBRARIES._settings_carrier import (
+    parse_settings_carrier as parse_settings_carrier,
+)
 
 
 def read_settings_carrier(

@@ -69,12 +69,17 @@ def _stack_selector(root: Path) -> tuple[Path | None, str | None]:
         if len(data) > 65536:
             raise ValueError
         document = tomllib.loads(data.decode("utf-8"))
-        if document != {"stack": "current"}:
+        if document not in ({"stack": "current"}, {"stack": "studio"}):
             raise ValueError
     except (OSError, UnicodeError, ValueError, TypeError) as error:
         raise ValueError(
-            'invalid project.toml: expected only stack = "current"'
+            'invalid project.toml: expected one supported stack selector'
         ) from error
+    if document == {"stack": "studio"}:
+        raise ValueError(
+            "This legacy image builder cannot build Studio; use "
+            "ENGINE_STUDIO_C200/ENGINE_RUNTIME_C201/build_studio_candidate.sh"
+        )
     return path, hashlib.sha256(data).hexdigest()
 
 
