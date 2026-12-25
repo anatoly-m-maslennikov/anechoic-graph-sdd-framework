@@ -58,8 +58,12 @@ def export_structure(lean, ontology):
         visiting = set()
 
         def build_imports(path):
+            try:
+                content = path.read_text(encoding="utf-8")
+            except OSError as error:
+                raise ValueError(f"Cannot read Lean source {path}") from error
             imports = re.findall(
-                r"(?m)^(?:(?:public|meta) )*import (\S+)", path.read_text()
+                r"(?m)^(?:(?:public|meta) )*import (\S+)", content
             )
             for module in imports:
                 if module in built or module not in sources:
@@ -69,35 +73,58 @@ def export_structure(lean, ontology):
                 visiting.add(module)
                 source, root = sources[module]
                 build_imports(source)
-                output = objects / source.relative_to(root).with_suffix(
-                    ".olean"
-                )
-                output.parent.mkdir(parents=True, exist_ok=True)
-                subprocess.run(
-                    [
-                        lean,
-                        f"--root={root}",
-                        "-DwarningAsError=true",
-                        "-o",
-                        output,
-                        source,
-                    ],
-                    env=env,
-                    check=True,
-                )
+                try:
+                    relative = source.relative_to(root)
+                except ValueError as error:
+                    raise ValueError(
+                        f"Lean source {source} is outside its declared root {root}"
+                    ) from error
+                output = objects / relative.with_suffix(".olean")
+                try:
+                    output.parent.mkdir(parents=True, exist_ok=True)
+                except OSError as error:
+                    raise ValueError(
+                        f"Cannot create Lean output directory {output.parent}"
+                    ) from error
+                try:
+                    subprocess.run(
+                        [
+                            lean,
+                            f"--root={root}",
+                            "-DwarningAsError=true",
+                            "-o",
+                            output,
+                            source,
+                        ],
+                        env=env,
+                        check=True,
+                    )
+                except (OSError, subprocess.CalledProcessError) as error:
+                    raise ValueError(
+                        f"Cannot compile Lean source {source}"
+                    ) from error
                 visiting.remove(module)
                 built.add(module)
 
-        build_imports(exporter)
-        result = subprocess.run(
-            [lean, "-DwarningAsError=true", "--run", exporter],
-            cwd=directory,
-            env=env,
-            check=True,
-            text=True,
-            stdout=subprocess.PIPE,
-        )
-        return json.loads(result.stdout)
+        try:
+            build_imports(exporter)
+        except ValueError as error:
+            raise ValueError("Cannot compile Lean import dependencies") from error
+        try:
+            result = subprocess.run(
+                [lean, "-DwarningAsError=true", "--run", exporter],
+                cwd=directory,
+                env=env,
+                check=True,
+                text=True,
+                stdout=subprocess.PIPE,
+            )
+        except (OSError, subprocess.CalledProcessError) as error:
+            raise ValueError("Cannot run the Lean structure exporter") from error
+        try:
+            return json.loads(result.stdout)
+        except json.JSONDecodeError as error:
+            raise ValueError("Lean structure exporter returned invalid JSON") from error
 
 
 def render_tree(inventory, root_id):

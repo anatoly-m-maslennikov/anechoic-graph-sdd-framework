@@ -91,7 +91,7 @@ owned_values = [
 [[encapsulation_contracts]]
 name = "Atom File Writer read-only Header"
 sources = [
-    "ENGINE_STUDIO_C200/TOOLS_C205/ATOM_REVISION_LIFECYCLE_TOOLS_C218/ATOM_FILE_WRITER/atom_file_writer__pub.py",
+    "ENGINE_STUDIO_C200/TOOLS_C205/ATOM_REVISION_LIFECYCLE_TOOLS_C218/ATOM_FILE_WRITER/atom_file_writer__shared.py",
 ]
 read_only_inputs = [{unit = "AtomFileWriter.create", parameter = "header"}]
 input_dispatch = [

@@ -22,7 +22,10 @@ AUTOFORM = (
     / "ARCHITECTURE_ANALYSIS_C73/IMPLEMENTATION_VERIFICATION_C74"
     / "verification/core_generated_translation.py"
 )
-RUST = PROGRAMMATIC / "DB_KERNEL_C115/verification/core_generated_rust.py"
+RUST = (
+    HERE.parent
+    / "DB_SERVER_C202/DB_KERNEL_C115/verification/core_generated_rust.py"
+)
 
 
 class Reports:

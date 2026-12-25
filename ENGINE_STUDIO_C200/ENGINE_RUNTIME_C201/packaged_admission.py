@@ -9,17 +9,22 @@ from uuid import uuid4
 from pydantic import ConfigDict, InstanceOf
 from pydantic.dataclasses import dataclass
 
-from ENGINE_STUDIO_C200.LIBRARIES.DB_ADAPTER_C209 import (
+from ENGINE_STUDIO_C200.LIBRARIES.DB_ADAPTER_C209.db_adapter__shared import (
     BatchAdmissionContext,
 )
+from ENGINE_STUDIO_C200.LIBRARIES.DB_ADAPTER_C209.read_only.read_only__shared import (
+    BoundReadAdapter,
+)
 
-from ..API_BACKEND_C206.IWE_CONSOLE_SERVICES_C221.query_run import QueryPort
-from ..LIBRARIES.schema_setup import (
+from ..API_BACKEND_C206.IWE_CONSOLE_SERVICES_C221.query_run__shared import (
+    QueryPort,
+)
+from ..LIBRARIES.schema_setup.schema_setup__shared import (
     OwnerCatalog,
     OwnerSetup,
     prepare_owned_schema,
 )
-from ..PROCESSORS_C204.ATOM_AND_RELATION_PROJECTION_C217.publish_atoms_and_relations import (
+from ..PROCESSORS_C204.ATOM_AND_RELATION_PROJECTION_C217.publish_atoms_and_relations__shared import (
     ImageBasis,
     ProjectionJob,
 )
@@ -27,11 +32,13 @@ from ..PROCESSORS_C204.PROJECT_STRUCTURE_C214.regular_structure import (
     StructureStore,
     publish_structure,
 )
-from ..SOURCE_LOADERS_C203.ANECHOIC_LOADER_C211.load_anechoic import Scope
+from ..SOURCE_LOADERS_C203.ANECHOIC_LOADER_C211.load_anechoic__shared import (
+    Scope,
+)
 from ..TOOLS_C205.ATOM_REVISION_LIFECYCLE_TOOLS_C218.decision_basis import (
     DecisionBasis,
 )
-from ..TOOLS_C205.ATOM_REVISION_LIFECYCLE_TOOLS_C218.decision_files import (
+from ..TOOLS_C205.ATOM_REVISION_LIFECYCLE_TOOLS_C218.decision_files__shared import (
     DecisionFiles,
 )
 from ._live_admission import LiveProjectAdmission
@@ -138,13 +145,11 @@ class PackagedProject(ProjectingRuntime):
             query_adapter = self._adapter(query.opening)
             query_handle = query_adapter.open_read(f"{invocation}/C221")
             (read_query,) = query.statements
+            query_reader = BoundReadAdapter(
+                query_adapter, query_handle, read_query
+            )
 
-            def read_select(exchange, sql):
-                return query_adapter.read_sql(
-                    query_handle, exchange, sql, context=read_query
-                )
-
-            return ProjectToolPorts(lifecycle, QueryPort(self, read_select))
+            return ProjectToolPorts(lifecycle, QueryPort(self, query_reader.read))
 
 
 @dataclass(frozen=True, config=ConfigDict(strict=True, extra="forbid"))

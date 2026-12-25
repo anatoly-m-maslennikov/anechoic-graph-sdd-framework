@@ -6,14 +6,14 @@ from hashlib import sha256
 from pydantic import ConfigDict, InstanceOf
 from pydantic.dataclasses import dataclass
 
-from ENGINE_STUDIO_C200.LIBRARIES.DB_ADAPTER_C209._c209 import (
+from ENGINE_STUDIO_C200.LIBRARIES.DB_ADAPTER_C209.db_adapter__shared import (
     AdmissionContext,
     BatchAdmissionContext,
     C209Adapter,
     Connection,
 )
 
-from .structure_engine import compile_structure
+from .structure_engine__shared import compile_structure
 from .typed_component_identity import decode_typed_component
 from .typed_endpoint_identity import decode_typed_endpoint
 from .typed_import_identity import decode_typed_import

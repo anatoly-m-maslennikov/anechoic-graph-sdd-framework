@@ -14,10 +14,7 @@ from watchdog.observers.polling import PollingObserver
 def polling_source_watcher():
     "Use filesystem snapshots for transport fixtures that run in a sandbox."
     return patch(
-        (
-            "FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.watch."
-            "source_watcher__pub.NativeObserver"
-        ),
+        "ENGINE_STUDIO_C200.SOURCE_LOADERS_C203.source_watcher.NativeObserver",
         PollingObserver,
     )
 

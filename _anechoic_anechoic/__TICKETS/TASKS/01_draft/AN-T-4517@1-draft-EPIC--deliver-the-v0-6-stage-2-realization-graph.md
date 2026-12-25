@@ -23,34 +23,41 @@ Deliver the v0.6 Stage 2 Realization Graph
 ## Task
 
 Build the first SQL-queryable As-Is Realization Graph on the accepted
-[Stage 1 MVP](AN-T-4514@1-draft-EPIC--rebuild-engine-studio-for-v0-6.md). Preserve existing Spec Bind links so
-users can relate the As-Is graph to the published Formal Spec.
+Stage 1 baseline. Preserve existing Spec Bind relations so users can relate
+As-Is realization facts to the published Formal Spec.
 
 ## Decomposition
 
-1. Review the Active Stage 1 baseline and the Draft
-   [C212 Implementation Loader](../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/SOURCE_LOADERS_C203/IMPLEMENTATION_LOADER_C212/01_draft/AN-S-5353@2-draft-SPEC-DECLARED_PACKAGE_MANIFEST--load-implementation.md).
-   Use the shared watcher. Stage implementation facts independently from
-   C211. Capture source, imports, calls, and ingestion issues.
-2. Bind [C216 As-Is publication](../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/PROCESSORS_C204/IMPLEMENTATION_ANALYSIS_C216/01_draft/AN-S-5362@2-draft-SPEC-DECLARED_PACKAGE_MANIFEST--publish-as-is.md)
-   to committed implementation staging. Publish queryable Realization
-   nodes and edges with a matching basis. Preserve existing Spec Bind
-   links on that basis.
-3. Review the [C202 DuckPGQ Draft](../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC_BETA_C200/DB_SERVER_C202/01_draft/AN-S-5894@2-draft-SWE-IMPORT_MANIFEST--duckpgq-import-manifest.md)
-   and qualify it on the shipped DuckDB build. Exercise
+1. Review the Active Stage 1 baseline and the C212 Implementation Loader
+   contract. Use the shared watcher. Stage implementation facts independently
+   from C211. Capture source, imports, calls, and ingestion issues.
+2. Bind C216 As-Is publication to committed implementation staging. Publish
+   queryable Realization nodes and edges with a matching basis. Preserve
+   existing Spec Bind relations on that basis.
+3. Review the C202 DuckPGQ import contract and qualify it on the shipped
+   DuckDB build. Exercise
    `CREATE PROPERTY GRAPH` and `GRAPH_TABLE` against the published graph.
 4. Review the Component and Endpoint declarations, Schemas, code
    bindings, and actual effects. Verify initial publication and an
    incremental implementation-source change on a disposable Project.
+5. Migrate Static test cases to generation from the current Active Spec.
+   Preserve the existing Static checks and their coverage. Verify that the
+   required Static case inventory is complete and rejects stale or handwritten
+   case definitions. This migration is Stage 2 work, not a Stage 1 gate.
 
 ## Definition of Done
 
+- Stage 2 uses exact Active Project, Component, Endpoint, and import
+  authority. Compile and check the exact carrier revisions; compilation of
+  shared Lean modules alone does not close this item.
 - The disposable Project exposes the As-Is graph through SQL, including
   imports and calls. The test links staged source, the committed graph,
   query results, and preserved Spec Bind references.
 - The exact shipped DuckDB build passes both graph SQL controls.
 - The Stage 1 acceptance path still passes. The registered scope and
   evidence link to the exact delivered implementation.
+- Static case definitions are generated from the current Active Spec, with
+  equivalent coverage and verified provenance.
 
-[Stage 3](AN-T-4518@1-draft-EPIC--deliver-the-v0-6-stage-3-studio-tools-and-console.md) owns automatic conformance publication,
-additional editing tools, and IWE Console.
+Automatic conformance publication, additional editing tools, and IWE
+Console are out of scope for Stage 2.

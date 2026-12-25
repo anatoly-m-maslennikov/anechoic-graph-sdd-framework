@@ -5,8 +5,8 @@ from hashlib import sha256
 import json
 from pathlib import Path
 
-from ..ATOM_FILE_READER.atom_file_reader__pub import AtomFileReader
-from ..ATOM_FILE_WRITER.atom_file_writer__pub import (
+from ..ATOM_FILE_READER.atom_file_reader__shared import AtomFileReader
+from ..ATOM_FILE_WRITER.atom_file_writer__shared import (
     AtomFileWriter,
     FileChange,
     renamed_status_bytes,

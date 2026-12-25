@@ -5,25 +5,23 @@ from dataclasses import replace
 from pydantic import ConfigDict, InstanceOf
 from pydantic.dataclasses import dataclass
 
-from ENGINE_STUDIO_C200.LIBRARIES.DB_ADAPTER_C209 import (
-    BatchAdmissionContext,
-)
-from ENGINE_STUDIO_C200.LIBRARIES.DB_ADAPTER_C209._c209 import (
+from ENGINE_STUDIO_C200.LIBRARIES.DB_ADAPTER_C209.db_adapter__shared import (
     AdmissionContext,
+    BatchAdmissionContext,
     DatabaseCallError,
     DatabaseNotDispatched,
     DatabaseOutcomeUnknown,
     DatabaseUnavailable,
 )
 
-from ..PROCESSORS_C204.ATOM_AND_RELATION_PROJECTION_C217.publish_atoms_and_relations import (
+from ..PROCESSORS_C204.ATOM_AND_RELATION_PROJECTION_C217.publish_atoms_and_relations__shared import (
     ImageBasis,
     ProjectionBinding,
     ProjectionJob,
     ProjectionReply,
     publish_atoms_and_relations,
 )
-from ..SOURCE_LOADERS_C203.ANECHOIC_LOADER_C211.load_anechoic import (
+from ..SOURCE_LOADERS_C203.ANECHOIC_LOADER_C211.load_anechoic__shared import (
     PipelineReply,
     StagingCommit,
 )

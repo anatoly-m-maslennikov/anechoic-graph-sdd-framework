@@ -5,7 +5,7 @@ from enum import IntEnum
 from pydantic import ConfigDict
 from pydantic.dataclasses import dataclass
 
-from ENGINE_STUDIO_C200.LIBRARIES.DB_ADAPTER_C209._c209 import (
+from ENGINE_STUDIO_C200.LIBRARIES.DB_ADAPTER_C209.db_adapter__shared import (
     AdmissionContext,
     C209Adapter,
     Connection,

@@ -7,11 +7,11 @@ import httpx
 from mcp import types
 from mcp.shared.exceptions import MCPError
 
-LIFECYCLE_NAMES = {
+RELEASE_NAMES = {
+    "query_run",
     "atom_lifecycle_create_update_atom",
     "atom_lifecycle_change_atom_status",
 }
-RELEASE_NAMES = LIFECYCLE_NAMES | {"query_run"}
 
 
 class DecisionToolsHttp:
@@ -48,7 +48,7 @@ class DecisionToolsHttp:
         if (
             status != 200
             or not isinstance(rows, list)
-            or len(rows) not in (len(LIFECYCLE_NAMES), len(RELEASE_NAMES))
+            or len(rows) != len(RELEASE_NAMES)
         ):
             raise MCPError(
                 types.INTERNAL_ERROR, "Studio tool catalog unavailable"
@@ -59,12 +59,7 @@ class DecisionToolsHttp:
             raise MCPError(
                 types.INTERNAL_ERROR, "Invalid Studio tool catalog"
             ) from error
-        expected = (
-            RELEASE_NAMES
-            if len(tools) == len(RELEASE_NAMES)
-            else LIFECYCLE_NAMES
-        )
-        if {tool.name for tool in tools} != expected:
+        if {tool.name for tool in tools} != RELEASE_NAMES:
             raise MCPError(types.INTERNAL_ERROR, "Invalid Studio tool names")
         return types.ListToolsResult(tools=tools)
 

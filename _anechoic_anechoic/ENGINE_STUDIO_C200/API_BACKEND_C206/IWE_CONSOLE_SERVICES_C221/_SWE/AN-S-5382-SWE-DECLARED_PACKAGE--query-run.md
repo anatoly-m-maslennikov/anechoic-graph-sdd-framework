@@ -9,11 +9,11 @@ context:
   viewpoint: SWE
 state:
   status: active
-  version: 4
-  updated_at: '2026-12-25T00:23:08Z'
+  version: 6
+  updated_at: '2026-12-25T16:27:53Z'
 relations:
   IS_REPLACEMENT_FOR:
-  - AN-S-5382@3
+  - AN-S-5382@5
 ---
 
 ## Summary
@@ -25,9 +25,10 @@ query_run
 Run one DuckDB-parsed `SELECT`, including a `WITH` clause, against the
 explicitly selected Ready Project connection. Reject SQL that does not parse
 and prepare as exactly one `SELECT`; report the refusal as a SQL error.
-Return one bounded inline `json_matrix`, or an explicit failure if the
-complete reply does not fit. A query ID identifies this response only. Do
-not save SQL, retain Results, paginate, export, or retry an unsettled call.
+Return exactly one complete inline `json_matrix`, or an explicit
+representability or settlement failure. The reply is never truncated. A query
+ID identifies this response only. Do not save SQL, retain Results, paginate,
+export, or retry an unsettled call.
 
 Do not add a separate access policy, SQL object allowlist, or external-read
 restriction to this endpoint. The adapter's existing RO operation is the
@@ -54,6 +55,8 @@ def access : FormalSpec.Api.Access := c221Access
 ## Formal Contract
 
 ```lean
+/- `queryOwner` retains the admitted inline `json_matrix` shape and its
+   explicit delivery or settlement failures; it has no byte-limit model. -/
 def query_run : FormalSpec.Api.ApcContract access := queryOwner
 ```
 

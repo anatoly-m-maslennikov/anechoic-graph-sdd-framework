@@ -16,11 +16,10 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 from typing import Any, NamedTuple
 
-LOADER = "ENGINE_STUDIO_C200.SOURCE_LOADERS_C203.ANECHOIC_LOADER_C211.load_anechoic"
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 parse_carrier_syntax = importlib.import_module(
-    f"{LOADER}._carrier_syntax"
+    "ENGINE_STUDIO_C200.LIBRARIES._carrier_syntax"
 ).parse_carrier_syntax
 
 ATOM = re.compile(r"[A-Z][A-Z0-9]*-[STCP]-[0-9]+(?=@|-|\.md$)")

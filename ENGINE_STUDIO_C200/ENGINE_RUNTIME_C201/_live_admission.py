@@ -7,12 +7,14 @@ from pathlib import Path
 from pydantic import ConfigDict, InstanceOf
 from pydantic.dataclasses import dataclass
 
-from ENGINE_STUDIO_C200.LIBRARIES.DB_ADAPTER_C209._c209 import (
+from ENGINE_STUDIO_C200.LIBRARIES.DB_ADAPTER_C209.db_adapter__shared import (
     AdmissionContext,
     BatchAdmissionContext,
 )
 
-from ..SOURCE_LOADERS_C203.ANECHOIC_LOADER_C211.load_anechoic import Scope
+from ..SOURCE_LOADERS_C203.ANECHOIC_LOADER_C211.load_anechoic__shared import (
+    Scope,
+)
 from ._staging_binding import (
     canonical_directory,
     identifier,

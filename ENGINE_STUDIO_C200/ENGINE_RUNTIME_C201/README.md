@@ -51,7 +51,7 @@ DuckDB library on the dynamic loader path. From the archive root:
 
 ```sh
 PYTHONPATH="$PWD:$PWD/LAYER_4_ENGINE_STUDIO_C14" "$ENGINE_PYTHON" -B -m \
-  ENGINE_STUDIO_C200.ENGINE_RUNTIME_C201.tests.runtime_staging_process \
+  ENGINE_STUDIO_C200.ENGINE_RUNTIME_C201.ENGINE_RUNTIME_C201__tests.runtime_staging_process \
   "$C202_BINARY"
 ```
 
@@ -62,6 +62,11 @@ commit whose reply is dropped without redispatch or cursor advance. The test
 fixture issues grants; the Runtime owner only consumes them.
 
 ## Local OrbStack Studio candidate
+
+The `studio_db_kernel` stage builds the pinned native crate at
+[`DB_SERVER_C202/DB_KERNEL_C115`](../DB_SERVER_C202/DB_KERNEL_C115/README.md).
+The packaged stage copies the linked kernel and DuckDB library, not the crate
+source, verification files, or tests.
 
 This path is independent of the Current image and release defaults. It admits
 fresh Project databases only. It starts the native C202 child, watcher,
@@ -106,7 +111,7 @@ docker --context orbstack run -d --name anechoic-studio-local \
 # After the start_shared_services completion record:
 uv run --project LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/engine \
   --locked --no-compile-bytecode --no-default-groups --group runtime \
-  python -B ENGINE_STUDIO_C200/ENGINE_RUNTIME_C201/tests/orbstack_mcp_smoke.py \
+  python -B ENGINE_STUDIO_C200/ENGINE_RUNTIME_C201/ENGINE_RUNTIME_C201__tests/orbstack_mcp_smoke.py \
   anechoic-studio-local http://127.0.0.1:8000
 docker --context orbstack stop --time 20 anechoic-studio-local
 docker --context orbstack inspect anechoic-studio-local --format '{{.State.ExitCode}}'
@@ -116,7 +121,7 @@ The Linux ARM64 smoke run passed on image ID
 `sha256:0249c0da58234b29e35d454ead4ef20037dfc08b1b6770798af8048f79debf67`.
 It verified retained staging and projection receipts, the MCP handshake and
 Project readiness, and container exit `0` after `docker stop`. The run used
-`tests/run_orbstack_smoke.sh` on host port `18870`; `anechoic-studio:local`
+`ENGINE_RUNTIME_C201__tests/run_orbstack_smoke.sh` on host port `18870`; `anechoic-studio:local`
 is the local tag. For an exact-image repeat, pass the verified image ID rather
 than the mutable tag. Evidence: `.anechoic_tmp/beta-orbstack/acceptance.md`.
 
@@ -125,7 +130,7 @@ than the mutable tag. Evidence: `.anechoic_tmp/beta-orbstack/acceptance.md`.
 For a candidate expected to provide tools, run the separate functional gate:
 
 ```sh
-sh "ENGINE_STUDIO_C200/ENGINE_RUNTIME_C201/tests/run_orbstack_smoke.sh" \
+sh "ENGINE_STUDIO_C200/ENGINE_RUNTIME_C201/ENGINE_RUNTIME_C201__tests/run_orbstack_smoke.sh" \
   "$IMAGE_ID" "$NEW_EVIDENCE_DIRECTORY" 18870 --require-tools
 ```
 

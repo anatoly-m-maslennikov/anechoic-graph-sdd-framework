@@ -6,7 +6,7 @@ from collections import Counter, defaultdict
 from pathlib import Path, PurePosixPath
 from typing import cast
 
-from ARCHITECTURE_C215.formal_spec_engine import RejectedSpec
+from ARCHITECTURE_C215.formal_spec_engine__shared import RejectedSpec
 
 
 def _relative(value):

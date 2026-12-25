@@ -2,8 +2,8 @@
 
 from datetime import datetime, timezone
 
-from ..ATOM_FILE_READER.atom_file_reader__pub import summary_line
-from ..ATOM_FILE_WRITER.atom_file_writer__pub import FileChange
+from ..ATOM_FILE_READER.atom_file_reader__shared import summary_line
+from ..ATOM_FILE_WRITER.atom_file_writer__shared import FileChange
 from ..CHANGE_ATOM_STATUS.status_policy import is_current_asset_editable
 
 

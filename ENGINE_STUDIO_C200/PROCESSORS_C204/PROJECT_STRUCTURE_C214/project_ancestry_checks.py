@@ -4,7 +4,9 @@ import argparse
 import json
 from pathlib import Path
 
-from structure_engine import compile_structure
+from ENGINE_STUDIO_C200.PROCESSORS_C204.PROJECT_STRUCTURE_C214.structure_engine__shared import (
+    compile_structure,
+)
 
 
 def source(template, filename, identity):
@@ -106,4 +108,8 @@ def check(model):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("model", type=Path)
-    check(json.loads(parser.parse_args().model.read_text(encoding="utf-8")))
+    try:
+        model = json.loads(parser.parse_args().model.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        parser.error(str(error))
+    check(model)

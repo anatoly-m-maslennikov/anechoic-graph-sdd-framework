@@ -356,10 +356,31 @@ def _prepare_manifest_driver(command, scratch, sources, env):
         shutil.copyfile(ENGINE / module, sources / module)
         _compile_module(command, scratch, sources, env, module)
     runner = sources / "run_canonical_manifest.lean"
-    runner.write_text("import canonical_manifest_driver\n")
+    runner.write_text(
+        "import canonical_manifest_driver\n"
+        "unsafe def main (args : List String) : IO Unit :=\n"
+        "  canonical_manifest_main args\n"
+    )
     batch = sources / "run_manifest_batch.lean"
     shutil.copyfile(ENGINE / batch.name, batch)
     return batch
+
+
+def _report_manifest_debug(debug, scratch):
+    scratch_root = scratch.resolve()
+    for item in debug:
+        if not isinstance(item, dict):
+            continue
+        event = dict(item)
+        if isinstance(receipt := event.pop("diagnostic_receipt", None), str):
+            try:
+                path = Path(receipt).resolve(strict=True)
+                if not path.is_relative_to(scratch_root):
+                    raise ValueError("child diagnostic outside batch scratch directory")
+                event["child_diagnostic"] = json.loads(path.read_text())
+            except (OSError, ValueError) as error:
+                event["child_diagnostic_error"] = str(error)
+        print(f"C213 debug: {json.dumps(event, sort_keys=True)}", file=sys.stderr)
 
 
 def _compile_manifest_batch(
@@ -403,7 +424,9 @@ def _compile_manifest_batch(
             "accepted": list(accepted),
             "skipped": list(skipped),
             "stopped": stopped,
+            "debug": list(debug),
         }:
+            _report_manifest_debug(debug, scratch)
             return (
                 accepted,
                 {item["module"]: item["diagnostic"] for item in skipped},
@@ -557,6 +580,25 @@ def check_source_rosters(blueprint):
                 raise ValueError(f"Checksum mismatch: {root / name}")
 
 
+def _require_complete_manifest_roster(manifests, admitted, rejected):
+    expected = set(manifests)
+    missing = sorted(expected - admitted)
+    unexpected = sorted(admitted - expected)
+    if not expected or missing or unexpected or rejected:
+        details = []
+        if not expected:
+            details.append("empty required roster")
+        if missing:
+            details.append(f"missing: {', '.join(missing)}")
+        if unexpected:
+            details.append(f"unexpected: {', '.join(unexpected)}")
+        if rejected:
+            details.append(f"rejected: {', '.join(sorted(rejected))}")
+        raise ValueError(
+            "Incomplete Active Canonical Manifest roster; " + "; ".join(details)
+        )
+
+
 def rebuild_with_verified_imports(blueprint, lean, output, model, package):
     """Elaborate the Model compiler again; reuse only verified canonical modules."""
     check_source_rosters(blueprint)
@@ -573,14 +615,7 @@ def rebuild_with_verified_imports(blueprint, lean, output, model, package):
             for layer in LAYERS
             for path in (package / layer).rglob("*.olean")
         }
-        if (
-            not compiled
-            or compiled - manifests.keys()
-            or compiled & rejected.keys()
-        ):
-            raise ValueError(
-                "Verified canonical imports disagree with the pinned Blueprint roster"
-            )
+        _require_complete_manifest_roster(manifests, compiled, rejected)
         _assemble_package(sources, catalogs, compiled)
         candidate = sources / "rebuilt.json"
         environment = {
@@ -691,6 +726,7 @@ def verify(
         accepted = _compile_manifests(
             command, scratch, sources, env, graph, paths, manifests, rejected
         )
+        _require_complete_manifest_roster(manifests, accepted, rejected)
         _assemble_package(sources, catalogs, accepted)
         for module in MODULES:
             _compile_module(

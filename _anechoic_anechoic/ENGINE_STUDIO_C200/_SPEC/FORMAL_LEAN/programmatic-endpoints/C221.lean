@@ -20,4 +20,5 @@ example :
     endConsoleSession "project" "s" [ended, neighbor, otherProject] =
       [neighbor, otherProject] := by decide
 
+
 end Anechoic.Programmatic.Endpoint

@@ -2,7 +2,7 @@
 
 from datetime import datetime
 
-from ..ATOM_FILE_WRITER.atom_file_writer__pub import FileChange
+from ..ATOM_FILE_WRITER.atom_file_writer__shared import FileChange
 
 
 class StaleDraft(ValueError):

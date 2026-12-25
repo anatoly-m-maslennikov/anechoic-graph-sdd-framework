@@ -4,7 +4,8 @@ from pathlib import Path
 
 from pydantic.dataclasses import dataclass
 
-from ..ATOM_FILE_WRITER.atom_file_writer__pub import FileChange
+from ..ATOM_FILE_READER.atom_file_reader__shared import Carrier
+from ..ATOM_FILE_WRITER.atom_file_writer__shared import FileChange
 from .status_policy import exact_reference
 
 
@@ -12,22 +13,23 @@ from .status_policy import exact_reference
 class Effect:
     source: Path
     destination: Path
-    original: object = None
+    original: Carrier | None = None
     header: dict | None = None
     kind: str = "moved"
 
     def change(self):
+        original = self.original
         changed_header = (
             self.header
-            if self.original and self.header != self.original.header
+            if original is not None and self.header != original.header
             else None
         )
         return FileChange(
             self.source,
             self.destination,
             changed_header,
-            self.original.content if changed_header is not None else None,
-            self.original.digest if self.original else None,
+            original.content if original is not None and changed_header is not None else None,
+            original.digest if original is not None else None,
         )
 
     def verify(self, reader):

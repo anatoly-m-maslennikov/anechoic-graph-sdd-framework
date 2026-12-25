@@ -38,14 +38,7 @@ CODE_ROOTS = (
 )
 # Source directory COPY inputs of the Studio image.
 # Build-stage inputs, generated artifacts, and Current-only code are not roots.
-STUDIO_CODE_ROOTS = (
-    "ENGINE_STUDIO_C200",
-    "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/"
-    "ARTIFACTS_LIFECYCLE_TOOLS/ATOM_LIFECYCLE_TOOLS",
-    "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/DATABASE_ADAPTER",
-    "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30",
-    "LAYER_4_ENGINE_STUDIO_C14/runtime_settings_CS7",
-)
+STUDIO_CODE_ROOTS = ("ENGINE_STUDIO_C200",)
 FRAMEWORK = Path(__file__).resolve().parents[2]
 ENGINE_CONFIG = (
     "LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/engine/pyproject.toml"
@@ -277,8 +270,10 @@ def _legacy_boundary_scope(root):
     return imports, scope
 
 
-def _boundary_scope(modes):
+def _boundary_scope(modes, *, studio_only=False):
     code = modes["code_access"]
+    if studio_only and code != "error":
+        raise ValueError("Studio Static Code Access must use error severity")
     state = modes["state_boundaries"]
     scope = (
         "--state-severity",
@@ -290,11 +285,27 @@ def _boundary_scope(modes):
     )
     if state != "off":
         scope += ("--require-state",)
-    if code != "off":
-        scope += ("--import-component", "C14", "--import-severity", code)
+    if code != "off" or studio_only:
+        scope += (
+            "--import-component",
+            "C200" if studio_only else "C14",
+            "--import-severity",
+            code,
+        )
+    if studio_only:
+        scope += _studio_boundary_inputs()
     if static_check_settings.collecting():
         scope += ("--report",)
     return scope
+
+
+def _studio_boundary_inputs():
+    args = []
+    for name in ("model", "model-sha256", "carriers", "declarations"):
+        variable = "STUDIO_BOUNDARY_" + name.upper().replace("-", "_")
+        if value := os.environ.get(variable):
+            args.extend(("--studio-boundary-" + name, value))
+    return tuple(args)
 
 
 def _studio_import_scope():
@@ -306,17 +317,17 @@ def _studio_import_scope():
         "--python-root",
         ".",
         "--python-root",
-        "LAYER_4_ENGINE_STUDIO_C14",
-        "--python-root",
         "ENGINE_STUDIO_C200/PROCESSORS_C204",
     )
 
 
 def _boundary_checks(root, modes=None, *, studio_only=False):
+    if modes is None and studio_only:
+        raise ValueError("Studio Static requires configured boundary checks")
     if modes is None:
         imports, scope = _legacy_boundary_scope(root)
     else:
-        imports, scope = True, _boundary_scope(modes)
+        imports, scope = True, _boundary_scope(modes, studio_only=studio_only)
     modes = modes or {}
     if imports:
         yield _command(
@@ -337,7 +348,7 @@ def _boundary_checks(root, modes=None, *, studio_only=False):
         )
     else:
         print("Static check: import analysis disabled", flush=True)
-    if all(
+    if not studio_only and all(
         modes.get(check) == "off"
         for check in (
             "code_access",

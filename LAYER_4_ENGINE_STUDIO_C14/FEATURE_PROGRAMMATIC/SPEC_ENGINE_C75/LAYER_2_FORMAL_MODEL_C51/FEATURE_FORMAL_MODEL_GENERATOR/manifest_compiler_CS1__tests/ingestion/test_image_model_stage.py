@@ -195,6 +195,24 @@ class ImageModelStageTests(unittest.TestCase):
                     f"{name},readonly",
                     argv,
                 )
+            libraries = Path("ENGINE_STUDIO_C200/LIBRARIES")
+            for name in (
+                "_carrier_read.py",
+                "_carrier_syntax.py",
+                "_carrier_compat.py",
+                "_content_records.py",
+                "_markdown_content.py",
+                "_status_values.py",
+            ):
+                staged = root / name
+                self.assertEqual(
+                    (PROGRAMMATIC.parents[1] / libraries / name).read_bytes(),
+                    staged.read_bytes(),
+                )
+                self.assertIn(
+                    f"type=bind,src={staged},dst=/workspace/{libraries / name},readonly",
+                    argv,
+                )
             self.assertIn("--read-only", argv)
             self.assertIn("--network=none", argv)
 

@@ -15,13 +15,220 @@ state:
 
 ## Summary
 
-Rebuild Engine Studio for v0.6
+Release the Engine Studio v0.6 Stage 1 MVP locally
 
 ## Task
 
-Map Programmatic Beta Studio from the compiled Model, Project Structure, and Formal Specs. Stage 1 is the v0.6 MVP.
+Deliver `ENGINE_STUDIO_C200` locally in OrbStack using only the current
+Active Stage 1 Spec. Ship exactly `query_run`,
+`atom_lifecycle_create_update_atom` (create, revise, copy), and
+`atom_lifecycle_change_atom_status`. Preserve Project data and historical
+Atoms. Commit locally; do not push.
 
 ## Decomposition
+
+### Stage 1 Spec proposal
+
+Use these work areas to review the exact Stage 1 adoption roster. List the
+required Active revisions and their role under the owning area. Include
+shared prerequisites only where a named Stage 1 path needs them; do not
+adopt a Spec merely because it is already Active or registered. This
+proposal defines the review scope; the exact Active Spec Atoms govern the
+implementation. Formal registration records the checked result, not an
+independent source of scope.
+
+| Area | Stage 1 scope |
+| --- | --- |
+| Engine Runtime | Read global settings and Project Manifests through the File Adapter and Runtime-owned manifest parser. Start, stop, and register Project runtimes. |
+| Project Runtime | Use the C202/C209 interfaces to provision a fresh DB or open the selected existing DB as declared. Own the Project's watcher and work queue. Re-check the Project's build hashes every 100 ms and dispatch declared builder calls for newly eligible work. Record Ready only on the required settled results, and shut down explicitly. |
+| DB Server | C202 and the C209 adapter operations required for native Project open/provision, selected-project RO, trusted owner writes, and correlated settlement. |
+| ANECHOIC Loader and parser | C211 stages the admitted carriers and their exact revisions; the parser and C217 publication preserve Project data and provide the committed Atom/Relation inputs. |
+| Model builder | C213 builds the Model and the Templates used by the Active Model and Studio scopes. |
+| Structure builder | C214 builds Project, Component, and Endpoint Structure with exact ownership and explicit Order independent of Layer. |
+| Policies | Check the applicable Active Policies against the verified Structure. |
+| Traits | Check the applicable Active Traits on the verified Structure and Policy basis. |
+| Architecture builder | C215 builds and publishes the Formal Spec on the verified Model, Structure, Policies, and Traits when called through its declared internal component API. It owns publication and its receipt. Do not expose `publishToBeGraph` as a public MCP tool. |
+| Atom lifecycle tools | C218 creates, revises, copies and changes Atom status through the two public lifecycle tools; preserve Draft authoring and exact predecessor effects. |
+| Backend | C206 serves requests from MCP and IWE Console and owns catalog, request routing, and answer delivery. It calls tool, loader, and builder owners through declared interfaces. C221 returns the complete read-only query matrix internally. C206 exposes separate methods for MCP (inline-or-CSV delivery via C210) and IWE Console (complete result, no delivery split). Project Runtime supplies the running Project binding and Ready evidence; it does not route Backend calls. Backend owns no Project background work. This does not add Console to Stage 1. |
+| MCP | C207 is a thin protocol frontend for exactly the three Stage 1 tools. It bridges requests to C206 and relays the Backend's answer without choosing delivery, writing files, or executing queries. |
+| File and DB adapters | All filesystem work by consumers goes through the File Adapter (C210). All database work by consumers goes through the DB Adapter (C209), except starting or opening the database. |
+
+C200 assembles the Studio implementations. Engine Runtime and Project
+Runtime are ownership roles of the existing Runtime, not new public
+Components or tools. They coordinate the declared services without
+implementing the owner-specific Loader, builder, query, or lifecycle logic.
+Components expose their declared APIs and imports. Builder contracts do not
+add caller-identity allowlists; each builder works on calls, checks its
+declared input and Project basis, and owns its outputs and settlement.
+The Project Runtime's 100 ms check compares current published formal input
+hashes with the builders' applied hashes. It dispatches newly eligible work
+in dependency order; normal rebuilds do not require a manual command.
+Builders run on calls, not on their own timers. An unchanged hash or an
+unsettled or failed invocation is not grounds to replay work. Explicit
+continuation of a corrected failed build is separate from normal automatic
+dispatch. This does not add public builder tools. Record each adopted schema object's DDL owner and consuming
+Stage 1 path. Unresolved or conflicting adoption claims block sign-off; do not change
+Atom status based on an unreviewed list.
+
+C221 returns the complete matrix internally without a fixed result-size
+cap. C206 exposes two methods: the MCP-facing method applies the 4 KiB
+split, and the IWE-facing method returns the complete result without the
+split or any query-result file write. The MCP-facing method returns the
+matrix inline when its compact UTF-8 JSON representation is under 4,096
+bytes. At 4,096 bytes or more it delegates one complete CSV write under the
+selected Project's `.anechoic_tmp/query_results/` to C210 and returns its
+relative path including the filename only after the file effect is confirmed.
+C207 relays either MCP-facing Backend answer unchanged. Pin both MCP reply
+shapes and the selected-Project file effect in the Active contracts and
+verify both generated branches. The IWE-facing method does not add an IWE
+release or gate to Stage 1.
+This adds neither an export tool nor a retained Results API. The current
+C207-owned split and raw filesystem write do not satisfy this proposal.
+
+### Current release tasks
+
+The latest operator decisions and the current Active Spec govern. The
+work-package log below records earlier decisions and evidence; it is not a
+second release plan.
+
+1. **Reconcile the Active Spec.** Resolve superseded Stage 1 drafts and
+   obsolete release instructions without deleting historical carriers.
+   Require the current Active Atom revisions by default in every Stage 1
+   build input path. Draft and archived carriers are not build authority;
+   preserve Draft authoring and retained history as Project data. Include the
+   Active Model, Active Studio, and every Template used by those scopes.
+   Preserve exact revisions, predecessors, and sibling Order independently
+   of Layer. Unused Templates and archival migration are out of scope.
+   Reconcile the remaining C211, C217, C213, Schema Setup, C201, and C218
+   Draft deltas (`AN-S-5352@4`, `AN-S-5364@5`, `AN-S-5359@3`,
+   `AN-S-5354@4`, `AN-S-5330@3`, `AN-S-5367@6`) against the shipped path;
+   do not promote unverified or out-of-scope claims in bulk. C213/C214/C215
+   Component Declarations are already Active at `AN-S-5320@6`,
+   `AN-S-5321@6`, and `AN-S-5322@6`; their earlier Draft versions do not
+   supersede them. Admit only the Project Runtime's internal hash discovery
+   and the declared builder calls required for Stage 1. Keep manual rebuild
+   routes and Stage 2 graph work out of the Stage 1 public frontier.
+2. **Close configured Static.** Verify the frozen Model, Structure, exact
+   source paths and declared imports/exports. Keep import violations at error
+   severity; no dummy entries, broad grants, compatibility bypass, or new
+   public surface. Separate packaged startup coordination from concrete tool
+   assembly; keep the per-Project work queue out of Backend. Select fresh or
+   existing DB admission explicitly; neither path falls back to the other.
+   Remove retired Studio runtime/build paths and Beta naming from current
+   interfaces; Studio has no old Engine/Programmatic runtime dependency or
+   fallback.
+3. **Regenerate every non-Static release case as part of the suite.** Run
+   the Spec-to-test generators against the frozen current Active Spec on
+   each Stage 1 candidate suite run. Require a Static provenance check
+   before any generated case runs: exact complete case inventory with
+   revision and byte evidence, no stale, extra, missing, or handwritten
+   case definitions. Host, native startup, exact-image smoke, and live
+   canary consume the generated plans for that candidate. Setup, real
+   effect assertions, and cleanup remain executable test code. Static
+   test cases are not regenerated in Stage 1; their migration is deferred
+   to Stage 2. Include generation in the 15-minute full-suite measurement;
+   do not drop required checks to meet the target.
+4. **Build one frozen candidate.** Run configured Static, checked release
+   Spec and generated-case provenance, and the real two-Project host MCP
+   effect gate before Docker. Run remaining registered native cases beside
+   the Linux ARM64 OrbStack image build. Bind passing receipts and the
+   immutable image ID to the same frozen source; a build stage or readiness
+   receipt alone is not acceptance.
+5. **Verify the image and the live Project.** On a non-production port run
+   short packaged smoke against two disposable Projects and verify exact tool
+   effects, peer isolation, and clean shutdown. Run the live canary only
+   after smoke passes: full admitted inventory, an existing admitted
+   Component, uniquely named temporary Atoms, and verified cleanup with
+   published absence. Keep production running throughout. Failed or uncertain
+   writes are not replayed, retried, or rolled back.
+6. **Install manually and close.** Install only the tested immutable image
+   ID; verify that image and the selected production Project Ready on the
+   production port. Retain a requirement-to-evidence audit and finish the
+   local commit. Do not add a cutover command or publish remotely.
+7. **Reduce Lean verification wall time.** Record cold and warm wall time
+   by module and check group on the same pinned toolchain and Active input
+   basis. Run independent jobs concurrently after their imports are ready,
+   with separate outputs and deterministic reporting. Keep C213 Model
+   admission in its existing order. Reuse compiled imports only when the
+   compiler, flags, exact Active inputs, and transitive dependencies match;
+   invalidate the affected outputs when any of those inputs changes. Keep
+   Lean warm within a verification run where this preserves each module's
+   declared import environment and does not repeat authored effects.
+   Compare the resulting checks and artifacts with the serial cold run.
+   Cached compilation is not a passing executable check, and no required
+   check may be removed to meet the time target.
+8. **Compile only the affected Canon stages.** The build order is
+   Canonical Model → Project Model → Project Structure → Policies → Traits
+   → Project Architecture (Formal Spec). Before compiling, each attempt
+   records the build type, the exact selected Atom IDs and versions, and
+   one **hash of all sources** for that build type: the exact formal code
+   blocks it will compile. Keep the constituent block identities and content digests in
+   a deterministic manifest. The full build also records an aggregate hash
+   over all six stage source sets. Keep Atom version pins as attempt
+   provenance; prose-only revisions do not change the formal-source hash.
+   A source-set hash records the input basis, not a passing compile. On a warm build, use the first changed stage's exact input and
+   output basis to select the work:
+   canonical changes rebuild the entire chain; a Project Model, Structure,
+   Policy, or Trait change rebuilds that stage and every downstream stage;
+   Architecture-only changes rebuild Architecture. If none changed, reuse
+   the entire chain only after verification.
+   Detect additions, removals, or edits by comparing source manifests, not
+   timestamps. Keep the full source-set hash separate from the compiler,
+   build settings, and exact upstream artifact digests that complete each
+   stage's reuse receipt. Require verified upstream artifacts before
+   downstream compilation, and distinguish a cold build without prior
+   artifacts from an invalid or mismatched receipt. Do not fall back to an
+   unrelated Project or roll back a published stage on failure.
+9. **Diagnose, fix, and continue in the same Lean runtime.** For each
+   affected stage, identify the changed inputs and make one complete
+   compilation attempt. If it fails, use incremental compilation to locate
+   the concrete issue without rerunning authored commands that may already
+   have executed. Report the declaration, phase, and diagnostic and pause;
+   diagnostic output is not an accepted artifact. Continue explicitly after
+   a source fix in the same surviving Lean runtime. Reuse only verified
+   unchanged imports and rebuild any environment invalidated by the edit.
+   Do not retry unchanged failed input or advance to the next stage before
+   confirming the full current stage. Keep compilation diagnostics separate
+   from publication: never replay failed or uncertain Project writes. If
+   the runtime dies, report that in-memory continuation is unavailable.
+   A source fix changes the build basis; the release candidate still needs
+   passing evidence for one final frozen source.
+
+### Current behavior and exclusions
+
+- A selected Ready Project's native RO connection executes one
+  DuckDB-parsed `SELECT`, including CTEs. External file reads are allowed.
+  No saved SQL, retained Results, paging, export, Console, extra public
+  tools/selectors, or Component management.
+- Keep native correlation, known/unknown settlement, trusted RW, and
+  unrelated public output bounds. `query_run` has no fixed inline-result
+  byte cap and returns a complete result or an explicit delivery error.
+  Do not restore private CPU, RAM, or disk caps. Test happy-path effects
+  and report failures explicitly; no runtime permission/security scenarios
+  in the Stage 1 release suite.
+- Keep the Lean build coordinator warm without changing module boundaries
+  or admission order. Capture debug evidence on any failure. An incremental
+  diagnosis cannot turn failure into success; continue only after an explicit
+  fix and verified invalidation. Benchmark before claiming a speedup.
+- Use `stg_atoms` → `mrt_atoms` as Project inputs, then build or verify the
+  Model → Structure → Policies → Traits → Architecture chain. Keep the local
+  bootstrap build from disk and the regular committed DB build;
+  the image can carry the Canonical Model, and the Project DB is disposable.
+  Each Component owns its DDL, writes, and applied hashes. Shared schema
+  setup is a named operation under the caller's owner authority.
+- C200 is the multi-process Studio root. MCP is a separate process in the
+  same container and reaches the HTTP backend. Readiness and routing are
+  per admitted Project. Use deterministic checks first and add Static
+  coverage for repeatable defect classes rather than repeat manual review.
+  Keep normative requirements in Atoms; documentation describes as-is behavior.
+- Check the current Active release policy, manual-install contract, query
+  contract, and observable-effects trait as separate parts of the review.
+
+### Historical work-package log (not normative)
+
+The following entries preserve earlier work and diagnostic evidence. Where
+an old entry names Beta, a two-tool trace, a compatibility mode, extra
+negative cases, or obsolete actions, the current tasks above supersede it.
 
 ### MVP scope
 
@@ -1204,6 +1411,22 @@ The [generated core verifier](../../../../LAYER_4_ENGINE_STUDIO_C14/PROGRAMMATIC
 Re-review of the boundary candidate: the full Stage 1 verifier passed and rejected all 13 intentional controls. The isolated C202/C209 canary matched 9 Lean-generated caller grants and 15 settlement cases. The native C211 canary staged all 3 generated C213 Model vectors. The repaired boundary has no known failing in-scope check. Runtime grant issuance and publication, general Structure inventory completeness, and unproved translator coverage remain open. Do not mark the joined Beta Runtime-to-MCP trace complete on the strength of boundary canaries.
 
 ## Definition of Done
+
+- [ ] Current Stage 1 Spec is Active at exact revisions; every default
+  builder selects Active build authority and preserves non-Active history
+  as data where specified.
+- [ ] One frozen checkout passes configured Static and proves that every
+  non-Static release case comes from the current Active Spec. Full suite
+  wall time is recorded against the 15-minute target.
+- [ ] Actual host query/lifecycle effects, registered native startup, and
+  exact-image packaged effects and Project isolation pass; immutable IID
+  and receipts agree with the frozen checkout.
+- [ ] Exact-image live canary verifies effects and cleanup; the same IID is
+  manually installed and the selected production Project is verified Ready.
+- [ ] Completion audit records explicit evidence and the work is committed
+  locally without a remote push. Unverified obligations remain open.
+
+### Historical completion checklist (not the release gate)
 
 - [ ] **Native database boundary.** Record the candidate commit, exact
   shipped Rust-linked DuckDB build, and focused C202/C209 results for

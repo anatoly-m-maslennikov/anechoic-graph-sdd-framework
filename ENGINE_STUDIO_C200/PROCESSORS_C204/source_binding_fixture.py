@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 from random import Random
 
-from PROJECT_STRUCTURE_C214.structure_engine import _stable_id
+from PROJECT_STRUCTURE_C214.structure_engine__shared import _stable_id
 
 
 def source_bindings():
@@ -24,14 +24,14 @@ def source_bindings():
             "C214",
             "compileStructure",
             "PROJECT_STRUCTURE_C214",
-            "structure_engine.py",
+            "structure_engine__shared.py",
             "compile_structure",
         ),
         (
             "C215",
             "publishToBeGraph",
             "ARCHITECTURE_C215",
-            "formal_spec_engine.py",
+            "formal_spec_engine__shared.py",
             "compile_formal_specs",
         ),
     )

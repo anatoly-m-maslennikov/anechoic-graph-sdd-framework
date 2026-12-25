@@ -2,8 +2,6 @@
 
 import json
 
-MAX_INLINE_BYTES = 256 * 1024
-
 
 class InlineResultUnavailable(ValueError):
     """The complete result cannot be represented in the inline reply."""
@@ -33,15 +31,11 @@ def inline_result(query_id, native_rows):
         "has_more": False,
     }
     try:
-        encoded = json.dumps(
+        json.dumps(
             result, ensure_ascii=False, allow_nan=False, separators=(",", ":")
         ).encode("utf-8")
     except (ValueError, TypeError) as error:
         raise InlineResultUnavailable(
             "Query result is not representable as JSON"
         ) from error
-    if len(encoded) > MAX_INLINE_BYTES:
-        raise InlineResultUnavailable(
-            "Query result exceeds the inline reply limit"
-        )
     return result

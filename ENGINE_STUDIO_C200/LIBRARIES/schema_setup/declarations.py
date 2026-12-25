@@ -5,7 +5,7 @@ from dataclasses import replace
 
 import yaml
 
-from . import (
+from .schema_setup__shared import (
     CANON_LABELS,
     CANON_TABLES,
     CANON_VIEWS,

@@ -12,12 +12,15 @@ import time
 from threading import RLock
 from uuid import uuid4
 
-from ENGINE_STUDIO_C200.LIBRARIES.DB_ADAPTER_C209._c209 import (
+from ENGINE_STUDIO_C200.LIBRARIES.DB_ADAPTER_C209.db_adapter__shared import (
     C209Adapter,
     DatabaseOutcomeUnknown,
 )
 
-from ..LIBRARIES.schema_setup import OWNED_TABLES, OwnerSetupReceipt
+from ..LIBRARIES.schema_setup.schema_setup__shared import (
+    OWNED_TABLES,
+    OwnerSetupReceipt,
+)
 from ._live_admission import LiveProjectAdmission, _AdapterCredential
 from ._staging_binding import ProjectStagingBinding, identifier
 from .project_staging_runtime import ProjectStagingRuntime

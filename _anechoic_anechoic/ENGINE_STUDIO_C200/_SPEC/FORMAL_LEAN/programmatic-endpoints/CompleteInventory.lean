@@ -19,9 +19,16 @@ def endpointDeclarations : List EndpointDeclaration :=
     backendEntries ++ clientEntries ++ consoleQueryEntries ++ consoleWorkspaceEntries ++
     consoleSavedEntries ++ consoleLogEntries
 
+structure CarrierProvenance where
+  path : String
+  atom_id : String
+  revision : String
+  sha256 : String
+
 structure AuthoredEndpointManifest where
   source : String
   carrier_owner : String
+  carrier : Option CarrierProvenance
   entry : EndpointIdentity
 
 def checkAuthoredEndpointManifests (manifests : List AuthoredEndpointManifest)
@@ -110,7 +117,9 @@ example :
   let entries := endpointDeclarations.map (·.identity) ++ (components.flatMap seedEntries).map (·.identity)
   let manifests := entries.map fun entry =>
     let owner := (identity entry.owner).id
-    (⟨owner ++ "/" ++ entry.name, owner, ⟨entry.owner, entry.name, some .service⟩⟩ : AuthoredEndpointManifest)
+    (⟨owner ++ "/" ++ entry.name, owner,
+      some ⟨owner ++ ".md", "AN-S-1", "1", "0"⟩,
+      ⟨entry.owner, entry.name, some .service⟩⟩ : AuthoredEndpointManifest)
   match manifests with
   | [] => false
   | first :: rest =>

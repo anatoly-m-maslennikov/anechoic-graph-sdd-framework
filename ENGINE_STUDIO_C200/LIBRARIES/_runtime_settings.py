@@ -35,7 +35,11 @@ def read_container_settings(
     *,
     filename: str | None = None,
 ) -> ContainerStartupSettings | None:
-    from .FILE_ADAPTER_C210 import CEILINGS, ReadContext, open_regular
+    from .FILE_ADAPTER_C210.file_adapter__shared import (
+        CEILINGS,
+        ReadContext,
+        open_regular,
+    )
 
     root = Path(os.path.abspath(mounted_folder))
     if filename is None:

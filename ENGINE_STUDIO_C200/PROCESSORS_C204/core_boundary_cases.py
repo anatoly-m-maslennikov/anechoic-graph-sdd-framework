@@ -6,21 +6,21 @@ Findings about Python source are static evidence, never behavioral proof.
 """
 
 import argparse
-from copy import deepcopy
 import hashlib
-from itertools import product
 import json
+from copy import deepcopy
+from itertools import product
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from ARCHITECTURE_C215.formal_spec_engine import (
+from ARCHITECTURE_C215.formal_spec_engine__shared import (
     RejectedSpec,
     compile_formal_specs,
 )
 from ARCHITECTURE_C215.local_lean_compiler import LocalLeanCompiler
-from IMPLEMENTATION_ANALYSIS_C216.local_conformance import check_spec_bind
-from PROJECT_STRUCTURE_C214.structure_engine import compile_structure
 from formal_spec_fixture import declare_endpoint
+from IMPLEMENTATION_ANALYSIS_C216.local_conformance import check_spec_bind
+from PROJECT_STRUCTURE_C214.structure_engine__shared import compile_structure
 from source_binding_fixture import source_bindings
 from verify_foundation import STUDIO_SPEC, identity
 from verify_local import verify_local
@@ -425,7 +425,10 @@ def _check_realization(model_text, root, compiler, record):
 
 
 def run(model_text, lean):
-    model = json.loads(model_text)
+    try:
+        model = json.loads(model_text)
+    except (UnicodeError, json.JSONDecodeError) as error:
+        raise ValueError("Invalid C213 Model JSON for core checks") from error
     templates = {row["id"]: row for row in model["templates"]}
     assert {
         "project_declaration",

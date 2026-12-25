@@ -5,8 +5,7 @@ import sys
 from pathlib import Path
 
 BETA = Path("ENGINE_STUDIO_C200")
-SHARED = Path("LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC")
-NATIVE = SHARED / "DB_KERNEL_C115/src"
+NATIVE = BETA / "DB_SERVER_C202/DB_KERNEL_C115/src"
 PROJECTION = BETA / "PROCESSORS_C204/ATOM_AND_RELATION_PROJECTION_C217"
 QUOTA = re.compile(
     r"\b(?:RLIMIT_(?:AS|DATA|CPU|FSIZE|RSS)|setrlimit|prlimit)\b"
@@ -19,7 +18,7 @@ QUOTA = re.compile(
 PRIVATE_BOUNDS = {
     NATIVE / "c202.rs": r"\b(?:EXECUTE_LIMIT|C202_REPLY_LIMIT)\b|\b413\b|extended\.resize\(",
     NATIVE / "database/c202_execution.rs": r"\b(?:ReplyBudget|C202_REPLY_LIMIT)\b|materialized_rows\([^\n]*\bSome\(",
-    BETA / "LIBRARIES/DB_ADAPTER_C209/_c209.py": r"\b_MAX_REPLY\b|response\.read\(\s*[^)\s]",
+    BETA / "LIBRARIES/DB_ADAPTER_C209/db_adapter__shared.py": r"\b_MAX_REPLY\b|response\.read\(\s*[^)\s]",
     BETA / "ENGINE_RUNTIME_C201/project_discovery.py": r"\bCEILINGS\b|\bmax_(?:file_bytes|total_read_bytes|candidates)\b",
     BETA / "SOURCE_LOADERS_C203/ANECHOIC_LOADER_C211/load_anechoic/_file_capture.py": (
         r"\bmax_(?:file_bytes|total_read_bytes|candidates)\b|\b(?:dict\(CEILINGS\)|\*\*CEILINGS)"
@@ -34,7 +33,11 @@ PRIVATE_BOUNDS = {
 def _paths(root):
     for path in (root / BETA).rglob("*"):
         relative = path.relative_to(root)
-        if {"tests", "target", "__pycache__"}.intersection(relative.parts):
+        if (
+            relative.is_relative_to(NATIVE.parent)
+            or {"tests", "target", "__pycache__"}.intersection(relative.parts)
+            or any(part.endswith("__tests") for part in relative.parts[:-1])
+        ):
             continue
         if path.suffix in {".py", ".rs", ".lean", ".sh", ".toml"} and not path.name.startswith("test_"):
             yield relative

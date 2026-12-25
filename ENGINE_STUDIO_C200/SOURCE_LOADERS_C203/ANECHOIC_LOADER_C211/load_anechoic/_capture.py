@@ -1,15 +1,18 @@
-"""Adapt C30 carrier parsing to the C211 watcher and File Adapter ports."""
+"""Adapt carrier parsing to the C211 watcher and File Adapter ports."""
 
-from datetime import date
 import json
+from datetime import date
 from pathlib import Path
 
-from LAYER_4_ENGINE_STUDIO_C14.FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.carriers.content.markdown_content__pub import (
+from ENGINE_STUDIO_C200.LIBRARIES._carrier_syntax import (
+    CarrierError,
+    parse_carrier_syntax,
+)
+from ENGINE_STUDIO_C200.LIBRARIES._markdown_content import (
     content_lines,
     parse_content,
 )
 
-from ._carrier_syntax import CarrierError, parse_carrier_syntax
 from ._types import (
     Capture,
     CapturedChange,

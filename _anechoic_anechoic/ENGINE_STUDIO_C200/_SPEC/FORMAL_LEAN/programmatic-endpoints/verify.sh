@@ -16,6 +16,11 @@ case "$c211_load_cases" in
     ''|/*) ;;
     *) printf '%s\n' 'ANECHOIC_C211_LOAD_CASES must be an absolute output path.' >&2; exit 2 ;;
 esac
+stage1_effect_cases=${ANECHOIC_STAGE1_EFFECT_CASES-}
+case "$stage1_effect_cases" in
+    ''|/*) ;;
+    *) printf '%s\n' 'ANECHOIC_STAGE1_EFFECT_CASES must be an absolute output path.' >&2; exit 2 ;;
+esac
 lean=$1
 # Match the physical paths emitted by the policy verifier's Path.resolve(),
 # including when an archive is launched through a symlink such as /tmp.
@@ -38,7 +43,11 @@ export LEAN_PATH="$scratch:$c213_package"
 
 cd "$base"
 shasum -a 256 -c SHA256SUMS >/dev/null
-for m in DatabaseFailure anechoic_model_types compiled_atom_model compiled_model_checks anechoic_model project.compiled_model project.anechoic_model project.anechoic_structure project.anechoic_boundaries project.anechoic_contract project.anechoic_solution EnabledProjects DatabaseAuthority DataRoles FormalActivationInputs RuntimeReceipts Runtime Processing FormalWorkHashes Intake FormalAttemptHistory FormalProcessorReceipts Services FileAuthority Manifest Resources RuntimeChecks ServingOwnership MethodStandards; do
+# DatabaseFailure and anechoic_model_types have no edge between them.  Their
+# private caches are admitted to $scratch only after both Lean processes finish.
+python3 "$root/stage1_lean_parallel.py" --lean "$lean" --source-root "$base" \
+    --cache "$scratch" --c213-package "$c213_package"
+for m in compiled_atom_model compiled_model_checks anechoic_model project.compiled_model project.anechoic_model project.anechoic_structure project.anechoic_boundaries project.anechoic_contract project.anechoic_solution EnabledProjects DatabaseAuthority DataRoles FormalActivationInputs RuntimeReceipts Runtime Processing FormalWorkHashes Intake FormalAttemptHistory FormalProcessorReceipts Services FileAuthority Manifest Resources RuntimeChecks ServingOwnership MethodStandards; do
     source=$(printf '%s' "$m" | tr . /)
     "$lean" -o "$scratch/$source.olean" "$source.lean"
 done
@@ -294,7 +303,7 @@ python3 "$source_binding_tool" lean-evidence --evidence "$scratch/c202_c209_sour
     --output "$scratch/C202C209SourceEvidence.lean"
 "$lean" --root="$scratch" -DwarningAsError=true "$scratch/C202C209SourceEvidence.lean"
 set -- "$@" "$scratch/C202C209SourceEvidence.lean"
-printf '%s\n' 'PASS exact C202/C209 source units and canonical package sidecars (structural identity only)'
+printf '%s\n' 'PASS exact C202/C209 endpoint source units and canonical sidecars (structural identity only)'
 check_entry_manifest "$(beta_atom AN-S-5339)" \
     c202_create_database database_endpoint dbServer create_database server
 check_entry_manifest "$(beta_atom AN-S-5340)" \
@@ -364,7 +373,7 @@ done
 set -- "$@" C211DatabaseAlignmentChecks.lean
 printf '%s\n' 'PASS C211 staging against C209/C202 formal admission and settlement'
 "$lean" -DwarningAsError=true --run C211LoadCases.lean "$scratch/c211-load-cases.json"
-c211_tests="$repo/ENGINE_STUDIO_C200/SOURCE_LOADERS_C203/ANECHOIC_LOADER_C211/tests"
+c211_tests="$repo/ENGINE_STUDIO_C200/SOURCE_LOADERS_C203/ANECHOIC_LOADER_C211/ANECHOIC_LOADER_C211__tests"
 python3 -B "$c211_tests/c211_generated.py" "$c211_entry" "$scratch/c211-load-cases.json"
 python3 -B "$c211_tests/c211_validation_controls.py" "$c211_entry" "$scratch/c211-load-cases.json" \
     --lean "$lean"
@@ -629,6 +638,10 @@ for parent_contract in ProcessorsContract ToolsContract; do
     extract_lean_section "$parent_atom" '## Component Contract' "$scratch/$parent_contract.lean"
     "$lean" --root="$scratch" -DwarningAsError=true -o "$scratch/$parent_contract.olean" "$scratch/$parent_contract.lean"
 done
+extract_lean_section "$(beta_atom AN-S-5311)" '## Formal Solution' "$scratch/processors_build_provenance.lean"
+"$lean" --root="$scratch" -DwarningAsError=true "$scratch/processors_build_provenance.lean"
+set -- "$@" "$scratch/processors_build_provenance.lean"
+printf '%s\n' 'PASS Active C204 build attempt provenance contract'
 "$lean" -DwarningAsError=true -o "$scratch/PilotParentChildChecks.olean" PilotParentChildChecks.lean
 printf '%s\n' 'PASS Pilot Component Access fits the declared parent limits'
 "$lean" -DwarningAsError=true PilotPeerChecks.lean
@@ -671,7 +684,7 @@ printf '%s\n' 'PASS C213 and C218 Component Contracts and Endpoint Drafts'
 for module in Stage1ToolFrontier Stage1BackendSolution Stage1BackendEndpoints \
     Stage1McpSolution Stage1McpContracts WorkbenchResultState ReleaseQueryHandoff ReleaseCandidateRouting \
     ReleaseBackendContracts C206 ReleaseCandidateGateway ReleaseGatewayContracts C207 \
-    ReleaseQueryOwnerSolution C221 ReleaseToolStartup; do
+    ReleaseQueryOwnerSolution C221 ReleaseToolStartup ReleaseToolCoverage ReleaseEffectTrace; do
     "$lean" -DwarningAsError=true -o "$scratch/$module.olean" "$module.lean"
     set -- "$@" "$module.lean"
 done
@@ -711,9 +724,8 @@ check_entry_manifest "$(beta_atom AN-S-5419)" \
     c207_health foreground_endpoint mcp health Anechoic.Programmatic.Endpoint.Stage1.mcp_health_type
 set -- "$@" "$scratch"/c206_*.lean "$scratch"/c207_*.lean
 printf '%s\n' 'PASS typed Active C206/C207 MVP routes and peer calls'
-if [ "${ANECHOIC_STUDIO_RELEASE_SPEC:-0}" = 1 ]; then
-    "$lean" -DwarningAsError=true --run ReleaseToolCoverage.lean
-fi
+stage1_effect_cases_output=${stage1_effect_cases:-"$scratch/stage1_mcp_effect_cases.json"}
+sh "$root/export_stage1_effect_cases.sh" "$lean" "$scratch" "$stage1_effect_cases_output"
 
 while IFS= read -r atom; do
     [ "$atom" != "$loader_manifest" ] || continue

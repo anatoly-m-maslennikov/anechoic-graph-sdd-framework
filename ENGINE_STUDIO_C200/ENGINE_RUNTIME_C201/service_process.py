@@ -6,9 +6,9 @@ import socket
 
 import uvicorn
 
-from ..API_BACKEND_C206.service import create_app as backend_app
-from ..MCP_C207.service import BackendProbe
-from ..MCP_C207.service import create_app as mcp_app
+from ..API_BACKEND_C206.service__shared import create_app as backend_app
+from ..MCP_C207.service__shared import BackendProbe
+from ..MCP_C207.service__shared import create_app as mcp_app
 
 
 def main():

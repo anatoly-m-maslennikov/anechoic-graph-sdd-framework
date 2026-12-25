@@ -24,7 +24,7 @@ from ENGINE_STUDIO_C200.ENGINE_RUNTIME_C201.project_discovery import (
 from ENGINE_STUDIO_C200.PROCESSORS_C204.PROJECT_STRUCTURE_C214.regular_structure import (
     identity_row,
 )
-from ENGINE_STUDIO_C200.PROCESSORS_C204.PROJECT_STRUCTURE_C214.structure_engine import (
+from ENGINE_STUDIO_C200.PROCESSORS_C204.PROJECT_STRUCTURE_C214.structure_engine__shared import (
     compile_structure,
 )
 from LAYER_4_ENGINE_STUDIO_C14.FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.carriers.content.carrier_read__pub import (
@@ -168,18 +168,7 @@ def _paths(control):
                 yield Path(folder) / name, _MARKERS[match[1]]
 
 
-def _inventory(root, pinned):
-    if (
-        not isinstance(pinned, dict)
-        or not pinned
-        or any(
-            not isinstance(digest, str) or not _DIGEST.fullmatch(digest)
-            for digest in pinned.values()
-        )
-    ):
-        raise ValueError(
-            "Expected pinned checkout-relative carrier SHA-256 map"
-        )
+def _capture_inventory(root):
     projects = [
         carrier
         for path in sorted(root.glob("*-PROJECT_DECLARATION--*.md"))
@@ -212,16 +201,6 @@ def _inventory(root, pinned):
         carrier = _carrier(root, path, template)
         if carrier is not None:
             carriers[carrier.path] = carrier
-    actual = {path: carrier.digest for path, carrier in carriers.items()}
-    if actual != pinned:
-        drift = sorted(
-            path
-            for path in actual.keys() | pinned.keys()
-            if actual.get(path) != pinned.get(path)
-        )
-        raise ValueError(
-            f"Frozen C214 carrier inventory differs: {', '.join(drift)}"
-        )
     if len({c.ref.split("@")[0] for c in carriers.values()}) != len(carriers):
         raise ValueError("Duplicate Active C214 carrier identity")
     if any(
@@ -231,6 +210,38 @@ def _inventory(root, pinned):
             "Active Component Seed needs a C30 seed projection; not a C214 Endpoint"
         )
     return control, project, parameters, carriers
+
+
+def capture_carrier_digests(root):
+    """Pin the complete Active C214 carrier inventory in a frozen checkout."""
+    *_, carriers = _capture_inventory(root)
+    return {path: carrier.digest for path, carrier in carriers.items()}
+
+
+def _inventory(root, pinned):
+    if (
+        not isinstance(pinned, dict)
+        or not pinned
+        or any(
+            not isinstance(digest, str) or not _DIGEST.fullmatch(digest)
+            for digest in pinned.values()
+        )
+    ):
+        raise ValueError(
+            "Expected pinned checkout-relative carrier SHA-256 map"
+        )
+    captured = _capture_inventory(root)
+    actual = {path: carrier.digest for path, carrier in captured[3].items()}
+    if actual != pinned:
+        drift = sorted(
+            path
+            for path in actual.keys() | pinned.keys()
+            if actual.get(path) != pinned.get(path)
+        )
+        raise ValueError(
+            f"Frozen C214 carrier inventory differs: {', '.join(drift)}"
+        )
+    return captured
 
 
 def _literal(section, opening):

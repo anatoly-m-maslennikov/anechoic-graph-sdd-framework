@@ -1,5 +1,6 @@
 """Compile the pilot Specs and reject independently introduced contradictions."""
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -131,10 +132,26 @@ SOLUTION_IMPORTS = re.compile(
     r"\[[^\]]*\])\n\nend \1$",
     re.M,
 )
+CARRIER_ATOM_ID = re.compile(r"^atom_id: (AN-S-[0-9]+)$", re.M)
+CARRIER_VERSION = re.compile(r"^  version: ([1-9][0-9]*)$", re.M)
 
 
 def package_carrier(atom):
     return "-DECLARED_PACKAGE--" in atom.name or "-DECLARED_PACKAGE_MANIFEST--" in atom.name
+
+
+def active_carrier_provenance(atom, studio):
+    """Return the byte-frozen identity of one current Active carrier."""
+    source = atom.read_bytes()
+    header = source.decode("utf-8").partition("\n---\n")[0]
+    atom_ids = CARRIER_ATOM_ID.findall(header)
+    versions = CARRIER_VERSION.findall(header)
+    if status(atom) != "active" or len(atom_ids) != 1 or len(versions) != 1:
+        raise ValueError(f"{atom}: expected one current Active carrier identity")
+    path = atom.relative_to(studio).as_posix()
+    if "@" in atom.name or any(part in {"01_draft", "02_ready", "09_archived"} for part in atom.relative_to(studio).parts):
+        raise ValueError(f"{atom}: Active carrier path is stale or non-current")
+    return path, atom_ids[0], versions[0], hashlib.sha256(source).hexdigest()
 
 
 def authored_endpoint_records(*, active_only=False):
@@ -155,12 +172,16 @@ def authored_endpoint_records(*, active_only=False):
         members = re.findall(r'\("(EP[0-9]+)", (⟨[^⟩]+⟩)\)', declaration[1])
         if not members or re.sub(r'\("(EP[0-9]+)", (⟨[^⟩]+⟩)\)|[\s,]', "", declaration[1]):
             raise ValueError(f"{atom}: invalid direct Endpoint identity")
+        provenance = active_carrier_provenance(atom, studio) if active_only else None
         for endpoint_id, endpoint in members:
             if endpoint_id in ids:
                 raise ValueError(f"{atom}: repeated {endpoint_id}")
             ids.add(endpoint_id)
-            label = json.dumps(f"{atom.relative_to(studio).as_posix()}#{endpoint_id}", ensure_ascii=False)
-            rows.append(f"  ⟨{label}, {json.dumps(entry['component_id'])}, ({endpoint})⟩")
+            path = atom.relative_to(studio).as_posix()
+            label = json.dumps(f"{path}#{endpoint_id}", ensure_ascii=False)
+            carrier = "none" if provenance is None else "some ⟨" + ", ".join(
+                json.dumps(value) for value in provenance) + "⟩"
+            rows.append(f"  ⟨{label}, {json.dumps(entry['component_id'])}, {carrier}, ({endpoint})⟩")
         if ENDPOINT_MARKER.search(atom.read_text()):
             marked.append(str(atom))
     for atom in studio_atoms():
@@ -180,7 +201,10 @@ def authored_endpoint_records(*, active_only=False):
                 raise ValueError(f"{atom}: expected one distinct Endpoint ID")
             ids.add(endpoint_ids[0])
         label = json.dumps(atom.relative_to(studio).as_posix(), ensure_ascii=False)
-        rows.append(f"  ⟨{label}, {json.dumps(carrier[0])}, ({declaration[1]})⟩")
+        provenance = active_carrier_provenance(atom, studio) if active_only else None
+        carrier_record = "none" if provenance is None else "some ⟨" + ", ".join(
+            json.dumps(value) for value in provenance) + "⟩"
+        rows.append(f"  ⟨{label}, {json.dumps(carrier[0])}, {carrier_record}, ({declaration[1]})⟩")
         if ENDPOINT_MARKER.search(source):
             marked.append(str(atom))
     return ",\n".join(rows), marked
@@ -205,6 +229,11 @@ def active_endpoint_sources():
     return (
         "import EndpointAdmission\n\nnamespace Anechoic.Programmatic.Endpoint\n"
         f"def activeEndpointSources : List AuthoredEndpointManifest := [\n{records}]\n"
+        "def activeCarrierFor (owner : Component) (name : String) : Option CarrierProvenance :=\n"
+        "  match activeEndpointSources.filter (fun manifest =>\n"
+        "    manifest.entry.owner == owner && manifest.entry.name == name) with\n"
+        "  | [manifest] => manifest.carrier\n"
+        "  | _ => none\n"
         "def activeComponentInventory (owner : Component) : SpecInventory :=\n"
         "  selectedComponentInventory (activeEndpointSources.map (·.entry.key)) owner\n"
         "def activeEndpoints : List Contract :=\n"

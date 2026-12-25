@@ -29,12 +29,17 @@ structure ObservedSource where
   binding : SidecarBinding
   packageName : String
   entryName : String
+  sourceName : String
   firstLine : Nat
   lastLine : Nat
 
 def observesCanonicalBindings (observed : List ObservedSource) : Bool :=
   observed.map (·.binding) == canonicalBindings && observed.all fun source =>
-    source.packageName == source.binding.name && source.entryName == source.binding.name &&
+    source.entryName == source.binding.name &&
+      source.packageName == source.binding.name &&
+      (if source.binding.owner == .dbAdapter then
+        source.sourceName == source.binding.name ++ "__shared.py"
+      else source.sourceName == "mod.rs") &&
       source.firstLine > 0 && source.firstLine ≤ source.lastLine
 
 #guard (canonicalBindings.map (·.name)).eraseDups.length == 9

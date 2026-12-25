@@ -1,3 +1,5 @@
+# syntax=docker/dockerfile:1.19
+
 FROM \
     rust:1.100.1-slim-bookworm@sha256:\
 e7e97f5b70b6b2ddad4aa07a235d2cf56863618ea254483aebf9e93fbac6f3bc \
@@ -8,12 +10,12 @@ ARG TARGETARCH
 WORKDIR /db-kernel
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates g++ \
     && rm -rf /var/lib/apt/lists/*
-COPY LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/DB_KERNEL_C115/Cargo.toml \
-    LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/DB_KERNEL_C115/Cargo.lock \
-    LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/DB_KERNEL_C115/rust-toolchain.toml \
-    LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/DB_KERNEL_C115/build.rs ./
-COPY LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/DB_KERNEL_C115/src ./src
-COPY LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/DB_KERNEL_C115/native/c202_existing_open ./native/c202_existing_open
+COPY ENGINE_STUDIO_C200/DB_SERVER_C202/DB_KERNEL_C115/Cargo.toml \
+    ENGINE_STUDIO_C200/DB_SERVER_C202/DB_KERNEL_C115/Cargo.lock \
+    ENGINE_STUDIO_C200/DB_SERVER_C202/DB_KERNEL_C115/rust-toolchain.toml \
+    ENGINE_STUDIO_C200/DB_SERVER_C202/DB_KERNEL_C115/build.rs ./
+COPY ENGINE_STUDIO_C200/DB_SERVER_C202/DB_KERNEL_C115/src ./src
+COPY ENGINE_STUDIO_C200/DB_SERVER_C202/DB_KERNEL_C115/native/c202_existing_open ./native/c202_existing_open
 RUN --mount=type=cache,target=/usr/local/cargo/registry,sharing=locked \
     --mount=type=cache,id=anechoic-c202-target-${TARGETARCH},target=/db-kernel/target,sharing=locked \
     cargo fetch --locked \
@@ -66,18 +68,15 @@ RUN --mount=type=cache,id=anechoic-uv,target=/tmp/uv-cache uv sync --project \
 LABEL org.anechoic.runtime.stack=studio
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PATH=/opt/venv/bin:/usr/local/bin:/usr/bin:/bin \
-    PYTHONPATH=/workspace:/workspace/LAYER_4_ENGINE_STUDIO_C14:/workspace/ENGINE_STUDIO_C200/PROCESSORS_C204
+    PYTHONPATH=/workspace:/workspace/ENGINE_STUDIO_C200/PROCESSORS_C204
 COPY --from=studio_canon / /opt/anechoic/
 COPY --from=studio_db_kernel /anechoic-db-kernel /opt/anechoic/bin/anechoic-db-kernel
 COPY --from=studio_db_kernel /usr/local/lib/libduckdb.so /usr/local/lib/libduckdb.so
-COPY ENGINE_STUDIO_C200 ./ENGINE_STUDIO_C200
-COPY LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/ARTIFACTS_LIFECYCLE_TOOLS/ATOM_LIFECYCLE_TOOLS \
-    ./LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/ARTIFACTS_LIFECYCLE_TOOLS/ATOM_LIFECYCLE_TOOLS
-COPY LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/DATABASE_ADAPTER \
-    ./LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/DATABASE_ADAPTER
-COPY LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30 \
-    ./LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30
-COPY LAYER_4_ENGINE_STUDIO_C14/runtime_settings_CS7 ./LAYER_4_ENGINE_STUDIO_C14/runtime_settings_CS7
+COPY --exclude=DB_SERVER_C202/DB_KERNEL_C115 \
+    --exclude=PROCESSORS_C204/c202_c209_rust_ast \
+    --exclude=PROCESSORS_C204/c202_c209_source_extractor.py \
+    --exclude=PROCESSORS_C204/verify_core.py \
+    ENGINE_STUDIO_C200 ./ENGINE_STUDIO_C200
 COPY LICENSE LICENSE.TLDR.md version.toml ./
 RUN chmod -R a+rX /opt/anechoic \
     && /sbin/ldconfig \

@@ -1,6 +1,7 @@
-"""Verify opt-in Beta source selection at the Static entry point."""
+"""Verify opt-in Studio source selection at the Static entry point."""
 
 import json
+import os
 import subprocess
 import unittest
 from contextlib import ExitStack, redirect_stderr, redirect_stdout
@@ -15,13 +16,7 @@ from LAYER_1_TEST_GATES_C96.suite_runner import suite_coverage
 
 _STUDIO = "LAYER_4_ENGINE_STUDIO_C14"
 _PROGRAMMATIC = f"{_STUDIO}/FEATURE_PROGRAMMATIC"
-_STUDIO_ROOTS = (
-    "ENGINE_STUDIO_C200",
-    f"{_PROGRAMMATIC}/ARTIFACTS_LIFECYCLE_TOOLS/ATOM_LIFECYCLE_TOOLS",
-    f"{_PROGRAMMATIC}/DATABASE_ADAPTER",
-    f"{_PROGRAMMATIC}/FEATURE_TOOLS/ADAPTERS_C30",
-    f"{_STUDIO}/runtime_settings_CS7",
-)
+_STUDIO_ROOTS = ("ENGINE_STUDIO_C200",)
 _DEFAULT_ROOTS = (
     _STUDIO,
     "LAYER_6_RELEASE_C27",
@@ -68,6 +63,27 @@ class StaticSourceScopeTests(unittest.TestCase):
 
     def test_beta_limits_scoped_checks_to_beta_and_shared_roots(self):
         self._assert_scope({"studio_only": True}, _STUDIO_ROOTS, _STUDIO_PACKAGES)
+
+    def test_studio_boundary_inputs_do_not_fall_back_to_c14(self):
+        modes = {
+            "code_access": "error",
+            "state_boundaries": "error",
+            "storage_imports": "error",
+            "call_boundaries": "warning",
+        }
+        with patch.dict(os.environ, {"STUDIO_BOUNDARY_MODEL": "/t/model.json"}):
+            studio = static_checks._boundary_scope(modes, studio_only=True)
+            legacy = static_checks._boundary_scope(modes)
+        self.assertIn("C200", studio)
+        self.assertNotIn("C14", studio)
+        self.assertIn("--studio-boundary-model", studio)
+        self.assertIn("/t/model.json", studio)
+        self.assertIn("C14", legacy)
+        self.assertNotIn("--studio-boundary-model", legacy)
+        with self.assertRaisesRegex(ValueError, "error severity"):
+            static_checks._boundary_scope(
+                modes | {"code_access": "off"}, studio_only=True
+            )
 
     def test_beta_cli_keeps_static_failure_and_rejects_partial_selection(self):
         parser = gate_suite._suite_parser(None)
@@ -204,13 +220,15 @@ class StaticSourceScopeTests(unittest.TestCase):
             context.enter_context(redirect_stderr(StringIO()))
             self.assertEqual(1, static_checks.check(self.root, **options))
 
-        for check in unscoped[:2]:
-            check.assert_called_once_with(self.root, _MODES)
+        unscoped[0].assert_called_once_with(self.root, _MODES)
+        unscoped[1].assert_called_once_with(
+            self.root, _MODES, studio_only=bool(options)
+        )
         unscoped[2].assert_called_once_with(
             self.root, _MODES, **({"code_roots": roots} if options else {})
         )
         self.assertEqual(
-            bool(options), "keep their existing scope" in output.getvalue()
+            bool(options), "Import ownership covers Studio" in output.getvalue()
         )
         self._assert_commands(
             [call.args for call in run.call_args_list], roots, packages

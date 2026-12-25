@@ -5,11 +5,10 @@ import Lean.Linter.PersistentLintLog
 
 open Lean
 
-private inductive CompilerPhase where
+public inductive CompilerPhase where
   | read_source | parse_header | load_imports | elaborate | write_module
-  deriving ToJson
 
-private inductive CompileError where
+public inductive CompileError where
   | manifest_rejected (diagnostic : String)
   | compiler_failure (phase : CompilerPhase) (diagnostic : String)
 
@@ -22,7 +21,8 @@ private def diagnostics (messages : MessageLog) : BaseIO String := do
   let rendered ← messages.unreported.toList.mapM (·.toString)
   return String.join rendered
 
-private def compile_manifest (module_name source destination : String) : EIO CompileError Unit := do
+/-- The canonical per-module compiler, reusable by the batch driver in this process. -/
+public def compile_manifest (module_name source destination : String) : EIO CompileError Unit := do
   let contents ← run_phase .read_source (IO.FS.readFile source)
   let opts := Internal.getDefaultOptions ()
     |> (warningAsError.set · true)
@@ -59,18 +59,28 @@ private def compile_manifest (module_name source destination : String) : EIO Com
   run_phase .write_module <|
     writeModule env destination (writeIR := !Compiler.compiler.postponeCompile.get final_opts)
 
+private def phase_json : CompilerPhase → Json
+  | .read_source => .str "read_source"
+  | .parse_header => .str "parse_header"
+  | .load_imports => .str "load_imports"
+  | .elaborate => .str "elaborate"
+  | .write_module => .str "write_module"
+
 private def receipt : Except CompileError Unit → Json
   | .ok () => Json.mkObj [("status", .str "compiled")]
   | .error (.manifest_rejected diagnostic) =>
     Json.mkObj [("status", .str "declaration_rejected"), ("diagnostic", .str diagnostic)]
   | .error (.compiler_failure phase diagnostic) =>
-    Json.mkObj [("status", .str "compiler_failure"), ("phase", toJson phase),
+    Json.mkObj [("status", .str "compiler_failure"), ("phase", phase_json phase),
       ("diagnostic", .str diagnostic)]
 
-public unsafe def main (args : List String) : IO Unit := do
-  let [module_name, source, destination, outcome] := args
-    | throw (IO.userError "Expected module name, source, destination, and outcome path")
+public unsafe def initialize_canonical_compiler : IO Unit := do
   enableInitializersExecution
   Internal.setExitOnPanic true
+
+public unsafe def canonical_manifest_main (args : List String) : IO Unit := do
+  let [module_name, source, destination, outcome] := args
+    | throw (IO.userError "Expected module name, source, destination, and outcome path")
+  initialize_canonical_compiler
   let result ← (compile_manifest module_name source destination).toBaseIO
   IO.FS.writeFile outcome (receipt result).compress

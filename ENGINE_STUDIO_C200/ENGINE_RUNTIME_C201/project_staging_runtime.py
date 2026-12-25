@@ -13,19 +13,17 @@ from uuid import uuid4
 from pydantic import ConfigDict, InstanceOf, WrapValidator
 from pydantic.dataclasses import dataclass
 
-from ENGINE_STUDIO_C200.SOURCE_LOADERS_C203.ANECHOIC_LOADER_C211.load_anechoic import (
+from ENGINE_STUDIO_C200.SOURCE_LOADERS_C203.ANECHOIC_LOADER_C211.load_anechoic__shared import (
     LoadRequest,
     PipelineReply,
     WatcherAdmission,
     load_anechoic,
 )
+from ENGINE_STUDIO_C200.SOURCE_LOADERS_C203.source_watcher import SourceWatcher
 from ENGINE_STUDIO_C200.SOURCE_LOADERS_C203.staging_sources import (
     ProjectionError,
     initial_changes,
     watched_changes,
-)
-from LAYER_4_ENGINE_STUDIO_C14.FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.watch.source_watcher__pub import (
-    SourceWatcher,
 )
 
 from ._staging_binding import ProjectStagingBinding, identifier

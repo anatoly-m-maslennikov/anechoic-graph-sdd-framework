@@ -147,6 +147,21 @@ def extend_manifest_imports (basis : Option EffectiveManifestImports) (modules :
       return .rejected detail
     return .stopped ("load_effective_model", detail)
 
+def discard_compiled_manifest (destination : System.FilePath) : IO Unit := do
+  let object := destination.toString
+  let outputs : List System.FilePath :=
+    [destination, ⟨object ++ ".private"⟩, ⟨object ++ ".server"⟩, destination.withExtension "ir"]
+  for path in outputs do
+    if ← path.pathExists then IO.FS.removeFile path
+
+def admit_compiled_manifest (basis : Option EffectiveManifestImports) (module_name : Name)
+    (destination : System.FilePath) : IO (ManifestStep EffectiveManifestImports (String × String)) := do
+  let result ← extend_manifest_imports basis [module_name]
+  if let .accepted _ := result then return result
+  try discard_compiled_manifest destination
+  catch error => return .stopped ("write_module", error.toString)
+  return result
+
 def compile_manifest_addition (run : Array String → IO IO.Process.Output) (runner : System.FilePath)
     (basis : Option EffectiveManifestImports) (module_name : Name)
     (source destination receipt : System.FilePath) :
@@ -154,16 +169,6 @@ def compile_manifest_addition (run : Array String → IO IO.Process.Output) (run
   match ← compile_manifest_module run runner module_name source destination receipt with
   | .manifest_rejected issue => return .rejected issue
   | .compiler_failure phase issue => return .stopped (phase, issue)
-  | .compiled =>
-    let result ← extend_manifest_imports basis [module_name]
-    if let .accepted _ := result then return result
-    try
-      let object := destination.toString
-      let outputs : List System.FilePath :=
-        [destination, ⟨object ++ ".private"⟩, ⟨object ++ ".server"⟩, destination.withExtension "ir"]
-      for path in outputs do
-        if ← path.pathExists then IO.FS.removeFile path
-    catch error => return .stopped ("write_module", error.toString)
-    return result
+  | .compiled => admit_compiled_manifest basis module_name destination
 
 end Anechoic.Model.Stage2

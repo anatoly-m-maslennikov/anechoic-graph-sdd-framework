@@ -10,7 +10,7 @@ from .lean_engine.project_declarations import SourceRevision
 from .regular_model import ModelStore
 
 if TYPE_CHECKING:
-    from ..ATOM_AND_RELATION_PROJECTION_C217.publish_atoms_and_relations import (
+    from ..ATOM_AND_RELATION_PROJECTION_C217.publish_atoms_and_relations__shared import (
         ProjectionBinding,
         ProjectionCommit,
     )

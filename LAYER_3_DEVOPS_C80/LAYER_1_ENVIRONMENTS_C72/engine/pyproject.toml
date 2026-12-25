@@ -68,7 +68,7 @@ mypy_path = [
 ]
 files = [
   "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/header_yaml.py",
-  "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/carriers/content/carrier_compat__pub.py",
+  "ENGINE_STUDIO_C200/LIBRARIES/_carrier_compat.py",
 ]
 follow_imports = "silent"
 

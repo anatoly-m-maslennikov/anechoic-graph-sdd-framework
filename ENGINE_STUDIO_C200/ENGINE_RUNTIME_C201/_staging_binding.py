@@ -5,14 +5,14 @@ from pathlib import Path
 from pydantic import ConfigDict
 from pydantic.dataclasses import dataclass
 
-from ENGINE_STUDIO_C200.LIBRARIES.DB_ADAPTER_C209._c209 import (
+from ENGINE_STUDIO_C200.LIBRARIES.DB_ADAPTER_C209.db_adapter__shared import (
     AdmissionContext,
     BatchAdmissionContext,
     C209Adapter,
     Connection,
 )
 
-from ..SOURCE_LOADERS_C203.ANECHOIC_LOADER_C211.load_anechoic import (
+from ..SOURCE_LOADERS_C203.ANECHOIC_LOADER_C211.load_anechoic__shared import (
     Scope,
     _writer_admitted,
 )

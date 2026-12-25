@@ -10,10 +10,12 @@ context:
 relations:
   ANSWERS:
   - AN-S-3290@27
+  IS_REPLACEMENT_FOR:
+  - AN-S-3380@16
 state:
   status: "active"
-  version: 16
-  updated_at: "2026-11-30T18:30:13.106427+00:00"
+  version: 17
+  updated_at: "2026-12-25T16:16:16Z"
 ---
 
 ## Summary
@@ -23,6 +25,11 @@ Gate and install a local framework release.
 ## Claim
 
 ### Prose Claim
+
+This workflow governs the legacy C63 framework CLI release only. It does
+not govern or authorize an Engine Studio MVP Stage 1 release or cutover.
+Do not use its Continue, conditional Console or MCP checks, or automated
+installation for Studio Stage 1.
 
 Prepare the default candidate with the scoped checkout builder after the
 source Git checkpoint. Pass its exact revision and the original target to

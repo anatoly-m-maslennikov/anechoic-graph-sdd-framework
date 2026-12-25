@@ -3,7 +3,7 @@
 import stat
 from pathlib import Path
 
-from ENGINE_STUDIO_C200.LIBRARIES.FILE_ADAPTER_C210 import (
+from ENGINE_STUDIO_C200.LIBRARIES.FILE_ADAPTER_C210.file_adapter__shared import (
     CEILINGS,
     LimitReached,
     ReadContext,

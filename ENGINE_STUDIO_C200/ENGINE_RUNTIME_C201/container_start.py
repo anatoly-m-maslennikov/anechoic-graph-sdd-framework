@@ -11,12 +11,13 @@ from threading import Event
 from uuid import uuid4
 
 from ..LIBRARIES.schema_setup.declarations import owner_catalog
-from ..PROCESSORS_C204.ATOM_AND_RELATION_PROJECTION_C217.publish_atoms_and_relations import (
+from ..PROCESSORS_C204.ATOM_AND_RELATION_PROJECTION_C217.publish_atoms_and_relations__shared import (
     ImageBasis,
 )
 from ._staging_binding import canonical_directory
 from .packaged_admission import InstalledStartup, PackagedProject
-from .project_discovery import start_enabled_projects
+from .project_runtime_supervision import supervise_enabled_projects
+from .service_children import start_services
 from .startup_diagnostics import LOGGER as startup_logger
 
 
@@ -74,6 +75,18 @@ def write_session(path, bindings, port):
         pending.unlink()
 
 
+def start_project_foreground(owner):
+    """Invoke the admitted Project Runtime's one fresh startup attempt."""
+    return owner.start_with_projection("fresh", "startup", "g1")
+
+
+def bind_packaged_lifecycle(owner):
+    """Bind lifecycle tools only for the admitted packaged Project subtype."""
+    if not isinstance(owner, PackagedProject):
+        raise ValueError("Packaged launcher received a foreign Project Runtime")
+    return owner.bind_lifecycle()
+
+
 def advance_watches(owners):
     for ordinal, owner in enumerate(owners, 1):
         invocation = uuid4().hex
@@ -118,12 +131,14 @@ def run(settings, state, package, host, port):
 
     signal.signal(signal.SIGTERM, request_stop)
     signal.signal(signal.SIGINT, request_stop)
-    with start_enabled_projects(
+    with supervise_enabled_projects(
         settings,
-        partial(startup.admit, run_dir=state),
+        admit_project=partial(startup.admit, run_dir=state),
+        start_project=start_project_foreground,
+        launch_services=start_services,
         mcp_host=host,
         mcp_port=port,
-        bind_tools=PackagedProject.bind_lifecycle,
+        bind_tools=bind_packaged_lifecycle,
     ) as (owners, bindings, children):
         if children is None:
             raise ValueError(

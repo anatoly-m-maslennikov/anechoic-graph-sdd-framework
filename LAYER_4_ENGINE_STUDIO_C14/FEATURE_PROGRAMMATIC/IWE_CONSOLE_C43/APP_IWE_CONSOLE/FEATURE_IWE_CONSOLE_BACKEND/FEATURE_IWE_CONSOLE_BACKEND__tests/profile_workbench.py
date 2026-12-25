@@ -34,10 +34,6 @@ APPS_ROOT = (
     IMPLEMENTATION_ROOT
     / "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43"
 )
-TOOLS_ROOT = (
-    IMPLEMENTATION_ROOT
-    / "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS"
-)
 BACKEND_ROOT = APPS_ROOT / "APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND"
 KERNEL_ROOT = APPS_ROOT.parent / "KERNEL_MIXER_C59"
 
@@ -85,7 +81,8 @@ def _code_hashes() -> dict[str, str]:
         KERNEL_ROOT / "kernel_model/schema_state/content_schema.py",
         KERNEL_ROOT / "kernel_graph/projection_rows/projection_delta.py",
         KERNEL_ROOT / "kernel_runtime/relations_data/relations.py",
-        TOOLS_ROOT / "ADAPTERS_C30/carriers/content/markdown_content__pub.py",
+        IMPLEMENTATION_ROOT
+        / "ENGINE_STUDIO_C200/LIBRARIES/_markdown_content.py",
     ]
     return {
         path.name: hashlib.sha256(path.read_bytes()).hexdigest()

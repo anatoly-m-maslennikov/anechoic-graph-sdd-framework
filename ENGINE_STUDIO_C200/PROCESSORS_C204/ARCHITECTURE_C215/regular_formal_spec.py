@@ -3,7 +3,7 @@
 from pydantic import ConfigDict, InstanceOf
 from pydantic.dataclasses import dataclass
 
-from ENGINE_STUDIO_C200.LIBRARIES.DB_ADAPTER_C209._c209 import (
+from ENGINE_STUDIO_C200.LIBRARIES.DB_ADAPTER_C209.db_adapter__shared import (
     AdmissionContext,
     BatchAdmissionContext,
     C209Adapter,
@@ -17,7 +17,7 @@ from ..PROJECT_STRUCTURE_C214.regular_structure import (
     document,
     identity_row,
 )
-from .formal_spec_engine import compile_formal_specs
+from .formal_spec_engine__shared import compile_formal_specs
 
 SNAPSHOT = """
 WITH sources AS (

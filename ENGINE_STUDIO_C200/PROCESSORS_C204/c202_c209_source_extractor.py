@@ -30,9 +30,7 @@ from pydantic.dataclasses import dataclass
 TOOL_DIR = Path(__file__).resolve().parent
 RUST_PARSER = TOOL_DIR / "c202_c209_rust_ast"
 STUDIO = Path("_anechoic_anechoic/ENGINE_STUDIO_C200")
-C202 = Path(
-    "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/DB_KERNEL_C115/src/c202"
-)
+C202 = Path("ENGINE_STUDIO_C200/DB_SERVER_C202/DB_KERNEL_C115/src/c202")
 C209 = Path("ENGINE_STUDIO_C200/LIBRARIES/DB_ADAPTER_C209")
 
 
@@ -114,7 +112,7 @@ ENDPOINTS = (
         "AN-S-5346",
         2,
         C209,
-        "__init__.py",
+        "provision_database__shared.py",
         "python",
     ),
     Endpoint(
@@ -125,7 +123,7 @@ ENDPOINTS = (
         "AN-S-5342",
         2,
         C209,
-        "__init__.py",
+        "open_read__shared.py",
         "python",
     ),
     Endpoint(
@@ -136,7 +134,7 @@ ENDPOINTS = (
         "AN-S-5343",
         2,
         C209,
-        "__init__.py",
+        "open_write__shared.py",
         "python",
     ),
     Endpoint(
@@ -147,7 +145,7 @@ ENDPOINTS = (
         "AN-S-5344",
         2,
         C209,
-        "__init__.py",
+        "read_sql__shared.py",
         "python",
     ),
     Endpoint(
@@ -158,7 +156,7 @@ ENDPOINTS = (
         "AN-S-5345",
         2,
         C209,
-        "__init__.py",
+        "write_sql__shared.py",
         "python",
     ),
 )
@@ -297,8 +295,8 @@ def top_level_rust(path: Path, stem: str) -> tuple[int, int]:
                 stem,
             ],
             text=True,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
+            capture_output=True,
+            check=False,
             env={**os.environ, "CARGO_TARGET_DIR": target},
         )
     if result.returncode:
@@ -332,7 +330,7 @@ def require_exact_sidecar_locations(repo: Path) -> None:
         if foreign:
             parts.append("foreign=" + ", ".join(foreign))
         fail(
-            "sidecars must occur once in exactly the endpoint-stem directory: "
+            "sidecars must occur once at their canonical endpoint location: "
             + "; ".join(parts)
         )
 
@@ -379,6 +377,7 @@ def extract(repo: Path) -> dict[str, Any]:
                 "pin": pin,
                 "package_name": source.parent.name,
                 "entry_name": entry.stem,
+                "source_name": source.name,
                 "language": entry.language,
                 "source": entry.source_relative.as_posix(),
                 "source_sha256": sha256(source),
@@ -395,7 +394,7 @@ def extract(repo: Path) -> dict[str, Any]:
         fail("C202/C209 source coverage is not unique and exact")
     return {
         "schema": "c202-c209-source-binding-evidence/v1",
-        "scope": "nine C202/C209 canonical package sidecars",
+        "scope": "nine C202/C209 canonical endpoint sidecars",
         "behavior_status": "unverified",
         "behavior_note": "Source binding identifies top-level source units; it is not behavior proof.",
         "observations": observations,
@@ -424,6 +423,7 @@ def build_lean_evidence(document: dict[str, Any]) -> str:
                 "pin",
                 "package_name",
                 "entry_name",
+                "source_name",
             )
         ):
             fail(
@@ -443,7 +443,8 @@ def build_lean_evidence(document: dict[str, Any]) -> str:
         actual.append((owner, name, endpoint_id, pin))
         rendered.append(
             f"⟨⟨.{owner}, {lean_string(name)}, {lean_string(endpoint_id)}, {lean_string(pin)}⟩, "
-            f"{lean_string(row['package_name'])}, {lean_string(row['entry_name'])}, {first}, {last}⟩"
+            f"{lean_string(row['package_name'])}, {lean_string(row['entry_name'])}, "
+            f"{lean_string(row['source_name'])}, {first}, {last}⟩"
         )
     expected = [
         (entry.owner, entry.stem, entry.endpoint_id, entry.pin)
@@ -469,7 +470,8 @@ def observed : List ObservedSource := [
 #guard match observed with
   | source :: rest =>
     !observesCanonicalBindings (source :: source :: rest) &&
-      !observesCanonicalBindings ({{ source with entryName := "renamed" }} :: rest)
+      !observesCanonicalBindings ({{ source with entryName := "renamed" }} :: rest) &&
+      !observesCanonicalBindings ({{ source with sourceName := "renamed" }} :: rest)
   | [] => false
 
 end C202C209SidecarEvidence

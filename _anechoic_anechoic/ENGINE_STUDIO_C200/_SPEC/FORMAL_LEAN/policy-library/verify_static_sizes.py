@@ -14,7 +14,6 @@ from studio_atoms import STUDIO
 from verify import ROOT
 
 REPO = STUDIO.parents[1]
-C96 = REPO / "LAYER_5_QUALITY_ASSURANCE_C223/LAYER_1_TEST_GATES_C96"
 CURRENT = STUDIO.parent / "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15"
 ATOM_PINS = {
     "moduleSize": ("AN-S-5050", 4, "ProgrammaticModuleBounds"),
@@ -88,9 +87,9 @@ def parse_size(checker, name, source):
 def checker_identity(checker):
     frontend = REPO / checker.sources.FRONTEND
     lock = frontend / "package-lock.json"
-    package_pins = json.loads(lock.read_text())["packages"]
+    package_pins = read_json_artifact(lock)["packages"]
     for name in ("typescript", "svelte"):
-        installed = json.loads((frontend / "node_modules" / name / "package.json").read_text())["version"]
+        installed = read_json_artifact(frontend / "node_modules" / name / "package.json")["version"]
         if installed != package_pins[f"node_modules/{name}"]["version"]:
             raise ValueError(f"Installed parser {name} {installed} differs from the frontend lockfile")
     files = [Path(checker.__file__), Path(checker.sources.__file__), frontend / "scripts/source-function-sizes.ts", lock]
@@ -135,7 +134,14 @@ def review(lean, report, environment, cases):
     inputs.write_text(json.dumps(cases, indent=2) + "\n")
     subprocess.run([lean, "-DwarningAsError=true", "--run", "ReviewStaticSize.lean", inputs, output],
                    cwd=ROOT, env=environment, check=True)
-    return json.loads(output.read_text())
+    return read_json_artifact(output)
+
+
+def read_json_artifact(path):
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        raise ValueError(f"Cannot read required JSON artifact {path}: {error}") from error
 
 
 def main():
@@ -145,8 +151,10 @@ def main():
     args = parser.parse_args()
     lean, report = args.lean.resolve(strict=True), args.report.resolve()
     report.mkdir()
-    sys.path.insert(0, str(C96))
-    from source_inventory import source_sizes
+    sys.path.insert(0, str(REPO))
+    from LAYER_5_QUALITY_ASSURANCE_C223.LAYER_1_TEST_GATES_C96.source_inventory import (
+        source_sizes,
+    )
 
     environment = {**os.environ, "LEAN_PATH": str(report)}
     pins = compile_review(lean, report, environment)

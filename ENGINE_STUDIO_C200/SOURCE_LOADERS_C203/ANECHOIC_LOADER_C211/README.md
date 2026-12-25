@@ -2,7 +2,7 @@
 
 | Active endpoint | Live entry | Formal definition |
 | --- | --- | --- |
-| EP23 `load_anechoic`, AN-S-5352@3 | `load_anechoic/__init__.py::load_anechoic` | `AnechoicLoadSolution.lean`, `AnechoicStageSql.lean`, and the Active Atom's Formal Solution |
+| EP23 `load_anechoic`, AN-S-5352@3 | `load_anechoic__shared.py::load_anechoic` | `AnechoicLoadSolution.lean`, `AnechoicStageSql.lean`, and the Active Atom's Formal Solution |
 
 The adjacent sidecar pins the exact revision. The Runtime supplies the admitted
 watcher batch, the already-issued Project RW handle, and separate C209 grants
@@ -52,20 +52,20 @@ retains the subscription, cursors, and settlement state.
 
 - `C211DatabaseAlignmentChecks.lean` checks spec-to-spec admission and receipt
   settlement. `verify.sh` also generates 28 deterministic cases with
-  `C211LoadCases.lean` and runs `tests/c211_generated.py`. That executes the
+  `C211LoadCases.lean` and runs `ANECHOIC_LOADER_C211__tests/c211_generated.py`. That executes the
   bound Python endpoint against Lean's admission and capture verdicts and exact
   ordered staging SQL/parameters (ignoring non-semantic JSON ordering). The
   test also checks refused calls never capture/write and injected uncertainty
   never causes a retry or a failed marker. Three cases derive verdicts from the
   compiled C213 Decision Model: valid, zero revision, and missing ID. All three
   must stage as parsed carriers without format issues. Source binding is a separate AST check.
-- `tests/c211_validation_controls.py`, run by `verify.sh`, checks deliberate
+- `ANECHOIC_LOADER_C211__tests/c211_validation_controls.py`, run by `verify.sh`, checks deliberate
   violations in temporary copies. Controls cover the pin, typed reply, watcher
   and original-component scope, bound DB endpoint, declared SQL, uncertainty,
   refusal lifting, Model-independent staging, batch authority, transaction-result
   validation and the required C203 → C211 edge. A control's setup failure does
   not count as a rejection.
-- `tests/c211_process.py PATH_TO_C202_BINARY` runs from an isolated Git archive
+- `ANECHOIC_LOADER_C211__tests/c211_process.py PATH_TO_C202_BINARY` runs from an isolated Git archive
   copy with the candidate spec and implementation overlaid. Use the Engine
   Python environment (PyYAML, markdown-it-py, Pydantic, and watchdog), set
   `PYTHONPATH` to the copy's `LAYER_4_ENGINE_STUDIO_C14` for the shared Runtime

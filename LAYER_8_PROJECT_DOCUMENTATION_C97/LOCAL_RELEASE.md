@@ -1,6 +1,6 @@
 # Local Studio Release
 
-Studio (`ENGINE_STUDIO_C200`) is the only packaged runtime in the Dockerfile. The retired Current image builder does not provide a fallback. The local promotion command is not enabled yet.
+Studio (`ENGINE_STUDIO_C200`) is the only packaged runtime in the Dockerfile. The retired Current image builder does not provide a fallback. Studio has no promotion command.
 
 ## Build a candidate
 
@@ -17,16 +17,17 @@ Use the locked Engine Python environment. `ENGINE_PYTHON` overrides the default 
 The builder records the frozen revision and uses the same extracted archive for configured Static, the real launcher gate, and Docker. It stops if either pre-build gate fails or the source changes. The host gate runs the exact three MCP tools against two disposable Projects and verifies their effects and Project separation. After a successful build, pass the full ID from `image.id` to the packaged smoke:
 
 ```sh
-sh "$STUDIO_RUNTIME/tests/run_orbstack_smoke.sh" \
-  "$IMAGE_ID" "$SMOKE_EVIDENCE" "$SMOKE_PORT" --require-tools
+sh "$STUDIO_RUNTIME/ENGINE_RUNTIME_C201__tests/run_orbstack_smoke.sh" \
+  "$IMAGE_ID" "$SMOKE_EVIDENCE" "$SMOKE_PORT" --require-tools \
+  --effect-cases "$CANDIDATE_EVIDENCE/stage1-effect-cases.json"
 ```
 
-The smoke uses a non-production port, two disposable Projects, and the exact image ID. Readiness alone does not pass. It records the container exit and removal.
+The smoke uses a non-production port, two disposable Projects, the exact image ID, and the same Spec-generated case plan as the host gate. Readiness alone does not pass. The smoke records the verified cases and requires clean container shutdown and removal before issuing the image receipt.
 
-## Cut over after verification
+## Current release status
 
-Complete the remaining registered Studio gates. Run a live-Project canary using only temporary Atoms in an existing admitted Component. Verify cleanup before replacing production with the exact tested image. Do not substitute a disposable Project for the live canary, replay an effect after an unknown result, or automatically roll back. Do not promote while the canary or its cleanup is unverified.
+No live-Project canary or production installation has been verified for Studio.
 
-Stage 1 covers the Active Model, Active Studio declarations, and Templates used by at least one Active Atom in those scopes. It exposes `query_run`, `atom_lifecycle_create_update_atom`, and `atom_lifecycle_change_atom_status`. Queries accept one DuckDB-parsed `SELECT`, including CTEs, on the selected Project’s native RO connection. Saved SQL, retained Results, pagination, export, and the Console are out of scope. Preserve public response bounds and private settlement correlation. Archived migration and unused Templates are deferred.
+Stage 1 covers the Active Model, Active Studio declarations, and Templates used by at least one Active Atom in those scopes. It exposes `query_run`, `atom_lifecycle_create_update_atom`, and `atom_lifecycle_change_atom_status`. Queries accept one DuckDB-parsed `SELECT`, including CTEs, on the selected Project’s native RO connection. Saved SQL, retained Results, pagination, export, and the Console are out of scope. `query_run` returns the complete inline result without a fixed byte cap. Other public response bounds and private settlement correlation are unchanged. Archived migration and unused Templates are deferred.
 
 [Static settings](../LAYER_5_QUALITY_ASSURANCE_C223/LAYER_1_TEST_GATES_C96/test_gates.toml) come from the frozen checkout. Red results fail the gate; configured yellow warnings do not. The builder records `static.log` and `static.exit`, and the suite report links detailed findings.

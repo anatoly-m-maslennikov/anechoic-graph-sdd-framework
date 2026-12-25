@@ -10,7 +10,7 @@ from uuid import uuid4
 from pydantic import ConfigDict, InstanceOf
 from pydantic.dataclasses import dataclass
 
-from ..TOOLS_C205.ATOM_REVISION_LIFECYCLE_TOOLS_C218.decision_files import (
+from ..TOOLS_C205.ATOM_REVISION_LIFECYCLE_TOOLS_C218.decision_files__shared import (
     DecisionFiles,
 )
 from ..TOOLS_C205.ATOM_REVISION_LIFECYCLE_TOOLS_C218.tool_catalog import (
@@ -123,12 +123,28 @@ class ToolDispatch:
             port, status = self.port(path, headers)
             if port is None:
                 return status, error("route_unavailable")
+            owner = port.lifecycle.basis.owner
             request = invocation(headers, stream)
             exchange = request["exchange_id"]
             if request["name"] == "query_run":
                 if port.query is None:
                     return 503, error("route_unavailable", exchange)
-                return port.query.invoke(exchange, request["arguments"])
+                status, payload = port.query.invoke(
+                    exchange, request["arguments"]
+                )
+                if (
+                    status == 200
+                    and payload.get("exchange_id") == exchange
+                    and isinstance(payload.get("result"), dict)
+                ):
+                    payload = {
+                        **payload,
+                        "_selected_project": {
+                            "root": str(owner.admission.project_root),
+                            "instance": owner.admission.scope.instance_id,
+                        },
+                    }
+                return status, payload
             result = port.lifecycle.invoke(
                 request["name"], request["arguments"]
             )

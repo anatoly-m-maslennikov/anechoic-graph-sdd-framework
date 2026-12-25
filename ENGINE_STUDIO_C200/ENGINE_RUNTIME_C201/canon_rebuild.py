@@ -13,7 +13,7 @@ from ..PROCESSORS_C204.ARCHITECTURE_C215.regular_formal_spec import (
     FormalSpecStore,
     publish_formal_spec,
 )
-from ..PROCESSORS_C204.ATOM_AND_RELATION_PROJECTION_C217.publish_atoms_and_relations import (
+from ..PROCESSORS_C204.ATOM_AND_RELATION_PROJECTION_C217.publish_atoms_and_relations__shared import (
     ImageBasis,
     ProjectionBinding,
     ProjectionCommit,

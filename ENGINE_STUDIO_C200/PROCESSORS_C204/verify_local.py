@@ -6,10 +6,10 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from ARCHITECTURE_C215.formal_spec_engine import compile_formal_specs
+from ARCHITECTURE_C215.formal_spec_engine__shared import compile_formal_specs
 from ARCHITECTURE_C215.local_lean_compiler import LocalLeanCompiler
 from IMPLEMENTATION_ANALYSIS_C216.local_conformance import check_spec_bind
-from PROJECT_STRUCTURE_C214.structure_engine import compile_structure
+from PROJECT_STRUCTURE_C214.structure_engine__shared import compile_structure
 
 
 def _json(value):

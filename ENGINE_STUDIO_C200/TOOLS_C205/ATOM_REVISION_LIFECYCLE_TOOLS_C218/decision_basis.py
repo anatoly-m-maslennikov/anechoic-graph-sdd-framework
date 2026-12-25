@@ -10,7 +10,7 @@ from uuid import uuid4
 from pydantic import ConfigDict
 from pydantic.dataclasses import dataclass
 
-from ...PROCESSORS_C204.ATOM_AND_RELATION_PROJECTION_C217.publish_atoms_and_relations._compiler import (
+from ...PROCESSORS_C204.ATOM_AND_RELATION_PROJECTION_C217._compiler import (
     write_model_launcher,
 )
 from ...PROCESSORS_C204.PROJECT_MODEL_C213.committed_basis import (
@@ -22,7 +22,7 @@ from ...SOURCE_LOADERS_C203.ANECHOIC_LOADER_C211.load_anechoic._capture import (
 from ...SOURCE_LOADERS_C203.ANECHOIC_LOADER_C211.load_anechoic._types import (
     StagedAtom,
 )
-from .ATOM_FILE_WRITER.atom_file_writer__pub import AtomFileWriter
+from .ATOM_FILE_WRITER.atom_file_writer__shared import AtomFileWriter
 
 SOURCE = (
     Path(__file__).resolve().parents[2]

@@ -49,7 +49,7 @@
       "layer": 2,
       "folder": "_anechoic_anechoic/ENGINE_STUDIO_C200/PROCESSORS_C204",
       "path": "_anechoic_anechoic/ENGINE_STUDIO_C200/_SWE/AN-S-5311-SWE-COMPONENT_DECLARATION--declare-processors.md",
-      "ref": "AN-S-5311@6"
+      "ref": "AN-S-5311@7"
     },
     {
       "key": "tools",
@@ -777,9 +777,9 @@
       "owner": "workbench",
       "name": "query_run",
       "kind": "endpoint",
-      "purpose": "Run one DuckDB SELECT, including CTEs, and return one bounded inline JSON matrix.",
+      "purpose": "Run one DuckDB SELECT, including CTEs, and return one complete inline JSON matrix.",
       "group": "queries",
-      "ref": "AN-S-5382@4",
+      "ref": "AN-S-5382@6",
       "path": "_anechoic_anechoic/ENGINE_STUDIO_C200/API_BACKEND_C206/IWE_CONSOLE_SERVICES_C221/_SWE/AN-S-5382-SWE-DECLARED_PACKAGE--query-run.md",
       "owner_id": "C221"
     },

@@ -2,8 +2,10 @@
 
 import unittest
 
-from structure_engine import canonical_facet_templates, compile_structure
-
+from ENGINE_STUDIO_C200.PROCESSORS_C204.PROJECT_STRUCTURE_C214.structure_engine__shared import (
+    canonical_facet_templates,
+    compile_structure,
+)
 
 IDENTITIES = (
     "project_declaration",
@@ -86,7 +88,7 @@ class CanonicalModelSchemaTests(unittest.TestCase):
 
     def test_formal_spec_rejects_missing_section_and_wrong_layout(self):
         model = published_model()
-        from ARCHITECTURE_C215.formal_spec_engine import compile_formal_specs
+        from ARCHITECTURE_C215.formal_spec_engine__shared import compile_formal_specs
 
         model["canonical_model_schema"]["architecture_formal_spec_model"][
             "sections"
@@ -115,7 +117,7 @@ class CanonicalModelSchemaTests(unittest.TestCase):
             )
 
     def test_formal_spec_rejects_missing_rule_template(self):
-        from ARCHITECTURE_C215.formal_spec_engine import compile_formal_specs
+        from ARCHITECTURE_C215.formal_spec_engine__shared import compile_formal_specs
 
         model = published_model()
         model["canonical_model_schema"]["architecture_formal_spec_model"][
@@ -131,7 +133,7 @@ class CanonicalModelSchemaTests(unittest.TestCase):
     def test_legacy_formal_spec_index_is_accepted_only_without_the_new_field(
         self,
     ):
-        from ARCHITECTURE_C215.formal_spec_engine import (
+        from ARCHITECTURE_C215.formal_spec_engine__shared import (
             declaration_template_index,
         )
 

@@ -1,6 +1,6 @@
 """Resolve and account for exact revisions affected by a promotion."""
 
-from ..ATOM_FILE_READER.atom_file_reader__pub import summary_line
+from ..ATOM_FILE_READER.atom_file_reader__shared import summary_line
 from .status_policy import (
     changed_header,
     is_current,

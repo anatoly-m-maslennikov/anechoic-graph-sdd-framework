@@ -1,14 +1,13 @@
 """Local Lean elaboration and Contract checks for C215."""
 
-from functools import partial
 import json
 import os
 import re
 import subprocess
 import sys
+from functools import partial
 
-from .formal_spec_engine import RejectedSpec
-
+from .formal_spec_engine__shared import RejectedSpec
 
 _lean_string = partial(json.dumps, ensure_ascii=False)
 

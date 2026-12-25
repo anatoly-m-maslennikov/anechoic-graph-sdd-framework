@@ -6,7 +6,7 @@ import json
 from copy import deepcopy
 from pathlib import Path
 
-from ARCHITECTURE_C215.formal_spec_engine import RejectedSpec
+from ARCHITECTURE_C215.formal_spec_engine__shared import RejectedSpec
 from ARCHITECTURE_C215.local_lean_compiler import LocalLeanCompiler
 from formal_spec_fixture import declare_endpoint
 from verify_local import verify_local

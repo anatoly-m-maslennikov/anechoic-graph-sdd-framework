@@ -7,7 +7,7 @@ from pathlib import Path
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
 
-from ENGINE_STUDIO_C200.LIBRARIES.FILE_ADAPTER_C210 import (  # noqa: E402
+from ENGINE_STUDIO_C200.LIBRARIES.FILE_ADAPTER_C210.file_adapter__shared import (  # noqa: E402
     CEILINGS,
     LimitReached,
     ReadContext,

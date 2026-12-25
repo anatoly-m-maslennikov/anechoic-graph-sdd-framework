@@ -290,6 +290,15 @@ def _codec_mounts(component, details):
         "model/notation/legacy/_subject_expression_paths.py",
         "model/notation/legacy/subject_notation_legacy.py",
     )
+    studio_codecs = (
+        "_carrier_read.py",
+        "_carrier_syntax.py",
+        "_carrier_compat.py",
+        "_content_records.py",
+        "_markdown_content.py",
+        "_status_values.py",
+    )
+    studio_libraries = Path("ENGINE_STUDIO_C200/LIBRARIES")
     codec_root = PROGRAMMATIC / "FEATURE_TOOLS/ADAPTERS_C30"
     entrypoint = details["Config"].get("Entrypoint") or ()
     previous_engine = (
@@ -307,15 +316,23 @@ def _codec_mounts(component, details):
         / codec_root.relative_to(ENGINE_ROOT)
     )
     codec_mounts = []
-    for name in codec_paths:
-        staged = component.parent / Path(name).name
-        shutil.copyfile(codec_root / name, staged)
-        codec_mounts.extend(
-            (
-                "--mount",
-                f"type=bind,src={staged},dst={destination / name},readonly",
+    for source_root, destination_root, names in (
+        (codec_root, destination, codec_paths),
+        (
+            ROOT / studio_libraries,
+            Path("/workspace") / studio_libraries,
+            studio_codecs,
+        ),
+    ):
+        for name in names:
+            staged = component.parent / Path(name).name
+            shutil.copyfile(source_root / name, staged)
+            codec_mounts.extend(
+                (
+                    "--mount",
+                    f"type=bind,src={staged},dst={destination_root / name},readonly",
+                )
             )
-        )
     return codec_mounts
 
 

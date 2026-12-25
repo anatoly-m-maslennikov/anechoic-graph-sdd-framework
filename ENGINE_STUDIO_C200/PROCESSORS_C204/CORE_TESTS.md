@@ -55,7 +55,7 @@ that switch record any override explicitly. The Python/JS comparisons use
 Lean interpreter evaluation, not kernel proof.
 
 For Rust, set `AUTOFORM_HOME`, `AENEAS_HOME`, and `AUTOFORM_RUST_LEAN_PROJECT`
-as specified in the [Rust arity proof instructions](../../LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/DB_KERNEL_C115/verification/README.md).
+as specified in the [Rust arity proof instructions](../DB_SERVER_C202/DB_KERNEL_C115/verification/README.md).
 Use a prepared **scratch** Aeneas Lean project and the pinned Rust extraction
 toolchain. This runner compiles the current Studio DB rule in a temporary
 import overlay; it does not accept an old emitted Rust translation as evidence.

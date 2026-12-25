@@ -6,7 +6,7 @@ from collections.abc import Mapping
 from hashlib import sha256
 from pathlib import Path
 
-from ..ATOM_AND_RELATION_PROJECTION_C217.publish_atoms_and_relations import (
+from ..ATOM_AND_RELATION_PROJECTION_C217.publish_atoms_and_relations__shared import (
     ProjectionBinding,
     ProjectionCommit,
 )

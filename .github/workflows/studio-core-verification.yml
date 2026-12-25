@@ -31,6 +31,14 @@ jobs:
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
         with:
           persist-credentials: false
+      - name: Check Studio DB arity inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          crate=ENGINE_STUDIO_C200/DB_SERVER_C202/DB_KERNEL_C115
+          test -f "$crate/src/c202/execute_query/write_statement_count.rs"
+          test -f "$crate/verification/core_generated_rust.py"
+          test -f "$crate/verification/WriteStatementCountComparison.lean"
       - name: Install locked Engine Python environment
         # v9.0.0, same setup-uv pin and version as publish-release.yml
         uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9

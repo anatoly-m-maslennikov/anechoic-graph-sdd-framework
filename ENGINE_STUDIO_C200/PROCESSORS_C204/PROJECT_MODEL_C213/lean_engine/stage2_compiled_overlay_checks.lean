@@ -257,12 +257,25 @@ private def check_projected_headings : IO Unit := do
       | _ => false)
   require "only the later incompatible declaration warns" (result.warnings.length == 1)
 
+private def await_lanes (first second : Task (Except IO.Error Unit)) : IO Unit := do
+  let first_result ← IO.wait first
+  let second_result ← IO.wait second
+  match first_result, second_result with
+  | .ok (), .ok () => pure ()
+  | .error error, .ok () => throw error
+  | .ok (), .error error => throw error
+  | .error first_error, .error second_error =>
+    throw (IO.userError s!"Compiled overlay lane one failed: {first_error}\nCompiled overlay lane two failed: {second_error}")
+
 run_cmd do
-  check_projected_headings
-  check_order_and_skips
-  check_template_additions
-  check_import_layers
-  check_compiler_outage
-  check_atom_families
+  let first ← IO.asTask do
+    check_order_and_skips
+    check_template_additions
+    check_atom_families
+  let second ← IO.asTask do
+    check_projected_headings
+    check_import_layers
+    check_compiler_outage
+  await_lanes first second
   IO.println "PASS Canonical compiler for Project Template additions, order, cycles, skips, import layers and publication"
   IO.println "PASS typed compiler outages stop Canonical and Project validation without publication"
